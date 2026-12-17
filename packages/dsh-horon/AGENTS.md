@@ -21,9 +21,9 @@ Node 22+ ESM（无打包器、无运行时依赖）；`client.js` 是 dsh 客户
 ## 目录与约定
 
 - `horon.lock.json` 是**唯一事实源**：锁定的上游 commit、镜像 tag、五个平台的构建物名与 sha256。改它就会触发 CI 的镜像与构建物两条链路，不要手填 sha256。
-- `skills/` 是**生成物**（`scripts/assemble.mjs --skills` 从锁定 commit 复制），不要手改，也不进 git（2026-11-28 已 `git rm --cached`）。干净 checkout 里没有这个目录，`publish.yml` 发布前才生成。
+- `skills/` 是**生成物**（`scripts/assemble.mjs --skills` 从锁定 commit 复制），不要手改，也不进 git（2026-11-28 已 `git rm --cached`）。干净 checkout 里没有这个目录，仓库根 `.github/workflows/release.yml` 在打 `dsh-horon-v<version>` 标签时才会先 checkout 锁定 commit 再生成。
 - `docker/requirements.lock.txt` 是构建物与镜像共用的依赖锁，换上游 commit 要重生成。
-- 发布链路：`ci.yml`（语法 + lock + 市场条目 + 冒烟）、`release.yml`（五平台构建物）、`image.yml`（镜像 + 契约冒烟）、`publish.yml`（打 tag 时刷 skills 后 `npm publish`）。
+- 发布链路（已并入 dsh-plugins monorepo）：`npm run verify` / 根 `verify.yml`（`scripts/verify.mjs`：语法 + lock + 市场条目 + 冒烟 + 包内容）、`.github/workflows/horon-artifacts.yml`（五平台构建物）、`.github/workflows/horon-image.yml`（镜像 + 契约冒烟）、根 `.github/workflows/release.yml`（推 `dsh-horon-v<version>` 标签时刷 skills 后 `npm publish`，带 provenance）。
 - 上游 `backend/harness/dsh-plugin/` 被 `assemble.mjs` 排除：本仓库取代它，不要把两份插件混进同一份产物。
 
 ## 当前状态（2026-11-28；版本号 2026-12-10 校订）

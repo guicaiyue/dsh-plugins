@@ -51,7 +51,7 @@ dsh plugin add dsh-horon        # 或在 Web 插件市场里点安装
 // ~/.dsh/profiles/web/package.json
 {
   "dependencies": {
-    "dsh-horon": "link:D:/projects/blog/dsh-plugins/dsh-horon"
+    "dsh-horon": "link:/path/to/dsh-plugins/packages/dsh-horon"
   },
   "dsh": {
     "profile": {

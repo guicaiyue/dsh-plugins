@@ -5,6 +5,7 @@ guicaiyue 的 DSH 插件 monorepo，包在 `packages/*` 下：
 - `packages/dsh-leftpanel`（`@xirizhi/dsh-leftpanel`）
 - `packages/dsh-context-domains`（`dsh-context-domains`）
 - `packages/dsh-archify-projects`（`dsh-archify-projects`）
+- `packages/dsh-horon`（`dsh-horon`；`horon.lock.json` 驱动 `horon-artifacts.yml` / `horon-image.yml`，发 npm 用 `dsh-horon-v<version>` 标签）
 
 ## 规则
 

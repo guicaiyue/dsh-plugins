@@ -30,6 +30,7 @@ concurrency:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   release:
@@ -65,6 +66,24 @@ jobs:
           fi
           node .github/scripts/release-meta.mjs "$REF_TAG" | tee -a "$GITHUB_OUTPUT"
 
+      # dsh-horon 的发布物还要一份从锁定 commit 复制来的 skills/（不进 git）。
+      - name: Read pinned Horon source (dsh-horon)
+        id: dep
+        if: steps.meta.outputs.dir == 'dsh-horon'
+        run: |
+          set -euo pipefail
+          REPO="$(jq -r .horon.repo packages/dsh-horon/horon.lock.json | sed -E 's#^https://github.com/##; s#\.git$##')"
+          SHA="$(jq -r .horon.commit packages/dsh-horon/horon.lock.json)"
+          echo "repo=${REPO}" >> "$GITHUB_OUTPUT"
+          echo "sha=${SHA}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.meta.outputs.dir == 'dsh-horon'
+        with:
+          repository: ${{ steps.dep.outputs.repo }}
+          ref: ${{ steps.dep.outputs.sha }}
+          path: .horon-src
+
       - name: Install
         run: pnpm install --frozen-lockfile
 
@@ -74,6 +93,17 @@ jobs:
           set -euo pipefail
           cd "packages/${{ steps.meta.outputs.dir }}"
           pnpm run verify
+
+      # dsh-horon：pack 前从锁定 commit 生成 skills/（git 里没有；未生成会让 npm 包缺手册）
+      - name: Generate package inputs (dsh-horon skills)
+        if: steps.meta.outputs.dir == 'dsh-horon'
+        run: |
+          set -euo pipefail
+          cd packages/dsh-horon
+          node scripts/assemble.mjs --repo "$GITHUB_WORKSPACE/.horon-src" --out .build/ctx --skills
+          for manual in skills/horon-cli/SKILL.md skills/horon-circuit/SKILL.md skills/horon-plugin/SKILL.md; do
+            grep -q " $manual\$" <<< "$(npm pack --dry-run 2>&1)" || { echo "missing from the package: $manual"; exit 1; }
+          done
 
       - name: Pack
         run: |
@@ -160,7 +190,9 @@ jobs:
           if [ "$(curl -sIL -o /dev/null -w '%{http_code}' "$TARBALL")" = "200" ]; then
             echo "${PKG_NAME}@${VERSION} 的 tarball 已经能下载，跳过发布：$TARBALL"
           else
-            npm publish "$TGZ" --access public --registry https://registry.npmjs.org || {
+            PROVENANCE=""
+            if [ "${{ steps.meta.outputs.dir }}" = "dsh-horon" ]; then PROVENANCE="--provenance"; fi
+            npm publish "$TGZ" --access public --registry https://registry.npmjs.org $PROVENANCE || {
               if [ "$(curl -sIL -o /dev/null -w '%{http_code}' "$TARBALL")" = "200" ]; then
                 echo "publish 报错但 tarball 已存在，视为已发布"
               else

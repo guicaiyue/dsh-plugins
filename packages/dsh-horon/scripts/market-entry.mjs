@@ -5,7 +5,7 @@
 // upstream index owner merges one `plugins[]` object per plugin. This script writes a complete
 // single-plugin index — valid on its own, and the object to copy into that index.
 //
-//   node scripts/market-entry.mjs [--timestamp <unix seconds>]
+//   node scripts/market-entry.mjs [--timestamp <unix seconds>] [--out <path>]
 //
 // Run it after `npm publish`, so the listed version really is installable.
 import fs from 'node:fs'
@@ -15,11 +15,13 @@ import { fileURLToPath } from 'node:url'
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const PLUGIN = path.dirname(HERE)
 const OUT_DIR = path.join(PLUGIN, 'market')
-const OUT = path.join(OUT_DIR, 'dsh-horon.json')
 
 const argv = process.argv.slice(2)
 const at = argv.indexOf('--timestamp')
 const timestamp = at === -1 ? Math.floor(Date.now() / 1000) : Number(argv[at + 1])
+const outAt = argv.indexOf('--out')
+const customOut = outAt === -1 ? null : path.resolve(process.cwd(), argv[outAt + 1] ?? '')
+const OUT = customOut ?? path.join(OUT_DIR, 'dsh-horon.json')
 if (!Number.isInteger(timestamp) || timestamp <= 0) {
   console.error('market-entry.mjs: --timestamp must be Unix seconds')
   process.exit(1)
@@ -58,6 +60,6 @@ const entry = {
   ],
 }
 
-fs.mkdirSync(OUT_DIR, { recursive: true })
+fs.mkdirSync(path.dirname(OUT), { recursive: true })
 fs.writeFileSync(OUT, `${JSON.stringify(entry, null, 2)}\n`)
 console.log(`wrote ${OUT} for ${pkg.name}@${pkg.version}`)

@@ -16,9 +16,9 @@
         "zh": "把 Horon 记忆图谱接进 dsh：horon 工具、生命周期钩子、控制台面板，以及一键运行的 Horon 服务（发布构建物或 Docker 镜像）。"
       },
       "author": "guicaiyue",
-      "homepage": "https://github.com/guicaiyue/dsh-horon",
+      "homepage": "https://github.com/guicaiyue/dsh-plugins",
       "repository": {
-        "url": "https://github.com/guicaiyue/dsh-horon"
+        "url": "https://github.com/guicaiyue/dsh-plugins"
       },
       "versions": [
         {

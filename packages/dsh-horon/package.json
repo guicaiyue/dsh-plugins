@@ -6,7 +6,8 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/guicaiyue/dsh-horon.git"
+    "url": "git+https://github.com/guicaiyue/dsh-plugins.git",
+    "directory": "packages/dsh-horon"
   },
   "engines": {
     "dsh": ">=0.2.1-rc.2"
@@ -41,7 +42,8 @@
   ],
   "scripts": {
     "test": "node test/host-smoke.mjs",
-    "assemble": "node scripts/assemble.mjs"
+    "assemble": "node scripts/assemble.mjs",
+    "verify": "node scripts/verify.mjs"
   },
   "dsh": {
     "bundle": {
@@ -55,5 +57,9 @@
         "@deepseek-ai/dsh-client-ui-settings"
       ]
     }
+  },
+  "homepage": "https://github.com/guicaiyue/dsh-plugins/tree/main/packages/dsh-horon#readme",
+  "bugs": {
+    "url": "https://github.com/guicaiyue/dsh-plugins/issues"
   }
 }

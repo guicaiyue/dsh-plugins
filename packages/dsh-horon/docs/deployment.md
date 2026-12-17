@@ -47,12 +47,12 @@ dsh-horon 把 Horon 服务当成**已发布的产物**来取用，而不是让�
 
 ## CI 四段
 
-| 工作流 | 触发（`paths` 过滤） | 产物 |
+| 工作流（dsh-plugins 根目录 `.github/workflows/`） | 触发（`paths` 过滤） | 产物 |
 | --- | --- | --- |
-| `.github/workflows/ci.yml` | push main / PR | 语法、`horon.lock.json` 断言、市场条目版本一致、`test/host-smoke.mjs`、包内容 |
-| `.github/workflows/image.yml` | `horon.lock.json` / `docker/**` / `scripts/**` / `horon_web_app.py` / `artifact.js` | 多架构镜像推 Docker Hub，然后拉下来跑 `/api/cli` 与 `/api/hook/Stop` 的契约冒烟 |
-| `.github/workflows/release.yml` | `horon.lock.json` / `scripts/**` / `horon_web_app.py` / `docker/requirements.lock.txt` | 五个平台的 `horon-app-*.tar.gz` + `.sha256`，发 GitHub Release，并把 sha256 汇总到 job summary |
-| `.github/workflows/publish.yml` | 推 `v*` 标签（或手动派发到 tag ref） | 从锁定 commit 同步 `skills/` 后 `npm publish`（带 provenance） |
+| `verify.yml`（Nx `dsh-horon:verify`） | push main / PR | 语法、`horon.lock.json` 断言、市场条目版本一致、`test/host-smoke.mjs`、包内容（`scripts/verify.mjs`） |
+| `.github/workflows/horon-image.yml` | `packages/dsh-horon/horon.lock.json` / `docker/**` / `scripts/**` / `horon_web_app.py` / `artifact.js` | 多架构镜像推 Docker Hub，然后拉下来跑 `/api/cli` 与 `/api/hook/Stop` 的契约冒烟 |
+| `.github/workflows/horon-artifacts.yml` | `packages/dsh-horon/horon.lock.json` / `scripts/**` / `horon_web_app.py` / `docker/requirements.lock.txt` | 五个平台的 `horon-app-*.tar.gz` + `.sha256`，发 GitHub Release，并把 sha256 汇总到 job summary |
+| `.github/workflows/release.yml` | 推 `dsh-horon-v<version>` 标签（或手动派发） | 从锁定 commit 同步 `skills/` 后 `npm publish`（带 provenance） |
 
 **只改插件 js 时 image 与 release 不该触发**，那是正确的路径过滤；改了 `horon_web_app.py` 或 `docker/**`
 则必须同时 bump `horon.lock.json` 的 `image.tag`，否则镜像不重建、docker 模式仍跑旧代码。
@@ -106,18 +106,18 @@ node test/host-smoke.mjs
 #   只想验证前端复制/目录布局时可以跳过 npm：--web-dist <已构建的 dist 目录>
 # 4. 改版本号（有新功能走 minor），再 node scripts/market-entry.mjs 重生成市场条目
 # 5. 推 main：image 与 release 两个工作流分别出镜像与构建物
-# 6. 打标签发 npm：git tag -a vX.Y.Z && git push origin vX.Y.Z
+# 6. 打包级标签发 npm：git tag -a dsh-horon-vX.Y.Z && git push origin dsh-horon-vX.Y.Z
 #    打之前先 git log -1 --format=%s 确认 HEAD 不是 chore(lock) 那类 [skip ci] 提交，
-#    否则 tag push 会被整份跳过、publish 不触发（救法：gh workflow run publish.yml --ref vX.Y.Z）
+#    否则 tag push 会被整份跳过、publish 不触发（救法：gh workflow run release.yml -f tag=dsh-horon-vX.Y.Z）
 ```
 
-**sha256 不用手填**：`release.yml` 的 `record digests in the lock file` 跑 `lock-sync.mjs digests`，
+**sha256 不用手填**：`horon-artifacts.yml` 的 `record digests in the lock file` 跑 `lock-sync.mjs digests`，
 有变化就自己 `git commit -m "chore(lock): record artifact digests [skip ci]"` 推回 main；
-`image.yml` 同款记镜像名。两个 workflow 的 build job 都带
+`horon-image.yml` 同款记镜像名。两个 workflow 的 build job 都带
 `if: !startsWith(head_commit.message, 'chore(lock)')`，回写的那次不会再触发一轮。
 
 `docker/requirements.lock.txt` 直接用上游仓库根目录那份（uv compile、universal、py3.12）；
-换 commit 时重下一份，`image.yml` 的冒烟会替你把「装不上/起不来」挡在发布之前。
+换 commit 时重下一份，`horon-image.yml` 的冒烟会替你把「装不上/起不来」挡在发布之前。
 
 ## 上架市场
 

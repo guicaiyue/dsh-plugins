@@ -20,7 +20,7 @@
   },
   "artifact": {
     "release": "horon-{commit8}",
-    "baseUrl": "https://github.com/guicaiyue/dsh-horon/releases/download/horon-{commit8}",
+    "baseUrl": "https://github.com/guicaiyue/dsh-plugins/releases/download/horon-{commit8}",
     "asset": "horon-app-{platform}-{commit8}.tar.gz",
     "sha256": {
       "linux-arm64": "97917e7d57b2159ffb7aa800289b32aacc33660b0c31eec55046170ae2073486",

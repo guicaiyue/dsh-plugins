@@ -10,6 +10,7 @@ guicaiyue 的 DeepSeek Harness 插件 monorepo。**代码库是一份，安装�
 | [`packages/dsh-leftpanel`](packages/dsh-leftpanel) | `@xirizhi/dsh-leftpanel` | 左侧菜单「集合」行 + 双列卡片 |
 | [`packages/dsh-context-domains`](packages/dsh-context-domains) | `dsh-context-domains` | 会话顶部领域条 + 设置页领域管理 |
 | [`packages/dsh-archify-projects`](packages/dsh-archify-projects) | `dsh-archify-projects` | 架构建模工作台 |
+| [`packages/dsh-horon`](packages/dsh-horon) | `dsh-horon` | Horon 记忆图谱插件：`horon` 工具、生命周期钩子、控制台面板与一键运行时 |
 
 每个包自己的约束、开发与验证细节以包内 `AGENTS.md` / `README.md` 为准。
 
@@ -28,6 +29,7 @@ guicaiyue 的 DeepSeek Harness 插件 monorepo。**代码库是一份，安装�
 dsh plugin --profile web add @xirizhi/dsh-leftpanel
 dsh plugin --profile web add dsh-context-domains
 dsh plugin --profile web add dsh-archify-projects
+dsh plugin --profile web add dsh-horon
 ```
 
 从 GitHub Release 稳定别名装（不经过 npm）：
@@ -84,6 +86,15 @@ git tag <包目录>-vX.Y.Z && git push origin main --tags
 
 市场条目：`packages/<包目录>/docs/market/guicaiyue__dsh-plugins--packages-<包目录>.yml`。
 改了能力描述/截图后，在包目录里跑 `scripts/market-submit.sh` 更新 awesome-dsh-plugin 的 PR。
+
+### dsh-horon 的额外流水线
+
+`packages/dsh-horon` 除了通用的包发布，还有两条由 `horon.lock.json` 驱动的流水线：
+
+- [`.github/workflows/horon-artifacts.yml`](.github/workflows/horon-artifacts.yml)：按锁定的上游 commit 构建五平台 `horon-app-<platform>-<commit8>.tar.gz`，发到 Release `horon-<commit8>` 并把 sha256 写回 `packages/dsh-horon/horon.lock.json`（资产地址已是 `guicaiyue/dsh-plugins`）。
+- [`.github/workflows/horon-image.yml`](.github/workflows/horon-image.yml)：构建多架构 Horon 服务镜像推 Docker Hub，并跑 `/api/cli` 与 `/api/hook/Stop` 契约冒烟；需要在仓库配 `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` secret（没配时该 workflow 会跳过构建而不是变红）。
+
+发 npm 插件仍推 `dsh-horon-v<version>` 标签；根 `release.yml` 会额外 checkout 锁定 commit 生成 `skills/`，并给 `dsh-horon` 的 `npm publish` 带上 `--provenance`。
 
 ## DSH 升级清单
 
