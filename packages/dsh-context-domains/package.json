@@ -65,10 +65,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/guicaiyue/dsh-context-domains.git"
+    "url": "git+https://github.com/guicaiyue/dsh-plugins.git",
+    "directory": "packages/dsh-context-domains"
   },
-  "homepage": "https://github.com/guicaiyue/dsh-context-domains#readme",
+  "homepage": "https://github.com/guicaiyue/dsh-plugins/tree/main/packages/dsh-context-domains#readme",
   "bugs": {
-    "url": "https://github.com/guicaiyue/dsh-context-domains/issues"
+    "url": "https://github.com/guicaiyue/dsh-plugins/issues"
   }
 }

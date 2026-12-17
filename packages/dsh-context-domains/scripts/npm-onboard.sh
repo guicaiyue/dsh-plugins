@@ -10,7 +10,7 @@
 set -euo pipefail
 
 REGISTRY="https://registry.npmjs.org"
-REPO="guicaiyue/dsh-context-domains"
+REPO="guicaiyue/dsh-plugins"
 PKG="$(node -p "require('./package.json').name")"
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -82,5 +82,5 @@ fi
 
 echo
 echo "完成。之后打标签即自动发版（Release + npm）："
-echo "  npm version patch --no-git-tag-version && git commit -am 'chore: release vX.Y.Z'"
-echo "  git tag vX.Y.Z && git push origin main --tags"
+echo "  npm version patch --no-git-tag-version && git commit -am 'chore: release dsh-context-domains vX.Y.Z'"
+echo "  git tag dsh-context-domains-vX.Y.Z && git push origin main --tags"

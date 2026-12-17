@@ -5,7 +5,7 @@
   "description": "Monorepo for guicaiyue's DeepSeek Harness plugins (dsh-leftpanel, dsh-context-domains, dsh-archify-projects)",
   "license": "MIT",
   "scripts": {
-    "verify": "pnpm -r run verify"
+    "verify": "NODE_ENV=test pnpm -r run verify"
   },
   "engines": {
     "node": ">=22.5.0"

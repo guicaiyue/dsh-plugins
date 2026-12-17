@@ -1,5 +1,5 @@
-url: https://github.com/guicaiyue/dsh-archify-projects
-name: guicaiyue/dsh-archify-projects
+url: https://github.com/guicaiyue/dsh-plugins/tree/main/packages/dsh-archify-projects
+name: guicaiyue/dsh-plugins#dsh-archify-projects
 category: docs
 description:
   en: 'Architecture map workbench: register local repos, let a restricted agent (run as a hidden subagent session) read the code with the archify skill, keep branch-level structure and domain diagrams with concepts, temporary/permanent custom diagrams, read-only Q&A, and pick the analysis model from the models DSH already has configured.'
@@ -8,4 +8,4 @@ description:
 # npm 映射由 nightly 的 scripts/probe-npm.mjs 自动采集（读仓库 package.json 的
 # name，再要求 registry 里该包的 repository 指回同一个 GitHub 仓库）。
 # 稳定别名：每次发版都指向最新 Release，条目不用跟着改版本号
-tarball: https://github.com/guicaiyue/dsh-archify-projects/releases/latest/download/dsh-archify-projects.tgz
+tarball: https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-archify-projects-latest/dsh-archify-projects.tgz

@@ -1,0 +1,52 @@
+name: verify
+
+on:
+  push:
+    branches: [main]
+    tags-ignore: ["**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verify all packages (node 24)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # 组件测试（React 19 的 act）需要非 production 的 React 构建
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.16.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # 三个包各自的 verify（leftpanel / context-domains 是语法检查 + node --test；
+      # archify 还带 build / typecheck / lint / format / deps / vitest）
+      - name: Verify
+        run: pnpm -r run verify
+
+      - name: Pack dry run
+        run: |
+          set -euo pipefail
+          for dir in packages/*/; do
+            echo "== $dir"
+            (cd "$dir" && npm pack --dry-run)
+          done

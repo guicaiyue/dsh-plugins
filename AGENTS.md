@@ -1,0 +1,21 @@
+# dsh-plugins —— 给接手这个仓库的 agent
+
+guicaiyue 的 DSH 插件 monorepo，包在 `packages/*` 下：
+
+- `packages/dsh-leftpanel`（`@xirizhi/dsh-leftpanel`）
+- `packages/dsh-context-domains`（`dsh-context-domains`）
+- `packages/dsh-archify-projects`（`dsh-archify-projects`）
+
+## 规则
+
+1. **改某个包前先读该包的 `AGENTS.md` 与 `README.md`**；行为约束、回归基线以包内文档为准。
+2. 依赖安装用根目录 `pnpm install`（工作区一份 `pnpm-lock.yaml`）；验证用根目录
+   `pnpm run verify`，或 `pnpm --dir packages/<目录> run verify`。不要在运行时使用
+   `workspace:*` 依赖——市场/用户从 git 子目录安装时无法解析 workspace 协议；要共享代码就先发布成独立 npm 包或构建时内联。
+3. **发版只推包级标签 `<包目录>-v<version>`**（不是 `v*`；根目录 `release.yml` 只认 `*-v*` 并校验包内 version）。
+   不要删标签重建（GitHub Release 会变 untagged draft）；发坏了 bump 下一个版本再发。
+4. 市场条目文件名是 `guicaiyue__dsh-plugins--packages-<包目录>.yml`，`url` 带 `/tree/main/packages/<包目录>`；
+   `tarball` 指向 `<包目录>-latest` Release 的稳定别名（旧 `releases/latest/download/...` 在多包共仓下会串包）。不要手写 `npm:` 字段。
+5. 同步/发布不自动进行；往别人仓库开 PR（`scripts/market-submit.sh`）前先问人。
+6. 发布凭据：本仓库需要在 Settings → Secrets 配 `NPM_TOKEN`（旧独立仓库的 secret 不会自动带过来）。
+   旧仓库保留作历史与旧 Release 资产，不再从它们发新版本。

@@ -10,11 +10,11 @@
 #   3. 在 fork 里加 data/plugins/<owner>__<repo>.yml，推分支并开 PR
 set -euo pipefail
 
-OWNER_REPO="guicaiyue/dsh-archify-projects"
+OWNER_REPO="guicaiyue/dsh-plugins"
 UPSTREAM="awesome-dsh-plugin/awesome-dsh-plugin"
-ENTRY_SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/docs/market/guicaiyue__dsh-archify-projects.yml"
+ENTRY_SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/docs/market/guicaiyue__dsh-plugins--packages-dsh-archify-projects.yml"
 ENTRY_NAME="$(basename "$ENTRY_SRC")"
-BRANCH="add-dsh-archify-projects"
+BRANCH="add-dsh-plugins-dsh-archify-projects"
 WORKDIR="$(mktemp -d)"
 
 command -v gh >/dev/null || { echo "需要 GitHub CLI（gh）" >&2; exit 1; }
@@ -57,16 +57,16 @@ if git diff --cached --quiet; then
 else
   git -c user.name="$(git config user.name || echo "$ME")" \
       -c user.email="$(git config user.email || echo "$ME@users.noreply.github.com")" \
-      commit -m "Add $OWNER_REPO"
+      commit -m "Add guicaiyue/dsh-plugins#dsh-archify-projects"
   git push -u origin "$BRANCH" --force-with-lease
 fi
 gh pr create --repo "$UPSTREAM" --base main --head "$ME:$BRANCH" \
-  --title "Add $OWNER_REPO" \
+  --title "Add guicaiyue/dsh-plugins#dsh-archify-projects" \
   --body-file - <<'BODY'
-Adds `guicaiyue/dsh-archify-projects` — an architecture map workbench for DeepSeek Harness: register local repositories, let a restricted agent read the code with the bundled archify skill, and keep branch-level structure and domain diagrams. Supports concept extraction, temporary/permanent custom diagrams, and read-only Q&A per diagram.
+Adds `guicaiyue/dsh-plugins#dsh-archify-projects` — an architecture map workbench for DeepSeek Harness: register local repositories, let a restricted agent read the code with the bundled archify skill, and keep branch-level structure and domain diagrams. Supports concept extraction, temporary/permanent custom diagrams, and read-only Q&A per diagram.
 
 - Declares `dsh.bundle.patch` (`cordis.patch.yml`) and installs with `dsh plugin add`.
-- Publishes a prebuilt tarball at https://github.com/guicaiyue/dsh-archify-projects/releases/latest/download/dsh-archify-projects.tgz (also on npm after the first `npm publish`).
+- Publishes a prebuilt tarball at https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-archify-projects-latest/dsh-archify-projects.tgz (also on npm after the first `npm publish`).
 - Repo has the `dsh-plugin` topic.
 BODY
 

@@ -50,11 +50,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/guicaiyue/dsh-leftpanel.git"
+    "url": "git+https://github.com/guicaiyue/dsh-plugins.git",
+    "directory": "packages/dsh-leftpanel"
   },
-  "homepage": "https://github.com/guicaiyue/dsh-leftpanel#readme",
+  "homepage": "https://github.com/guicaiyue/dsh-plugins/tree/main/packages/dsh-leftpanel#readme",
   "bugs": {
-    "url": "https://github.com/guicaiyue/dsh-leftpanel/issues"
+    "url": "https://github.com/guicaiyue/dsh-plugins/issues"
   },
   "author": {
     "name": "guicaiyue"

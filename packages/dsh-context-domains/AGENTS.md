@@ -36,12 +36,14 @@ npm run verify     # scripts/syntax-check.mjs（全部 .js/.mjs 过 node --check
 
 ## 发版
 
-一次发布 = 一次标签推送。标签必须是 `v<package.json 的 version>`，否则 release workflow 直接失败。
+一次发布 = 推一个**包级标签** `dsh-context-domains-v<version>`，其余全交给仓库根目录的 workflow。
+标签必须与 `packages/dsh-context-domains/package.json` 的 `version` 一致，否则 release workflow 直接失败。
 
 ```bash
+cd packages/dsh-context-domains
 npm version patch --no-git-tag-version
-git commit -am "chore: release vX.Y.Z"
-git tag vX.Y.Z && git push origin main --tags
+git commit -am "chore: release dsh-context-domains vX.Y.Z"
+git tag dsh-context-domains-vX.Y.Z && git push origin main --tags
 ```
 
 **推完之后只有一件手工事**：如果这一版改了插件的能力描述，跑一次
@@ -50,7 +52,7 @@ git tag vX.Y.Z && git push origin main --tags
 scripts/market-submit.sh
 ```
 
-它把插件市场条目（`awesome-dsh-plugin` 的 `data/plugins/guicaiyue__dsh-context-domains.yml`）与仓库里
+它把插件市场条目（`awesome-dsh-plugin` 的 `data/plugins/guicaiyue__dsh-plugins--packages-dsh-context-domains.yml`）与仓库里
 `docs/market/…yml` 对齐并提 PR，幂等、可重复跑；条目没变时什么都不做。
 Release 资产、稳定别名 200、npm 这三件 `release.yml` 自己做，不用人管。
 
@@ -84,5 +86,5 @@ Release 资产、稳定别名 200、npm 这三件 `release.yml` 自己做，不�
   改结构必须写迁移（`lib/store.js` 的 `normalizeDocument`），v0.2 的 `{skills,tools}` 两串
   就是靠迁移合进 `domains` 的。
 - `assets/` 里的截图是真机跑出来的，别用设计稿替换。
-- `docs/market/guicaiyue__dsh-context-domains.yml` 里**不能**手写 `npm:` 字段
+- `docs/market/guicaiyue__dsh-plugins--packages-dsh-context-domains.yml` 里**不能**手写 `npm:` 字段
   （awesome-dsh-plugin 的校验会拒绝），描述必须与代码一致。

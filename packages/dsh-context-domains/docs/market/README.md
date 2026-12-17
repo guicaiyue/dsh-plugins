@@ -4,7 +4,7 @@
 [curated registry `awesome-dsh-plugin`](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)。
 所以「让别人在市场里看到这个插件」= 往那个仓库提一个 YAML 文件的 PR。
 
-本仓库的条目已经写好：[`guicaiyue__dsh-context-domains.yml`](guicaiyue__dsh-context-domains.yml)。
+本包的条目已经写好：[`guicaiyue__dsh-plugins--packages-dsh-context-domains.yml`](guicaiyue__dsh-plugins--packages-dsh-context-domains.yml)。
 `scripts/market-submit.sh` 会把下面的事一次做完（幂等，可重复跑）。
 
 ## 一次性准备
@@ -12,13 +12,14 @@
 1. **发一个版本**（Release 由 GitHub Actions 自动建，不用手工上传）：
 
    ```bash
+   cd packages/dsh-context-domains
    npm version patch --no-git-tag-version    # 或手工改 package.json 的 version
-   git commit -am "chore: release v0.3.1"
-   git tag v0.3.1
+   git commit -am "chore: release dsh-context-domains vX.Y.Z"
+   git tag dsh-context-domains-vX.Y.Z
    git push origin main --tags
    ```
 
-   `.github/workflows/release.yml` 会在标签推送后：跑 `npm run verify` → `npm pack`
+   仓库根目录的 `.github/workflows/release.yml` 会在标签推送后：跑该包 `verify` → `pnpm pack`
    → 建 Release（自动生成 release notes）→ 挂三类资产：
    - `dsh-context-domains-<version>.tgz`（带版本号）
    - `dsh-context-domains.tgz`（**稳定别名**，市场条目指向它，发版不用改 YAML）
@@ -34,7 +35,9 @@
 
 ## 提 PR
 
-文件名必须是 `<owner>__<repo>.yml`，放到那个仓库的 `data/plugins/` 下：
+monorepo 子包的文件名必须是 `<owner>__<repo>--<子路径斜杠换->.yml`（本包为
+`guicaiyue__dsh-plugins--packages-dsh-context-domains.yml`），`url` 指向
+`https://github.com/guicaiyue/dsh-plugins/tree/main/packages/dsh-context-domains`，放到那个仓库的 `data/plugins/` 下：
 
 ```bash
 scripts/market-submit.sh          # 会自动 fork、加 topic、建分支、开 PR
@@ -45,9 +48,9 @@ scripts/market-submit.sh          # 会自动 fork、加 topic、建分支、开
 ```bash
 git clone https://github.com/awesome-dsh-plugin/awesome-dsh-plugin
 cd awesome-dsh-plugin
-cp /path/to/dsh-context-domains/docs/market/guicaiyue__dsh-context-domains.yml data/plugins/
+cp /path/to/dsh-context-domains/docs/market/guicaiyue__dsh-plugins--packages-dsh-context-domains.yml data/plugins/
 git checkout -b add-dsh-context-domains
-git add data/plugins/guicaiyue__dsh-context-domains.yml
+git add data/plugins/guicaiyue__dsh-plugins--packages-dsh-context-domains.yml
 git commit -m "Add guicaiyue/dsh-context-domains"
 git push origin add-dsh-context-domains
 ```
@@ -79,7 +82,7 @@ re-runs by itself and should clear in about 23h」，即 2026-11-10 10:33Z 前�
 3. **要求该包的 `repository` 字段指回同一个 GitHub 仓库**（防抢注）。
 
 `package.json` 里 `repository` 已经指向
-`git+https://github.com/guicaiyue/dsh-context-domains.git`，所以下一次 nightly
+`git+https://github.com/guicaiyue/dsh-plugins.git`，所以下一次 nightly
 （`build-site.yml`，每天 `02:23 UTC` ≈ 北京 10:23）会自动补上版本号与下载量。
 
 ## 图标与截图：声明在自己仓库里
@@ -94,7 +97,7 @@ re-runs by itself and should clear in about 23h」，即 2026-11-10 10:33Z 前�
 `url / name / category / description / icon / tarball / file` 这些键），**不读 README 摘要**。
 所以插件多了个能力（例如 0.4.0 的压缩阈值计数器、0.4.1 的弹层限高滚动），
 README 改了还不够：两个语种都要在条目里补一句，再跑一次 `scripts/market-submit.sh`
-把 `data/plugins/guicaiyue__dsh-context-domains.yml` 更新过去 —— 那个脚本幂等，已有条目内容不同就提交、
+把 `data/plugins/guicaiyue__dsh-plugins--packages-dsh-context-domains.yml` 更新过去 —— 那个脚本幂等，已有条目内容不同就提交、
 内容一致就跳过。描述必须单行（校验会拒多行），也不要写 `: ` 这种未加引号的冒号空格。
 
 ## 会不会自动出现

@@ -44,13 +44,14 @@ npm view dsh-archify-projects dist.tarball --registry=https://registry.npmjs.org
 3. 之后打标签即自动发：
 
    ```bash
+   cd packages/dsh-archify-projects
    npm version patch --no-git-tag-version
-   git commit -am "chore: release v0.1.1"
-   git tag v0.1.1 && git push origin main --tags
+   git commit -am "chore: release dsh-archify-projects vX.Y.Z"
+   git tag dsh-archify-projects-vX.Y.Z && git push origin main --tags
    ```
 
-   `.github/workflows/release.yml` 会先建 GitHub Release（始终），再因为 `NPM_TOKEN`
-   存在而跑 `npm publish`。没配 secret 时这一步跳过，其它照常。
+   仓库根目录的 `.github/workflows/release.yml` 会先建版本化 GitHub Release（始终），
+   再因为 `NPM_TOKEN` 存在而跑 `npm publish`。没配 secret 时这一步跳过，其它照常。
 
 ## 3.5 发布被 2FA 挡住（E403）
 
@@ -93,7 +94,7 @@ npm publish --access public --registry=https://registry.npmjs.org
 ## 4. 版本号与 tag 的关系
 
 - `package.json` 的 `version` 是唯一真相；
-- 标签必须是 `v<version>`，否则 release workflow 直接失败；
+- 标签必须是 `dsh-archify-projects-v<version>`，否则 release workflow 直接失败；
 - npm 不允许覆盖已发布版本：改代码后必须 bump version 才能再发。
 
 ## 5. 常见错误

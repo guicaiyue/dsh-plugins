@@ -36,13 +36,14 @@ npm view dsh-context-domains version --registry=https://registry.npmjs.org
 3. 之后打标签即自动发：
 
    ```bash
+   cd packages/dsh-context-domains
    npm version patch --no-git-tag-version
-   git commit -am "chore: release v0.3.1"
-   git tag v0.3.1 && git push origin main --tags
+   git commit -am "chore: release dsh-context-domains vX.Y.Z"
+   git tag dsh-context-domains-vX.Y.Z && git push origin main --tags
    ```
 
-   `.github/workflows/release.yml` 会先建 GitHub Release（始终），再因为 `NPM_TOKEN`
-   存在而跑 `npm publish`。没配 secret 时这一步跳过，其它照常。
+   仓库根目录的 `.github/workflows/release.yml` 会先建版本化 GitHub Release（始终），
+   再因为 `NPM_TOKEN` 存在而跑 `npm publish`。没配 secret 时这一步跳过，其它照常。
 
 4. 推完之后，只有一件事可能还要人做：**这一版改了插件的能力描述**，就再跑一次
 
@@ -50,7 +51,7 @@ npm view dsh-context-domains version --registry=https://registry.npmjs.org
    scripts/market-submit.sh
    ```
 
-   它把 `awesome-dsh-plugin` 的 `data/plugins/guicaiyue__dsh-context-domains.yml` 与仓库里
+   它把 `awesome-dsh-plugin` 的 `data/plugins/guicaiyue__dsh-plugins--packages-dsh-context-domains.yml` 与仓库里
    `docs/market/…yml` 对齐并提 PR（幂等，条目没变时什么都不做）。条目里没有版本号字段，
    `tarball` 指向稳定别名，所以**只有描述/截图这类内容变了才需要跑**。
 
@@ -87,7 +88,7 @@ npm publish --access public --registry=https://registry.npmjs.org --otp=123456
 ## 4. 版本号与 tag 的关系
 
 - `package.json` 的 `version` 是唯一真相；
-- 标签必须是 `v<version>`，否则 release workflow 直接失败；
+- 标签必须是 `dsh-context-domains-v<version>`，否则 release workflow 直接失败；
 - npm 不允许覆盖已发布版本：改代码后必须 bump version 才能再发。
 
 ## 5. 两个 registry 的坑（本仓库都踩过）

@@ -91,10 +91,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/guicaiyue/dsh-archify-projects.git"
+    "url": "git+https://github.com/guicaiyue/dsh-plugins.git",
+    "directory": "packages/dsh-archify-projects"
   },
-  "homepage": "https://github.com/guicaiyue/dsh-archify-projects#readme",
+  "homepage": "https://github.com/guicaiyue/dsh-plugins/tree/main/packages/dsh-archify-projects#readme",
   "bugs": {
-    "url": "https://github.com/guicaiyue/dsh-archify-projects/issues"
+    "url": "https://github.com/guicaiyue/dsh-plugins/issues"
   }
 }

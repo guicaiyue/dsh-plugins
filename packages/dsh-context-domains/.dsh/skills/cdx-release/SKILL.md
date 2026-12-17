@@ -5,7 +5,8 @@ description: 给 dsh-context-domains 发一版并确认真的上线了。中台�
 
 # dsh-context-domains 上线
 
-**上线 = 一次 tag 推送。** `release.yml` 只认 `push: tags: ['v*']`，只 commit + push main 会让 `verify` 绿但 npm 和 Release 资产都不动——看起来成功，其实没上线。
+**上线 = 一次包级 tag 推送。** 仓库根目录的 `release.yml` 只认 `push: tags: ['*-v*']`，本包的标签是
+`dsh-context-domains-v<版本>`。只 commit + push main 会让 `verify` 绿但 npm 和 Release 资产都不动——看起来成功，其实没上线。
 
 流水线全图（你在哪一步、上下各是谁、哪些拦截是真的）见 `docs/auto-release-pipeline.md`。
 
@@ -13,12 +14,12 @@ description: 给 dsh-context-domains 发一版并确认真的上线了。中台�
 
 1. **工作树干净**：`git status --short` 必须空。有未提交改动就停下问。
 2. **本地没落后**：`git fetch && git log --oneline origin/main..main` 必须空。
-3. **检查全绿**：`npm run verify`。**只有这一道**——这个仓库没有 `typecheck`、没有 `format:check`、没有 tsconfig。CI 的 `release.yml` 里 `Verify` 那一步跑的也是它。
-4. **版本号对得上**：`node -p "require('./package.json').version"` 和 `git tag --list "v*" | tail -1` 比。**已存在的版本号不能重发**——`release.yml` 先校验 `tag == v<package.json version>`，推同名 tag 不会触发新发布。
+3. **检查全绿**：在 `packages/dsh-context-domains` 里跑 `npm run verify`。**只有这一道**——这个包没有 `typecheck`、没有 `format:check`、没有 tsconfig。CI 的 `release.yml` 里 `Verify` 那一步跑的也是它。
+4. **版本号对得上**：`node -p "require('./package.json').version"` 和 `git tag --list "dsh-context-domains-v*" | tail -1` 比。**已存在的版本号不能重发**——`release.yml` 先校验 `tag == dsh-context-domains-v<package.json version>`，推同名 tag 不会触发新发布。
 
 ## bump 级别
 
-看 `git log --oneline v<上一版>..HEAD`：
+看 `git log --oneline dsh-context-domains-v<上一版>..HEAD -- .`：
 
 - 全是文档 / CI / 注释 / 资产 → `patch`
 - 有 `feat` / 新能力 → `minor`
@@ -27,6 +28,9 @@ description: 给 dsh-context-domains 发一版并确认真的上线了。中台�
 ## 步骤
 
 ```bash
+# 0. 在包目录里操作
+cd packages/dsh-context-domains
+
 # 1. 补 CHANGELOG：在顶部插一条 ## <新版本>，写清这版改了什么
 #    npm version 不会做这件事，得手写
 
@@ -35,8 +39,8 @@ npm version patch --no-git-tag-version
 
 # 3. 提交 + 打标签 + 一次推上去（别分两次）
 git add -A
-git commit -m "chore: release v<版本>"
-git tag v<版本>
+git commit -m "chore: release dsh-context-domains v<版本>"
+git tag dsh-context-domains-v<版本>
 git push origin main --tags
 ```
 
@@ -50,14 +54,14 @@ git push origin main --tags
 gh run watch $(gh run list --workflow=release.yml -L1 --json databaseId --jq '.[0].databaseId')
 ```
 
-日志里必须有这四行，缺一行就是没上线：
+日志里必须有这几行，缺一行就是没上线：
 
 ```
-Resolve version and check the tag matches   → package.json version: <版本> / ref/tag: v<版本>
+Resolve package from tag                    → dir=dsh-context-domains / version=<版本> / name=dsh-context-domains / tag=dsh-context-domains-v<版本>
 Publish to npm (optional)                   → npm notice Publishing to https://registry.npmjs.org/
                                               + dsh-context-domains@<版本>
-Verify the stable download URL              → try 1: 200 .../releases/latest/download/dsh-context-domains.tgz
-Summary                                     → 版本：<版本>
+Verify the stable download URL              → try 1: 200 .../releases/download/dsh-context-domains-latest/dsh-context-domains.tgz
+Summary                                     → 包：`dsh-context-domains` / 版本：`<版本>`
 ```
 
 然后**独立复核**，不看 CI 自己的结论：
@@ -69,7 +73,7 @@ curl -s --noproxy '*' https://registry.npmjs.org/dsh-context-domains \
   | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);console.log("latest:",j["dist-tags"].latest,"有<版本>:",!!j.versions["<版本>"])})'
 
 curl -sIL -o /dev/null -w '%{http_code}\n' \
-  https://github.com/guicaiyue/dsh-context-domains/releases/latest/download/dsh-context-domains.tgz
+  https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-context-domains-latest/dsh-context-domains.tgz
 ```
 
 **2026-11-23 踩过**：`npm view` 报 404 让我差点判成发布失败，实际是本地 `http_proxy=127.0.0.1:7897` 缓存了旧 packument。绕代理一查，`latest` 早就是新版本了。
@@ -77,7 +81,7 @@ curl -sIL -o /dev/null -w '%{http_code}\n' \
 ## 市场条目
 
 ```bash
-git diff v<上一版>..v<新版本> -- docs/market/
+git diff dsh-context-domains-v<上一版>..dsh-context-domains-v<新版本> -- docs/market/
 ```
 
 空就不管。非空才跑 `scripts/market-submit.sh`（幂等，可重复跑）。

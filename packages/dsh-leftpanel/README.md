@@ -26,15 +26,15 @@
 
 | 刷新后未选择：左栏只有「集合」 | 悬浮展开 |
 | --- | --- |
-| ![空态](https://raw.githubusercontent.com/guicaiyue/dsh-leftpanel/main/docs/screenshots/shot-collection-fresh.png?v=1) | ![展开](https://raw.githubusercontent.com/guicaiyue/dsh-leftpanel/main/docs/screenshots/shot-collection-open.png?v=1) |
+| ![空态](https://raw.githubusercontent.com/guicaiyue/dsh-plugins/main/packages/dsh-leftpanel/docs/screenshots/shot-collection-fresh.png?v=1) | ![展开](https://raw.githubusercontent.com/guicaiyue/dsh-plugins/main/packages/dsh-leftpanel/docs/screenshots/shot-collection-open.png?v=1) |
 
 | 选中之后：行变 `集合 / 图标 名称` | 折叠成图标轨 |
 | --- | --- |
-| ![已选](https://raw.githubusercontent.com/guicaiyue/dsh-leftpanel/main/docs/screenshots/shot-collection-selected.png?v=1) | ![图标轨](https://raw.githubusercontent.com/guicaiyue/dsh-leftpanel/main/docs/screenshots/shot-collection-rail.png?v=1) |
+| ![已选](https://raw.githubusercontent.com/guicaiyue/dsh-plugins/main/packages/dsh-leftpanel/docs/screenshots/shot-collection-selected.png?v=1) | ![图标轨](https://raw.githubusercontent.com/guicaiyue/dsh-plugins/main/packages/dsh-leftpanel/docs/screenshots/shot-collection-rail.png?v=1) |
 
 设置页（原页面不变，只多一行开关）：
 
-![设置](https://raw.githubusercontent.com/guicaiyue/dsh-leftpanel/main/docs/screenshots/shot-settings.png?v=1)
+![设置](https://raw.githubusercontent.com/guicaiyue/dsh-plugins/main/packages/dsh-leftpanel/docs/screenshots/shot-settings.png?v=1)
 
 设计稿在 `mock/`：`collection-final.html` 是**定稿**（与实现一致，三个画板竖着排：收起 / 悬浮展开 / 空态），
 `index.html` 是索引页。`mock/` 里**只有这两个 html**，整个仓库也只有这两个——早期候选（A 单列面包屑、
@@ -62,7 +62,7 @@ dsh-docker 容器（那台只装了 3 个面板插件，所以徽标 3、卡片 
 dsh plugin --profile web add @xirizhi/dsh-leftpanel
 
 # 或直接拿 GitHub Release 上的构建物（不经过 npm）
-dsh plugin --profile web add https://github.com/guicaiyue/dsh-leftpanel/releases/latest/download/dsh-leftpanel.tgz
+dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-leftpanel-latest/dsh-leftpanel.tgz
 ```
 
 **装完要不要重启**：只有 `client/client.js` 变的版本（0.1.2–0.1.4 都是）装完**刷新页面**就是新版，
@@ -84,7 +84,7 @@ dsh plugin --profile web add https://github.com/guicaiyue/dsh-leftpanel/releases
 
 ```bash
 curl -sL -o dsh-leftpanel.tgz \
-  https://github.com/guicaiyue/dsh-leftpanel/releases/latest/download/dsh-leftpanel.tgz
+  https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-leftpanel-latest/dsh-leftpanel.tgz
 sha256sum dsh-leftpanel.tgz        # 与 Release 里的 SHA256SUMS.txt 比对
 scp dsh-leftpanel.tgz HOST:/path/to/plugins-dist/dsh-leftpanel-<version>.tgz
 ssh HOST 'cd /path/to/dsh && dsh plugin --profile web add file:/path/to/plugins-dist/dsh-leftpanel-<version>.tgz'
@@ -219,16 +219,20 @@ docker compose restart dsh      # 改 client/index 后都要重启
 
 ## 发版
 
-一次发布 = 一次标签推送，标签必须是 `v<package.json 的 version>`，否则 `release.yml` 直接失败。
+一次发布 = 推一个**包级标签** `<包目录>-v<版本>`（本包是 `dsh-leftpanel-v0.1.5` 这种），
+标签与 `packages/dsh-leftpanel/package.json` 的 `version` 不一致时 `release.yml` 直接失败。
+仓库根目录的 workflow 只发这个包，其它包不受影响。
 
 ```bash
+cd packages/dsh-leftpanel
 npm version patch --no-git-tag-version
-git commit -am "chore: release vX.Y.Z"
-git tag vX.Y.Z && git push origin main --tags
+git commit -am "chore: release dsh-leftpanel vX.Y.Z"
+git tag dsh-leftpanel-vX.Y.Z && git push origin main --tags
 ```
 
-workflow 会：跑 `npm run verify` → 校验标签与版本一致 → `npm pack` → 建 GitHub Release 并挂
-`xirizhi-dsh-leftpanel-<version>.tgz` + 稳定别名 `dsh-leftpanel.tgz` + `SHA256SUMS.txt` → 若仓库配了
+workflow 会：跑该包的 `verify` → 校验标签与版本一致 → 打包 → 建版本化 GitHub Release
+（`dsh-leftpanel-<version>.tgz` + 稳定别名 `dsh-leftpanel.tgz` + `SHA256SUMS.txt`），同时更新
+固定标签 `dsh-leftpanel-latest` 的 Release（市场条目的别名地址指向它）→ 若仓库配了
 `NPM_TOKEN` secret 就发 npm（幂等，已存在则跳过）→ 自检稳定下载地址是 200。
 
 **改了能力描述或截图**，发版后还要更新插件市场条目：
@@ -237,7 +241,7 @@ workflow 会：跑 `npm run verify` → 校验标签与版本一致 → `npm pac
 scripts/market-submit.sh
 ```
 
-它幂等：给仓库加 `dsh-plugin` topic、fork `awesome-dsh-plugin`、把 `docs/market/guicaiyue__dsh-leftpanel.yml`
+它幂等：给仓库加 `dsh-plugin` topic、fork `awesome-dsh-plugin`、把 `docs/market/guicaiyue__dsh-plugins--packages-dsh-leftpanel.yml`
 提成 PR。条目里没有版本号字段，`tarball` 指向稳定别名，所以只有描述/截图变了才需要重跑。
 
 ## 许可

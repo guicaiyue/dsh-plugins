@@ -1,0 +1,84 @@
+# dsh-plugins
+
+guicaiyue 的 DeepSeek Harness 插件 monorepo。**代码库是一份，安装仍然是各自独立的插件**：
+每个包有自己的 npm 包名、版本号与 `dsh.bundle.patch`，`dsh plugin add` 一次只装一个。
+
+## 包
+
+| 目录 | npm 包 | 说明 |
+|---|---|---|
+| [`packages/dsh-leftpanel`](packages/dsh-leftpanel) | `@xirizhi/dsh-leftpanel` | 左侧菜单「集合」行 + 双列卡片 |
+| [`packages/dsh-context-domains`](packages/dsh-context-domains) | `dsh-context-domains` | 会话顶部领域条 + 设置页领域管理 |
+| [`packages/dsh-archify-projects`](packages/dsh-archify-projects) | `dsh-archify-projects` | 架构建模工作台 |
+
+每个包自己的约束、开发与验证细节以包内 `AGENTS.md` / `README.md` 为准。
+
+## 安装
+
+每个插件单独装（profile 默认 `web`）：
+
+```bash
+dsh plugin --profile web add @xirizhi/dsh-leftpanel
+dsh plugin --profile web add dsh-context-domains
+dsh plugin --profile web add dsh-archify-projects
+```
+
+从 GitHub Release 稳定别名装（不经过 npm）：
+
+```bash
+dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/<包目录>-latest/<alias>.tgz
+# 例：https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-leftpanel-latest/dsh-leftpanel.tgz
+```
+
+从本仓库源码装（本地开发，link 到单个包）：
+
+```bash
+dsh plugin --profile web add link:/absolute/path/to/dsh-plugins/packages/<包目录>
+```
+
+> 不推荐从 git 源码装带构建步骤的包（archify 的 `lib/`、`dist/` 不进仓库）。
+
+## 开发
+
+需要 Node >= 22.5 和 pnpm 12。
+
+```bash
+pnpm install                                   # 根目录安装全部包依赖（一份 pnpm-lock.yaml）
+pnpm run verify                                # 跑所有包的 verify
+pnpm --dir packages/dsh-leftpanel run verify   # 只跑一个包
+```
+
+## 发版
+
+推**包级标签**，标签名必须是 `<包目录>-v<版本>`，且与 `packages/<包目录>/package.json` 的 version 一致：
+
+```bash
+cd packages/<包目录>
+npm version patch --no-git-tag-version   # 或手工改该包 package.json 的 version
+git commit -am "chore: release <包目录> vX.Y.Z"
+git tag <包目录>-vX.Y.Z && git push origin main --tags
+```
+
+仓库根目录的 `.github/workflows/release.yml` 只发标签对应的那个包：
+`verify`（不绿不发）→ 校验标签与包内 version 一致 → `pnpm pack` →
+建版本化 Release `<包目录>-vX.Y.Z`（`<pack>-<version>.tgz` + `<pack>.tgz` + `SHA256SUMS.txt`）→
+更新固定标签 `<包目录>-latest` 的 Release（供市场条目的稳定别名地址使用）→
+有 `NPM_TOKEN` secret 就 `npm publish`（幂等）→ 自检稳定别名 200。
+
+> 多包共仓时 `releases/latest/download/...` 会指向最近发布的那个包，市场条目不要再用它；
+> 统一用 `releases/download/<包目录>-latest/<alias>.tgz`。
+
+市场条目：`packages/<包目录>/docs/market/guicaiyue__dsh-plugins--packages-<包目录>.yml`。
+改了能力描述/截图后，在包目录里跑 `scripts/market-submit.sh` 更新 awesome-dsh-plugin 的 PR。
+
+## DSH 升级清单
+
+1. 在单仓库内一次改完受影响的包：`engines.dsh` 与 DSH API 适配。
+2. 根目录 `pnpm install && pnpm run verify`。
+3. 哪个包需要发布，就推哪个包的 `<包目录>-v<版本>` 标签（可一次推多个）。
+
+## 从旧仓库迁移
+
+原独立仓库（`guicaiyue/dsh-leftpanel`、`guicaiyue/dsh-context-domains`、`guicaiyue/dsh-archify-projects`）
+保留作历史与旧 Release 资产；新版本只从本仓库发布。各包提交历史已用 git subtree 保留在本仓库。
+本仓库需要在 Settings → Secrets 配 `NPM_TOKEN` 才能自动 `npm publish`；`dsh-plugin` topic 供插件市场校验。

@@ -1,0 +1,210 @@
+name: release
+
+# 推一个包级标签就发该包的一版：
+#   <package-dir>-v<version>，例如 dsh-leftpanel-v0.1.5
+# 只发标签指向的那个包；其它包不受影响。
+#
+# 例：
+#   cd packages/dsh-leftpanel
+#   npm version patch --no-git-tag-version
+#   git commit -am "chore: release dsh-leftpanel v0.1.5"
+#   git tag dsh-leftpanel-v0.1.5 && git push origin main --tags
+#
+# 版本号以该包 package.json 为准：标签与它不一致时任务直接失败，不发版。
+#
+# 发完后如果这一版改了能力描述或截图，再手动跑该包目录下的 scripts/market-submit.sh
+# 更新插件市场条目（幂等）。
+
+on:
+  push:
+    tags: ["*-v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "要发布的标签（格式 <package-dir>-v<version>，例如 dsh-leftpanel-v0.1.5）"
+        required: true
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: build + pack + publish release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # 组件测试（React 19 的 act）需要非 production 的 React 构建
+      NODE_ENV: test
+      HAS_NPM_TOKEN: ${{ secrets.NPM_TOKEN != '' && '1' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.16.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+
+      - name: Resolve package from tag
+        id: meta
+        run: |
+          set -euo pipefail
+          REF_TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            REF_TAG="${{ inputs.tag }}"
+          fi
+          node .github/scripts/release-meta.mjs "$REF_TAG" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # 发布前必须绿；不绿就不发版，避免把坏包挂到 Release 上
+      - name: Verify
+        run: |
+          set -euo pipefail
+          cd "packages/${{ steps.meta.outputs.dir }}"
+          pnpm run verify
+
+      - name: Pack
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/out"
+          cd "packages/${{ steps.meta.outputs.dir }}"
+          pnpm pack --pack-destination "$RUNNER_TEMP/out"
+          ls -la "$RUNNER_TEMP/out"
+
+      # 统一资产名：<pack>-<version>.tgz（带版本）、<pack>.tgz（稳定别名）、SHA256SUMS.txt
+      - name: Prepare assets
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.meta.outputs.version }}"
+          PACK="${{ steps.meta.outputs.pack }}"
+          OUT="$RUNNER_TEMP/out"
+          BUILT="$(ls "$OUT"/*.tgz | head -1)"
+          TARGET="$OUT/${PACK}-${VERSION}.tgz"
+          if [ "$BUILT" != "$TARGET" ]; then
+            cp "$BUILT" "$TARGET"
+            rm -f "$BUILT"
+          fi
+          cp "$TARGET" "$OUT/${PACK}.tgz"
+          ls -la "$OUT"/*.tgz
+          sha256sum "$TARGET" "$OUT/${PACK}.tgz" | tee "$OUT/SHA256SUMS.txt"
+
+      # 版本化 Release：tag = <package-dir>-v<version>
+      - name: Create versioned GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.meta.outputs.tag }}"
+          PACK="${{ steps.meta.outputs.pack }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release $TAG 已存在，改为补充资产"
+          else
+            gh release create "$TAG" --title "${PACK} ${VERSION}" --generate-notes
+          fi
+          gh release upload "$TAG" \
+            "$RUNNER_TEMP/out/${PACK}-${VERSION}.tgz" \
+            "$RUNNER_TEMP/out/${PACK}.tgz" \
+            "$RUNNER_TEMP/out/SHA256SUMS.txt" \
+            --clobber
+
+      # 稳定别名 Release：tag = <package-dir>-latest。
+      # 因为多包共用仓库时 releases/latest 只指向最近一次发布，市场条目改用
+      # releases/download/<package-dir>-latest/<pack>.tgz 这个按包固定的地址。
+      - name: Update stable alias release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          STABLE="${{ steps.meta.outputs.dir }}-latest"
+          PACK="${{ steps.meta.outputs.pack }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          if ! gh release view "$STABLE" >/dev/null 2>&1; then
+            gh release create "$STABLE" \
+              --title "${PACK} latest" \
+              --notes "Rolling stable alias for ${PACK}. Points at the newest published tarball; see the versioned ${PACK}-v* release for release notes." \
+              --target "${GITHUB_SHA}"
+          fi
+          gh release upload "$STABLE" \
+            "$RUNNER_TEMP/out/${PACK}.tgz" \
+            "$RUNNER_TEMP/out/${PACK}-${VERSION}.tgz" \
+            "$RUNNER_TEMP/out/SHA256SUMS.txt" \
+            --clobber
+
+      # 可选：仓库里配了 NPM_TOKEN secret 才发 npm；没配就跳过，不发红。
+      # 幂等：该版本 tarball 已经 200 就跳过，重跑不会撞 EPUBLISHCONFLICT。
+      - name: Publish to npm (optional)
+        if: ${{ env.HAS_NPM_TOKEN == '1' }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          PKG_NAME="${{ steps.meta.outputs.name }}"
+          PACK="${{ steps.meta.outputs.pack }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          TGZ="$RUNNER_TEMP/out/${PACK}-${VERSION}.tgz"
+          ENC_ID="$(node -p "process.argv[1].replace('/', '%2f')" "$PKG_NAME")"
+          TARBALL="https://registry.npmjs.org/${ENC_ID}/-/${PACK}-${VERSION}.tgz"
+          if [ "$(curl -sIL -o /dev/null -w '%{http_code}' "$TARBALL")" = "200" ]; then
+            echo "${PKG_NAME}@${VERSION} 的 tarball 已经能下载，跳过发布：$TARBALL"
+          else
+            npm publish "$TGZ" --access public --registry https://registry.npmjs.org || {
+              if [ "$(curl -sIL -o /dev/null -w '%{http_code}' "$TARBALL")" = "200" ]; then
+                echo "publish 报错但 tarball 已存在，视为已发布"
+              else
+                exit 1
+              fi
+            }
+          fi
+          for i in $(seq 1 12); do
+            if npm view "${PKG_NAME}@${VERSION}" version --registry https://registry.npmjs.org >/dev/null 2>&1; then
+              echo "registry 已能看到 ${PKG_NAME}@${VERSION}"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::warning::npm publish 已返回成功，但 registry 元数据 3 分钟内还没刷新，稍后自行核对"
+
+      - name: Verify the stable download URL
+        run: |
+          set -euo pipefail
+          URL="${{ github.server_url }}/${{ github.repository }}/releases/download/${{ steps.meta.outputs.dir }}-latest/${{ steps.meta.outputs.pack }}.tgz"
+          for i in $(seq 1 10); do
+            CODE="$(curl -sIL -o /dev/null -w '%{http_code}' "$URL" || true)"
+            echo "try $i: $CODE $URL"
+            if [ "$CODE" = "200" ]; then exit 0; fi
+            sleep 6
+          done
+          echo "::error::稳定别名下载地址不是 200：$URL"
+          exit 1
+
+      - name: Summary
+        run: |
+          {
+            echo "### 发布完成"
+            echo ""
+            echo "- 包：\`${{ steps.meta.outputs.name }}\`"
+            echo "- 版本：\`${{ steps.meta.outputs.version }}\`"
+            echo "- 资产：\`${{ steps.meta.outputs.pack }}-${{ steps.meta.outputs.version }}.tgz\` + 稳定别名 \`${{ steps.meta.outputs.pack }}.tgz\` + \`SHA256SUMS.txt\`"
+            echo "- 发布标签：\`${{ steps.meta.outputs.tag }}\`；稳定别名标签：\`${{ steps.meta.outputs.dir }}-latest\`"
+            echo "- 安装（GitHub Release 别名）："
+            echo '  ```sh'
+            echo "  dsh plugin --profile web add ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ steps.meta.outputs.dir }}-latest/${{ steps.meta.outputs.pack }}.tgz"
+            echo '  ```'
+            echo "- 安装（npm）："
+            echo '  ```sh'
+            echo "  dsh plugin --profile web add ${{ steps.meta.outputs.name }}@${{ steps.meta.outputs.version }}"
+            echo '  ```'
+          } >> "$GITHUB_STEP_SUMMARY"

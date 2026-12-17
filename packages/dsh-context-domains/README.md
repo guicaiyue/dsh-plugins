@@ -1,8 +1,8 @@
-<img src="https://raw.githubusercontent.com/guicaiyue/dsh-context-domains/main/assets/icon-180.png" width="72" align="left" hspace="12" vspace="4" alt="dsh-context-domains">
+<img src="https://raw.githubusercontent.com/guicaiyue/dsh-plugins/main/packages/dsh-context-domains/assets/icon-180.png" width="72" align="left" hspace="12" vspace="4" alt="dsh-context-domains">
 
 # dsh-context-domains
 
-[![verify](https://github.com/guicaiyue/dsh-context-domains/actions/workflows/verify.yml/badge.svg)](https://github.com/guicaiyue/dsh-context-domains/actions/workflows/verify.yml)
+[![verify](https://github.com/guicaiyue/dsh-plugins/actions/workflows/verify.yml/badge.svg)](https://github.com/guicaiyue/dsh-plugins/actions/workflows/verify.yml)
 [![npm](https://img.shields.io/npm/v/dsh-context-domains.svg)](https://www.npmjs.com/package/dsh-context-domains)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -18,7 +18,7 @@
   显示开关可切「全部成员 / 已选 / 未选」；新建领域默认勾上「默认启用」。不想一条条勾时，
   点左列 `＋ 新建` 旁的 `✦`，弹窗里是给 AI 的归类 prompt，一键复制。
 
-![领域条右端：绿点=已加载、灰点=未加载，最右边是压缩阈值计数器](https://raw.githubusercontent.com/guicaiyue/dsh-context-domains/main/assets/shot-bar.png?v=3)
+![领域条右端：绿点=已加载、灰点=未加载，最右边是压缩阈值计数器](https://raw.githubusercontent.com/guicaiyue/dsh-plugins/main/packages/dsh-context-domains/assets/shot-bar.png?v=3)
 
 ---
 
@@ -28,22 +28,22 @@
 
 **在真实会话里的位置** —— 会话头正下方一条，不占输入区、不挡消息：
 
-![会话里的领域条：标签页下方那条就是，最右端是压缩阈值计数器](https://raw.githubusercontent.com/guicaiyue/dsh-context-domains/main/assets/shot-session.png?v=3)
+![会话里的领域条：标签页下方那条就是，最右端是压缩阈值计数器](https://raw.githubusercontent.com/guicaiyue/dsh-plugins/main/packages/dsh-context-domains/assets/shot-session.png?v=3)
 
 **新会话也一样** —— 开会话前就能定好这次要哪些能力：
 
-![新会话页顶部的领域条（右端同样是计数器）](https://raw.githubusercontent.com/guicaiyue/dsh-context-domains/main/assets/shot-bar-blank.png?v=3)
+![新会话页顶部的领域条（右端同样是计数器）](https://raw.githubusercontent.com/guicaiyue/dsh-plugins/main/packages/dsh-context-domains/assets/shot-bar-blank.png?v=3)
 
 **一个领域里同时装技能和工具** —— 悬停展开，名字用顿号连起来（这个领域：技能 4 项、工具 3 项）。
 成员多的领域不会把弹层拉到遮住半个对话区：上限是视口 55%，头（领域名 + 项数）和尾（那条操作提示）
 固定，中间清单自己滚：
 
-![混装领域展开：技能 4 项、工具 3 项；超出高度上限时清单在面板内滚动](https://raw.githubusercontent.com/guicaiyue/dsh-context-domains/main/assets/shot-members-zoom.png?v=4)
+![混装领域展开：技能 4 项、工具 3 项；超出高度上限时清单在面板内滚动](https://raw.githubusercontent.com/guicaiyue/dsh-plugins/main/packages/dsh-context-domains/assets/shot-members-zoom.png?v=4)
 
 **设置 → 上下文领域** —— 左列领域清单（项数、已选/总数、默认标记）；右列是编辑器：
 名称、说明、默认启用、搜索成员，然后「全部 / 技能 / 工具」页签与「全部成员 / 已选 / 未选」筛选：
 
-![设置页：左侧领域清单，右侧名称、说明、默认启用、搜索与成员勾选网格](https://raw.githubusercontent.com/guicaiyue/dsh-context-domains/main/assets/shot-settings-zoom.png?v=4)
+![设置页：左侧领域清单，右侧名称、说明、默认启用、搜索与成员勾选网格](https://raw.githubusercontent.com/guicaiyue/dsh-plugins/main/packages/dsh-context-domains/assets/shot-settings-zoom.png?v=4)
 
 ---
 
@@ -54,7 +54,7 @@
 dsh plugin --profile web add dsh-context-domains
 
 # 或 GitHub Release 上的 tarball
-dsh plugin --profile web add https://github.com/guicaiyue/dsh-context-domains/releases/latest/download/dsh-context-domains.tgz
+dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-context-domains-latest/dsh-context-domains.tgz
 
 # 本地开发
 dsh plugin --profile web add link:/workspace/dsh-context-domains
@@ -82,7 +82,7 @@ dsh plugin --profile web add link:/workspace/dsh-context-domains
 
 ## 压缩阈值（条最右边那个计数器）
 
-![压缩阈值计数器：左减右加，中间是数字，单位 10 万 token](https://raw.githubusercontent.com/guicaiyue/dsh-context-domains/main/assets/shot-budget.png)
+![压缩阈值计数器：左减右加，中间是数字，单位 10 万 token](https://raw.githubusercontent.com/guicaiyue/dsh-plugins/main/packages/dsh-context-domains/assets/shot-budget.png)
 
 条最右端的 `− 5 +`：左减右加、中间是数字，**单位 10 万 token**（`5` = 50 万，`2` = 20 万是下限）。
 到数就压，改完下一轮生效，不用重启；悬停能看到换算、已接管几个压缩引擎、以及降级原因。
@@ -169,21 +169,22 @@ node test/e2e/mcp.mjs  http://127.0.0.1:3080       # 端到端：MCP 工具整�
 
 ## 发版（git workflow）
 
-一次发布 = 一次标签推送，其余全交给 CI：
+一次发布 = 推一个**包级标签** `<包目录>-v<版本>`（本包是 `dsh-context-domains-v0.4.6` 这种），其余全交给 CI：
 
 ```bash
+cd packages/dsh-context-domains
 npm version patch --no-git-tag-version     # 或手工改 package.json 的 version
-git commit -am "chore: release v0.3.1"
-git tag v0.3.1 && git push origin main --tags
+git commit -am "chore: release dsh-context-domains vX.Y.Z"
+git tag dsh-context-domains-vX.Y.Z && git push origin main --tags
 ```
 
 | 触发 | workflow | 干什么 |
 |---|---|---|
-| push / PR 到 `main` | [`verify.yml`](.github/workflows/verify.yml) | `npm run verify` + `npm pack --dry-run` |
-| 推 `v*` 标签 | [`release.yml`](.github/workflows/release.yml) | 质量门 → 版本与标签一致性检查 → 打包 → 建 Release（带版本号 tgz + 稳定别名 `dsh-context-domains.tgz` + `SHA256SUMS.txt`）→ 有 `NPM_TOKEN` 就 `npm publish` |
+| push / PR 到 `main` | [`verify.yml`](../../.github/workflows/verify.yml) | 全部包 `verify` + 各包 `npm pack --dry-run` |
+| 推 `dsh-context-domains-v*` 标签 | [`release.yml`](../../.github/workflows/release.yml) | 质量门 → 版本与标签一致性检查 → 打包 → 建 Release（带版本号 tgz + 稳定别名 `dsh-context-domains.tgz` + `SHA256SUMS.txt`）→ 有 `NPM_TOKEN` 就 `npm publish` |
 
 - 标签与 `package.json` 的 `version` 不一致时任务直接失败，不发版。
-- 市场条目指向稳定别名 `releases/latest/download/dsh-context-domains.tgz`，发版不用改 YAML。
+- 市场条目指向稳定别名 `releases/download/dsh-context-domains-latest/dsh-context-domains.tgz`，发版不用改 YAML。
 - npm 发布细节与 2FA 处理见 [`docs/PUBLISH.md`](docs/PUBLISH.md)；上架流程见
   [`docs/market/README.md`](docs/market/README.md)。
 

@@ -33,22 +33,22 @@
 
 **总览**：每个仓库一张卡片，直接看出分支、工作区改动、概念数、哪些图已经就绪、有没有人在跑。
 
-![总览：仓库卡片、概念数、图状态](https://raw.githubusercontent.com/guicaiyue/dsh-archify-projects/main/docs/verify/shot-atlas.png)
+![总览：仓库卡片、概念数、图状态](https://raw.githubusercontent.com/guicaiyue/dsh-plugins/main/packages/dsh-archify-projects/docs/verify/shot-atlas.png)
 
 **工作台**：图名 tab 在图片上方（只有文字，不占高度），左边是图，右边是检查器——
 prompt、概念范围、分支、进度、token 用量、运行记录都在这一栏。
 
-![工作台：图名 tab、成品图、右侧检查器](https://raw.githubusercontent.com/guicaiyue/dsh-archify-projects/main/docs/verify/shot-workbench.png)
+![工作台：图名 tab、成品图、右侧检查器](https://raw.githubusercontent.com/guicaiyue/dsh-plugins/main/packages/dsh-archify-projects/docs/verify/shot-workbench.png)
 
 **提问**：对着某张图问细节，agent 在**只读会话**里读代码回答，回答可以直接「补进图里」
 或变成一张子图。
 
-![提问：只读会话基于图和代码回答](https://raw.githubusercontent.com/guicaiyue/dsh-archify-projects/main/docs/verify/shot-qa.png)
+![提问：只读会话基于图和代码回答](https://raw.githubusercontent.com/guicaiyue/dsh-plugins/main/packages/dsh-archify-projects/docs/verify/shot-qa.png)
 
 **新建图**：图型 tag 直接对应 archify 的 5 种渲染器，点一下告诉你「适合看什么 / 会展示
 代码库的哪些信息 / 能让你掌握什么」；不选也行，由 agent 判断。
 
-![新建图：图型 tag 与说明](https://raw.githubusercontent.com/guicaiyue/dsh-archify-projects/main/docs/verify/shot-dialog.png)
+![新建图：图型 tag 与说明](https://raw.githubusercontent.com/guicaiyue/dsh-plugins/main/packages/dsh-archify-projects/docs/verify/shot-dialog.png)
 
 ---
 
@@ -67,10 +67,10 @@ dsh plugin --profile web add dsh-archify-projects
 **备用路径**：GitHub Release 上的预构建 tarball（和 npm 包内容一致）：
 
 ```bash
-dsh plugin --profile web add https://github.com/guicaiyue/dsh-archify-projects/releases/download/v0.1.1/dsh-archify-projects-0.1.1.tgz
+dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-archify-projects-latest/dsh-archify-projects.tgz
 ```
 
-> ⚠️ **不要用 `add github:guicaiyue/dsh-archify-projects` 从源码装**：
+> ⚠️ **不要用 `add "github:guicaiyue/dsh-plugins#main&path:/packages/dsh-archify-projects"` 从源码装**：
 > `lib/`、`dist/` 是构建产物、不进版本库，pnpm 默认又不跑构建脚本，装完插件起不来。
 > 要么用 npm 包 / Release tarball，要么先把仓库 clone 下来自己 `pnpm install && pnpm build`
 > 再用 `add link:<绝对路径>`（这是本机开发用的路径）。
@@ -79,7 +79,7 @@ dsh plugin --profile web add https://github.com/guicaiyue/dsh-archify-projects/r
 
 ```bash
 cd ~/.dsh/profiles/web
-pnpm add link:/absolute/path/to/dsh-archify-projects   # 或在 package.json 里写 link:
+pnpm add link:/absolute/path/to/dsh-plugins/packages/dsh-archify-projects   # 或在 package.json 里写 link:
 # dsh.profile.bundles 里同时要有 "dsh-archify-projects"
 ```
 
@@ -179,23 +179,25 @@ pnpm dev            # 只重建客户端产物；保存即热更新进已打开�
 
 ### 发版（Release 由 CI 自动发布）
 
-推 `v*` 标签即发布，**不需要手工打包/上传**：
+推**包级标签** `dsh-archify-projects-v<version>` 即发布，**不需要手工打包/上传**：
 
 ```bash
+cd packages/dsh-archify-projects
 npm version patch --no-git-tag-version     # 或手工改 package.json 的 version
-git commit -am "chore: release v0.1.1"
-git tag v0.1.1
+git commit -am "chore: release dsh-archify-projects vX.Y.Z"
+git tag dsh-archify-projects-vX.Y.Z
 git push origin main --tags
 ```
 
-`.github/workflows/release.yml` 会：`pnpm verify`（不绿不发）→ `pnpm pack` →
-建 Release（自动 release notes）→ 挂 `dsh-archify-projects-<version>.tgz`、
-稳定别名 `dsh-archify-projects.tgz`、`SHA256SUMS.txt`。
+仓库根目录的 `.github/workflows/release.yml` 会：`verify`（不绿不发）→ `pnpm pack` →
+建版本化 Release（自动 release notes）→ 挂 `dsh-archify-projects-<version>.tgz`、
+稳定别名 `dsh-archify-projects.tgz`、`SHA256SUMS.txt`，并更新固定标签
+`dsh-archify-projects-latest`。
 标签与 `package.json` 版本不一致时任务直接失败。
 
 想连 npm 一起发：仓库 Secrets 加 `NPM_TOKEN`，workflow 会多跑 `npm publish --access public`；
 没配就跳过。首次发 npm 的完整步骤（含镜像源这个坑）见 [`docs/PUBLISH.md`](docs/PUBLISH.md）。
-`.github/workflows/verify.yml` 负责 main / PR 上的常规质量门。
+根目录 `.github/workflows/verify.yml` 负责 main / PR 上的常规质量门。
 
 ### 测试分层
 

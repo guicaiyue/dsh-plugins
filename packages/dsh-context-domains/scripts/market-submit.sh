@@ -10,12 +10,12 @@
 #   3. 在 fork 里加 data/plugins/<owner>__<repo>.yml，推分支并开 PR
 set -euo pipefail
 
-OWNER_REPO="guicaiyue/dsh-context-domains"
+OWNER_REPO="guicaiyue/dsh-plugins"
 UPSTREAM="awesome-dsh-plugin/awesome-dsh-plugin"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ENTRY_SRC="$ROOT/docs/market/guicaiyue__dsh-context-domains.yml"
+ENTRY_SRC="$ROOT/docs/market/guicaiyue__dsh-plugins--packages-dsh-context-domains.yml"
 ENTRY_NAME="$(basename "$ENTRY_SRC")"
-BRANCH="add-dsh-context-domains"
+BRANCH="add-dsh-plugins-dsh-context-domains"
 WORKDIR="$(mktemp -d)"
 
 command -v gh >/dev/null || { echo "需要 GitHub CLI（gh）" >&2; exit 1; }
@@ -58,7 +58,7 @@ if git diff --cached --quiet; then
 else
   git -c user.name="$(git config user.name || echo "$ME")" \
       -c user.email="$(git config user.email || echo "$ME@users.noreply.github.com")" \
-      commit -m "Add $OWNER_REPO"
+      commit -m "Add guicaiyue/dsh-plugins#dsh-context-domains"
   git push -u origin "$BRANCH" --force-with-lease
 fi
 
@@ -66,12 +66,12 @@ if gh pr list --repo "$UPSTREAM" --head "$ME:$BRANCH" --json number --jq '.[].nu
   echo "  已有同分支的 PR，跳过（改了条目就 force-push 同一分支）"
 else
   gh pr create --repo "$UPSTREAM" --base main --head "$ME:$BRANCH" \
-    --title "Add $OWNER_REPO" \
+    --title "Add guicaiyue/dsh-plugins#dsh-context-domains" \
     --body-file - <<'BODY'
-Adds `guicaiyue/dsh-context-domains` — a domain bar at the top of the DSH session. A domain is a user-defined group of skills and tools toggled as one block; a click loads or unloads all its members instead of switching items one by one.
+Adds `guicaiyue/dsh-plugins#dsh-context-domains` — a domain bar at the top of the DSH session. A domain is a user-defined group of skills and tools toggled as one block; a click loads or unloads all its members instead of switching items one by one.
 
 - Declares `dsh.bundle.patch` (`cordis.patch.yml`) and installs with `dsh plugin add`.
-- Published on npm as `dsh-context-domains` (so installs skip the `allowBuilds` prompt); a prebuilt tarball is also on every GitHub Release at https://github.com/guicaiyue/dsh-context-domains/releases/latest/download/dsh-context-domains.tgz
+- Published on npm as `dsh-context-domains` (so installs skip the `allowBuilds` prompt); a prebuilt tarball is also on every GitHub Release at https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-context-domains-latest/dsh-context-domains.tgz
 - Repo has the `dsh-plugin` topic; screenshots and the tile icon are declared in the repo (`screenshots.json`, `assets/`).
 BODY
 fi

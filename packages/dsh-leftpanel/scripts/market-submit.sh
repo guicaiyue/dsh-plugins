@@ -14,12 +14,12 @@
 # `repo is too new` 拦下，隔一天重跑即可（幂等）。
 set -euo pipefail
 
-OWNER_REPO="guicaiyue/dsh-leftpanel"
+OWNER_REPO="guicaiyue/dsh-plugins"
 UPSTREAM="awesome-dsh-plugin/awesome-dsh-plugin"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ENTRY_SRC="$ROOT/docs/market/guicaiyue__dsh-leftpanel.yml"
+ENTRY_SRC="$ROOT/docs/market/guicaiyue__dsh-plugins--packages-dsh-leftpanel.yml"
 ENTRY_NAME="$(basename "$ENTRY_SRC")"
-BRANCH="add-dsh-leftpanel"
+BRANCH="add-dsh-plugins-dsh-leftpanel"
 WORKDIR="$(mktemp -d)"
 
 command -v gh >/dev/null || { echo "需要 GitHub CLI（gh）" >&2; exit 1; }
@@ -62,7 +62,7 @@ if git diff --cached --quiet; then
 else
   git -c user.name="$(git config user.name || echo "$ME")" \
       -c user.email="$(git config user.email || echo "$ME@users.noreply.github.com")" \
-      commit -m "Add $OWNER_REPO"
+      commit -m "Add guicaiyue/dsh-plugins#dsh-leftpanel"
   git push -u origin "$BRANCH" --force-with-lease
 fi
 
@@ -70,15 +70,15 @@ if gh pr list --repo "$UPSTREAM" --head "$ME:$BRANCH" --json number --jq '.[].nu
   echo "  已有同分支的 PR，跳过（改了条目就 force-push 同一分支）"
 else
   gh pr create --repo "$UPSTREAM" --base main --head "$ME:$BRANCH" \
-    --title "Add $OWNER_REPO" \
+    --title "Add guicaiyue/dsh-plugins#dsh-leftpanel" \
     --body-file - <<'BODY'
-Adds `guicaiyue/dsh-leftpanel` — folds every left-sidebar panel entry into a single "Collection" row while keeping the per-entry hide/show switches.
+Adds `guicaiyue/dsh-plugins#dsh-leftpanel` — folds every left-sidebar panel entry into a single "Collection" row while keeping the per-entry hide/show switches.
 
 - Hovering the row slides out a 448px two-column card: panel entries first, then the shell's own overflow entries (browse plugins, create a plugin), dealt row by row into the same grid — no divider, no extra group, no nested popup.
 - The first click never navigates: with nothing selected the row only reveals the card. Picking an entry selects it and opens that panel exactly like its own row would; the row then reads "Collection / [icon] name" and clicking it goes straight there.
 - Keyboard walks the visual order; collapsing the sidebar to a 36px rail leaves only the collection glyph. A switch in Settings → Left menu turns the whole mode off and restores the plain row list.
 - Declares `dsh.bundle.patch` (`cordis.patch.yml`) and installs with `dsh plugin add`.
-- Published on npm as `@xirizhi/dsh-leftpanel`; a prebuilt tarball is also on every GitHub Release at https://github.com/guicaiyue/dsh-leftpanel/releases/latest/download/dsh-leftpanel.tgz
+- Published on npm as `@xirizhi/dsh-leftpanel`; a prebuilt tarball is also on every GitHub Release at https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-leftpanel-latest/dsh-leftpanel.tgz
 - Repo has the `dsh-plugin` topic; screenshots and the tile icon are declared in the repo (`screenshots.json`, `assets/`).
 BODY
 fi

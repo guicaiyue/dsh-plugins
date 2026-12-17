@@ -100,11 +100,13 @@ curl -s -b <cookie> http://127.0.0.1:13080/api/left-panel/state
   （见硬约束 5）、0.1.3 让重绘不再只挂 `requestAnimationFrame`、0.1.4 把集合行钉在滚动区顶部
   （见「三条实现要点」）。自检 43 → 49 项。
 - 不带 scope 的 `dsh-leftpanel` 被 npm 以「与 `dsh-left-panel` 太像」403 拒绝过。
-- 发版：推 `v*` 标签 → `.github/workflows/release.yml`（质量门 → Release + 稳定别名
+- 发版：推包级标签 `dsh-leftpanel-v<version>` → 仓库根目录 `.github/workflows/release.yml`
+  （质量门 → 版本化 Release + `dsh-leftpanel-latest` 固定标签的稳定别名
   `dsh-leftpanel.tgz` → 有 `NPM_TOKEN` 就发 npm）。细节见 `docs/PUBLISH.md`。
-- 插件市场：`docs/market/guicaiyue__dsh-leftpanel.yml` + `scripts/market-submit.sh`（幂等）。
+- 插件市场：`docs/market/guicaiyue__dsh-plugins--packages-dsh-leftpanel.yml` + `scripts/market-submit.sh`（幂等）。
   门禁要求仓库创建满 1 天、`dsh.bundle` 已声明、`category` 在允许列表里（本条目用 `ui`）。
-  **2026-11-24 已收录**：PR #18149 合进上游 `data/plugins/guicaiyue__dsh-leftpanel.yml`，README 第 972 行已生成条目；
+  **2026-11-24 已收录**：PR #18149 合进上游 `data/plugins/guicaiyue__dsh-leftpanel.yml`（迁移到本 monorepo 后条目需换成
+  `guicaiyue__dsh-plugins--packages-dsh-leftpanel.yml` 的新地址），README 第 972 行已生成条目；
   之后只有描述、截图或安装方式变了才重跑，别为重提 PR 再跑一遍脚本。
 - OpenDesign 项目 `dsh-leftpanel` 直接挂在这个仓库（`baseDir` 就是仓库根，没有副本）。
   **OD 的「设计文件」按扩展名列页面、不看 `.gitignore`**：多留一个 html 就是多一个能点错的

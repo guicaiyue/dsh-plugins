@@ -9,14 +9,15 @@
 1. **发一个版本**（Release 由 GitHub Actions 自动建，不用手工上传）：
 
    ```bash
+   cd packages/dsh-archify-projects
    # 改版本号（或 npm version patch --no-git-tag-version）
    vim package.json          # version: 0.1.0 -> 0.1.1
-   git commit -am "chore: release v0.1.1"
-   git tag v0.1.1
+   git commit -am "chore: release dsh-archify-projects vX.Y.Z"
+   git tag dsh-archify-projects-vX.Y.Z
    git push origin main --tags
    ```
 
-   `.github/workflows/release.yml` 会在标签推送后：跑 `pnpm verify` → `pnpm pack`
+   仓库根目录的 `.github/workflows/release.yml` 会在标签推送后：跑该包 `verify` → `pnpm pack`
    → 建 Release（自动生成 release notes）→ 挂三类资产：
    - `dsh-archify-projects-<version>.tgz`（带版本号）
    - `dsh-archify-projects.tgz`（**稳定别名**，市场条目指向它，发版不用改 YAML）
@@ -42,15 +43,15 @@
 
 ## 提 PR
 
-把本目录里的 `guicaiyue__dsh-archify-projects.yml` 放到那个仓库的
-`data/plugins/` 下（文件名必须 `<owner>__<repo>.yml`），提一个只加这一个文件的 PR：
+把本目录里的 `guicaiyue__dsh-plugins--packages-dsh-archify-projects.yml` 放到那个仓库的
+`data/plugins/` 下（monorepo 子包文件名必须是 `<owner>__<repo>--<子路径斜杠换->.yml`），提一个只加这一个文件的 PR：
 
 ```bash
 git clone https://github.com/awesome-dsh-plugin/awesome-dsh-plugin
 cd awesome-dsh-plugin
-cp /path/to/dsh-archify-projects/docs/market/guicaiyue__dsh-archify-projects.yml data/plugins/
+cp /path/to/dsh-archify-projects/docs/market/guicaiyue__dsh-plugins--packages-dsh-archify-projects.yml data/plugins/
 git checkout -b add-dsh-archify-projects
-git add data/plugins/guicaiyue__dsh-archify-projects.yml
+git add data/plugins/guicaiyue__dsh-plugins--packages-dsh-archify-projects.yml
 git commit -m "Add guicaiyue/dsh-archify-projects"
 git push origin add-dsh-archify-projects
 ```
@@ -62,7 +63,7 @@ git push origin add-dsh-archify-projects
 条目首次合并后（本插件是 PR #13318），**再改只动自己那一个 yml**：
 
 ```bash
-# 1. 本地改 docs/market/guicaiyue__dsh-archify-projects.yml
+# 1. 本地改 docs/market/guicaiyue__dsh-plugins--packages-dsh-archify-projects.yml
 # 2. 从上游最新 main 拉一个分支，只改 data/plugins/ 下自己那一条
 gh repo clone guicaiyue/awesome-dsh-plugin /tmp/mk/repo
 cd /tmp/mk/repo && git remote add upstream https://github.com/awesome-dsh-plugin/awesome-dsh-plugin.git
@@ -100,7 +101,7 @@ git push -u origin update-entry && gh pr create --repo awesome-dsh-plugin/awesom
 
 - 条目已在 README（PR 合并）✅
 - 仓库 `package.json` 的 `name` = `dsh-archify-projects` ✅
-- npm 包的 `repository` = `git+https://github.com/guicaiyue/dsh-archify-projects.git` ✅
+- npm 包的 `repository` = `git+https://github.com/guicaiyue/dsh-plugins.git` ✅
 
 ## 会不会自动出现
 
