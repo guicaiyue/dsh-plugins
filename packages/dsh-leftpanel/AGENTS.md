@@ -108,7 +108,8 @@ curl -s -b <cookie> http://127.0.0.1:13080/api/left-panel/state
   **2026-11-24 已收录**：PR #18149 合进上游 `data/plugins/guicaiyue__dsh-leftpanel.yml`（迁移到本 monorepo 后条目需换成
   `guicaiyue__dsh-plugins--packages-dsh-leftpanel.yml` 的新地址），README 第 972 行已生成条目；
   之后只有描述、截图或安装方式变了才重跑，别为重提 PR 再跑一遍脚本。
-- OpenDesign 项目 `dsh-leftpanel` 直接挂在这个仓库（`baseDir` 就是仓库根，没有副本）。
+- OpenDesign 项目 `dsh-leftpanel` 仍挂在旧独立仓库（`baseDir` 就是旧仓库根，没有副本）；
+  合并后的本仓库另挂为 OD 项目 `dsh-plugins`。
   **OD 的「设计文件」按扩展名列页面、不看 `.gitignore`**：多留一个 html 就是多一个能点错的
   完整页面——这就是「全仓库只允许两个 html」的由来（`test/mock-integrity.mjs` 钉着）。
   项目里开着的 tab 是用户浏览留下的（OD 的 `tabs` 表），会被点回来、也会指向已删文件，
