@@ -1,0 +1,15 @@
+node_modules/
+.market/
+.verify/
+.research/
+*.log
+.DS_Store
+Thumbs.db
+.tmp/
+
+# OpenDesign 把项目挂进本仓库后写的产物（od-import 补）
+.open-design/
+*.artifact.json
+.od-frames/
+.od-skills/
+preview.html
