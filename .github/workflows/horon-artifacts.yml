@@ -14,13 +14,15 @@ on:
     branches: [main, master]
     paths:
       - packages/dsh-horon/horon.lock.json
-      - packages/dsh-horon/scripts/assemble.mjs
-      - packages/dsh-horon/scripts/lock-sync.mjs
-      - packages/dsh-horon/scripts/bootstrap.py
-      - packages/dsh-horon/horon_web_app.py
-      - packages/dsh-horon/docker/requirements.lock.txt
       - .github/workflows/horon-artifacts.yml
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
   # Artifacts are keyed by the pinned upstream commit, and assemble.mjs stamps manifest.json with
@@ -36,6 +38,8 @@ jobs:
         working-directory: packages/dsh-horon
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - id: pin
         run: echo "short=$(jq -r .horon.commit horon.lock.json | cut -c1-8)" >> "$GITHUB_OUTPUT"
       - id: check
@@ -47,13 +51,32 @@ jobs:
             echo "build=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          tag="horon-${{ steps.pin.outputs.short }}"
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets \
-               -q '.assets[].name' 2>/dev/null | grep -q '^horon-app-'; then
-            echo "$tag already publishes artifacts; nothing to rebuild"
+          short="${{ steps.pin.outputs.short }}"
+          tag="horon-${short}"
+          assets="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets \
+            -q '.assets[].name' 2>/dev/null || true)"
+          horon_count="$(printf '%s\n' "$assets" | grep -c '^horon-app-' || true)"
+          if [ "${horon_count}" -eq 0 ]; then
+            echo "$tag has no horon-artifact assets yet; building"
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          missing=""
+          while IFS= read -r platform; do
+            [ -n "$platform" ] || continue
+            base="horon-app-${platform}-${short}.tar.gz"
+            for asset in "$base" "${base}.sha256"; do
+              if ! printf '%s\n' "$assets" | grep -Fxq "$asset"; then
+                missing="${missing} ${asset}"
+              fi
+            done
+          done < <(jq -r '.platforms[]' horon.lock.json)
+          if [ -z "$missing" ]; then
+            echo "$tag already publishes all platform artifacts; nothing to rebuild"
             echo "build=false" >> "$GITHUB_OUTPUT"
           else
-            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "::error::${tag} is partially published; missing:${missing} — refusing to overwrite existing assets. Use workflow_dispatch to force a rebuild."
+            exit 1
           fi
 
   build:
@@ -69,6 +92,8 @@ jobs:
         working-directory: packages/dsh-horon
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - id: pin
         run: |
           echo "sha=$(jq -r .horon.commit horon.lock.json)" >> "$GITHUB_OUTPUT"
@@ -80,12 +105,13 @@ jobs:
           repository: ${{ steps.pin.outputs.repo }}
           ref: ${{ steps.pin.outputs.sha }}
           path: .horon-src
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: "24"
+          node-version: '24'
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: '3.12'
       - name: assemble
         run: |
           node scripts/assemble.mjs \
@@ -111,6 +137,9 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
+    concurrency:
+      group: horon-lock-write
+      cancel-in-progress: false
     permissions:
       contents: write
     defaults:
@@ -153,11 +182,19 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add horon.lock.json
           git commit -m "chore(lock): record artifact digests [skip ci]"
+          pushed=0
           for attempt in 1 2 3; do
-            git pull --rebase --autostash && git push && break
+            if git pull --rebase --autostash && git push; then
+              pushed=1
+              break
+            fi
             echo "push failed (attempt $attempt), retrying"
             sleep 5
           done
+          if [ "$pushed" != "1" ]; then
+            echo "::error::failed to push updated horon.lock.json after 3 attempts"
+            exit 1
+          fi
       - name: summary
         run: |
           {

@@ -84,7 +84,15 @@ const DEFAULT_ROOT = defaultRoot()
 const harnessStats = { calls: 0, denied: 0, failed: 0, lastError: null, degraded: false }
 // One provisioning run at a time (download + unpack + bootstrap); the page polls /status while it
 // lasts and reads the log from /provision-log.
-const provisioning = { running: false, ok: undefined, error: null, text: '', total: 0, startedAt: undefined, finishedAt: undefined }
+const provisioning = {
+  running: false,
+  ok: undefined,
+  error: null,
+  text: '',
+  total: 0,
+  startedAt: undefined,
+  finishedAt: undefined,
+}
 const PROVISION_LOG_LIMIT = 128 * 1024
 const PREFIX = '[dsh-horon]'
 const START_TIMEOUT_MS = 30_000
@@ -98,15 +106,33 @@ const MAX_BODY_BYTES = 512 * 1024
 // database, the key file, the runtime directory and the container all follow `dataDir`, and the
 // container itself is fixed (loopback, 8710, the published image).
 const EDITABLE = new Set([
-  'mode', 'proxy', 'dataDir', 'autostart', 'hooks', 'skills', 'url', 'port', 'python', 'root',
+  'mode',
+  'proxy',
+  'dataDir',
+  'autostart',
+  'hooks',
+  'skills',
+  'url',
+  'port',
+  'python',
+  'root',
   // Model routing. Kept out of the code so a deployment can point Horon at a local gateway
   // without rebuilding the image, and so a broken primary has somewhere to fall back to.
-  'namerModel', 'jevModel', 'embeddingModel',
+  'namerModel',
+  'jevModel',
+  'embeddingModel',
   // Primary endpoints, so embeddings can run on a local Ollama (its /v1/embeddings speaks the
   // same protocol as OpenRouter's) instead of the paid API.
-  'embeddingsEndpoint', 'decisionsEndpoint', 'chatEndpoint', 'localApiKey',
-  'namerFallbackBase', 'namerFallbackKey', 'namerFallbackModel',
-  'jevFallbackBase', 'jevFallbackKey', 'jevFallbackModel',
+  'embeddingsEndpoint',
+  'decisionsEndpoint',
+  'chatEndpoint',
+  'localApiKey',
+  'namerFallbackBase',
+  'namerFallbackKey',
+  'namerFallbackModel',
+  'jevFallbackBase',
+  'jevFallbackKey',
+  'jevFallbackModel',
 ])
 const MODES = new Set(['spawn', 'artifact', 'docker', 'url'])
 // BUNDLED_SKILL_RANK of @deepseek-ai/dsh-skill: user (~/.dsh/skills) and project skills win over it.
@@ -115,8 +141,15 @@ const SKILL_PROVIDER = 'dsh-horon'
 // Headers that only describe one hop (RFC 9110 §7.6.1) are not forwarded either way; the dsh
 // credentials are not forwarded to the service, which has no use for them.
 const HOP_HEADERS = new Set([
-  'connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'te', 'trailer', 'upgrade',
-  'proxy-authorization', 'proxy-authenticate',
+  'connection',
+  'keep-alive',
+  'proxy-connection',
+  'transfer-encoding',
+  'te',
+  'trailer',
+  'upgrade',
+  'proxy-authorization',
+  'proxy-authenticate',
 ])
 const PRIVATE_HEADERS = new Set(['cookie', 'authorization'])
 
@@ -139,7 +172,10 @@ function settings(config) {
   const declared = text(c.mode)
   // `url` alone has always meant "do not spawn"; it still does.
   const mode =
-    declared === 'docker' || declared === 'spawn' || declared === 'artifact' || (declared === 'url' && url !== undefined)
+    declared === 'docker' ||
+    declared === 'spawn' ||
+    declared === 'artifact' ||
+    (declared === 'url' && url !== undefined)
       ? declared
       : url !== undefined
         ? 'url'
@@ -153,7 +189,7 @@ function settings(config) {
   const dataDir = resolveDataDir(c)
   const tagPluginsDir = tagPluginsDirFor(dataDir)
   // artifact mode owns its own interpreter: the venv bootstrap created inside the release.
-  const root = mode === 'artifact' ? artifact.appDir : c.root ?? DEFAULT_ROOT
+  const root = mode === 'artifact' ? artifact.appDir : (c.root ?? DEFAULT_ROOT)
   return {
     mode,
     root,
@@ -185,7 +221,8 @@ function settings(config) {
       url !== undefined ||
       existsSync(path.join(c.root ?? DEFAULT_ROOT, 'frontend', 'cli.py')),
     // Where this host reaches the service: the configured one, or the one it starts.
-    base: mode === 'url' ? url : mode === 'docker' ? docker.base : `http://${urlHost(host)}:${port}`,
+    base:
+      mode === 'url' ? url : mode === 'docker' ? docker.base : `http://${urlHost(host)}:${port}`,
     // Model routing, passed to the service as HORON_* variables. Empty means "leave upstream's
     // constant alone", so an unconfigured install behaves exactly as before.
     models,
@@ -228,7 +265,10 @@ function modelEnv(models) {
   if (models.decisionsEndpoint) env.HORON_DECISIONS_ENDPOINT = models.decisionsEndpoint
   if (models.chatEndpoint) env.HORON_CHAT_ENDPOINT = models.chatEndpoint
   if (models.localApiKey) env.HORON_LOCAL_API_KEY = models.localApiKey
-  for (const [slot, prefix] of [['namerFallback', 'NAMER'], ['jevFallback', 'JEV']]) {
+  for (const [slot, prefix] of [
+    ['namerFallback', 'NAMER'],
+    ['jevFallback', 'JEV'],
+  ]) {
     const f = models[slot]
     if (!f || !f.base || !f.model) continue
     env[`HORON_${prefix}_FALLBACK_BASE`] = f.base
@@ -294,7 +334,10 @@ function proxy(base, req, res) {
   if (rest === '') {
     // The console loads its assets and API with relative URLs, which need the trailing slash.
     // Relative Location, so a reverse proxy in front of dsh keeps its own path prefix.
-    res.writeHead(302, { location: `${ROUTE.slice(1)}/${incoming.search}`, 'cache-control': 'no-store' })
+    res.writeHead(302, {
+      location: `${ROUTE.slice(1)}/${incoming.search}`,
+      'cache-control': 'no-store',
+    })
     res.end()
     return
   }
@@ -303,7 +346,8 @@ function proxy(base, req, res) {
   const client = target.protocol === 'https:' ? https : http
   const headers = {}
   for (const [key, value] of Object.entries(req.headers)) {
-    if (value !== undefined && !HOP_HEADERS.has(key) && !PRIVATE_HEADERS.has(key)) headers[key] = value
+    if (value !== undefined && !HOP_HEADERS.has(key) && !PRIVATE_HEADERS.has(key))
+      headers[key] = value
   }
   headers.host = target.host
   // The dsh web server compresses the reply itself.
@@ -341,7 +385,10 @@ function proxy(base, req, res) {
         res.destroy()
         return
       }
-      res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
+      res.writeHead(502, {
+        'content-type': 'text/plain; charset=utf-8',
+        'cache-control': 'no-store',
+      })
       res.end(`Horon service at ${base} is not reachable: ${error.message}\n`)
     })
     // The browser went away (iframe closed, navigation): drop the upstream request too.
@@ -367,7 +414,10 @@ function registerConsoleRoute(ctx, config, s) {
             // 请求进不到 handler，进来的第三个参数就是准入 Peer —— 再手调 requestRejection 会抛
             // TypeError，被 webserver 兜成 400，于是 `/dsh-horon/` 与 `_dsh/*` 全部打不开。
             if (peer === undefined) {
-              const rejection = web.connection.requestRejection?.(req)
+              const rejection =
+                typeof web.connection?.requestRejection === 'function'
+                  ? web.connection.requestRejection(req)
+                  : 401
               if (rejection !== undefined) {
                 res.statusCode = rejection
                 res.end()
@@ -393,7 +443,10 @@ function sendJson(res, status, payload) {
     res.end()
     return
   }
-  res.writeHead(status, { 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8' })
+  res.writeHead(status, {
+    'cache-control': 'no-store',
+    'content-type': 'application/json; charset=utf-8',
+  })
   res.end(JSON.stringify(payload))
 }
 
@@ -423,7 +476,8 @@ async function readJson(req) {
 // it read.
 function cleanInput(input) {
   if (input === undefined || input === null) return {}
-  if (typeof input !== 'object' || Array.isArray(input)) throw httpError(400, 'config must be an object')
+  if (typeof input !== 'object' || Array.isArray(input))
+    throw httpError(400, 'config must be an object')
   const out = {}
   for (const [key, value] of Object.entries(input)) {
     if (!EDITABLE.has(key) || value === undefined) continue
@@ -452,11 +506,13 @@ function cleanInput(input) {
     }
     if (key === 'port') {
       const port = Number(value)
-      if (!Number.isInteger(port) || port < 1 || port > 65535) throw httpError(400, 'port must be a port number')
+      if (!Number.isInteger(port) || port < 1 || port > 65535)
+        throw httpError(400, 'port must be a port number')
       out.port = port
       continue
     }
-    if (key === 'mode' && !MODES.has(value)) throw httpError(400, 'mode must be spawn, artifact, docker or url')
+    if (key === 'mode' && !MODES.has(value))
+      throw httpError(400, 'mode must be spawn, artifact, docker or url')
     out[key] = String(value).trim()
   }
   return out
@@ -480,7 +536,10 @@ let saves = Promise.resolve()
 function requireEditor(ctx) {
   const editor = ctx.get('configEditor')
   if (editor === undefined) {
-    throw httpError(503, 'The configuration editor is not available in this dsh; edit the profile patch by hand.')
+    throw httpError(
+      503,
+      'The configuration editor is not available in this dsh; edit the profile patch by hand.',
+    )
   }
   const id = ctx.fiber?.entry?.options?.id
   const entries = editor.entries()
@@ -488,7 +547,10 @@ function requireEditor(ctx) {
     (id === undefined ? undefined : entries.find((row) => row.options.id === id)) ??
     entries.find((row) => row.options.id === name)
   if (entry === undefined) {
-    throw httpError(503, 'This plugin is not a configuration entry of the active profile; edit the profile patch by hand.')
+    throw httpError(
+      503,
+      'This plugin is not a configuration entry of the active profile; edit the profile patch by hand.',
+    )
   }
   return { editor, entry }
 }
@@ -607,7 +669,8 @@ async function previewConfig(config, input) {
 function say(text) {
   provisioning.text += text
   provisioning.total += text.length
-  if (provisioning.text.length > PROVISION_LOG_LIMIT) provisioning.text = provisioning.text.slice(-PROVISION_LOG_LIMIT)
+  if (provisioning.text.length > PROVISION_LOG_LIMIT)
+    provisioning.text = provisioning.text.slice(-PROVISION_LOG_LIMIT)
 }
 
 export function provisionState(since = 0) {
@@ -744,7 +807,11 @@ function parseSkill(raw, file) {
     const found = new RegExp(`^${key}:[ \\t]*(.+)$`, 'm').exec(match[1])
     return found ? found[1].trim().replace(/^(['"])(.*)\1$/, '$2') : undefined
   }
-  return { name: field('name'), description: field('description'), content: raw.slice(match[0].length).trim() }
+  return {
+    name: field('name'),
+    description: field('description'),
+    content: raw.slice(match[0].length).trim(),
+  }
 }
 
 function registerSkills(ctx, root) {
@@ -812,7 +879,10 @@ function applyModelPatch(s, log) {
     })
     const note = (done.stderr || '').trim()
     if (note && !note.includes('already patched')) log(note)
-    if (done.status !== 0) log(`model routing patch did not apply: ${(done.stderr || '').trim() || `exit ${done.status}`}`)
+    if (done.status !== 0)
+      log(
+        `model routing patch did not apply: ${(done.stderr || '').trim() || `exit ${done.status}`}`,
+      )
   } catch (error) {
     log(`model routing patch skipped: ${error?.message ?? error}`)
   }
@@ -900,8 +970,24 @@ function runService(ctx, { root, python, host, port, autostart, base, prepare, l
       try {
         spawned = spawn(
           servicePython,
-          ['-m', 'uvicorn', 'horon_web_app:app', '--host', host, '--port', String(port), '--log-level', 'warning'],
-          { cwd: serviceRoot, env, shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] },
+          [
+            '-m',
+            'uvicorn',
+            'horon_web_app:app',
+            '--host',
+            host,
+            '--port',
+            String(port),
+            '--log-level',
+            'warning',
+          ],
+          {
+            cwd: serviceRoot,
+            env,
+            shell: false,
+            windowsHide: true,
+            stdio: ['ignore', 'pipe', 'pipe'],
+          },
         )
       } catch (error) {
         log(`could not start ${servicePython}: ${error?.message ?? error}`)
@@ -963,13 +1049,20 @@ export function apply(ctx, config) {
   }
   if (s.mode === 'docker') {
     // The container reads these at start; ensureContainer recreates it when they changed.
-    if (s.autostart) void ensureContainer({ ...s.docker, models: s.models }, log).catch((error) => log(`docker: ${error?.message ?? error}`))
+    if (s.autostart)
+      void ensureContainer({ ...s.docker, models: s.models }, log).catch((error) =>
+        log(`docker: ${error?.message ?? error}`),
+      )
     else log(`autostart is off; container ${s.docker.container} is left as it is`)
     return
   }
   if (s.mode === 'url') {
     void isServing(s.base, 3000).then((up) =>
-      log(up ? `using the Horon service at ${s.base}` : `the Horon service at ${s.base} did not answer yet`),
+      log(
+        up
+          ? `using the Horon service at ${s.base}`
+          : `the Horon service at ${s.base} did not answer yet`,
+      ),
     )
     return
   }

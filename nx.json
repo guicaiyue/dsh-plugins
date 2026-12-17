@@ -9,24 +9,40 @@
       "!{projectRoot}/tests/**",
       "!{projectRoot}/test/**",
       "!{projectRoot}/docs/**",
-      "!{projectRoot}/coverage/**"
+      "!{projectRoot}/coverage/**",
+      "!{projectRoot}/README.md",
+      "!{projectRoot}/AGENTS.md",
+      "!{projectRoot}/skills/**"
     ],
     "sharedGlobals": [
       "{workspaceRoot}/pnpm-lock.yaml",
       "{workspaceRoot}/pnpm-workspace.yaml",
       "{workspaceRoot}/package.json",
-      "{workspaceRoot}/nx.json",
+      "{workspaceRoot}/nx.json"
+    ],
+    "workspaceBoundaries": [
+      "{workspaceRoot}/eslint.config.mjs",
       "{workspaceRoot}/tsconfig.base.json",
-      "{workspaceRoot}/tools/release-meta.mjs"
+      "{workspaceRoot}/tools/eslint.boundaries.config.mjs",
+      "{workspaceRoot}/tools/check-workspace-protocol.mjs",
+      "{workspaceRoot}/tools/project.json",
+      "{workspaceRoot}/packages/*/package.json",
+      "{workspaceRoot}/packages/*/project.json",
+      "{workspaceRoot}/packages/**/*.{js,mjs,cjs,jsx,ts,tsx}",
+      "!{workspaceRoot}/packages/*/dist/**",
+      "!{workspaceRoot}/packages/*/coverage/**",
+      "!{workspaceRoot}/packages/dsh-archify-projects/lib/**",
+      "!{workspaceRoot}/packages/**/node_modules/**"
     ]
   },
   "targetDefaults": {
     "verify": {
       "cache": true,
       "inputs": ["default", "^default"],
-      "outputs": ["{projectRoot}/lib", "{projectRoot}/dist", "{projectRoot}/coverage"]
+      "dependsOn": ["workspace-tools:boundaries", "workspace-tools:dsh-compat"]
     },
     "build": {
+      "dependsOn": ["^build"],
       "cache": true,
       "inputs": ["production", "^production"],
       "outputs": ["{projectRoot}/lib", "{projectRoot}/dist"]
@@ -34,6 +50,21 @@
     "test": {
       "cache": true,
       "inputs": ["default", "^default"]
+    },
+    "typecheck": {
+      "cache": true,
+      "inputs": ["default", "^default"]
+    },
+    "lint": {
+      "cache": true,
+      "inputs": ["default", "^default"]
+    },
+    "format:check": {
+      "cache": true,
+      "inputs": ["default", "^default"]
+    },
+    "pack-check": {
+      "cache": false
     }
   }
 }

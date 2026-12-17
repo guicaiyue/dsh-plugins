@@ -39,12 +39,10 @@ export function apply(ctx: HostContext, rawConfig?: unknown): void {
   }
 
   const runner = new Runner({ ctx, store, config, skillDir })
-  const hasSessionService =
+  // 惰性探测：DSH 0.3 下 sessionController / agents 可能晚于本插件激活，
+  // apply 时读到的 undefined 不代表运行时没有（health / runner 每次调用再读）。
+  const hasSessionService = (): boolean =>
     serviceOf(ctx, 'sessionController') !== undefined || serviceOf(ctx, 'agents') !== undefined
-
-  if (!hasSessionService) {
-    log(ctx, 'warn', '宿主没有 sessionController / agents 服务：更新会失败，只能浏览台账')
-  }
 
   const dispatcher = createDispatcher({
     ctx,

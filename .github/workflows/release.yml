@@ -23,6 +23,10 @@ on:
       tag:
         description: '要发布的标签（格式 <package-dir>-v<version>，例如 dsh-leftpanel-v0.1.5）'
         required: true
+      dry_run:
+        description: '只演练 verify / pack，不创建 Release、不发布 npm、不检查下载地址'
+        type: boolean
+        default: false
 
 concurrency:
   group: release-${{ github.ref }}
@@ -58,11 +62,13 @@ jobs:
 
       - name: Resolve package from tag
         id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           REF_TAG="${GITHUB_REF_NAME}"
           if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
-            REF_TAG="${{ inputs.tag }}"
+            REF_TAG="${INPUT_TAG}"
           fi
           node tools/release-meta.mjs "$REF_TAG" | tee -a "$GITHUB_OUTPUT"
 
@@ -83,6 +89,7 @@ jobs:
           repository: ${{ steps.dep.outputs.repo }}
           ref: ${{ steps.dep.outputs.sha }}
           path: .horon-src
+          persist-credentials: false
 
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -91,8 +98,8 @@ jobs:
       - name: Verify
         run: |
           set -euo pipefail
-          cd "packages/${{ steps.meta.outputs.dir }}"
-          pnpm run verify
+          pnpm nx run "${{ steps.meta.outputs.dir }}:verify"
+          pnpm nx run "${{ steps.meta.outputs.dir }}:pack-check"
 
       # dsh-horon：pack 前从锁定 commit 生成 skills/（git 里没有；未生成会让 npm 包缺手册）
       - name: Generate package inputs (dsh-horon skills)
@@ -132,15 +139,20 @@ jobs:
 
       # 版本化 Release：tag = <package-dir>-v<version>
       - name: Create versioned GitHub Release
+        if: github.event_name != 'workflow_dispatch' || !inputs.dry_run
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           TAG="${{ steps.meta.outputs.tag }}"
+          DIR="${{ steps.meta.outputs.dir }}"
           PACK="${{ steps.meta.outputs.pack }}"
           VERSION="${{ steps.meta.outputs.version }}"
+          PREV_TAG="$(git tag -l "${DIR}-v*" --sort=-v:refname | grep -vx "$TAG" | head -1 || true)"
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "release $TAG 已存在，改为补充资产"
+          elif [ -n "$PREV_TAG" ]; then
+            gh release create "$TAG" --title "${PACK} ${VERSION}" --generate-notes --notes-start-tag "$PREV_TAG"
           else
             gh release create "$TAG" --title "${PACK} ${VERSION}" --generate-notes
           fi
@@ -154,18 +166,21 @@ jobs:
       # 因为多包共用仓库时 releases/latest 只指向最近一次发布，市场条目改用
       # releases/download/<package-dir>-latest/<pack>.tgz 这个按包固定的地址。
       - name: Update stable alias release
+        if: github.event_name != 'workflow_dispatch' || !inputs.dry_run
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          TAG="${{ steps.meta.outputs.tag }}"
           STABLE="${{ steps.meta.outputs.dir }}-latest"
           PACK="${{ steps.meta.outputs.pack }}"
           VERSION="${{ steps.meta.outputs.version }}"
+          TARGET_COMMIT="$(git rev-list -n 1 "$TAG" 2>/dev/null || printf '%s' "${GITHUB_SHA}")"
           if ! gh release view "$STABLE" >/dev/null 2>&1; then
             gh release create "$STABLE" \
               --title "${PACK} latest" \
               --notes "Rolling stable alias for ${PACK}. Points at the newest published tarball; see the versioned ${PACK}-v* release for release notes." \
-              --target "${GITHUB_SHA}"
+              --target "${TARGET_COMMIT}"
           fi
           gh release upload "$STABLE" \
             "$RUNNER_TEMP/out/${PACK}.tgz" \
@@ -176,7 +191,7 @@ jobs:
       # 可选：仓库里配了 NPM_TOKEN secret 才发 npm；没配就跳过，不发红。
       # 幂等：该版本 tarball 已经 200 就跳过，重跑不会撞 EPUBLISHCONFLICT。
       - name: Publish to npm (optional)
-        if: ${{ env.HAS_NPM_TOKEN == '1' }}
+        if: ${{ env.HAS_NPM_TOKEN == '1' && (github.event_name != 'workflow_dispatch' || !inputs.dry_run) }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
@@ -190,9 +205,7 @@ jobs:
           if [ "$(curl -sIL -o /dev/null -w '%{http_code}' "$TARBALL")" = "200" ]; then
             echo "${PKG_NAME}@${VERSION} 的 tarball 已经能下载，跳过发布：$TARBALL"
           else
-            PROVENANCE=""
-            if [ "${{ steps.meta.outputs.dir }}" = "dsh-horon" ]; then PROVENANCE="--provenance"; fi
-            npm publish "$TGZ" --access public --registry https://registry.npmjs.org $PROVENANCE || {
+            npm publish "$TGZ" --access public --registry https://registry.npmjs.org --provenance || {
               if [ "$(curl -sIL -o /dev/null -w '%{http_code}' "$TARBALL")" = "200" ]; then
                 echo "publish 报错但 tarball 已存在，视为已发布"
               else
@@ -210,6 +223,7 @@ jobs:
           echo "::warning::npm publish 已返回成功，但 registry 元数据 3 分钟内还没刷新，稍后自行核对"
 
       - name: Verify the stable download URL
+        if: github.event_name != 'workflow_dispatch' || !inputs.dry_run
         run: |
           set -euo pipefail
           URL="${{ github.server_url }}/${{ github.repository }}/releases/download/${{ steps.meta.outputs.dir }}-latest/${{ steps.meta.outputs.pack }}.tgz"
@@ -223,6 +237,7 @@ jobs:
           exit 1
 
       - name: Summary
+        if: github.event_name != 'workflow_dispatch' || !inputs.dry_run
         run: |
           {
             echo "### 发布完成"

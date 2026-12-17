@@ -6,21 +6,23 @@
   "license": "MIT",
   "packageManager": "pnpm@12.16.1",
   "scripts": {
-    "verify": "NODE_ENV=test nx run-many -t verify && pnpm run lint:boundaries",
-    "verify:all": "NODE_ENV=test nx run-many -t verify pack-check && pnpm run lint:boundaries",
-    "verify:affected": "NODE_ENV=test nx affected -t verify pack-check && pnpm run lint:boundaries",
-    "lint:boundaries": "eslint packages",
+    "verify": "NODE_ENV=test nx run-many -t verify",
+    "verify:all": "NODE_ENV=test nx run-many -t verify pack-check",
+    "verify:affected": "NODE_ENV=test nx affected -t verify pack-check",
+    "lint:boundaries": "nx run workspace-tools:boundaries",
+    "check:dsh-compat": "nx run workspace-tools:dsh-compat",
     "graph": "nx graph",
     "reset": "nx reset"
   },
   "engines": {
-    "node": ">=24.0.0",
+    "node": "^24.22.3 || >=26.13.1",
     "pnpm": ">=12.0.0"
   },
   "devDependencies": {
     "@nx/eslint-plugin": "24.1.1",
     "eslint": "^10.17.0",
     "nx": "24.1.1",
+    "semver": "^7.8.6",
     "typescript-eslint": "^8.76.0"
   }
 }

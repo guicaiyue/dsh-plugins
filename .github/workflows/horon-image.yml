@@ -17,9 +17,10 @@ on:
     paths:
       - packages/dsh-horon/horon.lock.json
       - packages/dsh-horon/docker/**
-      - packages/dsh-horon/scripts/**
+      - packages/dsh-horon/scripts/assemble.mjs
+      - packages/dsh-horon/scripts/bootstrap.py
+      - packages/dsh-horon/scripts/lock-sync.mjs
       - packages/dsh-horon/horon_web_app.py
-      - packages/dsh-horon/artifact.js
       - .github/workflows/horon-image.yml
   workflow_dispatch:
     inputs:
@@ -28,9 +29,16 @@ on:
         type: boolean
         default: true
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
 jobs:
   # 新仓库没配 Docker Hub 凭据时跳过构建（而不是在 docker login 处变红）；
-  # 先在旧仓库 Settings 里把 DOCKERHUB_USERNAME / DOCKERHUB_TOKEN 搬过来再跑。
+  # 需要仓库 secrets DOCKERHUB_USERNAME / DOCKERHUB_TOKEN；缺省时只告警跳过。
   credentials:
     runs-on: ubuntu-latest
     outputs:
@@ -50,6 +58,9 @@ jobs:
     # A lock-only commit from the bot must not trigger another full multi-arch build.
     if: needs.credentials.outputs.ok == '1' && (github.event_name == 'workflow_dispatch' || !startsWith(github.event.head_commit.message || '', 'chore(lock)'))
     runs-on: ubuntu-latest
+    concurrency:
+      group: horon-lock-write
+      cancel-in-progress: false
     permissions:
       contents: write
     # A job-level env is the only place a secret may name the repository.
@@ -80,7 +91,7 @@ jobs:
         with:
           context: packages/dsh-horon
           file: packages/dsh-horon/docker/Dockerfile
-          platforms: linux/amd64,linux/arm64
+          platforms: ${{ (github.event_name != 'workflow_dispatch' || inputs.push) && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
           push: ${{ github.event_name != 'workflow_dispatch' || inputs.push }}
           build-args: |
             HORON_REPO=${{ steps.pin.outputs.repo }}
@@ -105,11 +116,19 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add horon.lock.json
           git commit -m "chore(lock): record published image [skip ci]"
+          pushed=0
           for attempt in 1 2 3; do
-            git pull --rebase --autostash && git push && break
+            if git pull --rebase --autostash && git push; then
+              pushed=1
+              break
+            fi
             echo "push failed (attempt $attempt), retrying"
             sleep 5
           done
+          if [ "$pushed" != "1" ]; then
+            echo "::error::failed to push updated horon.lock.json after 3 attempts"
+            exit 1
+          fi
       - name: summary
         run: |
           {
@@ -132,6 +151,8 @@ jobs:
         working-directory: packages/dsh-horon
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - id: pin
         run: |
           echo "sha=$(jq -r .horon.commit horon.lock.json)" >> "$GITHUB_OUTPUT"
@@ -146,6 +167,9 @@ jobs:
           build-args: |
             HORON_REPO=${{ steps.pin.outputs.repo }}
             HORON_SHA=${{ steps.pin.outputs.sha }}
+            BUILD_PROXY=${{ vars.BUILD_PROXY || '' }}
+            NPM_REGISTRY=${{ vars.NPM_REGISTRY || '' }}
+            PIP_INDEX=${{ vars.PIP_INDEX || '' }}
           tags: horon-service:smoke
           cache-from: type=gha
       - name: endpoints

@@ -56,14 +56,17 @@ pnpm install                                          # 根目录安装全部包
 pnpm run verify                                       # 所有包 verify + 模块边界（命中 .nx/cache 时秒回）
 pnpm run verify:all                                   # 所有包 verify + pack dry-run + 模块边界
 pnpm run verify:affected                              # 只跑相对 main 受影响的包（PR 同款）
-pnpm run lint:boundaries                              # 模块边界检查（type:plugin 只能依赖 type:shared）
+pnpm run lint:boundaries                              # 模块边界（type:plugin 只能依赖 type:shared）+ 禁用运行时 workspace: 协议
+pnpm run check:dsh-compat                             # engines.dsh/node 范围 + DSH 0.3 移除 API 静态扫描
 pnpm nx show projects                                 # 看 Nx 认到的项目
 pnpm nx graph                                         # 项目图
 pnpm nx run dsh-leftpanel:verify                      # 只跑一个包
 pnpm nx reset                                         # 清 .nx/cache
 ```
 
-Nx 缓存键包含各包源码、根 `pnpm-lock.yaml`、`nx.json` 与各包 `project.json`；`verify` 的输出（`lib/`、`dist/`、`coverage/`）会随缓存恢复。`packages/dsh-archify-projects` 的 `verify` 已拆成 `build` / `typecheck` / `lint` / `format:check` / `deps:check` / `artifact:check` / `test` 等可缓存子任务；`pack-check` 依赖 `verify`。CI 在 PR 上跑 `nx affected -t verify pack-check`，main 与手动触发跑全部包；每次也跑 `lint:boundaries`。
+DSH 0.3 适配范围、逐包改动与实机验证记录见 [`docs/dsh-0.3-compat.md`](docs/dsh-0.3-compat.md)。
+
+Nx 缓存键包含各包源码、根锁文件、Nx 配置、各包 `project.json` 与 `tools/project.json`；`packages/dsh-archify-projects` 的 `verify` 已拆成 `build` / `typecheck` / `lint` / `format:check` / `deps:check` / `artifact:check` / `test` 等可缓存子任务（`lib/`、`dist/`、`coverage/` 随缓存恢复）；`verify` 默认依赖 `workspace-tools:boundaries` 与 `workspace-tools:dsh-compat`，`pack-check` 依赖 `verify`。CI 在 PR 上跑 `nx affected -t verify pack-check`，main 与手动触发跑全部包；每次都显式跑 `workspace-tools:boundaries` 与 `workspace-tools:dsh-compat`（覆盖只改 `tools/*` 的 PR）。
 
 ## 发版
 
@@ -84,6 +87,12 @@ git tag <包目录>-vX.Y.Z && git push origin main --tags
 
 > 多包共仓时 `releases/latest/download/...` 会指向最近发布的那个包，市场条目不要再用它；
 > 统一用 `releases/download/<包目录>-latest/<alias>.tgz`。
+
+演练发布（不建 Release、不发布 npm、不检查下载地址，只跑 Install / Verify / Pack）：
+
+```bash
+gh workflow run release.yml -f tag=<包目录>-v<version> -f dry_run=true
+```
 
 市场条目：`packages/<包目录>/docs/market/guicaiyue__dsh-plugins--packages-<包目录>.yml`。
 改了能力描述/截图后，在包目录里跑 `scripts/market-submit.sh` 更新 awesome-dsh-plugin 的 PR。

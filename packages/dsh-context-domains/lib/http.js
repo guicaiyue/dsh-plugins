@@ -20,7 +20,8 @@ function sendJson(res, status, payload) {
 }
 
 const ok = (res, value) => sendJson(res, 200, { ok: true, value })
-const fail = (res, status, code, message) => sendJson(res, status, { ok: false, error: { code, message } })
+const fail = (res, status, code, message) =>
+  sendJson(res, status, { ok: false, error: { code, message } })
 
 async function readJson(req) {
   const chunks = []
@@ -67,7 +68,10 @@ export function registerHttp(ctx, deps) {
     const selection = selectionFor(doc.domains, doc.sessions[sessionId])
     const requested = requestedMembers(doc.domains, selection)
     const merged = await readCatalogAll(ctx)
-    const live = { skills: { items: merged.skills, complete: merged.complete, available: merged.available }, tools: { items: merged.tools } }
+    const live = {
+      skills: { items: merged.skills, complete: merged.complete, available: merged.available },
+      tools: { items: merged.tools },
+    }
     const status = await applier.statusOf(sessionId)
     const liveSkills = new Set(live.skills.items.map((item) => item.name))
     const liveTools = new Set(live.tools.items.map((item) => item.name))
@@ -77,8 +81,8 @@ export function registerHttp(ctx, deps) {
     const loadedTools = new Set(status.effective.tools)
     const domains = doc.domains.map((domain) => {
       const counts = domainCounts(domain, { skills: liveSkills, tools: liveTools })
-      const loadedCount = domain.members.filter(
-        (member) => (member.type === 'skill' ? loadedSkills : loadedTools).has(member.name),
+      const loadedCount = domain.members.filter((member) =>
+        (member.type === 'skill' ? loadedSkills : loadedTools).has(member.name),
       ).length
       return {
         id: domain.id,
@@ -95,18 +99,24 @@ export function registerHttp(ctx, deps) {
           type: member.type,
           name: member.name,
           source: member.source ?? null,
-          present: member.type === 'skill' ? liveSkills.has(member.name) : liveTools.has(member.name),
+          present:
+            member.type === 'skill' ? liveSkills.has(member.name) : liveTools.has(member.name),
         })),
       }
     })
-    const managedSkills = doc.domains.flatMap((domain) => domain.members.filter((m) => m.type === 'skill').map((m) => m.name))
-    const managedTools = doc.domains.flatMap((domain) => domain.members.filter((m) => m.type === 'tool').map((m) => m.name))
+    const managedSkills = doc.domains.flatMap((domain) =>
+      domain.members.filter((m) => m.type === 'skill').map((m) => m.name),
+    )
+    const managedTools = doc.domains.flatMap((domain) =>
+      domain.members.filter((m) => m.type === 'tool').map((m) => m.name),
+    )
     const managedSkillSet = new Set(managedSkills)
     const managedToolSet = new Set(managedTools)
     const maskedSkills = status.maskedSkills ?? []
     const deniedTools = status.deniedTools ?? []
-    const savedChars = maskedSkills.reduce((sum, name) => sum + (costSkills.get(name) ?? 0), 0)
-      + deniedTools.reduce((sum, name) => sum + (costTools.get(name) ?? 0), 0)
+    const savedChars =
+      maskedSkills.reduce((sum, name) => sum + (costSkills.get(name) ?? 0), 0) +
+      deniedTools.reduce((sum, name) => sum + (costTools.get(name) ?? 0), 0)
     return {
       version: 1,
       config: {
@@ -148,7 +158,7 @@ export function registerHttp(ctx, deps) {
   async function catalog() {
     const merged = await readCatalogAll(ctx)
     const skills = { items: merged.skills, complete: merged.complete, available: merged.available }
-    const tools = { items: merged.tools, available: true }
+    const tools = { items: merged.tools, available: merged.toolsAvailable === true }
     return {
       skills: skills.items,
       tools: tools.items,
@@ -226,10 +236,12 @@ export function registerHttp(ctx, deps) {
         out.registerVisible = snapshot.skills.some((item) => item.name === marker)
         const globalOnly = await skills.snapshot({})
         out.registerVisibleGlobal = globalOnly.skills.some((item) => item.name === marker)
-        out.markerSeen = snapshot.skills.filter((item) => entry.masked.has(item.name)).map((item) => ({
-          name: item.name,
-          modelInvocable: item.invocation?.modelInvocable,
-        }))
+        out.markerSeen = snapshot.skills
+          .filter((item) => entry.masked.has(item.name))
+          .map((item) => ({
+            name: item.name,
+            modelInvocable: item.invocation?.modelInvocable,
+          }))
       } catch (error) {
         out.registerError = error?.message ?? String(error)
       } finally {
@@ -263,7 +275,8 @@ export function registerHttp(ctx, deps) {
     async 'POST /compaction'(_req, res, _url, body) {
       const fromTokens = Number.isFinite(body.tokens) ? body.tokens * STEP_TOKENS : undefined
       const requested = Number.isFinite(body.budgetTokens) ? body.budgetTokens : fromTokens
-      if (requested === undefined) return fail(res, 400, 'bad-request', 'tokens or budgetTokens is required')
+      if (requested === undefined)
+        return fail(res, 400, 'bad-request', 'tokens or budgetTokens is required')
       const budgetTokens = clampBudgetTokens(requested)
       await store.mutate((doc) => {
         doc.compaction = { budgetTokens, at: Date.now() }
@@ -282,7 +295,10 @@ export function registerHttp(ctx, deps) {
     async 'GET /domains'(_req, res) {
       const doc = store.document()
       const merged = await readCatalogAll(ctx)
-      const live = { skills: { items: merged.skills, complete: merged.complete, available: merged.available }, tools: { items: merged.tools } }
+      const live = {
+        skills: { items: merged.skills, complete: merged.complete, available: merged.available },
+        tools: { items: merged.tools, available: merged.toolsAvailable === true },
+      }
       const liveSkills = new Set(live.skills.items.map((item) => item.name))
       const liveTools = new Set(live.tools.items.map((item) => item.name))
       ok(res, {
@@ -301,9 +317,11 @@ export function registerHttp(ctx, deps) {
       const sessionId = typeof body.sessionId === 'string' ? body.sessionId : ''
       const domainId = typeof body.domainId === 'string' ? body.domainId : ''
       const enabled = body.enabled === true
-      if (sessionId === '' || domainId === '') return fail(res, 400, 'bad-request', 'sessionId and domainId are required')
+      if (sessionId === '' || domainId === '')
+        return fail(res, 400, 'bad-request', 'sessionId and domainId are required')
       const domain = store.document().domains.find((item) => item.id === domainId)
-      if (domain === undefined) return fail(res, 404, 'unknown-domain', `domain ${domainId} not found`)
+      if (domain === undefined)
+        return fail(res, 404, 'unknown-domain', `domain ${domainId} not found`)
       await store.mutate((doc) => {
         writeSelection(doc, sessionId, (next) => {
           const index = next.domains.indexOf(domainId)
@@ -319,7 +337,8 @@ export function registerHttp(ctx, deps) {
       const sessionId = typeof body.sessionId === 'string' ? body.sessionId : ''
       const type = body.type === 'tool' ? 'tool' : 'skill'
       const name = typeof body.name === 'string' ? body.name : ''
-      if (sessionId === '' || name === '') return fail(res, 400, 'bad-request', 'sessionId and name are required')
+      if (sessionId === '' || name === '')
+        return fail(res, 400, 'bad-request', 'sessionId and name are required')
       await store.mutate((doc) => {
         writeSelection(doc, sessionId, (next) => {
           const list = type === 'tool' ? next.excluded.tools : next.excluded.skills
@@ -341,7 +360,10 @@ export function registerHttp(ctx, deps) {
           const members = normalizeMembers(body.members)
           const domain = {
             id: `d_${randomUUID().slice(0, 8)}`,
-            name: typeof body.name === 'string' && body.name.trim() !== '' ? body.name.trim() : '新领域',
+            name:
+              typeof body.name === 'string' && body.name.trim() !== ''
+                ? body.name.trim()
+                : '新领域',
             icon: typeof body.icon === 'string' ? body.icon : undefined,
             description: typeof body.description === 'string' ? body.description : undefined,
             members,
@@ -355,9 +377,11 @@ export function registerHttp(ctx, deps) {
         }
         const id = typeof body.id === 'string' ? body.id : ''
         const domain = doc.domains.find((item) => item.id === id)
-        if (domain === undefined) throw Object.assign(new Error(`domain ${id} not found`), { status: 404 })
+        if (domain === undefined)
+          throw Object.assign(new Error(`domain ${id} not found`), { status: 404 })
         if (op === 'update') {
-          if (typeof body.name === 'string' && body.name.trim() !== '') domain.name = body.name.trim()
+          if (typeof body.name === 'string' && body.name.trim() !== '')
+            domain.name = body.name.trim()
           if (typeof body.icon === 'string') domain.icon = body.icon
           if (typeof body.description === 'string') domain.description = body.description
           if (Array.isArray(body.members)) domain.members = normalizeMembers(body.members)
@@ -398,10 +422,31 @@ export function registerHttp(ctx, deps) {
       ctx.webServer.register({
         kind: 'prefix',
         path: PREFIX,
-        handler: async (req, res) => {
-          const rejection = ctx.connection.requestRejection(req)
-          if (rejection !== undefined) {
-            res.statusCode = rejection
+        // DSH 0.2：handler 只有 (req, res)，鉴权靠 connection.requestRejection(req)。
+        // DSH 0.3：WebServer 在派发前按 route.auth（默认 required）完成准入，handler 第三参是 peer；
+        // connection.requestRejection 已移除。两代都支持；都没有时 fail-closed。
+        handler: async (req, res, peer) => {
+          if (typeof ctx.connection?.requestRejection === 'function') {
+            let rejection
+            try {
+              rejection = ctx.connection.requestRejection(req)
+            } catch (error) {
+              log('warn', `request rejection check failed: ${error?.message ?? error}`)
+              res.statusCode = 503
+              res.end()
+              return
+            }
+            if (rejection !== undefined) {
+              res.statusCode = rejection
+              res.end()
+              return
+            }
+          } else if (peer === undefined) {
+            log(
+              'warn',
+              'request admission context unavailable (no connection.requestRejection and no peer); rejecting request',
+            )
+            res.statusCode = 401
             res.end()
             return
           }
@@ -416,7 +461,12 @@ export function registerHttp(ctx, deps) {
           } catch (error) {
             const status = Number.isInteger(error?.status) ? error.status : 500
             log('warn', `${req.method} ${req.url} failed: ${error?.message ?? error}`)
-            fail(res, status, status === 500 ? 'internal' : 'bad-request', error?.message ?? String(error))
+            fail(
+              res,
+              status,
+              status === 500 ? 'internal' : 'bad-request',
+              error?.message ?? String(error),
+            )
           }
         },
       }),

@@ -18,10 +18,12 @@ function fail(message) {
 }
 
 function run(cmd, args, opts = {}) {
+  const shell = process.platform === 'win32' && /\.(cmd|bat)$/i.test(cmd)
   const r = spawnSync(cmd, args, {
     cwd: PLUGIN,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
+    shell,
     ...opts,
   })
   if (r.error) fail(`failed to run ${cmd}: ${r.error.message}`)
@@ -48,16 +50,22 @@ for (const file of [
   run(process.execPath, ['--check', file])
 }
 
-const python = ['python3', 'python'].find((bin) => spawnSync(bin, ['--version'], { encoding: 'utf8' }).status === 0)
+const python = ['python3', 'python'].find(
+  (bin) => spawnSync(bin, ['--version'], { encoding: 'utf8' }).status === 0,
+)
 if (!python) fail('python3 not found (needed to compile bootstrap.py and horon_web_app.py)')
 run(python, ['-m', 'py_compile', 'scripts/bootstrap.py', 'horon_web_app.py'])
 
 // 2. horon.lock.json is the single source of truth for the pinned commit, image and artifacts
 const lock = JSON.parse(fs.readFileSync(path.join(PLUGIN, 'horon.lock.json'), 'utf8'))
-if (!/^[0-9a-f]{40}$/.test(lock.horon?.commit ?? '')) fail('horon.lock.json: horon.commit must be a 40-character sha')
-if (!lock.image?.name || !lock.image?.tag) fail('horon.lock.json: image.name and image.tag are required')
-if (!lock.artifact?.baseUrl || !lock.artifact?.asset) fail('horon.lock.json: artifact.baseUrl and artifact.asset are required')
-if (!Array.isArray(lock.platforms) || lock.platforms.length === 0) fail('horon.lock.json: platforms must be a non-empty array')
+if (!/^[0-9a-f]{40}$/.test(lock.horon?.commit ?? ''))
+  fail('horon.lock.json: horon.commit must be a 40-character sha')
+if (!lock.image?.name || !lock.image?.tag)
+  fail('horon.lock.json: image.name and image.tag are required')
+if (!lock.artifact?.baseUrl || !lock.artifact?.asset)
+  fail('horon.lock.json: artifact.baseUrl and artifact.asset are required')
+if (!Array.isArray(lock.platforms) || lock.platforms.length === 0)
+  fail('horon.lock.json: platforms must be a non-empty array')
 console.log(`pinned horon commit: ${lock.horon.commit}`)
 console.log(`image:               ${lock.image.name}:${lock.image.tag}`)
 
@@ -76,7 +84,8 @@ try {
   const version = entry.versions?.[0]
   if (version?.version !== pkg.version) fail(`market entry: version mismatch: ${version?.version}`)
   if (version?.source?.type !== 'npm') fail('market entry: source must be npm')
-  if (!entry.description?.en || !entry.description?.zh) fail('market entry: description needs en and zh')
+  if (!entry.description?.en || !entry.description?.zh)
+    fail('market entry: description needs en and zh')
   console.log(`market entry ok: ${entry.name}@${version.version}`)
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true })
@@ -86,7 +95,8 @@ try {
 run(process.execPath, ['test/host-smoke.mjs'])
 
 // 5. published tarball must contain every runtime file and leak no generated/secret file
-const packOut = run('npm', ['pack', '--dry-run', '--json'])
+const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm'
+const packOut = run(npmCommand, ['pack', '--dry-run', '--json'])
 let packInfo
 try {
   packInfo = Object.values(JSON.parse(packOut))[0]

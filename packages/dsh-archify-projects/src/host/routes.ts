@@ -66,7 +66,8 @@ export interface RouteState {
   readonly fence: (req: import('./context.js').WebRequest) => string | null
   readonly skillDir: () => Promise<string | null>
   readonly version: string
-  readonly hasSessionService: boolean
+  /** 惰性探测：插件 apply 时 agents / sessionController 可能尚未激活，健康检查时再读。 */
+  readonly hasSessionService: () => boolean
   /**
    * 分析会话能不能以「子代理会话」方式起（宿主有 `agents.create` + `agentPresets`）。
    *
@@ -226,7 +227,7 @@ function handleHealth(state: RouteState, res: import('./context.js').WebResponse
       version: state.version,
       workspacePath: workspaceRoot(state.config),
       hasGit: true,
-      hasSessionService: state.hasSessionService,
+      hasSessionService: state.hasSessionService(),
       presetId: state.config.presetId,
       archifySkillPath: dir,
     }

@@ -1,0 +1,30 @@
+{
+  "name": "workspace-tools",
+  "$schema": "../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "tools",
+  "targets": {
+    "boundaries": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/check-workspace-protocol.mjs && eslint packages",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": ["workspaceBoundaries"],
+      "cache": true
+    },
+    "dsh-compat": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/check-dsh-compat.mjs",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": [
+        "workspaceBoundaries",
+        "{workspaceRoot}/tools/check-dsh-compat.mjs",
+        "{workspaceRoot}/package.json"
+      ],
+      "cache": true
+    }
+  }
+}

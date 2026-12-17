@@ -31,7 +31,7 @@
         "command": "pnpm run typecheck",
         "cwd": "{projectRoot}"
       },
-      "inputs": ["default"],
+      "inputs": ["default", "^default"],
       "cache": true
     },
     "lint": {
@@ -40,7 +40,7 @@
         "command": "pnpm run lint",
         "cwd": "{projectRoot}"
       },
-      "inputs": ["default"],
+      "inputs": ["default", "^default"],
       "cache": true
     },
     "format:check": {
@@ -49,7 +49,7 @@
         "command": "pnpm run format:check",
         "cwd": "{projectRoot}"
       },
-      "inputs": ["default"],
+      "inputs": ["default", "^default"],
       "cache": true
     },
     "deps:check": {
@@ -85,7 +85,9 @@
         "lint",
         "format:check",
         "deps:check",
-        "test"
+        "test",
+        "workspace-tools:boundaries",
+        "workspace-tools:dsh-compat"
       ],
       "cache": false
     },

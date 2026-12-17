@@ -113,10 +113,10 @@ export function createCompactionBudget({ ctx, store, logger }) {
     if (signatures.get(engine) === signature) return
     signatures.set(engine, signature)
     const ours = new Set(policies.map((policy) => keyOf(policy.provider, policy.model)))
-    const inherited = Array.isArray(base.modelPolicies)
+    const inherited = Array.isArray(base?.modelPolicies)
       ? base.modelPolicies.filter((policy) => !ours.has(keyOf(policy.provider, policy.model)))
       : []
-    engine.config = { ...base, modelPolicies: [...inherited, ...policies] }
+    engine.config = { ...(base ?? {}), modelPolicies: [...inherited, ...policies] }
   }
 
   function applyAll() {
@@ -128,7 +128,13 @@ export function createCompactionBudget({ ctx, store, logger }) {
     if (target === null || typeof target !== 'object') return
     const provider = target.provider
     const model = target.model
-    if (typeof provider !== 'string' || provider === '' || typeof model !== 'string' || model === '') return
+    if (
+      typeof provider !== 'string' ||
+      provider === '' ||
+      typeof model !== 'string' ||
+      model === ''
+    )
+      return
     const key = keyOf(provider, model)
     const known = targets.get(key)
     // 失败过的目标给 30s 冷却后重试（适配器可能只是暂时没就绪）
@@ -149,7 +155,10 @@ export function createCompactionBudget({ ctx, store, logger }) {
         targets.set(key, { error: '模型没有声明 contextWindow', at: Date.now() })
         return
       }
-      targets.set(key, { window, reserved: Number.isFinite(info.defaultMaxTokens) ? info.defaultMaxTokens : 0 })
+      targets.set(key, {
+        window,
+        reserved: Number.isFinite(info.defaultMaxTokens) ? info.defaultMaxTokens : 0,
+      })
       applyAll()
     } catch (error) {
       targets.set(key, { error: error?.message ?? String(error), at: Date.now() })
@@ -167,8 +176,17 @@ export function createCompactionBudget({ ctx, store, logger }) {
     if (patched.has(engine)) return false
     const original = engine.compactPressure
     if (typeof original !== 'function') return false
+    if (engine.config === null || typeof engine.config !== 'object') {
+      log('warn', 'compaction budget: engine has no config object; skipping this engine')
+      return false
+    }
     patched.set(engine, engine.config)
-    engine.compactPressure = async function compactPressureWithBudget(agent, header, signal, requireBelowThreshold) {
+    engine.compactPressure = async function compactPressureWithBudget(
+      agent,
+      header,
+      signal,
+      requireBelowThreshold,
+    ) {
       try {
         await learn(header?.config)
       } catch (error) {
@@ -210,7 +228,8 @@ export function createCompactionBudget({ ctx, store, logger }) {
         clamped: budget > capacity,
       })
     }
-    if (patched.size === 0) degraded.push({ reason: '没有在线的 compaction 引擎（preset 还没挂载）' })
+    if (patched.size === 0)
+      degraded.push({ reason: '没有在线的 compaction 引擎（preset 还没挂载）' })
     if (llm() === undefined) degraded.push({ reason: 'llm 服务不可见，预算未接管' })
     return {
       budgetTokens: budget,

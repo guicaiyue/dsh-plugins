@@ -175,6 +175,9 @@ importers:
       nx:
         specifier: 24.1.1
         version: 24.1.1(typescript@6.0.3)
+      semver:
+        specifier: ^7.8.6
+        version: 7.8.6
       typescript-eslint:
         specifier: ^8.76.0
         version: 8.76.0(eslint@10.17.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)

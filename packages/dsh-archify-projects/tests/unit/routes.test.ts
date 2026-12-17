@@ -37,7 +37,7 @@ beforeEach(async () => {
     fence: () => null,
     skillDir: async () => 'C:/skills/archify',
     version: '0.1.0',
-    hasSessionService: true,
+    hasSessionService: () => true,
     subagentSessions: () => false,
   }
 })

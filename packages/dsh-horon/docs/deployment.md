@@ -3,10 +3,10 @@
 dsh-horon 把 Horon 服务当成**已发布的产物**来取用，而不是让用户克隆源库、装 venv、构建前端。
 两种受管方式，产物都由 CI 从同一个锁定 commit 生成：
 
-| 方式 | 用户侧前置 | 取什么 | 数据目录 |
-| --- | --- | --- | --- |
-| `artifact` | Python 3.12 | GitHub Release 里的 `horon-app-<platform>-<commit8>.tar.gz`，走 `proxy`（默认 `https://gh-proxy.com`） | `<dataDir>`，默认 `~/.horon` |
-| `docker` | Docker | Docker Hub 上 `<image.name>:<tag>` | `<dataDir>`，挂到容器 `/data` |
+| 方式       | 用户侧前置  | 取什么                                                                                                 | 数据目录                      |
+| ---------- | ----------- | ------------------------------------------------------------------------------------------------------ | ----------------------------- |
+| `artifact` | Python 3.12 | GitHub Release 里的 `horon-app-<platform>-<commit8>.tar.gz`，走 `proxy`（默认 `https://gh-proxy.com`） | `<dataDir>`，默认 `~/.horon`  |
+| `docker`   | Docker      | Docker Hub 上 `<image.name>:<tag>`                                                                     | `<dataDir>`，挂到容器 `/data` |
 
 `proxy` 只用于构建物下载与 `docker pull` 命令本身，**不写 `~/.docker/config.json`**。那份文件里的
 `proxies.default` 会被 Docker CLI 复制成每个容器的 `HTTP(S)_PROXY`，把容器里的模型请求也送去镜像站，
@@ -34,11 +34,15 @@ dsh-horon 把 Horon 服务当成**已发布的产物**来取用，而不是让�
 
 ```jsonc
 {
-  "horon":    { "repo": "…", "branch": "master", "commit": "<40 位 SHA>" },
-  "image":    { "name": "<命名空间>/horon-service", "tag": "1.0.0", "digest": "" },
-  "artifact": { "release": "horon-<commit8>", "baseUrl": "…/releases/download/horon-<commit8>",
-                "asset": "horon-app-{platform}-<commit8>.tar.gz", "sha256": { "win-x64": "…" } },
-  "platforms": ["win-x64", "linux-x64", "linux-arm64", "macos-x64", "macos-arm64"]
+  "horon": { "repo": "…", "branch": "master", "commit": "<40 位 SHA>" },
+  "image": { "name": "<命名空间>/horon-service", "tag": "1.0.0", "digest": "" },
+  "artifact": {
+    "release": "horon-<commit8>",
+    "baseUrl": "…/releases/download/horon-<commit8>",
+    "asset": "horon-app-{platform}-<commit8>.tar.gz",
+    "sha256": { "win-x64": "…" },
+  },
+  "platforms": ["win-x64", "linux-x64", "linux-arm64", "macos-x64", "macos-arm64"],
 }
 ```
 
@@ -47,15 +51,21 @@ dsh-horon 把 Horon 服务当成**已发布的产物**来取用，而不是让�
 
 ## CI 四段
 
-| 工作流（dsh-plugins 根目录 `.github/workflows/`） | 触发（`paths` 过滤） | 产物 |
-| --- | --- | --- |
-| `verify.yml`（Nx `dsh-horon:verify`） | push main / PR | 语法、`horon.lock.json` 断言、市场条目版本一致、`test/host-smoke.mjs`、包内容（`scripts/verify.mjs`） |
-| `.github/workflows/horon-image.yml` | `packages/dsh-horon/horon.lock.json` / `docker/**` / `scripts/**` / `horon_web_app.py` / `artifact.js` | 多架构镜像推 Docker Hub，然后拉下来跑 `/api/cli` 与 `/api/hook/Stop` 的契约冒烟 |
-| `.github/workflows/horon-artifacts.yml` | `packages/dsh-horon/horon.lock.json` / `scripts/**` / `horon_web_app.py` / `docker/requirements.lock.txt` | 五个平台的 `horon-app-*.tar.gz` + `.sha256`，发 GitHub Release，并把 sha256 汇总到 job summary |
-| `.github/workflows/release.yml` | 推 `dsh-horon-v<version>` 标签（或手动派发） | 从锁定 commit 同步 `skills/` 后 `npm publish`（带 provenance） |
+| 工作流（dsh-plugins 根目录 `.github/workflows/`） | 触发（`paths` 过滤）                                                                                                                                | 产物                                                                                                  |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `verify.yml`（Nx `dsh-horon:verify`）             | push main / PR                                                                                                                                      | 语法、`horon.lock.json` 断言、市场条目版本一致、`test/host-smoke.mjs`、包内容（`scripts/verify.mjs`） |
+| `.github/workflows/horon-image.yml`               | `packages/dsh-horon/horon.lock.json` / `docker/**` / `scripts/assemble.mjs` / `scripts/bootstrap.py` / `scripts/lock-sync.mjs` / `horon_web_app.py` | 多架构镜像推 Docker Hub，然后拉下来跑 `/api/cli` 与 `/api/hook/Stop` 的契约冒烟                       |
+| `.github/workflows/horon-artifacts.yml`           | 仅 `packages/dsh-horon/horon.lock.json`                                                                                                             | 五个平台的 `horon-app-*.tar.gz` + `.sha256`，发 GitHub Release，并把 sha256 汇总到 job summary        |
+| `.github/workflows/release.yml`                   | 推 `dsh-horon-v<version>` 标签（或手动派发）                                                                                                        | 从锁定 commit 同步 `skills/` 后 `npm publish`（带 provenance）                                        |
 
 **只改插件 js 时 image 与 release 不该触发**，那是正确的路径过滤；改了 `horon_web_app.py` 或 `docker/**`
 则必须同时 bump `horon.lock.json` 的 `image.tag`，否则镜像不重建、docker 模式仍跑旧代码。
+
+**构建物不可原地重建**：`horon-<commit8>` 的资产被旧插件版本的 sha256 锁住，重建会改变 bytes 并让旧包校验失败。
+所以 `horon-artifacts.yml` 只由 `horon.lock.json` 自动触发；gate 检查 lock 中 `platforms` 的全部 `.tar.gz` 与 `.sha256`：
+全部齐全 → 跳过；没有任何 `horon-app-*` 资产 → 构建；只有一部分 → 直接报错、不覆盖（只可人工 `workflow_dispatch` 强制重建并承担换 digest 的后果）。
+插件侧 artifact 输入（`horon_web_app.py` / `scripts/bootstrap.py` / `docker/requirements.lock.txt` / `scripts/assemble.mjs` / `package.json`）
+变更不会自动重建构建物；要进构建物就等下一次上游 commit bump（tag 随之变化）。
 
 四段都不在插件仓库里存源库代码：`release` 与 `image` 都用 `actions/checkout` 或
 `git fetch --depth 1 origin <SHA>` 把锁定 commit 取进构建环境。`scripts/assemble.mjs` 是唯一的

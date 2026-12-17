@@ -32,6 +32,11 @@
                 real files over guessing.
           - id: tool-fs
             name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              # DSH 0.3 起 applyPatch 默认继承 edit（true），会多暴露 apply_patch；
+              # read_image 也不在本插件白名单里。两代 schema 都接受这两个字段。
+              applyPatch: false
+              readImage: false
           - id: tool-fs-search
             name: '@deepseek-ai/dsh-tool-fs-search'
             config:
@@ -80,6 +85,10 @@
                 cite file paths, and never guess. You cannot write files or run commands.
           - id: tool-fs
             name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              # 0.3：显式关掉继承自 edit 的 apply_patch，以及不在只读白名单里的 read_image。
+              applyPatch: false
+              readImage: false
           - id: tool-fs-search
             name: '@deepseek-ai/dsh-tool-fs-search'
             config:

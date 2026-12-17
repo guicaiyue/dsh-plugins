@@ -1,5 +1,5 @@
-// 目录发现：skill 走 ctx.skills.snapshot()，tool 走 ctx.tools.definitions()。
-// 两者都是「合并 + 遮蔽 + 限制之后」的那一份，按 scope 读。
+// 目录发现：skill 走 ctx.skills.snapshot()；tool 在 DSH 0.3 走 ctx.tools.getAll()，
+// 0.2 回退到已移除的 ctx.tools.definitions()。两者都是「合并 + 遮蔽 + 限制之后」的那一份。
 
 /** skill 目录。scope 省略=只看全局层；传 agent/preset scope 才包含该层。 */
 export async function readSkills(ctx, { scope, cwd, signal } = {}) {
@@ -24,11 +24,27 @@ export async function readSkills(ctx, { scope, cwd, signal } = {}) {
 export function readTools(ctx, { scope } = {}) {
   const tools = ctx.get?.('tools')
   if (tools === undefined) return { available: false, items: [] }
-  const definitions = tools.definitions(scope)
-  const items = definitions.map((definition) => ({
+  let definitions
+  try {
+    if (typeof tools.getAll === 'function') definitions = tools.getAll(scope)
+    else if (typeof tools.definitions === 'function') definitions = tools.definitions(scope)
+    else return { available: false, items: [] }
+  } catch (error) {
+    // DSH 0.3 在还没选中 native / PTC root registry 时抛 TOOL_REGISTRY_UNAVAILABLE；
+    // 目录降级为空并如实标 available=false，不让整个 snapshot / 设置页崩掉。
+    if (error?.code === 'TOOL_REGISTRY_UNAVAILABLE') {
+      ctx.logger?.warn?.(`[context-domains] tool registry unavailable: ${error?.message ?? error}`)
+      return { available: false, items: [] }
+    }
+    throw error
+  }
+  const items = (Array.isArray(definitions) ? definitions : []).map((definition) => ({
     name: definition.name,
     description: definition.description,
-    chars: definition.name.length + (definition.description?.length ?? 0) + JSON.stringify(definition.parameters ?? {}).length,
+    chars:
+      definition.name.length +
+      (definition.description?.length ?? 0) +
+      JSON.stringify(definition.parameters ?? {}).length,
   }))
   return { available: true, items: items.sort((a, b) => a.name.localeCompare(b.name)) }
 }
@@ -67,7 +83,8 @@ export function suggestDomains({ skills, tools, limit = 6 }) {
     else bucket.tools += 1
     buckets.set(key, bucket)
   }
-  for (const skill of skills) push(groupSkill(skill), { type: 'skill', name: skill.name, source: groupSkill(skill) })
+  for (const skill of skills)
+    push(groupSkill(skill), { type: 'skill', name: skill.name, source: groupSkill(skill) })
   for (const tool of tools) push(guessToolGroup(tool.name), { type: 'tool', name: tool.name })
   return [...buckets.values()]
     .filter((bucket) => bucket.members.length >= 2)
@@ -122,6 +139,7 @@ export async function presetScopes(ctx) {
 export async function readCatalogAll(ctx, { cwd } = {}) {
   const globalSkills = await readSkills(ctx, { cwd })
   const globalTools = readTools(ctx, {})
+  let toolsAvailable = globalTools.available === true
   const skills = new Map(globalSkills.items.map((item) => [item.name, { ...item, scopes: ['*'] }]))
   const tools = new Map(globalTools.items.map((item) => [item.name, { ...item, scopes: ['*'] }]))
   const scopes = await presetScopes(ctx)
@@ -135,13 +153,17 @@ export async function readCatalogAll(ctx, { cwd } = {}) {
         if (existing === undefined) skills.set(item.name, { ...item, scopes: [scope.id] })
         else if (!existing.scopes.includes(scope.id)) existing.scopes.push(scope.id)
       }
-      for (const item of readTools(ctx, { scope: scope.key }).items) {
+      const scopedTools = readTools(ctx, { scope: scope.key })
+      if (scopedTools.available) toolsAvailable = true
+      for (const item of scopedTools.items) {
         const existing = tools.get(item.name)
         if (existing === undefined) tools.set(item.name, { ...item, scopes: [scope.id] })
         else if (!existing.scopes.includes(scope.id)) existing.scopes.push(scope.id)
       }
     } catch (error) {
-      ctx.logger?.warn?.(`[context-domains] scope ${scope.id} read failed: ${error?.message ?? error}`)
+      ctx.logger?.warn?.(
+        `[context-domains] scope ${scope.id} read failed: ${error?.message ?? error}`,
+      )
     }
   }
   return {
@@ -149,6 +171,7 @@ export async function readCatalogAll(ctx, { cwd } = {}) {
     tools: [...tools.values()].sort((a, b) => a.name.localeCompare(b.name)),
     complete: globalSkills.complete === true,
     available: globalSkills.available === true || scopes.length > 0,
+    toolsAvailable,
     presetCount: scopes.length,
   }
 }

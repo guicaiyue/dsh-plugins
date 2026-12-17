@@ -1,0 +1,33 @@
+# DSH 0.3 兼容说明（2026-12-18）
+
+本文记录四个插件对 DSH 0.3 的适配范围、改动点与验证状态。DSH 0.3 目前只有 RC：
+
+- 验证目标：`0.3.0-rc.3`（npm `latest`）与 `0.3.0-rc.4`（npm `next`）
+- Node 要求：`^24.22.3 || >=26.13.1`（DSH 0.3 与四个包的 `engines.node` 一致）
+- 兼容策略：对 0.3 的移除/变更 API 做运行时特性检测，同时保留 0.2 路径；`engines.dsh` 写成有界联合范围
+
+| 包                     | `engines.dsh`                              | 0.3 适配改动                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dsh-context-domains`  | `^0.2.2-rc.1 \|\| ^0.3.0-rc.1`             | 前缀 HTTP 路由鉴权：0.3 handler 收 `peer`（WebServer 已准入），0.2 继续调 `connection.requestRejection`，两者都不存在时 fail-closed 401；工具目录改用 `tools.getAll(scope)`（0.2 回退 `tools.definitions`，捕获 `TOOL_REGISTRY_UNAVAILABLE` 并如实标 `toolsAvailable:false`）；客户端几何测量跳过 `display:contents` 的 slot 工厂包装层；compaction 接管加防御（engine 无 config 时跳过）。 |
+| `dsh-archify-projects` | `^0.2.2-rc.1 \|\| ^0.3.0-rc.1`             | 两个 preset 的 `tool-fs` 显式 `applyPatch:false`、`readImage:false`（0.3 起 `applyPatch` 默认继承 `edit`，会多暴露 apply_patch）；shared baseline externals 按 0.3 模块表核对（static 3 + ui-react 5 + slots/primitives/dockkit 3，列表不变）；`hasSessionService` 改为健康检查时惰性探测，避免插件早于 `sessionController`/`agents` 激活时误报。                                           |
+| `dsh-horon`            | `^0.2.1-rc.2 \|\| ^0.3.0-rc.1`             | 宿主控制台路由在 0.3 接收 `peer`；没有 `peer` 且无 `requestRejection` 时 fail-closed 401；`host-smoke` 增加 0.3 形状用例；`scripts/verify.mjs` 的 `npm` 调用兼容 Windows（`.cmd` + shell）。                                                                                                                                                                                                |
+| `dsh-leftpanel`        | `^0.1.0 \|\| ^0.2.2-rc.1 \|\| ^0.3.0-rc.1` | 补 `engines.dsh` 与 Node 范围；0.3 侧栏仍是 `nav > div.panelEntry > button` 结构，现有两代结构适配继续适用；已在真实 0.3 rc.3 Web UI 验证注入的「集合」行与面板投影。                                                                                                                                                                                                                       |
+
+统一门禁：`pnpm run check:dsh-compat`（Nx target `workspace-tools:dsh-compat`）检查四个包的 `engines.dsh` 覆盖 `0.3.0-rc.3` / `0.3.0-rc.4`、`engines.node` 覆盖 `24.22.3` / `26.13.1`、`engines.dsh` 不会无界匹配到 `0.4.0`，并静态扫描未做特性检测的已移除 API（`connection.requestRejection`、`tools.definitions`、`ReactDOM.render`、`findDOMNode`）。
+
+## 已做的运行验证
+
+- DSH `0.3.0-rc.3` 装到 `/tmp/dsh-rc3`，在独立 `DSH_HOME=/tmp/dsh-home-03` 建临时 web profile，用 `link:` 安装四个包；`dsh --profile web --dump-config` 成功组合（四个包无版本拒绝）。
+- 启动临时 Web 服务并用认证 cookie 验证：
+  - `GET /context-domains/api/health` 200；`GET /context-domains/api/catalog` 返回 37 个 tool、`toolsAvailable:true`；未认证请求 401；`snapshot` 的 compaction `engines=5`、`degraded=[]`。
+  - `GET /dsh-horon/_dsh/status` 200（鉴权后），未认证 401。
+  - `GET /dsh-archify-projects/health` 200，`hasSessionService:true`，预设 `applyPatch:false` / `readImage:false` 已进入组合配置。
+  - `GET /api/left-panel/state` 200。
+- 浏览器加载真实 0.3 rc.3 Web UI：无控制台错误；左侧注入「集合」行并采集到所有面板条目；`.cdx-bar` 坐标为 `top:40, height:34, left:280, width:1346`，与 0.3 的 display:contents slot 包装层兼容（旧代码会测得 0 而退化为内联）。
+
+## 尚未验证 / 风险
+
+- DSH 0.3.0 尚无正式版；RC.4 只做了版本范围与 API 静态核对，未另起完整 Web 运行。
+- archify 的完整出图流程需要可用 LLM 凭据与模型路由，本次只验证了插件加载、HTTP 健康与工具配置，未在临时 profile 里实际生成图。
+- DSH 0.2 路径由单测与特性检测保留，但本次未再启动 0.2 真机回归；发布前若需承诺旧版兼容，应再用 0.2.x 跑一次。
+- 0.3 的 PTC 预设下 `tools.getAll` 只返回程序入口（`run_code`）；这是宿主语义，context-domains 的成员级 tool 治理在该模式下只覆盖根入口，实际 PTC 调用应由 preset/guard 层兜底。

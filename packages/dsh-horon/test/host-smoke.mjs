@@ -19,7 +19,7 @@ const LIVE = 'http://127.0.0.1:8710'
 const SEED_DATA_DIR = await mkdtemp(path.join(os.tmpdir(), 'horon-smoke-'))
 const SEEDED = { dataDir: SEED_DATA_DIR }
 
-function makeCtx() {
+function makeCtx({ dsh03 = false } = {}) {
   const handlers = new Map() // event -> [fn]
   const routes = []
   const sections = []
@@ -34,7 +34,7 @@ function makeCtx() {
     },
     skills: { registerProvider: () => {} },
     webServer: { register: (route) => routes.push(route) },
-    connection: { requestRejection: () => undefined },
+    connection: dsh03 ? {} : { requestRejection: () => undefined },
     effect: (run) => {
       const stop = run()
       return () => stop?.()
@@ -99,7 +99,11 @@ async function status(routes) {
   const res = fakeRes()
   // dsh 0.3 起准入在 WebServer 层完成，handler 的第三个参数是准入 Peer；这里模拟“已准入”。
   const peer = { id: 'peer-smoke' }
-  await routes[0].handler({ method: 'GET', url: '/dsh-horon/_dsh/status', headers: {}, on() {} }, res, peer)
+  await routes[0].handler(
+    { method: 'GET', url: '/dsh-horon/_dsh/status', headers: {}, on() {} },
+    res,
+    peer,
+  )
   assert.equal(res.statusCode, 200, `status answered ${res.statusCode}: ${res.body}`)
   return JSON.parse(res.body)
 }
@@ -115,6 +119,26 @@ assert.equal(dead.handlers.get('tools/pre-execute')?.length, 1, 'the guard hook 
 assert.equal(dead.handlers.get('agent/pre-step')?.length, 1, 'the prompt hook is registered')
 assert.equal(dead.routes.length, 1, 'the console route is registered')
 assert.equal(dead.routes[0].path, '/dsh-horon')
+
+// ---- 1b. DSH 0.3 shape: WebServer admits before the handler and passes `peer` --------
+// 0.3 removed connection.requestRejection; an admitted handler call carries peer and must
+// still answer. A call with neither peer nor the legacy method is rejected (fail closed).
+{
+  const admitted = makeCtx({ dsh03: true })
+  mod.apply(admitted.ctx, { mode: 'url', url: 'http://127.0.0.1:9', ...SEEDED })
+  const admittedStatus = await status(admitted.routes)
+  assert.equal(admittedStatus.mode, 'url')
+  const res = fakeRes()
+  await admitted.routes[0].handler(
+    { method: 'GET', url: '/dsh-horon/_dsh/status', headers: {}, on() {} },
+    res,
+  )
+  assert.equal(
+    res.statusCode,
+    401,
+    'a handler call without peer or requestRejection must fail closed',
+  )
+}
 
 // ---- 2. fail-open, and it is counted --------------------------------------------------------
 const preExecute = dead.handlers.get('tools/pre-execute')[0]
@@ -139,24 +163,26 @@ assert.match(String(deadStatus.hooks.lastError), /PreToolUse/)
 
 // ---- 3. the degraded session is told once ---------------------------------------------------
 const preStep = dead.handlers.get('agent/pre-step')[0]
-const step = await preStep(
-  { agent: { id: 'smoke-dead' }, messages: [] },
-  async () => ({
-    kind: 'enter',
-    messages: [{ source: { kind: 'user' }, content: [{ type: 'text', text: 'hi' }] }],
-  }),
-)
+const step = await preStep({ agent: { id: 'smoke-dead' }, messages: [] }, async () => ({
+  kind: 'enter',
+  messages: [{ source: { kind: 'user' }, content: [{ type: 'text', text: 'hi' }] }],
+}))
 const banners = (step.messages ?? []).map((m) => m.content?.[0]?.text ?? '')
-assert.ok(banners.some((text) => text.includes('拦截链未生效')), JSON.stringify(banners))
+assert.ok(
+  banners.some((text) => text.includes('拦截链未生效')),
+  JSON.stringify(banners),
+)
 
 // ---- 4. healthy path (needs a Horon service on this machine) ---------------------------------
 // Opt-in: the live path calls the real gateway, which creates a Horon session and audit rows.
 // Off by default so a routine `node test/host-smoke.mjs` never writes memory; release checks run
 // with HORON_SMOKE_LIVE=1.
 const LIVE_OPT_IN = process.env.HORON_SMOKE_LIVE === '1'
-const serving = LIVE_OPT_IN && await fetch(`${LIVE}/api/sessions`, { signal: AbortSignal.timeout(1200) })
-  .then((response) => response.ok)
-  .catch(() => false)
+const serving =
+  LIVE_OPT_IN &&
+  (await fetch(`${LIVE}/api/sessions`, { signal: AbortSignal.timeout(1200) })
+    .then((response) => response.ok)
+    .catch(() => false))
 if (!serving) {
   console.log(`skip: live path off (set HORON_SMOKE_LIVE=1 to exercise ${LIVE})`)
 } else {
@@ -190,7 +216,9 @@ const gatewayCalls = async (routes) => (await status(routes)).hooks.calls
 
   await preStepN({ agent, messages: [] }, async () => ({
     kind: 'enter',
-    messages: [{ source: { kind: 'user' }, content: [{ type: 'text', text: '本机的截图快捷键是怎么配的' }] }],
+    messages: [
+      { source: { kind: 'user' }, content: [{ type: 'text', text: '本机的截图快捷键是怎么配的' }] },
+    ],
   }))
   const beforeNudge = await gatewayCalls(nudge.routes)
   await stopN({ agent, signal: undefined })
@@ -207,14 +235,20 @@ const gatewayCalls = async (routes) => (await status(routes)).hooks.calls
   const beforeSecond = await gatewayCalls(nudge.routes)
   await stopN({ agent, signal: undefined })
   assert.equal(steered.length, 1, 'the nudge is once per turn')
-  assert.ok((await gatewayCalls(nudge.routes)) > beforeSecond, 'the second Stop still reached the gateway')
+  assert.ok(
+    (await gatewayCalls(nudge.routes)) > beforeSecond,
+    'the second Stop still reached the gateway',
+  )
 }
 
 // A turn that did search gets no nudge — through the `horon` tool, or through a shell command that
 // drives the CLI (most Horon reads on a host go through bash/pwsh, not through the tool).
 for (const call of [
   { name: 'horon', arguments: { args: ['search_keyword', '截图'] } },
-  { name: 'bash', arguments: { command: 'docker exec horon python /app/frontend/cli.py read_concept 12' } },
+  {
+    name: 'bash',
+    arguments: { command: 'docker exec horon python /app/frontend/cli.py read_concept 12' },
+  },
 ]) {
   const quiet = makeCtx()
   mod.apply(quiet.ctx, { mode: 'url', url: 'http://127.0.0.1:9', ...SEEDED })
@@ -222,11 +256,17 @@ for (const call of [
   const preExecQ = quiet.handlers.get('tools/pre-execute')[0]
   const stopQ = quiet.handlers.get('agent/turn-stopping')[0]
   const steered = []
-  const agent = { id: `smoke-quiet-${call.name}`, steer: (m) => steered.push(m), session: { header: {} } }
+  const agent = {
+    id: `smoke-quiet-${call.name}`,
+    steer: (m) => steered.push(m),
+    session: { header: {} },
+  }
 
   await preStepQ({ agent, messages: [] }, async () => ({
     kind: 'enter',
-    messages: [{ source: { kind: 'user' }, content: [{ type: 'text', text: '本机的截图快捷键是怎么配的' }] }],
+    messages: [
+      { source: { kind: 'user' }, content: [{ type: 'text', text: '本机的截图快捷键是怎么配的' }] },
+    ],
   }))
   await preExecQ({ ...call, agent }, async () => ({ kind: 'allow' }))
   await stopQ({ agent, signal: undefined })
@@ -247,12 +287,21 @@ for (const call of [
 
   await preStepR({ agent, messages: [] }, async () => ({
     kind: 'enter',
-    messages: [{ source: { kind: 'user' }, content: [{ type: 'text', text: '本机的截图快捷键是怎么配的' }] }],
+    messages: [
+      { source: { kind: 'user' }, content: [{ type: 'text', text: '本机的截图快捷键是怎么配的' }] },
+    ],
   }))
-  sessionEvent({ id: 'smoke-receipt' }, {
-    type: 'assistant/message',
-    data: { message: { content: [{ type: 'text', text: '写完了，回执如下。\n```\nstatus: ok\nevents: 1\n```' }] } },
-  })
+  sessionEvent(
+    { id: 'smoke-receipt' },
+    {
+      type: 'assistant/message',
+      data: {
+        message: {
+          content: [{ type: 'text', text: '写完了，回执如下。\n```\nstatus: ok\nevents: 1\n```' }],
+        },
+      },
+    },
+  )
   const beforeReceipt = await gatewayCalls(receipt.routes)
   await stopR({ agent, signal: undefined })
   assert.equal(steered.length, 0, 'a last message with a fenced block is not nudged')
@@ -271,9 +320,14 @@ for (const call of [
 
   await preStepH({ agent, messages: [] }, async () => ({
     kind: 'enter',
-    messages: [{ source: { kind: 'user' }, content: [{ type: 'text', text: '本机的截图快捷键是怎么配的' }] }],
+    messages: [
+      { source: { kind: 'user' }, content: [{ type: 'text', text: '本机的截图快捷键是怎么配的' }] },
+    ],
   }))
-  await preExecH({ name: 'present', arguments: { files: [{ path: 'report.md' }] }, agent }, async () => ({ kind: 'allow' }))
+  await preExecH(
+    { name: 'present', arguments: { files: [{ path: 'report.md' }] }, agent },
+    async () => ({ kind: 'allow' }),
+  )
   const beforePresent = await gatewayCalls(handed.routes)
   await stopH({ agent, signal: undefined })
   assert.equal(steered.length, 0, 'a turn that presented a deliverable is not nudged')
@@ -296,15 +350,24 @@ for (const call of [
   }
 
   const hooked = await policyText({})
-  assert.ok(hooked.includes('old_string') && hooked.includes('new_string'), 'edit takes old_string/new_string')
+  assert.ok(
+    hooked.includes('old_string') && hooked.includes('new_string'),
+    'edit takes old_string/new_string',
+  )
   assert.ok(hooked.includes('`file_path`'), 'read/write take file_path')
   assert.ok(!/`edit` 是 `path`/.test(hooked), 'the path/old/new wording is gone')
   assert.ok(hooked.includes('已由宿主注入'), 'with hooks on the policy says the boot nodes arrived')
   assert.ok(!hooked.includes('会话开始时先运行 login'), 'the manual login sentence is replaced')
 
   const byHand = await policyText({ hooks: false })
-  assert.ok(byHand.includes('会话开始时先运行 login'), 'with hooks off the policy still asks for a login')
-  assert.ok(!byHand.includes('已由宿主注入'), 'hooks off injected nothing, so nothing may say it did')
+  assert.ok(
+    byHand.includes('会话开始时先运行 login'),
+    'with hooks off the policy still asks for a login',
+  )
+  assert.ok(
+    !byHand.includes('已由宿主注入'),
+    'hooks off injected nothing, so nothing may say it did',
+  )
 
   const { stripSuggestionWhen } = await import('../harness.js')
   const block = [
@@ -317,7 +380,10 @@ for (const call of [
   ].join('\n')
   const stripped = stripSuggestionWhen(block)
   assert.ok(!stripped.includes('↳ When:'), 'every When line is gone: ' + JSON.stringify(stripped))
-  assert.ok(stripped.includes('[ YOU MAY ALSO NEED ]'), 'the block header stays (it names place/cut)')
+  assert.ok(
+    stripped.includes('[ YOU MAY ALSO NEED ]'),
+    'the block header stays (it names place/cut)',
+  )
   assert.ok(stripped.includes('#1 [21]') && stripped.includes('#2 [3]'), 'the ranked ids stay')
   assert.ok(stripped.includes('改 NextKDE 前先分清部署树与用户数据'), 'the node titles stay')
   assert.equal(stripped.split('\n').length, 4, 'only the When lines were removed')
@@ -361,7 +427,10 @@ for (const call of [
   await stopA({ agent, signal })
   assert.equal(steered.length, 0, 'an aborted turn is not steered')
   const st = await status(aborted.routes)
-  assert.ok(st.hooks.calls >= 1, 'abort still reached the gateway (Interrupt): ' + JSON.stringify(st.hooks))
+  assert.ok(
+    st.hooks.calls >= 1,
+    'abort still reached the gateway (Interrupt): ' + JSON.stringify(st.hooks),
+  )
 }
 
 // ---- 7. boot nodes are injected on the first turn (needs the live service) -------------------
@@ -395,7 +464,10 @@ if (serving) {
   const rest = '\n════════ [1/2] Startup nodes (Tag boot, 4 total) ════════\nbody'
 
   const container = localizeManualPointer(pointer('/app/.agents/skills/horon-cli/SKILL.md') + rest)
-  assert.ok(!container.includes('/app/'), 'the container path is rewritten: ' + container.slice(0, 160))
+  assert.ok(
+    !container.includes('/app/'),
+    'the container path is rewritten: ' + container.slice(0, 160),
+  )
   assert.match(container, /horon-cli/, 'the rewritten pointer still names the manual')
   assert.ok(container.endsWith(rest), 'only the pointer line is touched')
 
@@ -404,7 +476,11 @@ if (serving) {
   await mkdir(path.dirname(readable), { recursive: true })
   await writeFile(readable, '# manual\n')
   const local = pointer(readable) + rest
-  assert.equal(localizeManualPointer(local), local, 'a path that exists on this machine is left alone')
+  assert.equal(
+    localizeManualPointer(local),
+    local,
+    'a path that exists on this machine is left alone',
+  )
   await rm(room, { recursive: true, force: true })
 
   const body = 'header\n/app/.agents/skills/horon-cli/SKILL.md is what the container prints'
@@ -420,20 +496,33 @@ if (serving) {
 
   assert.ok(seed.BUNDLED_TAG_PLUGINS.length >= 1, 'at least one tag plugin ships with the package')
   for (const spec of seed.BUNDLED_TAG_PLUGINS) {
-    assert.ok(spec.tag && spec.file && spec.content && spec.whenToRead, 'a bundled spec is complete: ' + spec.tag)
+    assert.ok(
+      spec.tag && spec.file && spec.content && spec.whenToRead,
+      'a bundled spec is complete: ' + spec.tag,
+    )
     // The bundled file has to be the one the service would load, so it must exist and be compilable.
     const text = await readFile(path.join(seed.bundledTagPluginsDir, spec.file), 'utf8')
     assert.ok(text.includes('DESCRIPTION'), spec.file + ' declares DESCRIPTION')
-    assert.ok(text.includes('def on_mutation') && text.includes('def audit_cluster'),
-      spec.file + ' defines both entry points')
+    assert.ok(
+      text.includes('def on_mutation') && text.includes('def audit_cluster'),
+      spec.file + ' defines both entry points',
+    )
   }
 
   const tmp = await mkdtemp(path.join(os.tmpdir(), 'seed-smoke-'))
   // A service nobody listens on: the copy step still has to work, and the tag step has to fail
   // soft rather than take the plugin down.
   const out = await seed.seedTagPlugins({ tagPluginsDir: tmp, base: 'http://127.0.0.1:9' })
-  assert.deepEqual(out.copied, seed.BUNDLED_TAG_PLUGINS.map((s) => s.file), 'files were copied')
-  assert.deepEqual(await readdir(tmp), seed.BUNDLED_TAG_PLUGINS.map((s) => s.file), 'files landed')
+  assert.deepEqual(
+    out.copied,
+    seed.BUNDLED_TAG_PLUGINS.map((s) => s.file),
+    'files were copied',
+  )
+  assert.deepEqual(
+    await readdir(tmp),
+    seed.BUNDLED_TAG_PLUGINS.map((s) => s.file),
+    'files landed',
+  )
   assert.equal(out.registered.length, 0, 'nothing registered without a service')
   assert.ok(out.failed.length >= 1, 'the missing service is reported, not thrown')
   await rm(tmp, { recursive: true, force: true })
@@ -456,8 +545,15 @@ await rm(SEED_DATA_DIR, { recursive: true, force: true })
   )
   const head = makeHeadlessCtx()
   mod.apply(head.ctx, { mode: 'url', url: 'http://127.0.0.1:9', root: skillsRoot, ...SEEDED })
-  assert.deepEqual(head.registered, ['horon', 'prompt:horon:memory-policy'], 'the tool and the policy section still mount')
-  assert.ok(head.handlers.get('agent/pre-step'), 'the lifecycle hooks still mount without a web server')
+  assert.deepEqual(
+    head.registered,
+    ['horon', 'prompt:horon:memory-policy'],
+    'the tool and the policy section still mount',
+  )
+  assert.ok(
+    head.handlers.get('agent/pre-step'),
+    'the lifecycle hooks still mount without a web server',
+  )
   // The console route must be requested through inject() — i.e. it waits for a web server that
   // headless never mounts — instead of being registered (or assumed) unconditionally.
   assert.ok(

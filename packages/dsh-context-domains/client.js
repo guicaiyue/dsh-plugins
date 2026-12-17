@@ -332,12 +332,18 @@ window.__ModuleLoader__.load({
 
     /* ---------------------------------------------------------------- api */
     async function call(path, body) {
-      const init = body === undefined
-        ? { headers: { accept: 'application/json' } }
-        : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
+      const init =
+        body === undefined
+          ? { headers: { accept: 'application/json' } }
+          : {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(body),
+            }
       const response = await fetch(`${API}${path}`, init)
       const payload = await response.json().catch(() => null)
-      if (!response.ok || payload?.ok !== true) throw new Error(payload?.error?.message ?? `HTTP ${response.status}`)
+      if (!response.ok || payload?.ok !== true)
+        throw new Error(payload?.error?.message ?? `HTTP ${response.status}`)
       return payload.value
     }
 
@@ -402,7 +408,11 @@ window.__ModuleLoader__.load({
         const style = getComputedStyle(el)
         if (style.overflowY !== 'auto' && style.overflowY !== 'scroll') return false
         const rect = el.getBoundingClientRect()
-        return Math.abs(rect.left - box.left) < 8 && Math.abs(rect.width - box.width) < 24 && rect.height > 300
+        return (
+          Math.abs(rect.left - box.left) < 8 &&
+          Math.abs(rect.width - box.width) < 24 &&
+          rect.height > 300
+        )
       })
       return candidates[0] ?? null
     }
@@ -456,6 +466,34 @@ window.__ModuleLoader__.load({
       }, [])
     }
 
+    /**
+     * 跳过 `display: contents` 的 slot / factory 包装层，找第一个有真实布局盒的祖先。
+     *
+     * DSH 0.3 起 slot 输出多包了一层 `[data-slot]` / `[data-slot-item]` /
+     * `[data-slot-factory]`，这些元素 `display: contents`，`getBoundingClientRect()`
+     * 永远全 0；直接读 `parentElement` 会误判成「测不到」而退化成内联条。
+     */
+    function findLayoutBox(start, accept) {
+      let node = start
+      while (node !== null && node !== undefined) {
+        if (typeof node.getBoundingClientRect === 'function') {
+          const rect = node.getBoundingClientRect()
+          let display
+          try {
+            display =
+              typeof getComputedStyle === 'function' ? getComputedStyle(node).display : undefined
+          } catch {
+            display = undefined
+          }
+          if (display !== 'contents' && rect && rect.width > 0 && rect.height > 0 && accept(rect)) {
+            return { el: node, rect }
+          }
+        }
+        node = node.parentElement ?? null
+      }
+      return null
+    }
+
     /** 会话列的几何：横条要贴住会话头下沿、和会话列同宽。测不到就返回 null（走内联降级）。 */
     function useColumnBox(anchorRef) {
       const [box, setBox] = React.useState(null)
@@ -463,20 +501,31 @@ window.__ModuleLoader__.load({
         let observer
         const measure = () => {
           const anchor = anchorRef.current
-          const column = document.querySelector('[data-slot="conversation.session"]')?.parentElement
+          const sessionSlot = document.querySelector('[data-slot="conversation.session"]')
           const headerSlot = document.querySelector('[data-slot="conversation.session.header"]')
-          const header = headerSlot?.parentElement
-          const headerRect = header?.getBoundingClientRect()
-          const colRect = column?.getBoundingClientRect() ?? anchor?.parentElement?.getBoundingClientRect()
-          if (!colRect || colRect.width < 200) {
+          const colHit =
+            findLayoutBox(sessionSlot, (rect) => rect.width >= 200) ??
+            findLayoutBox(anchor, (rect) => rect.width >= 200)
+          const headerHit = findLayoutBox(headerSlot, (rect) => rect.height > 10)
+          const colRect = colHit?.rect
+          const headerRect = headerHit?.rect
+          if (!colRect) {
             setBox(null)
             return
           }
           const top = headerRect && headerRect.height > 10 ? headerRect.bottom : colRect.top
-          const next = { left: Math.round(colRect.left), top: Math.round(top), width: Math.round(colRect.width) }
+          const next = {
+            left: Math.round(colRect.left),
+            top: Math.round(top),
+            width: Math.round(colRect.width),
+          }
           // 只在几何真的变了才换引用：之前每秒都 setBox 一个新对象，
           // 让 useOverlayPadding 每秒「摘掉 padding 再补上」，贴底时被浏览器夹回去。
-          setBox((prev) => (prev && prev.left === next.left && prev.top === next.top && prev.width === next.width ? prev : next))
+          setBox((prev) =>
+            prev && prev.left === next.left && prev.top === next.top && prev.width === next.width
+              ? prev
+              : next,
+          )
         }
         measure()
         const timer = setInterval(measure, 1000)
@@ -538,7 +587,8 @@ window.__ModuleLoader__.load({
       const max = Math.round((info.maxTokens ?? 10000000) / step)
       const value = Math.round((info.budgetTokens ?? min * step) / step)
       const wan = Math.round((info.budgetTokens ?? 0) / 10000)
-      const clamped = Array.isArray(info.targets) && info.targets.some((target) => target.clamped === true)
+      const clamped =
+        Array.isArray(info.targets) && info.targets.some((target) => target.clamped === true)
       const degraded = Array.isArray(info.degraded) && info.degraded.length > 0
 
       const move = async (delta) => {
@@ -555,11 +605,12 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const title = `上下文压缩阈值 ${wan} 万 token`
-        + `（${value} × ${step / 10000} 万，最低 ${min}）\n`
-        + `全局生效：所有会话共用这一个数；改了下一轮就用新值，不用重启。\n`
-        + (clamped ? '当前模型窗口比这个数小，实际按窗口上限压。\n' : '')
-        + (degraded
+      const title =
+        `上下文压缩阈值 ${wan} 万 token` +
+        `（${value} × ${step / 10000} 万，最低 ${min}）\n` +
+        `全局生效：所有会话共用这一个数；改了下一轮就用新值，不用重启。\n` +
+        (clamped ? '当前模型窗口比这个数小，实际按窗口上限压。\n' : '') +
+        (degraded
           ? `降级：${info.degraded.map((item) => item.reason).join('；')}`
           : `已接管 ${info.engines} 个 compaction 引擎`)
 
@@ -573,17 +624,29 @@ window.__ModuleLoader__.load({
           'data-degraded': degraded ? 'true' : 'false',
           title,
         },
-        h('button', {
-          className: 'cdx-budget-btn', type: 'button', 'aria-label': '降低压缩阈值 10 万 token',
-          disabled: busy || value <= min,
-          onClick: () => void move(-1),
-        }, '−'),
+        h(
+          'button',
+          {
+            className: 'cdx-budget-btn',
+            type: 'button',
+            'aria-label': '降低压缩阈值 10 万 token',
+            disabled: busy || value <= min,
+            onClick: () => void move(-1),
+          },
+          '−',
+        ),
         h('span', { className: 'cdx-budget-num', 'aria-live': 'polite' }, String(value)),
-        h('button', {
-          className: 'cdx-budget-btn', type: 'button', 'aria-label': '提高压缩阈值 10 万 token',
-          disabled: busy || value >= max,
-          onClick: () => void move(1),
-        }, '+'),
+        h(
+          'button',
+          {
+            className: 'cdx-budget-btn',
+            type: 'button',
+            'aria-label': '提高压缩阈值 10 万 token',
+            disabled: busy || value >= max,
+            onClick: () => void move(1),
+          },
+          '+',
+        ),
       )
     }
 
@@ -597,7 +660,9 @@ window.__ModuleLoader__.load({
       useOverlayPadding(owned ? box : null)
       const [openId, setOpenId] = React.useState(null)
       const [chipRect, setChipRect] = React.useState(null)
-      const [viewHeight, setViewHeight] = React.useState(() => (typeof window === 'undefined' ? 0 : window.innerHeight))
+      const [viewHeight, setViewHeight] = React.useState(() =>
+        typeof window === 'undefined' ? 0 : window.innerHeight,
+      )
       const close = React.useCallback(() => setOpenId(null), [])
       useAnchoredPopover(openId !== null, close)
 
@@ -652,52 +717,67 @@ window.__ModuleLoader__.load({
       )
 
       // 高度上限：最多占视口 55%，且不越过屏幕下沿；剩下的交给 .cdx-pop-body 自己滚
-      const viewport = viewHeight > 0 ? viewHeight : (typeof window === 'undefined' ? 720 : window.innerHeight)
+      const viewport =
+        viewHeight > 0 ? viewHeight : typeof window === 'undefined' ? 720 : window.innerHeight
       const popTop = Math.round((chipRect?.bottom ?? 0) + 6)
-      const cap = Math.max(132, Math.min(
-        Math.round(viewport - popTop - 12),
-        Math.round(viewport * 0.55),
-      ))
+      const cap = Math.max(
+        132,
+        Math.min(Math.round(viewport - popTop - 12), Math.round(viewport * 0.55)),
+      )
 
-      const popover = openDomain && chipRect
-        ? portal(
-            h(
-              'div',
-              {
-                className: 'cdx-pop',
-                role: 'dialog',
-                'aria-label': openDomain.name,
-                style: {
-                  left: Math.round(Math.max(8, Math.min(chipRect.left, window.innerWidth - 318))) + 'px',
-                  top: popTop + 'px',
-                  maxHeight: cap + 'px',
+      const popover =
+        openDomain && chipRect
+          ? portal(
+              h(
+                'div',
+                {
+                  className: 'cdx-pop',
+                  role: 'dialog',
+                  'aria-label': openDomain.name,
+                  style: {
+                    left:
+                      Math.round(Math.max(8, Math.min(chipRect.left, window.innerWidth - 318))) +
+                      'px',
+                    top: popTop + 'px',
+                    maxHeight: cap + 'px',
+                  },
+                  onMouseLeave: close,
                 },
-                onMouseLeave: close,
-              },
-              h(
-                'div',
-                { className: 'cdx-pop-hd' },
-                h('b', null, openDomain.name),
-                h('span', { className: 'cdx-pop-sub' }, `${counts(openDomain).total} 项`),
+                h(
+                  'div',
+                  { className: 'cdx-pop-hd' },
+                  h('b', null, openDomain.name),
+                  h('span', { className: 'cdx-pop-sub' }, `${counts(openDomain).total} 项`),
+                ),
+                h(
+                  'div',
+                  { className: 'cdx-pop-body' },
+                  ['skill', 'tool'].map((type) => {
+                    const names = (openDomain.members ?? [])
+                      .filter((m) => m.type === type)
+                      .map((m) => m.name)
+                    if (names.length === 0) return null
+                    return h(
+                      React.Fragment,
+                      { key: type },
+                      h(
+                        'div',
+                        { className: 'cdx-grp' },
+                        type === 'skill' ? '技能' : '工具',
+                        h('span', { className: 'n' }, String(names.length)),
+                      ),
+                      h('p', { className: 'cdx-names' }, names.join('、')),
+                    )
+                  }),
+                ),
+                h(
+                  'div',
+                  { className: 'cdx-pop-ft' },
+                  '点条上的名字开关这个领域；这里只列出它装了哪些东西',
+                ),
               ),
-              h(
-                'div',
-                { className: 'cdx-pop-body' },
-                ['skill', 'tool'].map((type) => {
-                  const names = (openDomain.members ?? []).filter((m) => m.type === type).map((m) => m.name)
-                  if (names.length === 0) return null
-                  return h(
-                    React.Fragment,
-                    { key: type },
-                    h('div', { className: 'cdx-grp' }, type === 'skill' ? '技能' : '工具', h('span', { className: 'n' }, String(names.length))),
-                    h('p', { className: 'cdx-names' }, names.join('、')),
-                  )
-                }),
-              ),
-              h('div', { className: 'cdx-pop-ft' }, '点条上的名字开关这个领域；这里只列出它装了哪些东西'),
-            ),
-          )
-        : null
+            )
+          : null
 
       // 几何测不到（没有会话列 / 布局异常）时，降级成会话头里的一行紧凑芯片，功能不变
       if (box === null) {
@@ -705,7 +785,12 @@ window.__ModuleLoader__.load({
           React.Fragment,
           null,
           h('span', { ref: anchorRef, className: 'cdx-slot', 'aria-hidden': 'true' }),
-          h('div', { className: 'cdx-fallback', role: 'group', 'aria-label': '上下文领域' }, chipList, counter),
+          h(
+            'div',
+            { className: 'cdx-fallback', role: 'group', 'aria-label': '上下文领域' },
+            chipList,
+            counter,
+          ),
           popover,
         )
       }
@@ -738,12 +823,18 @@ window.__ModuleLoader__.load({
     let lastMemberFilter = 'all'
 
     /** 给用户抄的 prompt：自动化建域走的是同一套 HTTP 契约，这里只负责把话写顺。 */
-    const AI_PROMPT = '读 GET /context-domains/api/catalog，把里面的 skill 和 tool 按用途归成 6–8 个领域：\n'
-      + '名字 ≤6 字，一个领域可以同时装 skill 与 tool，成员不要重复。\n'
-      + '先给我一份归类清单，我确认后你用 POST /context-domains/api/domains\n'
-      + '（op=create, name, description, members:[{type,name}]）逐条建好。'
+    const AI_PROMPT =
+      '读 GET /context-domains/api/catalog，把里面的 skill 和 tool 按用途归成 6–8 个领域：\n' +
+      '名字 ≤6 字，一个领域可以同时装 skill 与 tool，成员不要重复。\n' +
+      '先给我一份归类清单，我确认后你用 POST /context-domains/api/domains\n' +
+      '（op=create, name, description, members:[{type,name}]）逐条建好。'
 
-    const EMPTY_CATALOG = { skills: [], tools: [], suggestions: [], unassigned: { skills: [], tools: [] } }
+    const EMPTY_CATALOG = {
+      skills: [],
+      tools: [],
+      suggestions: [],
+      unassigned: { skills: [], tools: [] },
+    }
     const NO_MEMBERS = []
     const CATALOG_TTL_MS = 60_000
     const SEARCH_DEBOUNCE_MS = 120
@@ -796,7 +887,8 @@ window.__ModuleLoader__.load({
 
     /** reload 后保留选中；领域被删时选原位置的邻居，不回到第一个。 */
     function pickSelected(domains, selectedId, previous = []) {
-      if (selectedId !== null && domains.some((domain) => domain.id === selectedId)) return selectedId
+      if (selectedId !== null && domains.some((domain) => domain.id === selectedId))
+        return selectedId
       if (domains.length === 0) return null
       const index = previous.findIndex((domain) => domain.id === selectedId)
       if (index < 0) return domains[0].id
@@ -807,12 +899,21 @@ window.__ModuleLoader__.load({
      * 大目录只渲染视口附近的行。返回行区间与上下占位高度，
      * 滚动条仍按完整列表算长度。
      */
-    function windowRange({ scrollTop = 0, viewportHeight = 260, rowHeight = MEMBER_ROW_HEIGHT, totalLines = 0, overscan = 6 } = {}) {
+    function windowRange({
+      scrollTop = 0,
+      viewportHeight = 260,
+      rowHeight = MEMBER_ROW_HEIGHT,
+      totalLines = 0,
+      overscan = 6,
+    } = {}) {
       if (totalLines <= 0) return { start: 0, end: 0, padTop: 0, padBottom: 0 }
       const top = Math.max(0, scrollTop)
       // 结果变少时旧 scrollTop 可能远超新列表长度：夹到最后一行，别渲染出一片空白。
       const start = Math.max(0, Math.min(totalLines - 1, Math.floor(top / rowHeight) - overscan))
-      const end = Math.min(totalLines, Math.ceil((top + Math.max(1, viewportHeight)) / rowHeight) + overscan)
+      const end = Math.min(
+        totalLines,
+        Math.ceil((top + Math.max(1, viewportHeight)) / rowHeight) + overscan,
+      )
       return { start, end, padTop: start * rowHeight, padBottom: (totalLines - end) * rowHeight }
     }
 
@@ -832,7 +933,8 @@ window.__ModuleLoader__.load({
       if (pending.description !== undefined) payload.description = pending.description
       const stored = storedDomains.find((domain) => domain.id === pending.id)
       if (payload.name !== undefined && stored?.name === payload.name) delete payload.name
-      if (payload.description !== undefined && (stored?.description ?? '') === payload.description) delete payload.description
+      if (payload.description !== undefined && (stored?.description ?? '') === payload.description)
+        delete payload.description
       if (payload.name === undefined && payload.description === undefined) return null
       return payload
     }
@@ -844,7 +946,15 @@ window.__ModuleLoader__.load({
      * 每个领域一条队列：连点在 40ms 合并窗口里压成一次提交，写串行；每次提交都拿
      * 队列里的最新意图。旧实现每次都用渲染快照算 next，两次连点会后写覆盖先写。
      */
-    function createMemberWriter({ write, reload, onBusy, onError, onMembers, onIdle, coalesceMs = MEMBER_COALESCE_MS }) {
+    function createMemberWriter({
+      write,
+      reload,
+      onBusy,
+      onError,
+      onMembers,
+      onIdle,
+      coalesceMs = MEMBER_COALESCE_MS,
+    }) {
       const queues = new Map()
       let busyCount = 0
       const setBusy = (on) => {
@@ -903,7 +1013,15 @@ window.__ModuleLoader__.load({
         toggle(id, base, type, name, on) {
           let queue = queues.get(id)
           if (queue === undefined) {
-            queue = { id, members: [...(base ?? [])], dirty: false, dead: false, timer: null, running: null, waiters: [] }
+            queue = {
+              id,
+              members: [...(base ?? [])],
+              dirty: false,
+              dead: false,
+              timer: null,
+              running: null,
+              waiters: [],
+            }
             queues.set(id, queue)
           }
           // 上一次写失败后，下一次勾选从页面快照重新起算。
@@ -984,7 +1102,8 @@ window.__ModuleLoader__.load({
       }, [])
 
       const loadCatalog = React.useCallback(async (force = false) => {
-        const fresh = settingsCache.catalog !== null && Date.now() - settingsCache.catalogAt < CATALOG_TTL_MS
+        const fresh =
+          settingsCache.catalog !== null && Date.now() - settingsCache.catalogAt < CATALOG_TTL_MS
         if (!force && fresh) {
           setCatalog(settingsCache.catalog)
           setCatalogError(null)
@@ -1033,7 +1152,10 @@ window.__ModuleLoader__.load({
       }
 
       // 搜索输入先落到框里，过滤晚 120ms 再跑；连打五个字只算一次。
-      const commitSearch = React.useMemo(() => debounce((value) => setQuery(value), SEARCH_DEBOUNCE_MS), [])
+      const commitSearch = React.useMemo(
+        () => debounce((value) => setQuery(value), SEARCH_DEBOUNCE_MS),
+        [],
+      )
       React.useEffect(() => {
         commitSearch(searchInput)
         return () => commitSearch.cancel()
@@ -1067,7 +1189,8 @@ window.__ModuleLoader__.load({
         const domain = selectedRef.current
         if (domain === null) return
         const draft = draftRef.current
-        const base = draft !== null && draft.id === domain.id ? draft.members : (domain.members ?? [])
+        const base =
+          draft !== null && draft.id === domain.id ? draft.members : (domain.members ?? [])
         void writerRef.current.toggle(domain.id, base, type, name, on)
       }, [])
 
@@ -1097,7 +1220,8 @@ window.__ModuleLoader__.load({
       }, [loadDomains])
 
       const queueMeta = (id, patch) => {
-        if (metaPending.current === null || metaPending.current.id !== id) metaPending.current = { id }
+        if (metaPending.current === null || metaPending.current.id !== id)
+          metaPending.current = { id }
         Object.assign(metaPending.current, patch)
         if (metaTimer.current !== null) clearTimeout(metaTimer.current)
         metaTimer.current = setTimeout(() => {
@@ -1107,13 +1231,19 @@ window.__ModuleLoader__.load({
       }
 
       // 关掉设置页时把还没到点的编辑直接发出去，别让用户最后几个字白打。
-      React.useEffect(() => () => {
-        if (metaTimer.current !== null) clearTimeout(metaTimer.current)
-        const pending = metaPending.current
-        metaPending.current = null
-        const payload = pending === null ? null : metaPayload(pending)
-        if (payload !== null) void call('/domains', payload).then(() => broadcast()).catch(() => {})
-      }, [])
+      React.useEffect(
+        () => () => {
+          if (metaTimer.current !== null) clearTimeout(metaTimer.current)
+          const pending = metaPending.current
+          metaPending.current = null
+          const payload = pending === null ? null : metaPayload(pending)
+          if (payload !== null)
+            void call('/domains', payload)
+              .then(() => broadcast())
+              .catch(() => {})
+        },
+        [],
+      )
 
       const run = async (fn) => {
         setMutating(true)
@@ -1126,31 +1256,34 @@ window.__ModuleLoader__.load({
         }
       }
       // 新建即默认启用：用户建领域的意图就是「要用它」，默认值别再让人多勾一次
-      const create = (draft) => run(async () => {
-        const created = await call('/domains', { op: 'create', defaultOn: true, ...draft })
-        // 先刷新列表再选中新领域：反过来的话，选中 effect 会拿「还没有新领域」的旧列表
-        // 把刚选的 id 判成失效，跳回第一个领域。
-        await loadDomains()
-        settingsCache.selectedId = created.id
-        setSelectedId(created.id)
-        broadcast()
-      })
-      const update = (patch) => run(async () => {
-        if (selected) await call('/domains', { op: 'update', id: selected.id, ...patch })
-        await loadDomains()
-        broadcast()
-      })
-      const remove = () => run(async () => {
-        if (!selected) return
-        const index = domains.findIndex((domain) => domain.id === selected.id)
-        const rest = domains.filter((domain) => domain.id !== selected.id)
-        const next = rest[Math.min(index, rest.length - 1)]?.id ?? null
-        await call('/domains', { op: 'delete', id: selected.id })
-        settingsCache.selectedId = next
-        setSelectedId(next)
-        await loadDomains()
-        broadcast()
-      })
+      const create = (draft) =>
+        run(async () => {
+          const created = await call('/domains', { op: 'create', defaultOn: true, ...draft })
+          // 先刷新列表再选中新领域：反过来的话，选中 effect 会拿「还没有新领域」的旧列表
+          // 把刚选的 id 判成失效，跳回第一个领域。
+          await loadDomains()
+          settingsCache.selectedId = created.id
+          setSelectedId(created.id)
+          broadcast()
+        })
+      const update = (patch) =>
+        run(async () => {
+          if (selected) await call('/domains', { op: 'update', id: selected.id, ...patch })
+          await loadDomains()
+          broadcast()
+        })
+      const remove = () =>
+        run(async () => {
+          if (!selected) return
+          const index = domains.findIndex((domain) => domain.id === selected.id)
+          const rest = domains.filter((domain) => domain.id !== selected.id)
+          const next = rest[Math.min(index, rest.length - 1)]?.id ?? null
+          await call('/domains', { op: 'delete', id: selected.id })
+          settingsCache.selectedId = next
+          setSelectedId(next)
+          await loadDomains()
+          broadcast()
+        })
 
       const pickDomain = (id) => {
         if (id === selectedId) return
@@ -1161,9 +1294,10 @@ window.__ModuleLoader__.load({
         setListState((prev) => (prev.scrollTop === 0 ? prev : { ...prev, scrollTop: 0 }))
       }
 
-      const members = memberDraft !== null && memberDraft.id === selectedId
-        ? memberDraft.members
-        : (selected?.members ?? NO_MEMBERS)
+      const members =
+        memberDraft !== null && memberDraft.id === selectedId
+          ? memberDraft.members
+          : (selected?.members ?? NO_MEMBERS)
       const memberSet = React.useMemo(
         () => new Set(members.map((member) => `${member.type}:${member.name}`)),
         [members],
@@ -1204,9 +1338,16 @@ window.__ModuleLoader__.load({
       const totalLines = Math.ceil(rows.length / columns)
       const virtualized = rows.length > VIRTUAL_THRESHOLD
       const range = virtualized
-        ? windowRange({ scrollTop: listState.scrollTop, viewportHeight: listState.height, totalLines, rowHeight: MEMBER_ROW_HEIGHT })
+        ? windowRange({
+            scrollTop: listState.scrollTop,
+            viewportHeight: listState.height,
+            totalLines,
+            rowHeight: MEMBER_ROW_HEIGHT,
+          })
         : { start: 0, end: totalLines, padTop: 0, padBottom: 0 }
-      const visibleRows = virtualized ? rows.slice(range.start * columns, range.end * columns) : rows
+      const visibleRows = virtualized
+        ? rows.slice(range.start * columns, range.end * columns)
+        : rows
       const listRef = React.useRef(null)
       const scrollRaf = React.useRef(0)
       const onListScroll = (event) => {
@@ -1287,36 +1428,52 @@ window.__ModuleLoader__.load({
         ? h(
             'div',
             { className: 'cdx-list' },
-            [0, 1, 2, 3, 4].map((index) => h('div', { key: index, className: 'cdx-skel cdx-skel-line' })),
+            [0, 1, 2, 3, 4].map((index) =>
+              h('div', { key: index, className: 'cdx-skel cdx-skel-line' }),
+            ),
           )
         : catalogUnavailable
           ? h('div', { className: 'cdx-list' })
           : rows.length === 0
-          ? h(
-              'div',
-              { className: 'cdx-empty' },
-              h('p', { className: 'cdx-empty-text' }, emptyText()),
-              h('button', { className: 'cdx-empty-btn', type: 'button', onClick: clearFilters }, '清除筛选'),
-            )
-          : h(
-              React.Fragment,
-              null,
-              virtualized && range.padTop > 0
-                ? h('div', { key: 'pad-top', className: 'cdx-pad', style: { height: `${range.padTop}px` }, 'aria-hidden': 'true' })
-                : null,
-              visibleRows.map((row) =>
-                h(MemberRow, {
-                  key: `${row.type}:${row.name}`,
-                  type: row.type,
-                  name: row.name,
-                  checked: memberSet.has(`${row.type}:${row.name}`),
-                  onToggle: setMember,
-                }),
-              ),
-              virtualized && range.padBottom > 0
-                ? h('div', { key: 'pad-bottom', className: 'cdx-pad', style: { height: `${range.padBottom}px` }, 'aria-hidden': 'true' })
-                : null,
-            )
+            ? h(
+                'div',
+                { className: 'cdx-empty' },
+                h('p', { className: 'cdx-empty-text' }, emptyText()),
+                h(
+                  'button',
+                  { className: 'cdx-empty-btn', type: 'button', onClick: clearFilters },
+                  '清除筛选',
+                ),
+              )
+            : h(
+                React.Fragment,
+                null,
+                virtualized && range.padTop > 0
+                  ? h('div', {
+                      key: 'pad-top',
+                      className: 'cdx-pad',
+                      style: { height: `${range.padTop}px` },
+                      'aria-hidden': 'true',
+                    })
+                  : null,
+                visibleRows.map((row) =>
+                  h(MemberRow, {
+                    key: `${row.type}:${row.name}`,
+                    type: row.type,
+                    name: row.name,
+                    checked: memberSet.has(`${row.type}:${row.name}`),
+                    onToggle: setMember,
+                  }),
+                ),
+                virtualized && range.padBottom > 0
+                  ? h('div', {
+                      key: 'pad-bottom',
+                      className: 'cdx-pad',
+                      style: { height: `${range.padBottom}px` },
+                      'aria-hidden': 'true',
+                    })
+                  : null,
+              )
 
       // AI 弹窗：portal 到 body 且 z-index 高过宿主设置弹窗（1000/1100 的 fixed 层），
       // 否则会被压在那个对话框下面 —— 表现就是「点了 AI 什么都不出现」。
@@ -1336,20 +1493,32 @@ window.__ModuleLoader__.load({
               h(
                 'div',
                 {
-                  className: 'cdx-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': '让 AI 帮忙归类',
+                  className: 'cdx-modal',
+                  role: 'dialog',
+                  'aria-modal': 'true',
+                  'aria-label': '让 AI 帮忙归类',
                   onMouseDown: (event) => event.stopPropagation(),
                 },
                 h(
                   'div',
                   { className: 'cdx-modal-hd' },
                   h('h2', { className: 'cdx-modal-title' }, '让 AI 帮忙归类'),
-                  h('button', {
-                    className: 'cdx-iconbtn', type: 'button', 'aria-label': '关闭弹窗',
-                    onClick: () => setAiOpen(false),
-                  }, '✕'),
+                  h(
+                    'button',
+                    {
+                      className: 'cdx-iconbtn',
+                      type: 'button',
+                      'aria-label': '关闭弹窗',
+                      onClick: () => setAiOpen(false),
+                    },
+                    '✕',
+                  ),
                 ),
-                h('p', { className: 'cdx-modal-desc' },
-                  '把下面这段发给会话里的 AI：它会自己读目录、按用途归类，先给你清单，确认后再建域。'),
+                h(
+                  'p',
+                  { className: 'cdx-modal-desc' },
+                  '把下面这段发给会话里的 AI：它会自己读目录、按用途归类，先给你清单，确认后再建域。',
+                ),
                 h(
                   'div',
                   {
@@ -1367,16 +1536,25 @@ window.__ModuleLoader__.load({
                       }
                     },
                   },
-                  h('span', { className: 'cdx-prompt-hint', 'aria-live': 'polite' }, copied ? '已复制' : '点击复制'),
+                  h(
+                    'span',
+                    { className: 'cdx-prompt-hint', 'aria-live': 'polite' },
+                    copied ? '已复制' : '点击复制',
+                  ),
                   h('pre', { className: 'cdx-prompt-text' }, AI_PROMPT),
                 ),
                 h(
                   'div',
                   { className: 'cdx-modal-foot' },
-                  h('button', {
-                    className: 'cdx-btn cdx-btn-primary', type: 'button',
-                    onClick: () => void copyPrompt(),
-                  }, copied ? '已复制' : '复制 prompt'),
+                  h(
+                    'button',
+                    {
+                      className: 'cdx-btn cdx-btn-primary',
+                      type: 'button',
+                      onClick: () => void copyPrompt(),
+                    },
+                    copied ? '已复制' : '复制 prompt',
+                  ),
                 ),
               ),
             ),
@@ -1411,14 +1589,19 @@ window.__ModuleLoader__.load({
       }
 
       const showDomainSkeleton = loadingDomains && domains.length === 0
-      const domainErrorBlock = domainsError !== null
-        ? h(
-            'div',
-            { className: 'cdx-error', role: 'alert' },
-            h('span', { className: 'cdx-error-text' }, domainsError),
-            h('button', { className: 'cdx-btn', type: 'button', onClick: () => void loadDomains() }, '重试'),
-          )
-        : null
+      const domainErrorBlock =
+        domainsError !== null
+          ? h(
+              'div',
+              { className: 'cdx-error', role: 'alert' },
+              h('span', { className: 'cdx-error-text' }, domainsError),
+              h(
+                'button',
+                { className: 'cdx-btn', type: 'button', onClick: () => void loadDomains() },
+                '重试',
+              ),
+            )
+          : null
 
       return h(
         'div',
@@ -1433,16 +1616,27 @@ window.__ModuleLoader__.load({
             h(
               'div',
               { className: 'cdx-side-actions' },
-              h('button', {
-                className: 'cdx-btn', type: 'button', disabled: mutating,
-                onClick: () => void create({ name: '新领域', members: [] }),
-              }, '＋ 新建'),
-              h('button', {
-                className: 'cdx-iconbtn cdx-iconbtn-accent', type: 'button',
-                title: '让 AI 帮忙归类成员（点开有可复制的 prompt）',
-                'aria-label': '让 AI 帮忙归类成员',
-                onClick: () => setAiOpen(true),
-              }, '✦'),
+              h(
+                'button',
+                {
+                  className: 'cdx-btn',
+                  type: 'button',
+                  disabled: mutating,
+                  onClick: () => void create({ name: '新领域', members: [] }),
+                },
+                '＋ 新建',
+              ),
+              h(
+                'button',
+                {
+                  className: 'cdx-iconbtn cdx-iconbtn-accent',
+                  type: 'button',
+                  title: '让 AI 帮忙归类成员（点开有可复制的 prompt）',
+                  'aria-label': '让 AI 帮忙归类成员',
+                  onClick: () => setAiOpen(true),
+                },
+                '✦',
+              ),
             ),
           ),
           h(
@@ -1450,9 +1644,12 @@ window.__ModuleLoader__.load({
             { className: 'cdx-side-list', role: 'list' },
             showDomainSkeleton
               ? [0, 1, 2, 3].map((index) =>
-                  h('div', { key: index, className: 'cdx-skel cdx-skel-domain' },
+                  h(
+                    'div',
+                    { key: index, className: 'cdx-skel cdx-skel-domain' },
                     h('span', { className: 'cdx-skel cdx-skel-line' }),
-                    h('span', { className: 'cdx-skel cdx-skel-line cdx-skel-short' })),
+                    h('span', { className: 'cdx-skel cdx-skel-line cdx-skel-short' }),
+                  ),
                 )
               : domains.length === 0
                 ? domainsError !== null
@@ -1462,16 +1659,26 @@ window.__ModuleLoader__.load({
                       { className: 'cdx-empty' },
                       h('p', { className: 'cdx-empty-text' }, '还没有领域，可以从建议开始'),
                       (catalog.suggestions ?? []).map((s) =>
-                        h('button', {
-                          key: s.name, className: 'cdx-empty-btn', type: 'button', disabled: mutating,
-                          onClick: () => void create({ name: s.name, members: s.members }),
-                        }, `${s.name} · ${s.members.length} 项`),
+                        h(
+                          'button',
+                          {
+                            key: s.name,
+                            className: 'cdx-empty-btn',
+                            type: 'button',
+                            disabled: mutating,
+                            onClick: () => void create({ name: s.name, members: s.members }),
+                          },
+                          `${s.name} · ${s.members.length} 项`,
+                        ),
                       ),
                     )
                 : domains.map(domainRow),
           ),
-          h('p', { className: 'cdx-side-foot' },
-            `未归入领域：${catalog.unassigned?.skills?.length ?? 0} skill · ${catalog.unassigned?.tools?.length ?? 0} tool`),
+          h(
+            'p',
+            { className: 'cdx-side-foot' },
+            `未归入领域：${catalog.unassigned?.skills?.length ?? 0} skill · ${catalog.unassigned?.tools?.length ?? 0} tool`,
+          ),
         ),
         h(
           'div',
@@ -1479,20 +1686,40 @@ window.__ModuleLoader__.load({
           selected !== null && domainsError !== null ? domainErrorBlock : null,
           selected === null
             ? showDomainSkeleton
-              ? h('div', { className: 'cdx-empty', style: { minHeight: '0', flex: '1 1 auto' } },
-                  h('div', { className: 'cdx-skel cdx-skel-main' },
+              ? h(
+                  'div',
+                  { className: 'cdx-empty', style: { minHeight: '0', flex: '1 1 auto' } },
+                  h(
+                    'div',
+                    { className: 'cdx-skel cdx-skel-main' },
                     h('span', { className: 'cdx-skel cdx-skel-line' }),
                     h('span', { className: 'cdx-skel cdx-skel-line cdx-skel-short' }),
-                    h('span', { className: 'cdx-skel cdx-skel-line' })))
-              : h('div', { className: 'cdx-empty', style: { minHeight: '0', flex: '1 1 auto' } },
-                  h('p', { className: 'cdx-empty-text' }, domainsError !== null ? domainsError : '从左侧选一个领域，或新建一个。领域只做归纳：一个领域里可以同时装 skill 和 tool。'))
+                    h('span', { className: 'cdx-skel cdx-skel-line' }),
+                  ),
+                )
+              : h(
+                  'div',
+                  { className: 'cdx-empty', style: { minHeight: '0', flex: '1 1 auto' } },
+                  h(
+                    'p',
+                    { className: 'cdx-empty-text' },
+                    domainsError !== null
+                      ? domainsError
+                      : '从左侧选一个领域，或新建一个。领域只做归纳：一个领域里可以同时装 skill 和 tool。',
+                  ),
+                )
             : h(
                 React.Fragment,
                 null,
-                h('label', { className: 'cdx-field' },
+                h(
+                  'label',
+                  { className: 'cdx-field' },
                   h('span', { className: 'cdx-field-lbl' }, '名称'),
                   h('input', {
-                    className: 'cdx-input', defaultValue: selected.name, key: `${selected.id}:name`, spellCheck: false,
+                    className: 'cdx-input',
+                    defaultValue: selected.name,
+                    key: `${selected.id}:name`,
+                    spellCheck: false,
                     onInput: (event) => {
                       const value = event.target.value.trim()
                       if (value === '') {
@@ -1508,59 +1735,138 @@ window.__ModuleLoader__.load({
                       }
                       void flushMeta()
                     },
-                  })),
-                h('label', { className: 'cdx-field' },
+                  }),
+                ),
+                h(
+                  'label',
+                  { className: 'cdx-field' },
                   h('span', { className: 'cdx-field-lbl' }, '说明'),
                   h('textarea', {
-                    className: 'cdx-input cdx-input-area', rows: 2, spellCheck: false,
-                    defaultValue: selected.description ?? '', key: `${selected.id}:desc`,
+                    className: 'cdx-input cdx-input-area',
+                    rows: 2,
+                    spellCheck: false,
+                    defaultValue: selected.description ?? '',
+                    key: `${selected.id}:desc`,
                     placeholder: '这个领域装了什么，什么时候要开',
                     onInput: (event) => queueMeta(selected.id, { description: event.target.value }),
                     onBlur: () => void flushMeta(),
-                  })),
-                h('div', { className: 'cdx-switchrow' },
-                  h('span', { className: 'cdx-switchrow-text' },
+                  }),
+                ),
+                h(
+                  'div',
+                  { className: 'cdx-switchrow' },
+                  h(
+                    'span',
+                    { className: 'cdx-switchrow-text' },
                     h('span', { className: 'cdx-switchrow-lbl' }, '默认启用'),
-                    h('span', { className: 'cdx-switchrow-hint' }, '勾上 = 新会话自动点亮，会话里仍可随时关')),
+                    h(
+                      'span',
+                      { className: 'cdx-switchrow-hint' },
+                      '勾上 = 新会话自动点亮，会话里仍可随时关',
+                    ),
+                  ),
                   h('button', {
-                    className: 'cdx-switch', type: 'button', role: 'switch',
-                    'aria-checked': selected.defaultOn ? 'true' : 'false', 'aria-label': '默认启用',
+                    className: 'cdx-switch',
+                    type: 'button',
+                    role: 'switch',
+                    'aria-checked': selected.defaultOn ? 'true' : 'false',
+                    'aria-label': '默认启用',
                     disabled: mutating,
                     onClick: () => void update({ defaultOn: !selected.defaultOn }),
-                  })),
-                h('div', { className: 'cdx-members' },
-                  h('div', { className: 'cdx-search' },
+                  }),
+                ),
+                h(
+                  'div',
+                  { className: 'cdx-members' },
+                  h(
+                    'div',
+                    { className: 'cdx-search' },
                     h('input', {
-                      className: 'cdx-search-input', type: 'search', placeholder: '搜索成员名称',
-                      'aria-label': '搜索成员', value: searchInput,
+                      className: 'cdx-search-input',
+                      type: 'search',
+                      placeholder: '搜索成员名称',
+                      'aria-label': '搜索成员',
+                      value: searchInput,
                       onChange: (event) => setSearchInput(event.target.value),
                     }),
-                    h('span', { className: 'cdx-search-meta' }, `已选 ${memberSet.size} 项`)),
-                  h('div', { className: 'cdx-filters' },
-                    segmented('成员类型', [['all', '全部'], ['skill', '技能'], ['tool', '工具']], tab, pickTab),
-                    h('div', { className: 'cdx-filters-right' },
+                    h('span', { className: 'cdx-search-meta' }, `已选 ${memberSet.size} 项`),
+                  ),
+                  h(
+                    'div',
+                    { className: 'cdx-filters' },
+                    segmented(
+                      '成员类型',
+                      [
+                        ['all', '全部'],
+                        ['skill', '技能'],
+                        ['tool', '工具'],
+                      ],
+                      tab,
+                      pickTab,
+                    ),
+                    h(
+                      'div',
+                      { className: 'cdx-filters-right' },
                       h('span', { className: 'cdx-filters-lbl' }, '显示'),
-                      segmented('显示范围',
-                        [['all', '全部成员'], ['picked', '已选'], ['unpicked', '未选']], filter, pickFilter))),
+                      segmented(
+                        '显示范围',
+                        [
+                          ['all', '全部成员'],
+                          ['picked', '已选'],
+                          ['unpicked', '未选'],
+                        ],
+                        filter,
+                        pickFilter,
+                      ),
+                    ),
+                  ),
                   catalogError !== null
-                    ? h('div', { className: 'cdx-error', role: 'alert' },
+                    ? h(
+                        'div',
+                        { className: 'cdx-error', role: 'alert' },
                         h('span', { className: 'cdx-error-text' }, catalogError),
-                        h('button', { className: 'cdx-btn', type: 'button', onClick: () => void loadCatalog(true) }, '重试'))
+                        h(
+                          'button',
+                          {
+                            className: 'cdx-btn',
+                            type: 'button',
+                            onClick: () => void loadCatalog(true),
+                          },
+                          '重试',
+                        ),
+                      )
                     : null,
-                  h('div', {
-                    ref: listRef,
-                    className: tab === 'all' ? 'cdx-list' : 'cdx-list cdx-list-one',
-                    role: 'group', 'aria-label': '成员列表',
-                    onScroll: onListScroll,
-                  }, memberList)),
-                h('div', { className: 'cdx-main-foot' },
-                  h('button', {
-                    className: 'cdx-btn cdx-btn-danger', type: 'button',
-                    disabled: mutating || savingMembers || memberDraft !== null,
-                    onClick: () => void remove(),
-                  }, '删除领域'),
-                  h('span', { className: 'cdx-hint' },
-                    savingMembers || metaSaving ? '保存中…' : '保存即时生效，下一轮生效')),
+                  h(
+                    'div',
+                    {
+                      ref: listRef,
+                      className: tab === 'all' ? 'cdx-list' : 'cdx-list cdx-list-one',
+                      role: 'group',
+                      'aria-label': '成员列表',
+                      onScroll: onListScroll,
+                    },
+                    memberList,
+                  ),
+                ),
+                h(
+                  'div',
+                  { className: 'cdx-main-foot' },
+                  h(
+                    'button',
+                    {
+                      className: 'cdx-btn cdx-btn-danger',
+                      type: 'button',
+                      disabled: mutating || savingMembers || memberDraft !== null,
+                      onClick: () => void remove(),
+                    },
+                    '删除领域',
+                  ),
+                  h(
+                    'span',
+                    { className: 'cdx-hint' },
+                    savingMembers || metaSaving ? '保存中…' : '保存即时生效，下一轮生效',
+                  ),
+                ),
               ),
         ),
         aiDialog,
@@ -1569,11 +1875,17 @@ window.__ModuleLoader__.load({
 
     /* -------------------------------------------------------------- locale */
     const zh = {
-      meta: { title: '上下文领域', description: '把一组 skill / tool 归成一个领域，在会话顶部整块开关。' },
+      meta: {
+        title: '上下文领域',
+        description: '把一组 skill / tool 归成一个领域，在会话顶部整块开关。',
+      },
       sectionTitle: '上下文领域',
     }
     const en = {
-      meta: { title: 'Context domains', description: 'Group skills and tools into domains and toggle them from the session bar.' },
+      meta: {
+        title: 'Context domains',
+        description: 'Group skills and tools into domains and toggle them from the session bar.',
+      },
       sectionTitle: 'Context domains',
     }
 
@@ -1582,7 +1894,15 @@ window.__ModuleLoader__.load({
       name: NS,
       inject: ['slots', 'locale'],
       // 只给 node:test 用：宿主只读 name / inject / apply，多一个字段不影响加载。
-      __test: { toggleMember, createMemberWriter, metaPayload, windowRange, pickSelected, createLoadGate, debounce },
+      __test: {
+        toggleMember,
+        createMemberWriter,
+        metaPayload,
+        windowRange,
+        pickSelected,
+        createLoadGate,
+        debounce,
+      },
       apply(ctx) {
         ensureStyles()
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'context-domains: dictionaries')
@@ -1591,12 +1911,40 @@ window.__ModuleLoader__.load({
         // 两个锚点：新会话落在 hero.options，已有会话落在会话头 utilities。
         // 两处渲染的是同一条固定横条（portal 到 body），由 useBarOwnership 保证同一时刻只有一条。
         ctx.slots.inject('conversation.hero.options', () =>
-          ctx.slots.register({ name: 'conversation.hero.options', id: 'context-domains.bar.blank', order: 10, locale: NS }, DomainBar))
+          ctx.slots.register(
+            {
+              name: 'conversation.hero.options',
+              id: 'context-domains.bar.blank',
+              order: 10,
+              locale: NS,
+            },
+            DomainBar,
+          ),
+        )
         ctx.slots.inject('conversation.session.header.utilities', () =>
-          ctx.slots.register({ name: 'conversation.session.header.utilities', id: 'context-domains.bar', order: 20, locale: NS }, DomainBar))
+          ctx.slots.register(
+            {
+              name: 'conversation.session.header.utilities',
+              id: 'context-domains.bar',
+              order: 20,
+              locale: NS,
+            },
+            DomainBar,
+          ),
+        )
 
         ctx.slots.inject('settings.section', () =>
-          ctx.slots.register({ name: 'settings.section', id: 'context-domains', order: 35, locale: NS, label: () => t('sectionTitle') }, DomainsSettings))
+          ctx.slots.register(
+            {
+              name: 'settings.section',
+              id: 'context-domains',
+              order: 35,
+              locale: NS,
+              label: () => t('sectionTitle'),
+            },
+            DomainsSettings,
+          ),
+        )
       },
     }
   },
