@@ -11,6 +11,7 @@
         "command": "npm pack --dry-run",
         "cwd": "{projectRoot}"
       },
+      "dependsOn": ["verify"],
       "cache": false
     }
   }

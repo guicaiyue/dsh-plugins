@@ -13,6 +13,7 @@ guicaiyue 的 DSH 插件 monorepo，包在 `packages/*` 下：
 2. 依赖安装用根目录 `pnpm install`（工作区一份 `pnpm-lock.yaml`）。验证与缓存走 Nx：`pnpm run verify`
    （全部包）、`pnpm run verify:affected`（相对 main 受影响）、`pnpm nx run <目录>:verify`（单包）。
    不要删各包 `project.json`（Nx 项目名 = 目录名，根 CI 与缓存依赖它），也不要手改 `.nx/cache`。
+   模块边界由 `pnpm run lint:boundaries` 守：`type:plugin` 只能依赖 `type:shared`，插件包之间不能互相 import。共享脚本/配置放 `tools/`。
    不要在运行时使用 `workspace:*` 依赖——市场/用户从 git 子目录安装时无法解析 workspace 协议；要共享代码就先发布成独立 npm 包或构建时内联。
 3. **发版只推包级标签 `<包目录>-v<version>`**（不是 `v*`；根目录 `release.yml` 只认 `*-v*` 并校验包内 version）。
    不要删标签重建（GitHub Release 会变 untagged draft）；发坏了 bump 下一个版本再发。

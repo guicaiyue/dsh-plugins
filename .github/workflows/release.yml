@@ -17,11 +17,11 @@ name: release
 
 on:
   push:
-    tags: ["*-v*"]
+    tags: ['*-v*']
   workflow_dispatch:
     inputs:
       tag:
-        description: "要发布的标签（格式 <package-dir>-v<version>，例如 dsh-leftpanel-v0.1.5）"
+        description: '要发布的标签（格式 <package-dir>-v<version>，例如 dsh-leftpanel-v0.1.5）'
         required: true
 
 concurrency:
@@ -64,7 +64,7 @@ jobs:
           if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
             REF_TAG="${{ inputs.tag }}"
           fi
-          node .github/scripts/release-meta.mjs "$REF_TAG" | tee -a "$GITHUB_OUTPUT"
+          node tools/release-meta.mjs "$REF_TAG" | tee -a "$GITHUB_OUTPUT"
 
       # dsh-horon 的发布物还要一份从锁定 commit 复制来的 skills/（不进 git）。
       - name: Read pinned Horon source (dsh-horon)

@@ -5,12 +5,97 @@
   "sourceRoot": "packages/dsh-archify-projects",
   "tags": ["type:plugin", "stack:typescript"],
   "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run build",
+        "cwd": "{projectRoot}"
+      },
+      "inputs": ["production", "^production"],
+      "outputs": ["{projectRoot}/lib", "{projectRoot}/dist"],
+      "cache": true
+    },
+    "artifact:check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node scripts/check-artifact.mjs",
+        "cwd": "{projectRoot}"
+      },
+      "inputs": ["production", "^production"],
+      "dependsOn": ["build"],
+      "cache": true
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run typecheck",
+        "cwd": "{projectRoot}"
+      },
+      "inputs": ["default"],
+      "cache": true
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run lint",
+        "cwd": "{projectRoot}"
+      },
+      "inputs": ["default"],
+      "cache": true
+    },
+    "format:check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run format:check",
+        "cwd": "{projectRoot}"
+      },
+      "inputs": ["default"],
+      "cache": true
+    },
+    "deps:check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run deps:check",
+        "cwd": "{projectRoot}"
+      },
+      "inputs": ["production", "^production"],
+      "dependsOn": ["build"],
+      "cache": true
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run test",
+        "cwd": "{projectRoot}",
+        "env": {
+          "NODE_ENV": "test"
+        }
+      },
+      "inputs": ["default", "^default"],
+      "outputs": ["{projectRoot}/coverage"],
+      "dependsOn": ["build"],
+      "cache": true
+    },
+    "verify": {
+      "executor": "nx:noop",
+      "dependsOn": [
+        "build",
+        "artifact:check",
+        "typecheck",
+        "lint",
+        "format:check",
+        "deps:check",
+        "test"
+      ],
+      "cache": false
+    },
     "pack-check": {
       "executor": "nx:run-commands",
       "options": {
         "command": "npm pack --dry-run",
         "cwd": "{projectRoot}"
       },
+      "dependsOn": ["verify"],
       "cache": false
     }
   }

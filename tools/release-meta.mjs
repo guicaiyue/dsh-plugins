@@ -6,7 +6,7 @@ import path from 'node:path'
 
 const tag = process.argv[2]
 if (!tag) {
-  console.error('用法：node .github/scripts/release-meta.mjs <package-dir>-v<version>')
+  console.error('用法：node tools/release-meta.mjs <package-dir>-v<version>')
   process.exit(1)
 }
 

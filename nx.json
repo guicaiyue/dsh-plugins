@@ -16,18 +16,15 @@
       "{workspaceRoot}/pnpm-workspace.yaml",
       "{workspaceRoot}/package.json",
       "{workspaceRoot}/nx.json",
-      "{workspaceRoot}/.github/scripts/release-meta.mjs"
+      "{workspaceRoot}/tsconfig.base.json",
+      "{workspaceRoot}/tools/release-meta.mjs"
     ]
   },
   "targetDefaults": {
     "verify": {
       "cache": true,
       "inputs": ["default", "^default"],
-      "outputs": [
-        "{projectRoot}/lib",
-        "{projectRoot}/dist",
-        "{projectRoot}/coverage"
-      ]
+      "outputs": ["{projectRoot}/lib", "{projectRoot}/dist", "{projectRoot}/coverage"]
     },
     "build": {
       "cache": true,
