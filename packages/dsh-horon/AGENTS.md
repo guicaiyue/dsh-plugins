@@ -16,7 +16,7 @@ npm pack --dry-run                                                           # �
 
 ## 技术栈
 
-Node 22+ ESM（无打包器、无运行时依赖）；`client.js` 是 dsh 客户端插件的预打包脚本（`require` 由宿主注入）；服务端是 Python 3.12 + FastAPI（`horon_web_app.py`，上游 `backend/web_api.py` 的包装）；`docker/` 是镜像构建上下文。
+Node `^24.22.3 || >=26.13.1` ESM（与 DSH 0.3 的 `engines.node` 对齐；无打包器、无运行时依赖）；`client.js` 是 dsh 客户端插件的预打包脚本（`require` 由宿主注入）；服务端是 Python 3.12 + FastAPI（`horon_web_app.py`，上游 `backend/web_api.py` 的包装）；`docker/` 是镜像构建上下文。
 
 ## 目录与约定
 

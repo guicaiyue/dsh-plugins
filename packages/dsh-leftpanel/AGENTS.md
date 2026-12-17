@@ -40,7 +40,8 @@ docker compose restart dsh          # 只有改 index.js（host 半边）才需�
    返回 null → 整条功能静默退化成「什么都不隐藏」，用户看到的就是「刷新后左栏还原」。
    现在统一走 `rowEntries(rowList)`：取直接子节点、再取其第一个元素子节点做行按钮，
    标记打在最外层盒子上，`aria-haspopup="menu"` 用来把外壳的「更多」启动器排除在面板投影外。
-   `test/dom-pass.mjs` 对两代结构各跑一遍。
+   `test/dom-pass.mjs` 对两代结构各跑一遍；DSH 0.3.0-rc.3 仍是包装后的同一形状，
+   已在真实 Web UI 验证（见根 `docs/dsh-0.3-compat.md`）。
 
 ## 集合模式的三条实现要点
 
@@ -59,11 +60,11 @@ docker compose restart dsh          # 只有改 index.js（host 半边）才需�
 
 两台机器都**不经过插件市场 UI** 装，但来源分叉（2026-11-25 按 profile 的 `package.json` 与 `pnpm-lock.yaml` 核过）：
 
-| 机器 | profile | 依赖写法（实测值） |
-| --- | --- | --- |
-| arch-desktop（宿主，13080） | `~/.dsh/profiles/web` | `@xirizhi/dsh-leftpanel@0.1.4`（2026-11-25 从 GitHub URL 改成 npm） |
-| NAS（`xrznas`，13080） | `/vol1/1000/docker/dsh-npm/home/profiles/web` | `@xirizhi/dsh-leftpanel@0.1.1`（走 npm，**未升**：仍是 0.1.1） |
-| dsh-dev 容器（`127.0.0.1:3080`） | `/data/dsh/profiles/web` | `@xirizhi/dsh-leftpanel@0.1.4`（验证环境） |
+| 机器                             | profile                                       | 依赖写法（实测值）                                                  |
+| -------------------------------- | --------------------------------------------- | ------------------------------------------------------------------- |
+| arch-desktop（宿主，13080）      | `~/.dsh/profiles/web`                         | `@xirizhi/dsh-leftpanel@0.1.4`（2026-11-25 从 GitHub URL 改成 npm） |
+| NAS（`xrznas`，13080）           | `/vol1/1000/docker/dsh-npm/home/profiles/web` | `@xirizhi/dsh-leftpanel@0.1.1`（走 npm，**未升**：仍是 0.1.1）      |
+| dsh-dev 容器（`127.0.0.1:3080`） | `/data/dsh/profiles/web`                      | `@xirizhi/dsh-leftpanel@0.1.4`（验证环境）                          |
 
 写 `latest` 的地址也只在**再次 `dsh plugin add` 时**才会动：pnpm 把当时解析到的 URL 和 integrity 钉进 lock，
 升级永远是一次显式 add + 重启，不会自己跟。
