@@ -23,11 +23,11 @@
     "baseUrl": "https://github.com/guicaiyue/dsh-plugins/releases/download/horon-{commit8}",
     "asset": "horon-app-{platform}-{commit8}.tar.gz",
     "sha256": {
-      "linux-arm64": "97917e7d57b2159ffb7aa800289b32aacc33660b0c31eec55046170ae2073486",
-      "linux-x64": "948e6038fb3b687364bb9ec1b1d834ce49991ec4f5b7833eadf4c480a3a04129",
-      "macos-arm64": "2c80176c3c65a08f5aa046ebb7fb002d84862d2160fca5f7df464f5ce93a962f",
-      "macos-x64": "95559f1935b3881cbaeb4e972fd9ac7e515d2c39df394b27ba73781897e98c4a",
-      "win-x64": "8b9910e63660862cdbd012fc63ae9e378f240f41480b4b704d92396aa6607f28"
+      "linux-arm64": "01dbcb6d812a7837eb0bbc985355f657c8db77ca6784167dcdf152b04f0a79d2",
+      "linux-x64": "a9af31583470ded9b51355b3701fcff85a4e4f3d64d6d69355ea992350e4e4fb",
+      "macos-arm64": "10d63b167ad588cac7e68e3755eb7728aa70ba14f2603bb34852c88b4cfec8da",
+      "macos-x64": "cad30d6186fccf20a6f773a969210f52fcc34cd811e25f4bbe5557453dc1362e",
+      "win-x64": "7cf4bc24f79ff4fc9f191765ae966aaeb5bdf135b2ca7e61dad14339a54999a7"
     }
   },
   "platforms": [
