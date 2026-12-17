@@ -1,0 +1,10 @@
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+
+# 本地验证 / 市场提交临时产物
+.market/
+.verify/
+.research/
+.tmp/

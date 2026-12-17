@@ -1,0 +1,13 @@
+{
+  "name": "dsh-plugins",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Monorepo for guicaiyue's DeepSeek Harness plugins (dsh-leftpanel, dsh-context-domains, dsh-archify-projects)",
+  "license": "MIT",
+  "scripts": {
+    "verify": "pnpm -r run verify"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
