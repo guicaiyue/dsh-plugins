@@ -247,3 +247,5 @@ scripts/market-submit.sh
 ## 许可
 
 MIT
+
+<!-- affected-path CI smoke: added on a throwaway branch, never merged -->
