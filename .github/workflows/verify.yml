@@ -17,14 +17,18 @@ permissions:
 
 jobs:
   verify:
-    name: verify all packages (node 24)
+    name: verify affected packages (node 24)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       # 组件测试（React 19 的 act）需要非 production 的 React 构建
       NODE_ENV: test
+      NX_DAEMON: false
     steps:
       - uses: actions/checkout@v4
+        with:
+          # affected 需要完整历史算 merge-base
+          fetch-depth: 0
 
       - uses: pnpm/action-setup@v4
         with:
@@ -35,18 +39,31 @@ jobs:
           node-version: 24
           cache: pnpm
 
+      - name: Restore Nx cache
+        uses: actions/cache@v4
+        with:
+          path: .nx/cache
+          key: nx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'nx.json', 'packages/*/project.json') }}-${{ github.sha }}
+          restore-keys: |
+            nx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'nx.json', 'packages/*/project.json') }}-
+            nx-${{ runner.os }}-
+
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      # 三个包各自的 verify（leftpanel / context-domains 是语法检查 + node --test；
-      # archify 还带 build / typecheck / lint / format / deps / vitest）
-      - name: Verify
-        run: pnpm -r run verify
-
-      - name: Pack dry run
+      - name: Compute affected base (PR)
+        if: github.event_name == 'pull_request'
+        id: base
         run: |
           set -euo pipefail
-          for dir in packages/*/; do
-            echo "== $dir"
-            (cd "$dir" && npm pack --dry-run)
-          done
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          echo "base=$(git merge-base HEAD "origin/${{ github.base_ref }}")" >> "$GITHUB_OUTPUT"
+
+      # PR 只跑受影响的包（由 Nx 的 project graph + inputs 判定）；main 与手动触发跑全部包
+      - name: Verify affected packages (PR)
+        if: github.event_name == 'pull_request'
+        run: pnpm nx affected -t verify pack-check --base="${{ steps.base.outputs.base }}" --head="${{ github.sha }}"
+
+      - name: Verify all packages (main / manual)
+        if: github.event_name != 'pull_request'
+        run: pnpm nx run-many -t verify pack-check

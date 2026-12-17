@@ -13,6 +13,13 @@ guicaiyue 的 DeepSeek Harness 插件 monorepo。**代码库是一份，安装�
 
 每个包自己的约束、开发与验证细节以包内 `AGENTS.md` / `README.md` 为准。
 
+## 新增插件
+
+1. 在 `packages/<目录>` 放入独立可安装的 npm 包（`package.json` 的 `dsh.bundle.patch`、`engines.dsh`、包名、版本各自独立；运行时不要依赖 `workspace:*`）。
+2. 加 `packages/<目录>/project.json`：`name` 用目录名、写 `tags`、加 `pack-check` target。Nx 会自动识别 `package.json` 里的脚本（`verify`、`test` 等）。
+3. 根 `pnpm run verify` / `verify:all` 自动带上这个包；PR CI 用 `nx affected` 只跑受影响的包。
+4. 插件市场条目写成 `docs/market/guicaiyue__dsh-plugins--packages-<目录>.yml`，发版推 `<目录>-v<version>` 标签。
+
 ## 安装
 
 每个插件单独装（profile 默认 `web`）：
@@ -40,13 +47,20 @@ dsh plugin --profile web add link:/absolute/path/to/dsh-plugins/packages/<包目
 
 ## 开发
 
-需要 Node >= 22.5 和 pnpm 12。
+需要 Node >= 22.5 和 pnpm 12。任务编排、项目图与缓存用 Nx（`nx.json` + 每包 `project.json`，项目名即包目录名）。
 
 ```bash
-pnpm install                                   # 根目录安装全部包依赖（一份 pnpm-lock.yaml）
-pnpm run verify                                # 跑所有包的 verify
-pnpm --dir packages/dsh-leftpanel run verify   # 只跑一个包
+pnpm install                                          # 根目录安装全部包依赖（一份 pnpm-lock.yaml）
+pnpm run verify                                       # Nx run-many：所有包 verify（命中 .nx/cache 时秒回）
+pnpm run verify:all                                   # 所有包 verify + pack dry-run
+pnpm run verify:affected                              # 只跑相对 main 受影响的包（PR 同款）
+pnpm nx show projects                                 # 看 Nx 认到的项目
+pnpm nx graph                                         # 项目图
+pnpm nx run dsh-leftpanel:verify                      # 只跑一个包
+pnpm nx reset                                         # 清 .nx/cache
 ```
+
+Nx 缓存键包含各包源码、根 `pnpm-lock.yaml`、`nx.json` 与各包 `project.json`；`verify` 的输出（`lib/`、`dist/`、`coverage/`）会随缓存恢复。CI 在 PR 上跑 `nx affected -t verify pack-check`，main 与手动触发跑全部包。
 
 ## 发版
 

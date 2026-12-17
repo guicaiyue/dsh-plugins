@@ -15,3 +15,6 @@ Thumbs.db
 .od-frames/
 .od-skills/
 preview.html
+
+# Nx 本地缓存
+.nx/
