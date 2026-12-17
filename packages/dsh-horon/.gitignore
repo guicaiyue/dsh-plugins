@@ -1,0 +1,30 @@
+# dependencies
+node_modules/
+
+# python caches / bytecode
+__pycache__/
+*.py[cod]
+
+# generated: the Horon manuals are copied from the pinned commit at publish time (scripts/assemble.mjs --skills)
+skills/
+
+# local build scratch (scripts/assemble.mjs --out .build/...)
+.build/
+out/
+
+# local runtime state: databases, secrets, mounts
+.env
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+.horon-local/
+
+# build output
+dist/
+
+# editors / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
