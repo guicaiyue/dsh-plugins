@@ -1,0 +1,11 @@
+# dsh-plugin-updater — the Host row this bundle inserts.
+#
+# 提供两块能力：
+#   - GET/POST /api/plugin-updater/state：读已安装插件版本 + GitHub Releases 最新构建；
+#   - `plugin_updater` 工具：让 agent 查更新或安装选中插件的最新 Release tarball。
+#
+# 安装/替换走宿主已有的 `pluginManager` 服务；本插件自己不写 profile。
+- insert:
+    - id: dsh-plugin-updater
+      name: dsh-plugin-updater
+      config: {}

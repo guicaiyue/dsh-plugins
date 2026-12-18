@@ -1,0 +1,75 @@
+{
+  "name": "dsh-plugin-updater",
+  "version": "0.1.0",
+  "private": false,
+  "description": "DeepSeek Harness plugin: check GitHub Releases and upgrade the sibling plugins in this repository from versioned Release tarballs, without npm. · DSH 插件：从 GitHub Releases 检查和升级本仓库的其它插件，不走 npm 注册表。",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib/",
+    "client/",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "assets/",
+    "README.md",
+    "LICENSE",
+    "docs/*.md"
+  ],
+  "scripts": {
+    "test": "node --test \"test/*.mjs\"",
+    "check": "node --check index.js && node --check client/client.js",
+    "verify": "node scripts/syntax-check.mjs && node --test \"test/*.mjs\""
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "plugin-manager",
+    "github-releases",
+    "updater"
+  ],
+  "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/guicaiyue/dsh-plugins.git",
+    "directory": "packages/dsh-plugin-updater"
+  },
+  "homepage": "https://github.com/guicaiyue/dsh-plugins/tree/main/packages/dsh-plugin-updater#readme",
+  "bugs": {
+    "url": "https://github.com/guicaiyue/dsh-plugins/issues"
+  },
+  "author": {
+    "name": "guicaiyue"
+  },
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": "^0.3.0-rc.1"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

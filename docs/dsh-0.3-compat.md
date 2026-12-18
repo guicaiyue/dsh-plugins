@@ -1,9 +1,9 @@
 # DSH 0.3 兼容说明（2026-12-18）
 
-本文记录四个插件对 DSH 0.3 的适配范围、改动点与验证状态。DSH 0.3 目前只有 RC：
+本文记录五个插件对 DSH 0.3 的适配范围、改动点与验证状态。DSH 0.3 目前只有 RC：
 
 - 验证目标：`0.3.0-rc.3`（npm `latest`）与 `0.3.0-rc.4`（npm `next`）
-- Node 要求：`^24.22.3 || >=26.13.1`（DSH 0.3 与四个包的 `engines.node` 一致）
+- Node 要求：`^24.22.3 || >=26.13.1`（DSH 0.3 与五个包的 `engines.node` 一致）
 - 兼容策略：对 0.3 的移除/变更 API 做运行时特性检测，同时保留 0.2 路径；`engines.dsh` 写成有界联合范围
 
 | 包                     | `engines.dsh`                              | 0.3 适配改动                                                                                                                                                                                                                                                                                                                                                                                |
@@ -12,8 +12,9 @@
 | `dsh-archify-projects` | `^0.2.2-rc.1 \|\| ^0.3.0-rc.1`             | 两个 preset 的 `tool-fs` 显式 `applyPatch:false`、`readImage:false`（0.3 起 `applyPatch` 默认继承 `edit`，会多暴露 apply_patch）；shared baseline externals 按 0.3 模块表核对（static 3 + ui-react 5 + slots/primitives/dockkit 3，列表不变）；`hasSessionService` 改为健康检查时惰性探测，避免插件早于 `sessionController`/`agents` 激活时误报。                                           |
 | `dsh-horon`            | `^0.2.1-rc.2 \|\| ^0.3.0-rc.1`             | 宿主控制台路由在 0.3 接收 `peer`；没有 `peer` 且无 `requestRejection` 时 fail-closed 401；`host-smoke` 增加 0.3 形状用例；`scripts/verify.mjs` 的 `npm` 调用兼容 Windows（`.cmd` + shell）。                                                                                                                                                                                                |
 | `dsh-leftpanel`        | `^0.1.0 \|\| ^0.2.2-rc.1 \|\| ^0.3.0-rc.1` | 补 `engines.dsh` 与 Node 范围；0.3 侧栏仍是 `nav > div.panelEntry > button` 结构，现有两代结构适配继续适用；已在真实 0.3 rc.3 Web UI 验证注入的「集合」行与面板投影。                                                                                                                                                                                                                       |
+| `dsh-plugin-updater`   | `^0.3.0-rc.1`                              | 新包（仅支持 0.3）：Host 通过 `ctx.inject` 接入 `pluginManager`，在 Connection 认证栅栏内注册 `/api/plugin-updater/state`；Client 注册 `plugins.tab` 的「插件升级」标签，更新按钮把版本化 GitHub Release tarball 交给内置安装对话框；支持手动/自动刷新与 `plugin-manager/changed` 事件；已在真实 0.3 rc.3 Web UI 与 mock Release 更新流程验证。                                             |
 
-统一门禁：`pnpm run check:dsh-compat`（Nx target `workspace-tools:dsh-compat`）检查四个包的 `engines.dsh` 覆盖 `0.3.0-rc.3` / `0.3.0-rc.4`、`engines.node` 覆盖 `24.22.3` / `26.13.1`、`engines.dsh` 不会无界匹配到 `0.4.0`，并静态扫描未做特性检测的已移除 API（`connection.requestRejection`、`tools.definitions`、`ReactDOM.render`、`findDOMNode`）。
+统一门禁：`pnpm run check:dsh-compat`（Nx target `workspace-tools:dsh-compat`）检查所有插件包的 `engines.dsh` 覆盖 `0.3.0-rc.3` / `0.3.0-rc.4`、`engines.node` 覆盖 `24.22.3` / `26.13.1`、`engines.dsh` 不会无界匹配到 `0.4.0`，并静态扫描未做特性检测的已移除 API（`connection.requestRejection`、`tools.definitions`、`ReactDOM.render`、`findDOMNode`）。
 
 ## 已做的运行验证
 
@@ -24,6 +25,7 @@
   - `GET /dsh-archify-projects/health` 200，`hasSessionService:true`，预设 `applyPatch:false` / `readImage:false` 已进入组合配置。
   - `GET /api/left-panel/state` 200。
 - 浏览器加载真实 0.3 rc.3 Web UI：无控制台错误；左侧注入「集合」行并采集到所有面板条目；`.cdx-bar` 坐标为 `top:40, height:34, left:280, width:1346`，与 0.3 的 display:contents slot 包装层兼容（旧代码会测得 0 而退化为内联）。
+- `dsh-plugin-updater`：真实 0.3 rc.3 Web UI 的 Plugins 页出现「插件升级」标签，四行状态正确渲染；`/api/plugin-updater/state` 鉴权后 200、未认证 401。另起临时 profile，装旧版 `@xirizhi/dsh-leftpanel@0.1.4` 的 HTTP tarball 和本地 mock Release API，点击「更新到 0.1.5」经内置安装对话框成功升级，profile 依赖切到 mock 的 0.1.5 tarball URL，浏览器无控制台错误。
 
 ## 尚未验证 / 风险
 

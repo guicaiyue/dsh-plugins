@@ -1,0 +1,10 @@
+url: https://github.com/guicaiyue/dsh-plugins/tree/main/packages/dsh-plugin-updater
+name: guicaiyue/dsh-plugins#dsh-plugin-updater
+category: ui
+description:
+  en: 'Adds a Plugin updates tab to the Plugins page and checks GitHub Releases for the other plugins in this repository. Each row shows the installed version, source (npm, GitHub Release, local link, or Git), and newest Release version; Update to x.y.z hands a versioned Release tarball URL to the built-in plugin manager dialog, so the profile dependency switches to GitHub Releases and npm is not used for upgrades. Opening the tab checks immediately; it also checks every five minutes, on becoming visible, and after plugin-manager changes, with a manual force-refresh button. Local link/path installations are never overwritten, and a plugin_updater agent tool shares the same check/update logic.'
+  zh: '在 Plugins 页新增「插件升级」标签，检查本仓库其它插件的 GitHub Releases。每行显示已安装版本、依赖来源（npm、GitHub Release、本地 link 或 Git）和最新 Release 版本；点「更新到 x.y.z」会把版本化 Release tarball 地址交给内置插件管理对话框，装完后 profile 依赖指向 GitHub Release，升级不走 npm。打开标签立即检查，之后每 5 分钟、页面重新可见及 plugin-manager 变更后刷新，也可手动强制检查。本地 link/路径安装不会被覆盖，另有 plugin_updater agent 工具共用同一套检查与更新逻辑。'
+# 注意：不要手写 npm: 字段；npm 映射由 awesome-dsh-plugin nightly 自动采集。
+# 更新下载走 GitHub Release 的版本化资产；稳定别名供市场安装使用。
+tarball: https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-plugin-updater-latest/dsh-plugin-updater.tgz
+icon: https://raw.githubusercontent.com/guicaiyue/dsh-plugins/main/packages/dsh-plugin-updater/assets/icon-180.png

@@ -6,6 +6,7 @@ guicaiyue 的 DSH 插件 monorepo，包在 `packages/*` 下：
 - `packages/dsh-context-domains`（`dsh-context-domains`）
 - `packages/dsh-archify-projects`（`dsh-archify-projects`）
 - `packages/dsh-horon`（`dsh-horon`；`horon.lock.json` 驱动 `horon-artifacts.yml` / `horon-image.yml`，发 npm 用 `dsh-horon-v<version>` 标签）
+- `packages/dsh-plugin-updater`（`dsh-plugin-updater`；Plugins 页「插件升级」+ `plugin_updater` 工具：检查/升级其它四个插件，更新走 GitHub Release 版本化 tarball，不走 npm；仅支持 DSH 0.3）
 
 ## 规则
 
@@ -22,3 +23,5 @@ guicaiyue 的 DSH 插件 monorepo，包在 `packages/*` 下：
 5. 同步/发布不自动进行；往别人仓库开 PR（`scripts/market-submit.sh`）前先问人。
 6. 发布凭据：本仓库需要在 Settings → Secrets 配 `NPM_TOKEN`（旧独立仓库的 secret 不会自动带过来）。
    旧仓库保留作历史与旧 Release 资产，不再从它们发新版本。
+7. 改 `dsh-plugin-updater` 或发版流程时，保持 Release 资产命名 `<pack>-<version>.tgz`（更新安装目标）
+   与 `<pack>.tgz`（稳定别名），否则管理器的 GitHub Release 检查和升级会失效。
