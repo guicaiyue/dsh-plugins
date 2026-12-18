@@ -2,7 +2,7 @@
   "name": "dsh-plugins",
   "version": "0.0.0",
   "private": true,
-  "description": "Monorepo for guicaiyue's DeepSeek Harness plugins (dsh-leftpanel, dsh-context-domains, dsh-archify-projects, dsh-horon, dsh-plugin-updater)",
+  "description": "Monorepo for guicaiyue's DeepSeek Harness plugins (dsh-leftpanel, dsh-context-domains, dsh-archify-projects, dsh-horon, dsh-plugin-updater, dsh-credentials-vaultwarden)",
   "license": "MIT",
   "packageManager": "pnpm@12.16.1",
   "scripts": {

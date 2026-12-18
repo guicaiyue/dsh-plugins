@@ -8,12 +8,13 @@ DeepSeek Harness（DSH）插件：在 **Plugins** 页新增「插件升级」标
 
 ## 默认管理的插件
 
-| 目录                   | 包名                     |
-| ---------------------- | ------------------------ |
-| `dsh-leftpanel`        | `@xirizhi/dsh-leftpanel` |
-| `dsh-context-domains`  | `dsh-context-domains`    |
-| `dsh-archify-projects` | `dsh-archify-projects`   |
-| `dsh-horon`            | `dsh-horon`              |
+| 目录                          | 包名                                   |
+| ----------------------------- | -------------------------------------- |
+| `dsh-leftpanel`               | `@xirizhi/dsh-leftpanel`               |
+| `dsh-context-domains`         | `dsh-context-domains`                  |
+| `dsh-archify-projects`        | `dsh-archify-projects`                 |
+| `dsh-horon`                   | `dsh-horon`                            |
+| `dsh-credentials-vaultwarden` | `@xirizhi/dsh-credentials-vaultwarden` |
 
 本插件自身不在默认列表里，避免在更新自己的请求中途被 HMR 重载；可以先用 GitHub Release 手动装一次，或在配置里把它加进 `managed`。
 
@@ -95,7 +96,7 @@ Host 路由注册在 Connection 的 Fetch 路由表里，只有当前 Host 的�
 - `timeoutMs`：GitHub API 超时，默认 15000；
 - `allowPrerelease`：是否接受带 `-rc` 等后缀的版本，默认 `false`；
 - `githubToken`：可选，默认读 `GITHUB_TOKEN` / `GH_TOKEN`；
-- `managed`：可覆盖默认的四个目录/包名/资源前缀，每项 `{ dir, name, pack }`。
+- `managed`：可覆盖默认的五个目录/包名/资源前缀，每项 `{ dir, name, pack }`。
 
 ## 前提与限制
 

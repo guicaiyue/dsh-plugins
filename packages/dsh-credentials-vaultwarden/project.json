@@ -1,0 +1,18 @@
+{
+  "name": "dsh-credentials-vaultwarden",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "packages/dsh-credentials-vaultwarden",
+  "tags": ["type:plugin", "stack:javascript"],
+  "targets": {
+    "pack-check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "npm pack --dry-run",
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["verify"],
+      "cache": false
+    }
+  }
+}

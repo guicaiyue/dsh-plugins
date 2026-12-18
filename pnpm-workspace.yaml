@@ -2,3 +2,4 @@ packages:
   - packages/*
 allowBuilds:
   nx: true
+autoInstallPeers: false

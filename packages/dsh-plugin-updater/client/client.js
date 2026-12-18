@@ -69,10 +69,12 @@ window.__ModuleLoader__.load({
       pkgContextDomains: '上下文领域',
       pkgArchify: '架构建模工作台',
       pkgHoron: 'Horon 记忆',
+      pkgCredentialsVaultwarden: 'Vaultwarden 凭证',
       descLeftpanel: '把左侧菜单面板入口收进「集合」行，并逐个隐藏或显示。',
       descContextDomains: '会话顶部领域条 + 设置页领域管理。',
       descArchify: '项目结构图与领域图的架构建模工作台。',
       descHoron: 'Horon 记忆图谱工具、生命周期钩子与控制台。',
+      descCredentialsVaultwarden: '用私有 Vaultwarden 账号替换 DSH 内置凭证 provider。',
       repoUnknown: '仓库未知',
     }
 
@@ -125,11 +127,14 @@ window.__ModuleLoader__.load({
       pkgContextDomains: 'Context domains',
       pkgArchify: 'Archify Projects',
       pkgHoron: 'Horon memory',
+      pkgCredentialsVaultwarden: 'Vaultwarden credentials',
       descLeftpanel:
         'Folds every left-sidebar panel entry into one Collection row with hide/show switches.',
       descContextDomains: 'Session-header domain bar plus domain management in Settings.',
       descArchify: 'Architecture and domain diagram workspace for code repositories.',
       descHoron: 'Horon memory graph tool, lifecycle hooks, and console.',
+      descCredentialsVaultwarden:
+        'Replaces the built-in DSH credential provider with a private Vaultwarden account.',
       repoUnknown: 'unknown repository',
     }
 
@@ -138,6 +143,10 @@ window.__ModuleLoader__.load({
       'dsh-context-domains': { title: 'pkgContextDomains', desc: 'descContextDomains' },
       'dsh-archify-projects': { title: 'pkgArchify', desc: 'descArchify' },
       'dsh-horon': { title: 'pkgHoron', desc: 'descHoron' },
+      'dsh-credentials-vaultwarden': {
+        title: 'pkgCredentialsVaultwarden',
+        desc: 'descCredentialsVaultwarden',
+      },
     }
 
     const STATUS_KEYS = {

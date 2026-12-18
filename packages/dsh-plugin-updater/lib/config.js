@@ -8,7 +8,7 @@ export const DEFAULT_TIMEOUT_MS = 15_000
 /**
  * The sibling plugins managed by default. The manager itself is deliberately
  * absent: it is bootstrapped like any other plugin and only touches the other
- * four rows.
+ * five rows.
  */
 export const DEFAULT_MANAGED = Object.freeze([
   Object.freeze({ dir: 'dsh-leftpanel', name: '@xirizhi/dsh-leftpanel', pack: 'dsh-leftpanel' }),
@@ -23,6 +23,11 @@ export const DEFAULT_MANAGED = Object.freeze([
     pack: 'dsh-archify-projects',
   }),
   Object.freeze({ dir: 'dsh-horon', name: 'dsh-horon', pack: 'dsh-horon' }),
+  Object.freeze({
+    dir: 'dsh-credentials-vaultwarden',
+    name: '@xirizhi/dsh-credentials-vaultwarden',
+    pack: 'dsh-credentials-vaultwarden',
+  }),
 ])
 
 const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/
@@ -120,7 +125,7 @@ function normalizeManaged(raw, warnings) {
     out.push({ dir, name, pack })
   }
   if (out.length === 0) {
-    warnings.push('managed list is empty or invalid, using default four plugins')
+    warnings.push('managed list is empty or invalid, using default five plugins')
     return DEFAULT_MANAGED.map((entry) => ({ ...entry }))
   }
   return out

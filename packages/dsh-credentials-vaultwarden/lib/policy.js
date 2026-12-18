@@ -1,0 +1,286 @@
+/**
+ * Non-secret provider state (`state.json`) and the write coordination layer.
+ *
+ * State: { readOnly, legacyImported, legacyImportAt }. It lives under
+ * `$DSH_HOME/state/credentials-vaultwarden` and never contains secrets.
+ *
+ * Write coordination: an in-process per-identity queue plus an on-disk lock
+ * file per identity. The lock file holds only { pid, at, token }; a contender
+ * only removes a lock when its recorded PID is no longer alive. A lock held by
+ * a live process is never preempted based on age/mtime, because a modifyRecord
+ * callback may legitimately perform a slow network refresh while holding it.
+ */
+
+import { createHash, randomBytes } from 'node:crypto'
+import { chmod, mkdir, open, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { statePaths } from './config.js'
+import { ERROR_CODES, VaultwardenError } from './errors.js'
+
+export const LOCK_WAIT_MS = 30_000
+export const LOCK_POLL_MS = 25
+export const LOCK_STALE_MS = 30_000
+const DEFAULT_STATE = Object.freeze({
+  readOnly: false,
+  legacyImported: false,
+  legacyImportAt: null,
+})
+
+function delay(ms) {
+  // Deliberately ref'ed: a lock waiter is real pending work, and unref'ing
+  // this timer would let a process with no other handles exit while it waits.
+  return new Promise(resolve => setTimeout(resolve, ms))
+}
+
+function defaultIsAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false
+  if (pid === process.pid) return true
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return error && error.code === 'EPERM'
+  }
+}
+
+function stateError(message) {
+  return new VaultwardenError(ERROR_CODES.INTERNAL, { message })
+}
+
+function lockTimeout() {
+  return new VaultwardenError(ERROR_CODES.LOCK_TIMEOUT, { transient: true })
+}
+
+function sanitizeLoaded(value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return { ...DEFAULT_STATE }
+  return {
+    readOnly: value.readOnly === true,
+    legacyImported: value.legacyImported === true,
+    legacyImportAt: typeof value.legacyImportAt === 'string' && value.legacyImportAt.length > 0
+      ? value.legacyImportAt
+      : null,
+  }
+}
+
+export function createPolicy({
+  stateDir,
+  lockWaitMs = LOCK_WAIT_MS,
+  lockPollMs = LOCK_POLL_MS,
+  lockStaleMs = LOCK_STALE_MS,
+  pid = process.pid,
+  isAlive = defaultIsAlive,
+  now = () => Date.now(),
+  sleep = delay,
+  logger,
+}) {
+  if (typeof stateDir !== 'string' || stateDir.length === 0) throw stateError('state directory is required')
+  const paths = statePaths(stateDir)
+  let current = { ...DEFAULT_STATE }
+  let loaded
+  let stateQueue = Promise.resolve()
+  const queues = new Map()
+
+  async function ensureStateDir() {
+    await mkdir(paths.stateDir, { recursive: true, mode: 0o700 })
+    await mkdir(paths.lockDir, { recursive: true, mode: 0o700 })
+  }
+
+  async function load() {
+    try {
+      await ensureStateDir()
+      let text
+      try {
+        text = await readFile(paths.stateFile, 'utf8')
+      } catch (error) {
+        if (error && error.code === 'ENOENT') return { ...DEFAULT_STATE }
+        throw error
+      }
+      try {
+        return sanitizeLoaded(JSON.parse(text))
+      } catch {
+        try { logger?.warn?.('credentials-vaultwarden: ignoring corrupt state file') } catch {}
+        return { ...DEFAULT_STATE }
+      }
+    } catch {
+      try { logger?.warn?.('credentials-vaultwarden: state directory is unavailable') } catch {}
+      return { ...DEFAULT_STATE }
+    }
+  }
+
+  function ready() {
+    if (loaded === undefined) loaded = load().then(state => { current = state; return copy() })
+    return loaded.then(() => copy())
+  }
+
+  function copy() {
+    return { ...current }
+  }
+
+  function getState() {
+    return copy()
+  }
+
+  async function persist(next) {
+    await ensureStateDir()
+    const temp = path.join(paths.stateDir, `.state.${pid}.${randomBytes(6).toString('hex')}.tmp`)
+    const text = `${JSON.stringify(next, null, 2)}\n`
+    try {
+      await writeFile(temp, text, { mode: 0o600 })
+      await rename(temp, paths.stateFile)
+      try { await chmod(paths.stateFile, 0o600) } catch {}
+    } catch {
+      try { await unlink(temp) } catch {}
+      throw stateError('could not persist credentials-vaultwarden state')
+    }
+  }
+
+  function withStateQueue(fn) {
+    const run = stateQueue.catch(() => {}).then(fn)
+    stateQueue = run.catch(() => {})
+    return run
+  }
+
+  async function setReadOnly(value) {
+    if (typeof value !== 'boolean') {
+      throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, { message: 'readOnly must be a boolean' })
+    }
+    return withStateQueue(async () => {
+      await ready()
+      const next = { ...current, readOnly: value }
+      await persist(next)
+      current = next
+      return copy()
+    })
+  }
+
+  async function setLegacyImported(imported, at = null) {
+    if (typeof imported !== 'boolean') {
+      throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, { message: 'legacyImported must be a boolean' })
+    }
+    return withStateQueue(async () => {
+      await ready()
+      const next = {
+        ...current,
+        legacyImported: imported,
+        legacyImportAt: imported && typeof at === 'string' ? at : null,
+      }
+      // The in-memory flag is the safety boundary against resurrection; set it
+      // even if persistence fails, then surface the write error to the caller.
+      current = next
+      await persist(next)
+      return copy()
+    })
+  }
+
+  function lockPath(identity) {
+    const name = createHash('sha256').update(identity).digest('hex')
+    return path.join(paths.lockDir, `${name}.lock`)
+  }
+
+  async function tryReadLock(file) {
+    try {
+      const text = await readFile(file, 'utf8')
+      try {
+        return JSON.parse(text)
+      } catch {
+        return null
+      }
+    } catch (error) {
+      if (error && error.code === 'ENOENT') return undefined
+      return null
+    }
+  }
+
+  async function acquire(identity) {
+    await ensureStateDir()
+    const file = lockPath(identity)
+    const token = randomBytes(12).toString('hex')
+    const deadline = now() + lockWaitMs
+    for (;;) {
+      try {
+        const handle = await open(file, 'wx', 0o600)
+        try {
+          await handle.writeFile(JSON.stringify({ pid, at: now(), token }))
+        } finally {
+          await handle.close()
+        }
+        return { file, token }
+      } catch (error) {
+        if (!error || error.code !== 'EEXIST') {
+          throw stateError('could not create credential write lock')
+        }
+      }
+      const holder = await tryReadLock(file)
+      if (holder === undefined) continue // disappeared; retry immediately
+      if (holder && typeof holder.pid === 'number') {
+        if (!isAlive(holder.pid)) {
+          // Re-read before unlinking so a lock freshly acquired by another
+          // waiter is not deleted using a stale view.
+          const still = await tryReadLock(file)
+          if (still && still.pid === holder.pid && still.token === holder.token) {
+            try { await unlink(file) } catch {}
+          }
+          continue
+        }
+      } else {
+        // Unparseable lock without a live PID: only recover it after a full
+        // stale window so a concurrent writer's half-written file is not eaten.
+        let mtime = 0
+        try { mtime = (await stat(file)).mtimeMs } catch {}
+        if (mtime > 0 && now() - mtime > lockStaleMs) {
+          try { await unlink(file) } catch {}
+          continue
+        }
+      }
+      const remaining = deadline - now()
+      if (remaining <= 0) throw lockTimeout()
+      await sleep(Math.min(Math.max(1, lockPollMs), remaining))
+    }
+  }
+
+  async function release(handle) {
+    try {
+      const holder = await tryReadLock(handle.file)
+      if (holder === undefined) return
+      if (holder && holder.token === handle.token) await unlink(handle.file)
+    } catch {}
+  }
+
+  /**
+   * Serialize on one identity: in-process queue first, then the PID-checked
+   * cross-process lock file. The lock covers only the operation's own
+   * read/reconcile/write work; callers run ensureReady before entering.
+   */
+  async function withIdentityLock(identity, fn) {
+    const previous = queues.get(identity) ?? Promise.resolve()
+    let openGate
+    const gate = new Promise(resolve => { openGate = resolve })
+    const tail = previous.catch(() => {}).then(() => gate)
+    queues.set(identity, tail)
+    await previous.catch(() => {})
+    let handle
+    try {
+      handle = await acquire(identity)
+      return await fn()
+    } finally {
+      if (handle) await release(handle)
+      openGate()
+      if (queues.get(identity) === tail) queues.delete(identity)
+    }
+  }
+
+  return {
+    stateDir: paths.stateDir,
+    stateFile: paths.stateFile,
+    lockDir: paths.lockDir,
+    ready,
+    getState,
+    setReadOnly,
+    setLegacyImported,
+    withIdentityLock,
+    // exposed for focused tests of lock behavior
+    _acquire: acquire,
+    _release: release,
+    _lockPath: lockPath,
+  }
+}

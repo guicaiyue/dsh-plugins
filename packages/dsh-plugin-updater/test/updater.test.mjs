@@ -64,8 +64,11 @@ test('versions: parse, prerelease ordering, invalid input', () => {
 test('config: defaults, invalid values fallback, custom managed', () => {
   const defaults = normalizeConfig(undefined)
   assert.equal(defaults.repo, REPO)
-  assert.equal(defaults.managed.length, 4)
+  assert.equal(defaults.managed.length, 5)
   assert.equal(defaults.managed[0].name, '@xirizhi/dsh-leftpanel')
+  assert.equal(defaults.managed.at(-1).dir, 'dsh-credentials-vaultwarden')
+  assert.equal(defaults.managed.at(-1).name, '@xirizhi/dsh-credentials-vaultwarden')
+  assert.equal(defaults.managed.at(-1).pack, 'dsh-credentials-vaultwarden')
   assert.equal(defaults.allowPrerelease, false)
 
   const custom = normalizeConfig({

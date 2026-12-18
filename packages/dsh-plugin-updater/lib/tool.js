@@ -6,7 +6,7 @@ const TOOL_NAME = 'plugin_updater'
 
 const DESCRIPTION =
   'Check or apply GitHub Release updates for the sibling DSH plugins managed by dsh-plugin-updater ' +
-  '(dsh-leftpanel, dsh-context-domains, dsh-archify-projects, dsh-horon by default). ' +
+  '(dsh-leftpanel, dsh-context-domains, dsh-archify-projects, dsh-horon, dsh-credentials-vaultwarden by default). ' +
   'Updates download the versioned GitHub Release tarball through the profile plugin manager; npm is not used. ' +
   'action "check" reads installed and latest versions; action "update" installs the newest release for name, or for every managed plugin when all=true. ' +
   'Local link/path installations are never overwritten.'

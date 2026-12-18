@@ -159,7 +159,7 @@ snapshots:
 lockfileVersion: '9.0'
 
 settings:
-  autoInstallPeers: true
+  autoInstallPeers: false
   excludeLinksFromLockfile: false
 
 importers:
@@ -241,9 +241,17 @@ importers:
 
   packages/dsh-context-domains: {}
 
+  packages/dsh-credentials-vaultwarden:
+    dependencies:
+      yaml:
+        specifier: ^2.9.0
+        version: 2.9.0
+
   packages/dsh-horon: {}
 
   packages/dsh-leftpanel: {}
+
+  packages/dsh-plugin-updater: {}
 
 packages:
 

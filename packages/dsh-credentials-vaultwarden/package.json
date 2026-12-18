@@ -1,0 +1,103 @@
+{
+  "name": "@xirizhi/dsh-credentials-vaultwarden",
+  "version": "0.1.0",
+  "private": false,
+  "description": "DeepSeek Harness credential provider backed by a private Vaultwarden (Bitwarden client protocol). · DSH 插件：用私有 Vaultwarden 透明替换 DSH 凭证能力。",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib/",
+    "client/",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "assets/",
+    "docs/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "lint": "node scripts/syntax-check.mjs",
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "test:integration": "node test/integration.vaultwarden.mjs",
+    "verify": "npm run lint && npm run test",
+    "prepublishOnly": "npm run verify"
+  },
+  "dependencies": {
+    "yaml": "^2.9.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "*",
+    "@deepseek-ai/dsh-credentials": "*",
+    "@deepseek-ai/dsh-home-paths": "*",
+    "@deepseek-ai/dsh-launch-environment": "*",
+    "@deepseek-ai/schemastery": "*"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "credentials",
+    "vaultwarden",
+    "bitwarden"
+  ],
+  "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/guicaiyue/dsh-plugins.git",
+    "directory": "packages/dsh-credentials-vaultwarden"
+  },
+  "homepage": "https://github.com/guicaiyue/dsh-plugins/tree/main/packages/dsh-credentials-vaultwarden#readme",
+  "bugs": {
+    "url": "https://github.com/guicaiyue/dsh-plugins/issues"
+  },
+  "author": {
+    "name": "guicaiyue"
+  },
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": "^0.3.0-rc.1"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-credentials": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-home-paths": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-launch-environment": {
+      "optional": true
+    },
+    "@deepseek-ai/schemastery": {
+      "optional": true
+    }
+  }
+}

@@ -25,4 +25,4 @@ node scripts/syntax-check.mjs
 node --test "test/*.mjs"
 ```
 
-改 UI 后除了单测，用真实 DSH profile 打开 Plugins → 插件升级 检查：标签出现、四行状态、刷新按钮、无控制台错误；改动 `lib/tool.js` 后确认 `plugin_updater` 在工具列表里且 `check` 与 `update` 共用服务。
+改 UI 后除了单测，用真实 DSH profile 打开 Plugins → 插件升级 检查：标签出现、五行状态、刷新按钮、无控制台错误；改动 `lib/tool.js` 后确认 `plugin_updater` 在工具列表里且 `check` 与 `update` 共用服务。
