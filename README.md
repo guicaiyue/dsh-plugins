@@ -5,13 +5,13 @@ guicaiyue 的 DeepSeek Harness 插件 monorepo。**代码库是一份，安装�
 
 ## 包
 
-| 目录                                                             | npm 包                   | 说明                                                                         |
-| ---------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------- |
-| [`packages/dsh-leftpanel`](packages/dsh-leftpanel)               | `@xirizhi/dsh-leftpanel` | 左侧菜单「集合」行 + 双列卡片                                                |
-| [`packages/dsh-context-domains`](packages/dsh-context-domains)   | `dsh-context-domains`    | 会话顶部领域条 + 设置页领域管理                                              |
-| [`packages/dsh-archify-projects`](packages/dsh-archify-projects) | `dsh-archify-projects`   | 架构建模工作台                                                               |
-| [`packages/dsh-horon`](packages/dsh-horon)                       | `dsh-horon`              | Horon 记忆图谱插件：`horon` 工具、生命周期钩子、控制台面板与一键运行时       |
-| [`packages/dsh-plugin-updater`](packages/dsh-plugin-updater)     | `dsh-plugin-updater`     | 插件升级管理器：在 Plugins 页检查并升级其它插件（GitHub Releases，不走 npm） |
+| 目录                                                             | npm 包                        | 说明                                                                         |
+| ---------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------- |
+| [`packages/dsh-leftpanel`](packages/dsh-leftpanel)               | `@xirizhi/dsh-leftpanel`      | 左侧菜单「集合」行 + 双列卡片                                                |
+| [`packages/dsh-context-domains`](packages/dsh-context-domains)   | `dsh-context-domains`         | 会话顶部领域条 + 设置页领域管理                                              |
+| [`packages/dsh-archify-projects`](packages/dsh-archify-projects) | `dsh-archify-projects`        | 架构建模工作台                                                               |
+| [`packages/dsh-horon`](packages/dsh-horon)                       | `dsh-horon`                   | Horon 记忆图谱插件：`horon` 工具、生命周期钩子、控制台面板与一键运行时       |
+| [`packages/dsh-plugin-updater`](packages/dsh-plugin-updater)     | `@xirizhi/dsh-plugin-updater` | 插件升级管理器：在 Plugins 页检查并升级其它插件（GitHub Releases，不走 npm） |
 
 每个包自己的约束、开发与验证细节以包内 `AGENTS.md` / `README.md` 为准。
 
@@ -31,7 +31,7 @@ dsh plugin --profile web add @xirizhi/dsh-leftpanel
 dsh plugin --profile web add dsh-context-domains
 dsh plugin --profile web add dsh-archify-projects
 dsh plugin --profile web add dsh-horon
-dsh plugin --profile web add dsh-plugin-updater
+dsh plugin --profile web add @xirizhi/dsh-plugin-updater
 ```
 
 从 GitHub Release 稳定别名装（不经过 npm）：

@@ -1,6 +1,6 @@
 {
-  "name": "dsh-plugin-updater",
-  "version": "0.1.0",
+  "name": "@xirizhi/dsh-plugin-updater",
+  "version": "0.1.1",
   "private": false,
   "description": "DeepSeek Harness plugin: check GitHub Releases and upgrade the sibling plugins in this repository from versioned Release tarballs, without npm. · DSH 插件：从 GitHub Releases 检查和升级本仓库的其它插件，不走 npm 注册表。",
   "type": "module",

@@ -6,7 +6,7 @@ guicaiyue 的 DSH 插件 monorepo，包在 `packages/*` 下：
 - `packages/dsh-context-domains`（`dsh-context-domains`）
 - `packages/dsh-archify-projects`（`dsh-archify-projects`）
 - `packages/dsh-horon`（`dsh-horon`；`horon.lock.json` 驱动 `horon-artifacts.yml` / `horon-image.yml`，发 npm 用 `dsh-horon-v<version>` 标签）
-- `packages/dsh-plugin-updater`（`dsh-plugin-updater`；Plugins 页「插件升级」+ `plugin_updater` 工具：检查/升级其它四个插件，更新走 GitHub Release 版本化 tarball，不走 npm；仅支持 DSH 0.3）
+- `packages/dsh-plugin-updater`（`@xirizhi/dsh-plugin-updater`；Plugins 页「插件升级」+ `plugin_updater` 工具：检查/升级其它四个插件，更新走 GitHub Release 版本化 tarball，不走 npm；仅支持 DSH 0.3）
 
 ## 规则
 

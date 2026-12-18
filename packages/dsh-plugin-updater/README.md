@@ -1,4 +1,4 @@
-# dsh-plugin-updater
+# @xirizhi/dsh-plugin-updater
 
 DeepSeek Harness（DSH）插件：在 **Plugins** 页新增「插件升级」标签页，用来检查和升级本仓库的其它插件。
 
@@ -28,7 +28,7 @@ dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/d
 仓库刚发版、npm 还没同步时也可以用版本化地址：
 
 ```bash
-dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-plugin-updater-v0.1.0/dsh-plugin-updater-0.1.0.tgz
+dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-plugin-updater-v0.1.1/dsh-plugin-updater-0.1.1.tgz
 ```
 
 本地开发装源码目录：
@@ -73,7 +73,7 @@ Host 路由注册在 Connection 的 Fetch 路由表里，只有当前 Host 的�
 
 ```yaml
 - id: dsh-plugin-updater
-  name: dsh-plugin-updater
+  name: '@xirizhi/dsh-plugin-updater'
   config:
     repo: guicaiyue/dsh-plugins
     apiBase: https://api.github.com

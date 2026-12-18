@@ -70,12 +70,12 @@ function loadBundle() {
 test('client bundle registers the plugins.tab tab and uses only react', async () => {
   const source = await readFile(CLIENT, 'utf8')
   assert.equal(/require\(['"]@deepseek-ai\//.test(source), false)
-  assert.match(source, /id: 'dsh-plugin-updater'/)
+  assert.match(source, /id: '@xirizhi\/dsh-plugin-updater'/)
 
   const loader = loadBundle()
   const loaded = await loader.run()
   assert.ok(loaded.registration)
-  assert.equal(loaded.registration.id, 'dsh-plugin-updater')
+  assert.equal(loaded.registration.id, '@xirizhi/dsh-plugin-updater')
 
   let pluginModule
   const requireStub = (id) => {
@@ -90,7 +90,7 @@ test('client bundle registers the plugins.tab tab and uses only react', async ()
     }
   }
   pluginModule = loaded.registration.factory(requireStub)
-  assert.equal(pluginModule.name, 'dsh-plugin-updater')
+  assert.equal(pluginModule.name, '@xirizhi/dsh-plugin-updater')
   assert.deepEqual(Array.from(pluginModule.inject), ['slots', 'locale', 'remote'])
 
   const ctx = {

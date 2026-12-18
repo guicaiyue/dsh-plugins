@@ -12,7 +12,7 @@
  */
 
 window.__ModuleLoader__.load({
-  id: 'dsh-plugin-updater',
+  id: '@xirizhi/dsh-plugin-updater',
   factory(require) {
     'use strict'
 
@@ -573,7 +573,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      name: 'dsh-plugin-updater',
+      name: '@xirizhi/dsh-plugin-updater',
       inject: ['slots', 'locale', 'remote'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'plugin-updater: dictionaries')

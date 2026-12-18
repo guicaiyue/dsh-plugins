@@ -14,7 +14,7 @@ import { registerTool } from './lib/tool.js'
 import { messageOf } from './lib/strings.js'
 import { VERSION } from './version.js'
 
-export const name = 'dsh-plugin-updater'
+export const name = '@xirizhi/dsh-plugin-updater'
 
 /** No required services: HTTP and tool halves attach only when present. */
 export const inject = []
