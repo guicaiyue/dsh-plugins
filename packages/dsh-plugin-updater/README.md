@@ -28,7 +28,7 @@ dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/d
 仓库刚发版、npm 还没同步时也可以用版本化地址：
 
 ```bash
-dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-plugin-updater-v0.1.1/dsh-plugin-updater-0.1.1.tgz
+dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-plugin-updater-v0.1.2/dsh-plugin-updater-0.1.2.tgz
 ```
 
 本地开发装源码目录：

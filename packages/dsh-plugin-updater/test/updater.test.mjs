@@ -227,6 +227,23 @@ test('state: up-to-date package returns up-to-date from updatePackage', async ()
   assert.equal(installs.length, 0)
 })
 
+test('updatePackage preserves a disabled installed bundle', async () => {
+  const installs = []
+  const updater = createUpdater({
+    config: { managed: [ENTRY] },
+    getManager: () =>
+      fakeManager({
+        bundles: [bundle({ enabled: false })],
+        installs,
+      }),
+    fetchImpl: fakeFetch(releaseList()),
+  })
+  const result = await updater.updatePackage('dsh-leftpanel')
+  assert.equal(result.status, 'updated')
+  assert.equal(installs.length, 1)
+  assert.equal(installs[0].options.enabled, false)
+})
+
 test('state: failed refresh keeps the cached releases and reports stale', async () => {
   let fail = false
   const updater = createUpdater({

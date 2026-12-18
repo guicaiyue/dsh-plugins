@@ -369,7 +369,8 @@ export function createUpdater(deps = {}) {
     }
     try {
       const result = await manager.installBundle(pkg.latest.assetUrl, {
-        enabled: true,
+        // Preserve an installed bundle's disabled state; a fresh install starts enabled.
+        enabled: pkg.installed ? pkg.enabled : true,
         expected: { name: entry.name, version: pkg.latest.version },
       })
       return {
