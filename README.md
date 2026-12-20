@@ -14,6 +14,8 @@ guicaiyue 的 DeepSeek Harness 插件 monorepo。**代码库是一份，安装�
 | [`packages/dsh-cockpit`](packages/dsh-cockpit)                                 | `dsh-cockpit`                          | 统一驾驶舱：一个入口，标签页集成各插件的页面                                |
 | [`packages/dsh-credentials-vaultwarden`](packages/dsh-credentials-vaultwarden) | `@xirizhi/dsh-credentials-vaultwarden` | Vaultwarden 凭证 provider：用私有 Vaultwarden 账号透明替换 DSH 凭证能力      |
 | [`packages/dsh-plugin-updater`](packages/dsh-plugin-updater)                   | `@xirizhi/dsh-plugin-updater`          | 插件更新管理器：在驾驶舱检查并更新其它插件（GitHub Releases，不走 npm）      |
+| [`packages/dsh-design-system`](packages/dsh-design-system)                     | `dsh-design-system`                    | 设计系统：cosyee 的规范、三套设计、令牌与 `.ds-*` 组件，驾驶舱陈列页与 `dsh-design` skill |
+| [`packages/dsh-mobile-plugin`](packages/dsh-mobile-plugin)                     | `@xirizhi/dsh-mobile-plugin`           | 移动端宿主插件（`/api/mobile/v1`、Tailscale 节点、中继）+ `apps/mobile` RN 客户端与 `apps/panel` 面板 |
 
 每个包自己的约束、开发与验证细节以包内 `AGENTS.md` / `README.md` 为准。
 
@@ -36,6 +38,8 @@ dsh plugin --profile web add dsh-horon
 dsh plugin --profile web add dsh-cockpit
 dsh plugin --profile web add @xirizhi/dsh-credentials-vaultwarden
 dsh plugin --profile web add @xirizhi/dsh-plugin-updater
+dsh plugin --profile web add dsh-design-system
+dsh plugin --profile web add @xirizhi/dsh-mobile-plugin
 ```
 
 从 GitHub Release 稳定别名装（不经过 npm）：
@@ -57,7 +61,7 @@ dsh plugin --profile web add link:/absolute/path/to/dsh-plugins/packages/<包目
 
 ### 插件更新（GitHub Releases，不走 npm）
 
-`dsh-plugin-updater` 在驾驶舱新增「插件更新」页面，默认管理上面六个插件。它读取
+`dsh-plugin-updater` 在驾驶舱新增「插件更新」页面，默认管理上面七个插件。它读取
 本仓库的 GitHub Releases，把版本化 tarball（`<pack>-<version>.tgz`）交给 DSH 自带的
 `pluginManager.installBundle`，profile 依赖会切换到 Release 地址；之后从面板更新不再经过
 npm。npm 发布仍保留为可选镜像，但不是升级路径。

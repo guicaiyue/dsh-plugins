@@ -22,7 +22,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/WNLUO/dsh-mobile-plugin.git"
+    "url": "git+https://github.com/guicaiyue/dsh-plugins.git",
+    "directory": "packages/dsh-mobile-plugin"
+  },
+  "homepage": "https://github.com/guicaiyue/dsh-plugins/tree/main/packages/dsh-mobile-plugin#readme",
+  "bugs": {
+    "url": "https://github.com/guicaiyue/dsh-plugins/issues"
   },
   "keywords": [
     "dsh",

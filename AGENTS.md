@@ -8,7 +8,15 @@ guicaiyue 的 DSH 插件 monorepo，包在 `packages/*` 下：
 - `packages/dsh-horon`（`dsh-horon`；只提供无服务本地运行时，`horon.lock.json` 只锁定上游 commit，发 npm 用 `dsh-horon-v<version>` 标签）
 - `packages/dsh-cockpit`（`dsh-cockpit`；统一驾驶舱：一个左侧入口 + 标签页，收集其它插件通过 `cockpit.page` 插槽登记的页面；无 Host 服务）
 - `packages/dsh-credentials-vaultwarden`（`@xirizhi/dsh-credentials-vaultwarden`；用私有 Vaultwarden 账号替换 DSH 凭证 provider。配置只有 `serverUrl`/`account`/`password`，`password` 明文随 profile 配置且 `dsh --dump-config` 可见；回退必须停用/卸载整个 bundle，只停用 `credentials-vaultwarden` 行会没有 provider；首次启动要求 Vaultwarden 可达）
-- `packages/dsh-plugin-updater`（`@xirizhi/dsh-plugin-updater`；驾驶舱「插件更新」页 + `plugin_updater` 工具：检查/更新其它六个插件，更新走 GitHub Release 版本化 tarball，不走 npm；仅支持 DSH 0.3）
+- `packages/dsh-design-system`（`dsh-design-system`；把 cosyee 的设计系统搬进 DSH 插件页面：`.dsh-ds` 作用域、三套设计 stone/mist/paper、`.ds-*` 组件、驾驶舱「设计系统」陈列页与 `dsh-design` skill）
+- `packages/dsh-plugin-updater`（`@xirizhi/dsh-plugin-updater`；驾驶舱「插件更新」页 + `plugin_updater` 工具：检查/更新其它七个插件，更新走 GitHub Release 版本化 tarball，不走 npm；仅支持 DSH 0.3）
+- `packages/dsh-mobile-plugin`（`@xirizhi/dsh-mobile-plugin`；移动端宿主插件：`/api/mobile/v1/*` 路由、内置 Tailscale 节点、中继与面板；配套 `apps/mobile`（RN 客户端，`dsh-mobile-app`）、`apps/panel`（Vite 面板，产物进包内 `lib/panel/index.html`）、`tailcat-host/`（Go 模块，Tailscale 助手）与 `packages/{protocol,remote-engine,test-fixtures,devtools}` 共享包）
+
+## apps/ 与 tailcat-host/
+
+- `apps/mobile`：React Native 客户端，`pnpm --filter dsh-mobile-app ...`；Android 构建产物不入库。
+- `apps/panel`：Vite 面板源码，`pnpm --filter dsh-mobile-plugin-panel build` 重建 `packages/dsh-mobile-plugin/lib/panel/index.html`（提交物）。
+- `tailcat-host/`：Go 模块，留在仓库根（宿主 `lib/remote/tunnel-helper.cjs` 按仓库根找 `tailcat-host/`）。
 
 ## 规则
 
