@@ -14,7 +14,8 @@
     "start": "react-native start",
     "test": "jest",
     "test:parity": "node scripts/check-parity.cjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "verify": "pnpm run typecheck && pnpm run test && pnpm run lint && pnpm run test:parity"
   },
   "dependencies": {
     "@dsh-mobile/protocol": "workspace:*",
