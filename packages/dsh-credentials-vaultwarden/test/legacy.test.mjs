@@ -93,7 +93,11 @@ test('auto-import fills the snapshot before ready, so startup reads see browser-
     assert.deepEqual(await ctx.core.listRecords(), [{ key: SESSION_KEY, kind: 'grant' }])
     const live = [...mock.ciphers.values()].filter(cipher => !cipher.deletedDate)
     assert.equal(live.length, 2)
-    assert.equal(new Set(live.map(cipher => cipher.folderId)).size, 1)
+    assert.equal(new Set(live.map(cipher => cipher.folderId)).size, 2)
+    // The ref was imported in the new format: Secure Note in Agent Credentials.
+    const credentialItem = live.find(cipher => cipher.type === 2 && cipher.fields.some(field => field.name.startsWith('2.')))
+    assert.ok(credentialItem)
+    assert.notEqual(credentialItem.folderId, live.find(cipher => cipher.type === 2 && cipher !== credentialItem).folderId)
 
     const status = await ctx.core.status()
     assert.equal(status.state, 'ready')

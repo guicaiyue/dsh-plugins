@@ -9,7 +9,7 @@ import {
   makeTempDir,
   removeTempDir,
 } from './helpers.mjs'
-import { decodeDshCipher } from '../lib/item-codec.js'
+import { decodeCredentialCipher, decodeDshCipher } from '../lib/item-codec.js'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const WRITER = path.join(HERE, 'concurrent-writer.mjs')
@@ -88,8 +88,8 @@ test('two processes concurrently setting the same ref create exactly one item', 
     await assertChildrenOk([first, second])
     const live = liveCiphers(mock)
     assert.equal(live.length, 1)
-    const entry = decodeDshCipher(live[0], mock.userKey)
-    assert.equal(entry.identity, 'ref:RACE_SET_SET')
+    const entry = decodeCredentialCipher(live[0], mock.userKey)
+    assert.equal(entry.identity, 'credential:RACE_SET_SET')
     assert.ok(['value-A', 'value-B'].includes(entry.value))
   } finally {
     await removeTempDir(dir)
@@ -149,11 +149,14 @@ test('a process setting a ref and another modifying a record both survive first-
     await assertChildrenOk([setter, modifier])
     const live = liveCiphers(mock)
     assert.equal(live.length, 2)
-    const entries = live.map(cipher => decodeDshCipher(cipher, mock.userKey))
-    assert.deepEqual(entries.map(entry => entry.identity).sort(), ['record:race/set-mod', 'ref:RACE_SET_MOD'])
-    // Both items must live in the single DSH folder, not in two racing folders.
-    assert.equal(new Set(live.map(cipher => cipher.folderId)).size, 1)
-    assert.equal([...mock.folders.values()].length, 1)
+    // Classify by decoding through both codecs.
+    const decoded = live.map(cipher => decodeCredentialCipher(cipher, mock.userKey) ?? decodeDshCipher(cipher, mock.userKey))
+    assert.ok(decoded.every(Boolean))
+    assert.deepEqual(decoded.map(entry => entry.identity).sort(), ['credential:RACE_SET_MOD', 'record:race/set-mod'])
+    // The record lives in DSH, the credential in Agent Credentials: two folders,
+    // each created exactly once across both racing processes.
+    assert.equal(new Set(live.map(cipher => cipher.folderId)).size, 2)
+    assert.equal([...mock.folders.values()].length, 2)
   } finally {
     await removeTempDir(dir)
     await mock.close()

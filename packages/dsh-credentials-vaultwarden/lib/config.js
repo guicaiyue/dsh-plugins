@@ -12,6 +12,7 @@ import { ERROR_CODES, VaultwardenError } from './errors.js'
 
 export const CONFIG_KEYS = Object.freeze(['serverUrl', 'account', 'password'])
 export const FOLDER_NAME = 'DSH'
+export const CREDENTIAL_FOLDER_NAME = 'Agent Credentials'
 export const CLIENT_ID = 'cli'
 export const CLIENT_VERSION = '2026.12.0'
 export const DEVICE_TYPE = 25

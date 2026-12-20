@@ -9,7 +9,7 @@
  * so a delayed response cannot roll back a committed write.
  */
 
-import { FOLDER_NAME, deviceFor } from './config.js'
+import { CREDENTIAL_FOLDER_NAME, FOLDER_NAME, deviceFor } from './config.js'
 import {
   ERROR_CODES,
   VaultwardenError,
@@ -24,11 +24,14 @@ import {
 import { decryptUserKey } from './crypto/keys.js'
 import * as codecModule from './item-codec.js'
 import {
+  assertCredentialName,
   assertCredentialKey,
+  assertCredentialValue,
   assertRefName,
   cloneRecord,
   isCredentialKey,
   isCredentialRefName,
+  normalizeCredentialDescription,
   normalizeRecord,
   sameJsonValue,
 } from './records.js'
@@ -51,6 +54,9 @@ function revisionMs(revisionDate) {
 function sameEntry(left, right) {
   if (!left || !right || left.type !== right.type || left.identity !== right.identity) return false
   if (left.type === 'ref') return left.value === right.value
+  if (left.type === 'credential') {
+    return left.key === right.key && left.value === right.value && left.description === right.description
+  }
   return left.kind === right.kind && sameJsonValue(left.record, right.record)
 }
 
@@ -103,7 +109,7 @@ export class VaultSession {
     this._userKey = null
     this._retiredKeys = []
     this._userId = null
-    this._folderId = null
+    this._folderIds = new Map()
     this._snapshot = new Map()
     this._lastSyncAtMs = null
     this._mutationEpoch = 0
@@ -190,6 +196,7 @@ export class VaultSession {
       await this._login()
       await this._syncOnce({ emitChanges: false })
       await this._maybeImportLegacy()
+      await this._maybeMigrateOldRefs()
       this._assertNotDisposed()
       this._state = 'ready'
       this._lastError = null
@@ -233,6 +240,7 @@ export class VaultSession {
       } else {
         try {
           await this._syncOnce({ emitChanges: true })
+          await this._maybeMigrateOldRefs()
           this._state = 'ready'
           this._lastError = null
           this._lastFailure = null
@@ -268,6 +276,7 @@ export class VaultSession {
   async _pollSync() {
     try {
       await this._syncOnce({ emitChanges: true })
+      await this._maybeMigrateOldRefs()
       this._state = 'ready'
       this._lastError = null
       this._lastFailure = null
@@ -441,7 +450,7 @@ export class VaultSession {
 
     const folders = Array.isArray(data.folders) ? data.folders : []
     const ciphers = Array.isArray(data.ciphers) ? data.ciphers : []
-    const folderIds = []
+    const folderIdsByName = new Map()
     for (const folder of folders) {
       if (folder === null || typeof folder !== 'object') continue
       if (typeof folder.id !== 'string' || typeof folder.name !== 'string') continue
@@ -451,21 +460,28 @@ export class VaultSession {
       } catch (error) {
         throw asVaultwardenError(error)
       }
-      if (name === FOLDER_NAME) folderIds.push(folder.id)
+      if (name !== FOLDER_NAME && name !== CREDENTIAL_FOLDER_NAME) continue
+      const ids = folderIdsByName.get(name) ?? []
+      ids.push(folder.id)
+      folderIdsByName.set(name, ids)
     }
-    folderIds.sort()
-    if (folderIds.length > 1) this._warn('multiple DSH folders found; using the first')
-    const folderId = folderIds.length > 0 ? folderIds[0] : null
+    const folderIds = new Map()
+    for (const [name, ids] of folderIdsByName) {
+      ids.sort()
+      if (ids.length > 1) this._warn(`multiple ${name} folders found; using the first`)
+      folderIds.set(name, ids[0])
+    }
 
     const entries = new Map()
-    if (folderId !== null) {
+    const addEntries = (folderId, decode, label) => {
+      if (folderId === null || folderId === undefined) return
       for (const cipher of ciphers) {
         if (cipher === null || typeof cipher !== 'object') continue
         if (cipher.folderId !== folderId) continue
         if (typeof cipher.deletedDate === 'string' && cipher.deletedDate.length > 0) continue
         let entry
         try {
-          entry = this.codec.decodeDshCipher(cipher, userKey)
+          entry = decode(cipher)
         } catch (error) {
           throw asVaultwardenError(error)
         }
@@ -473,13 +489,15 @@ export class VaultSession {
         if (entries.has(entry.identity)) {
           const ids = [entries.get(entry.identity).itemId, entry.itemId].filter(value => typeof value === 'string').join(', ')
           throw new VaultwardenError(ERROR_CODES.DUPLICATE_ITEM, {
-            message: `duplicate DSH items: ${ids || 'unknown ids'}`,
+            message: `duplicate ${label}: ${ids || 'unknown ids'}`,
           })
         }
         entries.set(entry.identity, entry)
       }
     }
-    return { userId, folderId, entries }
+    addEntries(folderIds.get(FOLDER_NAME), cipher => this.codec.decodeDshCipher(cipher, userKey), 'DSH items')
+    addEntries(folderIds.get(CREDENTIAL_FOLDER_NAME), cipher => this.codec.decodeCredentialCipher(cipher, userKey), 'user credentials')
+    return { userId, folderIds, entries }
   }
 
   _applyRemote(remote, { startEpoch, emitChanges }) {
@@ -526,7 +544,7 @@ export class VaultSession {
     }
 
     this._snapshot = next
-    this._folderId = remote.folderId
+    this._folderIds = new Map(remote.folderIds)
     this._userId = remote.userId
     if (emitChanges) {
       for (const ref of changedRefs) {
@@ -542,14 +560,58 @@ export class VaultSession {
     const parsed = this.codec.parseIdentity(identity)
     if (parsed === undefined) return
     if (parsed.type === 'ref') refs.add(parsed.ref)
+    else if (parsed.type === 'credential') {
+      if (isCredentialRefName(parsed.key)) refs.add(parsed.key)
+    }
     else records.add(parsed.key)
   }
 
   // ------------------------------------------------------------------ snapshot helpers
 
   getRef(ref) {
+    // New user credentials win; the legacy Login ref is the pre-migration
+    // fallback. Empty values count as absent for the DSH seam.
+    const credential = this._snapshot.get(this.codec.identityForCredential(ref))
+    if (credential && credential.type === 'credential' && credential.value.length > 0) return credential.value
     const entry = this._snapshot.get(this.codec.identityForRef(ref))
-    return entry && entry.type === 'ref' ? entry.value : undefined
+    return entry && entry.type === 'ref' && entry.value.length > 0 ? entry.value : undefined
+  }
+
+  getCredentialEntry(key) {
+    const entry = this._snapshot.get(this.codec.identityForCredential(key))
+    return entry && entry.type === 'credential' ? { ...entry } : undefined
+  }
+
+  listCredentialEntries() {
+    const entries = []
+    for (const entry of this._snapshot.values()) {
+      if (entry.type === 'credential') {
+        entries.push({
+          key: entry.key,
+          value: entry.value,
+          description: entry.description,
+          updatedAt: typeof entry.revisionDate === 'string' && entry.revisionDate.length > 0 ? entry.revisionDate : undefined,
+        })
+      }
+    }
+    entries.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+    return entries
+  }
+
+  listLegacyRefEntries() {
+    const entries = []
+    for (const entry of this._snapshot.values()) {
+      if (entry.type === 'ref') {
+        entries.push({
+          key: entry.ref,
+          value: entry.value,
+          description: '',
+          updatedAt: typeof entry.revisionDate === 'string' && entry.revisionDate.length > 0 ? entry.revisionDate : undefined,
+        })
+      }
+    }
+    entries.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+    return entries
   }
 
   getRecord(key) {
@@ -557,10 +619,27 @@ export class VaultSession {
     return entry && entry.type === 'record' ? cloneRecord(entry.record) : undefined
   }
 
+  getRecordEntry(key) {
+    const entry = this._snapshot.get(this.codec.identityForRecord(key))
+    if (!entry || entry.type !== 'record') return undefined
+    return {
+      key: entry.key,
+      kind: entry.kind,
+      record: cloneRecord(entry.record),
+      updatedAt: typeof entry.revisionDate === 'string' && entry.revisionDate.length > 0 ? entry.revisionDate : undefined,
+    }
+  }
+
   listRecordEntries() {
     const entries = []
     for (const entry of this._snapshot.values()) {
-      if (entry.type === 'record') entries.push({ key: entry.key, kind: entry.kind })
+      if (entry.type === 'record') {
+        entries.push({
+          key: entry.key,
+          kind: entry.kind,
+          updatedAt: typeof entry.revisionDate === 'string' && entry.revisionDate.length > 0 ? entry.revisionDate : undefined,
+        })
+      }
     }
     entries.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
     return entries
@@ -572,16 +651,24 @@ export class VaultSession {
 
   // ------------------------------------------------------------------ writes
 
-  _entryFromCipher(cipher) {
+  _folderNameForIdentity(identity) {
+    const parsed = this.codec.parseIdentity(identity)
+    return parsed !== undefined && parsed.type === 'credential' ? CREDENTIAL_FOLDER_NAME : FOLDER_NAME
+  }
+
+  _entryFromCipher(cipher, folderName = FOLDER_NAME) {
     if (cipher === null || typeof cipher !== 'object') {
       throw new VaultwardenError(ERROR_CODES.RESPONSE_INVALID)
     }
     if (typeof cipher.deletedDate === 'string' && cipher.deletedDate.length > 0) return null
-    if (this._folderId === null || cipher.folderId !== this._folderId) return null
+    const folderId = this._folderIds.get(folderName)
+    if (folderId === undefined || cipher.folderId !== folderId) return null
     const userKey = this._userKey
     if (!Buffer.isBuffer(userKey)) throw new VaultwardenError(ERROR_CODES.AUTH_FAILED)
     try {
-      return this.codec.decodeDshCipher(cipher, userKey)
+      return folderName === CREDENTIAL_FOLDER_NAME
+        ? this.codec.decodeCredentialCipher(cipher, userKey)
+        : this.codec.decodeDshCipher(cipher, userKey)
     } catch (error) {
       throw asVaultwardenError(error)
     }
@@ -604,6 +691,7 @@ export class VaultSession {
   }
 
   async _reconcileIdentityFresh(identity) {
+    const folderName = this._folderNameForIdentity(identity)
     const cur = this._snapshot.get(identity)
     if (cur && typeof cur.itemId === 'string' && cur.itemId.length > 0) {
       let cipher
@@ -616,7 +704,7 @@ export class VaultSession {
         else throw err
       }
       if (!missing) {
-        const entry = cipher === null || cipher === undefined ? null : this._entryFromCipher(cipher)
+        const entry = cipher === null || cipher === undefined ? null : this._entryFromCipher(cipher, folderName)
         if (entry !== null && entry !== undefined && entry.identity === identity) {
           this._updateSnapshotEntry(entry)
           return entry
@@ -630,28 +718,31 @@ export class VaultSession {
     return this._snapshot.get(identity)
   }
 
-  async _ensureFolder() {
-    if (typeof this._folderId === 'string' && this._folderId.length > 0) return this._folderId
+  async _ensureFolder(folderName = FOLDER_NAME) {
+    const known = this._folderIds.get(folderName)
+    if (typeof known === 'string' && known.length > 0) return known
     // Serialize first-folder creation across identities and processes: a
     // second writer must re-read the vault after the holder created the
-    // fixed DSH folder instead of creating a duplicate folder.
-    return this.policy.withIdentityLock('folder:DSH', async () => {
-      if (typeof this._folderId === 'string' && this._folderId.length > 0) return this._folderId
+    // folder instead of creating a duplicate folder.
+    return this.policy.withIdentityLock(`folder:${folderName}`, async () => {
+      const current = this._folderIds.get(folderName)
+      if (typeof current === 'string' && current.length > 0) return current
       await this._syncFresh()
-      if (typeof this._folderId === 'string' && this._folderId.length > 0) return this._folderId
+      const afterSync = this._folderIds.get(folderName)
+      if (typeof afterSync === 'string' && afterSync.length > 0) return afterSync
       const userKey = this._userKey
       if (!Buffer.isBuffer(userKey)) throw new VaultwardenError(ERROR_CODES.AUTH_FAILED)
-      const name = this.codec.encodeFolderName(FOLDER_NAME, userKey)
+      const name = this.codec.encodeFolderName(folderName, userKey)
       const response = await this._withAuth(token => this.client.createFolder({ token, folder: { name } }))
       if (response === null || typeof response !== 'object' || typeof response.id !== 'string' || response.id.length === 0) {
         throw new VaultwardenError(ERROR_CODES.RESPONSE_INVALID)
       }
-      this._folderId = response.id
+      this._folderIds.set(folderName, response.id)
       return response.id
     })
   }
 
-  async _writeWithConflictRetries(identity, prepare) {
+  async _writeWithConflictRetries(identity, prepare, { folderName = FOLDER_NAME } = {}) {
     let retry = 0
     for (;;) {
       const existing = await this._reconcileIdentityFresh(identity)
@@ -673,7 +764,7 @@ export class VaultSession {
         if (typeof this._userId !== 'string' || this._userId.length === 0) {
           throw new VaultwardenError(ERROR_CODES.RESPONSE_INVALID, { message: 'Vaultwarden user id is unavailable' })
         }
-        const folderId = await this._ensureFolder()
+        const folderId = await this._ensureFolder(folderName)
         const body = plan.build(folderId)
         let response
         if (plan.mode === 'update') {
@@ -688,9 +779,9 @@ export class VaultSession {
         } else {
           response = await this._withAuth(token => this.client.createCipher({ token, cipher: body }))
         }
-        const entry = this._entryFromCipher(response)
+        const entry = this._entryFromCipher(response, folderName)
         if (entry === null || entry === undefined || entry.identity !== identity) {
-          throw new VaultwardenError(ERROR_CODES.RESPONSE_INVALID, { message: 'Vaultwarden response did not return the written DSH item' })
+          throw new VaultwardenError(ERROR_CODES.RESPONSE_INVALID, { message: 'Vaultwarden response did not return the written item' })
         }
         this._commitEntry(identity, entry)
         return { changed: true, entry, result: plan.result ?? entry }
@@ -707,25 +798,24 @@ export class VaultSession {
 
   async setRef(ref, value) {
     assertRefName(ref)
-    if (typeof value !== 'string' || value.length === 0) {
-      throw invalidValue(`empty value cannot be stored for ${ref}; use unset`)
-    }
+    assertCredentialValue(value)
     await this.policy.ready()
     this._assertWritable()
     await this.ensureReady()
-    const identity = this.codec.identityForRef(ref)
+    const identity = this.codec.identityForCredential(ref)
     return this.policy.withIdentityLock(identity, () =>
       this._writeWithConflictRetries(identity, async (existing) => ({
         kind: 'upsert',
         mode: existing ? 'update' : 'create',
-        build: (folderId) => this.codec.encodeRefItem({
-          ref,
+        build: (folderId) => this.codec.encodeCredentialItem({
+          key: ref,
           value,
+          description: existing && existing.type === 'credential' ? existing.description : '',
           userKey: this._userKey,
           folderId,
           encryptedFor: this._userId,
         }),
-      })),
+      }), { folderName: CREDENTIAL_FOLDER_NAME }),
     )
   }
 
@@ -734,13 +824,134 @@ export class VaultSession {
     await this.policy.ready()
     this._assertWritable()
     await this.ensureReady()
-    const identity = this.codec.identityForRef(ref)
-    return this.policy.withIdentityLock(identity, async () => {
-      const result = await this._writeWithConflictRetries(identity, async (existing) => (
+    let changed = false
+    const credentialIdentity = this.codec.identityForCredential(ref)
+    await this.policy.withIdentityLock(credentialIdentity, async () => {
+      const result = await this._writeWithConflictRetries(credentialIdentity, async (existing) => (
         existing ? { kind: 'delete' } : { kind: 'noop' }
-      ))
-      return result.changed
+      ), { folderName: CREDENTIAL_FOLDER_NAME })
+      if (result.changed) changed = true
     })
+    const refIdentity = this.codec.identityForRef(ref)
+    await this.policy.withIdentityLock(refIdentity, async () => {
+      const result = await this._writeWithConflictRetries(refIdentity, async (existing) => (
+        existing ? { kind: 'delete' } : { kind: 'noop' }
+      ), { folderName: FOLDER_NAME })
+      if (result.changed) changed = true
+    })
+    return changed
+  }
+
+  async createCredential({ key, value, description = '' }) {
+    assertCredentialName(key)
+    assertCredentialValue(value)
+    if (typeof description !== 'string') throw invalidValue('credential description must be a string')
+    const normalizedDescription = normalizeCredentialDescription(description)
+    await this.policy.ready()
+    this._assertWritable()
+    await this.ensureReady()
+    const identity = this.codec.identityForCredential(key)
+    const result = await this.policy.withIdentityLock(identity, () =>
+      this._writeWithConflictRetries(identity, async (existing) => {
+        if (existing) {
+          throw new VaultwardenError(ERROR_CODES.CREDENTIAL_EXISTS, { message: 'credential already exists' })
+        }
+        if (isCredentialRefName(key)) {
+          const oldRef = await this._reconcileIdentityFresh(this.codec.identityForRef(key))
+          if (oldRef) {
+            throw new VaultwardenError(ERROR_CODES.CREDENTIAL_EXISTS, { message: 'credential already exists' })
+          }
+        }
+        return {
+          kind: 'upsert',
+          mode: 'create',
+          build: (folderId) => this.codec.encodeCredentialItem({
+            key,
+            value,
+            description: normalizedDescription,
+            userKey: this._userKey,
+            folderId,
+            encryptedFor: this._userId,
+          }),
+        }
+      }, { folderName: CREDENTIAL_FOLDER_NAME }),
+    )
+    return result.entry
+  }
+
+  async updateCredential(key, patch = {}) {
+    assertCredentialName(key)
+    if (patch.value !== undefined) assertCredentialValue(patch.value)
+    if (patch.description !== undefined) {
+      if (typeof patch.description !== 'string') throw invalidValue('credential description must be a string')
+      normalizeCredentialDescription(patch.description)
+    }
+    await this.policy.ready()
+    this._assertWritable()
+    await this.ensureReady()
+    const identity = this.codec.identityForCredential(key)
+    const result = await this.policy.withIdentityLock(identity, () =>
+      this._writeWithConflictRetries(identity, async (existing) => {
+        let current = existing && existing.type === 'credential' ? existing : undefined
+        let legacy = false
+        if (current === undefined && isCredentialRefName(key)) {
+          const oldRef = await this._reconcileIdentityFresh(this.codec.identityForRef(key))
+          if (oldRef) {
+            current = { type: 'ref', ref: key, value: oldRef.value, description: '' }
+            legacy = true
+          }
+        }
+        if (current === undefined) {
+          throw new VaultwardenError(ERROR_CODES.CREDENTIAL_NOT_FOUND, { message: 'credential not found' })
+        }
+        const nextValue = patch.value === undefined ? current.value : patch.value
+        const nextDescription = patch.description === undefined ? current.description : patch.description
+        if (!legacy && nextValue === current.value && nextDescription === current.description) {
+          return { kind: 'noop', result: current }
+        }
+        return {
+          kind: 'upsert',
+          mode: legacy ? 'create' : 'update',
+          build: (folderId) => this.codec.encodeCredentialItem({
+            key,
+            value: nextValue,
+            description: nextDescription,
+            userKey: this._userKey,
+            folderId,
+            encryptedFor: this._userId,
+          }),
+        }
+      }, { folderName: CREDENTIAL_FOLDER_NAME }),
+    )
+    return { entry: result.result, changed: result.changed }
+  }
+
+  async deleteCredential(key) {
+    assertCredentialName(key)
+    await this.policy.ready()
+    this._assertWritable()
+    await this.ensureReady()
+    let changed = false
+    const credentialIdentity = this.codec.identityForCredential(key)
+    await this.policy.withIdentityLock(credentialIdentity, async () => {
+      const result = await this._writeWithConflictRetries(credentialIdentity, async (existing) => (
+        existing ? { kind: 'delete' } : { kind: 'noop' }
+      ), { folderName: CREDENTIAL_FOLDER_NAME })
+      if (result.changed) changed = true
+    })
+    if (isCredentialRefName(key)) {
+      const refIdentity = this.codec.identityForRef(key)
+      await this.policy.withIdentityLock(refIdentity, async () => {
+        const result = await this._writeWithConflictRetries(refIdentity, async (existing) => (
+          existing ? { kind: 'delete' } : { kind: 'noop' }
+        ), { folderName: FOLDER_NAME })
+        if (result.changed) changed = true
+      })
+    }
+    if (!changed) {
+      throw new VaultwardenError(ERROR_CODES.CREDENTIAL_NOT_FOUND, { message: 'credential not found' })
+    }
+    return true
   }
 
   async modifyRecord(key, mutate) {
@@ -818,8 +1029,10 @@ export class VaultSession {
     let skipped = 0
     try {
       for (const [ref, value] of document.refs) {
-        const identity = this.codec.identityForRef(ref)
-        if (this._snapshot.has(identity)) {
+        const identity = this.codec.identityForCredential(ref)
+        // A value already present in the vault (new credential or a not-yet-
+        // migrated legacy Login ref) always wins over the old local file.
+        if (this._snapshot.has(identity) || this._snapshot.has(this.codec.identityForRef(ref))) {
           skipped += 1
           continue
         }
@@ -829,15 +1042,16 @@ export class VaultSession {
             return {
               kind: 'upsert',
               mode: 'create',
-              build: (folderId) => this.codec.encodeRefItem({
-                ref,
+              build: (folderId) => this.codec.encodeCredentialItem({
+                key: ref,
                 value,
+                description: '',
                 userKey: this._userKey,
                 folderId,
                 encryptedFor: this._userId,
               }),
             }
-          }),
+          }, { folderName: CREDENTIAL_FOLDER_NAME }),
         )
         imported += 1
       }
@@ -877,7 +1091,8 @@ export class VaultSession {
       throw err
     }
     for (const ref of document.refs.keys()) {
-      if (!this._snapshot.has(this.codec.identityForRef(ref))) {
+      if (!this._snapshot.has(this.codec.identityForCredential(ref))
+        && !this._snapshot.has(this.codec.identityForRef(ref))) {
         this._warn('legacy import did not produce the expected snapshot entries')
         return
       }
@@ -907,6 +1122,96 @@ export class VaultSession {
     }
   }
 
+  // ------------------------------------------------------------------ format migration
+
+  async _migrateOneOldRef(entry) {
+    const ref = entry.ref
+    const credentialIdentity = this.codec.identityForCredential(ref)
+    const refIdentity = this.codec.identityForRef(ref)
+    return this.policy.withIdentityLock(credentialIdentity, () =>
+      this.policy.withIdentityLock(refIdentity, async () => {
+        // Re-read the old Login under its lock so a concurrent unset/migration
+        // cannot leave us creating a credential from a deleted item.
+        const current = await this._reconcileIdentityFresh(refIdentity)
+        if (!current || current.type !== 'ref') return false
+        await this._writeWithConflictRetries(credentialIdentity, async (existing) => {
+        // A target already present wins; do not overwrite its value/description.
+        if (existing) return { kind: 'noop' }
+          return {
+            kind: 'upsert',
+            mode: 'create',
+            build: (folderId) => this.codec.encodeCredentialItem({
+              key: ref,
+              value: current.value,
+              description: '',
+              userKey: this._userKey,
+              folderId,
+              encryptedFor: this._userId,
+            }),
+          }
+        }, { folderName: CREDENTIAL_FOLDER_NAME })
+        // The credential write may have triggered a fresh sync; make sure the
+        // old Login is still the one we read and only then soft-delete it.
+        const stillOld = await this._reconcileIdentityFresh(refIdentity)
+        if (!stillOld || stillOld.type !== 'ref' || stillOld.value !== current.value) return true
+        // Only after the new Secure Note is committed may the old Login go.
+        await this._writeWithConflictRetries(refIdentity, async (existing) => (
+          existing ? { kind: 'delete' } : { kind: 'noop' }
+        ), { folderName: FOLDER_NAME })
+        return true
+      }),
+    )
+  }
+
+  async _maybeMigrateOldRefs() {
+    await this.policy.ready()
+    const state = this.policy.getState()
+    if (state.readOnly === true) return
+    if (this._disposed) return
+    const oldRefs = [...this._snapshot.values()].filter(entry => entry.type === 'ref')
+    if (oldRefs.length === 0) {
+      if (state.credentialFormatVersion < 1) {
+        try { await this.policy.setCredentialFormatVersion(1) } catch {
+          this._warn('credential format marker could not be persisted')
+        }
+      }
+      return
+    }
+    let migrated = 0
+    try {
+      for (const entry of oldRefs) {
+        if (await this._migrateOneOldRef(entry)) migrated += 1
+      }
+    } catch (error) {
+      const err = asVaultwardenError(error)
+      if (err.code === ERROR_CODES.READ_ONLY) {
+        this._warn('credential format migration skipped: provider is read-only')
+        return
+      }
+      this._warn(`credential format migration incomplete: ${err.code}`)
+      // Keep the provider ready and retry on the next refresh/poll. Old Login
+      // items remain intact, so no value is lost.
+      return
+    }
+    try {
+      await this.policy.setCredentialFormatVersion(1)
+      this._warn(`credential format migration completed: ${migrated} refs migrated`)
+    } catch {
+      this._warn('credential format marker could not be persisted')
+    }
+  }
+
+  async tryMigrateOldRefs() {
+    await this.policy.ready()
+    const state = this.policy.getState()
+    if (state.readOnly === true || this._state !== 'ready' || this._disposed) return
+    try {
+      await this._maybeMigrateOldRefs()
+    } catch (error) {
+      this._warn(`credential format migration failed: ${asVaultwardenError(error).code}`)
+    }
+  }
+
   // ------------------------------------------------------------------ status
 
   async status() {
@@ -917,10 +1222,14 @@ export class VaultSession {
       legacyAvailable = await this.legacy.exists()
     } catch {}
     let refs = 0
+    let credentials = 0
     let records = 0
     for (const entry of this._snapshot.values()) {
-      if (entry.type === 'ref') refs += 1
-      else records += 1
+      if (entry.type === 'credential') {
+        credentials += 1
+        if (isCredentialRefName(entry.key)) refs += 1
+      } else if (entry.type === 'ref') refs += 1
+      else if (entry.type === 'record') records += 1
     }
     return {
       state: this.state,
@@ -931,7 +1240,8 @@ export class VaultSession {
       readOnly: policyState.readOnly === true,
       lastSyncAt: this._lastSyncAtMs === null ? null : new Date(this._lastSyncAtMs).toISOString(),
       lastError: this._lastError === null ? null : { code: this._lastError.code, message: this._lastError.message },
-      counts: { refs, records },
+      counts: { refs, credentials, records },
+      credentialFormatVersion: policyState.credentialFormatVersion,
       legacy: {
         available: legacyAvailable,
         imported: policyState.legacyImported === true,

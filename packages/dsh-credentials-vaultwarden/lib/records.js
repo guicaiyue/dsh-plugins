@@ -7,9 +7,69 @@ import { ERROR_CODES, VaultwardenError } from './errors.js'
 
 const REF_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/
 const KEY_SEGMENT_PATTERN = /^[a-z][a-z0-9-]*$/
+const CREDENTIAL_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9._-]*$/
+
+export const MAX_CREDENTIAL_KEY_LENGTH = 128
+export const MAX_CREDENTIAL_VALUE_BYTES = 64 * 1024
+export const MAX_CREDENTIAL_DESCRIPTION_LENGTH = 500
 
 export function isCredentialRefName(value) {
   return typeof value === 'string' && REF_PATTERN.test(value)
+}
+
+/**
+ * A page-managed credential key. This is deliberately wider than the DSH
+ * reference grammar (`isCredentialRefName`) so generic keys such as
+ * `openai.api-key` can live in the vault; only the POSIX subset is exposed
+ * through the DSH CredentialProvider seam.
+ */
+export function isCredentialName(value) {
+  return typeof value === 'string'
+    && value.length >= 1
+    && value.length <= MAX_CREDENTIAL_KEY_LENGTH
+    && CREDENTIAL_NAME_PATTERN.test(value)
+}
+
+/** Trim and validate a page credential key; undefined when invalid. */
+export function normalizeCredentialKey(value) {
+  if (typeof value !== 'string') return undefined
+  const trimmed = value.trim()
+  return isCredentialName(trimmed) ? trimmed : undefined
+}
+
+export function assertCredentialName(key) {
+  if (!isCredentialName(key)) {
+    throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, {
+      message: `invalid credential key "${String(key).slice(0, 120)}"`,
+    })
+  }
+}
+
+export function assertCredentialValue(value, { allowEmpty = false } = {}) {
+  if (typeof value !== 'string') {
+    throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, { message: 'credential value must be a string' })
+  }
+  if (!allowEmpty && value.length === 0) {
+    throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, { message: 'credential value must be non-empty' })
+  }
+  if (Buffer.byteLength(value, 'utf8') > MAX_CREDENTIAL_VALUE_BYTES) {
+    throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, { message: 'credential value is too large' })
+  }
+  return value
+}
+
+export function normalizeCredentialDescription(value) {
+  if (value === undefined || value === null) return ''
+  if (typeof value !== 'string') {
+    throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, { message: 'credential description must be a string' })
+  }
+  if (/[\r\n]/.test(value)) {
+    throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, { message: 'credential description must be single-line' })
+  }
+  if (value.length > MAX_CREDENTIAL_DESCRIPTION_LENGTH) {
+    throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, { message: 'credential description is too long' })
+  }
+  return value
 }
 
 export function isCredentialKeySegment(value) {

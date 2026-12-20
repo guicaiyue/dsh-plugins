@@ -25,9 +25,7 @@ test('sync ignores unmarked items, other folders, and reads old items without ci
   const { core } = ctx
   try {
     await core.set('BASE_KEY', 'base-value')
-    const baseCipher = [...mock.ciphers.values()].find(cipher => !cipher.deletedDate)
-    assert.ok(baseCipher)
-    const folderId = baseCipher.folderId
+    const folderId = mock.createFolderDirect(encodeFolderName('DSH', mock.userKey)).id
 
     // Unmarked item in the DSH folder: has a per-item key, but no dsh-ns.
     const itemKey = generateItemKey()
@@ -71,12 +69,20 @@ test('sync ignores unmarked items, other folders, and reads old items without ci
 
     await core.refresh()
     assert.deepEqual(await core.resolve('BASE_KEY'), { value: 'base-value', source: 'file' })
+    // The legacy ref has been migrated into a new credential and its old Login
+    // soft-deleted; the value must still resolve.
     assert.deepEqual(await core.resolve('OLD_KEY'), { value: 'old-value', source: 'file' })
     assert.equal(await core.resolve('OTHER_KEY'), undefined)
     const status = await core.status()
     assert.equal(status.state, 'ready')
     assert.equal(status.counts.refs, 2)
     assert.equal(status.counts.records, 0)
+    assert.equal(status.counts.credentials, 2)
+    // The two unrelated items (unmarked Login in DSH folder, DSH-marked Login
+    // in another folder) plus the migrated credential and the old Login that
+    // has not been soft-deleted by this sync yet.
+    const live = [...mock.ciphers.values()].filter(cipher => !cipher.deletedDate)
+    assert.equal(live.length, 4)
   } finally {
     await ctx.cleanup()
     await mock.close()
@@ -89,9 +95,7 @@ test('duplicate dsh-id items fail the sync with a duplicate error and are never 
   const { core } = ctx
   try {
     await core.set('BASE_KEY', 'base-value')
-    const baseCipher = [...mock.ciphers.values()].find(cipher => !cipher.deletedDate)
-    assert.ok(baseCipher)
-    const folderId = baseCipher.folderId
+    const folderId = mock.createFolderDirect(encodeFolderName('DSH', mock.userKey)).id
     for (const value of ['duplicate-one', 'duplicate-two']) {
       mock.createCipherDirect(encodeRefItem({
         ref: 'DUP_KEY',

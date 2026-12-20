@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createMockVault } from './mock-vault.mjs'
 import { createTestCore } from './helpers.mjs'
-import { encodeRefItem } from '../lib/item-codec.js'
+import { encodeCredentialItem, encodeRefItem } from '../lib/item-codec.js'
 import { VaultwardenError } from '../lib/errors.js'
 
 async function rejectsCode(promise, code) {
@@ -137,8 +137,8 @@ test('sync is single-flight and only external value changes emit events', async 
 
     const live = [...mock.ciphers.values()].find(cipher => !cipher.deletedDate)
     assert.ok(live)
-    mock.updateCipherDirect(live.id, encodeRefItem({
-      ref: 'SYNC_KEY',
+    mock.updateCipherDirect(live.id, encodeCredentialItem({
+      key: 'SYNC_KEY',
       value: 'value-2-external',
       userKey: mock.userKey,
       folderId: live.folderId,

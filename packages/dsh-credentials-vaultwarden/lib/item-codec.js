@@ -1,6 +1,12 @@
 /**
  * Mapping between DSH credentials and Vaultwarden ciphers.
  *
+ * User credentials (new model):
+ * - folder `Agent Credentials`, Secure Note (type 2), item name = key
+ * - visible text fields (type 0): `value` and `description`
+ * - no `dsh-*` hidden fields; recognized by folder + type + `value` field
+ *
+ * Legacy ref (still readable and migrated):
  * - ref -> Login item (type 1): hidden `dsh-id=ref:<NAME>`, `login.password`
  * - record -> Secure Note (type 2): hidden `dsh-id=record:<scope>/<id>`,
  *   `dsh-kind`, `dsh-payload`
@@ -11,6 +17,7 @@
  */
 
 import { ERROR_CODES, VaultwardenError } from './errors.js'
+import { CREDENTIAL_FOLDER_NAME, FOLDER_NAME } from './config.js'
 import {
   decryptString,
   encryptBytes,
@@ -18,16 +25,20 @@ import {
 } from './crypto/enc-string.js'
 import { generateItemKey, unwrapItemKey } from './crypto/keys.js'
 import {
+  assertCredentialName,
   assertCredentialKey,
+  assertCredentialValue,
   assertRefName,
   cloneRecord,
   isCredentialKey,
+  isCredentialName,
   isCredentialRefName,
+  normalizeCredentialDescription,
   normalizeRecord,
 } from './records.js'
 
 export const NAMESPACE = 'dsh-credentials-vaultwarden'
-export const FOLDER_NAME = 'DSH'
+export { CREDENTIAL_FOLDER_NAME, FOLDER_NAME }
 
 const FIELD_NS = 'dsh-ns'
 const FIELD_ID = 'dsh-id'
@@ -35,6 +46,7 @@ const FIELD_KIND = 'dsh-kind'
 const FIELD_PAYLOAD = 'dsh-payload'
 const REF_PREFIX = 'ref:'
 const RECORD_PREFIX = 'record:'
+const CREDENTIAL_PREFIX = 'credential:'
 
 function corrupt() {
   return new VaultwardenError(ERROR_CODES.CORRUPT_ITEM)
@@ -52,6 +64,10 @@ export function identityForRecord(key) {
   return `${RECORD_PREFIX}${key}`
 }
 
+export function identityForCredential(key) {
+  return `${CREDENTIAL_PREFIX}${key}`
+}
+
 export function parseIdentity(identity) {
   if (typeof identity !== 'string') return undefined
   if (identity.startsWith(REF_PREFIX)) {
@@ -61,6 +77,10 @@ export function parseIdentity(identity) {
   if (identity.startsWith(RECORD_PREFIX)) {
     const key = identity.slice(RECORD_PREFIX.length)
     return isCredentialKey(key) ? { type: 'record', key } : undefined
+  }
+  if (identity.startsWith(CREDENTIAL_PREFIX)) {
+    const key = identity.slice(CREDENTIAL_PREFIX.length)
+    return isCredentialName(key) ? { type: 'credential', key } : undefined
   }
   return undefined
 }
@@ -173,11 +193,60 @@ export function decodeDshCipher(cipher, userKey) {
   }
 }
 
+/**
+ * Decode a user credential from the `Agent Credentials` folder. Returns null
+ * for items that are not Secure Notes with a text `value` field. A malformed
+ * item that looks like a credential (wrong field type, undecryptable field,
+ * invalid key name) throws CORRUPT_ITEM instead of being guessed.
+ */
+export function decodeCredentialCipher(cipher, userKey) {
+  if (cipher === null || typeof cipher !== 'object') return null
+  if (cipher.type !== 2) return null
+  const item = itemKeyFor(cipher, userKey)
+  try {
+    const fields = fieldNameMap(cipher, item.key)
+    const valueField = fields.get('value')
+    if (valueField === undefined) return null
+    if (valueField.type !== 0 && valueField.type !== undefined) throw corrupt()
+    if (typeof valueField.value !== 'string') throw corrupt()
+    const value = decryptString(valueField.value, item.key)
+    let description = ''
+    const descriptionField = fields.get('description')
+    if (descriptionField !== undefined) {
+      if (descriptionField.type !== 0 && descriptionField.type !== undefined) throw corrupt()
+      if (typeof descriptionField.value !== 'string') throw corrupt()
+      description = decryptString(descriptionField.value, item.key)
+    }
+    if (typeof cipher.name !== 'string' || cipher.name.length === 0) throw corrupt()
+    const key = decryptString(cipher.name, item.key)
+    if (!isCredentialName(key)) throw corrupt()
+    return {
+      identity: identityForCredential(key),
+      type: 'credential',
+      key,
+      value,
+      description,
+      itemId: typeof cipher.id === 'string' ? cipher.id : undefined,
+      revisionDate: typeof cipher.revisionDate === 'string' ? cipher.revisionDate : undefined,
+    }
+  } finally {
+    if (item.wrapped) item.key.fill(0)
+  }
+}
+
 function hiddenField(name, value, itemKey) {
   return {
     name: encryptString(name, itemKey),
     value: encryptString(value, itemKey),
     type: 1,
+  }
+}
+
+function textField(name, value, itemKey) {
+  return {
+    name: encryptString(name, itemKey),
+    value: encryptString(value, itemKey),
+    type: 0,
   }
 }
 
@@ -197,7 +266,36 @@ function buildCommon({ type, name, fields, extra, folderId, encryptedFor, itemKe
   return body
 }
 
-/** Build a Vaultwarden Login cipher for a DSH reference. */
+/**
+ * Build the current Vaultwarden Secure Note for a page/user credential.
+ * The item name is the key; `value` and `description` are plain text fields
+ * (still encrypted client-side). No `dsh-*` marker is added.
+ */
+export function encodeCredentialItem({ key, value, description = '', userKey, folderId, encryptedFor }) {
+  assertCredentialName(key)
+  assertCredentialValue(value)
+  const normalizedDescription = normalizeCredentialDescription(description)
+  const itemKey = generateItemKey()
+  try {
+    return buildCommon({
+      type: 2,
+      name: key,
+      fields: [
+        textField('value', value, itemKey),
+        textField('description', normalizedDescription, itemKey),
+      ],
+      extra: { secureNote: { type: 0 } },
+      folderId,
+      encryptedFor,
+      itemKey,
+      userKey,
+    })
+  } finally {
+    itemKey.fill(0)
+  }
+}
+
+/** Build the legacy Vaultwarden Login cipher for a DSH reference (migration source). */
 export function encodeRefItem({ ref, value, userKey, folderId, encryptedFor }) {
   assertRefName(ref)
   if (typeof value !== 'string' || value.length === 0) {

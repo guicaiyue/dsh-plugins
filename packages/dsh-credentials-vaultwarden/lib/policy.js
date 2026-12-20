@@ -1,7 +1,8 @@
 /**
  * Non-secret provider state (`state.json`) and the write coordination layer.
  *
- * State: { readOnly, legacyImported, legacyImportAt }. It lives under
+ * State: { readOnly, legacyImported, legacyImportAt, credentialFormatVersion }.
+ * It lives under
  * `$DSH_HOME/state/credentials-vaultwarden` and never contains secrets.
  *
  * Write coordination: an in-process per-identity queue plus an on-disk lock
@@ -24,6 +25,7 @@ const DEFAULT_STATE = Object.freeze({
   readOnly: false,
   legacyImported: false,
   legacyImportAt: null,
+  credentialFormatVersion: 0,
 })
 
 function delay(ms) {
@@ -59,6 +61,9 @@ function sanitizeLoaded(value) {
     legacyImportAt: typeof value.legacyImportAt === 'string' && value.legacyImportAt.length > 0
       ? value.legacyImportAt
       : null,
+    credentialFormatVersion: Number.isInteger(value.credentialFormatVersion) && value.credentialFormatVersion >= 0
+      ? value.credentialFormatVersion
+      : 0,
   }
 }
 
@@ -172,6 +177,19 @@ export function createPolicy({
     })
   }
 
+  async function setCredentialFormatVersion(version) {
+    if (!Number.isInteger(version) || version < 0) {
+      throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, { message: 'credentialFormatVersion must be a non-negative integer' })
+    }
+    return withStateQueue(async () => {
+      await ready()
+      const next = { ...current, credentialFormatVersion: version }
+      current = next
+      await persist(next)
+      return copy()
+    })
+  }
+
   function lockPath(identity) {
     const name = createHash('sha256').update(identity).digest('hex')
     return path.join(paths.lockDir, `${name}.lock`)
@@ -277,6 +295,7 @@ export function createPolicy({
     getState,
     setReadOnly,
     setLegacyImported,
+    setCredentialFormatVersion,
     withIdentityLock,
     // exposed for focused tests of lock behavior
     _acquire: acquire,

@@ -12,6 +12,12 @@ import {
 import { createProvider } from '../lib/provider.js'
 import { normalizeConfig } from '../lib/config.js'
 import { VaultwardenError } from '../lib/errors.js'
+import {
+  handleCredentialCreateRequest,
+  handleCredentialRevealRequest,
+  handleCredentialsListRequest,
+  handlePrivateRecordGetRequest,
+} from '../lib/http.js'
 
 test('sentinel passwords, ref values, and record payloads never appear in logs, errors, state, or status', async () => {
   const passwordSentinel = 'LEAK-MASTER-PASSWORD-SENTINEL-123'
@@ -120,6 +126,78 @@ test('a wrong sentinel password produces a safe error and status without echoing
   } finally {
     await core.dispose()
     await removeTempDir(dir)
+    await mock.close()
+  }
+})
+
+test('page routes keep values out of lists/errors/logs; reveal is POST-only with no-store', async () => {
+  const passwordSentinel = 'LEAK-PAGE-PASSWORD-SENTINEL-789'
+  const secretSentinel = 'sk-LEAK-PAGE-VALUE-SENTINEL-0123456789'
+  const recordSentinel = 'LEAK-PAGE-RECORD-SENTINEL-abcdef'
+  const mock = await createMockVault({ password: passwordSentinel })
+  const dir = await makeTempDir()
+  const logs = []
+  const ctx = await createTestCore({
+    mock,
+    stateDir: dir,
+    legacyPath: path.join(dir, '.credentials.yaml'),
+    logger: { warn: message => logs.push(String(message)) },
+  })
+  const { core } = ctx
+  try {
+    await core.ensureReady()
+    await core.createCredential({ key: 'LEAK_PAGE_KEY', value: secretSentinel, description: 'page leak test' })
+    await core.modifyRecord('leak-page/record', () => ({ kind: 'grant', payload: { secret: recordSentinel } }))
+
+    const list = await handleCredentialsListRequest(new Request('http://localhost/api/credentials-vaultwarden/credentials'), core)
+    const listText = await list.text()
+    assert.equal(list.headers.get('cache-control'), 'no-store')
+    assert.ok(listText.includes('LEAK_PAGE_KEY'))
+    assert.ok(!listText.includes(secretSentinel))
+
+    const revealRequest = new Request('http://localhost/api/credentials-vaultwarden/credentials/reveal', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ key: 'LEAK_PAGE_KEY' }),
+    })
+    const reveal = await handleCredentialRevealRequest(revealRequest, core)
+    const revealText = await reveal.text()
+    assert.equal(reveal.status, 200)
+    assert.equal(reveal.headers.get('cache-control'), 'no-store')
+    assert.ok(revealText.includes(secretSentinel))
+
+    const duplicate = await handleCredentialCreateRequest(new Request('http://localhost/api/credentials-vaultwarden/credentials/create', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ key: 'LEAK_PAGE_KEY', value: secretSentinel }),
+    }), core)
+    const duplicateText = await duplicate.text()
+    assert.equal(duplicate.status, 409)
+    assert.ok(!duplicateText.includes(secretSentinel))
+    assert.equal(duplicate.headers.get('cache-control'), 'no-store')
+
+    const detail = await handlePrivateRecordGetRequest(new Request('http://localhost/api/credentials-vaultwarden/private-records/get', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ key: 'leak-page/record' }),
+    }), core)
+    const detailText = await detail.text()
+    assert.equal(detail.status, 200)
+    assert.ok(!detailText.includes(recordSentinel))
+    assert.equal(detail.headers.get('cache-control'), 'no-store')
+
+    const diagnostics = [
+      listText,
+      duplicateText,
+      detailText,
+      JSON.stringify(await core.status()),
+      logs.join('\n'),
+    ].join('\n')
+    assert.ok(!diagnostics.includes(passwordSentinel))
+    assert.ok(!diagnostics.includes(secretSentinel))
+    assert.ok(!diagnostics.includes(recordSentinel))
+  } finally {
+    await ctx.cleanup()
     await mock.close()
   }
 })

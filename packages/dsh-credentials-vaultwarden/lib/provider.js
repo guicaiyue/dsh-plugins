@@ -23,10 +23,14 @@ import { maskCredential } from './mask.js'
 import { resolveEnvFallback } from './fallbacks.js'
 import { createLegacyStore } from './legacy.js'
 import {
+  assertCredentialName,
   assertCredentialKey,
+  assertCredentialValue,
   assertRefName,
   cloneRecord,
   isCredentialKey,
+  isCredentialRefName,
+  normalizeCredentialDescription,
 } from './records.js'
 import { createPolicy } from './policy.js'
 import { VaultSession, READY_TIMEOUT_MS, SYNC_INTERVAL_MS } from './session.js'
@@ -110,6 +114,58 @@ export function createProvider(options = {}) {
 
   function writableView() {
     return session.state === 'ready' && policy.getState().readOnly !== true
+  }
+
+  function credentialMetadata(entry) {
+    const metadata = {
+      key: entry.key,
+      description: typeof entry.description === 'string' ? entry.description : '',
+      hasValue: typeof entry.value === 'string' && entry.value.length > 0,
+    }
+    if (typeof entry.revisionDate === 'string' && entry.revisionDate.length > 0) {
+      metadata.updatedAt = entry.revisionDate
+    }
+    return metadata
+  }
+
+  function emitRefIfValid(key) {
+    if (!isCredentialRefName(key)) return
+    try { emitRef(key) } catch {}
+  }
+
+  function recordSummary(record) {
+    if (record.kind === 'api-key') {
+      const envNames = record.env !== undefined && record.env !== null
+        ? Object.keys(record.env).sort()
+        : []
+      return {
+        hasKey: typeof record.key === 'string' && record.key.length > 0,
+        hasEnv: envNames.length > 0,
+        envNames,
+      }
+    }
+    return { hasKey: false, hasEnv: false, envNames: [] }
+  }
+
+  async function pageEnsureReady() {
+    try {
+      await session.ensureReady()
+    } catch (error) {
+      const err = asVaultwardenError(error)
+      if (isTransientError(err) || err.code === ERROR_CODES.UNAVAILABLE) throw unavailable()
+      throw err
+    }
+  }
+
+  async function ensureReadyForRead() {
+    try {
+      await session.ensureReady()
+      return false
+    } catch (error) {
+      const err = asVaultwardenError(error)
+      if (!isTransientError(err) && err.code !== ERROR_CODES.UNAVAILABLE) throw err
+      return true
+    }
   }
 
   async function resolveInternal(ref) {
@@ -223,6 +279,7 @@ export function createProvider(options = {}) {
       await policy.setReadOnly(value)
       if (value === false) {
         try { await session.tryImportLegacy?.() } catch {}
+        try { await session.tryMigrateOldRefs?.() } catch {}
       }
       return session.status()
     },
@@ -336,6 +393,151 @@ export function createProvider(options = {}) {
         throw err
       }
       if (changed) { try { emitRecord(key) } catch {} }
+    },
+
+    // ------------------------------------------------------------------ page APIs
+
+    async listCredentials() {
+      if (!config.configured) return []
+      await ensureReadyForRead()
+      const rows = new Map()
+      for (const entry of session.listCredentialEntries()) {
+        rows.set(entry.key, entry)
+      }
+      // Before the one-time migration completes (read-only or offline), old
+      // Login refs are still live DSH credentials; show them as read-only
+      // entries unless a new-format credential with the same key exists.
+      for (const entry of session.listLegacyRefEntries()) {
+        if (!rows.has(entry.key)) rows.set(entry.key, entry)
+      }
+      return [...rows.values()].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)).map(entry => {
+        const row = {
+          key: entry.key,
+          description: typeof entry.description === 'string' ? entry.description : '',
+          hasValue: typeof entry.value === 'string' && entry.value.length > 0,
+        }
+        if (typeof entry.updatedAt === 'string' && entry.updatedAt.length > 0) row.updatedAt = entry.updatedAt
+        return row
+      })
+    },
+
+    async revealCredential(key) {
+      assertCredentialName(key)
+      if (!config.configured) throw new VaultwardenError(ERROR_CODES.UNCONFIGURED)
+      await ensureReadyForRead()
+      let entry = session.getCredentialEntry(key)
+      if (entry === undefined) {
+        const legacy = session.getRef(key)
+        if (legacy !== undefined) entry = { key, value: legacy }
+      }
+      if (entry === undefined) {
+        throw new VaultwardenError(ERROR_CODES.CREDENTIAL_NOT_FOUND, { message: 'credential not found' })
+      }
+      return { key: entry.key, value: entry.value }
+    },
+
+    async createCredential(input = {}) {
+      await writablePrecheck()
+      const { key, value } = input
+      assertCredentialName(key)
+      assertCredentialValue(value)
+      const description = input.description === undefined ? '' : input.description
+      if (typeof description !== 'string') {
+        throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, { message: 'credential description must be a string' })
+      }
+      normalizeCredentialDescription(description)
+      let entry
+      try {
+        entry = await session.createCredential({ key, value, description })
+      } catch (error) {
+        const err = asVaultwardenError(error)
+        if (isTransientError(err)) throw unavailable()
+        throw err
+      }
+      emitRefIfValid(key)
+      return credentialMetadata(entry)
+    },
+
+    async updateCredential(input = {}) {
+      await writablePrecheck()
+      const { key } = input
+      assertCredentialName(key)
+      const patch = {}
+      if (input.value !== undefined) {
+        assertCredentialValue(input.value)
+        patch.value = input.value
+      }
+      if (input.description !== undefined) {
+        if (typeof input.description !== 'string') {
+          throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, { message: 'credential description must be a string' })
+        }
+        normalizeCredentialDescription(input.description)
+        patch.description = input.description
+      }
+      let result
+      try {
+        result = await session.updateCredential(key, patch)
+      } catch (error) {
+        const err = asVaultwardenError(error)
+        if (isTransientError(err)) throw unavailable()
+        throw err
+      }
+      if (result.changed) emitRefIfValid(key)
+      return credentialMetadata(result.entry)
+    },
+
+    async deleteCredential(key) {
+      await writablePrecheck()
+      assertCredentialName(key)
+      try {
+        await session.deleteCredential(key)
+      } catch (error) {
+        const err = asVaultwardenError(error)
+        if (isTransientError(err)) throw unavailable()
+        throw err
+      }
+      emitRefIfValid(key)
+      return { deleted: true }
+    },
+
+    async listPrivateRecords() {
+      if (!config.configured) return []
+      const transient = await ensureReadyForRead()
+      const seen = new Map()
+      for (const entry of session.listRecordEntries()) {
+        const row = { key: entry.key, kind: entry.kind }
+        if (typeof entry.updatedAt === 'string' && entry.updatedAt.length > 0) row.updatedAt = entry.updatedAt
+        seen.set(entry.key, row)
+      }
+      if (legacyReadable(policy.getState(), transient)) {
+        const document = await readLegacySafely()
+        if (document !== undefined) {
+          for (const [key, record] of document.records) {
+            if (!seen.has(key)) seen.set(key, { key, kind: record.kind })
+          }
+        }
+      }
+      return [...seen.values()].sort((left, right) => (left.key < right.key ? -1 : left.key > right.key ? 1 : 0))
+    },
+
+    async getPrivateRecord(key) {
+      assertCredentialKey(key)
+      if (!config.configured) throw new VaultwardenError(ERROR_CODES.UNCONFIGURED)
+      const transient = await ensureReadyForRead()
+      const entry = session.getRecordEntry(key)
+      if (entry !== undefined) {
+        const row = { key: entry.key, kind: entry.kind, summary: recordSummary(entry.record) }
+        if (typeof entry.updatedAt === 'string' && entry.updatedAt.length > 0) row.updatedAt = entry.updatedAt
+        return row
+      }
+      if (legacyReadable(policy.getState(), transient)) {
+        const document = await readLegacySafely()
+        const record = document?.records.get(key)
+        if (record !== undefined) {
+          return { key, kind: record.kind, summary: recordSummary(record) }
+        }
+      }
+      throw new VaultwardenError(ERROR_CODES.CREDENTIAL_NOT_FOUND, { message: 'private record not found' })
     },
   }
 }

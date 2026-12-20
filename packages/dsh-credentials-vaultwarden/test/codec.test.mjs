@@ -2,16 +2,19 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   NAMESPACE,
+  decodeCredentialCipher,
   decodeDshCipher,
   decodeFolderName,
+  encodeCredentialItem,
   encodeFolderName,
   encodeRecordItem,
   encodeRefItem,
+  identityForCredential,
   identityForRecord,
   identityForRef,
   parseIdentity,
 } from '../lib/item-codec.js'
-import { encryptString } from '../lib/crypto/enc-string.js'
+import { decryptString, encryptString } from '../lib/crypto/enc-string.js'
 import {
   generateItemKey,
   generateUserKey,
@@ -251,7 +254,90 @@ test('record validation and encoding reject invalid values', () => {
 test('identity helpers match the credential grammar', () => {
   assert.deepEqual(parseIdentity(identityForRef('OPENAI_API_KEY')), { type: 'ref', ref: 'OPENAI_API_KEY' })
   assert.deepEqual(parseIdentity(identityForRecord('plugin-store/client')), { type: 'record', key: 'plugin-store/client' })
+  assert.deepEqual(parseIdentity(identityForCredential('openai.api-key')), { type: 'credential', key: 'openai.api-key' })
   assert.equal(parseIdentity('ref:BAD-NAME'), undefined)
   assert.equal(parseIdentity('record:Bad/key'), undefined)
   assert.equal(parseIdentity('other'), undefined)
+})
+
+test('user credential encode/decode round-trips with text value/description and no DSH markers', () => {
+  const sentinel = 'credential-sentinel-value-0123456789abcdef'
+  const description = 'shared with another agent CLI'
+  const body = encodeCredentialItem({
+    key: 'openai.api-key',
+    value: sentinel,
+    description,
+    userKey,
+    folderId: 'folder-credentials',
+    encryptedFor: 'user-1',
+  })
+  assert.equal(body.type, 2)
+  assert.equal(body.folderId, 'folder-credentials')
+  assert.equal(body.encryptedFor, 'user-1')
+  assert.equal(body.fields.length, 2)
+  assert.deepEqual(body.fields.map(field => field.type), [0, 0])
+  assert.ok(body.fields.every(field => field.name.startsWith('2.') && field.value.startsWith('2.')))
+  assert.ok(body.key.startsWith('2.'))
+  assert.ok(!JSON.stringify(body).includes(sentinel))
+  assert.ok(!JSON.stringify(body).includes('openai.api-key'))
+  assert.ok(!JSON.stringify(body).includes(description))
+  assert.ok(!JSON.stringify(body).includes(NAMESPACE))
+
+  const entry = decodeCredentialCipher(withRevision(body), userKey)
+  assert.deepEqual(
+    {
+      identity: entry.identity,
+      type: entry.type,
+      key: entry.key,
+      value: entry.value,
+      description: entry.description,
+      itemId: entry.itemId,
+    },
+    {
+      identity: identityForCredential('openai.api-key'),
+      type: 'credential',
+      key: 'openai.api-key',
+      value: sentinel,
+      description,
+      itemId: 'item-1',
+    },
+  )
+})
+
+test('user credential decode treats a missing description as empty and ignores non-credential items', () => {
+  const body = encodeCredentialItem({ key: 'PLAIN_KEY', value: 'v', userKey })
+  const key = unwrapItemKey(body.key, userKey)
+  try {
+    const fields = body.fields.filter(field => decryptString(field.name, key) === 'value')
+    const withoutDescription = { ...body, fields }
+    const decoded = decodeCredentialCipher(withRevision(withoutDescription), userKey)
+    assert.equal(decoded.description, '')
+    assert.equal(decoded.value, 'v')
+
+    assert.equal(decodeCredentialCipher({ ...withRevision(body), type: 1 }, userKey), null)
+    assert.equal(decodeCredentialCipher({ ...withRevision(body), fields: [] }, userKey), null)
+
+    const wrongType = { ...withRevision(body), fields: [{ ...body.fields[0], type: 1 }] }
+    assert.equal(codeOf(() => decodeCredentialCipher(wrongType, userKey)), 'VAULTWARDEN_CORRUPT_ITEM')
+
+    const badKey = encodeCredentialItem({ key: 'PLAIN_KEY', value: 'v', userKey })
+    const badKeyBuffer = unwrapItemKey(badKey.key, userKey)
+    try {
+      badKey.name = encryptString('bad key', badKeyBuffer)
+    } finally {
+      badKeyBuffer.fill(0)
+    }
+    assert.equal(codeOf(() => decodeCredentialCipher(withRevision(badKey), userKey)), 'VAULTWARDEN_CORRUPT_ITEM')
+  } finally {
+    key.fill(0)
+  }
+})
+
+test('user credential validation rejects invalid keys, values, and descriptions', () => {
+  assert.equal(codeOf(() => encodeCredentialItem({ key: 'bad key', value: 'v', userKey })), 'VAULTWARDEN_INVALID_VALUE')
+  assert.equal(codeOf(() => encodeCredentialItem({ key: 'A'.repeat(129), value: 'v', userKey })), 'VAULTWARDEN_INVALID_VALUE')
+  assert.equal(codeOf(() => encodeCredentialItem({ key: 'GOOD', value: '', userKey })), 'VAULTWARDEN_INVALID_VALUE')
+  assert.equal(codeOf(() => encodeCredentialItem({ key: 'GOOD', value: 'v', description: 'two\nlines', userKey })), 'VAULTWARDEN_INVALID_VALUE')
+  assert.equal(codeOf(() => encodeCredentialItem({ key: 'GOOD', value: 'v', description: 'x'.repeat(501), userKey })), 'VAULTWARDEN_INVALID_VALUE')
+  assert.equal(codeOf(() => encodeCredentialItem({ key: 'GOOD', value: 'v'.repeat(64 * 1024 + 1), userKey })), 'VAULTWARDEN_INVALID_VALUE')
 })

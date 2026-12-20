@@ -272,7 +272,11 @@ test('writes reconcile an external item added after the last sync (no duplicate,
 
     await core.set('EXTERNAL_REF', 'updated-value')
     const live = [...mock.ciphers.values()].filter(cipher => !cipher.deletedDate)
-    assert.equal(live.length, 1)
+    // The new-format Secure Note is created; the legacy Login is migrated on
+    // a later sync and remains until then.
+    assert.equal(live.length, 2)
+    assert.equal(live.filter(cipher => cipher.type === 2).length, 1)
+    assert.equal(live.filter(cipher => cipher.type === 1).length, 1)
     assert.deepEqual(await core.resolve('EXTERNAL_REF'), { value: 'updated-value', source: 'file' })
 
     const second = encodeRefItem({
@@ -385,9 +389,29 @@ test('state route registers inside the connection owner fence', async () => {
   }
   registerStateRoute(ctx, { status: async () => ({}) }, { warn() {} })
   assert.deepEqual(injected, ['connection'])
-  assert.equal(registered.length, 1)
+  assert.equal(registered.length, 8)
   assert.equal(registered[0].path, STATE_PATH)
   assert.deepEqual(registered[0].methods, ['GET', 'POST'])
   assert.equal(registered[0].requestBody, 'buffered')
   assert.equal(typeof registered[0].fetch, 'function')
+  const byPath = new Map(registered.map(route => [route.path, route]))
+  for (const path of [
+    '/api/credentials-vaultwarden/credentials',
+    '/api/credentials-vaultwarden/credentials/reveal',
+    '/api/credentials-vaultwarden/credentials/create',
+    '/api/credentials-vaultwarden/credentials/update',
+    '/api/credentials-vaultwarden/credentials/delete',
+    '/api/credentials-vaultwarden/private-records',
+    '/api/credentials-vaultwarden/private-records/get',
+  ]) {
+    assert.ok(byPath.has(path), `missing route ${path}`)
+    assert.equal(byPath.get(path).requestBody, 'buffered')
+  }
+  assert.deepEqual(byPath.get('/api/credentials-vaultwarden/credentials').methods, ['GET'])
+  assert.deepEqual(byPath.get('/api/credentials-vaultwarden/credentials/reveal').methods, ['POST'])
+  assert.deepEqual(byPath.get('/api/credentials-vaultwarden/credentials/create').methods, ['POST'])
+  assert.deepEqual(byPath.get('/api/credentials-vaultwarden/credentials/update').methods, ['POST'])
+  assert.deepEqual(byPath.get('/api/credentials-vaultwarden/credentials/delete').methods, ['POST'])
+  assert.deepEqual(byPath.get('/api/credentials-vaultwarden/private-records').methods, ['GET'])
+  assert.deepEqual(byPath.get('/api/credentials-vaultwarden/private-records/get').methods, ['POST'])
 })

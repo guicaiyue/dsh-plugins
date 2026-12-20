@@ -5,7 +5,8 @@
  * Vaultwarden account. The plugin's bundle patch disables the base
  * `credentials` row and inserts this provider row; this class provides the
  * `credentials` Cordis service via CredentialProvider and delegates to the
- * Vaultwarden session.
+ * Vaultwarden session. `registerStateRoute` also registers the owner-fenced
+ * page routes for user credentials and read-only private-record metadata.
  */
 
 import { Service } from '@deepseek-ai/cordis'
