@@ -702,7 +702,7 @@ const REPO_ROOT = process.env.DSH_REPO_ROOT || findVectorsRoot(__dirname);
 | `scripts/check-vectors.mjs:17,19,21` | `ROOT = resolve(dirname,'..')`；`PROTOCOL_SRC = ROOT/packages/protocol/src`；`VECTORS = ROOT/packages/protocol/vectors/...` | **红**（实测：`✘ 向量校验失败：缺少协议 E2EE 真源：packages/protocol/src/{runtime,bytes,e2ee}.js`） | `PLUGIN` 用于 `GENERATOR`（`scripts/gen-e2ee-vectors.cjs`），`ROOT = repoPaths().root` 用于协议路径与 `node_modules` |
 | `scripts/sync-route-table.mjs:21-23` | `HOST_TABLE = ROOT/lib/routes/mobile-api.js`（包内）；`TARGET = ROOT/packages/protocol/src/routes.js`（仓库） | **红**（实测：`✘ 缺少协议路由表：packages/protocol/src/routes.js`） | `HOST_TABLE` 用 `PLUGIN`，`TARGET` 用 `ROOT` |
 | `scripts/check-api-contract.mjs:26-28` | `HOST_TABLE`/`DOC`（包内）+ `PROTOCOL_TABLE`/`CLIENT`（仓库） | **红**，且**静默降级**（实测输出 `App client.ts 路径：未检查（app 缺失）`，而 `apps/mobile` 其实在） | 拆 `PLUGIN`/`ROOT` |
-| `scripts/check-docs.mjs:146,177` | `apps/mobile`（仓库）+ `README/EN-README/docs`（包内） | **红**（实测：`README.md: 相对链接目标不存在 → docs/monorepo-maintenance-plan.md`；`parity 证据：skipped`） | 包内文档路径用 `PLUGIN`，`apps/mobile` 用 `ROOT` |
+| `scripts/check-docs.mjs:81,104,146,177,189` | 五处都要动：`:81` `checkFileLinks` 的 `baseDir`、`:104` 的 `path.relative(ROOT, abs)`、`:146` `apps/mobile`、`:177` `apps/mobile/README.md`、`:189` 逐文件 `path.join(ROOT, file)`。只改 `:146,177` 会得到**假绿**（见下） | **红**（实测：`README.md: 相对链接目标不存在 → docs/monorepo-maintenance-plan.md`；`parity 证据：skipped`） | 包内文档路径用 `PLUGIN`、`apps/mobile` 用 `ROOT`，并**把 base 透传进 `checkFileLinks`**：`const rootForFile = (f) => f.startsWith('apps/') ? ROOT : PLUGIN`，逐文件循环用 `rootForFile(file)` 取 `abs` 并作为第三个参数传给 `checkFileLinks`。**只换常量不透传 base = 只校验 1 个文档还 exit 0**（实测：`核心 Markdown：1 个 / 相对链接：13 条 / ✔ 通过`） |
 | `scripts/reload-dev.mjs:480-487,513,518` | `PLUGIN_ROOT/apps/panel/**`、`cwd: PLUGIN_ROOT/apps/panel` | `execFileSync` 以不存在的 cwd 抛错 | 面板源与 cwd 改读 `repoPaths().panelRoot`（`PLUGIN_ROOT` 保留给 `files` 白名单与 `npm pack`） |
 
 **B-1 与 B-2 是两个方向，修法也不同**：B-1 的根是 `repoPaths()` 给的（`root` = 仓库根）——它本身没错，错在**`pluginRoot` 解析不出来**（C 组）以及个别拼 `lib/` 的地方该用 `pluginRoot`；B-2 的根是脚本自己 `path.resolve(dirname,'..')` 算的——它算的是**包根**，却拿去拼仓库路径。
@@ -733,6 +733,15 @@ B（内联 __dirname,'..' 拼同一批目录）: 19
 并集 = 27
 ```
 （评审给的是 8 + 18 = 26，**少了一个 `remote-route-policy.test.cjs`**——它确实命中 B 组模式；这一条是我复核后补的。）
+
+**「27 个文件」不等于「27 处替换」**（阶段 2 执行时实测）：分类是按「首段是 `apps|packages`」找的，但同一个文件里常常还混着包内路径。有 2 处**只在 `root !== pluginRoot` 的合并布局里才会暴露**，在当前布局跑一遍完全看不出来：
+
+| 位置 | 迁移前的写法 | 为什么当时看不出来 | 迁移后症状 |
+| --- | --- | --- | --- |
+| `test/panel-loading.test.cjs:134` | `path.join(root, '..', '..', 'lib', 'panel', 'index.html')`，`root = <root>/apps/panel` | 两根相等时 `root/../../lib` 恰好等于包根 `lib/`；根一分开就变成**仓库根的上一层** | `ENOENT: /…/lib/panel/index.html`（副本里实测红） |
+| `test/panel-network-page.test.cjs:119` | `path.join(ROOT, 'lib', 'relay', 'pairing-payload.cjs')` 配 `existsSync(...) === false` | 断言「文件不存在」，指向哪都不存在 ⇒ **恒真** | 假绿（永远不会红） |
+
+⇒ 验收不能只看「27 个文件都改了」，必须在**合并布局副本**里真跑一遍这批测试（§6.2 B13）。
 
 **最危险的不是它们会红，而是会静默 skip**（实测两处）：
 ```
@@ -765,7 +774,7 @@ $ （把 monorepo-maintenance-plan.md 排除出宿主 docs 后）node scripts/ch
   - README.md: 相对链接目标不存在 → docs/monorepo-maintenance-plan.md
   - docs/app-scope.md: 相对链接目标不存在 → ../apps/mobile/docs/feature-parity/parity.md
 ```
-`README.md:26,210`、`EN-README.md:28`、`CONTRIBUTING.md:3` 都链到它。**所以：`docs/` 整棵随宿主包搬，不建 `docs/mobile/`，不改 `README` 的链接。** 唯一要改的是 `docs/app-scope.md` 那一条（F 组第一行）。
+真正链到它的是 `README.md:210` 与 `CONTRIBUTING.md:3`（`README.md:26` 与 `EN-README.md:28` 链的是 `docs/app-scope.md`，那份随包搬走、不破）。**所以：`docs/` 整棵随宿主包搬，不建 `docs/mobile/`，不改 `README` 的链接。** 唯一要改的是 `docs/app-scope.md` 那一条（F 组第一行）。
 
 #### G 组 · 不用动（实测确认）
 
@@ -801,6 +810,7 @@ $ npm view @xirizhi/dsh-mobile-plugin version               → E404（名字空
 | 6 | `host.js:56` `BIN_NAME` → 拆成两个常量 | `'dsh-mobile-plugin'` | `PKG_NAME='@xirizhi/dsh-mobile-plugin'`（用于 `dropBareNameSelfMounts(selfPatches, PKG_NAME)`，必须与 #4 的值相同）；`BIN_NAME='dsh-mobile-plugin'`（仅用于日志/标签） | `lib/host-patches.cjs` 的 `dropBareNameSelfMounts` 是拿 `row.name === binName` 比；传旧值会摘不掉那行，无头宿主按裸名解析失败 ⇒ **整棵插件树加载失败** |
 | 7 | `host.js:100` `installedDir` | `join(profileDir,'node_modules', BIN_NAME)` | `join(profileDir,'node_modules','@xirizhi','dsh-mobile-plugin')` | **真实功能断裂**：scoped 包装在 `node_modules/@xirizhi/` 下，`existsSync(installedDir/package.json)` 会假 ⇒ `selfInstalled=false` ⇒ 桌面端挂 `lib/impl.js`（源码树直挂）而不是已装的稳定外壳 ⇒ **面板的「检查/立即更新」自更新能力失效** |
 | 8 | `host.js:87` 的注释 | 写死 `<profile>/node_modules/dsh-mobile-plugin/lib/index.js` | 改注释 | 文档 |
+| 8b | **`host.js:81` `loadProfile(BIN_NAME, …)` 与 `:102/:247` `loadOverlayPatches(BIN_NAME, …)` 的首参语义未定** | 传 `BIN_NAME = 'dsh-mobile-plugin'` | **先定性再决定**（见下「阶段 7.0 前置定性」），可能改也可能不改 | 这两个函数来自 `@deepseek-ai/dsh-app-boot`；本机未安装（`ls node_modules/@deepseek-ai/dsh-app-boot` → 不存在），**无法从本仓判定首参是「展示名/profile 名」还是「包身份」** |
 | 9 | `dsh-plugin-updater/lib/config.js:13-32` | 6 条 `{dir,name,pack}` | 加 `{dir:'dsh-mobile-plugin', name:'@xirizhi/dsh-mobile-plugin', pack:'dsh-mobile-plugin'}` | `pack` 由 `release-meta.mjs` 的 `name.split('/').pop()` 给出（实测 `pack=dsh-mobile-plugin`）；先例 `dsh-leftpanel` 同款 |
 | 10 | `dsh-plugin-updater/lib/config.js:9-12` 注释 | 「only touches the other six rows」 | 改 seven | S15 |
 | 11 | `docs/` 里对安装命令的描述 | `dsh plugin … add dsh-mobile-plugin@…` / `npm i dsh-mobile-plugin` | 改 `@xirizhi/dsh-mobile-plugin` | 安装命令 |
@@ -1021,6 +1031,25 @@ pnpm run verify:all               # nx run-many -t verify pack-check
 
 ### 阶段 7：改名 + 发版链路与市场条目（红线，需人点头）
 
+7.0 **前置定性（一次性 grep，必须在动 `name` 之前做完）**：确认 `loadProfile` / `loadOverlayPatches` 的首参语义。
+
+```sh
+# ① 本仓侧：这些调用点把包名传给了 boot 层的两个函数
+grep -n "BIN_NAME" host.js        # 56 定义 · 81 loadProfile · 100 installedDir · 102/247 loadOverlayPatches · 229 dropBareNameSelfMounts
+# ② 实现侧：装上宿主后读签名与用法（本机未装，只能到有 DSH 的环境里看）
+node -e "const p=require.resolve('@deepseek-ai/dsh-app-boot/package.json');console.log(p)" \
+  && grep -rn "export function loadProfile\|export function loadOverlayPatches" "$(dirname "$(node -p "require.resolve('@deepseek-ai/dsh-app-boot/package.json')")")" | head
+```
+
+两种结论与各自的后果：
+
+| 结论 | 后果 | 动作 |
+| --- | --- | --- |
+| **A. 首参是「展示名 / profile 名」** | 改名后传旧值**不会**破坏解析；只有日志/展示里出现旧名 | 只改 `dropBareNameSelfMounts`（#6）与 `installedDir`（#7），`loadProfile`/`loadOverlayPatches` 保持原值，并加注释说明它只是标签 |
+| **B. 首参是「包身份」（会拿它去解析包/路径）** | 改名后传旧值 ⇒ 解析到不存在的包或挂错层，桌面端可能整棵树加载失败 | 两处都要改成 `@xirizhi/dsh-mobile-plugin`，并保留 `BIN_NAME` 作为纯日志标签（与 #6 同一技巧：两个常量） |
+
+定性结论写进 PR 描述；**不许跳过这一步直接改 `name`**——B 支漏改的失败模式是「插件装了但不加载」，而不是报错。
+
 7.1 `release.yml` 加 job 级 `if: ${{ !startsWith(github.ref_name, 'mobile-app-') }}`
 7.2 **改名 `@xirizhi/dsh-mobile-plugin`**（§3.11 的 15 条清单）+ **同一步**改 `repository.url`/`repository.directory`/`homepage`/`bugs`（D7：与凭据切换同一步，放在最后一版从旧仓库发完之后）
    - **改名的提交只发生在 `dsh-plugins` 仓库里**（阶段 4 已把文件搬过去）。**不要**在 `dsh-mobile-plugin` 旧仓库里改 `name`：旧仓库的 `publish.yml` 仍会在 `v*` 标签时跑，把 `name` 改成新包名后它会试图发布 `@xirizhi/dsh-mobile-plugin`（该包没登记这个仓库 + `publish.yml`，必然失败），把一个“已归档”的仓库变成会报红的仓库。
@@ -1136,12 +1165,13 @@ pnpm run verify:all               # nx run-many -t verify pack-check
 | B3 | `npm pack --dry-run --json` | `371` 个文件；必须含 `host.js`、`lib/panel/index.html`、`dsh-mobile-credentials/lib/credentials.js`、`cordis.patch.yml`、`icon.png` |
 | B4 | 同上，`files` 路径集合 | 与阶段 0 存下的 `/tmp/pack.json` **逐字节相同** |
 | B5 | `node scripts/preflight-standalone.mjs` | exit 0 |
-| B6 | `node scripts/check-docs.mjs` | exit 0（**前提**：阶段 4 已改 `docs/app-scope.md` 与 `apps/mobile/README.md` 的 11 条链接，并把 `monorepo-maintenance-plan.md` 留在包内 docs/） |
+| B6 | `node scripts/check-docs.mjs` | exit 0 **且必须核对条数**：`核心 Markdown：23 个`、`相对链接：检查 57 条`、`parity 证据：功能对比条目 76`。只断言 exit 0 挡不住「base 没透传 → 只校验 1 个文档还通过」这类静默降级（与 B10 防的是同一个毛病）。**前提**：阶段 4 已改 `docs/app-scope.md` 与 `apps/mobile/README.md` 的 11 条链接，并把 `monorepo-maintenance-plan.md` 留在包内 `docs/` |
 | B7 | `node scripts/check-vectors.mjs` | `✔ e2ee-vectors.json 与重生成结果逐字节一致（2465 字节）`（**前提**：阶段 1 已把它的 `ROOT` 拆成 `PLUGIN`/`ROOT`） |
 | B8 | `node scripts/sync-route-table.mjs --check --strict` | `协议路由表与宿主一致（215 条：guarded 213 / anonymous 2；源：packages/dsh-mobile-plugin/lib/routes/mobile-api.js；目标：packages/protocol/src/routes.js）` |
 | B9 | `node scripts/sync-protocol-e2ee.mjs --check --strict` | `E2EE 生成物与协议真源一致（…目标：packages/dsh-mobile-plugin/lib/shared/e2ee.js、packages/remote-engine/shared/e2ee.cjs）` |
 | B10 | `node scripts/check-api-contract.mjs --strict-docs` | `✔ 移动 API 契约对账通过（严重项 0）`；**且输出里不能出现 `未检查（app 缺失）`**（那意味着它又在静默降级） |
 | B11 | `node -e "…repoPaths()…"` | 打印出**两个不同**路径（`root !== pluginRoot`） |
+| B13 | 在合并布局副本里跑这批测试（`/tmp` 里按 §4 阶段 4.1 的 rsync 参数搭：宿主 → `packages/dsh-mobile-plugin/`、兄弟包 → `packages/*`、apps → `apps/*`、`pnpm-workspace.yaml` 在副本根、`node_modules/@dsh-mobile/*` 指向副本内的包），然后 `cd packages/dsh-mobile-plugin && node --test <这批测试文件>` | 通过数与非副本一致，**且 `repoPaths()` 打印出两个不同的根**。这是唯一能证明「拆分方向对」的检查——当前布局下两个根相等，整套门禁对新路径一视同仁。**已知会红的一条**：`lockfile-sync` 报「`packages/dsh-mobile-plugin` 在 `pnpm-workspace.yaml` 里，但 `pnpm-lock.yaml` 缺它的 importer」——那是锁未迁移（阶段 3/4 的正事），**是真阳，不是迁移 bug** |
 | B12 | `grep -c "apps/panel" scripts/reload-dev.mjs` 与跑 `--dry-run` | `--dry-run` 到本机运行时 pnpm 检查为止不抛 cwd 错误（本机无该 pnpm 时停在那里，属已知环境项） |
 
 ### 6.3 App / 面板 / 共享包
@@ -1190,7 +1220,7 @@ pnpm run verify:all               # nx run-many -t verify pack-check
 | `sync-route-table.mjs --check --strict` | `协议路由表与宿主一致（215 条：guarded 213 / anonymous 2；源：packages/dsh-mobile-plugin/lib/routes/mobile-api.js；目标：packages/protocol/src/routes.js）` | 0 |
 | `sync-protocol-e2ee.mjs --check --strict` | `E2EE 生成物与协议真源一致（源：packages/protocol/src/{runtime.js,bytes.js,e2ee.js}；目标：packages/dsh-mobile-plugin/lib/shared/e2ee.js、packages/remote-engine/shared/e2ee.cjs）` | 0 |
 | `check-api-contract.mjs --strict-docs` | `App client.ts 路径：112 条字面量 + 0 条模板`；`✔ 移动 API 契约对账通过（严重项 0）` | 0 |
-| `check-docs.mjs` | `核心 Markdown：22 个`；`相对链接：检查 44 条`；`parity 证据：功能对比条目 76：已实现 57 / 部分 3 / 未实现 16`；`✔ 文档校验通过` | 0 |
+| `check-docs.mjs` | `核心 Markdown：23 个`；`相对链接：检查 57 条（忽略外链/锚点/代码/生成目录 48 条）`；`parity 证据：功能对比条目 76：已实现 57 / 部分 3 / 未实现 16`；`README/EN-README 标题结构：一致（19 个标题）`；`✔ 文档校验通过` | 0 |
 | `gen-e2ee-vectors.cjs`（standalone） | `wrote /tmp/mg/packages/protocol/vectors/e2ee-vectors.json`，字节与提交的 2465 一致 | 0 |
 | `reload-dev.mjs` | 走不到面板分支（本机缺运行时 pnpm：`/home/xirizhi/.dsh/dsh-runtimes/.../pnpm.cjs`）；路径算术已验证：`PLUGIN_ROOT/apps/panel=false` / `repoPaths().panelRoot=true` | 已知环境项 |
 
@@ -1305,6 +1335,7 @@ untracked: 134 项（.changeset/ .npmrc .nvmrc AGENTS.md CONTRIBUTING.md nightly
 | S17 | **`apps/*` 的依赖方向没有机器约束** | `tools/project.json` 只 `eslint packages`；`depConstraints` 无 `type:app` | §3.4 选②；记在这里，等后续一轮同时改命令与 glob |
 | S18 | **`host.js:100` 的 `installedDir` 对 scoped 包会算错** | `join(profileDir,'node_modules', BIN_NAME)` | §3.11 第 7 条：改名时必须一起改，否则桌面端自更新外壳失效 |
 | S19 | **`scripts/check-api-contract.mjs` 在 app 缺失时静默降级** | 实测输出 `App client.ts 路径：未检查（app 缺失）`（副本里 apps/mobile 其实在） | 验收 B10 加了断言；是否要改成 fail 需另议 |
+| S21 | **`host.js` 把包名传给 `@deepseek-ai/dsh-app-boot` 的 `loadProfile`/`loadOverlayPatches`，首参语义未定** | `grep -n "BIN_NAME" host.js` → `:81` `loadProfile(BIN_NAME,…)`、`:102/:247` `loadOverlayPatches(BIN_NAME,…)`；`ls node_modules/@deepseek-ai/dsh-app-boot` → 不存在（本机未装，无法从本仓判定） | 改名（阶段 7）前的一次性定性项，命令与两种结论见 §4 阶段 7.0。**这一条只在阶段 7 生效**，不影响阶段 0–6 |
 | S20 | **`nx run-many` 对没有 target 的项目静默跳过** | `nx show projects --with-target verify` → 7（共 8） | §3.3 第 6 条给 4 个共享包补 `verify`；A5 改成列名断言 |
 
 ---
@@ -1382,7 +1413,7 @@ $ find . -path '*node_modules/react/package.json'
 | 编号 | 处置 | 改在哪节 | 依据 |
 | --- | --- | --- | --- |
 | D1 | 改 | §3.10（全表重写）、§4 阶段 1.2/4.3、§6.2 B7/B8/B10、§6.5 | 实测补齐：A 组 3→**4 行**（加 `gen-e2ee-vectors.cjs:91`，并改为 A′ 换根发现）；B 组 7→**12 个脚本**（新增 `check-vectors`/`sync-route-table`/`check-api-contract`/`check-docs`/`reload-dev`）；另发现 **F 组 docs 跨包链接 11 条**（上一版完全没有）。在 `/tmp/mg` 副本里逐条跑到绿，输出见 §6.5 |
-| D2 | 改（**方向改为「docs 整棵随包走」**） | §2 目录树（删 `docs/mobile/`）、§3.10-F、§4.4.1/4.4、§6.2 B6 | 实测：把 `monorepo-maintenance-plan.md` 排除出包会让 `check-docs` 红（`README.md:26,210`、`EN-README.md:28`、`CONTRIBUTING.md:3` 都链到它）。rsync 不再 exclude docs、不再有第 ⑤ 条；新增断言「`root !== pluginRoot`」（实测未修前 `root===pluginRoot`，修后 `differ? true`） |
+| D2 | 改（**方向改为「docs 整棵随包走」**） | §2 目录树（删 `docs/mobile/`）、§3.10-F、§4.4.1/4.4、§6.2 B6 | 实测：把 `monorepo-maintenance-plan.md` 排除出包会让 `check-docs` 红（真正链它的是 `README.md:210` 与 `CONTRIBUTING.md:3`）。rsync 不再 exclude docs、不再有第 ⑤ 条；新增断言「`root !== pluginRoot`」（实测未修前 `root===pluginRoot`，修后 `differ? true`） |
 | D3 | 改（**按用户拍板收口 B 支**） | §3.11（新增）、§3.6、§7.5、§4 阶段 7、§10 S13/S18 | `npm view dsh-mobile-plugin` → 0.5.207 / maintainer `wnluo` / repo WNLUO；`npm view @xirizhi/dsh-mobile-plugin` → 404（空闲）。换名 `@xirizhi/dsh-mobile-plugin`，演练标签 `dsh-mobile-plugin-v0.5.208`；`release-meta.mjs` 实测 `pack=dsh-mobile-plugin`（去 scope） |
 | D4 | 改 | §2 目录树、§3.6 第 2 条、§4 阶段 6.5、§6.1 | 补第 9 条 workflow：`extension-registry-scan.yml` 搬入，路径前缀改 `packages/dsh-mobile-plugin/extension-registry/`，`scan-result.json` 改写到 `$RUNNER_TEMP/`（它今天写仓库根且未被 gitignore） |
 | D5 | 改 | §3.6、§4 阶段 6.4、§5 R12、§10 S15 | `workflow_run.workflows: ['CI']` 按工作流 **name** 绑定；`ci.yml` 并进 `verify.yml` 后改 `['verify']`，并加一条 PR 级验证（`gh run list --workflow=extension-registry-label.yml`） |
@@ -1408,6 +1439,25 @@ $ find . -path '*node_modules/react/package.json'
 | S13 | 改 | **新增 §0.0**、§0.1、§7.2 | 开头就声明「本轮只交付位置与边界，不交付插件向 App 注册能力」；§0.1 的措辞去掉「目标已落地」的读法 |
 | S14 | 改 | §2.1、§3.5、§3.10-B2、§6.2 B12 | 「热重载链路完全不受影响」改成实测结论：`native-drift` 不受影响；`reload-dev.mjs:480-487,513,518` 走 `PLUGIN_ROOT/apps/panel` 会抛，已并入 B-2 组 |
 | S15 | 改 | §3.6、§4 阶段 7.4、§3.11 第 10 条 | `lib/config.js:9-12` 注释 six→seven；`DEFAULT_MANAGED` 6→7 条；`test/` 里按 6 条断言的用例一起改（跑 `pnpm nx run dsh-plugin-updater:verify` 确认） |
+
+### 第二轮定向复核 N1–N3
+
+| 编号 | 处置 | 改在哪节 | 依据 |
+| --- | --- | --- | --- |
+| N1 | 改 | §3.10-B2（check-docs 行补到 5 处 + base 透传）、§6.2 B6（加条数断言 23/57） | `check-docs.mjs` 决定「验哪些文件、按哪个根解链接」的是 `:81`（baseDir）、`:104`（relative）、`:146/:177`（apps）、`:189`（逐文件 abs）。只改 `:146,177` 会得到「核心 Markdown：1 个 / 相对链接：13 条 / ✔ 通过」的假绿；把 `rootForFile(file)` 的 base 透传进 `checkFileLinks` 才是 `23 个 / 57 条` |
+| N2 | 改 | §6.5（check-docs 行改成 23/57 + 完整五行输出）、§3.10-F、§13-D2 | `22 个` 只出现在「文档被排除出包」那个必红状态；`44` 三种状态都复现不出来。真实值是 `23 个 / 57 条`。真正链 `monorepo-maintenance-plan.md` 的是 `README.md:210` 与 `CONTRIBUTING.md:3`（`README.md:26`/`EN-README.md:28` 链的是 `docs/app-scope.md`） |
+| N3 | 改 | §3.11 表新增 8b 行、§4 阶段 7.0、§10 S21 | `host.js` 有 4 处把包名传给 boot 层，只处置了 2 处。`loadProfile`/`loadOverlayPatches` 的实现来自 `@deepseek-ai/dsh-app-boot`，本机 `node_modules` 里没有 ⇒ 无法从本仓判定首参语义，写成阶段 7 前的一次性定性项（命令 + A/B 两种结论各自的后果） |
+
+### 执行轮（阶段 1 / 阶段 2 已落地）
+
+| 项 | 结果 |
+| --- | --- |
+| 阶段 1 提交 | `2b32c246 refactor(devtools): expose workspaceRoot alongside pluginRoot`（11 文件，+109/−47） |
+| 阶段 2 提交 | `6c6c1ba5 test: resolve repo vs plugin root through repoPaths()`（27 文件，含执行期修的 2 处） |
+| 门禁（两次提交都跑） | `node scripts/run-tests.mjs --shard 1/2` + `--shard 2/2` ⇒ **pass 3886 / fail 0 / skipped 5**（1944+1942），与阶段 0 基线逐项相同；`pnpm run quality` exit 0（test:scripts 25/25） |
+| 行为保持证据 | 7 个脚本的 `--check` 输出与改动前**逐字节相同**（`sync-protocol-e2ee` / `sync-route-policy` / `sync-route-table` / `check-vectors` / `check-api-contract` / `check-docs` / `preflight-standalone`）；`reload-dev --dry-run` 输出相同（它在本机停在「缺运行时 pnpm」这条环境项上） |
+| 副本验证（B13 首次执行） | 27 个测试在合并布局副本里：370 项 / 367 通过 / 1 失败 / 2 跳过，唯一失败是上面那条**锁未迁移**的真阳 |
+| 方案清单偏差（需记） | §3.10-B1 里 `preflight-standalone` / `preflight-release` / `sync-author-docs` / `bump-version` 四个脚本**已经**用 `PATHS.pluginRoot`/`appRoot`/`panelRoot`，不需要改代码（C 组的 `pluginRoot` 修好后它们自动正确）。真正改了代码的是 7 个脚本 + `devtools`；`plugin-release-notes.mjs` 的 5 处默认根（`= ROOT`）方案里只写了 1 处，实际要一起改成 `PLUGIN_DIR` |
 
 ### 评审之外、本轮新增的处置（自查）
 
