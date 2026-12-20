@@ -1,6 +1,6 @@
 {
   "name": "@xirizhi/dsh-mobile-plugin",
-  "version": "0.5.197",
+  "version": "0.5.198",
   "description": "Mobile API (/api/mobile/v1) and relay client for the DSH mobile app — desktop profile build (dsh 0.2.x / 0.3.x, peers resolved by the host)",
   "license": "MIT",
   "icon": "./icon.png",

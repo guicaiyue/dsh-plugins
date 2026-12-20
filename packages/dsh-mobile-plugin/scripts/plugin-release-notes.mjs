@@ -40,7 +40,8 @@ function pluginPackageFile(root = PLUGIN_DIR) {
   const direct = path.join(root, 'package.json')
   if (fs.existsSync(direct)) {
     try {
-      if (JSON.parse(fs.readFileSync(direct, 'utf8')).name === 'dsh-mobile-plugin') return direct
+      const name = JSON.parse(fs.readFileSync(direct, 'utf8')).name
+      if (name === 'dsh-mobile-plugin' || name === '@xirizhi/dsh-mobile-plugin') return direct
     } catch {
       // 读不了就退回嵌套布局
     }

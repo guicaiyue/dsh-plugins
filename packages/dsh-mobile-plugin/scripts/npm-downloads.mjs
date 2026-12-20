@@ -10,7 +10,7 @@
  *
  * 只发一个只读 GET，不带凭证、不写文件、不依赖第三方包。
  */
-const PACKAGE = 'dsh-mobile-plugin'
+const PACKAGE = '@xirizhi/dsh-mobile-plugin'
 const ENDPOINT = `https://api.npmjs.org/downloads/point/last-month/${PACKAGE}`
 
 async function main() {
