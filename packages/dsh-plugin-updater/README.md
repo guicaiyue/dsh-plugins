@@ -1,6 +1,6 @@
 # @xirizhi/dsh-plugin-updater
 
-DeepSeek Harness（DSH）插件：在 **Plugins** 页新增「插件升级」标签页，用来检查和升级本仓库的其它插件。
+DeepSeek Harness（DSH）插件：在 **驾驶舱** 新增「插件更新」页面，用来检查和更新本仓库的其它插件。
 
 升级不走 npm 注册表：它读取 [`guicaiyue/dsh-plugins`](https://github.com/guicaiyue/dsh-plugins) 的 GitHub Releases，
 把目标版本对应的版本化 `.tgz`（`<asset>-<version>.tgz`）交给宿主已有的 `pluginManager.installBundle`。
@@ -14,6 +14,7 @@ DeepSeek Harness（DSH）插件：在 **Plugins** 页新增「插件升级」标
 | `dsh-context-domains`         | `dsh-context-domains`                  |
 | `dsh-archify-projects`        | `dsh-archify-projects`                 |
 | `dsh-horon`                   | `dsh-horon`                            |
+| `dsh-cockpit`                 | `dsh-cockpit`                          |
 | `dsh-credentials-vaultwarden` | `@xirizhi/dsh-credentials-vaultwarden` |
 
 本插件自身不在默认列表里，避免在更新自己的请求中途被 HMR 重载；可以先用 GitHub Release 手动装一次，或在配置里把它加进 `managed`。
@@ -40,10 +41,10 @@ dsh plugin --profile web add link:/absolute/path/to/dsh-plugins/packages/dsh-plu
 
 ## 使用
 
-打开 DSH 的 **Plugins** 页，选择 **插件升级** 标签：
+打开 DSH 的 **驾驶舱**，选择 **插件更新** 页面：
 
 - 每行显示插件名、当前已安装版本、最新 Release 版本、当前依赖来源（npm / GitHub Release / 本地路径等）；
-- 有更新时出现 **更新到 x.y.z**，点击后走 DSH 自带的安装对话框与 pnpm 日志；
+- 有更新时出现 **更新到 x.y.z**，点击后直接调用 `pluginManager.installBundle` 安装版本化 Release tarball，页面内显示安装状态；
 - 未安装的插件显示 **安装 x.y.z**；本地 `link:` / `file:` 路径安装不会被覆盖，只显示状态和详情入口；
 - 页面打开时检查一次，之后每 5 分钟自动检查；切回标签页或主机发出 `plugin-manager/changed` 时也会刷新；
 - 右上角 **检查更新** 强制重新查询 GitHub API（短 TTL 缓存默认 30 秒）。
@@ -64,7 +65,7 @@ dsh plugin --profile web add link:/absolute/path/to/dsh-plugins/packages/dsh-plu
    - 稳定别名标签 `<dir>-latest` 里的版本化资源名；
    - 默认跳过 prerelease（配置 `allowPrerelease: true` 可打开）；
 3. **Client** 通过认证后的 Host Fetch 路由 `GET/POST /api/plugin-updater/state` 读取状态（`?refresh=1` 或 `{"refresh":true}` 强制刷新）；
-4. 点击更新时 Client 调 Plugins 页提供的 `install({ spec: assetUrl, title, version })`，内置安装对话框负责调用 `pluginManager.installBundle`、流式日志与激活。
+4. 点击更新时 Client 调 `pluginManager.installBundle(assetUrl, { enabled: true })`，成功后 `plugin-manager/changed` 会触发列表刷新；页面内显示安装中/完成/失败状态。
 
 Host 路由注册在 Connection 的 Fetch 路由表里，只有当前 Host 的已认证页面/请求能访问；没有 `connection` 或 `pluginManager` 时插件不抛错，只是在页面上报告不可用。
 
@@ -96,7 +97,7 @@ Host 路由注册在 Connection 的 Fetch 路由表里，只有当前 Host 的�
 - `timeoutMs`：GitHub API 超时，默认 15000；
 - `allowPrerelease`：是否接受带 `-rc` 等后缀的版本，默认 `false`；
 - `githubToken`：可选，默认读 `GITHUB_TOKEN` / `GH_TOKEN`；
-- `managed`：可覆盖默认的五个目录/包名/资源前缀，每项 `{ dir, name, pack }`。
+- `managed`：可覆盖默认的六个目录/包名/资源前缀，每项 `{ dir, name, pack }`。
 
 ## 前提与限制
 

@@ -1,7 +1,7 @@
 /**
  * dsh-plugin-updater — browser half.
  *
- * Adds a "插件升级" tab to the built-in Plugins page. The tab reads the Host
+ * Adds a "插件更新" page to the dsh-cockpit hub. The page reads the Host
  * route `/api/plugin-updater/state` (authenticated by Connection's own fetch
  * fence) and hands installation to the Plugins page's `install` callback, so
  * the built-in install dialog and its pnpm log remain in charge.
@@ -23,7 +23,7 @@ window.__ModuleLoader__.load({
     const AUTO_CHECK_MS = 5 * 60 * 1000
 
     const zh = {
-      title: '插件升级',
+      title: '插件更新',
       lede: '从 GitHub Releases 下载本仓库其它插件的最新构建；不走 npm 注册表。',
       refresh: '检查更新',
       checking: '检查中…',
@@ -33,7 +33,12 @@ window.__ModuleLoader__.load({
       retry: '重试',
       staleWarning: 'GitHub 检查未成功，下面显示的是上次结果：{message}',
       managerUnavailable: '宿主没有可用的插件管理服务，暂时无法安装或更新。',
-      installUnavailable: '当前插件页没有提供安装入口，无法执行安装。',
+      installUnavailable: '当前页面没有提供安装入口，无法执行安装。',
+      installStart: '正在安装 {title} {version}…',
+      installDone: '已安装 {title} {version}，列表稍后刷新。',
+      installRestart: '已安装 {title} {version}，重启 DSH 后生效。',
+      installFailed: '安装失败：{message}',
+      installFailedGeneric: '安装失败',
       empty: '没有配置可管理的插件。',
       updatesAvailable: '{count} 个插件可更新',
       allCurrent: '已安装的插件都是最新版',
@@ -70,11 +75,13 @@ window.__ModuleLoader__.load({
       pkgArchify: '架构建模工作台',
       pkgHoron: 'Horon 记忆',
       pkgCredentialsVaultwarden: 'Vaultwarden 凭证',
+      pkgCockpit: '驾驶舱',
       descLeftpanel: '把左侧菜单面板入口收进「集合」行，并逐个隐藏或显示。',
       descContextDomains: '会话顶部领域条 + 设置页领域管理。',
       descArchify: '项目结构图与领域图的架构建模工作台。',
-      descHoron: 'Horon 记忆图谱工具、生命周期钩子与控制台。',
+      descHoron: 'Horon 记忆图谱工具、生命周期钩子与记忆页面。',
       descCredentialsVaultwarden: '用私有 Vaultwarden 账号替换 DSH 内置凭证 provider。',
+      descCockpit: '统一驾驶舱：集中管理其它插件的页面与插件更新。',
       repoUnknown: '仓库未知',
     }
 
@@ -90,7 +97,12 @@ window.__ModuleLoader__.load({
       staleWarning: 'GitHub check failed; showing the previous result: {message}',
       managerUnavailable:
         'The Host has no plugin manager service available, so install and update are disabled.',
-      installUnavailable: 'This Plugins page did not provide an install entry.',
+      installUnavailable: 'This page did not provide an install entry.',
+      installStart: 'Installing {title} {version}…',
+      installDone: 'Installed {title} {version}; the list refreshes shortly.',
+      installRestart: 'Installed {title} {version}; restart DSH to activate it.',
+      installFailed: 'Install failed: {message}',
+      installFailedGeneric: 'Install failed',
       empty: 'No managed plugins are configured.',
       updatesAvailable: '{count} plugin update(s) available',
       allCurrent: 'Installed plugins are up to date',
@@ -128,13 +140,15 @@ window.__ModuleLoader__.load({
       pkgArchify: 'Archify Projects',
       pkgHoron: 'Horon memory',
       pkgCredentialsVaultwarden: 'Vaultwarden credentials',
+      pkgCockpit: 'Cockpit',
       descLeftpanel:
         'Folds every left-sidebar panel entry into one Collection row with hide/show switches.',
       descContextDomains: 'Session-header domain bar plus domain management in Settings.',
       descArchify: 'Architecture and domain diagram workspace for code repositories.',
-      descHoron: 'Horon memory graph tool, lifecycle hooks, and console.',
+      descHoron: 'Horon memory graph tool, lifecycle hooks, and memory page.',
       descCredentialsVaultwarden:
         'Replaces the built-in DSH credential provider with a private Vaultwarden account.',
+      descCockpit: 'Unified cockpit for plugin pages and plugin updates.',
       repoUnknown: 'unknown repository',
     }
 
@@ -147,6 +161,7 @@ window.__ModuleLoader__.load({
         title: 'pkgCredentialsVaultwarden',
         desc: 'descCredentialsVaultwarden',
       },
+      'dsh-cockpit': { title: 'pkgCockpit', desc: 'descCockpit' },
     }
 
     const STATUS_KEYS = {
@@ -171,6 +186,9 @@ window.__ModuleLoader__.load({
     }
 
     const CSS = `
+.dsh-pu-cockpit{display:flex;flex-direction:column;gap:10px;height:100%;min-height:0;overflow-y:auto;
+  box-sizing:border-box;padding:16px 20px 24px}
+.dsh-pu-cockpit .dsh-pu{padding:0 0 8px}
 .dsh-pu{display:flex;flex-direction:column;gap:14px;min-width:0;padding:2px 0 24px;
   color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.5}
 .dsh-pu-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
@@ -581,6 +599,86 @@ window.__ModuleLoader__.load({
       )
     }
 
+    /**
+     * Cockpit page wrapper: the updater UI expects the Plugins page's
+     * `install` dialog owner prop. In the cockpit we call the plugin manager
+     * directly and show a compact status notice instead of opening that dialog.
+     */
+    function CockpitUpdaterPage(props) {
+      const t = typeof props.t === 'function' ? props.t : (key) => key
+      const [status, setStatus] = React.useState(null)
+      const directInstall = props.install
+
+      const install = React.useCallback(
+        (target) => {
+          if (typeof directInstall !== 'function' || !target) return
+          const title = target.title ?? target.spec
+          const version = target.version ?? ''
+          setStatus({ phase: 'installing', title, version })
+          Promise.resolve(directInstall(target)).then(
+            (result) => {
+              if (result && result.ok === false) {
+                setStatus({ phase: 'error', message: result.error?.message ?? t('installFailedGeneric') })
+                return
+              }
+              const value = result && result.ok === true ? result.value : result
+              if (!value) {
+                setStatus({ phase: 'error', message: t('installFailedGeneric') })
+                return
+              }
+              if (value.application === 'failed' || value.application === 'cancelled') {
+                setStatus({
+                  phase: 'error',
+                  message: value.error?.message ?? t('installFailedGeneric'),
+                })
+                return
+              }
+              setStatus({
+                phase: value.application === 'restart-required' ? 'restart' : 'done',
+                title,
+                version,
+              })
+            },
+            (error) => {
+              setStatus({ phase: 'error', message: messageOf(error) })
+            },
+          )
+        },
+        [directInstall, t],
+      )
+
+      const notice =
+        status === null
+          ? null
+          : h(
+              'div',
+              {
+                className:
+                  status.phase === 'error'
+                    ? 'dsh-pu-notice dsh-pu-notice-error'
+                    : 'dsh-pu-notice',
+                role: status.phase === 'error' ? 'alert' : 'status',
+              },
+              status.phase === 'installing'
+                ? t('installStart', { title: status.title, version: status.version })
+                : status.phase === 'error'
+                  ? t('installFailed', { message: status.message })
+                  : status.phase === 'restart'
+                    ? t('installRestart', { title: status.title, version: status.version })
+                    : t('installDone', { title: status.title, version: status.version }),
+            )
+
+      return h(
+        'div',
+        { className: 'dsh-pu-cockpit' },
+        notice,
+        h(PluginUpdaterTab, {
+          ...props,
+          install: typeof directInstall === 'function' ? install : undefined,
+        }),
+      )
+    }
+
     return {
       name: '@xirizhi/dsh-plugin-updater',
       inject: ['slots', 'locale', 'remote'],
@@ -628,16 +726,31 @@ window.__ModuleLoader__.load({
           },
         }
 
-        ctx.slots.inject('plugins.tab', () =>
+        // `remote.pluginManager` is optional: without it the page still lists
+        // releases, but the install action stays unavailable.
+        let directInstall
+        if (typeof ctx.inject === 'function') {
+          ctx.inject(['remote.pluginManager'], (scope) => {
+            const manager = scope.remote?.pluginManager
+            if (typeof manager?.installBundle !== 'function') return
+            directInstall = (target) => manager.installBundle(target.spec, { enabled: true })
+            scope.effect(() => () => {
+              directInstall = undefined
+            }, 'plugin-updater: install capability')
+          })
+        }
+
+        ctx.slots.inject('cockpit.page', () =>
           ctx.slots.register(
             {
-              name: 'plugins.tab',
-              id: 'plugin-updater',
+              name: 'cockpit.page',
+              key: 'plugin-updater',
+              order: 40,
               label: () => t('title'),
               locale: NS,
-              inject: () => face,
+              inject: () => ({ ...face, install: directInstall }),
             },
-            PluginUpdaterTab,
+            CockpitUpdaterPage,
           ),
         )
       },

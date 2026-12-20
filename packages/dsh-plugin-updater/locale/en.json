@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Plugin updates",
-    "description": "Adds a Plugin updates tab to the Plugins page: checks GitHub Releases and installs newer builds of this repository's other plugins as versioned Release tarballs instead of using the npm registry, with per-plugin versions, sources, and update actions."
+    "description": "Adds a Plugin updates page to the cockpit: checks GitHub Releases and installs newer builds of this repository's other plugins as versioned Release tarballs instead of using the npm registry, with per-plugin versions, sources, and update actions."
   }
 }

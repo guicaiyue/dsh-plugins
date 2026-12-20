@@ -67,7 +67,7 @@ function loadBundle() {
   }
 }
 
-test('client bundle registers the plugins.tab tab and uses only react', async () => {
+test('client bundle registers the cockpit page and uses only react', async () => {
   const source = await readFile(CLIENT, 'utf8')
   assert.equal(/require\(['"]@deepseek-ai\//.test(source), false)
   assert.match(source, /id: '@xirizhi\/dsh-plugin-updater'/)
@@ -108,11 +108,26 @@ test('client bundle registers the plugins.tab tab and uses only react', async ()
         return (key) => key
       },
     },
-    remote: { $on: () => () => {} },
+    remote: {
+      $on: () => () => {},
+      pluginManager: { installBundle: async () => ({ ok: true, value: { application: 'applied' } }) },
+    },
+    inject(names, callback) {
+      assert.deepEqual(Array.from(names), ['remote.pluginManager'])
+      callback({
+        remote: { pluginManager: this.remote.pluginManager },
+        effect(fn) {
+          const cleanup = fn()
+          if (typeof cleanup === 'function') loaded.effectCleanups.push(cleanup)
+          return cleanup
+        },
+      })
+      return { dispose() {} }
+    },
     on: () => () => {},
     slots: {
       inject(owner, callback) {
-        assert.equal(owner, 'plugins.tab')
+        assert.equal(owner, 'cockpit.page')
         return callback()
       },
       register(config, component) {
@@ -129,13 +144,17 @@ test('client bundle registers the plugins.tab tab and uses only react', async ()
   assert.equal(loaded.localeRegisters[0].namespace, 'pluginUpdater')
   assert.equal(loaded.slotRegisters.length, 1)
   const { config, component } = loaded.slotRegisters[0]
-  assert.equal(config.name, 'plugins.tab')
-  assert.equal(config.id, 'plugin-updater')
+  assert.equal(config.name, 'cockpit.page')
+  assert.equal(config.key, 'plugin-updater')
+  assert.equal(config.order, 40)
   assert.equal(config.locale, 'pluginUpdater')
   assert.equal(config.label(), 'title')
   assert.equal(typeof config.inject, 'function')
   const face = config.inject()
   assert.equal(typeof face.subscribe, 'function')
+  assert.equal(typeof face.install, 'function')
+  const installed = await face.install({ spec: 'https://example.test/x.tgz', title: 'X', version: '1.0.0' })
+  assert.equal(installed.ok, true)
   const off = face.subscribe(() => {})
   assert.equal(typeof off, 'function')
   off()
