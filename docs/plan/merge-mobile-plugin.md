@@ -660,8 +660,8 @@ repoPaths().root/packages/protocol  true
 
 | 文件:行 | 今天 | 搬家后需要 |
 | --- | --- | --- |
-| `scripts/lib/repo-root.mjs:5` | `from '../../packages/devtools/src/repo-root.mjs'` | `'../../../packages/devtools/src/repo-root.mjs'` |
-| `scripts/lib/version-bump.mjs:6` | `from '../../packages/devtools/src/version-bump.mjs'` | 同上 +1 级 |
+| `scripts/lib/repo-root.mjs:5` | `from '../../packages/devtools/src/repo-root.mjs'` | **`'../../../devtools/src/repo-root.mjs'`**（不是 `../../../packages/...`：退三级已经站在 `packages/` 里，再拼一段就是 `packages/packages/`，实测 `ERR_MODULE_NOT_FOUND`） |
+| `scripts/lib/version-bump.mjs:6` | `from '../../packages/devtools/src/version-bump.mjs'` | 同上：**`'../../../devtools/src/version-bump.mjs'`** |
 | `scripts/gen-e2ee-vectors.cjs:19` | `require('../packages/protocol/src/e2ee.js')` | **换根发现**（见 A′） |
 | `scripts/gen-e2ee-vectors.cjs:91` | `path.join(__dirname,'..','packages','protocol','vectors','e2ee-vectors.json')` | **换根发现**（见 A′） |
 
@@ -750,6 +750,14 @@ test/mobile-routes.test.cjs:36   那条流水线跑的是「发出去的包」�
 test/device-headers.test.cjs:131 const SKIP_NO_APP = NO_APP && `${APP_ENVELOPE} 不存在…，跳过跨仓对账`
 ```
 搬家后 `ROOT/apps/mobile/package.json` 不存在 ⇒ `MONOREPO=false` ⇒ 对账**静默变 skip，测试仍然绿**。验收必须显式断言「skip 数不增加」（§6.2 B1）。
+
+#### D′ 组 · 阶段 4 执行时新挖出的三类（原清单没有）
+
+| 类 | 现象 | 例 | 修法 |
+| --- | --- | --- | --- |
+| **D′-1 · `apps/` 经由别名/`read()` 辅助函数拼** | 分类正则只找 `path.join(__dirname,'..','apps')` 字面量，漏掉 `read('apps',...)`、`PLUGIN_DIR/apps`、`PKG_DIR/apps` 这类 | `panel-tcp-config` / `panel-network-panel` / `panel-penetration` / `port-settings` / `panel-connection-rows` / `panel-artifact` / `sidecar-restart`（新增 8 个文件，实测） | 与 `panel-network-page` 同款：`read` 按首段选根；别名换成 `repoPaths().root` |
+| **D′-2 · 测试从「包根」找 `node_modules`** | hoisted 之后依赖装在工作区根，包根下没有 | `ask-user-tool.test.cjs:76,117` `path.join(PACKAGE_DIR,'node_modules',…)` | 改 `repoPaths().root` |
+| **D′-3 · scoped 安装路径需要嵌套父目录** | `node_modules/@scope/` 那层没人建 | 产品：`lib/shell/manager.js:312` `symlinkSync` 前没 `mkdirSync(dirname(at))` —— scoped 包名后会**静默丢掉依赖链接**（只记一行警告）；测试：`generation-shell` 的同款 fixture | 建父目录；`generation-shell` 还要整体改成 scoped store 布局 |
 
 #### E 组 · 面板产物路径（2 处）
 
