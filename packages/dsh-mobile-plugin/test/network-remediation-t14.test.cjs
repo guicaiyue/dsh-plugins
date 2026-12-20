@@ -9,8 +9,11 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { createRequire } = require('node:module');
 const ROOT = path.join(__dirname, '..');
-const SRC = path.join(ROOT, 'apps/panel/src');
-const appManifest = path.join(ROOT, 'apps/mobile/package.json');
+const REPO_ROOT = require('@dsh-mobile/devtools/repo-root').repoPaths().root;  // apps/ 在仓库层
+// 布局适配：apps/panel 在仓库层（D′ 组同一类漏），拼包根会「找不到就跳过」。
+const SRC = path.join(REPO_ROOT, 'apps', 'panel', 'src');
+// 布局适配：apps/ 在仓库层，不在插件包根下 —— 拼包根会「找不到就跳过」，那 4 条会被假绿盖住。
+const appManifest = path.join(REPO_ROOT, 'apps/mobile/package.json');
 const runtimeOptions = { skip: fs.existsSync(appManifest) ? false : '主仓 apps/mobile/ 不在场，缺少 TS 测试转译器' };
 const requireApp = fs.existsSync(appManifest) ? createRequire(appManifest) : null;
 const babel = requireApp ? requireApp('@babel/core') : null;
