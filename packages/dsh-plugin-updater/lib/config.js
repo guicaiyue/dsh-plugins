@@ -8,7 +8,7 @@ export const DEFAULT_TIMEOUT_MS = 15_000
 /**
  * The sibling plugins managed by default. The manager itself is deliberately
  * absent: it is bootstrapped like any other plugin and only touches the other
- * six rows.
+ * seven rows.
  */
 export const DEFAULT_MANAGED = Object.freeze([
   Object.freeze({ dir: 'dsh-leftpanel', name: '@xirizhi/dsh-leftpanel', pack: 'dsh-leftpanel' }),
@@ -28,6 +28,13 @@ export const DEFAULT_MANAGED = Object.freeze([
     dir: 'dsh-credentials-vaultwarden',
     name: '@xirizhi/dsh-credentials-vaultwarden',
     pack: 'dsh-credentials-vaultwarden',
+  }),
+  // 宿主包：`pack` 由 tools/release-meta.mjs 的 `name.split('/').pop()` 给出，
+  // 所以 scoped 包名下资产仍是 `dsh-mobile-plugin-<version>.tgz` / `dsh-mobile-plugin.tgz`。
+  Object.freeze({
+    dir: 'dsh-mobile-plugin',
+    name: '@xirizhi/dsh-mobile-plugin',
+    pack: 'dsh-mobile-plugin',
   }),
 ])
 
