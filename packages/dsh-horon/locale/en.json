@@ -1,11 +1,7 @@
 {
   "meta": {
-    "title": "Horon Memory Console",
-    "description": "Runs the Horon memory console and opens it from a sidebar entry."
+    "title": "Horon Memory",
+    "description": "Provides the Horon memory and Horon settings pages in the unified Cockpit (dsh-cockpit). Model environment variables use Horon's own HORON_* names directly, and API keys come from DSH's native credentials seam. The plugin no longer registers its own sidebar or main page."
   },
-  "nav": "Horon Memory",
-  "starting": "Starting the Horon service…",
-  "waiting": "The Horon service has not answered yet; check that the dsh-horon plugin is enabled and the service is running",
-  "retry": "Retry",
-  "open": "Open in a new tab"
+  "nav": "Horon Memory"
 }

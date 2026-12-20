@@ -1,39 +1,50 @@
 # AGENTS.md — dsh-horon
 
-把 Horon 记忆图谱接进 DeepSeek Harness（dsh）的插件。宿主侧（`horon` 工具、生命周期钩子、控制台反代、设置页接口）+ 客户端侧（侧栏面板、设置页区块）。npm 包名 `dsh-horon`，上游是 `Dataojitori/horon`。
+把 Horon 记忆图谱接进 DeepSeek Harness（dsh）的插件，**只支持无服务本地运行时**：npm 包里带锁定的 Horon 源码，首次使用下载 uv + Python 3.12 + 依赖，`horon` 工具与生命周期钩子直接 spawn CLI / 网关；没有常驻服务、Docker、远端 URL 或预构建产物。
+
+宿主侧：`horon` 工具、生命周期钩子、`/dsh-horon/_dsh/*` 配置接口、驾驶舱图谱接口与维护接口、skills provider。客户端侧：向 `dsh-cockpit` 的 `cockpit.page` 注册「Horon 记忆」（order 20）、「Horon 图谱」（order 22）、「Horon 配置」（order 25）与「Horon 维护」（order 30）；不注册自己的 `sidebar.panellist` / `main` / `settings.section`。npm 包名 `dsh-horon`，上游是 `Dataojitori/horon`。
 
 ## 怎么跑
 
 ```bash
-node --check index.js && node --check harness.js && node --check client.js   # 语法
-node test/host-smoke.mjs                                                     # 宿主半边门禁（CI 跑这个；默认不碰真服务）
-HORON_SMOKE_LIVE=1 node test/host-smoke.mjs                                   # 额外跑健康路径与 boot 注入（会在真库写一个 smoke 会话）
-node test/artifact-smoke.mjs --remote                                       # 构建物下载与校验（较慢）
-npm pack --dry-run                                                           # 发布物清单，缺文件会在这里露出来
+node --check index.js && node --check harness.js && node --check kb.js && node --check local.js && node --check client.js
+node test/host-smoke.mjs
+npm pack --dry-run
+node scripts/verify.mjs
 ```
 
-没有构建步骤：`index.js` / `harness.js` / `client.js` 就是发布物，`cordis.patch.yml` 被 dsh 当作 bundle patch 读。
+本地模式需要的 `horon-src/` 是生成物（git 忽略），发布时由 release workflow 生成：
+
+```bash
+node scripts/assemble.mjs --repo ~/horon --out .build/ctx --skills --source
+```
+
+没有构建步骤：`index.js` / `harness.js` / `local.js` / `client.js` 就是发布物，`cordis.patch.yml` 被 dsh 当作 bundle patch 读。
+
+`test/host-smoke.mjs` 覆盖本地运行时准备、`horon` 工具、hooks、credentials 注入、`/dsh-horon/_dsh/*` 状态/配置接口与本地模式不提供控制台。
 
 ## 技术栈
 
-Node `^24.22.3 || >=26.13.1` ESM（与 DSH 0.3 的 `engines.node` 对齐；无打包器、无运行时依赖）；`client.js` 是 dsh 客户端插件的预打包脚本（`require` 由宿主注入）；服务端是 Python 3.12 + FastAPI（`horon_web_app.py`，上游 `backend/web_api.py` 的包装）；`docker/` 是镜像构建上下文。
+Node `^24.22.3 || >=26.13.1` ESM（与 DSH 0.3 的 `engines.node` 对齐；无打包器、无运行时依赖）；`client.js` 是 dsh 客户端插件的预打包脚本（`require` 由宿主注入）；运行时是 Horon 自带 Python 源码（上游 `frontend/cli.py` / `run_gateway.py`）。
 
 ## 目录与约定
 
-- `horon.lock.json` 是**唯一事实源**：锁定的上游 commit、镜像 tag、五个平台的构建物名与 sha256。改它就会触发 CI 的镜像与构建物两条链路，不要手填 sha256。
-- `horon-artifacts.yml` 只由 `horon.lock.json` 自动触发；同一 `horon-<commit8>` tag 的资产**不可原地重建**（旧插件版本按 lock 里已发布的 sha256 校验）。插件侧 artifact 输入（`horon_web_app.py` / `scripts/bootstrap.py` / `docker/requirements.lock.txt` / `scripts/assemble.mjs` / `package.json`）改动后若不换上游 commit，不会自动重建，等下一次上游 commit bump（tag 随之变化）或人工决策；gate 发现资产只发布了一部分平台时直接报错，不会覆盖已有资产。
-- `skills/` 是**生成物**（`scripts/assemble.mjs --skills` 从锁定 commit 复制），不要手改，也不进 git（2026-11-28 已 `git rm --cached`）。干净 checkout 里没有这个目录，仓库根 `.github/workflows/release.yml` 在打 `dsh-horon-v<version>` 标签时才会先 checkout 锁定 commit 再生成。
-- `docker/requirements.lock.txt` 是构建物与镜像共用的依赖锁，换上游 commit 要重生成。
-- 发布链路（已并入 dsh-plugins monorepo）：`npm run verify` / 根 `verify.yml`（`scripts/verify.mjs`：语法 + lock + 市场条目 + 冒烟 + 包内容）、`.github/workflows/horon-artifacts.yml`（五平台构建物）、`.github/workflows/horon-image.yml`（镜像 + 契约冒烟）、根 `.github/workflows/release.yml`（推 `dsh-horon-v<version>` 标签时刷 skills 后 `npm publish`，带 provenance）。
-- 上游 `backend/harness/dsh-plugin/` 被 `assemble.mjs` 排除：本仓库取代它，不要把两份插件混进同一份产物。
+- `horon.lock.json` 只锁定上游 Horon commit；`scripts/assemble.mjs --source` 用它生成的 `horon-src/` 是本地运行时源码。
+- `skills/` 是生成物（`scripts/assemble.mjs --skills` 从锁定 commit 复制），不要手改，也不进 git。
+- `requirements.lock.txt` 是本地运行时依赖锁；`env.example` 是本地 `.env` 示例。
+- `local.js`：把内置 `horon-src/` 复制到 `<dataDir>/runtime/local/src`，用 uv 建 `<dataDir>/runtime/local/venv`（优先复用 uv 自带的 Python 3.12 安装目录，缺了才下载），按 `requirements.lock.txt` 装依赖、同步 `<dataDir>/tag_plugins`、播种内置 tag 插件。`harness.js` 通过 `config.env` / `ensureRuntime` 直接用准备好的 Python spawn CLI 与 `run_gateway.py`；没有 HTTP 服务、没有 `/dsh-horon/` 控制台（返回 404），配置接口 `/dsh-horon/_dsh/*` 保留。
+- 驾驶舱维护接口（只给驾驶舱页面用，不注册为模型工具或 skill）：`POST /dsh-horon/_dsh/maintenance/run` 只允许只读命令 `audit` / `compile` / `suggest_name` / `read_hook` / `list_concepts` / `read_concept` / `list_tags` 与写操作 `create_tag` / `delete_tag` / `place` / `cut` / `set` / `update` / `delete`；`args` 必须是字符串数组（最多 64 个、每个最多 8192 字符）并按命令校验参数形态：`set` 仅限 `role` / `lifespan` / `active` / `on_fire` / `sensor_hook` / `tool_guard` 及其允许的选项；`update` 只允许 `<concept> content --append <text>` 或 `<concept> content --old <old> --new <new>`，拒绝 `--old-file` / `--new-file` / `--append-file` 等文件参数和其它 flag；`delete` 只允许 `<concept>` 或 `<concept> <kind> [value]`，`kind` 限定 `name` / `activation-rule` / `tag` / `when_to_read` / `sensor_hook` / `tool_guard` / `inhibition`（含下划线别名），`name` / `tag` / `inhibition` 必带 value、其余不带。所有参数经 `runLocalCli` 的 spawn 数组传参（不拼 shell），只读命令超时 120 秒、写操作超时 60 秒，返回 `{ ok, code, stdout, stderr, timedOut? }`；页面里的写操作会显示完整命令并要求二次确认，错误输出保留在页面上；写操作执行期间所有写按钮禁用；页面内「最近维护操作」只保存在当前页面状态（最多 10 条，可手动清空，刷新或切换标签页清空，不持久化）。`GET /dsh-horon/_dsh/maintenance/manual?name=horon-cli|horon-circuit|horon-plugin` 从当前运行时源码的 `.agents/skills/<name>/SKILL.md` 读取，名称白名单防路径穿越。正常模型的工具/skill 白名单不受影响。
+- 图谱接口（只给驾驶舱页面用，不注册为模型工具或 skill）：`GET /dsh-horon/_dsh/graph?session=<optional>` 返回 `{nodes, links, stats}`；`graph.py` 读取 `HORON_DB`，按上游 `web_api.get_graph` 生成 compose/inhibition/reading association 边、tag 与激活状态；session 默认 `devonly`，非法 session 返回 400，运行时未就绪返回 503，脚本失败/超时/JSON 非法返回 500。`local.js` 的 `runLocalScript` 用 spawn 数组执行本地 Python 脚本，不经过 shell。正常模型工具/skill 白名单不受影响。
+- `env.js` 只复制 `.env` 并固定 `HORON_DB`，不做变量改名；`model-env.js` 定义 Horon 源码的 `HORON_*` 环境变量，`HORON_*_API_KEY` 由 DSH 原生 credentials 解析。
+- 配置页只显示 Horon 源码的非密钥环境变量；**不要在插件里自建 API key 表单、保存接口或凭证状态**，密钥由 DSH 原生 credentials（例如凭证库页面）管理，host 在启动时通过 `ctx.credentials.resolve()` 解析注入。
+- `horon-src/` 是生成物（git 忽略，`assemble.mjs --source` 生成）：只带运行时需要的后端/CLI/网关/手册/requirements/LICENSE/NOTICE，排除 `backend/harness/dsh-plugin`、web 控制台、个人 tag 插件；发布 workflow 在 pack 前生成并断言包内有 `horon-src/frontend/cli.py`。不要手改，也不进 git。
+- `horon-memory/SKILL.md` 是正常对话模型唯一的记忆使用说明；`horon-kb/SKILL.md` 是项目知识库模板（`{{HORON_INDEX}}` / `{{HORON_KB_DIR}}` 由 provider 在 `get(candidate, options)` 时按 `options.cwd` 的仓库根渲染）。正常 skill provider 只注册 `horon-memory` 与 `horon-kb`，不注册 `horon-circuit` / `horon-plugin`，也不扫描上游 `.agents/skills`。
+- 正常 `horon` 工具只接受 `login` / `recent` / `search_keyword` / `search_semantic` / `read_concept` / `list_tags` / `create_concept` / `update` / `add name|tag` / `set name|when_to_read`；`compile` / `audit` / `suggest_name` / `read_hook` / `batch` / `place` / `cut` / `delete` 等维护命令不暴露。`login` 输出与 `read_concept` 输出会去掉规则元数据。模型收到运行时提醒/拦截时直接遵守，不查找规则来源、不换工具绕过。
+- 项目知识库约定：用户项目仓库内 `docs/horon/index.md`（≤300 字）、`docs/horon/<domain>/index.md`（≤300 字）、`docs/horon/<domain>/<leaf>.md`（约 1500 字；frontmatter `paths:`、`## 概要` / `## 踩坑` / `## 关键变更`）。配置 `kb`（默认 true）与 `kbDir`（默认 `docs/horon`，仓库内相对路径，禁止绝对路径与 `..`）。
 
-## 当前状态（2026-11-28；版本号 2026-12-10 校订）
+## 当前状态（2026-12-19 校订）
 
-- 锁在上游 `b098914`（11-17，无 DB 迁移），镜像 `1.1.2`，npm 发布版 `1.6.4`；仓库待发 `1.6.5`（2026-12-10 的 S1–S4/S6 改动）。上游 HEAD 若有更新，升级清单见 `docs/deployment.md`。
-  - 2026-12-10 核对：tag `v1.6.4`、宿主 `~/.dsh/profiles/web` 已装的 `dsh-horon`、npm latest 三者是 `1.6.4`；`package.json` 已 bump 到 `1.6.5`（待发布）。
-  - `1.1.2` 只是 `horon.lock.json` 里的期望值：本机容器实跑 `xirizhi/horon-service:1.1.1`（`docker inspect --format '{{.Config.Image}}' horon`）。镜像 tag 改了还要在设置页点一次**部署**才换容器，否则设置页显示的是期望值、不是实际在跑的版本。
-- **两条独立的更新线，别混**：改 `index.js` / `client.js` / `harness.js` / `docker.js` 只需 bump `package.json` 走 npm；改 `docker/**` 或 `horon_web_app.py` 必须同时 bump `horon.lock.json` 的 `image.tag` 并重建镜像，宿主机还要在设置页点一次**部署**才会换容器。
-- 模型路由（三个模型 + 三个端点 + 两条兜底链）由 `docker/patch-llm.py` 在运行时改成读 `HORON_*` 环境变量，设置页可配，留空即上游默认。见 README「模型路由与兜底」。
-- 与上游 npm 包 `horon-harness@0.1.0` 的关系、共存冲突与选型判据：`docs/vs-horon-harness.md`（对比仍按 0.1.0 核；npm latest 已是 `0.1.5`，重做对比时要挑一版写清楚）。
-- `skills/` 已从 git 索引移除。测试不能依赖它存在：`test/host-smoke.mjs` 第 9 段用临时 fixture 建 `<root>/.agents/skills/probe/SKILL.md`，否则干净 checkout 下那条 inject 断言必红。
-- 开发在 `dsh-dev` 容器里做（仓库 bind mount + `link:` 依赖）；宿主 `~/.dsh/profiles/web` **只装 npm 发布版**，不要手改它的 `node_modules`——那样验的是自己改的代码，会掩盖发布包的 bug。
+- 锁在上游 `99ae275`（0.1.6）；`package.json` 待发 `1.8.0`（含项目知识库与本次 local-only 收敛）。
+- 只保留 `local`：已删除 `artifact` / `docker` / `url` / `spawn` 模式及其模块、镜像/构建物工作流、模型补丁与旧环境变量迁移。`horon.lock.json` 只保留上游 commit。
+- 模型环境变量：配置字段直接使用 `HORON_{EMBEDDING,NAMER,JEV}_{BASE_URL,MODEL}` 与 `HORON_EMBEDDING_DIMENSIONS`；`HORON_*_API_KEY` 由 DSH 原生 credentials 提供，host 通过 `ctx.credentials.resolve()` 注入；配置页不管理密钥。
+- 开发在 `dsh-dev` 容器里做（仓库 bind mount + `link:` 依赖）；宿主 `~/.dsh/profiles/web` 只装 npm 发布版，不要手改它的 `node_modules`。

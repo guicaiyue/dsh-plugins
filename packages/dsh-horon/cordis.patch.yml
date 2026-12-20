@@ -1,53 +1,14 @@
-# Horon: one Host row owning the console service, the `horon` tool and the
-# lifecycle hooks, plus the Client half that adds the sidebar entry, the panel and
-# the Settings page section.
+# Horon: one Host row owning the local runtime, the `horon` tool and the
+# lifecycle hooks, plus the Client half that registers the Cockpit pages.
 #
-# Four ways to run the Horon service (see the header of index.js). None of them needs a
-# Horon repository that this plugin did not download itself, and none of them builds anything:
-#   - artifact mode: download the build artifact CI released for the commit pinned in
-#     horon.lock.json, verify its sha256, unpack it under `artifactDir`, and run it. Needs
-#     Python 3.12 only — no git, no npm, no Docker.
-#       config:
-#         mode: artifact
-#         autostart: true
-#         hooks: true
-#     Optional (defaults shown; `~` is the home directory of whoever runs dsh):
-#         artifactDir: '~/.horon/runtime'
-#         artifactUrl: ''        # a mirror or a local path; empty uses horon.lock.json
-#         dataDir: '~/.horon/docker'   # shared with docker mode: database, .env, tag plugins
-#   - docker mode: pull the image named in horon.lock.json (CI built it from the same commit) and
-#     run it. Data is bind-mounted from `dataDir`.
-#       config:
-#         mode: docker
-#         autostart: true
-#         hooks: true
-#     Optional (defaults shown):
-#         dataDir: '~/.horon/docker'
-#         dbFile: '~/.horon/docker/data/horon.db'
-#         envFile: '~/.horon/docker/.env'
-#         tagPluginsDir: '~/.horon/docker/tag_plugins'
-#         dockerBind: '127.0.0.1'             # the service has no auth: keep it on loopback
-#         dockerPort: 8710
-#         image: '<horon.lock.json image.name>:<tag>'
-#         container: 'horon'
-#   - spawn mode (the default below, for development): the plugin starts `root`'s Horon with
-#     `python`. Only intended for a local clone at `~/horon`.
-#   - url mode: set `url` to a running Horon service elsewhere; nothing is started.
-#       config:
-#         url: 'http://127.0.0.1:8710'
-#         hooks: true
-#   Optional in every mode:
-#       skills: true        # register horon-cli / horon-circuit / horon-plugin as skills
-#                           # (default on outside spawn and artifact modes)
-#
-# No `mode` here on purpose: a fresh install starts nothing and the Horon panel asks which runtime
-# to use. A machine that already has a clone at ~/horon keeps running it without being asked.
+# The plugin is local-only: it runs the bundled Horon source with a uv-managed
+# Python and spawns the CLI/gateway directly. There is no service, container or
+# remote URL mode. Optional config fields:
+#   dataDir, proxy, root, python, hooks, skills, kb, kbDir
+#   HORON_EMBEDDING_* / HORON_NAMER_* / HORON_JEV_* (non-secret model env)
+# API keys are not configured here; they come from DSH's native credentials seam.
 - insert:
     - id: dsh-horon
       name: 'dsh-horon'
       config:
-        # No root / python here either: a shipped bundle patch is applied on every machine that
-        # installs it, so it may only carry values that are true everywhere.
-        port: 8710
-        autostart: true
         hooks: true

@@ -1,8 +1,5 @@
 #!/usr/bin/env node
-// Host-half gate for dsh-horon, ported from the old standalone ci.yml:
-// syntax, horon.lock.json assertions, market entry consistency, the host smoke test,
-// and the published tarball contents. Runs from the package directory inside the
-// dsh-plugins monorepo; no dsh or running Horon service is required.
+// Host-half gate for the local-only dsh-horon plugin.
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -35,41 +32,56 @@ function run(cmd, args, opts = {}) {
   return r.stdout
 }
 
-// 1. syntax of the shipped host files and maintenance scripts
 for (const file of [
   'index.js',
   'harness.js',
+  'kb.js',
+  'local.js',
+  'env.js',
+  'model-env.js',
   'client.js',
-  'docker.js',
-  'artifact.js',
+  'paths.js',
+  'seed.js',
   'scripts/assemble.mjs',
-  'scripts/lock-sync.mjs',
   'scripts/market-entry.mjs',
   'scripts/verify.mjs',
 ]) {
   run(process.execPath, ['--check', file])
 }
 
-const python = ['python3', 'python'].find(
-  (bin) => spawnSync(bin, ['--version'], { encoding: 'utf8' }).status === 0,
-)
-if (!python) fail('python3 not found (needed to compile bootstrap.py and horon_web_app.py)')
-run(python, ['-m', 'py_compile', 'scripts/bootstrap.py', 'horon_web_app.py'])
+const OLD_BRAND = ['hel', 'lo'].join('')
+const oldBrand = new RegExp(OLD_BRAND, 'i')
+for (const file of ['kb.js', 'horon-kb/SKILL.md', 'index.js', 'harness.js', 'README.md', 'AGENTS.md']) {
+  let text
+  try {
+    text = fs.readFileSync(path.join(PLUGIN, file), 'utf8')
+  } catch {
+    fail(`cannot read ${file} for the naming gate`)
+  }
+  const found = oldBrand.exec(text)
+  if (found) {
+    const line = text.slice(0, found.index).split('\n').length
+    fail(`old brand naming found in ${file}:${line}`)
+  }
+}
 
-// 2. horon.lock.json is the single source of truth for the pinned commit, image and artifacts
+{
+  const skill = fs.readFileSync(path.join(PLUGIN, 'horon-kb', 'SKILL.md'), 'utf8')
+  for (const placeholder of ['{{HORON_INDEX}}', '{{HORON_KB_DIR}}']) {
+    if (!skill.includes(placeholder)) fail(`horon-kb/SKILL.md is missing ${placeholder}`)
+  }
+  for (const banned of ['allowed-tools', '!`']) {
+    if (skill.includes(banned)) fail(`horon-kb/SKILL.md must not contain ${banned}`)
+  }
+}
+
 const lock = JSON.parse(fs.readFileSync(path.join(PLUGIN, 'horon.lock.json'), 'utf8'))
 if (!/^[0-9a-f]{40}$/.test(lock.horon?.commit ?? ''))
   fail('horon.lock.json: horon.commit must be a 40-character sha')
-if (!lock.image?.name || !lock.image?.tag)
-  fail('horon.lock.json: image.name and image.tag are required')
-if (!lock.artifact?.baseUrl || !lock.artifact?.asset)
-  fail('horon.lock.json: artifact.baseUrl and artifact.asset are required')
-if (!Array.isArray(lock.platforms) || lock.platforms.length === 0)
-  fail('horon.lock.json: platforms must be a non-empty array')
+if (lock.image !== undefined || lock.artifact !== undefined)
+  fail('horon.lock.json: service image/artifact fields must not remain in the local-only plugin')
 console.log(`pinned horon commit: ${lock.horon.commit}`)
-console.log(`image:               ${lock.image.name}:${lock.image.tag}`)
 
-// 3. the market entry generator still produces a valid single-plugin index for this version
 const pkg = JSON.parse(fs.readFileSync(path.join(PLUGIN, 'package.json'), 'utf8'))
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-horon-market-'))
 try {
@@ -91,10 +103,8 @@ try {
   fs.rmSync(tmp, { recursive: true, force: true })
 }
 
-// 4. host-half smoke test (no live service unless HORON_SMOKE_LIVE=1)
 run(process.execPath, ['test/host-smoke.mjs'])
 
-// 5. published tarball must contain every runtime file and leak no generated/secret file
 const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 const packOut = run(npmCommand, ['pack', '--dry-run', '--json'])
 let packInfo
@@ -108,22 +118,27 @@ const packed = new Set(packInfo.files.map((f) => f.path))
 const required = [
   'index.js',
   'harness.js',
+  'kb.js',
+  'local.js',
+  'env.js',
+  'model-env.js',
   'client.js',
-  'docker.js',
-  'artifact.js',
   'paths.js',
   'seed.js',
-  'horon_web_app.py',
+  'graph.py',
   'horon.lock.json',
+  'requirements.lock.txt',
+  'env.example',
   'cordis.patch.yml',
-  'scripts/bootstrap.py',
+  'horon-memory/SKILL.md',
+  'horon-kb/SKILL.md',
   'tag_plugins/记忆入库.py',
 ]
 for (const file of required) {
   if (!packed.has(file)) fail(`missing from the package: ${file}`)
 }
 for (const file of packed) {
-  if (/(^|\/)docker\/context(\/|$)/.test(file) || file.endsWith('.env') || file.endsWith('.db')) {
+  if (file.endsWith('.env') || file.endsWith('.db')) {
     fail(`generated or secret files leaked into the package: ${file}`)
   }
 }

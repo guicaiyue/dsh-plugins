@@ -1,40 +1,11 @@
 {
   "_comment": [
-    "Single source of truth for everything the plugin downloads: the pinned Horon commit, the",
-    "published image tag and the released build artifacts. Bumped by hand, never generated at",
-    "runtime. The plugin reads it from its own package root.",
-    "",
-    "{commit8} (first 8 characters of horon.commit) and {platform} (win-x64 / linux-x64 /",
-    "linux-arm64 / macos-x64 / macos-arm64) are the only placeholders; a commit bump therefore",
-    "moves the release tag, the download base URL and the asset name together."
+    "Pinned upstream Horon source commit for the bundled local runtime and manuals.",
+    "The plugin no longer downloads service images or build artifacts."
   ],
   "horon": {
     "repo": "https://github.com/Dataojitori/horon.git",
     "branch": "master",
-    "commit": "b0989145a0cd4d13ed8dc1cfff80d7424ed4b9db"
-  },
-  "image": {
-    "name": "xirizhi/horon-service",
-    "tag": "1.1.2",
-    "digest": ""
-  },
-  "artifact": {
-    "release": "horon-{commit8}",
-    "baseUrl": "https://github.com/guicaiyue/dsh-plugins/releases/download/horon-{commit8}",
-    "asset": "horon-app-{platform}-{commit8}.tar.gz",
-    "sha256": {
-      "linux-arm64": "01dbcb6d812a7837eb0bbc985355f657c8db77ca6784167dcdf152b04f0a79d2",
-      "linux-x64": "a9af31583470ded9b51355b3701fcff85a4e4f3d64d6d69355ea992350e4e4fb",
-      "macos-arm64": "10d63b167ad588cac7e68e3755eb7728aa70ba14f2603bb34852c88b4cfec8da",
-      "macos-x64": "cad30d6186fccf20a6f773a969210f52fcc34cd811e25f4bbe5557453dc1362e",
-      "win-x64": "7cf4bc24f79ff4fc9f191765ae966aaeb5bdf135b2ca7e61dad14339a54999a7"
-    }
-  },
-  "platforms": [
-    "win-x64",
-    "linux-x64",
-    "linux-arm64",
-    "macos-x64",
-    "macos-arm64"
-  ]
+    "commit": "99ae275e37b17977368e70a02809823c1fa4ca0e"
+  }
 }

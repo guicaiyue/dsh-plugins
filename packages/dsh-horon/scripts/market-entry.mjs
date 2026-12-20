@@ -42,8 +42,8 @@ const entry = {
       name: pkg.name,
       title: { en: 'Horon memory graph', zh: 'Horon 记忆图谱' },
       description: {
-        en: 'Horon memory graph for dsh: the horon tool, lifecycle hooks, a console panel and a one-click service runtime (released build artifact or Docker image).',
-        zh: '把 Horon 记忆图谱接进 dsh：horon 工具、生命周期钩子、控制台面板，以及一键运行的 Horon 服务（发布构建物或 Docker 镜像）。',
+        en: 'Horon memory graph for dsh: install-and-use service-less local runtime, the horon tool, lifecycle hooks, project kb and Cockpit pages.',
+        zh: '把 Horon 记忆图谱接进 dsh：安装即用的免服务本地运行时、horon 工具、生命周期钩子、项目知识库与驾驶舱页面。',
       },
       author: 'guicaiyue',
       homepage: repository,

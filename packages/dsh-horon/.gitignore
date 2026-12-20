@@ -8,6 +8,9 @@ __pycache__/
 # generated: the Horon manuals are copied from the pinned commit at publish time (scripts/assemble.mjs --skills)
 skills/
 
+# generated: pinned Horon runtime source for the service-less local mode (scripts/assemble.mjs --source)
+horon-src/
+
 # local build scratch (scripts/assemble.mjs --out .build/...)
 .build/
 out/

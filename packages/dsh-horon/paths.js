@@ -1,11 +1,9 @@
-// Where everything Horon-related lives, for both runtimes.
+// Where everything Horon-related lives for the local runtime.
 //
 // One path decides all of it: `dataDir`, by default ~/.horon. The database, the key file, the
-// unpacked releases and the tag plugins are all derived from it, so a user only ever answers
-// "where do I keep this" once. Docker mode mounts the same directory into the container at /data,
-// which is what makes switching runtimes keep the memory.
+// runtime source/venv and the tag plugins are all derived from it, so a user only ever answers
+// "where do I keep this" once.
 
-import { existsSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -28,17 +26,9 @@ export function resolveDataDir(config) {
   return given === undefined ? defaultDataDir() : path.resolve(expandHome(given))
 }
 
-/**
- * The key/value file (API keys, proxies).
- *
- * `<root>/.env` is the documented location. An older layout kept it in `<root>/docker/.env`;
- * that file is still read when the new one does not exist, so upgrading does not lose the keys.
- */
+/** The key/value file (API keys, proxies) lives at `<root>/.env`. */
 export function envFileFor(root) {
-  const current = path.join(root, '.env')
-  if (existsSync(current)) return current
-  const legacy = path.join(root, 'docker', '.env')
-  return existsSync(legacy) ? legacy : current
+  return path.join(root, '.env')
 }
 
 export const dbFileFor = (root) => path.join(root, 'horon.db')

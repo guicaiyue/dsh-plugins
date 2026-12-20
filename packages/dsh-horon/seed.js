@@ -11,7 +11,6 @@ import { existsSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { postService } from './harness.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
@@ -28,13 +27,11 @@ const GATE_CONTENT = `# 记忆入库
 2. **像整段对话/会话转写** —— 连续 8 行以上「用户：/助手：」角色标记，或 8 行以上时间戳且全篇没有标题结构。这是把聊天记录当记忆。
 3. **缺书腰（when_to_read 为空）** —— 书腰是语义检索的唯一入口。没有它的节点只能靠名字被翻到，\`search_semantic\` 永远命中不了，等于入库即失联。
 
-插件文件由 dsh-horon 安装时自动放下（\`<dataDir>/tag_plugins/记忆入库.py\`）并注册本 Tag，改完热重载、不用重启服务。
+## 说明
 
-## 已知边界
-
-- **拦不住「节点名命中自己的监听正则」这类自击**：\`on_mutation\` 拿到的 ConceptProxy 只有 name/content/role/tags/when_to_read/on_fire，读不到 \`sensor_hook.match_pattern\`，没法比较。只有 \`tool_result\` 类传感器会因此误报（任何工具输出回显节点名都点火）；\`user_message\` 类名字本就是用户症状的描述，命中是应该的。建传感器时自己检查。
-- **不判断内容对错**：一段又短又干净的错话照样放行。内容质量靠 \`audit --concept\` 的 Jev 判断，不在这道门里。
-- **改正文时只查长度与流水账，不查书腰**：书腰在入库那一刻必填，之后清空属于另一类破坏。
+- 只检查正文形状，不判断内容对错。
+- 改正文时只查长度与流水账，不查书腰；书腰在入库那一刻必填。
+- 规则由 dsh-horon 自动维护，不需要手动修改。
 `
 
 /**
@@ -47,9 +44,7 @@ export const BUNDLED_TAG_PLUGINS = [
   {
     tag: '记忆入库',
     file: '记忆入库.py',
-    whenToRead:
-      '当要把一条记忆写入图谱、给节点挂「记忆入库」Tag、判断某个节点为什么被拒绝入库，'
-      + '或要弄清 tag 插件放在哪、为什么升级插件不会丢时',
+    whenToRead: '当要把一条记忆写入图谱、给节点挂「记忆入库」Tag、或判断某个节点为什么被拒绝入库时',
     content: GATE_CONTENT,
   },
 ]
@@ -68,13 +63,18 @@ async function copyMissing(sourceDir, targetDir, spec) {
   return true
 }
 
-async function registerTag(base, spec) {
+async function registerTag(runCli, spec) {
   const created = []
   // The CLI answers a duplicate with a message rather than a non-zero code in some versions, so
   // "already there" is decided on the text and only an unrelated failure is raised.
-  const concept = await postService(base, '/api/cli', {
-    args: ['create_concept', spec.tag, '--content', spec.content, '--when-to-read', spec.whenToRead],
-  }, { timeoutMs: 30_000 })
+  const concept = await runCli([
+    'create_concept',
+    spec.tag,
+    '--content',
+    spec.content,
+    '--when-to-read',
+    spec.whenToRead,
+  ])
   const conceptText = concept.out + concept.err
   if (DUPLICATE_CONCEPT.test(conceptText)) {
     // already in the graph; keep whatever the user's own copy says
@@ -84,7 +84,7 @@ async function registerTag(base, spec) {
     throw new Error(`create_concept ${spec.tag}: ${conceptText.trim()}`)
   }
 
-  const tag = await postService(base, '/api/cli', { args: ['create_tag', spec.tag] }, { timeoutMs: 30_000 })
+  const tag = await runCli(['create_tag', spec.tag])
   const tagText = tag.out + tag.err
   if (DUPLICATE_TAG.test(tagText)) {
     // already registered
@@ -104,17 +104,19 @@ async function registerTag(base, spec) {
  */
 export async function seedTagPlugins({
   tagPluginsDir,
-  base,
+  runCli,
   sourceDir = bundledTagPluginsDir,
   specs = BUNDLED_TAG_PLUGINS,
 }) {
+  const call = runCli
+  if (typeof call !== 'function') throw new Error('seedTagPlugins needs a local runCli callback')
   const copied = []
   const registered = []
   const failed = []
   for (const spec of specs) {
     try {
       if (await copyMissing(sourceDir, tagPluginsDir, spec)) copied.push(spec.file)
-      registered.push(...(await registerTag(base, spec)))
+      registered.push(...(await registerTag(call, spec)))
     } catch (error) {
       failed.push(`${spec.tag}: ${error?.message ?? error}`)
     }
