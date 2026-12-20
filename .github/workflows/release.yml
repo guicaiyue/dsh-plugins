@@ -41,7 +41,7 @@ jobs:
     # App 的标签（`mobile-app-v*`）也匹配上面的 `*-v*`，但那不是包级发版：
     # 不挡就会把 `mobile-app` 当成包目录去解析，每次都留一条 failed 的 release run。
     # 用 `!startsWith` 而不是改 tags 过滤：workflow_dispatch 也要能走到这里。
-    if: ${{ !startsWith(github.ref_name, 'mobile-app-') }}
+    if: ${{ !startsWith(inputs.tag || github.ref_name, 'mobile-app-') }}
     name: build + pack + publish release
     runs-on: ubuntu-latest
     timeout-minutes: 30
