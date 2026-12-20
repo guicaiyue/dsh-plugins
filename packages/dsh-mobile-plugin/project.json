@@ -1,0 +1,60 @@
+{
+  "name": "dsh-mobile-plugin",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "packages/dsh-mobile-plugin",
+  "tags": [
+    "type:plugin",
+    "stack:javascript",
+    "stack:react-native"
+  ],
+  "namedInputs": {
+    "default": [
+      "{projectRoot}/**/*",
+      "sharedGlobals",
+      "!{projectRoot}/lib/panel/**"
+    ],
+    "panel": [
+      "{workspaceRoot}/apps/panel/**"
+    ]
+  },
+  "targets": {
+    "build:panel": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm --filter dsh-mobile-plugin-panel build",
+        "cwd": "{workspaceRoot}/apps/panel"
+      },
+      "inputs": [
+        "panel",
+        "sharedGlobals"
+      ],
+      "outputs": [
+        "{projectRoot}/lib/panel"
+      ],
+      "cache": true
+    },
+    "pack-check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "npm pack --dry-run",
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": [
+        "verify"
+      ],
+      "cache": false
+    },
+    "verify": {
+      "inputs": [
+        "default",
+        "^{projectRoot}",
+        {
+          "externalDependencies": []
+        },
+        "{workspaceRoot}/packages/protocol/**",
+        "{workspaceRoot}/apps/mobile/src/**/*.ts"
+      ]
+    }
+  }
+}

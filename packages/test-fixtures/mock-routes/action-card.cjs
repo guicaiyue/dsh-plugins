@@ -1,4 +1,3 @@
-/* eslint-env node, es2020 */
 /**
  * Mock 路由：交互动作卡决策（POST /api/mobile/v1/action-card/act）。
  *

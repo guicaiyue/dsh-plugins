@@ -1,4 +1,3 @@
-/* eslint-env node, es2020 */
 /**
  * Mock 路由：目标 create/complete、目标历史与计划模式。
  * - POST /session/goal 的 create / complete（其余动作留给 mock-host 内联实现）；

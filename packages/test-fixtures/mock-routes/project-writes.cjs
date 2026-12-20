@@ -5,7 +5,6 @@
  * POST body { path, paused: boolean } 切换该目录的插件写入排队状态；明文 JSON（sendJson）。
  * 暂停状态只存在内存 Set（ctx.mockExtras.projectWritesPaused），mock 重启即恢复允许写入。
  */
-/* eslint-env node, es2021 */
 
 function pausedSet(ctx) {
   if (!(ctx.mockExtras.projectWritesPaused instanceof Set)) {

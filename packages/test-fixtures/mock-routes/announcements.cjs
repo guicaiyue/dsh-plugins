@@ -1,4 +1,3 @@
-/* eslint-env node, es2020 */
 /**
  * Mock 路由：GET /api/mobile/v1/announcements。
  * 一条有效公告 + 一条已过期公告（宿主过滤后只回有效条）。

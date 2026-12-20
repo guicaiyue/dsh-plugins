@@ -1,4 +1,3 @@
-/* eslint-env node, es2020 */
 /**
  * Mock 路由：POST /api/mobile/v1/host-settings/secret。
  * 只接受 mock 声明的命名空间/凭据引用；env 来源拒绝覆盖（409）；不回显值。

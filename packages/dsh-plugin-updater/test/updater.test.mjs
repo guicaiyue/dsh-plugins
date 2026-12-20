@@ -64,12 +64,17 @@ test('versions: parse, prerelease ordering, invalid input', () => {
 test('config: defaults, invalid values fallback, custom managed', () => {
   const defaults = normalizeConfig(undefined)
   assert.equal(defaults.repo, REPO)
-  assert.equal(defaults.managed.length, 6)
+  assert.equal(defaults.managed.length, 7)
   assert.equal(defaults.managed[0].name, '@xirizhi/dsh-leftpanel')
   assert.equal(defaults.managed.some((entry) => entry.name === 'dsh-cockpit'), true)
-  assert.equal(defaults.managed.at(-1).dir, 'dsh-credentials-vaultwarden')
-  assert.equal(defaults.managed.at(-1).name, '@xirizhi/dsh-credentials-vaultwarden')
-  assert.equal(defaults.managed.at(-1).pack, 'dsh-credentials-vaultwarden')
+  // 按 dir 找而不是按下标：多一条托管项时这条不会跟着挪。
+  const vault = defaults.managed.find((entry) => entry.dir === 'dsh-credentials-vaultwarden')
+  assert.equal(vault.name, '@xirizhi/dsh-credentials-vaultwarden')
+  assert.equal(vault.pack, 'dsh-credentials-vaultwarden')
+  // 宿主包：scoped 包名，但资产前缀仍是目录名（release-meta.mjs 取 name.split('/').pop()）
+  assert.equal(defaults.managed.at(-1).dir, 'dsh-mobile-plugin')
+  assert.equal(defaults.managed.at(-1).name, '@xirizhi/dsh-mobile-plugin')
+  assert.equal(defaults.managed.at(-1).pack, 'dsh-mobile-plugin')
   assert.equal(defaults.allowPrerelease, false)
 
   const custom = normalizeConfig({

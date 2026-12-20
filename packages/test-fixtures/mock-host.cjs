@@ -13,7 +13,6 @@
  * `--plain` / `--tailscale` 仍被接受（兼容旧测试脚本），但明文已是唯一模式。
  * 这是仅用于本地开发/测试的 Mock 宿主：不用于生产；显式 `--production` 会拒绝启动。
  */
-/* eslint-env node, es2021 */
 
 const fs = require('node:fs');
 const http = require('node:http');

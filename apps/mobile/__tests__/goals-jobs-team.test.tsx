@@ -110,7 +110,7 @@ const historyDerive: {
     lookback: null,
     projection: string,
   ) => unknown[];
-} = require('../../../lib/mobile/history-derive.js');
+} = require('../../../packages/dsh-mobile-plugin/lib/mobile/history-derive.js');  // 宿主搬进 packages/dsh-mobile-plugin
 
 const testHelpers: {
   freePort: () => Promise<number>;

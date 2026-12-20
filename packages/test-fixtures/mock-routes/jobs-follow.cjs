@@ -1,4 +1,3 @@
-/* eslint-env node, es2020 */
 /**
  * Mock 路由：GET /api/mobile/v1/jobs/follow?sessionId=&jobId=&from=（SSE）。
  * 回 opened / output / status 三帧后关闭；任务不存在回 404 job-not-found。

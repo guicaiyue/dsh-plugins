@@ -1,4 +1,3 @@
-/* eslint-env node, es2021 */
 'use strict';
 
 /**

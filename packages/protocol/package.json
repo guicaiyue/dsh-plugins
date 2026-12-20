@@ -56,7 +56,8 @@
   ],
   "scripts": {
     "test": "node --test test/*.test.cjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "verify": "pnpm run test && pnpm run typecheck"
   },
   "dependencies": {
     "@noble/ciphers": "^2.5.0",

@@ -8,7 +8,6 @@
  *    缺字节 finish 400 incomplete、跨 wire 400 wire-mismatch；
  *  - 两种 wire 共用 finish 落盘回执（按 uploadId 回放）与 abort 清理。
  */
-/* eslint-env node, es2021 */
 
 const CHUNK_BYTES = 256 * 1024;
 const CHUNK_MAX_BYTES = 2 * 1024 * 1024;

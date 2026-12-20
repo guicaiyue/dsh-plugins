@@ -1,0 +1,10 @@
+{
+  "name": "remote-engine",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "packages/remote-engine",
+  "tags": [
+    "type:shared",
+    "stack:javascript"
+  ]
+}

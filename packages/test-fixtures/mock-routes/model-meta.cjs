@@ -1,7 +1,6 @@
 // Mock：模型公开资料（/model-meta）与自建渠道模型能力写入（/model-meta/apply）。
 // 与 lib/mobile/model-meta.js + lib/mobile/model-caps.js 的行为保持一致，供 App 端联调。
 'use strict';
-/* eslint-env node, es2022 */
 
 const MODEL_LEVELS = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 const MAX_TOKENS = 10000000;

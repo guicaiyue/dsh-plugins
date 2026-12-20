@@ -1,4 +1,3 @@
-/* eslint-env node, es2020 */
 /**
  * Mock 路由：后台任务查看与取消。
  *  - POST /api/mobile/v1/jobs/cancel：把运行中的任务标记为 killed 并广播 session/jobs；

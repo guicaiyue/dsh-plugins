@@ -11,6 +11,7 @@
     "dsh": "^0.2.2-rc.1 || ^0.3.0-rc.1"
   },
   "scripts": {
-    "mock-host": "node mock-host.cjs"
+    "mock-host": "node mock-host.cjs",
+    "verify": "node --check mock-host.cjs"
   }
 }

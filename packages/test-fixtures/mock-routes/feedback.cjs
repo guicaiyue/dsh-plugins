@@ -1,4 +1,3 @@
-/* eslint-env node, es2020 */
 /**
  * Mock 路由：POST /api/mobile/v1/feedback 与 GET /api/mobile/v1/feedback/thread。
  */

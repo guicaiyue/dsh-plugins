@@ -5,7 +5,6 @@
  * POST body { enabled: boolean } 切换；非布尔 400 bad-request「enabled 必须是布尔值」。
  * 状态只存在内存 ctx.mockExtras.narrationEnabled，mock 重启即恢复关闭。
  */
-/* eslint-env node, es2021 */
 
 function bad(ctx, message) {
   ctx.sendJson(ctx.res, 400, {

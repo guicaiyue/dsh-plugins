@@ -1,0 +1,10 @@
+{
+  "name": "test-fixtures",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "packages/test-fixtures",
+  "tags": [
+    "type:shared",
+    "stack:javascript"
+  ]
+}

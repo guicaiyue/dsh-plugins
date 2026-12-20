@@ -1,3 +1,5 @@
+// 本测试验的就是「发布出去的那些入口能按包名解析」，所以这里必须写包名而不是相对路径。
+/* eslint-disable @nx/enforce-module-boundaries -- 导出面测试的对象就是包名解析 */
 // 协议包导出面自测：contracts 零加密依赖、legacy 兼容层与根入口组合。
 'use strict';
 

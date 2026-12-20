@@ -25,7 +25,8 @@
     "README.md"
   ],
   "scripts": {
-    "test": "node --test test/*.test.cjs"
+    "test": "node --test test/*.test.cjs",
+    "verify": "pnpm run test"
   },
   "keywords": [
     "dsh",
