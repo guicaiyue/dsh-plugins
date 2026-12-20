@@ -10,9 +10,10 @@ guicaiyue 的 DeepSeek Harness 插件 monorepo。**代码库是一份，安装�
 | [`packages/dsh-leftpanel`](packages/dsh-leftpanel)                             | `@xirizhi/dsh-leftpanel`               | 左侧菜单「集合」行 + 双列卡片                                                |
 | [`packages/dsh-context-domains`](packages/dsh-context-domains)                 | `dsh-context-domains`                  | 会话顶部领域条 + 设置页领域管理                                              |
 | [`packages/dsh-archify-projects`](packages/dsh-archify-projects)               | `dsh-archify-projects`                 | 架构建模工作台                                                               |
-| [`packages/dsh-horon`](packages/dsh-horon)                                     | `dsh-horon`                            | Horon 记忆图谱插件：`horon` 工具、生命周期钩子、控制台面板与一键运行时       |
+| [`packages/dsh-horon`](packages/dsh-horon)                                     | `dsh-horon`                            | Horon 记忆图谱插件：`horon` 工具、生命周期钩子、驾驶舱页面与一键运行时       |
+| [`packages/dsh-cockpit`](packages/dsh-cockpit)                                 | `dsh-cockpit`                          | 统一驾驶舱：一个入口，标签页集成各插件的页面                                |
 | [`packages/dsh-credentials-vaultwarden`](packages/dsh-credentials-vaultwarden) | `@xirizhi/dsh-credentials-vaultwarden` | Vaultwarden 凭证 provider：用私有 Vaultwarden 账号透明替换 DSH 凭证能力      |
-| [`packages/dsh-plugin-updater`](packages/dsh-plugin-updater)                   | `@xirizhi/dsh-plugin-updater`          | 插件升级管理器：在 Plugins 页检查并升级其它插件（GitHub Releases，不走 npm） |
+| [`packages/dsh-plugin-updater`](packages/dsh-plugin-updater)                   | `@xirizhi/dsh-plugin-updater`          | 插件更新管理器：在驾驶舱检查并更新其它插件（GitHub Releases，不走 npm）      |
 
 每个包自己的约束、开发与验证细节以包内 `AGENTS.md` / `README.md` 为准。
 
@@ -32,6 +33,7 @@ dsh plugin --profile web add @xirizhi/dsh-leftpanel
 dsh plugin --profile web add dsh-context-domains
 dsh plugin --profile web add dsh-archify-projects
 dsh plugin --profile web add dsh-horon
+dsh plugin --profile web add dsh-cockpit
 dsh plugin --profile web add @xirizhi/dsh-credentials-vaultwarden
 dsh plugin --profile web add @xirizhi/dsh-plugin-updater
 ```
@@ -53,9 +55,9 @@ dsh plugin --profile web add link:/absolute/path/to/dsh-plugins/packages/<包目
 
 > **`dsh-credentials-vaultwarden` 注意**：它替换 DSH 内置凭证 provider。回退必须停用/卸载**整个 bundle**，只停用 `credentials-vaultwarden` 行会没有 provider；首次启动要求 Vaultwarden 可达，`password` 明文写在 profile `cordis.patch.yml` 中且 `dsh --dump-config` 可见。详见[包内 README](packages/dsh-credentials-vaultwarden/README.md)。
 
-### 插件升级（GitHub Releases，不走 npm）
+### 插件更新（GitHub Releases，不走 npm）
 
-`dsh-plugin-updater` 在 Plugins 页新增「插件升级」标签，默认管理上面五个插件。它读取
+`dsh-plugin-updater` 在驾驶舱新增「插件更新」页面，默认管理上面六个插件。它读取
 本仓库的 GitHub Releases，把版本化 tarball（`<pack>-<version>.tgz`）交给 DSH 自带的
 `pluginManager.installBundle`，profile 依赖会切换到 Release 地址；之后从面板更新不再经过
 npm。npm 发布仍保留为可选镜像，但不是升级路径。
@@ -65,7 +67,7 @@ npm。npm 发布仍保留为可选镜像，但不是升级路径。
 dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-plugin-updater-latest/dsh-plugin-updater.tgz
 ```
 
-打开 **Plugins → 插件升级**：打开时检查一次、之后每 5 分钟自动检查，切回页面或插件状态变化
+打开 **驾驶舱 → 插件更新**：打开时检查一次、之后每 5 分钟自动检查，切回页面或插件状态变化
 也会刷新；也可以点「检查更新」强制查询 GitHub API。某行显示「更新到 x.y.z」时点击即可走内置
 安装对话框。本地 `link:` / `file:` 安装不会被覆盖；没有发布 Release 的插件会显示「尚未发布」，
 推 `<包目录>-v<version>` 标签后自动出现更新。README、配置与限制见
@@ -121,14 +123,9 @@ gh workflow run release.yml -f tag=<包目录>-v<version> -f dry_run=true
 市场条目：`packages/<包目录>/docs/market/guicaiyue__dsh-plugins--packages-<包目录>.yml`。
 改了能力描述/截图后，在包目录里跑 `scripts/market-submit.sh` 更新 awesome-dsh-plugin 的 PR。
 
-### dsh-horon 的额外流水线
+### dsh-horon 的发布
 
-`packages/dsh-horon` 除了通用的包发布，还有两条由 `horon.lock.json` 驱动的流水线：
-
-- [`.github/workflows/horon-artifacts.yml`](.github/workflows/horon-artifacts.yml)：按锁定的上游 commit 构建五平台 `horon-app-<platform>-<commit8>.tar.gz`，发到 Release `horon-<commit8>` 并把 sha256 写回 `packages/dsh-horon/horon.lock.json`（资产地址已是 `guicaiyue/dsh-plugins`）。
-- [`.github/workflows/horon-image.yml`](.github/workflows/horon-image.yml)：构建多架构 Horon 服务镜像推 Docker Hub，并跑 `/api/cli` 与 `/api/hook/Stop` 契约冒烟；需要在仓库配 `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` secret（没配时该 workflow 会跳过构建而不是变红）。
-
-发 npm 插件仍推 `dsh-horon-v<version>` 标签；根 `release.yml` 会额外 checkout 锁定 commit 生成 `skills/`，并给 `dsh-horon` 的 `npm publish` 带上 `--provenance`。
+`packages/dsh-horon` 只提供无服务本地运行时，不再构建服务镜像或预构建产物。`horon.lock.json` 只锁定上游 Horon commit；发 npm 插件推 `dsh-horon-v<version>` 标签，根 `release.yml` 会额外 checkout 锁定 commit 生成 `skills/` 与 `horon-src/`，并给 `dsh-horon` 的 `npm publish` 带上 `--provenance`。
 
 ## DSH 升级清单
 

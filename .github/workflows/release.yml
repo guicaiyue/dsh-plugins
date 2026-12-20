@@ -101,15 +101,18 @@ jobs:
           pnpm nx run "${{ steps.meta.outputs.dir }}:verify"
           pnpm nx run "${{ steps.meta.outputs.dir }}:pack-check"
 
-      # dsh-horon：pack 前从锁定 commit 生成 skills/（git 里没有；未生成会让 npm 包缺手册）
-      - name: Generate package inputs (dsh-horon skills)
+      # dsh-horon：pack 前从锁定 commit 生成 skills/（手册）与 horon-src/（免服务运行时源码）
+      - name: Generate package inputs (dsh-horon skills + source)
         if: steps.meta.outputs.dir == 'dsh-horon'
         run: |
           set -euo pipefail
           cd packages/dsh-horon
-          node scripts/assemble.mjs --repo "$GITHUB_WORKSPACE/.horon-src" --out .build/ctx --skills
+          node scripts/assemble.mjs --repo "$GITHUB_WORKSPACE/.horon-src" --out .build/ctx --skills --source
           for manual in skills/horon-cli/SKILL.md skills/horon-circuit/SKILL.md skills/horon-plugin/SKILL.md; do
             grep -q " $manual\$" <<< "$(npm pack --dry-run 2>&1)" || { echo "missing from the package: $manual"; exit 1; }
+          done
+          for file in horon-src/frontend/cli.py horon-src/run_gateway.py horon-src/requirements.lock.txt horon-src/backend/llm.py; do
+            grep -q " $file\$" <<< "$(npm pack --dry-run 2>&1)" || { echo "missing from the package: $file"; exit 1; }
           done
 
       - name: Pack
