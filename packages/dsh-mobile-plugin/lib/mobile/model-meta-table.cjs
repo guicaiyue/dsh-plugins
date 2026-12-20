@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * 模型参数快照（**静态数据**：自动同步的定时任务已按用户要求移除，改这份文件就是改数据本身）。
+ * 模型参数快照（自动生成，别手改；重新生成见 `scripts/build-model-meta.mjs`）。
  *
  * 来源 models.dev 与 LiteLLM（都是 MIT）。键是**折叠后的模型名**（小写、只留字母数字），
  * 与 `model-meta.js` 的 `foldKey` 逐字一致；一行里只有这几个字段：
