@@ -198,7 +198,7 @@ git tag dsh-context-domains-vX.Y.Z && git push origin main --tags
 | `lib/resolve.js` | 纯函数：选择 → 成员 → 允许/拒绝/遮蔽计划 |
 | `lib/apply.js` | 真正装卸：`restrict` + `guard` + skill 重投，按会话串行 |
 | `lib/http.js` | `/context-domains/api/*` |
-| `client.js` | 领域条、成员弹层、设置页 |
+| `client.js` | 领域条、成员弹层、设置页（`settings.section`） |
 | `docs/` | 发布与上架文档 |
 
 设计与实现记录见 [`DESIGN.md`](DESIGN.md)、契约见 [`SPEC.md`](SPEC.md)。

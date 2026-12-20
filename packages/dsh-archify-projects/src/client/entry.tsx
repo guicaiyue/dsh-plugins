@@ -5,13 +5,11 @@
  * Cordis 插件面；`load({ id, factory })` 的壳由 tsdown 的 banner/footer 生成
  * （见 tsdown.config.ts），这里只管导出。
  *
- * 两个槽：
- *   ① `sidebar.panellist` —— 左侧顶栏的入口图标，`id` 就是面板 id；
- *   ② `main` —— 点开后的整页，`key` 与 `id` 必须一模一样。
+ * 页面只登记到 `dsh-cockpit` 的 `cockpit.page` 子插槽；本插件不再
+ * 注册自己的 `sidebar.panellist` / `main`，统一由驾驶舱管理入口。
  */
 
 import { StudioPage } from './page.js'
-import { PanelIcon } from './panel.js'
 import { DICT, LOCALE_NS } from './locale.js'
 import { installStyles } from './styles.js'
 
@@ -44,28 +42,18 @@ export function apply(ctx: ClientCtx): void {
   ctx.effect(() => ctx.locale.register(LOCALE_NS, DICT), 'dsh-archify-projects: dictionaries')
   const t = ctx.locale.bind(LOCALE_NS)
 
-  // 组件里要拿 t，但 slot 的 props 由框架决定（`main` 不传 t）。
+  // 组件里要拿 t，但 slot 的 props 由框架决定。
   // 在 apply 里包一层得到稳定身份，不在渲染期新建组件类型。
   const Page = (): ReturnType<typeof StudioPage> => <StudioPage t={t} />
 
-  ctx.slots.inject('sidebar.panellist', () =>
+  // 页面只登记到驾驶舱；驾驶舱未安装时子插槽不存在，这个注入保持休眠。
+  ctx.slots.inject('cockpit.page', () =>
     ctx.slots.register(
       {
-        name: 'sidebar.panellist',
-        id: PANEL_ID,
-        order: 16,
-        locale: LOCALE_NS,
-        label: () => t('panel.title'),
-      },
-      PanelIcon,
-    ),
-  )
-
-  ctx.slots.inject('main', () =>
-    ctx.slots.register(
-      {
-        name: 'main',
+        name: 'cockpit.page',
         key: PANEL_ID,
+        order: 16,
+        label: () => t('panel.title'),
         locale: LOCALE_NS,
       },
       Page,

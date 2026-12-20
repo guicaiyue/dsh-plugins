@@ -1549,6 +1549,7 @@ window.__ModuleLoader__.load({
 				// `locale: NS` makes the slot kit hand this component its own `t`, so
 				// the page follows the active locale without an extra inject face (and
 				// declaring one would collide with that prop).
+				// 设置页留在 DSH Settings，不占驾驶舱标签。
 				ctx.slots.inject('settings.section', () => ctx.slots.register({
 					name: 'settings.section',
 					id: SECTION_ID,

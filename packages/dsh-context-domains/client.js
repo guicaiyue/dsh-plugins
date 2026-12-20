@@ -4,7 +4,7 @@
  * 但真正的界面是一条 **贴住会话头下沿的固定横条**（portal 到 body），
  * 只在有会话时出现 —— 新会话与对话是同一个位置。
  * 条上只有领域：● 名称，点一下开关；悬停看成员（技能/工具两段，名字用顿号连起来）。
- * 设置页在 settings.section。
+ * 设置页留在 DSH Settings 的 settings.section，不占驾驶舱标签。
  */
 window.__ModuleLoader__.load({
   id: 'dsh-context-domains',
@@ -1939,8 +1939,8 @@ window.__ModuleLoader__.load({
               name: 'settings.section',
               id: 'context-domains',
               order: 35,
-              locale: NS,
               label: () => t('sectionTitle'),
+              locale: NS,
             },
             DomainsSettings,
           ),
