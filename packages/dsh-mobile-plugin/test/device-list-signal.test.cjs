@@ -33,6 +33,16 @@ const flush = async (turns = 64) => {
   for (let i = 0; i < turns; i += 1) await new Promise((resolve) => setImmediate(resolve));
 };
 
+/** 等待异步推送链落地：setImmediate 轮转不等真实 I/O，CI 负载高时 64 轮不够，按条件轮询。 */
+const waitUntil = async (predicate, timeoutMs = 5000) => {
+  const start = Date.now();
+  while (!predicate()) {
+    if (Date.now() - start > timeoutMs) return false;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  return true;
+};
+
 /** 与宿主 sessions.list 同形的摘要：标题在 projections.values.title 里（顶层 title 会被 listTitle 忽略）。 */
 function mkItem({ sessionId, title, running, updatedAt }) {
   return {
@@ -240,6 +250,7 @@ test('会话清单变化经变更信号总线送到手机那条设备级 SSE 连
     await flush();
     h.tick(500);
     await flush();
+    await waitUntil(() => payloadsOf(res).filter((payload) => payload.type === 'device/list-changed').length >= before + 1);
     const frames = payloadsOf(res).filter((payload) => payload.type === 'device/list-changed');
     assert.equal(frames.length, before + 1, '会话跑完这件事没有到达手机');
     assert.notEqual(frames[frames.length - 1].revision, first.revision, '两次广播的指纹相同，App 会把它当成同一次变更');
@@ -301,6 +312,7 @@ test('工作区单独变化也推一帧 device/workspaces-changed（局域网直
     await flush();
     h.tick(500);
     await flush();
+    await waitUntil(() => workspaceFrames().length >= 2);
     const frames = workspaceFrames();
     assert.equal(frames.length, 2, '桌面端新增工作区必须落到手机上，不能只等兜底轮询');
     assert.notEqual(frames[1].revision, frames[0].revision);
