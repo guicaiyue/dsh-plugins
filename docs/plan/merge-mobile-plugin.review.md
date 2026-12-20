@@ -411,3 +411,123 @@ git 层面安全（`apps/mobile/.gitignore` 挡住了，`git status --ignored` �
 4. **阶段 3.2 与阶段 7 的次序**：`repository.url` 后置。
 5. **§6 验收**：A5 改成列名断言、B6/B7/B8/B10 的前提重写、A4 的 315 降级、S4 的 grep 冲突。
 6. **§2.1 / §3.5 的「热重载不受影响」**与 **§2/§1.3/阶段 4.1 的文件计数**：改成实测值。
+
+---
+
+## 8. 第二轮定向复核（D1–D7 闭环）
+
+> 范围：只核 D1–D7 闭环、3 处部分不采纳、planner 自报的未闭环点、以及「阶段 0–2 会不会跑不通」。不重评方向，不新增应修清单。
+> 复核对象：`docs/plan/merge-mobile-plugin.md` @ 1420 行（含 §0.0 / §3.10 重写 / §3.11 / §6.5 / §13）。
+> 实验环境：在 `/tmp/mg2` 按新 §4.1 的 rsync 参数重建合并布局（宿主 → `packages/dsh-mobile-plugin/`，兄弟包 → `packages/{protocol,remote-engine,test-fixtures,devtools}`，apps → `apps/{mobile,panel}`，`pnpm-workspace.yaml` 在 `/tmp/mg2`，`node_modules/@dsh-mobile/*` 指向**副本内**的包，`typescript`/`@noble` 软链到源仓），两仓仍零改动（`git diff --shortstat` 保持 `79 files changed`）。
+
+### 结论：**有条件通过**
+
+D2 / D4 / D5 / D6 / D7 **闭环**，D1 的 A 组（含 A′）、B-2 组、C 组、D 组 **闭环**，S1 / S7 两处「不采纳」**成立**（S1 是我错、planner 对）。剩 **3 条未闭环**，都落在 D1 的 `check-docs` 一行与 D3 的一处残余上，且**都不影响阶段 0–2**。
+
+### 8.1 未闭环条目（3 条）
+
+**N1 · `check-docs` 的修法在 §3.10-B2 里写少了 3 处，按表改会得到「绿但只校验 1 个文档」**
+
+- 位置：`merge-mobile-plugin.md:705`（B-2 表 check-docs 行只写 `:146,177`）、`:1193`（§6.5 修后记录）。
+- 证据：`check-docs.mjs` 决定「验哪些文件、按哪个根解链接」的是四处，不是两处：
+
+```
+$ grep -n "PLUGIN\|path.join(ROOT" /tmp/mg2/packages/dsh-mobile-plugin/scripts/check-docs.mjs | sed -n '1,12p'
+22: PLUGIN = path.resolve(...)          ← 我按表加的两个常量
+23: ROOT   = repoPaths().root
+81: const baseDir = path.dirname(path.join(ROOT, file));   ← ① 链接基准仍按 ROOT
+104: const relative = path.relative(ROOT, abs)...            ← ②
+189: for (const file of coreFiles) { const abs = path.join(ROOT, file);  ← ③ 逐文件基准
+190:   if (!fs.existsSync(abs)) continue;                     ← ④ 取不到就静默丢
+```
+
+只按 B-2 表改 `146,177`（我实际连 122/123/169/172 一起改了）后跑出来是：
+
+```
+$ cd /tmp/mg2/packages/dsh-mobile-plugin && node scripts/check-docs.mjs
+  核心 Markdown：1 个
+  相对链接：检查 13 条
+  parity 证据：功能对比条目 76：已实现 57 / 部分 3 / 未实现 16
+✔ 文档校验通过          [exit 0]
+```
+
+`24` 个核心文档只剩 `apps/mobile/README.md` 一个被校验，其余 23 个被第 190 行的 `continue` **静默丢掉**，而验收 B6 只要求 `exit 0` ⇒ 这条路会被判绿。把基准按文件传进去（`file.startsWith('apps/') ? ROOT : PLUGIN`，并把 `baseRoot` 透传到 `checkFileLinks` 的 81/104 行）后才是真绿：
+
+```
+$ cd /tmp/mg2/packages/dsh-mobile-plugin && node scripts/check-docs.mjs
+  核心 Markdown：23 个
+  相对链接：检查 57 条（忽略 … 48 条）
+✔ 文档校验通过          [exit 0]
+```
+
+- 要求：B-2 表那一行改成「`:81,104,146,177,189` + 把 base 透传进 `checkFileLinks`」，并在 §6.2 B6 加一条**断言条数**（`核心 Markdown：23`、`相对链接：57`），否则 B6 的 `exit 0` 挡不住这一类静默降级 —— 这正是 B10 已经在防的同一个毛病（`check-api-contract` 的「未检查（app 缺失）」）。
+
+**N2 · §6.5 的 check-docs 记录自相矛盾、且两个数都对不上**
+
+- 位置：`:1193`（`核心 Markdown：22 个` / `相对链接：检查 44 条` / `✔ 文档校验通过`）。
+- 证据：`22` 只在**把 `monorepo-maintenance-plan.md` 排除出包**时出现，而那个状态 `check-docs` 必红 —— 我按 D2 的做法把该文档移走复现：
+
+```
+$ cd /tmp/mg2/packages/dsh-mobile-plugin && mv docs/monorepo-maintenance-plan.md /tmp/x && node scripts/check-docs.mjs
+  核心 Markdown：22 个
+  相对链接：检查 56 条
+文档校验失败（1 项）：
+  - README.md: 相对链接目标不存在 → docs/monorepo-maintenance-plan.md     [exit 1]
+```
+
+即：`22 个` 属于「文档不在包内」的状态，`✔ 通过` 属于「文档在包内」的状态，两者不能同时成立；而「文档在包内」的真值是 `23 个 / 57 条`（见 N1）。`44` 这个数我三种状态都没跑出来（旧布局 22 文件时是 44？`/` 拷贝里没复现）。
+- 要求：§6.5 那行的数字换成 `23 / 57`，或直接删掉数字只留「exit 0 + 与 N1 的断言条数一致」。D2 的判定本身不受影响（见 8.2）。
+
+**N3 · D3 的 15 条改名清单少一处待定性：`loadProfile` / `loadOverlayPatches` 的第一个参数是不是包身份**
+
+- 位置：`:801-802`（清单第 6、7 条）。
+- 证据：`host.js` 里有 4 处把包名传给外部函数，方案只处置了其中 2 处（`dropBareNameSelfMounts`、`installedDir`）：
+
+```
+$ grep -n "BIN_NAME" host.js | sed -n '1,8p'
+56: const BIN_NAME = 'dsh-mobile-plugin'
+81:   const profile = loadProfile(BIN_NAME, PROFILE_NAME, INSTALL_ANCHOR, home, …)
+100:  const installedDir = join(profileDir, 'node_modules', BIN_NAME)      ← 方案已改（#7）
+102:  const selfPatches = loadOverlayPatches(BIN_NAME, join(PACKAGE_DIR,'cordis.patch.yml'))
+229:  ...dropBareNameSelfMounts(selfPatches, BIN_NAME),                    ← 方案已改（#6）
+247:  ...dropInsertRows(loadOverlayPatches(BIN_NAME, …cordis.mobile-host.yml), …)
+
+$ ls node_modules/@deepseek-ai/dsh-app-boot
+ls: 无法访问 'node_modules/@deepseek-ai/dsh-app-boot': 没有那个文件或目录
+```
+
+`loadProfile`/`loadOverlayPatches` 来自 `@deepseek-ai/dsh-app-boot`，本机未安装，**无法从本仓判定这两个函数拿第一个参数当「展示名/profile 名」还是「包身份」**。我核实过的两个面都是真的：`lib/host-patches.cjs:25` 的 `row.name === binName`（拿错值会摘不掉那行 ⇒ 整棵插件树加载失败）、`host.js:100` 的 `installedDir`（scoped 包装在 `node_modules/@xirizhi/` 下 ⇒ `selfInstalled=false` ⇒ 挂 `lib/impl.js`、丢自更新外壳）。
+- 要求：阶段 7 改名后加一条**必须先跑**的验证：在装了 DSH 的机器上 `grep -n "export function loadProfile\|export function loadOverlayPatches" -A15 <dsh>/node_modules/@deepseek-ai/dsh-app-boot/**/*.js`，确认首参用途；若其中任一按包身份解析，把 `BIN_NAME` 的拆分从 2 处扩到 3–4 处。这条属于「低概率、高代价」，写进 §10 即可，不必改正文。
+
+### 8.2 D1–D7 逐条结论（含我复跑的输出）
+
+| 条目 | 判定 | 我的证据（命令 → 输出） |
+| --- | --- | --- |
+| **D1** A 组 / A′ | **闭环** | A 组 4 行齐全（`:663-666` 含 `gen-e2ee-vectors.cjs:19` 与 `:91`）。A′ 的换根发现在副本里实跑：`node scripts/gen-e2ee-vectors.cjs` → `wrote /tmp/mg2/packages/protocol/vectors/e2ee-vectors.json`，`ls -l` = **2465 字节**，与提交物一致；`check-vectors` 的 tmp 路径也仍绿（它把生成器拷进 `tmp/scripts/`，A′ 的 `findVectorsRoot` 在 tmp 里命中 `tmp/packages/protocol/src/e2ee.js`） |
+| **D1** B-2 组 5 个脚本 | **闭环** | 修前 5 红、修后 5 绿，我逐条复现：`check-vectors` → `✘ 缺少协议 E2EE 真源…` ／ 修后 `✔ …2465 字节`；`sync-route-table` → `✘ 缺少协议路由表…` ／ 修后 `215 条：guarded 213 / anonymous 2；源：packages/dsh-mobile-plugin/lib/routes/mobile-api.js；目标：packages/protocol/src/routes.js`；`sync-protocol-e2ee` → `✘ 不一致（lib/shared/e2ee.js）` ／ 修后 `✔ 一致（…packages/dsh-mobile-plugin/lib/shared/e2ee.js、packages/remote-engine/shared/e2ee.cjs）`；`check-api-contract` → `App client.ts 路径：未检查（app 缺失）` + `✘ 缺少协议路由表` ／ 修后 `112 条字面量 + 0 条模板` + `✔ 严重项 0`；`check-docs` → 见 N1/N2（这是唯一没干净闭环的） |
+| **D1** C 组 `root === pluginRoot` | **闭环** | 副本里未修：`root= /tmp/mg2  pluginRoot= /tmp/mg2  differ? false`（与方案 `:714` 一致）；加 `packages/dsh-mobile-plugin` 候选后：`root= /tmp/mg2  pluginRoot= /tmp/mg2/packages/dsh-mobile-plugin  differ? true`。B11 这条断言可执行 |
+| **D1** D 组 27 个测试 | **闭环（并纠正了我上一轮的结论）** | `remote-route-policy.test.cjs:16-20` 用的是 `path.resolve(__dirname,'..','apps'|'packages',…)`，我上一轮只 grep 了 `path.join` 所以少了它。按 `path.join\|path.resolve` 两种写法重数：A 组 8（e2ee-protocol-sync / feedback / lockfile-sync / mobile-routes / panel-feedback / panel-network-page / panel-skip / panel-update-version）、B 组 19（含 remote-route-policy）、并集 **27** ⇒ 方案 `:721-735` 的 8+19 正确 |
+| **D2** docs 反向处置 | **闭环（方向对）** | 「排除出包会让 check-docs 红」我复现了（见 N2 的命令：`- README.md: 相对链接目标不存在 → docs/monorepo-maintenance-plan.md`，exit 1）。「文档留包内不会让 `findRepoRoot` 提前停在包根」也实测成立：文档在包内时 `repoPaths()` 给出 `root = /tmp/mg2`（不是包根），因为 `findRepoRoot` 从 **devtools 模块**位置向上走，压根不进宿主包。§4.1 删掉 `--exclude docs` 与第 ⑤ 条 rsync 后，pack 仍是 `371 371 IDENTICAL`（上一轮已验证该 rsync 参数不改变产物）。**唯一瑕疵是引用**：方案说「`README.md:26,210`、`EN-README.md:28`、`CONTRIBUTING.md:3` 都链到它」，我 grep 只有 `README.md:210` 与 `CONTRIBUTING.md:3`（另两行是 App 范围的引用块）；且 `CONTRIBUTING.md` 不在 `check-docs` 的 coreFiles 里，所以红只有 README 一条（见 N2） |
+| **D3** 改名 B 支 | **闭环（除 N3）** | `npm view dsh-mobile-plugin` → `0.5.207 / wnluo`；`npm view @xirizhi/dsh-leftpanel version` → `0.1.4`（scope 真实存在）；`npm view @xirizhi/dsh-mobile-plugin` → 404（名字空闲）⇒ 方案 `:783-789` 三条依据全属实。清单第 6/7 两条我按代码核过：`lib/host-patches.cjs:25` `row.name === binName`、`host.js:100` `installedDir = join(profileDir,'node_modules',BIN_NAME)` + `selfInstalled = existsSync(join(installedDir,'package.json'))`，scoped 包名下必假 ⇒ 挂 `lib/impl.js`、丢自更新外壳，**方案描述的后果准确** |
+| **D4** 第 9 条 workflow | **闭环** | `:516` 表第 2 行写了 `extension-registry-scan.yml`：搬入、前缀 `packages/dsh-mobile-plugin/extension-registry/`、`scan-result.json` 改 `$RUNNER_TEMP/`；阶段 6.5 与 §6.1 同步 |
+| **D5** `workflow_run` 名字 | **闭环** | `:509`/`:531-535` 写明按 name 绑定、改 `['verify']`，并给了 PR 级验证（`gh run list --workflow=extension-registry-label.yml`）；R12 单列 |
+| **D6** 7 个 secret | **闭环** | `:1049-1057` 表 7 行（`NPM_TOKEN` + 4 个 `ANDROID_RELEASE_*` + `SHIYAN_DEPLOY_KEY` + `SHIYAN_HOST`），并对「本机只能证明 workflow 引用了它、不能证明旧仓真配了」做了诚实声明；R3 同步 |
+| **D7** `repository.url` 后置 | **闭环** | 阶段 3.2 现写「**只动 3 项**，`repository.url` 留到阶段 7」，并引 `publish.yml:17-22` 作依据；阶段 7.2 与之同一步，另外补了一条我没提的正确约束（不要在旧仓改 `name`，否则旧仓 `v*` 标签会去发新包名） |
+
+### 8.3 三处「部分不采纳」的判定
+
+1. **S1（我错，planner 对）——成立。** 见 8.2 D1-D 组：`remote-route-policy.test.cjs` 用 `path.resolve` 而非 `path.join`，我的 grep 漏了它；8+19=27 才对，阶段 2 的 27 与「13–39 个文件」的估算都跟着成立。
+2. **D2 反向（不 exclude docs、不建 `docs/mobile/`）——成立，且比我的建议好。** 我只盯着 `findRepoRoot` 那条地雷，没算「README 链到该文档」的机会成本；实测两条都站在 planner 这边（排除 → check-docs 红；留包内 → `root` 仍是 `/tmp/mg2`，地雷并未引爆）。我上一轮 D2 的要求「4.1 加 `--exclude docs/monorepo-maintenance-plan.md`」应作废，改由 N1/N2 的条数断言替代。
+3. **S7 选项②（只加 tags、`tools/` 一行不改、删掉 `type:app` 声明）——成立。** `:439` 明确选②，`:1106` Y7 改成「不声明」，`:1305` S17 把「App 的依赖方向没有机器约束」记成已知缺口，`:1275` §9 写「`tools/eslint.boundaries.config.mjs`、`tools/project.json` 一行不改」。全文再无「声明了 type:app 却未生效」的表述（`grep -n type:app` 只剩上述 4 处「不做」的说明）。
+
+### 8.4 planner 自报未闭环点的判定（挑 4 个）
+
+- **`verify` / `pack-check` 的数量是理论值 → 可接受。** 基线我实测：`nx show projects` = **8**、`--with-target verify` = **7**、`--with-target pack-check` = **7**，与 §6.1「当前基线」逐字一致；整合后 13 / 8 的算术成立（7 + 宿主 + 4 共享 + `apps/mobile` = 13；panel 只有 `typecheck`；pack-check = 7 + 宿主 = 8）。A5 已改成「列名断言 + 允许 `nx show projects --with-target` 实测」，这条不再是隐患。
+- **`@xirizhi` scope 写权限只能人确认 → 可接受。** 我能证的都证了（scope 有包、新名 404）；写权限本质上是人的凭据问题，方案已写明由人配 `NPM_TOKEN`。
+- **archify react 降到 19.3.0 未跑 vitest → 已从「未闭环」变成「排进阶段 5.4」。** `:992-994` 给了 `pnpm nx run dsh-archify-projects:test`，C10 与 Y8 都挂了它。判定：**必须按阶段 5 的退出条件执行**，不是「以后再补」；只要它没跑绿，阶段 5 不许关。
+- **`apps/mobile` 的 `engines.node >= 22.11.0` 与根不一致「那句是推理」→ 这条不是推理，可判定。** `tools/check-dsh-compat.mjs:107-112` 是 `fs.readdirSync(PACKAGES)` 一层 + 只看 `packages/*/package.json`，`apps/mobile` 根本不进门禁 ⇒ 「不一致但不阻断」**成立**（剩下的只是清单整洁问题）。
+- 我另外补一条 planner 没列的：**N3**（`loadProfile` / `loadOverlayPatches` 首参语义），属同级别残余，但只在阶段 7 生效。
+
+### 8.5 「阶段 0–2 跑不通的硬错」：**没有**
+
+逐条查过：阶段 1 的 12 个消费者（B-1 7 + B-2 5）覆盖了我原报告找出的全部漏项，每步都给了可跑的 `--check`；阶段 2 的 27 个测试分组与实测一致；阶段 0 已按用户拍板写成「按主题拆提交、不 push、先出 diff 摘要」，`P2` 写成「不迁移、不删除」。N1/N2 的后果都在**阶段 4 之后**才显形（旧布局下 `root === 包根`，改法行为保持，阶段 1 的「输出逐字相同」门禁挡不住也不会误伤）。所以：阶段 0–2 可以开工；N1 必须在阶段 4 之前补进 §3.10-B2 与 B6，否则阶段 4 会拿到一个「绿但只校验 1 个文档」的 check-docs。
