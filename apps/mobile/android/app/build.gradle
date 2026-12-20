@@ -1,0 +1,210 @@
+apply plugin: "com.android.application"
+apply plugin: "org.jetbrains.kotlin.android"
+apply plugin: "com.facebook.react"
+
+/**
+ * Release 签名配置（密钥与口令绝不入库）：
+ *  - 读取 app/android/keystore.properties（本地文件，绝不可提交入库）；
+ *  - 或使用环境变量 DSH_RELEASE_STORE_FILE / DSH_RELEASE_STORE_PASSWORD /
+ *    DSH_RELEASE_KEY_ALIAS / DSH_RELEASE_KEY_PASSWORD（环境变量优先）。
+ *  - storeFile 可写绝对路径，或相对 app/android 的路径。
+ * 缺少任何一项时 release 构建任务会明确失败，不会回退到 debug.keystore。
+ */
+def releaseSigningProperties = new Properties()
+def releaseSigningPropertiesFile = rootProject.file("keystore.properties")
+if (releaseSigningPropertiesFile.exists()) {
+    releaseSigningPropertiesFile.withInputStream { stream ->
+        releaseSigningProperties.load(stream)
+    }
+}
+
+def readReleaseSigningValue = { String propertyKey, String envName ->
+    def envValue = System.getenv(envName)
+    if (envValue != null && envValue.trim()) {
+        return envValue
+    }
+    def propertyValue = releaseSigningProperties.getProperty(propertyKey)
+    return propertyValue != null && propertyValue.trim() ? propertyValue : null
+}
+
+def releaseStoreFileValue = readReleaseSigningValue("storeFile", "DSH_RELEASE_STORE_FILE")
+def releaseStorePasswordValue = readReleaseSigningValue("storePassword", "DSH_RELEASE_STORE_PASSWORD")
+def releaseKeyAliasValue = readReleaseSigningValue("keyAlias", "DSH_RELEASE_KEY_ALIAS")
+def releaseKeyPasswordValue = readReleaseSigningValue("keyPassword", "DSH_RELEASE_KEY_PASSWORD")
+
+def releaseSigningProblems = []
+if (!releaseStoreFileValue) {
+    releaseSigningProblems << "storeFile（keystore.properties）或 DSH_RELEASE_STORE_FILE"
+}
+if (!releaseStorePasswordValue) {
+    releaseSigningProblems << "storePassword（keystore.properties）或 DSH_RELEASE_STORE_PASSWORD"
+}
+if (!releaseKeyAliasValue) {
+    releaseSigningProblems << "keyAlias（keystore.properties）或 DSH_RELEASE_KEY_ALIAS"
+}
+if (!releaseKeyPasswordValue) {
+    releaseSigningProblems << "keyPassword（keystore.properties）或 DSH_RELEASE_KEY_PASSWORD"
+}
+def releaseStoreFile = releaseStoreFileValue ? rootProject.file(releaseStoreFileValue.trim()) : null
+if (releaseStoreFile != null && !releaseStoreFile.exists()) {
+    releaseSigningProblems << "keystore 文件不存在（storeFile / DSH_RELEASE_STORE_FILE）"
+}
+def releaseSigningConfigured = releaseSigningProblems.isEmpty()
+
+/**
+ * This is the configuration block to customize your React Native Android app.
+ * By default you don't need to apply any configuration, just uncomment the lines you need.
+ */
+react {
+    /* pnpm workspace hoisted：依赖可能在仓库根 node_modules（apps/mobile/node_modules 优先）。 */
+    def appNodeModules = file("../../node_modules")
+    def workspaceNodeModules = file("../../../../node_modules")
+    def resolvedNodeModules = new File(appNodeModules, "react-native").exists() ? appNodeModules : workspaceNodeModules
+    reactNativeDir = new File(resolvedNodeModules, "react-native")
+    codegenDir = new File(resolvedNodeModules, "@react-native/codegen")
+    cliFile = new File(resolvedNodeModules, "react-native/cli.js")
+    // pnpm hoisted 布局下 RN 的 hermesc 在根 node_modules/hermes-compiler，而非
+    // react-native/sdks/hermesc；显式指定，避免 release bundle 找不到 hermesc。
+    def hermescDir = new File(resolvedNodeModules, "hermes-compiler/hermesc")
+    if (hermescDir.exists()) {
+        def osName = System.getProperty("os.name", "").toLowerCase()
+        def hermescBinDir = osName.contains("mac") ? "osx-bin" : (osName.contains("win") ? "win64-bin" : "linux64-bin")
+        def hermescBinName = osName.contains("win") ? "hermesc.exe" : "hermesc"
+        def hermescFile = new File(hermescDir, "${hermescBinDir}/${hermescBinName}")
+        if (hermescFile.exists()) {
+            hermesCommand = hermescFile.absolutePath
+        }
+    }
+
+    /* Folders */
+    //   The root of your project, i.e. where "package.json" lives. Default is '../..'
+    // root = file("../../")
+    //   The folder where the react-native NPM package is. Default is ../../node_modules/react-native
+    // reactNativeDir = file("../../node_modules/react-native")
+    //   The folder where the react-native Codegen package is. Default is ../../node_modules/@react-native/codegen
+    // codegenDir = file("../../node_modules/@react-native/codegen")
+    //   The cli.js file which is the React Native CLI entrypoint. Default is ../../node_modules/react-native/cli.js
+    // cliFile = file("../../node_modules/react-native/cli.js")
+
+    /* Variants */
+    //   The list of variants to that are debuggable. For those we're going to
+    //   skip the bundling of the JS bundle and the assets. Default is "debug", "debugOptimized".
+    //   If you add flavors like lite, prod, etc. you'll have to list your debuggableVariants.
+    // debuggableVariants = ["liteDebug", "liteDebugOptimized", "prodDebug", "prodDebugOptimized"]
+
+    /* Bundling */
+    //   A list containing the node command and its flags. Default is just 'node'.
+    // nodeExecutableAndArgs = ["node"]
+    //
+    //   The command to run when bundling. By default is 'bundle'
+    // bundleCommand = "ram-bundle"
+    //
+    //   The path to the CLI configuration file. Default is empty.
+    // bundleConfig = file(../rn-cli.config.js)
+    //
+    //   The name of the generated asset file containing your JS bundle
+    // bundleAssetName = "MyApplication.android.bundle"
+    //
+    //   The entry file for bundle generation. Default is 'index.android.js' or 'index.js'
+    // entryFile = file("../js/MyApplication.android.js")
+    //
+    //   A list of extra flags to pass to the 'bundle' commands.
+    //   See https://github.com/react-native-community/cli/blob/main/docs/commands.md#bundle
+    // extraPackagerArgs = []
+
+    /* Hermes Commands */
+    //   The hermes compiler command to run. By default it is 'hermesc'
+    // hermesCommand = "$rootDir/my-custom-hermesc/bin/hermesc"
+    //
+    //   The list of flags to pass to the Hermes compiler. By default is "-O", "-output-source-map"
+    // hermesFlags = ["-O", "-output-source-map"]
+
+    /* Autolinking */
+    autolinkLibrariesWithApp()
+}
+
+/**
+ * Set this to true to Run Proguard on Release builds to minify the Java bytecode.
+ */
+def enableProguardInReleaseBuilds = false
+
+/**
+ * The preferred build flavor of JavaScriptCore (JSC)
+ *
+ * For example, to use the international variant, you can use:
+ * `def jscFlavor = io.github.react-native-community:jsc-android-intl:2026004.+`
+ *
+ * The international variant includes ICU i18n library and necessary data
+ * allowing to use e.g. `Date.toLocaleString` and `String.localeCompare` that
+ * give correct results when using with locales other than en-US. Note that
+ * this variant is about 6MiB larger per architecture than default.
+ */
+def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
+
+android {
+    ndkVersion rootProject.ext.ndkVersion
+    buildToolsVersion rootProject.ext.buildToolsVersion
+    compileSdk rootProject.ext.compileSdkVersion
+
+    namespace "com.dsh.mobile"
+    defaultConfig {
+        applicationId "com.dsh.mobile"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 597
+        versionName "0.5.178"
+    }
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+        if (releaseSigningConfigured) {
+            release {
+                storeFile releaseStoreFile
+                storePassword releaseStorePasswordValue
+                keyAlias releaseKeyAliasValue
+                keyPassword releaseKeyPasswordValue
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+        release {
+            // 正式签名来自 keystore.properties / 环境变量；缺失时下方 taskGraph 守卫会让构建失败。
+            if (releaseSigningConfigured) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled enableProguardInReleaseBuilds
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+        }
+    }
+}
+
+gradle.taskGraph.whenReady { taskGraph ->
+    def needsReleaseSigning = taskGraph.allTasks.any { task ->
+        task.project.path == project.path && task.name.toLowerCase().contains("release")
+    }
+    if (needsReleaseSigning && !releaseSigningConfigured) {
+        throw new GradleException(
+            "Release 签名未配置，拒绝使用 debug 签名构建。请在 app/android/keystore.properties（不要提交入库）" +
+            "或环境变量中提供：DSH_RELEASE_STORE_FILE / DSH_RELEASE_STORE_PASSWORD / " +
+            "DSH_RELEASE_KEY_ALIAS / DSH_RELEASE_KEY_PASSWORD。缺少：" + releaseSigningProblems.join("；")
+        )
+    }
+}
+
+dependencies {
+    // The version of react-native is set by the React Native Gradle Plugin
+    implementation("com.facebook.react:react-android")
+
+    if (hermesEnabled.toBoolean()) {
+        implementation("com.facebook.react:hermes-android")
+    } else {
+        implementation jscFlavor
+    }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "@dsh-mobile/test-fixtures",
+  "version": "0.1.0",
+  "private": true,
+  "description": "dsh-mobile-plugin 本地联调与 App 集成测试用的 Mock 宿主与 mock 路由夹具",
+  "license": "MIT",
+  "type": "commonjs",
+  "main": "mock-host.cjs",
+  "engines": {
+    "node": ">=18",
+    "dsh": "^0.2.2-rc.1 || ^0.3.0-rc.1"
+  },
+  "scripts": {
+    "mock-host": "node mock-host.cjs"
+  }
+}

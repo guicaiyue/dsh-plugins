@@ -18,3 +18,12 @@ preview.html
 
 # Nx 本地缓存
 .nx/
+
+# 宿主包根的原生产物（本机编过原生助手后会被 git add 带进来）
+/packages/dsh-mobile-plugin/native/
+# tailcat-host 的 Go 构建产物与打包产物
+/build/
+*.tgz
+*.tsbuildinfo
+.build/
+/.dsh/

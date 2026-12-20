@@ -3,6 +3,6 @@ packages:
   - apps/*
 allowBuilds:
   nx: true
-autoInstallPeers: false
+autoInstallPeers: true
 # RN autolinking / Gradle / Metro 需要接近 npm 的扁平 node_modules（见 docs/plan/merge-mobile-plugin.md §3.2）
 nodeLinker: hoisted

@@ -1,0 +1,197 @@
+// 2026-12-14：publicRelayFallback 关掉公用中转保底的开关进 schema 与 configOf（同 mqttFallback：只有显式 false 算关）。
+// 2026-12-14：activityLogFile（可选的真实操作日志路径，默认空 = 不写）进 schema 与 configOf，手机配置口不开放。
+// 2026-12-14：agyTranslationEnabled（dsh-agy-link 译文显示，默认关）进 schema 与 configOf，手机配置口不开放。
+// 2026-12-14：mqttFallback 关掉 MQTT 保底的开关进 schema 与 configOf（只有显式 false 算关，老配置按开）。
+// 2026-11-25：专属回环入口端口进 schema（worker 绑定后落盘、手机配置口不开放）。
+// 固定端口设置随远程连接配置一并保存和投影。
+// 远程控制配置的 schema 与投影：装配层从这里取，不把实现搬回去（状态仓外壳仍在 impl.js）。
+// 通用线路清单只在运行时写入 schema、手机配置口不开放；形状在这里归一，杜绝半截线路进总控。
+// 服务商线路地址（节点小宝 / Tailscale）是运行时字段，不开放给手机改。
+'use strict';
+
+const z = require('@deepseek-ai/schemastery');
+const core = require('./core.js');
+const { normalizeIpVersionPolicy } = require('./net-family.cjs');
+
+/** 通用线路清单最多几条：总控信封有上限，写多了只会拖慢每次同步。 */
+const CUSTOM_ROUTES_LIMIT = 16;
+
+/**
+ * 第三方线路清单的形状归一：只留有地址、传输类型认不出按 http、按地址去重、限量。
+ * 这是运行时字段（接入方写入），不经手机配置口，但要挡住半截/重复数据进总控信封。
+ */
+function customRoutesOf(value) {
+  if (!Array.isArray(value)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const row of value) {
+    if (!row || typeof row !== 'object') continue;
+    const url = typeof row.url === 'string' ? row.url.trim() : '';
+    if (!url || seen.has(url)) continue;
+    seen.add(url);
+    out.push({
+      url,
+      name: typeof row.name === 'string' ? row.name.trim().slice(0, 80) : '',
+      // MQTT / 公用中转也是一条通用线路，归一里必须和 tcp 一样保留，不能退化成 http。
+      transport: row.transport === 'tcp' || row.transport === 'mqtt' || row.transport === 'public' ? row.transport : 'http',
+    });
+    if (out.length >= CUSTOM_ROUTES_LIMIT) break;
+  }
+  return out;
+}
+
+const RemoteControlSettingsSchema = z.object({
+  enabled: z.boolean().default(false),
+  // QUIC 试点开关：默认关，只有这台实例显式置 true 才注入拨号器（判据见 impl.js 的 quicPilotEnabledOf）。
+  quicPilotEnabled: z.boolean().default(false),
+  // 真实操作日志的绝对路径（JSONL，见 mobile/real-activity.cjs）。空串 = 不写；只在本机 relay.json 里配。
+  activityLogFile: z.string().max(500).default(''),
+  // 配合 dsh-agy-link 的自动翻译：显式 true 才把回复正文换成译文、原文进「过程」（见 mobile/agy-translation.cjs）。
+  // 只在本机 relay.json 里配，手机配置口不开放。
+  agyTranslationEnabled: z.boolean().default(false),
+  relayUrl: z.string().default(''),
+  // 完整的中转地址列表，`relayUrls[0]` 恒等于 `relayUrl`（见 docs/relay-multi-address.md）。
+  // 宿主从列表选择并注册一条线路，中选地址写回首项；手机只跟随当前注册线路。
+  relayUrls: z.array(z.string()).default([]),
+  lanEnabled: z.boolean().default(true),
+  // Bonjour 广播的单独开关，默认开；关掉只停发布，不动局域网监听。
+  lanDiscoveryEnabled: z.boolean().default(true),
+  lanPort: z.number().step(1).min(1024).max(65535).default(51887),
+  // 外部穿透软件的固定目标由用户声明；插件内配置的穿透另外自动锁定。
+  lanPortFixed: z.boolean().default(false),
+  // 专属回环入口端口：只监听 127.0.0.1，与局域网端口无关。worker 绑定后由宿主写回，
+  // 手机配置口（relay-control.js 的 configView / configPatch）不开放这一格。
+  tunnelIngressPort: z.number().step(1).min(0).max(65535).default(0),
+  name: z.string().default(''),
+  // 出站网络协议族策略：auto=跟随系统（默认，行为不变）；ipv4-first=出站 WS / 穿透优先走 IPv4；
+  // ipv4-only=只用 IPv4，并且不再产出/上报 IPv6 直连候选。口径统一在 relay/net-family.cjs。
+  ipVersionPolicy: z.union([z.const('auto'), z.const('ipv4-first'), z.const('ipv4-only')]).default('auto'),
+  // 桌面设置页那两颗侧边栏图标（手机 / 电脑）的可见性。默认全开；老 relay.json 没这两格时
+  // 由 configOf 收成 true，界面不会在升级后突然少一颗。只给桌面控制面写，手机端配置口不收。
+  desktopPhoneIcon: z.boolean().default(true),
+  desktopComputerIcon: z.boolean().default(true),
+  // 中转注册密钥（对偶于中转的 TUNNEL_REGISTER_SECRET）。桌面版拿不到 shell
+  // 环境变量，所以它和其他配置一样存在 relay.json（0600），由 /api/relay/config
+  // 在回环上写入；status 与面板都不回显它。
+  registerSecret: z.string().max(512).default(''),
+  // 手机优先用哪条地址：空 = 不指定（按宿主网卡优先级排）。选择只挪候选顺序、不删候选，
+  // 理由与边界见 relay/lan-network.cjs 的 orderCandidates 与 relay.json 那条地图条目。
+  preferredLanAddress: z.string().max(64).default(''),
+  // 用户手填的直连地址（`manualLanUrl`，内网穿透域名）也随候选一起走，见 lan-network.cjs。
+  manualLanUrl: z.string().max(200).default(''),
+  // 用户手填的 IPv6 直连地址（`manualIpv6Url`，形如 `http://[240e::1]:18787`）：与上一条并列，
+  // 只是拨的是 IPv6；网卡扫不到的那条固定地址靠它兜底，候选口径见 lan-network.cjs。
+  manualIpv6Url: z.string().max(200).default(''),
+  // 用户手填的公网 IPv4 地址（形如 `http://1.2.3.4:18787`）：只认 IPv4 字面量，域名/其它交给直连地址。
+  manualIpv4Url: z.string().max(200).default(''),
+  // 用户手填的「TCP 直连」目标（`manualTcpUrl`，形如 `主机:端口` / `http://主机:端口`，IPv6 方括号）。
+  // 与上面两条并列、同样不进 sidecar；它只决定手机用裸 TCP 拨哪个目标（详见 lan-network.cjs）。
+  manualTcpUrl: z.string().max(200).default(''),
+  // 通用线路引擎：第三方线路清单（运行时写入，手机配置口不开放，见 core.js 默认状态）。
+  customRoutes: z.array(z.object({
+    url: z.string().max(300),
+    name: z.string().max(80).default(''),
+    transport: z.union([z.const('http'), z.const('tcp'), z.const('mqtt'), z.const('public')]).default('http'),
+  })).default([]),
+  // MQTT 保底线路的手动开关：只有显式 false 算关；老配置和坏值都按开（与 lanDiscoveryEnabled 同口径）。
+  // 关掉后装配层不建 runner、不拉远端清单、不连公共 broker；手机配置口不开放这一格。
+  mqttFallback: z.boolean().default(true),
+  // MQTT 保底线路的运行时三格：当前 broker WSS 地址、就绪标志、连上的时刻（0 = 从未连上）。
+  // 纯运行时写入（mqtt/wiring.cjs 随就绪状态变化写回），手机配置口不开放（configView 里根本没有）。
+  mqttUrl: z.string().max(300).default(''),
+  mqttConnected: z.boolean().default(false),
+  mqttConnectedAt: z.number().step(1).min(0).default(0),
+  // 同时连上的多个 broker（按内置表顺序）。纯运行时写入，手机配置口不开放。
+  mqttLines: z.array(z.object({
+    url: z.string().max(300),
+    connectedAt: z.number().step(1).min(0).default(0),
+  })).default([]),
+  // 公用中转保底线路的手动开关：只有显式 false 算关；老配置和坏值都按开（与 mqttFallback 同口径）。
+  // 关掉后装配层不拉清单、不建连接；手机配置口不开放这一格。
+  publicRelayFallback: z.boolean().default(true),
+  // 公用中转保底线路的运行时五格：当前服务器地址、就绪标志、连上的时刻、服务器 id、只送文字的能力。
+  // 纯运行时写入（public-relay/wiring.cjs 随就绪状态变化写回），手机配置口不开放，与 mqtt 同口径。
+  publicRelayUrl: z.string().max(300).default(''),
+  publicRelayConnected: z.boolean().default(false),
+  publicRelayConnectedAt: z.number().step(1).min(0).default(0),
+  publicRelayId: z.string().max(120).default(''),
+  publicRelayCapabilities: z.array(z.union([z.const('text')])).default([]),
+  // 节点小宝那条 TCP 线路的外网地址（`域名:端口`，空 = 没接）。用户在面板填一次，之后随通用线路
+  // 清单上报。手机配置口同样不开放：设备端和线路都在节点小宝那边，手机端只该看到一条线路。
+  jdxbUrl: z.string().max(300).default(''),
+  // 内嵌 Tailscale 节点（宿主侧 userspace 节点，官方控制面）：面板提交 auth key 一次后入网。
+  // key 只经本机管理口转给助手、绝不进 relay.json；这三格是开关、入网标记与节点此刻的线路地址。
+  tailscaleEnabled: z.boolean().default(false),
+  tailscaleBound: z.boolean().default(false),
+  tailscaleUrl: z.string().max(300).default(''),
+})
+
+
+function configOf(state) {
+  // 两格必须一起算：`relayUrls` 是完整列表、`relayUrl` 是它的首项（契约见
+  // docs/relay-multi-address.md），任何一处只写一个都会让读的一方看到矛盾的两份值。
+  const relay = core.relayAddressesOf(state)
+  return {
+    enabled: Boolean(state.enabled),
+    // QUIC 试点默认关：缺字段与坏值都按关，只有显式 true 算开（与拨号器的判据同一条）。
+    quicPilotEnabled: state.quicPilotEnabled === true,
+    relayUrl: relay.relayUrl,
+    relayUrls: relay.relayUrls,
+    lanEnabled: Boolean(state.lanEnabled),
+    // 只有显式 false 才算关；老状态文件没这一格、坏值都按开（与历史行为一致）。
+    lanDiscoveryEnabled: state.lanDiscoveryEnabled !== false,
+    lanPort: Number.isInteger(state.lanPort) ? state.lanPort : 51887,
+    lanPortFixed: state.lanPortFixed === true,
+    // 专属入口还没分配时按 0（worker 绑好之后才有值），坏值不能冒充已就绪。
+    tunnelIngressPort: Number.isInteger(state.tunnelIngressPort) && state.tunnelIngressPort > 0 && state.tunnelIngressPort <= 65535 ? state.tunnelIngressPort : 0,
+    name: typeof state.name === 'string' ? state.name : '',
+    // 非法值一律归 auto，老状态文件没有这一格也是 auto。
+    ipVersionPolicy: normalizeIpVersionPolicy(state.ipVersionPolicy),
+    // 没写过的老配置按显示处理：这两颗是入口，不因为升级就凭空消失。
+    desktopPhoneIcon: state.desktopPhoneIcon !== false,
+    desktopComputerIcon: state.desktopComputerIcon !== false,
+    // 密钥只往 sidecar 和状态文件走：status() 单独取字段，
+    // 不会把它回显给手机或日志。
+    registerSecret: typeof state.registerSecret === 'string' ? state.registerSecret : '',
+    preferredLanAddress: typeof state.preferredLanAddress === 'string' ? state.preferredLanAddress : '',
+    manualLanUrl: typeof state.manualLanUrl === 'string' ? state.manualLanUrl.trim().replace(/\/+$/, '') : '',
+    manualIpv6Url: typeof state.manualIpv6Url === 'string' ? state.manualIpv6Url.trim().replace(/\/+$/, '') : '',
+    manualIpv4Url: typeof state.manualIpv4Url === 'string' ? state.manualIpv4Url.trim().replace(/\/+$/, '') : '',
+    manualTcpUrl: typeof state.manualTcpUrl === 'string' ? state.manualTcpUrl.trim().replace(/\/+$/, '') : '',
+    // 运行时线路清单：读盘/写入都过同一层归一，坏值退化成空表（不阻断其它配置）。
+    customRoutes: customRoutesOf(state.customRoutes),
+    activityLogFile: typeof state.activityLogFile === 'string' && state.activityLogFile.length <= 500 ? state.activityLogFile : '',
+    agyTranslationEnabled: state.agyTranslationEnabled === true,
+    // MQTT 保底开关：缺项 / 坏值按开，只有显式 false 算关。
+    mqttFallback: state.mqttFallback !== false,
+    // MQTT 保底线路：连着的 broker 地址与就绪标志；缺项按「没连上」兜底，坏值不冒充就绪。
+    mqttUrl: typeof state.mqttUrl === 'string' ? state.mqttUrl : '',
+    mqttConnected: state.mqttConnected === true,
+    mqttConnectedAt: Number.isFinite(state.mqttConnectedAt) && state.mqttConnectedAt > 0 ? state.mqttConnectedAt : 0,
+    // 多节点清单：坏项丢掉、地址去重、顺序保留；缺项回空表（老状态照旧只走三格）。
+    mqttLines: Array.isArray(state.mqttLines)
+      ? state.mqttLines
+        .filter((line) => line && typeof line.url === 'string' && line.url)
+        .map((line) => ({ url: line.url, connectedAt: Number.isFinite(line.connectedAt) && line.connectedAt > 0 ? line.connectedAt : 0 }))
+        .filter((line, index, rows) => rows.findIndex((row) => row.url === line.url) === index)
+      : [],
+    // 公用中转保底开关：缺项 / 坏值按开，只有显式 false 算关。
+    publicRelayFallback: state.publicRelayFallback !== false,
+    // 公用中转保底线路：坏值按「没连上」兜底，能力只认 text；缺项回空（休眠）。
+    publicRelayUrl: typeof state.publicRelayUrl === 'string' ? state.publicRelayUrl : '',
+    publicRelayConnected: state.publicRelayConnected === true,
+    publicRelayConnectedAt: Number.isFinite(state.publicRelayConnectedAt) && state.publicRelayConnectedAt > 0 ? state.publicRelayConnectedAt : 0,
+    publicRelayId: typeof state.publicRelayId === 'string' ? state.publicRelayId : '',
+    publicRelayCapabilities: Array.isArray(state.publicRelayCapabilities)
+      ? state.publicRelayCapabilities.filter((c) => c === 'text')
+      : [],
+    // 用户手填的节点小宝线路地址；同样按空串兜底（没接这条线路）。
+    jdxbUrl: typeof state.jdxbUrl === 'string' ? state.jdxbUrl.trim() : '',
+    // 内嵌 Tailscale：坏值不冒充开着/入网；地址为运行时写入的线路 URL。
+    tailscaleEnabled: state.tailscaleEnabled === true,
+    tailscaleBound: state.tailscaleBound === true,
+    tailscaleUrl: typeof state.tailscaleUrl === 'string' ? state.tailscaleUrl : '',
+  }
+}
+
+module.exports = { RemoteControlSettingsSchema, configOf, customRoutesOf };

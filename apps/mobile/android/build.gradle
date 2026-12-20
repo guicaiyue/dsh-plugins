@@ -1,0 +1,31 @@
+buildscript {
+    ext {
+        buildToolsVersion = "36.0.0"
+        minSdkVersion = 24
+        compileSdkVersion = 36
+        targetSdkVersion = 36
+        ndkVersion = "28.2.13676358"
+        kotlinVersion = "2.3.21"
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath("com.android.tools.build:gradle")
+        classpath("com.facebook.react:react-native-gradle-plugin")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
+    }
+}
+
+apply plugin: "com.facebook.react.rootproject"
+
+// react-native-image-picker 8.3.0 仍以 compileSdk 35 发布，而其传递依赖 fbjni 0.8.1
+// 要求调用方至少 compileSdk 36；与本应用统一到 36，避免 AAR metadata 校验失败。
+subprojects { subproject ->
+    if (subproject.name == "react-native-image-picker") {
+        subproject.afterEvaluate {
+            subproject.android.compileSdk rootProject.ext.compileSdkVersion
+        }
+    }
+}

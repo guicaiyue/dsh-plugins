@@ -1,0 +1,65 @@
+{
+  "name": "@dsh-mobile/protocol",
+  "version": "0.1.0",
+  "private": true,
+  "description": "dsh-mobile-plugin 协议单一真源（阶段 1：选路策略、协议常量、E2EE/bytes、错误码与路由清单快照）",
+  "license": "MIT",
+  "type": "commonjs",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./contracts": {
+      "types": "./src/contracts.d.ts",
+      "require": "./src/contracts/index.js",
+      "default": "./src/contracts/index.js"
+    },
+    "./contracts/api": {
+      "types": "./src/contracts/api/index.ts"
+    },
+    "./contracts/api/*": {
+      "types": "./src/contracts/api/*.ts"
+    },
+    "./legacy": {
+      "types": "./src/legacy.d.ts",
+      "require": "./src/legacy/index.js",
+      "default": "./src/legacy/index.js"
+    },
+    "./e2ee": {
+      "types": "./src/e2ee.d.ts",
+      "require": "./src/e2ee.js",
+      "default": "./src/e2ee.js"
+    },
+    "./bytes": {
+      "types": "./src/bytes.d.ts",
+      "require": "./src/bytes.js",
+      "default": "./src/bytes.js"
+    },
+    "./package.json": "./package.json",
+    "./errors": {
+      "types": "./src/errors.d.ts",
+      "require": "./src/errors.js",
+      "default": "./src/errors.js"
+    },
+    "./routes": {
+      "types": "./src/routes.d.ts",
+      "require": "./src/routes.js",
+      "default": "./src/routes.js"
+    }
+  },
+  "engines": {
+    "node": ">=20.19",
+    "dsh": "^0.2.2-rc.1 || ^0.3.0-rc.1"
+  },
+  "files": [
+    "src/**",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.cjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@noble/ciphers": "^2.5.0",
+    "@noble/hashes": "^2.5.0"
+  }
+}
