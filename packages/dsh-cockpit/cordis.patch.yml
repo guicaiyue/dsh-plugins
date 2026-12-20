@@ -1,0 +1,5 @@
+# 驾驶舱：一个左侧入口 + 一个主页面，把其它插件的页面收进同一个标签页驾驶舱。
+# 页面本身通过 `cockpit.page` 插槽注册（见 client.js 与 README）。
+- insert:
+    - id: dsh-cockpit
+      name: dsh-cockpit
