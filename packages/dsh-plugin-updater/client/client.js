@@ -186,64 +186,52 @@ window.__ModuleLoader__.load({
     }
 
     const CSS = `
-.dsh-pu-cockpit{display:flex;flex-direction:column;gap:10px;height:100%;min-height:0;overflow-y:auto;
-  box-sizing:border-box;padding:16px 20px 24px}
-.dsh-pu-cockpit .dsh-pu{padding:0 0 8px}
-.dsh-pu{display:flex;flex-direction:column;gap:14px;min-width:0;padding:2px 0 24px;
-  color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.5}
-.dsh-pu-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.dsh-pu-heading{display:flex;flex-direction:column;gap:4px;min-width:220px;flex:1 1 320px}
-.dsh-pu-title{margin:0;font-size:15px;font-weight:600;color:var(--dsw-alias-label-primary)}
-.dsh-pu-lede{margin:0;color:var(--dsw-alias-label-secondary);font-size:12.5px}
-.dsh-pu-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--dsw-alias-label-secondary);font-size:11.5px}
-.dsh-pu-repo{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dsw-alias-label-secondary)}
-.dsh-pu-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.dsh-pu-button{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 11px;
-  border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md,8px);
-  background:var(--dsw-alias-bg-layer-1,var(--dsw-alias-bg-base));
-  color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
-.dsh-pu-button:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-base));
-  border-color:var(--dsw-alias-border-l1)}
-.dsh-pu-button:disabled{opacity:.55;cursor:default}
-.dsh-pu-button-primary{border-color:var(--dsw-alias-brand-primary);background:var(--dsw-alias-brand-primary);
-  color:var(--dsw-alias-label-primary-foreground)}
-.dsh-pu-button-primary:hover:not(:disabled){background:var(--dsw-alias-brand-primary);
-  border-color:var(--dsw-alias-brand-primary);filter:brightness(1.06)}
-.dsh-pu-notice{display:flex;align-items:flex-start;gap:8px;padding:9px 11px;border-radius:var(--dsw-radius-md,8px);
-  border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1,var(--dsw-alias-bg-base));
-  color:var(--dsw-alias-label-secondary);font-size:12px}
-.dsh-pu-notice-error{border-color:var(--dsw-alias-label-error);color:var(--dsw-alias-label-error)}
-.dsh-pu-list{list-style:none;display:flex;flex-direction:column;gap:8px;margin:0;padding:0}
-.dsh-pu-card{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;
-  padding:12px 14px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg,10px);
-  background:var(--dsw-alias-bg-layer-1,var(--dsw-alias-bg-base))}
-.dsh-pu-card[data-status="update"]{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 48%,var(--dsw-alias-border-l2))}
-.dsh-pu-card[data-status="local"]{opacity:.88}
-.dsh-pu-card-main{display:flex;flex-direction:column;gap:5px;min-width:220px;flex:1 1 420px}
-.dsh-pu-card-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.dsh-pu-name{font-size:13.5px;font-weight:600;color:var(--dsw-alias-label-primary)}
-.dsh-pu-status{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:999px;
-  border:1px solid var(--dsw-alias-border-l2);font-size:11px;line-height:1;color:var(--dsw-alias-label-secondary);
-  background:var(--dsw-alias-bg-base)}
-.dsh-pu-status-update{border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary)}
-.dsh-pu-status-current{border-color:var(--dsw-alias-state-success-primary);color:var(--dsw-alias-state-success-primary)}
-.dsh-pu-status-missing,.dsh-pu-status-local,.dsh-pu-status-ahead{border-color:var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary)}
-.dsh-pu-package{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;
-  color:var(--dsw-alias-label-secondary);word-break:break-all}
-.dsh-pu-desc{margin:0;color:var(--dsw-alias-label-secondary);font-size:12px}
-.dsh-pu-version-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:2px;
-  color:var(--dsw-alias-label-secondary);font-size:11.5px}
-.dsh-pu-version{font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-primary)}
+.dsh-pu-cockpit{display:flex;flex-direction:column;gap:var(--sp-3);height:100%;min-height:0;overflow-y:auto;
+  box-sizing:border-box;padding:var(--sp-4) var(--sp-4) var(--sp-5)}
+.dsh-pu-cockpit .dsh-pu{padding:0 0 var(--sp-2)}
+.dsh-pu{display:flex;flex-direction:column;gap:var(--sp-3);min-width:0;padding:var(--sp-1) 0 var(--sp-5);
+  color:var(--text);font-size:var(--fs-sm);line-height:var(--lh)}
+.dsh-pu-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap}
+.dsh-pu-heading{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0;flex:1 1 0}
+.dsh-pu-title{margin:0;font-size:var(--fs-md);font-weight:600;color:var(--text)}
+.dsh-pu-lede{margin:0;color:var(--text-2);font-size:var(--fs-xs)}
+.dsh-pu-meta{display:flex;align-items:center;gap:var(--sp-1);flex-wrap:wrap;color:var(--text-2);font-size:var(--fs-2xs)}
+.dsh-pu-repo{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text-2)}
+.dsh-pu-actions{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.dsh-pu-notice{display:flex;align-items:flex-start;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-md);
+  border:1px solid var(--border);background:var(--bg-elev);
+  color:var(--text-2);font-size:var(--fs-xs)}
+.dsh-pu-notice-error{border-color:var(--danger);color:var(--danger)}
+.dsh-pu-list{list-style:none;display:flex;flex-direction:column;gap:var(--sp-2);margin:0;padding:0}
+.dsh-pu-item{--ds-card-pad:var(--sp-3) var(--sp-4);display:flex;align-items:flex-start;justify-content:space-between;
+  gap:var(--sp-4);flex-wrap:wrap}
+.dsh-pu-item[data-status="update"]{border-color:color-mix(in srgb,var(--accent) 48%,var(--border))}
+.dsh-pu-item[data-status="local"]{opacity:.88}
+.dsh-pu-card-main{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0;flex:1 1 0}
+.dsh-pu-card-head{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.dsh-pu-name{font-size:var(--fs-sm);font-weight:600;color:var(--text)}
+.dsh-pu-status{display:inline-flex;align-items:center;height:var(--ctl-xs);padding:0 var(--sp-2);border-radius:var(--r-pill);
+  border:1px solid var(--border);font-size:var(--fs-2xs);line-height:1;color:var(--text-2);
+  background:var(--bg)}
+.dsh-pu-status-update{border-color:var(--accent);color:var(--accent)}
+.dsh-pu-status-current{border-color:var(--ok);color:var(--ok)}
+.dsh-pu-status-missing,.dsh-pu-status-local,.dsh-pu-status-ahead{border-color:var(--border-strong);color:var(--text-2)}
+.dsh-pu-package{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:var(--fs-2xs);
+  color:var(--text-2);word-break:break-all}
+.dsh-pu-desc{margin:0;color:var(--text-2);font-size:var(--fs-xs)}
+.dsh-pu-version-row{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin-top:2px;
+  color:var(--text-2);font-size:var(--fs-2xs)}
+.dsh-pu-version{font-variant-numeric:tabular-nums;color:var(--text)}
 .dsh-pu-version-target{font-variant-numeric:tabular-nums}
-.dsh-pu-source,.dsh-pu-date{color:var(--dsw-alias-label-secondary);font-size:11px}
-.dsh-pu-note{margin:2px 0 0;color:var(--dsw-alias-label-secondary);font-size:11.5px}
-.dsh-pu-card-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;flex:0 0 auto}
-.dsh-pu-empty,.dsh-pu-loading{padding:18px 14px;border:1px dashed var(--dsw-alias-border-l2);
-  border-radius:var(--dsw-radius-lg,10px);color:var(--dsw-alias-label-secondary);font-size:12.5px}
+.dsh-pu-source,.dsh-pu-date{color:var(--text-2);font-size:var(--fs-2xs)}
+.dsh-pu-note{margin:2px 0 0;color:var(--text-2);font-size:var(--fs-2xs)}
+.dsh-pu-card-actions{display:flex;align-items:center;justify-content:flex-end;gap:var(--sp-2);flex-wrap:wrap;flex:0 0 auto}
+.dsh-pu-empty,.dsh-pu-loading{padding:var(--sp-4) var(--sp-3);border:1px dashed var(--border);
+  border-radius:var(--r-lg);color:var(--text-2);font-size:var(--fs-xs)}
 @media (max-width: 720px) {
   .dsh-pu-head{align-items:stretch}
   .dsh-pu-actions{justify-content:flex-start}
-  .dsh-pu-card{padding:11px 12px}
+  .dsh-pu-item{--ds-card-pad:var(--sp-3)}
   .dsh-pu-card-actions{width:100%;justify-content:flex-start}
 }
 `
@@ -387,7 +375,7 @@ window.__ModuleLoader__.load({
               'button',
               {
                 type: 'button',
-                className: 'dsh-pu-button',
+                className: 'ds-btn',
                 onClick: () => load(true, false),
                 disabled: refreshing,
               },
@@ -461,7 +449,7 @@ window.__ModuleLoader__.load({
               'button',
               {
                 type: 'button',
-                className: 'dsh-pu-button',
+                className: 'ds-btn',
                 onClick: () => load(true, false),
                 disabled: refreshing,
                 'aria-busy': refreshing,
@@ -514,7 +502,7 @@ window.__ModuleLoader__.load({
                   'li',
                   {
                     key: pkg.name,
-                    className: 'dsh-pu-card',
+                    className: 'ds-card dsh-pu-item',
                     'data-plugin': pkg.dir,
                     'data-status': pkg.status,
                   },
@@ -574,7 +562,7 @@ window.__ModuleLoader__.load({
                           'button',
                           {
                             type: 'button',
-                            className: 'dsh-pu-button dsh-pu-button-primary',
+                            className: 'ds-btn ds-btn--primary',
                             onClick: () => openInstall(pkg),
                             'data-plugin-action': pkg.action,
                           },
@@ -586,7 +574,7 @@ window.__ModuleLoader__.load({
                           'button',
                           {
                             type: 'button',
-                            className: 'dsh-pu-button',
+                            className: 'ds-btn',
                             onClick: () => props.openPackage(pkg.name),
                           },
                           t('details'),
@@ -670,7 +658,7 @@ window.__ModuleLoader__.load({
 
       return h(
         'div',
-        { className: 'dsh-pu-cockpit' },
+        { className: 'dsh-pu-cockpit dsh-ds' },
         notice,
         h(PluginUpdaterTab, {
           ...props,

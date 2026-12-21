@@ -27,3 +27,7 @@ preview.html
 *.tsbuildinfo
 .build/
 /.dsh/
+
+# 设计检查本地/CI 报告
+design-report.md
+design-report.sarif

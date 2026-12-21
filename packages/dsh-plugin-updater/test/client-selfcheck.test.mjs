@@ -162,3 +162,15 @@ test('client bundle registers the cockpit page and uses only react', async () =>
   for (const cleanup of loaded.effectCleanups) cleanup()
   assert.equal(loaded.styles[0].removed, true)
 })
+
+test('cockpit page opts into the design system components', async () => {
+  const source = await readFile(CLIENT, 'utf8')
+  // The page root carries the design-system scope so role vars (`--bg`, `--fs-*`)
+  // and `.ds-*` kit styles resolve inside the cockpit.
+  assert.match(source, /className: 'dsh-pu-cockpit dsh-ds'/)
+  // Component classes come from the kit; only the layout modifier stays local.
+  assert.match(source, /className: 'ds-card dsh-pu-item'/)
+  assert.match(source, /className: 'ds-btn ds-btn--primary'/)
+  assert.equal(source.includes('dsh-pu-button'), false)
+  assert.equal(source.includes('--dsw-alias-'), false)
+})

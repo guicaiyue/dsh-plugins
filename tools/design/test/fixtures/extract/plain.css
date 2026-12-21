@@ -1,0 +1,10 @@
+/* Fixture: a plain stylesheet file. */
+.card {
+  color: var(--text);
+  font-size: 12px;
+}
+
+.card__title {
+  font-size: 16px;
+  line-height: 1.4;
+}

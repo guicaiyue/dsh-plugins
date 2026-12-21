@@ -1,0 +1,19 @@
+/* 固定宽度阈值 200px */
+.fixed {
+  width: 320px;
+}
+.narrow {
+  width: 120px;
+}
+.fluid {
+  min-width: 50%;
+}
+.calc-width {
+  width: calc(100% - 210px);
+}
+.big-min {
+  min-width: 240px;
+}
+.attr[data-state="open"] {
+  min-width: 200px;
+}

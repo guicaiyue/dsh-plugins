@@ -1,0 +1,8 @@
+url: https://github.com/guicaiyue/dsh-plugins/tree/main/packages/dsh-design-system
+name: guicaiyue/dsh-plugins#dsh-design-system
+category: ui
+description:
+  en: 'Brings the cosyee design system to DSH plugin pages: scoped tokens (.dsh-ds), three designs (stone / mist / paper), a .ds-* component kit, a cockpit gallery page, and a dsh-design skill for future page work.'
+  zh: '把 cosyee 的设计系统带进 DSH 插件页面：作用域令牌（.dsh-ds）、三套设计（stone / mist / paper）、.ds-* 组件、驾驶舱陈列页，以及给后续页面开发用的 dsh-design skill。'
+tarball: https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-design-system-latest/dsh-design-system.tgz
+icon: https://raw.githubusercontent.com/guicaiyue/dsh-plugins/main/packages/dsh-design-system/icon.svg

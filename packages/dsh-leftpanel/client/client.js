@@ -168,38 +168,44 @@ window.__ModuleLoader__.load({
 
 			'.lp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}',
 			'.lp-h1{margin:0;font-size:16px;line-height:24px;font-weight:500}',
-			'.lp-lede{margin:4px 0 0;color:var(--dsw-alias-label-secondary);font-size:12.5px;max-width:560px}',
-			'.lp-btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:var(--dsw-radius-sm,8px);border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:12px;cursor:pointer;white-space:nowrap;flex:none;transition:border-color .15s ease,color .15s ease,background .15s ease}',
-			'.lp-btn:hover:not([disabled]){background:var(--lp-tint);border-color:var(--dsw-alias-border-l4);color:var(--dsw-alias-label-primary)}',
-			'.lp-btn:active:not([disabled]){background:var(--lp-tint-strong)}',
-			'.lp-btn[disabled]{opacity:.5;cursor:default}',
+			'.lp-lede{margin:4px 0 0;color:var(--dsw-alias-label-secondary);font-size:var(--fs-xs,12px);max-width:560px}',
+			// A local action style, not a second button component: the design-system
+			// kit (`.ds-btn`) is an optional plugin, so this page cannot rely on it
+			// being loaded. The class therefore keeps a name no component noun claims.
+			'.lp-act{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:var(--dsw-radius-sm);border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:12px;cursor:pointer;white-space:nowrap;flex:none;transition:border-color .15s ease,color .15s ease,background .15s ease}',
+			'.lp-act:hover:not([disabled]){background:var(--lp-tint);border-color:var(--dsw-alias-border-l4);color:var(--dsw-alias-label-primary)}',
+			'.lp-act:active:not([disabled]){background:var(--lp-tint-strong)}',
+			'.lp-act[disabled]{opacity:.5;cursor:default}',
 			'.lp-meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dsw-alias-label-tertiary);flex-wrap:wrap;margin-top:8px}',
 			'.lp-sep{width:3px;height:3px;border-radius:50%;background:var(--dsw-alias-label-tertiary);opacity:.75;flex:none}',
-			'.lp-err{margin-top:12px;padding:9px 12px;border-radius:var(--dsw-radius-sm,8px);border:1px solid color-mix(in srgb,var(--dsw-alias-state-error-primary) 42%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 10%,transparent);color:var(--dsw-alias-state-error-primary);font-size:12.5px}',
+			'.lp-err{margin-top:12px;padding:9px 12px;border-radius:var(--dsw-radius-sm);border:1px solid color-mix(in srgb,var(--dsw-alias-state-error-primary) 42%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 10%,transparent);color:var(--dsw-alias-state-error-primary);font-size:var(--fs-xs,12px)}',
 
 			'.lp-section{margin-top:22px}',
 			'.lp-section-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}',
 			'.lp-h2{margin:0;font-size:13px;font-weight:600}',
 			'.lp-hint{color:var(--dsw-alias-label-tertiary);font-size:12px}',
-			'.lp-card{border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg,14px);background:var(--dsw-alias-bg-layer-1);overflow:hidden}',
+			// `lp-panel` is the settings-page container box. It is deliberately not
+			// `.lp-card`: the floating menu below must never inherit a settings rule
+			// (see AGENTS.md constraint 1), and the name is not a kit component noun.
+			'.lp-panel{border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1);overflow:hidden}',
 
 			'.lp-row{display:flex;align-items:center;gap:12px;padding:11px 14px;min-width:0}',
 			'.lp-row + .lp-row{border-top:1px solid var(--dsw-alias-border-l2)}',
 			'.lp-row[data-hidden="true"] .lp-name{color:var(--dsw-alias-label-tertiary);text-decoration:line-through;text-decoration-thickness:1px}',
-			'.lp-glyph{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:var(--dsw-radius-sm,8px);background:var(--lp-tint);color:var(--dsw-alias-label-secondary)}',
+			'.lp-glyph{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:var(--dsw-radius-sm);background:var(--lp-tint);color:var(--dsw-alias-label-secondary)}',
 			'.lp-row[data-hidden="true"] .lp-glyph{color:var(--dsw-alias-label-tertiary)}',
 			'.lp-main{flex:1 1 auto;min-width:0}',
-			'.lp-name{display:block;font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+			'.lp-name{display:block;font-size:var(--fs-sm,13px);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
 			'.lp-sub{display:block;margin-top:2px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--lp-mono);font-size:11px}',
-			'.lp-tag{flex:none;font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-tertiary);white-space:nowrap}',
-			'.lp-tag[data-tone="hidden"]{border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 45%,transparent);color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 10%,transparent)}',
+			'.lp-state{flex:none;font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-tertiary);white-space:nowrap}',
+			'.lp-state[data-tone="hidden"]{border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 45%,transparent);color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 10%,transparent)}',
 
-			'.lp-switch{flex:none;position:relative;width:38px;height:22px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:var(--lp-tint);cursor:pointer;padding:0;transition:background .15s ease,border-color .15s ease}',
+			'.lp-switch{flex:none;position:relative;width:38px;height:var(--ctl-xs,20px);border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:var(--lp-tint);cursor:pointer;padding:0;transition:background .15s ease,border-color .15s ease}',
 			'.lp-switch:hover{border-color:var(--dsw-alias-border-l4)}',
-			'.lp-switch[aria-checked="true"]{background:var(--dsw-static-deepseek-500,#4176e6);border-color:transparent}',
-			'.lp-knob{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--dsw-alias-bg-layer-2);box-shadow:0 1px 2px rgba(0,0,0,.22);transition:transform .15s ease}',
-			'.lp-switch[aria-checked="true"] .lp-knob{transform:translateX(16px);background:#fff}',
-			'@media (prefers-reduced-motion:reduce){.lp-knob,.lp-switch,.lp-btn{transition:none}}',
+			'.lp-switch[aria-checked="true"]{background:var(--dsw-alias-state-business-primary);border-color:transparent}',
+			'.lp-knob{position:absolute;top:1px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--dsw-alias-bg-layer-2);box-shadow:var(--dsw-shadow-lv1);transition:transform .15s ease}',
+			'.lp-switch[aria-checked="true"] .lp-knob{transform:translateX(16px);background:var(--dsw-alias-label-on-color)}',
+			'@media (prefers-reduced-motion:reduce){.lp-knob,.lp-switch,.lp-act{transition:none}}',
 
 			// ── collection row + card (styles for the injected sidebar DOM) ──
 			`[${COLLECTION_ATTR}]{position:relative}`,
@@ -219,7 +225,7 @@ window.__ModuleLoader__.load({
 			// `--dsh-sidebar-paint-inset` border its wrapper paints), so the injected
 			// row lines up with its neighbours in both markups: the row box is the
 			// wrapper in 0.2.x and the button in 0.1.x, and only the button is ours.
-			'.lp-coll{display:flex;align-items:center;gap:6px;box-sizing:border-box;width:100%;min-height:32px;padding:5px 9px;border:0;border-inline:3px solid transparent;border-radius:var(--dsw-radius-md,12px);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:14px;line-height:22px;text-align:left;cursor:pointer;transition:background-color .15s ease}',
+			'.lp-coll{display:flex;align-items:center;gap:6px;box-sizing:border-box;width:100%;min-height:32px;padding:5px 9px;border:0;border-inline:3px solid transparent;border-radius:var(--dsw-radius-md);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:14px;line-height:22px;text-align:left;cursor:pointer;transition:background-color .15s ease}',
 			'.lp-coll:hover,.lp-coll[aria-expanded="true"]{background:var(--dsw-alias-interactive-bg-hover)}',
 			'.lp-coll:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-alias-state-business-primary);outline-offset:-2px}',
 			'.lp-coll-glyph{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px}',
@@ -227,7 +233,7 @@ window.__ModuleLoader__.load({
 			// keeps only its glyph and every text part steps out of the way.
 			'.lp-coll[data-collapsed="true"]{width:36px;justify-content:center;padding:0;gap:0;border-inline:0}',
 			'.lp-coll[data-collapsed="true"] .lp-coll-label,'
-			+ '.lp-coll[data-collapsed="true"] .lp-coll-badge,'
+			+ '.lp-coll[data-collapsed="true"] .lp-coll-count,'
 			+ '.lp-coll[data-collapsed="true"] .lp-coll-slash,'
 			+ '.lp-coll[data-collapsed="true"] .lp-coll-item,'
 			+ '.lp-coll[data-collapsed="true"] .lp-coll-chev{display:none}',
@@ -235,7 +241,7 @@ window.__ModuleLoader__.load({
 			'.lp-coll[data-collapsed="true"]{position:relative}',
 			'.lp-coll[data-collapsed="true"][data-has-selection="true"]::after{content:"";position:absolute;right:4px;bottom:5px;width:5px;height:5px;border-radius:50%;background:var(--dsw-alias-state-business-primary)}',
 			'.lp-coll-label{flex:0 0 auto;white-space:nowrap}',
-			'.lp-coll-badge{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:16px;padding:0 4px;border-radius:6px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent);color:var(--dsw-alias-label-tertiary);font-size:11px;line-height:16px;font-variant-numeric:tabular-nums}',
+			'.lp-coll-count{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:16px;padding:0 4px;border-radius:6px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent);color:var(--dsw-alias-label-tertiary);font-size:11px;line-height:16px;font-variant-numeric:tabular-nums}',
 			'.lp-coll-slash{flex:0 0 auto;color:var(--dsw-alias-label-tertiary);margin:0 0}',
 			'.lp-coll-item{flex:0 1 auto;display:inline-flex;align-items:center;gap:6px;min-width:0;color:var(--dsw-alias-label-primary)}',
 			'.lp-coll-item[hidden],.lp-coll-slash[hidden]{display:none}',
@@ -243,25 +249,25 @@ window.__ModuleLoader__.load({
 			'.lp-coll-chev{flex:0 0 auto;margin-left:auto;color:var(--dsw-alias-label-tertiary);display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;transition:color .15s ease}',
 			'.lp-coll:hover .lp-coll-chev,.lp-coll[aria-expanded="true"] .lp-coll-chev{color:var(--dsw-alias-label-secondary)}',
 
-			'.lp-fly{position:fixed;z-index:2147483000;box-sizing:border-box;padding:6px;border-radius:var(--dsw-radius-lg,16px);background:var(--dsw-alias-bg-layer-2);border:var(--dsh-hairline-width,.5px) solid var(--dsw-alias-border-l2);box-shadow:0 3px 8px rgba(0,0,0,.04),0 0 20px rgba(0,0,0,.05);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:14px;line-height:22px}',
+			'.lp-fly{position:fixed;z-index:2147483000;box-sizing:border-box;padding:6px;border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-2);border:var(--dsh-hairline-width,.5px) solid var(--dsw-alias-border-l2);box-shadow:var(--dsw-elevation-prominent);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:14px;line-height:22px}',
 			'.lp-fly[hidden]{display:none}',
 			'.lp-fly-cols{display:grid;grid-template-columns:1fr 1fr;position:relative}',
 			'.lp-fly-cols::before{content:"";position:absolute;left:50%;top:8px;bottom:8px;width:1px;background:var(--dsw-alias-border-l2);transform:translateX(-.5px)}',
 			'.lp-fly-col{display:flex;flex-direction:column;gap:2px;min-width:0;padding:0 2px}',
-			'.lp-fly-item{position:relative;display:flex;align-items:center;gap:8px;width:100%;height:36px;padding:0 9px;border:0;border-radius:var(--dsw-radius-md,12px);background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:14px;line-height:22px;text-align:left;cursor:pointer;transition:background-color .14s ease,color .14s ease}',
+			'.lp-fly-item{position:relative;display:flex;align-items:center;gap:8px;width:100%;height:36px;padding:0 9px;border:0;border-radius:var(--dsw-radius-md);background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:14px;line-height:22px;text-align:left;cursor:pointer;transition:background-color .14s ease,color .14s ease}',
 			'.lp-fly-item:hover,.lp-fly-item[data-focus="true"]{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
 			'.lp-fly-item:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-alias-state-business-primary);outline-offset:-2px}',
 			'.lp-fly-item-glyph{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;color:var(--dsw-alias-label-tertiary)}',
 			'.lp-fly-item-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
 			'.lp-fly-item[data-selected="true"]{background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 10%,transparent);color:var(--dsw-alias-label-primary);font-weight:600}',
 			'.lp-fly-item[data-selected="true"] .lp-fly-item-glyph{color:var(--dsw-alias-state-business-primary)}',
-			'.lp-fly-item[data-selected="true"]::before{content:"";position:absolute;left:0;top:50%;width:2px;height:16px;border-radius:2px;transform:translateY(-50%);background:var(--dsw-alias-state-business-primary)}',
-			'.lp-fly-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;padding:7px 10px 3px;border-top:var(--dsh-hairline-width,.5px) solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-tertiary);font-size:11.5px;line-height:16px}',
+			'.lp-fly-item[data-selected="true"]::before{content:"";position:absolute;left:0;top:50%;width:2px;height:16px;border-radius:var(--dsw-radius-xs);transform:translateY(-50%);background:var(--dsw-alias-state-business-primary)}',
+			'.lp-fly-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;padding:7px 10px 3px;border-top:var(--dsh-hairline-width,.5px) solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-tertiary);font-size:var(--fs-2xs,11px);line-height:16px}',
 			'.lp-fly-foot kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;padding:0 4px;border-radius:4px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 6%,transparent);color:var(--dsw-alias-label-secondary)}',
 			'@media (prefers-reduced-motion:reduce){.lp-coll,.lp-coll-chev,.lp-fly-item{transition:none}}',
 
-			'.lp-empty{padding:20px 14px;text-align:center;color:var(--dsw-alias-label-tertiary);font-size:12.5px}',
-			'.lp-note{margin-top:22px;padding:13px 14px;border-radius:var(--dsw-radius-lg,14px);border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);font-size:12.5px}',
+			'.lp-empty{padding:20px 14px;text-align:center;color:var(--dsw-alias-label-tertiary);font-size:var(--fs-xs,12px)}',
+			'.lp-note{margin-top:22px;padding:13px 14px;border-radius:var(--dsw-radius-lg);border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);font-size:var(--fs-xs,12px)}',
 			'.lp-note b{display:block;margin-bottom:4px;font-size:12px;color:var(--dsw-alias-label-primary)}',
 		].join('\n')
 
@@ -656,7 +662,7 @@ window.__ModuleLoader__.load({
 				function buildRow() {
 					const row = document.createElement('button')
 					row.type = 'button'
-					row.className = 'lp-coll'
+					row.className = 'lp-coll dsh-ds'
 					row.setAttribute(COLLECTION_ATTR, '')
 					row.setAttribute('aria-haspopup', 'dialog')
 					row.setAttribute('aria-expanded', 'false')
@@ -675,7 +681,7 @@ window.__ModuleLoader__.load({
 					label.className = 'lp-coll-label'
 
 					const badge = document.createElement('span')
-					badge.className = 'lp-coll-badge'
+					badge.className = 'lp-coll-count'
 					badge.setAttribute('aria-hidden', 'true')
 
 					const slash = document.createElement('span')
@@ -788,7 +794,7 @@ window.__ModuleLoader__.load({
 				/** Build (once) the floating card. */
 				function buildCard() {
 					const card = document.createElement('div')
-					card.className = 'lp-fly'
+					card.className = 'lp-fly dsh-ds'
 					card.setAttribute(CARD_ATTR, '')
 					card.setAttribute('role', 'dialog')
 					card.hidden = true
@@ -920,7 +926,7 @@ window.__ModuleLoader__.load({
 				function fillRow(items) {
 					if (collectionRow === null) return
 					const label = collectionRow.querySelector('.lp-coll-label')
-					const badge = collectionRow.querySelector('.lp-coll-badge')
+					const badge = collectionRow.querySelector('.lp-coll-count')
 					const slash = collectionRow.querySelector('.lp-coll-slash')
 					const item = collectionRow.querySelector('.lp-coll-item')
 					const itemGlyph = item === null ? null : item.querySelector('.lp-coll-glyph')
@@ -1443,7 +1449,7 @@ window.__ModuleLoader__.load({
 							h('span', { className: 'lp-name' }, panel.label),
 							h('span', { className: 'lp-sub' }, panel.id)),
 						h('span', {
-							className: 'lp-tag',
+							className: 'lp-state',
 							'data-tone': isHidden ? 'hidden' : 'shown',
 						}, isHidden ? tFn('hiddenTag') : tFn('shownTag')),
 						h(Switch, {
@@ -1453,7 +1459,7 @@ window.__ModuleLoader__.load({
 						}))
 					})
 
-					return h('div', { className: 'lp-root' },
+					return h('div', { className: 'lp-root dsh-ds' },
 						h('div', { className: 'lp-head' },
 							h('div', { style: { minWidth: 0 } },
 								h('h1', { className: 'lp-h1' }, tFn('title')),
@@ -1468,7 +1474,7 @@ window.__ModuleLoader__.load({
 										: null)),
 							h('button', {
 								type: 'button',
-								className: 'lp-btn',
+								className: 'lp-act',
 								disabled: hiddenCount === 0 && stale.length === 0,
 								onClick: resetAll,
 							}, tFn('reset'))),
@@ -1485,7 +1491,7 @@ window.__ModuleLoader__.load({
 							h('div', { className: 'lp-section-head' },
 								h('h2', { className: 'lp-h2' }, tFn('panelsTitle')),
 								h('span', { className: 'lp-hint' }, tFn('panelsHint'))),
-							h('div', { className: 'lp-card' },
+							h('div', { className: 'lp-panel' },
 								h('div', {
 									className: 'lp-row',
 									'data-row': 'collection',
@@ -1496,7 +1502,7 @@ window.__ModuleLoader__.load({
 									h('span', { className: 'lp-name' }, tFn('collectionName')),
 									h('span', { className: 'lp-sub' }, tFn('collectionSub'))),
 								h('span', {
-									className: 'lp-tag',
+									className: 'lp-state',
 									'data-tone': current.collection.enabled ? 'shown' : 'hidden',
 								}, current.collection.enabled ? tFn('collectionOn') : tFn('collectionOff')),
 								h(Switch, {
@@ -1513,10 +1519,10 @@ window.__ModuleLoader__.load({
 									h('span', { className: 'lp-hint' }, tFn('staleHint')),
 									h('button', {
 										type: 'button',
-										className: 'lp-btn',
+										className: 'lp-act',
 										onClick: clearStale,
 									}, tFn('staleClear'))),
-								h('div', { className: 'lp-card' },
+								h('div', { className: 'lp-panel' },
 									stale.map((id) => h('div', {
 										key: id,
 										className: 'lp-row',
@@ -1532,13 +1538,13 @@ window.__ModuleLoader__.load({
 							h('div', { className: 'lp-section-head' },
 								h('h2', { className: 'lp-h2' }, tFn('fixedTitle')),
 								h('span', { className: 'lp-hint' }, tFn('fixedHint'))),
-							h('div', { className: 'lp-card' },
+							h('div', { className: 'lp-panel' },
 								FIXED.map((item) => h('div', { key: item.key, className: 'lp-row' },
 									h('span', { className: 'lp-glyph', 'aria-hidden': 'true' }, h(MenuIcon, { size: 15 })),
 									h('span', { className: 'lp-main' },
 										h('span', { className: 'lp-name' }, tFn(item.labelKey)),
 										h('span', { className: 'lp-sub' }, item.seat)),
-									h('span', { className: 'lp-tag' }, tFn('shownTag')))))),
+									h('span', { className: 'lp-state' }, tFn('shownTag')))))),
 
 						h('div', { className: 'lp-note' },
 							h('b', null, tFn('helpTitle')),

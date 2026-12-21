@@ -5,6 +5,13 @@
   "sourceRoot": "packages/dsh-leftpanel",
   "tags": ["type:plugin", "stack:javascript"],
   "targets": {
+    "lint:design": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node ../../tools/design/cli.mjs lint --project . --fail",
+        "cwd": "{projectRoot}"
+      }
+    },
     "pack-check": {
       "executor": "nx:run-commands",
       "options": {

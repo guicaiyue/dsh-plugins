@@ -6,6 +6,7 @@ on:
     tags-ignore: ['**']
   pull_request:
     branches: [main]
+  merge_group:
   workflow_dispatch:
 
 concurrency:
@@ -14,6 +15,7 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: write
 
 jobs:
   verify:
@@ -55,6 +57,84 @@ jobs:
         # 只改 tools/* 配置时 nx affected -t verify 不会跑任何 verify target，
         # 所以这里保留显式调用（也覆盖 workspace: 协议检查）。
         run: pnpm nx run workspace-tools:boundaries
+
+      - name: Compute design base
+        # PR 取 merge-base；merge queue 取队列基线；push 取上一次 main；手动触发回退 origin/main。
+        id: design-base
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          base=""
+          case "$EVENT_NAME" in
+            pull_request)
+              git fetch --no-tags origin "$BASE_REF"
+              base=$(git merge-base HEAD "origin/$BASE_REF")
+              ;;
+            merge_group)
+              base="$MERGE_GROUP_BASE"
+              ;;
+            push)
+              base="$PUSH_BEFORE"
+              ;;
+          esac
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            git fetch --no-tags origin main
+            base=$(git merge-base HEAD origin/main)
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+
+      - name: Design system lint (affected)
+        # 设计检查同样挂在 affected 上：只拦本次改到的包，存量由 baseline 决定。
+        env:
+          DESIGN_BASE: ${{ steps.design-base.outputs.base }}
+        run: pnpm nx affected -t lint:design --base="$DESIGN_BASE" --head=HEAD
+
+      - name: Design baseline freshness
+        # 基线是 ratchet：lint 只拦“比基线多”；--check 抓基线过期（已修掉/豁免却没收回基线）。
+        run: node tools/design/cli.mjs baseline --check
+
+      - name: Design token audit
+        # 主题/模式 parity + WCAG 2.2 对比度；66 项全部达标才放行。
+        run: node tools/design/tokens.mjs audit
+
+      - name: Design system report
+        if: always()
+        continue-on-error: true
+        run: |
+          node tools/design/cli.mjs report --format=markdown --out design-report.md
+          node tools/design/cli.mjs report --format=sarif --out design-report.sarif
+
+      - name: Upload design report
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: design-report
+          path: |
+            design-report.md
+            design-report.sarif
+          if-no-files-found: ignore
+
+      - name: Comment design report on PR
+        if: github.event_name == 'pull_request' && always()
+        continue-on-error: true
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs')
+            if (!fs.existsSync('design-report.md')) return
+            const marker = '<!-- design-system-report -->'
+            const body = marker + '\n' + fs.readFileSync('design-report.md', 'utf8')
+            const { owner, repo } = context.repo
+            const issue_number = context.issue.number
+            const comments = await github.rest.issues.listComments({ owner, repo, issue_number, per_page: 100 })
+            const existing = comments.data.find((comment) => comment.body && comment.body.includes(marker))
+            if (existing) await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body })
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body })
 
       - name: Check DSH compatibility
         # 同上：只改 tools/ 时 affected verify 为空；显式跑引擎范围 + 0.3 移除 API 扫描。

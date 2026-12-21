@@ -481,10 +481,6 @@ window.__ModuleLoader__.load({
 .dshhw-ok::before,.dshhw-warn::before{content:"";flex:none;width:7px;height:7px;margin-top:6px;border-radius:50%;}
 .dshhw-ok::before{background:var(--dsw-alias-state-success-primary);}
 .dshhw-warn::before{background:var(--dsw-alias-state-warn-primary);}
-.dshhw-btn{appearance:none;border:.5px solid var(--dsw-alias-border-l3);background:transparent;color:var(--dsw-alias-label-primary);border-radius:6px;padding:5px 12px;font-size:13px;line-height:20px;cursor:pointer;font-family:inherit;}
-.dshhw-btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);}
-.dshhw-btn:disabled{opacity:.4;cursor:not-allowed;}
-.dshhw-btn-primary{background:var(--dsw-alias-button-primary-fill);border-color:var(--dsw-alias-button-primary-fill);color:var(--dsw-alias-label-primary-foreground);}
 .dshhw-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
 .dshhw-spacer{flex:1;}
 .dshhw-status{font-size:12px;color:var(--dsw-alias-label-secondary);line-height:1.5;}
@@ -516,17 +512,17 @@ window.__ModuleLoader__.load({
 .dshhw-graph-filters .dshhw-input{width:100%;box-sizing:border-box;}
 .dshhw-graph-body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;}
 .dshhw-graph-body.has-detail{grid-template-columns:minmax(0,1fr) 260px;}
-.dshhw-graph-canvas{border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1);overflow:hidden;min-width:0;position:relative;}
+.dshhw-graph-canvas{border:1px solid var(--dsw-alias-border-l1);border-radius:var(--r-sm);background:var(--dsw-alias-bg-layer-1);overflow:hidden;min-width:0;position:relative;}
 .dshhw-graph-svg{display:block;width:100%;height:auto;aspect-ratio:1000/680;max-height:72vh;user-select:none;}
 .dshhw-graph-empty{padding:28px 14px;text-align:center;font-size:12px;line-height:1.6;color:var(--dsw-alias-label-secondary);}
 .dshhw-graph-empty strong{display:block;color:var(--dsw-alias-label-primary);font-size:13px;margin-bottom:4px;}
 .dshhw-graph-link{fill:none;stroke-linecap:round;}
-.dshhw-graph-link-tag{stroke-width:.8;opacity:.24;}
-.dshhw-graph-link-association{stroke:var(--dsw-alias-label-tertiary);stroke-width:.8;stroke-dasharray:1 3;opacity:.22;}
-.dshhw-graph-link-directed{stroke:var(--dsw-alias-label-secondary);stroke-width:1.1;opacity:.55;}
-.dshhw-graph-link-undirected{stroke:var(--dsw-alias-label-tertiary);stroke-width:1;stroke-dasharray:4 3;opacity:.5;}
-.dshhw-graph-link-or{stroke:var(--dsw-alias-state-warn-primary);stroke-width:1.25;opacity:.68;}
-.dshhw-graph-link-inhibition{stroke:var(--dsw-alias-state-error-primary);stroke-width:1.25;stroke-dasharray:5 3;opacity:.68;}
+.dshhw-graph-link--tag{stroke-width:.8;opacity:.24;}
+.dshhw-graph-link--association{stroke:var(--dsw-alias-label-tertiary);stroke-width:.8;stroke-dasharray:1 3;opacity:.22;}
+.dshhw-graph-link--directed{stroke:var(--dsw-alias-label-secondary);stroke-width:1.1;opacity:.55;}
+.dshhw-graph-link--undirected{stroke:var(--dsw-alias-label-tertiary);stroke-width:1;stroke-dasharray:4 3;opacity:.5;}
+.dshhw-graph-link--or{stroke:var(--dsw-alias-state-warn-primary);stroke-width:1.25;opacity:.68;}
+.dshhw-graph-link--inhibition{stroke:var(--dsw-alias-state-error-primary);stroke-width:1.25;stroke-dasharray:5 3;opacity:.68;}
 .dshhw-graph-link-inactive{opacity:.28;}
 .dshhw-graph-link-active{stroke:var(--dsw-alias-brand-primary);stroke-width:1.9;opacity:.95;stroke-dasharray:none;}
 .dshhw-graph-link-focus{stroke:var(--dsw-alias-brand-primary);stroke-width:1.7;opacity:1;stroke-dasharray:none;}
@@ -543,14 +539,13 @@ window.__ModuleLoader__.load({
 .dshhw-graph-legend-item svg{width:12px;height:12px;flex:none;overflow:visible;}
 .dshhw-graph-legend-item strong{color:var(--dsw-alias-label-primary);font-variant-numeric:tabular-nums;}
 .dshhw-graph-legend-sep{width:1px;height:12px;background:var(--dsw-alias-border-l3);}
-.dshhw-graph-detail{border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1);padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:0;}
+.dshhw-graph-detail{border:1px solid var(--dsw-alias-border-l1);border-radius:var(--r-sm);background:var(--dsw-alias-bg-layer-1);padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:0;}
 .dshhw-graph-detail-head{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;}
 .dshhw-graph-detail-head h4{margin:0;font-size:13px;line-height:1.4;word-break:break-word;}
 .dshhw-graph-detail-grid{display:grid;grid-template-columns:88px minmax(0,1fr);gap:4px 8px;font-size:12px;line-height:1.5;margin:0;}
 .dshhw-graph-detail-grid>dt{color:var(--dsw-alias-label-tertiary);margin:0;}
 .dshhw-graph-detail-grid>dd{margin:0;color:var(--dsw-alias-label-primary);word-break:break-word;white-space:pre-wrap;}
 .dshhw-graph-tags{display:flex;flex-wrap:wrap;gap:4px;}
-.dshhw-graph-tag{font-size:11px;line-height:1.5;padding:1px 6px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);}
 .dshhw-graph-detail-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
 @media (max-width:960px){.dshhw-graph-body.has-detail{grid-template-columns:minmax(0,1fr);}}
 @media (max-width:640px){.dshhw-graph-filters{gap:8px;}.dshhw-graph-svg{max-height:none;}}
@@ -695,7 +690,7 @@ window.__ModuleLoader__.load({
       const local = status?.local
       return h(
         'div',
-        { className: 'dshhw-page' },
+        { className: 'dshhw-page dsh-ds' },
         h(Styles),
         h('h3', null, t('title')),
         h('div', { className: 'dshhw-note' }, t('localPanelNote')),
@@ -706,7 +701,7 @@ window.__ModuleLoader__.load({
           { className: 'dshhw-actions' },
           h(
             'button',
-            { type: 'button', className: 'dshhw-btn', disabled: busy, onClick: prepare },
+            { type: 'button', className: 'ds-btn', disabled: busy, onClick: prepare },
             busy ? t('saving') : t('localPrepare'),
           ),
         ),
@@ -792,7 +787,7 @@ window.__ModuleLoader__.load({
       if (draft === undefined) {
         return h(
           'div',
-          { className: 'dshhw-page' },
+          { className: 'dshhw-page dsh-ds' },
           h(Styles),
           h('h3', null, t('sectionTitle')),
           h('div', { className: 'dshhw-note' }, error ?? t('loading')),
@@ -803,7 +798,7 @@ window.__ModuleLoader__.load({
       const local = status?.local ?? data?.local
       return h(
         'div',
-        { className: 'dshhw-page' },
+        { className: 'dshhw-page dsh-ds' },
         h(Styles),
         h('h3', null, t('sectionTitle')),
         h(LocalStatus, { local, t }),
@@ -882,18 +877,18 @@ window.__ModuleLoader__.load({
             { className: 'dshhw-actions' },
             h(
               'button',
-              { type: 'button', className: 'dshhw-btn dshhw-btn-primary', disabled: busy || data?.editable === false, onClick: save },
+              { type: 'button', className: 'ds-btn ds-btn--primary', disabled: busy || data?.editable === false, onClick: save },
               busy ? t('saving') : t('save'),
             ),
             h(
               'button',
-              { type: 'button', className: 'dshhw-btn', disabled: busy || initial === undefined, onClick: () => setDraft({ ...initial }) },
+              { type: 'button', className: 'ds-btn', disabled: busy || initial === undefined, onClick: () => setDraft({ ...initial }) },
               t('reset'),
             ),
             h('span', { className: 'dshhw-spacer' }),
             h(
               'button',
-              { type: 'button', className: 'dshhw-btn', disabled: busy, onClick: prepare },
+              { type: 'button', className: 'ds-btn', disabled: busy, onClick: prepare },
               busy ? t('saving') : t('localPrepare'),
             ),
           ),
@@ -1516,7 +1511,7 @@ window.__ModuleLoader__.load({
               'button',
               {
                 type: 'button',
-                className: 'dshhw-btn dshhw-btn-primary',
+                className: 'ds-btn ds-btn--primary',
                 disabled: writeBusy || !ready,
                 onClick: confirmWrite,
               },
@@ -1526,7 +1521,7 @@ window.__ModuleLoader__.load({
               'button',
               {
                 type: 'button',
-                className: 'dshhw-btn',
+                className: 'ds-btn',
                 disabled: writeBusy,
                 onClick: () => setPendingWrite(undefined),
               },
@@ -1550,7 +1545,7 @@ window.__ModuleLoader__.load({
 
       return h(
         'div',
-        { className: 'dshhw-page' },
+        { className: 'dshhw-page dsh-ds' },
         h(Styles),
         h('h3', null, t('maintTitle')),
         h('div', { className: 'dshhw-note' }, t('maintNote')),
@@ -1570,7 +1565,7 @@ window.__ModuleLoader__.load({
                 {
                   key: name,
                   type: 'button',
-                  className: name === manualName ? 'dshhw-btn dshhw-btn-primary' : 'dshhw-btn',
+                  className: name === manualName ? 'ds-btn ds-btn--primary' : 'ds-btn',
                   onClick: () => setManualName(name),
                 },
                 name,
@@ -1621,7 +1616,7 @@ window.__ModuleLoader__.load({
               'button',
               {
                 type: 'button',
-                className: 'dshhw-btn dshhw-btn-primary',
+                className: 'ds-btn ds-btn--primary',
                 disabled: busy || !ready || args === null,
                 onClick: run,
               },
@@ -1649,7 +1644,7 @@ window.__ModuleLoader__.load({
               'button',
               {
                 type: 'button',
-                className: 'dshhw-btn',
+                className: 'ds-btn',
                 disabled: nodeListBusy || !ready,
                 onClick: listNodes,
               },
@@ -1673,7 +1668,7 @@ window.__ModuleLoader__.load({
               'button',
               {
                 type: 'button',
-                className: 'dshhw-btn',
+                className: 'ds-btn',
                 disabled: nodeDetailBusy || !ready || tokensOf(nodeNames).length === 0,
                 onClick: readNode,
               },
@@ -1739,7 +1734,7 @@ window.__ModuleLoader__.load({
               'button',
               {
                 type: 'button',
-                className: 'dshhw-btn',
+                className: 'ds-btn',
                 disabled:
                   !ready ||
                   writeBusy ||
@@ -1786,7 +1781,7 @@ window.__ModuleLoader__.load({
               'button',
               {
                 type: 'button',
-                className: 'dshhw-btn',
+                className: 'ds-btn',
                 disabled:
                   !ready ||
                   writeBusy ||
@@ -1812,7 +1807,7 @@ window.__ModuleLoader__.load({
               'button',
               {
                 type: 'button',
-                className: 'dshhw-btn',
+                className: 'ds-btn',
                 disabled: tagsBusy || !ready,
                 onClick: loadTags,
               },
@@ -1837,7 +1832,7 @@ window.__ModuleLoader__.load({
               'button',
               {
                 type: 'button',
-                className: 'dshhw-btn',
+                className: 'ds-btn',
                 disabled: !ready || writeBusy || newTag.trim() === '',
                 onClick: askCreateTag,
               },
@@ -1857,7 +1852,7 @@ window.__ModuleLoader__.load({
               'button',
               {
                 type: 'button',
-                className: 'dshhw-btn',
+                className: 'ds-btn',
                 disabled: !ready || writeBusy || deleteTagName.trim() === '',
                 onClick: askDeleteTag,
               },
@@ -1897,7 +1892,7 @@ window.__ModuleLoader__.load({
               'button',
               {
                 type: 'button',
-                className: 'dshhw-btn',
+                className: 'ds-btn',
                 disabled:
                   !ready ||
                   writeBusy ||
@@ -1938,7 +1933,7 @@ window.__ModuleLoader__.load({
               'button',
               {
                 type: 'button',
-                className: 'dshhw-btn',
+                className: 'ds-btn',
                 disabled:
                   !ready ||
                   writeBusy ||
@@ -2063,7 +2058,7 @@ window.__ModuleLoader__.load({
               'button',
               {
                 type: 'button',
-                className: 'dshhw-btn',
+                className: 'ds-btn',
                 disabled: !ready || writeBusy || setTarget.trim() === '' || setValue.trim() === '',
                 onClick: askSet,
               },
@@ -2087,7 +2082,7 @@ window.__ModuleLoader__.load({
                   'button',
                   {
                     type: 'button',
-                    className: 'dshhw-btn',
+                    className: 'ds-btn',
                     onClick: () => setHistory([]),
                   },
                   t('maintHistoryClear'),
@@ -2554,7 +2549,7 @@ window.__ModuleLoader__.load({
       if (data === undefined) {
         return h(
           'div',
-          { className: 'dshhw-page dshhw-graph-page' },
+          { className: 'dshhw-page dshhw-graph-page dsh-ds' },
           h(Styles),
           h('h3', null, t('graphTitle')),
           loading
@@ -2568,7 +2563,7 @@ window.__ModuleLoader__.load({
                   { className: 'dshhw-actions' },
                   h(
                     'button',
-                    { type: 'button', className: 'dshhw-btn dshhw-btn-primary', disabled: loading, onClick: refresh },
+                    { type: 'button', className: 'ds-btn ds-btn--primary', disabled: loading, onClick: refresh },
                     t('graphRetry'),
                   ),
                 ),
@@ -2680,7 +2675,7 @@ window.__ModuleLoader__.load({
                       const source = placedById.get(link.source)
                       const target = placedById.get(link.target)
                       if (source === undefined || target === undefined) return null
-                      const classes = ['dshhw-graph-link', `dshhw-graph-link-${link.kind}`]
+                      const classes = ['dshhw-graph-link', `dshhw-graph-link--${link.kind}`]
                       if (link.status === 'active') classes.push('dshhw-graph-link-active')
                       else if (link.status === 'inactive') classes.push('dshhw-graph-link-inactive')
                       if (
@@ -2981,7 +2976,7 @@ window.__ModuleLoader__.load({
                   'div',
                   { className: 'dshhw-graph-tags' },
                   selected.tags.map((tag) =>
-                    h('span', { key: tag, className: 'dshhw-graph-tag' }, tag),
+                    h('span', { key: tag, className: 'ds-badge' }, tag),
                   ),
                 ),
           ),
@@ -3029,7 +3024,7 @@ window.__ModuleLoader__.load({
               'button',
               {
                 type: 'button',
-                className: 'dshhw-btn',
+                className: 'ds-btn',
                 onClick: () => {
                   setSelectedId(undefined)
                   setReadState(undefined)
@@ -3046,7 +3041,7 @@ window.__ModuleLoader__.load({
               'button',
               {
                 type: 'button',
-                className: 'dshhw-btn dshhw-btn-primary',
+                className: 'ds-btn ds-btn--primary',
                 disabled: activeRead?.loading === true,
                 onClick: readBody,
               },
@@ -3063,7 +3058,7 @@ window.__ModuleLoader__.load({
 
       return h(
         'div',
-        { className: 'dshhw-page dshhw-graph-page' },
+        { className: 'dshhw-page dshhw-graph-page dsh-ds' },
         h(Styles),
         h(
           'div',
@@ -3079,7 +3074,7 @@ window.__ModuleLoader__.load({
             { className: 'dshhw-actions' },
             h(
               'button',
-              { type: 'button', className: 'dshhw-btn', disabled: loading, onClick: refresh },
+              { type: 'button', className: 'ds-btn', disabled: loading, onClick: refresh },
               loading ? t('graphRefreshing') : t('graphRefresh'),
             ),
           ),

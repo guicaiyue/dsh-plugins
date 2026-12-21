@@ -145,7 +145,7 @@ test('client bundle registers the console page and requires only react', async (
   assert.match(source, /event\.key === 'Escape'/)
   assert.match(source, /role: 'alert'/)
 
-  // CSS stays on the .dsh-cv-* prefix with host tokens, never literal colors.
+  // CSS uses design-system components/tokens, never literal colors.
   const cssMatch = /const CSS = `([\s\S]*?)`/.exec(source)
   assert.ok(cssMatch, 'CSS template literal present')
   const css = cssMatch[1]
@@ -190,7 +190,7 @@ test('client bundle registers the console page and requires only react', async (
   // First render is the loading shell: no empty state before data arrives.
   const pageTree = consolePage.component({ t })
   assert.equal(pageTree.type, 'div')
-  assert.equal(pageTree.props.className, 'dsh-cv-page')
+  assert.equal(pageTree.props.className, 'dsh-cv-page dsh-ds')
 
   // Connection settings now live inside the page, not in DSH Settings.
   assert.equal(slotRegisters.some(entry => entry.config.name === 'settings.section'), false)

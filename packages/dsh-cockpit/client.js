@@ -50,12 +50,12 @@ window.__ModuleLoader__.load({
     const CSS = `
 .dwc-root{display:flex;flex-direction:column;height:100%;min-height:0;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:13px/1.5 var(--dsw-font-family,inherit);}
 .dwc-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 20px 10px;border-bottom:1px solid var(--dsw-alias-border-l1);flex:none;}
-.dwc-title{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em;}
+.dwc-title{margin:0;font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;}
 .dwc-sub{margin-top:3px;font-size:12px;color:var(--dsw-alias-label-tertiary);}
 .dwc-count{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary);padding-top:4px;}
 .dwc-tabs{display:flex;gap:4px;padding:8px 16px 0;border-bottom:1px solid var(--dsw-alias-border-l1);flex:none;overflow-x:auto;scrollbar-width:none;}
 .dwc-tabs::-webkit-scrollbar{height:0;}
-.dwc-tab{appearance:none;border:none;border-bottom:2px solid transparent;background:none;color:var(--dsw-alias-label-secondary);padding:7px 12px 8px;cursor:pointer;font:inherit;font-size:12.5px;white-space:nowrap;border-radius:6px 6px 0 0;}
+.dwc-tab{appearance:none;border:none;border-bottom:2px solid transparent;background:none;color:var(--dsw-alias-label-secondary);padding:7px 12px 8px;cursor:pointer;font:inherit;font-size:var(--fs-xs);white-space:nowrap;border-radius:6px 6px 0 0;}
 .dwc-tab:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary);}
 .dwc-tab:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-alias-state-business-primary);outline-offset:-2px;}
 .dwc-tab[aria-selected="true"]{color:var(--dsw-alias-label-primary);border-bottom-color:var(--dsw-alias-brand-primary);font-weight:600;}
@@ -176,7 +176,7 @@ window.__ModuleLoader__.load({
 
       return h(
         'div',
-        { className: 'dwc-root', 'data-dsh-cockpit': '' },
+        { className: 'dwc-root dsh-ds', 'data-dsh-cockpit': '' },
         h(
           'header',
           { className: 'dwc-header' },

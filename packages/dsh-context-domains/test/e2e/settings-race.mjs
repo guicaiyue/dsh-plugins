@@ -274,7 +274,7 @@ try {
   const knownIds = new Set((await api()).value.domains.map((domain) => domain.id))
   const createdUi = await page.evaluate(async () => {
     const before = document.querySelectorAll('.cdx-domain').length
-    document.querySelector('.cdx-side-actions .cdx-btn')?.click()
+    document.querySelector('.cdx-side-actions .ds-btn')?.click()
     await new Promise((resolve) => setTimeout(resolve, 800))
     return {
       before,
@@ -293,7 +293,7 @@ try {
     await wait(100)
   }
   assert.notEqual(uiCreatedId, undefined, '界面新建的领域没有落盘')
-  await page.evaluate(() => document.querySelector('.cdx-btn-danger')?.click())
+  await page.evaluate(() => document.querySelector('.ds-btn--danger')?.click())
   for (let attempt = 0; attempt < 20; attempt += 1) {
     const gone = !(await api()).value.domains.some((domain) => domain.id === uiCreatedId)
     if (gone) break

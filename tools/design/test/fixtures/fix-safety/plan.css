@@ -1,0 +1,10 @@
+/* Fix-safety fixture: off-role/off-scale declarations for plan + idempotence tests. */
+.safety-card {
+  color: #ffffff;
+  font-size: 11.5px;
+  border-radius: 9px;
+}
+
+button {
+  height: 34px;
+}

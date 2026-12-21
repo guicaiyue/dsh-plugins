@@ -1,0 +1,7 @@
+# 设计系统检查的 ratchet 门禁：基线、例外清单、检查器本身
+# 这些文件一改就会影响全仓设计检查的严格程度，必须由设计系统维护者 review。
+
+/design/lint-baseline.json @guicaiyue
+/design/lint-allow.json @guicaiyue
+/tools/design/ @guicaiyue
+/packages/dsh-design-system/design/ @guicaiyue

@@ -1,0 +1,1768 @@
+{
+  "$description": "DSH design system tokens (DTCG-like export from design/model.json)",
+  "$extensions": {
+    "org.dsh.design-system": {
+      "format": "dtcg-draft",
+      "note": "DTCG is still a draft: a token carries one $value, so light/dark and all designs live under $extensions[\"org.dsh.design-system\"].",
+      "design": "stone",
+      "requestedDesign": "stone",
+      "active": "stone",
+      "designs": [
+        "mist",
+        "paper",
+        "stone"
+      ],
+      "defaultMode": "dark",
+      "scalesDesign": "stone",
+      "generatedBy": "node tools/design/tokens.mjs dtcg"
+    }
+  },
+  "color": {
+    "$type": "color",
+    "$description": "Semantic color roles",
+    "accent": {
+      "$type": "color",
+      "$value": "#e8e2d8",
+      "$description": "强调、主要按钮",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "role": "accent",
+          "light": "#2b2723",
+          "dark": "#e8e2d8",
+          "values": {
+            "mist": {
+              "light": "#2f5fb3",
+              "dark": "#9db8e8"
+            },
+            "paper": {
+              "light": "#a85c24",
+              "dark": "#e0a96d"
+            },
+            "stone": {
+              "light": "#2b2723",
+              "dark": "#e8e2d8"
+            }
+          }
+        }
+      }
+    },
+    "bg": {
+      "$type": "color",
+      "$value": "#1b1916",
+      "$description": "会话画布 / 页面底色",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "role": "bg",
+          "light": "#fcfcfb",
+          "dark": "#1b1916",
+          "values": {
+            "mist": {
+              "light": "#f7f8fa",
+              "dark": "#15181c"
+            },
+            "paper": {
+              "light": "#f6f1e8",
+              "dark": "#1e1c19"
+            },
+            "stone": {
+              "light": "#fcfcfb",
+              "dark": "#1b1916"
+            }
+          }
+        }
+      }
+    },
+    "bg-active": {
+      "$type": "color",
+      "$value": "#2d2925",
+      "$description": "按下 / 当前项底色",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "role": "bg-active",
+          "light": "#e9e7e3",
+          "dark": "#2d2925",
+          "values": {
+            "mist": {
+              "light": "#e3e7ed",
+              "dark": "#242931"
+            },
+            "paper": {
+              "light": "#e3dacb",
+              "dark": "#312d28"
+            },
+            "stone": {
+              "light": "#e9e7e3",
+              "dark": "#2d2925"
+            }
+          }
+        }
+      }
+    },
+    "bg-elev": {
+      "$type": "color",
+      "$value": "#24221f",
+      "$description": "浮起的卡片",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "role": "bg-elev",
+          "light": "#ffffff",
+          "dark": "#24221f",
+          "values": {
+            "mist": {
+              "light": "#ffffff",
+              "dark": "#1d2127"
+            },
+            "paper": {
+              "light": "#fffdf8",
+              "dark": "#292622"
+            },
+            "stone": {
+              "light": "#ffffff",
+              "dark": "#24221f"
+            }
+          }
+        }
+      }
+    },
+    "bg-hover": {
+      "$type": "color",
+      "$value": "#302d2a",
+      "$description": "悬停底色",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "role": "bg-hover",
+          "light": "#efeeeb",
+          "dark": "#302d2a",
+          "values": {
+            "mist": {
+              "light": "#eceff3",
+              "dark": "#262b32"
+            },
+            "paper": {
+              "light": "#ece5d8",
+              "dark": "#34302b"
+            },
+            "stone": {
+              "light": "#efeeeb",
+              "dark": "#302d2a"
+            }
+          }
+        }
+      }
+    },
+    "bg-input": {
+      "$type": "color",
+      "$value": "#262320",
+      "$description": "输入框底色",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "role": "bg-input",
+          "light": "#ffffff",
+          "dark": "#262320",
+          "values": {
+            "mist": {
+              "light": "#ffffff",
+              "dark": "#20252b"
+            },
+            "paper": {
+              "light": "#fffdf8",
+              "dark": "#2b2824"
+            },
+            "stone": {
+              "light": "#ffffff",
+              "dark": "#262320"
+            }
+          }
+        }
+      }
+    },
+    "bg-menu": {
+      "$type": "color",
+      "$value": "#2a2723",
+      "$description": "菜单、气泡、对话框",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "role": "bg-menu",
+          "light": "#ffffff",
+          "dark": "#2a2723",
+          "values": {
+            "mist": {
+              "light": "#ffffff",
+              "dark": "#23282f"
+            },
+            "paper": {
+              "light": "#fffdf8",
+              "dark": "#2f2b26"
+            },
+            "stone": {
+              "light": "#ffffff",
+              "dark": "#2a2723"
+            }
+          }
+        }
+      }
+    },
+    "bg-sidebar": {
+      "$type": "color",
+      "$value": "#141210",
+      "$description": "两侧栏（下沉）",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "role": "bg-sidebar",
+          "light": "#f5f4f2",
+          "dark": "#141210",
+          "values": {
+            "mist": {
+              "light": "#eef1f5",
+              "dark": "#0f1216"
+            },
+            "paper": {
+              "light": "#ede6d9",
+              "dark": "#171512"
+            },
+            "stone": {
+              "light": "#f5f4f2",
+              "dark": "#141210"
+            }
+          }
+        }
+      }
+    },
+    "border": {
+      "$type": "color",
+      "$value": "#2e2b28",
+      "$description": "常规分隔线、描边",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "role": "border",
+          "light": "#e7e5e1",
+          "dark": "#2e2b28",
+          "values": {
+            "mist": {
+              "light": "#e1e5ea",
+              "dark": "#272c33"
+            },
+            "paper": {
+              "light": "#e2d9ca",
+              "dark": "#3a3631"
+            },
+            "stone": {
+              "light": "#e7e5e1",
+              "dark": "#2e2b28"
+            }
+          }
+        }
+      }
+    },
+    "border-strong": {
+      "$type": "color",
+      "$value": "#43403c",
+      "$description": "强调描边、输入框边框",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "role": "border-strong",
+          "light": "#d6d3ce",
+          "dark": "#43403c",
+          "values": {
+            "mist": {
+              "light": "#c9d0da",
+              "dark": "#3b424c"
+            },
+            "paper": {
+              "light": "#cec2ae",
+              "dark": "#514b44"
+            },
+            "stone": {
+              "light": "#d6d3ce",
+              "dark": "#43403c"
+            }
+          }
+        }
+      }
+    },
+    "danger": {
+      "$type": "color",
+      "$value": "#ff5d5d",
+      "$description": "危险、错误",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "role": "danger",
+          "light": "#dc2f3f",
+          "dark": "#ff5d5d",
+          "values": {
+            "mist": {
+              "light": "#cf3442",
+              "dark": "#f06a6a"
+            },
+            "paper": {
+              "light": "#c2412f",
+              "dark": "#e46b5c"
+            },
+            "stone": {
+              "light": "#dc2f3f",
+              "dark": "#ff5d5d"
+            }
+          }
+        }
+      }
+    },
+    "dot-attention": {
+      "$type": "color",
+      "$value": "#ff8a3d",
+      "$description": "需要关注",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "role": "dot-attention",
+          "light": "#e2620f",
+          "dark": "#ff8a3d",
+          "values": {
+            "mist": {
+              "light": "#d96b1f",
+              "dark": "#f09a4a"
+            },
+            "paper": {
+              "light": "#c75f1e",
+              "dark": "#e89650"
+            },
+            "stone": {
+              "light": "#e2620f",
+              "dark": "#ff8a3d"
+            }
+          }
+        }
+      }
+    },
+    "dot-running": {
+      "$type": "color",
+      "$value": "#3ddc97",
+      "$description": "运行中 / 成功",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "role": "dot-running",
+          "light": "#0f9d63",
+          "dark": "#3ddc97",
+          "values": {
+            "mist": {
+              "light": "#11935f",
+              "dark": "#4fc99a"
+            },
+            "paper": {
+              "light": "#4f8a3c",
+              "dark": "#8fbf7a"
+            },
+            "stone": {
+              "light": "#0f9d63",
+              "dark": "#3ddc97"
+            }
+          }
+        }
+      }
+    },
+    "new-chat": {
+      "$type": "color",
+      "$value": "#ff8c42",
+      "$description": "新建会话强调色",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "role": "new-chat",
+          "light": "#d9601a",
+          "dark": "#ff8c42",
+          "values": {
+            "mist": {
+              "light": "#2f5fb3",
+              "dark": "#6fa3ef"
+            },
+            "paper": {
+              "light": "#a85c24",
+              "dark": "#e09b5c"
+            },
+            "stone": {
+              "light": "#d9601a",
+              "dark": "#ff8c42"
+            }
+          }
+        }
+      }
+    },
+    "ok": {
+      "$type": "color",
+      "$value": "#3ddc97",
+      "$description": "成功、已就绪（小圆点、勾选、成功提示）",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "role": "ok",
+          "light": "#1c9c68",
+          "dark": "#3ddc97",
+          "values": {
+            "mist": {
+              "light": "#11935f",
+              "dark": "#4fc99a"
+            },
+            "paper": {
+              "light": "#4f8a3c",
+              "dark": "#8fbf7a"
+            },
+            "stone": {
+              "light": "#1c9c68",
+              "dark": "#3ddc97"
+            }
+          }
+        }
+      }
+    },
+    "on-accent": {
+      "$type": "color",
+      "$value": "#1b1916",
+      "$description": "强调色上的文字",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "role": "on-accent",
+          "light": "#f6f2ec",
+          "dark": "#1b1916",
+          "values": {
+            "mist": {
+              "light": "#ffffff",
+              "dark": "#10141a"
+            },
+            "paper": {
+              "light": "#ffffff",
+              "dark": "#1e1c19"
+            },
+            "stone": {
+              "light": "#f6f2ec",
+              "dark": "#1b1916"
+            }
+          }
+        }
+      }
+    },
+    "text": {
+      "$type": "color",
+      "$value": "#ece9e5",
+      "$description": "正文",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "role": "text",
+          "light": "#1d1c1a",
+          "dark": "#ece9e5",
+          "values": {
+            "mist": {
+              "light": "#161a20",
+              "dark": "#e6e9ee"
+            },
+            "paper": {
+              "light": "#2a241c",
+              "dark": "#f1ece4"
+            },
+            "stone": {
+              "light": "#1d1c1a",
+              "dark": "#ece9e5"
+            }
+          }
+        }
+      }
+    },
+    "text-2": {
+      "$type": "color",
+      "$value": "#bcb8b4",
+      "$description": "次要文字",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "role": "text-2",
+          "light": "#4a4845",
+          "dark": "#bcb8b4",
+          "values": {
+            "mist": {
+              "light": "#444b55",
+              "dark": "#b2b8c2"
+            },
+            "paper": {
+              "light": "#5a5145",
+              "dark": "#c7c0b5"
+            },
+            "stone": {
+              "light": "#4a4845",
+              "dark": "#bcb8b4"
+            }
+          }
+        }
+      }
+    },
+    "text-3": {
+      "$type": "color",
+      "$value": "#99958f",
+      "$description": "说明、占位",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "role": "text-3",
+          "light": "#6b6864",
+          "dark": "#99958f",
+          "values": {
+            "mist": {
+              "light": "#616a76",
+              "dark": "#8a919c"
+            },
+            "paper": {
+              "light": "#766c5e",
+              "dark": "#9c958a"
+            },
+            "stone": {
+              "light": "#6b6864",
+              "dark": "#99958f"
+            }
+          }
+        }
+      }
+    },
+    "warn": {
+      "$type": "color",
+      "$value": "#f5a524",
+      "$description": "警告",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "role": "warn",
+          "light": "#a86400",
+          "dark": "#f5a524",
+          "values": {
+            "mist": {
+              "light": "#a06400",
+              "dark": "#e8a93a"
+            },
+            "paper": {
+              "light": "#a06400",
+              "dark": "#e2a54a"
+            },
+            "stone": {
+              "light": "#a86400",
+              "dark": "#f5a524"
+            }
+          }
+        }
+      }
+    }
+  },
+  "scale": {
+    "$description": "Scale tokens (values from the stone design)",
+    "$extensions": {
+      "org.dsh.design-system": {
+        "scalesDesign": "stone",
+        "note": "model.scales currently stores the active design only; step values are exported as DTCG dimensions."
+      }
+    },
+    "ctl": {
+      "$type": "dimension",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "scale": "ctl",
+          "var": "ctl"
+        }
+      },
+      "xs": {
+        "$type": "dimension",
+        "$value": {
+          "value": 20,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "20px"
+          }
+        }
+      },
+      "sm": {
+        "$type": "dimension",
+        "$value": {
+          "value": 24,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "24px"
+          }
+        }
+      },
+      "md": {
+        "$type": "dimension",
+        "$value": {
+          "value": 28,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "28px"
+          }
+        }
+      },
+      "lg": {
+        "$type": "dimension",
+        "$value": {
+          "value": 32,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "32px"
+          }
+        }
+      },
+      "xl": {
+        "$type": "dimension",
+        "$value": {
+          "value": 36,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "36px"
+          }
+        }
+      }
+    },
+    "fs": {
+      "$type": "dimension",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "scale": "fs",
+          "var": "fs"
+        }
+      },
+      "3xs": {
+        "$type": "dimension",
+        "$value": {
+          "value": 10.5,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "10.5px"
+          }
+        }
+      },
+      "2xs": {
+        "$type": "dimension",
+        "$value": {
+          "value": 11,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "11px"
+          }
+        }
+      },
+      "xs": {
+        "$type": "dimension",
+        "$value": {
+          "value": 12,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "12px"
+          }
+        }
+      },
+      "sm": {
+        "$type": "dimension",
+        "$value": {
+          "value": 13,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "13px"
+          }
+        }
+      },
+      "md": {
+        "$type": "dimension",
+        "$value": {
+          "value": 14,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "14px"
+          }
+        }
+      },
+      "lg": {
+        "$type": "dimension",
+        "$value": {
+          "value": 16,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "16px"
+          }
+        }
+      },
+      "xl": {
+        "$type": "dimension",
+        "$value": {
+          "value": 20,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "20px"
+          }
+        }
+      }
+    },
+    "radius": {
+      "$type": "dimension",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "scale": "radius",
+          "var": "r"
+        }
+      },
+      "xs": {
+        "$type": "dimension",
+        "$value": {
+          "value": 4,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "4px"
+          }
+        }
+      },
+      "sm": {
+        "$type": "dimension",
+        "$value": {
+          "value": 6,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "6px"
+          }
+        }
+      },
+      "md": {
+        "$type": "dimension",
+        "$value": {
+          "value": 10,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "10px"
+          }
+        }
+      },
+      "lg": {
+        "$type": "dimension",
+        "$value": {
+          "value": 14,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "14px"
+          }
+        }
+      },
+      "xl": {
+        "$type": "dimension",
+        "$value": {
+          "value": 20,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "20px"
+          }
+        }
+      },
+      "pill": {
+        "$type": "dimension",
+        "$value": {
+          "value": 999,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "999px"
+          }
+        }
+      }
+    },
+    "space": {
+      "1": {
+        "$type": "dimension",
+        "$value": {
+          "value": 4,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "4px"
+          }
+        }
+      },
+      "2": {
+        "$type": "dimension",
+        "$value": {
+          "value": 8,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "8px"
+          }
+        }
+      },
+      "3": {
+        "$type": "dimension",
+        "$value": {
+          "value": 12,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "12px"
+          }
+        }
+      },
+      "4": {
+        "$type": "dimension",
+        "$value": {
+          "value": 16,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "16px"
+          }
+        }
+      },
+      "5": {
+        "$type": "dimension",
+        "$value": {
+          "value": 24,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "24px"
+          }
+        }
+      },
+      "6": {
+        "$type": "dimension",
+        "$value": {
+          "value": 32,
+          "unit": "px"
+        },
+        "$extensions": {
+          "org.dsh.design-system": {
+            "raw": "32px"
+          }
+        }
+      },
+      "$type": "dimension",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "scale": "space",
+          "var": "sp"
+        }
+      }
+    }
+  },
+  "component": {
+    "$description": "Component contracts (kit classes, variants, sizes)",
+    "$extensions": {
+      "org.dsh.design-system": {
+        "count": 51
+      }
+    },
+    "alert": {
+      "$description": "页面内持续显示的提示条",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "alert",
+          "classes": [
+            "ds-alert"
+          ],
+          "variants": [
+            "info",
+            "ok",
+            "warn",
+            "danger"
+          ],
+          "sizes": []
+        }
+      }
+    },
+    "avatar": {
+      "$description": "头像或首字母",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "avatar",
+          "classes": [
+            "ds-avatar"
+          ],
+          "variants": [],
+          "sizes": [
+            "sm",
+            "md",
+            "lg"
+          ]
+        }
+      }
+    },
+    "badge": {
+      "$description": "只读的状态或计数标记，不可点",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "badge",
+          "classes": [
+            "ds-badge",
+            "ds-badge--accent",
+            "ds-badge--danger",
+            "ds-badge--ok",
+            "ds-badge--warn"
+          ],
+          "variants": [
+            "neutral",
+            "accent",
+            "ok",
+            "warn",
+            "danger"
+          ],
+          "sizes": []
+        }
+      }
+    },
+    "breadcrumb": {
+      "$description": "层级路径",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "breadcrumb",
+          "classes": [
+            "ds-breadcrumb"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "button": {
+      "$description": "触发一个动作；一个视图最多一个 primary",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "button",
+          "classes": [
+            "ds-btn",
+            "ds-btn--danger",
+            "ds-btn--ghost",
+            "ds-btn--neutral",
+            "ds-btn--primary",
+            "ds-btn--sm"
+          ],
+          "variants": [
+            "neutral",
+            "ghost",
+            "primary",
+            "danger"
+          ],
+          "sizes": [
+            "sm",
+            "md"
+          ]
+        }
+      }
+    },
+    "card": {
+      "$description": "把一组相关内容装在一个浮起的面里",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "card",
+          "classes": [
+            "ds-card",
+            "ds-card--glass",
+            "ds-card--raised",
+            "ds-card__body",
+            "ds-card__footer",
+            "ds-card__header",
+            "ds-card__title"
+          ],
+          "variants": [
+            "plain",
+            "raised",
+            "glass"
+          ],
+          "sizes": []
+        }
+      }
+    },
+    "checkbox": {
+      "$description": "独立的勾选项，或列表多选",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "checkbox",
+          "classes": [
+            "ds-checkbox",
+            "ds-checkbox__box",
+            "ds-checkbox__input"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "chip": {
+      "$description": "可点、可选或可移除的小标签",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "chip",
+          "classes": [
+            "ds-chip",
+            "ds-chip--accent",
+            "ds-chip--removable",
+            "ds-chip--sm",
+            "ds-chip__body",
+            "ds-chip__label",
+            "ds-chip__remove"
+          ],
+          "variants": [
+            "neutral",
+            "accent"
+          ],
+          "sizes": [
+            "sm",
+            "md"
+          ]
+        }
+      }
+    },
+    "collapsible": {
+      "$description": "可折叠的区块（单个折叠段）",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "collapsible",
+          "classes": [
+            "ds-collapsible",
+            "ds-collapsible__chevron",
+            "ds-collapsible__panel",
+            "ds-collapsible__trigger"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "combobox": {
+      "$description": "可输入过滤的下拉选择",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "combobox",
+          "classes": [
+            "ds-combobox"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "command-palette": {
+      "$description": "全局搜索 / 命令面板",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "command-palette",
+          "classes": [
+            "ds-command"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "context-menu": {
+      "$description": "右键 / 长按菜单",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "context-menu",
+          "classes": [
+            "ds-context-menu"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "date-picker": {
+      "$description": "日期 / 日期范围选择",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "date-picker",
+          "classes": [
+            "ds-date"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "dialog": {
+      "$description": "打断当前流程的模态对话框（sm 320 / md 400 / lg 520 / xl 820；支持关闭前底栏询问与滚动分隔线）",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "dialog",
+          "classes": [
+            "ds-dialog",
+            "ds-dialog--lg",
+            "ds-dialog--md",
+            "ds-dialog--sm",
+            "ds-dialog--xl",
+            "ds-dialog__ask",
+            "ds-dialog__body",
+            "ds-dialog__foot",
+            "ds-dialog__foot--ask",
+            "ds-dialog__footer",
+            "ds-dialog__head",
+            "ds-dialog__note",
+            "ds-dialog__scrim",
+            "ds-dialog__text",
+            "ds-dialog__title",
+            "ds-dialog__x"
+          ],
+          "variants": [],
+          "sizes": [
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ]
+        }
+      }
+    },
+    "divider": {
+      "$description": "分隔线",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "divider",
+          "classes": [
+            "ds-divider",
+            "ds-divider--vertical"
+          ],
+          "variants": [
+            "horizontal",
+            "vertical"
+          ],
+          "sizes": []
+        }
+      }
+    },
+    "drawer": {
+      "$description": "从边缘滑出的面板",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "drawer",
+          "classes": [
+            "ds-drawer"
+          ],
+          "variants": [
+            "left",
+            "right",
+            "bottom"
+          ],
+          "sizes": []
+        }
+      }
+    },
+    "dropdown-menu": {
+      "$description": "触发器展开的动作菜单",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "dropdown-menu",
+          "classes": [
+            "ds-menu",
+            "ds-menu__item",
+            "ds-menu__label",
+            "ds-menu__sep"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "empty-state": {
+      "$description": "没有内容时的说明 + 主动作",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "empty-state",
+          "classes": [
+            "ds-empty"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "file-upload": {
+      "$description": "拖放或点击选择文件",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "file-upload",
+          "classes": [
+            "ds-upload"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "form-field": {
+      "$description": "标签 + 控件 + 说明 / 错误文字的组合",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "form-field",
+          "classes": [
+            "ds-field",
+            "ds-field__error",
+            "ds-field__hint",
+            "ds-field__label"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "grid": {
+      "$description": "按最小宽度自动排列列数的网格",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "grid",
+          "classes": [
+            "ds-grid",
+            "ds-grid--fixed"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "hover-card": {
+      "$description": "悬停时的详情卡片",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "hover-card",
+          "classes": [
+            "ds-hover-card"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "icon-button": {
+      "$description": "只有图标的按钮，必须带 aria-label 与悬停提示",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "icon-button",
+          "classes": [
+            "ds-icon-btn",
+            "ds-icon-btn--neutral",
+            "ds-icon-btn--sm"
+          ],
+          "variants": [
+            "ghost",
+            "neutral"
+          ],
+          "sizes": [
+            "sm",
+            "md"
+          ]
+        }
+      }
+    },
+    "kbd": {
+      "$description": "快捷键提示",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "kbd",
+          "classes": [
+            "ds-kbd"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "link": {
+      "$description": "行内跳转；不要用来触发破坏性动作",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "link",
+          "classes": [
+            "ds-link",
+            "ds-link--subtle"
+          ],
+          "variants": [
+            "inline",
+            "subtle"
+          ],
+          "sizes": []
+        }
+      }
+    },
+    "list": {
+      "$description": "同构条目的纵向列表，条目可选中",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "list",
+          "classes": [
+            "ds-list",
+            "ds-list__item",
+            "ds-list__meta",
+            "ds-list__text"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "pagination": {
+      "$description": "分页",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "pagination",
+          "classes": [
+            "ds-pagination"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "popover": {
+      "$description": "锚定在触发器上的浮层，可放交互内容",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "popover",
+          "classes": [
+            "ds-popover",
+            "ds-popover__body",
+            "ds-popover__title"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "progress": {
+      "$description": "确定或不确定进度条",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "progress",
+          "classes": [
+            "ds-progress",
+            "ds-progress--indeterminate",
+            "ds-progress__bar"
+          ],
+          "variants": [
+            "determinate",
+            "indeterminate"
+          ],
+          "sizes": []
+        }
+      }
+    },
+    "radio": {
+      "$description": "一组互斥选项（选项多于 5 个改用 select）",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "radio",
+          "classes": [
+            "ds-radio",
+            "ds-radio__dot",
+            "ds-radio__input"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "row": {
+      "$description": "横向排列子项，默认允许换行，紧凑档自动改纵向",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "row",
+          "classes": [
+            "ds-row",
+            "ds-row--align-baseline",
+            "ds-row--align-center",
+            "ds-row--align-end",
+            "ds-row--align-start",
+            "ds-row--collapse",
+            "ds-row--justify-between",
+            "ds-row--justify-center",
+            "ds-row--justify-end",
+            "ds-row--justify-start",
+            "ds-row--nowrap",
+            "ds-row__item",
+            "ds-row__item--hidden",
+            "ds-row__more-list"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "scroll-area": {
+      "$description": "带滚动的区域，滚动条按需显示",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "scroll-area",
+          "classes": [
+            "ds-scroll",
+            "ds-scroll--both",
+            "ds-scroll--x"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "segmented-control": {
+      "$description": "2–5 个互斥视图或模式的切换，选中项是滑动胶囊",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "segmented-control",
+          "classes": [
+            "ds-seg",
+            "ds-seg--sm",
+            "ds-seg__item",
+            "ds-seg__thumb"
+          ],
+          "variants": [],
+          "sizes": [
+            "sm",
+            "md"
+          ]
+        }
+      }
+    },
+    "select": {
+      "$description": "从固定选项里选一个（选项 ≤ 7 优先用分段控件）",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "select",
+          "classes": [
+            "ds-select",
+            "ds-select--sm"
+          ],
+          "variants": [],
+          "sizes": [
+            "sm",
+            "md"
+          ]
+        }
+      }
+    },
+    "skeleton": {
+      "$description": "加载中占位，形状与真实内容一致",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "skeleton",
+          "classes": [
+            "ds-skeleton",
+            "ds-skeleton--block",
+            "ds-skeleton--circle"
+          ],
+          "variants": [
+            "text",
+            "block",
+            "circle"
+          ],
+          "sizes": []
+        }
+      }
+    },
+    "slider": {
+      "$description": "连续数值",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "slider",
+          "classes": [
+            "ds-slider",
+            "ds-slider__fill",
+            "ds-slider__thumb",
+            "ds-slider__track"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "sortable-list": {
+      "$description": "可拖动排序的折叠卡片列表：每项一条（拖动把手 + 摘要 + 删除），展开编辑；顺序即优先级",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "sortable-list",
+          "classes": [
+            "ds-sortable",
+            "ds-sortable__body",
+            "ds-sortable__handle",
+            "ds-sortable__head",
+            "ds-sortable__item",
+            "ds-sortable__list",
+            "ds-sortable__panel",
+            "ds-sortable__panel-in",
+            "ds-sortable__remove",
+            "ds-sortable__summary"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "spacer": {
+      "$description": "把后续子项推到另一端",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "spacer",
+          "classes": [
+            "ds-spacer"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "spinner": {
+      "$description": "小范围的加载指示",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "spinner",
+          "classes": [
+            "ds-spinner"
+          ],
+          "variants": [],
+          "sizes": [
+            "sm",
+            "md"
+          ]
+        }
+      }
+    },
+    "split": {
+      "$description": "两栏（侧栏 + 主区），紧凑档侧栏收成抽屉",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "split",
+          "classes": [
+            "ds-split",
+            "ds-split--collapse-medium",
+            "ds-split--end",
+            "ds-split__main",
+            "ds-split__side"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "stack": {
+      "$description": "纵向排列子项",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "stack",
+          "classes": [
+            "ds-stack",
+            "ds-stack--center",
+            "ds-stack--end",
+            "ds-stack--start",
+            "ds-stack--stretch"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "surface": {
+      "$description": "承载内容的底面（普通 / 浮起 / 磨砂）",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "surface",
+          "classes": [
+            "ds-surface",
+            "ds-surface--glass",
+            "ds-surface--raised"
+          ],
+          "variants": [
+            "plain",
+            "raised",
+            "glass"
+          ],
+          "sizes": []
+        }
+      }
+    },
+    "switch": {
+      "$description": "即时生效的开关；需要提交才生效的用 checkbox",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "switch",
+          "classes": [
+            "ds-switch",
+            "ds-switch--ok",
+            "ds-switch--sm",
+            "ds-switch__thumb"
+          ],
+          "variants": [],
+          "sizes": [
+            "sm",
+            "md"
+          ]
+        }
+      }
+    },
+    "table": {
+      "$description": "多列数据表格；窄屏改成卡片列表",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "table",
+          "classes": [
+            "ds-table"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "tabs": {
+      "$description": "同一区域内的平级内容切换",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "tabs",
+          "classes": [
+            "ds-tabs",
+            "ds-tabs--pill",
+            "ds-tabs__tab"
+          ],
+          "variants": [
+            "line",
+            "pill"
+          ],
+          "sizes": []
+        }
+      }
+    },
+    "text": {
+      "$description": "标题与正文文字",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "text",
+          "classes": [
+            "ds-text",
+            "ds-text--body",
+            "ds-text--caption",
+            "ds-text--heading",
+            "ds-text--muted",
+            "ds-text--title",
+            "ds-text--truncate"
+          ],
+          "variants": [
+            "body",
+            "title",
+            "heading",
+            "caption"
+          ],
+          "sizes": []
+        }
+      }
+    },
+    "text-field": {
+      "$description": "单行输入",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "text-field",
+          "classes": [
+            "ds-input",
+            "ds-input--sm"
+          ],
+          "variants": [],
+          "sizes": [
+            "sm",
+            "md"
+          ]
+        }
+      }
+    },
+    "textarea": {
+      "$description": "多行输入，可自动增高",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "textarea",
+          "classes": [
+            "ds-textarea"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    },
+    "toast": {
+      "$description": "短暂的结果反馈，可带一个撤销动作",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "toast",
+          "classes": [
+            "ds-toast",
+            "ds-toast--danger",
+            "ds-toast--ok",
+            "ds-toast--warn",
+            "ds-toast__action",
+            "ds-toast__dot",
+            "ds-toast__text"
+          ],
+          "variants": [
+            "neutral",
+            "ok",
+            "warn",
+            "danger"
+          ],
+          "sizes": []
+        }
+      }
+    },
+    "toggle-group": {
+      "$description": "一组可多选或单选的切换按钮（格式、筛选）",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "toggle-group",
+          "classes": [
+            "ds-toggle-group",
+            "ds-toggle-group--sm",
+            "ds-toggle-group__item"
+          ],
+          "variants": [],
+          "sizes": [
+            "sm",
+            "md"
+          ]
+        }
+      }
+    },
+    "tooltip": {
+      "$description": "悬停 / 聚焦时的简短说明，不放交互元素",
+      "$extensions": {
+        "org.dsh.design-system": {
+          "component": "tooltip",
+          "classes": [
+            "ds-tooltip"
+          ],
+          "variants": [],
+          "sizes": []
+        }
+      }
+    }
+  }
+}

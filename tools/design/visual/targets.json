@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "note": "7 个 DSH 前端插件页面的检查目标。DSH Web 是单页应用，这些页面目前挂在 / 的驾驶舱标签或设置弹窗里，没有独立 URL；route 只是占位，实际运行前请按你的 DSH 版本调整，或给条目加可选的 click / waitFor 选择器（见 README）。",
+  "targets": [
+    {
+      "package": "dsh-cockpit",
+      "route": "/",
+      "label": "驾驶舱"
+    },
+    {
+      "package": "dsh-horon",
+      "route": "/",
+      "label": "Horon 记忆"
+    },
+    {
+      "package": "dsh-archify-projects",
+      "route": "/",
+      "label": "架构建模"
+    },
+    {
+      "package": "dsh-credentials-vaultwarden",
+      "route": "/",
+      "label": "凭证库"
+    },
+    {
+      "package": "dsh-plugin-updater",
+      "route": "/",
+      "label": "插件更新"
+    },
+    {
+      "package": "dsh-context-domains",
+      "route": "/",
+      "label": "上下文领域"
+    },
+    {
+      "package": "dsh-leftpanel",
+      "route": "/",
+      "label": "左栏菜单（设置）"
+    }
+  ]
+}

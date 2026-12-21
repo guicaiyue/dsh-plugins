@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Design system",
+    "description": "Brings the cosyee design system (spec, three designs, tokens and .ds-* kit) to DSH plugin pages: add .dsh-ds to a page to inherit the active design; switch designs and browse the gallery in the cockpit.",
+    "detail": "docs/DETAIL.md"
+  }
+}

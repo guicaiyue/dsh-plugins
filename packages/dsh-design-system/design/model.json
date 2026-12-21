@@ -1,0 +1,1211 @@
+{
+  "active": "stone",
+  "designs": [
+    "mist",
+    "paper",
+    "stone"
+  ],
+  "roles": {
+    "bg": {
+      "desc": "会话画布 / 页面底色",
+      "values": {
+        "mist": {
+          "light": "#f7f8fa",
+          "dark": "#15181c"
+        },
+        "paper": {
+          "light": "#f6f1e8",
+          "dark": "#1e1c19"
+        },
+        "stone": {
+          "light": "#fcfcfb",
+          "dark": "#1b1916"
+        }
+      }
+    },
+    "bg-sidebar": {
+      "desc": "两侧栏（下沉）",
+      "values": {
+        "mist": {
+          "light": "#eef1f5",
+          "dark": "#0f1216"
+        },
+        "paper": {
+          "light": "#ede6d9",
+          "dark": "#171512"
+        },
+        "stone": {
+          "light": "#f5f4f2",
+          "dark": "#141210"
+        }
+      }
+    },
+    "bg-elev": {
+      "desc": "浮起的卡片",
+      "values": {
+        "mist": {
+          "light": "#ffffff",
+          "dark": "#1d2127"
+        },
+        "paper": {
+          "light": "#fffdf8",
+          "dark": "#292622"
+        },
+        "stone": {
+          "light": "#ffffff",
+          "dark": "#24221f"
+        }
+      }
+    },
+    "bg-input": {
+      "desc": "输入框底色",
+      "values": {
+        "mist": {
+          "light": "#ffffff",
+          "dark": "#20252b"
+        },
+        "paper": {
+          "light": "#fffdf8",
+          "dark": "#2b2824"
+        },
+        "stone": {
+          "light": "#ffffff",
+          "dark": "#262320"
+        }
+      }
+    },
+    "bg-menu": {
+      "desc": "菜单、气泡、对话框",
+      "values": {
+        "mist": {
+          "light": "#ffffff",
+          "dark": "#23282f"
+        },
+        "paper": {
+          "light": "#fffdf8",
+          "dark": "#2f2b26"
+        },
+        "stone": {
+          "light": "#ffffff",
+          "dark": "#2a2723"
+        }
+      }
+    },
+    "bg-hover": {
+      "desc": "悬停底色",
+      "values": {
+        "mist": {
+          "light": "#eceff3",
+          "dark": "#262b32"
+        },
+        "paper": {
+          "light": "#ece5d8",
+          "dark": "#34302b"
+        },
+        "stone": {
+          "light": "#efeeeb",
+          "dark": "#302d2a"
+        }
+      }
+    },
+    "bg-active": {
+      "desc": "按下 / 当前项底色",
+      "values": {
+        "mist": {
+          "light": "#e3e7ed",
+          "dark": "#242931"
+        },
+        "paper": {
+          "light": "#e3dacb",
+          "dark": "#312d28"
+        },
+        "stone": {
+          "light": "#e9e7e3",
+          "dark": "#2d2925"
+        }
+      }
+    },
+    "border": {
+      "desc": "常规分隔线、描边",
+      "values": {
+        "mist": {
+          "light": "#e1e5ea",
+          "dark": "#272c33"
+        },
+        "paper": {
+          "light": "#e2d9ca",
+          "dark": "#3a3631"
+        },
+        "stone": {
+          "light": "#e7e5e1",
+          "dark": "#2e2b28"
+        }
+      }
+    },
+    "border-strong": {
+      "desc": "强调描边、输入框边框",
+      "values": {
+        "mist": {
+          "light": "#c9d0da",
+          "dark": "#3b424c"
+        },
+        "paper": {
+          "light": "#cec2ae",
+          "dark": "#514b44"
+        },
+        "stone": {
+          "light": "#d6d3ce",
+          "dark": "#43403c"
+        }
+      }
+    },
+    "text": {
+      "desc": "正文",
+      "values": {
+        "mist": {
+          "light": "#161a20",
+          "dark": "#e6e9ee"
+        },
+        "paper": {
+          "light": "#2a241c",
+          "dark": "#f1ece4"
+        },
+        "stone": {
+          "light": "#1d1c1a",
+          "dark": "#ece9e5"
+        }
+      }
+    },
+    "text-2": {
+      "desc": "次要文字",
+      "values": {
+        "mist": {
+          "light": "#444b55",
+          "dark": "#b2b8c2"
+        },
+        "paper": {
+          "light": "#5a5145",
+          "dark": "#c7c0b5"
+        },
+        "stone": {
+          "light": "#4a4845",
+          "dark": "#bcb8b4"
+        }
+      }
+    },
+    "text-3": {
+      "desc": "说明、占位",
+      "values": {
+        "mist": {
+          "light": "#616a76",
+          "dark": "#8a919c"
+        },
+        "paper": {
+          "light": "#766c5e",
+          "dark": "#9c958a"
+        },
+        "stone": {
+          "light": "#6b6864",
+          "dark": "#99958f"
+        }
+      }
+    },
+    "accent": {
+      "desc": "强调、主要按钮",
+      "values": {
+        "mist": {
+          "light": "#2f5fb3",
+          "dark": "#9db8e8"
+        },
+        "paper": {
+          "light": "#a85c24",
+          "dark": "#e0a96d"
+        },
+        "stone": {
+          "light": "#2b2723",
+          "dark": "#e8e2d8"
+        }
+      }
+    },
+    "on-accent": {
+      "desc": "强调色上的文字",
+      "values": {
+        "mist": {
+          "light": "#ffffff",
+          "dark": "#10141a"
+        },
+        "paper": {
+          "light": "#ffffff",
+          "dark": "#1e1c19"
+        },
+        "stone": {
+          "light": "#f6f2ec",
+          "dark": "#1b1916"
+        }
+      }
+    },
+    "dot-running": {
+      "desc": "运行中 / 成功",
+      "values": {
+        "mist": {
+          "light": "#11935f",
+          "dark": "#4fc99a"
+        },
+        "paper": {
+          "light": "#4f8a3c",
+          "dark": "#8fbf7a"
+        },
+        "stone": {
+          "light": "#0f9d63",
+          "dark": "#3ddc97"
+        }
+      }
+    },
+    "dot-attention": {
+      "desc": "需要关注",
+      "values": {
+        "mist": {
+          "light": "#d96b1f",
+          "dark": "#f09a4a"
+        },
+        "paper": {
+          "light": "#c75f1e",
+          "dark": "#e89650"
+        },
+        "stone": {
+          "light": "#e2620f",
+          "dark": "#ff8a3d"
+        }
+      }
+    },
+    "ok": {
+      "desc": "成功、已就绪（小圆点、勾选、成功提示）",
+      "values": {
+        "mist": {
+          "light": "#11935f",
+          "dark": "#4fc99a"
+        },
+        "paper": {
+          "light": "#4f8a3c",
+          "dark": "#8fbf7a"
+        },
+        "stone": {
+          "light": "#1c9c68",
+          "dark": "#3ddc97"
+        }
+      }
+    },
+    "danger": {
+      "desc": "危险、错误",
+      "values": {
+        "mist": {
+          "light": "#cf3442",
+          "dark": "#f06a6a"
+        },
+        "paper": {
+          "light": "#c2412f",
+          "dark": "#e46b5c"
+        },
+        "stone": {
+          "light": "#dc2f3f",
+          "dark": "#ff5d5d"
+        }
+      }
+    },
+    "warn": {
+      "desc": "警告",
+      "values": {
+        "mist": {
+          "light": "#a06400",
+          "dark": "#e8a93a"
+        },
+        "paper": {
+          "light": "#a06400",
+          "dark": "#e2a54a"
+        },
+        "stone": {
+          "light": "#a86400",
+          "dark": "#f5a524"
+        }
+      }
+    },
+    "new-chat": {
+      "desc": "新建会话强调色",
+      "values": {
+        "mist": {
+          "light": "#2f5fb3",
+          "dark": "#6fa3ef"
+        },
+        "paper": {
+          "light": "#a85c24",
+          "dark": "#e09b5c"
+        },
+        "stone": {
+          "light": "#d9601a",
+          "dark": "#ff8c42"
+        }
+      }
+    }
+  },
+  "scales": {
+    "fs": {
+      "var": "fs",
+      "steps": {
+        "3xs": "10.5px",
+        "2xs": "11px",
+        "xs": "12px",
+        "sm": "13px",
+        "md": "14px",
+        "lg": "16px",
+        "xl": "20px"
+      }
+    },
+    "radius": {
+      "var": "r",
+      "steps": {
+        "xs": "4px",
+        "sm": "6px",
+        "md": "10px",
+        "lg": "14px",
+        "xl": "20px",
+        "pill": "999px"
+      }
+    },
+    "space": {
+      "var": "sp",
+      "steps": {
+        "1": "4px",
+        "2": "8px",
+        "3": "12px",
+        "4": "16px",
+        "5": "24px",
+        "6": "32px"
+      }
+    },
+    "ctl": {
+      "var": "ctl",
+      "steps": {
+        "xs": "20px",
+        "sm": "24px",
+        "md": "28px",
+        "lg": "32px",
+        "xl": "36px"
+      }
+    }
+  },
+  "components": {
+    "button": {
+      "desc": "触发一个动作；一个视图最多一个 primary",
+      "classes": [
+        "ds-btn",
+        "ds-btn--danger",
+        "ds-btn--ghost",
+        "ds-btn--neutral",
+        "ds-btn--primary",
+        "ds-btn--sm"
+      ],
+      "variants": [
+        "neutral",
+        "ghost",
+        "primary",
+        "danger"
+      ],
+      "sizes": [
+        "sm",
+        "md"
+      ]
+    },
+    "icon-button": {
+      "desc": "只有图标的按钮，必须带 aria-label 与悬停提示",
+      "classes": [
+        "ds-icon-btn",
+        "ds-icon-btn--neutral",
+        "ds-icon-btn--sm"
+      ],
+      "variants": [
+        "ghost",
+        "neutral"
+      ],
+      "sizes": [
+        "sm",
+        "md"
+      ]
+    },
+    "toggle-group": {
+      "desc": "一组可多选或单选的切换按钮（格式、筛选）",
+      "classes": [
+        "ds-toggle-group",
+        "ds-toggle-group--sm",
+        "ds-toggle-group__item"
+      ],
+      "variants": [],
+      "sizes": [
+        "sm",
+        "md"
+      ]
+    },
+    "link": {
+      "desc": "行内跳转；不要用来触发破坏性动作",
+      "classes": [
+        "ds-link",
+        "ds-link--subtle"
+      ],
+      "variants": [
+        "inline",
+        "subtle"
+      ],
+      "sizes": []
+    },
+    "text-field": {
+      "desc": "单行输入",
+      "classes": [
+        "ds-input",
+        "ds-input--sm"
+      ],
+      "variants": [],
+      "sizes": [
+        "sm",
+        "md"
+      ]
+    },
+    "textarea": {
+      "desc": "多行输入，可自动增高",
+      "classes": [
+        "ds-textarea"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "select": {
+      "desc": "从固定选项里选一个（选项 ≤ 7 优先用分段控件）",
+      "classes": [
+        "ds-select",
+        "ds-select--sm"
+      ],
+      "variants": [],
+      "sizes": [
+        "sm",
+        "md"
+      ]
+    },
+    "checkbox": {
+      "desc": "独立的勾选项，或列表多选",
+      "classes": [
+        "ds-checkbox",
+        "ds-checkbox__box",
+        "ds-checkbox__input"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "radio": {
+      "desc": "一组互斥选项（选项多于 5 个改用 select）",
+      "classes": [
+        "ds-radio",
+        "ds-radio__dot",
+        "ds-radio__input"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "switch": {
+      "desc": "即时生效的开关；需要提交才生效的用 checkbox",
+      "classes": [
+        "ds-switch",
+        "ds-switch--ok",
+        "ds-switch--sm",
+        "ds-switch__thumb"
+      ],
+      "variants": [],
+      "sizes": [
+        "sm",
+        "md"
+      ]
+    },
+    "slider": {
+      "desc": "连续数值",
+      "classes": [
+        "ds-slider",
+        "ds-slider__fill",
+        "ds-slider__thumb",
+        "ds-slider__track"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "segmented-control": {
+      "desc": "2–5 个互斥视图或模式的切换，选中项是滑动胶囊",
+      "classes": [
+        "ds-seg",
+        "ds-seg--sm",
+        "ds-seg__item",
+        "ds-seg__thumb"
+      ],
+      "variants": [],
+      "sizes": [
+        "sm",
+        "md"
+      ]
+    },
+    "form-field": {
+      "desc": "标签 + 控件 + 说明 / 错误文字的组合",
+      "classes": [
+        "ds-field",
+        "ds-field__error",
+        "ds-field__hint",
+        "ds-field__label"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "badge": {
+      "desc": "只读的状态或计数标记，不可点",
+      "classes": [
+        "ds-badge",
+        "ds-badge--accent",
+        "ds-badge--danger",
+        "ds-badge--ok",
+        "ds-badge--warn"
+      ],
+      "variants": [
+        "neutral",
+        "accent",
+        "ok",
+        "warn",
+        "danger"
+      ],
+      "sizes": []
+    },
+    "chip": {
+      "desc": "可点、可选或可移除的小标签",
+      "classes": [
+        "ds-chip",
+        "ds-chip--accent",
+        "ds-chip--removable",
+        "ds-chip--sm",
+        "ds-chip__body",
+        "ds-chip__label",
+        "ds-chip__remove"
+      ],
+      "variants": [
+        "neutral",
+        "accent"
+      ],
+      "sizes": [
+        "sm",
+        "md"
+      ]
+    },
+    "card": {
+      "desc": "把一组相关内容装在一个浮起的面里",
+      "classes": [
+        "ds-card",
+        "ds-card--glass",
+        "ds-card--raised",
+        "ds-card__body",
+        "ds-card__footer",
+        "ds-card__header",
+        "ds-card__title"
+      ],
+      "variants": [
+        "plain",
+        "raised",
+        "glass"
+      ],
+      "sizes": []
+    },
+    "list": {
+      "desc": "同构条目的纵向列表，条目可选中",
+      "classes": [
+        "ds-list",
+        "ds-list__item",
+        "ds-list__meta",
+        "ds-list__text"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "sortable-list": {
+      "desc": "可拖动排序的折叠卡片列表：每项一条（拖动把手 + 摘要 + 删除），展开编辑；顺序即优先级",
+      "classes": [
+        "ds-sortable",
+        "ds-sortable__body",
+        "ds-sortable__handle",
+        "ds-sortable__head",
+        "ds-sortable__item",
+        "ds-sortable__list",
+        "ds-sortable__panel",
+        "ds-sortable__panel-in",
+        "ds-sortable__remove",
+        "ds-sortable__summary"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "divider": {
+      "desc": "分隔线",
+      "classes": [
+        "ds-divider",
+        "ds-divider--vertical"
+      ],
+      "variants": [
+        "horizontal",
+        "vertical"
+      ],
+      "sizes": []
+    },
+    "tooltip": {
+      "desc": "悬停 / 聚焦时的简短说明，不放交互元素",
+      "classes": [
+        "ds-tooltip"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "toast": {
+      "desc": "短暂的结果反馈，可带一个撤销动作",
+      "classes": [
+        "ds-toast",
+        "ds-toast--danger",
+        "ds-toast--ok",
+        "ds-toast--warn",
+        "ds-toast__action",
+        "ds-toast__dot",
+        "ds-toast__text"
+      ],
+      "variants": [
+        "neutral",
+        "ok",
+        "warn",
+        "danger"
+      ],
+      "sizes": []
+    },
+    "progress": {
+      "desc": "确定或不确定进度条",
+      "classes": [
+        "ds-progress",
+        "ds-progress--indeterminate",
+        "ds-progress__bar"
+      ],
+      "variants": [
+        "determinate",
+        "indeterminate"
+      ],
+      "sizes": []
+    },
+    "skeleton": {
+      "desc": "加载中占位，形状与真实内容一致",
+      "classes": [
+        "ds-skeleton",
+        "ds-skeleton--block",
+        "ds-skeleton--circle"
+      ],
+      "variants": [
+        "text",
+        "block",
+        "circle"
+      ],
+      "sizes": []
+    },
+    "popover": {
+      "desc": "锚定在触发器上的浮层，可放交互内容",
+      "classes": [
+        "ds-popover",
+        "ds-popover__body",
+        "ds-popover__title"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "dropdown-menu": {
+      "desc": "触发器展开的动作菜单",
+      "classes": [
+        "ds-menu",
+        "ds-menu__item",
+        "ds-menu__label",
+        "ds-menu__sep"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "dialog": {
+      "desc": "打断当前流程的模态对话框（sm 320 / md 400 / lg 520 / xl 820；支持关闭前底栏询问与滚动分隔线）",
+      "classes": [
+        "ds-dialog",
+        "ds-dialog--lg",
+        "ds-dialog--md",
+        "ds-dialog--sm",
+        "ds-dialog--xl",
+        "ds-dialog__ask",
+        "ds-dialog__body",
+        "ds-dialog__foot",
+        "ds-dialog__foot--ask",
+        "ds-dialog__footer",
+        "ds-dialog__head",
+        "ds-dialog__note",
+        "ds-dialog__scrim",
+        "ds-dialog__text",
+        "ds-dialog__title",
+        "ds-dialog__x"
+      ],
+      "variants": [],
+      "sizes": [
+        "sm",
+        "md",
+        "lg",
+        "xl"
+      ]
+    },
+    "tabs": {
+      "desc": "同一区域内的平级内容切换",
+      "classes": [
+        "ds-tabs",
+        "ds-tabs--pill",
+        "ds-tabs__tab"
+      ],
+      "variants": [
+        "line",
+        "pill"
+      ],
+      "sizes": []
+    },
+    "collapsible": {
+      "desc": "可折叠的区块（单个折叠段）",
+      "classes": [
+        "ds-collapsible",
+        "ds-collapsible__chevron",
+        "ds-collapsible__panel",
+        "ds-collapsible__trigger"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "text": {
+      "desc": "标题与正文文字",
+      "classes": [
+        "ds-text",
+        "ds-text--body",
+        "ds-text--caption",
+        "ds-text--heading",
+        "ds-text--muted",
+        "ds-text--title",
+        "ds-text--truncate"
+      ],
+      "variants": [
+        "body",
+        "title",
+        "heading",
+        "caption"
+      ],
+      "sizes": []
+    },
+    "combobox": {
+      "desc": "可输入过滤的下拉选择",
+      "classes": [
+        "ds-combobox"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "file-upload": {
+      "desc": "拖放或点击选择文件",
+      "classes": [
+        "ds-upload"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "date-picker": {
+      "desc": "日期 / 日期范围选择",
+      "classes": [
+        "ds-date"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "avatar": {
+      "desc": "头像或首字母",
+      "classes": [
+        "ds-avatar"
+      ],
+      "variants": [],
+      "sizes": [
+        "sm",
+        "md",
+        "lg"
+      ]
+    },
+    "table": {
+      "desc": "多列数据表格；窄屏改成卡片列表",
+      "classes": [
+        "ds-table"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "kbd": {
+      "desc": "快捷键提示",
+      "classes": [
+        "ds-kbd"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "alert": {
+      "desc": "页面内持续显示的提示条",
+      "classes": [
+        "ds-alert"
+      ],
+      "variants": [
+        "info",
+        "ok",
+        "warn",
+        "danger"
+      ],
+      "sizes": []
+    },
+    "spinner": {
+      "desc": "小范围的加载指示",
+      "classes": [
+        "ds-spinner"
+      ],
+      "variants": [],
+      "sizes": [
+        "sm",
+        "md"
+      ]
+    },
+    "empty-state": {
+      "desc": "没有内容时的说明 + 主动作",
+      "classes": [
+        "ds-empty"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "context-menu": {
+      "desc": "右键 / 长按菜单",
+      "classes": [
+        "ds-context-menu"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "drawer": {
+      "desc": "从边缘滑出的面板",
+      "classes": [
+        "ds-drawer"
+      ],
+      "variants": [
+        "left",
+        "right",
+        "bottom"
+      ],
+      "sizes": []
+    },
+    "hover-card": {
+      "desc": "悬停时的详情卡片",
+      "classes": [
+        "ds-hover-card"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "breadcrumb": {
+      "desc": "层级路径",
+      "classes": [
+        "ds-breadcrumb"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "pagination": {
+      "desc": "分页",
+      "classes": [
+        "ds-pagination"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "command-palette": {
+      "desc": "全局搜索 / 命令面板",
+      "classes": [
+        "ds-command"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "stack": {
+      "desc": "纵向排列子项",
+      "classes": [
+        "ds-stack",
+        "ds-stack--center",
+        "ds-stack--end",
+        "ds-stack--start",
+        "ds-stack--stretch"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "row": {
+      "desc": "横向排列子项，默认允许换行，紧凑档自动改纵向",
+      "classes": [
+        "ds-row",
+        "ds-row--align-baseline",
+        "ds-row--align-center",
+        "ds-row--align-end",
+        "ds-row--align-start",
+        "ds-row--collapse",
+        "ds-row--justify-between",
+        "ds-row--justify-center",
+        "ds-row--justify-end",
+        "ds-row--justify-start",
+        "ds-row--nowrap",
+        "ds-row__item",
+        "ds-row__item--hidden",
+        "ds-row__more-list"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "grid": {
+      "desc": "按最小宽度自动排列列数的网格",
+      "classes": [
+        "ds-grid",
+        "ds-grid--fixed"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "split": {
+      "desc": "两栏（侧栏 + 主区），紧凑档侧栏收成抽屉",
+      "classes": [
+        "ds-split",
+        "ds-split--collapse-medium",
+        "ds-split--end",
+        "ds-split__main",
+        "ds-split__side"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "surface": {
+      "desc": "承载内容的底面（普通 / 浮起 / 磨砂）",
+      "classes": [
+        "ds-surface",
+        "ds-surface--glass",
+        "ds-surface--raised"
+      ],
+      "variants": [
+        "plain",
+        "raised",
+        "glass"
+      ],
+      "sizes": []
+    },
+    "scroll-area": {
+      "desc": "带滚动的区域，滚动条按需显示",
+      "classes": [
+        "ds-scroll",
+        "ds-scroll--both",
+        "ds-scroll--x"
+      ],
+      "variants": [],
+      "sizes": []
+    },
+    "spacer": {
+      "desc": "把后续子项推到另一端",
+      "classes": [
+        "ds-spacer"
+      ],
+      "variants": [],
+      "sizes": []
+    }
+  },
+  "kitClasses": [
+    "ds-badge",
+    "ds-badge--accent",
+    "ds-badge--danger",
+    "ds-badge--ok",
+    "ds-badge--warn",
+    "ds-btn",
+    "ds-btn--danger",
+    "ds-btn--ghost",
+    "ds-btn--neutral",
+    "ds-btn--primary",
+    "ds-btn--sm",
+    "ds-card",
+    "ds-card--glass",
+    "ds-card--raised",
+    "ds-card__body",
+    "ds-card__footer",
+    "ds-card__header",
+    "ds-card__title",
+    "ds-checkbox",
+    "ds-checkbox__box",
+    "ds-checkbox__input",
+    "ds-chip",
+    "ds-chip--accent",
+    "ds-chip--removable",
+    "ds-chip--sm",
+    "ds-chip__body",
+    "ds-chip__label",
+    "ds-chip__remove",
+    "ds-collapsible",
+    "ds-collapsible__chevron",
+    "ds-collapsible__panel",
+    "ds-collapsible__trigger",
+    "ds-count-badge",
+    "ds-crash",
+    "ds-crash__title",
+    "ds-dialog",
+    "ds-dialog--lg",
+    "ds-dialog--md",
+    "ds-dialog--sm",
+    "ds-dialog--xl",
+    "ds-dialog__ask",
+    "ds-dialog__body",
+    "ds-dialog__foot",
+    "ds-dialog__foot--ask",
+    "ds-dialog__footer",
+    "ds-dialog__head",
+    "ds-dialog__note",
+    "ds-dialog__scrim",
+    "ds-dialog__text",
+    "ds-dialog__title",
+    "ds-dialog__x",
+    "ds-divider",
+    "ds-divider--vertical",
+    "ds-field",
+    "ds-field__error",
+    "ds-field__hint",
+    "ds-field__label",
+    "ds-grid",
+    "ds-grid--fixed",
+    "ds-icon-btn",
+    "ds-icon-btn--neutral",
+    "ds-icon-btn--sm",
+    "ds-input",
+    "ds-input--sm",
+    "ds-input-wrap",
+    "ds-input-wrap--sm",
+    "ds-input-wrap__input",
+    "ds-input-wrap__prefix",
+    "ds-input-wrap__suffix",
+    "ds-link",
+    "ds-link--subtle",
+    "ds-list",
+    "ds-list__item",
+    "ds-list__meta",
+    "ds-list__text",
+    "ds-menu",
+    "ds-menu__item",
+    "ds-menu__label",
+    "ds-menu__sep",
+    "ds-meter",
+    "ds-meter__seg",
+    "ds-popover",
+    "ds-popover__body",
+    "ds-popover__title",
+    "ds-progress",
+    "ds-progress--indeterminate",
+    "ds-progress__bar",
+    "ds-radio",
+    "ds-radio__dot",
+    "ds-radio__input",
+    "ds-row",
+    "ds-row--align-baseline",
+    "ds-row--align-center",
+    "ds-row--align-end",
+    "ds-row--align-start",
+    "ds-row--collapse",
+    "ds-row--justify-between",
+    "ds-row--justify-center",
+    "ds-row--justify-end",
+    "ds-row--justify-start",
+    "ds-row--nowrap",
+    "ds-row__item",
+    "ds-row__item--hidden",
+    "ds-row__more-list",
+    "ds-scroll",
+    "ds-scroll--both",
+    "ds-scroll--x",
+    "ds-seg",
+    "ds-seg--sm",
+    "ds-seg__item",
+    "ds-seg__thumb",
+    "ds-select",
+    "ds-select--sm",
+    "ds-select-btn",
+    "ds-select-btn__value",
+    "ds-select-menu",
+    "ds-select-menu__item",
+    "ds-select-menu__rich",
+    "ds-select-menu__viewport",
+    "ds-setting-row",
+    "ds-setting-row__label",
+    "ds-skeleton",
+    "ds-skeleton--block",
+    "ds-skeleton--circle",
+    "ds-slider",
+    "ds-slider__fill",
+    "ds-slider__thumb",
+    "ds-slider__track",
+    "ds-sortable",
+    "ds-sortable__body",
+    "ds-sortable__handle",
+    "ds-sortable__head",
+    "ds-sortable__item",
+    "ds-sortable__list",
+    "ds-sortable__panel",
+    "ds-sortable__panel-in",
+    "ds-sortable__remove",
+    "ds-sortable__summary",
+    "ds-spacer",
+    "ds-split",
+    "ds-split--collapse-medium",
+    "ds-split--end",
+    "ds-split__main",
+    "ds-split__side",
+    "ds-stack",
+    "ds-stack--center",
+    "ds-stack--end",
+    "ds-stack--start",
+    "ds-stack--stretch",
+    "ds-status-dot",
+    "ds-status-dot--danger",
+    "ds-status-dot--muted",
+    "ds-status-dot--ok",
+    "ds-status-dot--warn",
+    "ds-surface",
+    "ds-surface--glass",
+    "ds-surface--raised",
+    "ds-switch",
+    "ds-switch--ok",
+    "ds-switch--sm",
+    "ds-switch__thumb",
+    "ds-tabs",
+    "ds-tabs--pill",
+    "ds-tabs__tab",
+    "ds-text",
+    "ds-text--body",
+    "ds-text--caption",
+    "ds-text--heading",
+    "ds-text--muted",
+    "ds-text--title",
+    "ds-text--truncate",
+    "ds-textarea",
+    "ds-toast",
+    "ds-toast--danger",
+    "ds-toast--ok",
+    "ds-toast--warn",
+    "ds-toast__action",
+    "ds-toast__dot",
+    "ds-toast__text",
+    "ds-toggle-group",
+    "ds-toggle-group--sm",
+    "ds-toggle-group__item",
+    "ds-tooltip"
+  ]
+}

@@ -331,28 +331,20 @@ window.__ModuleLoader__.load({
 .dsh-cv-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;}
 .dsh-cv-head h3{margin:0;font-size:14px;}
 .dsh-cv-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
-.dsh-cv-btn{appearance:none;box-sizing:border-box;min-height:32px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:1.4;padding:5px 10px;cursor:pointer;white-space:nowrap;}
-.dsh-cv-btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);border-color:var(--dsw-alias-border-l3);}
-.dsh-cv-btn:disabled{opacity:.55;cursor:default;}
-.dsh-cv-btn:focus-visible{outline:var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));outline-offset:1px;}
-.dsh-cv-btn-primary{background:var(--dsw-alias-button-primary-fill);border-color:transparent;color:var(--dsw-alias-label-primary-foreground);}
-.dsh-cv-btn-primary:hover:not(:disabled){background:var(--dsw-alias-button-primary-hover);border-color:transparent;}
-.dsh-cv-btn-danger{color:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary);background:transparent;}
-.dsh-cv-btn-danger:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover-danger);border-color:var(--dsw-alias-state-error-primary);}
-.dsh-cv-btn-icon{min-width:32px;padding:4px 8px;}
+.ds-btn.dsh-cv-compact{min-width:var(--ctl-lg);padding:0 var(--sp-2);}
 .dsh-cv-link{appearance:none;box-sizing:border-box;min-height:32px;border:0;background:transparent;padding:4px 6px;color:var(--dsw-alias-link);font:inherit;font-size:12px;cursor:pointer;border-radius:var(--dsw-radius-sm);white-space:nowrap;}
 .dsh-cv-link:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);}
 .dsh-cv-link:disabled{opacity:.55;cursor:default;}
 .dsh-cv-link:focus-visible{outline:var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));outline-offset:1px;}
 .dsh-cv-link-danger{color:var(--dsw-alias-state-error-primary);}
-.dsh-cv-card{border:1px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-lg);padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:var(--dsw-alias-bg-layer-1);}
+.dsh-cv-stack{display:flex;flex-direction:column;gap:var(--sp-2);min-width:0;}
 .dsh-cv-row{display:grid;grid-template-columns:minmax(110px,170px) 1fr;gap:10px;align-items:baseline;}
 .dsh-cv-label{color:var(--dsw-alias-label-secondary);font-size:12px;}
 .dsh-cv-value{min-width:0;overflow-wrap:anywhere;color:var(--dsw-alias-label-primary);}
 .dsh-cv-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;}
 .dsh-cv-muted{color:var(--dsw-alias-label-tertiary);font-size:12px;}
 .dsh-cv-error{color:var(--dsw-alias-state-error-primary);font-size:12px;line-height:1.5;margin:0;}
-.dsh-cv-state{border:1px solid var(--dsw-alias-border-l1);border-radius:999px;padding:1px 8px;font-size:11.5px;display:inline-block;}
+.dsh-cv-state{border:1px solid var(--dsw-alias-border-l1);border-radius:999px;padding:1px 8px;font-size:var(--fs-2xs);display:inline-block;}
 .dsh-cv-state-ready{border-color:var(--dsw-alias-state-success-primary);color:var(--dsw-alias-state-success-primary);}
 .dsh-cv-state-degraded,.dsh-cv-state-error{border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary);}
 .dsh-cv-switch{appearance:none;display:inline-flex;align-items:center;gap:8px;min-height:32px;border:0;background:transparent;padding:0;font:inherit;color:var(--dsw-alias-label-primary);cursor:pointer;}
@@ -362,23 +354,14 @@ window.__ModuleLoader__.load({
 .dsh-cv-knob{position:absolute;top:1px;left:1px;width:13px;height:13px;border-radius:50%;background:var(--dsw-alias-label-secondary);transition:transform .12s ease;}
 .dsh-cv-switch[aria-checked="true"] .dsh-cv-track{border-color:var(--dsw-alias-brand-primary);}
 .dsh-cv-switch[aria-checked="true"] .dsh-cv-knob{transform:translateX(13px);background:var(--dsw-alias-brand-primary);}
-.dsh-cv-hint{margin:0;color:var(--dsw-alias-label-secondary);font-size:11.5px;line-height:1.5;}
+.dsh-cv-hint{margin:0;color:var(--dsw-alias-label-secondary);font-size:var(--fs-2xs);line-height:1.5;}
 .dsh-cv-page{box-sizing:border-box;flex:1 1 auto;min-height:0;height:100%;overflow-y:auto;padding:calc(24px + var(--dsh-frame-top-clearance, 0px)) 24px 32px;color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.5;}
 .dsh-cv-inner{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:16px;min-width:0;}
 .dsh-cv-heading{min-width:0;}
-.dsh-cv-title{margin:0;font-size:18px;font-weight:600;line-height:26px;}
+.dsh-cv-title{margin:0;font-size:var(--fs-lg);font-weight:600;line-height:26px;}
 .dsh-cv-intro{margin:4px 0 0;color:var(--dsw-alias-label-secondary);font-size:13px;}
 .dsh-cv-head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
-.dsh-cv-badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--dsw-alias-border-l2);border-radius:999px;padding:2px 10px;font-size:12px;line-height:18px;white-space:nowrap;}
-.dsh-cv-dot{width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-label-tertiary);flex:0 0 auto;}
-.dsh-cv-badge-ready{border-color:var(--dsw-alias-state-success-primary);color:var(--dsw-alias-state-success-primary);}
-.dsh-cv-badge-ready .dsh-cv-dot{background:var(--dsw-alias-state-success-primary);}
-.dsh-cv-badge-degraded{border-color:var(--dsw-alias-state-warn-primary);color:var(--dsw-alias-state-warn-primary);}
-.dsh-cv-badge-degraded .dsh-cv-dot{background:var(--dsw-alias-state-warn-primary);}
-.dsh-cv-badge-error{border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary);}
-.dsh-cv-badge-error .dsh-cv-dot{background:var(--dsw-alias-state-error-primary);}
-.dsh-cv-badge-connecting{border-color:var(--dsw-alias-state-business-primary);color:var(--dsw-alias-state-business-primary);}
-.dsh-cv-badge-connecting .dsh-cv-dot{background:var(--dsw-alias-state-business-primary);}
+.dsh-cv-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 auto;}
 .dsh-cv-banner{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);padding:8px 12px;font-size:12px;line-height:1.5;background:var(--dsw-alias-bg-layer-1);}
 .dsh-cv-banner-warn{border-color:var(--dsw-alias-state-warn-primary);color:var(--dsw-alias-state-warn-primary);}
 .dsh-cv-banner-error{border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary);}
@@ -388,7 +371,7 @@ window.__ModuleLoader__.load({
 .dsh-cv-notice-ok{border-color:var(--dsw-alias-state-success-primary);color:var(--dsw-alias-state-success-primary);}
 .dsh-cv-notice-error{border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary);}
 .dsh-cv-tabs{display:inline-flex;gap:2px;padding:3px;border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-module-platform);align-self:flex-start;max-width:100%;overflow-x:auto;}
-.dsh-cv-tab{appearance:none;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:13px;min-height:34px;padding:5px 12px;border-radius:var(--dsw-radius-md);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+.dsh-cv-tab{appearance:none;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:13px;min-height:var(--ctl-lg);padding:5px 12px;border-radius:var(--dsw-radius-md);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
 .dsh-cv-tab:hover{color:var(--dsw-alias-label-primary);}
 .dsh-cv-tab[aria-selected="true"]{background:var(--dsw-alias-bg-layer-3);color:var(--dsw-alias-label-primary);font-weight:500;box-shadow:var(--dsw-shadow-lv1);}
 .dsh-cv-tab:focus-visible{outline:var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));outline-offset:-2px;}
@@ -494,6 +477,18 @@ window.__ModuleLoader__.load({
       if (state === 'error') return 'error'
       if (state === 'connecting') return 'connecting'
       return 'other'
+    }
+
+    const BADGE_VARIANTS = {
+      ready: 'ds-badge--ok',
+      degraded: 'ds-badge--warn',
+      error: 'ds-badge--danger',
+      connecting: 'ds-badge--accent',
+    }
+
+    function badgeClass(state) {
+      const variant = BADGE_VARIANTS[state]
+      return variant === undefined ? 'ds-badge' : `ds-badge ${variant}`
     }
 
     function formatTime(value, t, emptyKey) {
@@ -670,7 +665,7 @@ window.__ModuleLoader__.load({
             'div',
             { className: 'dsh-cv-dialog-head' },
             h('h2', { className: 'dsh-cv-dialog-title', id: props.labelledBy }, props.title),
-            h('button', { type: 'button', className: 'dsh-cv-btn dsh-cv-btn-icon', 'aria-label': t('close'), onClick: props.onClose }, '×'),
+            h('button', { type: 'button', className: 'ds-btn dsh-cv-compact', 'aria-label': t('close'), onClick: props.onClose }, '×'),
           ),
           h('div', { className: 'dsh-cv-dialog-body' }, props.children),
           props.footer === undefined || props.footer === null
@@ -1184,7 +1179,7 @@ window.__ModuleLoader__.load({
             'div',
             { className: 'dsh-cv-empty', role: 'alert' },
             h('p', { className: 'dsh-cv-field-error' }, t('credentialsLoadFailed', { message: errorText(credsError, t) })),
-            h('button', { type: 'button', className: 'dsh-cv-btn', onClick: () => refreshCredentials() }, t('retry')),
+            h('button', { type: 'button', className: 'ds-btn', onClick: () => refreshCredentials() }, t('retry')),
           )
         }
         if (credItems.length === 0) {
@@ -1195,7 +1190,7 @@ window.__ModuleLoader__.load({
             h('p', { className: 'dsh-cv-empty-hint' }, t('emptyHint')),
             h('button', {
               type: 'button',
-              className: 'dsh-cv-btn dsh-cv-btn-primary',
+              className: 'ds-btn ds-btn--primary',
               disabled: !writable,
               title: writeReason ?? undefined,
               onClick: openCreate,
@@ -1208,7 +1203,7 @@ window.__ModuleLoader__.load({
             { className: 'dsh-cv-empty' },
             h('p', { className: 'dsh-cv-empty-title' }, t('noMatchTitle')),
             h('p', { className: 'dsh-cv-empty-hint' }, t('noMatchHint')),
-            h('button', { type: 'button', className: 'dsh-cv-btn', onClick: () => setSearch('') }, t('clearSearch')),
+            h('button', { type: 'button', className: 'ds-btn', onClick: () => setSearch('') }, t('clearSearch')),
           )
         }
         return renderCredentialTable()
@@ -1222,7 +1217,7 @@ window.__ModuleLoader__.load({
               'div',
               { className: 'dsh-cv-banner dsh-cv-banner-error', role: 'alert' },
               h('span', { className: 'dsh-cv-banner-text' }, t('credentialsLoadFailed', { message: errorText(credsError, t) })),
-              h('button', { type: 'button', className: 'dsh-cv-btn', onClick: () => refreshCredentials() }, t('retry')),
+              h('button', { type: 'button', className: 'ds-btn', onClick: () => refreshCredentials() }, t('retry')),
             )
           : null,
         h(
@@ -1237,10 +1232,10 @@ window.__ModuleLoader__.load({
               'aria-label': t('searchLabel'),
               onChange: (event) => { setSearch(event.target.value); setRevealed({}) },
             })),
-          h('button', { type: 'button', className: 'dsh-cv-btn', disabled: refreshing || credsPhase === 'loading', onClick: () => refreshCredentials() }, t('refreshList')),
+          h('button', { type: 'button', className: 'ds-btn', disabled: refreshing || credsPhase === 'loading', onClick: () => refreshCredentials() }, t('refreshList')),
           h('button', {
             type: 'button',
-            className: 'dsh-cv-btn dsh-cv-btn-primary',
+            className: 'ds-btn ds-btn--primary',
             disabled: !writable,
             title: writeReason ?? undefined,
             'aria-label': t('addLabel'),
@@ -1287,7 +1282,7 @@ window.__ModuleLoader__.load({
             'div',
             { className: 'dsh-cv-empty', role: 'alert' },
             h('p', { className: 'dsh-cv-field-error' }, t('recordsLoadFailed', { message: errorText(recordsError, t) })),
-            h('button', { type: 'button', className: 'dsh-cv-btn', onClick: () => refreshRecords() }, t('retry')),
+            h('button', { type: 'button', className: 'ds-btn', onClick: () => refreshRecords() }, t('retry')),
           )
         } else if (records.length === 0) {
           body = h(
@@ -1320,13 +1315,13 @@ window.__ModuleLoader__.load({
                 'div',
                 { className: 'dsh-cv-banner dsh-cv-banner-error', role: 'alert' },
                 h('span', { className: 'dsh-cv-banner-text' }, t('recordsLoadFailed', { message: errorText(recordsError, t) })),
-                h('button', { type: 'button', className: 'dsh-cv-btn', onClick: () => refreshRecords() }, t('retry')),
+                h('button', { type: 'button', className: 'ds-btn', onClick: () => refreshRecords() }, t('retry')),
               )
             : null,
           h(
             'div',
             { className: 'dsh-cv-toolbar' },
-            h('button', { type: 'button', className: 'dsh-cv-btn', disabled: refreshing || recordsPhase === 'loading', onClick: () => refreshRecords() }, t('refreshList')),
+            h('button', { type: 'button', className: 'ds-btn', disabled: refreshing || recordsPhase === 'loading', onClick: () => refreshRecords() }, t('refreshList')),
           ),
           body,
         )
@@ -1341,8 +1336,8 @@ window.__ModuleLoader__.load({
             h('p', { className: 'dsh-cv-value' }, t('discardTitle')),
             h('p', { className: 'dsh-cv-hint' }, t('discardHint')),
             h('div', { className: 'dsh-cv-inline' },
-              h('button', { type: 'button', className: 'dsh-cv-btn', onClick: dismissDiscard }, t('keepEditing')),
-              h('button', { type: 'button', className: 'dsh-cv-btn dsh-cv-btn-danger', onClick: closeDialog }, t('discardConfirm')),
+              h('button', { type: 'button', className: 'ds-btn', onClick: dismissDiscard }, t('keepEditing')),
+              h('button', { type: 'button', className: 'ds-btn ds-btn--danger', onClick: closeDialog }, t('discardConfirm')),
             ),
           ),
         )
@@ -1356,7 +1351,7 @@ window.__ModuleLoader__.load({
           { className: 'dsh-cv-inline' },
           h('p', { className: 'dsh-cv-field-error', role: 'alert' }, dialogErrorText(dialog.error, t)),
           conflict
-            ? h('button', { type: 'button', className: 'dsh-cv-btn', onClick: () => loadCredentials() }, t('refreshList'))
+            ? h('button', { type: 'button', className: 'ds-btn', onClick: () => loadCredentials() }, t('refreshList'))
             : null,
         )
       }
@@ -1377,11 +1372,11 @@ window.__ModuleLoader__.load({
           t,
           onClose: requestClose,
           footer: [
-            h('button', { key: 'cancel', type: 'button', className: 'dsh-cv-btn', onClick: requestClose }, t('cancel')),
+            h('button', { key: 'cancel', type: 'button', className: 'ds-btn', onClick: requestClose }, t('cancel')),
             h('button', {
               key: 'save',
               type: 'button',
-              className: 'dsh-cv-btn dsh-cv-btn-primary',
+              className: 'ds-btn ds-btn--primary',
               disabled: dialog.busy === true,
               onClick: submitCreate,
             }, dialog.busy === true ? t('creating') : t('save')),
@@ -1425,11 +1420,11 @@ window.__ModuleLoader__.load({
           t,
           onClose: requestClose,
           footer: [
-            h('button', { key: 'cancel', type: 'button', className: 'dsh-cv-btn', onClick: requestClose }, t('cancel')),
+            h('button', { key: 'cancel', type: 'button', className: 'ds-btn', onClick: requestClose }, t('cancel')),
             h('button', {
               key: 'save',
               type: 'button',
-              className: 'dsh-cv-btn dsh-cv-btn-primary',
+              className: 'ds-btn ds-btn--primary',
               disabled: dialog.busy === true,
               onClick: submitEdit,
             }, dialog.busy === true ? t('saving') : t('save')),
@@ -1451,7 +1446,7 @@ window.__ModuleLoader__.load({
           onChange: (event) => patchDialog({ value: event.target.value }),
         }), 'valueHint', 'dsh-cv-value-hint'),
         h('div', { className: 'dsh-cv-inline' },
-          h('button', { type: 'button', className: 'dsh-cv-btn', onClick: toggleDialogReveal }, dialog.revealed !== undefined ? t('hide') : t('show')),
+          h('button', { type: 'button', className: 'ds-btn', onClick: toggleDialogReveal }, dialog.revealed !== undefined ? t('hide') : t('show')),
           dialog.revealed !== undefined ? h('span', { className: 'dsh-cv-secret-value' }, dialog.revealed) : h('span', { className: 'dsh-cv-muted' }, t('valueMasked')),
         ),
         field('dsh-cv-edit-desc', 'fieldDescription', h('input', {
@@ -1471,7 +1466,7 @@ window.__ModuleLoader__.load({
           labelledBy: 'dsh-cv-dialog-title',
           t,
           onClose: requestClose,
-          footer: [h('button', { key: 'close', type: 'button', className: 'dsh-cv-btn', onClick: closeDialog }, t('close'))],
+          footer: [h('button', { key: 'close', type: 'button', className: 'ds-btn', onClick: closeDialog }, t('close'))],
         },
         renderDialogError(),
         h('div', { className: 'dsh-cv-detail' },
@@ -1499,11 +1494,11 @@ window.__ModuleLoader__.load({
           t,
           onClose: requestClose,
           footer: [
-            h('button', { key: 'cancel', type: 'button', className: 'dsh-cv-btn', onClick: requestClose }, t('cancel')),
+            h('button', { key: 'cancel', type: 'button', className: 'ds-btn', onClick: requestClose }, t('cancel')),
             h('button', {
               key: 'delete',
               type: 'button',
-              className: 'dsh-cv-btn dsh-cv-btn-danger',
+              className: 'ds-btn ds-btn--danger',
               disabled: dialog.busy === true,
               onClick: submitDelete,
             }, dialog.busy === true ? t('deleting') : t('delete')),
@@ -1523,7 +1518,7 @@ window.__ModuleLoader__.load({
             'div',
             { className: 'dsh-cv-empty', role: 'alert' },
             h('p', { className: 'dsh-cv-field-error' }, t('detailLoadFailed', { message: dialogErrorText(dialog.error, t) })),
-            h('button', { type: 'button', className: 'dsh-cv-btn', onClick: () => openRecord(dialog.key) }, t('retry')),
+            h('button', { type: 'button', className: 'ds-btn', onClick: () => openRecord(dialog.key) }, t('retry')),
           )
         } else {
           const detail = dialog.detail && typeof dialog.detail === 'object' ? dialog.detail : {}
@@ -1556,7 +1551,7 @@ window.__ModuleLoader__.load({
             labelledBy: 'dsh-cv-dialog-title',
             t,
             onClose: closeDialog,
-            footer: [h('button', { key: 'close', type: 'button', className: 'dsh-cv-btn', onClick: closeDialog }, t('close'))],
+            footer: [h('button', { key: 'close', type: 'button', className: 'ds-btn', onClick: closeDialog }, t('close'))],
           },
           content,
           h('p', { className: 'dsh-cv-hint' }, t('recordReadonly')),
@@ -1590,17 +1585,17 @@ window.__ModuleLoader__.load({
               h('button', {
                 key: 'refresh',
                 type: 'button',
-                className: 'dsh-cv-btn',
+                className: 'ds-btn',
                 disabled: refreshing,
                 onClick: () => refreshAll(),
               }, refreshing ? t('refreshing') : t('refresh')),
-              h('button', { key: 'close', type: 'button', className: 'dsh-cv-btn', onClick: closeDialog }, t('close')),
+              h('button', { key: 'close', type: 'button', className: 'ds-btn', onClick: closeDialog }, t('close')),
             ],
           },
           notice === null ? null : h('p', { className: 'dsh-cv-error', role: 'alert' }, errorText(notice.code, t)),
           h(
             'div',
-            { className: 'dsh-cv-card' },
+            { className: 'ds-card dsh-cv-stack' },
             row('status', t('status'), h('span', {
               className: `dsh-cv-state dsh-cv-state-${stateClass(currentState)}`,
             }, stateLabel(currentState, t))),
@@ -1614,7 +1609,7 @@ window.__ModuleLoader__.load({
           ),
           h(
             'div',
-            { className: 'dsh-cv-card' },
+            { className: 'ds-card dsh-cv-stack' },
             h(
               'button',
               {
@@ -1649,7 +1644,7 @@ window.__ModuleLoader__.load({
           'div',
           { key: 'state-error', className: 'dsh-cv-banner dsh-cv-banner-error', role: 'alert' },
           h('span', { className: 'dsh-cv-banner-text' }, errorText(stateError, t)),
-          h('button', { type: 'button', className: 'dsh-cv-btn', onClick: () => loadState() }, t('retry')),
+          h('button', { type: 'button', className: 'ds-btn', onClick: () => loadState() }, t('retry')),
         ))
       }
       if (stateValue !== null && stateName === 'unconfigured') {
@@ -1664,7 +1659,7 @@ window.__ModuleLoader__.load({
           'div',
           { key: 'degraded', className: 'dsh-cv-banner dsh-cv-banner-error', role: 'alert' },
           h('span', { className: 'dsh-cv-banner-text' }, `${stateLabel(stateName, t)}：${detail}`),
-          h('button', { type: 'button', className: 'dsh-cv-btn', onClick: () => refreshAll() }, t('retry')),
+          h('button', { type: 'button', className: 'ds-btn', onClick: () => refreshAll() }, t('retry')),
         ))
       }
       if (stateValue !== null && stateName === 'connecting') {
@@ -1682,12 +1677,12 @@ window.__ModuleLoader__.load({
             'div',
             { className: `dsh-cv-notice ${notice.kind === 'ok' ? 'dsh-cv-notice-ok' : 'dsh-cv-notice-error'}`, role: notice.kind === 'ok' ? 'status' : 'alert' },
             h('span', null, typeof notice.textKey === 'string' ? t(notice.textKey) : errorText(notice.code, t)),
-            h('button', { type: 'button', className: 'dsh-cv-btn dsh-cv-btn-icon', 'aria-label': t('close'), onClick: () => setNotice(null) }, '×'),
+            h('button', { type: 'button', className: 'ds-btn dsh-cv-compact', 'aria-label': t('close'), onClick: () => setNotice(null) }, '×'),
           )
 
       return h(
         'div',
-        { className: 'dsh-cv-page' },
+        { className: 'dsh-cv-page dsh-ds' },
         h(
           'div',
           { className: 'dsh-cv-inner' },
@@ -1703,17 +1698,17 @@ window.__ModuleLoader__.load({
             h(
               'div',
               { className: 'dsh-cv-head-actions' },
-              h('span', { className: `dsh-cv-badge dsh-cv-badge-${stateClass(stateName)}` },
+              h('span', { className: badgeClass(stateName) },
                 h('span', { className: 'dsh-cv-dot', 'aria-hidden': 'true' }),
                 stateLabel(stateName, t)),
               h('button', {
                 type: 'button',
-                className: 'dsh-cv-btn',
+                className: 'ds-btn',
                 onClick: openSettings,
               }, t('connectionSettings')),
               h('button', {
                 type: 'button',
-                className: 'dsh-cv-btn',
+                className: 'ds-btn',
                 disabled: refreshing,
                 'aria-label': t('refreshLabel'),
                 onClick: () => refreshAll(),

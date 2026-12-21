@@ -193,7 +193,7 @@ npm run verify     # 语法检查（scripts/syntax-check.mjs）+ node --test
 
 - `test/client-selfcheck.mjs`（19 项）—— 模块加载器契约、只注册设置分区（且**不**
   注册左侧行）、`t` 由 `locale` 座位提供而非 `inject` 注入、双语文案键一致、样式表
-  不含远程资源、`.lp-card` 只属于设置页而浮层用 `.lp-fly*`（类名冲突会让设置页的
+  不含远程资源、`.lp-panel` 只属于设置页而浮层用 `.lp-fly*`（类名冲突会让设置页的
   卡片变成浮层）、Host 侧路由注册与 `left-panel.json` 的真实读写（含损坏文件、
   并发写入、只发一半字段时的局部更新）。
 - `test/dom-pass.mjs`（25 项）—— 用真实 DOM 结构验证隐藏处理与集合模式，**两代行结构

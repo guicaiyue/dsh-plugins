@@ -1,0 +1,32 @@
+/* no-raw-color: 直接字面量要能映射到角色并给出 edit */
+.direct {
+  color: #ffffff;
+  background-color: #fff;
+}
+/* 半透明阴影不是角色，低置信度、不可自动修 */
+.shadow {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .45);
+}
+/* var() 兜底色：结构性例外，只报不修 */
+.fallback {
+  color: var(--text, #888);
+}
+/* 已经用角色变量的声明不报 */
+.clean {
+  color: var(--text);
+  border-color: transparent;
+  background: currentColor;
+}
+/* 一个声明里多个颜色：只报第一个，且不给 edit */
+.multi {
+  background-image: linear-gradient(#ffffff, #000000);
+}
+/* url() 里的 #id 和字符串里的 #fff 都不是颜色 */
+.masked {
+  background: url(#gradient) no-repeat;
+  content: "#fff";
+}
+/* oklch 字面量同样算写死颜色 */
+.oklch {
+  color: oklch(62% 0.19 260);
+}

@@ -1,0 +1,20 @@
+# ast-grep second opinion for tools/design rule `no-fixed-width`.
+#
+# Only literal `width: <number>px` declarations with a value >= 200 inside a
+# string / template string. `max-width` and `min-width` are intentionally not
+# matched here (the preceding `-` is not in the delimiter class), matching the
+# cheap scope of this harness: the design lint owns the full rule.
+id: no-fixed-width
+language: JavaScript
+severity: warning
+message: >-
+  字符串里的写死宽度（width: >= 200px）。应改用 max-width / 百分比 / flex / grid；
+  ast-grep 只扫字符串里的 CSS 片段，不解析样式表。
+rule:
+  any:
+    - kind: string
+      regex: >-
+        (?:^|[;{\s"'`])width\s*:\s*(?:[2-9][0-9]{2,}|[0-9]{4,})(?:\.[0-9]+)?px\b
+    - kind: template_string
+      regex: >-
+        (?:^|[;{\s"'`])width\s*:\s*(?:[2-9][0-9]{2,}|[0-9]{4,})(?:\.[0-9]+)?px\b

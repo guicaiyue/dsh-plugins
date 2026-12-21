@@ -25,8 +25,8 @@ docker compose restart dsh          # 只有改 index.js（host 半边）才需�
 
 ## 五条硬约束
 
-1. **注入 DOM 的类名必须避开宿主和本插件设置页已用的名字。** 设置页自己有 `.lp-card`，
-   侧栏浮层只能用 `.lp-fly*`。历史上把浮层也叫 `.lp-card`，那条 `position:fixed` 落到
+1. **注入 DOM 的类名必须避开宿主和本插件设置页已用的名字。** 设置页自己有 `.lp-panel`，
+   侧栏浮层只能用 `.lp-fly*`。历史上把浮层也叫 `.lp-card`（设置页卡片现已改名 `.lp-panel`），那条 `position:fixed` 落到
    设置页的两张卡片上，整页叠成一团。`test/client-selfcheck.mjs` 钉着这条。
 2. **注入的行必须在 `buildRow()` 时就带 `aria-label`。** 外壳靠「`nav` 下的行都有可访问名」
    认行列表；匿名行会让判据失效，行刚插进去就被自己拆掉。

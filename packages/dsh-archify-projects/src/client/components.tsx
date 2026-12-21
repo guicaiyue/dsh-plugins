@@ -36,10 +36,10 @@ export function Chip({
   dot?: boolean
   children: ReactNode
 }): ReactElement {
-  const cls = tone === 'default' ? 'dap-chip' : `dap-chip dap-chip--${tone}`
+  const cls = tone === 'default' ? 'ds-badge' : `ds-badge ds-badge--${tone}`
   return (
     <span className={cls}>
-      {dot ? <span className="dap-chip__dot" aria-hidden="true" /> : null}
+      {dot ? <span className="dap-dot dap-dot--tiny" aria-hidden="true" /> : null}
       {children}
     </span>
   )
@@ -94,7 +94,7 @@ export function NewProjectDialog({
             onChange={(e) => setName(e.target.value)}
           />
         </label>
-        <label className="dap-field" style={{ marginTop: 8 }}>
+        <label className="dap-field dap-field--spaced">
           <span className="dap-field__label">{t('field.path')}</span>
           <input
             className="dap-input"
@@ -110,15 +110,11 @@ export function NewProjectDialog({
         {invalid ? <p className="dap-notice dap-notice--error">{t('field.pathRequired')}</p> : null}
         <div className="dap-dialog__foot">
           <span className="dap-hint">{t('git.noRepoHint')}</span>
-          <div style={{ display: 'flex', gap: 6 }}>
-            <button className="dap-btn dap-btn--sm" onClick={onClose} disabled={busy}>
+          <div className="dap-dialog__actions">
+            <button className="ds-btn ds-btn--sm" onClick={onClose} disabled={busy}>
               {t('action.cancel')}
             </button>
-            <button
-              className="dap-btn dap-btn--sm dap-btn--primary"
-              onClick={submit}
-              disabled={busy}
-            >
+            <button className="ds-btn ds-btn--sm ds-btn--primary" onClick={submit} disabled={busy}>
               {t('action.submit')}
             </button>
           </div>
@@ -216,24 +212,28 @@ export function NewDiagramDialog({
         <h2 className="dap-dialog__title">{t('dialog.newDiagram')}</h2>
         <p className="dap-dialog__sub">{t('dialog.newDiagramSub')}</p>
 
-        <div className="dap-dialog__row" style={{ marginBottom: 4 }}>
+        <div className="dap-dialog__row dap-dialog__row--tight">
           <span className="dap-field__label">{t('field.renderer')}</span>
           <span className="dap-hint">{t('field.rendererHint')}</span>
         </div>
         <div className="dap-typebar">
           <button
-            className={renderer === null ? 'dap-type-tag dap-type-tag--on' : 'dap-type-tag'}
+            className={
+              renderer === null ? 'ds-chip dap-type-pick is-selected' : 'ds-chip dap-type-pick'
+            }
             onClick={() => setRenderer(null)}
           >
-            {t('renderer.auto')} <span className="dap-type-tag__k">agent</span>
+            {t('renderer.auto')} <span className="dap-type-pick__k">agent</span>
           </button>
           {ARCHIFY_TYPES.map((kind) => (
             <button
               key={kind}
-              className={renderer === kind ? 'dap-type-tag dap-type-tag--on' : 'dap-type-tag'}
+              className={
+                renderer === kind ? 'ds-chip dap-type-pick is-selected' : 'ds-chip dap-type-pick'
+              }
               onClick={() => setRenderer(kind)}
             >
-              {t(`renderer.${kind}`)} <span className="dap-type-tag__k">{kind}</span>
+              {t(`renderer.${kind}`)} <span className="dap-type-pick__k">{kind}</span>
             </button>
           ))}
         </div>
@@ -262,7 +262,7 @@ export function NewDiagramDialog({
           )}
         </div>
 
-        <div className="dap-field" style={{ marginTop: 10 }}>
+        <div className="dap-field dap-field--spaced-lg">
           <span className="dap-field__label">{t('field.prompt')}</span>
           <textarea
             className="dap-textarea"
@@ -369,12 +369,12 @@ export function NewDiagramDialog({
 
         <div className="dap-dialog__foot">
           <span className="dap-hint">{t('qa.mergeHint')}</span>
-          <div style={{ display: 'flex', gap: 6 }}>
-            <button className="dap-btn dap-btn--sm" onClick={onClose} disabled={busy}>
+          <div className="dap-dialog__actions">
+            <button className="ds-btn ds-btn--sm" onClick={onClose} disabled={busy}>
               {t('action.cancel')}
             </button>
             <button
-              className="dap-btn dap-btn--sm dap-btn--primary"
+              className="ds-btn ds-btn--sm ds-btn--primary"
               onClick={submit}
               disabled={busy || prompt.trim().length === 0}
             >
@@ -506,15 +506,11 @@ export function SettingsDialog({
 
         <div className="dap-dialog__foot">
           <span className="dap-hint">{t('settings.scopeHint')}</span>
-          <div style={{ display: 'flex', gap: 6 }}>
-            <button className="dap-btn dap-btn--sm" onClick={onClose} disabled={busy}>
+          <div className="dap-dialog__actions">
+            <button className="ds-btn ds-btn--sm" onClick={onClose} disabled={busy}>
               {t('action.cancel')}
             </button>
-            <button
-              className="dap-btn dap-btn--sm dap-btn--primary"
-              onClick={submit}
-              disabled={busy}
-            >
+            <button className="ds-btn ds-btn--sm ds-btn--primary" onClick={submit} disabled={busy}>
               {t('action.save')}
             </button>
           </div>

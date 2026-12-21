@@ -170,7 +170,7 @@ try {
     setter.call(input, '')
     input.dispatchEvent(new Event('input', { bubbles: true }))
     await new Promise((resolve) => setTimeout(resolve, 250))
-    const tab = [...document.querySelectorAll('.cdx-seg-btn')].find((el) => el.innerText.trim() === '工具')
+    const tab = [...document.querySelectorAll('.cdx-seg-item')].find((el) => el.innerText.trim() === '工具')
     tab?.click()
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     const rows = [...document.querySelectorAll('.cdx-member')]

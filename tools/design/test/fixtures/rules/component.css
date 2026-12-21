@@ -1,0 +1,25 @@
+/* 自造组件类：按 block 去重，只报一次 */
+.lp-card {
+  display: block;
+}
+.lp-card__title {
+  font-weight: 600;
+}
+.cdx-pill {
+  border-radius: 4px;
+}
+.badge-wrap .dsh-cv-badge {
+  color: var(--text-2);
+}
+/* 标签选择器组合里的 .x-btn 也是自造按钮 */
+.x-btn:hover {
+  color: var(--text);
+}
+/* kit 类不报 */
+.ds-card {
+  display: block;
+}
+/* 名字里没有组件名词的不报 */
+.cdx-pop {
+  display: none;
+}

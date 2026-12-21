@@ -1,0 +1,76 @@
+{
+  "name": "dsh-design-system",
+  "version": "0.1.0",
+  "private": false,
+  "description": "DeepSeek Harness plugin: the cosyee design system (spec, three designs, tokens and .ds-* kit) for plugin pages, plus a cockpit gallery page. · DSH 插件：把 cosyee 的设计系统（规范、三套设计、令牌与 .ds-* 组件）带进 DSH 插件页面，并在驾驶舱提供陈列页。",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client/client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "design/",
+    "spec/",
+    "scripts/",
+    "skills/",
+    "README.md",
+    "AGENTS.md",
+    "docs/*.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs && node scripts/kit-types.mjs",
+    "spec": "node scripts/cli.mjs spec",
+    "lint": "node scripts/syntax-check.mjs",
+    "test": "node --test \"test/*.mjs\"",
+    "verify": "node scripts/syntax-check.mjs && node scripts/build.mjs --check && node scripts/kit-types.mjs --check && node scripts/cli.mjs spec validate && node --test \"test/*.mjs\"",
+    "verify:design": "node scripts/cli.mjs spec validate && node scripts/cli.mjs spec lint --fail",
+    "spec:lint": "node scripts/cli.mjs spec lint --fail",
+    "kit-types": "node scripts/kit-types.mjs"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "design-system",
+    "design-tokens",
+    "ui"
+  ],
+  "license": "MIT",
+  "author": "guicaiyue",
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": "^0.3.0-rc.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-theme",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/guicaiyue/dsh-plugins.git",
+    "directory": "packages/dsh-design-system"
+  },
+  "homepage": "https://github.com/guicaiyue/dsh-plugins/tree/main/packages/dsh-design-system#readme",
+  "bugs": {
+    "url": "https://github.com/guicaiyue/dsh-plugins/issues"
+  }
+}

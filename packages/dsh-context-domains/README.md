@@ -14,7 +14,7 @@
   悬停展开成员（技能/工具两段，名字用顿号连起来）。新会话与对话是同一个位置。
 - **压缩阈值计数器**：领域条最右边 `− 5 +`，中间是数字、单位 10 万 token（2 = 20 万，最低值）。
   它就是上下文压缩的触发线：到数就压，**改完下一轮生效，不用重启 dsh**。
-- **设置 → 上下文领域**：左列领域清单，右侧 `搜索 → 技能/工具页签 + 显示开关 → 成员列表`，
+- **驾驶舱 → 上下文领域**（`dsh-cockpit` 的 `cockpit.page` 标签）：左列领域清单，右侧 `搜索 → 技能/工具页签 + 显示开关 → 成员列表`，
   显示开关可切「全部成员 / 已选 / 未选」；新建领域默认勾上「默认启用」。不想一条条勾时，
   点左列 `＋ 新建` 旁的 `✦`，弹窗里是给 AI 的归类 prompt，一键复制。
 
@@ -40,7 +40,7 @@
 
 ![混装领域展开：技能 4 项、工具 3 项；超出高度上限时清单在面板内滚动](https://raw.githubusercontent.com/guicaiyue/dsh-plugins/main/packages/dsh-context-domains/assets/shot-members-zoom.png?v=4)
 
-**设置 → 上下文领域** —— 左列领域清单（项数、已选/总数、默认标记）；右列是编辑器：
+**驾驶舱 → 上下文领域** —— 左列领域清单（项数、已选/总数、默认标记）；右列是编辑器：
 名称、说明、默认启用、搜索成员，然后「全部 / 技能 / 工具」页签与「全部成员 / 已选 / 未选」筛选：
 
 ![设置页：左侧领域清单，右侧名称、说明、默认启用、搜索与成员勾选网格](https://raw.githubusercontent.com/guicaiyue/dsh-plugins/main/packages/dsh-context-domains/assets/shot-settings-zoom.png?v=4)
@@ -198,7 +198,7 @@ git tag dsh-context-domains-vX.Y.Z && git push origin main --tags
 | `lib/resolve.js` | 纯函数：选择 → 成员 → 允许/拒绝/遮蔽计划 |
 | `lib/apply.js` | 真正装卸：`restrict` + `guard` + skill 重投，按会话串行 |
 | `lib/http.js` | `/context-domains/api/*` |
-| `client.js` | 领域条、成员弹层、设置页（`settings.section`） |
+| `client.js` | 领域条、成员弹层、域管理页（`cockpit.page`） |
 | `docs/` | 发布与上架文档 |
 
 设计与实现记录见 [`DESIGN.md`](DESIGN.md)、契约见 [`SPEC.md`](SPEC.md)。

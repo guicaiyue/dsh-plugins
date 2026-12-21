@@ -1,0 +1,33 @@
+/* on-scale：全部落在阶梯上，不应报 */
+.on-scale {
+  font-size: 13px;
+  border-radius: 10px;
+}
+button.on-scale {
+  height: 28px;
+  min-height: 28px;
+  line-height: 28px;
+}
+/* off-scale：字号 / 圆角 / 控件高度都要报，并给出阶梯 edit */
+.off-scale-btn {
+  font-size: 13.6px;
+  border-radius: 8px;
+  height: 30px;
+  min-height: 26px;
+}
+/* 非控件选择器的高度不受 ctl 阶梯约束 */
+.plain-panel {
+  height: 30px;
+}
+/* 标签选择器也是控件 */
+button {
+  height: 26px;
+}
+/* 多值圆角：报第一个离阶梯最远的 token，但不给 edit */
+.multi-radius {
+  border-radius: 8px 8px 0 0;
+}
+/* calc()/动态值不判 */
+.dynamic-height .x-btn {
+  height: calc(100% - 8px);
+}

@@ -1,0 +1,77 @@
+/* CSS Color 4 覆盖：命名色 / lab / lch / color(display-p3) */
+.c4-named-exact {
+  color: white;
+}
+.c4-named-unsafe {
+  color: rebeccapurple;
+}
+.c4-near {
+  color: #a0a09c;
+}
+.c4-near-alpha {
+  color: rgba(160, 160, 156, 0.5);
+}
+.c4-lab {
+  color: lab(50% 0 0);
+}
+.c4-lch {
+  color: lch(50% 40 30);
+}
+.c4-p3 {
+  color: color(display-p3 0 0.5 0);
+}
+/* color-mix：只浮现内部字面量，var() 本身不报 */
+.c4-mix {
+  background: color-mix(in srgb, #ffffff 30%, var(--text));
+}
+.c4-mix-var-only {
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--border));
+}
+.c4-mix-var-name {
+  color: color-mix(in srgb, var(--red) 50%, var(--blue));
+}
+.c4-mix-fallback {
+  outline-color: color-mix(in srgb, var(--accent, #ffffff) 48%, var(--border));
+}
+/* light-dark：两个分支都要浮现 */
+.c4-light-dark {
+  background: light-dark(#ffffff, #1b1916);
+}
+.c4-light-dark-var {
+  color: light-dark(var(--text), #1b1916);
+}
+/* 相对色：var 起点没有具体颜色；字面量起点仍算写死 */
+.c4-relative-var {
+  color: rgb(from var(--x) r g b / a);
+}
+.c4-relative-var-name {
+  color: rgb(from var(--red) r g b / a);
+}
+.c4-relative-literal {
+  color: rgb(from #ffffff r g b);
+}
+/* 半透明与单色渐变：只建议，不自动修 */
+.c4-alpha {
+  color: rgba(255, 255, 255, 0.5);
+}
+.c4-dynamic-alpha {
+  color: rgb(255 255 255 / var(--a));
+}
+.c4-gradient {
+  background-image: linear-gradient(#ffffff, transparent);
+}
+/* var() 兜底色：结构性例外，只报不修 */
+.c4-fallback {
+  color: var(--text, #ffffff);
+}
+/* 干净：透明/currentColor/url/字符串 */
+.c4-clean {
+  color: transparent;
+  background: currentColor;
+  background-image: url(#gradient);
+  content: 'rebeccapurple';
+}
+/* 变量名里的颜色单词不是颜色 */
+.c4-var-name {
+  color: var(--red);
+}

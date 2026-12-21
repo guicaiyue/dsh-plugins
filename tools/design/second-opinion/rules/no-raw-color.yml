@@ -1,0 +1,20 @@
+# ast-grep second opinion for tools/design rule `no-raw-color`.
+#
+# Deliberately coarse: this only proves an independent parser can see a hex
+# color literal inside a JS/TS string or template string. It cannot tell a
+# color from a fragment id, a code fence, or prose, so it is evidence for a
+# human, never a gate.
+id: no-raw-color
+language: JavaScript
+severity: warning
+message: >-
+  字符串里的十六进制颜色字面量（#hex）。应改用颜色角色变量（--text / --bg / --accent …）；
+  ast-grep 只做粗粒度 second opinion，不解析 CSS。
+rule:
+  any:
+    - kind: string
+      regex: >-
+        #[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3,4}\b
+    - kind: template_string
+      regex: >-
+        #[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3,4}\b

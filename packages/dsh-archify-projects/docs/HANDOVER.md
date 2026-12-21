@@ -190,7 +190,7 @@ pnpm verify        # build → artifact:check → typecheck/lint/format/deps →
    没有兜底页面就永久「生成中」且按钮全禁用。
 4. **宿主没有全局 `box-sizing: border-box`**（`dsh-web-frontend` 里逐条写，没有 `*` 重置）。
    自己写 `width:100% + padding` 的卡片会**比栅格列宽出 30px**：卡片本身压到隔壁、
-   里面那行「横线」跟着越界。`.dap-card` / `.dap-thumb` 都显式写了 `box-sizing: border-box`，别删；
+   里面那行「横线」跟着越界。`.ds-card`（本地修饰 `.dap-tile`）/ `.dap-thumb` 都显式写了 `box-sizing: border-box`，别删；
    图条用 `repeat(auto-fit, minmax(165px, 1fr))` 而不是 `1fr 1fr`（后者会被子项 min-content 撑开）。
 
 ---
@@ -524,11 +524,11 @@ agent.followup({ id, role: 'user', content, source: { kind: 'user' } })
 ### 14.1 总览卡片的「横线太长」
 
 - 现象：项目卡片里「项目结构图」那一行比卡片还宽，压过右边框、破坏留白节奏。
-- 真因（CDP 实测 `getComputedStyle(.dap-card).boxSizing === 'content-box'`）：
+- 真因（CDP 实测 `getComputedStyle(.dap-tile).boxSizing === 'content-box'`）：
   宿主没有全局 border-box，`width:100% + padding:14px + border` 让卡片比栅格列宽 30px；
   再叠上 `1fr 1fr` 的轨道被 min-content 撑开，`.dap-thumb--wide` 那行就顶出卡片。
 - 改法（`src/client/styles.ts` + `page.tsx`）：
-  `.dap-card` / `.dap-thumb` 显式 `box-sizing: border-box`；图条改
+  `.ds-card` / `.dap-tile` / `.dap-thumb` 显式 `box-sizing: border-box`；图条改
   `repeat(auto-fit, minmax(165px, 1fr))`，删掉 `.dap-thumb--wide`（不再单独拉长结构图那一行）；
   标题 `b` 加 `flex:1 1 auto; min-width:0`，长图名只截断不撑宽；底栏 `<span>` 也收 `min-width:0`。
 - 验证：CDP 量 `rowWidths = [185.5, 185.5]`、`maxOverflowRight = 0`（2 列 407px 卡）；

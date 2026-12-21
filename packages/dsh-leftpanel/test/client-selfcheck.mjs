@@ -264,10 +264,10 @@ test('the stylesheet defines the hide rule and injects it once', () => {
   assert.match(css, /\.lp-coll\b/, 'the injected row is styled here')
   assert.match(css, /\.lp-fly\b/, 'the floating card is styled here')
   assert.match(css, /\.lp-fly-cols\b/, 'the card lays its two columns out here')
-  // The settings page already owns `.lp-card`; the floating menus must not
+  // The settings page already owns `.lp-panel`; the floating menus must not
   // reuse it, or a `position:fixed` rule lands on the settings cards.
-  assert.match(css, /\.lp-card\{border/, 'the settings card keeps its own rule')
-  assert.doesNotMatch(css, /\.lp-card\{[^}]*position:fixed/, 'the settings card must never become a flyout')
+  assert.match(css, /\.lp-panel\{border/, 'the settings card keeps its own rule')
+  assert.doesNotMatch(css, /\.lp-panel\{[^}]*position:fixed/, 'the settings card must never become a flyout')
   // No remote asset may be pulled in by a plugin stylesheet.
   assert.doesNotMatch(css, /@import/)
   assert.doesNotMatch(css, /url\(\s*['"]?https?:/)

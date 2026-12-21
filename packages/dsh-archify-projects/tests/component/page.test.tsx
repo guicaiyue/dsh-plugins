@@ -153,7 +153,7 @@ describe('StudioPage', () => {
     ).toBeTruthy()
     expect(screen.getByText('2 概念')).toBeTruthy()
 
-    fireEvent.click(container.querySelector('.dap-card') as Element)
+    fireEvent.click(container.querySelector('.dap-tile') as Element)
     expect((await screen.findAllByText('项目结构图')).length).toBeGreaterThan(0)
     const iframe = container.querySelector('iframe')
     expect(iframe?.getAttribute('src')).toBe(

@@ -1,0 +1,9 @@
+/* Fix-layer fixture: three static declarations that a rule may patch, one
+   declaration that must stay untouched (a dynamic var() expression). */
+.fix-sample {
+  color: #ffffff;
+  font-size: 11.5px;
+  border-radius: 8px;
+  width: 320px;
+  background: var(--bg, #eeeeee);
+}

@@ -7,7 +7,7 @@
  */
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ReactElement } from 'react'
+import type { CSSProperties, ReactElement } from 'react'
 import { ROUTES } from '../shared/protocol.js'
 import type {
   AskValue,
@@ -344,18 +344,13 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
 
   if (screen === 'wb' && project !== null) {
     return (
-      <div className="dap-page">
+      <div className="dap-page dsh-ds">
         <header className="dap-head">
           <div>
-            <button
-              className="dap-btn dap-btn--ghost dap-btn--sm"
-              onClick={() => setScreen('atlas')}
-            >
+            <button className="ds-btn ds-btn--ghost ds-btn--sm" onClick={() => setScreen('atlas')}>
               ← {t('action.back')}
             </button>
-            <h1 className="dap-head__title" style={{ marginTop: 6 }}>
-              {project.name}
-            </h1>
+            <h1 className="dap-head__title dap-head__title--spaced">{project.name}</h1>
             <p className="dap-head__sub">{project.repoPath}</p>
           </div>
           <div className="dap-head__actions">
@@ -368,7 +363,7 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
               <GearIcon />
             </button>
             <button
-              className="dap-btn dap-btn--sm dap-btn--primary"
+              className="ds-btn ds-btn--sm ds-btn--primary"
               onClick={() => void runUpdate(project)}
               disabled={busy !== null || isRunning(project)}
             >
@@ -426,7 +421,7 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
   }
 
   return (
-    <div className="dap-page">
+    <div className="dap-page dsh-ds">
       <header className="dap-head">
         <div>
           <h1 className="dap-head__title">{t('page.title')}</h1>
@@ -442,14 +437,14 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
             <GearIcon />
           </button>
           <button
-            className="dap-btn dap-btn--sm"
+            className="ds-btn ds-btn--sm"
             onClick={() => void updateAll()}
             disabled={busy !== null || state.projects.length === 0}
           >
             {t('action.updateAll')}
           </button>
           <button
-            className="dap-btn dap-btn--sm dap-btn--primary"
+            className="ds-btn ds-btn--sm ds-btn--primary"
             onClick={() => setDialog('project')}
           >
             + {t('action.add')}
@@ -470,7 +465,7 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
             <div className="dap-empty__title">{t('empty.title')}</div>
             <div className="dap-empty__body">{t('empty.body')}</div>
             <button
-              className="dap-btn dap-btn--sm dap-btn--primary"
+              className="ds-btn ds-btn--sm ds-btn--primary"
               onClick={() => setDialog('project')}
             >
               {t('empty.action')}
@@ -562,7 +557,7 @@ function AtlasCard({
   const tree = project.git.tree
   return (
     <article
-      className="dap-card"
+      className="ds-card dap-tile"
       role="button"
       tabIndex={0}
       onClick={onOpen}
@@ -570,7 +565,7 @@ function AtlasCard({
         if (event.key === 'Enter' || event.key === ' ') onOpen()
       }}
     >
-      <div className="dap-card__top">
+      <div className="dap-tile__top">
         <div className="dap-repo">
           <Dot tone={running ? 'run' : stale ? 'warn' : 'ok'} />
           <div style={{ minWidth: 0 }}>
@@ -607,7 +602,7 @@ function AtlasCard({
           </div>
         ))}
       </div>
-      <div className="dap-card__foot">
+      <div className="dap-tile__foot">
         <span>
           {running
             ? t('runbar.step', { step: activeStep(project) ?? t('runbar.unknown') })
@@ -617,7 +612,7 @@ function AtlasCard({
           {project.usageTotal > 0 ? ` · ${formatTokens(project.usageTotal)} tokens` : ''}
         </span>
         <button
-          className="dap-btn dap-btn--sm"
+          className="ds-btn ds-btn--sm"
           onClick={(event) => {
             event.stopPropagation()
             onUpdate()
@@ -681,7 +676,7 @@ function Workbench({
   const tree = project.git.tree
   return (
     <>
-      <div className="dap-chips" style={{ marginBottom: 10 }}>
+      <div className="dap-chips dap-chips--spaced">
         <Chip dot>
           {project.git.isRepo ? (project.git.branch ?? t('git.detached')) : t('git.noRepo')}
         </Chip>
@@ -719,7 +714,7 @@ function Workbench({
               {diagram?.htmlPath != null ? (
                 <>
                   <a
-                    className="dap-btn dap-btn--ghost dap-btn--sm"
+                    className="ds-btn ds-btn--ghost ds-btn--sm"
                     href={ROUTES.artifact(diagram.htmlPath)}
                     target="_blank"
                     rel="noreferrer"
@@ -727,7 +722,7 @@ function Workbench({
                     {t('action.openTab')}
                   </a>
                   <a
-                    className="dap-btn dap-btn--ghost dap-btn--sm"
+                    className="ds-btn ds-btn--ghost ds-btn--sm"
                     href={ROUTES.artifact(diagram.htmlPath)}
                     target="_blank"
                     rel="noreferrer"
@@ -737,7 +732,7 @@ function Workbench({
                 </>
               ) : null}
               <button
-                className="dap-btn dap-btn--ghost dap-btn--sm"
+                className="ds-btn ds-btn--ghost ds-btn--sm"
                 onClick={onRegenerate}
                 disabled={busy !== null}
               >
@@ -776,7 +771,7 @@ function Workbench({
                     <div className="dap-empty__body">{t('notice.running')}</div>
                   )}
                   <button
-                    className="dap-btn dap-btn--sm dap-btn--primary"
+                    className="ds-btn ds-btn--sm ds-btn--primary"
                     onClick={onRegenerate}
                     disabled={busy !== null}
                   >
@@ -857,7 +852,7 @@ function Workbench({
                         {diagram.prompt ?? t('status.none')}
                         <div className="dap-box__meta">
                           <button
-                            className="dap-btn dap-btn--ghost dap-btn--sm"
+                            className="ds-btn ds-btn--ghost ds-btn--sm"
                             onClick={() =>
                               onPersistence(
                                 diagram.persistence === 'permanent' ? 'temporary' : 'permanent',
@@ -870,7 +865,7 @@ function Workbench({
                               : t('persistence.permanent')}
                           </button>
                           <button
-                            className="dap-btn dap-btn--ghost dap-btn--sm"
+                            className="ds-btn ds-btn--ghost ds-btn--sm"
                             onClick={onDelete}
                             disabled={busy !== null}
                           >
@@ -958,14 +953,14 @@ function Workbench({
                         ) : (
                           <>
                             <button
-                              className="dap-btn dap-btn--sm"
+                              className="ds-btn ds-btn--sm"
                               onClick={() => onQa(entry.id, 'merge')}
                               disabled={busy !== null}
                             >
                               {t('action.merge')}
                             </button>
                             <button
-                              className="dap-btn dap-btn--sm"
+                              className="ds-btn ds-btn--sm"
                               onClick={() => onQa(entry.id, 'child')}
                               disabled={busy !== null}
                             >
@@ -986,16 +981,14 @@ function Workbench({
                   disabled={busy === 'ask'}
                 />
                 <button
-                  className="dap-btn dap-btn--sm dap-btn--primary"
+                  className="ds-btn ds-btn--sm ds-btn--primary"
                   onClick={onAsk}
                   disabled={busy !== null || question.trim().length === 0}
                 >
                   {busy === 'ask' ? t('qa.working') : t('action.send')}
                 </button>
               </div>
-              <p className="dap-hint" style={{ padding: '0 10px 10px' }}>
-                {t('qa.mergeHint')}
-              </p>
+              <p className="dap-hint dap-qa__hint">{t('qa.mergeHint')}</p>
             </>
           )}
         </div>
@@ -1157,7 +1150,7 @@ function RunBar({ t, project }: { t: Translate; project: Project }): ReactElemen
       {todos.length > 0 ? (
         <>
           <span className="dap-runbar__bar">
-            <i style={{ width: `${percent}%` }} />
+            <i style={{ '--dap-bar-w': `${percent}%` } as CSSProperties} />
           </span>
           <span className="dap-runbar__pct">{percent}%</span>
         </>
