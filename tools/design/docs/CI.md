@@ -104,5 +104,5 @@ pnpm run second-opinion:design     # 二次意见 / 复核
   - `pull_request`：1 个 approval、`require_code_owner_review: true`、推送后 dismiss stale review、要求 review thread 解决
   - `required_status_checks`：`verify affected packages (node 24)`
 - 管理员 bypass 为 `always`（单人仓库避免锁死；要完全禁止 bypass，删掉 ruleset 的 bypass actor）。
-- **merge queue 暂未启用**：GitHub 要求 `merge_group` workflow 已在默认分支上；当前工作区的 `.github/workflows/verify.yml` 已加 `merge_group`，但尚未 commit/push。先推送该文件，再在 ruleset 里启用 merge queue，否则队列会等不到 required check。
-- **CODEOWNERS review 已勾选**，但 `.github/CODEOWNERS` 尚未在远端 `main`；推送后才会真正生效。
+- **merge queue 当前不可用**：仓库 `guicaiyue/dsh-plugins` 的 owner 是 User（个人仓库），GitHub 的 merge queue 只对 organization 拥有的仓库开放（public repo 需 org；private 需 org + Enterprise Cloud）。`.github/workflows/verify.yml` 已带 `merge_group`，迁移到 organization 后可直接在 ruleset 里加 `merge_queue` 规则；个人仓库阶段用“required check + 分支保护”替代。
+- **CODEOWNERS review 已生效**：`.github/CODEOWNERS` 已随 84004e7 推到 `main`，ruleset 的 `require_code_owner_review: true` 会按它要求 code owner 审批。
