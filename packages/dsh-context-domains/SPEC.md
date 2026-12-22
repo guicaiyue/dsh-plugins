@@ -1,3 +1,6 @@
+> **历史文档（v0.3 原型设计）。** v0.5 起「领域」概念已整体移除：本文件只作设计考古，
+> 现行行为与接口以 [README.md](README.md) 与 `lib/` 为准。
+
 # DSH 上下文领域 · 原型说明 v0.3
 
 原型：`index.html`（OpenDesign 项目 `dsh-context-domains`，右上角切浅色/深色）

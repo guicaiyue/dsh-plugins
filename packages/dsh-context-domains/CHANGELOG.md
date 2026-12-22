@@ -1,5 +1,18 @@
 # 变更记录
 
+## 0.4.6
+
+### 技能预设改成「只保留所选」
+
+原来技能预设只有一个隐藏名单（v5 的 `hidden`）：想「这个会话只保留一个 skill」得勾掉其余所有，
+而且项目级 skill 永远遮不掉（`planHiddenTargets` 只认预设级），预设编辑页也读不到项目级 skill。
+
+现在那条名单就是保留名单（state v7 的 `keep`；旧的 `hidden` 读作 `keep`，v6 短暂出现过的
+`mode` 丢弃）：
+- 勾选的 skill 留在会话里，其余的用户 / 插件 / 预设 / **项目级** skill 全遮；
+- `planPresetTargets` 负责算名单，`sessionPresetOf` 只返回 `keep`；
+- 预设编辑页只剩「要保留的 skill」，列表与下拉显示「保留 N」/「标准会话全隐藏」。
+
 版本号对应 `package.json` 的 `version`，标签固定为 `v<version>`。
 设计迭代号（DESIGN.md 里的 v0.1 / v0.2 / v0.3 领域模型）与发布版本号不同：
 模型定稿在 v0.3，所以**第一个公开版本直接从 0.3.0 起**，不再往回发 0.1 / 0.2。

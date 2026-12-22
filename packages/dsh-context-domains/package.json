@@ -43,12 +43,8 @@
   "scripts": {
     "lint": "node scripts/syntax-check.mjs",
     "test": "node --test \"test/**/*.test.*\"",
-    "test:integration": "node --test test/api.test.mjs",
-    "test:e2e": "node test/e2e/mask.mjs",
-    "e2e:restore": "node test/e2e/restore.mjs",
     "verify": "npm run lint && npm run test",
-    "prepublishOnly": "npm run verify",
-    "test:e2e:scroll": "node test/e2e/scroll.mjs"
+    "prepublishOnly": "npm run verify"
   },
   "dsh": {
     "bundle": {
@@ -61,6 +57,11 @@
         "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-settings"
       ]
+    },
+    "mobile": {
+      "tier": "full",
+      "requires": [],
+      "notes": "纯前端上下文领域管理，无外部依赖，移动端完整可用。"
     }
   },
   "repository": {

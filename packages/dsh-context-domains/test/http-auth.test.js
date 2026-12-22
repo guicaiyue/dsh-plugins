@@ -23,12 +23,9 @@ function makeRoute(connection) {
     },
   }
   const deps = {
-    store: { file: 'test-state.json', document: () => ({ domains: [], sessions: {} }) },
-    config: { skillGate: 'shadow', tokenEstimate: 1 },
-    applier: {
-      entries: new Map(),
-      statusOf: async () => ({ live: false, effective: { skills: [], tools: [] } }),
-    },
+    store: { file: 'test-state.json', document: () => ({ compaction: {} }) },
+    config: {},
+    budget: { status: () => null },
     logger: { warn() {}, info() {}, error() {} },
   }
   registerHttp(ctx, deps)

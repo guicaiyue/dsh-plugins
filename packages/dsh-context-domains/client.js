@@ -1,11 +1,11 @@
-/* 上下文领域 · Client 半边（v0.3）
+/* 上下文领域 · Client 半边（v0.6）
  *
- * 一个落点：会话头右侧的 utilities 槽位（为了拿到 sessionId 与会话列几何），
- * 但真正的界面是一条 **贴住会话头下沿的固定横条**（portal 到 body），
- * 只在有会话时出现 —— 新会话与对话是同一个位置。
- * 条上只有领域：● 名称，点一下开关；悬停看成员（技能/工具两段，名字用顿号连起来）。
- * 域管理页登记在 dsh-cockpit 的 `cockpit.page` 子插槽（驾驶舱「上下文领域」标签），
- * 不再占用 DSH Settings 的 settings.section。
+ * 驾驶舱「技能」页：
+ *   - 用户级：每个 skill 一个开关，关掉时把目录搬进 disabled 目录（agent 扫不到），打开搬回；
+ *   - 插件级：同一 provider 的 skill 归成一组，只能整组开关（走宿主插件管理器的启停）；
+ *   - 预设级：软隐藏开关（agent scope 同名 stub，文件不动）。
+ * 外加：驾驶舱「技能预设」管理页、新会话 hero 行的「技能预设」下拉、压缩阈值计数器。
+ * 没有会话条、没有领域。
  */
 window.__ModuleLoader__.load({
   id: 'dsh-context-domains',
@@ -18,279 +18,189 @@ window.__ModuleLoader__.load({
 
     /* ------------------------------------------------------------- styles */
     const CSS = `
-.cdx-slot{display:contents}
-.cdx-bar{position:fixed;z-index:40;display:flex;align-items:center;gap:4px;height:34px;padding:0 12px;
-  background:color-mix(in srgb, var(--dsw-alias-bg-base) 90%, var(--dsw-alias-label-primary) 6%);
-  backdrop-filter:blur(12px) saturate(1.2);
-  border-bottom:1px solid var(--dsw-alias-border-l1);box-sizing:border-box;pointer-events:auto;
-  font-size:var(--fs-2xs);color:var(--dsw-alias-label-secondary)}
-.cdx-bar-chips{display:flex;align-items:center;gap:3px;min-width:0;flex:1 1 auto;
-  overflow-x:auto;scrollbar-width:none}
-.cdx-bar-chips::-webkit-scrollbar{height:0}
-/* 领域条上的 chip 用 .ds-chip（--sm），这里只保留条内的透明底与紧凑间距。
-   带 .cdx-bar 前缀是为了压过 kit 的浅色主题规则（body:not([data-ds-dark-theme]) .ds-chip）。 */
-.cdx-bar .ds-chip.cdx-bar-domain{flex:0 0 auto;gap:var(--sp-1);padding:0 var(--sp-2);height:var(--ctl-sm);
-  border-color:transparent;background:transparent;box-shadow:none;white-space:nowrap}
-.cdx-bar .ds-chip.cdx-bar-domain:hover{background:var(--dsw-alias-interactive-bg-hover, var(--bg-hover));
-  border-color:var(--dsw-alias-border-l2);color:var(--dsw-alias-label-primary)}
-.cdx-bar .ds-chip.cdx-bar-domain[aria-checked="false"]{color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));opacity:.8}
-.cdx-dot{width:6px;height:6px;border-radius:50%;flex:0 0 6px;background:var(--dsw-alias-state-idle-primary)}
-.cdx-bar .ds-chip.cdx-bar-domain[aria-checked="true"] .cdx-dot{background:var(--dsw-alias-state-success-primary);
-  box-shadow:0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-success-primary) 22%, transparent)}
-/* 压缩阈值计数器：条的最右边，左减右加、中间是数字（单位 10 万 token） */
-.cdx-budget{display:inline-flex;align-items:center;flex:0 0 auto;gap:1px;height:22px;margin-left:8px;padding:0 3px;
-  border:1px solid var(--dsw-alias-border-l1);border-radius:999px;
-  background:color-mix(in srgb, var(--dsw-alias-bg-layer-1) 72%, transparent);
-  font-variant-numeric:tabular-nums;user-select:none}
-.ds-icon-btn.cdx-budget-step{width:var(--ctl-xs);height:var(--ctl-xs);padding:0;border:0;
-  border-radius:var(--r-pill);font-size:var(--fs-xs);line-height:1;
-  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
-.ds-icon-btn.cdx-budget-step:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover, var(--bg-hover));
-  color:var(--dsw-alias-label-primary)}
-.ds-icon-btn.cdx-budget-step:disabled{opacity:.3;cursor:default}
-.cdx-budget-num{min-width:17px;text-align:center;font-size:var(--fs-2xs);font-weight:600;
-  color:var(--dsw-alias-label-primary);cursor:default}
-.cdx-budget[data-busy="true"]{opacity:.55}
-.cdx-budget[data-degraded="true"] .cdx-budget-num{color:var(--dsw-alias-label-warning, var(--warn))}
-.cdx-more{flex:0 0 auto;width:22px;height:22px;border-radius:6px;border:0;background:transparent;
-  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));cursor:pointer;line-height:1}
-.cdx-more:hover{background:var(--dsw-alias-interactive-bg-hover, var(--bg-hover));
-  color:var(--dsw-alias-label-primary)}
-.cdx-pop{position:fixed;z-index:300;width:min(310px, calc(100vw - 16px));padding:8px;box-sizing:border-box;
-  display:flex;flex-direction:column;min-height:0;overflow:hidden;
-  background:var(--dsw-alias-bg-overlay, var(--dsw-alias-bg-layer-1));
-  border:1px solid var(--dsw-alias-border-l2);border-radius:var(--r-md);
-  box-shadow:var(--shadow);color:var(--dsw-alias-label-primary)}
-/* 头尾固定，中间成员清单自己滚：领域装了几十个 skill 也不会把弹窗拉成一整屏 */
-.cdx-pop-hd{display:flex;align-items:baseline;gap:7px;padding:2px 4px 7px;
-  border-bottom:1px solid var(--dsw-alias-border-l1);flex:0 0 auto}
-.cdx-pop-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
-  padding-right:2px;scrollbar-width:thin;
-  scrollbar-color:var(--dsw-alias-scrollbar-bg-l2, color-mix(in srgb, var(--text-3) 35%, transparent)) transparent}
-.cdx-pop-body::-webkit-scrollbar{width:6px}
-.cdx-pop-body::-webkit-scrollbar-thumb{background:var(--dsw-alias-scrollbar-bg-l2, color-mix(in srgb, var(--text-3) 35%, transparent));border-radius:var(--r-xs)}
-.cdx-pop-body::-webkit-scrollbar-thumb:hover{background:var(--dsw-alias-scrollbar-hover-l2, color-mix(in srgb, var(--text-3) 55%, transparent))}
-.cdx-pop-hd b{font-size:var(--fs-xs)}
-.cdx-pop-sub{color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));font-size:10.5px;
-  font-variant-numeric:tabular-nums}
-.cdx-grp{display:flex;align-items:center;gap:6px;padding:8px 4px 2px;
-  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));font-size:var(--fs-3xs);letter-spacing:.3px}
-.cdx-grp:not(:first-of-type){margin-top:3px;border-top:1px solid var(--dsw-alias-border-l1)}
-.cdx-grp .n{color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));opacity:.8}
-.cdx-names{margin:0;padding:2px 4px 4px;color:var(--dsw-alias-label-secondary);font-size:var(--fs-2xs);line-height:1.85;
-  font-family:var(--dsh-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace);overflow-wrap:anywhere}
-.cdx-pop-ft{padding:7px 4px 2px;border-top:1px solid var(--dsw-alias-border-l1);
-  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));font-size:10.5px}
-.cdx-fallback{display:flex;align-items:center;gap:3px;max-width:42vw;overflow-x:auto;scrollbar-width:none}
-.cdx-fallback::-webkit-scrollbar{height:0}
-
-/* ---------- 设置面板：左列领域清单 / 右列编辑器（视觉稿来自 OpenDesign cdx-settings-v2） ---------- */
-.cdx-set,.cdx-set *,.cdx-scrim,.cdx-scrim *{box-sizing:border-box}
-.cdx-set{display:flex;height:clamp(440px,68vh,690px);min-height:400px;overflow:hidden;
-  border:1px solid var(--dsw-alias-border-l1);border-radius:14px;background:var(--dsw-alias-bg-layer-1);
+.cdx-page{display:flex;flex-direction:column;gap:var(--sp-3, 12px);min-height:0;height:100%;padding:var(--sp-1, 4px);box-sizing:border-box;
   color:var(--dsw-alias-label-primary);container-type:inline-size}
-/* 左列：宽度交给 flex-basis（不用写死 width） */
-.cdx-side{display:flex;flex:0 0 200px;flex-direction:column;
-  background:color-mix(in srgb, var(--dsw-alias-bg-base) 55%, var(--dsw-alias-bg-layer-1));
-  border-right:1px solid var(--dsw-alias-border-l1)}
-.cdx-side-hd{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:8px;
-  height:48px;padding:0 12px;border-bottom:1px solid var(--dsw-alias-border-l1)}
-.cdx-side-count{font-size:11px;letter-spacing:.04em;white-space:nowrap;
+.cdx-page *{box-sizing:border-box}
+.cdx-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-3, 12px);flex-wrap:wrap}
+.cdx-head-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cdx-title{margin:0;font-size:var(--fs-lg, 16px);font-weight:600;line-height:1.3}
+.cdx-sub{margin:0;font-size:var(--fs-2xs, 11px);line-height:1.5;
   color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
-.cdx-side-actions{display:flex;align-items:center;gap:4px}
-.cdx-side-list{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:2px;
-  margin:0;padding:8px 8px 0;overflow-y:auto;list-style:none;
-  scrollbar-width:thin;scrollbar-color:var(--dsw-alias-scrollbar-bg-l2, color-mix(in srgb, var(--text-3) 35%, transparent)) transparent}
-.cdx-side-list::-webkit-scrollbar{width:6px}
-.cdx-side-list::-webkit-scrollbar-thumb{background:var(--dsw-alias-scrollbar-bg-l2, color-mix(in srgb, var(--text-3) 35%, transparent));border-radius:var(--r-xs)}
-.cdx-side-list::-webkit-scrollbar-thumb:hover{background:var(--dsw-alias-scrollbar-hover-l2, color-mix(in srgb, var(--text-3) 55%, transparent))}
-.cdx-domain{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
-  gap:8px;width:100%;min-height:56px;padding:8px 8px 8px 12px;border:0;border-radius:var(--r-sm);
-  background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;
-  transition:background-color .14s ease}
-.cdx-domain:hover{background:var(--dsw-alias-interactive-bg-hover, var(--bg-hover))}
-.cdx-domain[aria-selected="true"]{background:var(--dsw-alias-interactive-bg-active, var(--bg-active))}
-.cdx-domain-mark{position:absolute;top:10px;bottom:10px;left:0;width:2px;border-radius:var(--r-xs);background:transparent}
-.cdx-domain[aria-selected="true"] .cdx-domain-mark{background:var(--dsw-alias-brand-primary, var(--accent))}
-.cdx-domain-body{display:flex;flex-direction:column;gap:2px;min-width:0}
-.cdx-domain-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  font-size:13px;font-weight:500;color:var(--dsw-alias-label-secondary)}
-.cdx-domain[aria-selected="true"] .cdx-domain-name{color:var(--dsw-alias-label-primary)}
-.cdx-domain-meta{display:flex;align-items:center;gap:4px;font-size:11px;
-  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
-/* 「默认」标记用 .ds-badge--ok，这里只压小一档保持列表行紧凑 */
-.ds-badge.cdx-domain-default{flex:0 0 auto;height:16px;padding:0 var(--sp-1);font-size:var(--fs-2xs);
-  line-height:14px;border-radius:var(--r-xs);background:transparent;
-  color:var(--dsw-alias-state-success-primary);
-  border:1px solid color-mix(in srgb, var(--dsw-alias-state-success-primary) 42%, transparent)}
-.cdx-domain-ratio{flex:0 0 auto;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:11px;
+/* 压缩阈值计数器 */
+.cdx-counter{display:flex;align-items:center;gap:2px;padding:2px;border-radius:var(--r-md, 10px);
+  background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1)}
+.cdx-counter button{width:var(--ctl-xs, 20px);height:var(--ctl-xs, 20px);padding:0;border:0;border-radius:var(--r-sm, 6px);cursor:pointer;
+  background:transparent;color:var(--dsw-alias-label-secondary);font-size:var(--fs-sm, 13px);line-height:1}
+.cdx-counter button:hover{background:var(--dsw-alias-interactive-bg-hover, var(--bg-hover));
+  color:var(--dsw-alias-label-primary)}
+.cdx-counter button:disabled{opacity:.4;cursor:default}
+.cdx-counter-val{min-width:44px;padding:0 4px;text-align:center;white-space:nowrap;
+  font-size:var(--fs-2xs, 11px);font-variant-numeric:tabular-nums;
   font-family:var(--dsh-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace);
+  color:var(--dsw-alias-label-secondary)}
+.cdx-counter-unit{font-size:var(--fs-3xs, 10.5px);margin-left:1px;
   color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
-.cdx-side-foot{flex:0 0 auto;margin:0;padding:12px;font-size:11px;line-height:1.5;
-  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));
-  border-top:1px solid var(--dsw-alias-border-l1)}
-/* 右列 */
-.cdx-main{display:flex;flex:1 1 auto;flex-direction:column;gap:16px;min-width:0;padding:16px}
-.cdx-field{display:flex;flex-direction:column;gap:8px}
-.cdx-field-lbl{font-size:11px;letter-spacing:.04em;
-  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
-.cdx-input{width:100%;height:32px;padding:0 8px;font:inherit;font-size:12px;outline:none;
-  color:var(--dsw-alias-label-primary);
-  background:var(--dsw-alias-bg-layer-2);
-  border:1px solid var(--dsw-alias-border-l2);border-radius:6px;
-  transition:border-color .14s ease, box-shadow .14s ease}
-.cdx-input::placeholder{color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
-.cdx-input:focus{border-color:var(--dsw-alias-brand-primary, var(--accent));
-  box-shadow:0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary, var(--accent)) 18%, transparent)}
-.cdx-input-area{height:56px;padding:8px;line-height:1.5;resize:none}
-/* 默认启用开关行 */
-.cdx-switchrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;
-  border-top:1px solid var(--dsw-alias-border-l1);border-bottom:1px solid var(--dsw-alias-border-l1)}
-.cdx-switchrow-text{display:flex;flex-direction:column;gap:2px;min-width:0}
-.cdx-switchrow-lbl{font-size:12px;color:var(--dsw-alias-label-primary)}
-.cdx-switchrow-hint{font-size:11px;color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
-.cdx-switch{position:relative;flex:0 0 auto;width:32px;height:var(--ctl-xs);padding:0;cursor:pointer;
-  background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l2);border-radius:999px;
-  transition:background-color .14s ease, border-color .14s ease}
-.cdx-switch::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;
-  background:var(--dsw-alias-switch-thumb, var(--dsw-alias-label-tertiary, var(--text-3)));
-  transition:transform .14s ease, background-color .14s ease}
-.cdx-switch[aria-checked="true"]{border-color:var(--dsw-alias-brand-primary);
-  background:var(--dsw-alias-brand-primary)}
-.cdx-switch[aria-checked="true"]::after{background:var(--dsw-alias-label-primary-foreground);transform:translateX(14px)}
-.cdx-switch:focus-visible{outline:none;
-  box-shadow:0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary, var(--accent)) 20%, transparent)}
-.cdx-switch:disabled{cursor:default;opacity:.6}
-/* 成员区 */
-.cdx-members{display:flex;flex:1 1 auto;flex-direction:column;gap:4px;min-height:0}
-.cdx-search{display:flex;align-items:center;height:32px;border-radius:var(--r-sm);
-  background:var(--dsw-alias-bg-layer-2);
-  border:1px solid var(--dsw-alias-border-l2);
-  transition:border-color .14s ease, box-shadow .14s ease}
-.cdx-search:focus-within{border-color:var(--dsw-alias-brand-primary, var(--accent));
-  box-shadow:0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary, var(--accent)) 18%, transparent)}
-.cdx-search-input{flex:1 1 auto;min-width:0;height:100%;padding:0 8px;font:inherit;font-size:12px;
-  color:var(--dsw-alias-label-primary);background:transparent;border:0;outline:none;appearance:none}
-.cdx-search-input::placeholder{color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
-.cdx-search-input::-webkit-search-cancel-button{display:none}
-.cdx-search-meta{flex:0 0 auto;padding:0 8px;font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums;
+.cdx-toolbar{display:flex;align-items:center;gap:var(--sp-2, 8px);flex-wrap:wrap}
+.cdx-search{display:flex;flex:1 1 200px;align-items:center;gap:var(--sp-2, 8px);min-width:160px;height:var(--ctl-md, 28px);padding:0 var(--sp-2, 8px);
+  border-radius:var(--r-md, 10px);background:var(--dsw-alias-bg-layer-2);
+  border:1px solid var(--dsw-alias-border-l1)}
+.cdx-search input{flex:1 1 auto;min-width:0;border:0;outline:0;background:transparent;
+  color:var(--dsw-alias-label-primary);font:inherit;font-size:var(--fs-2xs, 11px)}
+.cdx-search input::placeholder{color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
+.cdx-search input::-webkit-search-cancel-button{display:none}
+.cdx-search-meta{flex:0 0 auto;padding-left:var(--sp-2, 8px);font-size:var(--fs-2xs, 11px);white-space:nowrap;font-variant-numeric:tabular-nums;
   color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));
   border-left:1px solid var(--dsw-alias-border-l1)}
-.cdx-filters{display:flex;align-items:center;justify-content:space-between;gap:8px;row-gap:6px;
-  flex-wrap:wrap;padding:4px 0}
-.cdx-filters-right{display:flex;align-items:center;gap:4px;min-width:0}
-.cdx-filters-lbl{font-size:11px;white-space:nowrap;
-  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
-/* 分段控件用 .ds-seg（--sm），这里只保留紧凑高度与方角外观 */
-.ds-seg.cdx-seg{height:auto;padding:2px;border-radius:var(--r-md);
-  background:var(--dsw-alias-bg-layer-2);
-  border:1px solid var(--dsw-alias-border-l1)}
-.ds-seg .ds-seg__item.cdx-seg-item{height:var(--ctl-xs);padding:0 var(--sp-2);border-radius:var(--r-sm);
-  font-size:var(--fs-2xs)}
-.cdx-list{display:grid;grid-template-columns:1fr 1fr;column-gap:8px;align-content:start;
-  flex:1 1 auto;min-height:160px;max-height:260px;padding:4px 4px 4px 0;
-  overflow-y:auto;overscroll-behavior:contain;
-  border-top:1px solid var(--dsw-alias-border-l1);
-  scrollbar-width:thin;scrollbar-color:var(--dsw-alias-scrollbar-bg-l2, color-mix(in srgb, var(--text-3) 35%, transparent)) transparent}
-.cdx-list-one{grid-template-columns:1fr}
+.cdx-chips{display:flex;align-items:center;gap:var(--sp-1, 4px);flex-wrap:wrap}
+.cdx-chip-n{font-variant-numeric:tabular-nums;opacity:.75;font-size:var(--fs-3xs, 10.5px)}
+.cdx-list{flex:1 1 auto;min-height:180px;max-height:min(64vh,600px);overflow-y:auto;overscroll-behavior:contain;
+  border-top:1px solid var(--dsw-alias-border-l1);padding:var(--sp-2, 8px) 2px;scrollbar-width:thin;
+  scrollbar-color:var(--dsw-alias-scrollbar-bg-l2, color-mix(in srgb, var(--text-3) 35%, transparent)) transparent}
 .cdx-list::-webkit-scrollbar{width:6px}
-.cdx-list::-webkit-scrollbar-thumb{background:var(--dsw-alias-scrollbar-bg-l2, color-mix(in srgb, var(--text-3) 35%, transparent));border-radius:var(--r-xs)}
-.cdx-list::-webkit-scrollbar-thumb:hover{background:var(--dsw-alias-scrollbar-hover-l2, color-mix(in srgb, var(--text-3) 55%, transparent))}
-.cdx-member{position:relative;display:flex;align-items:center;gap:8px;height:26px;min-width:0;
-  padding:0 4px;border-radius:6px;cursor:pointer;transition:background-color .14s ease}
-.cdx-member:hover{background:var(--dsw-alias-interactive-bg-hover, var(--bg-hover))}
-.cdx-member input{position:absolute;width:13px;height:13px;margin:0;opacity:0;pointer-events:none}
-.cdx-check{position:relative;flex:0 0 auto;width:13px;height:13px;border-radius:4px;
-  background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);
-  transition:background-color .14s ease, border-color .14s ease}
-.cdx-check::after{content:"";position:absolute;top:1px;left:3.5px;width:4px;height:7px;
-  border-right:1.5px solid var(--dsw-alias-label-primary-foreground, var(--on-accent));
-  border-bottom:1.5px solid var(--dsw-alias-label-primary-foreground, var(--on-accent));
-  opacity:0;transform:rotate(40deg) scale(.5);transition:opacity .14s ease, transform .14s ease}
-.cdx-member input:checked + .cdx-check{
-  background:var(--dsw-alias-brand-primary, var(--accent));border-color:var(--dsw-alias-brand-primary, var(--accent))}
-.cdx-member input:checked + .cdx-check::after{opacity:1;transform:rotate(40deg) scale(1)}
-.cdx-member input:focus-visible + .cdx-check{border-color:var(--dsw-alias-brand-primary, var(--accent));
-  box-shadow:0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary, var(--accent)) 22%, transparent)}
-.cdx-member-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1;
-  font-family:var(--dsh-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace);font-size:11px;
+.cdx-list::-webkit-scrollbar-thumb{background:var(--dsw-alias-scrollbar-bg-l2, color-mix(in srgb, var(--text-3) 35%, transparent));border-radius:var(--r-xs, 4px)}
+.cdx-section{display:flex;flex-direction:column;gap:2px;padding:var(--sp-2, 8px) 0 var(--sp-3, 12px)}
+.cdx-section-hd{display:flex;align-items:center;gap:var(--sp-2, 8px);padding:2px var(--sp-2, 8px) var(--sp-1, 4px);font-size:var(--fs-2xs, 11px);
   color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
-.cdx-member input:checked ~ .cdx-member-name{color:var(--dsw-alias-label-secondary)}
-/* 空态 */
-.cdx-empty{grid-column:1 / -1;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:8px;min-height:200px;padding:16px;text-align:center}
-.cdx-empty-text{margin:0;font-size:11px;
+.cdx-section-hd strong{font-weight:500;color:var(--dsw-alias-label-secondary)}
+.cdx-section-n{font-variant-numeric:tabular-nums;opacity:.8}
+.cdx-row{display:flex;align-items:center;gap:var(--sp-2, 8px);min-height:var(--ctl-md, 28px);padding:var(--sp-1, 4px) var(--sp-2, 8px);border-radius:var(--r-sm, 6px)}
+.cdx-row:hover{background:var(--dsw-alias-interactive-bg-hover, var(--bg-hover))}
+.cdx-row[data-off="true"]{opacity:.55}
+.cdx-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-family:var(--dsh-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace);font-size:var(--fs-2xs, 11px);
+  color:var(--dsw-alias-label-secondary)}
+.cdx-provider{flex:0 0 auto;max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:var(--fs-3xs, 10.5px);padding:0 5px;border-radius:var(--r-xs, 4px);
+  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));
+  background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1)}
+.cdx-flags{display:flex;align-items:center;gap:3px;margin-left:auto;flex:0 0 auto}
+.cdx-flag{font-size:var(--fs-3xs, 10.5px);line-height:1.4;padding:0 4px;border-radius:var(--r-xs, 4px);
+  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));
+  border:1px solid var(--dsw-alias-border-l1)}
+.cdx-flag[data-on="false"]{opacity:.45;text-decoration:line-through}
+.cdx-scope{flex:0 0 auto;font-size:var(--fs-3xs, 10.5px);white-space:nowrap;
   color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
-.cdx-hint{font-size:11px;color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
-/* 加载骨架：首次打开先给形状，不用「还没有领域」冒充加载中 */
-.cdx-skel{display:flex;flex-direction:column;gap:6px;width:100%;animation:cdx-pulse 1.2s ease-in-out infinite}
-.cdx-skel-line{grid-column:1 / -1;height:10px;border-radius:var(--r-xs);
-  background:color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent)}
-.cdx-skel-short{width:56%}
-.cdx-skel-domain{min-height:48px;padding:8px 12px;border-radius:var(--r-sm);justify-content:center}
-.cdx-skel-main{min-height:120px;gap:12px;padding:8px 0}
-@keyframes cdx-pulse{0%,100%{opacity:.5}50%{opacity:1}}
-@media (prefers-reduced-motion: reduce){.cdx-skel{animation:none}}
-/* 错误只影响对应区块，带就地重试 */
-.cdx-error{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding:6px 8px;border-radius:6px;font-size:11px;line-height:1.5;
-  color:var(--dsw-alias-label-error);
-  background:color-mix(in srgb, var(--dsw-alias-label-error) 10%, transparent);
-  border:1px solid color-mix(in srgb, var(--dsw-alias-label-error) 30%, transparent)}
-.cdx-error-text{min-width:0;overflow-wrap:anywhere}
-.cdx-error .ds-btn{flex:0 0 auto;height:var(--ctl-xs);color:var(--dsw-alias-label-error)}
-/* 虚拟列表上下的占位：让滚动条仍按完整列表算长度 */
-.cdx-pad{grid-column:1 / -1;width:100%;pointer-events:none}
-/* 底部操作 */
-.cdx-main-foot{display:flex;flex:0 0 auto;align-items:center;gap:8px;margin-top:auto;padding-top:12px;
-  border-top:1px solid var(--dsw-alias-border-l1)}
-/* 弹窗底部主按钮：在 .ds-btn--primary 上放大一档并占满整行 */
-.ds-btn.cdx-modal-cta{height:var(--ctl-xl);font-size:var(--fs-sm);width:100%}
-/* 图标按钮走 .ds-icon-btn，这里只补一个强调色修饰 */
-.ds-icon-btn.cdx-icon-accent{color:var(--dsw-alias-brand-primary, var(--accent))}
-.ds-icon-btn.cdx-icon-accent:hover{color:var(--dsw-alias-brand-primary, var(--accent))}
-/* AI 归类弹窗 */
-.cdx-scrim{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:24px;
-  background:var(--dsw-alias-bg-mask-1, var(--scrim));
-  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
-.cdx-modal{display:flex;flex-direction:column;gap:12px;width:min(520px, 100%);max-width:100%;max-height:86vh;
-  padding:16px;box-sizing:border-box;border-radius:14px;border:1px solid var(--dsw-alias-border-l2);
-  background:var(--dsw-alias-bg-layer-1);
-  color:var(--dsw-alias-label-primary);box-shadow:var(--shadow)}
-.cdx-modal-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.cdx-modal-title{margin:0;font-size:var(--fs-md);font-weight:600;color:var(--dsw-alias-label-primary)}
-.cdx-modal-desc{margin:0;font-size:11px;line-height:1.6;
+.cdx-note{margin:0;padding:var(--sp-1, 4px) 6px;font-size:var(--fs-2xs, 11px);
   color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
-.cdx-prompt{display:flex;flex-direction:column;overflow:hidden;cursor:copy;border-radius:var(--r-md);
-  background:color-mix(in srgb, var(--dsw-alias-bg-base) 55%, var(--dsw-alias-bg-layer-1));
-  border:1px solid var(--dsw-alias-border-l2);transition:border-color .14s ease}
-.cdx-prompt:hover{border-color:var(--dsw-alias-brand-primary, var(--accent))}
-.cdx-prompt:focus-visible{outline:none;border-color:var(--dsw-alias-brand-primary, var(--accent));
-  box-shadow:0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary, var(--accent)) 18%, transparent)}
-.cdx-prompt-text{max-height:248px;margin:0;padding:12px;overflow:auto;white-space:pre-wrap;
-  overflow-wrap:break-word;font-family:var(--dsh-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size:11px;line-height:1.7;color:var(--dsw-alias-label-secondary);scrollbar-width:thin}
-.cdx-prompt-text::-webkit-scrollbar{width:6px}
-.cdx-prompt-text::-webkit-scrollbar-thumb{background:var(--dsw-alias-scrollbar-bg-l2, color-mix(in srgb, var(--text-3) 35%, transparent));border-radius:var(--r-xs)}
-.cdx-prompt-hint{align-self:flex-end;height:20px;margin:6px 6px 0;padding:0 4px;font-size:11px;line-height:18px;
-  white-space:nowrap;pointer-events:none;opacity:0;border-radius:6px;transition:opacity .14s ease;
-  color:var(--dsw-alias-label-secondary);
-  background:var(--dsw-alias-bg-layer-2);
-  border:1px solid var(--dsw-alias-border-l2)}
-.cdx-prompt:hover .cdx-prompt-hint,
-.cdx-prompt:focus-visible .cdx-prompt-hint,
-.cdx-prompt[data-copied="true"] .cdx-prompt-hint{opacity:1}
-.cdx-prompt[data-copied="true"] .cdx-prompt-hint{color:var(--dsw-alias-state-success-primary);
-  border-color:color-mix(in srgb, var(--dsw-alias-state-success-primary) 45%, transparent)}
-.cdx-modal-foot{display:flex}
-/* 窄面板：左列收窄、成员列表单列 */
-@container (max-width: 520px){
-  .cdx-side{flex-basis:172px}
-  .cdx-list{grid-template-columns:1fr}
-  .cdx-main{gap:12px;padding:12px}
-  .cdx-filters-lbl{display:none}
-}
-@media (prefers-reduced-motion: reduce){.cdx-bar .ds-chip.cdx-bar-domain{transition:none}}`
+.cdx-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-2, 8px);
+  min-height:180px;padding:var(--sp-4, 16px);text-align:center}
+.cdx-empty-text{margin:0;font-size:var(--fs-2xs, 11px);
+  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
+.cdx-error{display:flex;align-items:center;gap:var(--sp-2, 8px);padding:var(--sp-2, 8px) 10px;border-radius:var(--r-md, 10px);
+  background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);font-size:var(--fs-2xs, 11px);
+  color:var(--dsw-alias-state-error-primary, var(--dsw-alias-label-primary))}
+.cdx-skel{height:var(--ctl-md, 28px);border-radius:var(--r-sm, 6px);background:var(--dsw-alias-bg-layer-2);animation:cdx-pulse 1.2s ease-in-out infinite}
+@keyframes cdx-pulse{0%,100%{opacity:.55}50%{opacity:.9}}
+.cdx-scrim{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;
+  padding:var(--sp-5, 24px);background:color-mix(in srgb, var(--dsw-alias-bg-base) 62%, transparent);
+  backdrop-filter:blur(2px)}
+.cdx-modal{display:flex;flex-direction:column;gap:var(--sp-2, 8px);width:min(760px,92vw);max-height:82vh;
+  padding:var(--sp-3, 12px) var(--sp-4, 16px);border-radius:var(--r-lg, 14px);background:var(--dsw-alias-bg-layer-1);
+  border:1px solid var(--dsw-alias-border-l2);
+  box-shadow:0 18px 48px color-mix(in srgb, var(--dsw-alias-label-primary) 18%, transparent)}
+.cdx-modal-hd{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3, 12px)}
+.cdx-modal-title{margin:0;font-size:var(--fs-sm, 13px);font-weight:600;
+  font-family:var(--dsh-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace)}
+.cdx-modal-body{flex:1 1 auto;min-height:0;margin:0;padding:var(--sp-2, 8px) var(--sp-3, 12px);overflow:auto;border-radius:var(--r-sm, 6px);
+  background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);
+  font-family:var(--dsh-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size:var(--fs-xs, 12px);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;
+  color:var(--dsw-alias-label-secondary)}
+/* 阅读弹层：左边目录、右边正文；正文按 markdown 结构渲染，不再是纯 <pre> */
+.cdx-modal-read{width:min(880px,94vw);height:min(78vh,720px)}
+.cdx-read-grid{display:flex;flex:1 1 auto;min-height:0;gap:var(--sp-2, 8px)}
+.cdx-toc{flex:0 0 172px;display:flex;flex-direction:column;gap:1px;min-height:0;overflow-y:auto;
+  padding:var(--sp-1, 4px) var(--sp-1, 4px) var(--sp-1, 4px) 0;border-right:1px solid var(--dsw-alias-border-l1);scrollbar-width:thin}
+.cdx-toc-item{display:block;width:100%;padding:var(--sp-1, 4px) 6px;border:0;border-radius:var(--r-xs, 4px);cursor:pointer;
+  background:transparent;color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));
+  font:inherit;font-size:var(--fs-2xs, 11px);line-height:1.35;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cdx-toc-item:hover{background:var(--dsw-alias-interactive-bg-hover, var(--bg-hover));
+  color:var(--dsw-alias-label-primary)}
+.cdx-toc-item[data-level="2"]{padding-left:14px}
+.cdx-toc-item[data-level="3"]{padding-left:var(--sp-5, 24px);font-size:var(--fs-3xs, 10.5px)}
+.cdx-md{flex:1 1 auto;min-height:0;overflow-y:auto;padding:2px var(--sp-3, 12px) var(--sp-5, 24px) var(--sp-1, 4px);scroll-behavior:smooth;
+  color:var(--dsw-alias-label-secondary);font-size:var(--fs-xs, 12px);line-height:1.7;overflow-wrap:anywhere}
+.cdx-md h3,.cdx-md h4,.cdx-md h5,.cdx-md h6{margin:var(--sp-4, 16px) 0 6px;line-height:1.35;scroll-margin-top:6px;
+  color:var(--dsw-alias-label-primary);font-weight:600}
+.cdx-md h3{font-size:var(--fs-md, 14px);padding-bottom:var(--sp-1, 4px);border-bottom:1px solid var(--dsw-alias-border-l1)}
+.cdx-md h4{font-size:var(--fs-sm, 13px)}
+.cdx-md h5,.cdx-md h6{font-size:var(--fs-xs, 12px)}
+.cdx-md p{margin:6px 0}
+.cdx-md ul,.cdx-md ol{margin:6px 0;padding-left:18px}
+.cdx-md li{margin:2px 0}
+.cdx-md code{padding:1px var(--sp-1, 4px);border-radius:var(--r-xs, 4px);font-family:var(--dsh-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size:var(--fs-2xs, 11px);background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1)}
+.cdx-md pre{margin:var(--sp-2, 8px) 0;padding:var(--sp-2, 8px) var(--sp-3, 12px);overflow-x:auto;border-radius:var(--r-sm, 6px);
+  background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);line-height:1.55}
+.cdx-md pre code{padding:0;border:0;background:transparent;font-size:var(--fs-2xs, 11px);white-space:pre}
+.cdx-md blockquote{margin:var(--sp-2, 8px) 0;padding:var(--sp-1, 4px) 10px;border-left:2px solid var(--dsw-alias-brand-primary, var(--accent));
+  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
+.cdx-md a{color:var(--dsw-alias-brand-primary, var(--accent));text-decoration:none}
+.cdx-md a:hover{text-decoration:underline}
+.cdx-meta{display:flex;flex-wrap:wrap;gap:var(--sp-1, 4px) 10px;padding:var(--sp-2, 8px) 10px;border-radius:var(--r-sm, 6px);
+  background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);
+  font-size:var(--fs-3xs, 10.5px);color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
+.cdx-meta-k{opacity:.7}
+.cdx-meta-v{color:var(--dsw-alias-label-secondary);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cdx-read-hd{display:flex;align-items:center;gap:var(--sp-2, 8px);min-width:0}
+.cdx-read-sub{font-size:var(--fs-3xs, 10.5px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
+/* 会话头右侧的「技能」图标与弹窗 */
+.cdx-dock{display:inline-flex}
+.cdx-dock-trigger[aria-expanded="true"]{background:var(--dsw-alias-interactive-bg-active, var(--bg-active));
+  color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2)}
+.cdx-dock-pop{position:fixed;z-index:1100;width:100%;max-width:340px;max-height:min(62vh,520px);display:flex;flex-direction:column;
+  gap:6px;padding:var(--sp-3, 12px) var(--sp-3, 12px) var(--sp-2, 8px);border-radius:var(--r-md, 10px);background:var(--dsw-alias-bg-layer-1);
+  border:1px solid var(--dsw-alias-border-l2);
+  box-shadow:0 14px 36px color-mix(in srgb, var(--dsw-alias-label-primary) 16%, transparent)}
+.cdx-dock-hd{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-2, 8px);padding:0 2px}
+.cdx-dock-hd strong{font-size:var(--fs-2xs, 11px);font-weight:600;color:var(--dsw-alias-label-primary)}
+.cdx-dock-sub{font-size:var(--fs-3xs, 10.5px);white-space:nowrap;
+  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
+.cdx-dock-list{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:1px;
+  scrollbar-width:thin;padding-right:2px}
+.cdx-dock-row{display:flex;align-items:center;gap:6px;min-height:var(--ctl-sm, 24px);padding:2px var(--sp-1, 4px);border-radius:var(--r-xs, 4px)}
+.cdx-dock-row:hover{background:var(--dsw-alias-interactive-bg-hover, var(--bg-hover))}
+.cdx-dock-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-family:var(--dsh-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace);font-size:var(--fs-2xs, 11px);
+  color:var(--dsw-alias-label-secondary)}
+.cdx-dock-tok{flex:0 0 auto;margin-left:auto;font-size:var(--fs-3xs, 10.5px);font-variant-numeric:tabular-nums;
+  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
+.cdx-dock-hd2{display:flex;align-items:center;gap:6px;padding:5px var(--sp-1, 4px) 1px;font-size:var(--fs-3xs, 10.5px);
+  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
+.cdx-dock-hd2 .cdx-dock-n{font-variant-numeric:tabular-nums;opacity:.75}
+/* 技能预设：管理页 + 新会话下拉 */
+.cdx-hero-preset{display:inline-flex;align-items:center;gap:var(--sp-1, 4px);font-size:var(--fs-2xs, 11px);
+  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
+.ds-select.cdx-fit-select{width:auto;min-width:120px;max-width:220px}
+.cdx-panel{display:flex;flex-direction:column;gap:var(--sp-2, 8px)}
+.ds-field.cdx-field{display:flex;flex-direction:column;gap:var(--sp-1, 4px);
+  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
+.cdx-pick-list{max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:1px;padding:var(--sp-1, 4px);
+  border-radius:var(--r-sm, 6px);border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
+.cdx-pick-group{display:flex;flex-direction:column;gap:1px}
+.cdx-pick-hd{padding:var(--sp-1, 4px) 6px 2px;font-size:var(--fs-3xs, 10.5px);
+  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
+.cdx-pick-note{margin:0;padding:0 6px var(--sp-1, 4px);font-size:var(--fs-3xs, 10.5px);line-height:1.5;
+  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
+.ds-checkbox.cdx-check-row{display:flex;align-items:center;gap:var(--sp-2, 8px);width:100%;padding:var(--sp-1, 4px);border-radius:var(--r-xs, 4px);
+  cursor:pointer;font-size:var(--fs-2xs, 11px);color:var(--dsw-alias-label-secondary)}
+.ds-checkbox.cdx-check-row:hover{background:var(--dsw-alias-interactive-bg-hover, var(--bg-hover))}
+.ds-checkbox.cdx-check-row .cdx-name{flex:1 1 auto}
+.ds-checkbox.cdx-check-row .ds-badge{margin-left:auto;flex:0 0 auto}
+.cdx-panel-foot{display:flex;align-items:center;gap:var(--sp-2, 8px);justify-content:flex-end}
+.cdx-preset-desc{margin:0;font-size:var(--fs-2xs, 11px);line-height:1.5;
+  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}
+.cdx-preset-list{max-height:min(64vh,600px);overflow-y:auto}
+.ds-list .cdx-preset-item{cursor:default;align-items:flex-start;flex-wrap:wrap;gap:var(--sp-2, 8px);min-height:0;padding:var(--sp-2, 8px) var(--sp-3, 12px)}
+.cdx-preset-info{flex:1 1 220px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.cdx-preset-title{display:flex;align-items:center;gap:var(--sp-2, 8px);flex-wrap:wrap}
+.cdx-preset-name{font-size:var(--fs-sm, 13px);font-weight:600;color:var(--dsw-alias-label-primary);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.cdx-preset-actions{display:flex;align-items:center;gap:var(--sp-2, 8px);flex:0 0 auto;flex-wrap:wrap}
+.cdx-preset-hidden{margin:0;font-size:var(--fs-2xs, 11px);line-height:1.5;
+  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));overflow-wrap:anywhere}
+`
 
     function ensureStyles() {
       const tag = 'context-domains/plugin.css'
@@ -319,1605 +229,1608 @@ window.__ModuleLoader__.load({
       return payload.value
     }
 
-    /* ------------------------------------------------------ 唯一实例仲裁 */
-    // 新会话与已有会话落在不同槽位（hero.options / session.header.utilities），
-    // 同一时刻只允许一个实例把条子画出来，否则会出现两条。
-    let barOwner = null
+    /* -------------------------------------------------------------- 常量 */
+    const LEVEL_LABELS = { user: '用户级', plugin: '插件级', preset: '预设级', project: '项目级' }
+    /** 该 skill 是否在标准模式会话里可见（scopes 为空按可见处理）。 */
+    const isStandardVisible = (skill) => {
+      const scopes = Array.isArray(skill?.scopes) ? skill.scopes : []
+      return scopes.length === 0 || scopes.includes('*') || scopes.includes('standard')
+    }
+    const LEVEL_FILTERS = [
+      ['all', '全部'],
+      ['user', '用户'],
+      ['plugin', '插件'],
+      ['preset', '预设'],
+      ['project', '项目'],
+    ]
+    const EMPTY_CATALOG = {
+      skills: [],
+      skillsByLevel: { user: 0, plugin: 0, preset: 0, project: 0 },
+      disabledSkills: [],
+      disabledPlugins: [],
+      hiddenPresetSkills: [],
+      skillPresets: [],
+      presetMask: null,
+      pluginGroups: [],
+      projects: [],
+      hiddenProject: 0,
+      compaction: null,
+    }
 
-    function useBarOwnership() {
-      const self = React.useRef({})
-      const [owned, setOwned] = React.useState(false)
-      React.useEffect(() => {
-        if (barOwner === null) {
-          barOwner = self.current
-          setOwned(true)
+    /* ------------------------------------------------- SKILL.md 小解析器 */
+    // 只做「结构性强的文件」需要的那些：frontmatter、标题、列表、代码块、引用、行内 code/粗体/链接。
+    function parseFrontmatter(text) {
+      const source = String(text ?? '')
+      const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(source)
+      if (match === null) return { meta: [], body: source }
+      const meta = []
+      for (const line of match[1].split(/\r?\n/)) {
+        const kv = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(line)
+        if (kv === null) continue
+        const value = kv[2].replace(/^["']|["']$/g, '').trim()
+        if (value !== '') meta.push({ key: kv[1], value })
+      }
+      return { meta, body: source.slice(match[0].length) }
+    }
+
+    const INLINE_RE = /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/
+
+    function inlineNodes(text, prefix) {
+      const parts = String(text).split(INLINE_RE)
+      return parts.map((part, index) => {
+        const key = `${prefix}-${index}`
+        if (part.startsWith('`') && part.endsWith('`') && part.length > 1)
+          return h('code', { key }, part.slice(1, -1))
+        if (part.startsWith('**') && part.endsWith('**') && part.length > 4)
+          return h('strong', { key }, part.slice(2, -2))
+        const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part)
+        if (link !== null)
+          return h('a', { key, href: link[2], target: '_blank', rel: 'noreferrer' }, link[1])
+        return part === '' ? null : h(React.Fragment, { key }, part)
+      })
+    }
+
+    function parseMarkdown(body) {
+      const lines = String(body).split(/\r?\n/)
+      const blocks = []
+      const outline = []
+      let i = 0
+      const isBlockStart = (line) =>
+        /^(#{1,4})\s/.test(line) || /^```/.test(line) || /^\s*[-*]\s+/.test(line) ||
+        /^\s*\d+\.\s+/.test(line) || /^>\s?/.test(line)
+      while (i < lines.length) {
+        const line = lines[i]
+        if (/^```/.test(line)) {
+          const lang = line.slice(3).trim()
+          const code = []
+          i += 1
+          while (i < lines.length && !/^```/.test(lines[i])) {
+            code.push(lines[i])
+            i += 1
+          }
+          i += 1
+          blocks.push({ type: 'code', lang, text: code.join('\n'), key: `c${blocks.length}` })
+          continue
         }
+        const heading = /^(#{1,4})\s+(.*)$/.exec(line)
+        if (heading !== null) {
+          const level = heading[1].length
+          const id = `sec-${outline.length}`
+          outline.push({ id, level, text: heading[2] })
+          blocks.push({ type: 'heading', level, id, text: heading[2], key: id })
+          i += 1
+          continue
+        }
+        if (/^\s*[-*]\s+/.test(line)) {
+          const items = []
+          while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
+            items.push(lines[i].replace(/^\s*[-*]\s+/, ''))
+            i += 1
+          }
+          blocks.push({ type: 'ul', items, key: `u${blocks.length}` })
+          continue
+        }
+        if (/^\s*\d+\.\s+/.test(line)) {
+          const items = []
+          while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+            items.push(lines[i].replace(/^\s*\d+\.\s+/, ''))
+            i += 1
+          }
+          blocks.push({ type: 'ol', items, key: `o${blocks.length}` })
+          continue
+        }
+        if (/^>\s?/.test(line)) {
+          const quote = []
+          while (i < lines.length && /^>\s?/.test(lines[i])) {
+            quote.push(lines[i].replace(/^>\s?/, ''))
+            i += 1
+          }
+          blocks.push({ type: 'quote', text: quote.join(' '), key: `q${blocks.length}` })
+          continue
+        }
+        if (line.trim() === '') {
+          i += 1
+          continue
+        }
+        const para = []
+        while (i < lines.length && lines[i].trim() !== '' && !isBlockStart(lines[i])) {
+          para.push(lines[i])
+          i += 1
+        }
+        blocks.push({ type: 'p', text: para.join('\n'), key: `p${blocks.length}` })
+      }
+      return { blocks, outline }
+    }
+
+    function renderBlocks(blocks) {
+      return blocks.map((block) => {
+        if (block.type === 'heading') {
+          const tag = `h${Math.min(block.level + 2, 6)}`
+          return h(tag, { key: block.key, className: 'cdx-md-h', 'data-sec': block.id }, block.text)
+        }
+        if (block.type === 'code')
+          return h(
+            'pre',
+            { key: block.key, 'data-lang': block.lang },
+            h('code', null, block.text),
+          )
+        if (block.type === 'ul')
+          return h(
+            'ul',
+            { key: block.key },
+            block.items.map((item, index) => h('li', { key: `${block.key}-${index}` }, inlineNodes(item, `${block.key}-${index}`))),
+          )
+        if (block.type === 'ol')
+          return h(
+            'ol',
+            { key: block.key },
+            block.items.map((item, index) => h('li', { key: `${block.key}-${index}` }, inlineNodes(item, `${block.key}-${index}`))),
+          )
+        if (block.type === 'quote')
+          return h('blockquote', { key: block.key }, inlineNodes(block.text, block.key))
+        return h('p', { key: block.key }, inlineNodes(block.text, block.key))
+      })
+    }
+
+    /** 阅读弹层：页面和会话头弹窗共用。 */
+    function SkillReaderModal({ reader, setReader }) {
+      const bodyRef = React.useRef(null)
+      const doc = React.useMemo(() => {
+        if (reader === null || reader.content === '') return null
+        const { meta, body } = parseFrontmatter(reader.content)
+        return { meta, ...parseMarkdown(body) }
+      }, [reader])
+      if (reader === null) return null
+      return ReactDOM.createPortal(
+        h(
+          'div',
+          {
+            className: 'cdx-scrim dsh-ds',
+            role: 'presentation',
+            onMouseDown: (event) => {
+              if (event.target === event.currentTarget) setReader(null)
+            },
+          },
+          h(
+            'div',
+            {
+              className: 'cdx-modal cdx-modal-read',
+              role: 'dialog',
+              'aria-modal': 'true',
+              'aria-label': `阅读 ${reader.name}`,
+            },
+            h(
+              'div',
+              { className: 'cdx-modal-hd' },
+              h(
+                'div',
+                { className: 'cdx-read-hd' },
+                h('h3', { className: 'cdx-modal-title' }, reader.name),
+                reader.path !== '' ? h('span', { className: 'cdx-read-sub', title: reader.path }, reader.path) : null,
+              ),
+              h(
+                'div',
+                { className: 'cdx-flags' },
+                reader.content !== ''
+                  ? h(
+                      'button',
+                      {
+                        className: 'ds-btn ds-btn--sm ds-btn--ghost',
+                        type: 'button',
+                        onClick: () => setReader({ ...reader, raw: reader.raw !== true }),
+                      },
+                      reader.raw === true ? '渲染' : '原文',
+                    )
+                  : null,
+                h(
+                  'button',
+                  { className: 'ds-btn ds-btn--sm', type: 'button', onClick: () => setReader(null) },
+                  '关闭',
+                ),
+              ),
+            ),
+            doc !== null && doc.meta.length > 0
+              ? h(
+                  'div',
+                  { className: 'cdx-meta' },
+                  doc.meta.map((entry) =>
+                    h(
+                      'span',
+                      { key: entry.key },
+                      h('span', { className: 'cdx-meta-k' }, `${entry.key}: `),
+                      h('span', { className: 'cdx-meta-v', title: entry.value }, entry.value),
+                    ),
+                  ),
+                )
+              : null,
+            reader.loading === true
+              ? h('p', { className: 'cdx-note' }, '读取中…')
+              : reader.error !== null
+                ? h('p', { className: 'cdx-error' }, reader.error)
+                : reader.raw === true
+                  ? h('pre', { className: 'cdx-modal-body' }, reader.content)
+                  : h(
+                      'div',
+                      { className: 'cdx-read-grid' },
+                      doc !== null && doc.outline.length > 0
+                        ? h(
+                            'nav',
+                            { className: 'cdx-toc', 'aria-label': '目录' },
+                            doc.outline
+                              .filter((item) => item.level <= 3)
+                              .map((item) =>
+                                h(
+                                  'button',
+                                  {
+                                    key: item.id,
+                                    type: 'button',
+                                    className: 'cdx-toc-item',
+                                    'data-level': item.level,
+                                    title: item.text,
+                                    onClick: () => {
+                                      const body = bodyRef.current
+                                      const target = body?.querySelector(`[data-sec="${item.id}"]`)
+                                      if (body && target) body.scrollTop = target.offsetTop - 8
+                                    },
+                                  },
+                                  item.text,
+                                ),
+                              ),
+                          )
+                        : null,
+                      h('div', { className: 'cdx-md', ref: bodyRef }, renderBlocks(doc?.blocks ?? [])),
+                    ),
+          ),
+        ),
+        document.body,
+      )
+    }
+
+    function Switch({ checked, disabled, busy, label, onChange }) {
+      return h(
+        'button',
+        {
+          type: 'button',
+          role: 'switch',
+          className: 'ds-switch ds-switch--sm',
+          'aria-checked': checked ? 'true' : 'false',
+          'aria-label': label,
+          title: label,
+          disabled: disabled === true || busy === true,
+          onClick: (event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            onChange(!checked)
+          },
+        },
+        h('span', { className: 'ds-switch__thumb' }),
+      )
+    }
+
+    /* ------------------------------------------------- 会话头「技能」弹窗 */
+    const tokensOf = (chars) => (Number.isFinite(chars) ? Math.round(chars / 4) : 0)
+
+    function SkillDock() {
+      const [open, setOpen] = React.useState(false)
+      const [data, setData] = React.useState(null)
+      const [error, setError] = React.useState(null)
+      const [reader, setReader] = React.useState(null)
+      const [anchor, setAnchor] = React.useState(null)
+      const buttonRef = React.useRef(null)
+      const cardRef = React.useRef(null)
+
+      const toggle = async () => {
+        if (open) {
+          setOpen(false)
+          return
+        }
+        const rect = buttonRef.current?.getBoundingClientRect()
+        if (rect !== undefined)
+          setAnchor({ top: rect.bottom + 8, right: Math.max(12, window.innerWidth - rect.right) })
+        setOpen(true)
+        try {
+          setData(await call('/catalog'))
+          setError(null)
+        } catch (cause) {
+          setError(cause.message ?? String(cause))
+        }
+      }
+
+      React.useEffect(() => {
+        if (!open) return
+        const onKey = (event) => {
+          if (event.key === 'Escape') setOpen(false)
+        }
+        const onDown = (event) => {
+          const target = event.target
+          if (cardRef.current?.contains(target) === true || buttonRef.current?.contains(target) === true) return
+          setOpen(false)
+        }
+        window.addEventListener('keydown', onKey)
+        window.addEventListener('mousedown', onDown)
         return () => {
-          if (barOwner === self.current) barOwner = null
+          window.removeEventListener('keydown', onKey)
+          window.removeEventListener('mousedown', onDown)
+        }
+      }, [open])
+
+      const openSkill = async (name, cwd) => {
+        setReader({ name, loading: true, error: null, content: '', path: '', raw: false })
+        try {
+          const value = await call('/skill/read', cwd === undefined ? { name } : { name, cwd })
+          setReader({ name, loading: false, error: null, content: value.content ?? '', path: value.path ?? '', raw: false })
+        } catch (cause) {
+          setReader({ name, loading: false, error: cause.message ?? String(cause), content: '', path: '', raw: false })
+        }
+      }
+
+      const projects = data?.projects ?? []
+      const projectCount = projects.reduce((n, project) => n + project.skills.length, 0)
+      const totalTokens = projects.reduce(
+        (sum, project) => sum + project.skills.reduce((inner, skill) => inner + tokensOf(skill.chars), 0),
+        0,
+      )
+
+      const skillRow = (skill, cwd) =>
+        h(
+          'div',
+          { key: `${cwd ?? ''}:${skill.name}`, className: 'cdx-dock-row', title: skill.path ?? skill.name },
+          h('span', { className: 'cdx-dock-name' }, skill.name),
+          h('span', { className: 'ds-badge' }, LEVEL_LABELS[skill.level] ?? skill.level),
+          h('span', { className: 'cdx-dock-tok' }, `≈${tokensOf(skill.chars)} tok`),
+          h(
+            'button',
+            {
+              className: 'ds-btn ds-btn--sm ds-btn--ghost',
+              type: 'button',
+              title: `阅读 ${skill.name}`,
+              onClick: () => void openSkill(skill.name, cwd),
+            },
+            '阅读',
+          ),
+        )
+
+      const rows = projects.map((project) =>
+        h(
+          'div',
+          { key: `pr:${project.root}` },
+          h(
+            'div',
+            { className: 'cdx-dock-hd2', title: project.cwd ?? project.root },
+            h('span', null, `项目 · ${project.root.split('/').pop() || project.root}`),
+            h('span', { className: 'cdx-dock-n' }, `${project.skills.length}`),
+          ),
+          project.skills.length === 0
+            ? h('p', { className: 'cdx-note' }, '这个项目没有项目 skill')
+            : project.skills.map((skill) => skillRow(skill, project.cwd)),
+        ),
+      )
+
+      return h(
+        'div',
+        { className: 'cdx-dock dsh-ds' },
+        h(
+          'button',
+          {
+            ref: buttonRef,
+            className: 'ds-icon-btn ds-icon-btn--sm cdx-dock-trigger',
+            type: 'button',
+            title: '项目技能',
+            'aria-label': '项目技能',
+            'aria-expanded': open ? 'true' : 'false',
+            onClick: () => void toggle(),
+          },
+          h(
+            'svg',
+            { width: 15, height: 15, viewBox: '0 0 16 16', 'aria-hidden': 'true' },
+            h('path', { d: 'M3 4.5h10M3 8h10M3 11.5h7', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-linecap': 'round', fill: 'none' }),
+          ),
+        ),
+        open
+          ? h(
+              'div',
+              {
+                ref: cardRef,
+                className: 'cdx-dock-pop dsh-ds',
+                role: 'dialog',
+                'aria-label': '项目技能',
+                style: anchor === null ? undefined : { top: `${anchor.top}px`, right: `${anchor.right}px` },
+              },
+              h(
+                'div',
+                { className: 'cdx-dock-hd' },
+                h('strong', null, '项目技能'),
+                h(
+                  'span',
+                  { className: 'cdx-dock-sub' },
+                  projects.length === 0 ? '没有打开的会话' : `${projectCount} 条 · 约 ${totalTokens} tok`,
+                ),
+              ),
+              error !== null ? h('p', { className: 'cdx-note' }, `读取失败：${error}`) : null,
+              h(
+                'div',
+                { className: 'cdx-dock-list' },
+                projects.length === 0
+                  ? h('p', { className: 'cdx-note' }, '项目 skill 跟着会话走：打开一个会话后这里列出它所在项目的 .dsh/skills 与 .agents/skills。')
+                  : rows,
+              ),
+            )
+          : null,
+        h(SkillReaderModal, { reader, setReader }),
+      )
+    }
+
+    /* -------------------------------------------------------------- 页面 */
+    function SkillsPage() {
+      const [catalog, setCatalog] = React.useState(null)
+      const [loading, setLoading] = React.useState(true)
+      const [error, setError] = React.useState(null)
+      const [notice, setNotice] = React.useState('')
+      const [query, setQuery] = React.useState('')
+      const [level, setLevel] = React.useState('all')
+      const [busy, setBusy] = React.useState({})
+      const [reader, setReader] = React.useState(null)
+      const gate = React.useRef(0)
+
+      const load = React.useCallback(async () => {
+        const token = ++gate.current
+        setLoading(true)
+        try {
+          const value = await call('/catalog')
+          if (gate.current !== token) return
+          setCatalog(value)
+          setError(null)
+        } catch (cause) {
+          if (gate.current !== token) return
+          setError(cause.message ?? String(cause))
+        } finally {
+          if (gate.current === token) setLoading(false)
         }
       }, [])
-      return owned
-    }
 
-    /* -------------------------------------------------------------- hooks */
-    const listeners = new Set()
-    function broadcast() {
-      for (const reload of listeners) void reload()
-    }
+      React.useEffect(() => {
+        void load()
+        const onFocus = () => void load()
+        window.addEventListener('focus', onFocus)
+        return () => window.removeEventListener('focus', onFocus)
+      }, [load])
 
-    function useSnapshot(sessionId) {
-      const [snapshot, setSnapshot] = React.useState(null)
-      const [error, setError] = React.useState(null)
-      const reload = React.useCallback(async () => {
-        if (!sessionId) return
+      const mark = (key, value) => setBusy((prev) => ({ ...prev, [key]: value }))
+
+      const openSkill = async (name, cwd) => {
+        setReader({ name, loading: true, error: null, content: '', path: '', raw: false })
         try {
-          setSnapshot(await call(`/snapshot?sessionId=${encodeURIComponent(sessionId)}`))
+          const value = await call('/skill/read', cwd === undefined ? { name } : { name, cwd })
+          setReader({ name, loading: false, error: null, content: value.content ?? '', path: value.path ?? '', raw: false })
+        } catch (cause) {
+          setReader({ name, loading: false, error: cause.message ?? String(cause), content: '', path: '', raw: false })
+        }
+      }
+
+      const readButton = (name, cwd) =>
+        h(
+          'button',
+          {
+            className: 'ds-btn ds-btn--sm ds-btn--ghost',
+            type: 'button',
+            title: `阅读 ${name} 的 SKILL.md`,
+            onClick: (event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              void openSkill(name, cwd)
+            },
+          },
+          '阅读',
+        )
+
+      const toggleSkill = async (row, root, name, enabled) => {
+        const key = `skill:${root}:${name}`
+        if (busy[key] === true) return
+        mark(key, true)
+        try {
+          await call('/skills/toggle', { root, name, enabled })
+          await load()
+        } catch (cause) {
+          setError(cause.message ?? String(cause))
+        } finally {
+          mark(key, false)
+        }
+      }
+
+      const togglePresetHide = async (name, visible) => {
+        const key = `preset:${name}`
+        if (busy[key] === true) return
+        mark(key, true)
+        try {
+          await call('/preset-skills/toggle', { name, enabled: visible })
+          setError(null)
+          setNotice(
+            visible ? '' : '已对 agent 隐藏（文件没动，扫描仍能扫到）；运行中的对话下一步生效',
+          )
+          await load()
+        } catch (cause) {
+          setError(cause.message ?? String(cause))
+        } finally {
+          mark(key, false)
+        }
+      }
+
+      const togglePlugin = async (group, enabled) => {
+        const key = `plugin:${group.provider}`
+        if (busy[key] === true || group.entryId === undefined) return
+        mark(key, true)
+        try {
+          const value = await call('/plugins/toggle', {
+            provider: group.provider,
+            entryId: group.entryId,
+            moduleName: group.moduleName,
+            enabled,
+          })
+          setError(null)
+          setNotice(
+            value?.pending === true
+              ? '已写入 profile，重启 dsh 后生效（当前运行中的进程不会立即卸载它）'
+              : '',
+          )
+          await load()
+        } catch (cause) {
+          setError(cause.message ?? String(cause))
+        } finally {
+          mark(key, false)
+        }
+      }
+
+      const linkPlugin = async (provider, entryId) => {
+        if (entryId === '') return
+        try {
+          await call('/plugins/link', { provider, entryId })
+          await load()
+        } catch (cause) {
+          setError(cause.message ?? String(cause))
+        }
+      }
+
+      /** 指定插件用：按与 provider 的相似度排序，只给前 40 个，避免 200+ 行的下拉。 */
+      const pluginOptions = (provider) => {
+        const tokens = new Set(
+          String(provider ?? '')
+            .toLowerCase()
+            .split(/[^a-z0-9]+/)
+            .filter((token) => token.length >= 3),
+        )
+        const score = (plugin) => {
+          const name = String(plugin.moduleName ?? '').toLowerCase()
+          let hits = 0
+          for (const token of tokens) if (name.includes(token)) hits += 1
+          return hits
+        }
+        return [...(data.plugins ?? [])]
+          .filter((plugin) => plugin.entryId !== undefined)
+          .sort(
+            (a, b) =>
+              score(b) - score(a) ||
+              String(a.moduleName ?? a.entryId).localeCompare(String(b.moduleName ?? b.entryId)),
+          )
+          .slice(0, 40)
+      }
+
+      const data = catalog ?? EMPTY_CATALOG
+      const counts = data.skillsByLevel ?? EMPTY_CATALOG.skillsByLevel
+      const keywords = query.trim().toLowerCase()
+      const matchName = (name) => keywords === '' || String(name ?? '').toLowerCase().includes(keywords)
+      const skills = data.skills ?? []
+
+      const userEnabled = skills.filter((skill) => skill.level === 'user')
+      const userDisabled = data.disabledSkills ?? []
+      const presetSkills = skills.filter((skill) => skill.level === 'preset')
+      const presetOrphans = (data.hiddenPresetSkills ?? [])
+        .filter((row) => row.orphan === true)
+        .filter((row) => matchName(row.name))
+      const pluginGroups = data.pluginGroups ?? []
+      const projects = data.projects ?? []
+      // 待重启的记录：组还在时由组上的「待重启」标记表达；组已经消失（插件确实停了）
+      // 时仍要留一行，否则没有入口再打开它。
+      const groupProviders = new Set((data.pluginGroups ?? []).map((group) => group.provider))
+      const disabledPlugins = (data.disabledPlugins ?? []).filter(
+        (row) => row.pending !== true || !groupProviders.has(row.provider),
+      )
+
+      const userRows = [
+        ...userEnabled
+          .filter((skill) => matchName(skill.name))
+          .map((skill) => ({ key: `u:${skill.root}:${skill.name}`, name: skill.name, root: skill.root ?? 'dsh', enabled: true, provider: skill.provider })),
+        ...userDisabled
+          .filter((row) => matchName(row.name))
+          .map((row) => ({ key: `u:${row.root}:${row.name}`, name: row.name, root: row.root, enabled: false, provider: 'filesystem', orphan: row.orphan })),
+      ]
+      const shownPlugins = pluginGroups.filter(
+        (group) => matchName(group.provider) || group.skills.some((skill) => matchName(skill.name)),
+      )
+      const shownDisabledPlugins = disabledPlugins.filter((row) => matchName(row.provider))
+      const shownPresets = presetSkills.filter((skill) => matchName(skill.name))
+      const presetRowCount = shownPresets.length + presetOrphans.length
+      const hiddenPresetCount = presetSkills.filter((skill) => skill.hidden === true).length
+      const shownProjects = projects.filter(
+        (project) => matchName(project.root) || project.skills.some((skill) => matchName(skill.name)),
+      )
+      const projectSkillCount = shownProjects.reduce((total, project) => total + project.skills.length, 0)
+
+      const total =
+        userRows.length + shownPlugins.length + shownDisabledPlugins.length + presetRowCount + projectSkillCount
+      const visible =
+        level === 'all'
+          ? total
+          : level === 'user'
+            ? userRows.length
+            : level === 'plugin'
+            ? shownPlugins.length + shownDisabledPlugins.length
+              : level === 'preset'
+                ? presetRowCount
+                : projectSkillCount
+
+      const setBudget = async (next) => {
+        if (busy.budget === true) return
+        mark('budget', true)
+        try {
+          const value = await call('/compaction', { tokens: next })
+          setCatalog((prev) => ({ ...(prev ?? EMPTY_CATALOG), compaction: value.status }))
+        } catch (cause) {
+          setError(cause.message ?? String(cause))
+        } finally {
+          mark('budget', false)
+        }
+      }
+
+      const compaction = data.compaction
+      const counter =
+        compaction === null || compaction === undefined
+          ? null
+          : h(
+              'div',
+              { className: 'cdx-counter', role: 'group', 'aria-label': '压缩阈值' },
+              h(
+                'button',
+                {
+                  type: 'button',
+                  'aria-label': '下调压缩阈值',
+                  disabled: busy.budget === true || compaction.tokens <= Math.ceil(compaction.minTokens / compaction.stepTokens),
+                  onClick: () => void setBudget(compaction.tokens - 1),
+                },
+                '−',
+              ),
+              h(
+                'span',
+                { className: 'cdx-counter-val', title: `阈值 ${compaction.budgetTokens.toLocaleString()} token` },
+                String(compaction.tokens),
+                h('span', { className: 'cdx-counter-unit' }, '×10万'),
+              ),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  'aria-label': '上调压缩阈值',
+                  disabled: busy.budget === true || compaction.tokens >= Math.floor(compaction.maxTokens / compaction.stepTokens),
+                  onClick: () => void setBudget(compaction.tokens + 1),
+                },
+                '+',
+              ),
+            )
+
+      const chips = h(
+        'div',
+        { className: 'cdx-chips', role: 'group', 'aria-label': '技能级别' },
+        LEVEL_FILTERS.map(([id, text]) => {
+          const n =
+            id === 'all'
+              ? counts.user + counts.plugin + counts.preset + projectSkillCount
+              : id === 'plugin'
+                ? counts.plugin
+                : id === 'project'
+                  ? projectSkillCount
+                  : (counts[id] ?? 0)
+          return h(
+            'button',
+            {
+              key: id,
+              type: 'button',
+              className: 'ds-chip ds-chip--sm',
+              'aria-selected': level === id ? 'true' : 'false',
+              onClick: () => setLevel(id),
+            },
+            text,
+            h('span', { className: 'cdx-chip-n' }, String(n)),
+          )
+        }),
+      )
+
+      const section = (key, label, count, children) =>
+        children === null
+          ? null
+          : h(
+              'div',
+              { key, className: 'cdx-section', role: 'group', 'aria-label': label },
+              h(
+                'div',
+                { className: 'cdx-section-hd' },
+                h('strong', null, label),
+                h('span', { className: 'cdx-section-n' }, `${count} 条`),
+              ),
+              children,
+            )
+
+      const userSection = section(
+        'user',
+        LEVEL_LABELS.user,
+        userRows.length,
+        userRows.length === 0
+          ? null
+          : userRows.map((row) =>
+              h(
+                'div',
+                { key: row.key, className: 'cdx-row', 'data-off': row.enabled ? undefined : 'true', title: row.name },
+                h('span', { className: 'cdx-name' }, row.name),
+                h('span', { className: 'cdx-provider' }, row.root === 'agents' ? '~/.agents/skills' : '~/.dsh/skills'),
+                row.orphan === true ? h('span', { className: 'cdx-scope' }, '目录里遗留') : null,
+                h(
+                  'span',
+                  { className: 'cdx-flags' },
+                  readButton(row.name),
+                  h(
+                    'span',
+                    { className: 'cdx-flag', 'data-on': row.enabled ? 'true' : 'false' },
+                    row.enabled ? '已启用' : '已关闭',
+                  ),
+                  h(Switch, {
+                    checked: row.enabled,
+                    busy: busy[`skill:${row.root}:${row.name}`] === true,
+                    label: row.enabled ? `关闭 ${row.name}` : `启用 ${row.name}`,
+                    onChange: (next) => void toggleSkill(row, row.root, row.name, next),
+                  }),
+                ),
+              ),
+            ),
+      )
+
+      const pluginSection = section(
+        'plugin',
+        LEVEL_LABELS.plugin,
+        shownPlugins.length + shownDisabledPlugins.length,
+        shownPlugins.length === 0 && shownDisabledPlugins.length === 0
+          ? null
+          : [
+              ...shownPlugins.map((group) => {
+                const readOnly = group.entryId === undefined || group.readOnlyReason !== undefined
+                const why =
+                  group.entryId === undefined
+                    ? '找不到对应的插件行，无法启停'
+                    : group.readOnlyReason !== undefined
+                      ? `插件管理器不允许启停：${group.readOnlyReason}`
+                      : group.provider
+                return h(
+                  'div',
+                  { key: `p:${group.provider}` },
+                  h(
+                    'div',
+                    { className: 'cdx-row', title: why },
+                    h('span', { className: 'cdx-name' }, group.provider),
+                    h('span', { className: 'cdx-provider' }, group.moduleName ?? 'plugin'),
+                    h(
+                      'span',
+                      { className: 'cdx-flags' },
+                      h('span', { className: 'cdx-flag', 'data-on': group.enabled === false ? 'false' : 'true' }, '插件'),
+                      group.pendingDisable === true
+                        ? h('span', { className: 'cdx-flag', 'data-on': 'false' }, '待重启')
+                        : null,
+                      group.entryId === undefined
+                        ? h(
+                            'select',
+                            {
+                              className: 'ds-select ds-select--sm cdx-fit-select',
+                              'aria-label': `为 ${group.provider} 指定插件`,
+                              title: why,
+                              value: '',
+                              onChange: (event) => void linkPlugin(group.provider, event.target.value),
+                            },
+                            h('option', { value: '' }, '指定插件…'),
+                            pluginOptions(group.provider).map((plugin) =>
+                              h(
+                                'option',
+                                { key: plugin.entryId, value: plugin.entryId },
+                                `${plugin.moduleName ?? plugin.entryId}${plugin.enabled === false ? '（已关）' : ''}`,
+                              ),
+                            ),
+                          )
+                        : h(Switch, {
+                            checked: group.enabled !== false,
+                            disabled: readOnly,
+                            busy: busy[`plugin:${group.provider}`] === true,
+                            label: readOnly ? why : `关闭插件 ${group.provider}`,
+                            onChange: (next) => void togglePlugin(group, next),
+                          }),
+                    ),
+                  ),
+                  group.skills.filter((skill) => matchName(skill.name)).map((skill) =>
+                    h(
+                      'div',
+                      { key: `p:${group.provider}:${skill.name}`, className: 'cdx-row', title: skill.path ?? skill.name },
+                      h('span', { className: 'cdx-name' }, `└ ${skill.name}`),
+                      h(
+                        'span',
+                        { className: 'cdx-flags' },
+                        readButton(skill.name),
+                        h('span', { className: 'cdx-flag', 'data-on': skill.modelInvocable ? 'true' : 'false' }, '模型'),
+                        h('span', { className: 'cdx-flag', 'data-on': skill.userInvocable ? 'true' : 'false' }, '用户'),
+                      ),
+                    ),
+                  ),
+                )
+              }),
+              ...shownDisabledPlugins.map((row) =>
+                h(
+                  'div',
+                  { key: `pd:${row.provider}`, className: 'cdx-row', 'data-off': 'true', title: `已关闭：${row.moduleName ?? row.provider}` },
+                  h('span', { className: 'cdx-name' }, row.provider),
+                  h('span', { className: 'cdx-provider' }, row.moduleName ?? 'plugin'),
+                  h(
+                    'span',
+                    { className: 'cdx-flags' },
+                    h('span', { className: 'cdx-flag', 'data-on': 'false' }, '已关闭'),
+                    h(Switch, {
+                      checked: false,
+                      busy: busy[`plugin:${row.provider}`] === true,
+                      label: `启用插件 ${row.provider}`,
+                      onChange: (next) =>
+                        void togglePlugin(
+                          { provider: row.provider, entryId: row.entryId, moduleName: row.moduleName },
+                          next,
+                        ),
+                    }),
+                  ),
+                ),
+              ),
+            ],
+      )
+
+      const presetSection = section(
+        'preset',
+        LEVEL_LABELS.preset,
+        presetRowCount,
+        presetRowCount === 0
+          ? null
+          : [
+              ...shownPresets.map((skill) => {
+                const hidden = skill.hidden === true
+                return h(
+                  'div',
+                  {
+                    key: `x:${skill.name}`,
+                    className: 'cdx-row',
+                    'data-off': hidden ? 'true' : undefined,
+                    title: skill.path ?? skill.name,
+                  },
+                  h('span', { className: 'cdx-name' }, skill.name),
+                  h('span', { className: 'cdx-provider' }, skill.provider ?? '未知来源'),
+                  h(
+                    'span',
+                    { className: 'cdx-flags' },
+                    readButton(skill.name),
+                    hidden ? h('span', { className: 'cdx-flag', 'data-on': 'false' }, '已隐藏') : null,
+                    h(
+                      'span',
+                      { className: 'cdx-flag', 'data-on': hidden || !skill.modelInvocable ? 'false' : 'true' },
+                      '模型',
+                    ),
+                    h('span', { className: 'cdx-flag', 'data-on': skill.userInvocable ? 'true' : 'false' }, '用户'),
+                    h(Switch, {
+                      checked: !hidden,
+                      busy: busy[`preset:${skill.name}`] === true,
+                      label: hidden ? `让 agent 重新看到 ${skill.name}` : `对 agent 隐藏 ${skill.name}`,
+                      onChange: (next) => void togglePresetHide(skill.name, next),
+                    }),
+                  ),
+                )
+              }),
+              ...presetOrphans.map((row) =>
+                h(
+                  'div',
+                  { key: `ph:${row.name}`, className: 'cdx-row', 'data-off': 'true', title: `已隐藏：${row.name}` },
+                  h('span', { className: 'cdx-name' }, row.name),
+                  h('span', { className: 'cdx-provider' }, '预设级 · 已不在目录'),
+                  h(
+                    'span',
+                    { className: 'cdx-flags' },
+                    h('span', { className: 'cdx-flag', 'data-on': 'false' }, '已隐藏'),
+                    h(Switch, {
+                      checked: false,
+                      busy: busy[`preset:${row.name}`] === true,
+                      label: `让 agent 重新看到 ${row.name}`,
+                      onChange: (next) => void togglePresetHide(row.name, next),
+                    }),
+                  ),
+                ),
+              ),
+            ],
+      )
+
+      const projectSection = section(
+        'project',
+        LEVEL_LABELS.project ?? '项目级',
+        projectSkillCount,
+        shownProjects.length === 0
+          ? null
+          : shownProjects.map((project) =>
+              h(
+                'div',
+                { key: `pr:${project.root}` },
+                h(
+                  'div',
+                  { className: 'cdx-row', title: project.cwd ?? project.root },
+                  h('span', { className: 'cdx-name' }, project.root),
+                  h('span', { className: 'cdx-provider' }, `${project.skills.length} 条`),
+                ),
+                project.skills.length === 0
+                  ? h('p', { className: 'cdx-note' }, '这个项目没有项目 skill（.dsh/skills / .agents/skills）')
+                  : project.skills
+                      .filter((skill) => matchName(skill.name))
+                      .map((skill) =>
+                        h(
+                          'div',
+                          { key: `pr:${project.root}:${skill.name}`, className: 'cdx-row', title: skill.path ?? skill.name },
+                          h('span', { className: 'cdx-name' }, `└ ${skill.name}`),
+                          h('span', { className: 'cdx-provider' }, skill.provider ?? 'filesystem'),
+                          h('span', { className: 'cdx-flags' }, readButton(skill.name, project.cwd)),
+                        ),
+                      ),
+              ),
+            ),
+      )
+
+      const body = (() => {
+        if (loading && catalog === null) {
+          return h(
+            'div',
+            { className: 'cdx-list' },
+            [0, 1, 2, 3, 4].map((index) => h('div', { key: index, className: 'cdx-skel' })),
+          )
+        }
+        if (error !== null && catalog === null) {
+          return h(
+            'div',
+            { className: 'cdx-empty' },
+            h('p', { className: 'cdx-empty-text' }, `目录读取失败：${error}`),
+            h('button', { className: 'ds-btn ds-btn--sm', type: 'button', onClick: () => void load() }, '重试'),
+          )
+        }
+        if (visible === 0) {
+          return h(
+            'div',
+            { className: 'cdx-empty' },
+            h(
+              'p',
+              { className: 'cdx-empty-text' },
+              keywords !== '' ? `没有匹配「${query.trim()}」的 skill` : '这一类级别下还没有 skill',
+            ),
+            h(
+              'button',
+              { className: 'ds-btn ds-btn--sm', type: 'button', onClick: () => { setLevel('all'); setQuery('') } },
+              '清除筛选',
+            ),
+          )
+        }
+        return h(
+          'div',
+          { className: 'cdx-list', role: 'list' },
+          level === 'all' || level === 'user' ? userSection : null,
+          level === 'all' || level === 'plugin' ? pluginSection : null,
+          level === 'all' || level === 'preset' ? presetSection : null,
+          level === 'all' || level === 'project' ? projectSection : null,
+        )
+      })()
+
+      return h(
+        'div',
+        { className: 'cdx-page dsh-ds' },
+        h(
+          'div',
+          { className: 'cdx-head' },
+          h(
+            'div',
+            { className: 'cdx-head-main' },
+            h('h2', { className: 'cdx-title' }, '技能'),
+            h(
+              'p',
+              { className: 'cdx-sub' },
+              `用户 ${counts.user} · 插件 ${counts.plugin} · 预设 ${counts.preset}`,
+              userDisabled.length > 0 ? ` · 已关 ${userDisabled.length}` : '',
+              hiddenPresetCount > 0 ? ` · 隐藏 ${hiddenPresetCount}` : '',
+              data.hiddenProject > 0 ? ` · 另有 ${data.hiddenProject} 条项目级未列出` : '',
+              data.discoverComplete === false ? ' · 目录未读完，稍后自动重试' : '',
+            ),
+          ),
+          counter,
+        ),
+        h(
+          'div',
+          { className: 'cdx-toolbar' },
+          h(
+            'div',
+            { className: 'cdx-search' },
+            h('input', {
+              type: 'search',
+              placeholder: '搜索 skill / 插件',
+              'aria-label': '搜索 skill',
+              value: query,
+              onChange: (event) => setQuery(event.target.value),
+            }),
+            h('span', { className: 'cdx-search-meta' }, `${visible} 条`),
+          ),
+          chips,
+        ),
+        error !== null && catalog !== null
+          ? h(
+              'div',
+              { className: 'cdx-error', role: 'alert' },
+              h('span', null, error),
+              h('button', { className: 'ds-btn ds-btn--sm', type: 'button', onClick: () => void load() }, '重试'),
+            )
+          : null,
+        notice !== ''
+          ? h(
+              'p',
+              { className: 'cdx-note', role: 'status' },
+              notice,
+              h(
+                'button',
+                { className: 'ds-btn ds-btn--sm ds-btn--ghost', type: 'button', style: { marginLeft: '8px' }, onClick: () => setNotice('') },
+                '知道了',
+              ),
+            )
+          : null,
+        body,
+        data.pluginsAvailable === false
+          ? h('p', { className: 'cdx-note' }, `插件管理器不可见，插件开关只能看不能动${data.pluginsError ? `（${data.pluginsError}）` : ''}。`)
+          : null,
+        data.skillsAvailable === false
+          ? h('p', { className: 'cdx-note' }, 'skill 服务不可见：当前 profile 没有挂 skill provider。')
+          : null,
+        data.presetMask?.degraded?.length > 0
+          ? h('p', { className: 'cdx-note' }, `预设级遮罩降级：${data.presetMask.degraded.join('；')}`)
+          : null,
+        h(SkillReaderModal, { reader, setReader }),
+      )
+    }
+
+    /* ------------------------------------------ 技能预设：新会话顶部下拉 */
+    function SkillPresetHeroOption({ sessionId }) {
+      const [data, setData] = React.useState(null)
+      const [error, setError] = React.useState(null)
+      const [busy, setBusy] = React.useState(false)
+
+      const load = React.useCallback(async () => {
+        if (typeof sessionId !== 'string' || sessionId === '') return
+        try {
+          const value = await call(`/presets?sessionId=${encodeURIComponent(sessionId)}`)
+          setData(value)
           setError(null)
         } catch (cause) {
           setError(cause.message ?? String(cause))
         }
       }, [sessionId])
+
       React.useEffect(() => {
-        void reload()
-        const timer = setInterval(() => void reload(), 8000)
-        const onFocus = () => void reload()
+        void load()
+        const onFocus = () => void load()
         window.addEventListener('focus', onFocus)
-        listeners.add(reload)
-        return () => {
-          clearInterval(timer)
-          window.removeEventListener('focus', onFocus)
-          listeners.delete(reload)
-        }
-      }, [reload])
-      return { snapshot, error, reload }
-    }
+        return () => window.removeEventListener('focus', onFocus)
+      }, [load])
 
-    const BAR_HEIGHT = 34
-
-    /** 滚动容器按几何找：与会话列同左边缘、同宽、可滚动、够高 —— 不依赖 class 名。 */
-    function findScroller(box) {
-      const candidates = [...document.querySelectorAll('div')].filter((el) => {
-        const style = getComputedStyle(el)
-        if (style.overflowY !== 'auto' && style.overflowY !== 'scroll') return false
-        const rect = el.getBoundingClientRect()
-        return (
-          Math.abs(rect.left - box.left) < 8 &&
-          Math.abs(rect.width - box.width) < 24 &&
-          rect.height > 300
-        )
-      })
-      return candidates[0] ?? null
-    }
-
-    /**
-     * 横条是固定定位、盖在正文上方，所以要给会话的滚动容器补一段 padding-top，
-     * 否则第一条消息会被压住。只改一个内联样式、卸载时还原，不动 DOM 结构。
-     *
-     * 关键：padding 一旦加上，就不要在每次 box 变化时「先摘掉再补上」。摘掉的瞬间
-     * scrollHeight 抖掉 BAR_HEIGHT，浏览器会把贴底的 scrollTop 夹回去 —— 表现就是
-     * 内容更新时视图被弹上去、再也贴不到最底。所以这里按「滚动容器元素」记住原始
-     * padding，重复应用同一个值（幂等），只有容器换了才迁移，box 没了或卸载时才还原。
-     */
-    function useOverlayPadding(box) {
-      const stateRef = React.useRef(null)
-
-      React.useEffect(() => {
-        // 几何测不到 / 会话切走：还原并清掉，别把 padding 留在死元素上
-        if (!box) {
-          const state = stateRef.current
-          if (state) {
-            state.el.style.paddingTop = state.original
-            stateRef.current = null
-          }
-          return
-        }
-        const scroller = findScroller(box)
-        if (!scroller) return
-        const state = stateRef.current
-        if (state && state.el === scroller) {
-          // 同一个容器：只补到目标值，不摘不重建
-          const wanted = `${state.base + BAR_HEIGHT}px`
-          if (scroller.style.paddingTop !== wanted) scroller.style.paddingTop = wanted
-          return
-        }
-        // 容器换了：先还原旧的，再给新的补上
-        if (state) state.el.style.paddingTop = state.original
-        const original = scroller.style.paddingTop
-        const base = parseFloat(getComputedStyle(scroller).paddingTop) || 0
-        scroller.style.paddingTop = `${base + BAR_HEIGHT}px`
-        stateRef.current = { el: scroller, original, base }
-      }, [box])
-
-      // 卸载时还原（上面的 effect 不返回 cleanup，避免每次 box 变化都摘 padding）
-      React.useEffect(() => {
-        return () => {
-          const state = stateRef.current
-          if (state) state.el.style.paddingTop = state.original
-          stateRef.current = null
-        }
-      }, [])
-    }
-
-    /**
-     * 跳过 `display: contents` 的 slot / factory 包装层，找第一个有真实布局盒的祖先。
-     *
-     * DSH 0.3 起 slot 输出多包了一层 `[data-slot]` / `[data-slot-item]` /
-     * `[data-slot-factory]`，这些元素 `display: contents`，`getBoundingClientRect()`
-     * 永远全 0；直接读 `parentElement` 会误判成「测不到」而退化成内联条。
-     */
-    function findLayoutBox(start, accept) {
-      let node = start
-      while (node !== null && node !== undefined) {
-        if (typeof node.getBoundingClientRect === 'function') {
-          const rect = node.getBoundingClientRect()
-          let display
-          try {
-            display =
-              typeof getComputedStyle === 'function' ? getComputedStyle(node).display : undefined
-          } catch {
-            display = undefined
-          }
-          if (display !== 'contents' && rect && rect.width > 0 && rect.height > 0 && accept(rect)) {
-            return { el: node, rect }
-          }
-        }
-        node = node.parentElement ?? null
+      if (typeof sessionId !== 'string' || sessionId === '') return null
+      const presets = data?.presets ?? []
+      const selected = data?.selected ?? ''
+      const optionLabel = (preset) => {
+        const total = (preset.keep ?? []).length
+        const standard = Number.isFinite(preset.standardKeep) ? preset.standardKeep : total
+        if (total === 0) return `${preset.name}（保留 0 · 全部隐藏）`
+        return `${preset.name}（保留 ${total}${standard === 0 ? ' · 标准会话全隐藏' : standard === total ? '' : ` · 标准可见 ${standard}`}）`
       }
-      return null
-    }
 
-    /** 会话列的几何：横条要贴住会话头下沿、和会话列同宽。测不到就返回 null（走内联降级）。 */
-    function useColumnBox(anchorRef) {
-      const [box, setBox] = React.useState(null)
-      React.useEffect(() => {
-        let observer
-        const measure = () => {
-          const anchor = anchorRef.current
-          const sessionSlot = document.querySelector('[data-slot="conversation.session"]')
-          const headerSlot = document.querySelector('[data-slot="conversation.session.header"]')
-          const colHit =
-            findLayoutBox(sessionSlot, (rect) => rect.width >= 200) ??
-            findLayoutBox(anchor, (rect) => rect.width >= 200)
-          const headerHit = findLayoutBox(headerSlot, (rect) => rect.height > 10)
-          const colRect = colHit?.rect
-          const headerRect = headerHit?.rect
-          if (!colRect) {
-            setBox(null)
-            return
-          }
-          const top = headerRect && headerRect.height > 10 ? headerRect.bottom : colRect.top
-          const next = {
-            left: Math.round(colRect.left),
-            top: Math.round(top),
-            width: Math.round(colRect.width),
-          }
-          // 只在几何真的变了才换引用：之前每秒都 setBox 一个新对象，
-          // 让 useOverlayPadding 每秒「摘掉 padding 再补上」，贴底时被浏览器夹回去。
-          setBox((prev) =>
-            prev && prev.left === next.left && prev.top === next.top && prev.width === next.width
-              ? prev
-              : next,
-          )
-        }
-        measure()
-        const timer = setInterval(measure, 1000)
-        window.addEventListener('resize', measure)
-        if (typeof ResizeObserver !== 'undefined' && document.body) {
-          observer = new ResizeObserver(measure)
-          observer.observe(document.body)
-        }
-        return () => {
-          clearInterval(timer)
-          window.removeEventListener('resize', measure)
-          observer?.disconnect()
-        }
-      }, [anchorRef])
-      return box
-    }
-
-    function useAnchoredPopover(open, onClose) {
-      React.useEffect(() => {
-        if (!open) return undefined
-        const onKey = (event) => {
-          if (event.key === 'Escape') onClose()
-        }
-        const onDown = (event) => {
-          if (event.target.closest?.('.cdx-pop, .cdx-bar-domain, .cdx-bar')) return
-          onClose()
-        }
-        document.addEventListener('keydown', onKey)
-        document.addEventListener('mousedown', onDown)
-        return () => {
-          document.removeEventListener('keydown', onKey)
-          document.removeEventListener('mousedown', onDown)
-        }
-      }, [open, onClose])
-    }
-
-    function portal(node) {
-      return ReactDOM.createPortal(node, document.body)
-    }
-
-    function counts(domain) {
-      let skills = 0
-      let tools = 0
-      for (const member of domain.members ?? []) {
-        if (member.type === 'tool') tools += 1
-        else skills += 1
-      }
-      return { skills, tools, total: skills + tools }
-    }
-
-    /* ------------------------------------------------- 压缩阈值计数器 */
-    // 条的最右边：左减右加，中间是数字，单位 10 万 token（2 = 20 万，最低值）。
-    // 值是全局的（压缩引擎按 preset 挂一个，多会话共用），所以条上改了立刻对全场生效。
-    function CompactionCounter({ info }) {
-      const [busy, setBusy] = React.useState(false)
-      if (info === null || info === undefined) return null
-      const step = info.stepTokens > 0 ? info.stepTokens : 100000
-      const min = Math.round((info.minTokens ?? 200000) / step)
-      const max = Math.round((info.maxTokens ?? 10000000) / step)
-      const value = Math.round((info.budgetTokens ?? min * step) / step)
-      const wan = Math.round((info.budgetTokens ?? 0) / 10000)
-      const clamped =
-        Array.isArray(info.targets) && info.targets.some((target) => target.clamped === true)
-      const degraded = Array.isArray(info.degraded) && info.degraded.length > 0
-
-      const move = async (delta) => {
-        const next = Math.min(max, Math.max(min, value + delta))
-        if (busy || next === value) return
+      const change = async (event) => {
+        const next = typeof event.target.value === 'string' ? event.target.value : ''
+        if (busy) return
         setBusy(true)
         try {
-          await call('/compaction', { tokens: next })
-          broadcast()
-        } catch (error) {
-          console.warn('[context-domains] compaction budget failed', error)
+          await call('/session-preset', { sessionId, presetId: next })
+          setData((prev) => (prev === null ? { presets, selected: next } : { ...prev, selected: next }))
+          setError(null)
+        } catch (cause) {
+          setError(cause.message ?? String(cause))
         } finally {
           setBusy(false)
         }
       }
 
-      const title =
-        `上下文压缩阈值 ${wan} 万 token` +
-        `（${value} × ${step / 10000} 万，最低 ${min}）\n` +
-        `全局生效：所有会话共用这一个数；改了下一轮就用新值，不用重启。\n` +
-        (clamped ? '当前模型窗口比这个数小，实际按窗口上限压。\n' : '') +
-        (degraded
-          ? `降级：${info.degraded.map((item) => item.reason).join('；')}`
-          : `已接管 ${info.engines} 个 compaction 引擎`)
-
       return h(
-        'div',
+        'span',
         {
-          className: 'cdx-budget',
-          role: 'group',
-          'aria-label': '上下文压缩阈值',
-          'data-busy': busy ? 'true' : 'false',
-          'data-degraded': degraded ? 'true' : 'false',
-          title,
+          className: 'cdx-hero-preset dsh-ds',
+          title: '技能预设只保留勾选的 skill；该会话其余 skill 都不在模型目录与 skill 工具里（文件仍在盘上，扫描能扫到）',
         },
+        h('span', null, '技能预设'),
         h(
-          'button',
+          'select',
           {
-            className: 'ds-icon-btn ds-icon-btn--ghost cdx-budget-step',
-            type: 'button',
-            'aria-label': '降低压缩阈值 10 万 token',
-            disabled: busy || value <= min,
-            onClick: () => void move(-1),
+            className: 'ds-select ds-select--sm cdx-fit-select',
+            'aria-label': '技能预设',
+            value: selected,
+            disabled: busy,
+            onChange: (event) => void change(event),
           },
-          '−',
+          h('option', { value: '' }, '不限制'),
+          ...presets.map((preset) =>
+            h('option', { key: preset.id, value: preset.id }, optionLabel(preset)),
+          ),
         ),
-        h('span', { className: 'cdx-budget-num', 'aria-live': 'polite' }, String(value)),
-        h(
-          'button',
-          {
-            className: 'ds-icon-btn ds-icon-btn--ghost cdx-budget-step',
-            type: 'button',
-            'aria-label': '提高压缩阈值 10 万 token',
-            disabled: busy || value >= max,
-            onClick: () => void move(1),
-          },
-          '+',
-        ),
+        error !== null ? h('span', { className: 'cdx-preset-desc', title: error }, '读取失败') : null,
       )
     }
 
-    /* ------------------------------------------------------------- 领域条 */
-    function DomainBar(props) {
-      const sessionId = props.sessionId
-      const owned = useBarOwnership()
-      const { snapshot } = useSnapshot(sessionId)
-      const anchorRef = React.useRef(null)
-      const box = useColumnBox(anchorRef)
-      useOverlayPadding(owned ? box : null)
-      const [openId, setOpenId] = React.useState(null)
-      const [chipRect, setChipRect] = React.useState(null)
-      const [viewHeight, setViewHeight] = React.useState(() =>
-        typeof window === 'undefined' ? 0 : window.innerHeight,
-      )
-      const close = React.useCallback(() => setOpenId(null), [])
-      useAnchoredPopover(openId !== null, close)
+    /* -------------------------------------------------- 技能预设管理页 */
+    function SkillPresetManagerPage() {
+      const [skills, setSkills] = React.useState([])
+      const [presets, setPresets] = React.useState([])
+      const [loading, setLoading] = React.useState(true)
+      const [error, setError] = React.useState(null)
+      const [notice, setNotice] = React.useState('')
+      const [draft, setDraft] = React.useState(null)
+      const [query, setQuery] = React.useState('')
+      const [busy, setBusy] = React.useState(false)
 
-      // 弹窗开着时窗口尺寸变了要重算高度上限，否则窗口缩小后清单底部会被挤到屏幕外
-      React.useEffect(() => {
-        if (openId === null) return undefined
-        const onResize = () => setViewHeight(window.innerHeight)
-        window.addEventListener('resize', onResize)
-        return () => window.removeEventListener('resize', onResize)
-      }, [openId])
-
-      const toggle = async (domain) => {
+      const load = React.useCallback(async () => {
+        setLoading(true)
         try {
-          await call('/toggle', { sessionId, domainId: domain.id, enabled: !domain.loaded })
-          broadcast()
-        } catch (error) {
-          console.warn('[context-domains] toggle failed', error)
+          const [catalog, list] = await Promise.all([call('/catalog'), call('/presets')])
+          setSkills((catalog?.skills ?? []).filter((skill) => skill.level !== 'project'))
+          setPresets(list?.presets ?? [])
+          setError(null)
+        } catch (cause) {
+          setError(cause.message ?? String(cause))
+        } finally {
+          setLoading(false)
+        }
+      }, [])
+
+      React.useEffect(() => {
+        void load()
+        const onFocus = () => void load()
+        window.addEventListener('focus', onFocus)
+        return () => window.removeEventListener('focus', onFocus)
+      }, [load])
+
+      const openNew = () => {
+        setDraft({ id: '', name: '', description: '', keep: [] })
+        setQuery('')
+        setError(null)
+        setNotice('')
+      }
+      const openEdit = (preset) => {
+        setDraft({
+          id: preset.id,
+          name: preset.name,
+          description: preset.description ?? '',
+          keep: [...(preset.keep ?? preset.hidden ?? [])],
+        })
+        setQuery('')
+        setError(null)
+        setNotice('')
+      }
+      const toggleKeep = (name) => {
+        setDraft((prev) => {
+          if (prev === null) return prev
+          const keep = prev.keep.includes(name)
+            ? prev.keep.filter((item) => item !== name)
+            : [...prev.keep, name]
+          return { ...prev, keep }
+        })
+      }
+      const save = async () => {
+        if (draft === null || busy) return
+        if (draft.name.trim() === '') {
+          setError('预设名称不能为空')
+          return
+        }
+        setBusy(true)
+        try {
+          await call('/presets/save', {
+            id: draft.id,
+            name: draft.name,
+            description: draft.description,
+            keep: draft.keep,
+          })
+          setDraft(null)
+          setError(null)
+          setNotice(`已保存技能预设「${draft.name.trim()}」`)
+          await load()
+        } catch (cause) {
+          setError(cause.message ?? String(cause))
+        } finally {
+          setBusy(false)
+        }
+      }
+      const remove = async (preset) => {
+        if (busy) return
+        if (
+          typeof window !== 'undefined' &&
+          typeof window.confirm === 'function' &&
+          !window.confirm(`删除技能预设「${preset.name}」？`)
+        )
+          return
+        setBusy(true)
+        try {
+          await call('/presets/delete', { id: preset.id })
+          setError(null)
+          setNotice(`已删除技能预设「${preset.name}」`)
+          if (draft?.id === preset.id) setDraft(null)
+          await load()
+        } catch (cause) {
+          setError(cause.message ?? String(cause))
+        } finally {
+          setBusy(false)
         }
       }
 
-      if (!owned) return h('span', { className: 'cdx-slot', 'aria-hidden': 'true' })
-      if (!snapshot) return null
-      // 一个领域都没有也留着条：压缩阈值计数器挂在同一条上（老 Host 没有这个块就照旧隐藏）
-      const compaction = snapshot.compaction ?? null
-      if (snapshot.domains.length === 0 && compaction === null) return null
-      const counter = h(CompactionCounter, { info: compaction })
-      const openDomain = openId === null ? null : snapshot.domains.find((d) => d.id === openId)
-
-      const chipList = snapshot.domains.map((domain) =>
+      const keywords = query.trim().toLowerCase()
+      const pickable = skills.filter(
+        (skill) => keywords === '' || skill.name.toLowerCase().includes(keywords),
+      )
+      const skillByName = new Map(skills.map((skill) => [skill.name, skill]))
+      const standardCountOf = (hidden) =>
+        (hidden ?? []).filter((name) => {
+          const skill = skillByName.get(name)
+          return skill !== undefined && isStandardVisible(skill)
+        }).length
+      const pickableStandard = pickable.filter(isStandardVisible)
+      const pickableScoped = pickable.filter((skill) => !isStandardVisible(skill))
+      const pickRow = (skill) =>
         h(
-          'button',
+          'label',
           {
-            key: domain.id,
-            className: 'ds-chip ds-chip--sm cdx-bar-domain',
-            type: 'button',
-            role: 'switch',
-            'aria-checked': domain.loaded ? 'true' : 'false',
-            title: `${domain.name} · ${counts(domain).total} 项`,
-            onClick: () => void toggle(domain),
-            onMouseEnter: (event) => {
-              setOpenId(domain.id)
-              setChipRect(event.currentTarget.getBoundingClientRect())
-            },
-            onFocus: (event) => {
-              setOpenId(domain.id)
-              setChipRect(event.currentTarget.getBoundingClientRect())
-            },
+            key: skill.name,
+            className: 'ds-checkbox cdx-check-row',
+            title:
+              (skill.path ?? skill.name) +
+              (Array.isArray(skill.scopes) && skill.scopes.length > 0
+                ? ` · scopes: ${skill.scopes.join(', ')}`
+                : ''),
           },
-          h('i', { className: 'cdx-dot' }),
-          domain.name,
-        ),
-      )
-
-      // 高度上限：最多占视口 55%，且不越过屏幕下沿；剩下的交给 .cdx-pop-body 自己滚
-      const viewport =
-        viewHeight > 0 ? viewHeight : typeof window === 'undefined' ? 720 : window.innerHeight
-      const popTop = Math.round((chipRect?.bottom ?? 0) + 6)
-      const cap = Math.max(
-        132,
-        Math.min(Math.round(viewport - popTop - 12), Math.round(viewport * 0.55)),
-      )
-
-      const popover =
-        openDomain && chipRect
-          ? portal(
+          h('input', {
+            type: 'checkbox',
+            className: 'ds-checkbox__input',
+            checked: draft !== null && draft.keep.includes(skill.name),
+            onChange: () => toggleKeep(skill.name),
+          }),
+          h('span', { className: 'ds-checkbox__box', 'aria-hidden': 'true' }),
+          h('span', { className: 'cdx-name' }, skill.name),
+          h('span', { className: 'ds-badge' }, LEVEL_LABELS[skill.level] ?? '其他'),
+          isStandardVisible(skill)
+            ? null
+            : h('span', { className: 'ds-badge ds-badge--warn' }, '非标准'),
+        )
+      const editor =
+        draft === null
+          ? null
+          : h(
+              'div',
+              { className: 'ds-card cdx-panel' },
+              h(
+                'label',
+                { className: 'ds-field cdx-field' },
+                h('span', { className: 'ds-field__label' }, '名称'),
+                h('input', {
+                  className: 'ds-input',
+                  type: 'text',
+                  value: draft.name,
+                  maxLength: 120,
+                  placeholder: '例如：精简模式 / 研究模式',
+                  onChange: (event) =>
+                    setDraft((prev) => (prev === null ? prev : { ...prev, name: event.target.value })),
+                }),
+              ),
+              h(
+                'label',
+                { className: 'ds-field cdx-field' },
+                h('span', { className: 'ds-field__label' }, '说明（可选）'),
+                h('input', {
+                  className: 'ds-input',
+                  type: 'text',
+                  value: draft.description,
+                  maxLength: 500,
+                  placeholder: '这个预设给什么场景用',
+                  onChange: (event) =>
+                    setDraft((prev) =>
+                      prev === null ? prev : { ...prev, description: event.target.value },
+                    ),
+                }),
+              ),
               h(
                 'div',
-                {
-                  className: 'cdx-pop dsh-ds',
-                  role: 'dialog',
-                  'aria-label': openDomain.name,
-                  style: {
-                    left:
-                      Math.round(Math.max(8, Math.min(chipRect.left, window.innerWidth - 318))) +
-                      'px',
-                    top: popTop + 'px',
-                    maxHeight: cap + 'px',
+                { className: 'ds-field cdx-field' },
+                h(
+                  'span',
+                  { className: 'ds-field__label' },
+                  `要保留的 skill（已选 ${draft.keep.length} 条 · 标准会话可见 ${standardCountOf(draft.keep)} 条）`,
+                ),
+                h(
+                  'span',
+                  { className: 'ds-field__hint' },
+                  '勾选的名字会被保留；没有勾选的（用户级 / 插件级 / 预设级 / 项目级）都会从该会话 agent 的目录和 skill 工具里隐藏（软隐藏，文件不动）。标了「非标准」的 skill 在标准模式会话里本来就看不到。',
+                ),
+                h('input', {
+                  className: 'ds-input ds-input--sm',
+                  type: 'search',
+                  value: query,
+                  placeholder: '筛选 skill…',
+                  'aria-label': '筛选 skill',
+                  onChange: (event) => setQuery(event.target.value),
+                }),
+                h(
+                  'div',
+                  { className: 'cdx-pick-list' },
+                  pickable.length === 0
+                    ? h('p', { className: 'cdx-note' }, '没有匹配的 skill')
+                    : [
+                        pickableStandard.length === 0
+                          ? null
+                          : h(
+                              'div',
+                              { key: 'standard', className: 'cdx-pick-group' },
+                              h(
+                                'span',
+                                { className: 'cdx-pick-hd' },
+                                `标准会话可见 · ${pickableStandard.length}`,
+                              ),
+                              pickableStandard.map((skill) => pickRow(skill)),
+                            ),
+                        pickableScoped.length === 0
+                          ? null
+                          : h(
+                              'div',
+                              { key: 'scoped', className: 'cdx-pick-group' },
+                              h(
+                                'span',
+                                { className: 'cdx-pick-hd' },
+                                `只在特定会话 preset 可见 · ${pickableScoped.length}`,
+                              ),
+                              h(
+                                'p',
+                                { className: 'cdx-pick-note' },
+                                '这些 skill 在标准模式会话里本来就看不到；勾选它们只会在能看到这些 skill 的会话（例如 archify-projects）里保留它们。',
+                              ),
+                              pickableScoped.map((skill) => pickRow(skill)),
+                            ),
+                      ],
+                ),
+              ),
+              h(
+                'div',
+                { className: 'cdx-panel-foot' },
+                h(
+                  'button',
+                  {
+                    className: 'ds-btn ds-btn--sm ds-btn--ghost',
+                    type: 'button',
+                    disabled: busy,
+                    onClick: () => setDraft(null),
                   },
-                  onMouseLeave: close,
-                },
-                h(
-                  'div',
-                  { className: 'cdx-pop-hd' },
-                  h('b', null, openDomain.name),
-                  h('span', { className: 'cdx-pop-sub' }, `${counts(openDomain).total} 项`),
+                  '取消',
                 ),
                 h(
-                  'div',
-                  { className: 'cdx-pop-body' },
-                  ['skill', 'tool'].map((type) => {
-                    const names = (openDomain.members ?? [])
-                      .filter((m) => m.type === type)
-                      .map((m) => m.name)
-                    if (names.length === 0) return null
-                    return h(
-                      React.Fragment,
-                      { key: type },
-                      h(
-                        'div',
-                        { className: 'cdx-grp' },
-                        type === 'skill' ? '技能' : '工具',
-                        h('span', { className: 'n' }, String(names.length)),
-                      ),
-                      h('p', { className: 'cdx-names' }, names.join('、')),
-                    )
-                  }),
-                ),
-                h(
-                  'div',
-                  { className: 'cdx-pop-ft' },
-                  '点条上的名字开关这个领域；这里只列出它装了哪些东西',
+                  'button',
+                  {
+                    className: 'ds-btn ds-btn--sm ds-btn--primary',
+                    type: 'button',
+                    disabled: busy,
+                    onClick: () => void save(),
+                  },
+                  busy ? '保存中…' : '保存',
                 ),
               ),
             )
-          : null
-
-      // 几何测不到（没有会话列 / 布局异常）时，降级成会话头里的一行紧凑芯片，功能不变
-      if (box === null) {
-        return h(
-          React.Fragment,
-          null,
-          h('span', { ref: anchorRef, className: 'cdx-slot', 'aria-hidden': 'true' }),
-          h(
-            'div',
-            { className: 'cdx-fallback', role: 'group', 'aria-label': '上下文领域' },
-            chipList,
-            counter,
-          ),
-          popover,
-        )
-      }
 
       return h(
-        React.Fragment,
-        null,
-        h('span', { ref: anchorRef, className: 'cdx-slot', 'aria-hidden': 'true' }),
-        portal(
-          h(
-            'div',
-            {
-              className: 'cdx-bar dsh-ds',
-              style: { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px` },
-              role: 'group',
-              'aria-label': '上下文领域',
-              title: '点领域开关；在 设置 → 上下文领域 里管理领域',
-            },
-            h('div', { className: 'cdx-bar-chips' }, chipList),
-            counter,
-          ),
-        ),
-        popover,
-      )
-    }
-
-    /* -------------------------------------------------------------- 设置 */
-    // 页签与显示范围都记住：重新打开设置页不至于又回到「全部」再翻一遍
-    let lastMemberTab = 'all'
-    let lastMemberFilter = 'all'
-
-    /** 给用户抄的 prompt：自动化建域走的是同一套 HTTP 契约，这里只负责把话写顺。 */
-    const AI_PROMPT =
-      '读 GET /context-domains/api/catalog，把里面的 skill 和 tool 按用途归成 6–8 个领域：\n' +
-      '名字 ≤6 字，一个领域可以同时装 skill 与 tool，成员不要重复。\n' +
-      '先给我一份归类清单，我确认后你用 POST /context-domains/api/domains\n' +
-      '（op=create, name, description, members:[{type,name}]）逐条建好。'
-
-    const EMPTY_CATALOG = {
-      skills: [],
-      tools: [],
-      suggestions: [],
-      unassigned: { skills: [], tools: [] },
-    }
-    const NO_MEMBERS = []
-    const CATALOG_TTL_MS = 60_000
-    const SEARCH_DEBOUNCE_MS = 120
-    const MEMBER_COALESCE_MS = 40
-    const META_DEBOUNCE_MS = 450
-    const VIRTUAL_THRESHOLD = 200
-    const MEMBER_ROW_HEIGHT = 26
-
-    // 设置页跨打开复用：模块级缓存活过组件卸载，第二次打开先出内容再后台校验。
-    const settingsCache = { domains: null, catalog: null, catalogAt: 0, selectedId: null }
-
-    /** 只用最新一次加载的结果：慢的旧响应回来时丢掉，不能覆盖新状态。 */
-    function createLoadGate() {
-      let current = 0
-      return {
-        begin() {
-          current += 1
-          return current
-        },
-        isCurrent(token) {
-          return token === current
-        },
-      }
-    }
-
-    /** 尾触发防抖；cancel 给清除筛选/卸载用，flush 给输入框失焦用。 */
-    function debounce(fn, ms) {
-      let timer = null
-      let lastArgs = []
-      const wrapped = (...args) => {
-        lastArgs = args
-        if (timer !== null) clearTimeout(timer)
-        timer = setTimeout(() => {
-          timer = null
-          fn(...lastArgs)
-        }, ms)
-      }
-      wrapped.cancel = () => {
-        if (timer !== null) clearTimeout(timer)
-        timer = null
-      }
-      wrapped.flush = () => {
-        if (timer === null) return
-        clearTimeout(timer)
-        timer = null
-        fn(...lastArgs)
-      }
-      return wrapped
-    }
-
-    /** reload 后保留选中；领域被删时选原位置的邻居，不回到第一个。 */
-    function pickSelected(domains, selectedId, previous = []) {
-      if (selectedId !== null && domains.some((domain) => domain.id === selectedId))
-        return selectedId
-      if (domains.length === 0) return null
-      const index = previous.findIndex((domain) => domain.id === selectedId)
-      if (index < 0) return domains[0].id
-      return domains[Math.min(index, domains.length - 1)].id
-    }
-
-    /**
-     * 大目录只渲染视口附近的行。返回行区间与上下占位高度，
-     * 滚动条仍按完整列表算长度。
-     */
-    function windowRange({
-      scrollTop = 0,
-      viewportHeight = 260,
-      rowHeight = MEMBER_ROW_HEIGHT,
-      totalLines = 0,
-      overscan = 6,
-    } = {}) {
-      if (totalLines <= 0) return { start: 0, end: 0, padTop: 0, padBottom: 0 }
-      const top = Math.max(0, scrollTop)
-      // 结果变少时旧 scrollTop 可能远超新列表长度：夹到最后一行，别渲染出一片空白。
-      const start = Math.max(0, Math.min(totalLines - 1, Math.floor(top / rowHeight) - overscan))
-      const end = Math.min(
-        totalLines,
-        Math.ceil((top + Math.max(1, viewportHeight)) / rowHeight) + overscan,
-      )
-      return { start, end, padTop: start * rowHeight, padBottom: (totalLines - end) * rowHeight }
-    }
-
-    /** 把一次勾选合并进成员列表：只动目标那一项，其余顺序不变。 */
-    function toggleMember(members, type, name, on) {
-      const next = [...(members ?? [])]
-      const index = next.findIndex((m) => m.type === type && m.name === name)
-      if (on && index < 0) next.push({ type, name })
-      if (!on && index >= 0) next.splice(index, 1)
-      return next
-    }
-
-    /** 把输入框里攒下的改动变成一次 update；和已落盘值相同就不发。 */
-    function metaPayload(pending, storedDomains = settingsCache.domains?.domains ?? []) {
-      const payload = { op: 'update', id: pending.id }
-      if (pending.name !== undefined) payload.name = pending.name
-      if (pending.description !== undefined) payload.description = pending.description
-      const stored = storedDomains.find((domain) => domain.id === pending.id)
-      if (payload.name !== undefined && stored?.name === payload.name) delete payload.name
-      if (payload.description !== undefined && (stored?.description ?? '') === payload.description)
-        delete payload.description
-      if (payload.name === undefined && payload.description === undefined) return null
-      return payload
-    }
-
-    /**
-     * 成员勾选的写入口。抽出来是为了让 node:test 能直接驱动两次连点，
-     * 不用把 React 设置页整个渲染起来。
-     *
-     * 每个领域一条队列：连点在 40ms 合并窗口里压成一次提交，写串行；每次提交都拿
-     * 队列里的最新意图。旧实现每次都用渲染快照算 next，两次连点会后写覆盖先写。
-     */
-    function createMemberWriter({
-      write,
-      reload,
-      onBusy,
-      onError,
-      onMembers,
-      onIdle,
-      coalesceMs = MEMBER_COALESCE_MS,
-    }) {
-      const queues = new Map()
-      let busyCount = 0
-      const setBusy = (on) => {
-        busyCount += on ? 1 : -1
-        onBusy?.(busyCount > 0)
-      }
-
-      const settle = (queue) => {
-        if (queue.dirty || queue.running !== null) return
-        const waiters = queue.waiters
-        queue.waiters = []
-        for (const resolve of waiters) resolve()
-        onIdle?.(queue.id)
-      }
-
-      const schedule = (queue) => {
-        if (queue.timer !== null || queue.running !== null) return
-        queue.timer = setTimeout(() => {
-          queue.timer = null
-          void drain(queue)
-        }, coalesceMs)
-      }
-
-      const drain = (queue) => {
-        if (queue.running !== null) return queue.running
-        queue.running = (async () => {
-          let wrote = false
-          setBusy(true)
-          try {
-            while (queue.dirty) {
-              queue.dirty = false
-              const next = queue.members
-              await write(queue.id, next)
-              wrote = true
-            }
-            // 一次连点只重拉一次领域；目录不跟着刷。
-            if (wrote) await reload?.(queue.id)
-          } catch (cause) {
-            // 失败就丢掉未落盘意图，下一次勾选重新从页面快照起算，避免把幽灵成员写上去。
-            queue.dirty = false
-            queue.members = []
-            queue.dead = true
-            onError?.(cause, queue.id)
-          } finally {
-            setBusy(false)
-          }
-        })().finally(() => {
-          queue.running = null
-          if (queue.dirty) schedule(queue)
-          else settle(queue)
-        })
-        return queue.running
-      }
-
-      return {
-        toggle(id, base, type, name, on) {
-          let queue = queues.get(id)
-          if (queue === undefined) {
-            queue = {
-              id,
-              members: [...(base ?? [])],
-              dirty: false,
-              dead: false,
-              timer: null,
-              running: null,
-              waiters: [],
-            }
-            queues.set(id, queue)
-          }
-          // 上一次写失败后，下一次勾选从页面快照重新起算。
-          if (queue.dead) {
-            queue.members = [...(base ?? [])]
-            queue.dead = false
-          }
-          queue.members = toggleMember(queue.members, type, name, on)
-          queue.dirty = true
-          // 先让界面当帧打勾，再走网络。
-          onMembers?.(id, queue.members)
-          const done = new Promise((resolve) => queue.waiters.push(resolve))
-          schedule(queue)
-          return done
-        },
-      }
-    }
-
-    const memoComponent = typeof React.memo === 'function' ? React.memo : (component) => component
-
-    /** 成员行只有自己那一格变化时才重渲染；onToggle 由父组件保持稳定引用。 */
-    const MemberRow = memoComponent(function MemberRow({ type, name, checked, onToggle }) {
-      return h(
-        'label',
-        { className: 'cdx-member', title: name, 'data-type': type },
-        h('input', {
-          type: 'checkbox',
-          checked,
-          onChange: (event) => onToggle(type, name, event.target.checked),
-        }),
-        h('span', { className: 'cdx-check', 'aria-hidden': 'true' }),
-        h('span', { className: 'cdx-member-name' }, name),
-      )
-    })
-
-    function DomainsSettings() {
-      const cachedDomains = settingsCache.domains
-      const cachedCatalog = settingsCache.catalog
-      const [domains, setDomains] = React.useState(() => cachedDomains?.domains ?? [])
-      const [catalog, setCatalog] = React.useState(() => cachedCatalog ?? EMPTY_CATALOG)
-      const [selectedId, setSelectedId] = React.useState(() => settingsCache.selectedId)
-      const [searchInput, setSearchInput] = React.useState('')
-      const [query, setQuery] = React.useState('')
-      const [tab, setTab] = React.useState(lastMemberTab)
-      const [filter, setFilter] = React.useState(lastMemberFilter)
-      const [aiOpen, setAiOpen] = React.useState(false)
-      const [copied, setCopied] = React.useState(false)
-      const [domainsError, setDomainsError] = React.useState(null)
-      const [catalogError, setCatalogError] = React.useState(null)
-      const [loadingDomains, setLoadingDomains] = React.useState(cachedDomains === null)
-      const [loadingCatalog, setLoadingCatalog] = React.useState(cachedCatalog === null)
-      const [savingMembers, setSavingMembers] = React.useState(false)
-      const [metaSaving, setMetaSaving] = React.useState(false)
-      const [mutating, setMutating] = React.useState(false)
-      const [memberDraft, setMemberDraft] = React.useState(null)
-      const [listState, setListState] = React.useState({ scrollTop: 0, height: 260 })
-
-      const domainGate = React.useRef(null)
-      if (domainGate.current === null) domainGate.current = createLoadGate()
-      const catalogGate = React.useRef(null)
-      if (catalogGate.current === null) catalogGate.current = createLoadGate()
-
-      const loadDomains = React.useCallback(async () => {
-        const token = domainGate.current.begin()
-        setLoadingDomains(true)
-        try {
-          const value = await call('/domains')
-          if (!domainGate.current.isCurrent(token)) return
-          settingsCache.domains = value
-          setDomains(value.domains)
-          setDomainsError(null)
-        } catch (cause) {
-          if (!domainGate.current.isCurrent(token)) return
-          setDomainsError(cause.message ?? String(cause))
-        } finally {
-          if (domainGate.current.isCurrent(token)) setLoadingDomains(false)
-        }
-      }, [])
-
-      const loadCatalog = React.useCallback(async (force = false) => {
-        const fresh =
-          settingsCache.catalog !== null && Date.now() - settingsCache.catalogAt < CATALOG_TTL_MS
-        if (!force && fresh) {
-          setCatalog(settingsCache.catalog)
-          setCatalogError(null)
-          return
-        }
-        const token = catalogGate.current.begin()
-        setLoadingCatalog(true)
-        try {
-          const value = await call('/catalog')
-          if (!catalogGate.current.isCurrent(token)) return
-          settingsCache.catalog = value
-          settingsCache.catalogAt = Date.now()
-          setCatalog(value)
-          setCatalogError(null)
-        } catch (cause) {
-          if (!catalogGate.current.isCurrent(token)) return
-          setCatalogError(cause.message ?? String(cause))
-        } finally {
-          if (catalogGate.current.isCurrent(token)) setLoadingCatalog(false)
-        }
-      }, [])
-
-      React.useEffect(() => {
-        void loadDomains()
-        void loadCatalog()
-      }, [loadDomains, loadCatalog])
-
-      // reload 后保留选中；领域被删时用上一份列表找回原来位置，选相邻项。
-      const previousDomains = React.useRef(domains)
-      React.useEffect(() => {
-        const next = pickSelected(domains, selectedId, previousDomains.current)
-        previousDomains.current = domains
-        if (next !== selectedId) {
-          setSelectedId(next)
-          settingsCache.selectedId = next
-        }
-      }, [domains, selectedId])
-
-      const pickTab = (next) => {
-        lastMemberTab = next
-        setTab(next)
-      }
-      const pickFilter = (next) => {
-        lastMemberFilter = next
-        setFilter(next)
-      }
-
-      // 搜索输入先落到框里，过滤晚 120ms 再跑；连打五个字只算一次。
-      const commitSearch = React.useMemo(
-        () => debounce((value) => setQuery(value), SEARCH_DEBOUNCE_MS),
-        [],
-      )
-      React.useEffect(() => {
-        commitSearch(searchInput)
-        return () => commitSearch.cancel()
-      }, [searchInput, commitSearch])
-
-      const selected = domains.find((domain) => domain.id === selectedId) ?? null
-
-      // 成员写不跟全局 busy 走：勾选是输入，连续点两项必须都能进队。
-      // 跟 busy 一起禁掉复选框的话，浏览器会把第二次点击吞掉。
-      const selectedRef = React.useRef(selected)
-      selectedRef.current = selected
-      const draftRef = React.useRef(memberDraft)
-      draftRef.current = memberDraft
-
-      const writerRef = React.useRef(null)
-      if (writerRef.current === null) {
-        writerRef.current = createMemberWriter({
-          write: (id, members) => call('/domains', { op: 'update', id, members }),
-          reload: async () => {
-            await loadDomains()
-            broadcast()
-          },
-          onBusy: setSavingMembers,
-          onMembers: (id, members) => setMemberDraft({ id, members }),
-          onIdle: () => setMemberDraft(null),
-          onError: (cause) => setDomainsError(cause.message ?? String(cause)),
-        })
-      }
-
-      const setMember = React.useCallback((type, name, on) => {
-        const domain = selectedRef.current
-        if (domain === null) return
-        const draft = draftRef.current
-        const base =
-          draft !== null && draft.id === domain.id ? draft.members : (domain.members ?? [])
-        void writerRef.current.toggle(domain.id, base, type, name, on)
-      }, [])
-
-      /* --------------------------------------------------- 名称/说明防抖 */
-      const metaTimer = React.useRef(null)
-      const metaPending = React.useRef(null)
-
-      const flushMeta = React.useCallback(async () => {
-        if (metaTimer.current !== null) {
-          clearTimeout(metaTimer.current)
-          metaTimer.current = null
-        }
-        const pending = metaPending.current
-        metaPending.current = null
-        const payload = pending === null ? null : metaPayload(pending)
-        if (payload === null) return
-        setMetaSaving(true)
-        try {
-          await call('/domains', payload)
-          await loadDomains()
-          broadcast()
-        } catch (cause) {
-          setDomainsError(cause.message ?? String(cause))
-        } finally {
-          setMetaSaving(false)
-        }
-      }, [loadDomains])
-
-      const queueMeta = (id, patch) => {
-        if (metaPending.current === null || metaPending.current.id !== id)
-          metaPending.current = { id }
-        Object.assign(metaPending.current, patch)
-        if (metaTimer.current !== null) clearTimeout(metaTimer.current)
-        metaTimer.current = setTimeout(() => {
-          metaTimer.current = null
-          void flushMeta()
-        }, META_DEBOUNCE_MS)
-      }
-
-      // 关掉设置页时把还没到点的编辑直接发出去，别让用户最后几个字白打。
-      React.useEffect(
-        () => () => {
-          if (metaTimer.current !== null) clearTimeout(metaTimer.current)
-          const pending = metaPending.current
-          metaPending.current = null
-          const payload = pending === null ? null : metaPayload(pending)
-          if (payload !== null)
-            void call('/domains', payload)
-              .then(() => broadcast())
-              .catch(() => {})
-        },
-        [],
-      )
-
-      const run = async (fn) => {
-        setMutating(true)
-        try {
-          await fn()
-        } catch (cause) {
-          setDomainsError(cause.message ?? String(cause))
-        } finally {
-          setMutating(false)
-        }
-      }
-      // 新建即默认启用：用户建领域的意图就是「要用它」，默认值别再让人多勾一次
-      const create = (draft) =>
-        run(async () => {
-          const created = await call('/domains', { op: 'create', defaultOn: true, ...draft })
-          // 先刷新列表再选中新领域：反过来的话，选中 effect 会拿「还没有新领域」的旧列表
-          // 把刚选的 id 判成失效，跳回第一个领域。
-          await loadDomains()
-          settingsCache.selectedId = created.id
-          setSelectedId(created.id)
-          broadcast()
-        })
-      const update = (patch) =>
-        run(async () => {
-          if (selected) await call('/domains', { op: 'update', id: selected.id, ...patch })
-          await loadDomains()
-          broadcast()
-        })
-      const remove = () =>
-        run(async () => {
-          if (!selected) return
-          const index = domains.findIndex((domain) => domain.id === selected.id)
-          const rest = domains.filter((domain) => domain.id !== selected.id)
-          const next = rest[Math.min(index, rest.length - 1)]?.id ?? null
-          await call('/domains', { op: 'delete', id: selected.id })
-          settingsCache.selectedId = next
-          setSelectedId(next)
-          await loadDomains()
-          broadcast()
-        })
-
-      const pickDomain = (id) => {
-        if (id === selectedId) return
-        void flushMeta()
-        settingsCache.selectedId = id
-        setSelectedId(id)
-        setMemberDraft(null)
-        setListState((prev) => (prev.scrollTop === 0 ? prev : { ...prev, scrollTop: 0 }))
-      }
-
-      const members =
-        memberDraft !== null && memberDraft.id === selectedId
-          ? memberDraft.members
-          : (selected?.members ?? NO_MEMBERS)
-      const memberSet = React.useMemo(
-        () => new Set(members.map((member) => `${member.type}:${member.name}`)),
-        [members],
-      )
-
-      const keywords = query.trim().toLowerCase()
-      // 搜索/页签只跟目录与关键字有关；勾选一项不重跑名称匹配。
-      const matchedRows = React.useMemo(() => {
-        const types = tab === 'all' ? ['skill', 'tool'] : [tab]
-        const list = []
-        for (const type of types) {
-          const source = type === 'skill' ? catalog.skills : catalog.tools
-          for (const item of source) {
-            if (keywords !== '' && !item.name.toLowerCase().includes(keywords)) continue
-            list.push({ type, name: item.name })
-          }
-        }
-        return list
-      }, [catalog, tab, keywords])
-      // 「已选 / 未选」才看成员集合，且只在匹配结果上筛。
-      const rows = React.useMemo(() => {
-        if (filter === 'all') return matchedRows
-        return matchedRows.filter((row) => {
-          const on = memberSet.has(`${row.type}:${row.name}`)
-          return filter === 'picked' ? on : !on
-        })
-      }, [matchedRows, filter, memberSet])
-
-      // 领域计数只在 domains 变化时算一次，勾选/搜索不重算。
-      const countsById = React.useMemo(() => {
-        const map = new Map()
-        for (const domain of domains) map.set(domain.id, counts(domain))
-        return map
-      }, [domains])
-
-      /* ------------------------------------------------------ 大目录窗口 */
-      const columns = tab === 'all' ? 2 : 1
-      const totalLines = Math.ceil(rows.length / columns)
-      const virtualized = rows.length > VIRTUAL_THRESHOLD
-      const range = virtualized
-        ? windowRange({
-            scrollTop: listState.scrollTop,
-            viewportHeight: listState.height,
-            totalLines,
-            rowHeight: MEMBER_ROW_HEIGHT,
-          })
-        : { start: 0, end: totalLines, padTop: 0, padBottom: 0 }
-      const visibleRows = virtualized
-        ? rows.slice(range.start * columns, range.end * columns)
-        : rows
-      const listRef = React.useRef(null)
-      const scrollRaf = React.useRef(0)
-      const onListScroll = (event) => {
-        if (scrollRaf.current !== 0) return
-        const el = event.currentTarget
-        scrollRaf.current = requestAnimationFrame(() => {
-          scrollRaf.current = 0
-          setListState({ scrollTop: el.scrollTop, height: el.clientHeight || 260 })
-        })
-      }
-      React.useEffect(() => () => cancelAnimationFrame(scrollRaf.current), [])
-      React.useEffect(() => {
-        const el = listRef.current
-        if (el === null) return
-        el.scrollTop = 0
-        setListState((prev) => (prev.scrollTop === 0 ? prev : { ...prev, scrollTop: 0 }))
-      }, [tab, filter, keywords, selectedId])
-
-      const copyPrompt = async () => {
-        try {
-          await navigator.clipboard.writeText(AI_PROMPT)
-        } catch {
-          const area = document.createElement('textarea')
-          area.value = AI_PROMPT
-          area.style.position = 'fixed'
-          area.style.opacity = '0'
-          document.body.appendChild(area)
-          area.select()
-          document.execCommand?.('copy')
-          area.remove()
-        }
-        setCopied(true)
-        setTimeout(() => setCopied(false), 1600)
-      }
-
-      /** 分段控件：类型页签与显示范围共用，选中态用 aria-pressed 表达。 */
-      const segmented = (label, items, active, onPick) =>
+        'div',
+        { className: 'cdx-page dsh-ds' },
         h(
           'div',
-          { className: 'ds-seg ds-seg--sm cdx-seg', role: 'group', 'aria-label': label },
-          items.map(([id, text]) =>
-            h(
-              'button',
-              {
-                key: id,
-                className: active === id ? 'ds-seg__item cdx-seg-item is-selected' : 'ds-seg__item cdx-seg-item',
-                type: 'button',
-                'aria-pressed': active === id ? 'true' : 'false',
-                onClick: () => onPick(id),
-              },
-              text,
-            ),
-          ),
-        )
-
-      const emptyText = () => {
-        if (keywords !== '') return `没有匹配「${query.trim()}」的成员`
-        if (filter === 'picked') return '还没有已选成员'
-        if (filter === 'unpicked') return '本领域成员已全部选中'
-        if (tab === 'skill') return '本领域没有技能成员'
-        if (tab === 'tool') return '本领域没有工具成员'
-        return '还没有可用的成员'
-      }
-
-      const clearFilters = () => {
-        commitSearch.cancel()
-        setSearchInput('')
-        setQuery('')
-        pickTab('all')
-        pickFilter('all')
-      }
-
-      const catalogEmpty = catalog.skills.length === 0 && catalog.tools.length === 0
-      const catalogSkeleton = loadingCatalog && catalogEmpty
-      // 目录没拿到时别用「还没有可用的成员」冒充空目录：错误已经在上方说明。
-      const catalogUnavailable = !catalogSkeleton && catalogError !== null && catalogEmpty
-      const memberList = catalogSkeleton
-        ? h(
-            'div',
-            { className: 'cdx-list' },
-            [0, 1, 2, 3, 4].map((index) =>
-              h('div', { key: index, className: 'cdx-skel cdx-skel-line' }),
-            ),
-          )
-        : catalogUnavailable
-          ? h('div', { className: 'cdx-list' })
-          : rows.length === 0
-            ? h(
-                'div',
-                { className: 'cdx-empty' },
-                h('p', { className: 'cdx-empty-text' }, emptyText()),
-                h(
-                  'button',
-                  { className: 'ds-btn ds-btn--sm', type: 'button', onClick: clearFilters },
-                  '清除筛选',
-                ),
-              )
-            : h(
-                React.Fragment,
-                null,
-                virtualized && range.padTop > 0
-                  ? h('div', {
-                      key: 'pad-top',
-                      className: 'cdx-pad',
-                      style: { height: `${range.padTop}px` },
-                      'aria-hidden': 'true',
-                    })
-                  : null,
-                visibleRows.map((row) =>
-                  h(MemberRow, {
-                    key: `${row.type}:${row.name}`,
-                    type: row.type,
-                    name: row.name,
-                    checked: memberSet.has(`${row.type}:${row.name}`),
-                    onToggle: setMember,
-                  }),
-                ),
-                virtualized && range.padBottom > 0
-                  ? h('div', {
-                      key: 'pad-bottom',
-                      className: 'cdx-pad',
-                      style: { height: `${range.padBottom}px` },
-                      'aria-hidden': 'true',
-                    })
-                  : null,
-              )
-
-      // AI 弹窗：portal 到 body 且 z-index 高过宿主设置弹窗（1000/1100 的 fixed 层），
-      // 否则会被压在那个对话框下面 —— 表现就是「点了 AI 什么都不出现」。
-      const aiDialog = aiOpen
-        ? portal(
-            h(
-              'div',
-              {
-                className: 'cdx-scrim dsh-ds',
-                role: 'presentation',
-                onMouseDown: (event) => {
-                  event.stopPropagation()
-                  if (event.target === event.currentTarget) setAiOpen(false)
-                },
-                onClick: (event) => event.stopPropagation(),
-              },
-              h(
-                'div',
-                {
-                  className: 'cdx-modal',
-                  role: 'dialog',
-                  'aria-modal': 'true',
-                  'aria-label': '让 AI 帮忙归类',
-                  onMouseDown: (event) => event.stopPropagation(),
-                },
-                h(
-                  'div',
-                  { className: 'cdx-modal-hd' },
-                  h('h2', { className: 'cdx-modal-title' }, '让 AI 帮忙归类'),
-                  h(
-                    'button',
-                    {
-                      className: 'ds-icon-btn ds-icon-btn--ghost',
-                      type: 'button',
-                      'aria-label': '关闭弹窗',
-                      onClick: () => setAiOpen(false),
-                    },
-                    '✕',
-                  ),
-                ),
-                h(
-                  'p',
-                  { className: 'cdx-modal-desc' },
-                  '把下面这段发给会话里的 AI：它会自己读目录、按用途归类，先给你清单，确认后再建域。',
-                ),
-                h(
-                  'div',
-                  {
-                    className: 'cdx-prompt',
-                    role: 'button',
-                    tabIndex: 0,
-                    title: '点一下复制',
-                    'data-copied': copied ? 'true' : 'false',
-                    'aria-label': 'prompt 文本，点击复制',
-                    onClick: () => void copyPrompt(),
-                    onKeyDown: (event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault()
-                        void copyPrompt()
-                      }
-                    },
-                  },
-                  h(
-                    'span',
-                    { className: 'cdx-prompt-hint', 'aria-live': 'polite' },
-                    copied ? '已复制' : '点击复制',
-                  ),
-                  h('pre', { className: 'cdx-prompt-text' }, AI_PROMPT),
-                ),
-                h(
-                  'div',
-                  { className: 'cdx-modal-foot' },
-                  h(
-                    'button',
-                    {
-                      className: 'ds-btn ds-btn--primary cdx-modal-cta',
-                      type: 'button',
-                      onClick: () => void copyPrompt(),
-                    },
-                    copied ? '已复制' : '复制 prompt',
-                  ),
-                ),
-              ),
-            ),
-          )
-        : null
-
-      const domainRow = (domain) => {
-        const c = countsById.get(domain.id) ?? { skills: 0, tools: 0, total: 0 }
-        return h(
-          'button',
-          {
-            key: domain.id,
-            className: 'cdx-domain',
-            type: 'button',
-            'aria-selected': selectedId === domain.id ? 'true' : 'false',
-            onClick: () => pickDomain(domain.id),
-          },
-          h('span', { className: 'cdx-domain-mark', 'aria-hidden': 'true' }),
+          { className: 'cdx-head' },
           h(
-            'span',
-            { className: 'cdx-domain-body' },
-            h('span', { className: 'cdx-domain-name' }, domain.name),
+            'div',
+            { className: 'cdx-head-main' },
+            h('h2', { className: 'cdx-title' }, '技能预设'),
             h(
-              'span',
-              { className: 'cdx-domain-meta' },
-              `${c.total} 项`,
-              domain.defaultOn ? h('span', { className: 'ds-badge ds-badge--ok cdx-domain-default' }, '默认') : null,
+              'p',
+              { className: 'cdx-sub' },
+              '预设只限制 skill：新建会话时在顶部选一个，会话里只保留预设勾选的 skill；其余 skill 不会出现在该会话 agent 的 skill 目录和 skill 工具里（软隐藏，文件仍在盘上可扫描）。',
             ),
           ),
-          h('span', { className: 'cdx-domain-ratio' }, `${c.skills}/${c.tools}`),
-        )
-      }
-
-      const showDomainSkeleton = loadingDomains && domains.length === 0
-      const domainErrorBlock =
-        domainsError !== null
+          draft === null
+            ? h(
+                'button',
+                { className: 'ds-btn ds-btn--sm ds-btn--primary', type: 'button', onClick: openNew },
+                '新建预设',
+              )
+            : null,
+        ),
+        error !== null
           ? h(
               'div',
               { className: 'cdx-error', role: 'alert' },
-              h('span', { className: 'cdx-error-text' }, domainsError),
+              h('span', null, error),
               h(
                 'button',
-                { className: 'ds-btn ds-btn--sm', type: 'button', onClick: () => void loadDomains() },
-                '重试',
+                { className: 'ds-btn ds-btn--sm ds-btn--ghost', type: 'button', onClick: () => setError(null) },
+                '知道了',
               ),
             )
-          : null
-
-      return h(
-        'div',
-        { className: 'cdx-set dsh-ds' },
-        h(
-          'aside',
-          { className: 'cdx-side' },
-          h(
-            'header',
-            { className: 'cdx-side-hd' },
-            h('span', { className: 'cdx-side-count' }, `${domains.length} 个领域`),
-            h(
-              'div',
-              { className: 'cdx-side-actions' },
+          : null,
+        notice !== ''
+          ? h(
+              'p',
+              { className: 'cdx-note', role: 'status' },
+              notice,
               h(
                 'button',
                 {
-                  className: 'ds-btn ds-btn--sm',
+                  className: 'ds-btn ds-btn--sm ds-btn--ghost',
                   type: 'button',
-                  disabled: mutating,
-                  onClick: () => void create({ name: '新领域', members: [] }),
+                  style: { marginLeft: '8px' },
+                  onClick: () => setNotice(''),
                 },
-                '＋ 新建',
+                '知道了',
               ),
-              h(
-                'button',
-                {
-                  className: 'ds-icon-btn ds-icon-btn--ghost cdx-icon-accent',
-                  type: 'button',
-                  title: '让 AI 帮忙归类成员（点开有可复制的 prompt）',
-                  'aria-label': '让 AI 帮忙归类成员',
-                  onClick: () => setAiOpen(true),
-                },
-                '✦',
-              ),
-            ),
-          ),
-          h(
-            'div',
-            { className: 'cdx-side-list', role: 'list' },
-            showDomainSkeleton
-              ? [0, 1, 2, 3].map((index) =>
-                  h(
-                    'div',
-                    { key: index, className: 'cdx-skel cdx-skel-domain' },
-                    h('span', { className: 'cdx-skel cdx-skel-line' }),
-                    h('span', { className: 'cdx-skel cdx-skel-line cdx-skel-short' }),
-                  ),
-                )
-              : domains.length === 0
-                ? domainsError !== null
-                  ? domainErrorBlock
-                  : h(
-                      'div',
-                      { className: 'cdx-empty' },
-                      h('p', { className: 'cdx-empty-text' }, '还没有领域，可以从建议开始'),
-                      (catalog.suggestions ?? []).map((s) =>
-                        h(
-                          'button',
-                          {
-                            key: s.name,
-                            className: 'ds-btn ds-btn--sm',
-                            type: 'button',
-                            disabled: mutating,
-                            onClick: () => void create({ name: s.name, members: s.members }),
-                          },
-                          `${s.name} · ${s.members.length} 项`,
-                        ),
-                      ),
-                    )
-                : domains.map(domainRow),
-          ),
-          h(
-            'p',
-            { className: 'cdx-side-foot' },
-            `未归入领域：${catalog.unassigned?.skills?.length ?? 0} skill · ${catalog.unassigned?.tools?.length ?? 0} tool`,
-          ),
-        ),
-        h(
-          'div',
-          { className: 'cdx-main' },
-          selected !== null && domainsError !== null ? domainErrorBlock : null,
-          selected === null
-            ? showDomainSkeleton
-              ? h(
-                  'div',
-                  { className: 'cdx-empty', style: { minHeight: '0', flex: '1 1 auto' } },
-                  h(
-                    'div',
-                    { className: 'cdx-skel cdx-skel-main' },
-                    h('span', { className: 'cdx-skel cdx-skel-line' }),
-                    h('span', { className: 'cdx-skel cdx-skel-line cdx-skel-short' }),
-                    h('span', { className: 'cdx-skel cdx-skel-line' }),
-                  ),
-                )
-              : h(
-                  'div',
-                  { className: 'cdx-empty', style: { minHeight: '0', flex: '1 1 auto' } },
-                  h(
-                    'p',
-                    { className: 'cdx-empty-text' },
-                    domainsError !== null
-                      ? domainsError
-                      : '从左侧选一个领域，或新建一个。领域只做归纳：一个领域里可以同时装 skill 和 tool。',
-                  ),
-                )
+            )
+          : null,
+        editor,
+        loading && presets.length === 0
+          ? h('div', { className: 'cdx-empty' }, h('p', { className: 'cdx-empty-text' }, '读取中…'))
+          : presets.length === 0
+            ? h(
+                'div',
+                { className: 'cdx-empty' },
+                h('p', { className: 'cdx-empty-text' }, '还没有技能预设。点「新建预设」创建第一个。'),
+              )
             : h(
-                React.Fragment,
-                null,
-                h(
-                  'label',
-                  { className: 'cdx-field' },
-                  h('span', { className: 'cdx-field-lbl' }, '名称'),
-                  h('input', {
-                    className: 'cdx-input',
-                    defaultValue: selected.name,
-                    key: `${selected.id}:name`,
-                    spellCheck: false,
-                    onInput: (event) => {
-                      const value = event.target.value.trim()
-                      if (value === '') {
-                        if (metaPending.current?.id === selected.id) delete metaPending.current.name
-                      } else {
-                        queueMeta(selected.id, { name: value })
-                      }
-                    },
-                    onBlur: (event) => {
-                      if (event.target.value.trim() === '') {
-                        event.target.value = selected.name
-                        if (metaPending.current?.id === selected.id) delete metaPending.current.name
-                      }
-                      void flushMeta()
-                    },
-                  }),
-                ),
-                h(
-                  'label',
-                  { className: 'cdx-field' },
-                  h('span', { className: 'cdx-field-lbl' }, '说明'),
-                  h('textarea', {
-                    className: 'cdx-input cdx-input-area',
-                    rows: 2,
-                    spellCheck: false,
-                    defaultValue: selected.description ?? '',
-                    key: `${selected.id}:desc`,
-                    placeholder: '这个领域装了什么，什么时候要开',
-                    onInput: (event) => queueMeta(selected.id, { description: event.target.value }),
-                    onBlur: () => void flushMeta(),
-                  }),
-                ),
-                h(
-                  'div',
-                  { className: 'cdx-switchrow' },
-                  h(
-                    'span',
-                    { className: 'cdx-switchrow-text' },
-                    h('span', { className: 'cdx-switchrow-lbl' }, '默认启用'),
+                'div',
+                { className: 'ds-list cdx-preset-list', role: 'list' },
+                presets.map((preset) => {
+                  const keep = preset.keep ?? preset.hidden ?? []
+                  const total = keep.length
+                  const standard = standardCountOf(keep)
+                  return h(
+                    'div',
+                    { key: preset.id, className: 'ds-list__item cdx-preset-item', role: 'listitem', title: preset.id },
                     h(
-                      'span',
-                      { className: 'cdx-switchrow-hint' },
-                      '勾上 = 新会话自动点亮，会话里仍可随时关',
-                    ),
-                  ),
-                  h('button', {
-                    className: 'cdx-switch',
-                    type: 'button',
-                    role: 'switch',
-                    'aria-checked': selected.defaultOn ? 'true' : 'false',
-                    'aria-label': '默认启用',
-                    disabled: mutating,
-                    onClick: () => void update({ defaultOn: !selected.defaultOn }),
-                  }),
-                ),
-                h(
-                  'div',
-                  { className: 'cdx-members' },
-                  h(
-                    'div',
-                    { className: 'cdx-search' },
-                    h('input', {
-                      className: 'cdx-search-input',
-                      type: 'search',
-                      placeholder: '搜索成员名称',
-                      'aria-label': '搜索成员',
-                      value: searchInput,
-                      onChange: (event) => setSearchInput(event.target.value),
-                    }),
-                    h('span', { className: 'cdx-search-meta' }, `已选 ${memberSet.size} 项`),
-                  ),
-                  h(
-                    'div',
-                    { className: 'cdx-filters' },
-                    segmented(
-                      '成员类型',
-                      [
-                        ['all', '全部'],
-                        ['skill', '技能'],
-                        ['tool', '工具'],
-                      ],
-                      tab,
-                      pickTab,
+                      'div',
+                      { className: 'cdx-preset-info' },
+                      h(
+                        'div',
+                        { className: 'cdx-preset-title' },
+                        h('span', { className: 'cdx-preset-name' }, preset.name),
+                        h('span', { className: 'ds-badge' }, `保留 ${total}`),
+                        standard === 0
+                          ? h(
+                              'span',
+                              {
+                                className: 'ds-badge ds-badge--warn',
+                                title: '标准模式会话里，这个预设会把所有 skill 都隐藏（保留名单里没有标准可见的 skill）',
+                              },
+                              '标准会话全隐藏',
+                            )
+                          : null,
+                        standard > 0 && standard < total
+                          ? h('span', { className: 'ds-badge' }, `标准可见 ${standard}`)
+                          : null,
+                      ),
+                      preset.description !== undefined && preset.description !== ''
+                        ? h('span', { className: 'cdx-preset-desc' }, preset.description)
+                        : null,
+                      total > 0
+                        ? h(
+                            'p',
+                            { className: 'cdx-preset-hidden' },
+                            `保留：${keep.join('、')}`,
+                          )
+                        : h('p', { className: 'cdx-preset-hidden' }, '不保留任何 skill：会话里的 skill 会全部被隐藏'),
                     ),
                     h(
                       'div',
-                      { className: 'cdx-filters-right' },
-                      h('span', { className: 'cdx-filters-lbl' }, '显示'),
-                      segmented(
-                        '显示范围',
-                        [
-                          ['all', '全部成员'],
-                          ['picked', '已选'],
-                          ['unpicked', '未选'],
-                        ],
-                        filter,
-                        pickFilter,
+                      { className: 'cdx-preset-actions' },
+                      h(
+                        'button',
+                        { className: 'ds-btn ds-btn--sm', type: 'button', onClick: () => openEdit(preset) },
+                        '编辑',
+                      ),
+                      h(
+                        'button',
+                        { className: 'ds-btn ds-btn--sm ds-btn--danger', type: 'button', onClick: () => void remove(preset) },
+                        '删除',
                       ),
                     ),
-                  ),
-                  catalogError !== null
-                    ? h(
-                        'div',
-                        { className: 'cdx-error', role: 'alert' },
-                        h('span', { className: 'cdx-error-text' }, catalogError),
-                        h(
-                          'button',
-                          {
-                            className: 'ds-btn ds-btn--sm',
-                            type: 'button',
-                            onClick: () => void loadCatalog(true),
-                          },
-                          '重试',
-                        ),
-                      )
-                    : null,
-                  h(
-                    'div',
-                    {
-                      ref: listRef,
-                      className: tab === 'all' ? 'cdx-list' : 'cdx-list cdx-list-one',
-                      role: 'group',
-                      'aria-label': '成员列表',
-                      onScroll: onListScroll,
-                    },
-                    memberList,
-                  ),
-                ),
-                h(
-                  'div',
-                  { className: 'cdx-main-foot' },
-                  h(
-                    'button',
-                    {
-                      className: 'ds-btn ds-btn--sm ds-btn--danger',
-                      type: 'button',
-                      disabled: mutating || savingMembers || memberDraft !== null,
-                      onClick: () => void remove(),
-                    },
-                    '删除领域',
-                  ),
-                  h(
-                    'span',
-                    { className: 'cdx-hint' },
-                    savingMembers || metaSaving ? '保存中…' : '保存即时生效，下一轮生效',
-                  ),
-                ),
+                  )
+                }),
               ),
-        ),
-        aiDialog,
       )
     }
 
-    /* -------------------------------------------------------------- locale */
-    const zh = {
-      meta: {
-        title: '上下文领域',
-        description: '把一组 skill / tool 归成一个领域，在会话顶部整块开关。',
-      },
-      sectionTitle: '上下文领域',
-    }
-    const en = {
-      meta: {
-        title: 'Context domains',
-        description: 'Group skills and tools into domains and toggle them from the session bar.',
-      },
-      sectionTitle: 'Context domains',
-    }
-
-    /* --------------------------------------------------------------- apply */
+    /* ------------------------------------------------------------ 注册 */
     return {
-      name: NS,
-      inject: ['slots', 'locale'],
-      // 只给 node:test 用：宿主只读 name / inject / apply，多一个字段不影响加载。
-      __test: {
-        toggleMember,
-        createMemberWriter,
-        metaPayload,
-        windowRange,
-        pickSelected,
-        createLoadGate,
-        debounce,
-      },
+      inject: ['slots'],
       apply(ctx) {
         ensureStyles()
-        ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'context-domains: dictionaries')
-        const t = ctx.locale.bind(NS)
-
-        // 两个锚点：新会话落在 hero.options，已有会话落在会话头 utilities。
-        // 两处渲染的是同一条固定横条（portal 到 body），由 useBarOwnership 保证同一时刻只有一条。
+        // 新会话 hero 行：技能预设下拉（只限制 skill；选了之后写 session → preset）
         ctx.slots.inject('conversation.hero.options', () =>
           ctx.slots.register(
             {
               name: 'conversation.hero.options',
-              id: 'context-domains.bar.blank',
-              order: 10,
-              locale: NS,
+              id: 'context-domains.skill-preset',
+              order: 20,
             },
-            DomainBar,
+            SkillPresetHeroOption,
           ),
         )
+        // 会话头右侧：技能弹窗（列表 + token 估算 + 阅读）
         ctx.slots.inject('conversation.session.header.utilities', () =>
           ctx.slots.register(
             {
               name: 'conversation.session.header.utilities',
-              id: 'context-domains.bar',
-              order: 20,
-              locale: NS,
+              id: 'context-domains.skill-dock',
+              // 会话面板的折叠按钮 order 是 -10，这里再往前一格，排在它左边
+              order: -20,
             },
-            DomainBar,
+            SkillDock,
           ),
         )
-
-        // 域管理页进 dsh-cockpit 的 `cockpit.page` 子插槽，与 Horon 配置页、
-        // 凭证库页一致：驾驶舱未安装时插槽不声明，注册休眠（不再占用 DSH 设置页）。
+        // 驾驶舱页面：与 Horon 配置页、凭证库页一致，未装 dsh-cockpit 时注册休眠。
         ctx.slots.inject('cockpit.page', () =>
           ctx.slots.register(
             {
               name: 'cockpit.page',
               key: 'context-domains',
               order: 35,
-              label: () => t('sectionTitle'),
-              locale: NS,
-              inject: () => ({ t }),
+              label: () => '技能',
             },
-            DomainsSettings,
+            SkillsPage,
+          ),
+        )
+        // 驾驶舱页面：技能预设管理（新建 / 编辑 / 删除，只限制 skill）
+        ctx.slots.inject('cockpit.page', () =>
+          ctx.slots.register(
+            {
+              name: 'cockpit.page',
+              key: 'context-domains-presets',
+              order: 36,
+              label: () => '技能预设',
+            },
+            SkillPresetManagerPage,
           ),
         )
       },

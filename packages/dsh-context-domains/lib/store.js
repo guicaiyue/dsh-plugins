@@ -1,71 +1,57 @@
-// 领域数据持久化：单文档 JSON，串行写入，原子替换，坏文件备份后回落空文档。
+// 单文档 JSON：只存「压缩阈值预算」这一项用户数据。
 //
-// 为什么不用 ctx.storageDomain：领域数据是单文档、低频写，引入 zod + storage-domain
-// 的 spec 会给一个零依赖的手写 bundle 增加两条解析风险；插件自有 JSON 是架构允许的
-// 做法（dsh-file-activity 同样自管数据）。StoreDocument.version 已为将来迁移留位。
+// 为什么不用 ctx.storageDomain：数据是单文档、低频写，引入 zod + storage-domain 的 spec
+// 会给一个零依赖的手写 bundle 增加解析风险；插件自有 JSON 是架构允许的做法。
+//
+// v2 起文档不再有 domains / sessions：那是「领域」草稿留下的结构，读取旧文件时直接丢弃，
+// 不迁移、不回写（旧文件的价值只剩 compaction，别的一律作废）。
+// v3 增加 disabledSkills / disabledPlugins：记录本插件搬走或关掉的用户 skill 与插件，
+// 页面据此把开关画成「关」，也保证能搬回来。
+// v4 增加 hiddenPresetSkills：预设级 skill 的全局软隐藏名单（不搬文件，只在 agent scope 遮罩）。
+// v5 增加 skillPresets / sessionPresets：用户维护的「技能预设」（仅限制 skill）与每个会话的选择。
+// v6 曾短暂支持 mode：hide（列出的隐藏）/ only（只保留列出的）；现统一为「只保留所选」，
+// 所以 v7 把 skillPresets 的名单字段统一为 keep；旧的 hidden（不论什么 mode）读作 keep，mode 丢弃。
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-const VERSION = 1
-const SESSION_TTL_MS = 30 * 24 * 3600 * 1000 // 会话覆盖保留 30 天
+const VERSION = 7
 
 export function emptyDocument() {
-  // compaction：压缩阈值预算（用户数据，与领域同库；没写过就是 {}，读侧回落默认值）
-  return { version: VERSION, domains: [], sessions: {}, compaction: {}, updatedAt: 0 }
-}
-
-function asStringArray(value) {
-  return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : []
-}
-
-function normalizeMember(raw, type) {
-  if (raw === null || typeof raw !== 'object') return undefined
-  if (typeof raw.name !== 'string' || raw.name === '') return undefined
-  const kind = raw.type === 'skill' || raw.type === 'tool' ? raw.type : type
-  if (kind === undefined) return undefined
-  const member = { type: kind, name: raw.name }
-  if (typeof raw.source === 'string' && raw.source !== '') member.source = raw.source
-  return member
-}
-
-function normalizeDomain(raw, index) {
-  if (raw === null || typeof raw !== 'object') return undefined
-  if (typeof raw.id !== 'string' || raw.id === '') return undefined
-  const members = []
-  const seen = new Set()
-  for (const item of Array.isArray(raw.members) ? raw.members : []) {
-    const member = normalizeMember(item)
-    if (member === undefined) continue
-    const key = `${member.type}:${member.name}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    members.push(member)
-  }
   return {
-    id: raw.id,
-    name: typeof raw.name === 'string' && raw.name !== '' ? raw.name : raw.id,
-    icon: typeof raw.icon === 'string' ? raw.icon : undefined,
-    description: typeof raw.description === 'string' ? raw.description : undefined,
-    // 领域没有类型：成员自带 type，加载时才按类型分流（v0.3）
-    members,
-    defaultOn: raw.defaultOn === true,
-    order: Number.isFinite(raw.order) ? raw.order : index,
+    version: VERSION,
+    compaction: {},
+    disabledSkills: [],
+    disabledPlugins: [],
+    providerPlugins: {},
+    hiddenPresetSkills: [],
+    skillPresets: [],
+    sessionPresets: {},
+    updatedAt: 0,
   }
 }
 
-function normalizeSession(raw) {
-  if (raw === null || typeof raw !== 'object') return undefined
-  // v0.2 及更早：skills / tools 两条领域 id 列表；v0.3 起合并成 domains 一条
-  const merged = Array.isArray(raw.domains)
-    ? asStringArray(raw.domains)
-    : [...new Set([...asStringArray(raw.skills), ...asStringArray(raw.tools)])]
-  const excluded = raw.excluded !== null && typeof raw.excluded === 'object' ? raw.excluded : {}
-  const at = Number.isFinite(raw.at) ? raw.at : 0
-  return {
-    domains: merged,
-    excluded: { skills: asStringArray(excluded.skills), tools: asStringArray(excluded.tools) },
-    at,
+function asRecords(value, required, optional = []) {
+  const rows = []
+  for (const item of Array.isArray(value) ? value : []) {
+    if (item === null || typeof item !== 'object') continue
+    const row = {}
+    let ok = true
+    for (const key of required) {
+      if (typeof item[key] !== 'string' || item[key] === '') {
+        ok = false
+        break
+      }
+      row[key] = item[key]
+    }
+    if (!ok) continue
+    for (const key of optional) {
+      if (typeof item[key] === 'string' && item[key] !== '') row[key] = item[key]
+    }
+    if (item.pending === true) row.pending = true
+    row.at = Number.isFinite(item.at) ? item.at : 0
+    rows.push(row)
   }
+  return rows
 }
 
 export function normalizeDocument(raw) {
@@ -73,54 +59,68 @@ export function normalizeDocument(raw) {
   if (raw === null || typeof raw !== 'object') return doc
   // 高于当前版本的文档：只读不写（未知字段会被丢掉，所以标记 readOnly，由调用方拒绝写入）
   if (Number.isFinite(raw.version) && raw.version > VERSION) doc.readOnly = true
-  const domains = []
-  const ids = new Set()
-  for (const [index, item] of (Array.isArray(raw.domains) ? raw.domains : []).entries()) {
-    const domain = normalizeDomain(item, index)
-    if (domain === undefined || ids.has(domain.id)) continue
-    ids.add(domain.id)
-    domains.push(domain)
-  }
-  domains.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
-  doc.domains = domains.map((domain, index) => ({ ...domain, order: index }))
-  const sessions = raw.sessions !== null && typeof raw.sessions === 'object' ? raw.sessions : {}
-  for (const [sessionId, value] of Object.entries(sessions)) {
-    const normalized = normalizeSession(value)
-    if (normalized !== undefined) doc.sessions[sessionId] = normalized
-  }
-  // v0.4 起：压缩阈值预算。缺失/非法一律回落 {}（读侧给默认值），不阻止插件启动
   const compaction = raw.compaction !== null && typeof raw.compaction === 'object' ? raw.compaction : {}
   if (Number.isFinite(compaction.budgetTokens)) {
     doc.compaction = {
-      budgetTokens: Math.round(compaction.budgetTokens),
+      budgetTokens: compaction.budgetTokens,
       at: Number.isFinite(compaction.at) ? compaction.at : 0,
     }
   }
-  doc.updatedAt = Number.isFinite(raw.updatedAt) ? raw.updatedAt : 0
-  return doc
-}
-
-/** 修剪：删掉 30 天未动、且不再被任何领域引用的会话覆盖。 */
-export function pruneDocument(doc, now = Date.now()) {
-  const referenced = new Set()
-  for (const domain of doc.domains) for (const member of domain.members) {
-    referenced.add(`${member.type}:${member.name}`)
+  doc.disabledSkills = asRecords(raw.disabledSkills, ['root', 'name'])
+  doc.disabledPlugins = asRecords(raw.disabledPlugins, ['provider'], ['entryId', 'moduleName'])
+  // 预设级软隐藏名单：只要非空字符串；去重保序。
+  const hidden = new Set()
+  for (const name of Array.isArray(raw.hiddenPresetSkills) ? raw.hiddenPresetSkills : []) {
+    if (typeof name === 'string' && name !== '') hidden.add(name)
   }
-  let removed = 0
-  for (const [sessionId, value] of Object.entries(doc.sessions)) {
-    if (now - value.at > SESSION_TTL_MS) {
-      delete doc.sessions[sessionId]
-      removed += 1
+  doc.hiddenPresetSkills = [...hidden]
+  // 技能预设：{ id, name, description?, keep[], at }；keep 是「保留名单」，其余全遮。
+  // 兼容旧字段 hidden（v5 的隐藏名单 / v6 两种模式的名单）——按保留名单读。
+  const presets = []
+  const presetIds = new Set()
+  for (const item of Array.isArray(raw.skillPresets) ? raw.skillPresets : []) {
+    if (item === null || typeof item !== 'object') continue
+    if (typeof item.id !== 'string' || item.id === '' || typeof item.name !== 'string' || item.name.trim() === '')
+      continue
+    if (presetIds.has(item.id)) continue
+    presetIds.add(item.id)
+    const keep = new Set()
+    const source = Array.isArray(item.keep) ? item.keep : Array.isArray(item.hidden) ? item.hidden : []
+    for (const name of source) {
+      if (typeof name === 'string' && name !== '') keep.add(name)
+    }
+    presets.push({
+      id: item.id,
+      name: item.name.trim(),
+      ...(typeof item.description === 'string' && item.description !== ''
+        ? { description: item.description }
+        : {}),
+      keep: [...keep],
+      at: Number.isFinite(item.at) ? item.at : 0,
+    })
+  }
+  doc.skillPresets = presets
+  // 会话 → 技能预设 id：只保留非空字符串对。
+  const links = raw.sessionPresets !== null && typeof raw.sessionPresets === 'object' ? raw.sessionPresets : {}
+  for (const [sessionId, presetId] of Object.entries(links)) {
+    if (typeof sessionId === 'string' && sessionId !== '' && typeof presetId === 'string' && presetId !== '') {
+      doc.sessionPresets[sessionId] = presetId
     }
   }
-  return removed
+  // provider → entryId 的手工绑定：provider 名和包名对不上时，由用户在页面上指定一次。
+  const linked = raw.providerPlugins !== null && typeof raw.providerPlugins === 'object' ? raw.providerPlugins : {}
+  for (const [provider, entryId] of Object.entries(linked)) {
+    if (typeof provider === 'string' && provider !== '' && typeof entryId === 'string' && entryId !== '') {
+      doc.providerPlugins[provider] = entryId
+    }
+  }
+  return doc
 }
 
 export function createStore({ file, logger, now = () => Date.now() }) {
   const listeners = new Set()
   let doc = emptyDocument()
   let chain = Promise.resolve()
-  let writes = 0
 
   const log = (level, message) => {
     const fn = logger?.[level]
@@ -159,15 +159,14 @@ export function createStore({ file, logger, now = () => Date.now() }) {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
-    /** 串行读-改-写；fn 收到可变副本，返回值不需要。失败时内存与磁盘都不变。 */
+    /** 串行读-改-写；fn 收到可变副本，返回值透传给调用方。失败时内存与磁盘都不变。 */
     mutate(fn, reason = 'update') {
       const run = async () => {
         const next = structuredClone(doc)
         const result = await fn(next)
-        if (next.readOnly === true) throw Object.assign(new Error('领域配置由更高版本的插件写入，只读'), { code: 'read-only' })
+        if (next.readOnly === true)
+          throw Object.assign(new Error('配置由更高版本的插件写入，只读'), { code: 'read-only' })
         next.updatedAt = now()
-        writes += 1
-        if (writes % 40 === 0) pruneDocument(next, now())
         await persist(next)
         doc = next
         emit(reason)

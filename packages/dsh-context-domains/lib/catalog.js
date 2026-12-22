@@ -1,5 +1,11 @@
-// 目录发现：skill 走 ctx.skills.snapshot()；tool 在 DSH 0.3 走 ctx.tools.getAll()，
-// 0.2 回退到已移除的 ctx.tools.definitions()。两者都是「合并 + 遮蔽 + 限制之后」的那一份。
+// skill 目录：全局层 + 各 preset 作用域合并后的那一份，并给每条打上级别。
+//
+// 级别不是「存在哪」，而是「谁是它的来源」：
+//   user     ~/.dsh/skills、~/.agents/skills（filesystem 的 user-* 源）
+//   plugin   runtime 注册（ctx.skills.register）与插件自带 provider（office / upstream 等）
+//   preset   preset 的 customSkillDirs（filesystem 的 custom 源）与 bundled 源
+//   project  仓库根 .dsh/skills、.agents/skills（filesystem 的 project-* 源）
+// 认不出的来源一律按 plugin：宁可标成「插件带的」，也不误标成「用户自己的」。
 
 /** skill 目录。scope 省略=只看全局层；传 agent/preset scope 才包含该层。 */
 export async function readSkills(ctx, { scope, cwd, signal } = {}) {
@@ -12,6 +18,7 @@ export async function readSkills(ctx, { scope, cwd, signal } = {}) {
     whenToUse: skill.whenToUse,
     provider: skill.provider,
     origin: skill.source,
+    level: skillLevel(skill),
     path: skill.path,
     modelInvocable: skill.invocation?.modelInvocable !== false,
     userInvocable: skill.invocation?.userInvocable !== false,
@@ -20,79 +27,28 @@ export async function readSkills(ctx, { scope, cwd, signal } = {}) {
   return { available: true, complete: snapshot.complete !== false, items }
 }
 
-/** tool 目录。scope 省略=全局视图（不受任何 agent 的 restrict 影响）。 */
-export function readTools(ctx, { scope } = {}) {
-  const tools = ctx.get?.('tools')
-  if (tools === undefined) return { available: false, items: [] }
-  let definitions
-  try {
-    if (typeof tools.getAll === 'function') definitions = tools.getAll(scope)
-    else if (typeof tools.definitions === 'function') definitions = tools.definitions(scope)
-    else return { available: false, items: [] }
-  } catch (error) {
-    // DSH 0.3 在还没选中 native / PTC root registry 时抛 TOOL_REGISTRY_UNAVAILABLE；
-    // 目录降级为空并如实标 available=false，不让整个 snapshot / 设置页崩掉。
-    if (error?.code === 'TOOL_REGISTRY_UNAVAILABLE') {
-      ctx.logger?.warn?.(`[context-domains] tool registry unavailable: ${error?.message ?? error}`)
-      return { available: false, items: [] }
-    }
-    throw error
+/** 级别顺序：列表、计数与筛选项都按这个顺序排。 */
+export const SKILL_LEVEL_ORDER = ['user', 'plugin', 'preset', 'project']
+
+/**
+ * 从 provider / source 推 skill 级别。
+ * @param {{provider?: string, source?: string}} skill
+ * @returns {'user'|'plugin'|'preset'|'project'}
+ */
+export function skillLevel(skill) {
+  const provider = skill?.provider
+  const origin = skill?.source
+  if (typeof provider === 'string' && provider !== '' && provider !== 'filesystem' && provider !== 'runtime') {
+    return 'plugin'
   }
-  const items = (Array.isArray(definitions) ? definitions : []).map((definition) => ({
-    name: definition.name,
-    description: definition.description,
-    chars:
-      definition.name.length +
-      (definition.description?.length ?? 0) +
-      JSON.stringify(definition.parameters ?? {}).length,
-  }))
-  return { available: true, items: items.sort((a, b) => a.name.localeCompare(b.name)) }
+  if (origin === 'runtime') return 'plugin'
+  if (origin === 'project-dsh' || origin === 'project-agents') return 'project'
+  if (origin === 'user-dsh' || origin === 'user-agents') return 'user'
+  if (origin === 'custom' || origin === 'bundled') return 'preset'
+  return 'plugin'
 }
 
-/** 归属猜测：tool 没有 owner 字段，只能按前缀归组（设置页建议用，不参与解算）。 */
-const PREFIX_GROUPS = [
-  { prefix: 'mcp__', group: (name) => `MCP · ${name.split('__')[1] ?? 'server'}` },
-  { prefix: 'cordis_', group: () => 'Cordis 运行时' },
-  { prefix: 'terminal_', group: () => '终端' },
-  { prefix: 'job_', group: () => '后台任务' },
-  { prefix: 'schedule_', group: () => '自动化任务' },
-  { prefix: 'team_', group: () => '智能体团队' },
-  { prefix: 'subagent', group: () => '子智能体' },
-  { prefix: 'goal', group: () => '目标' },
-  { prefix: 'workflow', group: () => '工作流' },
-]
-
-export function guessToolGroup(name) {
-  const hit = PREFIX_GROUPS.find((entry) => name.startsWith(entry.prefix))
-  return hit === undefined ? undefined : hit.group(name)
-}
-
-/** skill 归属直接用 provider（真实归属）；provider 缺失时用 origin 兜底。 */
-export function groupSkill(item) {
-  return item.provider ?? item.origin ?? '未知来源'
-}
-
-/** 建域建议：按 skill provider / tool 前缀归堆，给设置页空态一次生成候选。 */
-export function suggestDomains({ skills, tools, limit = 6 }) {
-  const buckets = new Map()
-  const push = (key, member) => {
-    if (key === undefined) return
-    const bucket = buckets.get(key) ?? { name: key, members: [], skills: 0, tools: 0 }
-    bucket.members.push(member)
-    if (member.type === 'skill') bucket.skills += 1
-    else bucket.tools += 1
-    buckets.set(key, bucket)
-  }
-  for (const skill of skills)
-    push(groupSkill(skill), { type: 'skill', name: skill.name, source: groupSkill(skill) })
-  for (const tool of tools) push(guessToolGroup(tool.name), { type: 'tool', name: tool.name })
-  return [...buckets.values()]
-    .filter((bucket) => bucket.members.length >= 2)
-    .sort((a, b) => b.members.length - a.members.length)
-    .slice(0, limit)
-}
-
-/** 预设作用域：全局层看不到 preset 挂的工具与 skill，设置页要按预设逐个读。 */
+/** 预设作用域：全局层看不到 preset 挂的 skill，所以要按预设逐个读。 */
 let scopeCache = { at: 0, value: null }
 
 export async function presetScopes(ctx) {
@@ -134,44 +90,38 @@ export async function presetScopes(ctx) {
 
 /**
  * 全局 + 各 preset 作用域的合并目录。同名只留一份，`scopes` 记录它出现在哪些范围
- * （'*' = 全局，其他 = preset id），设置页据此提示「仅某模式可见」。
+ * （'*' = 全局，其他 = preset id），页面据此提示「仅某模式可见」。
  */
-export async function readCatalogAll(ctx, { cwd } = {}) {
+export async function readSkillCatalog(ctx, { cwd } = {}) {
   const globalSkills = await readSkills(ctx, { cwd })
-  const globalTools = readTools(ctx, {})
-  let toolsAvailable = globalTools.available === true
   const skills = new Map(globalSkills.items.map((item) => [item.name, { ...item, scopes: ['*'] }]))
-  const tools = new Map(globalTools.items.map((item) => [item.name, { ...item, scopes: ['*'] }]))
   const scopes = await presetScopes(ctx)
-  const touched = []
   for (const scope of scopes) {
-    touched.push(scope)
     try {
-      const scopedSkills = await readSkills(ctx, { scope: scope.key, cwd })
-      for (const item of scopedSkills.items) {
+      const scoped = await readSkills(ctx, { scope: scope.key, cwd })
+      for (const item of scoped.items) {
         const existing = skills.get(item.name)
         if (existing === undefined) skills.set(item.name, { ...item, scopes: [scope.id] })
         else if (!existing.scopes.includes(scope.id)) existing.scopes.push(scope.id)
       }
-      const scopedTools = readTools(ctx, { scope: scope.key })
-      if (scopedTools.available) toolsAvailable = true
-      for (const item of scopedTools.items) {
-        const existing = tools.get(item.name)
-        if (existing === undefined) tools.set(item.name, { ...item, scopes: [scope.id] })
-        else if (!existing.scopes.includes(scope.id)) existing.scopes.push(scope.id)
-      }
     } catch (error) {
-      ctx.logger?.warn?.(
-        `[context-domains] scope ${scope.id} read failed: ${error?.message ?? error}`,
-      )
+      ctx.logger?.warn?.(`[context-domains] scope ${scope.id} read failed: ${error?.message ?? error}`)
     }
   }
   return {
     skills: [...skills.values()].sort((a, b) => a.name.localeCompare(b.name)),
-    tools: [...tools.values()].sort((a, b) => a.name.localeCompare(b.name)),
     complete: globalSkills.complete === true,
     available: globalSkills.available === true || scopes.length > 0,
-    toolsAvailable,
     presetCount: scopes.length,
   }
+}
+
+/** 按级别计数。project 也数，页面上由调用方决定要不要显示。 */
+export function countByLevel(skills) {
+  const counts = { user: 0, plugin: 0, preset: 0, project: 0 }
+  for (const skill of skills) {
+    const level = skill?.level ?? 'plugin'
+    counts[level] = (counts[level] ?? 0) + 1
+  }
+  return counts
 }

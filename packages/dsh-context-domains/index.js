@@ -1,14 +1,12 @@
 // 上下文领域（context-domains）Host 半边。
 //
-// 领域 = 一批 skill / 一批 tool 的命名集合，用户只勾领域；会话级的加载选择存在
-// 插件自有 JSON 里，不在会话事件流里（DSH 不允许插件追加新事件类型）。
+// 现在只做两件事：
+//   1. 把「非项目级」的 skill 按级别（用户 / 插件 / 预设）列给驾驶舱页面；
+//   2. 接管上下文压缩阈值（compaction-basic 的压力线）。
 //
-// 施加手段全部走公开契约：
-//   - tool：agent.ctx.tools.restrict({ deny })      （schema/查找/执行三处一致移除）
-//   - 兜底：agent.ctx.tools.guard(...)              （顺序无关的单调拒绝，兜住 preset 内工具与旧名调用）
-//   - skill：agent scope 注册「遮罩 provider」，把被关领域的 skill 重投成
-//            modelInvocable:false —— 注册表「就近层覆盖同名」让 dsh-tool-skill 的
-//            目录自然不含它们，而 /name 手动调用仍可用。
+// 「领域」是早期草稿：当时把插件设计成「一批 skill / tool 的命名集合 + 会话级整块开关」，
+// 那是在还没摸清 DSH 的加载机制时定的。后来确认 skill 的可见性由 preset 组合、运行时注册
+// 与磁盘根决定，领域这层抽象既遮不干净也加不了东西，已整体移除（v0.5）。
 import { createRuntime } from './lib/runtime.js'
 
 export const name = 'context-domains'
