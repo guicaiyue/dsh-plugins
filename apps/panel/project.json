@@ -4,6 +4,7 @@
   "projectType": "application",
   "sourceRoot": "apps/panel",
   "tags": [
+    "type:app",
     "stack:vite"
   ]
 }

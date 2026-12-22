@@ -15,6 +15,13 @@ workspace 依赖声明、Android Gradle 与 iOS Xcode 工程，可直接改代�
 > 权威范围与剩余项见 [docs/app-scope.md](../../packages/dsh-mobile-plugin/docs/app-scope.md)，完成情况见
 > [docs/feature-completion-plan.md](../../packages/dsh-mobile-plugin/docs/feature-completion-plan.md) 第 5 节。
 
+> **2026-12-21 本机引擎（x86_64 dev 已跑通）**：Connect 页新增「本机运行」，Android 侧
+> `DshRuntime` 在 app 私有目录解包 rootfs 并用 bionic PRoot 起 `dsh web`，`LocalWebScreen`
+> 用 WebView 加载 `127.0.0.1` 回环地址；remote 流程保持不变。x86_64 模拟器与 K30 Pro
+> arm64 真机已通过 local DSH 验收；当前 release APK 仍未内嵌 runtime（remote-only），
+> 细节见 [移动方案 §14](../../docs/mobile/local-dsh-plan.md)
+> 与 [runtime README](runtime/README.md)。
+
 ## 当前状态
 
 ### 连接、引导与外壳

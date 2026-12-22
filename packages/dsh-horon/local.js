@@ -6,7 +6,7 @@
 // --source); the first run copies it under <dataDir>/runtime/local/src, downloads uv + Python
 // 3.12 into the venv there and syncs requirements.lock.txt. Everything after that is a direct
 // spawn, matching the upstream `horon-harness` shape while keeping this plugin's model settings,
-// kb subcommand and write-time tag plugin.
+// project subcommand and write-time tag plugin.
 
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'

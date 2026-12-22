@@ -5,7 +5,7 @@ const { spawn } = require('node:child_process');
 const { randomUUID } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { resolveBinary, platformId, binaryName, IPC_VERSION } = require('../tailcat/host-process.cjs');
+const { resolveBinary, findWorkspaceRoot, platformId, binaryName, IPC_VERSION } = require('../tailcat/host-process.cjs');
 const MAX_LINE = 64 * 1024;
 const BACKOFF_MS = [1000, 2000, 5000, 10000, 30000];
 
@@ -19,7 +19,8 @@ function resolveRemoteBinary(options = {}) {
   const exists = options.exists || fs.existsSync;
   const override = (options.env || process.env).DSHM_REMOTE_TUNNEL_HELPER;
   if (typeof override === 'string' && override && exists(override)) return override;
-  const root = options.root || path.resolve(__dirname, '../../..');
+  // 默认按「含 tailcat-host/runtime-version.json 的仓库根」找；旧的相对路径只作兜底。
+  const root = options.root || findWorkspaceRoot(__dirname) || path.resolve(__dirname, '../../..');
   const packageRoot = options.packageRoot || path.resolve(__dirname, '../..');
   const platform = options.platformId || platformId();
   if (platform) {

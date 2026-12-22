@@ -1,13 +1,12 @@
 /**
  * 会话日志导出（GET /session-log）集成测试：加密分块 zip 解密、整树/单会话与参数校验。
  */
-/* eslint-env node */
 
 const {
   freePort,
   startMockHost,
   tailscaleSession,
-} = require('../../../packages/test-fixtures/mobile-test-helpers.cjs');
+} = require('@dsh-mobile/test-fixtures/mobile-test-helpers.cjs');
 
 const { MobileClient } = require('../src/api/client.ts');
 

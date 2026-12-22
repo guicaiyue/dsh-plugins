@@ -135,8 +135,31 @@ function installSpecVersion() {
 /** 把本机已编译助手放进正常开发包；没有原生产物时仍可安装其他线路。 */
 function prepareDevNative(root = PLUGIN_ROOT, dryRun = DRY_RUN, platform = `${process.platform}-${process.arch}`) {
   if (!['darwin-arm64', 'darwin-x64', 'linux-arm64', 'linux-x64', 'win32-x64', 'win32-arm64'].includes(platform)) return null
-  const workspace = path.dirname(root)
+  // monorepo 下插件包在 packages/dsh-mobile-plugin，path.dirname(root) 是 packages 而不是仓库根。
+  // 沿插件根向上找 tailcat-host/runtime-version.json 所在的那一层；旧父仓/独立仓同样适用。
+  let workspace = path.dirname(root)
+  for (let dir = root; ; dir = path.dirname(dir)) {
+    if (fs.existsSync(path.join(dir, 'tailcat-host', 'runtime-version.json'))) { workspace = dir; break }
+    const parent = path.dirname(dir)
+    if (parent === dir) break
+  }
   const written = []
+
+  // 开发包只带本机平台的助手：清掉其它平台的 native 产物与发布用 manifest，
+  // 免得把旧平台二进制混进 dev tarball；全平台发布由 --all --native 生成。
+  const nativeRoot = path.join(root, 'native')
+  if (!dryRun) {
+    try {
+      fs.rmSync(path.join(nativeRoot, 'manifest.json'), { force: true })
+      for (const entry of fs.readdirSync(nativeRoot, { withFileTypes: true })) {
+        if (!entry.isDirectory()) continue
+        if (!['darwin-arm64', 'darwin-x64', 'linux-x64', 'linux-arm64', 'win32-x64', 'win32-arm64'].includes(entry.name)) continue
+        if (entry.name !== platform) fs.rmSync(path.join(nativeRoot, entry.name), { recursive: true, force: true })
+      }
+    } catch {
+      /* native 目录不存在或不可读时跳过清理 */
+    }
+  }
 
   // 本机隧道助手
   if (fs.existsSync(path.join(workspace, 'tailcat-host', 'runtime-version.json'))) {
@@ -542,7 +565,7 @@ async function main() {
   // 助手源码改过却没重编，是最容易「重载成功但功能没变」的一类。默认路、--only 都查：
   // --only 虽然只推几个文件，助手仍会被那条链路调用，旧二进制照样骗人。
   const drift = checkTailcatDrift({
-    workspace: path.dirname(PLUGIN_ROOT),
+    workspace: repoPaths().workspaceRoot,
     platform: `${process.platform}-${process.arch}`,
     allowStale: ALLOW_STALE_NATIVE,
   })

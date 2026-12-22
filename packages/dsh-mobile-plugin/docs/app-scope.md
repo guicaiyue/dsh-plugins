@@ -29,10 +29,12 @@
 | --- | --- |
 | 本机 Agent | 手机端本机 Agent（本地模型、渠道、学习/备份）仍要做：用户 2026-12-20 明确「手机也用 DeepSeek Harness」，但当前先不做。对应 parity `local-agent` 保持 `未实现`，不列为永久砍掉项；恢复开发需另立技术方案与验收范围。 |
 
+本机引擎模式（手机本地运行 DSH 引擎、用 WebView 渲染其自带 web UI）是后续目标，不属于已交付项：当前 APK 仍是远程模式，不内置引擎。方案见 `docs/mobile/local-dsh-plan.md`。
+
 ## 非 App 范围（宿主 / 桌面侧）
 
 - **远程电脑**：按 [docs/remote-computer.md](remote-computer.md) 是桌面端到桌面端（Host-only）能力，手机 App 与移动 API 不参与；parity `browser.preview.remote` 不把远程电脑计为 App 完成，也不存在 iOS 支持。
-- **扩展窗口**：不恢复已砍的扩展/插件市场域与扩展桥；宿主 web/预览页通过内置浏览器打开，不恢复独立扩展窗口。
+- **扩展窗口**：不恢复已砍的扩展/插件市场域与扩展桥；宿主 web/预览页通过内置浏览器打开，不恢复独立扩展窗口。用 WebView 渲染本机 DSH 引擎自带的 web UI 不属于「恢复扩展桥」，那是本机引擎模式（目标，见「暂缓项」）。
 
 ## 保留的 App 功能（按三块）
 

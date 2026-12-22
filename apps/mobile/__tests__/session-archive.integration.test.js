@@ -1,13 +1,12 @@
 /**
  * 会话产物打包（/session/archive）集成测试：读取明文 zip、包内条目名与错误分支。
  */
-/* eslint-env node */
 
 const {
   freePort,
   startMockHost,
   tailscaleSession,
-} = require('../../../packages/test-fixtures/mobile-test-helpers.cjs');
+} = require('@dsh-mobile/test-fixtures/mobile-test-helpers.cjs');
 
 const { MobileClient } = require('../src/api/client.ts');
 

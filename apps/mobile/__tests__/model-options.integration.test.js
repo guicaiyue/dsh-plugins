@@ -3,13 +3,12 @@
  * GET /session/models 的 options 行、POST /session/model-option 的校验与内存更新。
  * 不依赖模拟器，在 Node 里以 Tailscale 明文模式直连 mock-host。
  */
-/* eslint-env node */
 
 const {
   freePort,
   startMockHost,
   tailscaleSession,
-} = require('../../../packages/test-fixtures/mobile-test-helpers.cjs');
+} = require('@dsh-mobile/test-fixtures/mobile-test-helpers.cjs');
 
 const { MobileClient } = require('../src/api/client.ts');
 

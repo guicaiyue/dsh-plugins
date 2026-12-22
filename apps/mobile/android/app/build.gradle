@@ -183,6 +183,58 @@ android {
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
+
+    /**
+     * 本机运行时（DshRuntime）：
+     * - jniLibs 里的 libproot.so / libzstd.so 不是 Android 的 JNI 库，而是要在设备上
+     *   直接执行的目标架构 Linux 静态可执行文件（PRoot、zstd CLI），所以必须
+     *   useLegacyPackaging = true 让它们被解压到 nativeLibraryDir 并带可执行位
+     *   （Android 10+ 禁止从应用数据目录执行文件，只能从 nativeLibraryDir 执行）；
+     * - keepDebugSymbols 排除它们，避免 AGP 的 strip 任务拿 NDK strip 去处理这些
+     *   非 Android ELF，导致构建失败；
+     * - rootfs 归档不要被 AAPT 二次压缩（zst 本身已压缩；tar 未压缩时 openFd 可读）。
+     */
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+            keepDebugSymbols.add("**/libproot.so")
+            keepDebugSymbols.add("**/libproot-loader.so")
+            keepDebugSymbols.add("**/libzstd.so")
+        }
+    }
+    androidResources {
+        noCompress.add("tar")
+        noCompress.add("zst")
+    }
+}
+
+/**
+ * Phase 5 插件清单：`apps/mobile/runtime/plugins.json` 是唯一真源（Kotlin 侧不重复这份列表）。
+ *
+ * 构建时把它复制到 `build/generated/runtimeAssets/runtime/plugins.json`，再把这个生成目录
+ * 追加为 assets 源目录 —— 既不会写入 `src/main/assets`（生成物不入库、也不和
+ * build-runtime.sh 产出的 `assets/runtime/<target-id>/` 互相覆盖），又保证
+ * `assets.open("runtime/plugins.json")` 在 APK 里一定拿得到。
+ */
+def runtimePluginsSource = file("../../runtime/plugins.json")
+def generatedRuntimeAssetsDir = layout.buildDirectory.dir("generated/runtimeAssets")
+
+def stageRuntimePlugins = tasks.register("stageRuntimePluginsAsset", Copy) {
+    description = "把 apps/mobile/runtime/plugins.json 复制进 APK assets（runtime/plugins.json）"
+    group = "runtime"
+    // 单测/无资产的裁剪构建里清单可能不存在：不阻塞构建，运行期由 ProfileBootstrap 记警告。
+    onlyIf { runtimePluginsSource.isFile() }
+    from(runtimePluginsSource)
+    into(new File(generatedRuntimeAssetsDir.get().asFile, "runtime"))
+    rename { "plugins.json" }
+}
+
+android.sourceSets.main.assets.srcDirs += generatedRuntimeAssetsDir.get().asFile
+
+// 变体的 assets 合并与 preBuild 都必须先跑复制，否则首次构建会漏掉清单。
+tasks.named("preBuild").configure { dependsOn(stageRuntimePlugins) }
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
+    dependsOn(stageRuntimePlugins)
 }
 
 gradle.taskGraph.whenReady { taskGraph ->

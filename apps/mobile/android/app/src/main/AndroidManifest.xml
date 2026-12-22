@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
@@ -46,6 +48,16 @@
         android:name=".keepalive.KeepAliveService"
         android:exported="false"
         android:foregroundServiceType="dataSync" />
+
+      <!-- 本机 DSH 引擎（PRoot + Node）前台服务：specialUse，附带 subtype 说明用途。 -->
+      <service
+        android:name=".runtime.DshRuntimeService"
+        android:exported="false"
+        android:foregroundServiceType="specialUse">
+        <property
+          android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+          android:value="local DSH engine: PRoot + Node serving a loopback-only web UI for the in-app WebView" />
+      </service>
 
       <provider
         android:name="androidx.core.content.FileProvider"

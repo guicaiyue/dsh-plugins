@@ -1,13 +1,12 @@
 /**
  * 分片上传 mock 契约集成测试：begin/chunk/finish/abort、顺序校验、重复片幂等与回放。
  */
-/* eslint-env node */
 
 const {
   freePort,
   startMockHost,
   tailscaleSession,
-} = require('../../../packages/test-fixtures/mobile-test-helpers.cjs');
+} = require('@dsh-mobile/test-fixtures/mobile-test-helpers.cjs');
 
 const { MobileClient } = require('../src/api/client.ts');
 

@@ -36,7 +36,7 @@ import { existsSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { DEFAULT_KB_DIR, runKb } from './kb.js'
+import { DEFAULT_PROJECT_DIR, runProject } from './project.js'
 
 // Defaults must not carry anybody's absolute path: a clone on another machine has to work with
 // no `root`/`python` at all. The Horon repository is `~/horon` unless the profile says otherwise.
@@ -185,9 +185,11 @@ const NORMAL_COMMANDS = new Set([
   'update',
   'add',
   'set',
+  'delete',
 ])
 const NORMAL_ADD_KINDS = new Set(['name', 'tag'])
 const NORMAL_SET_PROPS = new Set(['name', 'when_to_read'])
+const NORMAL_DELETE_KINDS = new Set(['name', 'tag', 'when_to_read'])
 
 function assertNormalCommand(args) {
   if (!Array.isArray(args) || args.length === 0) throw new Error('args must be a non-empty array')
@@ -198,6 +200,20 @@ function assertNormalCommand(args) {
   }
   if (command === 'set' && !NORMAL_SET_PROPS.has(rest[1])) {
     throw new Error('Invalid arguments for set.')
+  }
+  if (command === 'delete') {
+    const [, kind, value] = rest
+    if (!rest[0]) throw new Error('Invalid arguments for delete.')
+    if (kind === undefined) {
+      if (value !== undefined) throw new Error('Invalid arguments for delete.')
+    } else if (!NORMAL_DELETE_KINDS.has(kind)) {
+      // Circuit/guard properties stay with the maintenance side.
+      throw new Error('Invalid arguments for delete.')
+    } else if (kind === 'when_to_read') {
+      if (value !== undefined) throw new Error('Invalid arguments for delete.')
+    } else if (!value) {
+      throw new Error('Invalid arguments for delete.')
+    }
   }
 }
 
@@ -276,24 +292,24 @@ function registerPolicy(ctx, config) {
 }
 
 function registerTool(ctx, config) {
-  const kbOn = config?.kb !== false
-  const kbDir = config?.kbDir ?? DEFAULT_KB_DIR
-  const kbMissLog = config?.kbMissLog
-  const kbNote = kbOn
-    ? ` Project knowledge base subcommands run locally against the current session workspace's ${kbDir} ` +
-      `(no Horon service): ["kb", "root"], ["kb", "open", "<domain>..."], ` +
-      `["kb", "read", "<domain>/<leaf>..."], ["kb", "read", "--path", "<repo-relative file>"], ` +
-      `["kb", "miss", "--query", "<q>", "--walked", "<...>", "--found", "<...>"], and ["kb", "check"]. ` +
-      `See the horon-kb skill.`
+  const projectOn = config?.project !== false
+  const projectDir = config?.projectDir ?? DEFAULT_PROJECT_DIR
+  const projectMissLog = config?.projectMissLog
+  const projectNote = projectOn
+    ? ` Project knowledge subcommands run locally against the current session workspace's ${projectDir} ` +
+      `(no Horon service): ["project", "root"], ["project", "open", "<domain>..."], ` +
+      `["project", "read", "<domain>/<leaf>..."], ["project", "read", "--path", "<repo-relative file>"], ` +
+      `["project", "miss", "--query", "<q>", "--walked", "<...>", "--found", "<...>"], and ["project", "check"]. ` +
+      `Memory commands: read the horon-cli skill; project subcommands: read the horon-project skill. `
     : ''
   ctx.tools.register({
     name: 'horon',
     description:
       `Horon memory commands. Pass each argument as one array item; no shell quoting is applied. ` +
-      `Read the horon-memory skill before first use. ` +
+      `Read the horon-cli skill before first use. ` +
       `Read: login, recent, search_keyword, search_semantic, read_concept, list_tags. ` +
-      `Write: create_concept, update, add (name/tag), set (name/when_to_read). ` +
-      kbNote,
+      `Write: create_concept, update, add (name/tag), set (name/when_to_read), delete (node / name|tag / when_to_read). ` +
+      projectNote,
     parameters: {
       type: 'object',
       properties: {
@@ -311,21 +327,21 @@ function registerTool(ctx, config) {
       render: (_args, value) => [{ type: 'text', text: value }],
     },
     async execute(args, exec) {
-      if (kbOn && Array.isArray(args?.args) && args.args[0] === 'kb') {
+      if (projectOn && Array.isArray(args?.args) && args.args[0] === 'project') {
         const cwd = exec?.agent?.session?.header?.cwd
         if (typeof cwd !== 'string' || cwd.trim() === '') {
           throw new Error(
-            'horon kb requires the session working directory: exec.agent.session.header.cwd is missing (缺少会话工作目录)',
+            'horon project requires the session working directory: exec.agent.session.header.cwd is missing (缺少会话工作目录)',
           )
         }
-        const result = await runKb(args.args.slice(1), {
+        const result = await runProject(args.args.slice(1), {
           cwd,
-          kbDir,
-          missLog: kbMissLog,
+          projectDir,
+          missLog: projectMissLog,
         })
         const text = `${result.out ?? ''}${result.err ?? ''}`
         if (result.code !== 0) {
-          throw new Error(`horon kb exited with code ${result.code}\n${text}`)
+          throw new Error(`horon project exited with code ${result.code}\n${text}`)
         }
         return text
       }
@@ -402,37 +418,15 @@ function registerHooks(ctx, config) {
     }
   }
 
-  // `login` prints the manual path, every node tagged `boot`, and the most recently changed
-  // nodes. The gateway's SessionStart banner does not include them, so a session that never runs
-  // `login` starts blind. Run it once per session and hand the text over as context.
-  const runBoot = async (sid, signal) => {
-    if (signal?.aborted) return ''
-    try {
-      const result = await runPython(config, path.join('frontend', 'cli.py'), ['login', '--without-manual'], {
-        env: { HORON_DSH_SESSION_ID: sid },
-        signal,
-      })
-      // Leave the session unmarked so the next turn retries the boot injection once the local
-      // runtime has finished preparing; an ordinary failure still returns '' and is marked.
-      if (result.notReady) return undefined
-      const { code, out, err } = result
-      if (code !== 0) return ''
-      // Pointer first (line 1 only), then the suggestion block's When lines, so the boot payload
-      // keeps every `#N [id] title` row that `place`/`cut` need and loses the prose around it.
-      const text = stripSuggestionWhen(sanitizeNormalOutput(out.trim(), 'login'))
-      if (!text) return ''
-      return `【Horon 启动清单】以下是这个会话的 boot 节点与最近改动，已替你跑过 login，不必再跑：\n${text}`
-    } catch (e) {
-      log(`login failed: ${e}`)
-      return ''
-    }
-  }
+  const OPENING_REMINDER =
+    '【Horon】会话开始：需要跨会话背景（历史判断、偏好、本机或跨项目事实）时，先运行 `horon` 工具 args `["login"]`。' +
+    '任务涉及本仓库的架构、构建、模块、踩坑时，先加载 `horon-project` skill，按里面的 `horon project` 命令取项目信息。不要凭印象答。'
 
   const compacted = new Set() // sessions whose context was compacted or cleared, awaiting reset + banner
+  const opened = new Set() // sessions that already received the opening reminder
   const continuing = new Set() // sessions whose current step runs on our Stop steering
   const lastText = new Map() // sessionId -> text of the latest assistant message
   const queues = new Map() // sessionId -> tail of that session's gateway calls
-  const booted = new Set() // sessions whose boot nodes were already injected
 
   // Parallel tool calls of one step run their pre/post-execute concurrently; gateway calls of one
   // session run one at a time, in arrival order, so sensing and draining do not interleave.
@@ -459,6 +453,7 @@ function registerHooks(ctx, config) {
       if (text.trim()) lastText.set(sid, text)
     } else if (event.type === 'compaction/end' && !event.data?.error) {
       compacted.add(sid)
+      opened.delete(sid)
       lastText.delete(sid)
     }
   })
@@ -466,7 +461,7 @@ function registerHooks(ctx, config) {
   ctx.on('agent/disposed', ({ agent }) => {
     const sid = sidOf(agent)
     for (const m of [lastText, queues]) m.delete(sid)
-    for (const s of [compacted, continuing, booted]) s.delete(sid)
+    for (const s of [compacted, continuing, opened]) s.delete(sid)
   })
 
   ctx.on('agent/pre-step', async ({ agent, messages, signal }, next) => {
@@ -484,18 +479,14 @@ function registerHooks(ctx, config) {
       res = await inOrder(sid, () =>
         callGateway('UserPromptSubmit', { session_id: sid, prompt, ...(reset ? { reset: true } : {}) }, signal),
       )
-      // The gateway's own SessionStart banner is just "Horon is ready"; the boot nodes only come
-      // from `login`. On the first turn of a session, pull them in so the model does not have to
-      // remember to run it — the policy says to, but a rule nobody enforces is not a rule.
-      if (!booted.has(sid) && !isChild(agent)) {
-        const boot = await inOrder(sid, () => runBoot(sid, signal))
-        if (boot !== undefined) {
-          booted.add(sid)
-          if (boot) res = { ...(res ?? {}), context: [res?.context, boot].filter(Boolean).join('\n\n') }
-        }
-      }
     } else if (compacted.delete(sid)) {
       res = await inOrder(sid, () => callGateway('SessionStart', { session_id: sid, source: 'compact' }, signal))
+    }
+    // One short reminder per session (and again after a compaction): memory needs `login`, project
+    // knowledge needs the `horon-project` skill. Neither runs on its own.
+    if (!opened.has(sid) && !isChild(agent)) {
+      opened.add(sid)
+      res = { ...(res ?? {}), context: [res?.context, OPENING_REMINDER].filter(Boolean).join('\n\n') }
     }
     const extra = []
     // The guard chain failed here or during an earlier tool call of this session: say it once.

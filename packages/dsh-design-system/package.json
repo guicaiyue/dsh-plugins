@@ -62,6 +62,11 @@
         "@deepseek-ai/dsh-client-ui-theme",
         "@deepseek-ai/dsh-client-ui-settings"
       ]
+    },
+    "mobile": {
+      "tier": "full",
+      "requires": [],
+      "notes": "纯前端设计系统与陈列页，无外部依赖，移动端完整可用。"
     }
   },
   "repository": {

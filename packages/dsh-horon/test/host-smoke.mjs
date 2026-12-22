@@ -124,10 +124,80 @@ await writeFile(
 )
 await writeFile(path.join(source, 'backend', 'llm.py'), '# stub\n')
 await writeFile(path.join(source, 'backend', 'env_file.py'), '# stub\n')
+await writeFile(path.join(source, 'backend', '_db_common.py'), "OFFLINE_DEV_SESSION_ID = 'devonly'\n")
+await writeFile(
+  path.join(source, 'backend', 'db.py'),
+  'class HoronDB:\n'
+    + '    def __init__(self, db_path=None, session_id=None, plugins_enabled=True, **kwargs):\n'
+    + '        self.db_path = db_path\n'
+    + '        self.session_id = session_id\n'
+    + '    def close(self):\n'
+    + '        pass\n',
+)
+await writeFile(
+  path.join(source, 'backend', 'web_api.py'),
+  'def get_sessions(db):\n'
+    + "    return [{'session_id': 'session-smoke', 'adapter': 'dsh', 'last_active_at': '2026-12-22T00:00:00+00:00'}]\n"
+    + 'def get_graph(db):\n'
+    + "    return {'nodes': [], 'links': []}\n"
+    + 'def search_concepts(q=None, db=None):\n'
+    + "    return [{'id': 1, 'q': q}]\n"
+    + 'def get_concept(concept_id=0, db=None):\n'
+    + "    return {'id': int(concept_id)}\n"
+    + 'def get_neighborhood(concept_id=0, db=None):\n'
+    + "    return {'focal': {'id': int(concept_id)}}\n"
+    + 'def get_reviews(db=None):\n'
+    + '    return []\n'
+    + 'def approve_review(concept_id=0, db=None):\n'
+    + "    return {'concept_id': int(concept_id)}\n"
+    + 'def rollback_review(concept_id=0, db=None):\n'
+    + "    return {'concept_id': int(concept_id)}\n"
+    + 'def audit_database(db=None):\n'
+    + "    return {'report': 'ok'}\n",
+)
+
 await writeFile(path.join(source, 'requirements.lock.txt'), '# stub\n')
 await writeFile(
   path.join(source, '.agents', 'skills', 'horon-cli', 'SKILL.md'),
-  '---\nname: horon-cli\ndescription: stub\n---\n\nstub\n',
+  '---\nname: horon-cli\ndescription: stub\n---\n\n'
+    + '# Horon 使用说明书\n\n'
+    + '## 调用入口\n\nstub\n\n'
+    + '### 会话开始时\n\n'
+    + '- **每次新会话（包括上下文压缩之后）**，先运行 `login`，在线离线都要运行。stub 修改启动清单用 `add/delete <节点> tag boot`。\n'
+    + '- **在线与离线**：旧在线内容\n\n'
+    + '# 1. 概念怎样承载记忆与状态\n\nstub\n\n'
+    + '## 名称、正文与书腰（when_to_read）\n\nstub\n\n'
+    + '### 怎么起名\n\n'
+    + '#### 1. plain 节点\n\nstub\n\n'
+    + '#### 2. 电路节点与 Tag\n\n旧角色命名内容\n\n'
+    + '#### 3. 自检与改名\n\n'
+    + '- **检查现名时可以用 `suggest_name <节点>`**：候选只供参考，自己挑或改，改完跑 `audit --concept <节点>`。\n'
+    + '- stub\n\n'
+    + '## 四种角色\n\n旧角色内容\n\n'
+    + '# 2. 保存、组织和读取知识\n\n'
+    + '## 写入与更新\n\n'
+    + '`--old` 说明。长文本和多行文本用对应的文件参数。\n\n'
+    + '#### 自省\n\n旧自省内容\n\n'
+    + '## Tag\n\n旧治理内容\n\n'
+    + '## 检索与阅读\n\n'
+    + '| 可用线索 | 命令 | 结果 |\n'
+    + '| :--- | :--- | :--- |\n'
+    + '| Tag（或全库清单） | `list_concepts [--tag "Tag 表达式"]` | 全库或包含指定 Tag 成员的节点清单（支持 `TagA & TagB`、`TagA \\| TagB`） |\n\n'
+    + '推荐一般不用手动管，只在两种情况下动手：用 `place <B> --in <A> --at <名次>` 调名次，用 `cut <B...> --from <A>` 删掉。\n\n'
+    + '### 怎样拉取记忆（何时读 vs 何时查）\n\n'
+    + '- **读**：上下文里已有概念名、ID 或书腰（Boot 清单、`[ YOU MAY ALSO NEED ]` 推荐、Tag 成员列表），直接 `read_concept`。\n\n'
+    + '## 记录\n\n'
+    + '| 场景 | 写法 |\n'
+    + '| :--- | :--- |\n'
+    + '| 一条做法需要自动提醒 | 光写 `plain` 下次动手前不会自己想起来读——打开 [horon-circuit](../horon-circuit/SKILL.md) 搭成膝跳反射（见第 3 节） |\n\n'
+    + '# 3. 电路：把靠自觉记不住的事做成膝跳反射\n\n旧电路内容\n\n'
+    + '## 读取 Circuit 题头与逆向诊断 (`compile`)\n\n旧内容\n\n'
+    + '## 被守卫拦截时\n\n'
+    + '缺前置就先把那一步做完；规则过时或误伤时，读 [horon-circuit](../horon-circuit/SKILL.md) 修正它；需要人类授权时，告诉用户卡在哪里。\n\n'
+    + '# 4. 图谱维护与插件\n\n'
+    + '## Tag、插件与出口\n\n旧治理内容\n\n'
+    + '## 节点超长\n\n旧超长内容\n\n'
+    + '## 模型与现实的校正\n\n旧校正内容\n',
 )
 
 const { localSettings, ensureLocalRuntime, localStatus, runLocalCli } = await import('../local.js')
@@ -164,7 +234,7 @@ mod.apply(localCtx.ctx, {
   root: source,
   python: pythonBin,
   dataDir: appliedData,
-  kb: false,
+  project: false,
   skills: false,
 })
 const appliedSettings = localSettings({ root: source, python: pythonBin, dataDir: appliedData })
@@ -173,6 +243,8 @@ for (let i = 0; i < 50; i += 1) {
   await new Promise((resolve) => setTimeout(resolve, 100))
 }
 assert.equal(localStatus(appliedSettings).ready, true, 'local apply prepares the runtime')
+await writeFile(path.join(appliedData, 'horon.db'), 'stub-db')
+
 const tool = localCtx.tools.get('horon')
 await new Promise((resolve) => setTimeout(resolve, 50))
 const out = await tool.execute(
@@ -185,7 +257,12 @@ assert.doesNotMatch(out, /Tool Guard|GUARD/, 'normal tool output hides rule meta
 assert.doesNotMatch(out, /set:tool_guard|read_hook/, 'normal login output hides maintenance actions and hints')
 assert.match(out, /normal content mentions plugin and 插件/, 'normal content lines are not over-filtered')
 assert.doesNotMatch(tool.description, /compile|audit|suggest_name|read_hook|horon-circuit|horon-plugin|circuit|guard/i)
-for (const blocked of [['compile', '--target', 'x'], ['audit'], ['suggest_name', 'x'], ['read_hook', '1'], ['batch'], ['add', 'x', 'inhibition', 'y'], ['set', 'x', 'role', 'guard']]) {
+assert.match(tool.description, /delete \(node \/ name\|tag \/ when_to_read\)/, 'the tool description advertises delete')
+const deleteOk = await tool.execute({ args: ['delete', 'old-node'] }, { agent: { id: 'smoke-local', session: { header: { cwd: process.cwd() } } } })
+assert.match(deleteOk, /Success/)
+const deletePropOk = await tool.execute({ args: ['delete', 'old-node', 'tag', '记忆入库'] }, { agent: { id: 'smoke-local', session: { header: { cwd: process.cwd() } } } })
+assert.match(deletePropOk, /Success/)
+for (const blocked of [['compile', '--target', 'x'], ['audit'], ['suggest_name', 'x'], ['read_hook', '1'], ['batch'], ['add', 'x', 'inhibition', 'y'], ['set', 'x', 'role', 'guard'], ['delete', 'x', 'tool_guard'], ['delete', 'x', 'activation-rule'], ['delete', 'x', 'sensor_hook'], ['delete', 'x', 'inhibition', 'y'], ['delete', 'x', 'name'], ['delete', 'x', 'when_to_read', 'v'], ['delete'], ['project', 'root'], ['kb', 'root']]) {
   await assert.rejects(
     () => tool.execute({ args: blocked }, { agent: { id: 'smoke-local', session: { header: { cwd: process.cwd() } } } }),
     /Unknown command|Invalid arguments/,
@@ -194,6 +271,19 @@ for (const blocked of [['compile', '--target', 'x'], ['audit'], ['suggest_name',
 const normalSearch = await tool.execute({ args: ['search_keyword', 'x'] }, { agent: { id: 'smoke-local', session: { header: { cwd: process.cwd() } } } })
 assert.match(normalSearch, /Success/)
 assert.equal(localCtx.sections.length, 1, 'the memory policy section mounts')
+
+const preStep = localCtx.handlers.get('agent/pre-step')?.[0]
+assert.ok(preStep, 'the pre-step hook is registered')
+const firstTurn = await preStep(
+  {
+    agent: { id: 'smoke-local', session: { header: { cwd: process.cwd() } } },
+    messages: [{ source: { kind: 'user' }, content: 'hi' }],
+  },
+  async () => ({ kind: 'enter', messages: [{ source: { kind: 'user' }, content: 'hi' }] }),
+)
+const firstTurnText = JSON.stringify(firstTurn ?? {})
+assert.ok(!firstTurnText.includes('启动清单'), 'login is not injected automatically at session start')
+assert.ok(firstTurnText.includes('horon-project'), 'the opening reminder points at the project skill')
 
 const pre = localCtx.handlers.get('tools/pre-execute')?.[0]
 assert.ok(pre, 'local mode registers the PreToolUse hook')
@@ -282,7 +372,37 @@ await localCtx.routes[0].handler(
   consoleRes,
   { id: 'peer-smoke' },
 )
-assert.equal(consoleRes.statusCode, 404, 'local mode does not serve the console')
+assert.equal(consoleRes.statusCode, 200, 'local mode serves the original console page')
+assert.match(String(consoleRes.body), /<title>Horon 记忆<\/title>/, 'the console index page is served')
+const consoleAsset = fakeRes()
+await localCtx.routes[0].handler(
+  { method: 'GET', url: '/dsh-horon/app.js', headers: {}, on() {} },
+  consoleAsset,
+  { id: 'peer-smoke' },
+)
+assert.equal(consoleAsset.statusCode, 200, 'console page source is served')
+assert.match(String(consoleAsset.body), /createGraphView|import \{/, 'the console app source is served as-is')
+const consoleRedirect = fakeRes()
+await localCtx.routes[0].handler(
+  { method: 'GET', url: '/dsh-horon', headers: {}, on() {} },
+  consoleRedirect,
+  { id: 'peer-smoke' },
+)
+assert.equal(consoleRedirect.statusCode, 302, 'the bare route redirects to the trailing-slash page')
+const consoleEscape = fakeRes()
+await localCtx.routes[0].handler(
+  { method: 'GET', url: '/dsh-horon/../secret', headers: {}, on() {} },
+  consoleEscape,
+  { id: 'peer-smoke' },
+)
+assert.notEqual(consoleEscape.statusCode, 200, 'path traversal is rejected')
+const consoleSessions = await request(localCtx.routes, 'GET', '/dsh-horon/api/sessions')
+assert.equal(consoleSessions[0]?.session_id, 'session-smoke', 'console api/sessions runs console_api.py against the local runtime')
+const consoleSearch = await request(localCtx.routes, 'GET', '/dsh-horon/api/concepts/search?q=Horon')
+assert.equal(consoleSearch[0]?.q, 'Horon', 'console api/concepts/search forwards the query')
+const consoleConcept = await request(localCtx.routes, 'GET', '/dsh-horon/api/concepts/7')
+assert.equal(consoleConcept.id, 7, 'console api/concepts/{id} returns the endpoint body')
+
 
 
 const skillCtx = makeCtx(fakeCredentials)
@@ -292,7 +412,7 @@ mod.apply(skillCtx.ctx, {
   python: pythonBin,
   dataDir: skillData,
   skills: true,
-  kb: true,
+  project: true,
   hooks: false,
 })
 const skillSettings = localSettings({ root: source, python: pythonBin, dataDir: skillData })
@@ -304,10 +424,74 @@ const provider = skillCtx.providers[0]
 assert.ok(provider, 'skills provider is registered')
 const listed = await provider.list({})
 const skillNames = listed.map((candidate) => candidate.name)
-assert.deepEqual(skillNames, ['horon-memory', 'horon-kb'])
-assert.ok(!skillNames.includes('horon-cli') && !skillNames.includes('horon-circuit') && !skillNames.includes('horon-plugin'))
-const memorySkill = await provider.get(listed.find((candidate) => candidate.name === 'horon-memory'), {})
-assert.doesNotMatch(memorySkill.content, /circuit|guard|sensor|plugin|compile|audit|suggest_name|read_hook|horon-cli/i)
+assert.deepEqual(skillNames, ['horon-cli', 'horon-project'])
+const cliSkill = await provider.get(listed[0], {})
+assert.doesNotMatch(cliSkill.content, /horon-project|\["project", "root"\]/, 'the memory skill does not carry project knowledge')
+assert.match(cliSkill.content, /由 Horon 后台维护/, 'circuit and governance sections point at the backend')
+assert.match(cliSkill.content, /你只写 `plain` 节点/, 'roles collapse to plain + backend note')
+assert.match(cliSkill.content, /现场只追加原始记录/, 'self-reflection keeps only the on-the-spot rule')
+assert.match(cliSkill.content, /拆不动就停下/, 'oversize section keeps one actionable line')
+assert.match(cliSkill.content, /# 4\. 节点超长/, 'oversize becomes its own top-level section')
+assert.ok(!cliSkill.content.includes('修改启动清单'), 'the model is not told how to edit the boot list')
+assert.ok(!cliSkill.content.includes('说明理由'), 'the model does not instruct the backend')
+assert.ok(!cliSkill.content.includes('由后台判断'), 'the model does not hand judgement to the backend')
+assert.match(cliSkill.content, /#### 2\. 自检与改名/, 'naming subsections are renumbered after the circuit one is removed')
+assert.match(cliSkill.content, /## 被守卫拦截时/)
+assert.match(cliSkill.content, /规则过时或误伤时，告诉用户卡在哪里。/)
+assert.ok(!cliSkill.content.includes('修正它'), 'the skill does not tell the model to edit circuit rules')
+assert.match(cliSkill.content, /\| Tag \| `list_tags` \| 已有 Tag 名 \|/, 'the list_concepts row is replaced by list_tags')
+assert.match(cliSkill.content, /`list_tags` 里的 Tag/, 'the read-handle bullet no longer points at a Tag member list')
+assert.match(cliSkill.content, /推荐一般不用手动管，自动共读会慢慢长出来。/, 'the place/cut paragraph is replaced')
+assert.match(cliSkill.content, /delete <节点>` 删整个节点/, 'the deleted node form is documented')
+assert.match(cliSkill.content, /delete <节点> name\\|tag <值>/, 'the property delete form is documented')
+for (const stale of ['list_concepts', 'place <B>', 'cut <B...>', 'horon-circuit', 'Tag 成员列表']) {
+  assert.ok(!cliSkill.content.includes(stale), `the normal skill must not mention ${stale}`)
+}
+for (const banned of [
+  '读取 Circuit 题头',
+  '## Tag、插件与出口',
+  'suggest_name',
+  'tool_guard',
+  'compile --target',
+  '旧电路内容',
+  '旧治理内容',
+  '在线与离线',
+  '旧角色内容',
+  '旧角色命名内容',
+  '旧自省内容',
+  '旧超长内容',
+  '旧校正内容',
+  '模型与现实的校正',
+  '## 节点超长',
+  '交给后台',
+  '由后台判断',
+  '说明理由',
+  '修改启动清单',
+  '#### 3. 自检与改名',
+]) {
+  assert.ok(!cliSkill.content.includes(banned), `the normal skill must not teach ${banned}`)
+}
+const projectSkill = await provider.get(listed[1], { cwd: source })
+assert.match(projectSkill.content, /项目知识库/)
+assert.match(projectSkill.content, /\["project", "root"\]/)
+assert.match(projectSkill.content, /读取流程（最多 3 轮）/, 'the project skill keeps the 3-round read flow')
+assert.match(projectSkill.content, /## 知识库不符/, 'the project skill keeps the mismatch report format')
+assert.match(projectSkill.content, /变更历史不手写/, 'the project skill keeps the leaf format rules')
+assert.match(projectSkill.content, /叶子（约 1500 字）/, 'the project skill keeps the leaf size')
+assert.match(projectSkill.content, /当前项目尚未初始化 docs\/horon\/index\.md/, 'a repo without the index gets the init hint')
+const projectSkillNoCwd = await provider.get(listed[1], {})
+assert.match(projectSkillNoCwd.content, /本会话没有工作目录/, 'missing cwd says project is unavailable, not unreadable')
+assert.doesNotMatch(projectSkillNoCwd.content, /尚未初始化/, 'missing cwd is not reported as an uninitialised repo')
+assert.doesNotMatch(cliSkill.content, /horon-kb|horon-memory/)
+assert.doesNotMatch(cliSkill.content, /\bkbb?\b/, 'the project section must not call itself kb')
+
+const skillTool = skillCtx.tools.get('horon')
+assert.match(skillTool.description, /horon-project skill/, 'project subcommands point at the horon-project skill')
+const projectRoot = await skillTool.execute(
+  { args: ['project', 'root'] },
+  { agent: { id: 'smoke-skill', session: { header: { cwd: source } } } },
+)
+assert.match(projectRoot, /docs\/horon\/index\.md/)
 
 for (const dir of TEMP_DIRS) await rm(dir, { recursive: true, force: true })
 console.log('smoke ok')

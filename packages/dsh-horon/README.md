@@ -4,10 +4,10 @@
 
 ## 功能
 
-- `horon` 工具：给正常对话模型只暴露记忆使用命令（`login` / `recent` / `search_*` / `read_concept` / `list_tags` / `create_concept` / `update` / `add` / `set`）；`kb` 子命令在宿主侧执行项目知识库查询。
+- `horon` 工具：给正常对话模型只暴露记忆使用命令（`login` / `recent` / `search_*` / `read_concept` / `list_tags` / `create_concept` / `update` / `add` / `set` / `delete`；`add` 只 name|tag，`set` 只 name|when_to_read，`delete` 只整节点 / name|tag / when_to_read）；`project` 子命令在宿主侧执行项目知识查询。
 - 生命周期 hooks：把 dsh 事件转成 Horon 网关事件，并支持工具门禁（fail-open）。
-- 记忆策略提示词段落与正常模型 skills provider（`horon-memory` / `horon-kb`）。电路、插件、审计、诊断等维护命令不暴露给正常模型。
-- 项目知识库 skill（`horon-kb`），默认目录 `docs/horon/`。
+- 记忆策略提示词段落与两个正常模型 skill：`horon-cli`（记忆）与 `horon-project`（项目知识，随 `project` 开启）。电路、插件、审计、诊断等维护命令不暴露给正常模型。
+- 项目知识一节由 `horon-cli` 渲染时追加，默认目录 `docs/horon/`；`login` 不再在会话开始时自动执行。
 - 驾驶舱四个页面（通过 `dsh-cockpit` 的 `cockpit.page` 插槽）：
   - **Horon 记忆**（order 20）：本地运行时状态与准备/重试。
   - **Horon 图谱**（order 22）：本地 Horon 记忆图谱；DSH 主题 SVG 图谱，支持搜索、Tag/角色筛选、节点详情与读取正文。数据来自 `GET /dsh-horon/_dsh/graph`，由本地 `graph.py` 直接读 Horon DB 生成，不需要 Horon 服务。
@@ -19,7 +19,7 @@
 - 源码：发布包里的 `horon-src/` 由 `scripts/assemble.mjs --source` 从 `horon.lock.json` 锁定的 Horon commit 生成（release workflow 在 pack 前生成）。
 - 运行时目录：`<dataDir>/runtime/local/{src,venv,bin,uv-cache}`；数据库 `<dataDir>/horon.db`，`.env` 是 `<dataDir>/.env`，tag 插件是 `<dataDir>/tag_plugins`。
 - Python：没配 `python` 时用 uv 管理 Python 3.12（首次需要联网下载 uv / Python / 依赖）；配了 `python`（或 `HORON_PYTHON`）就用它。
-- 没有 Horon 控制台服务：`/dsh-horon/` 返回 404；`/dsh-horon/_dsh/*` 只提供配置、图谱与驾驶舱维护接口（`status` / `config` / `prepare` / `graph` / `maintenance/run` / `maintenance/manual`）。
+- 没有常驻 Horon 服务：`/dsh-horon/` 直接由插件路由提供控制台页面（`web/` 自己维护的无构建源码 + `console_api.py`，页面 `api/*` 调用本地运行时数据库；样式按 `dsh-design-system` 规范，`web/design-system.css` 由 `scripts/sync-design-system.mjs` 从设计系统生成）；`/dsh-horon/_dsh/*` 提供配置、图谱与驾驶舱维护接口（`status` / `config` / `prepare` / `graph` / `maintenance/run` / `maintenance/manual`）。
 - 图谱接口只在驾驶舱页面使用，不注册为模型工具或 skill：`GET /dsh-horon/_dsh/graph?session=<optional>` 返回 `{nodes, links, stats}`（nodes 含 role/is_active/degree/tags/byte_size，links 含 directed/undirected/or/inhibition/association），由 `graph.py` 读取 `HORON_DB` 生成；运行时未就绪返回 503，session 非法返回 400。
 - 维护接口只在驾驶舱页面使用，不注册为模型工具或 skill：`POST /dsh-horon/_dsh/maintenance/run`（body `{ command, args }`，`command` 只允许只读命令 `audit` / `compile` / `suggest_name` / `read_hook` / `list_concepts` / `read_concept` / `list_tags` 与写操作 `create_tag` / `delete_tag` / `place` / `cut` / `set` / `update` / `delete`；`args` 必须是字符串数组并按命令校验参数形态，最多 64 个参数、每个参数最多 8192 字符，经 `spawn` 数组传给本地 `frontend/cli.py`，不经过 shell；只读命令超时 120 秒，写操作超时 60 秒）。`update` 只接受 `update <concept> content --append <text>` 或 `update <concept> content --old <old> --new <new>`，拒绝 `--old-file` / `--new-file` / `--append-file` 等文件参数和其它 flag；`delete` 只接受 `delete <concept>` 或 `delete <concept> <kind> [value]`，`kind` 限定 CLI 支持的 `name` / `activation-rule` / `tag` / `when_to_read` / `sensor_hook` / `tool_guard` / `inhibition`（含下划线别名），`name` / `tag` / `inhibition` 必须带 value，其余 kind 不接受 value。`GET /dsh-horon/_dsh/maintenance/manual?name=horon-cli|horon-circuit|horon-plugin`（从当前运行时源码的 `.agents/skills/<name>/SKILL.md` 读取，名字白名单校验）。
 - 首次失败可在驾驶舱「Horon 配置」页点「准备 / 重试运行时」，或 `POST /dsh-horon/_dsh/prepare`。
@@ -66,13 +66,13 @@ dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/d
 | `python` | uv 管理的 Python 3.12 | 指定已有解释器 |
 | `hooks` | `true` | `false` 只留 `horon` 工具，不挂钩子（也可用 `HORON_HOOKS=off`） |
 | `skills` | `true` | 注册 Horon skills |
-| `kb` | `true` | 启用项目知识库与 `horon-kb` skill |
-| `kbDir` | `docs/horon` | 项目知识库目录（仓库内相对路径） |
+| `project` | `true` | 启用 `horon project` 子命令与 `horon-project` skill |
+| `projectDir` | `docs/horon` | 项目知识目录（仓库内相对路径） |
 | `HORON_*` | 留空 | 模型环境变量，见上表 |
 
 改 profile 配置 dsh 会热重载；改本仓库宿主侧代码（`index.js` / `harness.js` / `local.js` / `client.js`）需要重启 dsh。
 
-正常对话模型只会看到 `horon-memory` 与 `horon-kb` 两个 skill，`horon` 工具也只接受上面的记忆读写命令；`horon-circuit` / `horon-plugin`、`compile` / `audit` / `suggest_name` / `read_hook` 等维护面不在正常模型的 CLI 和 skill 里。模型收到 Horon 注入的提醒或拦截时直接遵守，不查找规则来源，也不换工具或参数绕过。
+正常对话模型只会看到 `horon-cli` 与 `horon-project` 两个 skill，`horon` 工具也只接受上面的记忆读写命令（含只删 plain 节点的 `delete`）与 `project` 子命令；`horon-circuit` / `horon-plugin`、`compile` / `audit` / `suggest_name` / `read_hook` / `list_concepts` / `place` / `cut` 等维护面不在正常模型的 CLI 和 skill 里。模型收到 Horon 注入的提醒或拦截时直接遵守，不查找规则来源，也不换工具或参数绕过。
 
 ## 拦截（guard）随安装生效吗
 
@@ -98,7 +98,7 @@ horon set <guard 名> tool_guard 'pwsh' --args-pattern 'git\s+push'
 ```
 index.js          宿主侧入口：本地运行时状态/配置接口与 skill provider
 harness.js        horon 工具、记忆策略提示词段落、dsh 生命周期钩子
-kb.js             项目知识库宿主模块
+project.js        项目知识宿主模块（horon project）
 local.js          无服务本地运行时：复制源码、uv Python、venv、tag 插件播种
 env.js            把共享 .env 复制到运行树并固定 HORON_DB
 model-env.js      Horon 源码 HORON_* 环境变量模型
@@ -110,7 +110,7 @@ requirements.lock.txt  本地运行时依赖锁
 env.example       本地 .env 示例
 scripts/assemble.mjs   从 Horon 检出生成 horon-src / skills
 scripts/market-entry.mjs  插件市场条目生成器
-horon-kb/SKILL.md 项目知识库 skill 模板
+horon-project/SKILL.md 项目知识 skill 模板（{{HORON_INDEX}} / {{HORON_PROJECT_DIR}} 由 project.js 渲染）
 tag_plugins/      内置写时门禁插件
 locale/           zh/en 元数据
 docs/             发布与对比说明

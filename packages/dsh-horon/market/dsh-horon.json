@@ -12,7 +12,7 @@
         "zh": "Horon 记忆图谱"
       },
       "description": {
-        "en": "Horon memory graph for dsh: install-and-use service-less local runtime, the horon tool, lifecycle hooks, project kb and Cockpit pages.",
+        "en": "Horon memory graph for dsh: install-and-use service-less local runtime, the horon tool, lifecycle hooks, project knowledge and Cockpit pages.",
         "zh": "把 Horon 记忆图谱接进 dsh：安装即用的免服务本地运行时、horon 工具、生命周期钩子、项目知识库与驾驶舱页面。"
       },
       "author": "guicaiyue",

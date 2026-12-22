@@ -32,6 +32,7 @@ export type PrivacyParams = {
 
 export type RootStackParamList = {
   Connect: undefined;
+  LocalWeb: undefined;
   Sessions: undefined;
   Chat: { sessionId: string; title?: string; atSeq?: number; draft?: string };
   Settings: undefined;

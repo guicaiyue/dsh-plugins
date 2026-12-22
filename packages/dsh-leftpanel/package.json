@@ -46,6 +46,11 @@
       "inject": [
         "@deepseek-ai/dsh-client-locale"
       ]
+    },
+    "mobile": {
+      "tier": "full",
+      "requires": [],
+      "notes": "纯前端侧栏收拢，无外部依赖，移动端完整可用。"
     }
   },
   "repository": {

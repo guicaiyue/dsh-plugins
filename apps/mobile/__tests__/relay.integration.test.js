@@ -2,13 +2,12 @@
  * 连接诊断（relay config / diagnostics / check-port / reconnect / restart-sidecar / probe）
  * 集成测试：自包含启动 mock-host.cjs，走协议 v2 信封验证 mock 路由契约。
  */
-/* eslint-env node */
 
 const {
   freePort,
   startMockHost,
   tailscaleSession,
-} = require('../../../packages/test-fixtures/mobile-test-helpers.cjs');
+} = require('@dsh-mobile/test-fixtures/mobile-test-helpers.cjs');
 
 const { MobileClient } = require('../src/api/client.ts');
 

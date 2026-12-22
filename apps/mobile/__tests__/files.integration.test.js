@@ -3,13 +3,12 @@
  * /directory/listing 与 /file/{read,stat,create,delete,rename} 的返回形状、
  * 授权区/缺失/非目录错误、分块区间读取，以及写操作后 listing/read 的同步更新。
  */
-/* eslint-env node */
 
 const {
   freePort,
   startMockHost,
   tailscaleSession,
-} = require('../../../packages/test-fixtures/mobile-test-helpers.cjs');
+} = require('@dsh-mobile/test-fixtures/mobile-test-helpers.cjs');
 
 const { MobileClient } = require('../src/api/client.ts');
 const { utf8Decode } = require('../src/core/bytes.ts');

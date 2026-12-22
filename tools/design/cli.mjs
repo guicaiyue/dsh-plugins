@@ -30,6 +30,7 @@ import {
   isExcludedProject,
   isFrontendSource,
   isGenerated,
+  isVendored,
 } from './lib/discover.mjs'
 import { MODEL_PATH, buildModel, writeModel } from './lib/model.mjs'
 import { extractFile } from './lib/extract/index.mjs'
@@ -198,6 +199,10 @@ function entriesUnderDir(absDir) {
     // (a fixture, a single plugin folder) acts as its own project root.
     const matchPath = pkg ? file.slice(pkg.length + 1) : toPosix(path.relative(absDir, abs))
     if (!isFrontendSource(matchPath)) continue
+    if (isVendored(file)) {
+      skipped.push({ file, reason: 'vendored' })
+      continue
+    }
     if (isGenerated(file)) {
       skipped.push({ file, reason: 'generated' })
       continue

@@ -85,10 +85,32 @@ function platformPackageVersion(manifestPath) {
 }
 
 /**
- * 找助手二进制：先按平台包解析（npm 装出来的正常形态），找不到就回 null——
- * 调用方据此把这条通道标成「不可用」，不要抛错、不要影响插件启动。
+ * 从 `start` 向上找仓库根（带 tailcat-host/runtime-version.json 的那一层）。
+ * 找不到时返回 null——安装到 profile/node_modules 里的插件没有源码树，将回落平台包。
+ */
+function findWorkspaceRoot(start = __dirname) {
+  let dir = path.resolve(start);
+  while (true) {
+    if (fs.existsSync(path.join(dir, 'tailcat-host', 'runtime-version.json'))) return dir;
+    const parent = path.dirname(dir);
+    if (parent === dir) return null;
+    dir = parent;
+  }
+}
+
+/**
+ * 找助手二进制：
+ *   1. 显式覆盖 `DSHM_TAILCAT_HELPER`
+ *   2. 插件包内 `native/<平台>/`（开发打包时由 reload-dev 放进去的那一份）
+ *   3. 本仓 `build/tailcat-runtime/<平台>/`（源码检出 / 开发容器里的本机构建）
+ *   4. npm 平台包 `dsh-mobile-tailcat-<平台>`（正式安装形态）
+ * 找不到就回 null——调用方据此把这条通道标成「不可用」，不要抛错、不要影响插件启动。
  *
- * Windows 上解析到包内那份之后，会先复制到 `$DSH_HOME/tailcat/<platform>-<version>/` 再从副本
+ * 为什么「本仓构建」必须排在平台包前面：本仓源码可能比 npm 上同版本的平台包新
+ * （例如新加了 tsnet 命令而平台包版本号没抬）。先拿平台包会静默跑旧助手，插件发新命令时
+ * 只会得到 invalid-command。开发检出里始终优先用当前源码编出来的那一份。
+ *
+ * Windows 上解析到平台包那份之后，会先复制到 `$DSH_HOME/tailcat/<platform>-<version>/` 再从副本
  * 拉起：pnpm 换包是「写 tmp 再 rename」，而运行中的映像留在包目录里时 Windows 不允许 rename，
  * 于是桌面端开着时任何插件安装都会 EPERM（详见 `runtime.cjs` 顶部）。复制失败仍回落包内二进制。
  */
@@ -97,8 +119,28 @@ function resolveBinary(options = {}) {
   if (!platform) return null;
   const name = binaryName(platform);
   const pkg = `dsh-mobile-tailcat-${platform}`;
+  const exists = options.exists || fs.existsSync;
+  const env = options.env || process.env;
 
-  // 1. 平台包（可选依赖装出来的那份）。npm / pnpm 把可选依赖装在「插件自己这份 node_modules」里，
+  // 1. 显式指定的路径（开发机、或者部署方自己放好的那一份）。
+  const override = env.DSHM_TAILCAT_HELPER;
+  if (typeof override === 'string' && override && exists(override)) return override;
+
+  // 2. 插件包内自带的原生产物（开发包 / 将来随插件包分发的形态）。
+  const packageRoot = options.packageRoot || path.resolve(__dirname, '../..');
+  const bundled = path.join(packageRoot, 'native', platform, name);
+  if (exists(bundled)) return bundled;
+
+  // 3. 本仓交叉编译的产物（源码检出与开发容器用）。
+  const workspaceRoot = options.workspaceRoot === undefined
+    ? findWorkspaceRoot(__dirname)
+    : options.workspaceRoot;
+  if (workspaceRoot) {
+    const dev = path.join(workspaceRoot, 'build', 'tailcat-runtime', platform, name);
+    if (exists(dev)) return dev;
+  }
+
+  // 4. 平台包（可选依赖装出来的那份）。npm / pnpm 把可选依赖装在「插件自己这份 node_modules」里，
   //    所以先按本模块自身所在位置解析（从本文件往上找，嵌套与 hoisted 布局都命中）——运行时的工作
   //    目录（宿主可能是别处）跟安装目录不是一回事，只按工作目录找会在真实部署里找不到；再退回调用方
   //    指定路径 / 当前工作目录（老行为，部署方把包放在工作目录时仍可用）。
@@ -106,7 +148,7 @@ function resolveBinary(options = {}) {
     try {
       const manifest = require.resolve(`${pkg}/package.json`, paths ? { paths } : undefined);
       const candidate = path.join(path.dirname(manifest), name);
-      if (!fs.existsSync(candidate)) continue;
+      if (!exists(candidate)) continue;
       const external = process.platform === 'win32'
         ? materializeTailcatBinary({
           candidate,
@@ -123,13 +165,6 @@ function resolveBinary(options = {}) {
     }
   }
 
-  // 2. 指定的路径（开发机、或者部署方自己放好的那一份）。
-  const override = process.env.DSHM_TAILCAT_HELPER;
-  if (typeof override === 'string' && override && fs.existsSync(override)) return override;
-
-  // 3. 本仓交叉编译的产物（开发与自测用）。
-  const dev = path.join(__dirname, '..', '..', '..', 'build', 'tailcat-runtime', platform, name);
-  if (fs.existsSync(dev)) return dev;
   return null;
 }
 
@@ -466,6 +501,7 @@ module.exports = {
   TSNET_PORT,
   platformId,
   binaryName,
+  findWorkspaceRoot,
   resolveBinary,
   createTailcatHost,
 };

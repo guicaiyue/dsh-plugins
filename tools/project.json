@@ -7,10 +7,26 @@
     "boundaries": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "node tools/check-workspace-protocol.mjs && eslint packages",
+        "command": "node tools/check-workspace-protocol.mjs && eslint packages apps",
         "cwd": "{workspaceRoot}"
       },
       "inputs": ["workspaceBoundaries"],
+      "cache": true
+    },
+    "mobile-runtime": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/mobile/check-mobile-runtime.mjs",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": [
+        "{workspaceRoot}/apps/mobile/runtime/**",
+        "{workspaceRoot}/apps/mobile/package.json",
+        "{workspaceRoot}/packages/*/package.json",
+        "{workspaceRoot}/packages/dsh-plugin-updater/lib/config.js",
+        "{workspaceRoot}/tools/mobile/**",
+        "{workspaceRoot}/tools/check-dsh-compat.mjs"
+      ],
       "cache": true
     },
     "dsh-compat": {

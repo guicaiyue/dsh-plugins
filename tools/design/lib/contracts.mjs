@@ -80,9 +80,16 @@ export const GENERATED_PATHS = [
   /panel\/index\.html$/,
 ]
 
+/** Generated artifacts copied into another package verbatim (never linted). */
+export const VENDORED_PATHS = [
+  /packages\/dsh-horon\/web\/design-system\.css$/,
+]
+
 /** Frontend files a project scan may include. */
 export const FRONTEND_GLOBS = [
   'client.js',
+  'web/**/*.css',
+  'web/**/*.js',
   'client/**/*.js',
   'client/**/*.tsx',
   'src/client/**/*.ts',

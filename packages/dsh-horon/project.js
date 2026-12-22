@@ -1,20 +1,20 @@
-// Horon project knowledge base host module: local repository knowledge under <kbDir>/.
+// Horon project knowledge base host module: local repository knowledge under <projectDir>/.
 // No network calls, no service dependency, no host-framework coupling.
 
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
-export const KB_INDEX_LIMIT = 300
-export const KB_LEAF_LIMIT = 1500
-export const KB_MAX_BATCH = 3
-export const DEFAULT_KB_DIR = 'docs/horon'
+export const PROJECT_INDEX_LIMIT = 300
+export const PROJECT_LEAF_LIMIT = 1500
+export const PROJECT_MAX_BATCH = 3
+export const DEFAULT_PROJECT_DIR = 'docs/horon'
 
-export function validateKbDir(value) {
-  if (value === undefined || value === null) return DEFAULT_KB_DIR
-  if (typeof value !== 'string') throw new Error(`kbDir must be a relative path string: ${String(value)}`)
+export function validateProjectDir(value) {
+  if (value === undefined || value === null) return DEFAULT_PROJECT_DIR
+  if (typeof value !== 'string') throw new Error(`projectDir must be a relative path string: ${String(value)}`)
   let text = value.trim()
-  if (!text) return DEFAULT_KB_DIR
+  if (!text) return DEFAULT_PROJECT_DIR
   text = text.replace(/\\/g, '/')
   while (text.startsWith('./')) text = text.slice(2)
   text = text.replace(/\/+/g, '/').replace(/\/+$/, '')
@@ -25,12 +25,12 @@ export function validateKbDir(value) {
     path.isAbsolute(value) ||
     path.isAbsolute(text)
   ) {
-    throw new Error(`kbDir must be a relative path inside the repository (no absolute path or ".."): ${value}`)
+    throw new Error(`projectDir must be a relative path inside the repository (no absolute path or ".."): ${value}`)
   }
   const parts = text.split('/')
   for (const part of parts) {
     if (!part || part === '.' || part === '..') {
-      throw new Error(`kbDir must be a relative path inside the repository (no ".", empty segments or ".."): ${value}`)
+      throw new Error(`projectDir must be a relative path inside the repository (no ".", empty segments or ".."): ${value}`)
     }
   }
   return text
@@ -60,11 +60,11 @@ function gitOut(args, cwd) {
   return out || null
 }
 
-export function resolveWorkspace(cwd, kbDir = DEFAULT_KB_DIR) {
+export function resolveWorkspace(cwd, projectDir = DEFAULT_PROJECT_DIR) {
   if (typeof cwd !== 'string' || cwd.trim() === '') {
     throw new Error('resolveWorkspace requires cwd (session working directory)')
   }
-  const dir = validateKbDir(kbDir)
+  const dir = validateProjectDir(projectDir)
   const baseDir = path.resolve(cwd)
   const topLevel = gitOut(['rev-parse', '--show-toplevel'], baseDir)
   const isGit = topLevel !== null
@@ -79,7 +79,7 @@ export function resolveWorkspace(cwd, kbDir = DEFAULT_KB_DIR) {
     }
   }
   const docsRoot = path.join(repoRoot, ...dir.split('/'))
-  return { baseDir, repoRoot, mainRoot, docsRoot, kbDir: dir, isGit }
+  return { baseDir, repoRoot, mainRoot, docsRoot, projectDir: dir, isGit }
 }
 
 function readIndexAt(workspace) {
@@ -93,8 +93,8 @@ function readIndexAt(workspace) {
   }
 }
 
-export function readWorkspaceIndex(cwd, kbDir = DEFAULT_KB_DIR) {
-  const workspace = resolveWorkspace(cwd, kbDir)
+export function readWorkspaceIndex(cwd, projectDir = DEFAULT_PROJECT_DIR) {
+  const workspace = resolveWorkspace(cwd, projectDir)
   const { exists, content } = readIndexAt(workspace)
   return { workspace, exists, content }
 }
@@ -226,8 +226,8 @@ function collectIndexFiles(docsRoot) {
   return files
 }
 
-function initHint(kbDir) {
-  return `当前项目尚未初始化 ${kbDir}/index.md；可新建该文件，按「- 领域关键词：一句话」格式记录各领域入口（≤${KB_INDEX_LIMIT} 字）。`
+function initHint(projectDir) {
+  return `当前项目尚未初始化 ${projectDir}/index.md；可新建该文件，按「- 领域关键词：一句话」格式记录各领域入口（≤${PROJECT_INDEX_LIMIT} 字）。`
 }
 
 function cleanGitPaths(rawPaths) {
@@ -258,8 +258,8 @@ function formatLeafOutput(ws, rel, content) {
 
 function usageText() {
   return [
-    '用法: horon kb <命令> [参数]',
-    '  root                                      输出当前项目第一层索引（<kbDir>/index.md）',
+    '用法: horon project <命令> [参数]',
+    '  root                                      输出当前项目第一层索引（<projectDir>/index.md）',
     '  open <domain…>                            批量输出第二层领域索引（最多 3 个）',
     '  read <domain/leaf…>                       批量输出叶子及关联路径最近 5 条 git 记录（最多 3 个）',
     '  read --path <file>                        按叶子 paths 前缀直达匹配叶子（最长前缀优先）',
@@ -296,7 +296,7 @@ function normalizeQueryPath(raw) {
   return s
 }
 
-export function runKb(argv, { cwd, kbDir, missLog } = {}) {
+export function runProject(argv, { cwd, projectDir, missLog } = {}) {
   const args = Array.isArray(argv) ? argv : []
   const cmd = args[0]
   if (!cmd) return { code: 2, out: '', err: `${usageText()}\n` }
@@ -307,7 +307,7 @@ export function runKb(argv, { cwd, kbDir, missLog } = {}) {
 
   let ws
   try {
-    ws = resolveWorkspace(cwd, kbDir)
+    ws = resolveWorkspace(cwd, projectDir)
   } catch (error) {
     return { code: 2, out: '', err: `错误：${error?.message ?? error}\n` }
   }
@@ -315,7 +315,7 @@ export function runKb(argv, { cwd, kbDir, missLog } = {}) {
   try {
     if (cmd === 'root') {
       const { exists, content } = readIndexAt(ws)
-      if (!exists) return { code: 0, out: `${initHint(ws.kbDir)}\n`, err: '' }
+      if (!exists) return { code: 0, out: `${initHint(ws.projectDir)}\n`, err: '' }
       const text = content.replace(/\r\n/g, '\n')
       return { code: 0, out: text.endsWith('\n') ? text : `${text}\n`, err: '' }
     }
@@ -323,10 +323,10 @@ export function runKb(argv, { cwd, kbDir, missLog } = {}) {
     if (cmd === 'open') {
       const domains = args.slice(1).filter(Boolean)
       if (domains.length === 0) {
-        return { code: 2, out: '', err: '请提供至少 1 个领域名，例如：horon kb open auth\n' }
+        return { code: 2, out: '', err: '请提供至少 1 个领域名，例如：horon project open auth\n' }
       }
-      if (domains.length > KB_MAX_BATCH) {
-        return { code: 2, out: '', err: `每次最多打开 ${KB_MAX_BATCH} 个领域，请缩小范围后重试。\n` }
+      if (domains.length > PROJECT_MAX_BATCH) {
+        return { code: 2, out: '', err: `每次最多打开 ${PROJECT_MAX_BATCH} 个领域，请缩小范围后重试。\n` }
       }
       const blocks = []
       for (const raw of domains) {
@@ -424,7 +424,7 @@ export function runKb(argv, { cwd, kbDir, missLog } = {}) {
           }
         }
         matches.sort((a, b) => b.score - a.score || a.rel.localeCompare(b.rel))
-        const selected = matches.slice(0, KB_MAX_BATCH)
+        const selected = matches.slice(0, PROJECT_MAX_BATCH)
         return {
           code: 0,
           out: `${selected.map((m) => formatLeafOutput(ws, m.rel, m.content)).join('\n\n')}\n`,
@@ -439,11 +439,11 @@ export function runKb(argv, { cwd, kbDir, missLog } = {}) {
           err: '请提供至少 1 个叶子路径（如 domain/leaf）或使用 --path <文件>。\n',
         }
       }
-      if (leaves.length > KB_MAX_BATCH) {
+      if (leaves.length > PROJECT_MAX_BATCH) {
         return {
           code: 2,
           out: '',
-          err: `每次最多读取 ${KB_MAX_BATCH} 个叶子，请缩小范围后重试。\n`,
+          err: `每次最多读取 ${PROJECT_MAX_BATCH} 个叶子，请缩小范围后重试。\n`,
         }
       }
       const blocks = []
@@ -462,7 +462,7 @@ export function runKb(argv, { cwd, kbDir, missLog } = {}) {
         }
         let rel = trimmed.replace(/\\/g, '/')
         while (rel.startsWith('./')) rel = rel.slice(2)
-        const prefix = `${ws.kbDir}/`
+        const prefix = `${ws.projectDir}/`
         if (rel.startsWith(prefix)) rel = rel.slice(prefix.length)
         if (!rel.endsWith('.md')) rel += '.md'
         if (!isSafeRelPath(rel)) {
@@ -545,7 +545,7 @@ export function runKb(argv, { cwd, kbDir, missLog } = {}) {
             cwd: ws.baseDir,
             repoRoot: ws.repoRoot,
             mainRoot: ws.mainRoot,
-            kbDir: ws.kbDir,
+            projectDir: ws.projectDir,
             query,
             walked,
             found,
@@ -562,7 +562,7 @@ export function runKb(argv, { cwd, kbDir, missLog } = {}) {
       const indexFiles = collectIndexFiles(ws.docsRoot)
       const leafFiles = listLeafFiles(ws.docsRoot)
       if (indexFiles.length === 0 && leafFiles.length === 0) {
-        return { code: 0, out: `未找到 ${ws.kbDir} 索引文件。\n`, err: '' }
+        return { code: 0, out: `未找到 ${ws.projectDir} 索引文件。\n`, err: '' }
       }
       const lines = []
       for (const f of indexFiles) {
@@ -573,8 +573,8 @@ export function runKb(argv, { cwd, kbDir, missLog } = {}) {
           continue
         }
         const chars = countChars(text)
-        const over = chars > KB_INDEX_LIMIT
-        lines.push(`- ${f.rel}：${chars} / ${KB_INDEX_LIMIT} 字（${over ? '超限' : '正常'}）`)
+        const over = chars > PROJECT_INDEX_LIMIT
+        lines.push(`- ${f.rel}：${chars} / ${PROJECT_INDEX_LIMIT} 字（${over ? '超限' : '正常'}）`)
       }
       for (const f of leafFiles) {
         let text
@@ -584,8 +584,8 @@ export function runKb(argv, { cwd, kbDir, missLog } = {}) {
           continue
         }
         const chars = countChars(text)
-        const over = chars > KB_LEAF_LIMIT
-        lines.push(`- ${f.rel}：${chars} / ${KB_LEAF_LIMIT} 字（${over ? '超限（偏长，建议压缩）' : '正常'}）`)
+        const over = chars > PROJECT_LEAF_LIMIT
+        lines.push(`- ${f.rel}：${chars} / ${PROJECT_LEAF_LIMIT} 字（${over ? '超限（偏长，建议压缩）' : '正常'}）`)
       }
       return { code: 0, out: `${lines.join('\n')}\n`, err: '' }
     }
@@ -596,29 +596,28 @@ export function runKb(argv, { cwd, kbDir, missLog } = {}) {
   return { code: 2, out: '', err: `${usageText()}\n` }
 }
 
-export function renderKbSkill(content, { cwd, kbDir } = {}) {
-  if (typeof content !== 'string') throw new Error('renderKbSkill requires a string template')
-  const dir = validateKbDir(kbDir)
+export function renderProjectSkill(content, { cwd, projectDir } = {}) {
+  if (typeof content !== 'string') throw new Error('renderProjectSkill requires a string template')
+  const dir = validateProjectDir(projectDir)
   let indexText
   if (typeof cwd !== 'string' || cwd.trim() === '') {
-    indexText = `（未提供会话工作区，无法读取 ${dir}/index.md）`
+    indexText = '（本会话没有工作目录，`horon project` 不可用；需要项目知识时先确认会话 cwd。）'
   } else {
     const { exists, content: raw } = readWorkspaceIndex(cwd, dir)
     indexText = exists ? raw.replace(/\r\n/g, '\n').trimEnd() : initHint(dir)
   }
-  // Replace the template's placeholders first with sentinels so content that happens to mention
-  // the placeholder text in the project index is never mistaken for an unresolved template.
+  // Sentinels first, so an index that happens to mention the placeholder text is never mistaken
+  // for an unresolved template.
   const indexToken = '\u0000HORON_INDEX\u0000'
-  const dirToken = '\u0000HORON_KB_DIR\u0000'
+  const dirToken = '\u0000HORON_PROJECT_DIR\u0000'
   let rendered = content
     .replace(/\r\n/g, '\n')
-    .split('{{HORON_KB_DIR}}')
+    .split('{{HORON_PROJECT_DIR}}')
     .join(dirToken)
     .split('{{HORON_INDEX}}')
     .join(indexToken)
-  if (rendered.includes('{{HORON_INDEX}}') || rendered.includes('{{HORON_KB_DIR}}')) {
-    throw new Error('renderKbSkill left unresolved placeholders')
+  if (rendered.includes('{{HORON_INDEX}}') || rendered.includes('{{HORON_PROJECT_DIR}}')) {
+    throw new Error('renderProjectSkill left unresolved placeholders')
   }
-  rendered = rendered.split(dirToken).join(dir).split(indexToken).join(indexText)
-  return rendered
+  return rendered.split(dirToken).join(dir).split(indexToken).join(indexText)
 }

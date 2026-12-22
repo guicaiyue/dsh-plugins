@@ -20,7 +20,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { EXCLUDED_PROJECTS, FRONTEND_GLOBS, GENERATED_PATHS, packageOf } from './contracts.mjs'
+import { EXCLUDED_PROJECTS, FRONTEND_GLOBS, GENERATED_PATHS, VENDORED_PATHS, packageOf } from './contracts.mjs'
 
 /** Repository root, derived from this module's location (tools/design/lib). */
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -82,6 +82,11 @@ export function isGeneratedPath(file) {
 /** A location that is generated even when a frontend glob also matches it. */
 export function isOutputPath(file) {
   return matchesAny(OUTPUT_PATHS, toPosix(file))
+}
+
+/** A generated artifact copied in verbatim from another package. */
+export function isVendored(file) {
+  return matchesAny(VENDORED_PATHS, toPosix(file))
 }
 
 /** Package directory names excluded from the design lint. */
@@ -181,7 +186,7 @@ export function discoverProjects(root = REPO_ROOT) {
     if (isExcludedProject(pkg.name)) continue
     for (const rel of findFrontendFiles(pkg.abs)) {
       const file = `${pkg.dir}/${rel}`
-      if (isGenerated(file, root)) continue
+      if (isVendored(file) || isGenerated(file, root)) continue
       entries.push({ file, package: pkg.dir })
     }
   }
@@ -206,6 +211,10 @@ export function scanProjects(root = REPO_ROOT) {
     }
     for (const rel of findFrontendFiles(pkg.abs)) {
       const file = `${pkg.dir}/${rel}`
+      if (isVendored(file)) {
+        skipped.push({ file, reason: 'vendored' })
+        continue
+      }
       if (isGenerated(file, root)) {
         skipped.push({
           file,

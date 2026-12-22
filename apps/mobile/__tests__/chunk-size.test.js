@@ -1,7 +1,6 @@
 /**
  * 分片长度自适应纯函数测试（与 UploadScreen 共用 src/core/chunkSize.ts）。
  */
-/* eslint-env node */
 
 const {
   adaptChunkSize,

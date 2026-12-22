@@ -1,7 +1,7 @@
 {
   "name": "dsh-horon",
   "version": "1.8.0",
-  "description": "Horon memory graph as a DeepSeek Harness plugin: service-less local runtime (bundled source + managed Python), the horon tool, lifecycle hooks, project kb and cockpit pages",
+  "description": "Horon memory graph as a DeepSeek Harness plugin: service-less local runtime (bundled source + managed Python), the horon tool, lifecycle hooks, project knowledge and cockpit pages",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -22,7 +22,7 @@
   "files": [
     "index.js",
     "harness.js",
-    "kb.js",
+    "project.js",
     "local.js",
     "env.js",
     "model-env.js",
@@ -37,10 +37,11 @@
     "locale/*.json",
     "icon.svg",
     "skills/*/SKILL.md",
-    "horon-memory/SKILL.md",
-    "horon-kb/SKILL.md",
+    "horon-project/SKILL.md",
     "horon-src",
-    "tag_plugins/*.py"
+    "tag_plugins/*.py",
+    "console_api.py",
+    "web"
   ],
   "scripts": {
     "test": "node test/host-smoke.mjs",
@@ -57,6 +58,14 @@
       "inject": [
         "@deepseek-ai/dsh-client-locale"
       ]
+    },
+    "mobile": {
+      "tier": "partial",
+      "requires": [
+        "python3.12",
+        "uv"
+      ],
+      "notes": "移动端可用记忆检索与页面，但本地 Python 运行时依赖桌面侧的 python3.12 与 uv。"
     }
   },
   "homepage": "https://github.com/guicaiyue/dsh-plugins/tree/main/packages/dsh-horon#readme",

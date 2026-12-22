@@ -2,7 +2,6 @@
  * T10 连接韧性：Tailscale 候选填充/备用回写、时钟偏移与墙钟跳变、
  * 请求重试/幂等边界、断网错误分类、ConnectScreen 备用地址展示。
  */
-/* eslint-env node */
 
 jest.mock('@react-native-async-storage/async-storage', () => {
   const store: Record<string, string> = {};

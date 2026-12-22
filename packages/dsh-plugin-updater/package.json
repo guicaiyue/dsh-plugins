@@ -51,6 +51,14 @@
         "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-plugin-manager"
       ]
+    },
+    "mobile": {
+      "tier": "full",
+      "requires": [
+        "pnpm",
+        "network:github"
+      ],
+      "notes": "移动端可查看更新状态，但检查 GitHub Release 与安装更新依赖 pnpm 和 GitHub 网络。"
     }
   },
   "repository": {

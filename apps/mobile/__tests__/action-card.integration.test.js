@@ -2,13 +2,12 @@
  * 用 packages/test-fixtures/mock-host.cjs 做对端，验证交互动作卡决策与后台任务取消链路。
  * 不依赖模拟器，在 Node 里以 Tailscale 明文模式直连 mock-host。
  */
-/* eslint-env node */
 
 const {
   freePort,
   startMockHost,
   tailscaleSession,
-} = require('../../../packages/test-fixtures/mobile-test-helpers.cjs');
+} = require('@dsh-mobile/test-fixtures/mobile-test-helpers.cjs');
 
 const { MobileClient } = require('../src/api/client.ts');
 

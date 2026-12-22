@@ -2,13 +2,12 @@
  * 项目写入暂停集成测试：自包含启动 Tailscale 明文模式 mock-host.cjs 验证
  * GET/POST /project/writes 的默认状态、切换、按路径隔离与参数校验。
  */
-/* eslint-env node */
 
 const {
   freePort,
   startMockHost,
   tailscaleSession,
-} = require('../../../packages/test-fixtures/mobile-test-helpers.cjs');
+} = require('@dsh-mobile/test-fixtures/mobile-test-helpers.cjs');
 
 const { MobileClient, ApiError } = require('../src/api/client.ts');
 

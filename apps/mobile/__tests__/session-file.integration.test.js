@@ -3,13 +3,12 @@
  * 分块信封验证大文件多块解密、文本内容、大小与 artifacts stat 一致，以及
  * 403/404/400 错误分支。
  */
-/* eslint-env node */
 
 const {
   freePort,
   startMockHost,
   tailscaleSession,
-} = require('../../../packages/test-fixtures/mobile-test-helpers.cjs');
+} = require('@dsh-mobile/test-fixtures/mobile-test-helpers.cjs');
 
 const { MobileClient } = require('../src/api/client.ts');
 const { utf8Decode } = require('../src/core/bytes.ts');

@@ -5,16 +5,15 @@
  * 顺序/乱序/重复/跨边界、窗口封顶 409、跨 wire 400、finish 缺字节 400 incomplete
  * （带 received 且可补片重收）、finish 重放与旧 v2 路径不变。
  */
-/* eslint-env node */
 
 const {
   freePort,
   startMockHost,
   tailscaleSession,
-} = require('../../../packages/test-fixtures/mobile-test-helpers.cjs');
+} = require('@dsh-mobile/test-fixtures/mobile-test-helpers.cjs');
 
 const { MobileClient } = require('../src/api/client.ts');
-const uploadRoutes = require('../../../packages/test-fixtures/mock-routes/uploads.cjs');
+const uploadRoutes = require('@dsh-mobile/test-fixtures/mock-routes/uploads.cjs');
 
 jest.setTimeout(60000);
 

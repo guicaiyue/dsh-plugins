@@ -61,6 +61,13 @@
         "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-settings"
       ]
+    },
+    "mobile": {
+      "tier": "full",
+      "requires": [
+        "network"
+      ],
+      "notes": "移动端完整可用，仅需网络访问 Vaultwarden 服务。"
     }
   },
   "repository": {

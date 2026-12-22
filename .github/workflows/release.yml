@@ -98,6 +98,12 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # dsh-mobile-plugin：把 Go 隧道助手按平台编进主包 native/（npm 安装形态不再依赖上游旧平台包）
+      - uses: actions/setup-go@v5
+        if: steps.meta.outputs.dir == 'dsh-mobile-plugin'
+        with:
+          go-version-file: tailcat-host/go.mod
+
       # 发布前必须绿；不绿就不发版，避免把坏包挂到 Release 上
       - name: Verify
         run: |
@@ -119,6 +125,13 @@ jobs:
             grep -q " $file\$" <<< "$(npm pack --dry-run 2>&1)" || { echo "missing from the package: $file"; exit 1; }
           done
 
+      - name: Build bundled tailcat helpers
+        if: steps.meta.outputs.dir == 'dsh-mobile-plugin'
+        run: |
+          set -euo pipefail
+          node tools/build-tailcat-helper.mjs --all --native
+          node packages/dsh-mobile-plugin/scripts/check-tailcat-runtime.mjs
+
       - name: Pack
         run: |
           set -euo pipefail
@@ -126,6 +139,24 @@ jobs:
           cd "packages/${{ steps.meta.outputs.dir }}"
           pnpm pack --pack-destination "$RUNNER_TEMP/out"
           ls -la "$RUNNER_TEMP/out"
+
+      # 主包必须真的带上各平台助手与 manifest，缺一个就等于回到旧平台包
+      - name: Verify bundled tailcat helpers are packed
+        if: steps.meta.outputs.dir == 'dsh-mobile-plugin'
+        run: |
+          set -euo pipefail
+          TGZ="$(ls "$RUNNER_TEMP"/out/*.tgz | head -1)"
+          LIST="$(tar -tzf "$TGZ")"
+          for platform in darwin-arm64 darwin-x64 linux-x64 linux-arm64 win32-x64 win32-arm64; do
+            case "$platform" in
+              win32-*) name="dsh-tailcat-host.exe" ;;
+              *) name="dsh-tailcat-host" ;;
+            esac
+            printf '%s\n' "$LIST" | grep -qx "package/native/${platform}/${name}" \
+              || { echo "::error::tarball 缺 package/native/${platform}/${name}"; exit 1; }
+          done
+          printf '%s\n' "$LIST" | grep -qx "package/native/manifest.json" \
+            || { echo "::error::tarball 缺 package/native/manifest.json"; exit 1; }
 
       # 统一资产名：<pack>-<version>.tgz（带版本）、<pack>.tgz（稳定别名）、SHA256SUMS.txt
       - name: Prepare assets

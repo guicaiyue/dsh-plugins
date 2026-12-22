@@ -5,6 +5,7 @@ import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
+import com.dsh.mobile.runtime.DshRuntimePackage
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
 
 class MainApplication : Application(), ReactApplication {
@@ -18,6 +19,7 @@ class MainApplication : Application(), ReactApplication {
           // add(MyReactNativePackage())
           add(DshSystemPackage())
           add(DshBrowserPackage())
+          add(DshRuntimePackage())
         },
     )
   }

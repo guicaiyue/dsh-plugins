@@ -2,14 +2,13 @@
  * Wave 2 client ↔ mock-host 路由集成：status 新字段、goal/plan/history、jobs/follow SSE、
  * feedback、announcements、host-settings/secret。Node 环境直连 mock-host（Tailscale 明文模式）。
  */
-/* eslint-env node */
 
 const http = require('node:http');
 const {
   freePort,
   startMockHost,
   tailscaleSession,
-} = require('../../../packages/test-fixtures/mobile-test-helpers.cjs');
+} = require('@dsh-mobile/test-fixtures/mobile-test-helpers.cjs');
 const { MobileClient } = require('../src/api/client.ts');
 
 jest.setTimeout(30000);

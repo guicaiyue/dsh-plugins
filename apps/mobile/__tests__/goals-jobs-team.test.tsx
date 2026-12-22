@@ -1,4 +1,3 @@
-/* eslint-env node */
 jest.mock('@react-native-async-storage/async-storage', () => {
   const store: Record<string, string> = {};
   return {
@@ -110,6 +109,7 @@ const historyDerive: {
     lookback: null,
     projection: string,
   ) => unknown[];
+// eslint-disable-next-line @nx/enforce-module-boundaries -- 集成测试要逐字比对插件宿主端的 history-derive（插件仅桌面端运行），按 packages/test-fixtures 里既有做法显式豁免
 } = require('../../../packages/dsh-mobile-plugin/lib/mobile/history-derive.js');  // 宿主搬进 packages/dsh-mobile-plugin
 
 const testHelpers: {
@@ -119,7 +119,7 @@ const testHelpers: {
     baseUrl: string;
   }>;
   tailscaleSession: (baseUrl: string) => MobileSession;
-} = require('../../../packages/test-fixtures/mobile-test-helpers.cjs');
+} = require('@dsh-mobile/test-fixtures/mobile-test-helpers.cjs');
 
 jest.setTimeout(30000);
 

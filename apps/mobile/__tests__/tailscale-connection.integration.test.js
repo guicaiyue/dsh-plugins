@@ -2,12 +2,11 @@
  * Tailscale 直连模式：不配对、不 E2EE，明文 JSON / 明文文件 / v3 二进制分片。
  * 宿主侧由 x-dsh-via: tailscale 的信任入口认证（见 test/tailscale-auth.test.cjs）。
  */
-/* eslint-env node */
 
 const http = require('node:http');
 const { MobileClient } = require('../src/api/client.ts');
 const { createSseFrameDecoder } = require('../src/core/sseFrame.ts');
-const { freePort } = require('../../../packages/test-fixtures/mobile-test-helpers.cjs');
+const { freePort } = require('@dsh-mobile/test-fixtures/mobile-test-helpers.cjs');
 
 jest.setTimeout(20000);
 

@@ -3,13 +3,12 @@
  * /session/turn-outline（轮次导航）与 /session/write-body（回答落成文件）的
  * 响应形状、搜索/分页/游标、路径解析、允许区与错误码。
  */
-/* eslint-env node */
 
 const {
   freePort,
   startMockHost,
   tailscaleSession,
-} = require('../../../packages/test-fixtures/mobile-test-helpers.cjs');
+} = require('@dsh-mobile/test-fixtures/mobile-test-helpers.cjs');
 
 const { MobileClient } = require('../src/api/client.ts');
 const { utf8Decode } = require('../src/core/bytes.ts');

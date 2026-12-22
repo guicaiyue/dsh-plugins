@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { ChatScreen } from '../screens/ChatScreen';
 import { ConnectScreen } from '../screens/ConnectScreen';
+import { LocalWebScreen } from '../screens/LocalWebScreen';
 import { SessionsScreen } from '../screens/SessionsScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { SchedulesScreen } from '../screens/SchedulesScreen';
@@ -52,6 +53,7 @@ function ConnectNavigator() {
   return (
     <Stack.Navigator initialRouteName="Connect" screenOptions={screenOptions}>
       <Stack.Screen name="Connect" component={ConnectScreen} />
+      <Stack.Screen name="LocalWeb" component={LocalWebScreen} />
     </Stack.Navigator>
   );
 }

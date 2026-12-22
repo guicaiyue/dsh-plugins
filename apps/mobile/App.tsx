@@ -13,6 +13,7 @@ import { RootNavigator } from './src/navigation/RootNavigator';
 import { UploadEventBridge } from './src/screens/components/upload/UploadEventBridge';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { AppProvider } from './src/state/AppContext';
+import { LocalRuntimeProvider } from './src/state/LocalRuntimeContext';
 import { isOnboardingDone } from './src/storage/onboardingStore';
 import { ThemeProvider, useTheme } from './src/theme';
 
@@ -54,15 +55,17 @@ function AppGate() {
   }
   return (
     <AppProvider>
-      <UploadEventBridge navigationRef={navigationRef} navReady={navReady} />
-      <NavigationContainer
-        ref={navigationRef}
-        theme={theme.navigation}
-        onReady={() => setNavReady(true)}
-      >
-        <StatusBar barStyle={theme.statusBarStyle} />
-        <RootNavigator />
-      </NavigationContainer>
+      <LocalRuntimeProvider>
+        <UploadEventBridge navigationRef={navigationRef} navReady={navReady} />
+        <NavigationContainer
+          ref={navigationRef}
+          theme={theme.navigation}
+          onReady={() => setNavReady(true)}
+        >
+          <StatusBar barStyle={theme.statusBarStyle} />
+          <RootNavigator />
+        </NavigationContainer>
+      </LocalRuntimeProvider>
     </AppProvider>
   );
 }

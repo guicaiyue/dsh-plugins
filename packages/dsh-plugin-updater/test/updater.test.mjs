@@ -64,9 +64,12 @@ test('versions: parse, prerelease ordering, invalid input', () => {
 test('config: defaults, invalid values fallback, custom managed', () => {
   const defaults = normalizeConfig(undefined)
   assert.equal(defaults.repo, REPO)
-  assert.equal(defaults.managed.length, 7)
+  assert.equal(defaults.managed.length, 8)
   assert.equal(defaults.managed[0].name, '@xirizhi/dsh-leftpanel')
   assert.equal(defaults.managed.some((entry) => entry.name === 'dsh-cockpit'), true)
+  const design = defaults.managed.find((entry) => entry.dir === 'dsh-design-system')
+  assert.equal(design.name, 'dsh-design-system')
+  assert.equal(design.pack, 'dsh-design-system')
   // 按 dir 找而不是按下标：多一条托管项时这条不会跟着挪。
   const vault = defaults.managed.find((entry) => entry.dir === 'dsh-credentials-vaultwarden')
   assert.equal(vault.name, '@xirizhi/dsh-credentials-vaultwarden')

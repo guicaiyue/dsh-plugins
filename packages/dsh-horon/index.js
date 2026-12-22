@@ -16,7 +16,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { applyHarness, hooksEnabled } from './harness.js'
-import { DEFAULT_KB_DIR, validateKbDir, renderKbSkill } from './kb.js'
+import { DEFAULT_PROJECT_DIR, validateProjectDir, renderProjectSkill } from './project.js'
 import {
   ensureLocalRuntime,
   localEnv,
@@ -115,8 +115,8 @@ const EDITABLE = new Set([
   'python',
   'hooks',
   'skills',
-  'kb',
-  'kbDir',
+  'project',
+  'projectDir',
   ...MODEL_ENV_KEYS,
 ])
 
@@ -145,19 +145,19 @@ function settings(config) {
   const local = localSettings(c)
   const models = modelSettings(c)
 
-  let kb = c.kb !== false
-  let kbDir = DEFAULT_KB_DIR
-  const hasKbDir =
-    c.kbDir !== undefined &&
-    c.kbDir !== null &&
-    !(typeof c.kbDir === 'string' && c.kbDir.trim() === '')
-  if (hasKbDir) {
+  let project = c.project !== false
+  let projectDir = DEFAULT_PROJECT_DIR
+  const hasProjectDir =
+    c.projectDir !== undefined &&
+    c.projectDir !== null &&
+    !(typeof c.projectDir === 'string' && c.projectDir.trim() === '')
+  if (hasProjectDir) {
     try {
-      kbDir = validateKbDir(c.kbDir)
+      projectDir = validateProjectDir(c.projectDir)
     } catch (error) {
-      log(`kb is off: invalid kbDir ${JSON.stringify(c.kbDir)} (${error?.message ?? error})`)
-      kb = false
-      kbDir = DEFAULT_KB_DIR
+      log(`project is off: invalid projectDir ${JSON.stringify(c.projectDir)} (${error?.message ?? error})`)
+      project = false
+      projectDir = DEFAULT_PROJECT_DIR
     }
   }
 
@@ -170,9 +170,9 @@ function settings(config) {
     localDir: local.localDir,
     local,
     skills: c.skills ?? true,
-    kb,
-    kbDir,
-    kbMissLog: path.join(local.localDir, 'kb-miss.jsonl'),
+    project,
+    projectDir,
+    projectMissLog: path.join(local.localDir, 'project-miss.jsonl'),
     models,
   }
 }
@@ -295,8 +295,8 @@ function readableConfig(config) {
   return {
     dataDir: c.dataDir,
     proxy: c.proxy,
-    kb: c.kb !== false,
-    kbDir: c.kbDir,
+    project: c.project !== false,
+    projectDir: c.projectDir,
     HORON_EMBEDDING_BASE_URL: c.HORON_EMBEDDING_BASE_URL,
     HORON_EMBEDDING_MODEL: c.HORON_EMBEDDING_MODEL,
     HORON_EMBEDDING_DIMENSIONS: c.HORON_EMBEDDING_DIMENSIONS,
@@ -782,84 +782,355 @@ function parseSkill(raw, file) {
   }
 }
 
-function registerSkills(ctx, { skills, kb, kbDir }) {
-  if (!skills && !kb) return
-  const memorySkill = path.join(HERE, 'horon-memory', 'SKILL.md')
-  if (skills && !existsSync(memorySkill)) {
-    log(`skills are on but ${memorySkill} does not exist; horon-memory is not registered`)
-    if (!kb) return
+const MEMORY_SKILL_DESCRIPTION =
+  '需要跨会话背景（历史判断、偏好、本机或跨项目事实）或要读写 Horon 记忆节点时阅读。'
+const PROJECT_SKILL_DESCRIPTION =
+  '定位功能、修改代码、调研、排查报错之前先查项目知识，可以直达相关文件、少翻代码。新增或修改功能后，同步维护知识库。'
+
+// The upstream manual tells the model to run `login` at the start of every session. This plugin no
+// longer does it for the model, so rewrite that one bullet instead of forking the whole manual.
+const LOGIN_SENTENCE =
+  /- \*\*每次新会话（包括上下文压缩之后）\*\*，先运行 `login`，在线离线都要运行。/
+
+function horonSkillFile(sourceDir) {
+  const candidates = [
+    path.join(sourceDir, '.agents', 'skills', 'horon-cli', 'SKILL.md'),
+    path.join(HERE, 'skills', 'horon-cli', 'SKILL.md'),
+  ]
+  for (const file of candidates) if (existsSync(file)) return file
+  return null
+}
+
+// Circuit building and graph governance are maintenance work: the normal model never gets the
+// commands for them (`set role` / `tool_guard` / `compile` / `create_tag` are not in NORMAL_COMMANDS),
+// so the manual's how-to sections would only teach operations it cannot perform. Replace them with
+// the part it does need: obey runtime reminders/blocks, and keep writing observations as text.
+const MANUAL_CUTS = [
+  {
+    from: '## 四种角色',
+    to: '# 2. 保存、组织和读取知识',
+    replacement:
+      '## 四种角色\n\n' +
+      '你只写 `plain` 节点（知识、实体、项目说明）。`sensor` / `logic` / `guard` 由 Horon 后台维护，你在 `read_concept` 题头里可能看到它们；读到提醒就遵守、被拦就停，不要改它们的属性。',
+  },
+  {
+    from: '## 自省',
+    to: '## Tag\n',
+    replacement:
+      '## 自省\n\n' +
+      '现场只追加原始记录；被批评或被纠正的当下不写解释。读记录、改写「当前判断」、合并旧记录不在你的职责里。',
+  },
+  {
+    from: '#### 2. 电路节点与 Tag',
+    to: '#### 3. 自检与改名',
+    replacement: '',
+  },
+  {
+    from: '## Tag\n',
+    to: '## 检索与阅读',
+    replacement:
+      '## Tag\n\n' +
+      '> Tag 由 Horon 后台维护。你只能把节点挂到已有 Tag（`["add", "<节点>", "tag", "<Tag>"]`）。\n',
+  },
+  {
+    from: '# 3. 电路：把靠自觉记不住的事做成膝跳反射',
+    to: '## 被守卫拦截时',
+    replacement:
+      '# 3. 电路与治理（由 Horon 后台维护）\n\n' +
+      '> 电路（sensor / logic / guard）与 Tag、插件的创建和配置，都由 Horon 后台维护，不在你的职责里。你只要遵守运行时注入的提醒与拦截；观察照第 2 节写进节点正文。',
+  },
+  {
+    from: '# 4. 图谱维护与插件',
+    to: '## 节点超长',
+    replacement:
+      '',
+  },
+  {
+    from: '## 节点超长',
+    to: '## 模型与现实的校正',
+    replacement:
+      '# 4. 节点超长\n\n' +
+      '正文超长会提示（8192 B 预警、12288 B 硬上限）：拆成两个节点或删掉重复内容；拆不动就停下，不要硬写。',
+  },
+  {
+    from: '## 模型与现实的校正',
+    to: null,
+    replacement: '',
+  },
+]
+
+function cutManualSection(body, { from, to, replacement }) {
+  const start = body.indexOf(from)
+  if (start === -1) return body
+  const end = to === null ? body.length : body.indexOf(to, start + from.length)
+  if (end === -1) return body
+  const tail = body.slice(end)
+  return `${body.slice(0, start)}${replacement}${replacement && tail ? '\n\n' : ''}${tail}`
+}
+
+// Drop one bullet/paragraph: everything from `from` to the blank line after it.
+function cutManualParagraph(body, from) {
+  const start = body.indexOf(from)
+  if (start === -1) return body
+  const end = body.indexOf('\n\n', start)
+  if (end === -1) return body.slice(0, start)
+  return `${body.slice(0, start)}\n${body.slice(end + 2)}`
+}
+
+// Commands the normal tool does not expose still have stale mentions in the manual:
+// `list_concepts` / `place` / `cut` and the circuit skill link. The normal surface is
+// create / update / add / set / delete on plain memory nodes only.
+const LIST_CONCEPTS_ROW =
+  '| Tag（或全库清单） | `list_concepts [--tag "Tag 表达式"]` | 全库或包含指定 Tag 成员的节点清单（支持 `TagA & TagB`、`TagA \\| TagB`） |'
+const LIST_TAGS_ROW = '| Tag | `list_tags` | 已有 Tag 名 |'
+const CIRCUIT_ROW_CELL =
+  '光写 `plain` 下次动手前不会自己想起来读——打开 [horon-circuit](../horon-circuit/SKILL.md) 搭成膝跳反射（见第 3 节）'
+const CIRCUIT_ROW_CELL_REPLACEMENT =
+  '光写 `plain` 下次动手前不会自己想起来读——把「下次遇到这个情境先做什么」写进节点正文。'
+const GUARD_TAIL =
+  '缺前置就先把那一步做完；规则过时或误伤时，读 [horon-circuit](../horon-circuit/SKILL.md) 修正它；需要人类授权时，告诉用户卡在哪里。'
+const GUARD_TAIL_REPLACEMENT =
+  '缺前置就先把那一步做完；规则过时或误伤时，告诉用户卡在哪里。'
+const RECORD_TAIL = '长文本和多行文本用对应的文件参数。'
+const DELETE_NOTE =
+  '删除：`delete <节点>` 删整个节点；`delete <节点> name|tag <值>` 删别名或 Tag；`delete <节点> when_to_read` 清书腰。'
+
+// The upstream manual lets a project node hold the repository's own knowledge. That knowledge now
+// lives in the project section below, so point the node at it instead of leaving both statements.
+// Renaming checks (`suggest_name`, `audit --concept`) are maintenance commands too.
+const SUGGEST_SENTENCE =
+  '- **检查现名时可以用 `suggest_name <节点>`**：候选只供参考，自己挑或改，改完跑 `audit --concept <节点>`。'
+const SUGGEST_REPLACEMENT =
+  '- **名字检查不在你的职责里**：你只需保证名字符合上面的规则；读到名字与正文不符，当场改名。'
+
+const PROJECT_NODE_SENTENCE =
+  '例如，一个项目节点可以汇集项目目的、相关知识、执行路线和成果入口；一个状态节点可以表达某项工作是否达到判定标准。'
+const PROJECT_NODE_REPLACEMENT =
+  '例如，一个项目节点可以汇集项目目的、执行路线和成果入口，以及指向项目知识库（`horon-project` skill）的指针；项目自身的架构、环境、模块与踩坑放项目知识库，不放这里。一个状态节点可以表达某项工作是否达到判定标准。'
+
+const BOOT_LIST_SENTENCE = '修改启动清单用 `add/delete <节点> tag boot`。'
+
+const ENTRY_HEADING = '## 调用入口'
+const ENTRY_NOTE =
+  '## 调用入口\n\n> 本插件里，下文所有 `python frontend/cli.py <命令>` 都改用 `horon` 工具执行：args 就是命令后面的参数，一项一个；不要用终端跑 python。'
+
+function renderHoronSkill(raw) {
+  let body = parseSkill(raw, 'horon-cli').content
+  body = body.replace(
+    LOGIN_SENTENCE,
+    '- **需要跨会话背景（boot 节点、最近改动）时自己运行 `login`**（插件不再自动执行）：',
+  )
+  body = body.replace(BOOT_LIST_SENTENCE, '')
+  body = body.replace(SUGGEST_SENTENCE, SUGGEST_REPLACEMENT)
+  body = body.replace(PROJECT_NODE_SENTENCE, PROJECT_NODE_REPLACEMENT)
+  body = body.replace(ENTRY_HEADING, ENTRY_NOTE)
+  body = cutManualParagraph(body, '- **在线与离线**：')
+  for (const cut of MANUAL_CUTS) body = cutManualSection(body, cut)
+  // The circuit-naming subsection is gone, so the remaining naming section becomes number 2.
+  body = body.replace('#### 3. 自检与改名', '#### 2. 自检与改名')
+  body = body.replace(LIST_CONCEPTS_ROW, LIST_TAGS_ROW)
+  body = body.replace('Tag 成员列表', '`list_tags` 里的 Tag')
+  body = body.replace(CIRCUIT_ROW_CELL, CIRCUIT_ROW_CELL_REPLACEMENT)
+  body = body.replace(GUARD_TAIL, GUARD_TAIL_REPLACEMENT)
+  body = cutManualSection(body, {
+    from: '推荐一般不用手动管',
+    to: '### 怎样拉取记忆',
+    replacement: '推荐一般不用手动管，自动共读会慢慢长出来。',
+  })
+  body = body.replace(RECORD_TAIL, `${RECORD_TAIL}\n\n${DELETE_NOTE}`)
+  return body.trimEnd()
+}
+
+function skillCandidate({ name, description, locator }) {
+  return {
+    name,
+    description,
+    invocation: { modelInvocable: true, userInvocable: true },
+    provider: SKILL_PROVIDER,
+    source: 'bundled',
+    rank: SKILL_RANK,
+    resourceBase: { kind: 'directory', path: path.dirname(locator).split(path.sep).join('/') },
+    locator,
   }
-  const kbTemplate = path.join(HERE, 'horon-kb', 'SKILL.md')
-  const kbDirectory = path.join(HERE, 'horon-kb').split(path.sep).join('/')
+}
+
+function registerSkills(ctx, { skills, project, projectDir, sourceDir }) {
+  if (!skills) return
+  const projectTemplate = path.join(HERE, 'horon-project', 'SKILL.md')
   const provider = {
     name: SKILL_PROVIDER,
     async list(options) {
       const candidates = []
-      if (skills && existsSync(memorySkill)) {
+      const memoryFile = horonSkillFile(sourceDir)
+      if (memoryFile) {
         try {
-          const skill = parseSkill(
-            await fs.readFile(memorySkill, { encoding: 'utf8', signal: options?.signal }),
-            memorySkill,
+          await fs.access(memoryFile)
+          candidates.push(
+            skillCandidate({
+              name: 'horon-cli',
+              description: MEMORY_SKILL_DESCRIPTION,
+              locator: memoryFile,
+            }),
           )
-          if (skill.description) {
-            candidates.push({
-              name: skill.name ?? 'horon-memory',
-              description: skill.description,
-              invocation: { modelInvocable: true, userInvocable: true },
-              provider: SKILL_PROVIDER,
-              source: 'bundled',
-              rank: SKILL_RANK,
-              resourceBase: {
-                kind: 'directory',
-                path: path.join(HERE, 'horon-memory').split(path.sep).join('/'),
-              },
-              locator: memorySkill,
-            })
-          }
         } catch {
-          // Missing or malformed normal memory skill: skip it.
+          // Missing manual: skip only the memory skill.
         }
       }
-      if (kb) {
+      if (project) {
         try {
-          const skill = parseSkill(
-            await fs.readFile(kbTemplate, { encoding: 'utf8', signal: options?.signal }),
-            kbTemplate,
+          await fs.access(projectTemplate)
+          candidates.push(
+            skillCandidate({
+              name: 'horon-project',
+              description: PROJECT_SKILL_DESCRIPTION,
+              locator: projectTemplate,
+            }),
           )
-          if (skill.description) {
-            const skillName = skill.name ?? 'horon-kb'
-            const duplicate = candidates.findIndex((candidate) => candidate.name === skillName)
-            if (duplicate !== -1) candidates.splice(duplicate, 1)
-            candidates.push({
-              name: skillName,
-              description: skill.description,
-              invocation: { modelInvocable: true, userInvocable: true },
-              provider: SKILL_PROVIDER,
-              source: 'bundled',
-              rank: SKILL_RANK,
-              resourceBase: { kind: 'directory', path: kbDirectory },
-              locator: { kind: 'kb' },
-            })
-          }
         } catch {
-          // Missing or malformed template: skip only horon-kb.
+          // Missing template: skip only the project skill.
         }
       }
       return candidates
     },
     async get(candidate, options) {
-      if (candidate.locator?.kind === 'kb') {
-        const { rank: _rank, locator: _locator, ...summary } = candidate
-        const raw = await fs.readFile(kbTemplate, { encoding: 'utf8', signal: options?.signal })
-        const body = parseSkill(raw, kbTemplate).content
-        return { ...summary, content: renderKbSkill(body, { cwd: options?.cwd, kbDir }) }
-      }
       const { rank: _rank, locator, ...summary } = candidate
       const raw = await fs.readFile(locator, { encoding: 'utf8', signal: options?.signal })
-      return { ...summary, content: parseSkill(raw, locator).content }
+      const content =
+        candidate.name === 'horon-project'
+          ? renderProjectSkill(parseSkill(raw, locator).content, {
+              cwd: options?.cwd,
+              projectDir,
+            })
+          : renderHoronSkill(raw)
+      return { ...summary, content }
     },
   }
   ctx.inject(['skills'], (skillsCtx) => skillsCtx.skills.registerProvider(() => provider))
+}
+
+const CONSOLE_WEB = path.join(HERE, 'web')
+const CONSOLE_API = path.join(HERE, 'console_api.py')
+const CONSOLE_TIMEOUT_MS = 120000
+const CONSOLE_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.json': 'application/json; charset=utf-8',
+  '.woff2': 'font/woff2',
+  '.map': 'application/json; charset=utf-8',
+}
+
+// The Horon console page (first-party source in web/, no build step) with its api/* requests
+// answered from the local runtime database by console_api.py. No Horon HTTP service is involved.
+async function serveConsoleFile(res, rel) {
+  let decoded
+  try {
+    decoded = decodeURIComponent(rel)
+  } catch {
+    res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' })
+    res.end('bad request')
+    return
+  }
+  if (decoded.includes('\0') || decoded.includes('\\')) {
+    res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' })
+    res.end('bad request')
+    return
+  }
+  const file = path.resolve(CONSOLE_WEB, decoded)
+  if (file !== CONSOLE_WEB && !file.startsWith(CONSOLE_WEB + path.sep)) {
+    res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' })
+    res.end('bad request')
+    return
+  }
+  let data
+  try {
+    data = await fs.readFile(file)
+  } catch {
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
+    res.end('not found')
+    return
+  }
+  res.writeHead(200, {
+    'content-type': CONSOLE_TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream',
+    'cache-control': 'no-cache',
+  })
+  res.end(data)
+}
+
+async function handleConsoleApi(s, req, res, incoming, tail) {
+  const method = (req.method ?? 'GET').toUpperCase()
+  const query = incoming.searchParams
+  const parts = tail.split('/').filter(Boolean)
+  const first = parts[0]
+  const session = query.get('session_id') ?? ''
+  let args = null
+  if (method === 'GET') {
+    if (parts.length === 1 && first === 'sessions') args = ['sessions']
+    else if (parts.length === 1 && first === 'graph') args = ['graph', session]
+    else if (parts.length === 2 && first === 'concepts' && parts[1] === 'search') args = ['search', query.get('q') ?? '']
+    else if (parts.length === 2 && first === 'concepts') args = ['concept', parts[1], session]
+    else if (parts.length === 2 && first === 'neighborhood') args = ['neighborhood', parts[1], session]
+    else if (parts.length === 1 && first === 'reviews') args = ['reviews']
+  } else if (method === 'POST') {
+    req.resume?.()
+    if (parts.length === 3 && first === 'reviews' && parts[2] === 'approve') args = ['approve', parts[1]]
+    else if (parts.length === 3 && first === 'reviews' && parts[2] === 'rollback') args = ['rollback', parts[1]]
+    else if (parts.length === 1 && first === 'audit') args = ['audit']
+  }
+  if (args === null) {
+    sendJson(res, 404, { detail: 'not found' })
+    return
+  }
+  try {
+    const state = await ensureLocalRuntime(s.local, s.models, log, { wait: true })
+    if (!state.ready) {
+      sendJson(res, 503, { detail: 'Horon runtime is not ready' })
+      return
+    }
+    const result = await runLocalScript(s.local, s.models, CONSOLE_API, args, {
+      timeoutMs: CONSOLE_TIMEOUT_MS,
+    })
+    if (result.timedOut === true) {
+      sendJson(res, 504, { detail: 'console API timed out' })
+      return
+    }
+    if (result.code !== 0) {
+      const detail = (result.err || result.out || 'console API failed').trim().slice(-800)
+      sendJson(res, 500, { detail })
+      return
+    }
+    let payload
+    try {
+      payload = JSON.parse(result.out)
+    } catch {
+      sendJson(res, 502, { detail: 'console API returned invalid JSON' })
+      return
+    }
+    if (payload === null || typeof payload !== 'object' || typeof payload.status !== 'number') {
+      sendJson(res, 502, { detail: 'console API returned an unexpected shape' })
+      return
+    }
+    sendJson(res, payload.status, payload.body ?? null)
+  } catch (error) {
+    sendJson(res, 500, { detail: String(error?.message ?? error) })
+  }
+}
+
+async function handleConsole(s, req, res, incoming) {
+  const rest = incoming.pathname.slice(ROUTE.length)
+  if (rest === '') {
+    res.writeHead(302, { location: `${ROUTE}/${incoming.search}`, 'cache-control': 'no-store' })
+    res.end()
+    return
+  }
+  if (rest.startsWith('/api/')) {
+    return handleConsoleApi(s, req, res, incoming, rest.slice('/api/'.length))
+  }
+  const rel = rest === '/' ? 'index.html' : rest.replace(/^\/+/, '')
+  return serveConsoleFile(res, rel)
 }
 
 function registerApiRoute(ctx, config, s) {
@@ -885,8 +1156,7 @@ function registerApiRoute(ctx, config, s) {
             if (incoming.pathname.startsWith(API_PREFIX)) {
               return handleApi(ctx, config, s, req, res, incoming)
             }
-            res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
-            res.end('Horon console is not served in local (service-less) mode.\n')
+            return handleConsole(s, req, res, incoming)
           },
         }),
       'dsh-horon: API route',
@@ -903,9 +1173,9 @@ export function apply(ctx, config) {
     root: s.root,
     python: s.python,
     stats: harnessStats,
-    kb: s.kb,
-    kbDir: s.kbDir,
-    kbMissLog: s.kbMissLog,
+    project: s.project,
+    projectDir: s.projectDir,
+    projectMissLog: s.projectMissLog,
     env: localEnv(s.local, s.models),
     ensureRuntime: async () => {
       await credentialReady
@@ -941,8 +1211,13 @@ export function apply(ctx, config) {
   }
   applyHarness(ctx, harnessConfig)
   registerApiRoute(ctx, config, s)
-  if (s.skills || s.kb)
-    registerSkills(ctx, { skills: s.skills, kb: s.kb, kbDir: s.kbDir })
+  if (s.skills)
+    registerSkills(ctx, {
+      skills: s.skills,
+      project: s.project,
+      projectDir: s.projectDir,
+      sourceDir: s.local.sourceDir,
+    })
   if (!s.local.sourceAvailable) {
     log(
       `local runtime source not found at ${s.local.sourceDir}; install a package with horon-src or set root`,

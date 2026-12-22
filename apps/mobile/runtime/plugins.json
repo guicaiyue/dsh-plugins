@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "profile": "web",
+  "source": {
+    "kind": "github-release",
+    "repo": "guicaiyue/dsh-plugins"
+  },
+  "install": [
+    "dsh-cockpit",
+    "@xirizhi/dsh-leftpanel",
+    "dsh-context-domains",
+    "dsh-design-system",
+    "@xirizhi/dsh-credentials-vaultwarden",
+    "@xirizhi/dsh-plugin-updater",
+    "dsh-archify-projects",
+    "dsh-horon"
+  ],
+  "exclude": [
+    "@xirizhi/dsh-mobile-plugin"
+  ]
+}

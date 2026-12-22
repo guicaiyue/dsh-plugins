@@ -3,13 +3,12 @@
  * 走协议 v2 验证 img-mock-1 的 base64 PNG、img-large 的 413 details.maxBytes、
  * 未知编号 404、缺失/空 id 400，以及 s-1 富文本消息里种入的图片 markdown。
  */
-/* eslint-env node */
 
 const {
   freePort,
   startMockHost,
   tailscaleSession,
-} = require('../../../packages/test-fixtures/mobile-test-helpers.cjs');
+} = require('@dsh-mobile/test-fixtures/mobile-test-helpers.cjs');
 
 const { MobileClient } = require('../src/api/client.ts');
 const { parseInline } = require('../src/core/markdown.ts');

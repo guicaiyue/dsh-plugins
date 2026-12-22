@@ -3,13 +3,12 @@
  * /session/answer-sources、/session/changes、/session/stop-summary 与
  * /session/delivery 的成功、空结果、turn 省略/指定与错误分支。
  */
-/* eslint-env node */
 
 const {
   freePort,
   startMockHost,
   tailscaleSession,
-} = require('../../../packages/test-fixtures/mobile-test-helpers.cjs');
+} = require('@dsh-mobile/test-fixtures/mobile-test-helpers.cjs');
 
 const { MobileClient } = require('../src/api/client.ts');
 

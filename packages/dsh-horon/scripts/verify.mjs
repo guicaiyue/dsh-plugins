@@ -35,7 +35,7 @@ function run(cmd, args, opts = {}) {
 for (const file of [
   'index.js',
   'harness.js',
-  'kb.js',
+  'project.js',
   'local.js',
   'env.js',
   'model-env.js',
@@ -51,7 +51,7 @@ for (const file of [
 
 const OLD_BRAND = ['hel', 'lo'].join('')
 const oldBrand = new RegExp(OLD_BRAND, 'i')
-for (const file of ['kb.js', 'horon-kb/SKILL.md', 'index.js', 'harness.js', 'README.md', 'AGENTS.md']) {
+for (const file of ['project.js', 'index.js', 'harness.js', 'README.md', 'AGENTS.md']) {
   let text
   try {
     text = fs.readFileSync(path.join(PLUGIN, file), 'utf8')
@@ -66,13 +66,44 @@ for (const file of ['kb.js', 'horon-kb/SKILL.md', 'index.js', 'harness.js', 'REA
 }
 
 {
-  const skill = fs.readFileSync(path.join(PLUGIN, 'horon-kb', 'SKILL.md'), 'utf8')
-  for (const placeholder of ['{{HORON_INDEX}}', '{{HORON_KB_DIR}}']) {
-    if (!skill.includes(placeholder)) fail(`horon-kb/SKILL.md is missing ${placeholder}`)
+  const project = fs.readFileSync(path.join(PLUGIN, 'project.js'), 'utf8')
+  for (const needle of ['docs/horon', 'PROJECT_INDEX_LIMIT', 'renderProjectSkill', 'runProject']) {
+    if (!project.includes(needle)) fail(`project.js is missing ${needle}`)
   }
-  for (const banned of ['allowed-tools', '!`']) {
-    if (skill.includes(banned)) fail(`horon-kb/SKILL.md must not contain ${banned}`)
+  for (const banned of ['horon-kb', 'HORON_KB_DIR']) {
+    if (project.includes(banned)) fail(`project.js must not mention ${banned}`)
   }
+  const index = fs.readFileSync(path.join(PLUGIN, 'index.js'), 'utf8')
+  if (!index.includes("name: 'horon-cli'")) fail('index.js must register the horon-cli skill')
+  if (!index.includes("name: 'horon-project'")) fail('index.js must register the horon-project skill')
+  for (const banned of ['horon-memory', 'horon-kb']) {
+    if (index.includes(banned)) fail(`index.js must not mention ${banned}`)
+  }
+  const projectSkill = fs.readFileSync(path.join(PLUGIN, 'horon-project', 'SKILL.md'), 'utf8')
+  for (const placeholder of ['{{HORON_INDEX}}', '{{HORON_PROJECT_DIR}}']) {
+    if (!projectSkill.includes(placeholder)) fail(`horon-project/SKILL.md is missing ${placeholder}`)
+  }
+}
+
+{
+  for (const file of [
+    'console_api.py',
+    'web/index.html',
+    'web/app.js',
+    'web/app.css',
+    'web/design-system.css',
+    'web/api.js',
+    'web/graph-view.js',
+    'web/dissection-view.js',
+    'web/review-view.js',
+  ]) {
+    if (!fs.existsSync(path.join(PLUGIN, file))) fail(`the console page needs ${file}`)
+  }
+  const index = fs.readFileSync(path.join(PLUGIN, 'index.js'), 'utf8')
+  for (const needle of ['console_api.py', 'CONSOLE_WEB']) {
+    if (!index.includes(needle)) fail(`index.js is missing ${needle} for the console page`)
+  }
+  run(process.execPath, ['scripts/sync-design-system.mjs', '--check'])
 }
 
 const lock = JSON.parse(fs.readFileSync(path.join(PLUGIN, 'horon.lock.json'), 'utf8'))
@@ -118,7 +149,7 @@ const packed = new Set(packInfo.files.map((f) => f.path))
 const required = [
   'index.js',
   'harness.js',
-  'kb.js',
+  'project.js',
   'local.js',
   'env.js',
   'model-env.js',
@@ -130,8 +161,7 @@ const required = [
   'requirements.lock.txt',
   'env.example',
   'cordis.patch.yml',
-  'horon-memory/SKILL.md',
-  'horon-kb/SKILL.md',
+  'horon-project/SKILL.md',
   'tag_plugins/记忆入库.py',
 ]
 for (const file of required) {

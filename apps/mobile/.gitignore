@@ -25,6 +25,8 @@ DerivedData
 # Android/IntelliJ
 #
 build/
+# …but the runtime build scripts live in runtime/build/ and must be committable
+!runtime/build/
 .idea
 .gradle
 local.properties

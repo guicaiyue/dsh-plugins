@@ -249,6 +249,28 @@ jobs:
           node - <<'NODE'
           const fs = require('node:fs');
           const path = require('node:path');
+          const enginePath = 'apps/mobile/runtime/engine.json';
+          if (!fs.existsSync(enginePath)) {
+            console.error(`缺少引擎真源 ${enginePath}：release-manifest.json 必须包含 engine 元数据，不能静默省略`);
+            process.exit(1);
+          }
+          let engine;
+          try {
+            engine = JSON.parse(fs.readFileSync(enginePath, 'utf8'));
+          } catch (err) {
+            console.error(`解析 ${enginePath} 失败：${err.message}`);
+            process.exit(1);
+          }
+          if (!engine || typeof engine !== 'object' || !engine.engine || !engine.node || !engine.pnpm
+            || !engine.engine.package || !engine.engine.version || !engine.node.version || !engine.pnpm.version) {
+            console.error(`${enginePath} 缺少必填字段（engine.package / engine.version / node.version / pnpm.version）`);
+            process.exit(1);
+          }
+          const targets = Array.isArray(engine.targets) ? engine.targets : [];
+          const releaseTarget =
+            targets.find((target) => target && target.abi === 'arm64-v8a') ||
+            targets.find((target) => target && target.id === engine.defaultTarget) ||
+            null;
           const manifest = {
             product: 'dsh-mobile-app',
             version: process.env.VERSION,
@@ -259,6 +281,18 @@ jobs:
             sha256: process.env.APK_SHA256,
             certificateSha256: process.env.CERT_SHA256,
             generatedAt: new Date().toISOString(),
+            engine: {
+              package: engine.engine.package,
+              version: engine.engine.version,
+              node: engine.node.version,
+              pnpm: engine.pnpm.version,
+              target: releaseTarget?.id ?? null,
+              rootfsSha256: releaseTarget?.rootfs?.sha256 ?? null,
+              prootSha256: releaseTarget?.proot?.sha256 ?? null,
+              zstdSha256: releaseTarget?.zstd?.sha256 ?? null,
+              patches: Array.isArray(engine.patches) ? engine.patches : [],
+              embedded: false,
+            },
           };
           fs.writeFileSync(path.join(process.env.OUT, 'release-manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
           console.log(JSON.stringify(manifest, null, 2));

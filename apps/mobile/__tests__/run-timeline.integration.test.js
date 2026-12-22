@@ -3,13 +3,12 @@
  * /session/run-timeline 的响应形状（buildRunTimeline / stepOfEntry）、
  * 轮次省略/指定（含 turn=0）、长会话任意轮、no-timeline 与错误分支。
  */
-/* eslint-env node */
 
 const {
   freePort,
   startMockHost,
   tailscaleSession,
-} = require('../../../packages/test-fixtures/mobile-test-helpers.cjs');
+} = require('@dsh-mobile/test-fixtures/mobile-test-helpers.cjs');
 
 const { MobileClient } = require('../src/api/client.ts');
 

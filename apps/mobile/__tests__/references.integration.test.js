@@ -3,13 +3,12 @@
  * 自包含启动 Tailscale 明文模式 mock-host.cjs，由 MobileClient 调两条 GET 路由，
  * 验证过滤/上限/原样 mention 与 400 bad-request 错误契约。
  */
-/* eslint-env node */
 
 const {
   freePort,
   startMockHost,
   tailscaleSession,
-} = require('../../../packages/test-fixtures/mobile-test-helpers.cjs');
+} = require('@dsh-mobile/test-fixtures/mobile-test-helpers.cjs');
 
 const { MobileClient, ApiError } = require('../src/api/client.ts');
 

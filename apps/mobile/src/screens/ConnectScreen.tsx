@@ -22,6 +22,7 @@ import {
   type ConnectErrorInfo,
   type ConnectErrorKind,
 } from '../state/AppContext';
+import { useLocalRuntime } from '../state/LocalRuntimeContext';
 import { useTheme, useThemedStyles, type AppTheme } from '../theme';
 
 const CONNECT_ERROR_KEY: Record<ConnectErrorKind, TranslationKey> = {
@@ -74,6 +75,7 @@ export function ConnectScreen() {
   const active = app.active ?? null;
   const setBackupBaseUrls = app.setBackupBaseUrls;
   const refreshConnection = app.refreshConnection;
+  const local = useLocalRuntime();
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
@@ -89,6 +91,36 @@ export function ConnectScreen() {
   const [connectError, setConnectError] = useState<ConnectErrorInfo | null>(
     null,
   );
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  const localBusy =
+    local.phase === 'checking' ||
+    local.phase === 'preparing' ||
+    local.phase === 'starting';
+  const localProgressKey =
+    local.phase === 'checking'
+      ? 'local.phase.checking'
+      : local.phase === 'starting'
+        ? 'local.phase.starting'
+        : 'local.phase.preparing';
+
+  const launchLocal = async () => {
+    if (localBusy) {
+      return;
+    }
+    setLocalError(null);
+    const outcome = await local.start();
+    if (outcome.ok) {
+      const state = navigation.getState();
+      if (state.routeNames?.includes('LocalWeb')) {
+        navigation.navigate('LocalWeb');
+      }
+      return;
+    }
+    if (outcome.error) {
+      setLocalError(outcome.error);
+    }
+  };
 
   const persistBackups = (next: string[]) => {
     setBackups(next);
@@ -201,6 +233,44 @@ export function ConnectScreen() {
         </View>
         <Text style={styles.title}>AI-HUB</Text>
         <Text style={styles.subtitle}>{t('screens.connectscreen.2')}</Text>
+
+        <View style={styles.localCard}>
+          <Text style={styles.localTitle}>{t('local.entry.title')}</Text>
+          <Text style={styles.localHint}>{t('local.entry.hint')}</Text>
+          {localBusy ? (
+            <Text style={styles.localProgress}>{t(localProgressKey)}</Text>
+          ) : null}
+          {local.phase === 'running' ? (
+            <Text style={styles.localProgress}>
+              {t('local.entry.running')}
+            </Text>
+          ) : null}
+          {local.version ? (
+            <Text style={styles.localVersion}>{local.version}</Text>
+          ) : null}
+          {localError || local.error ? (
+            <View style={styles.errorBox}>
+              <Text style={styles.errorText}>{localError || local.error}</Text>
+              <TapTarget
+                onPress={() => void launchLocal()}
+                disabled={localBusy}
+              >
+                <Text style={styles.retry}>{t('local.entry.retry')}</Text>
+              </TapTarget>
+            </View>
+          ) : null}
+          <PrimaryButton
+            label={
+              localBusy
+                ? t('local.entry.starting')
+                : t('local.entry.start')
+            }
+            onPress={() => void launchLocal()}
+            busy={localBusy}
+            disabled={localBusy}
+            style={styles.button}
+          />
+        </View>
 
         <View style={styles.card}>
           <Text style={styles.label}>{t('screens.connectscreen.3')}</Text>
@@ -400,6 +470,35 @@ const createStyles = (theme: AppTheme) => {
       borderRadius: radius.lg,
       borderWidth: 1,
       padding: 16,
+    },
+    localCard: {
+      backgroundColor: colors.surface,
+      borderColor: colors.accent,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      marginBottom: 16,
+      padding: 16,
+    },
+    localTitle: {
+      color: colors.text,
+      fontSize: 15,
+      fontWeight: '700',
+    },
+    localHint: {
+      color: colors.muted,
+      fontSize: 12,
+      lineHeight: 18,
+      marginTop: 8,
+    },
+    localProgress: {
+      color: colors.accent,
+      fontSize: 12,
+      marginTop: 10,
+    },
+    localVersion: {
+      color: colors.faint,
+      fontSize: 11,
+      marginTop: 4,
     },
     label: {
       color: colors.text,

@@ -67,6 +67,15 @@
         "@deepseek-ai/dsh-client-ui-layout",
         "@deepseek-ai/dsh-client-ui-sidebar"
       ]
+    },
+    "mobile": {
+      "tier": "partial",
+      "requires": [
+        "git",
+        "chromium",
+        "xdg-open"
+      ],
+      "notes": "移动端可做项目台账与建模，但 Git 感知、图表渲染和打开链接依赖桌面侧的 git、chromium 与 xdg-open。"
     }
   },
   "devDependencies": {

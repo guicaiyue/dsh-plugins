@@ -172,6 +172,9 @@ importers:
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
+      eslint-plugin-react-hooks:
+        specifier: 7.1.1
+        version: 7.1.1(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
       nx:
         specifier: 24.1.1
         version: 24.1.1(typescript@6.0.3)
@@ -242,6 +245,9 @@ importers:
       '@babel/runtime':
         specifier: ^7.25.0
         version: 7.29.20
+      '@dsh-mobile/test-fixtures':
+        specifier: workspace:*
+        version: link:../../packages/test-fixtures
       '@react-native-community/cli':
         specifier: 21.1.2
         version: 21.1.2(supports-color@7.2.0)(typescript@6.0.3)
@@ -510,24 +516,6 @@ importers:
       dsh-mobile-shell-win32-x64:
         specifier: 0.1.3
         version: 0.1.3
-      dsh-mobile-tailcat-darwin-arm64:
-        specifier: 1.1.12
-        version: 1.1.12
-      dsh-mobile-tailcat-darwin-x64:
-        specifier: 1.1.12
-        version: 1.1.12
-      dsh-mobile-tailcat-linux-arm64:
-        specifier: 1.1.12
-        version: 1.1.12
-      dsh-mobile-tailcat-linux-x64:
-        specifier: 1.1.12
-        version: 1.1.12
-      dsh-mobile-tailcat-win32-arm64:
-        specifier: 1.1.12
-        version: 1.1.12
-      dsh-mobile-tailcat-win32-x64:
-        specifier: 1.1.12
-        version: 1.1.12
 
   packages/dsh-plugin-updater: {}
 
@@ -4019,36 +4007,6 @@ packages:
 
   dsh-mobile-shell-win32-x64@0.1.3:
     resolution: {integrity: sha512-4TU+O7thr12JJ+Ij70kVTS5j28xgy9g9zcwSBNwj5o75IRLa6/hpjS3KY+93i1xVBmJgYD/y7hW4yQXlLO2qkw==}
-    cpu: [x64]
-    os: [win32]
-
-  dsh-mobile-tailcat-darwin-arm64@1.1.12:
-    resolution: {integrity: sha512-bZpfAf1ZsfgZJ/IXVdqoVbvwxZvqg3lX3mZ+wPz/zXOeJp8dHjwMOBRdd6+OFCOWGpcVaq9k7G4LQpw/GwxoFQ==}
-    cpu: [arm64]
-    os: [darwin]
-
-  dsh-mobile-tailcat-darwin-x64@1.1.12:
-    resolution: {integrity: sha512-Wu3Pn17EuNB/zAjrxSsHnoHBg6GlGkKjKwGSVqZBPF9qN48mgz9TTjbnemGCM+A2Xq3aq9i2oza5rw7URTEijQ==}
-    cpu: [x64]
-    os: [darwin]
-
-  dsh-mobile-tailcat-linux-arm64@1.1.12:
-    resolution: {integrity: sha512-o2KdN43CDAL5UY5rJ5yDOkTVFchavFOVTST6/X0UkAPr5NrWsCz/nNJReABEaSkPwiV5Yy5qskRSL31vMugvrg==}
-    cpu: [arm64]
-    os: [linux]
-
-  dsh-mobile-tailcat-linux-x64@1.1.12:
-    resolution: {integrity: sha512-wjzfYAYfC3D/Vy4YoaMJJ/BIjGMwm2Emdwys62AW/wBvHGpvHeVo5511g/NTq5NVcG7QmDlFWJqwA5PTWsxyIA==}
-    cpu: [x64]
-    os: [linux]
-
-  dsh-mobile-tailcat-win32-arm64@1.1.12:
-    resolution: {integrity: sha512-W30eROrhz+Qky2KIZwduuacFkbkUJRvQ9c20av6mhCLJcCEomZW14MIdFLbsmMdN++Rx2DrQoq/srlTux+EVqA==}
-    cpu: [arm64]
-    os: [win32]
-
-  dsh-mobile-tailcat-win32-x64@1.1.12:
-    resolution: {integrity: sha512-AnaBduDJoz9ptf4QCKxi2TiWdfJilu8xeSV+D00tsjVO7ANS6MurA6WO6ffE0eXc2sUkTDoAahjFd33bAIlNVw==}
     cpu: [x64]
     os: [win32]
 
@@ -11116,24 +11074,6 @@ snapshots:
   dsh-mobile-shell-win32-x64@0.1.3:
     optional: true
 
-  dsh-mobile-tailcat-darwin-arm64@1.1.12:
-    optional: true
-
-  dsh-mobile-tailcat-darwin-x64@1.1.12:
-    optional: true
-
-  dsh-mobile-tailcat-linux-arm64@1.1.12:
-    optional: true
-
-  dsh-mobile-tailcat-linux-x64@1.1.12:
-    optional: true
-
-  dsh-mobile-tailcat-win32-arm64@1.1.12:
-    optional: true
-
-  dsh-mobile-tailcat-win32-x64@1.1.12:
-    optional: true
-
   dunder-proto@1.0.1:
     dependencies:
       call-bind-apply-helpers: 1.0.2
@@ -11377,6 +11317,17 @@ snapshots:
       - '@typescript/native'
       - supports-color
       - tsrs
+
+  eslint-plugin-react-hooks@7.1.1(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0):
+    dependencies:
+      '@babel/core': 7.29.20(supports-color@7.2.0)
+      '@babel/parser': 7.29.20
+      eslint: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
+      hermes-parser: 0.25.1
+      zod: 4.6.7
+      zod-validation-error: 4.0.2(zod@4.6.7)
+    transitivePeerDependencies:
+      - supports-color
 
   eslint-plugin-react-hooks@7.1.1(eslint@8.57.1(supports-color@7.2.0))(supports-color@7.2.0):
     dependencies:
