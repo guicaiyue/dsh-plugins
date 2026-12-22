@@ -52,18 +52,19 @@ window.__ModuleLoader__.load({
 
     const GALLERY_CSS = `
 .dsg-root{display:flex;flex-direction:column;height:100%;min-height:0;background:var(--bg);color:var(--text);font:13px/1.55 var(--font-sans);}
-.dsg-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:16px 20px 10px;border-bottom:1px solid var(--border);flex:none;flex-wrap:wrap;}
+.dsg-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:24px 28px 20px;border-bottom:1px solid var(--border);background:var(--bg-elev);flex:none;flex-wrap:wrap;}
 .dsg-head-main{min-width:0;}
-.dsg-title{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em;color:var(--text);}
-.dsg-lede{margin:4px 0 0;max-width:720px;font-size:12px;line-height:1.6;color:var(--text-2);}
-.dsg-switch{display:flex;align-items:center;gap:8px;flex:none;}
+.dsg-title{margin:0;font-size:var(--fs-xl);font-weight:650;letter-spacing:-.025em;line-height:1.15;color:var(--text);}
+.dsg-lede{margin:8px 0 0;max-width:680px;font-size:var(--fs-xs);line-height:1.6;color:var(--text-2);}
+.dsg-switch{display:flex;align-items:center;gap:8px;flex:none;padding:6px 10px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--bg);}
 .dsg-switch-label{font-size:11px;color:var(--text-3);}
-.dsg-mode{font-size:11px;color:var(--text-3);white-space:nowrap;}
-.dsg-body{flex:1;min-height:0;overflow:auto;padding:18px 20px 32px;}
-.dsg-sec{margin:0 0 24px;}
-.dsg-sec>h2{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--text);}
+.dsg-mode{font-size:var(--fs-2xs);font-weight:500;color:var(--text-2);white-space:nowrap;}
+.dsg-body{flex:1;min-height:0;overflow:auto;padding:28px 28px 48px;}
+.dsg-body>div{max-width:1080px;margin:0 auto;}
+.dsg-sec{margin:0 0 40px;}
+.dsg-sec>h2{margin:0 0 6px;font-size:var(--fs-md);font-weight:650;letter-spacing:-.01em;color:var(--text);}
 .dsg-sec>h3{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--text);}
-.dsg-sec>p{margin:0 0 10px;font-size:12px;color:var(--text-2);}
+.dsg-sec>p{margin:0 0 16px;font-size:var(--fs-xs);color:var(--text-2);}
 .dsg-sws{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;}
 .dsg-sw{display:flex;align-items:center;gap:8px;min-width:0;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-sm);font-size:11px;color:var(--text-2);}
 .dsg-sw i{flex:none;width:22px;height:22px;border-radius:var(--r-xs);border:1px solid var(--border);}
@@ -75,7 +76,7 @@ window.__ModuleLoader__.load({
 .dsg-radius{display:block;width:36px;height:20px;background:var(--bg-elev);border:1px solid var(--border-strong);}
 .dsg-space{display:block;background:var(--accent);border-radius:2px;}
 .dsg-ctl{display:block;width:56px;background:var(--bg-hover);border:1px solid var(--border);border-radius:var(--r-sm);}
-.dsg-comp{margin:0 0 18px;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--bg-elev);}
+.dsg-comp{margin:0 0 20px;padding:16px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--bg-elev);box-shadow:0 1px 2px color-mix(in srgb,var(--text) 4%,transparent);}
 .dsg-comp>h3{margin:0 0 10px;font-size:12.5px;font-weight:600;color:var(--text);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;}
 .dsg-comp>h3 code{font:11px/1.4 var(--font-mono,ui-monospace,monospace);color:var(--text-3);}
 .dsg-comp>h3 span{font-weight:400;font-size:11px;color:var(--text-3);}
@@ -104,6 +105,7 @@ window.__ModuleLoader__.load({
 .dsg-set-card-name{font-size:13px;line-height:18px;font-weight:500;}
 .dsg-set-card-desc{font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .dsg-set-check{position:absolute;top:8px;right:8px;width:16px;height:16px;border-radius:999px;background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-primary-foreground);font-size:11px;line-height:16px;text-align:center;}
+@media (max-width:640px){.dsg-head{align-items:flex-start;padding:20px 18px 16px;gap:16px}.dsg-switch{max-width:100%;overflow:hidden}.dsg-mode{overflow:hidden;text-overflow:ellipsis}.dsg-body{padding:20px 18px 36px}.dsg-sec{margin-bottom:32px}}
 `
 
     function readDesignId() {
