@@ -30,6 +30,7 @@ window.__ModuleLoader__.load({
     const zh = {
       nav: '驾驶舱',
       title: '驾驶舱',
+      eyebrow: '工作台',
       subtitle: '各插件的页面集中在这里；点标签切换，页面保持独立。',
       tabsLabel: '驾驶舱页面',
       emptyTitle: '还没有可显示的页面',
@@ -40,6 +41,7 @@ window.__ModuleLoader__.load({
     const en = {
       nav: 'Cockpit',
       title: 'Cockpit',
+      eyebrow: 'Workspace',
       subtitle: 'Plugin pages collected in one place; switch tabs without leaving the cockpit.',
       tabsLabel: 'Cockpit pages',
       emptyTitle: 'No pages to show yet',
@@ -49,21 +51,24 @@ window.__ModuleLoader__.load({
 
     const CSS = `
 .dwc-root{display:flex;flex-direction:column;height:100%;min-height:0;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:13px/1.5 var(--dsw-font-family,inherit);}
-.dwc-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 20px 10px;border-bottom:1px solid var(--dsw-alias-border-l1);flex:none;}
-.dwc-title{margin:0;font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;}
-.dwc-sub{margin-top:3px;font-size:12px;color:var(--dsw-alias-label-tertiary);}
-.dwc-count{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary);padding-top:4px;}
-.dwc-tabs{display:flex;gap:4px;padding:8px 16px 0;border-bottom:1px solid var(--dsw-alias-border-l1);flex:none;overflow-x:auto;scrollbar-width:none;}
+.dwc-header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding:24px 28px 20px;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-surface);flex:none;}
+.dwc-heading{min-width:0;}
+.dwc-eyebrow{margin:0 0 5px;font-size:var(--fs-2xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--dsw-alias-label-tertiary);}
+.dwc-title{margin:0;font-size:var(--fs-xl);font-weight:650;letter-spacing:-.025em;line-height:1.15;}
+.dwc-sub{max-width:620px;margin-top:7px;font-size:var(--fs-xs);color:var(--dsw-alias-label-secondary);}
+.dwc-count{flex:none;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--r-pill);padding:4px 9px;font-size:var(--fs-2xs);font-weight:600;color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-base);}
+.dwc-tabs{display:flex;gap:2px;padding:8px 20px 0;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-surface);flex:none;overflow-x:auto;scrollbar-width:none;}
 .dwc-tabs::-webkit-scrollbar{height:0;}
-.dwc-tab{appearance:none;border:none;border-bottom:2px solid transparent;background:none;color:var(--dsw-alias-label-secondary);padding:7px 12px 8px;cursor:pointer;font:inherit;font-size:var(--fs-xs);white-space:nowrap;border-radius:6px 6px 0 0;}
+.dwc-tab{appearance:none;border:none;border-bottom:2px solid transparent;background:none;color:var(--dsw-alias-label-secondary);padding:8px 13px 9px;cursor:pointer;font:inherit;font-size:var(--fs-xs);white-space:nowrap;border-radius:var(--r-sm) var(--r-sm) 0 0;transition:background-color 120ms ease,color 120ms ease;}
 .dwc-tab:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary);}
 .dwc-tab:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-alias-state-business-primary);outline-offset:-2px;}
 .dwc-tab[aria-selected="true"]{color:var(--dsw-alias-label-primary);border-bottom-color:var(--dsw-alias-brand-primary);font-weight:600;}
-.dwc-content{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;}
+.dwc-content{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;background:var(--dsw-alias-bg-base);}
 .dwc-content>*{flex:1;min-height:0;}
 .dwc-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;flex:1;padding:40px 24px;text-align:center;color:var(--dsw-alias-label-secondary);}
 .dwc-empty-title{font-size:14px;font-weight:600;color:var(--dsw-alias-label-primary);}
 .dwc-empty-hint{max-width:420px;font-size:12px;line-height:1.6;color:var(--dsw-alias-label-tertiary);}
+@media (max-width:640px){.dwc-header{align-items:flex-start;padding:18px 18px 16px;gap:12px}.dwc-sub{max-width:none}.dwc-tabs{padding-left:12px;padding-right:12px}.dwc-count{margin-top:2px}}
 `
 
     function samePages(a, b) {
@@ -182,7 +187,8 @@ window.__ModuleLoader__.load({
           { className: 'dwc-header' },
           h(
             'div',
-            null,
+            { className: 'dwc-heading' },
+            h('div', { className: 'dwc-eyebrow' }, t('eyebrow')),
             h('h1', { className: 'dwc-title' }, t('title')),
             h('div', { className: 'dwc-sub' }, t('subtitle')),
           ),
