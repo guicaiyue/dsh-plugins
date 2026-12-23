@@ -10,7 +10,11 @@
  * 就不在 `activeModules` 里；**根行关掉时模块仍算活跃，但根行自己不活跃**——
  * 根行是浏览器侧总开关，它不活跃时页面一律不显示（调用方看 `rootActive`）。
  */
-import { REGISTRY_PATH } from './constants.ts'
+import { createTranslator, KERNEL_MESSAGES } from '@dsh-harness/kernel/browser'
+import { PAGE_SLOT, PAGE_TITLES_NAMESPACE, REGISTRY_PATH } from './constants.ts'
+import { localizePageLabels, mergePages, pagesFromSlotEntries } from './pages.ts'
+import type { CockpitPage, PageTitleLookup, SlotEntryLike } from './pages.ts'
+import type { CockpitStatus, CockpitStore } from './store.ts'
 
 /** 注册表载荷里本文件用到的字段（其它字段忽略）。 */
 export interface RegistryPayload {
@@ -69,4 +73,167 @@ export async function fetchRegistry(options: FetchRegistryOptions = {}): Promise
   })
   if (!response.ok) throw new Error(`registry HTTP ${String(response.status)}`)
   return (await response.json()) as RegistryPayload
+}
+
+/**
+ * 双来源（SH4）：驾驶舱的页面清单 = 注册表里的模块页面 **加上** 运行期 `cockpit.page` 槽里
+ * 旧插件登记的页面（`{ name, key, order, label }`）。M2 期间旧插件与新模块并存；SH5 删掉
+ * 旧 `dsh-cockpit` 后旧插件仍靠这条槽通道出现在新驾驶舱里（K13 的 10 页基线）。
+ *
+ * 合并规则见 `pages.ts` 的 `mergePages`：同 `key` **插槽/旧插件优先**（先注册者胜），
+ * 统一按 `order` / `label` / `key` 排序。`slots.subscribe(PAGE_SLOT)` 一有人登记/撤销就重算；`locale.subscribe` 负责
+ * 标签 thunk 随语言刷新（旧驾驶舱同样订阅）。所有 effect 都挂在调用方 `ctx` 上，可清理。
+ */
+export interface CockpitSourcesCtx {
+  readonly slots?:
+    | {
+        // `inject` / `register` 只为结构上接受 `CockpitCtx`（弱类型检测）；这里只用后两个。
+        inject?: unknown
+        register?: unknown
+        entriesOfSlot?: (slot: string) => readonly unknown[]
+        subscribe?: (slot: string, listener: () => void) => () => void
+      }
+    | undefined
+  readonly locale?:
+    | {
+        register?: (namespace: string, dictionaries: { zh: Record<string, string>; en: Record<string, string> }) => unknown
+        bind?: (namespace: string) => (key: string) => string
+        subscribe?: (listener: () => void) => () => void
+      }
+    | undefined
+  effect: (fn: () => (() => void) | void, label?: string) => unknown
+}
+
+/** 从 locale 服务读当前语言标签（有的实现叫 locale、有的叫 current）。 */
+function localeTag(locale: CockpitSourcesCtx['locale']): string | undefined {
+  const candidate = locale as { locale?: unknown; current?: unknown } | undefined
+  for (const value of [candidate?.locale, candidate?.current]) {
+    if (typeof value === 'string' && value !== '') return value
+  }
+  return undefined
+}
+
+/**
+ * 建页面标题查找：优先 DSH 的 `locale` 服务（把内核文案表的 `page.<key>.title` 注册进
+ * `dsh-harness:pages`，`bind` 出来的译者按当前语言取值）；没有 locale 服务时退回内核
+ * `createTranslator`（默认中文）。旧插件页面的 key 也在这张表里（旧包同口径），所以
+ * 「模块页 + 旧插件页」两种来源的标签走同一条本地化路径。
+ */
+function createPageTitleLookup(ctx: CockpitSourcesCtx): PageTitleLookup {
+  const locale = ctx.locale
+  if (locale !== undefined && typeof locale.register === 'function') {
+    const zh: Record<string, string> = {}
+    const en: Record<string, string> = {}
+    for (const [key, text] of Object.entries(KERNEL_MESSAGES)) {
+      if (!key.startsWith('page.') || !key.endsWith('.title')) continue
+      zh[key] = text.zh
+      en[key] = text.en
+    }
+    try {
+      ctx.effect(
+        () => locale.register?.(PAGE_TITLES_NAMESPACE, { zh, en }) as (() => void) | void,
+        'harness-shell: page title dictionaries',
+      )
+    } catch {
+      // locale 注册失败：走下面的内核兜底。
+    }
+    let bound: ((key: string) => string) | null = null
+    if (typeof locale.bind === 'function') {
+      try {
+        bound = locale.bind(PAGE_TITLES_NAMESPACE)
+      } catch {
+        bound = null
+      }
+    }
+    if (bound !== null) {
+      const translate = bound
+      return (key) => {
+        try {
+          const value = translate(key)
+          return typeof value === 'string' && value !== '' && value !== key && !value.startsWith(`${PAGE_TITLES_NAMESPACE}.`)
+            ? value
+            : null
+        } catch {
+          return null
+        }
+      }
+    }
+  }
+  const translator = createTranslator({ catalog: KERNEL_MESSAGES, locale: localeTag(locale) })
+  return (key) => (translator.has(key) ? translator.t(key) : null)
+}
+
+/** 注册表那一半的状态入口：读表成功 / 失败时由 `install.ts` 的 fetch effect 调用。 */
+export interface CockpitSources {
+  setRegistry(input: { rootActive: boolean; pages: readonly CockpitPage[] }): void
+  setError(detail: string): void
+}
+
+/** 建双来源页面状态：返回 `setRegistry` / `setError`，并在槽 / 语言变化时重算合并列表。 */
+export function createCockpitSources(ctx: CockpitSourcesCtx, store: CockpitStore): CockpitSources {
+  let status: CockpitStatus = 'loading'
+  let registryPages: readonly CockpitPage[] = []
+  let rootActive = true
+  let detail = ''
+
+  const lookupPageTitle = createPageTitleLookup(ctx)
+
+  function readSlotPages(): readonly CockpitPage[] {
+    try {
+      return pagesFromSlotEntries((ctx.slots?.entriesOfSlot?.(PAGE_SLOT) ?? []) as readonly SlotEntryLike[])
+    } catch {
+      return []
+    }
+  }
+
+  function publish(): void {
+    if (status === 'loading') {
+      store.set({ pages: [], status: 'loading', detail: '' })
+      return
+    }
+    if (status === 'error') {
+      store.set({ pages: [], status: 'error', detail })
+      return
+    }
+    // 根行是浏览器侧总开关：它不活跃时一页都不显示（旧插件槽里的页面同样不显示）。
+    // 槽里的页面（旧插件 + 入口登记的模块页面）优先：同 key 时保留先注册者。
+    // 注册表那一半的标签按当前 locale 本地化（`page.<key>.title`，没有词条的保留 label）；
+    // 槽里的条目标签由登记方给（入口的 thunk 也走同一个 locale 命名空间；旧插件自己本地化）。
+    const slotPages = readSlotPages()
+    const pages = rootActive
+      ? mergePages(slotPages, localizePageLabels(registryPages, lookupPageTitle))
+      : []
+    store.set({ pages, status: 'ready', detail: rootActive ? '' : 'root-row-inactive' })
+  }
+
+  // 槽上有人登记 / 撤销页面（入口登记模块页面、旧插件登记自己的页面）→ 重算标签栏。
+  // 注意：必须以方法形式调用（`this` 绑定到 slots 服务），不能先取出函数再调用——
+  // DSH 的 slots 服务在 `subscribe` 里读 `this._core`（SH4 隔离实测踩过）。
+  ctx.effect(() => {
+    if (typeof ctx.slots?.subscribe !== 'function') return undefined
+    const off = ctx.slots.subscribe(PAGE_SLOT, publish)
+    publish()
+    return off
+  }, 'harness-shell: cockpit page slot')
+
+  // 标签文案是 thunk（`label: () => t('nav')`）：切语言时重算（旧驾驶舱同样订阅）。
+  ctx.effect(() => {
+    if (typeof ctx.locale?.subscribe !== 'function') return undefined
+    return ctx.locale.subscribe(publish)
+  }, 'harness-shell: cockpit locale labels')
+
+  return {
+    setRegistry(input) {
+      status = 'ready'
+      registryPages = input.pages
+      rootActive = input.rootActive
+      detail = ''
+      publish()
+    },
+    setError(next) {
+      status = 'error'
+      detail = next
+      publish()
+    },
+  }
 }

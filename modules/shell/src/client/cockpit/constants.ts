@@ -26,6 +26,13 @@ export const PANEL_ORDER = 10
 export const LOCALE_NAMESPACE = 'dsh-harness:cockpit'
 
 /**
+ * 页面标签的 locale 命名空间（SH4）：页面标题文案（`page.<页面 key>.title`）由驾驶舱按
+ * 内核共享文案表 `KERNEL_MESSAGES` 注册；入口登记页面时的 `label` thunk 也从这里取当前语言
+ * （`dsh-harness` 入口里抄了同一个字符串，`packages/dsh-harness/test/entry.test.mjs` 校验一致）。
+ */
+export const PAGE_TITLES_NAMESPACE = 'dsh-harness:pages'
+
+/**
  * 根行注册的匿名只读注册表路由。
  * 单一真源是 `packages/dsh-harness/src/generated/modules.ts` 的 `REGISTRY_PATH`；
  * 模块不许 import 装配包（type:app 不是共享件），所以这里抄一份，并由

@@ -11,15 +11,31 @@
  * 而驾驶舱是页面容器（它自己声明 `cockpit.page` 子插槽并登记侧栏入口），不是页；
  * 它必须随入口一起加载。
  *
- * 外壳模块的浏览器贡献目前就是驾驶舱（`src/client/cockpit/`）；SH3 的左侧面板接进来时
- * 在这里再装一份即可。
+ * 两份贡献都在这里装（SH4 收口）：驾驶舱（`src/client/cockpit/`，页面容器 + 侧栏入口 +
+ * 标签栏）与左侧面板（`src/client/leftpanel/`，集合行 / 折叠 / 设置页）。左侧面板的
+ * `mountLeftpanel(ctx)` 由这里**调一次**，返回句柄的 `dispose()` 挂到 `ctx.effect` 上：
+ * 根行关掉时上下文销毁会把样式、插槽登记、注入的行与卡片一起摘掉，再打开时重建。
+ *
+ * 为什么不由入口直接 import 左侧面板：`type:app` 不许静态 import `modules/*`（边界规则），
+ * 入口只能走 `virtual:harness-client-modules` 这条构建期通道调用各模块的 `install(ctx)`。
  */
 import { installCockpit } from './cockpit/install.ts'
 import type { CockpitCtx } from './cockpit/install.ts'
+import { mountLeftpanel } from './leftpanel/index.ts'
+import type { LeftpanelClientCtx } from './leftpanel/index.ts'
 
-export type ShellClientCtx = CockpitCtx
+export type ShellClientCtx = CockpitCtx & LeftpanelClientCtx
 
-/** 外壳模块的浏览器安装器：装驾驶舱（侧栏入口 + `main` 面板 + 模块清单驱动的标签栏）。 */
+/** 外壳模块的浏览器安装器：装驾驶舱（侧栏入口 + `main` 面板 + 双来源标签栏）与左侧面板。 */
 export function install(ctx: ShellClientCtx): void {
   installCockpit(ctx)
+  ctx.effect(
+    () => {
+      const handle = mountLeftpanel(ctx)
+      return () => {
+        handle.dispose()
+      }
+    },
+    'harness-shell: left panel mount',
+  )
 }
