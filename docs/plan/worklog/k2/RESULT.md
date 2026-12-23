@@ -197,3 +197,101 @@ DEFAULT_MANAGED、DEFAULT_TARGETS、verify-runtime 严格模式 12 条）全部�
    M4 改包名导入后应删掉这两条，见 BLOCKED §2）。
 
 详见 `BLOCKED.md`。
+
+---
+
+# 第二轮（K2 独立检查两个真缺口修复）
+
+检查报告：`docs/plan/checks/k2/CHECK.md`。主验收全部可复现；本轮只修两条必修缺口，另两条
+（文档漂移、`allow` 按 import 串放行）按 lead 要求留给 R2 / M4，已在 `BLOCKED.md` 写清。
+
+## 缺口 1：boundaries 的 Nx inputs 不含 modules/libs 的 project.json
+
+**改动**：`tools/project.json` 的 `boundaries.inputs` 补
+`{workspaceRoot}/modules/*/project.json`、`{workspaceRoot}/modules/*/package.json`、
+`{workspaceRoot}/libs/*/project.json`、`{workspaceRoot}/libs/*/package.json`
+（`packages/*/project.json` 已在 `nx.json` 的 `workspaceBoundaries` 里）。
+
+**反向验证**（临时副本 `/home/xirizhi/work/tmp/2026-12-23/k2-fix-check`，`NX_DAEMON=false`，
+**不加 `--skip-nx-cache`**）：
+
+夹具：`libs/a`（`type:shared`）import `@dsh-harness/lib-b`（`libs/b`，`type:shared`）。
+
+```
+# 8.1 首次跑（写入缓存）
+$ NX_DAEMON=false pnpm -s nx run workspace-tools:boundaries
+✖ 11 problems (0 errors, 11 warnings)
+ NX   Successfully ran target boundaries for project workspace-tools
+  Cache:             0/1 hit (0%)                    exit=0
+
+# 8.2 再跑（命中缓存）
+$ NX_DAEMON=false pnpm -s nx run workspace-tools:boundaries
+ NX   Successfully ran target boundaries for project workspace-tools
+Nx read the output from the cache instead of running the command for 1 out of 1 tasks.
+  Cache:             1/1 hit (100%)                  exit=0
+
+# 8.3 只把 libs/b/project.json 的 tags 改成 ["type:plugin"]，同命令不 skip
+$ NX_DAEMON=false pnpm -s nx run workspace-tools:boundaries
+libs/a/index.js
+  1:1  error  A project tagged with "type:shared" can only depend on libs tagged with "type:shared"  @nx/enforce-module-boundaries
+✖ 12 problems (1 error, 11 warnings)
+ NX   Running target boundaries for project workspace-tools failed
+Failed tasks:
+- workspace-tools:boundaries
+                                                       exit=1
+
+# 8.4 把 tag 改回 type:shared，同命令不 skip
+  Cache:             1/1 hit (100%)                    exit=0
+```
+
+8.3 没有「read the output from the cache」，实际重跑了命令（耗时 11.9s）并报红；修复前同样操作
+会回放 8.1/8.2 的旧绿缓存（检查报告 3.1 已复现）。
+
+## 缺口 2：模块按包名 import 旧插件不触发 depConstraints
+
+**改动**：`tools/eslint.boundaries.config.mjs` 对 `modules/**` 增加 `no-restricted-imports`：
+
+- `paths`：9 个旧插件包名（8 个旧插件 + `@xirizhi/dsh-mobile-plugin`）；
+- `patterns`：这些包名的 `/**` 子路径，以及 `**/packages/dsh-*`、`**/packages/dsh-*/**`
+  （相对/绝对路径指向旧插件包也禁）；
+- 共享件（`@dsh-harness/*`、`@dsh-mobile/devtools`、`libs/*`）不在禁列。
+
+**反向验证**（同一副本，均不 skip）：
+
+```
+# modules/x/index.js: import 'dsh-horon'
+modules/x/index.js
+  1:1  error  'dsh-horon' import is restricted from being used. modules 不能依赖旧插件包（type:plugin）；模块只许依赖 type:shared 的共享件（libs/* 或 @dsh-harness/*）。  no-restricted-imports
+✖ 12 problems (1 error, 11 warnings)                  exit=1
+
+# import '@xirizhi/dsh-mobile-plugin'
+  1:1  error  '@xirizhi/dsh-mobile-plugin' import is restricted from being used. ...  no-restricted-imports
+exit=1
+
+# import '../../packages/dsh-horon/index.js'
+  1:1  error  Projects cannot be imported by a relative or absolute path, and must begin with a npm scope  @nx/enforce-module-boundaries
+  1:1  error  '../../packages/dsh-horon/index.js' import is restricted from being used by a pattern. ...  no-restricted-imports
+✖ 13 problems (2 errors, 11 warnings)                  exit=1
+
+# 改回共享库：import '@dsh-harness/lib-b'（libs/b）
+✖ 11 problems (0 errors, 11 warnings)
+ NX   Successfully ran target boundaries for project workspace-tools   exit=0
+```
+
+删掉 `modules/x`、`libs/a`、`libs/b` 后副本回到 baseline：exit 0（0 errors / 11 warnings）。
+
+## 第二轮最终数字（工作树）
+
+```
+$ pnpm -s nx run workspace-tools:boundaries --skip-nx-cache
+✖ 11 problems (0 errors, 11 warnings)
+ NX   Successfully ran target boundaries for project workspace-tools   exit=0
+
+$ pnpm -s nx run-many -t verify -p dsh-cockpit,dsh-leftpanel,dsh-design-system,dsh-context-domains,dsh-horon,dsh-plugin-updater,dsh-credentials-vaultwarden,dsh-archify-projects --outputStyle=static
+Tests 217 passed (217) | ℹ tests 110 | ℹ tests 360 | ℹ tests 83 | ℹ tests 34 | ℹ tests 14 | ℹ tests 69 | ℹ tests 15
+behaviour tests ok: tests 360, fail 0, skipped 0
+ NX   Successfully ran target verify for 8 projects and 11 tasks they depend on   exit=0
+```
+
+合计仍 **902 通过 / 0 失败 / 0 跳过**；`mobile-runtime`、mobile 测试 32/0/0、selftest 5/5
+在 verify 依赖链里照常通过。悬空软链已清（`node_modules` 当前 0 条）。

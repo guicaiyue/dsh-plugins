@@ -12,6 +12,10 @@
       },
       "inputs": [
         "workspaceBoundaries",
+        "{workspaceRoot}/modules/*/project.json",
+        "{workspaceRoot}/modules/*/package.json",
+        "{workspaceRoot}/libs/*/project.json",
+        "{workspaceRoot}/libs/*/package.json",
         "{workspaceRoot}/modules/**/*.{js,mjs,cjs,jsx,ts,tsx}",
         "{workspaceRoot}/libs/**/*.{js,mjs,cjs,jsx,ts,tsx}"
       ],
