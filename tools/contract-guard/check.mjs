@@ -36,9 +36,15 @@ function walk(absDir, out) {
 }
 
 const discovered = []
+const missingRoots = []
 for (const rootDir of scan.roots) {
   const absRoot = path.join(ROOT, rootDir)
-  if (!fs.existsSync(absRoot)) throw new Error(`扫描根目录不存在: ${rootDir}`)
+  // M2 will introduce modules/ and libs/ at the repo root; until then a
+  // missing root is skipped instead of failing the whole check.
+  if (!fs.existsSync(absRoot) || !fs.statSync(absRoot).isDirectory()) {
+    missingRoots.push(rootDir)
+    continue
+  }
   walk(absRoot, discovered)
 }
 
@@ -85,7 +91,11 @@ function checkDeclaredSource(entry, regex) {
 
 const failures = []
 
-console.log(`contract-guard: 扫描根 ${scan.roots.join(', ')}；源码文件 ${corpus.length} 个`)
+const rootLabel =
+  missingRoots.length > 0
+    ? `${scan.roots.join(', ')}（不存在的根跳过: ${missingRoots.join(', ')}）`
+    : scan.roots.join(', ')
+console.log(`contract-guard: 扫描根 ${rootLabel}；源码文件 ${corpus.length} 个`)
 console.log('')
 
 for (const entry of manifest.immutable) {

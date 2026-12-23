@@ -32,7 +32,7 @@ pnpm -s nx run contract-guard:verify
 {
   "schemaVersion": 1,
   "scan": {
-    "roots": ["packages"],
+    "roots": ["packages", "modules", "libs"],
     "extensions": [".js", ".mjs", ".ts", ".tsx", ".json", ".yml", ".md"],
     "excludeDirs": ["docs", "test", "tests", "node_modules", "coverage", "dist", ".git"],
     "excludeFiles": ["packages/dsh-design-system/client/client.js"]
@@ -72,7 +72,7 @@ pnpm -s nx run contract-guard:verify
 
 ## 扫描范围
 
-- 根目录固定为 `packages/`（八个旧插件所在的包）。
+- 扫描根由 `scan.roots` 决定：`packages/`、`modules/`、`libs/`（后两个是 M2 合包后仓库根下的新目录）。不存在的根会跳过而不是报错，所以在 `modules/`、`libs/` 尚未建立时也能正常跑。
 - 跳过目录名：`docs`、`test`、`tests`、`node_modules`、`coverage`、`dist`、`.git`。
 - 跳过文件：`scan.excludeFiles` 里列出的构建产物（目前是 `packages/dsh-design-system/client/client.js`，由 `src/client.js` 生成）。
 - 只扫描代码/配置扩展名，以及名为 `SKILL.md` 的运行时 skill 定义；`README.md` / `AGENTS.md` / 文档正文不算源码证据。
@@ -109,7 +109,7 @@ node tools/contract-guard/check.mjs; echo "exit=$?"          # 绿：exit 0
 
 ## M2 使用约定
 
-- 搬模块后先跑 `pnpm -s nx run contract-guard:verify`；文件搬移导致 `source.file` / `source.line` 变化时，更新 `identifiers.json` 并重新运行 `node tools/contract-guard/report.mjs`。
+- 搬模块后先跑 `pnpm -s nx run contract-guard:verify`；被搬文件的 `source.file` / `source.line` 需要同步更新成新位置，**值本身不变**。漏改时检查会报 `声明行 … 不含 …`，按提示改 `identifiers.json` 的 `source` 即可，再重新运行 `node tools/contract-guard/report.mjs`。
 - 不要为了让检查通过而删除 `immutable` 条目；确认可以断开的，写明迁移方式后再移到 `mutable`。
 - 新增对外标识时先加到 `identifiers.json`，再生成报告，不要直接手改 `docs/contracts/external-identifiers.md`。
 - `check.mjs` 的失败信息会同时给出 `id`、`value`、声明位置与原因，CI 里可直接 grep `MISSING`。

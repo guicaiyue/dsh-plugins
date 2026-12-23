@@ -3,7 +3,9 @@
   "description": "对外标识契约清单：不可变组由 tools/contract-guard/check.mjs 强制检查；允许变更组只记录来源，不参与失败判定。",
   "scan": {
     "roots": [
-      "packages"
+      "packages",
+      "modules",
+      "libs"
     ],
     "extensions": [
       ".js",
