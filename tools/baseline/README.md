@@ -1,7 +1,7 @@
 # tools/baseline —— 现役 verify 基线
 
 M1/K1 录下的「尺子」：合包重构期间，现役 **9 个**带测试的 Nx 项目的验证必须保持
-**1183 通过 / 0 失败 / 0 跳过** 的测试口径（ME4 起；八个旧插件包全部删完，`packages/` 下只剩
+**1190 通过 / 0 失败 / 0 跳过** 的测试口径（ME4 起；八个旧插件包全部删完，`packages/` 下只剩
 `dsh-harness` 与移动端相关包）：
 
 | 项目 | 测试数 | 说明 |
@@ -71,7 +71,7 @@ pnpm -s nx run-many -t verify -p kernel,dsh-harness,ui,mod-shell,mod-context-dom
 | `logFile` | 原始日志路径（`tools/baseline/verify-run.log`，不入库） |
 | `packages[]` | 每包 `{ name, tests, passed, failed, skipped }` |
 | `totals` | 九项合计 |
-| `expectedBaseline` | 期望总计 `{ tests: 1183, passed: 1183, failed: 0, skipped: 0 }` |
+| `expectedBaseline` | 期望总计 `{ tests: 1190, passed: 1190, failed: 0, skipped: 0 }` |
 | `expectedPerPackage` | 期望每包测试数（上表 9 项） |
 | `matchesBaseline` | 是否与期望基线一致（含退出码） |
 | `mismatches` | 不一致明细；一致时为空数组 |
@@ -85,7 +85,7 @@ pnpm -s nx run-many -t verify -p kernel,dsh-harness,ui,mod-shell,mod-context-dom
 
 ## 规矩
 
-已有测试数只许 ≥ 1183（原 438 + K1 的 1 条回归 + M1 的 K11/K12a/K12b/K13 行为测试 + K4/K5 的
+已有测试数只许 ≥ 1190（原 438 + K1 的 1 条回归 + M1 的 K11/K12a/K12b/K13 行为测试 + K4/K5 的
 kernel 104 + K6/SH4 的 dsh-harness 30 + SH1 的 ui 13 + SH5 的 mod-shell 84 + CT/AR/DS/ME 模块的
 781，减去 SH5 删包的 98、OLD3 删包的 334 与 ME4 删包的 360）；要改测试口径先改 `record.mjs` 的
 `EXPECTED` 并在这里说清原因。不要为了让基线好看去删测试、skip/todo 或减少断言。

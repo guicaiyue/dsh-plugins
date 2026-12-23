@@ -68,16 +68,16 @@ const PACKAGES = [
 // verify-baseline.json 留给主会话重录（本工作包不跑 record.mjs）。
 const EXPECTED = {
   kernel: 104,
-  'dsh-harness': 32,
+  'dsh-harness': 35,
   ui: 13,
   'mod-shell': 84,
   'mod-context-domains': 134,
-  'mod-archify': 238,
+  'mod-archify': 240,
   'mod-distribution': 49,
-  'mod-memory': 383,
+  'mod-memory': 385,
   'mod-credentials': 146,
 }
-const EXPECTED_TOTALS = { tests: 1183, passed: 1183, failed: 0, skipped: 0 }
+const EXPECTED_TOTALS = { tests: 1190, passed: 1190, failed: 0, skipped: 0 }
 
 const RESET_COMMAND = 'pnpm -s nx reset'
 const VERIFY_COMMAND = `pnpm -s nx run-many -t verify -p ${PACKAGES.join(',')} --outputStyle=static`
