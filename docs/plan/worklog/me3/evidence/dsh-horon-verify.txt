@@ -1,0 +1,700 @@
+
+ NX   Running target verify for project dsh-horon and 5 tasks it depends on:
+
+
+✔  nx run workspace-tools:deps
+✔  nx run workspace-tools:dsh-compat
+✔  nx run workspace-tools:mobile-runtime
+✔  nx run workspace-tools:selftest
+✔  nx run workspace-tools:boundaries
+
+> nx run dsh-horon:verify
+
+(node:2136585) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2136616) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+$ node scripts/verify.mjs
+(node:2136666) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+pinned horon commit: 99ae275e37b17977368e70a02809823c1fa4ca0e
+market entry ok: dsh-horon@1.8.0
+(node:2137018) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-horon] 同步 Horon 环境
+[dsh-horon] created /tmp/dsh-horon-hooks-C3x1uH/.env from env.example
+[dsh-horon] seeded app/.env from /tmp/dsh-horon-hooks-C3x1uH/.env
+[dsh-horon] tag plugin installed: 记忆入库.py
+[dsh-horon] tag registered: concept 记忆入库
+[dsh-horon] tag registered: tag 记忆入库
+[dsh-horon] tag plugins: mirrored 1 file(s)
+[32m✔ the hooks are registered and tools/pre-execute forwards the dsh payload [90m(26.098016ms)[39m[39m
+[32m✔ tools/pre-execute turns a gateway deny into a sanitised deny decision [90m(15.197268ms)[39m[39m
+[32m✔ a failed guard fails open and the pre-step announces it once [90m(48.206191ms)[39m[39m
+[32m✔ a typed message becomes UserPromptSubmit and the opening reminder appears once [90m(31.339724ms)[39m[39m
+[32m✔ child agents do not get the opening reminder but still reach the gateway [90m(15.573212ms)[39m[39m
+[32m✔ compaction resets the gateway and re-injects the opening reminder [90m(31.196046ms)[39m[39m
+[32m✔ a compacted session with no typed message sends SessionStart [90m(13.948772ms)[39m[39m
+[32m✔ tools/post-execute adds gateway context after the result [90m(60.791906ms)[39m[39m
+[32m✔ a Stop block steers the agent and sets stop_hook_active next time [90m(31.246735ms)[39m[39m
+[32m✔ aborting a turn sends Interrupt instead of Stop [90m(14.712153ms)[39m[39m
+[32m✔ agent/disposed clears per-session state so the reminder returns [90m(26.696741ms)[39m[39m
+[32m✔ HORON_HOOKS=off flips the reported hook state [90m(0.446432ms)[39m[39m
+[dsh-horon] 同步 Horon 环境
+[dsh-horon] created /tmp/dsh-horon-hooks-off-UgOwyV/.env from env.example
+[dsh-horon] tag plugin installed: 记忆入库.py
+[dsh-horon] tag registered: concept 记忆入库
+[dsh-horon] tag registered: tag 记忆入库
+[dsh-horon] tag plugins: mirrored 1 file(s)
+[32m✔ hooks:false keeps the tool and policy but registers no lifecycle hooks [90m(51.729229ms)[39m[39m
+(node:2137019) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-horon] 同步 Horon 环境
+[32m✔ HOME and DSH_HOME point at a temp directory [90m(0.721091ms)[39m[39m
+[32m✔ default data dir and default root derive from the isolated home [90m(2.374705ms)[39m[39m
+[dsh-horon] created /tmp/dsh-horon-home-wjaReI/.horon/.env from env.example
+[dsh-horon] seeded app/.env from /tmp/dsh-horon-home-wjaReI/.horon/.env
+[dsh-horon] tag plugin installed: 记忆入库.py
+[dsh-horon] tag registered: concept 记忆入库
+[dsh-horon] tag registered: tag 记忆入库
+[dsh-horon] tag plugins: mirrored 1 file(s)
+[32m✔ a plugin without dataDir writes only under the temp home [90m(55.08948ms)[39m[39m
+[32m✔ temp directories are created under os.tmpdir() [90m(0.611684ms)[39m[39m
+(node:2137020) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-horon] 同步 Horon 环境
+[dsh-horon] created /tmp/dsh-horon-routes-auth-H3nIA9/.env from env.example
+[dsh-horon] seeded app/.env from /tmp/dsh-horon-routes-auth-H3nIA9/.env
+[dsh-horon] tag plugin installed: 记忆入库.py
+[dsh-horon] tag registered: concept 记忆入库
+[dsh-horon] tag registered: tag 记忆入库
+[dsh-horon] tag plugins: mirrored 1 file(s)
+[32m✔ the plugin registers one prefix route at /dsh-horon [90m(0.466852ms)[39m[39m
+▶ anonymous requests get 401 when no requestRejection hook is installed
+  [32m✔ GET /dsh-horon/_dsh/status [90m(0.2065ms)[39m[39m
+  [32m✔ GET /dsh-horon/_dsh/config [90m(0.071993ms)[39m[39m
+  [32m✔ POST /dsh-horon/_dsh/config [90m(0.065912ms)[39m[39m
+  [32m✔ GET /dsh-horon/_dsh/graph [90m(0.070609ms)[39m[39m
+  [32m✔ POST /dsh-horon/_dsh/prepare [90m(0.072576ms)[39m[39m
+  [32m✔ POST /dsh-horon/_dsh/maintenance/run [90m(0.060503ms)[39m[39m
+  [32m✔ GET /dsh-horon/_dsh/maintenance/manual?name=horon-cli [90m(0.056974ms)[39m[39m
+  [32m✔ GET /dsh-horon [90m(0.08155ms)[39m[39m
+  [32m✔ GET /dsh-horon/ [90m(0.087524ms)[39m[39m
+  [32m✔ GET /dsh-horon/app.js [90m(0.064863ms)[39m[39m
+  [32m✔ GET /dsh-horon/app.css [90m(0.04093ms)[39m[39m
+  [32m✔ GET /dsh-horon/favicon.svg [90m(0.025571ms)[39m[39m
+  [32m✔ GET /dsh-horon/api/sessions [90m(0.022088ms)[39m[39m
+  [32m✔ GET /dsh-horon/api/graph [90m(0.02651ms)[39m[39m
+  [32m✔ GET /dsh-horon/api/concepts/search?q=x [90m(0.032403ms)[39m[39m
+  [32m✔ GET /dsh-horon/api/concepts/1 [90m(0.027768ms)[39m[39m
+  [32m✔ GET /dsh-horon/api/neighborhood/1 [90m(0.026824ms)[39m[39m
+  [32m✔ GET /dsh-horon/api/reviews [90m(0.021353ms)[39m[39m
+  [32m✔ POST /dsh-horon/api/reviews/1/approve [90m(0.030244ms)[39m[39m
+  [32m✔ POST /dsh-horon/api/reviews/1/rollback [90m(0.025794ms)[39m[39m
+  [32m✔ POST /dsh-horon/api/audit [90m(0.060727ms)[39m[39m
+[32m✔ anonymous requests get 401 when no requestRejection hook is installed [90m(2.103415ms)[39m[39m
+[32m✔ anonymous requests follow the status from connection.requestRejection [90m(3.342058ms)[39m[39m
+[32m✔ an explicit peer skips requestRejection [90m(10.03392ms)[39m[39m
+[32m✔ requestRejection receives the incoming request [90m(0.166836ms)[39m[39m
+(node:2137021) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-horon] 同步 Horon 环境
+[dsh-horon] created /tmp/dsh-horon-config-edit-gqoJeX/.env from env.example
+[dsh-horon] seeded app/.env from /tmp/dsh-horon-config-edit-gqoJeX/.env
+[dsh-horon] tag plugin installed: 记忆入库.py
+[dsh-horon] tag registered: concept 记忆入库
+[dsh-horon] tag registered: tag 记忆入库
+[dsh-horon] tag plugins: mirrored 1 file(s)
+[dsh-horon] settings api config failed: config must be an object
+[dsh-horon] settings api config failed: dataDir must be a string or null
+[dsh-horon] settings api config failed: HORON_EMBEDDING_DIMENSIONS must be a positive integer
+[dsh-horon] settings api config failed: This plugin is not a configuration entry of the active profile; edit the profile patch by hand.
+[32m✔ GET config reports editable when a config editor is available [90m(1.237522ms)[39m[39m
+[32m✔ POST config trims values, deletes empty keys and merges into the profile row [90m(0.716113ms)[39m[39m
+[32m✔ POST config ignores keys that are not editable and never writes secrets [90m(0.198779ms)[39m[39m
+▶ POST config rejects malformed patches with 400 and leaves the row untouched
+  [32m✔ array config [90m(0.280928ms)[39m[39m
+  [32m✔ string value [90m(0.145938ms)[39m[39m
+  [32m✔ bad dimensions [90m(0.122331ms)[39m[39m
+[32m✔ POST config rejects malformed patches with 400 and leaves the row untouched [90m(0.946166ms)[39m[39m
+[32m✔ POST config with a null config is a no-op [90m(0.125232ms)[39m[39m
+[32m✔ POST config returns 503 when the plugin is not a configuration entry [90m(0.272439ms)[39m[39m
+(node:2137022) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-horon] 同步 Horon 环境
+[dsh-horon] created /tmp/dsh-horon-routes-graph-gXUtci/.env from env.example
+[dsh-horon] seeded app/.env from /tmp/dsh-horon-routes-graph-gXUtci/.env
+[dsh-horon] tag plugin installed: 记忆入库.py
+[dsh-horon] tag registered: concept 记忆入库
+[dsh-horon] tag registered: tag 记忆入库
+[dsh-horon] tag plugins: mirrored 1 file(s)
+[32m✔ GET graph returns nodes, links and stats from graph.py [90m(36.355651ms)[39m[39m
+▶ GET graph accepts a session id and defaults a blank one
+  [32m✔ (no query) [90m(31.858065ms)[39m[39m
+  [32m✔ ?session=session-abc_1:2 [90m(29.486853ms)[39m[39m
+  [32m✔ ?session=a.b [90m(30.236231ms)[39m[39m
+[dsh-horon] settings api graph failed: session contains unsupported characters
+[dsh-horon] settings api graph failed: session contains unsupported characters
+[dsh-horon] settings api graph failed: session contains unsupported characters
+[dsh-horon] settings api graph failed: session contains unsupported characters
+[dsh-horon] settings api graph failed: session contains unsupported characters
+[dsh-horon] settings api graph failed: session contains unsupported characters
+[dsh-horon] settings api graph failed: session must be at most 128 characters
+  [32m✔ ?session=%20%20 [90m(29.938419ms)[39m[39m
+[32m✔ GET graph accepts a session id and defaults a blank one [90m(122.420863ms)[39m[39m
+▶ GET graph rejects malformed session ids with 400
+  [32m✔ ?session=../escape [90m(0.26968ms)[39m[39m
+  [32m✔ ?session=bad%20session [90m(0.138618ms)[39m[39m
+  [32m✔ ?session=a%2Fb [90m(0.117614ms)[39m[39m
+  [32m✔ ?session=a%00b [90m(0.121317ms)[39m[39m
+  [32m✔ ?session=a%09b [90m(0.087241ms)[39m[39m
+  [32m✔ ?session=a%3Fb [90m(0.067374ms)[39m[39m
+  [32m✔ ?session=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa [90m(0.067383ms)[39m[39m
+[32m✔ GET graph rejects malformed session ids with 400 [90m(1.342739ms)[39m[39m
+[32m✔ the bare console route redirects to the trailing-slash page [90m(0.120852ms)[39m[39m
+▶ the console page serves the first-party web/ assets
+  [32m✔ / [90m(1.141138ms)[39m[39m
+  [32m✔ /app.js [90m(0.277951ms)[39m[39m
+  [32m✔ /app.css [90m(0.265588ms)[39m[39m
+  [32m✔ /favicon.svg [90m(0.184865ms)[39m[39m
+[32m✔ the console page serves the first-party web/ assets [90m(2.160029ms)[39m[39m
+[32m✔ the console page returns 404 for a missing asset [90m(0.252605ms)[39m[39m
+▶ the console page rejects traversal and malformed paths
+  [32m✔ /dsh-horon/%2e%2e%2fsecret [90m(0.095585ms)[39m[39m
+  [32m✔ /dsh-horon/..%2fsecret [90m(0.047955ms)[39m[39m
+  [32m✔ /dsh-horon/%2e%2e%5csecret [90m(0.023707ms)[39m[39m
+  [32m✔ /dsh-horon/%5csecret [90m(0.025321ms)[39m[39m
+  [32m✔ /dsh-horon/a%00b [90m(0.023955ms)[39m[39m
+  [32m✔ /dsh-horon/%E0%A4%A [90m(0.038839ms)[39m[39m
+  [32m✔ /dsh-horon/../secret [90m(0.088517ms)[39m[39m
+  [32m✔ /dsh-horon/%2e%2e/secret [90m(0.027454ms)[39m[39m
+[32m✔ the console page rejects traversal and malformed paths [90m(0.680329ms)[39m[39m
+▶ console api GET routes forward to console_api.py
+  [32m✔ /dsh-horon/api/sessions [90m(15.810489ms)[39m[39m
+  [32m✔ /dsh-horon/api/graph?session_id=s1 [90m(14.656558ms)[39m[39m
+  [32m✔ /dsh-horon/api/concepts/search?q=Horon [90m(16.009027ms)[39m[39m
+  [32m✔ /dsh-horon/api/concepts/7?session_id=s1 [90m(20.566999ms)[39m[39m
+  [32m✔ /dsh-horon/api/neighborhood/7 [90m(14.550577ms)[39m[39m
+  [32m✔ /dsh-horon/api/reviews [90m(14.994993ms)[39m[39m
+[32m✔ console api GET routes forward to console_api.py [90m(97.310758ms)[39m[39m
+▶ console api POST routes forward to console_api.py
+  [32m✔ /dsh-horon/api/reviews/1/approve [90m(15.573645ms)[39m[39m
+  [32m✔ /dsh-horon/api/reviews/2/rollback [90m(15.068686ms)[39m[39m
+  [32m✔ /dsh-horon/api/audit [90m(16.908121ms)[39m[39m
+[32m✔ console api POST routes forward to console_api.py [90m(48.160813ms)[39m[39m
+▶ console api unknown routes and wrong methods return 404
+  [32m✔ GET /dsh-horon/api/nope [90m(0.173295ms)[39m[39m
+  [32m✔ POST /dsh-horon/api/sessions [90m(0.085873ms)[39m[39m
+  [32m✔ DELETE /dsh-horon/api/sessions [90m(0.077264ms)[39m[39m
+  [32m✔ GET /dsh-horon/api/reviews/1/approve [90m(0.0756ms)[39m[39m
+  [32m✔ POST /dsh-horon/api/reviews//approve [90m(0.070646ms)[39m[39m
+[32m✔ console api unknown routes and wrong methods return 404 [90m(1.629078ms)[39m[39m
+▶ console api rejects bad arguments with the forwarded status
+  [32m✔ /dsh-horon/api/concepts/abc [90m(13.881523ms)[39m[39m
+  [32m✔ /dsh-horon/api/neighborhood/abc [90m(14.800309ms)[39m[39m
+  [32m✔ /dsh-horon/api/concepts/search [90m(13.651201ms)[39m[39m
+[32m✔ console api rejects bad arguments with the forwarded status [90m(42.725021ms)[39m[39m
+[dsh-horon] settings api graph failed: graph.py exited with code 2: graph.py: Horon database not found or empty: /tmp/dsh-horon-routes-graph-gXUtci/horon.db
+[32m✔ a missing database degrades graph and console api [90m(42.393287ms)[39m[39m
+(node:2137023) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-horon] 同步 Horon 环境
+[dsh-horon] created /tmp/dsh-horon-routes-maintenance-Bxcls5/.env from env.example
+[dsh-horon] seeded app/.env from /tmp/dsh-horon-routes-maintenance-Bxcls5/.env
+[dsh-horon] tag plugin installed: 记忆入库.py
+[dsh-horon] tag registered: concept 记忆入库
+[dsh-horon] tag registered: tag 记忆入库
+[dsh-horon] tag plugins: mirrored 1 file(s)
+▶ maintenance/run executes every read command with the documented result shape
+  [32m✔ audit (no args) [90m(11.669356ms)[39m[39m
+  [32m✔ audit (tag) [90m(9.12704ms)[39m[39m
+  [32m✔ audit (--concept) [90m(9.392741ms)[39m[39m
+  [32m✔ compile [90m(9.828922ms)[39m[39m
+  [32m✔ compile (--assume) [90m(8.321976ms)[39m[39m
+  [32m✔ suggest_name [90m(8.989482ms)[39m[39m
+  [32m✔ read_hook [90m(8.703035ms)[39m[39m
+  [32m✔ list_concepts [90m(8.693894ms)[39m[39m
+  [32m✔ list_concepts (--tag) [90m(9.817655ms)[39m[39m
+  [32m✔ read_concept [90m(9.182129ms)[39m[39m
+  [32m✔ read_concept (batch) [90m(9.061334ms)[39m[39m
+  [32m✔ list_tags [90m(9.227268ms)[39m[39m
+[32m✔ maintenance/run executes every read command with the documented result shape [90m(114.700873ms)[39m[39m
+▶ maintenance/run executes every write command with the documented result shape
+  [32m✔ create_tag [90m(8.308137ms)[39m[39m
+  [32m✔ delete_tag [90m(8.740605ms)[39m[39m
+  [32m✔ place [90m(10.871431ms)[39m[39m
+  [32m✔ cut [90m(12.511712ms)[39m[39m
+  [32m✔ cut --both [90m(11.394524ms)[39m[39m
+  [32m✔ set role [90m(8.412845ms)[39m[39m
+  [32m✔ set role --lifespan [90m(8.134057ms)[39m[39m
+  [32m✔ set role --activation-rule [90m(8.667713ms)[39m[39m
+  [32m✔ set lifespan [90m(8.365165ms)[39m[39m
+  [32m✔ set active [90m(9.55713ms)[39m[39m
+  [32m✔ set on_fire [90m(8.251843ms)[39m[39m
+  [32m✔ set sensor_hook with options [90m(8.572226ms)[39m[39m
+  [32m✔ set tool_guard with options [90m(11.321406ms)[39m[39m
+  [32m✔ update --append [90m(12.346964ms)[39m[39m
+  [32m✔ update --old/--new [90m(10.279523ms)[39m[39m
+  [32m✔ update --new/--old [90m(8.888848ms)[39m[39m
+  [32m✔ delete node [90m(9.064938ms)[39m[39m
+  [32m✔ delete name [90m(8.854173ms)[39m[39m
+  [32m✔ delete tag [90m(7.901804ms)[39m[39m
+  [32m✔ delete when_to_read [90m(8.642022ms)[39m[39m
+  [32m✔ delete activation-rule [90m(8.116322ms)[39m[39m
+  [32m✔ delete activation_rule [90m(7.792486ms)[39m[39m
+  [32m✔ delete sensor_hook [90m(8.324513ms)[39m[39m
+  [32m✔ delete sensor-hook [90m(9.124945ms)[39m[39m
+  [32m✔ delete tool_guard [90m(9.648947ms)[39m[39m
+  [32m✔ delete tool-guard [90m(10.24764ms)[39m[39m
+  [32m✔ delete inhibition [90m(8.048137ms)[39m[39m
+[32m✔ maintenance/run executes every write command with the documented result shape [90m(253.433171ms)[39m[39m
+[32m✔ maintenance/run accepts the documented argument-count and length limits [90m(16.376028ms)[39m[39m
+[dsh-horon] settings api maintenance/run failed: unsupported maintenance command: undefined
+[dsh-horon] settings api maintenance/run failed: unsupported maintenance command: bash
+[dsh-horon] settings api maintenance/run failed: unsupported maintenance command: login
+[dsh-horon] settings api maintenance/run failed: unsupported maintenance command: 123
+[dsh-horon] settings api maintenance/run failed: args must be an array of strings
+[dsh-horon] settings api maintenance/run failed: args must be an array of strings
+[dsh-horon] settings api maintenance/run failed: args supports at most 64 entries
+[dsh-horon] settings api maintenance/run failed: each arg must be at most 8192 characters
+[dsh-horon] settings api maintenance/run failed: list_tags expects 0 arguments
+[dsh-horon] settings api maintenance/run failed: create_tag expects 1 argument
+[dsh-horon] settings api maintenance/run failed: create_tag expects 1 argument
+[dsh-horon] settings api maintenance/run failed: tag name must not be empty
+[dsh-horon] settings api maintenance/run failed: tag name must not start with "-"
+[dsh-horon] settings api maintenance/run failed: delete_tag expects 1 argument
+[dsh-horon] settings api maintenance/run failed: read_concept needs at least one concept
+[dsh-horon] settings api maintenance/run failed: concept must not start with "-"
+[dsh-horon] settings api maintenance/run failed: read_hook needs at least one concept
+[dsh-horon] settings api maintenance/run failed: suggest_name expects 1 argument
+[dsh-horon] settings api maintenance/run failed: suggest_name expects 1 argument
+[dsh-horon] settings api maintenance/run failed: list_concepts accepts either no arguments or --tag <expression>
+[dsh-horon] settings api maintenance/run failed: list_concepts accepts either no arguments or --tag <expression>
+[dsh-horon] settings api maintenance/run failed: tag expression must not be empty
+[dsh-horon] settings api maintenance/run failed: list_concepts accepts either no arguments or --tag <expression>
+[dsh-horon] settings api maintenance/run failed: audit --concept needs at least one concept
+[dsh-horon] settings api maintenance/run failed: audit accepts no arguments, a tag, or --concept <concept...>
+[dsh-horon] settings api maintenance/run failed: audit accepts no arguments, a tag, or --concept <concept...>
+[dsh-horon] settings api maintenance/run failed: tag must not start with "-"
+[dsh-horon] settings api maintenance/run failed: compile expects --target <target> [--assume <sensor...>]
+[dsh-horon] settings api maintenance/run failed: compile expects --target <target> [--assume <sensor...>]
+[dsh-horon] settings api maintenance/run failed: compile expects --target <target> [--assume <sensor...>]
+[dsh-horon] settings api maintenance/run failed: compile expects --target <target> [--assume <sensor...>]
+[dsh-horon] settings api maintenance/run failed: place expects <suggested> --in <owner> --at <rank>
+[dsh-horon] settings api maintenance/run failed: rank must be a positive integer
+[dsh-horon] settings api maintenance/run failed: rank must be a positive integer
+[dsh-horon] settings api maintenance/run failed: rank must be a positive integer
+[dsh-horon] settings api maintenance/run failed: cut expects <suggested...> --from <owner> [--both]
+[dsh-horon] settings api maintenance/run failed: cut expects <suggested...> --from <owner> [--both]
+[dsh-horon] settings api maintenance/run failed: cut expects <suggested...> --from <owner> [--both]
+[dsh-horon] settings api maintenance/run failed: cut expects <suggested...> --from <owner> [--both]
+[dsh-horon] settings api maintenance/run failed: set expects <concept> <property> <value> [options]
+[dsh-horon] settings api maintenance/run failed: unsupported maintenance property: bad
+[dsh-horon] settings api maintenance/run failed: role must be plain, sensor, logic or guard
+[dsh-horon] settings api maintenance/run failed: lifespan must be turn, session or permanent
+[dsh-horon] settings api maintenance/run failed: active must be 0 or 1
+[dsh-horon] settings api maintenance/run failed: unsupported set option: --bad
+[dsh-horon] settings api maintenance/run failed: lifespan must be turn, session or permanent
+[dsh-horon] settings api maintenance/run failed: --lifespan is only valid with role
+[dsh-horon] settings api maintenance/run failed: --activation-rule is only valid with role
+[dsh-horon] settings api maintenance/run failed: --match-pattern is only valid with sensor_hook
+[dsh-horon] settings api maintenance/run failed: --tool is only valid with sensor_hook
+[dsh-horon] settings api maintenance/run failed: --adapter is only valid with sensor_hook or tool_guard
+[dsh-horon] settings api maintenance/run failed: unsupported adapter: nope
+[dsh-horon] settings api maintenance/run failed: --jev-threshold must be a number between 0 and 1
+[dsh-horon] settings api maintenance/run failed: --match-pattern must not be empty
+[dsh-horon] settings api maintenance/run failed: --args-pattern needs a value
+[dsh-horon] settings api maintenance/run failed: --lifespan needs a value
+[dsh-horon] settings api maintenance/run failed: unexpected argument: extra
+[dsh-horon] settings api maintenance/run failed: update expects <concept> content --append <text> or <concept> content --old <old> --new <new>
+[dsh-horon] settings api maintenance/run failed: update expects <concept> content --append <text> or <concept> content --old <old> --new <new>
+[dsh-horon] settings api maintenance/run failed: update only supports the content field (update <concept> content ...)
+[dsh-horon] settings api maintenance/run failed: update expects <concept> content --append <text> or <concept> content --old <old> --new <new>
+[dsh-horon] settings api maintenance/run failed: update expects <concept> content --append <text>
+[dsh-horon] settings api maintenance/run failed: append text must not be empty
+[dsh-horon] settings api maintenance/run failed: update expects <concept> content --append <text>
+[dsh-horon] settings api maintenance/run failed: update expects <concept> content --old <old> --new <new> (or the reverse flag order)
+[dsh-horon] settings api maintenance/run failed: update expects <concept> content --old <old> --new <new> (or the reverse flag order)
+[dsh-horon] settings api maintenance/run failed: update expects <concept> content --old <old> --new <new> (or the reverse flag order)
+[dsh-horon] settings api maintenance/run failed: update expects <concept> content --old <old> --new <new> (or the reverse flag order)
+[dsh-horon] settings api maintenance/run failed: update does not accept file options; pass text directly
+[dsh-horon] settings api maintenance/run failed: update does not accept file options; pass text directly
+[dsh-horon] settings api maintenance/run failed: update does not accept file options; pass text directly
+[dsh-horon] settings api maintenance/run failed: update does not accept file options; pass text directly
+[dsh-horon] settings api maintenance/run failed: update does not accept file options; pass text directly
+[dsh-horon] settings api maintenance/run failed: update does not accept file options; pass text directly
+[dsh-horon] settings api maintenance/run failed: delete expects <concept> or <concept> <kind> [value]
+[dsh-horon] settings api maintenance/run failed: delete expects <concept> or <concept> <kind> [value]
+[dsh-horon] settings api maintenance/run failed: unsupported delete kind: bad-kind
+[dsh-horon] settings api maintenance/run failed: delete <concept> name needs a value
+[dsh-horon] settings api maintenance/run failed: delete <concept> tag needs a value
+[dsh-horon] settings api maintenance/run failed: delete <concept> inhibition needs a value
+[dsh-horon] settings api maintenance/run failed: delete <concept> when_to_read takes no value
+[dsh-horon] settings api maintenance/run failed: delete <concept> activation-rule takes no value
+[dsh-horon] settings api maintenance/run failed: delete <concept> sensor_hook takes no value
+[dsh-horon] settings api maintenance/run failed: delete <concept> tool_guard takes no value
+[dsh-horon] settings api maintenance/run failed: concept must not start with "-"
+[32m✔ maintenance/run reports a non-zero CLI exit as ok:false without an HTTP error [90m(8.874111ms)[39m[39m
+▶ maintenance/run rejects unknown commands and malformed args arrays
+  [32m✔ missing command [90m(0.230745ms)[39m[39m
+  [32m✔ unknown command [90m(0.088716ms)[39m[39m
+  [32m✔ normal tool command [90m(0.064421ms)[39m[39m
+  [32m✔ non-string command [90m(0.061654ms)[39m[39m
+  [32m✔ args is a string [90m(0.050192ms)[39m[39m
+  [32m✔ non-string arg [90m(0.047018ms)[39m[39m
+  [32m✔ too many args [90m(0.05778ms)[39m[39m
+  [32m✔ arg too long [90m(0.061925ms)[39m[39m
+[32m✔ maintenance/run rejects unknown commands and malformed args arrays [90m(1.02075ms)[39m[39m
+▶ maintenance/run validates the argument shape of each command
+  [32m✔ list_tags ["x"] [90m(0.120941ms)[39m[39m
+  [32m✔ create_tag [] [90m(0.064919ms)[39m[39m
+  [32m✔ create_tag ["a","b"] [90m(0.052736ms)[39m[39m
+  [32m✔ create_tag [""] [90m(0.059259ms)[39m[39m
+  [32m✔ create_tag ["-x"] [90m(0.057229ms)[39m[39m
+  [32m✔ delete_tag [] [90m(0.042267ms)[39m[39m
+  [32m✔ read_concept [] [90m(0.044819ms)[39m[39m
+  [32m✔ read_concept ["-x"] [90m(0.065833ms)[39m[39m
+  [32m✔ read_hook [] [90m(0.046554ms)[39m[39m
+  [32m✔ suggest_name [] [90m(0.045552ms)[39m[39m
+  [32m✔ suggest_name ["a","b"] [90m(0.041488ms)[39m[39m
+  [32m✔ list_concepts ["x"] [90m(0.038571ms)[39m[39m
+  [32m✔ list_concepts ["--tag"] [90m(0.048255ms)[39m[39m
+  [32m✔ list_concepts ["--tag",""] [90m(0.097769ms)[39m[39m
+  [32m✔ list_concepts ["--tag","a","b"] [90m(0.054732ms)[39m[39m
+  [32m✔ audit ["--concept"] [90m(0.043975ms)[39m[39m
+  [32m✔ audit ["a","b"] [90m(0.041341ms)[39m[39m
+  [32m✔ audit ["--target","x"] [90m(0.039371ms)[39m[39m
+  [32m✔ audit ["-x"] [90m(0.039596ms)[39m[39m
+  [32m✔ compile [] [90m(0.040559ms)[39m[39m
+  [32m✔ compile ["--target"] [90m(0.052882ms)[39m[39m
+  [32m✔ compile ["--target","x","--assume"] [90m(0.071657ms)[39m[39m
+  [32m✔ compile ["--target","x","--bad","y"] [90m(0.069904ms)[39m[39m
+  [32m✔ place ["a","--in","b"] [90m(0.090534ms)[39m[39m
+  [32m✔ place ["a","--in","b","--at","0"] [90m(0.158222ms)[39m[39m
+  [32m✔ place ["a","--in","b","--at","abc"] [90m(0.076743ms)[39m[39m
+  [32m✔ place ["a","--in","b","--at","1000001"] [90m(0.05432ms)[39m[39m
+  [32m✔ cut ["a","--from"] [90m(0.048994ms)[39m[39m
+  [32m✔ cut ["a","--both"] [90m(0.044534ms)[39m[39m
+  [32m✔ cut ["--from","b"] [90m(0.042699ms)[39m[39m
+  [32m✔ cut ["a","--from","b","--both","x"] [90m(0.051037ms)[39m[39m
+  [32m✔ set ["x","role"] [90m(0.078339ms)[39m[39m
+  [32m✔ set ["x","bad","v"] [90m(0.050069ms)[39m[39m
+  [32m✔ set ["x","role","plain-ish"] [90m(0.052553ms)[39m[39m
+  [32m✔ set ["x","lifespan","forever"] [90m(0.047359ms)[39m[39m
+  [32m✔ set ["x","active","2"] [90m(0.047424ms)[39m[39m
+  [32m✔ set ["x","role","guard","--bad","v"] [90m(0.046823ms)[39m[39m
+  [32m✔ set ["x","role","guard","--lifespan","forever"] [90m(0.046646ms)[39m[39m
+  [32m✔ set ["x","tool_guard","bash","--lifespan","turn"] [90m(0.043914ms)[39m[39m
+  [32m✔ set ["x","sensor_hook","h","--activation-rule","r"] [90m(0.044377ms)[39m[39m
+  [32m✔ set ["x","role","guard","--match-pattern","p"] [90m(0.050412ms)[39m[39m
+  [32m✔ set ["x","role","guard","--tool","bash"] [90m(0.043729ms)[39m[39m
+  [32m✔ set ["x","role","guard","--adapter","dsh"] [90m(0.044076ms)[39m[39m
+  [32m✔ set ["x","sensor_hook","h","--adapter","nope"] [90m(0.111272ms)[39m[39m
+  [32m✔ set ["x","sensor_hook","h","--jev-threshold","2"] [90m(0.058836ms)[39m[39m
+  [32m✔ set ["x","sensor_hook","h","--match-pattern",""] [90m(0.057227ms)[39m[39m
+  [32m✔ set ["x","tool_guard","bash","--args-pattern"] [90m(0.057617ms)[39m[39m
+  [32m✔ set ["x","role","guard","--lifespan"] [90m(0.04937ms)[39m[39m
+  [32m✔ set ["x","role","guard","extra"] [90m(0.050672ms)[39m[39m
+  [32m✔ update [] [90m(0.103963ms)[39m[39m
+  [32m✔ update ["x"] [90m(0.049344ms)[39m[39m
+  [32m✔ update ["x","title","--append","t"] [90m(0.045954ms)[39m[39m
+  [32m✔ update ["x","content"] [90m(0.05044ms)[39m[39m
+  [32m✔ update ["x","content","--append"] [90m(0.043411ms)[39m[39m
+  [32m✔ update ["x","content","--append",""] [90m(0.044301ms)[39m[39m
+  [32m✔ update ["x","content","--append","a","b"] [90m(0.046953ms)[39m[39m
+  [32m✔ update ["x","content","--old","a"] [90m(0.041729ms)[39m[39m
+  [32m✔ update ["x","content","--old","a","--new"] [90m(0.048811ms)[39m[39m
+  [32m✔ update ["x","content","--old","a","--new","b","extra"] [90m(0.047972ms)[39m[39m
+  [32m✔ update ["x","content","--old","a","--append","b"] [90m(0.043311ms)[39m[39m
+  [32m✔ update ["x","content","--old-file","f"] [90m(0.05131ms)[39m[39m
+  [32m✔ update ["x","content","--new-file","f"] [90m(0.0554ms)[39m[39m
+  [32m✔ update ["x","content","--append-file","f"] [90m(0.050296ms)[39m[39m
+  [32m✔ update ["x","content","--old_file","f"] [90m(0.05003ms)[39m[39m
+  [32m✔ update ["x","content","--new_file","f"] [90m(0.049615ms)[39m[39m
+  [32m✔ update ["x","content","--append_file","f"] [90m(0.046328ms)[39m[39m
+  [32m✔ delete [] [90m(0.049257ms)[39m[39m
+  [32m✔ delete ["a","b","c","d"] [90m(0.04958ms)[39m[39m
+  [32m✔ delete ["a","bad-kind"] [90m(0.046181ms)[39m[39m
+  [32m✔ delete ["a","name"] [90m(0.059652ms)[39m[39m
+  [32m✔ delete ["a","tag"] [90m(0.052115ms)[39m[39m
+  [32m✔ delete ["a","inhibition"] [90m(0.047653ms)[39m[39m
+  [32m✔ delete ["a","when_to_read","v"] [90m(0.05758ms)[39m[39m
+  [32m✔ delete ["a","activation-rule","v"] [90m(0.052972ms)[39m[39m
+  [32m✔ delete ["a","sensor_hook","v"] [90m(0.050799ms)[39m[39m
+  [32m✔ delete ["a","tool_guard","v"] [90m(0.045117ms)[39m[39m
+  [32m✔ delete ["-x"] [90m(0.045772ms)[39m[39m
+[32m✔ maintenance/run validates the argument shape of each command [90m(6.365172ms)[39m[39m
+▶ GET maintenance/manual returns each whitelisted manual from the runtime source
+  [32m✔ horon-cli [90m(5.947171ms)[39m[39m
+  [32m✔ horon-circuit [90m(1.552506ms)[39m[39m
+[dsh-horon] settings api maintenance/manual failed: unsupported manual: (missing)
+[dsh-horon] settings api maintenance/manual failed: unsupported manual: (missing)
+[dsh-horon] settings api maintenance/manual failed: unsupported manual: ../escape
+[dsh-horon] settings api maintenance/manual failed: unsupported manual: ../../etc/passwd
+[dsh-horon] settings api maintenance/manual failed: unsupported manual: horon-memory
+[dsh-horon] settings api maintenance/manual failed: unsupported manual: horon-cli 
+[dsh-horon] settings api maintenance/manual failed: manual not found: .agents/skills/horon-plugin/SKILL.md (Horon runtime source is not prepared yet)
+  [32m✔ horon-plugin [90m(0.159148ms)[39m[39m
+[32m✔ GET maintenance/manual returns each whitelisted manual from the runtime source [90m(7.879586ms)[39m[39m
+▶ GET maintenance/manual rejects unknown names and path traversal
+  [32m✔ (no query) [90m(0.086776ms)[39m[39m
+  [32m✔ ?name= [90m(0.043684ms)[39m[39m
+  [32m✔ ?name=../escape [90m(0.035607ms)[39m[39m
+  [32m✔ ?name=..%2F..%2Fetc%2Fpasswd [90m(0.049317ms)[39m[39m
+  [32m✔ ?name=horon-memory [90m(0.039409ms)[39m[39m
+  [32m✔ ?name=horon-cli%00 [90m(0.07793ms)[39m[39m
+[32m✔ GET maintenance/manual rejects unknown names and path traversal [90m(0.580666ms)[39m[39m
+[32m✔ GET maintenance/manual returns 404 when the manual file is missing [90m(0.185686ms)[39m[39m
+(node:2137024) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-horon] 同步 Horon 环境
+[dsh-horon] created /tmp/dsh-horon-routes-status-Q7gZtZ/.env from env.example
+[dsh-horon] seeded app/.env from /tmp/dsh-horon-routes-status-Q7gZtZ/.env
+[dsh-horon] tag plugin installed: 记忆入库.py
+[dsh-horon] tag registered: concept 记忆入库
+[dsh-horon] tag registered: tag 记忆入库
+[dsh-horon] tag plugins: mirrored 1 file(s)
+[dsh-horon] settings api config failed: The configuration editor is not available in this dsh; edit the profile patch by hand.
+[dsh-horon] settings api config failed: request body is not valid JSON
+[dsh-horon] settings api config failed: config must be an object
+[dsh-horon] settings api config failed: config must be an object
+[dsh-horon] settings api config failed: dataDir must be a string or null
+[dsh-horon] settings api config failed: HORON_EMBEDDING_DIMENSIONS must be a positive integer
+[dsh-horon] settings api config failed: HORON_EMBEDDING_DIMENSIONS must be a positive integer
+[dsh-horon] settings api config failed: HORON_EMBEDDING_DIMENSIONS must be a positive integer
+[dsh-horon] settings api config failed: request body too large
+[dsh-horon] settings api prepare failed: request body is not valid JSON
+[dsh-horon] settings api prepare failed: config must be an object
+[dsh-horon] settings api prepare failed: root must be a string or null
+[32m✔ GET status reports the local runtime and hook counters [90m(1.434883ms)[39m[39m
+▶ status only answers GET; other verbs fall through to 404
+  [32m✔ POST [90m(0.171721ms)[39m[39m
+  [32m✔ PUT [90m(0.125686ms)[39m[39m
+  [32m✔ DELETE [90m(0.092877ms)[39m[39m
+  [32m✔ PATCH [90m(0.09255ms)[39m[39m
+[32m✔ status only answers GET; other verbs fall through to 404 [90m(0.896266ms)[39m[39m
+▶ unknown or method-mismatched API endpoints return 404
+  [32m✔ GET /dsh-horon/_dsh/nope [90m(0.107594ms)[39m[39m
+  [32m✔ GET /dsh-horon/_dsh/prepare [90m(0.074388ms)[39m[39m
+  [32m✔ POST /dsh-horon/_dsh/graph [90m(0.094213ms)[39m[39m
+  [32m✔ GET /dsh-horon/_dsh/maintenance/run [90m(0.103614ms)[39m[39m
+  [32m✔ POST /dsh-horon/_dsh/maintenance/manual [90m(0.13197ms)[39m[39m
+  [32m✔ DELETE /dsh-horon/_dsh/config [90m(0.058867ms)[39m[39m
+  [32m✔ GET /dsh-horon/_dsh/ [90m(0.049975ms)[39m[39m
+[32m✔ unknown or method-mismatched API endpoints return 404 [90m(1.064262ms)[39m[39m
+[32m✔ GET config describes the runtime and never leaks secret keys [90m(0.483493ms)[39m[39m
+[32m✔ POST config without a config editor returns 503 [90m(0.439528ms)[39m[39m
+▶ POST config rejects malformed bodies with 400 (or 413 for oversize)
+  [32m✔ invalid JSON [90m(0.134626ms)[39m[39m
+  [32m✔ config is an array [90m(0.087295ms)[39m[39m
+  [32m✔ config is a string [90m(0.07235ms)[39m[39m
+  [32m✔ non-string value [90m(0.081132ms)[39m[39m
+  [32m✔ non-numeric dimensions [90m(0.098063ms)[39m[39m
+  [32m✔ zero dimensions [90m(0.123924ms)[39m[39m
+  [32m✔ fractional dimensions [90m(0.086453ms)[39m[39m
+  [32m✔ oversize body [90m(0.431173ms)[39m[39m
+[32m✔ POST config rejects malformed bodies with 400 (or 413 for oversize) [90m(1.524974ms)[39m[39m
+[32m✔ POST config with an empty body is a no-op even without an editor [90m(0.139958ms)[39m[39m
+[32m✔ POST prepare reports the local runtime status [90m(0.317419ms)[39m[39m
+[32m✔ POST prepare applies config overrides only to the returned status [90m(0.37539ms)[39m[39m
+▶ POST prepare rejects malformed config bodies
+  [32m✔ invalid JSON [90m(0.131768ms)[39m[39m
+  [32m✔ config is an array [90m(0.090879ms)[39m[39m
+  [32m✔ non-string root [90m(0.078551ms)[39m[39m
+[32m✔ POST prepare rejects malformed config bodies [90m(0.542382ms)[39m[39m
+(node:2137030) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ localSettings derives every path from the given temp dataDir [90m(9.219637ms)[39m[39m
+[32m✔ ensureLocalRuntime prepares the fixture runtime inside the temp dataDir [90m(21.375204ms)[39m[39m
+[32m✔ ensureLocalRuntime reports a missing runtime source without throwing [90m(0.567174ms)[39m[39m
+[dsh-horon] local runtime source not found at /tmp/dsh-horon-nosrc-ED09af/gone; install a package with horon-src or set root
+[dsh-horon] settings api maintenance/run failed: Horon 运行时源码不存在（/tmp/dsh-horon-nosrc-ED09af/gone）；请安装带 horon-src 的发布包，或在配置里把 root 指向 Horon 仓库。
+[dsh-horon] settings api graph failed: Horon 运行时源码不存在（/tmp/dsh-horon-nosrc-ED09af/gone）；请安装带 horon-src 的发布包，或在配置里把 root 指向 Horon 仓库。
+[32m✔ a missing runtime source degrades status, routes, the tool and the hooks [90m(5.482518ms)[39m[39m
+[dsh-horon] 同步 Horon 环境
+[dsh-horon] created /tmp/dsh-horon-badpy-data-Q6OxcW/.env from env.example
+[dsh-horon] seeded app/.env from /tmp/dsh-horon-badpy-data-Q6OxcW/.env
+[dsh-horon] tag plugin installed: 记忆入库.py
+[dsh-horon] tag plugin: 记忆入库: spawn /tmp/dsh-horon-badpy-bin-zG7vi8/no-such-python ENOENT
+[dsh-horon] tag plugins: mirrored 1 file(s)
+[dsh-horon] settings api maintenance/run failed: spawn /tmp/dsh-horon-badpy-bin-zG7vi8/no-such-python ENOENT
+[dsh-horon] settings api graph failed: spawn /tmp/dsh-horon-badpy-bin-zG7vi8/no-such-python ENOENT
+[32m✔ a missing interpreter degrades tool, routes and hooks with readable errors [90m(58.144808ms)[39m[39m
+[dsh-horon] 下载 Python 3.12 并创建环境
+[dsh-horon] STUB_UV_FAIL
+[dsh-horon] Python download through the mirror failed; retrying directly
+[dsh-horon] STUB_UV_FAIL
+[dsh-horon] local runtime preparation failed: uv venv /tmp/dsh-horon-uv-EauPj2/runtime/local/venv exited with code 2
+STUB_UV_FAIL
+[dsh-horon] local runtime: Horon 运行时初始化失败：uv venv /tmp/dsh-horon-uv-EauPj2/runtime/local/venv exited with code 2
+STUB_UV_FAIL
+修复后可在设置页点「准备运行时」重试。
+[dsh-horon] settings api maintenance/run failed: Horon 运行时初始化失败：uv venv /tmp/dsh-horon-uv-EauPj2/runtime/local/venv exited with code 2
+STUB_UV_FAIL
+修复后可在设置页点「准备运行时」重试。
+[dsh-horon] settings api graph failed: Horon 运行时初始化失败：uv venv /tmp/dsh-horon-uv-EauPj2/runtime/local/venv exited with code 2
+STUB_UV_FAIL
+修复后可在设置页点「准备运行时」重试。
+[32m✔ a managed runtime with a failing uv reports the failure and degrades without network [90m(53.408017ms)[39m[39m
+(node:2137041) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-horon] 同步 Horon 环境
+[dsh-horon] created /tmp/dsh-horon-project-config-1-WMhybO/.env from env.example
+[dsh-horon] seeded app/.env from /tmp/dsh-horon-project-config-1-WMhybO/.env
+[dsh-horon] tag plugin installed: 记忆入库.py
+[dsh-horon] tag registered: concept 记忆入库
+[dsh-horon] tag registered: tag 记忆入库
+[dsh-horon] tag plugins: mirrored 1 file(s)
+[32m✔ project:false removes the project note and rejects project subcommands [90m(59.123473ms)[39m[39m
+[dsh-horon] project is off: invalid projectDir "../escape" (projectDir must be a relative path inside the repository (no ".", empty segments or ".."): ../escape)
+[dsh-horon] 同步 Horon 环境
+[dsh-horon] created /tmp/dsh-horon-project-config-2-Cggl2J/.env from env.example
+[dsh-horon] tag plugin installed: 记忆入库.py
+[dsh-horon] tag registered: concept 记忆入库
+[dsh-horon] tag registered: tag 记忆入库
+[dsh-horon] tag plugins: mirrored 1 file(s)
+▶ an invalid projectDir turns the project feature off
+  [32m✔ "../escape" [90m(51.900641ms)[39m[39m
+[dsh-horon] project is off: invalid projectDir "/abs/path" (projectDir must be a relative path inside the repository (no absolute path or ".."): /abs/path)
+[dsh-horon] 同步 Horon 环境
+[dsh-horon] created /tmp/dsh-horon-project-config-3-9nLeft/.env from env.example
+[dsh-horon] tag plugin installed: 记忆入库.py
+[dsh-horon] tag registered: concept 记忆入库
+[dsh-horon] tag registered: tag 记忆入库
+[dsh-horon] tag plugins: mirrored 1 file(s)
+  [32m✔ "/abs/path" [90m(50.473046ms)[39m[39m
+[dsh-horon] project is off: invalid projectDir "a/../b" (projectDir must be a relative path inside the repository (no ".", empty segments or ".."): a/../b)
+[dsh-horon] 同步 Horon 环境
+[dsh-horon] created /tmp/dsh-horon-project-config-4-F4zmJp/.env from env.example
+[dsh-horon] tag plugin installed: 记忆入库.py
+[dsh-horon] tag registered: concept 记忆入库
+[dsh-horon] tag registered: tag 记忆入库
+[dsh-horon] tag plugins: mirrored 1 file(s)
+  [32m✔ "a/../b" [90m(50.964253ms)[39m[39m
+[dsh-horon] project is off: invalid projectDir "./" (projectDir must be a relative path inside the repository (no absolute path or ".."): ./)
+[dsh-horon] 同步 Horon 环境
+[dsh-horon] created /tmp/dsh-horon-project-config-5-Z9XMVm/.env from env.example
+[dsh-horon] tag plugin installed: 记忆入库.py
+[dsh-horon] tag registered: concept 记忆入库
+[dsh-horon] tag registered: tag 记忆入库
+[dsh-horon] tag plugins: mirrored 1 file(s)
+  [32m✔ "./" [90m(50.653805ms)[39m[39m
+[dsh-horon] project is off: invalid projectDir 5 (projectDir must be a relative path string: 5)
+[dsh-horon] 同步 Horon 环境
+[dsh-horon] created /tmp/dsh-horon-project-config-6-hoUH8u/.env from env.example
+[dsh-horon] tag plugin installed: 记忆入库.py
+[dsh-horon] tag registered: concept 记忆入库
+[dsh-horon] tag registered: tag 记忆入库
+[dsh-horon] tag plugins: mirrored 1 file(s)
+  [32m✔ 5 [90m(51.016963ms)[39m[39m
+[32m✔ an invalid projectDir turns the project feature off [90m(256.323656ms)[39m[39m
+[dsh-horon] 同步 Horon 环境
+[dsh-horon] created /tmp/dsh-horon-project-config-7-iGVNkB/.env from env.example
+[dsh-horon] tag plugin installed: 记忆入库.py
+[dsh-horon] tag registered: concept 记忆入库
+[dsh-horon] tag registered: tag 记忆入库
+[dsh-horon] tag plugins: mirrored 1 file(s)
+[32m✔ a valid custom projectDir is used by horon project [90m(52.441046ms)[39m[39m
+(node:2137043) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-horon] 同步 Horon 环境
+[dsh-horon] created /tmp/dsh-horon-tool-D9u3KW/.env from env.example
+[dsh-horon] seeded app/.env from /tmp/dsh-horon-tool-D9u3KW/.env
+[dsh-horon] tag plugin installed: 记忆入库.py
+[dsh-horon] tag registered: concept 记忆入库
+[dsh-horon] tag registered: tag 记忆入库
+[dsh-horon] tag plugins: mirrored 1 file(s)
+[32m✔ the tool schema exposes the normal-model command surface only [90m(1.209257ms)[39m[39m
+[32m✔ login sanitises rule metadata, strips suggestion prose and injects credentials [90m(10.283325ms)[39m[39m
+[32m✔ login does not duplicate --without-manual when the caller passes it [90m(8.720882ms)[39m[39m
+[32m✔ read_concept and list_tags hide rule metadata and plugin rows [90m(17.533686ms)[39m[39m
+[32m✔ search_keyword hides maintenance hints from the CLI output [90m(12.358362ms)[39m[39m
+[32m✔ the session id is optional and forwarded when present [90m(20.927983ms)[39m[39m
+▶ every whitelisted normal command is accepted
+  [32m✔ recent [90m(8.876272ms)[39m[39m
+  [32m✔ search_keyword x [90m(8.89973ms)[39m[39m
+  [32m✔ search_semantic scene [90m(8.319839ms)[39m[39m
+  [32m✔ read_concept 1 [90m(8.672088ms)[39m[39m
+  [32m✔ list_tags [90m(8.267376ms)[39m[39m
+  [32m✔ create_concept node [90m(8.76783ms)[39m[39m
+  [32m✔ update node content --append more [90m(8.330109ms)[39m[39m
+  [32m✔ add node name alias [90m(8.356504ms)[39m[39m
+  [32m✔ add node tag Tag [90m(8.007399ms)[39m[39m
+  [32m✔ set node name new [90m(8.374388ms)[39m[39m
+  [32m✔ set node when_to_read when [90m(8.747552ms)[39m[39m
+  [32m✔ delete node [90m(8.005223ms)[39m[39m
+  [32m✔ delete node name alias [90m(8.773451ms)[39m[39m
+  [32m✔ delete node tag Tag [90m(8.162887ms)[39m[39m
+  [32m✔ delete node when_to_read [90m(8.849049ms)[39m[39m
+[32m✔ every whitelisted normal command is accepted [90m(129.930445ms)[39m[39m
+▶ the tool rejects the maintenance surface and malformed argument shapes
+  [32m✔ [] [90m(0.342059ms)[39m[39m
+  [32m✔ (missing args) [90m(0.051721ms)[39m[39m
+  [32m✔ "login" [90m(0.038613ms)[39m[39m
+  [32m✔ ["compile","--target","x"] [90m(0.034174ms)[39m[39m
+  [32m✔ ["audit"] [90m(0.031151ms)[39m[39m
+  [32m✔ ["suggest_name","x"] [90m(0.050351ms)[39m[39m
+  [32m✔ ["read_hook","1"] [90m(0.025155ms)[39m[39m
+  [32m✔ ["batch"] [90m(0.025563ms)[39m[39m
+  [32m✔ ["place","a","--in","b"] [90m(0.036223ms)[39m[39m
+  [32m✔ ["cut","a","--from","b"] [90m(0.055338ms)[39m[39m
+  [32m✔ ["list_concepts"] [90m(0.032762ms)[39m[39m
+  [32m✔ ["kb","root"] [90m(0.029694ms)[39m[39m
+  [32m✔ ["add","x"] [90m(0.028532ms)[39m[39m
+  [32m✔ ["add","x","inhibition","y"] [90m(0.023899ms)[39m[39m
+  [32m✔ ["set","x"] [90m(0.025047ms)[39m[39m
+  [32m✔ ["set","x","role","guard"] [90m(0.022285ms)[39m[39m
+  [32m✔ ["delete"] [90m(0.024569ms)[39m[39m
+  [32m✔ ["delete","x","tool_guard"] [90m(0.030997ms)[39m[39m
+  [32m✔ ["delete","x","activation-rule"] [90m(0.040315ms)[39m[39m
+  [32m✔ ["delete","x","sensor_hook"] [90m(0.024746ms)[39m[39m
+  [32m✔ ["delete","x","inhibition","y"] [90m(0.046052ms)[39m[39m
+  [32m✔ ["delete","x","name"] [90m(0.029549ms)[39m[39m
+  [32m✔ ["delete","x","tag"] [90m(0.025125ms)[39m[39m
+  [32m✔ ["delete","x","when_to_read","v"] [90m(0.025765ms)[39m[39m
+  [32m✔ ["delete","x","badkind"] [90m(0.023386ms)[39m[39m
+  [32m✔ ["delete","","name","v"] [90m(0.024205ms)[39m[39m
+[32m✔ the tool rejects the maintenance surface and malformed argument shapes [90m(1.982633ms)[39m[39m
+[32m✔ CLI failures reject with the sanitised output [90m(12.62659ms)[39m[39m
+[32m✔ arguments are spawned without shell interpretation [90m(12.98291ms)[39m[39m
+[32m✔ project root, open, read, check read the repo knowledge base [90m(13.069489ms)[39m[39m
+[32m✔ project root reports an uninitialised repository [90m(1.373066ms)[39m[39m
+[32m✔ project miss records the miss locally [90m(1.476527ms)[39m[39m
+▶ project rejects missing cwd and malformed invocations
+  [32m✔ missing cwd [90m(0.088353ms)[39m[39m
+  [32m✔ missing agent [90m(0.034795ms)[39m[39m
+  [32m✔ no subcommand [90m(0.049556ms)[39m[39m
+  [32m✔ unknown subcommand [90m(0.026764ms)[39m[39m
+  [32m✔ open without a domain [90m(1.075872ms)[39m[39m
+  [32m✔ open too many domains [90m(1.438205ms)[39m[39m
+  [32m✔ read without a leaf [90m(1.284368ms)[39m[39m
+  [32m✔ read too many leaves [90m(1.19297ms)[39m[39m
+  [32m✔ read --path without a value [90m(1.247229ms)[39m[39m
+  [32m✔ read --path traversal [90m(1.301314ms)[39m[39m
+  [32m✔ read --path absolute [90m(1.344151ms)[39m[39m
+  [32m✔ miss without a query [90m(1.265946ms)[39m[39m
+[32m✔ project rejects missing cwd and malformed invocations [90m(11.171453ms)[39m[39m
+[32m✔ project open and read report unsafe segments as text instead of escaping the repo [90m(2.593358ms)[39m[39m
+[34mℹ tests 360[39m
+[34mℹ suites 0[39m
+[34mℹ pass 360[39m
+[34mℹ fail 0[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 555.658293[39m
+behaviour tests ok: tests 360, fail 0, skipped 0
+package contents ok: 34 files
+verify ok
+
+
+
+ NX   Successfully ran target verify for project dsh-horon and 5 tasks it depends on
+
+
+Output of 5 successful tasks were not shown. Run with --verbose or --output-style=static to see it.
+
+  Run duration:      16.2s
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     16.2s (2 tasks)
+  Recoverable time:  26ms (0% of the run)

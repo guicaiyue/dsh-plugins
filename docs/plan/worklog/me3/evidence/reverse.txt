@@ -1,0 +1,40 @@
+ME3 反向验证（红 → 绿，本会话实跑）
+
+1) 改坏 module.json 的 horon-review order 31→33（不重生成）
+$ sed: modules/memory/module.json "order": 31 → 33
+$ pnpm -s nx run dsh-harness:manifest:check --skip-nx-cache
+  exit=1
+  harness-manifest:check failed —— 以下生成物与模块清单不一致，请运行 `pnpm -s nx run dsh-harness:manifest:write`：
+    - packages/dsh-harness/src/generated/modules.ts: 内容与模块清单不一致（未重新生成）
+$ node --test modules/memory/test/pages-contract.test.mjs
+  ✖ module.json：六页 key / 标签 / order / 组件 / 导出名与冻结面一致
+    AssertionError: 页面 key / 标签 / order 必须与冻结面一致（MEM2 四页 + ME3 审核/解剖两页）
+  ✖ 页面顺序：20 / 22 / 25 / 30 / 31 / 32 与其它模块页的相对顺序（K13 基线）
+    AssertionError: 十一个驾驶舱页的顺序（Horon 六页 20/22/25/30/31/32 夹在架构建模 16 与技能 35 之间）
+  ℹ pass 3 / fail 2
+$ 还原 module.json（order 31）
+$ pnpm -s nx run dsh-harness:manifest:check --skip-nx-cache → exit=0
+$ node --test modules/memory/test/pages-contract.test.mjs → ℹ pass 5 / fail 0
+
+2) 改坏 ReviewPage.tsx 的 data-harness-page（memory:horon-review → memory:horon-review-broken）
+$ node --test modules/memory/test/pages-contract.test.mjs
+  ✖ module.json：六页 key / 标签 / order / 组件 / 导出名与冻结面一致
+    AssertionError: src/client/ReviewPage.tsx 根元素缺 data-harness-page="memory:horon-review"
+  ℹ pass 4 / fail 1
+$ pnpm -s nx run dsh-harness:build --skip-nx-cache → exit=0
+$ node --test modules/memory/test/pages-review-dissection.test.mjs
+  ✖ 审核页：挂载渲染（.dshhw-review-page + 页面标记）、待审列表、差异块与徽标
+    AssertionError: 页面标记是「模块 id:页面 key」
+  ℹ pass 8 / fail 1
+$ 还原 ReviewPage.tsx + 重构建（exit=0）
+$ node --test modules/memory/test/pages-review-dissection.test.mjs modules/memory/test/pages-contract.test.mjs → ℹ pass 14 / fail 0
+
+3) 改坏 kit/console-api.ts 的 approve 路由（reviews/{id}/approve → reviews/{id}/approved）
+$ pnpm -s nx run dsh-harness:build --skip-nx-cache → exit=0
+$ node --test modules/memory/test/pages-review-dissection.test.mjs
+  ✖ 审核页：同意 / 回滚（成功备注与重拉、失败备注与按钮恢复）、刷新、审计
+    （unexpected POST /reviews/1/approved —— 假 fetch 的处理器按旧路径登记）
+  ℹ pass 8 / fail 1
+$ 还原 kit/console-api.ts + 重构建（exit=0）
+$ node --test modules/memory/test/pages-review-dissection.test.mjs modules/memory/test/pages-contract.test.mjs → ℹ pass 14 / fail 0
+$ git status --porcelain | wc -l → 0（源码全部还原，只剩未跟踪的 worklog）

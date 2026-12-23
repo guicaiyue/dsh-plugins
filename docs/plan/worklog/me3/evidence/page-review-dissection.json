@@ -1,0 +1,71 @@
+{
+  "tabs": [
+    "设计系统",
+    "架构建模",
+    "Horon 记忆",
+    "Horon 图谱",
+    "Horon 配置",
+    "Horon 维护",
+    "审核",
+    "解剖",
+    "技能",
+    "技能预设",
+    "插件更新"
+  ],
+  "expectedTabs": [
+    "设计系统",
+    "架构建模",
+    "Horon 记忆",
+    "Horon 图谱",
+    "Horon 配置",
+    "Horon 维护",
+    "审核",
+    "解剖",
+    "技能",
+    "技能预设",
+    "插件更新"
+  ],
+  "chunks": [
+    "/plugins/@deepseek-ai/dsh-client-ui-react/client.react.js",
+    "/plugins/@deepseek-ai/dsh-client-ui-react/client.react-jsx-runtime.js",
+    "/plugins/@deepseek-ai/dsh-client-ui-react/client.react-dom.js",
+    "/plugins/@deepseek-ai/dsh-client-ui-react/client.react-dom-client.js",
+    "/plugins/@deepseek-ai/dsh-client-ui-react/client.react-virtual.js",
+    "/plugins/@deepseek-ai/dsh-client-ui-react/client.rolldown-runtime.js",
+    "/plugins/dsh-harness/client.DesignSystemPage.js",
+    "/plugins/dsh-harness/client.ReviewPage.js",
+    "/plugins/dsh-harness/client.DissectionPage.js"
+  ],
+  "pageErrors": [],
+  "consoleErrors": [
+    {
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "url": "http://127.0.0.1:13220/dsh-horon/api/reviews"
+    },
+    {
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "url": "http://127.0.0.1:13220/dsh-horon/api/sessions"
+    },
+    {
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "url": "http://127.0.0.1:13220/dsh-horon/api/concepts/search?q=alpha"
+    },
+    {
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "url": "http://127.0.0.1:13220/dsh-horon/api/neighborhood/1?session_id=devonly"
+    }
+  ],
+  "badResponses": [
+    "404 /dsh-horon/api/reviews",
+    "404 /dsh-horon/api/sessions",
+    "404 /dsh-horon/api/concepts/search",
+    "404 /dsh-horon/api/neighborhood/1"
+  ],
+  "emptyReviewText": "审核\n待审修改（0）\n刷新\n审计\n读取失败：记忆库文件不存在。",
+  "emptyDissectionText": "解剖\n读取会话列表失败：记忆库文件不存在。\n搜索概念\n会话\n离线（devonly）\n概念 ID（按 ID 解剖）\n解剖\n搜索并选择概念，或输入概念 ID 后点「解剖」。",
+  "emptySearchText": "解剖\n读取会话列表失败：记忆库文件不存在。\n搜索概念\n会话\n离线（devonly）\n概念 ID（按 ID 解剖）\n解剖\n搜索失败：记忆库文件不存在。\n搜索并选择概念，或输入概念 ID 后点「解剖」。",
+  "emptyNbText": "解剖\n读取会话列表失败：记忆库文件不存在。\n搜索概念\n会话\n离线（devonly）\n概念 ID（按 ID 解剖）\n解剖\n读取失败：记忆库文件不存在。",
+  "reviewText": "审核\n待审修改（1）\n刷新\n审计\n#1\n同意\n回滚",
+  "auditText": "审核\n待审修改（1）\n刷新\n审计\nok\n#1\n同意\n回滚\n已完成",
+  "dissectionText": "解剖\n搜索概念\n会话\nsession-stub\n概念 ID（按 ID 解剖）\n解剖\n← 图谱\n#1\n知识\n熄灭\n（无正文）\n体积\n0 B\n关系\n\n这个节点还没有电路邻居或阅读路径。"
+}

@@ -2,12 +2,14 @@
  * 记忆模块的浏览器贡献入口（约定 `modules/<id>/src/client/install.ts` 导出 `install(ctx)`）。
  *
  * 搬自旧包 `packages/dsh-horon/client.js` 的 `apply(ctx)`，三处改动：
- *   1. **四个驾驶舱页面不再在这里登记**：页面清单来自模块清单（`module.json` 的 `pages` ——
- *      key `dsh-horon` / `horon-graph` / `horon-settings` / `horon-maintenance`，标签
- *      「Horon 记忆」/「Horon 图谱」/「Horon 配置」/「Horon 维护」，order 20 / 22 / 25 / 30），
+ *   1. **六个驾驶舱页面不再在这里登记**：页面清单来自模块清单（`module.json` 的 `pages` ——
+ *      key `dsh-horon` / `horon-graph` / `horon-settings` / `horon-maintenance` /
+ *      `horon-review` / `horon-dissection`，标签「Horon 记忆」/「Horon 图谱」/「Horon 配置」/
+ *      「Horon 维护」/「审核」/「解剖」，order 20 / 22 / 25 / 30 / 31 / 32），
  *      由 `dsh-harness` 的浏览器入口按活跃模块登记进 `cockpit.page`，并按需加载各页自己的块
  *      （`client.ConsolePage.js` / `client.GraphPage.js` / `client.SettingsPage.js` /
- *      `client.MaintenancePage.js`）。入口里因此不含任何页面代码（`bundle.test.mjs` 守这条）。
+ *      `client.MaintenancePage.js` / `client.ReviewPage.js` / `client.DissectionPage.js`）。
+ *      入口里因此不含任何页面代码（`bundle.test.mjs` 守这条）。
  *   2. **样式注入挂 `ctx.effect`**：旧包把 `<style>` 作为页面里的组件渲染，这里由入口注入一次、
  *      卸载时整块摘掉（入口可重入，M0 V1）。
  *   3. **文案字典挂 `ctx.effect`**：旧包 `apply` 里 `ctx.locale.register('dsh-horon', { zh, en })`
