@@ -170,6 +170,11 @@ test('discover: the workspace frontend set', () => {
   const entries = discoverProjects(REPO_ROOT)
   const files = entries.map((entry) => entry.file)
   assert.deepEqual(files, [
+    'libs/ui/src/index.ts',
+    'libs/ui/src/store.ts',
+    'libs/ui/src/types.ts',
+    'modules/memory/src/client/MemoryPage.tsx',
+    'modules/shell/src/client/DesignSystemPage.tsx',
     'packages/dsh-archify-projects/src/client/api.ts',
     'packages/dsh-archify-projects/src/client/components.tsx',
     'packages/dsh-archify-projects/src/client/entry.tsx',
@@ -180,6 +185,8 @@ test('discover: the workspace frontend set', () => {
     'packages/dsh-cockpit/client.js',
     'packages/dsh-context-domains/client.js',
     'packages/dsh-credentials-vaultwarden/client/client.js',
+    'packages/dsh-harness/src/client/entry.tsx',
+    'packages/dsh-harness/src/client/virtual-harness-pages.d.ts',
     'packages/dsh-horon/client.js',
     'packages/dsh-horon/web/api.js',
     'packages/dsh-horon/web/app.css',

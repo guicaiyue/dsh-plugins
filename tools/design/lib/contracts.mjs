@@ -72,9 +72,17 @@ export const RULES = [
 /** Baseline is `package -> rule -> count`; only increases are refusals. */
 /** @typedef {Record<string, Record<string, number>>} Baseline */
 
-/** Files that are generated or bundled and must never be linted or fixed. */
+/**
+ * Files that are generated or bundled and must never be linted or fixed.
+ * `/generated/` covers `libs/ui/src/generated/design-data.ts` (written by
+ * `libs/ui/scripts/build.mjs` from `design/` + `spec/`) and
+ * `packages/dsh-harness/src/generated/modules.ts` (written by the manifest
+ * generator): both are outputs, so finding a hard-coded colour there would be a
+ * finding about the generator's input, never about the generated file.
+ */
 export const GENERATED_PATHS = [
   /packages\/dsh-design-system\/client\//,
+  /\/generated\//,
   /\/lib\//,
   /\/dist\//,
   /panel\/index\.html$/,
@@ -85,7 +93,16 @@ export const VENDORED_PATHS = [
   /packages\/dsh-horon\/web\/design-system\.css$/,
 ]
 
-/** Frontend files a project scan may include. */
+/**
+ * Workspace directory roots whose direct children are §projects§. A project is
+ * the unit the baseline and the allowlist are keyed on, so `packages/dsh-horon`,
+ * `libs/ui` and `modules/shell` are three projects with three independent
+ * ratchets. `tools/` is deliberately absent: it is author-side tooling, not
+ * shipped browser code.
+ */
+export const PROJECT_ROOTS = ['packages', 'libs', 'modules']
+
+/** Frontend files a `packages/<name>` project scan may include. */
 export const FRONTEND_GLOBS = [
   'client.js',
   'web/**/*.css',
@@ -95,6 +112,39 @@ export const FRONTEND_GLOBS = [
   'src/client/**/*.ts',
   'src/client/**/*.tsx',
   'src/client/**/*.js',
+]
+
+/**
+ * Browser code inside `libs/<name>` (shared libraries — today the design system
+ * kit `libs/ui`). The runtime modules live in `src/**`. Not scanned on purpose:
+ * `design/**` and `spec/**` are the spec source the kit is generated from and
+ * `tools/design/tokens.mjs` audits, `scripts/**` is author tooling, and
+ * `src/generated/**` is build output (see `GENERATED_PATHS`).
+ */
+export const LIB_FRONTEND_GLOBS = ['src/**/*.ts', 'src/**/*.tsx', 'src/**/*.js', 'src/**/*.jsx']
+
+/**
+ * Which `libs/*` projects are browser libraries (i.e. `LIB_FRONTEND_GLOBS`
+ * applies to them). `libs/ui` is the design-system kit; `libs/kernel` and
+ * `libs/dsh-api` are host / type libraries whose `src/**` is node code, so they
+ * are not design surfaces. A new browser-side shared library has to be added
+ * here — the alternative (globbing the whole `src` tree of every library) would
+ * drag host code into the gate and make the baseline say things about files that
+ * can never carry a style.
+ */
+export const LIB_PROJECTS = ['libs/ui']
+
+/**
+ * Browser code inside a `modules/<id>` project. The M2 module layout puts the
+ * DOM layer in `client/`, the Cordis host in the module root and pure logic in
+ * `shared/`; only `client/` can carry CSS, so only `src/client/**` is scanned
+ * (the module root and `shared/` are host/node code).
+ */
+export const MODULE_FRONTEND_GLOBS = [
+  'src/client/**/*.ts',
+  'src/client/**/*.tsx',
+  'src/client/**/*.js',
+  'src/client/**/*.jsx',
 ]
 
 /** Package directories excluded from the design lint (generated gallery bundle). */
@@ -143,8 +193,21 @@ export function stableJson(value) {
   return JSON.stringify(value, null, 2) + '\n'
 }
 
-/** Map a file path to its workspace package directory (`packages/<name>`). */
+/**
+ * Map a file path to its workspace project directory — `packages/<name>`,
+ * `libs/<name>` or `modules/<id>`. Returns null for anything outside those
+ * three trees (and for a file sitting directly in a tree root, e.g.
+ * `modules/README.md`, because a project name never contains a dot).
+ *
+ * This is the key the baseline, the allowlist and the report group by, so a
+ * module owns its own ratchet instead of everything landing in `other`.
+ */
 export function packageOf(file) {
-  const m = String(file).match(/^(?:\.\.\/)?packages\/([^/]+)/)
-  return m ? `packages/${m[1]}` : null
+  const m = String(file).match(/^(?:\.\.\/)*(packages|libs|modules)\/([A-Za-z0-9_-]+)(?:\/|$)/)
+  return m ? `${m[1]}/${m[2]}` : null
+}
+
+/** Is this key a workspace project directory (`packages/x`, `libs/x`, `modules/x`)? */
+export function isWorkspaceProject(key) {
+  return /^(?:packages|libs|modules)\/[A-Za-z0-9_-]+$/.test(String(key))
 }

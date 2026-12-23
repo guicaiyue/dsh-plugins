@@ -14,6 +14,18 @@
  * while file paths are reported relative to the repository root so a report can
  * be committed and diffed.
  *
+ * Discovery scope (see `lib/discover.mjs` + `lib/contracts.mjs`):
+ *
+ *   packages/<name>  `client.js`, `web/**`, `client/**`, `src/client/**`  (FRONTEND_GLOBS)
+ *   libs/<name>      `src/**` except `src/generated/**`                    (LIB_FRONTEND_GLOBS)
+ *   modules/<id>     `src/client/**` only — host root and `shared/` are    (MODULE_FRONTEND_GLOBS)
+ *                    node code and carry no CSS
+ *
+ * A §project§ is the key the baseline / allowlist / report group by, so the three
+ * trees all get their own ratchet: `libs/ui` and `modules/shell` no longer fall
+ * into `other`. `packages/*` globs are unchanged, and `generated/` directories
+ * are never scanned or rewritten.
+ *
  * Exit codes: 0 clean/pass, 1 policy failure (`lint --fail`, baseline increase,
  * failed post-write regression), 2 usage or internal error.
  */
@@ -23,7 +35,14 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 
-import { ALLOWLIST_PATH, CLI, RULES, packageOf, stableJson } from './lib/contracts.mjs'
+import {
+  ALLOWLIST_PATH,
+  CLI,
+  RULES,
+  isWorkspaceProject,
+  packageOf,
+  stableJson,
+} from './lib/contracts.mjs'
 import {
   REPO_ROOT,
   discoverProjects,
@@ -31,6 +50,7 @@ import {
   isFrontendSource,
   isGenerated,
   isVendored,
+  projectKindOf,
 } from './lib/discover.mjs'
 import { MODEL_PATH, buildModel, writeModel } from './lib/model.mjs'
 import { extractFile } from './lib/extract/index.mjs'
@@ -187,18 +207,19 @@ function entriesUnderDir(absDir) {
   }
   const entries = []
   const skipped = []
-  const pkgName = rel.match(/^packages\/([^/]+)(?:\/|$)/)?.[1]
-  if (pkgName && isExcludedProject(pkgName)) {
-    skipped.push({ file: `packages/${pkgName}`, reason: 'excluded-project' })
+  const projectDir = rel.match(/^(?:packages|libs|modules)\/[^/]+/)?.[0]
+  if (projectDir && isExcludedProject(projectDir.split('/')[1])) {
+    skipped.push({ file: projectDir, reason: 'excluded-project' })
     return { entries, skipped }
   }
   for (const abs of walkFiles(absDir)) {
     const file = toPosix(path.relative(REPO_ROOT, abs))
     const pkg = packageOf(file)
-    // Inside a package the matcher sees package-relative paths; a plain directory
-    // (a fixture, a single plugin folder) acts as its own project root.
+    // Inside a project the matcher sees project-relative paths and the project's
+    // kind decides which globs apply; a plain directory (a fixture, a single
+    // plugin folder) acts as its own `packages/*`-style root.
     const matchPath = pkg ? file.slice(pkg.length + 1) : toPosix(path.relative(absDir, abs))
-    if (!isFrontendSource(matchPath)) continue
+    if (!isFrontendSource(matchPath, pkg ? projectKindOf(pkg) : 'package')) continue
     if (isVendored(file)) {
       skipped.push({ file, reason: 'vendored' })
       continue
@@ -222,7 +243,11 @@ function git(args) {
   }
 }
 
-/** `--affected`: packages touched relative to `origin/main`, plus the work tree. */
+/**
+ * `--affected`: projects touched relative to `origin/main`, plus the work tree.
+ * Project keys are `packages/x`, `libs/x` and `modules/x` (`packageOf`), so a
+ * change under `libs/ui` or `modules/<id>/src/client` selects that project.
+ */
 export function affectedProjects() {
   const base = git(['merge-base', 'origin/main', 'HEAD'])
   const changed = new Set()
@@ -247,7 +272,8 @@ export function affectedProjects() {
       file.startsWith('tools/design/') ||
       file.startsWith('design/') ||
       file.startsWith('packages/dsh-design-system/spec/') ||
-      file.startsWith('packages/dsh-design-system/design/')
+      file.startsWith('packages/dsh-design-system/design/') ||
+      /^libs\/[^/]+\/(?:spec|design)\//.test(file)
     ) {
       return 'all'
     }
@@ -255,7 +281,7 @@ export function affectedProjects() {
   const packages = new Set()
   for (const file of changed) {
     const pkg = packageOf(file)
-    if (pkg) packages.add(pkg)
+    if (pkg && isWorkspaceProject(pkg)) packages.add(pkg)
   }
   return [...packages].sort()
 }
@@ -580,7 +606,7 @@ function baselineScope(selection, baseline) {
   const pkgs = selection?.packages || []
   if (!pkgs.length) return new Set()
   const known = new Set(Object.keys(baseline.packages || {}))
-  const workspacePkg = pkgs.some((p) => String(p).startsWith('packages/'))
+  const workspacePkg = pkgs.some((p) => isWorkspaceProject(p))
   if (!workspacePkg && !pkgs.some((p) => known.has(p))) return new Set()
   return new Set(pkgs)
 }
@@ -1110,7 +1136,8 @@ report  --format（默认 markdown）| --out <file>；内容同 lint 的统计�
 model   --out <file>（默认 packages/dsh-design-system/design/model.json）；--check 校验是否过期
 
 退出码：0 通过 / 1 策略失败（lint --fail、基线新增、fix 回归）/ 2 用法或内部错误。
-生成物（lib/**、dist/**、panel/index.html 等）不扫也不改。`
+扫描面：packages/<name>、libs/ui（src/**）、modules/<id>（src/client/**）；每个项目一份基线。
+生成物（lib/**、dist/**、generated/**、panel/index.html 等）不扫也不改。`
 
 async function dispatch(command, flags) {
   switch (command) {
