@@ -82,7 +82,7 @@ G0：**已过（2026-12-23 10:45）**。五个包的开发脚本和检查脚本�
 |---|---|---|---|
 | K1 | 装工具、立根配置（tsconfig 预设 / 类型感知 ESLint / Vitest 工作区 / selftest / 基线 / GitNexus） | `wp/k1` `c787aa1` | 开发已交，主会话重跑通过（selftest 5/5、八包 438、archify 216、GitNexus 已索引）；检查中（11:25 派出 k1-check） |
 | K10 | 对外标识契约清单与防退化检查 | `wp/k10` `e7ae243` | 检查结论：**要加限定条件**。漏了 4 类标识（`horon:theme`、archify 生成物 4 个键、`$DSH_HOME/.credentials.yaml`、`docs/horon`），两处 match 比 value 松，另要加「随 M4 搬走」一组 → 11:52 退回 k10-dev 补 |
-| K11 | dsh-horon 宿主侧行为测试 | `wp/k11` `514aabb` | 开发已交，主会话重跑通过（348 个测试，0 失败 0 跳过；插件源码未改）；检查中（11:32 派出 k11-check） |
+| K11 | dsh-horon 宿主侧行为测试 | `wp/k11` `995c034` | 检查结论：**要加限定条件**。必修：`isolation.test.mjs:64` 依赖真实 `~/.horon` 状态、verify 只看退出码拦不住全 skip/0 测试。建议补：路由元数据与鉴权覆盖、managed-uv 分支 → 12:00 退回 k11-dev |
 | K12a | 界面三件（cockpit / leftpanel / design-system）行为测试 | `wp/k12a` `7196888` | **已合入**（11:50）。检查结论：站得住。三条既有 bug 独立复现（leftpanel 关集合模式不清理 DOM、并发 POST 丢更新、cockpit pageLabel 没兜错）→ M2 搬外壳时必修前两条 |
 | K12b | 环境调控与分发（context-domains / plugin-updater）行为测试 | `wp/k12b` `8852e67` | **已合入**（11:44）。检查结论：站得住。旧测试未被改松（39/14 单独跑仍绿），新增 44+20 条都是行为测试；strace 显示测试没碰 `~/.dsh`、`~/.horon` |
 | V6 | 凭证门面方案验证（V2 的替代设计） | `wp/v6` `43e2b85` | 开发已交，结论**成立**，主会话从干净目录重跑退出码 0；检查中（11:38 派出 v6-check） |
