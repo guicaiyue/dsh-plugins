@@ -1,0 +1,18 @@
+{
+  "tabs": [
+    "设计系统",
+    "Memory"
+  ],
+  "rendered": {
+    "newPage": 0,
+    "dsRoot": 1,
+    "dsgOldMarker": 2
+  },
+  "chunks": [
+    "/plugins/dsh-harness/client.MemoryPage.js"
+  ],
+  "warnings": [
+    "[dsh-harness] 页面 shell:design-system 已被同 key 的既有登记占用（插槽/旧插件优先），跳过模块页面"
+  ],
+  "errors": []
+}

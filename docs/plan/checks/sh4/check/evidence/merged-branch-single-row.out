@@ -1,0 +1,5 @@
+plugin add exit 0
+before: activeModules= ["memory","shell"]
+after harness-shell disabled: activeModules= ["memory","shell"]
+tabs after harness-shell disabled (merged branch)= ["设计系统","Memory"]
+port still listening: false

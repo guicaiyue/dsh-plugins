@@ -1,0 +1,17 @@
+{
+  "tabs": [
+    "设计系统",
+    "插件更新",
+    "Memory"
+  ],
+  "registryLabels": [
+    "Memory",
+    "设计系统"
+  ],
+  "chunks": [
+    "/plugins/dsh-harness/client.DesignSystemPage.js",
+    "/plugins/dsh-harness/client.MemoryPage.js"
+  ],
+  "warnings": [],
+  "errors": []
+}

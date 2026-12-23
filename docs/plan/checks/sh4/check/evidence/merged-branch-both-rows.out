@@ -1,0 +1,8 @@
+plugin add exit 0
+before: activeModules= ["memory","shell"]
+after harness-shell disabled: activeModules= ["memory"]
+驾驶舱 button count= 0
+sidebar nav buttons= ["集合","插件","驾驶舱","从侧边栏取消固定驾驶舱","自动化任务","从侧边栏取消固定自动化任务","更多"]
+cockpitRoots= 0 styles= 1
+tabs after harness-shell disabled (merged branch)= []
+port still listening: false
