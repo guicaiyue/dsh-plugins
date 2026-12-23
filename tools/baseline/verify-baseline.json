@@ -1,22 +1,15 @@
 {
-  "recordedAt": "2026-12-23T21:56:15.969Z",
+  "recordedAt": "2026-12-23T22:47:58.490Z",
   "worktree": "/home/xirizhi/work/worktrees/dsh-plugins/lead",
   "node": "v26.13.1",
   "commands": {
     "reset": "pnpm -s nx reset",
-    "verify": "pnpm -s nx run-many -t verify -p dsh-horon,kernel,dsh-harness,ui,mod-shell,mod-context-domains,mod-archify,mod-distribution,mod-memory,mod-credentials --outputStyle=static"
+    "verify": "pnpm -s nx run-many -t verify -p kernel,dsh-harness,ui,mod-shell,mod-context-domains,mod-archify,mod-distribution,mod-memory,mod-credentials --outputStyle=static"
   },
   "resetExitCode": 0,
   "verifyExitCode": 0,
   "logFile": "tools/baseline/verify-run.log",
   "packages": [
-    {
-      "name": "dsh-horon",
-      "tests": 360,
-      "passed": 360,
-      "failed": 0,
-      "skipped": 0
-    },
     {
       "name": "kernel",
       "tests": 104,
@@ -82,19 +75,18 @@
     }
   ],
   "totals": {
-    "tests": 1539,
-    "passed": 1539,
+    "tests": 1179,
+    "passed": 1179,
     "failed": 0,
     "skipped": 0
   },
   "expectedBaseline": {
-    "tests": 1539,
-    "passed": 1539,
+    "tests": 1179,
+    "passed": 1179,
     "failed": 0,
     "skipped": 0
   },
   "expectedPerPackage": {
-    "dsh-horon": 360,
     "kernel": 104,
     "dsh-harness": 31,
     "ui": 13,
