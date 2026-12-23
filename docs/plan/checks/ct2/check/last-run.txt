@@ -1,0 +1,285 @@
+CT2 检查：repo=/home/xirizhi/work/worktrees/dsh-plugins/ct2  tmp=/home/xirizhi/work/tmp/2026-12-23/chk-ct2  base=ea01921  port=13216  时间=2026-12-24T02:05:07+08:00
+node=v26.13.1  dsh=/home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js
+DSH_HOME（强制）=/home/xirizhi/work/tmp/2026-12-23/chk-ct2/iso/home
+
+==================== 1 地界：工作树干净、旧包一行未改、改动都在允许范围 ====================
+HEAD 349608e  branch wp/ct2
+PASS  工作树干净（除本检查 docs/plan/checks/ct2/）
+PASS  旧包 packages/dsh-context-domains 一行未改（ea01921..HEAD）
+PASS  CT2 改动路径都在任务书允许范围
+
+==================== 2 复制工作树到 /home/xirizhi/work/tmp/2026-12-23/chk-ct2/repo 并从零 build（删除 dist 再 build） ====================
+
+
+  Run duration:      574ms
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     538ms (2 tasks)
+  Recoverable time:  <1ms
+PASS  副本 dsh-harness:build exit 0（dist/client.js 在位）
+client.ArchifyPage.js client.DesignSystemPage.js client.js client.MemoryPage.js client.PluginUpdaterPage.js client.SkillPresetManagerPage.js client.SkillsPage.js 
+
+==================== 3 静态契约（module.json / 页面标记 / 生成物 / 依赖声明 / 报告数字） ====================
+---- static-checks.mjs
+$ node /home/xirizhi/work/worktrees/dsh-plugins/ct2/docs/plan/checks/ct2/check/static-checks.mjs /home/xirizhi/work/worktrees/dsh-plugins/ct2
+PASS  module.json 有两个页面
+PASS  页面 context-domains（标签/order/export/component 冻结） —— ["context-domains","技能",35,"SkillsPage","src/client/SkillsPage.tsx"]
+PASS  页面组件存在 src/client/SkillsPage.tsx
+PASS  页面 context-domains-presets（标签/order/export/component 冻结） —— ["context-domains-presets","技能预设",36,"SkillPresetManagerPage","src/client/SkillPresetManagerPage.tsx"]
+PASS  页面组件存在 src/client/SkillPresetManagerPage.tsx
+PASS  module.json client.slot/inject 正确 —— {"slot":"cockpit.page","inject":["slots"]}
+PASS  宿主行仍只有 harness-context
+PASS  SkillsPage.tsx 带页面根标记 context-domains:context-domains
+PASS  SkillsPage.tsx 导出 SkillsPage
+PASS  SkillPresetManagerPage.tsx 带页面根标记 context-domains:context-domains-presets
+PASS  SkillPresetManagerPage.tsx 导出 SkillPresetManagerPage
+INFO  client 文件数=19 行数合计=2714 最大=skills-sections.tsx:368
+FINDING 报告数字偏差（RESULT.md） —— RESULT 写「22 个文件，2714 行」；实际 19 个文件，2714 行（行数一致、文件数多报 3）
+INFO  新测试文件条数={"context-domains.client.test.mjs":15,"context-domains.pages.test.mjs":18,"context-domains.entry.test.mjs":7,"context-domains.module.test.mjs":4}
+PASS  client.test 15 条
+FINDING 报告数字偏差（RESULT.md） —— RESULT 写 client.test 14 条；实际 15 条（总 +40 仍对：15+18+7）
+PASS  pages.test 18 / entry.test 7 / module.test 4
+PASS  全局键只有两个且不同名 —— __dshArchifyTranslate, __dshContextDomainsKit
+PASS  client.test 提到套件键（seedKit）
+FINDING 套件卸载清理无自动化断言 —— entry.test 不检查 globalThis.__dshContextDomainsKit 卸载后被摘掉；把 publishKit(null) 改成 no-op 仍 134/134 绿（见反向验证 R3）
+PASS  install.ts 代码上确实在 effect 清理里摘掉套件
+FINDING F1 测试依赖未声明 —— mod-context-domains:test dependsOn=[]、inputs 无 dist；但测试读 packages/dsh-harness/dist/*.js（与 mod-shell / mod-distribution 的 dependsOn:["dsh-harness:build"] + dist inputs 不一致）。干净检出直接 verify 会红（见 run-check §5）。
+PASS  对照：mod-shell test 声明 dependsOn dsh-harness:build
+PASS  对照：mod-distribution test 声明 dependsOn dsh-harness:build
+PASS  modules.ts 生成物含技能页 key/label/order
+PASS  modules.ts 生成物含技能预设页 key/label/order
+
+STATIC: 硬断言全部 PASS（FINDING 见上）
+PASS  static-checks 硬断言
+---- 页面搬运对照（旧 client.js vs 新 client/**）
+$ python3 /home/xirizhi/work/worktrees/dsh-plugins/ct2/docs/plan/checks/ct2/check/compare-pages.py /home/xirizhi/work/worktrees/dsh-plugins/ct2
+class names: old=101 missing=0
+CJK runs (len>=2): old=137 missing=0
+plain Chinese literals: old=74 missing=0
+roles: old=['alert', 'dialog', 'group', 'list', 'listitem', 'presentation', 'status', 'switch'] new=['alert', 'dialog', 'group', 'list', 'listitem', 'presentation', 'status', 'switch']
+aria-label: static old=9 missing=0
+aria-modal: static old=1 missing=0
+aria-hidden: static old=1 missing=0
+data-on: static old=1 missing=0
+data-off: static old=1 missing=0
+CSS diff lines=15 unexpected=0
+
+PASS: 类名 / 中文文案 / 属性 / CSS 与旧包一致（CSS 只有两处有意的等价改动）
+PASS  页面搬运对照（类名/中文文案/属性/CSS 只有两处有意改动）
+---- manifest:check
+$ node tools/harness-manifest/generate.mjs --check
+harness-manifest:check ok（cordis.patch.yml / package.json exports+files / src/generated/modules.ts 均与模块清单一致）
+PASS  manifest:check
+---- inventory:check
+$ node libs/dsh-api/scripts/inventory.mjs --check
+dsh-api inventory: 145 uses / 50 names (uses: service 55, inject 34, event 17, slot 30, page 9; names: service 16, inject 11, event 9, slot 5, page 9); roots=packages,modules,libs
+inventory:check ok
+PASS  inventory:check
+
+==================== 3b 测试：134/0/0、无 skip/todo/only、无吞失败；老包 83 ====================
+ℹ tests 134
+ℹ pass 134
+ℹ fail 0
+ℹ skipped 0
+ℹ todo 0
+PASS  mod-context-domains 测试 134 pass / 0 fail / 0 skipped / 0 todo
+PASS  新增测试无 skip/todo/only
+PASS  测试里没有恒真断言 / || true 吞失败
+ℹ tests 83
+ℹ pass 83
+ℹ fail 0
+PASS  旧包测试 83/0/0（未改）
+
+==================== 4 设计门禁：modules/context-domains/src/client/** 被 lint:design 扫到 ====================
+design files=19 total=0
+  modules/context-domains/src/client/PresetEditor.tsx
+  modules/context-domains/src/client/SkillDock.tsx
+  modules/context-domains/src/client/SkillPresetHeroOption.tsx
+  modules/context-domains/src/client/SkillPresetManagerPage.tsx
+  modules/context-domains/src/client/SkillsPage.tsx
+  modules/context-domains/src/client/Switch.tsx
+  modules/context-domains/src/client/install.ts
+  modules/context-domains/src/client/kit/SkillReaderModal.tsx
+  modules/context-domains/src/client/kit/constants.ts
+  modules/context-domains/src/client/kit/index.ts
+  modules/context-domains/src/client/kit/markdown.ts
+  modules/context-domains/src/client/kit/request.ts
+  modules/context-domains/src/client/kit/types.ts
+  modules/context-domains/src/client/preset-kit.ts
+  modules/context-domains/src/client/skills-controls.tsx
+  modules/context-domains/src/client/skills-kit.ts
+  modules/context-domains/src/client/skills-sections.tsx
+  modules/context-domains/src/client/skills-view.ts
+  modules/context-domains/src/client/styles.ts
+PASS  lint:design 扫到 19 个 client 文件、total=0
+
+==================== 5 复现性：删掉 dist 后直接 nx run mod-context-domains:verify（预期红 = FINDING F1） ====================
+  Run duration:      1.5s
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     1.3s (2 tasks)
+  Recoverable time:  <1ms
+PASS  有 dist 时 mod-context-domains:verify exit 0（134 条）
+    
+    Failed tasks:
+    
+    - mod-context-domains:test
+    
+    Hint: run the command with --verbose for more details.
+    
+    
+     NX   Nx detected a flaky task
+    
+      mod-context-domains:test
+    
+    Flaky tasks can disrupt your CI pipeline. Automatically retry them with Nx Cloud. Learn more at https://nx.dev/ci/features/flaky-tasks
+    
+      Run duration:      1.1s
+      Cache:             Skipped (--skip-nx-cache)
+      Critical path:     1.1s (1 task)
+      Recoverable time:  <1ms
+      Error: 缺少 dist/client.js；先跑 `pnpm -s nx run dsh-harness:build`
+      Error: 缺少 dist/client.js；先跑 `pnpm -s nx run dsh-harness:build`
+      Error: 缺少 dist/client.js；先跑 `pnpm -s nx run dsh-harness:build`
+      Error: 缺少 dist/client.js；先跑 `pnpm -s nx run dsh-harness:build`
+      Error: 缺少 dist/client.js；先跑 `pnpm -s nx run dsh-harness:build`
+      Error: 缺少 dist/client.js；先跑 `pnpm -s nx run dsh-harness:build`
+      Error: 缺少 dist/client.js；先跑 `pnpm -s nx run dsh-harness:build`
+      Error: 缺少 dist/client.js；先跑 `pnpm -s nx run dsh-harness:build`
+FINDING F1 干净检出（无 packages/dsh-harness/dist）直接 nx run mod-context-domains:verify 失败：test target 没 dependsOn dsh-harness:build，inputs 也没 dist。开发 RESULT 的 134/0/0 依赖已构建的 dist。
+---- 无 dist 时直接 node --test modules/context-domains/test
+    ℹ tests 134
+    ℹ pass 107
+    ℹ fail 27
+    ℹ skipped 0
+    ℹ todo 0
+sed: couldn't write 110 items to stdout: 断开的管道
+
+==================== 6 反向验证（不复用开发 reverse-verify）：页面 order / 阈值单位 / 套件清理 ====================
+PASS  重建 dist 供反向验证
+---- reverse.mjs
+$ node /home/xirizhi/work/worktrees/dsh-plugins/ct2/docs/plan/checks/ct2/check/reverse.mjs /home/xirizhi/work/tmp/2026-12-23/chk-ct2/repo
+CT2 反向验证（副本 /home/xirizhi/work/tmp/2026-12-23/chk-ct2/repo）
+baseline: ℹ tests 134 | ℹ pass 134 | ℹ fail 0 | ℹ skipped 0 | ℹ todo 0
+PASS  起点 134/0/0
+--- R1 module.test: ✖ module.json：一行宿主 harness-context（dsh-harness/context）+ 两个驾驶舱页面（CT2） (1.474466ms) | ℹ tests 4 | ℹ pass 3 | ℹ fail 1 | ℹ skipped 0 | ℹ todo 0 | ✖ failing tests: | ✖ module.json：一行宿主 harness-context（dsh-harness/context）+ 两个驾驶舱页面（CT2） (1.474466ms)
+--- R1 manifest:check: harness-manifest:check failed —— 以下生成物与模块清单不一致，请运行 `pnpm -s nx run dsh-harness:manifest:write`： |   - packages/dsh-harness/src/generated/modules.ts: 内容与模块清单不一致（未重新生成）
+PASS  R1 改坏页面 order → module.test 红
+PASS  R1 改坏页面 order（不重生成）→ manifest:check 红
+PASS  R1 还原后绿 —— module=0 manifest=0
+PASS  R2 改坏后重建成功 —— build=0
+--- R2 pages.test: ✖ 压缩阈值：点 + 写 POST /compaction {tokens}，到边界时按钮禁用 (18.505571ms) | ℹ tests 18 | ℹ pass 17 | ℹ fail 1 | ℹ skipped 0 | ℹ todo 0 | ✖ failing tests: | ✖ 压缩阈值：点 + 写 POST /compaction {tokens}，到边界时按钮禁用 (18.505571ms)
+PASS  R2 改坏阈值单位 → pages.test 红
+PASS  R2 还原并重建后绿 —— build=0 pages=0
+PASS  R3 改坏后重建成功 —— build=0
+--- R3 改坏卸载清理: ℹ tests 134 | ℹ pass 134 | ℹ fail 0 | ℹ skipped 0 | ℹ todo 0
+FINDING R3 套件卸载清理改坏后测试仍全绿（134/134）——没有测试断言 globalThis.__dshContextDomainsKit 在 dispose 后被摘掉
+PASS  R3 还原并重建后绿 —— build=0 tests=0
+PASS  收尾 134/0/0 —— ℹ tests 134 | ℹ pass 134 | ℹ fail 0 | ℹ skipped 0 | ℹ todo 0
+
+REVERSE: 所有预期红/绿都成立（另见 R3 FINDING）
+PASS  反向验证脚本完成（R1/R2 红→绿；R3 FINDING 见输出）
+
+==================== 7 套件发布/卸载清理 + 入口 dispose→apply 可重入（node:vm 真实产物） ====================
+---- kit-reentry.mjs
+$ node /home/xirizhi/work/worktrees/dsh-plugins/ct2/docs/plan/checks/ct2/check/kit-reentry.mjs /home/xirizhi/work/tmp/2026-12-23/chk-ct2/repo
+apply #1: {"style":1,"hero":1,"dock":1,"pages":["context-domains","context-domains-presets"],"kit":"object"}
+after dispose: {"style":0,"hero":0,"dock":0,"pages":[],"kit":"undefined"}
+apply #2: {"style":1,"hero":1,"dock":1,"pages":["context-domains","context-domains-presets"],"kit":"object"}
+PASS 套件发布/卸载清理 + 入口 dispose→apply 不重复注入（1 style / 1 hero / 1 dock / 2 pages；kit 摘掉再发布）
+PASS  kit publish/dispose/reapply 探针
+
+==================== 8 隔离 DSH 环境：/home/xirizhi/work/tmp/2026-12-23/chk-ct2/iso/home（只装 dsh-harness）、/home/xirizhi/work/tmp/2026-12-23/chk-ct2/iso/home-old（+旧包） ====================
++ dsh-harness <- ../../../../repo/packages/dsh-harness
+
+Done in 18ms using pnpm v12.16.1
+PASS  round1 plugin add dsh-harness
+
+==================== 9 隔离 DSH 第一轮（端口 13216，只装 dsh-harness） ====================
+PASS  第一轮 DSH 启动（dsh web: http://127.0.0.1:13216/?token=<redacted>）
+---- round1.mjs
+$ node /home/xirizhi/work/worktrees/dsh-plugins/ct2/docs/plan/checks/ct2/check/round1.mjs /home/xirizhi/work/tmp/2026-12-23/chk-ct2/repo /home/xirizhi/work/tmp/2026-12-23/chk-ct2/iso 13216
+PASS  registry：context-domains 在 activeModules
+PASS  registry：模块两页 key/label/order 冻结 —— [{"slot":"cockpit.page","key":"context-domains","label":"技能","order":35,"component":"src/client/SkillsPage.tsx","export":"SkillsPage"},{"slot":"cockpit.page","key":"context-domains-presets","label":"技能预设","order":36,"component":"src/client/SkillPresetManagerPage.tsx","export":"SkillPresetManagerPage"}]
+PASS  hero 插槽（conversation.hero.options）在空白会话出现
+PASS  套件全局键 __dshContextDomainsKit 已发布（且与 __dshArchifyTranslate 不冲突） —— {"kit":"object","archify":"function","kitKeys":11}
+NOTE  hero 下拉选项 —— ["不限制","老预设（保留 1）"]
+PASS  hero 下拉列出「不限制」与老预设（保留 1） —— ["不限制","老预设（保留 1）"]
+PASS  hero 下拉选择预设 → state.sessionPresets 写入 —— session-f94aa076-d712-4df1-bf56-98c0c940b5bc=p-old
+PASS  hero 下拉选回「不限制」→ sessionPresets 清除 —— {}
+PASS  会话头插槽（conversation.session.header.utilities）在 active 会话出现
+NOTE  dock 弹窗文本 —— 项目技能 1 条 · 约 4 tok 项目 · default-workspace 1 check-proj 项目级 ≈4 tok 阅读
+PASS  dock 弹窗：项目 · default-workspace + check-proj + 项目级 + tok 估算 —— 项目技能 1 条 · 约 4 tok 项目 · default-workspace 1 check-proj 项目级 ≈4 tok 阅读
+PASS  dock 阅读弹层渲染 SKILL.md 正文 —— check-proj /home/xirizhi/work/tmp/2026-12-23/chk-ct2/iso/user-home/Documents/deepseek-harness/default-workspace/.dsh/skills/check-proj/SKILL.md 原文 关闭 name: chec
+PASS  阅读弹层遮罩铺满视口（不再 portal 也未被裁剪） —— {"x":0,"y":0,"width":1440,"height":960}
+NOTE  驾驶舱标签 —— ["设计系统","架构建模","技能","技能预设","插件更新","Memory"]
+PASS  驾驶舱标签含「技能」「技能预设」且按 order 35<36 排序 —— ["设计系统","架构建模","技能","技能预设","插件更新","Memory"]
+PASS  技能页由模块块渲染（宿主 data-plugin=dsh-harness；页面标记 context-domains:context-domains） —— dsh-harness / context-domains:context-domains
+PASS  技能页列出用户级 demo-skill
+PASS  阈值 + → state 500000 且页面显示 5×10万 —— 500000 / 5×10万
+PASS  阈值 − → state 回到 400000 —— 400000
+PASS  用户级开关关 → state.disabledSkills 记录 + 目录搬进 disabled/agents/demo-skill
+PASS  用户级开关开 → state 清除 + 目录搬回
+PASS  技能页「阅读」弹层渲染 SKILL.md 正文 —— demo-skill /home/xirizhi/work/tmp/2026-12-23/chk-ct2/iso/user-home/.agents/skills/demo-skill/SKILL.md 原文 关闭 name: demo-s
+PASS  技能预设页由模块块渲染（dsh-harness + 页面标记） —— dsh-harness / context-domains:context-domains-presets
+PASS  预设页认出老 state 里的「老预设」（hidden 读作 keep）
+PASS  预设新建：勾选后计数跟上（已选 1 条） —— 要保留的 skill（已选 1 条 · 标准会话可见 1 条）
+PASS  预设新建：列表出现且 state 写入 —— ["老预设","检查新预设"]
+PASS  预设编辑：预填名称
+PASS  预设删除（confirm）→ 列表消失 + state 清除 + 老预设还在
+PASS  第一轮：pageErrors 0 / console error 0 / ≥400 响应 0 / requestfailed 0 —— {"pageErrors":[],"console":[],"failed":[],"reqFailed":[]}
+PASS  根行开关关→开：开关往返；不重复注入（1 份 style / hero≤1 / dock≤1） —— {"beforeToggle":{"kit":"object","style":1,"hero":0,"dock":0,"tabs":0},"offAttr":"false","offState":{"kit":"undefined","style":0,"hero":0,"dock":0,"tabs":0},"onAttr":"true","onState":{"kit":"object","style":1,"hero":0,"dock":0,"tabs":0}}
+NOTE  根行开关的语义 —— 真实 DSH 在关根行时热卸载了浏览器入口（套件/样式/插槽清空），开时重建 —— 真实可重入成立。
+PASS  重新加载后：套件重新发布、style 只有 1 份、hero/dock 各至多 1 个（不重复注入） —— {"kit":"object","style":1,"hero":0,"dock":1}
+PASS  全程（含根行开关与重载）：pageErrors 0 / console error 0 / ≥400 响应 0 / requestfailed 0 —— {"pageErrors":[],"console":[],"failed":[],"req":[]}
+
+ROUND1: 29 PASS / 0 FAIL
+PASS  第一轮浏览器实测
+PASS  端口 13216 释放（第一轮）
+
+==================== 10 隔离 DSH 第二轮：dsh-harness + 旧包 dsh-context-domains ====================
+
+Done in 18ms using pnpm v12.16.1
+PASS  第二轮 plugin add harness + 旧包
+profile dependencies: ['dsh-context-domains', 'dsh-harness']
+profile bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', 'dsh-harness', 'dsh-context-domains']
+PASS  home-old profile 同时装 harness 与旧包
+dsh: fatal load failure: Error: webserver: duplicate prefix route "/context-domains/api"
+    at Proxy.register (file:///home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh-host-webserver/lib/index.js:380:36)
+    at Object.apply (file:///home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/cordis/lib/index.js:124:36)
+    at Fiber.<anonymous> (file:///home/xirizhi/work/tmp/2026-12-23/chk-ct2/repo/packages/dsh-context-domains/lib/http.js:498:21)
+    at file:///home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/cordis/lib/index.js:460:34
+    at registerHttp (file:///home/xirizhi/work/tmp/2026-12-23/chk-ct2/repo/packages/dsh-context-domains/lib/http.js:496:24)
+    at createRuntime (file:///home/xirizhi/work/tmp/2026-12-23/chk-ct2/repo/packages/dsh-context-domains/lib/runtime.js:17:16)
+PASS  旧包+合包（harness-context 仍开）：DSH 启动期 fatal duplicate prefix route（预期）
+PASS  duplicate 启动未留下监听端口
+PASS  第二轮 DSH 启动（harness-context disabled）
+---- round2.mjs
+$ node /home/xirizhi/work/worktrees/dsh-plugins/ct2/docs/plan/checks/ct2/check/round2.mjs /home/xirizhi/work/tmp/2026-12-23/chk-ct2/repo /home/xirizhi/work/tmp/2026-12-23/chk-ct2/iso 13216
+PASS  旧包+合包：hero 插槽仍出现（撞车后只有一套生效）
+NOTE  hero 下拉选项 —— ["不限制","老预设（保留 1）"]
+PASS  旧包+合包：未捕获异常只有两条槽 id 撞车（hero.options / session.header.utilities） —— {"conflicts":2,"other":[]}
+NOTE  槽冲突原文 —— ["list slot \"conversation.hero.options\" already has an entry with id \"context-domains.skill-preset\" at priority 0 (registered by Nv) — register at a different priority to shadow it (lowest renders)","list slot \"conversation.session.header.utilities\" already has an entry with id \"context-domains.skill-dock\" at priority 0 (registered by Nv) — register at a different priority to shadow it (lowest renders)"]
+PASS  旧包+合包：会话头 dock 仍出现；存活的一套是哪套已记录 —— dock=true owner=old(旧, portal 到 body)
+NOTE  槽生效归属（dock） —— old(旧, portal 到 body)
+NOTE  驾驶舱标签（装旧包） —— ["设计系统","架构建模","技能","技能预设","插件更新","Memory"]
+PASS  旧包+合包：驾驶舱仍只有一份「技能」「技能预设」标签 —— ["设计系统","架构建模","技能","技能预设","插件更新","Memory"]
+PASS  旧包+合包：技能页由旧包渲染（data-plugin=dsh-context-domains） —— dsh-context-domains
+PASS  旧包+合包：技能预设页由旧包渲染（data-plugin=dsh-context-domains） —— dsh-context-domains
+PASS  旧包+合包：旧包预设页仍认出老预设
+PASS  旧包+合包：console error 0 / ≥400 响应 0 / requestfailed 0 —— {"console":[],"failed":[],"req":[]}
+
+ROUND2: 8 PASS / 0 FAIL
+PASS  第二轮浏览器实测
+PASS  端口 13216 释放（第二轮）
+
+==================== 11 收尾：工作树 / 端口 / 进程 / 临时目录 ====================
+PASS  全程未改工作树（除 docs/plan/checks/ct2/）
+PASS  端口 13216 无监听
+---- pgrep -af（检查自己的 DSH）
+(none)
+PASS  无残留 DSH 进程
+
+==================== 结果 ====================
+PASS=31 FAIL=0
+ALL PASS（0 FAIL；FINDING 见上面输出）
+完整输出：/home/xirizhi/work/worktrees/dsh-plugins/ct2/docs/plan/checks/ct2/check/last-run.txt
+已清理临时目录 /home/xirizhi/work/tmp/2026-12-23/chk-ct2
