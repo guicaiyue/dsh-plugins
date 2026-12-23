@@ -1,0 +1,32 @@
+{
+  "dataDirListing": [
+    "workspace"
+  ],
+  "tabs": [
+    "设计系统",
+    "架构建模",
+    "Memory"
+  ],
+  "pageHeader": "架构建模",
+  "health": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "value": {
+        "name": "dsh-archify-projects",
+        "version": "0.2.3",
+        "workspacePath": "/home/xirizhi/work/tmp/2026-12-23/iso-ar1/home/dsh-archify-projects/workspace",
+        "hasGit": true,
+        "hasSessionService": true,
+        "presetId": "archify-projects",
+        "archifySkillPath": "/home/xirizhi/work/tmp/2026-12-23/iso-ar1/stage/harness-root/modules/archify/skills/archify"
+      }
+    }
+  },
+  "chunkRequests": 1,
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedResponses": [],
+  "requestFailures": [],
+  "hostLogTail": "dsh web: http://127.0.0.1:13207/?token=by05QrjwEsOYrBTHfXQAGZTrWg0IEjXLI9pCQ_PMrv8"
+}
