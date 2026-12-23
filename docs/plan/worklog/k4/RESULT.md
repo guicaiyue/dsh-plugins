@@ -102,6 +102,11 @@ auth: 'anonymous', handler, fetch }`，`GET` → `{ ok: true, value: ActiveModul
 非 GET（node 与 fetch 两个入口都）→ 405，`getLoader` 抛错 → 500 `modules-failed`。
 `getActiveModules` 读 `entry.disabled` 与 `entry.fiber.state`（ACTIVE = 2）：禁用行、非 ACTIVE
 fiber、缺行、无 loader、loader 抛错都进 `inactive`；`rows[0]` 为根行，另给 `rootActive`（V1 结论）。
+**注意（检查返修更正）**：只有 `getLoader` 抛错是 500；`loader.entries()` 抛错在
+`getActiveModules` 里被吞成 `loaderAvailable: false`，路由仍回 `200`
+（`{ ok: true, value: { loaderAvailable: false, … } }`）；「不吞」只对 `getLoader` 与
+`readJsonFile` 成立。另外，模块只要有一行 ACTIVE 就仍在 `modules` 里，根行关掉只给
+`rootActive: false`——M2 消费方必须看 `rootActive`。
 
 ### 3. 原子写：并发 20 写不损坏、最终合法；写一半抛错旧文件仍在；权限 0600
 
@@ -308,12 +313,91 @@ green_exit=0
   `@types/node` 用的是仓库根已装的（hoisted），没有新增依赖。
 - 中英文案覆盖：`page.<key>.title` 覆盖现有 10 个 `cockpit.page` key（archify-projects、
   context-domains、context-domains-presets、credentials-vaultwarden、design-system、dsh-horon、
-  horon-graph、horon-maintenance、horon-settings、plugin-updater），加 15 条 `common.*`。
+  horon-graph、horon-maintenance、horon-settings、plugin-updater），加 16 条 `common.*`
+  （`KERNEL_MESSAGES` 共 26 条：common 16 + page 10）。
+
+## 检查返修（第二轮，2026-12-23）
+
+独立检查结论：六条验收全成立、无功能性缺陷；报 3 处事实不准 + 1 处安全相关的测试覆盖缺口。
+本轮全部修完，代码提交 **`0c67392`**。
+
+### 本轮改了什么
+
+| 检查意见 | 处理 | 文件 |
+| --- | --- | --- |
+| ① 匿名白名单大小写不敏感时 51 条测试全绿（安全缺口） | 新增大小写断言：`/api/PUBLIC/x` 401、`/api/public/x` 200、`/api/publicity` 401；精确白名单 `/api/HARNESS/modules` 也 401 | `test/http-auth.test.ts` |
+| ② peer「第三参 !== undefined 就算已准入」是约定不是校验 | `http-auth.ts` 文件头 + `GateAdmission` + `authorize`/`wrapNode` 内注释写明依据（0.3 `required` 在 undefined 时自己 503、`anonymous` 给不带 peer 的 allow，HTTP 侧不可伪造）；README 同步；新增测试钉住 `undefined` → 401、`null`/`false`/`0`/`''` → 200 | `src/http-auth.ts`、`README.md`、`test/http-auth.test.ts` |
+| ③ README 写「46 条」实际 51（K5 合入后 93/94） | 不写死数字：改成「条数以 `pnpm -s nx run kernel:verify` 输出为准」 | `README.md` |
+| ③ RESULT 写「15 条 common.*」实际 common 16 + page 10 = 26 | 更正为 16 条（`KERNEL_MESSAGES` 共 26 条：common 16 + page 10） | `docs/plan/worklog/k4/RESULT.md` |
+| ③ archify 英文标签写 `Archify Projects`，包内实际 `Archify` | `KERNEL_MESSAGES` 改为 `Archify`，测试期望同步 | `src/locale.ts`、`test/locale.test.ts` |
+| ④ `loader.entries()` 抛错被吞成 `loaderAvailable:false` + HTTP 200（RESULT 的「不吞」只对 `getLoader` 成立） | README 与 RESULT 写清「不吞」只对 `getLoader` / `readJsonFile` 成立；消费方看 `loaderAvailable` 区分 | `README.md`、`RESULT.md` |
+| ④ 根行关掉时模块仍在 `modules`、只给 `rootActive:false`（M2 必须看 `rootActive`） | README / RESULT / BLOCKED 写明 M2 消费方必须看 `rootActive` | `README.md`、`RESULT.md`、`BLOCKED.md` |
+| ⑤ `requestRejection` 恒放行会短路 `verify`、在 0.3 上是死代码 | 注释写清保留原因（0.2 兼容）；README 写明 0.3 宿主不要传；新增一条测试钉住「requestRejection 优先于 verify（短路）」 | `src/http-auth.ts`、`README.md`、`test/http-auth.test.ts` |
+
+### 测试数
+
+- K4 第一轮（分支基线 `afa8c1e`）：**51** 条。
+- 本轮先 `git merge refactor/harness`（合并提交 `ceb5db7`，含 K5 埋点/自检/诊断）：基线 **94** 条。
+- 本轮新增 3 条（大小写敏感、falsy peer 约定、requestRejection 短路 verify）：
+  **94 → 97** 条（`node --test libs/kernel/test/*.test.ts` 与 `kernel:verify` 都是 97/0/0）。
+
+```
+$ pnpm -s nx run kernel:verify --skip-nx-cache
+ℹ tests 97
+ℹ pass 97
+ℹ fail 0
+ℹ skipped 0
+ℹ todo 0
+ NX   Successfully ran target verify for project kernel and 5 tasks it depends on
+exit=0
+```
+
+### 大小写断言反向验证（红→绿）
+
+把 `matchesAnonymous` 的 pathname 改成 `.toLowerCase()`（即大小写不敏感）→ 新测试立刻红；
+还原 → 绿。
+
+```
+$ cp libs/kernel/src/http-auth.ts /tmp/k4-http-auth-backup.ts
+$ perl -0pi -e 's/const path = normalizePathname\(pathname\)/const path = normalizePathname(pathname).toLowerCase()/' \
+    libs/kernel/src/http-auth.ts
+$ node --test --test-name-pattern "大小写敏感" libs/kernel/test/http-auth.test.ts
+✖ 匿名白名单大小写敏感：/api/PUBLIC/x 401、/api/public/x 200、/api/publicity 401
+ℹ tests 1  ℹ pass 0  ℹ fail 1
+  AssertionError [ERR_ASSERTION]: /api/PUBLIC/x
+    actual: 200,
+    expected: 401
+exit=1
+
+$ cp /tmp/k4-http-auth-backup.ts libs/kernel/src/http-auth.ts
+$ node --test --test-name-pattern "大小写敏感" libs/kernel/test/http-auth.test.ts
+✔ 匿名白名单大小写敏感：/api/PUBLIC/x 401、/api/public/x 200、/api/publicity 401
+ℹ tests 1  ℹ pass 1  ℹ fail 0
+exit=0
+```
+
+### 本轮门禁
+
+```
+$ pnpm -s nx run kernel:verify --skip-nx-cache                → exit=0（97/0/0）
+$ pnpm exec eslint libs                                      → exit=0
+$ pnpm -s nx run workspace-tools:boundaries --skip-nx-cache  → exit=0（0 errors, 11 warnings）
+$ pnpm -s nx run workspace-tools:dsh-compat --skip-nx-cache  → exit=0（14 packages，597 文件，0 未守卫调用）
+$ pnpm agent:verify                                          → exit=0
+agent:verify → OK
+摘要: 7/7 道门禁通过；10 个包 1014 个测试（fail=0, skipped=0）
+  package kernel — tests=97 · 基线 94，+3（基线可更新）
+  package dsh-harness — tests=15 · 基线 15
+  （其余八包：archify 217 / cockpit 15 / context-domains 83 / credentials-vaultwarden 110 /
+    design-system 14 / horon 360 / leftpanel 69 / plugin-updater 34，均与基线一致）
+```
 
 ## 交付
 
 - 代码提交：`4776e18 feat(K4): libs/kernel —— 共享内核（模块注册表/数据目录/原子写/鉴权闸/文案/包内文件）`
   （只含 `libs/kernel/**`）。
+- 检查返修提交：`0c67392 fix(K4): 鉴权闸大小写敏感与 peer 约定（检查返修）`
+  （`libs/kernel/README.md`、`src/http-auth.ts`、`src/locale.ts`、`test/http-auth.test.ts`、`test/locale.test.ts`）。
 - 工作记录提交：本目录 `PROGRESS.md` / `BLOCKED.md` / `RESULT.md`（随后一笔提交）。
 - 提交后 `git status --porcelain | wc -l` → `0`。
 - 无阻塞（`BLOCKED.md` 里有 6 条给 lead / 后续包的记录，不是阻塞）。
