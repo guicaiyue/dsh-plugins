@@ -9,7 +9,7 @@
 
 - 扫描根：`packages/`、`modules/`、`libs/`
 - 不存在的根（跳过）：无
-- 使用处总数：**102**（service 32 · inject 27 · event 20 · slot 18 · page 5）
+- 使用处总数：**103**（service 32 · inject 28 · event 20 · slot 18 · page 5）
 - 去重后名字数：**43**（service 16 · inject 9 · event 8 · slot 5 · page 5；按 kind 分别去重，同名跨 kind 各算一次）
 
 ## 判定规则
@@ -61,7 +61,7 @@
 
 ## inject（`ctx.inject([...])` 与插件 `inject` 声明）
 
-共 9 个名字、27 处使用：
+共 9 个名字、28 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
@@ -73,7 +73,7 @@
 | `slots` | `packages/dsh-credentials-vaultwarden/client/client.js:1734`<br>`packages/dsh-horon/client.js:3109` |
 | `systemPrompt` | `modules/memory/src/host/harness.ts:16`<br>`packages/dsh-horon/harness.js:595` |
 | `tools` | `modules/distribution/src/host/index.ts:76`<br>`modules/memory/src/host/harness.ts:15`<br>`packages/dsh-horon/harness.js:594` |
-| `webServer` | `modules/archify/src/host/index.ts:30`<br>`modules/archify/src/host/index.ts:77`<br>`modules/context-domains/src/host/index.ts:24`<br>`modules/memory/src/host/index.ts:31`<br>`modules/memory/src/host/index.ts:66`<br>`modules/shell/src/host/index.ts:21`<br>`modules/shell/src/host/leftpanel.ts:17`<br>`packages/dsh-harness/src/index.ts:19`<br>`packages/dsh-horon/index.js:1137` |
+| `webServer` | `modules/archify/src/host/index.ts:30`<br>`modules/archify/src/host/index.ts:77`<br>`modules/context-domains/src/host/index.ts:24`<br>`modules/credentials/src/host/index.ts:11`<br>`modules/memory/src/host/index.ts:31`<br>`modules/memory/src/host/index.ts:66`<br>`modules/shell/src/host/index.ts:21`<br>`modules/shell/src/host/leftpanel.ts:17`<br>`packages/dsh-harness/src/index.ts:19`<br>`packages/dsh-horon/index.js:1137` |
 
 ## event（`ctx.on('…')` / 注入子 ctx 的 `.on('…')`）
 

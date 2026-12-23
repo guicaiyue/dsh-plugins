@@ -29,10 +29,10 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 102,
+    "total": 103,
     "counts": {
       "service": 32,
-      "inject": 27,
+      "inject": 28,
       "event": 20,
       "slot": 18,
       "page": 5
@@ -366,6 +366,12 @@
       "name": "webServer",
       "file": "modules/context-domains/src/host/index.ts",
       "line": 24
+    },
+    {
+      "kind": "inject",
+      "name": "webServer",
+      "file": "modules/credentials/src/host/index.ts",
+      "line": 11
     },
     {
       "kind": "inject",
