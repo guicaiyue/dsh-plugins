@@ -9,8 +9,8 @@
 
 - 扫描根：`packages/`、`modules/`、`libs/`
 - 不存在的根（跳过）：无
-- 使用处总数：**118**（service 26 · inject 33 · event 13 · slot 36 · page 10）
-- 去重后名字数：**50**（service 12 · inject 12 · event 9 · slot 7 · page 10；按 kind 分别去重，同名跨 kind 各算一次）
+- 使用处总数：**122**（service 27 · inject 36 · event 13 · slot 36 · page 10）
+- 去重后名字数：**51**（service 13 · inject 12 · event 9 · slot 7 · page 10；按 kind 分别去重，同名跨 kind 各算一次）
 
 ## 判定规则
 
@@ -30,15 +30,17 @@
 
 ## 范围
 
-- 排除的路径：`packages/dsh-mobile-plugin`、`packages/dsh-archify-projects/lib`、`packages/dsh-design-system/client`、`**/.git`、`**/.nx`、`**/__tests__`、`**/coverage`、`**/design`、`**/dist`、`**/docs`、`**/locale`、`**/node_modules`、`**/scripts`、`**/skills`、`**/test`、`**/tests`、`**/*.test.*`、`**/*.spec.*`、`**/*.d.ts`
+- 排除的路径：`packages/dsh-mobile-plugin`、`packages/dsh-archify-projects/lib`、`packages/dsh-design-system/client`、`packages/dsh-harness/lib`、`packages/dsh-harness/dist`、`**/.git`、`**/.nx`、`**/__tests__`、`**/coverage`、`**/design`、`**/dist`、`**/docs`、`**/locale`、`**/node_modules`、`**/scripts`、`**/skills`、`**/test`、`**/tests`、`**/*.test.*`、`**/*.spec.*`、`**/*.d.ts`
 - `packages/dsh-mobile-plugin`：不在八个合包目标里（M4 搬走），不进主清单。
 - `packages/dsh-archify-projects/lib`：tsdown 构建产物（其它包的 `lib/` 是手写宿主源码，照扫）。
 - `packages/dsh-design-system/client`：`scripts/build.mjs` 从 `src/client.js` 生成的单文件产物。
+- `packages/dsh-harness/lib`：K6 的 tsdown 构建产物（源码在 src/ 与 modules/，照扫）。
+- `packages/dsh-harness/dist`：K6 的浏览器端构建产物（源码在 src/client/，照扫）。
 - 测试、脚本、技能、文案、设计数据、文档里的接口调用不算插件运行时使用，不扫。
 
 ## service（`ctx.get('…')` / `serviceOf(ctx, '…')`）
 
-共 12 个名字、26 处使用：
+共 13 个名字、27 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
@@ -49,6 +51,7 @@
 | `connection` | `packages/dsh-archify-projects/src/host/http.ts:146` |
 | `credentials` | `packages/dsh-horon/index.js:1210` |
 | `llm` | `packages/dsh-context-domains/lib/compaction.js:64` |
+| `loader` | `packages/dsh-harness/src/kernel.ts:107` |
 | `pluginManager` | `packages/dsh-context-domains/lib/plugins.js:57`<br>`packages/dsh-context-domains/lib/plugins.js:71` |
 | `sessionController` | `packages/dsh-archify-projects/src/host/index.ts:45`<br>`packages/dsh-archify-projects/src/host/models.ts:34`<br>`packages/dsh-archify-projects/src/host/runner.ts:314` |
 | `sessionProjections` | `packages/dsh-archify-projects/src/host/runner.ts:979`<br>`packages/dsh-archify-projects/src/host/runner.ts:1006` |
@@ -57,7 +60,7 @@
 
 ## inject（`ctx.inject([...])` 与插件 `inject` 声明）
 
-共 12 个名字、33 处使用：
+共 12 个名字、36 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
@@ -72,7 +75,7 @@
 | `systemPrompt` | `packages/dsh-horon/harness.js:595` |
 | `theme` | `packages/dsh-design-system/src/client.js:273` |
 | `tools` | `packages/dsh-horon/harness.js:594`<br>`packages/dsh-plugin-updater/index.js:63` |
-| `webServer` | `packages/dsh-archify-projects/src/host/index.ts:62`<br>`packages/dsh-context-domains/index.js:15`<br>`packages/dsh-horon/index.js:1137` |
+| `webServer` | `modules/memory/src/host/index.ts:10`<br>`modules/shell/src/host/index.ts:10`<br>`packages/dsh-archify-projects/src/host/index.ts:62`<br>`packages/dsh-context-domains/index.js:15`<br>`packages/dsh-harness/src/index.ts:19`<br>`packages/dsh-horon/index.js:1137` |
 
 ## event（`ctx.on('…')` / 注入子 ctx 的 `.on('…')`）
 

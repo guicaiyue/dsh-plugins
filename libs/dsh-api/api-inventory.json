@@ -11,6 +11,8 @@
     "packages/dsh-mobile-plugin",
     "packages/dsh-archify-projects/lib",
     "packages/dsh-design-system/client",
+    "packages/dsh-harness/lib",
+    "packages/dsh-harness/dist",
     "**/.git",
     "**/.nx",
     "**/__tests__",
@@ -29,19 +31,19 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 118,
+    "total": 122,
     "counts": {
-      "service": 26,
-      "inject": 33,
+      "service": 27,
+      "inject": 36,
       "event": 13,
       "slot": 36,
       "page": 10
     }
   },
   "names": {
-    "total": 50,
+    "total": 51,
     "counts": {
-      "service": 12,
+      "service": 13,
       "inject": 12,
       "event": 9,
       "slot": 7,
@@ -138,6 +140,12 @@
       "name": "llm",
       "file": "packages/dsh-context-domains/lib/compaction.js",
       "line": 64
+    },
+    {
+      "kind": "service",
+      "name": "loader",
+      "file": "packages/dsh-harness/src/kernel.ts",
+      "line": 107
     },
     {
       "kind": "service",
@@ -388,6 +396,18 @@
     {
       "kind": "inject",
       "name": "webServer",
+      "file": "modules/memory/src/host/index.ts",
+      "line": 10
+    },
+    {
+      "kind": "inject",
+      "name": "webServer",
+      "file": "modules/shell/src/host/index.ts",
+      "line": 10
+    },
+    {
+      "kind": "inject",
+      "name": "webServer",
       "file": "packages/dsh-archify-projects/src/host/index.ts",
       "line": 62
     },
@@ -396,6 +416,12 @@
       "name": "webServer",
       "file": "packages/dsh-context-domains/index.js",
       "line": 15
+    },
+    {
+      "kind": "inject",
+      "name": "webServer",
+      "file": "packages/dsh-harness/src/index.ts",
+      "line": 19
     },
     {
       "kind": "inject",
