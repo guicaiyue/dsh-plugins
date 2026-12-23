@@ -97,7 +97,7 @@ G0：**已过（2026-12-23 10:45）**。五个包的开发脚本和检查脚本�
 | SH1 | 外壳 · 设计系统 | `wp/sh1` `69536a8` | **已合入**（18:50）。三套设计数据/令牌/组件样式搬进 `libs/ui`（Nx `ui`、`@dsh-harness/ui`，13 条测试）；`modules/shell` 换成设计系统页（页面 key `design-system`）+ `dsh-design` skill + `verify`（15 条，含 node:vm 里跑真实浏览器块）；旧包保留到 SH5。主会话合入后修补：去掉 K6 在 `entry.tsx` 留的两处行内样式、`bundle.test` 页面断言改从清单推导、清单重生成、基线纳入 `ui`/`mod-shell`。检查结论：**要加限定条件**（搬迁逐字节保真、ui 13 条、mod-shell 15 条、隔离 DSH 18+6+6 项都独立复现）→ 结论里四条要主会话处理：`tokens audit` 仍硬编码旧包目录（审计不到 `libs/ui`）、同 key 两处登记时新页完全不生效且 entry 的 catch 会中断后续页面登记、`dsh-design` skill 不进发布包（M3）、SH5 删旧包要同步改 K10 的 3 条 `source` 与 K13 的 `plugin` 字段（结构性指针，允许改） |
 | SH3a | 外壳 · 左侧面板宿主 | `wp/sh3a` `8dd9ec6` | **已合入**（19:25）。行 `harness-leftpanel`（`dsh-harness/leftpanel`）；`GET|POST /api/left-panel/state`（required、no-store）；`$DSH_HOME/left-panel.json` 0600 原子写；POST 缺省才不改；坏文件回落默认；并发写串行化（bug② 修）；17 条宿主测试（mod-shell 15→32）。SH3 原包 dev 上下文耗尽 → 拆 SH3a 宿主 / SH3b 浏览器。基线重录 1067。检查中 |
 | SH1b | 设计门禁扫描面扩容 | `wp/sh1b` `2953b2d` | **已合入**（19:40）。`tools/design` 的「项目」模型扩到 `packages|libs|modules`：`libs/ui/src/**`、`modules/*/src/client/**`、`packages/dsh-harness/src/client/**` 都进扫描；基线仍 0 条（未放松）；生成器模板去掉行内样式并给新模块加 `lint:design` 目标；`modules/memory` 占位页两处行内样式删掉；`tools:test` 22/22（修了 SH1 改页面 key 后的夹具漂移）。 |
-| SH2 | 外壳 · 驾驶舱 | `wp/sh2` `5b2609a` | **已合入**（19:45）。驾驶舱界面搬进 `modules/shell/src/client/`（拆 10 文件），页面清单改由注册表（`/api/harness/registry` 的 `modules` + `activeModules` + 根行状态）驱动；`mod-shell` 15→33；隔离 DSH 30 PASS（标签=模块清单、关行消失、块按需）。新增约定：`modules/<id>/src/client/install.ts` 导出 `install(ctx)`，tsdown 虚拟模块 `virtual:harness-client-modules` 静态收进入口，`entry.tsx` 按 `MODULES` 顺序调用（SH4 收口）。 |
+| SH2 | 外壳 · 驾驶舱 | `wp/sh2` `5b2609a` | **已合入**（19:45）。驾驶舱界面搬进 `modules/shell/src/client/`（拆 10 文件），页面清单改由注册表（`/api/harness/registry` 的 `modules` + `activeModules` + 根行状态）驱动；`mod-shell` 15→33；隔离 DSH 30 PASS（标签=模块清单、关行消失、块按需）。新增约定：`modules/<id>/src/client/install.ts` 导出 `install(ctx)`，tsdown 虚拟模块 `virtual:harness-client-modules` 静态收进入口，`entry.tsx` 按 `MODULES` 顺序调用（SH4 收口）。检查结论：**要加限定条件**（注册表驱动、旧包契约、install 通道、隔离 DSH 29 PASS、反向验证都独立复现）；两处集成发现已修：`module.json` 描述被 SH3 合并改回旧文案（已恢复）、`packages/dsh-harness/src/kernel.ts` 的 `activeModules` 用 `every` 与 `libs/kernel` 的「至少一行活跃」矛盾（改成 `some`，+1 条测试，dsh-harness 16→17）。契约源指针 `storage.cockpit.active` / `sidebar.panel.cockpit` 仍指旧包，SH5 必须同步到新 `constants.ts`。 |
 | SH3 | 外壳 · 左侧面板 | `wp/sh3` `e9da69b` | **已合入**（19:50）。宿主行 `harness-leftpanel` + 浏览器 14 文件（拆到单文件 ≤ 400 行）；`left-panel.json`/两个存储键/路由/属性冻结；修 K12a 两条既有 bug（关集合模式不清理、并发 POST 丢更新）；`mod-shell` 33→101（宿主 14 + 浏览器 28 + 契约 7 等）；隔离 DSH 16 PASS、数据兼容对拍 6 项。SH3a（先前的宿主分包）与 SH3b（浏览器分包，已取消）都被本包取代。 |
 | V6 | 凭证门面方案验证（V2 的替代设计） | `wp/v6` `6271be8` | **检查通过，结论定稿：成立，带更正后的限定条件**（分支保留，不进主干；证据在 `wp/v6` 的 `spikes/v6/`） |
 
@@ -162,6 +162,7 @@ K11 的检查发现：`node --test` 对「全部 skip」和「0 测试」都返�
 
 ## 集成分支的验证（每合入一个包跑一次）
 
+- 2026-12-23 20:35，合入 SH2 检查 + 修 activeModules 语义后：基线 12 包 1137；`agent:verify` 7/7。
 - 2026-12-23 20:00，合入 SH1b + SH2 + SH3 后：`mod-shell:verify` 101/0/0；设计三件全绿（扩容后仍 0 违规）；`dsh-harness:verify` 16/0/0；`deps` 1553 模块 0 违规；`eslint modules libs` 0；基线重录 12 包 1136；`agent:verify` 7/7。
 - 2026-12-23 19:30，合入 SH3a 后：`mod-shell:verify` 32/0/0；基线 12 包 1067；`agent:verify` 7/7。
 - 2026-12-23 17:05，合入 K5 返修后：`kernel:verify` 104/0/0，基线重录 1021，`agent:verify` 7/7、10 包 1021 与基线一致；最终 HEAD 上页面测试 13 passed。
@@ -181,7 +182,13 @@ K11 的检查发现：`node --test` 对「全部 skip」和「0 测试」都返�
 - 2026-12-23 11:47，合入 K12b 后：`nx run-many -t verify -p <八个包> --skip-nx-cache` 退出码 0，测试数 4 / 49 / 6 / 34 / 83 / 110 / 0（horon 尚未合入）/ 216（archify vitest），合计 502。
 - 2026-12-23 02:40 的原始基线 438 见下。M1 每合一个包，数字往上长，只许长不许退。
 
-## 基线
+## SH5（外壳收尾）待办（检查累积）
+
+- `tools/design/tokens.mjs` 的 `DESIGN_SYSTEM_DIR` 仍指 `packages/dsh-design-system`：`tokens audit` 审计不到 `libs/ui`（改坏 `libs/ui/design/designs/stone.json` 的对比度仍报 66/66 达标）。SH5 要把审计对象改成 `libs/ui`。
+- 删三个旧包时同步：K10 `identifiers.json` 里 3 条 design-system 的 `source`、`storage.cockpit.active`/`sidebar.panel.cockpit` 的 source、K13 `baseline.json` 的 `plugin` 字段（从 `dsh-design-system`/`dsh-cockpit` 改成 `dsh-harness`）；这些是结构性指针，允许改，key/顺序/标签不动。
+- `dsh-design` skill 现在由宿主行代码从仓库根 `modules/shell/skills` 位置注册（`BUILT_CANDIDATE`），发布包 `files` 不含它、`module.schema.json` 无 `skills` 字段 → M3/R1 要把 skill 打进包并在清单里声明。
+- 页面标签写死中文（旧包有 en）；`buildVarBlocks` 在 `libs/ui` 与旧包各一份，`spec.mjs` 1550 行仍在旧包 → SH5 搬或删。
+
 
 - 2026-12-23 02:40，main `63ba330`：`pnpm -s nx run-many -t verify -p <八个插件>` 退出码 0。测试器自报 438 通过、0 失败、0 跳过（archify 216、vaultwarden 110、leftpanel 49、context-domains 39、updater 14、design-system 6、cockpit 4、horon 0）。18 个任务里 12 个命中 Nx 缓存，K1 开工时清缓存重跑作为正式基线。
 
