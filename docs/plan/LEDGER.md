@@ -81,7 +81,7 @@ G0：**已过（2026-12-23 10:45）**。五个包的开发脚本和检查脚本�
 | 包 | 内容 | 分支 | 状态 |
 |---|---|---|---|
 | K1 | 装工具、立根配置（tsconfig 预设 / 类型感知 ESLint / Vitest 工作区 / selftest / 基线 / GitNexus） | `wp/k1` `c787aa1` | 开发已交，主会话重跑通过（selftest 5/5、八包 438、archify 216、GitNexus 已索引）；检查中（11:25 派出 k1-check） |
-| K10 | 对外标识契约清单与防退化检查 | `wp/k10` `e7ae243` | 检查结论：**要加限定条件**。漏了 4 类标识（`horon:theme`、archify 生成物 4 个键、`$DSH_HOME/.credentials.yaml`、`docs/horon`），两处 match 比 value 松，另要加「随 M4 搬走」一组 → 11:52 退回 k10-dev 补 |
+| K10 | 对外标识契约清单与防退化检查 | `wp/k10` `9471600` | **已合入**（12:05）。检查后返修：补 7 条漏项（现不可变 41 = 31 非页面 + 10 页面 key）、两处 match 收紧到钉完整字面量、新增 8 条「随 M4 搬走」只记录不判定；主会话改坏 `context-domains` 路径验证会红 |
 | K11 | dsh-horon 宿主侧行为测试 | `wp/k11` `995c034` | 检查结论：**要加限定条件**。必修：`isolation.test.mjs:64` 依赖真实 `~/.horon` 状态、verify 只看退出码拦不住全 skip/0 测试。建议补：路由元数据与鉴权覆盖、managed-uv 分支 → 12:00 退回 k11-dev |
 | K12a | 界面三件（cockpit / leftpanel / design-system）行为测试 | `wp/k12a` `7196888` | **已合入**（11:50）。检查结论：站得住。三条既有 bug 独立复现（leftpanel 关集合模式不清理 DOM、并发 POST 丢更新、cockpit pageLabel 没兜错）→ M2 搬外壳时必修前两条 |
 | K12b | 环境调控与分发（context-domains / plugin-updater）行为测试 | `wp/k12b` `8852e67` | **已合入**（11:44）。检查结论：站得住。旧测试未被改松（39/14 单独跑仍绿），新增 44+20 条都是行为测试；strace 显示测试没碰 `~/.dsh`、`~/.horon` |
@@ -122,7 +122,8 @@ K11 的检查发现：`node --test` 对「全部 skip」和「0 测试」都返�
 
 ## 集成分支的验证（每合入一个包跑一次）
 
-- 2026-12-23 11:52，`refactor/harness` 合入 K12a 后：`nx run-many -t verify -p <八个包> --skip-nx-cache` 退出码 0，测试数 83 / 34 / 14 / 15 / 69 / 110 / 0 / 216，合计 540。
+- 2026-12-23 12:07，合入 K10 后：`contract-guard:verify` 退出码 0（41 条 OK + 8 条 M4-RELOCATE），八包 verify 退出码 0。
+- 2026-12-23 11:52，合入 K12a 后：`nx run-many -t verify -p <八个包> --skip-nx-cache` 退出码 0，测试数 83 / 34 / 14 / 15 / 69 / 110 / 0 / 216，合计 540。
 - 2026-12-23 11:47，合入 K12b 后：`nx run-many -t verify -p <八个包> --skip-nx-cache` 退出码 0，测试数 4 / 49 / 6 / 34 / 83 / 110 / 0（horon 尚未合入）/ 216（archify vitest），合计 502。
 - 2026-12-23 02:40 的原始基线 438 见下。M1 每合一个包，数字往上长，只许长不许退。
 
