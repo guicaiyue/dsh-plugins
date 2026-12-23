@@ -6,5 +6,9 @@
   "description": "DeepSeek Harness 合包：把八个插件合成一个包（M1 骨架）。K13 先建 tests/pages 的 Playwright 页面测试与最小 package.json，K6 合入时合并。",
   "scripts": {
     "test:pages": "playwright test"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.1",
+    "node": "^24.22.3 || >=26.13.1"
   }
 }

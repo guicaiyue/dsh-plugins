@@ -1,6 +1,6 @@
 {
-  "recordedAt": "2026-12-23T04:12:17.714Z",
-  "worktree": "/home/xirizhi/work/worktrees/dsh-plugins/k1",
+  "recordedAt": "2026-12-23T07:00:20.016Z",
+  "worktree": "/home/xirizhi/work/worktrees/dsh-plugins/lead",
   "node": "v26.13.1",
   "commands": {
     "reset": "pnpm -s nx reset",
@@ -12,43 +12,43 @@
   "packages": [
     {
       "name": "dsh-cockpit",
-      "tests": 4,
-      "passed": 4,
+      "tests": 15,
+      "passed": 15,
       "failed": 0,
       "skipped": 0
     },
     {
       "name": "dsh-leftpanel",
-      "tests": 49,
-      "passed": 49,
+      "tests": 69,
+      "passed": 69,
       "failed": 0,
       "skipped": 0
     },
     {
       "name": "dsh-design-system",
-      "tests": 6,
-      "passed": 6,
+      "tests": 14,
+      "passed": 14,
       "failed": 0,
       "skipped": 0
     },
     {
       "name": "dsh-context-domains",
-      "tests": 39,
-      "passed": 39,
+      "tests": 83,
+      "passed": 83,
       "failed": 0,
       "skipped": 0
     },
     {
       "name": "dsh-horon",
-      "tests": 0,
-      "passed": 0,
+      "tests": 360,
+      "passed": 360,
       "failed": 0,
       "skipped": 0
     },
     {
       "name": "dsh-plugin-updater",
-      "tests": 14,
-      "passed": 14,
+      "tests": 34,
+      "passed": 34,
       "failed": 0,
       "skipped": 0
     },
@@ -68,24 +68,24 @@
     }
   ],
   "totals": {
-    "tests": 439,
-    "passed": 439,
+    "tests": 902,
+    "passed": 902,
     "failed": 0,
     "skipped": 0
   },
   "expectedBaseline": {
-    "tests": 439,
-    "passed": 439,
+    "tests": 902,
+    "passed": 902,
     "failed": 0,
     "skipped": 0
   },
   "expectedPerPackage": {
-    "dsh-cockpit": 4,
-    "dsh-leftpanel": 49,
-    "dsh-design-system": 6,
-    "dsh-context-domains": 39,
-    "dsh-horon": 0,
-    "dsh-plugin-updater": 14,
+    "dsh-cockpit": 15,
+    "dsh-leftpanel": 69,
+    "dsh-design-system": 14,
+    "dsh-context-domains": 83,
+    "dsh-horon": 360,
+    "dsh-plugin-updater": 34,
     "dsh-credentials-vaultwarden": 110,
     "dsh-archify-projects": 217
   },

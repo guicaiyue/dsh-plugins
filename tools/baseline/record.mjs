@@ -32,17 +32,20 @@ const PACKAGES = [
 
 // 2026-12-23 10:45 在 main 63ba330 上实测的基线是 438（见 docs/plan/briefs/M1-RULES.md）。
 // K1 修 newProjectId flake 时在 dsh-archify-projects 补了 1 条回归测试：216 → 217，总计 438 → 439。
+// M1 收尾（2026-12-23 15:00）合入 K11/K12a/K12b/K13 的行为测试后重录：
+// cockpit 4→15、leftpanel 49→69、design-system 6→14、context-domains 39→83、
+// horon 0→360、updater 14→34、vaultwarden 110、archify 217，总计 902。
 const EXPECTED = {
-  'dsh-cockpit': 4,
-  'dsh-leftpanel': 49,
-  'dsh-design-system': 6,
-  'dsh-context-domains': 39,
-  'dsh-horon': 0,
-  'dsh-plugin-updater': 14,
+  'dsh-cockpit': 15,
+  'dsh-leftpanel': 69,
+  'dsh-design-system': 14,
+  'dsh-context-domains': 83,
+  'dsh-horon': 360,
+  'dsh-plugin-updater': 34,
   'dsh-credentials-vaultwarden': 110,
   'dsh-archify-projects': 217,
 }
-const EXPECTED_TOTALS = { tests: 439, passed: 439, failed: 0, skipped: 0 }
+const EXPECTED_TOTALS = { tests: 902, passed: 902, failed: 0, skipped: 0 }
 
 const RESET_COMMAND = 'pnpm -s nx reset'
 const VERIFY_COMMAND = `pnpm -s nx run-many -t verify -p ${PACKAGES.join(',')} --outputStyle=static`
