@@ -9,7 +9,9 @@ export default [
     ignores: [
       '**/node_modules/**',
       '**/dist/**',
-      '**/lib/**',
+      // 只有真正的构建产物才排除：archify 的 lib/ 是 tsdown 产物（包内 .gitignore 已忽略）。
+      // 其它包的 lib/ 是手写的宿主源码，必须进边界检查，不能再用 `**/lib/**` 一刀切。
+      'packages/dsh-archify-projects/lib/**',
       '**/coverage/**',
       '**/.nx/**',
       '**/.open-design/**',
@@ -25,6 +27,8 @@ export default [
     files: [
       'packages/**/*.{js,mjs,cjs,jsx,ts,tsx}',
       'apps/**/*.{js,mjs,cjs,jsx,ts,tsx}',
+      'modules/**/*.{js,mjs,cjs,jsx,ts,tsx}',
+      'libs/**/*.{js,mjs,cjs,jsx,ts,tsx}',
     ],
     languageOptions: {
       parser: tseslint.parser,
@@ -45,9 +49,20 @@ export default [
         'error',
         {
           enforceBuildableLibDependency: false,
-          allow: [],
-          // 插件包之间互不依赖（保持可独立安装）；共享包将来用 type:shared 标记。
-          // 应用（apps/*）只能依赖共享包，不能反向依赖插件包或其它应用。
+          allow: [
+            // 两个兼容入口（packages/dsh-mobile-plugin/scripts/lib/*.mjs）按设计用相对路径
+            // re-export packages/devtools（type:shared）。旧 `**/lib/**` 把它们一起藏起来了；
+            // 排除收窄后它们进入检查，这里只放行这两个精确的 import 串，文件本身仍被检查。
+            // 改成包名导入留给后续工作包（不在 K2 地界）。
+            '^\\.\\./\\.\\./\\.\\./devtools/src/repo-root\\.mjs$',
+            '^\\.\\./\\.\\./\\.\\./devtools/src/version-bump\\.mjs$',
+          ],
+          // 依赖方向（每条都只允许 type:shared）：
+          // - type:app   应用 / 合包外壳（含 packages/dsh-harness）：只声明依赖，不 import 模块；
+          //              模块装配靠补丁行（cordis.patch.yml），不在代码里静态引用。
+          // - type:plugin 插件包：保持可独立安装，不依赖别的插件包或模块。
+          // - type:module 业务模块：只依赖共享件，模块之间不许互相 import。
+          // - type:shared 共享件：只依赖共享件，不许反向依赖 module 或 plugin。
           // 运行时不能用 workspace:*（DSH 市场按 git 子目录安装），所以共享包必须是可发布的独立 npm 包。
           depConstraints: [
             {
@@ -56,6 +71,10 @@ export default [
             },
             {
               sourceTag: 'type:plugin',
+              onlyDependOnLibsWithTags: ['type:shared'],
+            },
+            {
+              sourceTag: 'type:module',
               onlyDependOnLibsWithTags: ['type:shared'],
             },
             {

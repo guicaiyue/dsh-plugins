@@ -7,10 +7,14 @@
     "boundaries": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "node tools/check-workspace-protocol.mjs && eslint packages apps",
+        "command": "node tools/check-workspace-protocol.mjs && eslint --no-error-on-unmatched-pattern packages apps modules libs",
         "cwd": "{workspaceRoot}"
       },
-      "inputs": ["workspaceBoundaries"],
+      "inputs": [
+        "workspaceBoundaries",
+        "{workspaceRoot}/modules/**/*.{js,mjs,cjs,jsx,ts,tsx}",
+        "{workspaceRoot}/libs/**/*.{js,mjs,cjs,jsx,ts,tsx}"
+      ],
       "cache": true
     },
     "mobile-runtime": {

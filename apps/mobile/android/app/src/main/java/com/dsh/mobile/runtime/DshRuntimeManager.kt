@@ -255,10 +255,6 @@ object DshRuntimeManager {
         val instanceMarker = "dsh-" + UUID.randomUUID().toString().substring(0, 18)
 
         val resolvConf = writeResolvConf(context)
-        // Phase 5：本机 DSH 首次启动的插件引导（GitHub Release → profiles/web）。
-        // 这里刻意不持有 stateLock：引导可能要跑几分钟（网络 + pnpm），锁住的话
-        // stop()/status() 会一起卡死；引导失败只落日志，绝不阻断下面的 dsh web。
-        runPluginBootstrap(context, rootfs, dshHome, proot, resolvConf)
         val command = buildProotCommand(proot, rootfs, dshHome, resolvConf)
         logs.add("[runtime] 启动 ${command.first()} ${command.drop(1).joinToString(" ")}")
 
@@ -363,47 +359,6 @@ object DshRuntimeManager {
             token = token,
             pid = current.pid,
         )
-    }
-
-    // ------------------------------------------------------------------
-    // 插件引导（Phase 5）
-    // ------------------------------------------------------------------
-
-    /**
-     * 首次启动的插件引导：把 `assets/runtime/plugins.json` 的包逐个从 GitHub Release
-     * 装进 `files/dsh-home/profiles/web`（状态/重试语义见 [ProfileBootstrap] 的注释）。
-     *
-     * 失败绝不外抛 —— 一个插件都没装上时，本机引擎也必须能起 `dsh web`。
-     */
-    private fun runPluginBootstrap(
-        context: Context,
-        rootfs: File,
-        dshHome: File,
-        proot: File,
-        resolvConf: File?,
-    ) {
-        try {
-            ProfileBootstrap(
-                context = context,
-                dshHome = dshHome,
-                rootfs = rootfs,
-                proot = proot,
-                resolvConf = resolvConf,
-                log = ::bootstrapLog,
-                isCancelled = { cancelRequested },
-            ).run()
-        } catch (error: Throwable) {
-            logs.add(
-                "[bootstrap][warn] 插件引导异常（不影响引擎启动）：" +
-                    (error.message ?: error.javaClass.simpleName),
-            )
-        }
-    }
-
-    /** 引导日志：进环形缓冲（写入即脱敏）并作为 log 事件推给 JS，UI 能看到进度。 */
-    private fun bootstrapLog(line: String) {
-        logs.add(line)
-        emitLog("stdout", line)
     }
 
     private fun resolveProot(context: Context): File {
