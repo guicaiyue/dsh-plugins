@@ -1,0 +1,135 @@
+# libs/dsh-api —— DSH 接口的类型入口
+
+合包后每个模块都要调 DSH 的服务、事件和插槽。这个库把「我们到底用了 DSH 的哪些接口」
+收成一份可被 `tsc` 检查的契约：**只放类型与清单，不放运行时代码**。
+
+- 包名：`@dsh-harness/dsh-api`（`private`，Nx 项目名 `dsh-api`，tag `type:shared`）
+- 源码：`src/`（TypeScript，只写 `export type`）
+- 清单：`api-inventory.json`（机器可读）与 `dsh-api.md`（人读），**由脚本生成，不要手改**
+
+## 入口（`exports`）
+
+| 入口 | 文件 | 面 |
+| --- | --- | --- |
+| `@dsh-harness/dsh-api` | `src/index.ts` | 公共面：`Context` / `Service`、清单类型 |
+| `@dsh-harness/dsh-api/host` | `src/host.ts` | 宿主端：credentials、home-paths、launch-environment、tools |
+| `@dsh-harness/dsh-api/browser` | `src/browser.ts` | 浏览器端：插槽（ui-slots）、文案（client-locale）、主题（ui-theme）、store（client-store） |
+| `@dsh-harness/dsh-api/inventory` | `src/inventory.ts` | `api-inventory.json` 的机器可读形状 |
+| `@dsh-harness/dsh-api/api-inventory.json` | `api-inventory.json` | 接口清单（JSON） |
+
+用法（只取类型）：
+
+```ts
+import type { Context } from '@dsh-harness/dsh-api/host'
+import type { SlotMap } from '@dsh-harness/dsh-api/browser'
+import type { DshApiInventory, DshApiUse } from '@dsh-harness/dsh-api/inventory'
+```
+
+运行时实现由 DSH 宿主提供，所以：
+
+- `@deepseek-ai/*` 全部在 **`devDependencies`**，不写进 `dependencies` / `peerDependencies`，
+  推不进插件产物，也不会在安装时被拉去当第二份 DSH 跑。
+- 本库没有任何运行时代码；运行时请直接用 DSH 宿主给的服务。
+
+消费者（`modules/*`、`libs/*`）把 `@dsh-harness/dsh-api` 写在 **`devDependencies`**
+（`workspace:*` 即可，类型擦除后不留运行时依赖），不要写进 `dependencies` / `peerDependencies`：
+本包是 `private` 的仓库内类型入口，不是发布到 npm 的运行时包。
+
+### 声明合并仍在源模块上做
+
+`SlotMap` / `SlotFactoryMap` / `LocaleNamespaceMap` 这些表是声明合并的目标；在本库的再导出上
+`declare module` 不会合并回原表。要扩展时仍写：
+
+```ts
+declare module '@deepseek-ai/dsh-client-ui-slots' {
+  interface SlotMap {
+    'cockpit.page': { ... }
+  }
+}
+```
+
+## 版本钉（与体测的 DSH 0.3.0-rc.1 对齐）
+
+`libs/dsh-api/package.json` 的 `devDependencies` 钉死：`@deepseek-ai/cordis` 用 `4.2.0`
+（DSH 0.3.0-rc.1 依赖闭包里的 `~4.2.0`），`@deepseek-ai/schemastery` 用 `3.20.0`
+（`~3.20.0`），其余 `@deepseek-ai/dsh-*` 用 `0.3.0-rc.1`。完整清单见 `dsh-api.md` 最后一节。
+
+升级 DSH 时：改这里的钉版 → `pnpm install` → `pnpm -s nx run dsh-api:typecheck`。
+被删或改名的接口会在 `src/host.ts` / `src/browser.ts` 的再导出上直接编译失败，然后才轮到
+引用它的模块失败——这就是这一包存在的意义。
+
+### 为什么没有 `@deepseek-ai/dsh-invariants`
+
+任务书点名要钉它，但 registry 上没有 `0.3.0-rc.1`：`npm view @deepseek-ai/dsh-invariants versions`
+最高只到 `0.2.0-rc.2`，dist-tags 是 `latest=0.0.1-rc.1` / `next=0.2.0-rc.2`；体测的 DSH 0.3.0-rc.1
+依赖闭包里也没有它（`/home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai` 无此包，
+`@deepseek-ai/dsh@0.3.0-rc.1` 的 `dependencies` 里也没有）。仓库里唯一引用是
+`packages/dsh-mobile-plugin/package.json` 的 devDependencies `0.1.1-rc.2`（旧线，且 mobile-plugin
+不在八个合包目标里）。所以不钉；以后 DSH 0.3 真的需要它时再加。证据留在
+`docs/plan/worklog/k3/BLOCKED.md`。
+
+## 接口清单
+
+`scripts/inventory.mjs` 用 TypeScript 编译器 API 解析源码（**不是正则**），所以注释、字符串里
+的 `ctx.get('…')` / `slots.register(...)` 不会误报，跨行的注册对象也能读到。参数是简单常量
+（如 `const SLOT = 'sidebar.panellist'`、`PANEL_ID`）时按同文件 `const` 解析。
+
+```sh
+node libs/dsh-api/scripts/inventory.mjs --write   # 重新生成 api-inventory.json + dsh-api.md
+node libs/dsh-api/scripts/inventory.mjs --check   # 校验磁盘上的清单与源码一致（不一致退出 1）
+node libs/dsh-api/scripts/inventory.mjs --json     # 只把机器可读清单打到 stdout
+node libs/dsh-api/scripts/inventory.mjs --roots packages,modules,libs
+```
+
+Nx 目标：`pnpm -s nx run dsh-api:inventory:check`、`pnpm -s nx run dsh-api:inventory:write`、
+`pnpm -s nx run dsh-api:typecheck`、`pnpm -s nx run dsh-api:verify`（清单校验 + typecheck）。
+
+### 扫描范围
+
+- 扫描根默认 `packages`、`modules`、`libs`（不存在的根跳过；`--roots` 可改）。M2 把模块搬进
+  `packages/dsh-harness`、`modules/*`、`libs/*` 后，同一个脚本自然覆盖，不用改代码。
+- 排除：
+  - `packages/dsh-mobile-plugin`：不在八个合包目标里（M4 搬走），不进主清单。
+  - `packages/dsh-archify-projects/lib`：tsdown 构建产物（其它包的 `lib/` 是手写宿主源码，照扫）。
+  - `packages/dsh-design-system/client`：`scripts/build.mjs` 从 `src/client.js` 生成的单文件产物。
+  - `test/`、`tests/`、`scripts/`、`skills/`、`locale/`、`design/`、`docs/`、`node_modules`、
+    `dist`、`coverage`、`.nx`、`.git`，以及 `*.test.*`、`*.spec.*`、`*.d.ts`：不是插件运行时
+    接口使用。
+- `libs/dsh-api` 自己也在扫描根里，但它的 `scripts/` 被排除、`src/` 只有类型再导出，不会产生条目。
+
+### 清单里的五种 kind
+
+| kind | 来源 | 例子 |
+| --- | --- | --- |
+| `service` | `ctx.get('…')` | `ctx.get('llm')` |
+| `inject` | `ctx.inject(['…'])`、`inject: ['…']`、`export const inject = ['…']` | `ctx.inject(['webServer', 'connection'], …)` |
+| `event` | `ctx.on('…')` | `ctx.on('agent/created', …)` |
+| `slot` | `ctx.slots.inject / register / subscribe / entriesOfSlot` | `ctx.slots.inject('cockpit.page', …)` |
+| `page` | 注册进 `cockpit.page` 的 `key` | `{ name: 'cockpit.page', key: 'design-system' }` |
+
+每条记 `kind`、`name`、`file`（相对仓库根）、`line`（1 起）；实参是同文件常量时再记 `via`
+（常量名，如 `SLOT` / `PAGE_SLOT` / `PANEL_ID`，此时 `name` 是解析后的值、`line` 那行显示的是常量名）。
+同一接口多处出现分别记，不合并；合计就是 `api-inventory.json` 的 `total`，也是 `dsh-api.md`
+概览里的「条目总数」。
+
+### 怎么手工核实一条 `service`
+
+源码里读服务有两种写法：`ctx.get('…')` 和带可选调用的 `ctx.get?.('…')` / `ctx?.get?.('…')`。
+当前 11 处 service 里 3 处是前者（`configEditor`、`credentials`、`llm`）、8 处是后者
+（`agentPresets`、`agents`、`pluginManager`、`skills`）。所以只 grep `ctx.get('…')` 会漏掉后一种，
+核实一条 service 请用：
+
+```sh
+grep -rnE "ctx\??\.get\??\.?\('agentPresets'\)" packages   # 三种写法都命中
+grep -n "agentPresets" packages/dsh-context-domains/lib/catalog.js  # 或按清单里的 file:line 直接看
+```
+
+## 校验
+
+```sh
+pnpm -s nx run dsh-api:typecheck        # tsc -p libs/dsh-api/tsconfig.json（tsconfig.harness.json 的严格设置）
+pnpm -s nx run dsh-api:verify           # inventory:check + typecheck
+```
+
+`tsconfig.json` 继承根 `tsconfig.harness.json`（`strict` + `noUncheckedIndexedAccess` +
+`exactOptionalPropertyTypes` + `verbatimModuleSyntax` + `isolatedModules` + `noEmit`），没有放宽。

@@ -1,0 +1,51 @@
+{
+  "name": "@dsh-harness/dsh-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DSH 接口的类型入口：把 @deepseek-ai/* 的接口类型以稳定名字再导出，并附一份由脚本生成的接口清单",
+  "license": "MIT",
+  "type": "module",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts"
+    },
+    "./host": {
+      "types": "./src/host.ts"
+    },
+    "./browser": {
+      "types": "./src/browser.ts"
+    },
+    "./inventory": {
+      "types": "./src/inventory.ts"
+    },
+    "./api-inventory.json": "./api-inventory.json",
+    "./dsh-api.md": "./dsh-api.md",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "inventory": "node scripts/inventory.mjs --write",
+    "inventory:check": "node scripts/inventory.mjs --check",
+    "typecheck": "tsc -p tsconfig.json",
+    "verify": "pnpm run inventory:check && pnpm run typecheck"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.2.0",
+    "@deepseek-ai/dsh-api-remotes": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-locale": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-store": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-dockkit": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-layout": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-plugin-manager": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-settings": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-sidebar": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-slots": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-theme": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-credentials": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-home-paths": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-launch-environment": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-tools": "0.3.0-rc.1",
+    "@deepseek-ai/schemastery": "3.20.0"
+  }
+}
