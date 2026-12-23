@@ -457,8 +457,7 @@ test('关掉模块行：它的页面不被登记、块不被请求；其它模�
   }
   assert.deepEqual(
     keys.sort(),
-    ALL_MODULES.filter((id) => id !== 'shell')
-      .flatMap((id) => pagesOf(id))
+    ALL_PAGES.filter((page) => page.moduleId !== 'shell')
       .map((page) => page.key)
       .sort(),
     '只剩其它模块的页面（与模块数无关：所有非 shell 模块的并集）',
@@ -517,8 +516,12 @@ test('双来源：模块页与旧插件槽页同时进标签栏（按 order 排�
   run.apply()
   await settle()
 
-  const expected = [...ALL_PAGES.map((page) => ({ key: page.key, order: page.order })), legacy]
-    .sort((a, b) => a.order - b.order || a.key.localeCompare(b.key))
+  // 排序与驾驶舱合并页面时同口径：order → label → key（同 order 时按标签排，不只是 key）
+  const expected = [
+    ...ALL_PAGES.map((page) => ({ key: page.key, order: page.order, label: page.label })),
+    legacy,
+  ]
+    .sort((a, b) => a.order - b.order || a.label.localeCompare(b.label) || a.key.localeCompare(b.key))
     .map((page) => page.key)
   assert.deepEqual(
     plain(cockpitSnapshot(run).pages.map((page) => page.key)),

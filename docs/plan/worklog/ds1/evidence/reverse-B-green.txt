@@ -1,0 +1,83 @@
+(node:567342) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/client/api.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 客户端模块：只用 react 与共享件，页面根挂 .dsh-ds 作用域与 .ds-* kit，无旧全局/硬编码颜色 (12.074779ms)
+✔ 文案与 locale 键：旧键齐全、受管文案只写 dsh-harness、兄弟插件文案删除 (1.637807ms)
+✔ 视图逻辑：标题/状态/来源/动作/摘要/时间与安装状态映射 (13.92703ms)
+✔ API 层：状态读取与更新请求的路径/方法/参数/错误消息 (5.058469ms)
+✔ 页面刷新与清理：5 分钟定时 + 可见性刷新 + 更新后刷新 + 样式注入与移除 (3.572733ms)
+(node:567343) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/host/index.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 宿主行：name/inject/VERSION 不变；接上 pluginManager、两条路由与 plugin_updater 工具 (2.786497ms)
+✔ 宿主行：缺 connection/tools/pluginManager 时 apply 不抛错、不注册任何东西 (0.370594ms)
+✔ 宿主行：state 路由真的用上注入的 pluginManager；清理 pluginManager 后如实降级为不可用 (34.489661ms)
+✔ module.json：只有一行宿主行，页面 key/标签/order 对上冻结基线 (1.431987ms)
+✔ 装配产物里有这个模块的行与页面（清单改了要重生成） (0.41792ms)
+✔ 冻结标识：路由/工具名/页面 key 在模块源码里，旧插件包不被 import (3.821662ms)
+✔ 模块运行期入口齐全，清单指向真实文件 (1.191796ms)
+✔ 装配产物：宿主行入口、页面按需块、exports 与冻结标识齐全 (0.736886ms)
+(node:567346) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/host/updater.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 假 Release：检查更新解析最新版，安装更新下载 dsh-harness-<version>.tgz 并校验后写回安装目录 (38.168671ms)
+✔ 假 Release：没有版本化标签时从稳定别名标签的 dsh-harness-<version>.tgz 资产解析并仍能安装 (9.155807ms)
+✔ 假 Release 反向：资产 404 与内容被篡改都原样报错，安装目录不落文件 (12.922396ms)
+(node:567347) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/shared/releases.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ versioned tag：优先版本化资产，候选字段完整 (1.845193ms)
+✔ versioned tag：只有稳定别名资产时兜底；没有可用资产返回 null (2.188975ms)
+✔ versioned tag：预发布默认跳过、非法版本/草稿/别的目录都返回 null (0.378782ms)
+✔ stable alias tag：从资产名里挑最高版本，跳过预发布/非 tgz/别的包 (0.4761ms)
+✔ 资产地址与元数据兜底：缺下载地址时按 tag/资产名拼，坏值回落 null (0.314757ms)
+✔ collectLatestReleases：多插件各取最新，同版本优先版本化 tag，忽略草稿与未知项 (1.066206ms)
+(node:567353) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/shared/constants.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ GET /api/plugin-updater/state：返回结构固定且字段齐全 (8.134094ms)
+✔ state 缓存：TTL 内复用、过期重取、304 续期且保留旧清单 (0.74949ms)
+✔ state：GitHub 非 2xx / 非数组 / 网络错误 → stale + errors，不抛错 (0.898845ms)
+✔ state：刷新失败保留旧缓存并标 stale，错误带 stale=true (0.479974ms)
+✔ state：manager 异常/缺方法/缺 installBundle 如实降级，bundle 错误码透出 (0.691637ms)
+✔ classifySource：内置/未知/本地/Release/URL/git/npm 的判定边界 (0.184469ms)
+✔ http：缺 url / 大小写方法 / POST 非对象 body / 405 / state 抛错 500 (0.781553ms)
+✔ registerHttp：注册状态与更新两条路由；缺 connection/fetch 静默跳过；注册抛错记 warn (0.792286ms)
+(node:567359) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/host/index.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 只做自更新：默认受管清单只有 dsh-harness；旧 managed 配置塞不回别包；自身可检查可更新 (5.164373ms)
+✔ 检查更新解析：假 Release 清单里挑出最新版并跳过草稿/预发布 (1.066295ms)
+✔ 更新动作：下载失败、校验失败原样报错；already-installed 归为 up-to-date (1.619724ms)
+✔ updatePackage：installBundle 返回值只透出白名单字段，空返回值落成 null (0.94386ms)
+✔ updatePackage：未知/本地/无 Release/缺 manager/已最新/领先/版本未知/未安装 (1.648782ms)
+✔ tool：更新失败逐项汇报、不吞错；all=true 遍历；参数校验 (0.802335ms)
+(node:567365) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/shared/versions.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ versions: parse, prerelease ordering, invalid input (1.302816ms)
+✔ config：缺省只受管本合包 dsh-harness；旧 managed 列表被忽略并 warn；非法值回落 (0.622088ms)
+✔ releases: picks highest versioned asset, skips prerelease, prefers versioned tag (0.532394ms)
+✔ classifySource distinguishes npm, release tarball, local and git (0.289259ms)
+✔ state: installed npm 0.1.4 sees 0.1.5 update; missing is installable; local is protected (4.422101ms)
+✔ state: up-to-date package returns up-to-date from updatePackage (0.54534ms)
+✔ updatePackage preserves a disabled installed bundle (0.428444ms)
+✔ state: failed refresh keeps the cached releases and reports stale (0.63621ms)
+✔ state: missing pluginManager leaves releases readable but not installable (0.397977ms)
+✔ http: GET refresh flag, POST body, invalid body, wrong method (1.625715ms)
+✔ tool: check and update share updater operations (0.810679ms)
+ℹ tests 47
+ℹ suites 0
+ℹ pass 47
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 260.691314

@@ -10,6 +10,9 @@
     - id: harness-context
       name: dsh-harness/context
       config: {}
+    - id: harness-distribution
+      name: dsh-harness/distribution
+      config: {}
     - id: harness-memory
       name: dsh-harness/memory
       config: {}

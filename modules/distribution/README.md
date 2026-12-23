@@ -1,0 +1,55 @@
+# modules/distribution（分发）
+
+旧包 `packages/dsh-plugin-updater` 的合包版：驾驶舱「插件更新」页 + 宿主行 `harness-distribution`。
+**只做自更新**——受管清单只有本合包 `dsh-harness` 一个条目；「不更新自己」的旧规则已删除。
+
+- 清单：`module.json`（单一真源）
+  - 宿主行：id `harness-distribution`，行名 `dsh-harness/distribution`，入口 `src/host/index.ts`
+  - 页面：`cockpit.page` key `plugin-updater`，标签「插件更新」，order 40，组件 `src/client/PluginUpdaterPage.tsx`
+- 宿主行（`src/host/`）
+  - `index.ts`：`name = 'harness-distribution'`、`inject = []`；可选接入 `pluginManager` / `connection` / `tools`
+  - `config.ts`：`DEFAULT_MANAGED = [SELF_ENTRY]`（`{ dir: 'dsh-harness', name: 'dsh-harness', pack: 'dsh-harness' }`）；
+    profile 里旧的 `managed` 列表按迁移规则**忽略非本包条目并 warn**，认得出的本包条目归一化成固定值
+  - `updater.ts`：状态计算（缓存 30s TTL、304 续期、失败保留旧缓存标 `stale`）与安装编排；
+    更新只经 `pluginManager.installBundle(assetUrl, { enabled, expected })`，装版本化 Release tarball
+  - `http.ts`：认证 Fetch 路由
+    - `GET/POST /api/plugin-updater/state`（**冻结**）：状态读写；`?refresh=1` / `{refresh:true}` 强制刷新
+    - `POST /api/plugin-updater/update`（本轮新增）：body `{ name?, all?, refresh? }`，供新架构页面触发安装
+  - `tool.ts`：agent 工具 `plugin_updater`（**冻结**名与参数 `action`/`name`/`all`/`refresh`）
+- 浏览器（`src/client/`）
+  - `PluginUpdaterPage.tsx`：页面组件（读状态 + 触发更新 + 安装状态提示；无 props，文案走 `translate.ts`）
+  - `UpdaterItem.tsx`：单行卡片；`view.ts`：纯展示逻辑；`api.ts`：Host 路由调用；`styles.ts`：旧 `.dsh-pu-*` 样式
+  - 没有 `install.ts`（模块不贡献非页面浏览器代码）：页面按需块只用 react 与自身源码，避免与入口块抽出
+    `client.browser.js` / `client.messages.js` 共享块（DSH 模块表与 K6 产物测试只认「入口块 + 页面块」）
+- 共享（`src/shared/`）：`constants.ts`（冻结常量）、`versions.ts`、`releases.ts`、`sources.ts`、
+  `messages.ts`（中英文案与 locale 键）、`types.ts`
+
+## 冻结面
+
+| 标识 | 值 |
+| --- | --- |
+| 状态路由 | `/api/plugin-updater/state`（GET/POST，响应 `{ ok, value: state }`） |
+| 工具 | `plugin_updater`（`check` / `update`，`name` / `all` / `refresh`） |
+| 页面 | `cockpit.page` key `plugin-updater`、标签「插件更新」、order 40 |
+| Release 资产 | `dsh-harness-<version>.tgz`（安装目标）与 `dsh-harness.tgz`（稳定别名）；标签 `dsh-harness-v<version>` / `dsh-harness-latest` |
+| locale | 命名空间 `pluginUpdater`，键见 `src/shared/messages.ts` |
+
+## 假 Release 实测
+
+`test/release-e2e.test.mjs` 起本地 `http` 服务同时充当 GitHub Releases API 与下载源（不连真网）：
+
+1. **检查**：`GET /repos/guicaiyue/dsh-plugins/releases` → 解析最新 `dsh-harness-0.2.0.tgz`
+   （跳过草稿 0.3.0、预发布 0.2.1-rc.1 与 `dsh-leftpanel` 的 Release）；
+2. **安装**：假 `pluginManager.installBundle` 真下载资产 URL、校验 sha256 与解压后的 name/version、
+   写回临时安装目录；断言版本化 URL 与资产命名；
+3. **反向**：资产 404 → `download failed: HTTP 404`；资产内容被换 → `checksum mismatch`；安装目录不落文件；
+   还原成正常资产后同一调用变绿。
+
+## 怎么改
+
+```bash
+pnpm -s nx run dsh-harness:manifest:write   # 改 module.json 后重生成装配产物
+pnpm -s nx run mod-distribution:verify      # 类型检查 + 本模块测试（node --test，不起 DSH）
+pnpm -s nx run dsh-harness:build            # 构建宿主行入口与页面按需块
+pnpm -s nx run mod-distribution:lint:design # 设计门禁
+```

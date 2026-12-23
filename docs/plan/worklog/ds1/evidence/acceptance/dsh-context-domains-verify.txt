@@ -1,0 +1,161 @@
+===== pnpm -s nx run dsh-context-domains:verify --skip-nx-cache
+
+ NX   Running target verify for project dsh-context-domains and 5 tasks it depends on:
+
+
+✔  nx run workspace-tools:deps
+✔  nx run workspace-tools:dsh-compat
+✔  nx run workspace-tools:mobile-runtime
+✔  nx run workspace-tools:selftest
+✔  nx run workspace-tools:boundaries
+
+> nx run dsh-context-domains:verify
+
+(node:615386) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:615437) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+$ npm run lint && npm run test
+(node:615553) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+npm notice run dsh-context-domains@0.4.6 lint
+npm notice run node scripts/syntax-check.mjs
+(node:615597) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+语法检查通过：29 个文件
+(node:616105) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+npm notice run dsh-context-domains@0.4.6 test
+npm notice run node --test "test/**/*.test.*"
+(node:616140) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:616148) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 预算就是触发线：低于原生的 0.5 也能压，高于原生的 0.5 就晚压 [90m(1.651427ms)[39m[39m
+[32m✔ 预算没变就不重写 config 对象；变了必须重写 [90m(0.455606ms)[39m[39m
+[32m✔ 插件卸载后把原生 config 还回去 [90m(0.281043ms)[39m[39m
+[32m✔ 预算超过模型窗口时贴住物理上限，并在 status 里标出来 [90m(0.268722ms)[39m[39m
+[32m✔ 模型窗口解析不到时降级回原生阈值，并如实写进 degraded [90m(0.324083ms)[39m[39m
+[32m✔ 模型切换那条路（requireBelowThreshold）照旧走原生判定 [90m(0.210048ms)[39m[39m
+[32m✔ 没有在线引擎时 refresh 不炸，并且 status 说明「还没挂载」 [90m(0.165906ms)[39m[39m
+[32m✔ 预算归一：最低 20 万、最高 1000 万、千位取整；文档缺失回落默认 50 万 [90m(0.113296ms)[39m[39m
+(node:616149) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ DSH 0.3：没有 requestRejection、有 peer，请求放行 [90m(5.022217ms)[39m[39m
+[32m✔ DSH 0.3：没有 requestRejection、没有 peer，fail-closed 401 [90m(0.194097ms)[39m[39m
+[32m✔ DSH 0.3：connection 服务不存在、有 peer，仍放行 [90m(0.173545ms)[39m[39m
+[32m✔ DSH 0.2：requestRejection 返回状态码，拒绝请求 [90m(0.154993ms)[39m[39m
+[32m✔ DSH 0.2：requestRejection 返回 undefined，放行 [90m(0.16093ms)[39m[39m
+[32m✔ requestRejection 抛错时 fail-closed 503 [90m(0.146062ms)[39m[39m
+(node:616150) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ GET /catalog：按级别列出非项目级 skill，带出插件组、预设、关闭记录与项目根 [90m(15.524191ms)[39m[39m
+[32m✔ GET /catalog：pluginManager 不可用 → pluginsAvailable=false，关闭记录不猜 pending [90m(1.639518ms)[39m[39m
+[32m✔ GET /catalog：listPlugins 抛错时如实报错，不中断目录 [90m(1.661265ms)[39m[39m
+[32m✔ GET /health：版本、状态文件与压缩状态 [90m(1.932175ms)[39m[39m
+(node:616151) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ POST /compaction：tokens 换算、budgetTokens 直给、越界收敛并落盘 [90m(6.114495ms)[39m[39m
+[32m✔ POST /compaction：缺参数 400、非法 JSON 400、超大 body 413、内部错误 500 [90m(1.5138ms)[39m[39m
+[32m✔ POST /skills/toggle：关闭搬进 disabled 目录并记账，开启搬回并清记录 [90m(4.074194ms)[39m[39m
+[32m✔ POST /plugins/toggle：按 manager 返回记待重启，失败/覆盖不落记录，开启清记录 [90m(1.140395ms)[39m[39m
+[32m✔ POST /plugins/toggle：pluginManager 不可见 → 503，不落记录 [90m(0.416141ms)[39m[39m
+[32m✔ POST /preset-skills/toggle：软隐藏名单增删去重、重算遮罩，非法名 400 [90m(1.727158ms)[39m[39m
+[32m✔ GET /presets：keep、说明、standardKeep 与会话选择 [90m(7.701613ms)[39m[39m
+[32m✔ GET /presets：读目录失败时不拿 0 冒充标准会话可见数 [90m(0.570404ms)[39m[39m
+[32m✔ GET /presets：旧 hidden 字段读作 keep；没有 skills 服务时 standardKeep 为 0 [90m(0.232564ms)[39m[39m
+[32m✔ POST /presets/save：新建/编辑/旧字段兼容/校验/重名/不存在 [90m(1.870087ms)[39m[39m
+[32m✔ POST /presets/delete：删除预设并清掉指向它的会话选择 [90m(0.71395ms)[39m[39m
+[32m✔ POST /session-preset：选择/清除预设，未知预设 404，立即重算遮罩 [90m(0.772323ms)[39m[39m
+[32m✔ POST /plugins/link：手工绑定与解除，缺 provider 400 [90m(0.646499ms)[39m[39m
+[32m✔ 未知路由/方法 → 404；api 根路径也按未登记路由处理 [90m(0.284305ms)[39m[39m
+(node:616152) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ POST /skill/read：磁盘文件、项目级（带 cwd）、已关闭 skill、插件虚拟 skill [90m(14.151409ms)[39m[39m
+[32m✔ POST /skill/read：缺 name 400；目录里没有 404；正文读不到 404；disabled 行文件丢了也 404 [90m(2.448151ms)[39m[39m
+(node:616153) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ normalizePluginName：去 scope 与前缀、去空白、小写；非字符串/空串归一为空 [90m(1.795372ms)[39m[39m
+[32m✔ matchPlugin：空/非字符串/filesystem/runtime/无匹配 → 不猜 [90m(0.311652ms)[39m[39m
+[32m✔ matchPlugin：精确 > 后缀 > 包含，精确优先于更早出现的模糊候选 [90m(0.202805ms)[39m[39m
+[32m✔ matchPlugin：同分取先出现的那条；大小写/空白经归一后仍可命中 [90m(0.153324ms)[39m[39m
+[32m✔ matchPlugin：entryId 兜底，空名与 filesystem/runtime 候选被跳过，非对象行不炸 [90m(0.176008ms)[39m[39m
+[32m✔ matchPlugin：手工绑定优先于别名与启发式，绑定失效或坏值则回落 [90m(0.198821ms)[39m[39m
+[32m✔ 别名只对登记的 provider 生效，未登记的产品名按原名匹配 [90m(0.130641ms)[39m[39m
+[32m✔ groupSkillsByPlugin：按 provider 分组、带出插件行、按 provider 排序、支持手工绑定 [90m(7.547497ms)[39m[39m
+(node:616154) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 归一：去 scope、去 dsh-/skill- 前缀 [90m(0.779651ms)[39m[39m
+[32m✔ 匹配：精确优先，包含兜底 [90m(0.269248ms)[39m[39m
+[32m✔ 别名：provider 用的是产品名，包名完全对不上 [90m(0.113982ms)[39m[39m
+[32m✔ 手工绑定优先于别名与启发式 [90m(0.102622ms)[39m[39m
+[32m✔ 分组：同一 provider 的 skill 归一组，并带插件行 [90m(6.268712ms)[39m[39m
+(node:616155) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ planHiddenTargets：只挑预设级，不碰用户/项目/插件级 [90m(1.570057ms)[39m[39m
+[32m✔ shadowSkill：只改 modelInvocable，保留用户调用与真实正文 [90m(0.348052ms)[39m[39m
+[32m✔ masker：attach 后注册预设级 stub，detach 撤销；重算先撤再投 [90m(1.513441ms)[39m[39m
+[32m✔ masker：skills 服务不可见时如实降级，不抛错 [90m(0.277593ms)[39m[39m
+[32m✔ planPresetTargets：只保留名单内的，其余（含项目级）全挑出来 [90m(0.318911ms)[39m[39m
+[32m✔ masker：技能预设只保留名单内的 skill，其余（含项目级）全遮；改名单后重算 [90m(0.820025ms)[39m[39m
+(node:616156) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ planHiddenTargets：默认只挑预设级，levels 可放宽；不按 modelInvocable 过滤 [90m(1.70706ms)[39m[39m
+[32m✔ planPresetTargets：不在保留名单里的可见 skill 全挑出来（含项目级） [90m(0.331685ms)[39m[39m
+[32m✔ sessionPresetOf：未选/预设已删/坏值都按未激活，旧 hidden 读作 keep [90m(0.358549ms)[39m[39m
+[32m✔ PRESET_SKILL_NAME 与 shadowSkill 的边界 [90m(0.43859ms)[39m[39m
+[32m✔ masker：全局隐藏名单与技能预设同时生效时目标去重，只投一份 stub [90m(1.318723ms)[39m[39m
+[32m✔ masker：skills.list/get/register 失败时记 degraded，不抛错、不中断其它目标 [90m(0.956034ms)[39m[39m
+[32m✔ masker：attachLive 补挂在线 agent、detach 未知 id 不炸、换 agent 重算、disposeAll 撤销 [90m(0.709215ms)[39m[39m
+(node:616167) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ filesystem 来源按 origin 落到用户 / 预设 / 项目级 [90m(0.951343ms)[39m[39m
+[32m✔ runtime 注册与插件自带 provider 一律算插件级 [90m(0.189925ms)[39m[39m
+[32m✔ readSkills 给每一项带上 level，其余字段不变 [90m(0.948761ms)[39m[39m
+[32m✔ 级别顺序表覆盖四种级别 [90m(0.153594ms)[39m[39m
+(node:616173) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 从 SKILL.md 路径反推根与名字 [90m(1.317216ms)[39m[39m
+[32m✔ 关闭搬到 disabled 目录，开启搬回原处 [90m(6.551042ms)[39m[39m
+[32m✔ 名字越界与不存在的目录都拒绝 [90m(1.954584ms)[39m[39m
+(node:616174) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ state.json 位置跟 $DSH_HOME 走，空值回落到 ~/.dsh [90m(1.27969ms)[39m[39m
+[32m✔ 从磁盘读入 v1 旧结构：domains/sessions 丢弃、compaction 保留，写回为 v7 [90m(10.013648ms)[39m[39m
+[32m✔ 旧版本字段（v3–v6）读入后都能识别，hidden 一律读作 keep [90m(2.291449ms)[39m[39m
+[32m✔ 高于当前版本的文档只读：标记 readOnly，mutate 拒绝且不写盘 [90m(2.117221ms)[39m[39m
+[32m✔ 坏 JSON 文件留证后从空文档起步；文件不存在不产生备份 [90m(1.16098ms)[39m[39m
+[32m✔ mutate 失败时内存与磁盘都不变 [90m(0.841264ms)[39m[39m
+[32m✔ mutate 串行落盘：并发调用都生效，广播 reason，文件是最后结果 [90m(1.336745ms)[39m[39m
+[32m✔ 落盘是原子替换：文件权限 0600，不残留临时文件 [90m(1.029643ms)[39m[39m
+[32m✔ normalizeDocument：非对象回落空文档，version 非数字不算未来版本 [90m(0.449865ms)[39m[39m
+(node:616180) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ v1 文档：domains / sessions 丢弃，compaction 保留 [90m(1.761268ms)[39m[39m
+[32m✔ 空文档与坏值回落 [90m(0.305097ms)[39m[39m
+[32m✔ 关闭记录：只保留完整行，可选字段照抄 [90m(0.261022ms)[39m[39m
+[32m✔ provider → entryId 绑定：只收非空字符串 [90m(0.213196ms)[39m[39m
+[32m✔ 预设级隐藏名单：非空字符串去重保序，坏值丢弃 [90m(0.1887ms)[39m[39m
+[32m✔ 技能预设：字段不完整的行丢掉，保留名单去重；旧 hidden（任意 mode）读作保留名单；会话选择只留非空对 [90m(0.323816ms)[39m[39m
+[32m✔ mutate 串行落盘并广播 reason [90m(6.3124ms)[39m[39m
+[34mℹ tests 83[39m
+[34mℹ suites 0[39m
+[34mℹ pass 83[39m
+[34mℹ fail 0[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 118.010378[39m
+
+
+
+ NX   Successfully ran target verify for project dsh-context-domains and 5 tasks it depends on
+
+
+Output of 5 successful tasks were not shown. Run with --verbose or --output-style=static to see it.
+
+  Run duration:      14.4s
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     14.3s (2 tasks)
+  Recoverable time:  104ms (1% of the run)
+exit=0
