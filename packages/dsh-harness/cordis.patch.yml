@@ -4,6 +4,9 @@
 - insert:
     - id: dsh-harness
       name: dsh-harness
+    - id: harness-archify
+      name: dsh-harness/archify
+      config: {}
     - id: harness-memory
       name: dsh-harness/memory
       config: {}

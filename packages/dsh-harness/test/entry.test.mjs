@@ -457,7 +457,10 @@ test('关掉模块行：它的页面不被登记、块不被请求；其它模�
   }
   assert.deepEqual(
     keys.sort(),
-    pagesOf(ALL_MODULES.find((id) => id !== 'shell')).map((page) => page.key).sort(),
+    ALL_MODULES.filter((id) => id !== 'shell')
+      .flatMap((id) => pagesOf(id))
+      .map((page) => page.key)
+      .sort(),
     '只剩其它模块的页面',
   )
 

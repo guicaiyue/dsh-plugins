@@ -1,0 +1,7 @@
+{
+  "name": "@dsh-harness/mod-archify",
+  "version": "0.2.3",
+  "private": true,
+  "description": "架构建模模块（搬自旧包 dsh-archify-projects）：代码库项目台账、Git 感知与 archify 出图工作台。",
+  "type": "module"
+}

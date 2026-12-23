@@ -1,0 +1,201 @@
+/**
+ * 两个受限 agent preset 的声明与注册（搬自旧包 `cordis.patch.yml`）。
+ *
+ * 旧包里 preset 是补丁 YAML 的两行 `@deepseek-ai/dsh-agent-preset` 插件；
+ * 合包后模块清单（module.json）只收「宿主行 + 页面」，没有任意补丁行的位置，
+ * 所以这里在宿主行 apply 时用 `agentPresets.register(definition)` 等价声明：
+ *
+ *   - `archify-projects`（出图会话）：persona + 只读 fs/fs-search + shell + skill（只有 archify）
+ *     + todo，别的一概不可见；
+ *   - `archify-projects-ask`（只读问答）：没有 shell、没有写工具，只能读文件 + 加载 archify。
+ *
+ * 工具白名单与执行层守卫不在这里：走 `policy.ts`（`tools.restrict` 要求 agent.ctx，
+ * 写在 preset 里会直接抛）。
+ * skill 侧：`includeDefaultRoots: false` 关掉 user/project 两个默认根，
+ * `bundledSkillDir` 指向本模块自带的 `skills/`（里面只有 archify 一份）。
+ *
+ * 兼容旧包共存：旧包还在 profile 里时两个同名 preset 已由它的补丁行声明，
+ * 这里先 `list()` 查重再注册；并发撞车（register 抛 Duplicate）也只记一条 warn，
+ * 不让宿主行失败。
+ */
+import { serviceOf, type HostContext } from './context.js'
+
+/** 与本机 `@deepseek-ai/dsh-agent-preset` 同形的声明（只列本模块用到的字段）。 */
+export interface PresetPluginRow {
+  readonly id: string
+  readonly name: string
+  readonly config?: Record<string, unknown>
+  readonly disabled?: boolean
+}
+
+export interface PresetDefinition {
+  readonly id: string
+  readonly name: string
+  readonly description: string
+  readonly order: number
+  readonly plugins: readonly PresetPluginRow[]
+}
+
+/** `ctx.agentPresets` 在注册 preset 时用到的子集。 */
+export interface AgentPresetRegistrarLike {
+  register(definition: PresetDefinition): Promise<() => Promise<void>>
+  list?(): Promise<readonly { readonly id?: unknown }[]>
+}
+
+/** 出图会话 preset id（不可变标识，见 tools/contract-guard/identifiers.json）。 */
+export const PRESET_ID = 'archify-projects'
+/** 只读问答会话 preset id（不可变标识）。 */
+export const ASK_PRESET_ID = 'archify-projects-ask'
+
+/** persona 前缀（与旧包 cordis.patch.yml 一字不差）。 */
+const RUN_PERSONA =
+  'You are an architecture-mapping agent. Your only deliverable is Archify diagrams produced from repository evidence. Prefer reading real files over guessing.'
+const ASK_PERSONA =
+  'You answer questions about an architecture diagram. Read the code, cite file paths, and never guess. You cannot write files or run commands.'
+
+/**
+ * 造出两个 preset 定义。
+ *
+ * `bundledSkillDir` 是本模块 `skills/` 目录的绝对路径（旧包由 YAML 的 `!!js`
+ * 在加载期算出来；这里由宿主行在 apply 时算好后直接传值）。
+ */
+export function archifyPresetDefinitions(bundledSkillDir: string): readonly PresetDefinition[] {
+  const skillRow = (id: string, providerName: string): PresetPluginRow => ({
+    id,
+    name: '@deepseek-ai/dsh-skill-filesystem',
+    config: {
+      providerName,
+      includeDefaultRoots: false,
+      bundledSkillDir,
+    },
+  })
+
+  return [
+    {
+      id: PRESET_ID,
+      name: 'Archify 图谱',
+      description: '只用于代码库架构/领域建模出图；skill 只有 archify，无关工具禁用',
+      order: 20,
+      plugins: [
+        { id: 'persona', name: '@deepseek-ai/dsh-persona', config: { prefix: RUN_PERSONA } },
+        {
+          id: 'tool-fs',
+          name: '@deepseek-ai/dsh-tool-fs',
+          // DSH 0.3 起 applyPatch 默认继承 edit（true），会多暴露 apply_patch；
+          // read_image 也不在本模块白名单里。两代 schema 都接受这两个字段。
+          config: { applyPatch: false, readImage: false },
+        },
+        {
+          id: 'tool-fs-search',
+          name: '@deepseek-ai/dsh-tool-fs-search',
+          // schemastery 里 sampleOverCapGlobResults 是 required，不写整个 preset
+          // 会在建会话时抛 invalid config，表现为「agent 起不来」。
+          config: { sampleOverCapGlobResults: true },
+        },
+        { id: 'tool-bash', name: '@deepseek-ai/dsh-tool-bash', disabled: process.platform === 'win32' },
+        { id: 'tool-pwsh', name: '@deepseek-ai/dsh-tool-pwsh', disabled: process.platform !== 'win32' },
+        { id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill' },
+        // 进度可见：agent 必须先建 todo，页面据此显示当前步骤
+        { id: 'tool-todo', name: '@deepseek-ai/dsh-tool-todo', config: { allowParallelInProgress: false } },
+        skillRow('archify-skill', 'archify-projects'),
+      ],
+    },
+    {
+      id: ASK_PRESET_ID,
+      name: 'Archify 问答',
+      description: '只读代码回答图细节；工具只有 fs / fs-search / skill，skill 只有 archify',
+      order: 21,
+      plugins: [
+        { id: 'persona', name: '@deepseek-ai/dsh-persona', config: { prefix: ASK_PERSONA } },
+        {
+          id: 'tool-fs',
+          name: '@deepseek-ai/dsh-tool-fs',
+          config: { applyPatch: false, readImage: false },
+        },
+        {
+          id: 'tool-fs-search',
+          name: '@deepseek-ai/dsh-tool-fs-search',
+          config: { sampleOverCapGlobResults: true },
+        },
+        { id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill' },
+        { id: 'tool-todo', name: '@deepseek-ai/dsh-tool-todo', config: { allowParallelInProgress: false } },
+        skillRow('archify-skill-ask', 'archify-projects-ask'),
+      ],
+    },
+  ]
+}
+
+export interface RegisterPresetsOptions {
+  readonly bundledSkillDir: string | null
+  readonly warn: (message: string) => void
+  /** 测试注入用；默认 `serviceOf`。 */
+  readonly resolve?: (ctx: HostContext, name: string) => unknown
+}
+
+/**
+ * 在宿主行里注册两个 preset（等价旧包 cordis.patch.yml 的两行）。
+ *
+ * 返回清理函数（卸载模块 / 关行时把定义一并注销）。没有 `agentPresets` 服务
+ * （老宿主或会话能力未装配）时安静跳过，不影响路由与页面。
+ */
+export function registerArchifyPresets(ctx: HostContext, options: RegisterPresetsOptions): () => void {
+  if (options.bundledSkillDir === null) {
+    options.warn('找不到模块自带的 skills/archify：跳过 preset 注册（出图会话会缺少 skill）')
+    return () => {}
+  }
+  const definitions = archifyPresetDefinitions(options.bundledSkillDir)
+  let disposed = false
+  const disposers: Array<() => Promise<void>> = []
+  const resolve = options.resolve ?? serviceOf
+
+  const install = (scoped: HostContext): void => {
+    const agentPresets = resolve(scoped, 'agentPresets') as AgentPresetRegistrarLike | undefined
+    if (agentPresets === undefined || typeof agentPresets.register !== 'function') return
+    const run = async (): Promise<void> => {
+      let existing: readonly { readonly id?: unknown }[] = []
+      try {
+        if (typeof agentPresets.list === 'function') existing = await agentPresets.list()
+      } catch {
+        existing = []
+      }
+      const taken = new Set(existing.map((item) => item.id))
+      for (const definition of definitions) {
+        if (taken.has(definition.id)) {
+          options.warn(`preset ${definition.id} 已存在（旧包共存或重复装载），跳过注册`)
+          continue
+        }
+        try {
+          const off = await agentPresets.register(definition)
+          if (disposed) await off()
+          else disposers.push(off)
+        } catch (error) {
+          options.warn(
+            `注册 preset ${definition.id} 失败：${error instanceof Error ? error.message : String(error)}`,
+          )
+        }
+      }
+    }
+    void run().catch((error: unknown) => {
+      options.warn(`注册 archify preset 失败：${error instanceof Error ? error.message : String(error)}`)
+    })
+    scoped.effect?.(
+      () => () => {
+        for (const off of disposers.splice(0)) void off()
+      },
+      'archify: presets',
+    )
+  }
+
+  // `inject` 拿不到服务时回调不会执行（老宿主），与旧包「preset 行由宿主装配」一致。
+  const inject = ctx.inject
+  if (typeof inject === 'function') {
+    inject.call(ctx, ['agentPresets'], (scoped) => install(scoped))
+  } else {
+    install(ctx)
+  }
+
+  return () => {
+    disposed = true
+    for (const off of disposers.splice(0)) void off()
+  }
+}
