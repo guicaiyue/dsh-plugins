@@ -1,0 +1,29 @@
+Scope: all 18 workspace projects
+✓ Lockfile passes supply-chain policies (verified 1h ago)
+apps/mobile                              | [WARN] deprecated eslint@8.57.1. 10.17.0 is not deprecated, outside the range you declared.
+[WARN] 6 deprecated subdependencies found: @humanwhocodes/config-array@0.13.0, @humanwhocodes/object-schema@2.0.3, crypto-js@4.2.0, glob@7.2.3, inflight@1.0.6, rimraf@3.0.2
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: /home/xirizhi/.local/share/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Packages: +1422
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 1256, reused 1250, downloaded 0, added 1422, done
+[WARN] Issues with peer dependencies found. Run "pnpm peers check" to list them.
+
+devDependencies:
++ @ast-grep/cli 0.51.4
++ @nx/eslint-plugin 24.1.1
++ @opentelemetry/api 1.9.1
++ @opentelemetry/sdk-trace 2.11.0
++ dependency-cruiser 18.9.1
++ eslint 10.17.0
++ eslint-plugin-react-hooks 7.1.1
++ nx 24.1.1
++ playwright 1.66.1
++ semver 7.8.6
++ ts-morph 28.0.0
++ typescript 6.0.3
++ typescript-eslint 8.76.0
++ vitest 5.1.2
+
+Done in 1.3s using pnpm v12.16.1

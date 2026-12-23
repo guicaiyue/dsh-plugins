@@ -1,0 +1,62 @@
+{
+  "port": 13209,
+  "isoHome": "/home/xirizhi/work/tmp/2026-12-23/chk-ar1/iso/home",
+  "bundles": [
+    "@deepseek-ai/dsh-base",
+    "@deepseek-ai/dsh-web-app",
+    "dsh-harness"
+  ],
+  "tabs": [
+    "设计系统",
+    "架构建模",
+    "插件更新",
+    "Memory"
+  ],
+  "pageHeader": "架构建模",
+  "chunkBefore": 0,
+  "chunkAfter": 1,
+  "chunkNames": [
+    "http://127.0.0.1:13209/plugins/dsh-harness/client.DesignSystemPage.js?rev=8a32b9724698",
+    "http://127.0.0.1:13209/plugins/dsh-harness/client.ArchifyPage.js?rev=8a32b9724698"
+  ],
+  "health": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "value": {
+        "name": "dsh-archify-projects",
+        "version": "0.2.3",
+        "workspacePath": "/home/xirizhi/work/tmp/2026-12-23/chk-ar1/iso/home/dsh-archify-projects/workspace",
+        "hasGit": true,
+        "hasSessionService": true,
+        "presetId": "archify-projects",
+        "archifySkillPath": "/home/xirizhi/work/tmp/2026-12-23/chk-ar1/iso/stage/harness-root/modules/archify/skills/archify"
+      }
+    }
+  },
+  "registry": {
+    "status": 200,
+    "activeModules": [
+      "archify",
+      "context-domains",
+      "distribution",
+      "memory",
+      "shell"
+    ],
+    "archifyRow": {
+      "id": "harness-archify",
+      "name": "dsh-harness/archify",
+      "moduleId": "archify",
+      "present": true,
+      "disabled": false,
+      "fiberState": "ACTIVE",
+      "active": true
+    }
+  },
+  "dataDir": "/home/xirizhi/work/tmp/2026-12-23/chk-ar1/iso/home/dsh-archify-projects",
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedResponses": [],
+  "requestFailures": [],
+  "hostLogTail": "dsh web: http://127.0.0.1:13209/?token=fDNVyom0FD6k8NGXPS4sRPd05AdkXQ_eDFT7GFxf4XQ"
+}

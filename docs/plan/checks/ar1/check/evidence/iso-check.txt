@@ -1,0 +1,9 @@
+[iso] PASS bundles=["@deepseek-ai/dsh-base","@deepseek-ai/dsh-web-app","dsh-harness"]（无 dsh-archify-projects）
+[iso] PASS DSH 已起于 127.0.0.1:13209；/proc/<pid>/environ DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/chk-ar1/iso/home
+[iso] PASS 驾驶舱标签=["设计系统","架构建模","插件更新","Memory"]
+[iso] PASS 点开前块=0；点开后 client.ArchifyPage=1；页面块请求=["http://127.0.0.1:13209/plugins/dsh-harness/client.DesignSystemPage.js?rev=8a32b9724698","http://127.0.0.1:13209/plugins/dsh-harness/client.ArchifyPage.js?rev=8a32b9724698"]
+[iso] PASS health=200 workspacePath=/home/xirizhi/work/tmp/2026-12-23/chk-ar1/iso/home/dsh-archify-projects/workspace skillPath=/home/xirizhi/work/tmp/2026-12-23/chk-ar1/iso/stage/harness-root/modules/archify/skills/archify
+[iso] PASS registry activeModules=["archify","context-domains","distribution","memory","shell"]；harness-archify.active=true
+[iso] PASS 数据目录在隔离 DSH_HOME：/home/xirizhi/work/tmp/2026-12-23/chk-ar1/iso/home/dsh-archify-projects（workspace 存在）
+[iso] PASS consoleErrors=0 pageErrors=0 failedResponses=0 requestFailures=0
+[iso] PASS 清理完成：DSH 已停止、端口 13209 空闲、隔离目录已删除；证据 /home/xirizhi/work/tmp/2026-12-23/chk-ar1/evidence/iso-check.json

@@ -1,0 +1,76 @@
+
+ NX   Running target verify for project mod-archify and 2 tasks it depends on:
+
+
+
+> nx run mod-archify:test
+
+> node --test test && pnpm exec vitest run --coverage
+
+
+> nx run mod-archify:typecheck
+
+> tsc -p modules/archify/tsconfig.json
+
+(node:871311) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:871327) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 宿主行导出 name / inject / VERSION，并在 apply 里注册两个 preset [90m(0.488752ms)[39m[39m
+[32m✔ preset 定义与旧包 cordis.patch.yml 同值（id / 名称 / order / 工具面 / skill 根） [90m(0.158744ms)[39m[39m
+[32m✔ 浏览器贡献安装器：注册文案、记住 t、装样式（可清理） [90m(0.103745ms)[39m[39m
+(node:871328) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ module.json：模块 id / 宿主行 / 页面 key、标签、order 与冻结面一致 [90m(0.993221ms)[39m[39m
+[32m✔ 装配产物里有这个模块的行与页面（清单改了要重生成） [90m(0.220677ms)[39m[39m
+[32m✔ K13 页面 baseline 里 archify 那一页保持 key / 标签 / order [90m(0.139397ms)[39m[39m
+[31m✖ 冻结标识（contract-guard）值不变：路由前缀 / 数据目录 / 页面 key / preset id [90m(0.71167ms)[39m[39m
+[32m✔ 模块自带的 skills/archify 与 package.json 版本都在（preset 与 /health 依赖它们） [90m(0.7215ms)[39m[39m
+[34mℹ tests 8[39m
+[34mℹ suites 0[39m
+[34mℹ pass 7[39m
+[34mℹ fail 1[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 60.809124[39m
+
+[31m✖ failing tests:[39m
+
+test at test/archify.module.test.mjs:65:1
+[31m✖ 冻结标识（contract-guard）值不变：路由前缀 / 数据目录 / 页面 key / preset id [90m(0.71167ms)[39m[39m
+  AssertionError [ERR_ASSERTION]: 数据目录必须仍是 $DSH_HOME/dsh-archify-projects（旧台账/产物要能原样读）
+      at TestContext.<anonymous> [90m(file:///home/xirizhi/work/tmp/2026-12-23/chk-ar1/merged/modules/archify/[39mtest/archify.module.test.mjs:77:10[90m)[39m
+  [90m    at Test.runInAsyncScope (node:async_hooks:226:14)[39m
+  [90m    at Test.run (node:internal/test_runner/test:1402:25)[39m
+  [90m    at Test.processPendingSubtests (node:internal/test_runner/test:974:18)[39m
+  [90m    at Test.postRun (node:internal/test_runner/test:1542:19)[39m
+  [90m    at Test.run (node:internal/test_runner/test:1467:12)[39m
+  [90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+  [90m    at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)[39m {
+    generatedMessage: [33mfalse[39m,
+    code: [32m'ERR_ASSERTION'[39m,
+    actual: [33mfalse[39m,
+    expected: [33mtrue[39m,
+    operator: [32m'=='[39m,
+    diff: [32m'simple'[39m
+  }
+Warning: command "node --test test && pnpm exec vitest run --coverage" exited with non-zero status code
+
+
+ NX   Running target verify for project mod-archify and 2 tasks it depends on failed
+
+Tasks not run because their dependencies failed, --nx-bail=true, or their batch ended before reaching them:
+
+- mod-archify:verify
+
+Failed tasks:
+
+- mod-archify:test
+
+Hint: run the command with --verbose for more details.
+
+  Run duration:      1.3s
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     1.3s (1 task)
+  Recoverable time:  <1ms

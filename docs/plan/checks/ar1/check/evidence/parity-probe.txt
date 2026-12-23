@@ -1,0 +1,60 @@
+PASS 旧包 16 个测试文件全部搬进模块；新增 ["unit/presets.test.ts"]
+PASS 旧包 217 条用例标题全部出现在模块（模块共享 16 文件 217 条）
+INFO 模块新增文件 ["unit/presets.test.ts"]，其中用例 8 条
+INFO 模块 node --test 文件 2 个 / 8 条（结构契约）
+INFO src 改动文件：["client/api.ts","client/locale.ts","client/page.tsx","client/styles.ts","host/archify-skill.ts","host/config.ts","host/index.ts","host/settings.ts","host/store.ts"]；新增：["client/ArchifyPage.tsx","client/i18n.ts","client/install.ts","client/messages-en.ts","client/messages-zh.ts","host/presets.ts"]；旧包独有（被替换）：["client/entry.tsx"]
+PASS src 差异只在预期的 9 个文件 + 入口替换（entry.tsx → install.ts/ArchifyPage.tsx）
+PASS locale 文案表 zh/en 与旧包逐字节一致（拆成 messages-zh/en.ts 只是搬运）
+PASS 冻结标识在位：路由前缀 /dsh-archify-projects
+PASS 冻结标识在位：数据目录 path.join(dshHome(), 'dsh-archify-projects')
+PASS 冻结标识在位：locale 命名空间 dsh-archify-projects
+PASS 冻结标识在位：preset id archify-projects
+PASS 冻结标识在位：preset id archify-projects-ask
+PASS 冻结标识在位：页面 key archify-projects
+PASS 冻结标识在位：页面标签 架构建模
+PASS 冻结标识在位：页面 order 16
+PASS 冻结标识在位：skill 名 archify（SKILL.md frontmatter）
+PASS 冻结标识在位：样式 data-plugin=dsh-archify-projects
+PASS 合入后装配产物：生成物 modules.ts 有 archify 模块
+PASS 合入后装配产物：生成物 modules.ts 有 archify-projects 页
+PASS 合入后装配产物：生成物 modules.ts 页标签 架构建模 / order 16
+PASS 合入后装配产物：cordis.patch.yml 有 harness-archify 行
+PASS 生成物存储键 archify-theme：旧包模板 2 处 = 模块模板 2 处
+PASS 生成物存储键 archify-motion：旧包模板 1 处 = 模块模板 1 处
+PASS 生成物存储键 archify-rail-collapsed：旧包模板 1 处 = 模块模板 1 处
+PASS 生成物存储键 archify-rail-placement：旧包模板 1 处 = 模块模板 1 处
+PASS skills/ 目录结构与旧包一致（106 个文件）
+PASS locale/ 包级元数据与旧包一致
+PASS @testing-library/dom 在旧包源码/测试/配置里零引用（除 package.json 声明本身）
+PASS @types/react-dom 在旧包源码/测试/配置里零引用（除 package.json 声明本身）
+PASS 模块 package.json 零依赖（name=@dsh-harness/mod-archify version=0.2.3 private=true）
+INFO vitest 声明于：["packages/dsh-archify-projects/package.json","package.json"]
+INFO jsdom 声明于：["packages/dsh-archify-projects/package.json"]
+INFO @testing-library/react 声明于：["packages/dsh-archify-projects/package.json"]
+INFO @vitest/coverage-v8 声明于：["packages/dsh-archify-projects/package.json"]
+INFO @types/node 声明于：["packages/dsh-archify-projects/package.json","apps/panel/package.json"]
+INFO @types/react 声明于：["packages/dsh-archify-projects/package.json","apps/mobile/package.json","apps/panel/package.json"]
+INFO @types/react-dom 声明于：["packages/dsh-archify-projects/package.json","apps/panel/package.json"]
+INFO react 声明于：["packages/dsh-archify-projects/package.json","apps/mobile/package.json","apps/panel/package.json"]
+INFO react-dom 声明于：["packages/dsh-archify-projects/package.json","apps/panel/package.json"]
+GAP  模块测试/类型检查所需工具链只由旧包声明：["jsdom","@testing-library/react","@vitest/coverage-v8"]
+GAP  根和模块都没声明（当前靠 hoisted node_modules 解析）：["jsdom","@testing-library/react","@vitest/coverage-v8","@types/node","@types/react","react","react-dom"]
+PASS vitest 由根 devDependencies 声明（模块不声明也能跑）
+INFO node_modules/vitest 存在（hoisted，真目录）
+INFO node_modules/jsdom 存在（hoisted，真目录）
+INFO node_modules/@testing-library/react 存在（hoisted，真目录）
+INFO node_modules/@vitest/coverage-v8 存在（hoisted，真目录）
+INFO 大文件 src/host/runner.ts = 1313 行（与旧包同长（纯搬移））
+INFO 大文件 src/client/page.tsx = 1246 行（与旧包同长（纯搬移））
+INFO 大文件 src/host/routes.ts = 933 行（与旧包同长（纯搬移））
+INFO 大文件 tests/unit/routes.test.ts = 547 行（旧包 541 行）
+INFO 大文件 tests/unit/shared.test.ts = 544 行（旧包 538 行）
+INFO 大文件 src/client/components.tsx = 521 行（与旧包同长（纯搬移））
+INFO 大文件 tests/component/page.test.tsx = 461 行（旧包 458 行）
+PASS 4 个 >400 行 src 文件全部与旧包逐行同长（本轮没拆；BLOCKED #5 已记）
+PASS AR1 提交范围：modules/archify + libs/dsh-api + packages/dsh-harness(生成物/入口测试) + pnpm-lock + worklog
+PASS 旧包 packages/dsh-archify-projects/** 一行未改
+PASS 工作树干净（我的检查产物之外无改动）
+INFO 合入后 pnpm-lock.yaml 没有 modules/archify: {} importer（pnpm install --frozen-lockfile 的实测结果见 run-check 第 1 节）
+
+静态探测：32 PASS / 2 GAP

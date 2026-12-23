@@ -1,0 +1,2 @@
+dsh-api inventory: 141 uses / 50 names (uses: service 55, inject 34, event 17, slot 26, page 9; names: service 16, inject 11, event 9, slot 5, page 9); roots=packages,modules,libs
+inventory:check ok

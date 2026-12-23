@@ -1,0 +1,18 @@
+
+> nx run mod-archify:"lint:design"
+
+> node ../../tools/design/cli.mjs lint --project . --fail
+
+(node:858446) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"type":"baseline","status":"ok","baselineTotal":0,"currentTotal":0,"increased":[],"decreased":[]}
+
+
+
+ NX   Successfully ran target lint:design for project mod-archify
+
+
+  Run duration:      361ms
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     298ms (1 task)
+  Recoverable time:  <1ms

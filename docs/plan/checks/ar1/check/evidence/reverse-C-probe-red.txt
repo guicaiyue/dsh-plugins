@@ -1,0 +1,30 @@
+
+ RUN  v5.1.2 /home/xirizhi/work/tmp/2026-12-23/chk-ar1/merged/modules/archify
+
+ ❯ tests/unit/zz-check-dshhome-probe.test.ts (1 test | 1 failed) 5ms
+   × check 探针：默认 dataDir 必须在 $DSH_HOME/dsh-archify-projects 下 5ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/zz-check-dshhome-probe.test.ts > check 探针：默认 dataDir 必须在 $DSH_HOME/dsh-archify-projects 下
+AssertionError: expected '/tmp/chk-ar1-WRONG-dsh-home/dsh-archi…' to be '/home/xirizhi/work/tmp/2026-12-23/chk…' // Object.is equality
+
+Expected: "/home/xirizhi/work/tmp/2026-12-23/chk-ar1/probe-home/dsh-archify-projects"
+Received: "/tmp/chk-ar1-WRONG-dsh-home/dsh-archify-projects"
+
+ ❯ tests/unit/zz-check-dshhome-probe.test.ts:9:48
+      7|   const home = process.env.DSH_HOME
+      8|   expect(home).toBeTruthy()
+      9|   expect(resolveConfig(undefined, []).dataDir).toBe(path.join(String(h…
+       |                                                ^
+     10| })
+     11|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  23:37:42
+   Duration  225ms (transform 47%, setup 28%, import 19%, tests 4%, worker 2%)
+
