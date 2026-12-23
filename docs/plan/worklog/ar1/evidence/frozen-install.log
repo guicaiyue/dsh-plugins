@@ -1,0 +1,6 @@
+Scope: all 19 workspace projects
+Agent skills awaiting approval: tsdown.
+Run "pnpm approve" to review them.
+✓ Lockfile passes supply-chain policies (verified 5m ago)
+Lockfile is up to date, resolution step is skipped
+Done in 49ms using pnpm v12.16.1

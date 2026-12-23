@@ -1,0 +1,153 @@
+
+ NX   Running target verify for project mod-archify and 2 tasks it depends on:
+
+
+
+> nx run mod-archify:typecheck
+
+> tsc -p modules/archify/tsconfig.json
+
+
+> nx run mod-archify:test
+
+> node --test test && pnpm exec vitest run --coverage
+
+(node:1011544) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1011559) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 宿主行导出 name / inject / VERSION，并在 apply 里注册两个 preset [90m(0.551297ms)[39m[39m
+[32m✔ preset 定义与旧包 cordis.patch.yml 同值（id / 名称 / order / 工具面 / skill 根） [90m(0.167286ms)[39m[39m
+[32m✔ 浏览器贡献安装器：注册文案、记住 t、装样式（可清理） [90m(0.108599ms)[39m[39m
+(node:1011560) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ module.json：模块 id / 宿主行 / 页面 key、标签、order 与冻结面一致 [90m(1.140876ms)[39m[39m
+[32m✔ 装配产物里有这个模块的行与页面（清单改了要重生成） [90m(0.313683ms)[39m[39m
+[32m✔ K13 页面 baseline 里 archify 那一页保持 key / 标签 / order [90m(0.165779ms)[39m[39m
+[32m✔ 冻结标识（contract-guard）值不变：路由前缀 / 数据目录 / 页面 key / preset id [90m(0.434103ms)[39m[39m
+[32m✔ 模块自带的 skills/archify 与 package.json 版本都在（preset 与 /health 依赖它们） [90m(0.18165ms)[39m[39m
+[34mℹ tests 8[39m
+[34mℹ suites 0[39m
+[34mℹ pass 8[39m
+[34mℹ fail 0[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 72.428068[39m
+(node:1011640) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ RUN  v5.1.2 /home/xirizhi/work/tmp/2026-12-23/ar1-m4/modules/archify
+      Coverage enabled with v8
+
+(node:1011758) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1011753) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1011752) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1011754) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1011810) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1011750) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1011755) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1011759) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1011756) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1011828) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1011827) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1011757) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1011816) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1011837) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1011838) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1011815) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1011811) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1011812) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/contract/locale.test.ts (8 tests) 13ms
+ ✓ tests/unit/components.test.ts (3 tests) 7ms
+ ✓ tests/unit/models.test.ts (7 tests) 7ms
+ ✓ tests/unit/git.test.ts (21 tests) 24ms
+ ✓ tests/unit/policy.test.ts (10 tests) 14ms
+ ✓ tests/unit/presets.test.ts (8 tests) 16ms
+stderr | tests/unit/http.test.ts > sendOk / sendError > 失败带 code，内部错误不外泄 detail
+[dsh-archify-projects] path-invalid: 路径不对
+
+ ✓ tests/unit/shared.test.ts (38 tests) 16ms
+ ✓ tests/unit/http.test.ts (14 tests) 19ms
+ ✓ tests/unit/store.test.ts (8 tests) 20ms
+ ✓ tests/unit/settings.test.ts (9 tests) 14ms
+ ✓ tests/unit/config.test.ts (5 tests) 8ms
+stderr | tests/unit/routes.test.ts > 健康检查与列表 > 前缀之外与未知子路径都是 404
+[dsh-archify-projects] not-found: 未知路径
+
+stderr | tests/unit/routes.test.ts > 健康检查与列表 > 前缀之外与未知子路径都是 404
+[dsh-archify-projects] not-found: 未知路由：GET /nope
+
+ ✓ tests/unit/version.test.ts (1 test) 5ms
+stderr | tests/unit/routes.test.ts > 新增项目 > 路径不存在 → 400 且不落台账
+[dsh-archify-projects] path-invalid: 路径不存在或不是目录
+
+stderr | tests/unit/routes.test.ts > 新增项目 > 缺路径 → 400
+[dsh-archify-projects] bad-request: 代码库路径不能为空
+
+ ✓ tests/unit/skill-workspace.test.ts (16 tests) 20ms
+stderr | tests/unit/routes.test.ts > 单项目 > 未知 id → 404
+[dsh-archify-projects] not-found: 项目不存在
+
+ ✓ tests/integration/subagent.test.ts (8 tests) 37ms
+ ✓ tests/unit/runner.test.ts (15 tests) 36ms
+stderr | tests/unit/routes.test.ts > 单项目 > regen 未知类型 → 400
+[dsh-archify-projects] bad-request: 未知的图谱类型：erd
+
+stderr | tests/unit/routes.test.ts > 产物访问 > 越界路径 403
+[dsh-archify-projects] forbidden: 路径越界
+
+stderr | tests/unit/routes.test.ts > 产物访问 > 不存在 404
+[dsh-archify-projects] not-found: 产物不存在
+
+ ✓ tests/integration/runner.test.ts (10 tests) 52ms
+stderr | tests/unit/routes.test.ts > 设置（分析模型） > PUT /settings 模型不在目录里 → 400
+[dsh-archify-projects] bad-request: 宿主的模型目录里没有 dsh/ghost
+
+stderr | tests/unit/routes.test.ts > 设置（分析模型） > PUT /settings 缺 provider/model → 400
+[dsh-archify-projects] bad-request: model 必须是 { provider, model }
+
+ ✓ tests/unit/routes.test.ts (35 tests) 73ms
+ ✓ tests/component/page.test.tsx (14 tests) 466ms
+
+ Test Files  18 passed (18)
+      Tests  230 passed (230)
+   Start at  23:57:00
+   Duration  1.44s (transform 35%, setup 30%, tests 12%, import 11%, environment 8%, worker 5%)
+
+ % Coverage report from v8
+
+=============================== Coverage summary ===============================
+[33;1mStatements   : 79.55% ( 1424/1790 )[0m
+[33;1mBranches     : 70.75% ( 1009/1426 )[0m
+[32;1mFunctions    : 84.41% ( 325/385 )[0m
+[32;1mLines        : 81.67% ( 1266/1550 )[0m
+================================================================================
+
+
+
+ NX   Successfully ran target verify for project mod-archify and 2 tasks it depends on
+
+
+  Run duration:      1.9s
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     1.9s (1 task)
+  Recoverable time:  <1ms
