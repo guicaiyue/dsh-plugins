@@ -1,0 +1,125 @@
+
+Running 13 tests using 1 worker
+
+(node:2057189) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[k13] 使用包覆盖（反向验证/调试）：{"dsh-horon":"/home/xirizhi/work/tmp/2026-12-23/iso-k13/reverse/horon-post"}
+[k13] 隔离 DSH 已启动：http://127.0.0.1:13187/?token=TVj9GGlFpABR9ukKhNtmQQwXV9TK9ny_J1O2DzjzBiA
+[k13] DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/iso-k13/home（DSH 进程 /proc environ 已核对）
+[k13] 已装八个包：dsh-cockpit, @xirizhi/dsh-leftpanel, dsh-design-system, dsh-context-domains, dsh-horon, @xirizhi/dsh-plugin-updater, @xirizhi/dsh-credentials-vaultwarden, dsh-archify-projects
+  ✓   1 tests/pages/pages.spec.mjs:420:1 › 页面目录 page-catalog 与 baseline 一致（key / 顺序 / 标签 / 选择器 / 白名单） (3ms)
+  ✓   2 tests/pages/pages.spec.mjs:446:1 › 驾驶舱标签与 baseline 一致（顺序 / key / 标签） (4.2s)
+[k13] 页面「设计系统」（design-system）已打开：点开到渲染完成 125ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   3 tests/pages/pages.spec.mjs:498:3 › 页面可打开：设计系统（design-system） (9.6s)
+[k13] 页面「架构建模」（archify-projects）已打开：点开到渲染完成 74ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   4 tests/pages/pages.spec.mjs:498:3 › 页面可打开：架构建模（archify-projects） (9.0s)
+[k13] 页面「Horon 记忆」（dsh-horon）已打开：点开到渲染完成 85ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   5 tests/pages/pages.spec.mjs:498:3 › 页面可打开：Horon 记忆（dsh-horon） (9.1s)
+[k13] 页面「Horon 图谱」（horon-graph）已打开：点开到渲染完成 65ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 2 条）
+  ✓   6 tests/pages/pages.spec.mjs:498:3 › 页面可打开：Horon 图谱（horon-graph） (9.1s)
+[k13] 页面「Horon 配置」（horon-settings）已打开：点开到渲染完成 82ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   7 tests/pages/pages.spec.mjs:498:3 › 页面可打开：Horon 配置（horon-settings） (9.0s)
+[k13] 页面「凭证库」（credentials-vaultwarden）已打开：点开到渲染完成 69ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   8 tests/pages/pages.spec.mjs:498:3 › 页面可打开：凭证库（credentials-vaultwarden） (8.9s)
+[k13] 已清掉 Playwright 默认输出目录：/home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/test-results
+[k13] 清理：DSH 与假 Vaultwarden 已停止；端口 13187 空闲（ss -ltnp | grep 13187 为空）；失败，保留 artifacts（截图 / trace / DSH 日志）：/home/xirizhi/work/tmp/2026-12-23/iso-k13/artifacts
+  ✘   9 tests/pages/pages.spec.mjs:498:3 › 页面可打开：Horon 维护（horon-maintenance） (9.2s)
+(node:2064774) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[k13] 使用包覆盖（反向验证/调试）：{"dsh-horon":"/home/xirizhi/work/tmp/2026-12-23/iso-k13/reverse/horon-post"}
+[k13] 隔离 DSH 已启动：http://127.0.0.1:13187/?token=7wO7qZSW4euAdhmf7apFzP8HJW-7sTe0UnnVshYXyJA
+[k13] DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/iso-k13/home（DSH 进程 /proc environ 已核对）
+[k13] 已装八个包：dsh-cockpit, @xirizhi/dsh-leftpanel, dsh-design-system, dsh-context-domains, dsh-horon, @xirizhi/dsh-plugin-updater, @xirizhi/dsh-credentials-vaultwarden, dsh-archify-projects
+[k13] 页面「技能」（context-domains）已打开：点开到渲染完成 133ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓  10 tests/pages/pages.spec.mjs:498:3 › 页面可打开：技能（context-domains） (3.6s)
+[k13] 页面「技能预设」（context-domains-presets）已打开：点开到渲染完成 58ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓  11 tests/pages/pages.spec.mjs:498:3 › 页面可打开：技能预设（context-domains-presets） (9.1s)
+[k13] 页面「插件更新」（plugin-updater）已打开：点开到渲染完成 64ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓  12 tests/pages/pages.spec.mjs:498:3 › 页面可打开：插件更新（plugin-updater） (8.9s)
+[k13] 已清掉 Playwright 默认输出目录：/home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/test-results
+[k13] 清理：DSH 与假 Vaultwarden 已停止；端口 13187 空闲（ss -ltnp | grep 13187 为空）；失败，保留 artifacts（截图 / trace / DSH 日志）：/home/xirizhi/work/tmp/2026-12-23/iso-k13/artifacts
+  ✘  13 tests/pages/pages.spec.mjs:609:1 › 汇总：所有页面均已打开，控制台 0 error / 0 未捕获异常 / 0 失败请求（白名单除外） (12ms)
+
+
+  1) tests/pages/pages.spec.mjs:498:3 › 页面可打开：Horon 维护（horon-maintenance） ──────────────────────────
+
+    Error: 页面「Horon 维护」（horon-maintenance）检查失败：页面「Horon 维护」（horon-maintenance） 有不在白名单里的失败请求（method + 路径 + 状态码都要对得上）：[{"url":"http://127.0.0.1:13187/dsh-horon/_dsh/maintenance/manual?name=horon-cli","status":404,"method":"POST"}]
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 7
+
+    - Array []
+    + Array [
+    +   Object {
+    +     "method": "POST",
+    +     "status": 404,
+    +     "url": "http://127.0.0.1:13187/dsh-horon/_dsh/maintenance/manual?name=horon-cli",
+    +   },
+    + ]
+      已记录：console errors=[{"text":"Failed to load resource: the server responded with a status of 404 (Not Found)","url":"http://127.0.0.1:13187/dsh-horon/_dsh/maintenance/manual?name=horon-cli"},{"text":"Failed to load resource: the server responded with a status of 404 (Not Found)","url":"http://127.0.0.1:13187/dsh-horon/_dsh/maintenance/manual?name=horon-cli"}]
+      page errors=[]
+      failed responses=[{"url":"http://127.0.0.1:13187/dsh-horon/_dsh/maintenance/manual?name=horon-cli","status":404,"method":"POST"},{"url":"http://127.0.0.1:13187/dsh-horon/_dsh/maintenance/manual?name=horon-cli","status":404,"method":"GET"}]
+      request failures=[]
+
+      597 |         `\n  failed responses=${JSON.stringify(rec.failedResponses)}` +
+      598 |         `\n  request failures=${JSON.stringify(rec.requestFailures)}`
+    > 599 |       throw new Error(`页面「${entry.label}」（${entry.key}）检查失败：${error.message}${dump}`, { cause: error })
+          |             ^
+      600 |     } finally {
+      601 |       if (tracing) await context.tracing.stop().catch(() => {})
+      602 |       await context.close().catch(() => {})
+        at /home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/tests/pages/pages.spec.mjs:599:13
+    [cause]: Error: 页面「Horon 维护」（horon-maintenance） 有不在白名单里的失败请求（method + 路径 + 状态码都要对得上）：[{"url":"http://127.0.0.1:13187/dsh-horon/_dsh/maintenance/manual?name=horon-cli","status":404,"method":"POST"}]
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 7
+
+    - Array []
+    + Array [
+    +   Object {
+    +     "method": "POST",
+    +     "status": 404,
+    +     "url": "http://127.0.0.1:13187/dsh-horon/_dsh/maintenance/manual?name=horon-cli",
+    +   },
+    + ]
+        at /home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/tests/pages/pages.spec.mjs:556:9
+
+    Error Context: test-results/tests-pages-pages-页面可打开：Horon-维护（horon-maintenance）/error-context.md
+
+    Error Context: test-results/tests-pages-pages-页面可打开：Horon-维护（horon-maintenance）/error-context.md
+
+  2) tests/pages/pages.spec.mjs:609:1 › 汇总：所有页面均已打开，控制台 0 error / 0 未捕获异常 / 0 失败请求（白名单除外） ──────────
+
+    Error: 以下页面没有跑出结果（测试失败或未执行）：Horon 维护（horon-maintenance）
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "Horon 维护（horon-maintenance）",
+    + ]
+
+      611 |   const results = loadResults()
+      612 |   const missing = pages.filter((entry) => !results.has(entry.key)).map((entry) => `${entry.label}（${entry.key}）`)
+    > 613 |   expect(missing, `以下页面没有跑出结果（测试失败或未执行）：${missing.join('、')}`).toEqual([])
+          |                                                                ^
+      614 |
+      615 |   const rows = pages.map((entry) => results.get(entry.key))
+      616 |   const totalConsole = rows.reduce((sum, row) => sum + row.consoleErrors, 0)
+        at /home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/tests/pages/pages.spec.mjs:613:64
+
+    Error Context: test-results/tests-pages-pages-汇总：所有页面均-4fb59-error-0-未捕获异常-0-失败请求（白名单除外）/error-context.md
+
+    Error Context: test-results/tests-pages-pages-汇总：所有页面均-4fb59-error-0-未捕获异常-0-失败请求（白名单除外）/error-context.md
+
+  2 failed
+    tests/pages/pages.spec.mjs:498:3 › 页面可打开：Horon 维护（horon-maintenance） ───────────────────────────
+    tests/pages/pages.spec.mjs:609:1 › 汇总：所有页面均已打开，控制台 0 error / 0 未捕获异常 / 0 失败请求（白名单除外） ───────────
+  11 passed (1.7m)

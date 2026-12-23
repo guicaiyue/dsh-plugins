@@ -31,17 +31,42 @@ export const HERE = path.dirname(fileURLToPath(import.meta.url))
 /** 工作树根：packages/dsh-harness/tests/pages → 上四级。 */
 export const WORKTREE_ROOT = path.resolve(HERE, '../../../..')
 
-export const ISO_ROOT = '/home/xirizhi/work/tmp/2026-12-23/iso-k13'
+/**
+ * 本机坐标都可被环境变量覆盖，默认值就是 K13 任务书给的那套（下面这些常量只是默认值）：
+ *   K13_ISO_ROOT  隔离工作目录（默认 /home/xirizhi/work/tmp/2026-12-23/iso-k13）
+ *   K13_DSH_BIN   DSH 的 bin.js（默认 ~/work/upstream/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js）
+ *   K13_PORT      web 端口（默认 13187）
+ *   K13_CHROME    Chrome 可执行文件（在 pages.spec.mjs 里读，默认 /usr/bin/google-chrome-stable）
+ * 换机器/换日期目录时只设环境变量，不用改文件。
+ */
+function envPath(name, fallback) {
+  const raw = process.env[name]
+  if (raw === undefined || raw.trim() === '') return fallback
+  return path.resolve(raw.trim())
+}
+
+export const ISO_ROOT = envPath('K13_ISO_ROOT', '/home/xirizhi/work/tmp/2026-12-23/iso-k13')
 export const ISO_DSH_HOME = path.join(ISO_ROOT, 'home')
 export const ISO_USER_HOME = path.join(ISO_ROOT, 'home-user')
 export const ISO_STAGE = path.join(ISO_ROOT, 'stage')
 export const ISO_CERTS = path.join(ISO_ROOT, 'certs')
 export const ISO_ARTIFACTS = path.join(ISO_ROOT, 'artifacts')
 
-export const DSH_BIN = '/home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js'
+export const DSH_BIN = envPath(
+  'K13_DSH_BIN',
+  '/home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js',
+)
 export const DSH_VERSION = '0.3.0-rc.1'
 export const HOST = '127.0.0.1'
-export const PORT = 13187
+export const PORT = (() => {
+  const raw = process.env.K13_PORT
+  if (raw === undefined || raw.trim() === '') return 13187
+  const value = Number(raw)
+  if (!Number.isInteger(value) || value <= 0 || value > 65535) {
+    throw new Error(`K13_PORT 必须是 1..65535 的整数，实际 [${raw}]`)
+  }
+  return value
+})()
 export const PROFILE = 'web'
 
 /** 仓库里现有的八个插件：key 是 packages/ 下的目录名。顺序即安装顺序。 */
@@ -401,7 +426,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   process.stdout.write('[k13] Ctrl+C 结束并清理\n')
   const shutdown = async () => {
     const result = await environment.stop({ keepArtifacts: keep })
-    process.stdout.write(`[k13] 已清理：端口 13187 ${result.portFree ? '空闲' : '仍被占用'}${result.errors.length ? `；错误：${result.errors.join('；')}` : ''}\n`)
+    process.stdout.write(`[k13] 已清理：端口 ${PORT} ${result.portFree ? '空闲' : '仍被占用'}${result.errors.length ? `；错误：${result.errors.join('；')}` : ''}\n`)
     process.exit(result.errors.length ? 1 : 0)
   }
   process.on('SIGINT', shutdown)
