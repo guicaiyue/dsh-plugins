@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-23T15:12:02.601Z",
+  "recordedAt": "2026-12-23T16:00:06.529Z",
   "worktree": "/home/xirizhi/work/worktrees/dsh-plugins/lead",
   "node": "v26.13.1",
   "commands": {
@@ -82,8 +82,8 @@
     },
     {
       "name": "mod-archify",
-      "tests": 233,
-      "passed": 233,
+      "tests": 238,
+      "passed": 238,
       "failed": 0,
       "skipped": 0
     },
@@ -96,14 +96,14 @@
     }
   ],
   "totals": {
-    "tests": 1409,
-    "passed": 1409,
+    "tests": 1414,
+    "passed": 1414,
     "failed": 0,
     "skipped": 0
   },
   "expectedBaseline": {
-    "tests": 1409,
-    "passed": 1409,
+    "tests": 1414,
+    "passed": 1414,
     "failed": 0,
     "skipped": 0
   },
@@ -118,7 +118,7 @@
     "ui": 13,
     "mod-shell": 84,
     "mod-context-domains": 94,
-    "mod-archify": 233,
+    "mod-archify": 238,
     "mod-distribution": 47
   },
   "matchesBaseline": true,
