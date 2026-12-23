@@ -125,6 +125,9 @@ K11 的检查发现：`node --test` 对「全部 skip」和「0 测试」都返�
 
 ## 事故与教训
 
+- **2026-12-23 15:00 合并 K13 后 verify 红**：K13 建的空壳 `packages/dsh-harness/package.json` 没有 `engines`，而 `workspace-tools:dsh-compat` 扫所有 packages（含新包），于是 dsh-compat 失败、八包 verify 全挂。已给空壳补 `engines.dsh: ^0.3.0-rc.1` 与 `engines.node` 并重录基线到 902（record exit 0，agent:verify 7/7）。K6 合入时会用真 package.json 覆盖，需保留同样两台 engines。
+- 基线重录（15:00）：`tools/baseline/record.mjs` 的 `EXPECTED` 与 README 从 439 改为 902（15/69/14/83/360/34/110/217），`verify-baseline.json` 更新，`pnpm agent:verify` 报每个包与基线一致。
+
 - **2026-12-23 11:50**：合入 K12a 时两次冲突——两个检查子代理都在工作树根写了 `check/run-check.sh`，两个开发子代理都在工作树根写了 `PROGRESS.md`、`BLOCKED.md`。处理：检查产物归到 `docs/plan/checks/<包>/`，工作记录改成 `docs/plan/worklog/<包>/`，主干上删掉工作树根的这三份文件；任务书已改。
 
 - **2026-12-23 09:26**：验收 V1 时发现 `~/.dsh/profiles/web/cordis.patch.yml` 的哈希和 08:55 取的不一样，修改时间 09:11:31。查到的事实：五个验证包启动过的 DSH 进程，从它们写下的记号文件、隔离 profile 的内容和堆栈路径看，都跑在各自的隔离目录里；用户 profile 的 `package.json` 和锁文件没变；`~/.dsh` 下没有任何 spike 的文件。同一时刻（09:11:03）`dsh-mobile-plugin` 工作区里新开了一个用 `deepseek-v4.1-flash` 的会话，而 DSH 在会话里选模型时会把它存成默认模型（`dsh-api-session-controller` 的 `selectModel` 调 `agentDefaultModel.saveSelection`）。所以最可能的来源是那个会话，不是验证包。08:55 只留了哈希没留内容，改了哪几行无法逐行还原，这一点没有证实。
