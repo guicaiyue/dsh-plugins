@@ -1,0 +1,36 @@
+   PASS 起点 facade 测试全绿 —— exit=0 pass=12 fail=0
+
+== 门面漏转发 listRecords（facade.ts）
+   PASS 门面漏转发 listRecords：改坏后测试变红 —— credentials.facade.test.mjs exit=1 fail=2 pass=10
+   PASS 门面漏转发 listRecords：还原后测试变绿 —— credentials.facade.test.mjs exit=0 fail=0 pass=12
+
+== password 字段不再是 .volatile()（改密码会重启门面行）（index.ts）
+   PASS password 字段不再是 .volatile()（改密码会重启门面行）：改坏后测试变红 —— credentials.facade.test.mjs exit=1 fail=1 pass=11
+   PASS password 字段不再是 .volatile()（改密码会重启门面行）：还原后测试变绿 —— credentials.facade.test.mjs exit=0 fail=0 pass=12
+
+== 写方法不走串行队列（切换会撞上在途写）（facade.ts）
+   PASS 写方法不走串行队列（切换会撞上在途写）：改坏后测试变红 —— credentials.facade.test.mjs exit=1 fail=2 pass=10
+   PASS 写方法不走串行队列（切换会撞上在途写）：还原后测试变绿 —— credentials.facade.test.mjs exit=0 fail=0 pass=12
+
+== 本地后端不挂 ctx.isolate('credentials')（backends.ts）
+   PASS 本地后端不挂 ctx.isolate('credentials')：改坏后测试变红 —— credentials.backends.test.mjs exit=1 fail=1 pass=5
+   PASS 本地后端不挂 ctx.isolate('credentials')：还原后测试变绿 —— credentials.backends.test.mjs exit=0 fail=0 pass=6
+
+== 自检的 abstract 方法正则失效（读不出 DSH 的抽象面）（self-check.ts）
+   PASS 自检的 abstract 方法正则失效（读不出 DSH 的抽象面）：改坏后测试变红 —— credentials.self-check.test.mjs exit=1 fail=2 pass=3
+   PASS 自检的 abstract 方法正则失效（读不出 DSH 的抽象面）：还原后测试变绿 —— credentials.self-check.test.mjs exit=0 fail=0 pass=5
+
+== apply 不 await 后端初始化（行先 ACTIVE，后端还没就绪）（index.ts）
+   PASS apply 不 await 后端初始化（行先 ACTIVE，后端还没就绪）：改坏后测试变红 —— credentials.facade.test.mjs exit=1 fail=1 pass=11
+   PASS apply 不 await 后端初始化（行先 ACTIVE，后端还没就绪）：还原后测试变绿 —— credentials.facade.test.mjs exit=0 fail=0 pass=12
+
+== 本地后端不 await 子 fiber 初始化（backends.ts）
+   PASS 本地后端不 await 子 fiber 初始化：改坏后测试变红 —— credentials.backends.test.mjs exit=1 fail=1 pass=5
+   PASS 本地后端不 await 子 fiber 初始化：还原后测试变绿 —— credentials.backends.test.mjs exit=0 fail=0 pass=6
+
+== 收尾：副本整包测试
+   PASS 副本整包测试全绿（124 条） —— exit=0 pass=124 fail=0
+   PASS 开发源码没有被反向验证改动（modules/packages/libs/tools 干净）
+
+SUMMARY: 17 通过 / 0 失败
+SUMMARY: 反向验证全部符合预期

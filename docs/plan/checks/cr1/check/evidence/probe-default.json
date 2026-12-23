@@ -1,0 +1,70 @@
+{
+  "pid": 2439409,
+  "steps": [
+    {
+      "name": "service",
+      "value": {
+        "isFacade": true,
+        "ctor": "Object",
+        "status": {
+          "row": "harness-credentials",
+          "backend": "local",
+          "generation": 1,
+          "backendError": null,
+          "pendingBackend": null,
+          "forwarded": 0,
+          "noBackend": 0,
+          "unsupportedMethods": []
+        },
+        "methods": [
+          "resolve",
+          "describe",
+          "set",
+          "unset",
+          "readRecord",
+          "describeRecord",
+          "listRecords",
+          "modifyRecord",
+          "deleteRecord"
+        ]
+      },
+      "at": 1798058729159
+    },
+    {
+      "name": "loaderRows.boot",
+      "value": [
+        {
+          "id": "credentials",
+          "name": "@deepseek-ai/dsh-credentials-local",
+          "disabled": false,
+          "fiber": 3
+        },
+        {
+          "id": "harness-credentials",
+          "name": "dsh-harness/credentials",
+          "disabled": false,
+          "fiber": 2
+        }
+      ],
+      "at": 1798058729159
+    },
+    {
+      "name": "resolve.SEED",
+      "value": {
+        "value": "chk-seed-secret",
+        "source": "file"
+      },
+      "at": 1798058729163
+    },
+    {
+      "name": "done",
+      "value": {
+        "ref": 0,
+        "record": 0
+      },
+      "at": 1798058729163
+    }
+  ],
+  "errors": [],
+  "done": true
+}

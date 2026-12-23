@@ -1,0 +1,378 @@
+{
+  "pid": 2440007,
+  "steps": [
+    {
+      "name": "service",
+      "value": {
+        "isFacade": true,
+        "ctor": "Object",
+        "status": {
+          "row": "harness-credentials",
+          "backend": "local",
+          "generation": 1,
+          "backendError": null,
+          "pendingBackend": null,
+          "forwarded": 0,
+          "noBackend": 0,
+          "unsupportedMethods": []
+        },
+        "methods": [
+          "resolve",
+          "describe",
+          "set",
+          "unset",
+          "readRecord",
+          "describeRecord",
+          "listRecords",
+          "modifyRecord",
+          "deleteRecord"
+        ]
+      },
+      "at": 1798058737069
+    },
+    {
+      "name": "loaderRows.boot",
+      "value": [
+        {
+          "id": "credentials",
+          "name": "@deepseek-ai/dsh-credentials-local",
+          "disabled": true,
+          "fiber": null
+        },
+        {
+          "id": "harness-credentials",
+          "name": "dsh-harness/credentials",
+          "disabled": false,
+          "fiber": 2
+        }
+      ],
+      "at": 1798058737069
+    },
+    {
+      "name": "seed",
+      "value": {
+        "value": "chk-seed-secret",
+        "source": "file"
+      },
+      "at": 1798058743498
+    },
+    {
+      "name": "set",
+      "value": "ok",
+      "at": 1798058743711
+    },
+    {
+      "name": "readWrite",
+      "value": {
+        "value": "chk-local-write",
+        "source": "file"
+      },
+      "at": 1798058743712
+    },
+    {
+      "name": "unset",
+      "value": "ok",
+      "at": 1798058743719
+    },
+    {
+      "name": "readUnset",
+      "value": null,
+      "at": 1798058743720
+    },
+    {
+      "name": "toVault-0",
+      "value": {
+        "row": "harness-credentials",
+        "backend": "local",
+        "generation": 1,
+        "backendError": null,
+        "pendingBackend": null,
+        "forwarded": 37,
+        "noBackend": 0,
+        "unsupportedMethods": []
+      },
+      "at": 1798058743920
+    },
+    {
+      "name": "toVault-1",
+      "value": {
+        "row": "harness-credentials",
+        "backend": "local",
+        "generation": 1,
+        "backendError": null,
+        "pendingBackend": null,
+        "forwarded": 37,
+        "noBackend": 0,
+        "unsupportedMethods": []
+      },
+      "at": 1798058744321
+    },
+    {
+      "name": "toVault-2",
+      "value": {
+        "row": "harness-credentials",
+        "backend": "local",
+        "generation": 1,
+        "backendError": null,
+        "pendingBackend": null,
+        "forwarded": 37,
+        "noBackend": 0,
+        "unsupportedMethods": []
+      },
+      "at": 1798058744923
+    },
+    {
+      "name": "toVault-3",
+      "value": {
+        "row": "harness-credentials",
+        "backend": "local",
+        "generation": 1,
+        "backendError": null,
+        "pendingBackend": null,
+        "forwarded": 37,
+        "noBackend": 0,
+        "unsupportedMethods": []
+      },
+      "at": 1798058745323
+    },
+    {
+      "name": "toVault-4",
+      "value": {
+        "row": "harness-credentials",
+        "backend": "vaultwarden",
+        "generation": 2,
+        "backendError": null,
+        "pendingBackend": null,
+        "forwarded": 37,
+        "noBackend": 0,
+        "unsupportedMethods": []
+      },
+      "at": 1798058745926
+    },
+    {
+      "name": "rowsVault",
+      "value": [
+        {
+          "id": "credentials",
+          "name": "@deepseek-ai/dsh-credentials-local",
+          "disabled": true,
+          "fiber": null
+        },
+        {
+          "id": "harness-credentials",
+          "name": "dsh-harness/credentials",
+          "disabled": false,
+          "fiber": 2
+        }
+      ],
+      "at": 1798058746127
+    },
+    {
+      "name": "vaultSet",
+      "value": "ok",
+      "at": 1798058746343
+    },
+    {
+      "name": "vaultRead",
+      "value": {
+        "value": "chk-vault-secret",
+        "source": "file"
+      },
+      "at": 1798058746344
+    },
+    {
+      "name": "vaultRec",
+      "value": "ok",
+      "at": 1798058746353
+    },
+    {
+      "name": "toLocal-0",
+      "value": {
+        "row": "harness-credentials",
+        "backend": "vaultwarden",
+        "generation": 2,
+        "backendError": null,
+        "pendingBackend": null,
+        "forwarded": 46,
+        "noBackend": 0,
+        "unsupportedMethods": []
+      },
+      "at": 1798058746554
+    },
+    {
+      "name": "toLocal-1",
+      "value": {
+        "row": "harness-credentials",
+        "backend": "vaultwarden",
+        "generation": 2,
+        "backendError": null,
+        "pendingBackend": null,
+        "forwarded": 46,
+        "noBackend": 0,
+        "unsupportedMethods": []
+      },
+      "at": 1798058746959
+    },
+    {
+      "name": "toLocal-2",
+      "value": {
+        "row": "harness-credentials",
+        "backend": "vaultwarden",
+        "generation": 2,
+        "backendError": null,
+        "pendingBackend": null,
+        "forwarded": 46,
+        "noBackend": 0,
+        "unsupportedMethods": []
+      },
+      "at": 1798058747563
+    },
+    {
+      "name": "toLocal-3",
+      "value": {
+        "row": "harness-credentials",
+        "backend": "vaultwarden",
+        "generation": 2,
+        "backendError": null,
+        "pendingBackend": null,
+        "forwarded": 46,
+        "noBackend": 0,
+        "unsupportedMethods": []
+      },
+      "at": 1798058747965
+    },
+    {
+      "name": "toLocal-4",
+      "value": {
+        "row": "harness-credentials",
+        "backend": "local",
+        "generation": 3,
+        "backendError": null,
+        "pendingBackend": null,
+        "forwarded": 46,
+        "noBackend": 0,
+        "unsupportedMethods": []
+      },
+      "at": 1798058748569
+    },
+    {
+      "name": "localSeedAgain",
+      "value": {
+        "value": "chk-seed-secret",
+        "source": "file"
+      },
+      "at": 1798058748797
+    },
+    {
+      "name": "localVaultKey",
+      "value": null,
+      "at": 1798058748799
+    },
+    {
+      "name": "degrade-0",
+      "value": {
+        "row": "harness-credentials",
+        "backend": "local",
+        "generation": 3,
+        "backendError": null,
+        "pendingBackend": null,
+        "forwarded": 48,
+        "noBackend": 0,
+        "unsupportedMethods": []
+      },
+      "at": 1798058749001
+    },
+    {
+      "name": "degrade-1",
+      "value": {
+        "row": "harness-credentials",
+        "backend": "local",
+        "generation": 3,
+        "backendError": null,
+        "pendingBackend": null,
+        "forwarded": 48,
+        "noBackend": 0,
+        "unsupportedMethods": []
+      },
+      "at": 1798058749606
+    },
+    {
+      "name": "degrade-2",
+      "value": {
+        "row": "harness-credentials",
+        "backend": "local",
+        "generation": 3,
+        "backendError": null,
+        "pendingBackend": null,
+        "forwarded": 48,
+        "noBackend": 0,
+        "unsupportedMethods": []
+      },
+      "at": 1798058750010
+    },
+    {
+      "name": "degrade-3",
+      "value": {
+        "row": "harness-credentials",
+        "backend": "local",
+        "generation": 3,
+        "backendError": null,
+        "pendingBackend": null,
+        "forwarded": 48,
+        "noBackend": 0,
+        "unsupportedMethods": []
+      },
+      "at": 1798058750666
+    },
+    {
+      "name": "degrade-4",
+      "value": {
+        "row": "harness-credentials",
+        "backend": "local",
+        "generation": 3,
+        "backendError": "credentials backend \"vaultwarden\" needs serverUrl, account and password",
+        "pendingBackend": null,
+        "forwarded": 48,
+        "noBackend": 0,
+        "unsupportedMethods": []
+      },
+      "at": 1798058751104
+    },
+    {
+      "name": "degradeRead",
+      "value": {
+        "value": "chk-seed-secret",
+        "source": "file"
+      },
+      "at": 1798058751308
+    },
+    {
+      "name": "rowsFinal",
+      "value": [
+        {
+          "id": "credentials",
+          "name": "@deepseek-ai/dsh-credentials-local",
+          "disabled": true,
+          "fiber": null
+        },
+        {
+          "id": "harness-credentials",
+          "name": "dsh-harness/credentials",
+          "disabled": false,
+          "fiber": 2
+        }
+      ],
+      "at": 1798058751312
+    },
+    {
+      "name": "done",
+      "value": {
+        "ref": 4,
+        "record": 2
+      },
+      "at": 1798058751313
+    }
+  ],
+  "errors": [],
+  "done": true
+}

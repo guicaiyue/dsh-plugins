@@ -1,0 +1,70 @@
+{
+  "pid": 2440640,
+  "steps": [
+    {
+      "name": "service",
+      "value": {
+        "isFacade": true,
+        "ctor": "Object",
+        "status": {
+          "row": "harness-credentials",
+          "backend": null,
+          "generation": 0,
+          "backendError": "credentials backend \"vaultwarden\" needs serverUrl, account and password",
+          "pendingBackend": null,
+          "forwarded": 0,
+          "noBackend": 0,
+          "unsupportedMethods": []
+        },
+        "methods": [
+          "resolve",
+          "describe",
+          "set",
+          "unset",
+          "readRecord",
+          "describeRecord",
+          "listRecords",
+          "modifyRecord",
+          "deleteRecord"
+        ]
+      },
+      "at": 1798058752337
+    },
+    {
+      "name": "loaderRows.boot",
+      "value": [
+        {
+          "id": "credentials",
+          "name": "@deepseek-ai/dsh-credentials-local",
+          "disabled": true,
+          "fiber": null
+        },
+        {
+          "id": "harness-credentials",
+          "name": "dsh-harness/credentials",
+          "disabled": false,
+          "fiber": 2
+        }
+      ],
+      "at": 1798058752337
+    },
+    {
+      "name": "resolve.SEED",
+      "value": {
+        "error": "credentials: no backend is active for row \"harness-credentials\": credentials backend \"vaultwarden\" needs serverUrl, account and password",
+        "code": "CREDENTIALS_NO_BACKEND"
+      },
+      "at": 1798058752339
+    },
+    {
+      "name": "done",
+      "value": {
+        "ref": 0,
+        "record": 0
+      },
+      "at": 1798058752340
+    }
+  ],
+  "errors": [],
+  "done": true
+}

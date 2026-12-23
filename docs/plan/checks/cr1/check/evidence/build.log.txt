@@ -1,0 +1,61 @@
+ℹ tsdown v0.23.10 powered by rolldown v1.5.0
+ℹ config file: /home/xirizhi/work/tmp/2026-12-23/chk-cr1/buildroot/packages/dsh-harness/tsdown.host.config.mjs 
+ℹ entry: src/index.ts, ../../modules/archify/src/host/index.ts, ../../modules/context-domains/src/host/index.ts, ../../modules/credentials/src/host/index.ts, ../../modules/distribution/src/host/index.ts, ../../modules/memory/src/host/index.ts, ../../modules/shell/src/host/index.ts, ../../modules/shell/src/host/leftpanel.ts
+ℹ target: es2022
+ℹ tsconfig: tsconfig.json
+ℹ Build start
+ℹ Hint: consider adding deps.onlyBundle option to avoid unintended bundling of dependencies, or set deps.onlyBundle: false to disable this hint.
+See more at https://tsdown.dev/options/dependencies#deps-onlybundle
+Detected dependencies in bundle:
+- @deepseek-ai/cosmokit
+- @deepseek-ai/schemastery
+- @deepseek-ai/dsh-launch-environment
+- yaml
+ℹ lib/modules/credentials/credentials.js        407.53 kB │ gzip:  96.04 kB
+ℹ lib/modules/archify/archify.js                131.67 kB │ gzip:  41.00 kB
+ℹ lib/modules/memory/memory.js                  109.23 kB │ gzip:  33.91 kB
+ℹ lib/modules/context-domains/context.js         72.89 kB │ gzip:  23.34 kB
+ℹ lib/modules/distribution/distribution.js       34.67 kB │ gzip:  11.00 kB
+ℹ lib/index.js                                   11.85 kB │ gzip:   4.50 kB
+ℹ lib/modules/shell/leftpanel.js                 10.15 kB │ gzip:   4.62 kB
+ℹ lib/modules/shell/shell.js                      6.25 kB │ gzip:   3.02 kB
+ℹ lib/modules/credentials/credentials.js.map    772.58 kB │ gzip: 166.60 kB
+ℹ lib/modules/archify/archify.js.map            271.57 kB │ gzip:  75.68 kB
+ℹ lib/modules/memory/memory.js.map              218.26 kB │ gzip:  61.15 kB
+ℹ lib/modules/context-domains/context.js.map    148.79 kB │ gzip:  42.55 kB
+ℹ lib/modules/distribution/distribution.js.map   66.45 kB │ gzip:  18.93 kB
+ℹ lib/chunks/http-auth-593d4f6c.js.map           30.45 kB │ gzip:   9.91 kB
+ℹ lib/index.js.map                               20.56 kB │ gzip:   6.88 kB
+ℹ lib/modules/shell/leftpanel.js.map             18.17 kB │ gzip:   7.10 kB
+ℹ lib/modules/shell/shell.js.map                 10.83 kB │ gzip:   4.46 kB
+ℹ lib/chunks/http-auth-593d4f6c.js                9.17 kB │ gzip:   3.39 kB
+ℹ lib/chunks/atomic-json-5dda33c5.js.map          7.77 kB │ gzip:   3.19 kB
+ℹ lib/chunks/data-dir-4763bc6c.js.map             4.37 kB │ gzip:   1.87 kB
+ℹ lib/chunks/atomic-json-5dda33c5.js              4.18 kB │ gzip:   1.97 kB
+ℹ lib/chunks/data-dir-4763bc6c.js                 1.41 kB │ gzip:   0.91 kB
+ℹ lib/chunks/src-edfb2ecd.js                      0.05 kB │ gzip:   0.06 kB
+ℹ 23 files, total: 2.37 MB
+✔ Build complete in 123ms
+ℹ tsdown v0.23.10 powered by rolldown v1.5.0
+ℹ config file: /home/xirizhi/work/tmp/2026-12-23/chk-cr1/buildroot/packages/dsh-harness/tsdown.client.config.mjs 
+ℹ entry: src/client/entry.tsx
+ℹ target: es2022
+ℹ tsconfig: tsconfig.json
+ℹ Build start
+ℹ dist/client.js                             217.54 kB │ gzip:  64.78 kB
+ℹ dist/client.DesignSystemPage.js.map        802.05 kB │ gzip:  51.73 kB
+ℹ dist/client.js.map                         567.05 kB │ gzip: 113.47 kB
+ℹ dist/client.ArchifyPage.js.map             259.03 kB │ gzip:  38.99 kB
+ℹ dist/client.DesignSystemPage.js            214.32 kB │ gzip:  29.35 kB
+ℹ dist/client.SkillsPage.js.map              105.75 kB │ gzip:  17.13 kB
+ℹ dist/client.PluginUpdaterPage.js.map        88.40 kB │ gzip:  18.13 kB
+ℹ dist/client.ArchifyPage.js                  71.90 kB │ gzip:  15.58 kB
+ℹ dist/client.SkillPresetManagerPage.js.map   52.94 kB │ gzip:   8.92 kB
+ℹ dist/client.PluginUpdaterPage.js            32.30 kB │ gzip:   9.90 kB
+ℹ dist/client.SkillsPage.js                   32.01 kB │ gzip:   7.93 kB
+ℹ dist/client.SkillPresetManagerPage.js       16.86 kB │ gzip:   4.59 kB
+ℹ dist/client.MemoryPage.js.map                3.10 kB │ gzip:   1.13 kB
+ℹ dist/client.MemoryPage.js                    1.80 kB │ gzip:   1.01 kB
+ℹ 14 files, total: 2.47 MB
+✔ Build complete in 119ms
+harness build ok: lib/index.js + 7 个模块行入口；dist 入口 client.js + 块 client.ArchifyPage.js, client.DesignSystemPage.js, client.MemoryPage.js, client.PluginUpdaterPage.js, client.SkillPresetManagerPage.js, client.SkillsPage.js；页面 6 个，require.async 6 处
