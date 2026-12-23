@@ -8,6 +8,26 @@
 验收命令 `cd packages/dsh-harness && pnpm exec playwright test` **12 passed，退出码 0**；两条反向验证
 （页面渲染抛错、页面入口登记缺失）都**红并点名页面**，还原后**绿**。
 
+## 第二轮（独立检查返修，2026-12-23 下午）
+
+独立检查的 5 处全部修掉；新增 1 条测试（现共 **13 条**），`baseline.json` 的白名单补 `method` 并重录。
+跑法不变：`cd packages/dsh-harness && pnpm exec playwright test` → **13 passed，退出码 0**（1.7m）。
+
+| # | 检查问题 | 修法 | 反向验证（红 → 还原绿） |
+| --- | --- | --- | --- |
+| 1 | 运行期 key 没和 baseline 对照（只改 key 仍绿） | 标签测试**逐个点开标签**，从驾驶舱自己的 `localStorage['dsh-cockpit:active']` 读运行期 key，与 baseline 的 key（顺序）逐条比；每个页面测试也断言点开后 active key == baseline key | 副本把 `dsh-plugin-updater` 登记的 `key: 'plugin-updater'` 改成 `'plugin-updater-renamed'`（标签 / 选择器 / 插件名都不动）→ `✘ 2 驾驶舱标签与 baseline 一致`：`第一个不一致在第 10 个页面「插件更新」：baseline="plugin-updater"，运行期="plugin-updater-renamed"`（并列出 10 条逐条对照）；`✘ 12 页面可打开：插件更新` 报 active key 不一致；`✘ 13 汇总` 点名；**3 failed / 10 passed**。还原 → 13 passed。`evidence/round2-key-rename-red.txt` |
+| 2 | 白名单不比较请求方法（同路径 POST 404 被放行） | 白名单条目带 `method`；失败请求按 **method + 路径（含 query）+ 状态码** 匹配；浏览器资源类 console error 不带 method，按「已放行的失败请求」逐条配发额度（同路径同状态只能抵掉同样多） | 副本在 Horon 维护页挂载时发 `POST /dsh-horon/_dsh/maintenance/manual?name=horon-cli`（实测 POST 也是 404，与白名单 GET 404 同路径同状态）→ `✘ 9 页面可打开：Horon 维护`：`有不在白名单里的失败请求（method + 路径 + 状态码都要对得上）：[{"url":"…/manual?name=horon-cli","status":404,"method":"POST"}]`；同页 GET 404 仍在白名单（记录里两条都在）；**2 failed / 11 passed**。还原 → 13 passed。`evidence/round2-post404-red.txt` |
+| 3 | `page-catalog.mjs` 与 `baseline.json` 双源漂移 | 新增测试 1「页面目录 page-catalog 与 baseline 一致」：key / 顺序 / 标签 / 选择器逐条相等，且 `DEFAULT_ALLOWED_FAILURES` 与 `allowedFailures`（method / 路径 / 状态码 / why）逐条相等；两条用 `expect.soft`，漂一处就红 | 临时把 catalog 的标签改成「设计系统（漂移测试）」并清空 `DEFAULT_ALLOWED_FAILURES` → `✘ 1`：同时报「page-catalog.mjs 与 baseline.json 的页面目录不一致…」和「page-catalog.mjs 的 DEFAULT_ALLOWED_FAILURES 与 baseline.json 的 allowedFailures 不一致…」；页面测试仍绿（白名单取自 baseline）；**1 failed / 12 passed**。还原 → 13 passed。`evidence/round2-catalog-drift-red.txt` |
+| 4 | 跑完残留 `packages/dsh-harness/test-results/` | 新增 `packages/dsh-harness/.gitignore`：忽略 `test-results/`、`playwright-report/`、`blob-report/`；`afterAll` 仍会清一次 | 跑完 `git status --porcelain` **为空**；`git status --ignored --porcelain packages/dsh-harness/test-results` → `!! packages/dsh-harness/test-results/`（目录在但被忽略） |
+| 5 | 硬编码本机路径 | `K13_ISO_ROOT`（默认 `/home/xirizhi/work/tmp/2026-12-23/iso-k13`，`home`/`home-user`/`stage`/`certs`/`artifacts` 都从它派生）、`K13_PORT`（默认 13187，校验 1..65535）、`K13_DSH_BIN`（默认 upstream 的 `lib/bin.js`）、`K13_CHROME`（默认 `/usr/bin/google-chrome-stable`）；README 写清；并写明 `baseline.json` 的 `recordedAt` / `dshHome` / `dshVersion` 只是元数据、**不参与对比** | 常量解析：默认值即原值；`K13_ISO_ROOT=…/iso-k13-alt` 生效；`K13_PORT=not-a-port` 被拒绝。整跑：`K13_ISO_ROOT=…/iso-k13-alt`（端口仍 13187）→ **13 passed**，`DSH_HOME=…/iso-k13-alt/home`，且 baseline 里 `dshHome` 仍是旧路径也没影响（元数据不参与对比）。见 `evidence/round2-env-override.txt` |
+
+补充：
+- `allowedFailures` 两条补上 `method: 'GET'`，用 `K13_UPDATE_BASELINE=1` 重录（页面 / 顺序 / 选择器 / 白名单 why 与上一版一致，只多 method 与新的 `recordedAt`）；见 `evidence/round2-baseline-rerecord.txt`。
+- 失败断言顺序调整为「未捕获异常 → 不在白名单的失败请求（带 method）→ 网络层失败 → 不在白名单的 console error」，这样同路径不同方法时先看到的是「哪个 method 的请求没被放行」。
+- 上一轮的 evidence 日志当时是 `.log`，被根 `.gitignore` 的 `*.log` 忽略、**实际没进 git**；本轮把 `evidence/` 下的日志全部改名为 `.txt` 并入库（`green-run.txt`、`first-run-record.txt`、`reverse-A/B-*.txt`、`round2-*.txt`）。
+- 最终绿跑：`evidence/round2-green-run.txt`（13 passed，1.7m，10 个页面全部打开，控制台 0 error、0 未捕获异常、0 失败请求、白名单命中 4 条）。
+- 端口：全部验证只用 **13187**（K5 的 13188 曾被我一次端口覆盖验证挡过，已停；之后不再用其它端口——`K13_PORT` 覆盖只做常量解析验证，不启动 DSH）。清理日志里的端口也改成跟着 `PORT` 走（原先硬编码 13187）。
+
 ## 交付物（全部在 K13 允许的写入范围内）
 
 | 文件 | 说明 |
@@ -51,7 +71,9 @@ Running 12 tests using 1 worker
   12 passed (1.7m)
 EXIT=0
 ```
-完整输出：`evidence/green-run.log`。
+完整输出：`evidence/green-run.txt`。
+
+（以上是第一轮的 12 条；第二轮加了目录一致性测试，现在 13 条，见上面「第二轮」。）
 
 **首次跑录基线**（把 `baseline.json` 移走后重跑，最终代码）：
 ```
@@ -59,7 +81,7 @@ EXIT=0
   12 passed (1.8m)   EXIT=0
 ```
 录出来的页面/顺序/选择器/白名单与之前那份逐字节一致（只 `recordedAt` 变）。
-完整输出：`evidence/first-run-record.log`。
+完整输出：`evidence/first-run-record.txt`。
 
 **基线内容**（`baseline.json`，顺序 = 实测标签顺序）：
 
@@ -108,7 +130,7 @@ $ K13_PACKAGE_OVERRIDE="dsh-plugin-updater=.../iso-k13/reverse/plugin-updater" p
   2 failed / 10 passed   EXIT=1
 ```
 红并点名「插件更新（plugin-updater）」。截图与 trace 留下：`iso-k13/artifacts/fail-plugin-updater.png`、
-`fail-plugin-updater-trace.zip`（已拷贝到 `evidence/reverse-A-*`）。完整输出 `evidence/reverse-A-red.log`。
+`fail-plugin-updater-trace.zip`（已拷贝到 `evidence/reverse-A-*`）。完整输出 `evidence/reverse-A-red.txt`。
 
 ### 反向 B：把「技能预设」的 `cockpit.page` 登记删掉（页面入口缺失）
 
@@ -128,7 +150,7 @@ $ K13_PACKAGE_OVERRIDE="dsh-context-domains=.../iso-k13/reverse/context-domains"
   ✘ 12 汇总 … Error: 以下页面没有跑出结果（测试失败或未执行）：技能预设（context-domains-presets）
   3 failed / 9 passed   EXIT=1
 ```
-红并点名「技能预设（context-domains-presets）」。完整输出 `evidence/reverse-B-red.log`；
+红并点名「技能预设（context-domains-presets）」。完整输出 `evidence/reverse-B-red.txt`；
 截图/trace 在 `evidence/reverse-B-*`。
 
 ### 还原（不带 `K13_PACKAGE_OVERRIDE` 重跑同一命令）
@@ -137,7 +159,7 @@ $ K13_PACKAGE_OVERRIDE="dsh-context-domains=.../iso-k13/reverse/context-domains"
 $ cd packages/dsh-harness && pnpm exec playwright test
   ✓ 1..12   12 passed (1.7m)   EXIT=0
 ```
-（即验收 1 的输出；`evidence/green-run.log`。两次反向验证之后都还原并得到这条绿。）
+（即验收 1 的输出；`evidence/green-run.txt`。两次反向验证之后都还原并得到这条绿。）
 
 ## 验收 3：清理
 
@@ -158,7 +180,7 @@ $ git status --porcelain
 
 ## 验收 4：每页耗时（点开标签 → 页面根元素可见；只记录，不设门槛）
 
-最终绿跑（`evidence/green-run.log`，restore 那次）：
+最终绿跑（`evidence/green-run.txt`，restore 那次）：
 
 | 页面 | 耗时 |
 | --- | --- |
@@ -205,6 +227,12 @@ HTTP 请求、`dsh plugin` 安装路径、驾驶舱与 leftpanel 的真实交互
 
 ## 证据
 
-`docs/plan/worklog/k13/evidence/`：`green-run.log`、`first-run-record.log`、`reverse-A-red.log`、
-`reverse-B-red.log`、`reverse-A-fail-plugin-updater.png` / `-trace.zip`、`reverse-B-fail-context-domains-presets.png`
-/ `-trace.zip`、`reverse-A/B-dsh-web.log`。测试 `README.md` 里有跑法与 K6 交接说明。
+`docs/plan/worklog/k13/evidence/`（日志统一 `.txt`，避免被根 `.gitignore` 的 `*.log` 吞掉）：
+
+- 第一轮：`green-run.txt`、`first-run-record.txt`、`reverse-A-red.txt`、`reverse-B-red.txt`、
+  `reverse-A-fail-plugin-updater.png` / `-trace.zip`、`reverse-B-fail-context-domains-presets.png` / `-trace.zip`、
+  `reverse-A/B-dsh-web.txt`
+- 第二轮：`round2-green-run.txt`、`round2-baseline-rerecord.txt`、`round2-key-rename-red.txt`（+png/trace）、
+  `round2-post404-red.txt`（+png/trace）、`round2-catalog-drift-red.txt`、`round2-env-override.txt`
+
+测试 `README.md` 里有跑法、环境变量与 K6 交接说明。

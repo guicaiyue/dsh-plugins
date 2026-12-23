@@ -1,0 +1,224 @@
+环境：ambient DSH_HOME=/home/xirizhi/.dsh → 本脚本 export DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/chk-k13/home
+--- 副本 vs 原件的唯一差异（应只有 ISO_ROOT 与 PORT 两行）---
+34c34
+< export const ISO_ROOT = '/home/xirizhi/work/tmp/2026-12-23/iso-k13'
+---
+> export const ISO_ROOT = '/home/xirizhi/work/tmp/2026-12-23/chk-k13/iso'
+44c44
+< export const PORT = 13187
+---
+> export const PORT = 13197
+
+== 静态核对 ==
+baseline pages=10  identifiers cockpit-page-key=10  同集合=true
+baseline keys（运行期顺序）=["design-system","archify-projects","dsh-horon","horon-graph","horon-settings","credentials-vaultwarden","horon-maintenance","context-domains","context-domains-presets","plugin-updater"]
+identifiers values（清单顺序）=["design-system","context-domains","context-domains-presets","dsh-horon","horon-graph","horon-settings","horon-maintenance","plugin-updater","credentials-vaultwarden","archify-projects"]
+baseline labels=["设计系统","架构建模","Horon 记忆","Horon 图谱","Horon 配置","凭证库","Horon 维护","技能","技能预设","插件更新"]
+identifiers 条目里是否有 label/order 字段=false
+catalog 10 条 source 行都是 cockpit.page 登记行=true
+catalog 顺序与 baseline 顺序一致=true
+PASS  baseline 10 key 与 identifiers.json 的 10 条 cockpit.page.* 同集合；catalog 10 条 source 行都是真实登记行；顺序与 catalog 一致
+PASS  测试里没有 skip/only/todo/fixme/|| true
+测试声明处（test(）=3，expect 调用=11（3 处声明 → 12 条测试）
+绝对路径引用（tests/pages 内）：
+/home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/tests/pages/baseline.json:5:/home/xirizhi/work/tmp/2026-12-23/iso-k13/home
+/home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/tests/pages/mock-vaultwarden.mjs:1:/usr/bin/env
+/home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/tests/pages/pages.spec.mjs:43:/usr/bin/google-chrome-stable
+/home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/tests/pages/pages.spec.mjs:8:/home/xirizhi/work/tmp/2026-12-23/iso-k13/home
+/home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/tests/pages/README.md:100:/usr/bin/google-chrome-stable
+/home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/tests/pages/README.md:16:/usr/bin/google-chrome-stable
+/home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/tests/pages/README.md:25:/home/xirizhi/work/tmp/2026-12-23/iso-k13/home
+/home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/tests/pages/start-dsh.mjs:1:/usr/bin/env
+/home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/tests/pages/start-dsh.mjs:34:/home/xirizhi/work/tmp/2026-12-23/iso-k13
+/home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/tests/pages/start-dsh.mjs:41:/home/xirizhi/work/upstream/dsh/node_modules/
+/home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/tests/pages/start-dsh.mjs:5:/home/xirizhi/work/tmp/2026-12-23/iso-k13/
+PASS  tests/pages 里没有引用主工作区路径
+
+== 绿跑 1 ==
+================ green1 (exit=0) ================
+[k13] 隔离 DSH 已启动：http://127.0.0.1:13197/?token=YerWl8zrL41QutdoMIb_X9vcXOSbHymSE5Pc3jFbdgI
+[k13] DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/chk-k13/iso/home（DSH 进程 /proc environ 已核对）
+  ✓   1 tests/pages/pages.spec.mjs:387:1 › 驾驶舱标签与 baseline 一致（key / 顺序 / 标签） (2.4s)
+  ✓   2 tests/pages/pages.spec.mjs:414:3 › 页面可打开：设计系统（design-system） (9.3s)
+  ✓   3 tests/pages/pages.spec.mjs:414:3 › 页面可打开：架构建模（archify-projects） (9.1s)
+  ✓   4 tests/pages/pages.spec.mjs:414:3 › 页面可打开：Horon 记忆（dsh-horon） (9.1s)
+  ✓   5 tests/pages/pages.spec.mjs:414:3 › 页面可打开：Horon 图谱（horon-graph） (9.1s)
+  ✓   6 tests/pages/pages.spec.mjs:414:3 › 页面可打开：Horon 配置（horon-settings） (9.0s)
+  ✓   7 tests/pages/pages.spec.mjs:414:3 › 页面可打开：凭证库（credentials-vaultwarden） (8.9s)
+  ✓   8 tests/pages/pages.spec.mjs:414:3 › 页面可打开：Horon 维护（horon-maintenance） (9.1s)
+  ✓   9 tests/pages/pages.spec.mjs:414:3 › 页面可打开：技能（context-domains） (9.1s)
+  ✓  10 tests/pages/pages.spec.mjs:414:3 › 页面可打开：技能预设（context-domains-presets） (9.1s)
+  ✓  11 tests/pages/pages.spec.mjs:414:3 › 页面可打开：插件更新（plugin-updater） (9.1s)
+[k13] 合计：控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 4 条）
+[k13] 清理：DSH 与假 Vaultwarden 已停止；端口 13197 空闲（ss -ltnp | grep 13187 为空）；临时目录已删除（home / home-user / stage / certs / artifacts）
+  ✓  12 tests/pages/pages.spec.mjs:517:1 › 汇总：所有页面均已打开，控制台 0 error / 0 未捕获异常 / 0 失败请求（白名单除外） (3ms)
+  12 passed (1.6m)
+
+PASS  绿跑 1 退出码 0
+PASS  绿跑 1：12 passed
+PASS  绿跑 1：控制台 0 error / 0 未捕获异常 / 0 失败请求（白名单命中 4 条）
+PASS  绿跑 1：DSH 进程 /proc environ 里 DSH_HOME 是隔离目录
+PASS  绿跑 1：清理并确认端口 13197 空闲
+== 反向 P1：页面挂载时打一条非资源类 console.error ==
+173a174
+>       console.error("K13-CHK 注入：设计系统页面挂载时的控制台错误")
+================ p1-red (exit=1) ================
+[k13] 使用包覆盖（反向验证/调试）：{"dsh-design-system":"/home/xirizhi/work/tmp/2026-12-23/chk-k13/reverse/p1-console"}
+[k13] 隔离 DSH 已启动：http://127.0.0.1:13197/?token=9x3uqHumjj-46pAups1qB2GbekU3noqjwN6Td3-VYvY
+[k13] DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/chk-k13/iso/home（DSH 进程 /proc environ 已核对）
+[k13] 已清掉 Playwright 默认输出目录：/home/xirizhi/work/tmp/2026-12-23/chk-k13/sim/packages/dsh-harness/test-results
+[k13] 清理：DSH 与假 Vaultwarden 已停止；端口 13197 空闲（ss -ltnp | grep 13187 为空）；失败，保留 artifacts（截图 / trace / DSH 日志）：/home/xirizhi/work/tmp/2026-12-23/chk-k13/iso/artifacts
+  ✘  1 tests/pages/pages.spec.mjs:414:3 › 页面可打开：设计系统（design-system） (4.0s)
+    Error: 页面「设计系统」（design-system）检查失败：页面「设计系统」（design-system） 有不在白名单里的控制台 error：[{"text":"K13-CHK 注入：设计系统页面挂载时的控制台错误","url":"http://127.0.0.1:13197/plugins/??@deepseek-ai/dsh-client-ui-agent-team/client.js,@deepseek-ai/dsh-client-ui-subage
+      failed responses=[]
+      505 |         `\n  failed responses=${JSON.stringify(rec.failedResponses)}` +
+    [cause]: Error: 页面「设计系统」（design-system） 有不在白名单里的控制台 error：[{"text":"K13-CHK 注入：设计系统页面挂载时的控制台错误","url":"http://127.0.0.1:13197/plugins/??@deepseek-ai/dsh-client-ui-agent-team/client.js,@deepseek-ai/dsh-client-ui-subagent/client.js,@deeps
+  1 failed
+
+PASS  P1 退出码非 0（1）
+PASS  P1：失败信息点名「设计系统」（design-system）
+PASS  P1：按「不在白名单里的控制台 error」判红
+PASS  P1：日志里能看到注入的 console.error 原文
+== 反向 P2：两条非白名单失败请求（未知端点 404 + 白名单同路径但 POST/404）==
+173a174,175
+>       fetch("/dsh-horon/_dsh/chk-unknown-endpoint").catch(() => {})
+>       fetch("/dsh-horon/_dsh/graph", { method: "POST" }).catch(() => {})
+================ p2-red (exit=1) ================
+[k13] 使用包覆盖（反向验证/调试）：{"dsh-design-system":"/home/xirizhi/work/tmp/2026-12-23/chk-k13/reverse/p2-http"}
+[k13] 隔离 DSH 已启动：http://127.0.0.1:13197/?token=xW7eiKBl39RJFdURZx95jwJ6a-pvdGhJOfAff20yJ50
+[k13] DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/chk-k13/iso/home（DSH 进程 /proc environ 已核对）
+[k13] 已清掉 Playwright 默认输出目录：/home/xirizhi/work/tmp/2026-12-23/chk-k13/sim/packages/dsh-harness/test-results
+[k13] 清理：DSH 与假 Vaultwarden 已停止；端口 13197 空闲（ss -ltnp | grep 13187 为空）；失败，保留 artifacts（截图 / trace / DSH 日志）：/home/xirizhi/work/tmp/2026-12-23/chk-k13/iso/artifacts
+  ✘  1 tests/pages/pages.spec.mjs:414:3 › 页面可打开：设计系统（design-system） (4.4s)
+    Error: 页面「设计系统」（design-system）检查失败：页面「设计系统」（design-system） 有不在白名单里的控制台 error：[{"text":"Failed to load resource: the server responded with a status of 404 (Not Found)","url":"http://127.0.0.1:13197/dsh-horon/_dsh/chk-unknown-endpoint"},{
+      failed responses=[{"url":"http://127.0.0.1:13197/dsh-horon/_dsh/chk-unknown-endpoint","status":404,"method":"GET"},{"url":"http://127.0.0.1:13197/dsh-horon/_dsh/chk-unknown-endpoint","status":404,"method":"GET"},{"url":"http://127.0.0
+      505 |         `\n  failed responses=${JSON.stringify(rec.failedResponses)}` +
+    [cause]: Error: 页面「设计系统」（design-system） 有不在白名单里的控制台 error：[{"text":"Failed to load resource: the server responded with a status of 404 (Not Found)","url":"http://127.0.0.1:13197/dsh-horon/_dsh/chk-unknown-endpoint"},{"text":"Failed to l
+  1 failed
+
+PASS  P2 退出码非 0（1）
+PASS  P2：失败信息点名「设计系统」（design-system）
+PASS  P2：未知端点 404 未被放行（路径与白名单不同）
+PASS  P2：白名单同路径的 POST/404 未被放行（状态码不同）
+PASS  P2：按「不在白名单里的控制台 error」判红
+== 反向 P3：把「设计系统」在驾驶舱里的标签名改掉 ==
+28c28
+<       nav: '设计系统',
+---
+>       nav: '设计系统（CHK 改名）',
+================ p3-red (exit=1) ================
+[k13] 使用包覆盖（反向验证/调试）：{"dsh-design-system":"/home/xirizhi/work/tmp/2026-12-23/chk-k13/reverse/p3-label"}
+[k13] 隔离 DSH 已启动：http://127.0.0.1:13197/?token=uZRSszefX_Mcd2ZeUHTXQveY5JjE-2x4mKXENq0hWvI
+[k13] DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/chk-k13/iso/home（DSH 进程 /proc environ 已核对）
+[k13] 已清掉 Playwright 默认输出目录：/home/xirizhi/work/tmp/2026-12-23/chk-k13/sim/packages/dsh-harness/test-results
+[k13] 清理：DSH 与假 Vaultwarden 已停止；端口 13197 空闲（ss -ltnp | grep 13187 为空）；失败，保留 artifacts（截图 / trace / DSH 日志）：/home/xirizhi/work/tmp/2026-12-23/chk-k13/iso/artifacts
+  ✘  1 tests/pages/pages.spec.mjs:387:1 › 驾驶舱标签与 baseline 一致（key / 顺序 / 标签） (2.6s)
+[k13] 使用包覆盖（反向验证/调试）：{"dsh-design-system":"/home/xirizhi/work/tmp/2026-12-23/chk-k13/reverse/p3-label"}
+[k13] 隔离 DSH 已启动：http://127.0.0.1:13197/?token=Mgo8OmgQnvirLbkxM08qGxlgNLAO2OOkHD-S67mb310
+[k13] DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/chk-k13/iso/home（DSH 进程 /proc environ 已核对）
+[k13] 已清掉 Playwright 默认输出目录：/home/xirizhi/work/tmp/2026-12-23/chk-k13/sim/packages/dsh-harness/test-results
+[k13] 清理：DSH 与假 Vaultwarden 已停止；端口 13197 空闲（ss -ltnp | grep 13187 为空）；失败，保留 artifacts（截图 / trace / DSH 日志）：/home/xirizhi/work/tmp/2026-12-23/chk-k13/iso/artifacts
+  ✘  2 tests/pages/pages.spec.mjs:414:3 › 页面可打开：设计系统（design-system） (2.9s)
+      缺失页面：设计系统（design-system）
+      多出标签：设计系统（CHK 改名）
+      提示：缺失页面通常是该页面的 client 入口没加载或没有登记到 cockpit.page。
+      404 |         `  多出标签：${extra.join('、') || '无'}\n` +
+      405 |         '  提示：缺失页面通常是该页面的 client 入口没加载或没有登记到 cockpit.page。',
+    Error: 页面「设计系统」（design-system）检查失败：页面「设计系统」（design-system）不在驾驶舱标签里。实际标签：["设计系统（CHK 改名）","架构建模","Horon 记忆","Horon 图谱","Horon 配置","凭证库","Horon 维护","技能","技能预设","插件更新"]。该页面的 client 入口可能没加载或没登记到 cockpit.page。
+      failed responses=[]
+      505 |         `\n  failed responses=${JSON.stringify(rec.failedResponses)}` +
+    [cause]: Error: 页面「设计系统」（design-system）不在驾驶舱标签里。实际标签：["设计系统（CHK 改名）","架构建模","Horon 记忆","Horon 图谱","Horon 配置","凭证库","Horon 维护","技能","技能预设","插件更新"]。该页面的 client 入口可能没加载或没登记到 cockpit.page。
+  2 failed
+
+PASS  P3 退出码非 0（1）
+PASS  P3：标签不一致报「缺失页面：设计系统（design-system）」
+PASS  P3：标签不一致报「多出标签：设计系统（CHK 改名）」
+PASS  P3：该页测试点名页面并报不在标签里
+== 缺口 P4：只改运行期 cockpit key（标签/选择器/插件不变）==
+305c305
+<             { name: 'cockpit.page', key: 'design-system', order: 5, label: () => t('nav'), locale: NS, inject: () => ({ t }) },
+---
+>             { name: 'cockpit.page', key: 'design-system-CHK', order: 5, label: () => t('nav'), locale: NS, inject: () => ({ t }) },
+================ p4-key (exit=0) ================
+[k13] 使用包覆盖（反向验证/调试）：{"dsh-design-system":"/home/xirizhi/work/tmp/2026-12-23/chk-k13/reverse/p4-key"}
+[k13] 隔离 DSH 已启动：http://127.0.0.1:13197/?token=RqzzIYfmDOJ-hjqSK-zfv74G9R96vrquYNH7PKEXp2c
+[k13] DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/chk-k13/iso/home（DSH 进程 /proc environ 已核对）
+  ✓  1 tests/pages/pages.spec.mjs:387:1 › 驾驶舱标签与 baseline 一致（key / 顺序 / 标签） (2.8s)
+[k13] 清理：DSH 与假 Vaultwarden 已停止；端口 13197 空闲（ss -ltnp | grep 13187 为空）；临时目录已删除（home / home-user / stage / certs / artifacts）
+  ✓  2 tests/pages/pages.spec.mjs:414:3 › 页面可打开：设计系统（design-system） (9.4s)
+  2 passed (17.1s)
+
+PASS  P4（缺口）：运行期 key 改名后测试仍绿 —— baseline 的 key 没有和运行时对照
+== 缺口 Q：改 baseline 的机器字段（recordedAt/dshHome）+ 改 catalog 的标签/白名单默认值 ==
+3c3
+<   "recordedAt": "2026-12-23T05:54:45.250Z",
+---
+>   "recordedAt": "1970-01-01T00:00:00.000Z",
+5c5
+<   "dshHome": "/home/xirizhi/work/tmp/2026-12-23/iso-k13/home",
+---
+>   "dshHome": "/nonexistent/chk-k13-machine",
+39c39
+<     label: '设计系统',
+---
+>     label: '设计系统（catalog 漂移）',
+131a132,134
+>   // CHK: 默认白名单被清空，模拟 catalog 漂移
+> ];
+> const __CHK_DEAD_DEFAULTS = [
+================ q-drift (exit=0) ================
+[k13] 隔离 DSH 已启动：http://127.0.0.1:13197/?token=fTkhX7hxHupfjCbC8CArSnazTl8R2LvBg5YaOmNq_QA
+[k13] DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/chk-k13/iso/home（DSH 进程 /proc environ 已核对）
+  ✓  1 tests/pages/pages.spec.mjs:387:1 › 驾驶舱标签与 baseline 一致（key / 顺序 / 标签） (2.6s)
+  ✓  2 tests/pages/pages.spec.mjs:414:3 › 页面可打开：设计系统（design-system） (9.5s)
+[k13] 清理：DSH 与假 Vaultwarden 已停止；端口 13197 空闲（ss -ltnp | grep 13187 为空）；临时目录已删除（home / home-user / stage / certs / artifacts）
+  ✓  3 tests/pages/pages.spec.mjs:414:3 › 页面可打开：Horon 图谱（horon-graph） (9.7s)
+  3 passed (27.0s)
+
+PASS  Q（缺口）：baseline 机器字段与 catalog 默认白名单/标签被改后测试仍绿 —— 两份来源漂移不报警
+PASS  Q：白名单实际取自 baseline.allowedFailures（catalog 默认值被清空仍放行 Horon 图谱 2 条）
+== 还原后绿跑 2（ambient DSH_HOME=/tmp/chk-k13-not-isolated）==
+================ final-green (exit=0) ================
+[k13] 隔离 DSH 已启动：http://127.0.0.1:13197/?token=O3MlEl_UPBClhJNo_ndLRjKjtElE2It0tRrzxq7Ql3E
+[k13] DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/chk-k13/iso/home（DSH 进程 /proc environ 已核对）
+  ✓   1 tests/pages/pages.spec.mjs:387:1 › 驾驶舱标签与 baseline 一致（key / 顺序 / 标签） (3.2s)
+  ✓   2 tests/pages/pages.spec.mjs:414:3 › 页面可打开：设计系统（design-system） (10.0s)
+  ✓   3 tests/pages/pages.spec.mjs:414:3 › 页面可打开：架构建模（archify-projects） (9.1s)
+  ✓   4 tests/pages/pages.spec.mjs:414:3 › 页面可打开：Horon 记忆（dsh-horon） (9.1s)
+  ✓   5 tests/pages/pages.spec.mjs:414:3 › 页面可打开：Horon 图谱（horon-graph） (9.1s)
+  ✓   6 tests/pages/pages.spec.mjs:414:3 › 页面可打开：Horon 配置（horon-settings） (9.1s)
+  ✓   7 tests/pages/pages.spec.mjs:414:3 › 页面可打开：凭证库（credentials-vaultwarden） (9.1s)
+  ✓   8 tests/pages/pages.spec.mjs:414:3 › 页面可打开：Horon 维护（horon-maintenance） (9.2s)
+  ✓   9 tests/pages/pages.spec.mjs:414:3 › 页面可打开：技能（context-domains） (9.2s)
+  ✓  10 tests/pages/pages.spec.mjs:414:3 › 页面可打开：技能预设（context-domains-presets） (9.2s)
+  ✓  11 tests/pages/pages.spec.mjs:414:3 › 页面可打开：插件更新（plugin-updater） (9.0s)
+[k13] 合计：控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 4 条）
+[k13] 清理：DSH 与假 Vaultwarden 已停止；端口 13197 空闲（ss -ltnp | grep 13187 为空）；临时目录已删除（home / home-user / stage / certs / artifacts）
+  ✓  12 tests/pages/pages.spec.mjs:517:1 › 汇总：所有页面均已打开，控制台 0 error / 0 未捕获异常 / 0 失败请求（白名单除外） (5ms)
+  12 passed (1.7m)
+
+PASS  还原后绿跑退出码 0
+PASS  还原后绿跑：12 passed
+PASS  还原后绿跑：控制台 0 error / 0 未捕获异常 / 0 失败请求
+PASS  还原后绿跑：ambient DSH_HOME 是敌意值，DSH 进程实际仍是隔离目录
+PASS  还原后绿跑：清理并确认端口 13197 空闲
+PASS  ~/.dsh 无本次测试相关新增（运行期间新增文件数 1，均不含 chk-k13/iso-k13/dsh-harness；可能有其它会话并发写）
+  运行期间 ~/.dsh 新增（名字）：
+/home/xirizhi/.dsh/storages/session_projcache/sessions/.c42a3b77-b4db-449b-b724-bc2d5fa2866a.tmp
+== 收尾核对 ==
+PASS  ss -ltnp | grep 13197 为空
+PASS  没有 --port 13197 的 DSH 进程残留
+PASS  没有 mock-vaultwarden 进程残留
+PASS  隔离目录 iso/ 已清空（home/home-user/stage/certs/artifacts 都删了）
+--- 仿真包目录里的 Playwright 默认输出（每次跑完都会留下，见 CHECK.md 发现 5）---
+总计 4
+drwxr-xr-x 1 xirizhi xirizhi 28 12月23日 15:13 .
+drwxr-xr-x 1 xirizhi xirizhi 58 12月23日 15:11 ..
+-rw-r--r-- 1 xirizhi xirizhi 45 12月23日 15:13 .last-run.json
+--- 工作树：git diff --name-only（应为空 = 开发文件一个字节没改）---
+PASS  被检查的工作树没有已跟踪文件被改动
+--- 工作树：git status --porcelain ---
+?? docs/plan/checks/k13/
+?? packages/dsh-harness/test-results/
+
+======== 汇总：PASS=35 FAIL=0 ========

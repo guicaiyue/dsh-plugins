@@ -125,16 +125,19 @@ export const PAGE_CATALOG = [
  *   - Horon 图谱页挂载时 GET /dsh-horon/_dsh/graph → 503（运行时未就绪）；
  *   - Horon 维护页挂载时 GET /dsh-horon/_dsh/maintenance/manual?name=horon-cli → 404。
  * 页面本身照常渲染（显示「找不到内置 Horon 源码」的提示），浏览器同时会打一条
- * 「Failed to load resource: ... 503/404」的 console error —— 只放行**这两条 URL + 状态码**
- * 对应的那条资源错误，其余任何 console error / 失败请求 / 未捕获异常都算红。
+ * 「Failed to load resource: ... 503/404」的 console error —— 只放行**这两条 method + URL 路径
+ * + 状态码**都对得上的请求及其资源错误，其余任何 console error / 失败请求 / 未捕获异常都算红。
+ * method 必须一起比：同路径的 POST 404 不能被 GET 404 的白名单放行。
  */
 export const DEFAULT_ALLOWED_FAILURES = [
   {
+    method: 'GET',
     path: '/dsh-horon/_dsh/graph',
     status: 503,
     why: '工作树没有 horon-src（发布生成物）；Horon 图谱页挂载时的状态探测，页面显示「找不到内置 Horon 源码」',
   },
   {
+    method: 'GET',
     path: '/dsh-horon/_dsh/maintenance/manual?name=horon-cli',
     status: 404,
     why: '工作树没有 horon-src；Horon 维护页读取 horon-cli 说明文档失败，页面显示运行时未就绪',

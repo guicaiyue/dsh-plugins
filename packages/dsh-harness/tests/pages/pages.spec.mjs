@@ -42,6 +42,9 @@ const BASELINE_PATH = fileURLToPath(new URL('./baseline.json', import.meta.url))
 const UPDATE_BASELINE = process.env.K13_UPDATE_BASELINE === '1'
 const CHROME = process.env.K13_CHROME ?? '/usr/bin/google-chrome-stable'
 const VIEWPORT = { width: 1440, height: 900 }
+// 驾驶舱把当前页面的 key 存进 localStorage（dsh-cockpit/client.js 的 ACTIVE_KEY）。
+// 这是运行期 key 的直接来源：点谁它就是谁，登记 key 改了就一定跟着变。
+const ACTIVE_KEY_STORAGE = 'dsh-cockpit:active'
 // 固定 zh-CN：DSH 的界面语言跟浏览器 navigator.language 走（Playwright 默认 en-US），
 // baseline 的标签文案按 zh 录制；语言变了 baseline 对比会红，这是有意的。
 const CONTEXT_OPTIONS = { viewport: VIEWPORT, locale: 'zh-CN' }
@@ -89,6 +92,17 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 async function readTabs(page) {
   const texts = await page.locator(COCKPIT_ENTRY.tab).allTextContents()
   return texts.map((text) => text.trim())
+}
+
+/** 驾驶舱当前页面的运行期 key（点了标签之后从 localStorage 读）。 */
+async function readActiveKey(page) {
+  return page.evaluate((storageKey) => {
+    try {
+      return localStorage.getItem(storageKey)
+    } catch {
+      return null
+    }
+  }, ACTIVE_KEY_STORAGE)
 }
 
 /**
@@ -173,18 +187,37 @@ function pathOf(url) {
 /** 把记录分成「白名单内」和「不在白名单」两类。 */
 function classify(rec, allowed) {
   const whitelisted = []
+  const unexpectedFailed = []
+  // 失败请求：method + 路径（含 query）+ 状态码 三者都对上才算白名单。
+  for (const entry of rec.failedResponses) {
+    const hit = allowed.find(
+      (rule) => rule.method === entry.method && rule.path === pathOf(entry.url) && rule.status === entry.status,
+    )
+    if (hit) whitelisted.push(`http ${entry.method} ${entry.status} ${pathOf(entry.url)}`)
+    else unexpectedFailed.push(entry)
+  }
+  // 浏览器给失败请求打的资源类 console error 不带 method，所以按「已放行的失败请求」逐条配发：
+  // 同路径同状态码只能抵掉同样多的 console error。多出来的（例如同路径的 POST 404）不允许。
+  const budgets = new Map()
+  for (const entry of rec.failedResponses) {
+    const hit = allowed.find(
+      (rule) => rule.method === entry.method && rule.path === pathOf(entry.url) && rule.status === entry.status,
+    )
+    if (hit) {
+      const key = `${entry.status} ${pathOf(entry.url)}`
+      budgets.set(key, (budgets.get(key) ?? 0) + 1)
+    }
+  }
   const unexpectedConsole = []
   for (const entry of rec.consoleErrors) {
     const match = /^Failed to load resource: the server responded with a status of (\d+)/.exec(entry.text)
-    const hit = match ? allowed.find((rule) => rule.path === pathOf(entry.url) && String(rule.status) === match[1]) : undefined
-    if (hit) whitelisted.push(`console ${match[1]} ${pathOf(entry.url)}`)
-    else unexpectedConsole.push(entry)
-  }
-  const unexpectedFailed = []
-  for (const entry of rec.failedResponses) {
-    const hit = allowed.find((rule) => rule.path === pathOf(entry.url) && rule.status === entry.status)
-    if (hit) whitelisted.push(`http ${entry.status} ${entry.method} ${pathOf(entry.url)}`)
-    else unexpectedFailed.push(entry)
+    const key = match ? `${match[1]} ${pathOf(entry.url)}` : null
+    if (key !== null && (budgets.get(key) ?? 0) > 0) {
+      budgets.set(key, budgets.get(key) - 1)
+      whitelisted.push(`console ${match[1]} ${pathOf(entry.url)}`)
+    } else {
+      unexpectedConsole.push(entry)
+    }
   }
   return {
     whitelisted,
@@ -374,7 +407,7 @@ test.afterAll(async () => {
   await cleanPlaywrightDefaultOutputDir()
   if (!keepArtifacts) await rm(RUN_STAMP, { force: true })
   console.log(
-    `[k13] 清理：DSH 与假 Vaultwarden 已停止；端口 ${PORT} ${result.portFree ? '空闲（ss -ltnp | grep 13187 为空）' : '仍被占用'}；` +
+    `[k13] 清理：DSH 与假 Vaultwarden 已停止；端口 ${PORT} ${result.portFree ? `空闲（ss -ltnp | grep ${PORT} 为空）` : '仍被占用'}；` +
       (keepArtifacts
         ? `失败，保留 artifacts（截图 / trace / DSH 日志）：${ISO_ARTIFACTS}`
         : '临时目录已删除（home / home-user / stage / certs / artifacts）'),
@@ -383,33 +416,84 @@ test.afterAll(async () => {
   if (!result.portFree) throw new Error(`端口 ${PORT} 没有释放`)
 })
 
-// ── 1. 驾驶舱标签与 baseline 一致 ────────────────────────────────────────────
-test('驾驶舱标签与 baseline 一致（key / 顺序 / 标签）', async ({ browser }) => {
+// ── 1. 目录与 baseline 一致（双源防漂移）────────────────────────────────────
+test('页面目录 page-catalog 与 baseline 一致（key / 顺序 / 标签 / 选择器 / 白名单）', async () => {
+  const baselinePages = state.baseline.cockpit.pages.map(({ key, label, plugin, selector }) => ({
+    key,
+    label,
+    plugin,
+    selector,
+  }))
+  const catalogPages = PAGE_CATALOG.map(({ key, label, plugin, selector }) => ({ key, label, plugin, selector }))
+  expect.soft(
+    catalogPages,
+    'page-catalog.mjs 与 baseline.json 的页面目录不一致（key / 顺序 / 标签 / 选择器）：' +
+      '两处必须同步；改了页面目录就重录 baseline（K13_UPDATE_BASELINE=1）。',
+  ).toEqual(baselinePages)
+
+  const normalizeAllowed = (list) =>
+    (list ?? []).map(({ method, path: rulePath, status, why }) => ({ method, path: rulePath, status, why }))
+  const baselineAllowed = normalizeAllowed(state.baseline.allowedFailures)
+  const catalogAllowed = normalizeAllowed(DEFAULT_ALLOWED_FAILURES)
+  expect.soft(
+    catalogAllowed,
+    'page-catalog.mjs 的 DEFAULT_ALLOWED_FAILURES 与 baseline.json 的 allowedFailures 不一致：' +
+      '白名单只能一处为准，两处必须逐条相同（method / 路径 / 状态码 / why）。',
+  ).toEqual(baselineAllowed)
+})
+
+// ── 2. 驾驶舱标签与 baseline 一致（顺序 / key / 标签）─────────────────────────
+test('驾驶舱标签与 baseline 一致（顺序 / key / 标签）', async ({ browser }) => {
   const context = await browser.newContext(CONTEXT_OPTIONS)
   const page = await context.newPage()
   try {
     await openCockpit(page, state.env.tokenUrl)
     const tabs = await readTabs(page)
-    const expected = state.baseline.cockpit.pages.map((entry) => entry.label)
+    const expectedLabels = state.baseline.cockpit.pages.map((entry) => entry.label)
+    const expectedKeys = state.baseline.cockpit.pages.map((entry) => entry.key)
+
+    // 逐个点开标签，从驾驶舱自己的 localStorage 读运行期 key（不是从 baseline 反推）。
+    const runtimeKeys = []
+    for (let index = 0; index < tabs.length; index += 1) {
+      await page.locator(COCKPIT_ENTRY.tab).nth(index).click()
+      await page.waitForTimeout(100)
+      runtimeKeys.push(await readActiveKey(page))
+    }
+
     const missing = state.baseline.cockpit.pages
       .filter((entry) => !tabs.includes(entry.label))
       .map((entry) => `${entry.label}（${entry.key}）`)
-    const extra = tabs.filter((label) => !expected.includes(label))
+    const extra = tabs.filter((label) => !expectedLabels.includes(label))
     expect(
       tabs,
       `驾驶舱标签与 baseline 不一致。\n` +
-        `  期望（顺序）：${JSON.stringify(expected)}\n` +
+        `  期望（顺序）：${JSON.stringify(expectedLabels)}\n` +
         `  实际（顺序）：${JSON.stringify(tabs)}\n` +
         `  缺失页面：${missing.join('、') || '无'}\n` +
         `  多出标签：${extra.join('、') || '无'}\n` +
         '  提示：缺失页面通常是该页面的 client 入口没加载或没有登记到 cockpit.page。',
-    ).toEqual(expected)
+    ).toEqual(expectedLabels)
+
+    const keyMismatch = expectedKeys.findIndex((key, index) => runtimeKeys[index] !== key)
+    const describeKeys = () =>
+      expectedKeys
+        .map((key, index) => `  [${index}] ${expectedLabels[index]}：baseline=${JSON.stringify(key)} 运行期=${JSON.stringify(runtimeKeys[index] ?? null)}`)
+        .join('\n')
+    expect(
+      runtimeKeys,
+      `驾驶舱页面的运行期 key 与 baseline 不一致（cockpit.page 登记 key 被改，或标签与页面串位）。\n` +
+        (keyMismatch === -1
+          ? ''
+          : `  第一个不一致在第 ${keyMismatch + 1} 个页面「${expectedLabels[keyMismatch]}」：` +
+            `baseline=${JSON.stringify(expectedKeys[keyMismatch])}，运行期=${JSON.stringify(runtimeKeys[keyMismatch] ?? null)}\n`) +
+        `  逐条对照：\n${describeKeys()}`,
+    ).toEqual(expectedKeys)
   } finally {
     await context.close().catch(() => {})
   }
 })
 
-// ── 2. 每个页面各一条测试：点开 → 根元素出现 → 控制台/异常/请求干净 ───────────
+// ── 3. 每个页面各一条测试：点开 → 根元素出现 → key 对得上 → 控制台/异常/请求干净 ──
 for (const pageSpec of TEST_PAGES) {
   test(`页面可打开：${pageSpec.label}（${pageSpec.key}）`, async ({ browser }) => {
     const entry = state.baseline.cockpit.pages.find((candidate) => candidate.key === pageSpec.key)
@@ -441,6 +525,12 @@ for (const pageSpec of TEST_PAGES) {
 
       const startedAt = performance.now()
       await page.locator(COCKPIT_ENTRY.tab).nth(index).click()
+      const activeKey = await readActiveKey(page)
+      expect(
+        activeKey,
+        `页面「${entry.label}」的运行期 key 是 ${JSON.stringify(activeKey)}，` +
+          `与 baseline 的 ${JSON.stringify(entry.key)} 不一致（cockpit.page 登记 key 被改了或页面串位）`,
+      ).toBe(entry.key)
       await page.locator(entry.selector).first().waitFor({ state: 'visible', timeout: 15_000 })
       const durationMs = Math.round(performance.now() - startedAt)
 
@@ -458,17 +548,19 @@ for (const pageSpec of TEST_PAGES) {
       const result = classify(rec, state.allowed)
       const detail = `页面「${entry.label}」（${entry.key}）`
       expect(result.pageErrors, `${detail} 有未捕获异常：${JSON.stringify(result.pageErrors)}`).toEqual([])
-      expect(
-        result.unexpectedConsole,
-        `${detail} 有不在白名单里的控制台 error：${JSON.stringify(result.unexpectedConsole)}`,
-      ).toEqual([])
+      // 先报失败请求自身（带 method），再报浏览器为它打的资源类 console error —— 白名单含 method，
+      // 同路径不同方法时先看到的是「哪个 method 的请求没被放行」。
       expect(
         result.unexpectedFailed,
-        `${detail} 有不在白名单里的失败请求：${JSON.stringify(result.unexpectedFailed)}`,
+        `${detail} 有不在白名单里的失败请求（method + 路径 + 状态码都要对得上）：${JSON.stringify(result.unexpectedFailed)}`,
       ).toEqual([])
       expect(
         result.unexpectedRequestFailures,
         `${detail} 有网络层失败请求：${JSON.stringify(result.unexpectedRequestFailures)}`,
+      ).toEqual([])
+      expect(
+        result.unexpectedConsole,
+        `${detail} 有不在白名单里的控制台 error：${JSON.stringify(result.unexpectedConsole)}`,
       ).toEqual([])
 
       const row = {
@@ -513,7 +605,7 @@ for (const pageSpec of TEST_PAGES) {
   })
 }
 
-// ── 3. 汇总：所有页面都打开过，控制台 0 error，并打出每页耗时 ──────────────────
+// ── 4. 汇总：所有页面都打开过，控制台 0 error，并打出每页耗时 ──────────────────
 test('汇总：所有页面均已打开，控制台 0 error / 0 未捕获异常 / 0 失败请求（白名单除外）', async () => {
   const pages = state.baseline.cockpit.pages
   const results = loadResults()

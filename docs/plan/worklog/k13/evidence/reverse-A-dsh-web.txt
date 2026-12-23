@@ -1,0 +1,4 @@
+(node:1300358) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-horon] local runtime source not found at /home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-horon/horon-src; install a package with horon-src or set root
+dsh web: http://127.0.0.1:13187/?token=1_BFSndTcmkw73KmD2GWAvy10vsLe_o9xZdl6lFb2do
