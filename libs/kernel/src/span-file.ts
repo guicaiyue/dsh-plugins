@@ -231,6 +231,8 @@ export interface RotationStats {
   readonly bytes: number
   readonly rotations: number
   readonly lines: number
+  /** 写盘失败的行数（`EACCES` / `ENOSPC`…）。 */
+  readonly failedLines: number
   readonly maxFileBytes: number
   readonly maxRotatedFiles: number
   /** 现有轮转文件（`.1` … `.N`，只算真的存在的）。 */
@@ -320,8 +322,14 @@ export class RotatingFileWriter {
     this.rotations += 1
   }
 
-  /** 追加一行；必要时先轮转。返回是否发生了轮转。 */
-  appendLine(text: string): { rotated: boolean; bytes: number } {
+  /**
+   * 追加一行；必要时先轮转。
+   *
+   * 写盘失败**不吞**：`ok: false` + `error` 带原文（`EACCES` / `ENOSPC` / `EISDIR`…），
+   * 由导出器转成「导出失败」的计数与告警。第一版只记 `failedLines` 却没有出口，
+   * 于是「写失败」被算成「导出成功」——独立检查 F2 就是这么抓到的。
+   */
+  appendLine(text: string): { rotated: boolean; bytes: number; ok: boolean; error?: Error | undefined } {
     const size = Buffer.byteLength(text, 'utf8')
     const rotated = this.maxFileBytes > 0 && this.bytes > 0 && this.bytes + size > this.maxFileBytes
     if (rotated) this.rotate()
@@ -329,19 +337,27 @@ export class RotatingFileWriter {
       appendFileSync(this.file, text, 'utf8')
       this.bytes += size
       this.lines += 1
-    } catch {
+      return { rotated, bytes: size, ok: true }
+    } catch (error) {
       this.failedLines += 1
+      return { rotated, bytes: size, ok: false, error: error instanceof Error ? error : new Error(String(error)) }
     }
-    return { rotated, bytes: size }
   }
 
-  /** 一次追加多行（逐行判上限，绝不写半行）。返回轮转次数。 */
-  appendLines(lines: readonly string[]): number {
+  /** 一次追加多行（逐行判上限，绝不写半行）。返回轮转次数与写失败的行数。 */
+  appendLines(lines: readonly string[]): { rotations: number; failed: number; error?: Error | undefined } {
     let rotations = 0
+    let failed = 0
+    let firstError: Error | undefined
     for (const line of lines) {
-      if (this.appendLine(line).rotated) rotations += 1
+      const result = this.appendLine(line)
+      if (result.rotated) rotations += 1
+      if (!result.ok) {
+        failed += 1
+        firstError ??= result.error
+      }
     }
-    return rotations
+    return { rotations, failed, ...(firstError === undefined ? {} : { error: firstError }) }
   }
 
   stats(): RotationStats {
@@ -359,6 +375,7 @@ export class RotatingFileWriter {
       bytes: this.bytes,
       rotations: this.rotations,
       lines: this.lines,
+      failedLines: this.failedLines,
       maxFileBytes: this.maxFileBytes,
       maxRotatedFiles: this.maxRotatedFiles,
       rotatedFiles,
@@ -394,6 +411,8 @@ export interface FileExporterStats {
   readonly file: string
   readonly exportedSpans: number
   readonly failedExports: number
+  /** 写盘失败的行数（`EACCES` / `ENOSPC` 之类；0 才是正常）。 */
+  readonly failedLines: number
   readonly truncatedLines: number
   readonly rotations: number
   readonly bytes: number
@@ -442,7 +461,18 @@ export class FileSpanExporter {
         if (line.truncated) this.truncatedLines += 1
         lines.push(line.text)
       }
-      this.writer.appendLines(lines)
+      const written = this.writer.appendLines(lines)
+      if (written.failed > 0) {
+        // 有行没写出去：整体按失败算（绝不把没落盘的 span 记成「导出成功」）。
+        this.failedExports += 1
+        const detail = written.error instanceof Error ? written.error.message : 'unknown'
+        this.onWarning?.(`span 写盘失败：${String(written.failed)}/${String(spans.length)} 行没写出去（${detail}）；文件 ${this.writer.file}`)
+        resultCallback({
+          code: EXPORT_RESULT_FAILED,
+          error: written.error ?? new Error(`kernel: ${String(written.failed)} span lines were not written`),
+        })
+        return
+      }
       this.exported += spans.length
       resultCallback({ code: EXPORT_RESULT_OK })
     } catch (error) {
@@ -469,6 +499,7 @@ export class FileSpanExporter {
       file: this.writer.file,
       exportedSpans: this.exported,
       failedExports: this.failedExports,
+      failedLines: rotation.failedLines,
       truncatedLines: this.truncatedLines,
       rotations: rotation.rotations,
       bytes: rotation.bytes,
@@ -482,6 +513,7 @@ export interface NoopExporterStats {
   readonly file: null
   readonly exportedSpans: number
   readonly failedExports: number
+  readonly failedLines: number
   readonly truncatedLines: number
   readonly rotations: number
   readonly bytes: number
@@ -518,6 +550,7 @@ export class NoopSpanExporter {
       file: null,
       exportedSpans: this.exported,
       failedExports: 0,
+      failedLines: 0,
       truncatedLines: 0,
       rotations: 0,
       bytes: 0,

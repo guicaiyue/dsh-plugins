@@ -16,29 +16,42 @@ function runGuard(args: readonly string[]): { status: number | null; stdout: str
 void test('check-no-global-tracer：好样例（自建 provider、不注册全局）通过', () => {
   const result = runGuard(['--root', `${FIXTURES}good`])
   assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /OK（扫了 1 个源文件/u)
+  assert.match(result.stdout, /OK（扫了 2 个源文件/u)
 })
 
-void test('check-no-global-tracer：坏样例三种写法都被抓出来（含 .mjs）', () => {
+void test('check-no-global-tracer：坏样例各种写法都被抓出来（含 .mjs、别名、跨行、方括号）', () => {
   const result = runGuard(['--root', `${FIXTURES}bad`])
   assert.equal(result.status, 1)
-  assert.match(result.stderr, /registers-global\.ts:\d+/u)
-  assert.match(result.stderr, /calls-provider-register\.ts:\d+/u)
-  assert.match(result.stderr, /calls-register-global\.mjs:\d+/u)
+  for (const file of [
+    'registers-global\.ts',
+    'calls-provider-register\.ts',
+    'calls-register-global\.mjs',
+    'alias-register\.ts',
+    'multiline-register\.ts',
+    'bracket-register\.ts',
+    'diag-set-logger\.ts',
+    'set-global-context-manager\.ts',
+  ]) {
+    assert.match(result.stderr, new RegExp(`${file}:\\d+`, 'u'), `漏检了 ${file}：\n${result.stderr}`)
+  }
 })
 
-void test('check-no-global-tracer：注释里提到禁词不算违规（管的是代码）', () => {
-  // good 样例的注释里没有禁词，这里用坏样例的注释行反过来验证：注释被跳过，
-  // 只剩真正调用的那几行被抓（3 个文件里各 1 处调用 == 命中 3 行，不是 5 行）。
-  const result = runGuard(['--root', `${FIXTURES}bad`])
-  const hitLines = result.stderr.split('\n').filter((line) => /^\s{2}\S+:\d+\s{2}/u.test(line))
-  assert.equal(hitLines.length, 3, `只该命中 3 行真实调用，实际：\n${result.stderr}`)
+void test('check-no-global-tracer：注释与字符串里提到禁词不报（管的是调用点）', () => {
+  // 坏样例里每个文件都只有 1 处真实调用（其余是注释），命中数必须等于文件数 8。
+  const bad = runGuard(['--root', `${FIXTURES}bad`])
+  const hitLines = bad.stderr.split('\n').filter((line) => /^\s{2}\S+:\d+:\d+\s{2}/u.test(line))
+  assert.equal(hitLines.length, 8, `只该命中 8 行真实调用，实际：\n${bad.stderr}`)
+
+  // 好样例的字符串/模板/正则里全是禁词：一处都不许报（第一版逐行匹配会误报，F5）
+  const good = runGuard(['--root', `${FIXTURES}good`])
+  assert.equal(good.status, 0, `字符串里的禁词被误报了：\n${good.stderr}`)
+  assert.equal(good.stderr.includes('setGlobalTracerProvider'), false)
 })
 
 void test('check-no-global-tracer：本仓库现在是干净的（CI 门禁本身就是这条断言）', () => {
   const result = runGuard([])
   assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /0 处禁词/u)
+  assert.match(result.stdout, /0 处「注册全局」的调用/u)
 })
 
 void test('check-no-global-tracer：用法错误退出码 2，不静默当通过', () => {

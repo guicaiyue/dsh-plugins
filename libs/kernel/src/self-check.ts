@@ -114,7 +114,9 @@ function withTimeout<T>(promise: Promise<T>, timeoutMillis: number, label: strin
     const timer = setTimeout(() => {
       reject(new Error(`kernel: ${label} 超过 ${String(timeoutMillis)}ms 没有返回`))
     }, timeoutMillis)
-    timer.unref?.()
+    // 刻意**不** `unref()`：独立检查 F10 实测，纯脚本里只有一条卡住的自检时，unref 的定时器
+    // 不拖住事件循环，Node 会以 13 直接退出，拿不到「超时」这个结果。定时器在 settle 时会被
+    // clearTimeout，所以它最多多活 `timeoutMillis`（默认 2s）。
     promise.then(
       (value) => {
         clearTimeout(timer)

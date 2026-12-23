@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { trace } from '@opentelemetry/api'
@@ -20,6 +20,7 @@ import {
 } from '../src/tracing.ts'
 import type { NodeResponseLike } from '../src/http-types.ts'
 import type { SpanRecord } from '../src/span-file.ts'
+import { createTracingSelfCheck } from '../src/diagnostics.ts'
 
 async function withService(
   options: TracingOptions,
@@ -307,6 +308,103 @@ void test('不注册全局：全局 provider 仍是 ProxyTracerProvider，全局
     assert.equal(stats.globalSpanRecording, false)
     assert.equal(stats.exportedSpans, 1)
   })
+})
+
+void test('租约全部释放后再 acquire：拿到的是新 provider，span 照常落盘（F1）', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'kernel-tracing-reacquire-'))
+  try {
+    const first = acquireTracer({ dir, onWarning: () => {} })
+    await first.release()
+    assert.equal(first.service.closed, true, '最后一个租约释放后 provider 应当关掉')
+    assert.equal(tracingServiceCount(), 0, '关闭时要把单例从表里删掉，别留一个死实例')
+
+    const second = acquireTracer({ dir, onWarning: () => {} })
+    assert.notEqual(second.service, first.service, '再 acquire 必须是新 provider，不能拿到已关闭的那个')
+    assert.equal(second.service.closed, false)
+    const tracer = second.service.tracer('kernel-test')
+    tracer.startSpan('after re-acquire').end()
+    await second.service.forceFlush()
+    const records = (await readLines(second.service.file)).map((line) => JSON.parse(line) as SpanRecord)
+    assert.deepEqual(records.map((record) => record.name), ['after re-acquire'], 'span 必须真的落盘')
+    assert.equal(second.service.stats().droppedAfterShutdown, 0, '不该出现「关闭后丢弃」')
+    assert.equal(second.service.stats().droppedSpans, 0)
+    await second.release()
+  } finally {
+    await shutdownTracing()
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+void test('shutdownTracing 有闸：有活跃租约时拒绝关闭、provider 不动（F4）', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'kernel-tracing-gate-'))
+  const warnings: TracingWarning[] = []
+  try {
+    const lease = acquireTracer({ dir, onWarning: (warning) => warnings.push(warning) })
+    const refused = await shutdownTracing()
+    assert.equal(refused, false, '租约还握着，shutdownTracing() 必须拒绝')
+    assert.equal(lease.service.closed, false, 'provider 不许被关')
+    assert.ok(
+      warnings.some((warning) => warning.kind === 'shutdown-refused'),
+      `要有 shutdown-refused 告警，实际 ${JSON.stringify(warnings.map((warning) => warning.kind))}`,
+    )
+    assert.ok(lease.service.stats().refusedShutdowns >= 1)
+
+    // 拒绝之后，租约照常能写 span 并落盘
+    const tracer = lease.service.tracer('kernel-test')
+    tracer.startSpan('still alive').end()
+    await lease.service.forceFlush()
+    assert.equal((await readLines(lease.service.file)).length, 1)
+    assert.equal(lease.service.stats().droppedAfterShutdown, 0)
+
+    // 直接调 service.shutdown() 也一样被拒
+    assert.equal(await lease.service.shutdown(), false)
+    assert.equal(lease.service.closed, false)
+
+    // 租约全释放之后才真的关得掉
+    await lease.release()
+    assert.equal(await shutdownTracing(), true)
+  } finally {
+    await shutdownTracing()
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+void test('写盘失败不静默：导出失败要计数 + 告警，且不把没写出去的算成导出成功（F2）', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'kernel-tracing-writefail-'))
+  const warnings: TracingWarning[] = []
+  try {
+    // 把 span 文件的位置做成一个**目录**：appendFileSync 会 EISDIR（EACCES/ENOSPC 同理）。
+    await mkdir(join(dir, DEFAULT_SPAN_FILE), { recursive: true })
+    const service = getTracerService({ dir, onWarning: (warning) => warnings.push(warning), scheduledDelayMillis: 60_000 })
+    service.tracer('kernel-test').startSpan('will fail').end()
+    await service.forceFlush()
+    const stats = service.stats()
+    assert.equal(stats.exportedSpans, 0, '没落盘就不能算导出成功')
+    assert.ok(stats.exportErrors >= 1, `exportErrors=${String(stats.exportErrors)}`)
+    assert.ok(stats.failedLines >= 1, `failedLines=${String(stats.failedLines)}`)
+    assert.ok(warnings.some((warning) => warning.kind === 'export-failed'), '写盘失败必须告警')
+    assert.ok(stats.warnings.some((warning) => warning.kind === 'export-failed'))
+    const check = await createTracingSelfCheck(service)()
+    assert.equal(check.items.find((entry) => entry.name === 'tracer-no-write-failures')?.ok, false)
+    await service.shutdown()
+  } finally {
+    await shutdownTracing()
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+void test('fileName 只许单个安全路径段：`..` / `.` / 绝对路径 / 斜杠 / 控制字符一律拒绝（F11）', () => {
+  const bad = ['..', '.', '/etc/passwd', 'a/b', 'a\\b', '', '   ', ' spans.jsonl', 'spans.jsonl ', 'spans\u0000.jsonl', 'a:b']
+  for (const name of bad) {
+    assert.throws(
+      () => getTracerService({ dir: '/tmp/kernel-tracing-never-created', fileName: name }),
+      TypeError,
+      `fileName=${JSON.stringify(name)} 应当被拒绝`,
+    )
+  }
+  // 正常名字照旧可用（放在临时目录里，用完关掉）
+  assert.equal(typeof getTracerService({ dir: '/tmp/kernel-tracing-never-created', fileName: 'spans.jsonl' }).tracer, 'function')
+  return shutdownTracing().then(() => undefined)
 })
 
 void test('租约：两行共用时 release 一个不关，release 到底才关（任何一行都不许关共享 provider）', async () => {

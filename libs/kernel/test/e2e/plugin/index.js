@@ -9,7 +9,10 @@
  *   GET /api/k5/ping   —— 走 `wrapFetchRoute` 的普通路由（200）
  *   GET /api/k5/boom   —— 走 `wrapFetchRoute` 但内部抛错（HTTP 500，span 记 ERROR）
  *   GET /api/k5/tool   —— 走 `wrapTool` 的工具调用（一次成功、一次失败）
+ *   GET /api/k5/secret —— 走 `wrapTool` 的工具调用，属性里带一个秘密串（验 F3：匿名诊断不许带出去）
  *   GET /api/k5/mode   —— 控制口：flush + 报表（**不记 span**，免得污染计数）
+ *   GET /api/k5/diagnostics-full —— owner 侧完整诊断（selfCheck detail + 最后几条 span），
+ *                                   与匿名路由对照：匿名只报「有没有问题」，工具才报「内容是什么」
  *   GET /api/harness/diagnostics —— 内核的诊断入口，注册在 `webServer` 上且 `auth: anonymous`
  *                                   （证明「浏览器可读」：不带 cookie 也能拿到 JSON）
  *
@@ -37,7 +40,10 @@ const BATCH_MS = Number(ENV.K5_BATCH_MS ?? 1000)
 const ROUTE_PING = '/api/k5/ping'
 const ROUTE_BOOM = '/api/k5/boom'
 const ROUTE_TOOL = '/api/k5/tool'
+const ROUTE_SECRET = '/api/k5/secret'
+const ROUTE_DIAGNOSTICS_FULL = '/api/k5/diagnostics-full'
 const ROUTE_MODE = '/api/k5/mode'
+const SECRET = ENV.K5_SECRET ?? 'TOPSECRET-K5-9f3a'
 
 function log(line) {
   try {
@@ -98,6 +104,17 @@ export function apply(ctx) {
   const explode = tracing.wrapTool(tracer, { route: 'explode', module: 'k5-e2e' }, async () => {
     throw new Error('k5: injected failure (tool)')
   })
+
+  // 秘密串进 span 属性：用来验证「匿名诊断路由不会把 span 内容带出去」（独立检查 F3）。
+  const secretTool = tracing.wrapTool(
+    tracer,
+    { route: 'search', module: 'k5-e2e', attributes: { 'harness.tool.args': `query=${SECRET}` } },
+    async () => ({ hits: 0 }),
+  )
+  const secretFetch = async () => {
+    await secretTool()
+    return json({ ok: true, secretEcho: false })
+  }
 
   const toolFetch = async () => {
     const result = { doubled: null, failed: false }
@@ -172,6 +189,21 @@ export function apply(ctx) {
         },
       },
       { path: ROUTE_TOOL, methods: ['GET'], requestBody: 'buffered', fetch: toolFetch },
+      { path: ROUTE_SECRET, methods: ['GET'], requestBody: 'buffered', fetch: secretFetch },
+      {
+        path: ROUTE_DIAGNOSTICS_FULL,
+        methods: ['GET'],
+        requestBody: 'buffered',
+        // owner 侧：完整快照（含 selfCheck detail 与最后 N 条 span），工具用的就是这个形状。
+        fetch: async () => {
+          const snapshot = await diagnostics.collectDiagnostics({
+            selfChecks: registry,
+            tracing: service,
+            includeAbsolutePath: true,
+          })
+          return json({ ok: true, value: snapshot })
+        },
+      },
       { path: ROUTE_MODE, methods: ['GET', 'POST'], requestBody: 'buffered', fetch: modeFetch },
     ]
     for (const route of routes) {

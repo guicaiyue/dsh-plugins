@@ -24,7 +24,7 @@
 import { SpanStatusCode, trace, type Context, type HrTime, type Span, type Tracer } from '@opentelemetry/api'
 import type { ReadableSpan, SpanProcessor } from '@opentelemetry/sdk-trace'
 import { TracerProvider } from '@opentelemetry/sdk-trace'
-import { join } from 'node:path'
+import { isAbsolute, join } from 'node:path'
 import { resolvePackageDataDir, type PackageDataOptions } from './data-dir.ts'
 import {
   DEFAULT_MAX_FILE_BYTES,
@@ -55,7 +55,7 @@ export const ATTR_MODULE = 'harness.module'
 export interface TracingWarning {
   readonly message: string
   readonly at: string
-  readonly kind: 'queue-full' | 'after-shutdown' | 'export-failed' | 'generic'
+  readonly kind: 'queue-full' | 'after-shutdown' | 'export-failed' | 'shutdown-refused' | 'generic'
   readonly count: number
 }
 
@@ -103,6 +103,8 @@ export interface TracingStats {
   readonly droppedSpans: number
   readonly droppedAfterShutdown: number
   readonly exportErrors: number
+  /** 写盘失败的行数（`EACCES`/`ENOSPC`…；0 才是正常）。 */
+  readonly failedLines: number
   readonly pendingSpans: number
   readonly linesWritten: number
   readonly rotations: number
@@ -118,6 +120,8 @@ export interface TracingStats {
   readonly globalSpanRecording: boolean
   readonly warnings: readonly TracingWarning[]
   readonly refs: number
+  /** 因为还有活跃租约而被拒绝的关闭次数（`shutdownTracing()` / `service.shutdown()`）。 */
+  readonly refusedShutdowns: number
 }
 
 /**
@@ -130,8 +134,13 @@ export interface TracerExporter {
   export(spans: readonly ReadableSpan[], resultCallback: (result: ExportResultLike) => void): void
   shutdown(): Promise<void>
   forceFlush?(): Promise<void>
-  /** 文件导出器才有的计数（轮转次数、当前字节数等）；没有就返回 undefined。 */
-  stats?(): { readonly rotations?: number | undefined; readonly bytes?: number | undefined; readonly truncatedLines?: number | undefined }
+  /** 文件导出器才有的计数（轮转次数、当前字节数、写失败行数等）；没有就返回 undefined。 */
+  stats?(): {
+    readonly rotations?: number | undefined
+    readonly bytes?: number | undefined
+    readonly truncatedLines?: number | undefined
+    readonly failedLines?: number | undefined
+  }
 }
 
 /** 一个容器级 tracer 服务的公开面。 */
@@ -144,8 +153,11 @@ export interface TracerService {
   stats(): TracingStats
   /** 把队列里的 span 全部写出（await）。 */
   forceFlush(): Promise<void>
-  /** 幂等；**必须 await**。只有根行 / 测试可以调。 */
-  shutdown(): Promise<void>
+  /**
+   * 幂等；**必须 await**。有活跃租约时**拒绝关闭**并返回 `false`（发 `shutdown-refused` 告警，
+   * provider 不动）；没有租约时关掉并返回 `true`。行里请用 `acquireTracer().release()`。
+   */
+  shutdown(): Promise<boolean>
   readonly closed: boolean
 }
 
@@ -394,10 +406,26 @@ function makeWarningSink(options: TracingOptions, sink: TracingWarning[]): (warn
   }
 }
 
+/**
+ * span 文件名必须是**单个安全路径段**：不许 `..` / `.`、绝对路径、路径分隔符、NUL、
+ * 控制字符，也不许首尾空白。第一版只拒了 `/` `\` NUL，于是 `fileName: '..'` 被接受、
+ * 解析到了 `$DSH_HOME` 的父目录（独立检查 F11）——这里改成与 `data-dir.ts` 同一套严格口径。
+ */
 function resolveFileName(options: TracingOptions): string {
-  const name = options.fileName ?? DEFAULT_SPAN_FILE
-  if (name.trim() === '' || name.includes('/') || name.includes('\\') || name.includes('\0')) {
+  const raw = options.fileName ?? DEFAULT_SPAN_FILE
+  if (typeof raw !== 'string') throw new TypeError('kernel: span file name must be a string')
+  const name = raw.trim()
+  if (name === '') throw new TypeError('kernel: span file name must be a non-empty string')
+  if (name !== raw) throw new TypeError(`kernel: span file name must not have leading/trailing whitespace, got "${raw}"`)
+  if (name === '.' || name === '..') throw new TypeError(`kernel: span file name must not be "." or "..", got "${name}"`)
+  if (name.includes('/') || name.includes('\\')) {
     throw new TypeError(`kernel: span file name must be a single path segment, got "${name}"`)
+  }
+  if (name.includes('\0') || /[\u0000-\u001f\u007f]/u.test(name)) {
+    throw new TypeError(`kernel: span file name must not contain control characters, got ${JSON.stringify(name)}`)
+  }
+  if (isAbsolute(name) || /^[A-Za-z]:/u.test(name)) {
+    throw new TypeError(`kernel: span file name must not be an absolute path, got "${name}"`)
   }
   return name
 }
@@ -428,7 +456,8 @@ function createService(options: TracingOptions): ServiceState {
   const scope = options.tracerScope ?? DEFAULT_TRACER_SCOPE
   const version = options.tracerVersion
 
-  const fileExporter = enabled
+  const useBuiltinExporter = options.exporter === undefined
+  const fileExporter = useBuiltinExporter && enabled
     ? new FileSpanExporter({
         file,
         maxFileBytes: options.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES,
@@ -439,7 +468,9 @@ function createService(options: TracingOptions): ServiceState {
           warn({ message, at: nowIso(), kind: 'export-failed', count: 1 })
         },
       })
-    : new NoopSpanExporter()
+    : useBuiltinExporter
+      ? new NoopSpanExporter()
+      : new NoopSpanExporter()
   const exporter: TracerExporter = options.exporter ?? fileExporter
 
   const processor = new BoundedSpanProcessor({
@@ -453,7 +484,8 @@ function createService(options: TracingOptions): ServiceState {
 
   // 容器级 provider：只挂我们自己的有界批处理，**不注册成全局**。
   const provider = new TracerProvider({ spanProcessors: [processor] })
-  let shutdownPromise: Promise<void> | undefined
+  let shutdownPromise: Promise<boolean> | undefined
+  let refusedShutdowns = 0
 
   const service: TracerService = {
     file,
@@ -484,7 +516,8 @@ function createService(options: TracingOptions): ServiceState {
         droppedAfterShutdown: counters.droppedAfterShutdown,
         exportErrors: counters.exportErrors,
         pendingSpans: counters.pending,
-        linesWritten: fileExporter instanceof FileSpanExporter && options.exporter === undefined ? fileExporter.writer.stats().lines : 0,
+        linesWritten: useBuiltinExporter && fileExporter instanceof FileSpanExporter ? fileExporter.writer.stats().lines : 0,
+        failedLines: exporterStats.failedLines ?? 0,
         rotations: exporterStats.rotations ?? 0,
         bytes: exporterStats.bytes ?? 0,
         maxFileBytes: options.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES,
@@ -496,12 +529,28 @@ function createService(options: TracingOptions): ServiceState {
         globalSpanRecording,
         warnings: warnings.slice(),
         refs: services.get(file)?.refs ?? 0,
+        refusedShutdowns,
       }
     },
     forceFlush: (): Promise<void> => processor.forceFlush(),
-    shutdown: (): Promise<void> => {
+    shutdown: (): Promise<boolean> => {
       if (shutdownPromise !== undefined) return shutdownPromise
-      shutdownPromise = processor.shutdown()
+      // 闸（F4）：还有租约没释放就拒绝关闭，**不动 provider**，别的行照常写 span。
+      const current = services.get(file)
+      if (current !== undefined && current.service === service && current.refs > 0) {
+        refusedShutdowns += 1
+        warn({
+          message: `还有 ${String(current.refs)} 个租约没释放，拒绝关闭共享 provider（行里请用 acquireTracer().release()，别直接调 shutdown）`,
+          at: nowIso(),
+          kind: 'shutdown-refused',
+          count: refusedShutdowns,
+        })
+        return Promise.resolve(false)
+      }
+      // 关闭时把单例从表里删掉（F1）：不然租约释放到 0 之后表里留下一个已关闭的实例，
+      // 再 acquireTracer() 拿到它，span 只会 +1 droppedAfterShutdown、一条都不落盘。
+      if (current !== undefined && current.service === service) services.delete(file)
+      shutdownPromise = processor.shutdown().then(() => true)
       return shutdownPromise
     },
     get closed(): boolean {
@@ -521,7 +570,11 @@ function createService(options: TracingOptions): ServiceState {
 export function getTracerService(options: TracingOptions = {}): TracerService {
   const file = resolveSpanFile(options)
   const existing = services.get(file)
-  if (existing !== undefined) return existing.service
+  if (existing !== undefined) {
+    // 表里那个已经关了（例如租约刚释放到 0）：重建，别把死实例递出去（F1）。
+    if (!existing.service.closed) return existing.service
+    services.delete(file)
+  }
   const state = createService(options)
   services.set(file, state)
   return state.service
@@ -550,18 +603,33 @@ export function acquireTracer(options: TracingOptions = {}): TracerLease {
       if (released) return
       released = true
       state.refs = Math.max(0, state.refs - 1)
-      if (state.refs === 0) await service.shutdown()
+      if (state.refs === 0) {
+        // 先清表再关（F1）：这样下一个 acquireTracer()/getTracerService() 会新建 provider，
+        // 而不是拿到这个已经关掉的实例。
+        if (services.get(service.file) === state) services.delete(service.file)
+        await service.shutdown()
+      }
     },
   }
 }
 
 /**
- * 关掉全部容器级 tracer（根行 / 测试调；**必须 await**）。
+ * 关掉全部容器级 tracer（**根行** / 测试调；**必须 await**）。
+ *
+ * 闸（F4）：只要有任何一个服务还握着活跃租约，就**拒绝关闭**——返回 `false`、发一条
+ * `shutdown-refused` 告警、provider 一动不动（另一行照常写 span）。这是「只有根行能关」
+ * 从注释约定变成代码约束：行里请用 `acquireTracer().release()`，别直接调这里。
  *
  * 关完把单例表清空，之后 `getTracerService()` 会重新建一个新的 provider（便于测试复用）。
  */
-export async function shutdownTracing(): Promise<void> {
+export async function shutdownTracing(): Promise<boolean> {
   const states = Array.from(services.values())
+  const leased = states.filter((state) => state.refs > 0)
+  if (leased.length > 0) {
+    // 每个被拒绝的服务各发一条 `shutdown-refused` 告警（走它自己的告警通道），provider 一动不动。
+    for (const state of leased) void state.service.shutdown()
+    return false
+  }
   services.clear()
   const errors: string[] = []
   for (const state of states) {
@@ -574,6 +642,7 @@ export async function shutdownTracing(): Promise<void> {
   if (errors.length > 0) {
     throw new Error(`kernel: shutdownTracing failed: ${errors.join('; ')}`)
   }
+  return true
 }
 
 /** 当前登记的服务数（测试/自检用）。 */

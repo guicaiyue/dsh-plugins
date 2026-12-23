@@ -1,12 +1,16 @@
 /**
- * 诊断入口：把「各模块自检」+「tracer 现状」+「span 文件里最后几条」汇总成一个结构化结果，
- * 给三种消费者用：
+ * 诊断入口：把「各模块自检」+「tracer 现状」+「span 文件里最后几条」汇总成结构化结果，
+ * 给三种消费者用——**三者拿到的内容不一样，这是故意的**（独立检查 F3 之前在这里抓到一个
+ * 与文档不符的匿名暴露面）：
  *
- * 1. **宿主路由** `GET /api/harness/diagnostics`（`auth: 'anonymous'`，浏览器可读）：
- *    只报计数与短名，**不暴露绝对路径**（同 `registry.ts` 的模块列表路由一个道理）；
- * 2. **给模型用的 DSH 工具** `harness_diagnostics`（`createDiagnosticsTool`）：可选返回
- *    绝对路径与最近几条 span，方便直接定位文件；
- * 3. 命令行 / 测试：`collectDiagnostics()` 直接拿快照。
+ * 1. **匿名宿主路由** `GET /api/harness/diagnostics`（`auth: 'anonymous'`，浏览器可读）：
+ *    **只给计数、文件名与每模块 `{ id, name, ok }`**（`toAnonymousSummary()`）。不给 selfCheck
+ *    的 `detail` 原文、不给 span 记录（attributes / status.message / exception 文本都不出去）、
+ *    不给告警原文、不给绝对路径。理由：这条路由不带凭据就能读，而 span 属性与自检 detail 里
+ *    可能是用户输入（工具参数、异常文本）。**匿名口只报「有没有问题」，不报「内容是什么」**。
+ * 2. **给模型用的 DSH 工具** `harness_diagnostics`（`createDiagnosticsTool`，owner 侧）：
+ *    完整快照——selfCheck 条目与 detail、最后 N 条 span（含 attributes）、告警原文、绝对路径。
+ * 3. 命令行 / 测试：`collectDiagnostics()` 直接拿完整快照。
  *
  * 诊断最怕「一坏全瞎」，所以这里处处 fail-soft：span 文件读不到、自检抛错都变成
  * 快照里的 `ok: false` + 文本，不抛给调用方。
@@ -73,7 +77,9 @@ export async function readSpanTail(file: string, maxLines = 20): Promise<SpanTai
     return { fileLabel, dirLabel, ...EMPTY_TAIL, bytes, lastError: { name: 'read-failed', message: messageOf(error) } }
   }
   const allLines = text.split('\n').filter((line) => line.trim() !== '')
-  const tailLines = maxLines > 0 ? allLines.slice(Math.max(0, allLines.length - maxLines)) : allLines
+  // 负数（例如工具输入 spanTail: -5）按 0 处理，不要当成「读全部」（独立检查 F9）。
+  const limit = Number.isFinite(maxLines) ? Math.max(0, Math.trunc(maxLines)) : 0
+  const tailLines = limit > 0 ? allLines.slice(Math.max(0, allLines.length - limit)) : []
   const spans: SpanRecord[] = []
   let malformed = 0
   for (const line of tailLines) {
@@ -123,6 +129,7 @@ export function createTracingSelfCheck(service: TracerService): SelfCheck {
       item('tracer-no-dropped-spans', stats.droppedSpans === 0, stats.droppedSpans === 0 ? '队列没丢过 span' : `队列满丢了 ${String(stats.droppedSpans)} 条 span（maxQueueSize=${String(stats.maxQueueSize)}）`),
       item('tracer-no-dropped-after-shutdown', stats.droppedAfterShutdown === 0, stats.droppedAfterShutdown === 0 ? '关闭后没有 span 进来' : `关闭之后又来了 ${String(stats.droppedAfterShutdown)} 条 span（有人在共享 provider 关掉后还在用它）`),
       item('tracer-no-export-errors', stats.exportErrors === 0, stats.exportErrors === 0 ? '导出没有失败' : `导出失败 ${String(stats.exportErrors)} 次`),
+      item('tracer-no-write-failures', stats.failedLines === 0, stats.failedLines === 0 ? '写盘没有失败' : `写盘失败 ${String(stats.failedLines)} 行（EACCES / ENOSPC 之类；这些 span 没落盘）`),
       item('tracer-queue-headroom', stats.pendingSpans < stats.maxQueueSize, `队列 ${String(stats.pendingSpans)}/${String(stats.maxQueueSize)}，单批 ${String(stats.maxExportBatchSize)}`),
       item('tracer-file-bounded', stats.maxFileBytes > 0 && stats.maxRotatedFiles >= 0, `单文件上限 ${String(stats.maxFileBytes)} 字节，保留 ${String(stats.maxRotatedFiles)} 个轮转文件`),
       item('tracer-file-exporter-only', stats.exporterKind === 'file' || stats.enabled === false, `导出器=${stats.exporterKind}（没有网络导出器）`),
@@ -146,6 +153,7 @@ export interface DiagnosticsSnapshot {
         readonly droppedSpans: number
         readonly droppedAfterShutdown: number
         readonly exportErrors: number
+        readonly failedLines: number
         readonly pendingSpans: number
         readonly rotations: number
         readonly bytes: number
@@ -153,6 +161,7 @@ export interface DiagnosticsSnapshot {
         readonly maxRotatedFiles: number
         readonly globalProvider: string
         readonly globalSpanRecording: boolean
+        readonly refs: number
         readonly warnings: readonly { readonly message: string; readonly at: string; readonly kind: string }[]
       }
     | undefined
@@ -181,6 +190,7 @@ function summarizeTracing(service: TracerService, includeAbsolutePath: boolean):
     droppedSpans: stats.droppedSpans,
     droppedAfterShutdown: stats.droppedAfterShutdown,
     exportErrors: stats.exportErrors,
+    failedLines: stats.failedLines,
     pendingSpans: stats.pendingSpans,
     rotations: stats.rotations,
     bytes: stats.bytes,
@@ -188,6 +198,7 @@ function summarizeTracing(service: TracerService, includeAbsolutePath: boolean):
     maxRotatedFiles: stats.maxRotatedFiles,
     globalProvider: stats.globalProvider,
     globalSpanRecording: stats.globalSpanRecording,
+    refs: stats.refs,
     warnings: stats.warnings.map((warning) => ({ message: warning.message, at: warning.at, kind: warning.kind })),
   }
 }
@@ -207,15 +218,138 @@ export async function collectDiagnostics(options: DiagnosticsOptions & { readonl
   return { ok, generatedAt: new Date().toISOString(), selfChecks, tracing, spans }
 }
 
+/**
+ * 匿名诊断路由**唯一**允许返回的东西：计数、文件名、每模块 `{ id, name, ok }`。
+ *
+ * 刻意**没有**：selfCheck 的 `detail`、失败原因文本、span 记录（attributes / status.message /
+ * exception）、告警原文、路由名、绝对路径。要这些请用 `harness_diagnostics` 工具。
+ */
+export interface AnonymousDiagnosticsModule {
+  readonly id: string
+  readonly name: string
+  readonly ok: boolean
+  readonly itemCount: number
+  readonly hasError: boolean
+}
+
+export interface AnonymousDiagnosticsSummary {
+  readonly ok: boolean
+  readonly generatedAt: string
+  readonly selfChecks: {
+    readonly ok: boolean
+    readonly moduleCount: number
+    readonly failureCount: number
+    readonly modules: readonly AnonymousDiagnosticsModule[]
+  }
+  readonly tracing:
+    | {
+        readonly enabled: boolean
+        readonly closed: boolean
+        readonly exporterKind: 'file' | 'noop' | 'custom'
+        readonly fileLabel: string
+        readonly dirLabel: string
+        readonly exportedSpans: number
+        readonly droppedSpans: number
+        readonly droppedAfterShutdown: number
+        readonly exportErrors: number
+        readonly failedLines: number
+        readonly pendingSpans: number
+        readonly rotations: number
+        readonly bytes: number
+        readonly maxFileBytes: number
+        readonly maxRotatedFiles: number
+        readonly globalProvider: string
+        readonly globalSpanRecording: boolean
+        readonly warningCount: number
+        readonly warningKinds: readonly string[]
+        readonly refs: number
+      }
+    | undefined
+  readonly spans:
+    | {
+        readonly fileLabel: string
+        readonly dirLabel: string
+        readonly present: boolean
+        readonly bytes: number
+        readonly lines: number
+        readonly malformed: number
+        readonly statusCodes: Readonly<Record<string, number>>
+        readonly lastErrorPresent: boolean
+      }
+    | undefined
+}
+
+/** 把完整快照裁成匿名路由能返回的形状（见 `AnonymousDiagnosticsSummary` 的说明）。 */
+export function toAnonymousSummary(snapshot: DiagnosticsSnapshot): AnonymousDiagnosticsSummary {
+  const tracing = snapshot.tracing
+  const spans = snapshot.spans
+  return {
+    ok: snapshot.ok,
+    generatedAt: snapshot.generatedAt,
+    selfChecks: {
+      ok: snapshot.selfChecks.ok,
+      moduleCount: snapshot.selfChecks.modules.length,
+      failureCount: snapshot.selfChecks.failures.length,
+      modules: snapshot.selfChecks.modules.map((module) => ({
+        id: module.id,
+        name: module.name,
+        ok: module.ok,
+        itemCount: module.items.length,
+        hasError: module.error !== undefined,
+      })),
+    },
+    tracing:
+      tracing === undefined
+        ? undefined
+        : {
+            enabled: tracing.enabled,
+            closed: tracing.closed,
+            exporterKind: tracing.exporterKind,
+            fileLabel: tracing.fileLabel,
+            dirLabel: tracing.dirLabel,
+            exportedSpans: tracing.exportedSpans,
+            droppedSpans: tracing.droppedSpans,
+            droppedAfterShutdown: tracing.droppedAfterShutdown,
+            exportErrors: tracing.exportErrors,
+            failedLines: tracing.failedLines,
+            pendingSpans: tracing.pendingSpans,
+            rotations: tracing.rotations,
+            bytes: tracing.bytes,
+            maxFileBytes: tracing.maxFileBytes,
+            maxRotatedFiles: tracing.maxRotatedFiles,
+            globalProvider: tracing.globalProvider,
+            globalSpanRecording: tracing.globalSpanRecording,
+            warningCount: tracing.warnings.length,
+            warningKinds: [...new Set(tracing.warnings.map((warning) => warning.kind))],
+            refs: tracing.refs,
+          },
+    spans:
+      spans === undefined
+        ? undefined
+        : {
+            fileLabel: spans.fileLabel,
+            dirLabel: spans.dirLabel,
+            present: spans.present,
+            bytes: spans.bytes,
+            lines: spans.lines,
+            malformed: spans.malformed,
+            statusCodes: spans.statusCodes,
+            lastErrorPresent: spans.lastError !== undefined,
+          },
+  }
+}
+
 export interface DiagnosticsRouteOptions extends DiagnosticsOptions {
   readonly path?: string | undefined
 }
 
 /**
- * 一条匿名路由（浏览器可读）：`GET` → `{ ok: true, value: DiagnosticsSnapshot }`。
+ * 一条匿名路由（浏览器可读）：`GET` → `{ ok: true, value: AnonymousDiagnosticsSummary }`。
  *
- * `auth` 写死 `'anonymous'`：诊断入口要能被浏览器页面直接打开（与模块列表路由同理），
- * 所以快照里**只有计数与文件名**，绝对路径一律不出去（`includeAbsolutePath` 固定 false）。
+ * `auth` 写死 `'anonymous'`：诊断入口要能被浏览器页面直接打开（与模块列表路由同理）。
+ * 正因为匿名，返回的是 `toAnonymousSummary()` 裁过的形状：**只有计数、文件名与每模块
+ * `{ id, name, ok }`**，没有 selfCheck detail、没有 span 记录、没有告警原文、没有绝对路径。
+ * 完整内容只走 `harness_diagnostics` 工具（owner 侧）。
  */
 export interface DiagnosticsRoute {
   readonly kind: 'exact'
@@ -229,8 +363,8 @@ export function createDiagnosticsRoute(options: DiagnosticsRouteOptions): Diagno
   const path = options.path ?? DIAGNOSTICS_ROUTE_PATH
   const respond = async (): Promise<Response> => {
     try {
-      const value = await collectDiagnostics({ ...options, includeAbsolutePath: false })
-      return jsonResponse({ ok: true, value }, 200)
+      const snapshot = await collectDiagnostics({ ...options, includeAbsolutePath: false })
+      return jsonResponse({ ok: true, value: toAnonymousSummary(snapshot) }, 200)
     } catch (error) {
       return jsonResponse({ ok: false, error: { code: 'diagnostics-failed', message: messageOf(error) } }, 500)
     }
@@ -289,7 +423,7 @@ export interface DiagnosticsTool {
 function readNumber(input: Readonly<Record<string, unknown>> | undefined, key: string): number | undefined {
   const raw = input?.[key]
   if (typeof raw !== 'number' || !Number.isFinite(raw)) return undefined
-  return Math.trunc(raw)
+  return Math.max(0, Math.trunc(raw))
 }
 
 /**
