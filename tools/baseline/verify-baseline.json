@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-23T18:03:28.245Z",
+  "recordedAt": "2026-12-23T18:46:33.429Z",
   "worktree": "/home/xirizhi/work/worktrees/dsh-plugins/lead",
   "node": "v26.13.1",
   "commands": {
@@ -75,21 +75,21 @@
     },
     {
       "name": "mod-memory",
-      "tests": 360,
-      "passed": 360,
+      "tests": 374,
+      "passed": 374,
       "failed": 0,
       "skipped": 0
     }
   ],
   "totals": {
-    "tests": 1482,
-    "passed": 1482,
+    "tests": 1496,
+    "passed": 1496,
     "failed": 0,
     "skipped": 0
   },
   "expectedBaseline": {
-    "tests": 1482,
-    "passed": 1482,
+    "tests": 1496,
+    "passed": 1496,
     "failed": 0,
     "skipped": 0
   },
@@ -103,7 +103,7 @@
     "mod-context-domains": 134,
     "mod-archify": 238,
     "mod-distribution": 49,
-    "mod-memory": 360
+    "mod-memory": 374
   },
   "matchesBaseline": true,
   "mismatches": []

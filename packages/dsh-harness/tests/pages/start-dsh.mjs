@@ -72,13 +72,12 @@ export const PORT = (() => {
 export const PROFILE = 'web'
 
 /**
- * 现役装配：装配包 `dsh-harness` + 两个还没迁进模块的旧插件（key 是 packages/ 下的目录名）。
- * 顺序即安装顺序——harness 先装，两个旧插件的页面随后通过 `cockpit.page` 槽登记；
- * archify / context-domains / distribution 的页面已随 `dsh-harness` 的模块清单装配，不再单独装。
+ * 现役装配：装配包 `dsh-harness` + 唯一还没迁进模块的旧插件 `dsh-credentials-vaultwarden`（key 是 packages/ 下的目录名）。
+ * 顺序即安装顺序——harness 先装，旧插件的凭证库页随后通过 `cockpit.page` 槽登记；
+ * archify / context-domains / distribution / memory（horon 四页）的页面已随 `dsh-harness` 的模块清单装配，不再单独装。
  */
 export const PACKAGES = [
   'dsh-harness',
-  'dsh-horon',
   'dsh-credentials-vaultwarden',
 ]
 
@@ -292,16 +291,14 @@ export async function startMockVault(overrides = {}) {
 }
 
 /**
- * 把假 Vaultwarden 的配置写进隔离 profile 的用户层补丁，并关掉**已在模块里重做、但旧包仍装着**的行。
+ * 把假 Vaultwarden 的配置写进隔离 profile 的用户层补丁。
  *
- * 为什么关 memory 行：`modules/memory` 的页面 key 是 `harness-memory`（order 91，占位「Memory」页），
- * 不属于 K13 冻结的 10 页基线（key/顺序/标签不许变）；MEM2 出真页面、基线重录后再去掉这条。
- *
- * 装配口径（M2 起）：页面分为**模块页面**（`dsh-harness` 的注册表驱动，archify / context-domains /
- * context-domains-presets / plugin-updater / design-system）与**旧插件槽页面**（horon 四页、credentials
- * 一页，等 ME2/CR2 迁完就没了）。所以现役装配只装 `dsh-harness` + `dsh-horon` +
- * `dsh-credentials-vaultwarden`：搬进模块的那三个旧包（archify/context-domains/plugin-updater）**不再装**，
+ * 装配口径（M2 起，ME2 之后）：页面分为**模块页面**（`dsh-harness` 的注册表驱动：design-system、
+ * archify-projects、horon 四页、context-domains 两页、plugin-updater）与**旧插件槽页面**（只剩
+ * credentials 的凭证库页，等 CR2 迁完就没了）。所以现役装配只装 `dsh-harness` +
+ * `dsh-credentials-vaultwarden`：搬进模块的那些旧包（archify/context-domains/plugin-updater/horon）**不再装**，
  * 否则同前缀路由会让 DSH webserver 报 `duplicate prefix route` 直接起不来（CT2 检查在基线提交上复现过）。
+ * 现在不需要关任何模块行——四页 horon 就是模块页面，基线里那一页也归 `dsh-harness`。
  */
 export async function writeProfileConfig(profileDir, mock) {
   const patch = [
@@ -313,10 +310,6 @@ export async function writeProfileConfig(profileDir, mock) {
     `    serverUrl: ${mock.url}`,
     `    account: ${mock.account}`,
     `    password: ${mock.password}`,
-    '',
-    '# memory 模块的页面（`harness-memory`）不在 K13 的 10 页基线里，关掉这一行（见函数头注释）。',
-    '- id: harness-memory',
-    '  disabled: true',
     '',
   ].join('\n')
   await writeFile(path.join(profileDir, 'cordis.patch.yml'), patch, 'utf8')
