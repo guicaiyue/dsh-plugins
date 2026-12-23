@@ -31,7 +31,8 @@ OLD3 删掉已搬进模块的 `packages/dsh-context-domains`、`packages/dsh-arc
   `horon-review`（31）/ `horon-dissection`（32）。
 - `modules/credentials`（`mod-credentials`）：凭证模块（旧 `dsh-credentials-vaultwarden` 的宿主与页面）——
   常开门面行 `harness-credentials` 占住 `credentials` 服务名，按行配置切后端：默认 `local`（DSH 内置
-  `LocalCredentialProvider`，`$DSH_HOME/.credentials.yaml`），配了 `serverUrl`/`account`/`password` 才切
+  `LocalCredentialProvider`，`$DSH_HOME/.credentials.yaml`），**`backend` 默认 `local`；显式 `backend: vaultwarden`
+  且 `serverUrl`/`account`/`password` 三字段齐全才切**
   Vaultwarden（数据目录 `$DSH_HOME/state/credentials-vaultwarden/`）；驾驶舱「凭证库」页 key
   `credentials-vaultwarden`（order 30），路由前缀 `/api/credentials-vaultwarden`。
 - `libs/ui`（`@dsh-harness/ui`）：设计系统共享件 —— cosyee 规范（`design/ui-spec.json` + 三套设计

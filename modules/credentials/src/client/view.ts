@@ -141,10 +141,22 @@ export function filterCredentials(items: readonly CredentialItem[], search: stri
 /**
  * 当前后端是否「未启用 Vaultwarden」（CR2 的默认关口径）。
  *
- * 门面行默认用 `local` 后端；这时页面看到的状态是 `backend: 'local'`。旧 fixture 没有
- * `backend` 字段时按「不是 local」处理，保持旧测试的语义。
+ * 门面行默认用 `local` 后端；`/state` 每条响应都带 `backend`（见 page-api.ts），所以这里
+ * 严格按字段判定，**不做**「缺字段就当不是 local」的兜底（L2）。
  */
 export function isBackendOff(value: { readonly backend?: string | null } | null | undefined): boolean {
   if (value === null || value === undefined) return false
   return value.backend === 'local'
+}
+
+/** 当前是否用的是 vaultwarden 后端（`backend === 'vaultwarden'`）。 */
+export function isVaultwardenBackend(value: { readonly backend?: string | null } | null | undefined): boolean {
+  if (value === null || value === undefined) return false
+  return value.backend === 'vaultwarden'
+}
+
+/** 是否「没有任何可用的凭证后端」（`/state` 带 `backend: null`、`state: 'error'`）。 */
+export function isBackendUnavailable(value: { readonly backend?: string | null } | null | undefined): boolean {
+  if (value === null || value === undefined) return false
+  return value.backend === null
 }

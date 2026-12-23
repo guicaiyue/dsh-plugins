@@ -21,11 +21,16 @@ provider，不连网、不需要 Vaultwarden 可达；**要切到 `vaultwarden` 
 - `backend: vaultwarden` 但缺字段 → 行仍 ACTIVE、服务仍在，后端建不起来的原因记在 `harnessStatus().backendError`，
   调用得到 `CREDENTIALS_NO_BACKEND` 的明确错误。
 
-**回退**：把 `backend` 改回 `local`（或删掉该字段）就回到内置 local 凭证，**不重启这一行**（四个字段全
-`.volatile()`）。不要靠「停用 `harness-credentials` 行」回退：本模块的 `module.json` 用 `disableRows` 在 bundle
-补丁里停用了 DSH 内置的 `credentials` 行（否则两行抢同一个服务名，DSH 启动会报
-`service "credentials" has been registered` 并有一行不激活），所以停用/卸载整个 bundle（或这一行）之后**没有
-任何凭证 provider** —— 回退只能切 `backend`。
+**回退**（三种动作，后果不同，实测口径）：
+
+| 动作 | 结果 |
+| --- | --- |
+| 把 `backend` 改回 `local`（或删掉该字段） | 立刻回到 DSH 内置 local 凭证，**不重启这一行**（四个字段全 `.volatile()`）；配齐过的 `serverUrl`/`account`/`password` 被忽略，不再用就顺手删掉（别把明文密码留在 profile 里） |
+| **卸载/移除装配包**（`dsh plugin --profile web remove dsh-harness`） | bundle 补丁随之失效 → DSH 自带的 `credentials` 行**恢复启用**，凭证 provider 回到 DSH 内置 local credentials（凭证库页面随装配包一起消失）；实测此时 DSH web 仍能启动并打印带 token 的地址 |
+| **停用 `harness-credentials` 这一行**（用户层 `disabled: true`） | bundle 补丁仍在停用内置 `credentials` 行（`module.json` 的 `disableRows`）→ 这时**没有任何凭证 provider**（消费者得到 `CREDENTIALS_NO_BACKEND`）。要没有 provider 就走这条路；它不是回退到 local 的方式 |
+
+为什么 bundle 补丁要停内置行：不停的话两行抢同一个 `credentials` 服务名，DSH 启动会报
+`service "credentials" has been registered` 并有一行不激活（`did not activate`）。
 
 设计来源与实测证据：`docs/plan/briefs/V6.md`（门面行方案）。行为契约（数据映射、错误码、加密约束、
 只读与迁移语义都没变）已随搬迁继承到 `modules/credentials/AGENTS.md` 的硬约束清单；
@@ -77,6 +82,10 @@ provider，不连网、不需要 Vaultwarden 可达；**要切到 `vaultwarden` 
   `cordis.patch.yml` 里改，页面不改密码）；
   所有请求走 `/api/credentials-vaultwarden/*`，列表/状态/错误/日志/URL/localStorage/sessionStorage
   永不包含 value、record payload、密码或 token。
+- **页面标签本地化**：驾驶舱 tab 标签走内核共享文案表的 `page.credentials-vaultwarden.title`
+  （`libs/kernel/src/locale.ts`：zh「凭证库」/ en「Credential vault」），由驾驶舱注册进 `dsh-harness:pages`
+  命名空间、入口的标签 thunk 绑定同一命名空间 —— 实测 en-US 下 tab 是 `Credential vault`、页面内文案全英文
+  （`src/shared/messages.ts` 的 `en`）；`module.json` 的 `label` 只是没注册词典时的兜底。
 - 文案与状态体现「Vaultwarden 后端默认关」：状态里的 `backend` 是 `local` 时，凭证面板显示
   「Vaultwarden 后端未启用 + 怎么开」而不是「还没有凭证」，连接设置里也有一行「后端」；页面区分用户凭证
   （`Agent Credentials` + Secure Note + 文本 `value`/`description`）与只读插件私有状态。
@@ -100,6 +109,22 @@ provider，不连网、不需要 Vaultwarden 可达；**要切到 `vaultwarden` 
    核对抽象方法清单 = 门面转发的 9 个方法；DSH 加第 10 个抽象方法时该测试变红。
 7. **页面 API**：`src/host/page-api.ts` 把 8 条 `/api/credentials-vaultwarden/*` 路由接到「当前后端的页面方法」上
    （只有 `vaultwarden` 后端有页面方法；`local` 时状态是 `unconfigured` + `backend: 'local'`、列表空、写操作 503）。
+
+## 边界态（`backend` 字段）
+
+`/api/credentials-vaultwarden/state`（以及 `refresh` / `setReadOnly` 的返回值）**每一条都带 `backend`**：
+`'local'`（默认）、`'vaultwarden'`、或 `null`（行是 vaultwarden 但后端建不起来 → 没有可用后端）。vaultwarden
+后端自己的 `status()` 是旧包原样（没有 `backend`），由 `src/host/page-api.ts` 统一补上；页面据此分三种面板：
+「Vaultwarden 后端未启用」（local）、凭证表（vaultwarden）、「凭证后端不可用」（`null`，不拿空列表冒充空库）。
+
+## 已知限制
+
+- 页面在 en 下内容与 tab 标签都已本地化（见上）；但**模块清单里没有 `labelEn`**：`module.json` 的 `pages[].label`
+  是单语（中文），en 标签靠内核词典 `KERNEL_MESSAGES` 的 `page.<key>.title` 命中。新加页面时若忘了往
+  `libs/kernel/src/locale.ts` 加标题词条，en 下会退回清单里的中文 label（不崩，只是不本地化）。
+- 页面的遗留窗口与旧包一致：只有 `/state` 读取失败、列表读取成功且为空时，仍显示空态（顶部有错误横幅）。
+- 连接设置对话框只展示 `serverUrl`/`account`/状态，**不能**在页面上改连接字段（旧包同）；字段只在 profile 的
+  `cordis.patch.yml` 里改。
 
 ## 内部约定
 

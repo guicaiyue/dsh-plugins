@@ -13,7 +13,7 @@
  * CR2 增加的那个分支：门面默认后端是 `local` 时（`state.backend === 'local'`），列表按定义是空的，
  * 这时显示「Vaultwarden 后端未启用 + 怎么打开」，而不是「还没有凭证」。
  */
-import { errorText, formatTime, isBackendOff } from './view.ts'
+import { errorText, formatTime, isBackendOff, isBackendUnavailable } from './view.ts'
 import type { ReactNode } from 'react'
 import type { Translate } from './translate.ts'
 import type { CredentialItem } from './types.ts'
@@ -28,6 +28,7 @@ export function CredentialsPanel({ t, vault }: CredentialsPanelProps) {
   const { creds, credsPhase, credsError, credItems, filteredCreds, search, revealed, busy, refreshing } = vault
   const { writable, writeReason, stateValue } = vault
   const backendOff = isBackendOff(stateValue)
+  const backendUnavailable = isBackendUnavailable(stateValue)
 
   const cell = (labelKey: string, content: ReactNode, extraClass?: string) => (
     <div className={`dsh-cv-cell${extraClass === undefined ? '' : ` ${extraClass}`}`} role="cell">
@@ -162,6 +163,18 @@ export function CredentialsPanel({ t, vault }: CredentialsPanelProps) {
         <div className="dsh-cv-empty" data-cv-backend="local">
           <p className="dsh-cv-empty-title">{t('backendOffTitle')}</p>
           <p className="dsh-cv-empty-hint">{t('backendOffHint')}</p>
+        </div>
+      )
+    }
+    if (backendUnavailable) {
+      // 没有任何可用后端（backend: vaultwarden 但建不起来）：不拿空列表冒充「还没有凭证」（L2）。
+      return (
+        <div className="dsh-cv-empty" data-cv-backend="none" role="alert">
+          <p className="dsh-cv-empty-title">{t('backendUnavailableTitle')}</p>
+          <p className="dsh-cv-empty-hint">{t('errVaultwardenUnavailable')}</p>
+          <button type="button" className="ds-btn" onClick={() => void vault.refreshAll()}>
+            {t('retry')}
+          </button>
         </div>
       )
     }

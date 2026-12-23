@@ -77,9 +77,9 @@ export const PROFILE = 'web'
 
 /**
  * 现役装配：**只有装配包 `dsh-harness`**（key 是 packages/ 下的目录名）。
- * CR2 删掉最后一个旧包 `dsh-credentials-vaultwarden` 后，十个页面（设计系统、架构建模、
- * Memory 四页、凭证库、技能 / 技能预设、插件更新）全是随 `dsh-harness` 模块清单装配的
- * 模块页面；`packages/` 下没有别的插件包要装，也不再有旧插件槽页面。
+ * CR2 删掉最后一个旧包 `dsh-credentials-vaultwarden`、ME4 删掉 `dsh-horon` 后，12 个页面
+ * （设计系统、架构建模、Memory 六页、凭证库、技能 / 技能预设、插件更新）全是随 `dsh-harness`
+ * 模块清单装配的模块页面；`packages/` 下没有别的插件包要装，也不再有旧插件槽页面。
  */
 export const PACKAGES = ['dsh-harness']
 
@@ -296,15 +296,18 @@ export async function startMockVault() {
 /**
  * 把假 Vaultwarden 的配置写进隔离 profile 的用户层补丁（配给凭证门面行 `harness-credentials`）。
  *
- * 装配口径（CR2 起）：十个页面**全部是模块页面**（`dsh-harness` 的注册表驱动：design-system、
- * archify-projects、horon 四页、credentials-vaultwarden、context-domains 两页、plugin-updater），
+ * 装配口径（CR2 起）：12 个页面**全部是模块页面**（`dsh-harness` 的注册表驱动：design-system、
+ * archify-projects、horon 六页、credentials-vaultwarden、context-domains 两页、plugin-updater），
  * 所以现役装配只装 `dsh-harness`。旧插件包都已删掉、不再装（否则同前缀路由会让 DSH webserver
  * 报 `duplicate prefix route` 直接起不来，CT2 检查在基线提交上复现过）。
  *
- * 为什么仍然起假 Vaultwarden：
- *   - 凭证库页要看「已连接」（`state: ready`），而不是「未配置」/「Vaultwarden 后端未启用」；
- *   - DSH 启动早期的 `authentication-token` 行要靠 credentials 生成 browser-session 令牌，
- *     没有可用凭证时 DSH **不会**打印带 `?token=` 的地址（实测如此）。
+ * 为什么仍然写一份 Vaultwarden 用户层补丁（K13 的口径；默认 local 由 check-isolated 覆盖）：
+ *   - 凭证库页要看「已连接」（`state: ready`）与连接设置里的账号/地址，而不是默认的
+ *     「未配置 / Vaultwarden 后端未启用」——后者（默认装配、无用户层补丁）由
+ *     `tools/harness-manifest/check-isolated.mjs` 端到端覆盖；
+ *   - 注意：**不配**这份补丁 DSH 也能启动并打印带 `?token=` 的地址（默认 local 后端同样提供
+ *     `credentials` 服务，`authentication-token` 行照常工作）——之前注释里「不配就不会打印 token」
+ *     的说法是错的，已删。
  *
  * 为什么要写 `backend: vaultwarden`：门面行 `harness-credentials` 的默认后端是 `local`
  * （DSH 内置文件凭证）——只配 serverUrl/account/password 三项**不会**自动切到 Vaultwarden，
@@ -319,7 +322,7 @@ export async function writeProfileConfig(profileDir, mock) {
   const patch = [
     '# K13 页面测试：给凭证门面行 harness-credentials 配本地假 Vaultwarden（隔离 profile，假账号）。',
     '# 门面行的默认后端是 local；只配三个连接字段不会切后端，必须显式写 backend: vaultwarden。',
-    '# 不配这些时 DSH 的 authentication-token 行拿不到 credentials，不会打印带 ?token= 的地址。',
+    '# 不配这些（默认装配）时 DSH 也能启动并打印带 ?token= 的地址（走内置 local 后端）；',
     '- id: harness-credentials',
     '  name: dsh-harness/credentials',
     '  config:',

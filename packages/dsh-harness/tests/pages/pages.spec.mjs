@@ -611,8 +611,12 @@ for (const pageSpec of TEST_PAGES) {
 }
 
 // ── 4. 默认装配自洽：只装 dsh-harness，凭证门面行生效、内置 credentials 行被停用 ──
+// 环境里有 `harness-credentials` 的 vaultwarden 用户层补丁（`beforeAll` 的 `writeProfileConfig`）；
+// 这一条断言的是装配层（bundle patch / 启动日志 / registry），不受补丁影响。无补丁的默认 local
+// 装配下凭证库页的端到端（「Vaultwarden 后端未启用」+ state backend local）由
+// `tools/harness-manifest/check-isolated.mjs` 覆盖（见本目录 README「与其它脚本的分工」）。
 test('默认装配自洽：只装 dsh-harness，凭证门面行 harness-credentials ACTIVE，日志无未激活/重复注册', async () => {
-  // 1) 只装装配包：十个页面（含凭证库）全是 `dsh-harness` 的模块页面，旧插件包一个都不装。
+  // 1) 只装装配包：12 个页面（含凭证库）全是 `dsh-harness` 的模块页面，旧插件包一个都不装。
   const installed = state.env.installed.map((entry) => entry.packageName)
   expect(installed, '现役装配只应装 dsh-harness（旧插件包都已删）').toEqual(['dsh-harness'])
 

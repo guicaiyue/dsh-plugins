@@ -9,7 +9,7 @@
  * 样子，而是直接说「Vaultwarden 后端未启用」+ 怎么开（`backendOffHint`）。
  */
 import { Modal } from './Modal.tsx'
-import { errorText, formatTime, isBackendOff, stateClass, stateLabel } from './view.ts'
+import { errorText, formatTime, isBackendOff, isBackendUnavailable, stateClass, stateLabel } from './view.ts'
 import type { ReactNode } from 'react'
 import type { Translate } from './translate.ts'
 import type { VaultController } from './useVault.ts'
@@ -39,7 +39,16 @@ export function SettingsDialog({ t, vault }: SettingsDialogProps) {
   const refs = String(value !== null && typeof counts.refs === 'number' ? counts.refs : 0)
   const records = String(value !== null && typeof counts.records === 'number' ? counts.records : 0)
   const backendOff = isBackendOff(value)
-  const backendText = backendOff ? t('backendLocal') : t('backendVaultwarden')
+  const backendUnavailable = isBackendUnavailable(value)
+  // 三条边界分开写（L2）：local / vaultwarden / 没有可用后端（`backend: null`）/ 状态还没读到（value === null）。
+  const backendText =
+    value === null
+      ? t('unknown')
+      : backendOff
+        ? t('backendLocal')
+        : backendUnavailable
+          ? t('backendUnavailableTitle')
+          : t('backendVaultwarden')
 
   const row = (key: string, label: string, content: ReactNode, extraClass?: string) => (
     <div key={key} className="dsh-cv-row">
@@ -97,6 +106,7 @@ export function SettingsDialog({ t, vault }: SettingsDialogProps) {
         {row('legacy', t('legacy'), legacyText)}
         {lastError}
         {backendOff ? <p className="dsh-cv-hint">{t('backendOffHint')}</p> : null}
+        {backendUnavailable ? <p className="dsh-cv-hint">{t('errVaultwardenUnavailable')}</p> : null}
       </div>
       <div className="ds-card dsh-cv-stack">
         <button

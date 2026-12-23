@@ -80,7 +80,7 @@ dsh plugin --profile web add link:/absolute/path/to/dsh-plugins/packages/<包目
 
 > 不推荐从 git 源码装带构建步骤的包（`dsh-harness` 的 `lib/`、`dist/` 不进仓库，先 `nx run dsh-harness:build`）。
 
-> **凭证（`modules/credentials`）注意**：Vaultwarden 后端**默认关**——装配包里的常开行 `harness-credentials` 默认 `backend: local`，用 DSH 内置 `LocalCredentialProvider`（`$DSH_HOME/.credentials.yaml`）；只有把 `backend` 配成 `vaultwarden` **并**配齐 `serverUrl`/`account`/`password` 才切到 Vaultwarden（状态目录 `$DSH_HOME/state/credentials-vaultwarden/`）。这行占住 `credentials` 服务名，而 bundle 补丁（模块清单 `disableRows`）已经停用了内置 `credentials` 行，所以停用这一行/整个 bundle 就等于没有凭证 provider——回退请改 `backend: local`；`password` 明文写在 profile `cordis.patch.yml` 中且 `dsh --dump-config` 可见。详见[模块 README](modules/credentials/README.md)。
+> **凭证（`modules/credentials`）注意**：Vaultwarden 后端**默认关**——装配包里的常开行 `harness-credentials` 默认 `backend: local`，用 DSH 内置 `LocalCredentialProvider`（`$DSH_HOME/.credentials.yaml`）；只有把 `backend` 配成 `vaultwarden` **并**配齐 `serverUrl`/`account`/`password` 才切到 Vaultwarden（状态目录 `$DSH_HOME/state/credentials-vaultwarden/`）。这行占住 `credentials` 服务名，bundle 补丁（模块清单 `disableRows`）停用了内置 `credentials` 行。回退：改 `backend: local`（或删字段）立刻回内置 local 凭证；卸载/移除整个装配包则 bundle 补丁失效、DSH 内置 `credentials` 行恢复启用（回到内置 local credentials）；**停用 `harness-credentials` 这一行**（补丁仍在停内置行）才会没有任何凭证 provider。`password` 明文写在 profile `cordis.patch.yml` 中且 `dsh --dump-config` 可见。详见[模块 README](modules/credentials/README.md)。
 
 ### 自更新（GitHub Releases，不走 npm）
 
