@@ -1,0 +1,15 @@
+假 Release 服务：http://127.0.0.1:39595
+从本地假 Release 安装 0.1.0：dsh plugin add http://127.0.0.1:39595/releases/download/dsh-harness-v0.1.0/dsh-harness-0.1.0.tgz
+plugin add 输出尾行： | Done in 79ms using pnpm v12.16.1
+profile dependencies={"dsh-harness":"http://127.0.0.1:39595/releases/download/dsh-harness-v0.1.0/dsh-harness-0.1.0.tgz"}
+profile bundles=["@deepseek-ai/dsh-base","@deepseek-ai/dsh-web-app","dsh-harness"]
+dump-config 里 apiBase：有
+DSH 已启动：http://127.0.0.1:13210/?token=<redacted>
+更新前 state：HTTP 200 installed=0.1.0 latest=0.2.0 status=update action=update sourceKind=release source=http://127.0.0.1:39595/releases/download/dsh-harness-v0.1.0/dsh-harness-0.1.0.tgz
+POST /api/plugin-updater/update → HTTP 200 ok=true results=[{"status":"updated","name":"dsh-harness","from":"0.1.0","to":"0.2.0","sourceUrl":"http://127.0.0.1:39595/releases/download/dsh-harness-v0.2.0/dsh-harness-0.2.0.tgz","result":{"application":"applied","enabled":true,"stage":"enable","changed":true,"warnings":[]}}]
+更新后 state：HTTP 200 installed=0.2.0 latest=0.2.0 status=current action=null source=http://127.0.0.1:39595/releases/download/dsh-harness-v0.2.0/dsh-harness-0.2.0.tgz
+更新后 profile dependencies={"dsh-harness":"http://127.0.0.1:39595/releases/download/dsh-harness-v0.2.0/dsh-harness-0.2.0.tgz"}
+console error 数=0
+假 Release 服务收到请求=["HEAD /releases/download/dsh-harness-v0.1.0/dsh-harness-0.1.0.tgz","GET /releases/download/dsh-harness-v0.1.0/dsh-harness-0.1.0.tgz","HEAD /releases/download/dsh-harness-v0.1.0/dsh-harness-0.1.0.tgz","GET /releases/download/dsh-harness-v0.1.0/dsh-harness-0.1.0.tgz","GET /repos/guicaiyue/dsh-plugins/releases?per_page=100","GET /repos/guicaiyue/dsh-plugins/releases?per_page=100","HEAD /releases/download/dsh-harness-v0.2.0/dsh-harness-0.2.0.tgz","GET /releases/download/dsh-harness-v0.2.0/dsh-harness-0.2.0.tgz","HEAD /releases/download/dsh-harness-v0.2.0/dsh-harness-0.2.0.tgz","GET /releases/download/dsh-harness-v0.2.0/dsh-harness-0.2.0.tgz","GET /repos/guicaiyue/dsh-plugins/releases?per_page=100"]
+真 DSH 更新动作：PASS
+清理后端口 13210 监听：空

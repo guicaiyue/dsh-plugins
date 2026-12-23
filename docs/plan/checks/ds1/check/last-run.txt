@@ -1,0 +1,272 @@
+DS1 检查 · run-check.sh
+repo=/home/xirizhi/work/worktrees/dsh-plugins/ds1  tmp=/home/xirizhi/work/tmp/2026-12-23/chk-ds1  2026-12-23T23:55:54+08:00
+
+==================== probe1 只做自更新
+(node:1000223) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/host/config.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS  缺省受管清单只有 dsh-harness 一条 — managed=[{"dir":"dsh-harness","name":"dsh-harness","pack":"dsh-harness"}] warnings=[]
+PASS  旧 8 包 managed 配置：全部忽略并逐条 warn，受管清单仍只有本包 — warnings=["managed entry @xirizhi/dsh-leftpanel ignored: distribution only updates dsh-harness","managed entry dsh-context-domains ignored: distribution only updates dsh-harness","managed entry dsh-archify-projects ignored: distribution only updates dsh-harness","managed entry dsh-horon ignored: distribution only updates dsh-harness","managed entry dsh-cockpit ignored: distribution only updates dsh-harness","managed entry dsh-design-system ignored: distribution only updates dsh-harness","managed entry @xirizhi/dsh-credentials-vaultwarden ignored: distribution only updates dsh-harness","managed entry @xirizhi/dsh-mobile-plugin ignored: distribution only updates dsh-harness","managed list has no dsh-harness entry, using the built-in self entry"]
+PASS  旧配置混入本包条目：只留归一化后的本包一条 — warnings=["managed entry @xirizhi/dsh-harness normalized to dsh-harness/dsh-harness/dsh-harness","managed entry @xirizhi/dsh-leftpanel ignored: distribution only updates dsh-harness"]
+PASS  managed 为空/非法/重复：退回内置自条目并 warn — empty/invalid/duplicate 都退回本包一条
+PASS  旧 8 包 managed 配置下：state 只有 dsh-harness 一行，listBundles 只问本包 — warns=9 条（其中 ignored=8）
+PASS  别包选择器一律 unknown managed plugin（无逃生口） — 5 个别包选择器全部拒绝，installBundle 0 次
+PASS  本包可检查可更新（旧配置下也能把 dsh-harness 升上去） — spec=https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-harness-v0.2.0/dsh-harness-0.2.0.tgz
+PASS  用户可见文案（UPDATER_MESSAGES 全部 zh/en、PACKAGE_COPY、页面 JSX 文本）没有「不更新自己 / 其它插件」残留 — 检查 50 条文案 × 2 语 + 两个组件
+PASS  宿主源码（去注释）没有旧八包名；测试用旧包名只作「被忽略」的夹具 — 源码 0 处旧包名；7/9 个测试文件把旧包名当「必须被忽略」的夹具
+PASS  构建产物（宿主 distribution.js、页面块）的字符串字面量里没有「其它插件 / 不更新自己 / 旧八包名」 — 检查 2 个构建产物的全部字符串字面量
+PASS  旧包 dsh-plugin-updater 仍保留旧八包清单与「不更新自己」规则（对照，说明 DS1 未动旧包） — 旧包 DEFAULT_MANAGED=8 条，且不含自己
+
+probe1: ALL PASS
+---- probe1 只做自更新 exit=0
+==================== probe2 假 Release（检查+更新，经真实 HTTP handler）
+(node:1000245) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/host/updater.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS  假 Release：GET /state 解析最新版（跳过草稿/预发布/别包），POST /update 走 installBundle 并落盘 — 检查→0.2.0（asset dsh-harness-0.2.0.tgz）；更新→updated 0.1.2→0.2.0；落盘 chk-ds1-ok-LFNcjV/dsh-harness/0.2.0
+PASS  假 Release：只有 dsh-harness-latest 别名标签时仍能解析并安装（版本化资产名） — 别名标签解析 → assetUrl=http://127.0.0.1:34203/releases/download/dsh-harness-latest/dsh-harness-0.2.0.tgz，安装成功
+PASS  假 Release：没有本包 Release 时 state 报 unavailable，POST /update 返回 failed 且不落文件 — state.status=unavailable；update → failed: no GitHub Release tarball available for dsh-harness
+PASS  假 Release 负向：资产 404 与内容被篡改都原样报错、不落文件；还原后同一调用变绿 — 404 → download failed: HTTP 404；篡改 → checksum mismatch: expected sha256:ef9d2f044426266e0663c655bacc039f478a273ef8584b97c4e607c02dbe3fd5, got sha256:0a31558bf9c5fe3385cbef8c9009c2093ce38ca844ccae487008bda8b0fe56e2；还原 → updated
+PASS  POST /api/plugin-updater/update：方法/JSON/参数校验与错误码 — GET→405；坏 JSON→400 invalid-body；8 种缺参 body→400 invalid-request；别包→200 ok=false failed；all=true→只更本包
+PASS  registerHttp：state（GET/POST）+ update（POST）都注册到 connection.fetch；缺 connection 不抛错 — 注册 GET/POST /api/plugin-updater/state + POST /api/plugin-updater/update
+PASS  真 DSH 的 installBundle 契约：URL 当 tarball spec、pnpm add、expected 校验 name@version、enabled、already-installed — 5 条契约都在；真 DSH 源码里没有 sha256/checksum 校验（DS1 的 sha256 校验是测试里假 manager 做的，不是产品代码做的）
+
+probe2: ALL PASS
+---- probe2 假 Release（检查+更新，经真实 HTTP handler） exit=0
+==================== probe3 反向验证（我自己重做的 4 组红→绿）
+== 0. 干净副本（git archive HEAD）
+-- 基线（未改）
+ℹ tests 47 ℹ pass 47 ℹ fail 0 ℹ skipped 0 ℹ todo 0 exit=0
+-- 变异：删掉 latestFromRelease 的草稿过滤
+ℹ tests 47 ℹ pass 46 ℹ fail 1 ℹ skipped 0 ℹ todo 0 exit=1
+  红: failing tests:
+  红: versioned tag：预发布默认跳过、非法版本/草稿/别的目录都返回 null (1.62652ms)
+   红（预期）
+-- 还原后
+ℹ tests 47 ℹ pass 47 ℹ fail 0 ℹ skipped 0 ℹ todo 0 exit=0
+-- 变异：两道草稿过滤一起失效（假 Release e2e 的「跳过草稿 0.3.0」）
+ℹ tests 47 ℹ pass 42 ℹ fail 5 ℹ skipped 0 ℹ todo 0 exit=1
+  红: 假 Release 反向：资产 404 与内容被篡改都原样报错，安装目录不落文件 (10.729134ms)
+  红: 假 Release：检查更新解析最新版，安装更新下载 dsh-harness-<version>.tgz 并校验后写回安装目录 (47.637647ms)
+  红: 检查更新解析：假 Release 清单里挑出最新版并跳过草稿/预发布 (1.441148ms)
+  红: collectLatestReleases：多插件各取最新，同版本优先版本化 tag，忽略草稿与未知项 (1.355943ms)
+  红: failing tests:
+  红: versioned tag：预发布默认跳过、非法版本/草稿/别的目录都返回 null (1.805752ms)
+   红（预期）
+-- 还原后
+ℹ tests 47 ℹ pass 47 ℹ fail 0 ℹ skipped 0 ℹ todo 0 exit=0
+-- 变异：删掉 updatePackage 的「本地 link 安装不覆盖」保护
+ℹ tests 47 ℹ pass 45 ℹ fail 2 ℹ skipped 0 ℹ todo 0 exit=1
+  红: failing tests:
+  红: state: installed npm 0.1.4 sees 0.1.5 update; missing is installable; local is protected (4.092717ms)
+  红: updatePackage：未知/本地/无 Release/缺 manager/已最新/领先/版本未知/未安装 (1.653751ms)
+   红（预期）
+-- 还原后
+ℹ tests 47 ℹ pass 47 ℹ fail 0 ℹ skipped 0 ℹ todo 0 exit=0
+-- 变异：删掉旧 managed 里非本包条目的忽略分支
+ℹ tests 47 ℹ pass 45 ℹ fail 2 ℹ skipped 0 ℹ todo 0 exit=1
+  红: 只做自更新：默认受管清单只有 dsh-harness；旧 managed 配置塞不回别包；自身可检查可更新 (2.808359ms)
+  红: config：缺省只受管本合包 dsh-harness；旧 managed 列表被忽略并 warn；非法值回落 (1.465655ms)
+  红: failing tests:
+   红（预期）
+-- 还原后
+ℹ tests 47 ℹ pass 47 ℹ fail 0 ℹ skipped 0 ℹ todo 0 exit=0
+
+probe3: ALL PASS
+---- probe3 反向验证（我自己重做的 4 组红→绿） exit=0
+==================== probe4 地界/旧包未动/契约守卫/清单/测试
+== 1. 旧包 packages/dsh-plugin-updater 一行未改
+PASS  git diff 858f5a2..HEAD -- packages/dsh-plugin-updater 为空；树对象 e6c775bfa4123e858b1499ec4f3424541bda703d
+== 2. 改动路径是否都在 DS1 地界内
+   改动文件数：68
+PASS  全部改动都在 DS1 任务书列出的路径内（含 BLOCKED 报备的 entry.test.mjs）
+PASS  只读区未改：tools/contract-guard
+PASS  只读区未改：tools/baseline
+PASS  只读区未改：tools/harness-manifest
+PASS  只读区未改：libs/kernel
+PASS  只读区未改：libs/ui
+PASS  只读区未改：modules/shell
+PASS  只读区未改：modules/memory
+PASS  只读区未改：packages/dsh-plugin-updater
+== 3. 契约守卫：41 条不可变标识
+PASS  contract-guard check exit=0，OK 41 条（contract-guard: 扫描根 packages, modules, libs；源码文件 866 个）
+   plugin-updater 相关条目（source 仍指向旧包，旧包未删所以仍通过）：
+     104:      "id": "route.plugin-updater.state",
+     108-        "file": "packages/dsh-plugin-updater/lib/http.js",
+     109-        "line": 3
+     416:      "id": "cockpit.page.plugin-updater",
+     420-        "file": "packages/dsh-plugin-updater/client/client.js",
+     421-        "line": 735
+     533:      "id": "tool.plugin_updater",
+     537-        "file": "packages/dsh-plugin-updater/lib/tool.js",
+     538-        "line": 5
+     639:      "id": "package.dsh-plugin-updater",
+     643-        "file": "packages/dsh-plugin-updater/package.json",
+     644-        "line": 2
+   新路由 /api/plugin-updater/update 不在契约清单（新增对外面，未进冻结组）
+   dsh-api 清单只统计 ctx.inject/service/event/slot/page，不含 HTTP 路由（新路由未进清单，属预期）
+== 4. 清单与构建
+PASS  manifest:check exit=0
+PASS  dsh-harness build exit=0：harness build ok: lib/index.js + 4 个模块行入口；dist 入口 client.js + 块 client.DesignSystemPage.js, client.MemoryPage.js, client.PluginUpdaterPage.js；页面 3 个，require.async 3 处
+== 5. 类型检查与测试（模块 47 / 旧包 34）
+PASS  harness typecheck exit=0
+PASS  mod-distribution:test ℹ tests 47 ℹ pass 47 ℹ fail 0 ℹ skipped 0 ℹ todo 0 
+PASS  dsh-plugin-updater:test ℹ tests 34 ℹ pass 34 ℹ fail 0 ℹ skipped 0 ℹ todo 0 
+== 6. 测试里没有 skip/todo/only
+PASS  两个测试目录都没有 skip/todo/only
+== 7. entry.test.mjs 的同步改动（相对基线）
+     -    pagesOf(ALL_MODULES.find((id) => id !== 'shell')).map((page) => page.key).sort(),
+     +    ALL_PAGES.filter((page) => page.moduleId !== 'shell')
+     +      .map((page) => page.key)
+     +      .sort(),
+     -  const expected = [...ALL_PAGES.map((page) => ({ key: page.key, order: page.order })), legacy]
+     -    .sort((a, b) => a.order - b.order || a.key.localeCompare(b.key))
+     +  // 排序与驾驶舱合并页面时同口径：order → label → key（同 order 时按标签排，不只是 key）
+     +  const expected = [
+     +    ...ALL_PAGES.map((page) => ({ key: page.key, order: page.order, label: page.label })),
+     +    legacy,
+     +  ]
+     +    .sort((a, b) => a.order - b.order || a.label.localeCompare(b.label) || a.key.localeCompare(b.key))
+== 7b. 其它门禁（eslint / 设计三件 / deps / boundaries / 契约报告同步）
+PASS  eslint modules exit=0
+PASS  设计 lint exit=0
+PASS  设计 baseline --check exit=0
+PASS  设计 tokens audit exit=0
+PASS  contract-guard report --check exit=0
+PASS  workspace-tools:deps exit=0
+PASS  workspace-tools:boundaries exit=0
+PASS  两个测试目录都不引用 DSH_HOME / ~/.dsh / homedir（测试只写系统 tmpdir）
+== 8. 基线文件（wp/ds1 未改 tools/baseline；合入后由主会话加 mod-distribution）
+PASS  wp/ds1 没动 tools/baseline（按 M2 规矩归主会话）
+   refactor/harness(00fc823) 里的基线：[{"name":"dsh-context-domains","tests":83,"passed":83,"failed":0,"skipped":0},{"name":"dsh-horon","tests":360,"passed":360,"failed":0,"skipped":0},{"name":"dsh-plugin-updater","tests":34,"passed":34,"failed":0,"skipped":0},{"name":"dsh-credentials-vaultwarden","tests":110,"passed":110,"failed":0,"sk
+
+probe4: ALL PASS
+---- probe4 地界/旧包未动/契约守卫/清单/测试 exit=0
+==================== probe5 隔离 DSH（13210，只装 dsh-harness）
+假 Release 服务：http://127.0.0.1:36655
+profile bundles=["@deepseek-ai/dsh-base","@deepseek-ai/dsh-web-app","dsh-harness","ds1-probe"]
+dump-config 里 apiBase=http://127.0.0.1:36655：有
+DSH 已启动：http://127.0.0.1:13210/?token=<redacted>
+探针 tools.names=["plugin_updater","team_task_create","team_task_get","team_task_list","team_task_update"]
+未认证 GET /api/plugin-updater/state → HTTP 401
+未认证 POST /api/plugin-updater/update → HTTP 401
+注册表 distribution.pages=[{"slot":"cockpit.page","key":"plugin-updater","label":"插件更新","order":40,"component":"src/client/PluginUpdaterPage.tsx","export":"PluginUpdaterPage"}] activeModules=["distribution","memory","shell"]
+[zh] 驾驶舱标签=["设计系统","插件更新","Memory"]
+[zh] 页面标题="插件更新"
+[zh] 受管行 data-status="local" 文本="DSH Harness 合包 本地安装 dsh-harness 一个补丁把各业务模块的宿主行插进去，一个浏览器模块把它们的页面登记进驾驶舱。 已安装 0.0.0 Release 0.2.0 来源：本地路径 发布于 2026/12/23 本地 link / 路径安装，不会被 GitHub Release 覆盖"
+[zh] 点「检查更新」后假服务 releases 请求数 1 → 2；受管行仍显示="DSH Harness 合包 本地安装 dsh-harness 一个补丁把各业务模块的宿主行插进去，一个浏览器模块把它们的页面登记进驾驶舱。 已安装 0.0.0 Release 0.2.0 来源：本地路径 发布于 2026/12/23 本地"
+认证 GET /api/plugin-updater/state → HTTP 200 ok=true packages=1 latest=0.2.0
+认证 POST /api/plugin-updater/update → HTTP 200 ok=false results=[{"status":"failed","name":"dsh-harness","error":"dsh-harness is installed from a local path; refusing to overwrite it"}]
+[zh] console error 数=0
+[en-US] html lang="en"
+[en-US] 驾驶舱标签=["Design system","Plugin updates","Memory"]
+[en-US] 页面标题="Plugin updates"
+[en-US] 受管行文本="DSH Harness bundle Local install dsh-harness One patch inserts every module host row; one browser module registers their pages in the cockpit. Installed 0.0.0 Release 0.2.0 Source: local path Published 12/23/2026 Installed from a local link"
+[en-US] console error 数=0
+隔离 DSH 实测：PASS
+清理后端口 13210 监听：空
+---- probe5 隔离 DSH（13210，只装 dsh-harness） exit=0
+==================== probe6 locale 注册与共享块实验
+== 0. 基线（没加 install.ts）
+== 基线 harness 测试
+   summary: ℹ tests 30 ℹ pass 30 ℹ fail 0 ℹ skipped 0 
+   exit=0
+   failing:
+   dist 文件: client.DesignSystemPage.js client.DesignSystemPage.js.map client.js client.js.map client.MemoryPage.js client.MemoryPage.js.map client.PluginUpdaterPage.js client.PluginUpdaterPage.js.map 
+== A. 加 install.ts（引 shared/messages.ts）+ client.inject=['locale']
+   build exit=0；dist 文件: client.DesignSystemPage.js client.DesignSystemPage.js.map client.js client.js.map client.MemoryPage.js client.MemoryPage.js.map client.messages.js client.messages.js.map client.PluginUpdaterPage.js client.PluginUpdaterPage.js.map 
+   build 输出提到 client.messages.js
+== A: harness 测试（install.ts 引共享文案）
+   summary: ℹ tests 30 ℹ pass 18 ℹ fail 12 ℹ skipped 0 
+   exit=1
+   failing:
+     ✖ 产物没有打进第二份 React，React 从宿主模块表 require (1.983062ms)
+     ✖ 单页登记抛错不中断其余页面（每页各自 try/catch；故意让**第一个**页面抛错，后面还有页面） (0.734577ms)
+     ✖ 登记组件只渲染 PageHost：块没回来前显示加载占位，不出现页面 DOM (0.790616ms)
+     ✖ 根行不活跃：一页都不登记、一个页面块都不请求 (0.651774ms)
+     ✖ 关掉模块行：它的页面不被登记、块不被请求；其它模块照常 (0.77299ms)
+     ✖ 可重入：dispose 后登记清空；再次 apply 不重复注入、状态重建、左侧面板只挂一次 (0.622768ms)
+     ✖ 首屏只引入口：入口块只取 react；apply 之后一个页面块都没请求 (4.431147ms)
+     ✖ 双来源：模块页与旧插件槽页同时进标签栏（按 order 排）；关模块行只掉模块页 (0.719388ms)
+     ✖ 双来源：同 key 冲突时插槽/旧插件优先；入口跳过该模块页并 warn，其余页面照常登记 (0.728526ms)
+     ✖ 页面标签走 locale（驾驶舱合并页面时本地化）：en 下是 Design system，内核表没有的退回 label (1.311993ms)
+     ✖ 页面块按需：只有渲染某页时才知道它自己的块（一次一页） (0.832392ms)
+     ✖ 注册表读不到：不抛错、不登记页面，只 warn (0.740374ms)
+     >   Error: unexpected require('./client.messages.js')
+     >   Error: unexpected require('./client.messages.js')
+     >   Error: unexpected require('./client.messages.js')
+     >   Error: unexpected require('./client.messages.js')
+     >   Error: unexpected require('./client.messages.js')
+   --- 只跑 K6 产物测试（tools/harness-manifest/test）
+   bundle.test exit=1；ℹ tests 9 ℹ pass 8 ℹ fail 1 
+     ✖ 产物没有打进第二份 React，React 从宿主模块表 require (1.748614ms)
+     ✖ failing tests:
+   --- 只跑入口行为测试（packages/dsh-harness/test）
+   entry/kernel.test exit=1；ℹ tests 21 ℹ pass 10 ℹ fail 11 
+     ✖ 单页登记抛错不中断其余页面（每页各自 try/catch；故意让**第一个**页面抛错，后面还有页面） (1.299246ms)
+     ✖ 登记组件只渲染 PageHost：块没回来前显示加载占位，不出现页面 DOM (0.662606ms)
+     ✖ 根行不活跃：一页都不登记、一个页面块都不请求 (0.847655ms)
+     ✖ 关掉模块行：它的页面不被登记、块不被请求；其它模块照常 (1.0268ms)
+     ✖ 可重入：dispose 后登记清空；再次 apply 不重复注入、状态重建、左侧面板只挂一次 (0.578239ms)
+     ✖ 首屏只引入口：入口块只取 react；apply 之后一个页面块都没请求 (3.178469ms)
+== A2. 共享块版本进隔离 DSH（看 DSH 模块表是否真只认入口块+页面块）
+   probe5(共享块) exit=0
+   [zh] 页面标题="插件更新"
+   [zh] 受管行 data-status="local" 文本="DSH Harness 合包 本地安装 dsh-harness 一个补丁把各业务模块的宿主行插进去，一个浏览器模块把它们的页面登记进驾驶舱。 已安装 0.0.0 Release 0.2.0 来源：本地路径 发布于 2026/12/23 本地 link / 路径安装，不会被 GitHub Release 覆盖"
+   [zh] console error 数=0
+   [en-US] 页面标题="Plugin updates"
+   [en-US] console error 数=0
+   隔离 DSH 实测：PASS
+   清理后端口 13210 监听：空
+== B. install.ts 改成内联字典（不引 shared/messages.ts）
+   build exit=0；dist 文件: client.DesignSystemPage.js client.DesignSystemPage.js.map client.js client.js.map client.MemoryPage.js client.MemoryPage.js.map client.PluginUpdaterPage.js client.PluginUpdaterPage.js.map 
+== B: harness 测试（install.ts 内联文案）
+   summary: ℹ tests 30 ℹ pass 30 ℹ fail 0 ℹ skipped 0 
+   exit=0
+   failing:
+== C. 还原后
+== C: 还原后 harness 测试
+   summary: ℹ tests 30 ℹ pass 30 ℹ fail 0 ℹ skipped 0 
+   exit=0
+   failing:
+
+probe6 完成，输出在 /home/xirizhi/work/tmp/2026-12-23/chk-ds1/probe6-locale.txt
+---- probe6 locale 注册与共享块实验 exit=0
+==================== probe7 真 DSH 更新动作（真 pluginManager.installBundle）
+假 Release 服务：http://127.0.0.1:39595
+从本地假 Release 安装 0.1.0：dsh plugin add http://127.0.0.1:39595/releases/download/dsh-harness-v0.1.0/dsh-harness-0.1.0.tgz
+plugin add 输出尾行： | Done in 79ms using pnpm v12.16.1
+profile dependencies={"dsh-harness":"http://127.0.0.1:39595/releases/download/dsh-harness-v0.1.0/dsh-harness-0.1.0.tgz"}
+profile bundles=["@deepseek-ai/dsh-base","@deepseek-ai/dsh-web-app","dsh-harness"]
+dump-config 里 apiBase：有
+DSH 已启动：http://127.0.0.1:13210/?token=<redacted>
+更新前 state：HTTP 200 installed=0.1.0 latest=0.2.0 status=update action=update sourceKind=release source=http://127.0.0.1:39595/releases/download/dsh-harness-v0.1.0/dsh-harness-0.1.0.tgz
+POST /api/plugin-updater/update → HTTP 200 ok=true results=[{"status":"updated","name":"dsh-harness","from":"0.1.0","to":"0.2.0","sourceUrl":"http://127.0.0.1:39595/releases/download/dsh-harness-v0.2.0/dsh-harness-0.2.0.tgz","result":{"application":"applied","enabled":true,"stage":"enable","changed":true,"warnings":[]}}]
+更新后 state：HTTP 200 installed=0.2.0 latest=0.2.0 status=current action=null source=http://127.0.0.1:39595/releases/download/dsh-harness-v0.2.0/dsh-harness-0.2.0.tgz
+更新后 profile dependencies={"dsh-harness":"http://127.0.0.1:39595/releases/download/dsh-harness-v0.2.0/dsh-harness-0.2.0.tgz"}
+console error 数=0
+假 Release 服务收到请求=["HEAD /releases/download/dsh-harness-v0.1.0/dsh-harness-0.1.0.tgz","GET /releases/download/dsh-harness-v0.1.0/dsh-harness-0.1.0.tgz","HEAD /releases/download/dsh-harness-v0.1.0/dsh-harness-0.1.0.tgz","GET /releases/download/dsh-harness-v0.1.0/dsh-harness-0.1.0.tgz","GET /repos/guicaiyue/dsh-plugins/releases?per_page=100","GET /repos/guicaiyue/dsh-plugins/releases?per_page=100","HEAD /releases/download/dsh-harness-v0.2.0/dsh-harness-0.2.0.tgz","GET /releases/download/dsh-harness-v0.2.0/dsh-harness-0.2.0.tgz","HEAD /releases/download/dsh-harness-v0.2.0/dsh-harness-0.2.0.tgz","GET /releases/download/dsh-harness-v0.2.0/dsh-harness-0.2.0.tgz","GET /repos/guicaiyue/dsh-plugins/releases?per_page=100"]
+真 DSH 更新动作：PASS
+清理后端口 13210 监听：空
+---- probe7 真 DSH 更新动作（真 pluginManager.installBundle） exit=0
+==================== probe8 合并态（refactor/harness）复跑
+PASS 合并态构建（00fc823）
+PASS dsh-harness:test（tools/harness-manifest/test + packages/dsh-harness/test）：ℹ tests 30 ℹ pass 30 ℹ fail 0 ℹ skipped 0 ℹ todo 0 
+PASS mod-distribution:test：ℹ tests 47 ℹ pass 47 ℹ fail 0 ℹ skipped 0 ℹ todo 0 
+PASS dsh-plugin-updater:test：ℹ tests 34 ℹ pass 34 ℹ fail 0 ℹ skipped 0 ℹ todo 0 
+== 合并态 entry.test.mjs 是否同时带 CT1 与 DS1 的改动
+PASS 三处都在（DS1 的 ALL_PAGES.filter、order→label→key 排序；CT1 的 withPages）
+== 合并态基线里 mod-distribution
+   mod-distribution=47 包数=12 总数=1409
+
+probe8: ALL PASS
+---- probe8 合并态（refactor/harness）复跑 exit=0
+
+==================== 清理
+已删除临时目录：/home/xirizhi/work/tmp/2026-12-23/chk-ds1
+端口 13210 监听：空
+残留进程：无
+
+run-check 总结：ALL PASS

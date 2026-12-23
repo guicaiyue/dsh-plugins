@@ -1,0 +1,54 @@
+== 0. 基线（没加 install.ts）
+== 基线 harness 测试
+   summary: ℹ tests 30 ℹ pass 30 ℹ fail 0 ℹ skipped 0 
+   exit=0
+   failing:
+   dist 文件: client.DesignSystemPage.js client.DesignSystemPage.js.map client.js client.js.map client.MemoryPage.js client.MemoryPage.js.map client.PluginUpdaterPage.js client.PluginUpdaterPage.js.map 
+== A. 加 install.ts（引 shared/messages.ts）+ client.inject=['locale']
+   build exit=0；dist 文件: client.DesignSystemPage.js client.DesignSystemPage.js.map client.js client.js.map client.MemoryPage.js client.MemoryPage.js.map client.messages.js client.messages.js.map client.PluginUpdaterPage.js client.PluginUpdaterPage.js.map 
+   build 输出提到 client.messages.js
+== A: harness 测试（install.ts 引共享文案）
+   summary: ℹ tests 30 ℹ pass 18 ℹ fail 12 ℹ skipped 0 
+   exit=1
+   failing:
+     ✖ 产物没有打进第二份 React，React 从宿主模块表 require (1.983062ms)
+     ✖ 单页登记抛错不中断其余页面（每页各自 try/catch；故意让**第一个**页面抛错，后面还有页面） (0.734577ms)
+     ✖ 登记组件只渲染 PageHost：块没回来前显示加载占位，不出现页面 DOM (0.790616ms)
+     ✖ 根行不活跃：一页都不登记、一个页面块都不请求 (0.651774ms)
+     ✖ 关掉模块行：它的页面不被登记、块不被请求；其它模块照常 (0.77299ms)
+     ✖ 可重入：dispose 后登记清空；再次 apply 不重复注入、状态重建、左侧面板只挂一次 (0.622768ms)
+     ✖ 首屏只引入口：入口块只取 react；apply 之后一个页面块都没请求 (4.431147ms)
+     ✖ 双来源：模块页与旧插件槽页同时进标签栏（按 order 排）；关模块行只掉模块页 (0.719388ms)
+     ✖ 双来源：同 key 冲突时插槽/旧插件优先；入口跳过该模块页并 warn，其余页面照常登记 (0.728526ms)
+     ✖ 页面标签走 locale（驾驶舱合并页面时本地化）：en 下是 Design system，内核表没有的退回 label (1.311993ms)
+     ✖ 页面块按需：只有渲染某页时才知道它自己的块（一次一页） (0.832392ms)
+     ✖ 注册表读不到：不抛错、不登记页面，只 warn (0.740374ms)
+     >   Error: unexpected require('./client.messages.js')
+     >   Error: unexpected require('./client.messages.js')
+     >   Error: unexpected require('./client.messages.js')
+     >   Error: unexpected require('./client.messages.js')
+     >   Error: unexpected require('./client.messages.js')
+   --- 只跑 K6 产物测试（tools/harness-manifest/test）
+   bundle.test exit=1；ℹ tests 9 ℹ pass 8 ℹ fail 1 
+   --- 只跑入口行为测试（packages/dsh-harness/test）
+   entry/kernel.test exit=1；ℹ tests 21 ℹ pass 10 ℹ fail 11 
+== A2. 共享块版本进隔离 DSH（看 DSH 模块表是否真只认入口块+页面块）
+   probe5(共享块) exit=0
+   [zh] 页面标题="插件更新"
+   [zh] 受管行 data-status="local" 文本="DSH Harness 合包 本地安装 dsh-harness 一个补丁把各业务模块的宿主行插进去，一个浏览器模块把它们的页面登记进驾驶舱。 已安装 0.0.0 Release 0.2.0 来源：本地路径 发布于 2026/12/23 本地 link / 路径安装，不会被 GitHub Release 覆盖"
+   [zh] console error 数=0
+   [en-US] 页面标题="Plugin updates"
+   [en-US] console error 数=0
+   隔离 DSH 实测：PASS
+   清理后端口 13210 监听：空
+== B. install.ts 改成内联字典（不引 shared/messages.ts）
+   build exit=0；dist 文件: client.DesignSystemPage.js client.DesignSystemPage.js.map client.js client.js.map client.MemoryPage.js client.MemoryPage.js.map client.PluginUpdaterPage.js client.PluginUpdaterPage.js.map 
+== B: harness 测试（install.ts 内联文案）
+   summary: ℹ tests 30 ℹ pass 30 ℹ fail 0 ℹ skipped 0 
+   exit=0
+   failing:
+== C. 还原后
+== C: 还原后 harness 测试
+   summary: ℹ tests 30 ℹ pass 30 ℹ fail 0 ℹ skipped 0 
+   exit=0
+   failing:

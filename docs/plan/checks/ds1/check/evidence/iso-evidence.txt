@@ -1,0 +1,22 @@
+假 Release 服务：http://127.0.0.1:36655
+profile bundles=["@deepseek-ai/dsh-base","@deepseek-ai/dsh-web-app","dsh-harness","ds1-probe"]
+dump-config 里 apiBase=http://127.0.0.1:36655：有
+DSH 已启动：http://127.0.0.1:13210/?token=<redacted>
+探针 tools.names=["plugin_updater","team_task_create","team_task_get","team_task_list","team_task_update"]
+未认证 GET /api/plugin-updater/state → HTTP 401
+未认证 POST /api/plugin-updater/update → HTTP 401
+注册表 distribution.pages=[{"slot":"cockpit.page","key":"plugin-updater","label":"插件更新","order":40,"component":"src/client/PluginUpdaterPage.tsx","export":"PluginUpdaterPage"}] activeModules=["distribution","memory","shell"]
+[zh] 驾驶舱标签=["设计系统","插件更新","Memory"]
+[zh] 页面标题="插件更新"
+[zh] 受管行 data-status="local" 文本="DSH Harness 合包 本地安装 dsh-harness 一个补丁把各业务模块的宿主行插进去，一个浏览器模块把它们的页面登记进驾驶舱。 已安装 0.0.0 Release 0.2.0 来源：本地路径 发布于 2026/12/23 本地 link / 路径安装，不会被 GitHub Release 覆盖"
+[zh] 点「检查更新」后假服务 releases 请求数 1 → 2；受管行仍显示="DSH Harness 合包 本地安装 dsh-harness 一个补丁把各业务模块的宿主行插进去，一个浏览器模块把它们的页面登记进驾驶舱。 已安装 0.0.0 Release 0.2.0 来源：本地路径 发布于 2026/12/23 本地"
+认证 GET /api/plugin-updater/state → HTTP 200 ok=true packages=1 latest=0.2.0
+认证 POST /api/plugin-updater/update → HTTP 200 ok=false results=[{"status":"failed","name":"dsh-harness","error":"dsh-harness is installed from a local path; refusing to overwrite it"}]
+[zh] console error 数=0
+[en-US] html lang="en"
+[en-US] 驾驶舱标签=["Design system","Plugin updates","Memory"]
+[en-US] 页面标题="Plugin updates"
+[en-US] 受管行文本="DSH Harness bundle Local install dsh-harness One patch inserts every module host row; one browser module registers their pages in the cockpit. Installed 0.0.0 Release 0.2.0 Source: local path Published 12/23/2026 Installed from a local link"
+[en-US] console error 数=0
+隔离 DSH 实测：PASS
+清理后端口 13210 监听：空
