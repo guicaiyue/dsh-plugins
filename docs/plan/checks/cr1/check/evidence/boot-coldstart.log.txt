@@ -1,0 +1,24 @@
+[dsh-horon] local runtime source not found at /home/xirizhi/work/tmp/2026-12-23/chk-cr1/pkg/dsh-harness/lib/horon-src; install a package with horon-src or set root
+dsh: warning: 3 entries did not activate
+deepseek-account (@deepseek-ai/dsh-deepseek-account): Error: credentials: no backend is active for row "harness-credentials": credentials backend "vaultwarden" needs serverUrl, account and password
+    at noBackendError (file:///home/xirizhi/work/tmp/2026-12-23/chk-cr1/pkg/dsh-harness/lib/modules/credentials/credentials.js:11173:33)
+    at forward (file:///home/xirizhi/work/tmp/2026-12-23/chk-cr1/pkg/dsh-harness/lib/modules/credentials/credentials.js:11181:10)
+    at service.<computed> [as readRecord] (file:///home/xirizhi/work/tmp/2026-12-23/chk-cr1/pkg/dsh-harness/lib/modules/credentials/credentials.js:11252:44)
+    at [cordis.init] (file:///home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh-deepseek-account/lib/index.js:1108:46)
+    at Fiber.execute (file:///home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/cordis/lib/index.js:387:40)
+    at file:///home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/cordis/lib/index.js:460:34
+authentication-token (@deepseek-ai/dsh-host-authentication-token): Error: credentials: no backend is active for row "harness-credentials": credentials backend "vaultwarden" needs serverUrl, account and password
+    at noBackendError (file:///home/xirizhi/work/tmp/2026-12-23/chk-cr1/pkg/dsh-harness/lib/modules/credentials/credentials.js:11173:33)
+    at forward (file:///home/xirizhi/work/tmp/2026-12-23/chk-cr1/pkg/dsh-harness/lib/modules/credentials/credentials.js:11181:10)
+    at file:///home/xirizhi/work/tmp/2026-12-23/chk-cr1/pkg/dsh-harness/lib/modules/credentials/credentials.js:11251:135
+remote-connection (@deepseek-ai/dsh-client-remote-connection): RemoteAuthenticationError: Remote browser-session credentials could not be loaded; check the credential provider before enabling Remote login.
+    at initializeSecret (file:///home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh-client-remote-connection/lib/index.js:316:9)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async RemoteBrowserAuth.create (file:///home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh-client-remote-connection/lib/index.js:408:32)
+    at async [cordis.init] (file:///home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh-client-remote-connection/lib/index.js:2470:17)
+    at async Fiber._reload (file:///home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/cordis/lib/index.js:701:41)
+Error: credentials: no backend is active for row "harness-credentials": credentials backend "vaultwarden" needs serverUrl, account and password
+    at noBackendError (file:///home/xirizhi/work/tmp/2026-12-23/chk-cr1/pkg/dsh-harness/lib/modules/credentials/credentials.js:11173:33)
+    at forward (file:///home/xirizhi/work/tmp/2026-12-23/chk-cr1/pkg/dsh-harness/lib/modules/credentials/credentials.js:11181:10)
+    at file:///home/xirizhi/work/tmp/2026-12-23/chk-cr1/pkg/dsh-harness/lib/modules/credentials/credentials.js:11251:135
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)

@@ -1,0 +1,10 @@
+{
+  "name": "cr1-chk-probe",
+  "version": "0.0.0",
+  "private": true,
+  "description": "CR1 检查用观察者行：通过公开路径读 credentials 服务与 loader 行状态。只在隔离 home 里装，不属于仓库产物。",
+  "type": "module",
+  "main": "index.js",
+  "exports": { ".": "./index.js", "./package.json": "./package.json" },
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}

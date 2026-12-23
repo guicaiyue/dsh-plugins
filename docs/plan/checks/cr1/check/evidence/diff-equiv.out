@@ -1,0 +1,112 @@
+SAME normalizeConfig[0]
+SAME normalizeConfig[1]
+SAME normalizeConfig[2]
+SAME normalizeConfig[3]
+SAME normalizeConfig[4]
+SAME normalizeConfig[5]
+SAME normalizeConfig[6]
+SAME normalizeConfig[7]
+SAME normalizeConfig[8]
+SAME normalizeServerUrl("https://vault.example.com")
+SAME normalizeServerUrl("https://vault.example.com/")
+SAME normalizeServerUrl("https://vault.example.com:8443/path")
+SAME normalizeServerUrl("http://x")
+SAME normalizeServerUrl("ftp://x")
+SAME normalizeServerUrl("")
+SAME normalizeServerUrl("nope")
+SAME deriveDeviceIdentifier(https://vault.example.com,me@example.com)
+SAME deriveDeviceIdentifier(https://v.example.com/,A@B.C)
+SAME CONFIG_KEYS/FOLDER/CLIENT 常量
+SAME maskCredential("")
+SAME maskCredential("a")
+SAME maskCredential("abc")
+SAME maskCredential("abcd")
+SAME maskCredential("short-value")
+SAME maskCredential("sk-ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789")
+SAME maskCredential("中文密钥")
+SAME resolveEnvFallback(DEMO_KEY)
+SAME resolveEnvFallback(PROJECT_KEY)
+SAME resolveEnvFallback(USER_KEY)
+SAME resolveEnvFallback(EMPTY)
+SAME resolveEnvFallback(MISSING)
+SAME resolveEnvFallback(bad-name)
+SAME records.isCredentialRefName("DEMO_KEY")
+SAME records.isCredentialRefName("bad-name")
+SAME records.isCredentialRefName("")
+SAME records.isCredentialName("provider/openai")
+SAME records.isCredentialName("Bad/Key")
+SAME records.normalizeCredentialKey(" client-connection/browser-session ")
+SAME records.normalizeCredentialKey("a//b")
+SAME records.isCredentialKey("client-connection/browser-session")
+SAME records.isCredentialKey("bad")
+SAME records.assertRefName("DEMO_KEY")
+SAME records.assertRefName("bad-name")
+SAME records.assertCredentialName("provider/openai")
+SAME records.assertCredentialName("bad name")
+SAME records.assertCredentialValue("v")
+SAME records.assertCredentialValue("")
+SAME records.assertCredentialValue("xxxxxxxxxxxx...")
+SAME records.normalizeCredentialDescription("  hi  ")
+SAME records.normalizeCredentialDescription()
+SAME records.normalizeCredentialDescription(123)
+SAME ERROR_CODES 全表
+SAME errors.safeErrorView[0]
+SAME errors.isTransientError[0]
+SAME errors.asVaultwardenError[0]
+SAME errors.safeErrorView[1]
+SAME errors.isTransientError[1]
+SAME errors.asVaultwardenError[1]
+SAME errors.safeErrorView[2]
+SAME errors.isTransientError[2]
+SAME errors.asVaultwardenError[2]
+SAME parseLegacyDocument[0]
+SAME parseLegacyDocument[1]
+SAME parseLegacyDocument[2]
+SAME parseLegacyDocument[3]
+SAME parseLegacyDocument[4]
+SAME old-encode: folder roundtrip
+SAME old-encode: ref item decodes with old
+SAME old-encode: ref item decodes with new
+SAME new-encode: folder roundtrip
+SAME new-encode: ref item decodes with old
+SAME new-encode: ref item decodes with new
+(node:2437532) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/config.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+SAME provider.resolve.ENV
+SAME provider.describe.ENV
+SAME provider.describeRecord.empty
+SAME provider.readRecord.empty
+SAME provider.listRecords.empty
+SAME provider.set
+SAME provider.resolve.stored
+SAME provider.describe.stored
+SAME provider.modifyRecord.grant
+SAME provider.readRecord.grant
+SAME provider.describeRecord.grant
+SAME provider.modifyRecord.apiKey
+SAME provider.listRecords
+SAME provider.deleteRecord
+SAME provider.readRecord.deleted
+SAME provider.unset
+SAME provider.resolve.unset
+SAME provider.set.invalidName
+SAME provider.set.emptyValue
+SAME provider.readRecord.invalidKey
+SAME provider.modifyRecord.invalidKind
+SAME provider.status
+SAME provider.events
+SAME unconfigured.resolve
+SAME unconfigured.set
+SAME unconfigured.unset
+SAME unconfigured.modifyRecord
+SAME unconfigured.deleteRecord
+SAME unconfigured.status
+SAME legacy.resolve.legacy
+SAME legacy.readRecord.legacy
+SAME legacy.listRecords
+SAME legacy.status
+
+SUMMARY: 105 项对拍，0 项不一致
+SUMMARY: 旧实现与新实现逐项一致

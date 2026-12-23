@@ -1,0 +1,200 @@
+(node:2434884) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/item-codec.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ ref encode/decode round-trips and hides the plaintext everywhere (4.73608ms)
+✔ record encode/decode round-trips JSON records, including empty api-key records (3.129205ms)
+✔ items without the namespace marker are ignored (1.193209ms)
+✔ old items without a cipher.key decode with the user key (0.451633ms)
+✔ folder names encode/decode with the user key (0.900769ms)
+✔ marked items with missing or invalid ids are rejected (0.593658ms)
+✔ malformed marked items with a valid key fail cleanly (4.634903ms)
+✔ record validation and encoding reject invalid values (0.676835ms)
+✔ identity helpers match the credential grammar (0.591948ms)
+✔ user credential encode/decode round-trips with text value/description and no DSH markers (1.249463ms)
+✔ user credential decode treats a missing description as empty and ignores non-credential items (1.679958ms)
+✔ user credential validation rejects invalid keys, values, and descriptions (0.294863ms)
+(node:2434885) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/kdf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ two processes concurrently setting the same ref create exactly one item (346.397007ms)
+✔ a process setting while another unsets leaves no item (no lost delete) (668.924686ms)
+✔ two processes appending to one record serialize and keep both updates (848.226809ms)
+✔ a process setting a ref and another modifying a record both survive first-folder creation (131.280935ms)
+(node:2434886) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/config.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ normalizeConfig accepts exactly serverUrl/account/password and defaults to unconfigured (1.978744ms)
+✔ normalizeConfig rejects unknown keys and invalid values without echoing the password (1.503386ms)
+✔ device identifiers are deterministic, non-secret, and distinct per account/server (0.836547ms)
+✔ maskCredential follows the local provider rule (0.281954ms)
+✔ record normalization validates shapes and returns fresh JSON-safe values (1.567103ms)
+✔ env fallback prefers process over project-env over user-env and treats empty as unset (0.39079ms)
+✔ state and legacy path helpers use DSH-style layout (0.623439ms)
+(node:2434887) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/kdf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ concurrent writers on one identity are serialized by the in-process queue (187.424038ms)
+✔ a mutate longer than 5s holding a live-PID lock is waited on, never preempted (5264.811972ms)
+✔ locks: a dead PID is reclaimed, while a live PID with old mtime is never preempted (86.547899ms)
+✔ a stale revision returns CONFLICT, re-GETs, reruns mutate, and succeeds (21.915017ms)
+✔ conflict retries are bounded and exhausted attempts never overwrite (11.545235ms)
+✔ the write path reconciles the latest revision and lets mutate see external changes (7.616484ms)
+✔ a delayed sync cannot roll back a write committed while it was in flight (9.030272ms)
+✔ a delayed sync cannot resurrect an item deleted while it was in flight (15014.913565ms)
+(node:2434888) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/backends.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 后端 id 只有 local 与 vaultwarden；未知名字给明确错误 (1.762903ms)
+✔ Vaultwarden 后端：三个字段缺一个就明确报错（不是启一个永远不可用的 provider） (0.559827ms)
+✔ 本地后端：挂在 credentials 隔离子作用域里，取回实例、卸载后服务消失 (11.59081ms)
+✔ 本地后端：模块里没有 LocalCredentialProvider 时给明确错误 (4.430258ms)
+✔ dsh-modules：按宿主/插件作用域解析并缓存；解析不到时给出可读错误 (4.307814ms)
+✔ 本地后端默认模块名指向 DSH 内置 provider (0.16145ms)
+(node:2434889) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/index.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 9 个接口方法都转发给当前后端，事件由门面扇出 (2.075253ms)
+✔ 配置字段四个都是 volatile，行名与默认后端取自入口 (0.179456ms)
+✔ configFieldValue 读 volatile 引用与纯值；touchesFacadeConfig 只认本行字段 (0.174465ms)
+✔ 未知后端：冷启动不抛、服务仍在，调用拿到 CREDENTIALS_NO_BACKEND 明确错误 (0.563829ms)
+✔ 切换后端：换指针后拆旧后端，代数递增；失败时保留旧后端且继续可用 (0.420227ms)
+✔ 凭据字段变化也触发重建（serverUrl 等与 backend 一起走 volatile 更新） (0.21568ms)
+✔ 写请求串行化：后一个写等前一个写完，读不排队 (0.212386ms)
+✔ 切换后端排在在途写之后：旧后端在写完成后才被 dispose (0.241117ms)
+✔ dispose 排空在途写并拆掉当前后端；之后调用给明确错误 (0.289533ms)
+✔ 自检：后端缺方法时记进 unsupportedMethods，调用时点名而不是 TypeError (0.292333ms)
+✔ notifier：监听者抛错被收容、INVARIANT 重抛、异步失败不改写已提交结果 (3.300854ms)
+✔ 行入口 apply：provide credentials、注册 volatile 监听、冷启动失败降级、卸载反注册 (1.036522ms)
+✔ module.json 与目录名一致，宿主行与页面都指向真实文件 (1.363729ms)
+✔ 装配产物里有这个模块的行与页面（清单改了要重生成） (0.533089ms)
+(node:2434891) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/self-check.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ DSH 抽象类的方法面与门面转发的 9 个方法一致（DSH 加第 10 个方法时这里会红） (3.239877ms)
+✔ 9 个方法名就是 DSH 的接口面：4 个写方法在前面的清单里 (1.588718ms)
+✔ abstractMethodsInDeclaration 只认 abstract 方法声明 (2.208757ms)
+✔ missingCredentialMethods 点名缺少的接口方法（不是等消费者撞 TypeError） (0.317342ms)
+✔ backendMethodNames / implementedCredentialMethods 反映真实原型链 (0.291145ms)
+(node:2434892) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/hkdf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ HKDF-Expand matches RFC 5869 test case 1 output (1.982679ms)
+✔ stretched master key uses HKDF-Expand enc and mac (64 bytes) (1.26822ms)
+✔ PBKDF2 master key matches lowercased trimmed account and raw password (4.346339ms)
+✔ PBKDF2 600000 iterations works and is 32 bytes (202.693363ms)
+✔ server hash is base64 PBKDF2(masterKey, password, 1) and not the plaintext (1.973341ms)
+✔ prelogin KDF parser accepts legacy and kdfSettings shapes (0.792761ms)
+✔ prelogin KDF parser rejects Argon2id and malformed settings (0.927399ms)
+✔ login KDF response must match prelogin (0.389009ms)
+✔ user key encrypt/decrypt round trip and wrong master key rejection (2.187851ms)
+✔ user key decrypt rejects tampered ciphertext (1.042566ms)
+✔ item key wrap/unwrap round trip and wrong user key rejection (0.764219ms)
+(node:2434893) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/enc-string.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ EncString type 2 round-trips UTF-8 strings and raw bytes (14.443789ms)
+✔ EncString uses a fresh random IV and does not contain the plaintext (2.135164ms)
+✔ tampering with IV, ciphertext, or MAC is rejected (0.688849ms)
+✔ wrong key is rejected (0.294387ms)
+✔ non-type-2 EncStrings are rejected as unsupported (0.226485ms)
+✔ malformed EncStrings and invalid keys are rejected without detail (0.461543ms)
+(node:2434894) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/kdf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ sentinel passwords, ref values, and record payloads never appear in logs, errors, state, or status (109.684339ms)
+✔ a wrong sentinel password produces a safe error and status without echoing the password (8.31248ms)
+✔ page routes keep values out of lists/errors/logs; reveal is POST-only with no-store (26.940352ms)
+(node:2434901) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/kdf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ legacy parser validates strictly and never quotes secrets (18.738611ms)
+✔ auto-import fills the snapshot before ready, so startup reads see browser-session immediately (117.00997ms)
+✔ a failed auto-import leaves no marker, keeps legacy readable, and retries on next ready (38.920086ms)
+✔ after migration the legacy file is never read again, even on empty vault or offline restart (80.006546ms)
+✔ readOnly skips auto-import; legacy stays readable until readOnly is turned off (14.704689ms)
+✔ auto-import only fills missing identities and never overwrites vault values (9.994139ms)
+✔ a legacy file that appears after ready is not read while the vault is reachable (3.562182ms)
+✔ KDF and authentication failures propagate instead of falling back to legacy (4.86459ms)
+✔ unmigrated degraded fallback is read-only and refuses writes (3.671255ms)
+(node:2434906) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/kdf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ sync ignores unmarked items, other folders, and reads old items without cipher.key (109.994236ms)
+✔ duplicate dsh-id items fail the sync with a duplicate error and are never guessed (25.607307ms)
+(node:2434908) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/kdf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ migrates 6 old refs to Agent Credentials, preserves 3 private records, and is idempotent (192.352235ms)
+✔ migration target wins: an existing new credential is not overwritten and old Login is removed (21.322851ms)
+✔ readOnly skips migration; turning readOnly off runs it later (24.092269ms)
+✔ a failed migration keeps the old Login, writes no marker, and retries on refresh (22.749103ms)
+✔ duplicate keys in Agent Credentials fail sync with a duplicate error (4.344148ms)
+✔ old Login refs remain readable before migration and after a failed attempt (4.335752ms)
+(node:2434914) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/kdf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ credential CRUD routes expose metadata only, reveal explicitly, and keep values out of lists (89.301479ms)
+✔ credential validation maps to stable page error codes (30.316064ms)
+✔ readOnly blocks write routes at the server but keeps list and reveal available (12.460457ms)
+✔ private records routes are read-only metadata and summary only (19.349423ms)
+✔ page and seam writes emit reference-updated exactly once per valid ref change (24.482138ms)
+✔ update maps exhausted Vaultwarden conflicts to vaultwarden-conflict (20.2957ms)
+✔ page delete also soft-deletes a not-yet-migrated old Login for a POSIX key (17.991607ms)
+(node:2434919) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/kdf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ unconfigured provider resolves env only and rejects writes (23.995392ms)
+✔ ref CRUD preserves seam semantics, masking, env fallback, and events (110.406174ms)
+✔ record CRUD supports grants, empty api-key records, no-op mutations, and events (49.896942ms)
+✔ readOnly rejects every write before any network access and can be toggled (17.769314ms)
+✔ readOnly wins before network even when Vaultwarden is unreachable (5.776693ms)
+✔ writes reconcile an external item added after the last sync (no duplicate, real delete) (25.170107ms)
+✔ status and state route expose only safe state and drive refresh/readOnly (13.909699ms)
+✔ state route registers inside the connection owner fence (0.347925ms)
+(node:2434930) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/kdf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ ensureReady is single-flight and a caller timeout does not cancel the shared init (80.544779ms)
+✔ transient init failure degrades, backs off, then retries on demand (21.192139ms)
+✔ a 401 refreshes the token and retries the request; bad refresh falls back to password login (30.768123ms)
+✔ an expired access token refreshes before the next request (28.77037ms)
+✔ sync is single-flight and only external value changes emit events (57.594445ms)
+✔ dispose clears key material, snapshot, tokens, and the poll timer (13.550469ms)
+(node:2434937) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/kdf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ password grant sends serverHash, never the plaintext, with expected form fields and headers (67.477453ms)
+✔ prelogin falls back to /prelogin/password on 404 (29.269267ms)
+✔ refresh_token grant rotates tokens and works without the password (22.752568ms)
+✔ 2FA challenge is classified without leaking the server body (8.991901ms)
+✔ invalid credentials become AUTH errors without response detail (11.513968ms)
+✔ 429 with Retry-After retries once for retryable reads, and exhausts cleanly (19.688618ms)
+✔ writes do not retry after a 429 (16.817703ms)
+✔ timeout, network failure, HTML responses, and redirect policy are handled (46.228181ms)
+✔ soft delete uses only PUT /api/ciphers/{id}/delete and permanent deletes are never exposed (6.472674ms)
+✔ folder, cipher create/update requests carry the expected shape (14.944243ms)
+ℹ tests 124
+ℹ suites 0
+ℹ pass 124
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20885.681797

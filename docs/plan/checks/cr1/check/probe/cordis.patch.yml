@@ -1,0 +1,4 @@
+# cr1-chk-probe：检查用观察者行（只在隔离 profile 里装）。
+- insert:
+    - id: cr1-chk-probe
+      name: cr1-chk-probe

@@ -1,0 +1,2 @@
+[dsh-horon] local runtime source not found at /home/xirizhi/work/tmp/2026-12-23/chk-cr1/pkg/dsh-harness/lib/horon-src; install a package with horon-src or set root
+dsh web: http://127.0.0.1:13225/?token=J8jzSXCXF4rjjfKZ03rfs5kDAFMixTYIf6mcYKxSsiM

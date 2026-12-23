@@ -1,0 +1,98 @@
+
+== 0. 基线：模块测试 / 旧包测试 / 类型检查（只读，不改开发文件）
+   PASS mod-credentials 测试：ℹ tests 124 ℹ pass 124 ℹ fail 0 ℹ skipped 0 ℹ todo 0 
+   PASS 旧包 dsh-credentials-vaultwarden 测试：ℹ tests 110 ℹ pass 110 ℹ fail 0 ℹ skipped 0 ℹ todo 0 
+   PASS tsc -p modules/credentials/tsconfig.json exit=0
+
+== 0b. 门禁事实记录
+    .. 自检读到的 @deepseek-ai/dsh-credentials：version=0.1.1-rc.2（/home/xirizhi/work/worktrees/dsh-plugins/cr1/node_modules）
+    .. DSH 运行时自带的 @deepseek-ai/dsh-credentials：version=0.3.0-rc.1
+   GAP  自检读的不是 DSH 运行时那一份声明（0.1.1-rc.2 ≠ 0.3.0-rc.1）
+    .. session.ts 行数：423（CR1 任务书要求单文件 ≤ 400）
+    .. provider.ts 行数：545（同上）
+   GAP  宿主单文件超过 400 行：session.ts=423 provider.ts=545（任务书 CR1「单文件 ≤ 400 行」）
+    .. check-isolated.mjs 是否断言启动日志无 did not activate：0 处
+   GAP  check-isolated 不检查启动日志：默认装配的 credentials 服务冲突（did not activate）不会被这道门禁发现
+    .. 契约守卫里仍指向旧包的 credentials 标识：4 行
+   GAP  契约守卫还有 4 行 credentials 标识 source 指旧包（CR2 删旧包前必须改到 modules/credentials/src/host/lib/{http,config}.ts）
+
+== 1. 在 chk-cr1 副本里构建 dsh-harness（源 = 当前工作树）
+   PASS harness build exit=0：harness build ok: lib/index.js + 7 个模块行入口；dist 入口 client.js + 块 client.ArchifyPage.js, client.DesignSystemPage.js, client.MemoryPage.js, client.PluginUpdaterPage.js, client.SkillPresetManagerPage.js, client.SkillsPage.js；页面 6 个，require.async 6 处
+
+== 2. 旧包 lib/*.js ↔ modules/credentials/src/host/lib/*.ts 逐项对拍
+   PASS SUMMARY: 旧实现与新实现逐项一致
+    .. SUMMARY: 105 项对拍，0 项不一致
+    .. SUMMARY: 旧实现与新实现逐项一致
+
+== 3. 反向验证：副本里改坏门面/后端/自检，测试必须变红；还原后变绿
+   PASS SUMMARY: 反向验证全部符合预期
+       PASS 起点 facade 测试全绿 —— exit=0 pass=12 fail=0
+       PASS 门面漏转发 listRecords：改坏后测试变红 —— credentials.facade.test.mjs exit=1 fail=2 pass=10
+       PASS 门面漏转发 listRecords：还原后测试变绿 —— credentials.facade.test.mjs exit=0 fail=0 pass=12
+       PASS password 字段不再是 .volatile()（改密码会重启门面行）：改坏后测试变红 —— credentials.facade.test.mjs exit=1 fail=1 pass=11
+       PASS password 字段不再是 .volatile()（改密码会重启门面行）：还原后测试变绿 —— credentials.facade.test.mjs exit=0 fail=0 pass=12
+       PASS 写方法不走串行队列（切换会撞上在途写）：改坏后测试变红 —— credentials.facade.test.mjs exit=1 fail=2 pass=10
+       PASS 写方法不走串行队列（切换会撞上在途写）：还原后测试变绿 —— credentials.facade.test.mjs exit=0 fail=0 pass=12
+       PASS 本地后端不挂 ctx.isolate('credentials')：改坏后测试变红 —— credentials.backends.test.mjs exit=1 fail=1 pass=5
+       PASS 本地后端不挂 ctx.isolate('credentials')：还原后测试变绿 —— credentials.backends.test.mjs exit=0 fail=0 pass=6
+       PASS 自检的 abstract 方法正则失效（读不出 DSH 的抽象面）：改坏后测试变红 —— credentials.self-check.test.mjs exit=1 fail=2 pass=3
+       PASS 自检的 abstract 方法正则失效（读不出 DSH 的抽象面）：还原后测试变绿 —— credentials.self-check.test.mjs exit=0 fail=0 pass=5
+       PASS apply 不 await 后端初始化（行先 ACTIVE，后端还没就绪）：改坏后测试变红 —— credentials.facade.test.mjs exit=1 fail=1 pass=11
+       PASS apply 不 await 后端初始化（行先 ACTIVE，后端还没就绪）：还原后测试变绿 —— credentials.facade.test.mjs exit=0 fail=0 pass=12
+       PASS 本地后端不 await 子 fiber 初始化：改坏后测试变红 —— credentials.backends.test.mjs exit=1 fail=1 pass=5
+       PASS 本地后端不 await 子 fiber 初始化：还原后测试变绿 —— credentials.backends.test.mjs exit=0 fail=0 pass=6
+       PASS 副本整包测试全绿（124 条） —— exit=0 pass=124 fail=0
+       PASS 开发源码没有被反向验证改动（modules/packages/libs/tools 干净）
+
+== 4. 隔离 DSH 实测（端口 13225；DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/chk-cr1/iso/home）
+   PASS SUMMARY: 隔离 DSH 实测断言通过（GAP 是真实缺陷/限定条件，见上）
+       PASS plugin add dsh-harness 退出码 0 —— exit=0 dsh: initialized profile web at /home/xirizhi/work/tmp/2026-12-23/chk-cr1/iso/home/profiles/web
+       PASS plugin add chk 观察者包退出码 0 —— exit=0 
+       PASS profile 只装 dsh-harness + 观察者（不装旧凭证包） —— ["cr1-chk-probe","dsh-harness"]
+       PASS --dump-config 退出码 0 —— exit=0
+       PASS dump-config 里同时有内置 credentials 行与 harness-credentials 行 —— ["- id: credentials","- id: harness-credentials"]
+       GAP  默认装配不自洽：dump-config 里内置 credentials 行没有被停用（模块补丁只 insert，没有 disable 能力） —— disabled=false
+       PASS 默认装配：DSH web 仍打印带 token 的地址 —— http://127.0.0.1:13225/?token=<redacted>
+       PASS 默认装配：credentials 服务由门面提供（有 harnessStatus） —— {"row":"harness-credentials","backend":"local","generation":1,"backendError":null,"pendingBackend":null,"forwarded":0,"noBackend":0,"unsupportedMethods":[]}
+       PASS 默认装配：门面 9 个方法齐全 —— ["resolve","describe","set","unset","readRecord","describeRecord","listRecords","modifyRecord","deleteRecord"]
+       GAP  默认装配：内置 credentials 行没被停用、fiber=3（与门面抢服务名失败） —— {"id":"credentials","name":"@deepseek-ai/dsh-credentials-local","disabled":false,"fiber":3}
+       PASS 默认装配：harness-credentials 行 ACTIVE（fiber=2） —— {"id":"harness-credentials","name":"dsh-harness/credentials","disabled":false,"fiber":2}
+       PASS 默认装配：门面后端是 local、读到种子值 —— {"value":"chk-seed-secret","source":"file"}
+       GAP  默认装配启动日志有 credentials 服务冲突报错 —— credentials (@deepseek-ai/dsh-credentials-local): Error: service "credentials" has been registered at <harness-credentials>
+       GAP  默认装配启动日志有 "did not activate" 警告（有行没激活） —— dsh: warning: 1 entry did not activate
+       PASS 默认装配：浏览器控制台 0 error —— []
+       PASS 假 Vaultwarden 就绪（https 自签） —— https://127.0.0.1:34491
+       PASS 打补丁后 DSH web 就绪（带 token 地址）
+       PASS 打补丁后：浏览器控制台 0 error —— []
+       PASS credentials 服务由门面提供（9 方法、backend=local、generation=1） —— {"row":"harness-credentials","backend":"local","generation":1,"backendError":null,"pendingBackend":null,"forwarded":0,"noBackend":0,"unsupportedMethods":[]}
+       PASS loader：内置 credentials 行 disabled=true、harness-credentials 行 ACTIVE（fiber=2） —— [{"id":"credentials","name":"@deepseek-ai/dsh-credentials-local","disabled":true,"fiber":null},{"id":"harness-credentials","name":"dsh-harness/credentials","disabled":false,"fiber":2}]
+       PASS local 后端读到 .credentials.yaml 种子值（source=file） —— {"value":"chk-seed-secret","source":"file"}
+       PASS set → resolve 走通、unset 后 resolve 为空 —— {"readWrite":{"value":"chk-local-write","source":"file"},"readUnset":null}
+       PASS 切到 vaultwarden：volatile 原地切换（backend=vaultwarden，generation=2） —— {"row":"harness-credentials","backend":"vaultwarden","generation":2,"backendError":null,"pendingBackend":null,"forwarded":37,"noBackend":0,"unsupportedMethods":[]}
+       PASS 切后端后门面行不重启（fiber 仍 2、未停用） —— {"id":"harness-credentials","name":"dsh-harness/credentials","disabled":false,"fiber":2}
+       PASS vaultwarden 后端 set + resolve 走通 —— {"value":"chk-vault-secret","source":"file"}
+       PASS 切回 local（generation=3） —— {"row":"harness-credentials","backend":"local","generation":3,"backendError":null,"pendingBackend":null,"forwarded":46,"noBackend":0,"unsupportedMethods":[]}
+       PASS 切回 local：local 种子值读得到 —— {"value":"chk-seed-secret","source":"file"}
+       PASS 切回 local：vaultwarden 写的 ref 读不到（换 record 空间） —— null
+       PASS 坏配置不换委托指针：仍保留 local + backendError 说明缺什么 —— {"row":"harness-credentials","backend":"local","generation":3,"backendError":"credentials backend \"vaultwarden\" needs serverUrl, account and password","pendingBackend":null,"forwarded":48,"noBackend":0,"unsupportedMethods":[]}
+       PASS 降级后仍读得到 local 值（无空窗） —— {"value":"chk-seed-secret","source":"file"}
+       PASS 收尾 loader：credentials 行仍停用、门面行仍 ACTIVE（fiber=2） —— [{"id":"credentials","name":"@deepseek-ai/dsh-credentials-local","disabled":true,"fiber":null},{"id":"harness-credentials","name":"dsh-harness/credentials","disabled":false,"fiber":2}]
+       PASS DSH 日志里没有 credentials 相关激活失败
+       PASS 冷启动坏配置：门面仍提供 credentials 服务（9 方法） —— {"row":"harness-credentials","backend":null,"generation":0,"backendError":"credentials backend \"vaultwarden\" needs serverUrl, account and password","pendingBackend":null,"forwarded":0,"noBackend":0,"unsupportedMethods":[]}
+       PASS 冷启动坏配置：backend=null + backendError 可读 —— {"row":"harness-credentials","backend":null,"generation":0,"backendError":"credentials backend \"vaultwarden\" needs serverUrl, account and password","pendingBackend":null,"forwarded":0,"noBackend":0,"unsupportedMethods":[]}
+       PASS 冷启动坏配置：resolve 给 CREDENTIALS_NO_BACKEND 明确错误（不静默回退） —— {"error":"credentials: no backend is active for row \"harness-credentials\": credentials backend \"vaultwarden\" needs serverUrl, account and password","code":"CREDENTIALS_NO_BACKEND"}
+       PASS 冷启动坏配置：门面行 ACTIVE、内置 credentials 行停用 —— [{"id":"credentials","name":"@deepseek-ai/dsh-credentials-local","disabled":true,"fiber":null},{"id":"harness-credentials","name":"dsh-harness/credentials","disabled":false,"fiber":2}]
+        .. 冷启动坏配置：web 是否就绪 —— 否（web 未进入就绪）
+       PASS （事实记录）冷启动坏配置会拦住 DSH web 就绪（V6 限定条件 2）
+       PASS 端口 13225 已释放
+       PASS 没有本次实测的残留 DSH 进程
+        .. 隔离 home 里是否生成了 vaultwarden 状态目录（不落 ~/.dsh） —— true
+
+== 5. 收尾
+   PASS 端口 13225 已释放
+   PASS 没有本次检查的残留 DSH 进程
+    .. 已删除临时目录 /home/xirizhi/work/tmp/2026-12-23/chk-cr1（KEEP=1 可保留；证据已抄到 check/evidence/）
+
+== 结果
+CHECK: 0 项失败 / 8 项限定（GAP）
+CHECK: 没有硬失败；GAP 见上（是真实缺陷或限定条件，不是检查脚本出错）

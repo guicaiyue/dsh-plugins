@@ -1,0 +1,12 @@
+[dsh-horon] local runtime source not found at /home/xirizhi/work/tmp/2026-12-23/chk-cr1/pkg/dsh-harness/lib/horon-src; install a package with horon-src or set root
+dsh: warning: 1 entry did not activate
+credentials (@deepseek-ai/dsh-credentials-local): Error: service "credentials" has been registered at <harness-credentials>
+    at Fiber.<anonymous> (file:///home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/cordis/lib/index.js:1248:31)
+    at file:///home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/cordis/lib/index.js:460:34
+    at Proxy.provide (file:///home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/cordis/lib/index.js:1233:25)
+    at new Service (file:///home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/cordis/lib/index.js:1414:20)
+    at new CredentialProvider (file:///home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh-credentials/lib/index.js:185:3)
+    at new LocalCredentialProvider (file:///home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh-credentials-local/lib/index.js:438:3)
+    at Fiber.execute (file:///home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/cordis/lib/index.js:385:24)
+    at file:///home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/cordis/lib/index.js:460:34
+dsh web: http://127.0.0.1:13225/?token=d9szwJBMFCkKbhK48X6TJ_mloyhwWfBYKgR9nksFmvE
