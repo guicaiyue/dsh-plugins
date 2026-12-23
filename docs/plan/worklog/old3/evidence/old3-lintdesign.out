@@ -1,0 +1,87 @@
+
+ NX   Running target lint:design for 8 projects:
+
+- dsh-credentials-vaultwarden
+- mod-context-domains
+- mod-distribution
+- dsh-horon
+- mod-archify
+- mod-memory
+- mod-shell
+- ui
+
+
+
+> nx run mod-distribution:"lint:design"
+
+> node ../../tools/design/cli.mjs lint --project . --fail
+
+(node:1610056) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"type":"baseline","status":"ok","baselineTotal":0,"currentTotal":0,"increased":[],"decreased":[]}
+
+> nx run dsh-credentials-vaultwarden:"lint:design"
+
+> node ../../tools/design/cli.mjs lint --project . --fail
+
+(node:1610054) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"type":"baseline","status":"ok","baselineTotal":0,"currentTotal":0,"increased":[],"decreased":[]}
+
+> nx run mod-context-domains:"lint:design"
+
+> node ../../tools/design/cli.mjs lint --project . --fail
+
+(node:1610055) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"type":"baseline","status":"ok","baselineTotal":0,"currentTotal":0,"increased":[],"decreased":[]}
+
+> nx run dsh-horon:"lint:design"
+
+> node ../../tools/design/cli.mjs lint --project . --fail
+
+(node:1610079) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"type":"baseline","status":"ok","baselineTotal":0,"currentTotal":0,"increased":[],"decreased":[]}
+
+> nx run mod-memory:"lint:design"
+
+> node ../../tools/design/cli.mjs lint --project . --fail
+
+(node:1610094) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"type":"baseline","status":"ok","baselineTotal":0,"currentTotal":0,"increased":[],"decreased":[]}
+
+> nx run mod-archify:"lint:design"
+
+> node ../../tools/design/cli.mjs lint --project . --fail
+
+(node:1610086) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"type":"baseline","status":"ok","baselineTotal":0,"currentTotal":0,"increased":[],"decreased":[]}
+
+> nx run ui:"lint:design"
+
+> node ../../tools/design/cli.mjs lint --project . --fail
+
+(node:1610106) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"type":"baseline","status":"ok","baselineTotal":0,"currentTotal":0,"increased":[],"decreased":[]}
+
+> nx run mod-shell:"lint:design"
+
+> node ../../tools/design/cli.mjs lint --project . --fail
+
+(node:1610105) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"type":"baseline","status":"ok","baselineTotal":0,"currentTotal":0,"increased":[],"decreased":[]}
+
+
+
+ NX   Successfully ran target lint:design for 8 projects
+
+
+  Run duration:      937ms
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     375ms (1 task)
+  Recoverable time:  562ms (60% of the run)
