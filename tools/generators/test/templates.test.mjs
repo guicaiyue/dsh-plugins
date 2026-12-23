@@ -47,12 +47,23 @@ test('页面组件模板：导出名 + 根元素标记（模块 id:页面 key）
   assert.match(source, /import \{ useState \} from 'react'/)
 })
 
-test('project.json 模板：项目名 / tag / 三个 target / 缓存输入', () => {
+test('project.json 模板：项目名 / tag / 四个 target（含设计门禁）/ 缓存输入', () => {
   const project = JSON.parse(templates.renderProjectJson({ id: ID }))
   assert.equal(project.name, 'mod-probe')
   assert.equal(project.sourceRoot, 'modules/probe')
   assert.deepEqual(project.tags, ['type:module', 'stack:typescript'])
-  assert.deepEqual(Object.keys(project.targets).sort(), ['test', 'typecheck', 'verify'])
+  assert.deepEqual(Object.keys(project.targets).sort(), [
+    'lint:design',
+    'test',
+    'typecheck',
+    'verify',
+  ])
+  // 设计门禁：只扫本模块的浏览器代码（modules/<id>/src/client/**）
+  assert.equal(
+    project.targets['lint:design'].options.command,
+    'node ../../tools/design/cli.mjs lint --project . --fail',
+  )
+  assert.equal(project.targets['lint:design'].options.cwd, '{projectRoot}')
   assert.equal(project.targets.typecheck.options.command, 'tsc -p modules/probe/tsconfig.json')
   assert.equal(project.targets.test.options.command, 'node --test modules/probe/test')
   assert.deepEqual(project.targets.verify.dependsOn, ['typecheck', 'test'])

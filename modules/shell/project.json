@@ -5,6 +5,13 @@
   "sourceRoot": "modules/shell",
   "tags": ["type:module", "stack:typescript"],
   "targets": {
+    "lint:design": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node ../../tools/design/cli.mjs lint --project . --fail",
+        "cwd": "{projectRoot}"
+      }
+    },
     "typecheck": {
       "executor": "nx:run-commands",
       "options": {
