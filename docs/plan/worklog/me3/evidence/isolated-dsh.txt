@@ -1,0 +1,70 @@
+
+== 0. 准备隔离 home 与 Python 桩运行时（root 指向它，python=python3）
+    .. 解释器 —— python3
+   PASS 隔离目录在 os.tmpdir 之外、DSH_HOME 已钉住
+
+== 1. 在隔离 stage 构建 dsh-harness（packages/dsh-harness + modules + libs + 工具）
+    .. stage dist —— client.ArchifyPage.js, client.ConsolePage.js, client.DesignSystemPage.js, client.DissectionPage.js, client.GraphPage.js, client.MaintenancePage.js, client.PluginUpdaterPage.js, client.ReviewPage.js, client.SettingsPage.js, client.SkillPresetManagerPage.js, client.SkillsPage.js, client.js
+   PASS stage 产物含 client.ReviewPage.js
+   PASS client.js require.async 引用 ./client.ReviewPage.js
+   PASS stage 产物含 client.DissectionPage.js
+   PASS client.js require.async 引用 ./client.DissectionPage.js
+
+== 2. 只装 dsh-harness（不装旧包 dsh-horon）
+   PASS plugin add dsh-harness 退出码 0
+   PASS profile 依赖里只有 dsh-harness（没有旧包 dsh-horon） —— ["dsh-harness"]
+   PASS profile patch 钉在隔离数据目录
+
+== 3. 起隔离 DSH（端口 13220）
+   PASS DSH 打印带令牌的地址
+   PASS DSH 进程自己的 DSH_HOME 是隔离目录 —— /home/xirizhi/work/tmp/2026-12-23/iso-me3/home
+   PASS 令牌换到浏览器会话 cookie
+
+== A. 装配：memory 行 ACTIVE、只装了 dsh-harness
+    .. 注册表行 —— {"id":"harness-memory","name":"dsh-harness/memory","moduleId":"memory","present":true,"disabled":false,"fiberState":"ACTIVE","active":true}
+   PASS 注册表有行 harness-memory 且 ACTIVE
+   PASS memory 在 activeModules 里 —— ["archify","context-domains","distribution","memory","shell"]
+
+== B. 运行时：prepare 就绪；horon.db 不存在时 /dsh-horon/api/* 与旧控制台一致（404 记忆库文件不存在。）
+   PASS POST /_dsh/prepare 200 —— status=200
+   PASS horon.db 尚未创建（空库场景）
+   PASS 空库 GET /api/reviews → 404 且 detail=记忆库文件不存在。 —— {"status":404,"detail":"记忆库文件不存在。"}
+   PASS 空库 GET /api/sessions → 404 且 detail=记忆库文件不存在。 —— {"status":404,"detail":"记忆库文件不存在。"}
+   PASS 未知旧控制台接口 GET /api/nope → 404 —— {"detail":"not found"}
+
+== C. 浏览器：驾驶舱十一标签顺序 + 空库两页降级 + 补库后审核/解剖交互 + 控制台 0 error / 未捕获异常 0
+    .. 驾驶舱标签页 —— ["设计系统","架构建模","Horon 记忆","Horon 图谱","Horon 配置","Horon 维护","审核","解剖","技能","技能预设","插件更新"]
+   PASS 驾驶舱十一个标签顺序正确（审核 31 / 解剖 32 在 Horon 维护 30 之后、技能 35 之前） —— ["设计系统","架构建模","Horon 记忆","Horon 图谱","Horon 配置","Horon 维护","审核","解剖","技能","技能预设","插件更新"]
+   PASS 首屏只加载设计系统页块（审核 / 解剖块尚未请求） —— ["/plugins/@deepseek-ai/dsh-client-ui-react/client.react.js","/plugins/@deepseek-ai/dsh-client-ui-react/client.react-jsx-runtime.js","/plugins/@deepseek-ai/dsh-client-ui-react/client.react-dom.js","/plugins/@deepseek-ai/dsh-client-ui-react/client.react-dom-client.js","/plugins/@deepseek-ai/dsh-client-ui-react/client.react-virtual.js","/plugins/@deepseek-ai/dsh-client-ui-react/client.rolldown-runtime.js","/plugins/dsh-harness/client.DesignSystemPage.js"]
+   PASS 「审核」页渲染，K13 选择器命中
+   PASS 空库时审核页显示「读取失败：记忆库文件不存在。」（与旧控制台一致） —— 审核 | 待审修改（0） | 刷新 | 审计 | 读取失败：记忆库文件不存在。
+   PASS 点开审核页后请求了 client.ReviewPage.js
+   PASS 点开审核页时还没请求 client.DissectionPage.js
+   PASS 「解剖」页渲染，K13 选择器命中
+   PASS 空库时会话列表失败退回离线（离线（devonly）） —— 解剖 | 读取会话列表失败：记忆库文件不存在。 | 搜索概念 | 会话 | 离线（devonly） | 概念 ID（按 ID 解剖） | 解剖 | 搜索并选择概念，或输入概念 ID 后点「解剖」。
+   PASS 空库时搜索显示「搜索失败：记忆库文件不存在。」 —— 解剖 | 读取会话列表失败：记忆库文件不存在。 | 搜索概念 | 会话 | 离线（devonly） | 概念 ID（按 ID 解剖） | 解剖 | 搜索失败：记忆库文件不存在。 | 搜索并选择概念，或输入概念 ID 后点「解剖」。
+   PASS 空库时按 ID 解剖显示「读取失败：记忆库文件不存在。」 —— 解剖 | 读取会话列表失败：记忆库文件不存在。 | 搜索概念 | 会话 | 离线（devonly） | 概念 ID（按 ID 解剖） | 解剖 | 读取失败：记忆库文件不存在。
+   PASS 点开解剖页后请求了 client.DissectionPage.js
+   PASS 空库的 4 条 404 都是 /dsh-horon/api/* 的预期响应 —— ["404 /dsh-horon/api/reviews","404 /dsh-horon/api/sessions","404 /dsh-horon/api/concepts/search","404 /dsh-horon/api/neighborhood/1"]
+   PASS 补库后审核页列出待审快照（#1）与「待审修改（1）」 —— 审核 | 待审修改（1） | 刷新 | 审计 | #1 | 同意 | 回滚
+   PASS 点「同意」→ POST /dsh-horon/api/reviews/1/approve 200 —— status=200
+   PASS 同意后卡片备注显示「已完成」
+   PASS 点「审计」→ POST /dsh-horon/api/audit 200 —— status=200
+   PASS 审计结果显示在审核页（report=ok） —— 审核 | 待审修改（1） | 刷新 | 审计 | ok | #1 | 同意 | 回滚 | 已完成
+   PASS 补库后会话下拉选中 session-stub（来自 /api/sessions） —— session-stub
+   PASS 搜索「alpha」→ GET /dsh-horon/api/concepts/search 200 —— status=200
+   PASS 搜索结果列出概念（#1 兜底名） —— #1
+   PASS 点搜索结果 → GET /dsh-horon/api/neighborhood/1?session_id=session-stub 200 —— status=200 http://127.0.0.1:13220/dsh-horon/api/neighborhood/1?session_id=session-stub
+   PASS 解剖详情渲染（#1 / 关系 / 无邻居占位 / 体积） —— 解剖 | 搜索概念 | 会话 | session-stub | 概念 ID（按 ID 解剖） | 解剖 | ← 图谱 | #1 | 知识 | 熄灭 | （无正文） | 体积 | 0 B | 关系 |  | 这个节点还没有电路邻居或阅读路径。
+   PASS 按 ID 解剖「2」→ GET /dsh-horon/api/neighborhood/2 200 —— status=200
+   PASS 按 ID 解剖后标题切到 #2
+   PASS 点「← 图谱」回到选择态（提示文案回来）
+   PASS 浏览器无未捕获异常 —— []
+   PASS 浏览器无 console error（空库的 4 条 404 资源日志除外） —— []
+   PASS 补库后 ≥400 响应没有新增（仍只有空库 4 条 404） —— ["404 /dsh-horon/api/reviews","404 /dsh-horon/api/sessions","404 /dsh-horon/api/concepts/search","404 /dsh-horon/api/neighborhood/1"]
+
+== G. 收尾：端口与进程
+   PASS 端口 13220 已释放（ss -ltn 无 13220）
+   PASS DSH 进程已退出 —— exit=0 signal=null
+
+结果：PASS 48，FAIL 0

@@ -1,0 +1,167 @@
+
+ NX   Running target verify for project dsh-harness and 10 tasks it depends on:
+
+
+✔  nx run workspace-tools:mobile-runtime
+✔  nx run workspace-tools:dsh-compat
+✔  nx run workspace-tools:deps
+
+> nx run dsh-harness:"manifest:check"
+
+> node tools/harness-manifest/generate.mjs --check
+
+(node:2133664) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+harness-manifest:check ok（cordis.patch.yml / package.json exports+files / src/generated/modules.ts 均与模块清单一致）
+
+> nx run dsh-harness:build
+
+> node tools/harness-manifest/build.mjs
+
+(node:2133672) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2133683) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[34mℹ[39m [34mtsdown v0.23.10[39m powered by [33mrolldown v1.5.0[39m
+[34mℹ[39m config file: [4m/home/xirizhi/work/worktrees/dsh-plugins/me3/packages/dsh-harness/tsdown.host.config.mjs[24m 
+[34mℹ[39m entry: [34msrc/index.ts, ../../modules/archify/src/host/index.ts, ../../modules/context-domains/src/host/index.ts, ../../modules/distribution/src/host/index.ts, ../../modules/memory/src/host/index.ts, ../../modules/shell/src/host/index.ts, ../../modules/shell/src/host/leftpanel.ts[39m
+[34mℹ[39m target: [34mes2022[39m
+[34mℹ[39m tsconfig: [34mtsconfig.json[39m
+[34mℹ[39m Build start
+[34mℹ[39m [2mlib/[22m[1mmodules/archify/archify.js[22m                [2m131.62 kB[22m [2m│ gzip: 40.99 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/memory/memory.js[22m                  [2m109.23 kB[22m [2m│ gzip: 33.91 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/context-domains/context.js[22m        [2m 72.80 kB[22m [2m│ gzip: 23.30 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/distribution/distribution.js[22m      [2m 34.67 kB[22m [2m│ gzip: 11.01 kB[22m
+[34mℹ[39m [2mlib/[22m[1mindex.js[22m                                  [2m 12.21 kB[22m [2m│ gzip:  4.50 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/shell/leftpanel.js[22m                [2m 10.10 kB[22m [2m│ gzip:  4.60 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/shell/shell.js[22m                    [2m  6.25 kB[22m [2m│ gzip:  3.02 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/archify/archify.js.map            [2m271.57 kB[22m [2m│ gzip: 75.68 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/memory/memory.js.map              [2m218.26 kB[22m [2m│ gzip: 61.15 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/context-domains/context.js.map    [2m148.75 kB[22m [2m│ gzip: 42.53 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/distribution/distribution.js.map  [2m 66.45 kB[22m [2m│ gzip: 18.93 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/http-auth-7e034932.js.map          [2m 30.33 kB[22m [2m│ gzip:  9.89 kB[22m
+[34mℹ[39m [2mlib/[22mindex.js.map                              [2m 20.96 kB[22m [2m│ gzip:  6.89 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/shell/leftpanel.js.map            [2m 18.17 kB[22m [2m│ gzip:  7.10 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/atomic-json-5d23428e.js.map        [2m 11.96 kB[22m [2m│ gzip:  4.55 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/shell/shell.js.map                [2m 10.83 kB[22m [2m│ gzip:  4.46 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/http-auth-7e034932.js              [2m  9.06 kB[22m [2m│ gzip:  3.37 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/atomic-json-5d23428e.js            [2m  5.42 kB[22m [2m│ gzip:  2.55 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/src-39cc784c.js                    [2m  0.05 kB[22m [2m│ gzip:  0.06 kB[22m
+[34mℹ[39m 19 files, total: 1.19 MB
+[32m✔[39m Build complete in [32m209ms[39m
+(node:2133767) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[34mℹ[39m [34mtsdown v0.23.10[39m powered by [33mrolldown v1.5.0[39m
+[34mℹ[39m config file: [4m/home/xirizhi/work/worktrees/dsh-plugins/me3/packages/dsh-harness/tsdown.client.config.mjs[24m 
+[34mℹ[39m entry: [34msrc/client/entry.tsx[39m
+[34mℹ[39m target: [34mes2022[39m
+[34mℹ[39m tsconfig: [34mtsconfig.json[39m
+[34mℹ[39m Build start
+[34mℹ[39m [2mdist/[22m[1mclient.js[22m                             [2m277.24 kB[22m [2m│ gzip:  81.52 kB[22m
+[34mℹ[39m [2mdist/[22mclient.DesignSystemPage.js.map        [2m801.98 kB[22m [2m│ gzip:  51.70 kB[22m
+[34mℹ[39m [2mdist/[22mclient.js.map                         [2m698.25 kB[22m [2m│ gzip: 139.66 kB[22m
+[34mℹ[39m [2mdist/[22mclient.ArchifyPage.js.map             [2m259.03 kB[22m [2m│ gzip:  38.99 kB[22m
+[34mℹ[39m [2mdist/[22mclient.DesignSystemPage.js            [2m214.25 kB[22m [2m│ gzip:  29.31 kB[22m
+[34mℹ[39m [2mdist/[22mclient.MaintenancePage.js.map         [2m156.34 kB[22m [2m│ gzip:  23.20 kB[22m
+[34mℹ[39m [2mdist/[22mclient.GraphPage.js.map               [2m119.81 kB[22m [2m│ gzip:  20.49 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SkillsPage.js.map              [2m105.75 kB[22m [2m│ gzip:  17.13 kB[22m
+[34mℹ[39m [2mdist/[22mclient.PluginUpdaterPage.js.map       [2m 88.40 kB[22m [2m│ gzip:  18.13 kB[22m
+[34mℹ[39m [2mdist/[22mclient.ArchifyPage.js                 [2m 71.90 kB[22m [2m│ gzip:  15.58 kB[22m
+[34mℹ[39m [2mdist/[22mclient.DissectionPage.js.map          [2m 61.94 kB[22m [2m│ gzip:  11.71 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SkillPresetManagerPage.js.map  [2m 52.94 kB[22m [2m│ gzip:   8.92 kB[22m
+[34mℹ[39m [2mdist/[22mclient.MaintenancePage.js             [2m 51.92 kB[22m [2m│ gzip:  11.80 kB[22m
+[34mℹ[39m [2mdist/[22mclient.GraphPage.js                   [2m 34.78 kB[22m [2m│ gzip:   9.72 kB[22m
+[34mℹ[39m [2mdist/[22mclient.PluginUpdaterPage.js           [2m 32.30 kB[22m [2m│ gzip:   9.90 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SkillsPage.js                  [2m 32.01 kB[22m [2m│ gzip:   7.93 kB[22m
+[34mℹ[39m [2mdist/[22mclient.ReviewPage.js.map              [2m 27.99 kB[22m [2m│ gzip:   6.01 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SettingsPage.js.map            [2m 23.70 kB[22m [2m│ gzip:   4.40 kB[22m
+[34mℹ[39m [2mdist/[22mclient.DissectionPage.js              [2m 20.72 kB[22m [2m│ gzip:   6.15 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SkillPresetManagerPage.js      [2m 16.86 kB[22m [2m│ gzip:   4.59 kB[22m
+[34mℹ[39m [2mdist/[22mclient.ReviewPage.js                  [2m  9.74 kB[22m [2m│ gzip:   3.37 kB[22m
+[34mℹ[39m [2mdist/[22mclient.ConsolePage.js.map             [2m  8.20 kB[22m [2m│ gzip:   2.62 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SettingsPage.js                [2m  7.82 kB[22m [2m│ gzip:   2.52 kB[22m
+[34mℹ[39m [2mdist/[22mclient.ConsolePage.js                 [2m  3.30 kB[22m [2m│ gzip:   1.69 kB[22m
+[34mℹ[39m 24 files, total: 3.18 MB
+[32m✔[39m Build complete in [32m171ms[39m
+harness build ok: lib/index.js + 6 个模块行入口；dist 入口 client.js + 块 client.ArchifyPage.js, client.ConsolePage.js, client.DesignSystemPage.js, client.DissectionPage.js, client.GraphPage.js, client.MaintenancePage.js, client.PluginUpdaterPage.js, client.ReviewPage.js, client.SettingsPage.js, client.SkillPresetManagerPage.js, client.SkillsPage.js；页面 11 个，require.async 11 处
+
+> nx run dsh-harness:typecheck
+
+> node tools/harness-manifest/typecheck.mjs
+
+(node:2133848) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔  nx run workspace-tools:selftest
+
+> nx run dsh-harness:test
+
+> node --test tools/harness-manifest/test packages/dsh-harness/test
+
+(node:2134010) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2134018) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 纯逻辑：readActiveModules / readRootActive 容错（缺字段按活跃、根行不活跃可识别） [90m(0.986488ms)[39m[39m
+[32m✔ 纯逻辑：selectPages 只留活跃模块的页面，按 key 去重，键是「模块 id:页面 key」 [90m(0.291159ms)[39m[39m
+[32m✔ 首屏只引入口：入口块只取 react；apply 之后一个页面块都没请求 [90m(14.173588ms)[39m[39m
+harness typecheck ok: packages/dsh-harness/tsconfig.json
+[32m✔ 页面块按需：只有渲染某页时才知道它自己的块（一次一页） [90m(17.373038ms)[39m[39m
+[32m✔ 登记组件只渲染 PageHost：块没回来前显示加载占位，不出现页面 DOM [90m(8.081123ms)[39m[39m
+[32m✔ 关掉模块行：它的页面不被登记、块不被请求；其它模块照常 [90m(11.788042ms)[39m[39m
+[32m✔ 根行不活跃：一页都不登记、一个页面块都不请求 [90m(6.408186ms)[39m[39m
+[32m✔ 注册表读不到：不抛错、不登记页面，只 warn [90m(6.046673ms)[39m[39m
+[32m✔ 双来源：模块页与旧插件槽页同时进标签栏（按 order 排）；关模块行只掉模块页 [90m(17.759401ms)[39m[39m
+[32m✔ 双来源：同 key 冲突时插槽/旧插件优先；入口跳过该模块页并 warn，其余页面照常登记 [90m(6.992464ms)[39m[39m
+[32m✔ 单页登记抛错不中断其余页面（每页各自 try/catch；故意让**第一个**页面抛错，后面还有页面） [90m(11.388329ms)[39m[39m
+[32m✔ 页面标签走 locale（驾驶舱合并页面时本地化）：en 下是 Design system，内核表没有的退回 label [90m(26.816682ms)[39m[39m
+[32m✔ 可重入：dispose 后登记清空；再次 apply 不重复注入、状态重建、左侧面板只挂一次 [90m(13.276431ms)[39m[39m
+(node:2134019) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 根行导出与注册：提供 harness kernel，注册匿名只读注册表路由 [90m(0.945014ms)[39m[39m
+[32m✔ 行状态：全部活跃 → 生成表里的行与模块都在；路由响应是 no-store JSON [90m(0.434567ms)[39m[39m
+[32m✔ 关掉 shell 行（模块根行）：shell 模块不活跃，左侧面板那行开着也不顶替 [90m(0.234046ms)[39m[39m
+[32m✔ 关掉 harness-leftpanel（子行）不影响 shell 模块活跃；只关它不关 shell 行 [90m(0.197093ms)[39m[39m
+[32m✔ 关掉根行：模块行的 activeModules 照常，但 kernel 自检报根行不在活跃行里 [90m(0.237633ms)[39m[39m
+[32m✔ 行缺失 / 服务缺失 / 非 ACTIVE 状态：adopt 正确的判定 [90m(0.230095ms)[39m[39m
+[32m✔ 生成表里每一行都进 activeRowNames（加一行模块后自动覆盖，不写死清单） [90m(0.227914ms)[39m[39m
+[32m✔ 模块宿主行各自注册匿名信息路由（证明补丁行真的装上了宿主入口） [90m(0.424184ms)[39m[39m
+(node:2134020) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 浏览器端只有一个入口模块：client.js 是唯一不带 chunk 的产物 [90m(3.573378ms)[39m[39m
+[32m✔ 每个页面各占一个按需块，入口用 require.async 引用且不含页面专有内容 [90m(5.235478ms)[39m[39m
+[32m✔ 产物没有打进第二份 React，React 从宿主模块表 require [90m(2.56217ms)[39m[39m
+(node:2134021) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 合法清单：按目录名排序、字段归一化 [90m(2.003686ms)[39m[39m
+[32m✔ 校验：id 与目录不一致、重复 key、缺文件、重名组件都报出来 [90m(0.983116ms)[39m[39m
+[32m✔ 校验：空 hostRows、重复 subpath / 行 id、越界路径、未知字段 [90m(0.40029ms)[39m[39m
+[32m✔ 生成：patch 有根行 + 模块行（行名统一 dsh-harness/<subpath>），exports/files 正确 [90m(1.642282ms)[39m[39m
+[32m✔ --check：没生成时报缺失；生成后通过；改了清单不重生成必须失败并指出文件 [90m(1.963011ms)[39m[39m
+[32m✔ --check 能抓到 package.json 被手改 exports [90m(0.556685ms)[39m[39m
+[34mℹ tests 30[39m
+[34mℹ suites 0[39m
+[34mℹ pass 30[39m
+[34mℹ fail 0[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 248.18014[39m
+harness typecheck ok: modules/archify/tsconfig.json
+harness typecheck ok: modules/context-domains/tsconfig.json
+harness typecheck ok: modules/distribution/tsconfig.json
+harness typecheck ok: modules/memory/tsconfig.json
+harness typecheck ok: modules/shell/tsconfig.json
+✔  nx run workspace-tools:boundaries
+✔  nx run dsh-api:verify
+
+
+
+ NX   Successfully ran target verify for project dsh-harness and 10 tasks it depends on
+
+
+Output of 6 successful tasks were not shown. Run with --verbose or --output-style=static to see it.
+
+  Run duration:      15.1s
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     15.0s (3 tasks)
+  Recoverable time:  123ms (1% of the run)
