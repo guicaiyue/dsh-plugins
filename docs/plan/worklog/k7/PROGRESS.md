@@ -2,7 +2,7 @@
 
 工作树 `~/work/worktrees/dsh-plugins/k7`，分支 `wp/k7`（基于 `refactor/harness` 4482d4e）。
 
-## 当前状态：实现完成，验收中
+## 当前状态：完成（提交 6f6b583 + 工作记录提交）
 
 | 步骤 | 状态 | 证据 |
 | --- | --- | --- |
@@ -17,8 +17,8 @@
 | 根 `package.json` 三个脚本 | 完成 | 只加 3 行，未动已有 scripts |
 | CI 接 `pnpm agent:verify` | 完成 | `.github/workflows/verify.yml` 两个步骤（PR affected / main 全量）+ 保留其余项目 verify 与 pack-check |
 | `tools/agent/README.md` | 完成 | 含基线「多了放行并提示可更新、少了才红」规则、GitNexus 降级、口径表 |
-| 反向验证（删测试文件 / 全量 skip） | 进行中 | 副本 `/tmp/k7-reverse` |
-| 提交 | 待做 | — |
+| 反向验证（删测试文件 / 全量 skip） | 完成 | 副本 `/tmp/k7-reverse`：删 archify `tests/unit/git.test.ts` → 红（196 < 217），改回 → 绿；cockpit 一个测试文件 4 条全 `test.skip` → nx 退出码 0 而 agent:verify 红（tests-skipped），改回 → 绿。详见 `RESULT.md` |
+| 提交 | 完成 | `6f6b583` feat(K7) + 工作记录提交（`git log --oneline -3`） |
 
 ## 关键决定
 
