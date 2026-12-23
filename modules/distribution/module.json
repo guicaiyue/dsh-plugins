@@ -1,0 +1,29 @@
+{
+  "$schema": "../../tools/harness-manifest/module.schema.json",
+  "id": "distribution",
+  "name": "Distribution",
+  "description": "Distribution 模块（生成器骨架）：一行宿主 + 一个页面；真实内容在后续工作包迁入。",
+  "hostRows": [
+    {
+      "subpath": "distribution",
+      "id": "harness-distribution",
+      "entry": "src/host/index.ts",
+      "config": {}
+    }
+  ],
+  "pages": [
+    {
+      "key": "harness-distribution",
+      "label": "Distribution",
+      "order": 92,
+      "component": "src/client/DistributionPage.tsx",
+      "export": "DistributionPage"
+    }
+  ],
+  "client": {
+    "slot": "cockpit.page",
+    "inject": [
+      "slots"
+    ]
+  }
+}

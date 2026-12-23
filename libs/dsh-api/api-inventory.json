@@ -30,10 +30,10 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 106,
+    "total": 107,
     "counts": {
       "service": 30,
-      "inject": 28,
+      "inject": 29,
       "event": 13,
       "slot": 26,
       "page": 9
@@ -355,6 +355,12 @@
       "name": "tools",
       "file": "packages/dsh-plugin-updater/index.js",
       "line": 63
+    },
+    {
+      "kind": "inject",
+      "name": "webServer",
+      "file": "modules/distribution/src/host/index.ts",
+      "line": 11
     },
     {
       "kind": "inject",

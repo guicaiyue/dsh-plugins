@@ -15,6 +15,7 @@
   "exports": {
     ".": "./lib/index.js",
     "./client": "./dist/client.js",
+    "./distribution": "./lib/modules/distribution/distribution.js",
     "./memory": "./lib/modules/memory/memory.js",
     "./shell": "./lib/modules/shell/shell.js",
     "./leftpanel": "./lib/modules/shell/leftpanel.js",

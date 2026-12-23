@@ -4,6 +4,9 @@
 - insert:
     - id: dsh-harness
       name: dsh-harness
+    - id: harness-distribution
+      name: dsh-harness/distribution
+      config: {}
     - id: harness-memory
       name: dsh-harness/memory
       config: {}
