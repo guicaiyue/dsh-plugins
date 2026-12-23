@@ -4,8 +4,8 @@
  * - 数据目录：`config.dataDir`，默认 `~/.horon`（旧包 `paths.js` 的冻结面 `data.horon.dir`）：
  *   数据库、`.env`、`runtime/`、`tag_plugins/`、`local/` 都由它派生。
  * - 模块资产（`console_api.py` / `graph.py` / `horon.lock.json` / `requirements.lock.txt` /
- *   `env.example` / `tag_plugins/` / `horon-project/` / `web/`）：源码树在 `modules/memory/`，
- *   构建产物在 `packages/dsh-harness/lib/modules/memory/`，两处候选按顺序找（SH1 的 skill 定位写法）。
+ *   `env.example` / `tag_plugins/` / `horon-project/` / `web/` / `locale/`）：源码树 → 仓库构建
+ *   回退 → npm 安装包内 `lib/modules/memory/assets/`（构建拷进去，见 assets.mjs）。
  */
 import { existsSync } from 'node:fs'
 import os from 'node:os'
@@ -21,9 +21,9 @@ const SOURCE_MODULE_DIR = path.resolve(HERE, '..', '..')
 /** 构建产物：`packages/dsh-harness/lib/modules/memory` 往上五级是仓库根，再进 `modules/memory`。 */
 const BUILT_MODULE_DIR = path.resolve(HERE, '..', '..', '..', '..', '..', 'modules', 'memory')
 
-/** 模块根候选（源码树优先，其次构建产物回退）。 */
+/** 模块根候选（源码树 → 仓库构建产物回退 → npm 安装包内 lib/modules/memory/assets/）。 */
 export function moduleDirCandidates(): string[] {
-  return [SOURCE_MODULE_DIR, BUILT_MODULE_DIR]
+  return [SOURCE_MODULE_DIR, BUILT_MODULE_DIR, path.join(HERE, 'assets')]
 }
 
 /** 模块内资产的候选路径（按相对模块根的 POSIX 路径给）。 */

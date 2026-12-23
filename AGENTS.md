@@ -71,14 +71,17 @@ OLD3 删掉已搬进模块的 `packages/dsh-context-domains`、`packages/dsh-arc
    不要删各包 `project.json`（Nx 项目名 = 目录名，根 CI 与缓存依赖它），也不要手改 `.nx/cache`。
    模块边界由 `pnpm run lint:boundaries` 守：`type:plugin` 只能依赖 `type:shared`，插件包之间不能互相 import；运行时依赖里的 `workspace:` 协议也由它拒绝（devDependencies 例外）。共享脚本/配置放 `tools/`。
    不要在运行时使用 `workspace:*` 依赖——市场/用户从 git 子目录安装时无法解析 workspace 协议；要共享代码就先发布成独立 npm 包或构建时内联。
-3. **发版只推包级标签 `<包目录>-v<version>`**（不是 `v*`；根目录 `release.yml` 只认 `*-v*` 并校验包内 version）。
-   不要删标签重建（GitHub Release 会变 untagged draft）；发坏了 bump 下一个版本再发。
-4. 安装地址用 `<包目录>-latest` Release 的稳定别名（`releases/download/<包目录>-latest/<alias>.tgz`）；
-   多包共仓时 `releases/latest/download/...` 会串包，不要用。
+3. **发版只推 `dsh-harness-v<version>` 标签**（根 `.github/workflows/release.yml` 只认它，且校验
+   `packages/dsh-harness/package.json` 的 version 一致；`mobile-app-v*` 走 `release-app.yml`；
+   `*-latest` 不再是发版标签）。不要删标签重建（GitHub Release 会变 untagged draft）；发坏了 bump 下一个版本再发。
+4. 发布只走 GitHub Release：版本化 Release（标签 `dsh-harness-v<version>`）上挂
+   `dsh-harness-<version>.tgz`（更新安装目标）+ `dsh-harness.tgz`（稳定别名）+ `SHA256SUMS.txt`；
+   安装地址用 `releases/download/dsh-harness-v<version>/dsh-harness.tgz`；不要用 `releases/latest/download/...`（多包共仓会串包）。
 5. **不做市场条目、只走 GitHub Release**（2026-12 决定）：不再维护 awesome-dsh-plugin 的
    `guicaiyue__dsh-plugins--packages-<包目录>.yml`，也没有 `scripts/market-submit.sh` 了。
-6. 发布凭据：`NPM_TOKEN` 是**可选**的——Settings → Secrets 配了才会 `npm publish`，没配就只发 GitHub Release
-   （安装器按上一条的稳定别名地址装）。旧独立仓库保留作历史与旧 Release 资产，不再从它们发新版本。
+6. **不发 npm**（2026-12 决定，随市场条目一起去掉）：`release.yml` 没有 `npm publish` 步骤，不再需要
+   `NPM_TOKEN`；安装器按上一条的 Release 地址装。旧独立仓库保留作历史与旧 Release 资产，不再从它们发新版本。
 7. 改分发模块（原 `dsh-plugin-updater`）或发版流程时，保持 `dsh-harness` 的 Release 资产命名
    `dsh-harness-<version>.tgz`（更新安装目标）与 `dsh-harness.tgz`（稳定别名）、标签
-   `dsh-harness-v<version>` / `dsh-harness-latest`，否则自更新的 GitHub Release 检查和升级会失效。
+   `dsh-harness-v<version>`，否则自更新的 GitHub Release 检查和升级会失效；本地自证用
+   `pnpm -s release:pack` / `release:probe` / `release:tag-check` / `release:tarball-check`（见 `tools/release/`）。

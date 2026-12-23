@@ -35,6 +35,26 @@
 - `dsh-credentials-vaultwarden` 0.1.0（旧包，CR2 已删；现宿主与页面在 `modules/credentials`）：包级 `verify` / `pack-check` 通过；在临时 DSH profile 中做过组合验证（禁用内置 `credentials` 行并挂载新 provider），未安装进真实 profile。另在 `dsh-dev` 容器升级到 DSH 0.3.0-rc.4 后，用临时 `DSH_HOME` + 打包 tgz + HTTPS mock Vaultwarden 复测：无激活警告，状态路由 GET/POST 200、未认证 401，client 模块注册，真实 Vaultwarden 只读登录/同步通过。
 - 2026-12-19 页面功能复测：本机 web profile 已通过 `link:` 安装（旧加载版本，未重启）；另起临时 DSH profile（0.3.0-rc.1）+ HTTPS mock Vaultwarden 验证：无激活警告；旧 2 refs + 2 records 启动时迁移（`credentialFormatVersion:1`，旧 ref 软删除，私有 records 保持）；凭证 CRUD/reveal/只读/私有状态只读路由均 200，未认证 401；headless Chrome 实测左侧「凭证库」独立页面与「凭证」「插件私有状态」标签页渲染正常。
 
+## 打包形态（R1，2026-12）
+
+`dsh-harness` 版本 `0.1.0`，只走 GitHub Release（标签 `dsh-harness-v<version>`；资产
+`dsh-harness-<version>.tgz`（更新安装目标）+ `dsh-harness.tgz`（稳定别名）+ `SHA256SUMS.txt`），
+不做市场条目、不发 npm（`release.yml` 无 npm publish / 市场步骤）。
+
+构建产物：`lib/index.js` + `lib/modules/<id>/<subpath>.js`（7 个宿主行入口）+ `lib/chunks/*` +
+`lib/modules/<id>/assets/**`（129 个模块资产：memory 9 项（`console_api.py`/`graph.py`/`horon.lock.json`/
+`requirements.lock.txt`/`env.example`/`tag_plugins`/`horon-project`/`web`/`locale`）、archify
+`skills/archify` + `locale`、shell `skills/dsh-design`）+ `dist/client.js` + 12 个页面块；`npm pack` 的
+tarball 共 181 个文件。宿主资产定位候选以「源码树 → 仓库内构建产物 → 安装包内
+`lib/modules/<id>/assets/`」顺序查找（`import.meta.url` 向上）。
+
+验证（本地可复跑，命令见 `tools/release/` 与 `packages/dsh-harness/README.md`）：
+`release:pack` 的资产清单比对；npm 布局探针（tarball 解到临时 `node_modules/dsh-harness/`）23 PASS；
+tarball 用 `dsh plugin --profile web add <tgz>` 真实装进全新隔离 DSH（端口 13233、`iso-r1`）59 PASS：
+8 行 ACTIVE、`activeModules` 6 个模块、驾驶舱 12 页、`/context-domains/api/health` 的
+`/health.version` = `0.1.0`、`/api/plugin-updater/state` 的 `installedVersion` = `0.1.0`、console 只有
+K13 允许的 4 条 503/404。`horon-src/` 仍不进包（与工作树一致，图谱 / 审核 / 解剖 / 维护页按降级态渲染）。
+
 ## 尚未验证 / 风险
 
 - DSH 0.3.0 尚无正式版；RC.4 只做了版本范围与 API 静态核对，未另起完整 Web 运行。

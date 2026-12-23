@@ -36,13 +36,16 @@ function packageRoot(): string {
  * 1. 源码树：`modules/archify/skills/`（本文件在 `src/host/`，上两级就是模块根）；
  * 2. 构建产物：`packages/dsh-harness/lib/modules/archify/archify.js` 往上五级是仓库根
  *    （隔离测试的 stage 里是 harness 副本根），那里有 `modules/archify/skills/`。
- *    发布包里不含模块源码树，见 docs/plan/worklog/sh1/BLOCKED.md 的同一缺口。
+ * 3. **npm 安装形态**：构建把 `modules/archify/skills/archify/**` 拷进
+ *    `lib/modules/archify/assets/skills/archify/**`（见 `tools/harness-manifest/assets.mjs`），
+ *    发布包没有仓库根可回退，这一层是安装后唯一的来源。
  */
 export function bundledSkillRootCandidates(): string[] {
   const here = path.dirname(fileURLToPath(import.meta.url))
   return [
     path.resolve(here, '..', '..', 'skills'),
     path.resolve(here, '..', '..', '..', '..', '..', 'modules', 'archify', 'skills'),
+    path.resolve(here, 'assets', 'skills'),
   ]
 }
 

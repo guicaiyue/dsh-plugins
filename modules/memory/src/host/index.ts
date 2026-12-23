@@ -161,3 +161,6 @@ export function apply(ctx: HostCtx, config?: MemoryConfig | undefined): void {
     (error: any) => log(`local runtime: ${error?.message ?? error}`),
   )
 }
+
+/** 模块资产定位的公开出口（发布态 npm 布局探针 `tools/release/npm-layout-probe.mjs` 用）。 */
+export { moduleDirCandidates, moduleFile, moduleFileCandidates } from './paths.ts'

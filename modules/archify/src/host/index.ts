@@ -127,3 +127,6 @@ function log(ctx: HostContext, level: 'info' | 'warn', message: string): void {
 function describe(err: unknown): string {
   return err instanceof Error ? err.message : String(err)
 }
+
+/** 自带 skill 定位的公开出口（发布态 npm 布局探针用；放文件末尾避免挪动已有行号）。 */
+export { bundledSkillRootCandidates, resolveArchifySkillDir, resolveBundledSkillRoot } from './archify-skill.js'

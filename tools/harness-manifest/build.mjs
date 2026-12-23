@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// dsh-harness 的构建入口：清单检查 → 清目录 → 宿主构建 → 浏览器构建 → 产物检查。
+// dsh-harness 的构建入口：清单检查 → 清目录 → 宿主构建 → 浏览器构建 → 模块资产拷贝 → 产物检查。
 //
 // 由 packages/dsh-harness 的 build 目标调用：
 //   node tools/harness-manifest/build.mjs
@@ -8,6 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { HARNESS_DIR, loadManifestsStrict, syncOutputs } from './lib.mjs'
+import { copyModuleAssets, missingBuiltAssets, validateAssetManifest } from './assets.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const pkgDir = path.join(root, HARNESS_DIR)
@@ -34,6 +35,12 @@ if (check.differing.length > 0) {
   fail('生成物与模块清单不一致；先运行 `pnpm -s nx run dsh-harness:manifest:write`')
 }
 const modules = loadManifestsStrict(root)
+const assetProblems = validateAssetManifest(root, modules)
+if (assetProblems.length > 0) {
+  console.error('harness build: 模块资产清单有问题：')
+  for (const problem of assetProblems) console.error(`  - ${problem}`)
+  process.exit(1)
+}
 
 // 2) 清产物目录（两份 tsdown 配置都写自己的目录，clean:false，避免互相清掉）。
 fs.rmSync(path.join(pkgDir, 'lib'), { recursive: true, force: true })
@@ -43,7 +50,10 @@ fs.rmSync(path.join(pkgDir, 'dist'), { recursive: true, force: true })
 runTsdown('tsdown.host.config.mjs')
 runTsdown('tsdown.client.config.mjs')
 
-// 4) 产物检查：宿主入口、每行宿主入口、唯一的浏览器入口、每页一个按需块。
+// 4) 模块资产进包：拷到 lib/modules/<id>/assets/（清单见 assets.mjs；files: ["lib"] 会带上它们）。
+const assetFiles = copyModuleAssets(root)
+
+// 5) 产物检查：宿主入口、每行宿主入口、唯一的浏览器入口、每页一个按需块、模块资产齐全。
 const problems = []
 const rootEntry = path.join(pkgDir, 'lib', 'index.js')
 if (!fs.existsSync(rootEntry)) problems.push('缺少 lib/index.js（根行入口）')
@@ -75,6 +85,9 @@ for (const name of distFiles) {
   if (name === 'client.js' && hasChunk) problems.push('dist/client.js 是入口，不该带 chunk 字段')
   if (name !== 'client.js' && !hasChunk) problems.push(`dist/${name} 缺少 chunk 字段（模块表认不出块名）`)
 }
+for (const missing of missingBuiltAssets(root)) {
+  problems.push(`缺少模块资产产物 ${missing}`)
+}
 // 入口里每个页面都必须有一处 require.async 引用；不能残留同步 require 的块引用。
 if (entryText.includes('Promise.resolve().then(() => require("./client.')) {
   problems.push('dist/client.js 里还残留同步 require 的按需块引用（应为 require.async）')
@@ -102,3 +115,4 @@ console.log(
   `harness build ok: lib/index.js + ${String(modules.flatMap((m) => m.hostRows).length)} 个模块行入口；`
     + `dist 入口 client.js + 块 ${chunkFiles.join(', ') || '（无）'}；页面 ${String(pages.length)} 个，require.async ${String(asyncRefs)} 处`,
 )
+console.log(`harness build ok: 模块资产 ${String(assetFiles.length)} 个文件 → lib/modules/<id>/assets/`)

@@ -35,7 +35,7 @@
 | 状态路由 | `/api/plugin-updater/state`（GET/POST，响应 `{ ok, value: state }`） |
 | 工具 | `plugin_updater`（`check` / `update`，`name` / `all` / `refresh`） |
 | 页面 | `cockpit.page` key `plugin-updater`、标签「插件更新」、order 40 |
-| Release 资产 | `dsh-harness-<version>.tgz`（安装目标）与 `dsh-harness.tgz`（稳定别名）；标签 `dsh-harness-v<version>` / `dsh-harness-latest` |
+| Release 资产 | `dsh-harness-<version>.tgz`（安装目标）与 `dsh-harness.tgz`（稳定别名）；发版标签只发 `dsh-harness-v<version>`（`releases.ts` 仍兼容 `dsh-harness-latest` 标签解析，但 R1 起 workflow 不再创建它） |
 
 `pluginUpdater` **不再是 locale 命名空间**：旧包在 client `apply` 里注册过，新页面不注册（模块页面拿不到 ctx，
 见 `BLOCKED.md`）；`src/shared/messages.ts` 的键只是页面内部文案键（50 键，测试钉死，改动要同步测试与本文）。

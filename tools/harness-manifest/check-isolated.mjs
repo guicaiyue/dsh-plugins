@@ -22,6 +22,12 @@
 // 脚本在预检里先跑 `node tools/harness-manifest/build.mjs` 现构建一份（只写 .gitignore 的 lib/dist，
 // 不动已跟踪文件），再装。
 //
+// 两种安装形态（同一套断言，R1 新增 tarball 模式）：
+//   - 默认：`plugin add <仓库里的 packages/dsh-harness 目录>`（源码 link，开发态）；
+//   - `HARNESS_CHECK_TARBALL=<tarball>`：`plugin add <tarball>`（发布态 npm 布局；跳过现构建，
+//     额外核对安装后的版本 / 模块资产齐全 / `/health.version` / `/api/plugin-updater/state` 的
+//     installedVersion；updater 的 apiBase 在隔离 profile 补丁里钉到本地关闭端口，不连真 GitHub）。
+//
 // 旧 `dsh-cockpit` / `dsh-leftpanel` / `dsh-design-system` 三包在 SH5 已删除，`dsh-context-domains` /
 // `dsh-archify-projects` / `dsh-plugin-updater` 在 OLD3 删除，`dsh-credentials-vaultwarden` 在 CR2 删除，
 // 最后一个旧包 `dsh-horon` 在 ME4 删除：驾驶舱、左侧面板、「设计系统」陈列页在 `modules/shell` + `libs/ui`，
@@ -35,6 +41,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { loadManifestsStrict } from './lib.mjs'
+import { listAssetFiles } from './assets.mjs'
 import { PAGE_CATALOG } from '../../packages/dsh-harness/tests/pages/page-catalog.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -53,7 +60,14 @@ const ISO_HOME = path.join(ISO_ROOT, 'home')
 const ISO_USER_HOME = path.join(ISO_ROOT, 'user-home')
 const DSH_BIN = '/home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js'
 const HARNESS_DIR = path.join(ROOT, 'packages', 'dsh-harness')
+/** 发布态 tarball 路径（`HARNESS_CHECK_TARBALL`）；空 = 默认源码目录安装。 */
+const TARBALL = (process.env.HARNESS_CHECK_TARBALL ?? '').trim()
+const TARBALL_MODE = TARBALL !== ''
+const TARBALL_PATH = TARBALL_MODE ? path.resolve(TARBALL) : ''
+const HARNESS_VERSION = JSON.parse(fs.readFileSync(path.join(HARNESS_DIR, 'package.json'), 'utf8')).version
 const EVIDENCE_DIR = path.join(ISO_ROOT, 'evidence')
+const PROFILE_DIR = path.join(ISO_HOME, 'profiles', 'web')
+const PROFILE_PATCH = path.join(PROFILE_DIR, 'cordis.patch.yml')
 
 /** K13 页面目录：页面根元素选择器（驾驶舱里点开标签后必须唯一可见）。 */
 const CATALOG = new Map(PAGE_CATALOG.map((page) => [page.key, page.selector]))
@@ -314,23 +328,29 @@ try {
   console.log(`   隔离根：${ISO_ROOT}（端口 ${PORT}）`)
   check('DSH 0.3.0-rc.1 的 bin.js 存在', fs.existsSync(DSH_BIN), DSH_BIN)
   check('dsh-harness 包存在且有 package.json', fs.existsSync(path.join(HARNESS_DIR, 'package.json')))
+  if (TARBALL_MODE) {
+    check(`安装源 tarball 存在：${TARBALL_PATH}`, fs.existsSync(TARBALL_PATH), `HARNESS_CHECK_TARBALL=${TARBALL}`)
+    check('tarball 模式跳过现构建（验的就是 tarball 里的产物）', true, `版本 ${HARNESS_VERSION}`)
+  }
   check(`端口 ${PORT} 空闲`, !portListening())
   if (portListening()) throw new Error(`端口 ${PORT} 已被别的进程占用，拒绝继续`)
   check('模块清单里 memory 是六页（Horon 记忆 / 图谱 / 配置 / 维护 / 审核 / 解剖）', HORON_PAGES.length === 6 && HORON_PAGES.every((page) => page.chunk !== 'client.MemoryPage.js'), JSON.stringify(HORON_PAGES.map((page) => page.chunk)))
   check('每个模块页面在 K13 页面目录里都有根选择器', ALL_PAGES.every((page) => page.selector !== null), JSON.stringify(ALL_PAGES.filter((page) => page.selector === null).map((page) => page.key)))
 
-  // 0b. 现构建一份 dsh-harness（lib/ 与 dist/ 是 .gitignore 产物）
-  const build = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'harness-manifest', 'build.mjs')], {
-    cwd: ROOT,
-    env: { ...process.env, DSH_HOME: ISO_HOME, HOME: ISO_USER_HOME },
-    encoding: 'utf8',
-    timeout: 300000,
-    maxBuffer: 32 * 1024 * 1024,
-  })
-  const buildTail = `${build.stdout ?? ''}${build.stderr ?? ''}`.trim().split('\n').slice(-3).join('\n')
-  check('构建 dsh-harness（tools/harness-manifest/build.mjs）退出码 0', build.status === 0, buildTail)
-  for (const file of ['lib/index.js', 'dist/client.js']) {
-    check(`构建产物存在：packages/dsh-harness/${file}`, fs.existsSync(path.join(HARNESS_DIR, file)))
+  // 0b. 现构建一份 dsh-harness（lib/ 与 dist/ 是 .gitignore 产物）；tarball 模式不现构建。
+  if (!TARBALL_MODE) {
+    const build = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'harness-manifest', 'build.mjs')], {
+      cwd: ROOT,
+      env: { ...process.env, DSH_HOME: ISO_HOME, HOME: ISO_USER_HOME },
+      encoding: 'utf8',
+      timeout: 300000,
+      maxBuffer: 32 * 1024 * 1024,
+    })
+    const buildTail = `${build.stdout ?? ''}${build.stderr ?? ''}`.trim().split('\n').slice(-3).join('\n')
+    check('构建 dsh-harness（tools/harness-manifest/build.mjs）退出码 0', build.status === 0, buildTail)
+    for (const file of ['lib/index.js', 'dist/client.js']) {
+      check(`构建产物存在：packages/dsh-harness/${file}`, fs.existsSync(path.join(HARNESS_DIR, file)))
+    }
   }
 
   fs.rmSync(ISO_ROOT, { recursive: true, force: true })
@@ -341,8 +361,13 @@ try {
 
   // 1. 装包 + dump-config
   section('1. 装进隔离 profile（只装 dsh-harness；外壳三旧包 SH5 已删）')
-  const addHarness = runDsh(['plugin', '--profile', 'web', 'add', HARNESS_DIR])
-  check('plugin add dsh-harness 退出码 0', addHarness.status === 0, `exit=${addHarness.status}`)
+  const installSource = TARBALL_MODE ? TARBALL_PATH : HARNESS_DIR
+  const addHarness = runDsh(['plugin', '--profile', 'web', 'add', installSource])
+  check(
+    TARBALL_MODE ? 'plugin add <tarball> 退出码 0' : 'plugin add dsh-harness 退出码 0',
+    addHarness.status === 0,
+    `exit=${addHarness.status}`,
+  )
   console.log(addHarness.stdout.trim().split('\n').slice(-6).map((line) => `    ${line}`).join('\n'))
   const profilePkg = JSON.parse(fs.readFileSync(path.join(ISO_HOME, 'profiles', 'web', 'package.json'), 'utf8'))
   check(
@@ -350,6 +375,31 @@ try {
     (profilePkg.dsh?.profile?.bundles ?? []).includes('dsh-harness'),
     JSON.stringify(profilePkg.dsh?.profile?.bundles),
   )
+  if (TARBALL_MODE) {
+    const profileDep = String(profilePkg.dependencies?.['dsh-harness'] ?? '')
+    check('profile 依赖指向 tarball（不是仓库目录）', profileDep.includes('.tgz'), profileDep)
+    const installedDir = path.join(PROFILE_DIR, 'node_modules', 'dsh-harness')
+    const installedPkgPath = path.join(installedDir, 'package.json')
+    check('tarball 解进 profile 的 node_modules/dsh-harness', fs.existsSync(installedPkgPath), installedDir)
+    if (fs.existsSync(installedPkgPath)) {
+      const installedPkg = JSON.parse(fs.readFileSync(installedPkgPath, 'utf8'))
+      check(
+        `安装后的 dsh-harness 版本 = ${HARNESS_VERSION}`,
+        installedPkg.version === HARNESS_VERSION,
+        `installed=${String(installedPkg.version)}`,
+      )
+      check('安装包里没有仓库源码树（modules/ 不在 tarball）', !fs.existsSync(path.join(installedDir, 'modules')))
+      const assetFiles = listAssetFiles(ROOT)
+      const missingAssets = assetFiles
+        .map((file) => `lib/modules/${file.moduleId}/assets/${file.rel}`)
+        .filter((rel) => !fs.existsSync(path.join(installedDir, ...rel.split('/'))))
+      check(
+        `安装包内 ${assetFiles.length} 个模块资产齐全`,
+        missingAssets.length === 0,
+        missingAssets.length === 0 ? '' : JSON.stringify(missingAssets.slice(0, 6)),
+      )
+    }
+  }
 
   const dump = runDsh(['--profile', 'web', '--dump-config'])
   fs.writeFileSync(path.join(EVIDENCE_DIR, 'dump-config.txt'), dump.stdout)
@@ -383,6 +433,12 @@ try {
 
   // 2. 起隔离 DSH（全开）
   section('2. 启动隔离 DSH（全开）')
+  if (TARBALL_MODE) {
+    // updater 的 Releases 查询钉到本地一个没人听的端口：不连真 GitHub（隔离规矩），
+    // 状态仍应从 pluginManager 的 bundle 行报出 installedVersion；错误只落在 state.errors。
+    fs.mkdirSync(PROFILE_DIR, { recursive: true })
+    fs.writeFileSync(PROFILE_PATCH, '- id: harness-distribution\n  name: dsh-harness/distribution\n  config:\n    apiBase: http://127.0.0.1:9\n')
+  }
   const bootLogAllOn = path.join(EVIDENCE_DIR, 'boot-all-on.log')
   const { url } = await startServer(bootLogAllOn)
   console.log(`    ${url.replace(/token=[^\s]+/, 'token=<redacted>')}`)
@@ -418,6 +474,39 @@ try {
     return { status: response.status, text, json }
   }
   check('令牌换到浏览器会话 cookie', cookie.length > 0)
+  if (TARBALL_MODE) {
+    const health = await authedGet('/context-domains/api/health')
+    check(
+      'GET /context-domains/api/health 带会话 cookie 200',
+      health.status === 200,
+      `status=${health.status}`,
+    )
+    check(
+      `/health.version 报 ${HARNESS_VERSION}`,
+      health.json?.value?.version === HARNESS_VERSION,
+      JSON.stringify(health.json?.value ?? health.text.slice(0, 160)),
+    )
+    const updaterState = await authedGet('/api/plugin-updater/state')
+    check(
+      'GET /api/plugin-updater/state 带会话 cookie 200',
+      updaterState.status === 200,
+      `status=${updaterState.status}`,
+    )
+    const stateValue = updaterState.json?.value ?? {}
+    const harnessState = (stateValue.packages ?? []).find((item) => item?.name === 'dsh-harness')
+    check(
+      `updater state 报 installed: true 且 installedVersion = ${HARNESS_VERSION}`,
+      harnessState?.installed === true && harnessState?.installedVersion === HARNESS_VERSION,
+      JSON.stringify(harnessState ?? null),
+    )
+    check(
+      'updater 受管清单只有 dsh-harness 一条、repo 是 guicaiyue/dsh-plugins',
+      (stateValue.packages ?? []).length === 1 && stateValue.repo === 'guicaiyue/dsh-plugins',
+      JSON.stringify({ packages: (stateValue.packages ?? []).map((item) => item?.name), repo: stateValue.repo }),
+    )
+    fs.writeFileSync(path.join(EVIDENCE_DIR, 'updater-state.json'), updaterState.text)
+    fs.writeFileSync(path.join(EVIDENCE_DIR, 'health.json'), health.text)
+  }
   const registryAllOn = await httpJson(`http://127.0.0.1:${PORT}/api/harness/registry`)
   fs.writeFileSync(path.join(EVIDENCE_DIR, 'registry-all-on.json'), registryAllOn.text)
   check('GET /api/harness/registry 200', registryAllOn.status === 200, `status=${registryAllOn.status}`)
@@ -547,8 +636,7 @@ try {
 
   // 4. 反向验证：用户层关掉 harness-shell 行 → 设计系统页消失，六页 Horon 与其它模块页照常
   section('4. 反向验证：关掉 harness-shell 行 → 设计系统页消失，六页 Horon 与其它模块页照常')
-  const patchFile = path.join(ISO_HOME, 'profiles', 'web', 'cordis.patch.yml')
-  fs.writeFileSync(patchFile, '- id: harness-shell\n  disabled: true\n')
+  fs.writeFileSync(PROFILE_PATCH, '- id: harness-shell\n  disabled: true\n')
   const expectedOffModules = EXPECTED_ACTIVE_MODULES.filter((id) => id !== 'shell')
   let registryOff = null
   for (let attempt = 0; attempt < 40; attempt += 1) {

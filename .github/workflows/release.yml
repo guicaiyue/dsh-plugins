@@ -1,8 +1,14 @@
 name: release
 
-# 推一个包级标签就发该包的一版：
-#   <package-dir>-v<version>，例如 dsh-harness-v0.1.0 或 dsh-mobile-plugin-v1.2.3
-# 只发标签指向的那个包；其它包不受影响。
+# 只发 `dsh-harness` 一个包，只走 GitHub Release（2026-12 决定：不做插件市场条目、不发 npm）：
+#   - 触发标签只有 `dsh-harness-v<version>`（其它包级标签 / `mobile-app-v*` 不触发；
+#     `release-app.yml` 管移动端 App）；
+#   - 标签与 `packages/dsh-harness/package.json` 的 version 必须一致（`tools/release/check-tag.mjs`，
+#     不一致直接红，不发版）；
+#   - 资产：`dsh-harness-<version>.tgz`（distribution 的更新安装目标）+ `dsh-harness.tgz`（稳定别名）+
+#     `SHA256SUMS.txt`，都挂在版本化 Release `dsh-harness-v<version>` 上；
+#   - 分发模块 `modules/distribution`（`/api/plugin-updater/state`、工具 `plugin_updater`）按
+#     `dsh-harness-v*` 标签与 `dsh-harness-<version>.tgz` 资产检查/安装，两者对得上。
 #
 # 例：
 #   cd packages/dsh-harness
@@ -10,22 +16,22 @@ name: release
 #   git commit -am "chore: release dsh-harness v0.1.0"
 #   git tag dsh-harness-v0.1.0 && git push origin main --tags
 #
-# 版本号以该包 package.json 为准：标签与它不一致时任务直接失败，不发版。
-#
-# 发行只走 GitHub Release（`<package-dir>-v<version>` 版本化资产 + `<package-dir>-latest` 稳定别名）；
-# 不做插件市场条目、不再有 scripts/market-submit.sh（2026-12 决定）。旧包 `dsh-horon` 已于 ME4 删除，
-# 它的 `skills/` + `horon-src/` 组装步骤随之移除，见下面 TODO。
+# 本地预演（不连 GitHub、不打标签）：
+#   pnpm -s release:pack                 # 构建 + npm pack + 资产校验 → build/release/{dsh-harness-0.1.0,dsh-harness}.tgz
+#   pnpm -s release:probe                # tarball 解到 node_modules 的 npm 布局探针
+#   node tools/release/check-tag.mjs dsh-harness-v0.1.0
+#   pnpm -s release:tarball-check        # tarball 真实装进隔离 DSH（13233 / iso-r1）
 
 on:
   push:
-    tags: ['*-v*']
+    tags: ['dsh-harness-v*']
   workflow_dispatch:
     inputs:
       tag:
-        description: '要发布的标签（格式 <package-dir>-v<version>，例如 dsh-harness-v0.1.0）'
+        description: '要发布的标签（固定 dsh-harness-v<version>）'
         required: true
       dry_run:
-        description: '只演练 verify / pack，不创建 Release、不发布 npm、不检查下载地址'
+        description: '只演练 verify / pack / probe，不创建 Release、不检查下载地址'
         type: boolean
         default: false
 
@@ -35,21 +41,15 @@ concurrency:
 
 permissions:
   contents: write
-  id-token: write
 
 jobs:
   release:
-    # App 的标签（`mobile-app-v*`）也匹配上面的 `*-v*`，但那不是包级发版：
-    # 不挡就会把 `mobile-app` 当成包目录去解析，每次都留一条 failed 的 release run。
-    # 用 `!startsWith` 而不是改 tags 过滤：workflow_dispatch 也要能走到这里。
-    if: ${{ !startsWith(inputs.tag || github.ref_name, 'mobile-app-') }}
-    name: build + pack + publish release
+    name: verify + pack + publish GitHub Release
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       # 组件测试（React 19 的 act）需要非 production 的 React 构建
       NODE_ENV: test
-      HAS_NPM_TOKEN: ${{ secrets.NPM_TOKEN != '' && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,94 +62,49 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
           cache: pnpm
 
-      - name: Resolve package from tag
+      # 标签/版本校验：只认 dsh-harness-v<version>，且与 packages/dsh-harness/package.json 一致；
+      # 输出 dir/version/name/pack/tag 给后续步骤（stdout 追加进 $GITHUB_OUTPUT）。
+      - name: Resolve and validate release tag
         id: meta
         env:
           INPUT_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          REF_TAG="${GITHUB_REF_NAME}"
+          TAG="${GITHUB_REF_NAME}"
           if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
-            REF_TAG="${INPUT_TAG}"
+            TAG="${INPUT_TAG}"
           fi
-          node tools/release-meta.mjs "$REF_TAG" | tee -a "$GITHUB_OUTPUT"
-
-      # TODO(ME4): 旧 `dsh-horon` 的发布物有一份从锁定 commit 复制来的 `skills/` 与 `horon-src/`
-      # （源码 `horon.lock.json` 现居 `modules/memory/`；组装脚本 `scripts/assemble.mjs` 随旧包删除）。
-      # 目前 `dsh-harness` 的 `files` 只有 `lib` / `dist` / `cordis.patch.yml` / `README.md`，
-      # 发布包里没有 `horon-src/` → 记忆各页按降级状态渲染。要把运行时打进发布包，需在
-      # `tools/harness-manifest` 的地界里补这一步组装，见 docs/plan/worklog/me4/BLOCKED.md。
+          node tools/release/check-tag.mjs "$TAG" | tee -a "$GITHUB_OUTPUT"
 
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      # dsh-mobile-plugin：把 Go 隧道助手按平台编进主包 native/（npm 安装形态不再依赖上游旧平台包）
-      - uses: actions/setup-go@v5
-        if: steps.meta.outputs.dir == 'dsh-mobile-plugin'
-        with:
-          go-version-file: tailcat-host/go.mod
-
       # 发布前必须绿；不绿就不发版，避免把坏包挂到 Release 上
       - name: Verify
-        run: |
-          set -euo pipefail
-          pnpm nx run "${{ steps.meta.outputs.dir }}:verify"
-          pnpm nx run "${{ steps.meta.outputs.dir }}:pack-check"
+        run: pnpm run verify
 
-      - name: Build bundled tailcat helpers
-        if: steps.meta.outputs.dir == 'dsh-mobile-plugin'
-        run: |
-          set -euo pipefail
-          node tools/build-tailcat-helper.mjs --all --native
-          node packages/dsh-mobile-plugin/scripts/check-tailcat-runtime.mjs
-
+      # 构建 → 资产校验 → npm pack → dsh-harness-<version>.tgz + dsh-harness.tgz
       - name: Pack
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/out"
-          cd "packages/${{ steps.meta.outputs.dir }}"
-          pnpm pack --pack-destination "$RUNNER_TEMP/out"
-          ls -la "$RUNNER_TEMP/out"
+        run: pnpm -s release:pack
 
-      # 主包必须真的带上各平台助手与 manifest，缺一个就等于回到旧平台包
-      - name: Verify bundled tailcat helpers are packed
-        if: steps.meta.outputs.dir == 'dsh-mobile-plugin'
-        run: |
-          set -euo pipefail
-          TGZ="$(ls "$RUNNER_TEMP"/out/*.tgz | head -1)"
-          LIST="$(tar -tzf "$TGZ")"
-          for platform in darwin-arm64 darwin-x64 linux-x64 linux-arm64 win32-x64 win32-arm64; do
-            case "$platform" in
-              win32-*) name="dsh-tailcat-host.exe" ;;
-              *) name="dsh-tailcat-host" ;;
-            esac
-            printf '%s\n' "$LIST" | grep -qx "package/native/${platform}/${name}" \
-              || { echo "::error::tarball 缺 package/native/${platform}/${name}"; exit 1; }
-          done
-          printf '%s\n' "$LIST" | grep -qx "package/native/manifest.json" \
-            || { echo "::error::tarball 缺 package/native/manifest.json"; exit 1; }
+      # 把 tarball 解到临时 node_modules/dsh-harness/ 跑 npm 安装布局探针（资产 / skill 解析）
+      - name: Probe npm layout
+        run: pnpm -s release:probe
 
-      # 统一资产名：<pack>-<version>.tgz（带版本）、<pack>.tgz（稳定别名）、SHA256SUMS.txt
-      - name: Prepare assets
+      - name: Checksums
         run: |
           set -euo pipefail
+          OUT=build/release
           VERSION="${{ steps.meta.outputs.version }}"
-          PACK="${{ steps.meta.outputs.pack }}"
-          OUT="$RUNNER_TEMP/out"
-          BUILT="$(ls "$OUT"/*.tgz | head -1)"
-          TARGET="$OUT/${PACK}-${VERSION}.tgz"
-          if [ "$BUILT" != "$TARGET" ]; then
-            cp "$BUILT" "$TARGET"
-            rm -f "$BUILT"
-          fi
-          cp "$TARGET" "$OUT/${PACK}.tgz"
-          ls -la "$OUT"/*.tgz
-          sha256sum "$TARGET" "$OUT/${PACK}.tgz" | tee "$OUT/SHA256SUMS.txt"
+          TARGET="$OUT/dsh-harness-${VERSION}.tgz"
+          test -f "$TARGET" || { echo "::error::缺版本化资产 $TARGET"; exit 1; }
+          test -f "$OUT/dsh-harness.tgz" || { echo "::error::缺稳定别名 $OUT/dsh-harness.tgz"; exit 1; }
+          sha256sum "$TARGET" "$OUT/dsh-harness.tgz" | tee "$OUT/SHA256SUMS.txt"
+          ls -la "$OUT"
 
-      # 版本化 Release：tag = <package-dir>-v<version>
+      # 版本化 Release：tag = dsh-harness-v<version>；两个 tgz + SHA256SUMS 都挂这里。
       - name: Create versioned GitHub Release
         if: github.event_name != 'workflow_dispatch' || !inputs.dry_run
         env:
@@ -157,98 +112,38 @@ jobs:
         run: |
           set -euo pipefail
           TAG="${{ steps.meta.outputs.tag }}"
-          DIR="${{ steps.meta.outputs.dir }}"
-          PACK="${{ steps.meta.outputs.pack }}"
           VERSION="${{ steps.meta.outputs.version }}"
-          PREV_TAG="$(git tag -l "${DIR}-v*" --sort=-v:refname | grep -vx "$TAG" | head -1 || true)"
+          PREV_TAG="$(git tag -l 'dsh-harness-v*' --sort=-v:refname | grep -vx "$TAG" | head -1 || true)"
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "release $TAG 已存在，改为补充资产"
           elif [ -n "$PREV_TAG" ]; then
-            gh release create "$TAG" --title "${PACK} ${VERSION}" --generate-notes --notes-start-tag "$PREV_TAG"
+            gh release create "$TAG" --title "dsh-harness ${VERSION}" --generate-notes --notes-start-tag "$PREV_TAG"
           else
-            gh release create "$TAG" --title "${PACK} ${VERSION}" --generate-notes
+            gh release create "$TAG" --title "dsh-harness ${VERSION}" --generate-notes
           fi
           gh release upload "$TAG" \
-            "$RUNNER_TEMP/out/${PACK}-${VERSION}.tgz" \
-            "$RUNNER_TEMP/out/${PACK}.tgz" \
-            "$RUNNER_TEMP/out/SHA256SUMS.txt" \
+            "build/release/dsh-harness-${VERSION}.tgz" \
+            "build/release/dsh-harness.tgz" \
+            "build/release/SHA256SUMS.txt" \
             --clobber
 
-      # 稳定别名 Release：tag = <package-dir>-latest。
-      # 因为多包共用仓库时 releases/latest 只指向最近一次发布，安装地址统一用
-      # releases/download/<package-dir>-latest/<pack>.tgz 这个按包固定的地址。
-      - name: Update stable alias release
+      - name: Verify the download URLs
         if: github.event_name != 'workflow_dispatch' || !inputs.dry_run
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           TAG="${{ steps.meta.outputs.tag }}"
-          STABLE="${{ steps.meta.outputs.dir }}-latest"
-          PACK="${{ steps.meta.outputs.pack }}"
           VERSION="${{ steps.meta.outputs.version }}"
-          TARGET_COMMIT="$(git rev-list -n 1 "$TAG" 2>/dev/null || printf '%s' "${GITHUB_SHA}")"
-          if ! gh release view "$STABLE" >/dev/null 2>&1; then
-            gh release create "$STABLE" \
-              --title "${PACK} latest" \
-              --notes "Rolling stable alias for ${PACK}. Points at the newest published tarball; see the versioned ${PACK}-v* release for release notes." \
-              --target "${TARGET_COMMIT}"
-          fi
-          gh release upload "$STABLE" \
-            "$RUNNER_TEMP/out/${PACK}.tgz" \
-            "$RUNNER_TEMP/out/${PACK}-${VERSION}.tgz" \
-            "$RUNNER_TEMP/out/SHA256SUMS.txt" \
-            --clobber
-
-      # TODO(ME4): 用户已定「不做市场条目、只走 GitHub Release」；npm 这一步先保留为可选（没配
-      # NPM_TOKEN 就整步跳过、不发红），是否彻底删掉待主会话确认。安装路径以稳定别名 Release 为准。
-      # 可选：仓库里配了 NPM_TOKEN secret 才发 npm；没配就跳过，不发红。
-      # 幂等：该版本 tarball 已经 200 就跳过，重跑不会撞 EPUBLISHCONFLICT。
-      - name: Publish to npm (optional)
-        if: ${{ env.HAS_NPM_TOKEN == '1' && (github.event_name != 'workflow_dispatch' || !inputs.dry_run) }}
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          set -euo pipefail
-          PKG_NAME="${{ steps.meta.outputs.name }}"
-          PACK="${{ steps.meta.outputs.pack }}"
-          VERSION="${{ steps.meta.outputs.version }}"
-          TGZ="$RUNNER_TEMP/out/${PACK}-${VERSION}.tgz"
-          ENC_ID="$(node -p "process.argv[1].replace('/', '%2f')" "$PKG_NAME")"
-          TARBALL="https://registry.npmjs.org/${ENC_ID}/-/${PACK}-${VERSION}.tgz"
-          if [ "$(curl -sIL -o /dev/null -w '%{http_code}' "$TARBALL")" = "200" ]; then
-            echo "${PKG_NAME}@${VERSION} 的 tarball 已经能下载，跳过发布：$TARBALL"
-          else
-            npm publish "$TGZ" --access public --registry https://registry.npmjs.org --provenance || {
-              if [ "$(curl -sIL -o /dev/null -w '%{http_code}' "$TARBALL")" = "200" ]; then
-                echo "publish 报错但 tarball 已存在，视为已发布"
-              else
-                exit 1
-              fi
-            }
-          fi
-          for i in $(seq 1 12); do
-            if npm view "${PKG_NAME}@${VERSION}" version --registry https://registry.npmjs.org >/dev/null 2>&1; then
-              echo "registry 已能看到 ${PKG_NAME}@${VERSION}"
-              exit 0
-            fi
-            sleep 15
+          for ASSET in "dsh-harness-${VERSION}.tgz" "dsh-harness.tgz"; do
+            URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ASSET}"
+            OK=""
+            for i in $(seq 1 10); do
+              CODE="$(curl -sIL -o /dev/null -w '%{http_code}' "$URL" || true)"
+              echo "try $i: $CODE $URL"
+              if [ "$CODE" = "200" ]; then OK=1; break; fi
+              sleep 6
+            done
+            test -n "$OK" || { echo "::error::资产下载地址不是 200：$URL"; exit 1; }
           done
-          echo "::warning::npm publish 已返回成功，但 registry 元数据 3 分钟内还没刷新，稍后自行核对"
-
-      - name: Verify the stable download URL
-        if: github.event_name != 'workflow_dispatch' || !inputs.dry_run
-        run: |
-          set -euo pipefail
-          URL="${{ github.server_url }}/${{ github.repository }}/releases/download/${{ steps.meta.outputs.dir }}-latest/${{ steps.meta.outputs.pack }}.tgz"
-          for i in $(seq 1 10); do
-            CODE="$(curl -sIL -o /dev/null -w '%{http_code}' "$URL" || true)"
-            echo "try $i: $CODE $URL"
-            if [ "$CODE" = "200" ]; then exit 0; fi
-            sleep 6
-          done
-          echo "::error::稳定别名下载地址不是 200：$URL"
-          exit 1
 
       - name: Summary
         if: github.event_name != 'workflow_dispatch' || !inputs.dry_run
@@ -258,14 +153,11 @@ jobs:
             echo ""
             echo "- 包：\`${{ steps.meta.outputs.name }}\`"
             echo "- 版本：\`${{ steps.meta.outputs.version }}\`"
-            echo "- 资产：\`${{ steps.meta.outputs.pack }}-${{ steps.meta.outputs.version }}.tgz\` + 稳定别名 \`${{ steps.meta.outputs.pack }}.tgz\` + \`SHA256SUMS.txt\`"
-            echo "- 发布标签：\`${{ steps.meta.outputs.tag }}\`；稳定别名标签：\`${{ steps.meta.outputs.dir }}-latest\`"
-            echo "- 安装（GitHub Release 别名）："
+            echo "- 标签：\`${{ steps.meta.outputs.tag }}\`"
+            echo "- 资产：\`dsh-harness-${{ steps.meta.outputs.version }}.tgz\`（更新安装目标）+ \`dsh-harness.tgz\`（稳定别名）+ \`SHA256SUMS.txt\`"
+            echo "- 不做市场条目、不发 npm（只走 GitHub Release）"
+            echo "- 安装："
             echo '  ```sh'
-            echo "  dsh plugin --profile web add ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ steps.meta.outputs.dir }}-latest/${{ steps.meta.outputs.pack }}.tgz"
-            echo '  ```'
-            echo "- 安装（npm）："
-            echo '  ```sh'
-            echo "  dsh plugin --profile web add ${{ steps.meta.outputs.name }}@${{ steps.meta.outputs.version }}"
+            echo "  dsh plugin --profile web add ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag }}/dsh-harness.tgz"
             echo '  ```'
           } >> "$GITHUB_STEP_SUMMARY"

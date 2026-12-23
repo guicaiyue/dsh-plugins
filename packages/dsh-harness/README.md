@@ -2,6 +2,12 @@
 
 DeepSeek Harness 的合包（M1 骨架）：**只做装配**。
 
+- 版本：`0.1.0`（`package.json`；发布标签 `dsh-harness-v<version>`）。
+- 安装形态：`dsh plugin --profile web add <tarball | 目录>`；发布只走 GitHub Release
+  （`dsh-harness-<version>.tgz` 更新安装目标 + `dsh-harness.tgz` 稳定别名 + `SHA256SUMS.txt`），
+  不做市场条目、不发 npm。
+- `files`：`lib`、`dist`、`cordis.patch.yml`、`README.md`。`lib` 里除了模块宿主入口，还带
+  **模块资产** `lib/modules/<id>/assets/**`（见下「模块资产」）；`npm pack` 的 tarball 共 181 个文件。
 - `cordis.patch.yml`：根行 `dsh-harness`（带唯一的浏览器模块）加上各业务模块的宿主行
   （行名统一 `dsh-harness/<子路径>`，见图 `modules/<id>/module.json` 的 `hostRows`）。
 - `package.json` 的 `exports` / `files`：把根入口、模块宿主入口、`./client` 与产物目录暴露出去。
@@ -64,6 +70,48 @@ pnpm -s nx run dsh-harness:verify           # manifest:check + build + typecheck
   每个产物套 `window.__ModuleLoader__.load({id, chunk?, deps?, factory})` 壳。
 - 页面组件各占一个按需块；驾驶舱打开后默认激活的页面才会请求它的块。
 - 模块宿主行的匿名信息路由（`/api/harness/<module>/info`）用来证明行真的被 Loader 激活。
+
+## 模块资产（随包发布）
+
+模块运行时/页面会读、但不进 TS 构建的文件由 `tools/harness-manifest/assets.mjs` 盘点；构建（`build.mjs`）
+把它们拷到 `lib/modules/<id>/assets/...`，`files: ["lib", ...]` 让它们随 `npm pack` 进 tarball。
+宿主代码的定位候选是「源码树 → 仓库内构建产物 → **安装包内 `lib/modules/<id>/assets/`**」，
+安装形态（`node_modules/dsh-harness/`）没有仓库根可回退。
+
+| 模块 | `assets/` 下相对路径 | 定位代码 |
+| --- | --- | --- |
+| `memory` | `console_api.py`、`graph.py`、`horon.lock.json`、`requirements.lock.txt`、`env.example`、`tag_plugins/`、`horon-project/`、`web/`、`locale/` | `modules/memory/src/host/paths.ts`（`moduleDirCandidates()`） |
+| `archify` | `skills/archify/**`、`locale/` | `modules/archify/src/host/archify-skill.ts`（`bundledSkillRootCandidates()`） |
+| `shell` | `skills/dsh-design/**` | `modules/shell/src/host/skill.ts`（`skillCandidates()`） |
+
+合计 129 个文件（archify skills 约 7.2 MB）。`context-domains` / `credentials` / `distribution`
+没有磁盘资产（页面在 `dist/` 的按需块，宿主只读 `$DSH_HOME` 与 DSH 安装目录）。
+`horon-src/` 是发布 TODO：tarball 里不带（与工作树一致，图谱 / 审核 / 解剖 / 维护页按降级态渲染），
+见 `docs/plan/worklog/r1/BLOCKED.md`。`npm pack` 的 tarball 就是 `package/` 下的 `package.json`、
+`cordis.patch.yml`、`README.md`、`lib/**`（含资产）、`dist/**`——入口、12 个页面块、129 个资产，
+共 181 个文件（`release:pack` 会逐项比对，多一个少一个都红）。
+
+## 安装与发布
+
+```bash
+# 从 GitHub Release 装（版本化标签下的稳定别名；只走 Release，不走 npm / 市场）
+dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-harness-v0.1.0/dsh-harness.tgz
+# 或本地 tarball
+pnpm -s release:pack
+dsh plugin --profile web add "$PWD/build/release/dsh-harness-0.1.0.tgz"
+# 源码 link（本地开发；先构建 lib/ 与 dist/）
+pnpm -s nx run dsh-harness:build
+dsh plugin --profile web add link:/absolute/path/to/dsh-plugins/packages/dsh-harness
+```
+
+本地打包与验收（不连 GitHub、不打标签）：
+
+```bash
+pnpm -s release:pack              # 构建 → 资产校验 → npm pack → build/release/{dsh-harness-0.1.0,dsh-harness}.tgz
+pnpm -s release:probe             # tarball 解到临时 node_modules/dsh-harness/ 跑 npm 布局探针
+node tools/release/check-tag.mjs dsh-harness-v0.1.0   # 标签/版本校验（一致绿，不一致红）
+pnpm -s release:tarball-check     # tarball 真实装进隔离 DSH（13233 / iso-r1）
+```
 
 ## 已知限制（M1 范围）
 
