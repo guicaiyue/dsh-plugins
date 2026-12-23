@@ -1,0 +1,24 @@
+$ node tools/agent/cli.mjs verify
+agent:verify → OK
+摘要: 7/7 道门禁通过；12 个包 1449 个测试（fail=0, skipped=0）
+
+  gate         agent:selftest  — exit=0 · tests=26 fail=0 skipped=0 · 0.2s
+  gate         workspace-tools:boundaries  — exit=0 · 0.4s
+  gate         workspace-tools:dsh-compat  — exit=0 · 0.3s
+  gate         workspace-tools:selftest  — exit=0 · 0.3s
+  gate         workspace-tools:mobile-runtime  — exit=0 · 0.3s
+  gate         contract-guard:verify  — exit=0 · 0.9s
+  gate         nx-verify  — exit=0 · 12 个包 · 1449 tests / 0 fail / 0 skip / 0 todo / 0 cancelled · 0.4s
+  package      dsh-archify-projects  — tests=217 · 基线 217
+  package      dsh-context-domains  — tests=83 · 基线 83
+  package      dsh-credentials-vaultwarden  — tests=110 · 基线 110
+  package      dsh-harness  — tests=30 · 基线 30
+  package      dsh-horon  — tests=360 · 基线 360
+  package      dsh-plugin-updater  — tests=34 · 基线 34
+  package      kernel  — tests=104 · 基线 104
+  package      mod-archify  — tests=233 · 基线 233
+  package      mod-context-domains  — tests=134 · 基线 94，+40（基线可更新）
+  package      mod-distribution  — tests=47 · 基线 47
+  package      mod-shell  — tests=84 · 基线 84
+  package      ui  — tests=13 · 基线 13
+  baseline     [info] tools/baseline/verify-baseline.json  — 当前实际合计 1449 · 基线文件记的是 1409 · 1 个包实际数大于基线（mod-context-domains 94→134） · 数字只许长不许退：比基线多即通过，基线 JSON 可另行重录（node tools/baseline/record.mjs，归 K1 地界）

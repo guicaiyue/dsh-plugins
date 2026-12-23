@@ -1,0 +1,118 @@
+CT2 反向验证（红 → 绿）
+仓库 /home/xirizhi/work/worktrees/dsh-plugins/ct2
+起始 git status："?? docs/plan/worklog/ct2/"
+
+$ pnpm -s nx run dsh-harness:build --skip-nx-cache
+    -> exit 0
+
+$ node --test modules/context-domains/test
+    ℹ tests 134
+    ℹ pass 134
+    ℹ fail 0
+    -> exit 0
+
+===== R1：SkillsPage 的 data-harness-page 改坏（context-domains:context-domains → context-domains:broken）
+
+$ pnpm -s nx run dsh-harness:build --skip-nx-cache
+    -> exit 0
+
+$ node --test …/context-domains.client.test.mjs（改坏后）
+    ✖ 清单里的两个页面各有自己的按需块，块里导出清单写的组件名 (0.915206ms)
+    ℹ tests 15
+    ℹ pass 14
+    ℹ fail 1
+    ✖ failing tests:
+    ✖ 清单里的两个页面各有自己的按需块，块里导出清单写的组件名 (0.915206ms)
+    AssertionError [ERR_ASSERTION]: client.SkillsPage.js 缺页面标记 data-harness-page="context-domains:context-domains"
+    -> exit 1
+
+$ node --test …/context-domains.pages.test.mjs（改坏后）
+    ✖ 技能页渲染：根带 .dsh-ds 与页面标记，四段列表 / 计数 / 阈值计数器 / 级别 chips 都在 (30.432335ms)
+    ℹ tests 18
+    ℹ pass 17
+    ℹ fail 1
+    ✖ failing tests:
+    ✖ 技能页渲染：根带 .dsh-ds 与页面标记，四段列表 / 计数 / 阈值计数器 / 级别 chips 都在 (30.432335ms)
+    AssertionError [ERR_ASSERTION]: 页面标记是「模块 id:页面 key」
+    -> exit 1
+    R1 结论：client=红 ✓ pages=红 ✓
+
+$ pnpm -s nx run dsh-harness:build --skip-nx-cache
+    -> exit 0
+
+$ node --test …（还原后）
+    ℹ tests 33
+    ℹ pass 33
+    ℹ fail 0
+    -> exit 0
+    R1 还原后：绿 ✓
+
+===== R2：module.json 的页 key 改错（context-domains → context-domains-typo，不跑 manifest:write）
+
+$ pnpm -s nx run dsh-harness:manifest:check（改坏后）
+    -> exit 1
+
+$ node --test …/context-domains.module.test.mjs（改坏后）
+    ✖ module.json：一行宿主 harness-context（dsh-harness/context）+ 两个驾驶舱页面（CT2） (1.540537ms)
+    ℹ tests 4
+    ℹ pass 3
+    ℹ fail 1
+    ✖ failing tests:
+    ✖ module.json：一行宿主 harness-context（dsh-harness/context）+ 两个驾驶舱页面（CT2） (1.540537ms)
+    AssertionError [ERR_ASSERTION]: 页面 key / 标签 / order 必须与旧包一致（context-domains 35 技能、context-domains-presets 36 技能预设）
+    -> exit 1
+    R2 结论：manifest:check=红 ✓ module=红 ✓
+
+$ pnpm -s nx run dsh-harness:manifest:check（还原后）
+    -> exit 0
+
+$ node --test …/context-domains.module.test.mjs（还原后）
+    ℹ tests 4
+    ℹ pass 4
+    ℹ fail 0
+    -> exit 0
+    R2 还原后：manifest:check=绿 ✓ module=绿 ✓
+
+===== R3：styles.ts 的 STYLE_TAG 改坏（context-domains/plugin.css → context-domains/other.css）
+
+$ pnpm -s nx run dsh-harness:build --skip-nx-cache
+    -> exit 0
+
+$ node --test …/context-domains.entry.test.mjs（改坏后）
+    ✖ 入口安装：样式注入 + 两处会话插槽（id / order 冻结）+ 两个页面登记（key / 标签 / order） (12.32867ms)
+    ✖ 卸载清理：样式摘掉、两处插槽与两个页面登记都撤掉（入口可重入） (5.754402ms)
+    ℹ tests 7
+    ℹ pass 5
+    ℹ fail 2
+    ✖ failing tests:
+    ✖ 入口安装：样式注入 + 两处会话插槽（id / order 冻结）+ 两个页面登记（key / 标签 / order） (12.32867ms)
+    AssertionError [ERR_ASSERTION]: 本模块只注入一个 style（重复 apply 不叠标签）
+    ✖ 卸载清理：样式摘掉、两处插槽与两个页面登记都撤掉（入口可重入） (5.754402ms)
+    AssertionError [ERR_ASSERTION]: 装好时有本模块的样式标签
+    -> exit 1
+    R3 结论：entry=红 ✓
+
+$ pnpm -s nx run dsh-harness:build --skip-nx-cache
+    -> exit 0
+
+$ node --test …/context-domains.entry.test.mjs（还原后）
+    ℹ tests 7
+    ℹ pass 7
+    ℹ fail 0
+    -> exit 0
+    R3 还原后：绿 ✓
+
+===== 收尾
+
+$ node --test modules/context-domains/test
+    ℹ tests 134
+    ℹ pass 134
+    ℹ fail 0
+    -> exit 0
+
+$ pnpm -s nx run dsh-harness:verify --skip-nx-cache
+    -> exit 0
+    git status --porcelain（不看 docs/plan/worklog/ct2/）：（干净）
+    git status --porcelain（全部）：["?? docs/plan/worklog/ct2/"]
+
+== 反向验证结论：通过（三处改坏各自变红，还原全绿，工作树干净）

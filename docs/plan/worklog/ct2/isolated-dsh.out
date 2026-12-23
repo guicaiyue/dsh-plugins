@@ -1,0 +1,84 @@
+
+== 0. 准备隔离 home（两个：只装 harness / 装 harness + 旧包）
+   PASS 隔离 home 就位（state.json v7 + 隔离 ~/.agents/skills/demo-skill）
+
+== 1. 第一轮：只装 packages/dsh-harness（不装旧包 dsh-context-domains）
+   PASS plugin add packages/dsh-harness 退出码 0 —— exit=0 dsh: initialized profile web at /home/xirizhi/work/tmp/2026-12-23/iso-ct2/home/profiles/web
+
+   PASS profile 依赖里只有 dsh-harness，没有旧包 dsh-context-domains —— ["dsh-harness"]
+
+== 2. 起隔离 DSH（第一轮，端口 13211）
+    .. 地址：http://127.0.0.1:13211/?token=<redacted>
+   PASS DSH 打印带令牌的地址
+   PASS 令牌换到会话 cookie
+   PASS 注册表有模块 context-domains
+   PASS 模块在 activeModules 里
+   PASS 模块清单带两个页面（key / 标签 / order 冻结） —— [{"slot":"cockpit.page","key":"context-domains","label":"技能","order":35,"component":"src/client/SkillsPage.tsx","export":"SkillsPage"},{"slot":"cockpit.page","key":"context-domains-presets","label":"技能预设","order":36,"component":"src/client/SkillPresetManagerPage.tsx","export":"SkillPresetManagerPage"}]
+   PASS GET /catalog 200 且认出老预设（hidden 读作 keep）
+   PASS 预算来自老 state.json（400000）
+    .. skillsAvailable / discoverComplete —— true / true
+   PASS 目录里出现用户级 demo-skill（skillsAvailable 后）
+    .. 驾驶舱标签 —— ["设计系统","架构建模","技能","技能预设","插件更新","Memory"]
+   PASS 驾驶舱有「技能」标签
+   PASS 驾驶舱有「技能预设」标签
+   PASS 「技能」排在「技能预设」前面（order 35 < 36）
+
+== 3. 技能页：开、渲染、阈值计数、目录搬运、阅读
+   PASS 页面宿主包装的 data-plugin 是 dsh-harness（模块自己的按需块，不是旧包） —— dsh-harness
+    .. 副标题 —— 用户 0 · 插件 0 · 预设 0
+   PASS 副标题有用户/插件/预设计数
+   PASS 用户级列表里有 demo-skill
+   PASS 压缩阈值计数器在页头
+   PASS 点「上调压缩阈值」→ 预算写成 500000（state.json 落盘） —— 500000
+   PASS 页面计数器显示 5×10万
+   PASS 点「下调压缩阈值」→ 回到 400000
+   PASS 关掉用户级 demo-skill → state.disabledSkills 记录它
+   PASS 关掉后目录搬进 disabled/agents/demo-skill（原位置不再有）
+   PASS 关掉后页面显示「已关闭」
+   PASS 再打开 → state 清掉它、目录搬回
+   PASS 搬回后 disabled 目录清空
+   PASS 阅读弹层打开且渲染 SKILL.md 正文（读到 disabled 目录也算，源码没动） —— demo-skill /home/xirizhi/work/tmp/2026-12-23/iso-ct2/user-home/.agents/skills/demo-skill/SKILL.md 原文 关闭 name: demo-skill
+   PASS 弹层有「原文 / 关闭」按钮
+   PASS 弹层关闭
+
+== 4. 技能预设页：开、新建、编辑、删除
+   PASS 预设页认出老预设「老预设」（老 state.json 里的 hidden 读作 keep）
+   PASS 勾选后计数跟上（已选 1 条）
+   PASS 新建预设出现在列表里
+   PASS 新预设写进 state.json
+   PASS 点「编辑」预填名称 —— e2e 预设
+   PASS 取消后卡片收起
+   PASS 删除后列表里没有 e2e 预设
+   PASS 删除后 state.json 里也没有
+   PASS 老预设还在（没误删）
+
+== 5. 控制台与网络：0 error、0 失败请求
+   PASS 没有未捕获异常 —— []
+   PASS 没有 console error —— []
+   PASS 没有 ≥400 的响应 —— []
+   PASS 没有 requestfailed —— []
+
+== 6. 收尾（第一轮）：端口 13211
+   PASS 端口 13211 已释放
+    .. ss -ltnp —— ""
+
+== 7. 第二轮：dsh-harness + 旧包 packages/dsh-context-domains（旧页面不能被改坏）
+   PASS plugin add dsh-harness 退出码 0 —— exit=0
+   PASS plugin add dsh-context-domains 退出码 0 —— exit=0 
+   PASS profile 同时有 dsh-harness 与旧包 —— ["dsh-context-domains","dsh-harness"]
+    .. 驾驶舱标签（装旧包） —— ["设计系统","架构建模","技能","技能预设","插件更新","Memory"]
+   PASS 旧装配下驾驶舱仍有「技能」标签
+   PASS 旧装配下驾驶舱仍有「技能预设」标签
+   PASS 旧装配下两个标签只出现一次（同 key 槽优先，模块页被跳过）
+   PASS 旧装配下技能页由旧包渲染（data-plugin=dsh-context-domains） —— dsh-context-domains
+   PASS 旧装配下预设页可开（「新建预设」在）
+    .. 旧装配下槽 id 冲突的已知异常条数 —— 2
+   PASS 旧装配下没有别的未捕获异常（只允许两套都装导致的槽 id 冲突） —— []
+   PASS 旧装配下没有 console error —— []
+   PASS 旧装配下没有 ≥400 的响应 —— []
+
+== 8. 收尾（第二轮）：端口 13211
+   PASS 端口 13211 已释放
+    .. ss -ltnp —— ""
+
+== 结果：55 PASS / 0 FAIL
