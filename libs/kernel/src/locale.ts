@@ -51,6 +51,8 @@ export const KERNEL_MESSAGES: MessageCatalog = Object.freeze({
   'page.horon-graph.title': text('Horon 图谱', 'Horon graph'),
   'page.horon-maintenance.title': text('Horon 维护', 'Horon maintenance'),
   'page.horon-settings.title': text('Horon 配置', 'Horon settings'),
+  'page.horon-review.title': text('审核', 'Review'),
+  'page.horon-dissection.title': text('解剖', 'Dissection'),
   'page.plugin-updater.title': text('插件更新', 'Plugin updates'),
 })
 

@@ -79,7 +79,25 @@
         "source": "modules/memory/module.json:37"
       },
       {
-        "position": 7,
+        "key": "horon-review",
+        "label": "审核",
+        "plugin": "dsh-harness",
+        "selector": ".dshhw-page:has(h3:text-is(\"审核\"))",
+        "declaredOrder": 31,
+        "source": "modules/memory/module.json:44",
+        "position": 7
+      },
+      {
+        "key": "horon-dissection",
+        "label": "解剖",
+        "plugin": "dsh-harness",
+        "selector": ".dshhw-page:has(h3:text-is(\"解剖\"))",
+        "declaredOrder": 32,
+        "source": "modules/memory/module.json:51",
+        "position": 8
+      },
+      {
+        "position": 9,
         "key": "context-domains",
         "label": "技能",
         "plugin": "dsh-harness",
@@ -88,7 +106,7 @@
         "source": "modules/context-domains/module.json:16"
       },
       {
-        "position": 8,
+        "position": 10,
         "key": "context-domains-presets",
         "label": "技能预设",
         "plugin": "dsh-harness",
@@ -97,7 +115,7 @@
         "source": "modules/context-domains/module.json:23"
       },
       {
-        "position": 9,
+        "position": 11,
         "key": "plugin-updater",
         "label": "插件更新",
         "plugin": "dsh-harness",
@@ -119,6 +137,18 @@
       "path": "/dsh-horon/_dsh/maintenance/manual?name=horon-cli",
       "status": 404,
       "why": "工作树没有 horon-src；Horon 维护页读取 horon-cli 说明文档失败，页面显示运行时未就绪"
+    },
+    {
+      "method": "GET",
+      "path": "/dsh-horon/api/reviews",
+      "status": 503,
+      "why": "工作树没有 horon-src（发布生成物）；Horon 审核页挂载时读取待审列表失败，页面显示「读取失败」"
+    },
+    {
+      "method": "GET",
+      "path": "/dsh-horon/api/sessions",
+      "status": 503,
+      "why": "工作树没有 horon-src（发布生成物）；Horon 解剖页读取会话下拉失败，页面显示「读取会话列表失败」"
     }
   ]
 }

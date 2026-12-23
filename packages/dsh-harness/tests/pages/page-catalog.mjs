@@ -32,7 +32,7 @@ export const COCKPIT_ENTRY = {
 }
 
 /**
- * 10 个页面，按 `order` 升序（同 order 时按标签 localeCompare，实测见 baseline）。
+ * 12 个页面，按 `order` 升序（同 order 时按标签 localeCompare，实测见 baseline）。
  * selector 是「页面根元素」的 Playwright 选择器：每次切换后它必须唯一可见。
  * 共享同一个 client 的页面（horon 四页、context-domains 两页）用标题或结构区分。
  */
@@ -94,6 +94,22 @@ export const PAGE_CATALOG = [
     source: 'modules/memory/module.json:37',
   },
   {
+    key: 'horon-review',
+    label: '审核',
+    declaredOrder: 31,
+    plugin: 'dsh-harness',
+    selector: '.dshhw-page:has(h3:text-is("审核"))',
+    source: 'modules/memory/module.json:44',
+  },
+  {
+    key: 'horon-dissection',
+    label: '解剖',
+    declaredOrder: 32,
+    plugin: 'dsh-harness',
+    selector: '.dshhw-page:has(h3:text-is("解剖"))',
+    source: 'modules/memory/module.json:51',
+  },
+  {
     key: 'context-domains',
     label: '技能',
     declaredOrder: 35,
@@ -144,6 +160,18 @@ export const DEFAULT_ALLOWED_FAILURES = [
     path: '/dsh-horon/_dsh/maintenance/manual?name=horon-cli',
     status: 404,
     why: '工作树没有 horon-src；Horon 维护页读取 horon-cli 说明文档失败，页面显示运行时未就绪',
+  },
+  {
+    method: 'GET',
+    path: '/dsh-horon/api/reviews',
+    status: 503,
+    why: '工作树没有 horon-src（发布生成物）；Horon 审核页挂载时读取待审列表失败，页面显示「读取失败」',
+  },
+  {
+    method: 'GET',
+    path: '/dsh-horon/api/sessions',
+    status: 503,
+    why: '工作树没有 horon-src（发布生成物）；Horon 解剖页读取会话下拉失败，页面显示「读取会话列表失败」',
   },
 ]
 
