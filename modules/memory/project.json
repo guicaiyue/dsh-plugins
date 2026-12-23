@@ -39,7 +39,8 @@
         "{projectRoot}/**/*",
         "{workspaceRoot}/packages/dsh-harness/cordis.patch.yml",
         "{workspaceRoot}/packages/dsh-harness/package.json",
-        "{workspaceRoot}/packages/dsh-harness/src/generated/modules.ts"
+        "{workspaceRoot}/packages/dsh-harness/src/generated/modules.ts",
+        "{workspaceRoot}/packages/dsh-harness/dist/**"
       ],
       "dependsOn": [
         "dsh-harness:build"

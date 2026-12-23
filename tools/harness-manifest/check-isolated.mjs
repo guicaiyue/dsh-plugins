@@ -44,6 +44,7 @@ const PORT = (() => {
 })()
 const ISO_ROOT = path.resolve(process.env.HARNESS_CHECK_ISO_ROOT ?? '/home/xirizhi/work/tmp/2026-12-23/iso-k6')
 const ISO_HOME = path.join(ISO_ROOT, 'home')
+const ISO_USER_HOME = path.join(ISO_ROOT, 'user-home')
 const DSH_BIN = '/home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js'
 const HARNESS_DIR = path.join(ROOT, 'packages', 'dsh-harness')
 const EVIDENCE_DIR = path.join(ISO_ROOT, 'evidence')
@@ -73,6 +74,7 @@ const HORON_PAGES = ALL_PAGES.filter((page) => page.moduleId === 'memory')
 
 // ── 隔离检查（无条件 export + 子进程核对） ────────────────────────────────────
 process.env.DSH_HOME = ISO_HOME
+process.env.HOME = ISO_USER_HOME // /status 会读 ~/.horon/...：HOME 也钉住，绝不碰真实家目录
 if (!ISO_ROOT.startsWith('/home/xirizhi/work/tmp/')) {
   console.error(`REFUSE: 隔离根必须在 /home/xirizhi/work/tmp/ 下（拒绝落到 ~/.dsh 或别处）：${ISO_ROOT}`)
   process.exit(2)
@@ -132,7 +134,7 @@ function runDsh(args, { timeoutMs = 120000 } = {}) {
   requireIsolatedHome(`dsh ${args.join(' ')}`)
   const result = spawnSync(process.execPath, [DSH_BIN, ...args], {
     cwd: ROOT,
-    env: { ...process.env, DSH_HOME: ISO_HOME },
+    env: { ...process.env, DSH_HOME: ISO_HOME, HOME: ISO_USER_HOME },
     encoding: 'utf8',
     timeout: timeoutMs,
     maxBuffer: 32 * 1024 * 1024,
@@ -149,7 +151,7 @@ function startServer(logFile) {
     const child = spawn(
       process.execPath,
       [DSH_BIN, 'web', '--no-open', '--host', '127.0.0.1', '--port', String(PORT), '--trusted-host', `127.0.0.1:${PORT}`],
-      { cwd: ROOT, env: { ...process.env, DSH_HOME: ISO_HOME }, detached: true, stdio: ['ignore', 'pipe', 'pipe'] },
+      { cwd: ROOT, env: { ...process.env, DSH_HOME: ISO_HOME, HOME: ISO_USER_HOME }, detached: true, stdio: ['ignore', 'pipe', 'pipe'] },
     )
     server = child
     const onData = (chunk) => {
@@ -314,7 +316,7 @@ try {
   // 0b. 现构建一份 dsh-harness（lib/ 与 dist/ 是 .gitignore 产物）
   const build = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'harness-manifest', 'build.mjs')], {
     cwd: ROOT,
-    env: { ...process.env, DSH_HOME: ISO_HOME },
+    env: { ...process.env, DSH_HOME: ISO_HOME, HOME: ISO_USER_HOME },
     encoding: 'utf8',
     timeout: 300000,
     maxBuffer: 32 * 1024 * 1024,
@@ -327,6 +329,7 @@ try {
 
   fs.rmSync(ISO_ROOT, { recursive: true, force: true })
   fs.mkdirSync(ISO_HOME, { recursive: true })
+  fs.mkdirSync(ISO_USER_HOME, { recursive: true })
   fs.mkdirSync(EVIDENCE_DIR, { recursive: true })
   console.log(`   隔离 DSH_HOME：${ISO_HOME}`)
 

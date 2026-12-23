@@ -47,7 +47,8 @@
         "{workspaceRoot}/packages/dsh-harness/package.json",
         "{workspaceRoot}/packages/dsh-harness/src/generated/modules.ts",
         "{workspaceRoot}/packages/dsh-harness/tests/pages/baseline.json",
-        "{workspaceRoot}/tools/contract-guard/identifiers.json"
+        "{workspaceRoot}/tools/contract-guard/identifiers.json",
+        "{workspaceRoot}/packages/dsh-harness/dist/**"
       ]
     },
     "verify": {
