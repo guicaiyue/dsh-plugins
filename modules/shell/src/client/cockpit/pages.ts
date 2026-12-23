@@ -5,7 +5,7 @@
  *   1. **模块清单**：根行的匿名注册表 `GET /api/harness/registry` 带回生成的 `MODULES`
  *      （每个 `modules/<id>/module.json` 的 `pages`）与 `activeModules`，这里把两者合成
  *      标签栏要的列表（新模块页面，组件由入口按需块登记进 `cockpit.page`）；
- *   2. **运行期 `cockpit.page` 槽**：旧插件（`dsh-plugin-updater`、`dsh-horon` 等）在
+ *   2. **运行期 `cockpit.page` 槽**：旧插件（`dsh-horon`、`dsh-credentials-vaultwarden` 等）在
  *      `apply` 里 `ctx.slots.register({ name: 'cockpit.page', key, order, label }, Component)`
  *      登记的页面。M2 期间旧插件与新模块必然并存，SH5 删掉旧 `dsh-cockpit` 之后它们
  *      的页面仍要靠这条通道出现（K13 的 10 页基线）。

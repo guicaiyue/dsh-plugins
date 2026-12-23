@@ -1,0 +1,318 @@
+
+ NX   Running target verify for project mod-context-domains and 4 tasks it depends on:
+
+
+
+> nx run dsh-harness:"manifest:check"
+
+> node tools/harness-manifest/generate.mjs --check
+
+(node:1550953) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+harness-manifest:check ok（cordis.patch.yml / package.json exports+files / src/generated/modules.ts 均与模块清单一致）
+
+> nx run dsh-harness:build
+
+> node tools/harness-manifest/build.mjs
+
+(node:1550968) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1550977) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[34mℹ[39m [34mtsdown v0.23.10[39m powered by [33mrolldown v1.5.0[39m
+[34mℹ[39m config file: [4m/home/xirizhi/work/worktrees/dsh-plugins/old3/packages/dsh-harness/tsdown.host.config.mjs[24m 
+[34mℹ[39m entry: [34msrc/index.ts, ../../modules/archify/src/host/index.ts, ../../modules/context-domains/src/host/index.ts, ../../modules/distribution/src/host/index.ts, ../../modules/memory/src/host/index.ts, ../../modules/shell/src/host/index.ts, ../../modules/shell/src/host/leftpanel.ts[39m
+[34mℹ[39m target: [34mes2022[39m
+[34mℹ[39m tsconfig: [34mtsconfig.json[39m
+[34mℹ[39m Build start
+[34mℹ[39m [2mlib/[22m[1mmodules/archify/archify.js[22m                [2m131.62 kB[22m [2m│ gzip: 40.99 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/memory/memory.js[22m                  [2m109.23 kB[22m [2m│ gzip: 33.91 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/context-domains/context.js[22m        [2m 72.80 kB[22m [2m│ gzip: 23.30 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/distribution/distribution.js[22m      [2m 34.67 kB[22m [2m│ gzip: 11.01 kB[22m
+[34mℹ[39m [2mlib/[22m[1mindex.js[22m                                  [2m 10.89 kB[22m [2m│ gzip:  4.20 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/shell/leftpanel.js[22m                [2m 10.10 kB[22m [2m│ gzip:  4.60 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/shell/shell.js[22m                    [2m  6.25 kB[22m [2m│ gzip:  3.02 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/archify/archify.js.map            [2m271.57 kB[22m [2m│ gzip: 75.68 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/memory/memory.js.map              [2m218.26 kB[22m [2m│ gzip: 61.15 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/context-domains/context.js.map    [2m148.75 kB[22m [2m│ gzip: 42.53 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/distribution/distribution.js.map  [2m 66.45 kB[22m [2m│ gzip: 18.93 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/http-auth-7e034932.js.map          [2m 30.33 kB[22m [2m│ gzip:  9.89 kB[22m
+[34mℹ[39m [2mlib/[22mindex.js.map                              [2m 19.41 kB[22m [2m│ gzip:  6.54 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/shell/leftpanel.js.map            [2m 18.17 kB[22m [2m│ gzip:  7.10 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/atomic-json-5d23428e.js.map        [2m 11.96 kB[22m [2m│ gzip:  4.55 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/shell/shell.js.map                [2m 10.83 kB[22m [2m│ gzip:  4.46 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/http-auth-7e034932.js              [2m  9.06 kB[22m [2m│ gzip:  3.37 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/atomic-json-5d23428e.js            [2m  5.42 kB[22m [2m│ gzip:  2.55 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/src-39cc784c.js                    [2m  0.05 kB[22m [2m│ gzip:  0.06 kB[22m
+[34mℹ[39m 19 files, total: 1.19 MB
+[32m✔[39m Build complete in [32m85ms[39m
+(node:1551055) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[34mℹ[39m [34mtsdown v0.23.10[39m powered by [33mrolldown v1.5.0[39m
+[34mℹ[39m config file: [4m/home/xirizhi/work/worktrees/dsh-plugins/old3/packages/dsh-harness/tsdown.client.config.mjs[24m 
+[34mℹ[39m entry: [34msrc/client/entry.tsx[39m
+[34mℹ[39m target: [34mes2022[39m
+[34mℹ[39m tsconfig: [34mtsconfig.json[39m
+[34mℹ[39m Build start
+[34mℹ[39m [2mdist/[22m[1mclient.js[22m                             [2m216.73 kB[22m [2m│ gzip:  64.49 kB[22m
+[34mℹ[39m [2mdist/[22mclient.DesignSystemPage.js.map        [2m801.98 kB[22m [2m│ gzip:  51.70 kB[22m
+[34mℹ[39m [2mdist/[22mclient.js.map                         [2m564.99 kB[22m [2m│ gzip: 113.07 kB[22m
+[34mℹ[39m [2mdist/[22mclient.ArchifyPage.js.map             [2m259.03 kB[22m [2m│ gzip:  38.99 kB[22m
+[34mℹ[39m [2mdist/[22mclient.DesignSystemPage.js            [2m214.25 kB[22m [2m│ gzip:  29.31 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SkillsPage.js.map              [2m105.75 kB[22m [2m│ gzip:  17.13 kB[22m
+[34mℹ[39m [2mdist/[22mclient.PluginUpdaterPage.js.map       [2m 88.40 kB[22m [2m│ gzip:  18.13 kB[22m
+[34mℹ[39m [2mdist/[22mclient.ArchifyPage.js                 [2m 71.90 kB[22m [2m│ gzip:  15.58 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SkillPresetManagerPage.js.map  [2m 52.94 kB[22m [2m│ gzip:   8.92 kB[22m
+[34mℹ[39m [2mdist/[22mclient.PluginUpdaterPage.js           [2m 32.30 kB[22m [2m│ gzip:   9.90 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SkillsPage.js                  [2m 32.01 kB[22m [2m│ gzip:   7.93 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SkillPresetManagerPage.js      [2m 16.86 kB[22m [2m│ gzip:   4.59 kB[22m
+[34mℹ[39m [2mdist/[22mclient.MemoryPage.js.map              [2m  3.10 kB[22m [2m│ gzip:   1.13 kB[22m
+[34mℹ[39m [2mdist/[22mclient.MemoryPage.js                  [2m  1.80 kB[22m [2m│ gzip:   1.01 kB[22m
+[34mℹ[39m 14 files, total: 2.46 MB
+[32m✔[39m Build complete in [32m98ms[39m
+harness build ok: lib/index.js + 6 个模块行入口；dist 入口 client.js + 块 client.ArchifyPage.js, client.DesignSystemPage.js, client.MemoryPage.js, client.PluginUpdaterPage.js, client.SkillPresetManagerPage.js, client.SkillsPage.js；页面 6 个，require.async 6 处
+
+> nx run mod-context-domains:test
+
+> node --test modules/context-domains/test
+
+(node:1551131) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1551139) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1551139) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/old3/modules/context-domains/src/host/compaction.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/old3/package.json.
+[32m✔ 预算就是触发线：低于原生的 0.5 也能压，高于原生的 0.5 就晚压 [90m(2.919224ms)[39m[39m
+[32m✔ 预算没变就不重写 config 对象；变了必须重写 [90m(0.88505ms)[39m[39m
+[32m✔ 插件卸载后把原生 config 还回去 [90m(0.327988ms)[39m[39m
+[32m✔ 预算超过模型窗口时贴住物理上限，并在 status 里标出来 [90m(0.404968ms)[39m[39m
+[32m✔ 模型窗口解析不到时降级回原生阈值，并如实写进 degraded [90m(0.576265ms)[39m[39m
+[32m✔ 模型切换那条路（requireBelowThreshold）照旧走原生判定 [90m(0.340036ms)[39m[39m
+[32m✔ 没有在线引擎时 refresh 不炸，并且 status 说明「还没挂载」 [90m(0.551818ms)[39m[39m
+[32m✔ 预算归一：最低 20 万、最高 1000 万、千位取整；文档缺失回落默认 50 万 [90m(0.175118ms)[39m[39m
+(node:1551140) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1551140) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/old3/modules/context-domains/src/client/kit/request.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/old3/package.json.
+[32m✔ 级别中文名与筛选器：字面量与旧包一致（冻结的显示文案） [90m(2.973318ms)[39m[39m
+[32m✔ 标准会话可见：scopes 为空 / 含 `*` / 含 `standard` 算可见，其它只在自己会话里可见 [90m(0.247519ms)[39m[39m
+[32m✔ token 估算与空骨架：字符数 /4 取整，非数字按 0；空目录字段齐全 [90m(0.293866ms)[39m[39m
+[32m✔ 保留名单兼容老字段：`keep` 优先，老数据读 `hidden`，都没有给空数组 [90m(0.206603ms)[39m[39m
+[32m✔ frontmatter：拆出 key/value（去引号、空值不进），正文原样留下 [90m(0.613024ms)[39m[39m
+[32m✔ markdown：标题 / 代码块 / 列表 / 引用 / 段落 + 大纲（id 是 sec-序号，key 稳定） [90m(3.945541ms)[39m[39m
+[32m✔ 行内片段：code / 粗体 / 链接 / 纯文本按出现顺序切开 [90m(0.94224ms)[39m[39m
+[32m✔ 派生：空目录与全套目录都能算（缺字段按空；总数/可见数用旧口径） [90m(0.886819ms)[39m[39m
+[32m✔ 派生：搜索词过滤名称 / provider，级别筛选只改可见数不改数据 [90m(0.417256ms)[39m[39m
+[32m✔ 筛选 chips 的条数：全部 = 用户 + 插件 + 预设 + 过滤后项目 skill [90m(0.324618ms)[39m[39m
+[32m✔ 插件组的只读原因：没匹配到行 / 管理器不允许启停，各给一句话 [90m(0.214994ms)[39m[39m
+[32m✔ 页面桥：入口没发布套件时报可读错误，发布后取到同一份（两个页面各一份桥） [90m(1.338696ms)[39m[39m
+[32m✔ 请求形状：GET 带 accept、POST 带 JSON body、失败抛 error.message（旧包口径） [90m(0.84173ms)[39m[39m
+[32m✔ 清单里的两个页面各有自己的按需块，块里导出清单写的组件名 [90m(1.556782ms)[39m[39m
+[32m✔ 产物没有公共块：入口只从宿主模块表取 react，页面块之间不共享值（冻结测试的两条红线） [90m(5.405723ms)[39m[39m
+(node:1551141) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 入口安装：样式注入 + 两处会话插槽（id / order 冻结）+ 两个页面登记（key / 标签 / order） [90m(23.52201ms)[39m[39m
+[32m✔ 卸载清理：样式摘掉、两处插槽与两个页面登记都撤掉（入口可重入） [90m(10.575987ms)[39m[39m
+[32m✔ 块按需加载：入口只加载自己与共享块；页面块在页面真的被渲染时才加载（且只加载那一页） [90m(23.271879ms)[39m[39m
+[32m✔ 技能弹窗（会话头插槽）：读 /catalog 列项目 skill + token 估算，Escape 关掉 [90m(25.383088ms)[39m[39m
+[32m✔ 技能弹窗：读取失败在弹窗里如实显示「读取失败：…」 [90m(17.556016ms)[39m[39m
+[32m✔ hero 下拉（新会话插槽）：读 /presets?sessionId=、选项文案带保留数；选择写 POST /session-preset [90m(26.522851ms)[39m[39m
+[32m✔ hero 下拉：没有 sessionId 不渲染、也不发请求 [90m(14.65823ms)[39m[39m
+(node:1551142) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1551142) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/old3/modules/context-domains/src/host/index.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/old3/package.json.
+[32m✔ 行形状：name 是行 id harness-context，inject 只要 webServer（可选服务不进 inject） [90m(1.561908ms)[39m[39m
+[32m✔ 路由冻结面：prefix /context-domains/api，鉴权级别 required，整棵子树在认证栅栏里 [90m(1.237915ms)[39m[39m
+[32m✔ 鉴权：没有 peer 一律 401（fail-closed），有 peer 才拿到 JSON 响应 [90m(0.993642ms)[39m[39m
+[32m✔ 响应信封与错误码：未知路由 404 not-found，缺字段 400 bad-request，坏 JSON 400 bad-request [90m(1.161427ms)[39m[39m
+[32m✔ 入口可重入：apply 注册路由与 effect，运行时数据落在 $DSH_HOME/context-domains/ [90m(10.60239ms)[39m[39m
+[32m✔ 数据目录冻结：state.json 在 $DSH_HOME/context-domains/ 下（不是内核给新模块的默认数据目录） [90m(0.399049ms)[39m[39m
+[32m✔ 落盘：state.json 走原子写（0600、2 空格缩进 + 末尾换行），key 与旧包一致 [90m(3.240962ms)[39m[39m
+(node:1551143) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ module.json：一行宿主 harness-context（dsh-harness/context）+ 两个驾驶舱页面（CT2） [90m(1.780931ms)[39m[39m
+[32m✔ 装配产物：cordis.patch.yml / modules.ts / exports 都带这一行（清单改了要重生成） [90m(0.522398ms)[39m[39m
+[32m✔ 冻结面：路由前缀 /context-domains/api 与数据目录 $DSH_HOME/context-domains 仍在源码里 [90m(4.822146ms)[39m[39m
+[32m✔ 模块边界：不 import 任何旧插件包，只依赖 node 内置、libs/* 与模块自己 [90m(9.380993ms)[39m[39m
+(node:1551144) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 技能页渲染：根带 .dsh-ds 与页面标记，四段列表 / 计数 / 阈值计数器 / 级别 chips 都在 [90m(50.408714ms)[39m[39m
+[32m✔ 技能页降级：目录读取失败要说出来并给「重试」，重试成功后渲染列表 [90m(23.039848ms)[39m[39m
+[32m✔ 技能页降级：目录没读完 / 插件管理器不可见 / skill 服务不可见 / 遮罩降级都如实显示 [90m(23.011186ms)[39m[39m
+[32m✔ 压缩阈值：点 + 写 POST /compaction {tokens}，到边界时按钮禁用 [90m(52.95186ms)[39m[39m
+[32m✔ 用户级开关：点开关 POST /skills/toggle {root,name,enabled} 并重新拉目录 [90m(21.23733ms)[39m[39m
+[32m✔ 预设级软隐藏：关掉时 POST /preset-skills/toggle 并提示「文件没动」；打开时不提示 [90m(24.213962ms)[39m[39m
+[32m✔ 插件启停：点开关 POST /plugins/toggle（带 provider/entryId/moduleName）；未匹配组用下拉 /plugins/link [90m(23.007716ms)[39m[39m
+[32m✔ 搜索与级别筛选：空结果给「没有匹配…」与「清除筛选」，chip 切级别只留那一段 [90m(26.073669ms)[39m[39m
+[32m✔ 阅读弹层：点「阅读」拉 /skill/read，渲染 frontmatter / 目录 / 正文；可切原文并关闭 [90m(25.59645ms)[39m[39m
+[32m✔ 阅读失败：弹层里显示错误行（不白屏） [90m(15.727139ms)[39m[39m
+[32m✔ 改动失败：POST 报错时在页内 cdx-error 里说出来并给「重试」 [90m(14.720206ms)[39m[39m
+[32m✔ 预设页渲染：标题 / 新建按钮 / 列表徽标（保留 N、标准可见 M、标准会话全隐藏）/ 老字段 hidden 兼容 [90m(10.230068ms)[39m[39m
+[32m✔ 预设页新建：打开编辑卡片、填名称/说明、勾选保留 → POST /presets/save 并重拉 [90m(33.011117ms)[39m[39m
+[32m✔ 预设页新建：名称为空时不发请求，只报「预设名称不能为空」 [90m(19.285925ms)[39m[39m
+[32m✔ 预设页编辑：编辑卡片预填名称/说明/保留名单，保存带 id [90m(19.51023ms)[39m[39m
+[32m✔ 预设页删除：confirm 取消就不删；确认后 POST /presets/delete 并提示 [90m(18.667876ms)[39m[39m
+[32m✔ 预设页筛选：只筛勾选清单，非标准组带解释；没有匹配给提示 [90m(23.745509ms)[39m[39m
+[32m✔ 预设页读取失败：报错条带「知道了」；保存失败留在卡片里显示错误 [90m(27.913405ms)[39m[39m
+(node:1551145) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1551145) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/old3/modules/context-domains/src/host/http/router.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/old3/package.json.
+[32m✔ DSH 0.3：没有 requestRejection、有 peer，请求放行 [90m(1.618857ms)[39m[39m
+[32m✔ DSH 0.3：没有 requestRejection、没有 peer，fail-closed 401 [90m(0.176942ms)[39m[39m
+[32m✔ DSH 0.3：connection 服务不存在、有 peer，仍放行 [90m(0.160633ms)[39m[39m
+[32m✔ DSH 0.2：requestRejection 返回状态码，拒绝请求 [90m(0.152292ms)[39m[39m
+[32m✔ DSH 0.2：requestRejection 返回 undefined，放行 [90m(0.147248ms)[39m[39m
+[32m✔ requestRejection 抛错时 fail-closed 503 [90m(0.15637ms)[39m[39m
+(node:1551146) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1551146) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/old3/modules/context-domains/src/host/version.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/old3/package.json.
+[32m✔ GET /catalog：按级别列出非项目级 skill，带出插件组、预设、关闭记录与项目根 [90m(15.499689ms)[39m[39m
+[32m✔ GET /catalog：pluginManager 不可用 → pluginsAvailable=false，关闭记录不猜 pending [90m(4.498332ms)[39m[39m
+[32m✔ GET /catalog：listPlugins 抛错时如实报错，不中断目录 [90m(1.041263ms)[39m[39m
+[32m✔ GET /health：版本、状态文件与压缩状态 [90m(0.87032ms)[39m[39m
+(node:1551147) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1551147) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/old3/modules/context-domains/src/host/http/router.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/old3/package.json.
+[32m✔ POST /compaction：tokens 换算、budgetTokens 直给、越界收敛并落盘 [90m(16.375511ms)[39m[39m
+[32m✔ POST /compaction：缺参数 400、非法 JSON 400、超大 body 413、内部错误 500 [90m(2.336746ms)[39m[39m
+[32m✔ POST /skills/toggle：关闭搬进 disabled 目录并记账，开启搬回并清记录 [90m(5.291079ms)[39m[39m
+[32m✔ POST /plugins/toggle：按 manager 返回记待重启，失败/覆盖不落记录，开启清记录 [90m(3.288653ms)[39m[39m
+[32m✔ POST /plugins/toggle：pluginManager 不可见 → 503，不落记录 [90m(0.651159ms)[39m[39m
+[32m✔ POST /preset-skills/toggle：软隐藏名单增删去重、重算遮罩，非法名 400 [90m(2.427171ms)[39m[39m
+[32m✔ GET /presets：keep、说明、standardKeep 与会话选择 [90m(5.860013ms)[39m[39m
+[32m✔ GET /presets：读目录失败时不拿 0 冒充标准会话可见数 [90m(0.619459ms)[39m[39m
+[32m✔ GET /presets：旧 hidden 字段读作 keep；没有 skills 服务时 standardKeep 为 0 [90m(0.560004ms)[39m[39m
+[32m✔ POST /presets/save：新建/编辑/旧字段兼容/校验/重名/不存在 [90m(10.329717ms)[39m[39m
+[32m✔ POST /presets/delete：删除预设并清掉指向它的会话选择 [90m(1.352822ms)[39m[39m
+[32m✔ POST /session-preset：选择/清除预设，未知预设 404，立即重算遮罩 [90m(2.821241ms)[39m[39m
+[32m✔ POST /plugins/link：手工绑定与解除，缺 provider 400 [90m(1.789092ms)[39m[39m
+[32m✔ 未知路由/方法 → 404；api 根路径也按未登记路由处理 [90m(0.455144ms)[39m[39m
+(node:1551153) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1551153) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/old3/modules/context-domains/src/host/http/router.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/old3/package.json.
+[32m✔ POST /skill/read：磁盘文件、项目级（带 cwd）、已关闭 skill、插件虚拟 skill [90m(12.018047ms)[39m[39m
+[32m✔ POST /skill/read：缺 name 400；目录里没有 404；正文读不到 404；disabled 行文件丢了也 404 [90m(3.276046ms)[39m[39m
+(node:1551154) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1551154) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/old3/modules/context-domains/src/host/plugins.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/old3/package.json.
+[32m✔ normalizePluginName：去 scope 与前缀、去空白、小写；非字符串/空串归一为空 [90m(1.253111ms)[39m[39m
+[32m✔ matchPlugin：空/非字符串/filesystem/runtime/无匹配 → 不猜 [90m(0.394286ms)[39m[39m
+[32m✔ matchPlugin：精确 > 后缀 > 包含，精确优先于更早出现的模糊候选 [90m(0.199068ms)[39m[39m
+[32m✔ matchPlugin：同分取先出现的那条；大小写/空白经归一后仍可命中 [90m(2.350077ms)[39m[39m
+[32m✔ matchPlugin：entryId 兜底，空名与 filesystem/runtime 候选被跳过，非对象行不炸 [90m(0.174467ms)[39m[39m
+[32m✔ matchPlugin：手工绑定优先于别名与启发式，绑定失效或坏值则回落 [90m(0.207282ms)[39m[39m
+[32m✔ 别名只对登记的 provider 生效，未登记的产品名按原名匹配 [90m(0.134458ms)[39m[39m
+[32m✔ groupSkillsByPlugin：按 provider 分组、带出插件行、按 provider 排序、支持手工绑定 [90m(7.931507ms)[39m[39m
+(node:1551166) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1551166) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/old3/modules/context-domains/src/host/plugins.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/old3/package.json.
+[32m✔ 归一：去 scope、去 dsh-/skill- 前缀 [90m(1.209318ms)[39m[39m
+[32m✔ 匹配：精确优先，包含兜底 [90m(0.465817ms)[39m[39m
+[32m✔ 别名：provider 用的是产品名，包名完全对不上 [90m(2.494528ms)[39m[39m
+[32m✔ 手工绑定优先于别名与启发式 [90m(0.250561ms)[39m[39m
+[32m✔ 分组：同一 provider 的 skill 归一组，并带插件行 [90m(8.95048ms)[39m[39m
+(node:1551172) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1551172) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/old3/modules/context-domains/src/host/preset-hide.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/old3/package.json.
+[32m✔ planHiddenTargets：只挑预设级，不碰用户/项目/插件级 [90m(1.468675ms)[39m[39m
+[32m✔ shadowSkill：只改 modelInvocable，保留用户调用与真实正文 [90m(0.334474ms)[39m[39m
+[32m✔ masker：attach 后注册预设级 stub，detach 撤销；重算先撤再投 [90m(1.153269ms)[39m[39m
+[32m✔ masker：skills 服务不可见时如实降级，不抛错 [90m(0.293892ms)[39m[39m
+[32m✔ planPresetTargets：只保留名单内的，其余（含项目级）全挑出来 [90m(0.223795ms)[39m[39m
+[32m✔ masker：技能预设只保留名单内的 skill，其余（含项目级）全遮；改名单后重算 [90m(0.736944ms)[39m[39m
+(node:1551213) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1551213) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/old3/modules/context-domains/src/host/preset-hide.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/old3/package.json.
+[32m✔ planHiddenTargets：默认只挑预设级，levels 可放宽；不按 modelInvocable 过滤 [90m(2.805774ms)[39m[39m
+[32m✔ planPresetTargets：不在保留名单里的可见 skill 全挑出来（含项目级） [90m(0.443976ms)[39m[39m
+[32m✔ sessionPresetOf：未选/预设已删/坏值都按未激活，旧 hidden 读作 keep [90m(0.343695ms)[39m[39m
+[32m✔ PRESET_SKILL_NAME 与 shadowSkill 的边界 [90m(0.487039ms)[39m[39m
+[32m✔ masker：全局隐藏名单与技能预设同时生效时目标去重，只投一份 stub [90m(1.044572ms)[39m[39m
+[32m✔ masker：skills.list/get/register 失败时记 degraded，不抛错、不中断其它目标 [90m(1.568115ms)[39m[39m
+[32m✔ masker：attachLive 补挂在线 agent、detach 未知 id 不炸、换 agent 重算、disposeAll 撤销 [90m(0.787532ms)[39m[39m
+(node:1551220) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1551220) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/old3/modules/context-domains/src/host/catalog.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/old3/package.json.
+[32m✔ filesystem 来源按 origin 落到用户 / 预设 / 项目级 [90m(1.067786ms)[39m[39m
+[32m✔ runtime 注册与插件自带 provider 一律算插件级 [90m(0.212829ms)[39m[39m
+[32m✔ readSkills 给每一项带上 level，其余字段不变 [90m(1.148786ms)[39m[39m
+[32m✔ 级别顺序表覆盖四种级别 [90m(0.189823ms)[39m[39m
+(node:1551221) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1551221) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/old3/modules/context-domains/src/host/skills.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/old3/package.json.
+[32m✔ 从 SKILL.md 路径反推根与名字 [90m(0.942546ms)[39m[39m
+[32m✔ 关闭搬到 disabled 目录，开启搬回原处 [90m(2.313637ms)[39m[39m
+[32m✔ 名字越界与不存在的目录都拒绝 [90m(1.285771ms)[39m[39m
+(node:1551223) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1551223) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/old3/modules/context-domains/src/host/store.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/old3/package.json.
+[32m✔ state.json 位置跟 $DSH_HOME 走，空值回落到 ~/.dsh [90m(0.641925ms)[39m[39m
+[32m✔ 从磁盘读入 v1 旧结构：domains/sessions 丢弃、compaction 保留，写回为 v7 [90m(3.935253ms)[39m[39m
+[32m✔ 旧版本字段（v3–v6）读入后都能识别，hidden 一律读作 keep [90m(0.939362ms)[39m[39m
+[32m✔ 高于当前版本的文档只读：标记 readOnly，mutate 拒绝且不写盘 [90m(1.330367ms)[39m[39m
+[32m✔ 坏 JSON 文件留证后从空文档起步；文件不存在不产生备份 [90m(1.023593ms)[39m[39m
+[32m✔ mutate 失败时内存与磁盘都不变 [90m(0.724491ms)[39m[39m
+[32m✔ mutate 串行落盘：并发调用都生效，广播 reason，文件是最后结果 [90m(2.288175ms)[39m[39m
+[32m✔ 落盘是原子替换：文件权限 0600，不残留临时文件 [90m(0.935518ms)[39m[39m
+[32m✔ normalizeDocument：非对象回落空文档，version 非数字不算未来版本 [90m(0.325559ms)[39m[39m
+(node:1551224) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1551224) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/old3/modules/context-domains/src/host/store.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/old3/package.json.
+[32m✔ v1 文档：domains / sessions 丢弃，compaction 保留 [90m(2.05104ms)[39m[39m
+[32m✔ 空文档与坏值回落 [90m(0.273375ms)[39m[39m
+[32m✔ 关闭记录：只保留完整行，可选字段照抄 [90m(0.240942ms)[39m[39m
+[32m✔ provider → entryId 绑定：只收非空字符串 [90m(0.16915ms)[39m[39m
+[32m✔ 预设级隐藏名单：非空字符串去重保序，坏值丢弃 [90m(0.160295ms)[39m[39m
+[32m✔ 技能预设：字段不完整的行丢掉，保留名单去重；旧 hidden（任意 mode）读作保留名单；会话选择只留非空对 [90m(0.257539ms)[39m[39m
+[32m✔ mutate 串行落盘并广播 reason [90m(6.990842ms)[39m[39m
+[34mℹ tests 134[39m
+[34mℹ suites 0[39m
+[34mℹ pass 134[39m
+[34mℹ fail 0[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 550.335628[39m
+
+> nx run mod-context-domains:typecheck
+
+> tsc -p modules/context-domains/tsconfig.json
+
+
+
+
+ NX   Successfully ran target verify for project mod-context-domains and 4 tasks it depends on
+
+
+  Run duration:      1.3s
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     1.2s (2 tasks)
+  Recoverable time:  <1ms

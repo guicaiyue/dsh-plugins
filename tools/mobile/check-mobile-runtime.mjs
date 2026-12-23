@@ -21,8 +21,10 @@
  *      (includePrerelease), because that is the engine the runtime ships;
  *   4. apps/mobile/package.json depends on no individual plugin package and not on
  *      @deepseek-ai/dsh — the engine is a runtime asset, not an app dependency;
- *   5. dsh-plugin-updater's DEFAULT_MANAGED covers every publishable plugin but the
- *      updater itself (read from the ESM module, never a hardcoded count);
+ *   5. modules/distribution is self-update only: its DEFAULT_MANAGED is exactly
+ *      [SELF_ENTRY] and SELF_ENTRY names the assembly package dsh-harness — it
+ *      must not manage any publishable plugin (read from the module config, never
+ *      a hardcoded count);
  *   6. tools/check-dsh-compat.mjs DEFAULT_TARGETS includes engine.engine.version.
  *
  * The mobile profile no longer has a plugin install policy manifest (K2 removed
@@ -44,7 +46,8 @@ const DEFAULT_ROOT = path.resolve(HERE, '..', '..')
 const TIER_VALUES = ['full', 'partial', 'desktop-only']
 const INSTALL_TIERS = new Set(['full', 'partial'])
 const ENGINE_PACKAGE = '@deepseek-ai/dsh'
-const UPDATER_DIR = 'dsh-plugin-updater'
+const DISTRIBUTION_CONFIG = 'modules/distribution/src/host/config.ts'
+const HARNESS_DIR = 'dsh-harness'
 const SHA256_RE = /^[0-9a-f]{64}$/i
 const APP_DEP_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies']
 const TARGET_ID_RE = /^[a-z0-9][a-z0-9._-]*$/
@@ -618,82 +621,81 @@ function checkAppManifest(root, packages, errors) {
   }
 }
 
-/** DEFAULT_MANAGED names from the updater's ESM config, with a source-text fallback. */
-async function readManagedPlugins(root, errors, warnings) {
-  const configPath = path.join(root, 'packages', UPDATER_DIR, 'lib', 'config.js')
-  if (!fs.existsSync(configPath)) {
-    errors.push(
-      `packages/${UPDATER_DIR}/lib/config.js: not found — cannot verify DEFAULT_MANAGED coverage`,
-    )
+/**
+ * 分发模块的自更新清单：`SELF_ENTRY` 的 `name` + `DEFAULT_MANAGED` 的条目。
+ *
+ * 旧包时代这里读 `packages/dsh-plugin-updater/lib/config.js` 并要求 DEFAULT_MANAGED 覆盖所有可发布
+ * 插件；DS1 把 updater 合进 `modules/distribution` 并把范围收成「只更新本合包」，
+ * 所以现在要求相反：DEFAULT_MANAGED 必须恰好是 `[SELF_ENTRY]`，且 SELF_ENTRY 指向装配包
+ * `dsh-harness`。配置是 TypeScript 源码，用文本解析（不依赖运行时类型剥离）。
+ *
+ * @returns {Promise<Set<string> | null>} 受管包名集合；解析失败返回 null（已记 error）。
+ */
+async function readSelfManaged(root, errors) {
+  const file = path.join(root, DISTRIBUTION_CONFIG)
+  if (!fs.existsSync(file)) {
+    errors.push(`${DISTRIBUTION_CONFIG}: not found — cannot verify the self-update managed list`)
     return null
   }
   let text = ''
   try {
-    text = fs.readFileSync(configPath, 'utf8')
+    text = fs.readFileSync(file, 'utf8')
   } catch (err) {
-    errors.push(`packages/${UPDATER_DIR}/lib/config.js: not readable — ${err.message}`)
+    errors.push(`${DISTRIBUTION_CONFIG}: not readable — ${err.message}`)
     return null
   }
-  try {
-    const url = `${pathToFileURL(configPath).href}?cacheBust=${Date.now()}${Math.random()}`
-    const mod = await import(url)
-    if (Array.isArray(mod.DEFAULT_MANAGED)) {
-      const names = mod.DEFAULT_MANAGED.map((entry) =>
-        isObject(entry) && isNonEmptyString(entry.name) ? entry.name : null,
-      ).filter((name) => name !== null)
-      return new Set(names)
-    }
-    warnings.push(
-      `packages/${UPDATER_DIR}/lib/config.js: DEFAULT_MANAGED is not an array after import; falling back to source parsing`,
-    )
-  } catch (err) {
-    warnings.push(
-      `packages/${UPDATER_DIR}/lib/config.js: import failed (${err.message}); falling back to source parsing`,
-    )
+
+  const selfMatch = text.match(/SELF_ENTRY\s*:[^=]*=\s*Object\.freeze\(\{([\s\S]*?)\}\)/)
+  if (selfMatch === null) {
+    errors.push(`${DISTRIBUTION_CONFIG}: could not locate the SELF_ENTRY object`)
+    return null
   }
-  const block = text.match(/DEFAULT_MANAGED\s*=\s*(?:Object\.freeze\()?\s*\[([\s\S]*?)\n\]/)
-  if (block === null) {
+  const selfNames = [...selfMatch[1].matchAll(/\bname:\s*'([^']+)'/g)].map((match) => match[1])
+  if (selfNames.length !== 1) {
+    errors.push(`${DISTRIBUTION_CONFIG}: SELF_ENTRY must declare exactly one name`)
+    return null
+  }
+
+  const defaultMatch = text.match(/DEFAULT_MANAGED\s*:[^=]*=\s*Object\.freeze\(\[([\s\S]*?)\]\s*\)/)
+  if (defaultMatch === null) {
+    errors.push(`${DISTRIBUTION_CONFIG}: could not locate DEFAULT_MANAGED`)
+    return null
+  }
+  const entries = defaultMatch[1].trim()
+  if (entries !== 'SELF_ENTRY') {
     errors.push(
-      `packages/${UPDATER_DIR}/lib/config.js: could not locate the DEFAULT_MANAGED array`,
+      `${DISTRIBUTION_CONFIG}: DEFAULT_MANAGED must contain only SELF_ENTRY (distribution only updates dsh-harness), got [${entries}]`,
     )
     return null
   }
-  const names = [...block[1].matchAll(/\bname:\s*['"]([^'"]+)['"]/g)].map((m) => m[1])
-  if (names.length === 0) {
-    errors.push(
-      `packages/${UPDATER_DIR}/lib/config.js: DEFAULT_MANAGED parsed to zero entries`,
-    )
-    return null
-  }
-  return new Set(names)
+  return new Set([selfNames[0]])
 }
 
-async function checkUpdaterCoverage(root, packages, errors, warnings) {
-  const managed = await readManagedPlugins(root, errors, warnings)
+/**
+ * 规则 5：自更新清单只允许本合包（`dsh-harness`），不得管理任何可发布插件。
+ *
+ * @returns {Promise<number | null>} 受管条目数。
+ */
+async function checkSelfUpdateCoverage(root, packages, errors) {
+  const managed = await readSelfManaged(root, errors)
   if (managed === null) return null
-  const updater = packages.find((pkg) => pkg.dir === UPDATER_DIR)
-  const updaterName = updater?.name ?? `@xirizhi/${UPDATER_DIR}`
-  const publishable = packages.filter((pkg) => pkg.publishable)
-  for (const pkg of publishable) {
-    if (pkg.name === updaterName) {
-      if (managed.has(pkg.name)) {
-        errors.push(
-          `dsh-plugin-updater: DEFAULT_MANAGED must not manage the updater itself (${pkg.name})`,
-        )
-      }
-      continue
-    }
-    if (!managed.has(pkg.name)) {
-      errors.push(
-        `dsh-plugin-updater: DEFAULT_MANAGED is missing publishable plugin "${pkg.name}"`,
-      )
-    }
+
+  const harness = packages.find((pkg) => pkg.dir === HARNESS_DIR)
+  if (harness === undefined) {
+    errors.push(`packages/${HARNESS_DIR}/package.json: not found — cannot verify the self-update target`)
+    return null
   }
-  const publishableNames = new Set(publishable.map((pkg) => pkg.name))
-  for (const name of managed) {
-    if (!publishableNames.has(name)) {
-      warnings.push(
-        `dsh-plugin-updater: DEFAULT_MANAGED lists "${name}", which is not a publishable plugin package`,
+  const selfName = [...managed][0]
+  if (selfName !== harness.name) {
+    errors.push(
+      `${DISTRIBUTION_CONFIG}: SELF_ENTRY must name the assembly package "${harness.name}", got "${selfName}"`,
+    )
+  }
+  for (const pkg of packages) {
+    if (!pkg.publishable) continue
+    if (managed.has(pkg.name)) {
+      errors.push(
+        `modules/distribution: DEFAULT_MANAGED must not manage publishable plugin "${pkg.name}" — distribution only updates the assembly package`,
       )
     }
   }
@@ -752,7 +754,7 @@ export async function checkMobileRuntime(options = {}) {
 
   checkAppManifest(root, packages, errors)
 
-  const managedCount = await checkUpdaterCoverage(root, packages, errors, warnings)
+  const managedCount = await checkSelfUpdateCoverage(root, packages, errors)
 
   const targets = checkCompatTargets(root, engineVersion, errors)
 

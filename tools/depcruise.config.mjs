@@ -27,14 +27,14 @@ const moduleRules = moduleNames.map((name) => ({
 /**
  * 全仓依赖边界检查（dependency-cruiser）。
  *
- * 从 packages/dsh-archify-projects/.dependency-cruiser.mjs 提炼而来，规则扩到
+ * 从旧 archify 包的 .dependency-cruiser.mjs 提炼而来（旧包已删，配置留在 tools/），规则扩到
  * `packages/`、`apps/`、`modules/`、`libs/`（不存在的目录由调用方跳过）。
  *
  * 只保留「越界即错」的规则：无环、宿主⇄浏览器不互引、shared 保持纯、浏览器不引 node 内置。
  *
  * 路径约定（两条跑法共用一份规则）：
  *   - 全仓：`depcruise -C --config tools/depcruise.config.mjs packages apps modules libs`
- *     路径相对仓库根，如 `packages/dsh-archify-projects/src/host/http.ts`；
+ *     路径相对仓库根，如 `modules/archify/src/host/http.ts`；
  *   - archify 包内：`depcruise -C --config .dependency-cruiser.mjs lib src`
  *     路径相对包根，如 `src/host/http.ts`、`lib/...`（build 产物）。
  * 所以层路径都用 `(^|/)` 前缀，两套路径都能命中。
@@ -101,14 +101,13 @@ export default {
     doNotFollow: { path: 'node_modules' },
     tsPreCompilationDeps: true,
     // 构建产物 / 生成物 / 依赖目录：不参与分析。
-    // `^lib/` 只在包内跑法（cwd=包根）命中 archify 的 build 产物；
-    // 全仓跑法用 `^packages/dsh-archify-projects/lib/` 精确排除（其它包的 lib/ 是手写宿主源码）。
+    // 全仓跑法排除装配包的 tsdown 产物（packages/dsh-harness/{lib,dist}）；
+    // 其它包的 lib/ 是手写宿主源码，不在排除里。
     exclude: {
       path:
         '(^|/)(node_modules|dist|build|coverage|\\.nx|\\.git)/' +
         '|^lib/' +
         '|^packages/dsh-harness/(lib|dist)/' +
-        '|^packages/dsh-archify-projects/lib/' +
         '|^apps/mobile/(android|ios)/',
     },
   },

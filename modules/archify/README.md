@@ -57,8 +57,8 @@
 | locale 命名空间 | `dsh-archify-projects` |
 | 样式作用域标记 | `<style data-plugin="dsh-archify-projects">`（`installStyles()`） |
 
-`tools/contract-guard/identifiers.json` 里 archify 共 **10 条**不可变标识；旧包还在时 `source` 仍指旧包，
-收尾删旧包时要一起改到 `modules/archify/**`（迁移清单见 `docs/plan/worklog/ar1/BLOCKED.md`）。
+`tools/contract-guard/identifiers.json` 里 archify 共 **10 条**不可变标识；OLD3 删旧包时 `source` 已全部
+改到 `modules/archify/**`（`value` / `match` 一字未改；迁移清单见 `docs/plan/worklog/ar1/BLOCKED.md`）。
 
 ## 测试与命令
 
@@ -74,7 +74,7 @@ pnpm agent:verify                            # 全仓库门禁 + 测试数基线
 - `tests/**` 用 vitest（`tests/support/setup.ts` 做 RTL cleanup 与 jsdom 兜底；component 文件头
   `// @vitest-environment jsdom`）；覆盖率门槛 lines 70 / branches 60 / functions 70，`git.ts`、
   `store.ts`、`prompt.ts` 单独收紧（见 `vitest.config.ts`）。模块 `package.json` 的 devDependencies
-  显式声明这 225 条测试需要的工具链（删旧包后仍能独立解析）。
+  显式声明这 225 条测试需要的工具链（旧包删掉后仍能独立解析）。
 - `test/*.test.mjs` 是 `node --test`，不启动 DSH、不连网络、不读真实 `~/.dsh`；
   行为测试（路由/台账/运行编排/组件）都在 `tests/**`。
 - 隔离 DSH 实测脚本：`docs/plan/worklog/ar1/iso-smoke.mjs`（端口 13207，隔离 `$DSH_HOME`，只装 `dsh-harness`）。

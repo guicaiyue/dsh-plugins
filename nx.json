@@ -33,7 +33,6 @@
       "{workspaceRoot}/packages/**/*.{js,mjs,cjs,jsx,ts,tsx}",
       "!{workspaceRoot}/packages/*/dist/**",
       "!{workspaceRoot}/packages/*/coverage/**",
-      "!{workspaceRoot}/packages/dsh-archify-projects/lib/**",
       "!{workspaceRoot}/packages/**/node_modules/**"
     ]
   },

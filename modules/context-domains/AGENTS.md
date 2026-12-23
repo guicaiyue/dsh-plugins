@@ -39,7 +39,7 @@
 | disabled 目录 | `$DSH_HOME/context-domains/disabled/<root>/<name>/`（`root` = `dsh` \| `agents`） | `src/host/skills.ts` |
 | 用户 skill 根 | `$DSH_HOME/skills`（dsh）、`~/.agents/skills`（agents） | `src/host/skills.ts` |
 | 页面 key | `context-domains`、`context-domains-presets`（CT2 加，必须保持旧值） | `module.json` `pages[].key` |
-| 浏览器存储键、locale 命名空间与 key | 见旧包 `client.js` / `locale/*.json`（CT2 搬，不改） | `src/client/**`（CT2） |
+| 浏览器存储键、locale 命名空间与 key | 见 `src/client/**` 与 `locale/*.json`（CT2 从旧包搬入，不改；旧包已删） | `src/client/**`（CT2） |
 
 `tools/contract-guard/identifiers.json` 里 context-domains 的条目：搬文件后 `source.file:line`
 会变，**由主会话改标识清单**（写进 `docs/plan/worklog/ct1/BLOCKED.md`），这里不自己改。

@@ -45,10 +45,8 @@ const EXCLUDED_DIR_NAMES = new Set([
 
 // 按路径排除（每条都给理由，写进 dsh-api.md）：
 // - packages/dsh-mobile-plugin：不在八个合包目标里，M4 搬走（见 BLOCKED.md）
-// - packages/dsh-archify-projects/lib：tsdown 构建产物（其它包的 lib/ 是手写宿主源码，要扫）
 const EXCLUDED_PATH_NOTES = {
   'packages/dsh-mobile-plugin': '不在八个合包目标里（M4 搬走），不进主清单',
-  'packages/dsh-archify-projects/lib': 'tsdown 构建产物（其它包的 `lib/` 是手写宿主源码，照扫）',
   'packages/dsh-harness/lib': 'K6 的 tsdown 构建产物（源码在 src/ 与 modules/，照扫）',
   'packages/dsh-harness/dist': 'K6 的浏览器端构建产物（源码在 src/client/，照扫）',
 }
@@ -240,7 +238,7 @@ function lineOf(sourceFile, node) {
 
 /**
  * 识别仓库里的「服务 helper」：函数体里用参数查 `ctx.get(param)` 的函数（如
- * `dsh-archify-projects/src/host/context.ts` 的 `serviceOf`）。它们内部是动态参数，
+ * `modules/archify/src/host/context.ts` 的 `serviceOf`）。它们内部是动态参数，
  * 扫描器在定义处看不到字面量，必须在调用处按参数位识别。
  *
  * 返回 helper 函数名集合；`serviceOf` 作为约定名兜底（helper 定义在扫描范围外时也能识别）。

@@ -308,7 +308,7 @@ const groups = [
   {
     name: '5. ts-morph（读取仓库真实源文件的函数符号）',
     async run() {
-      // M2 后源码在 modules/archify（旧包 packages/dsh-archify-projects 在删包前仍在，删后只用新路径）。
+      // M2 后源码在 modules/archify（旧包 packages/dsh-archify-projects 已在 OLD3 删除，只用新路径）。
       const target = path.join(rootDir, 'modules', 'archify', 'src', 'shared', 'model-key.ts')
       assert(existsSync(target), `目标源文件不存在：${target}`)
       const project = new Project({ skipAddingFilesFromTsConfig: true })

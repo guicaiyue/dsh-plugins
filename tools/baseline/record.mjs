@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// tools/baseline —— 录制现役 verify 基线（M1/K1 建；SH5 起旧外壳三包已删，只剩五个旧包 +
-// kernel + dsh-harness + ui + mod-shell）。
+// tools/baseline —— 录制现役 verify 基线（M1/K1 建；SH5 起旧外壳三包已删；OLD3 起三个
+// 已搬进模块的旧包（dsh-context-domains / dsh-archify-projects / dsh-plugin-updater）也删掉，
+// 只剩两个旧包 dsh-horon / dsh-credentials-vaultwarden + 共享件与模块）。
 //
 // 做三件事：
 //   1. `pnpm -s nx reset`（清 Nx 缓存，避免读缓存冒充真跑）
@@ -21,11 +22,9 @@ const logPath = path.join(outDir, 'verify-run.log')
 const jsonPath = path.join(outDir, 'verify-baseline.json')
 
 const PACKAGES = [
-  'dsh-context-domains',
+  // 只剩两个旧插件包（OLD3 删掉 context-domains / archify-projects / plugin-updater）
   'dsh-horon',
-  'dsh-plugin-updater',
   'dsh-credentials-vaultwarden',
-  'dsh-archify-projects',
   // M1 新增的两个有测试的 Nx 项目（共享内核、装配包）：纳入基线，agent:verify 才会跑它们
   'kernel',
   'dsh-harness',
@@ -55,14 +54,14 @@ const PACKAGES = [
 // 删掉 SH3a 重复的宿主测试文件（17 条，SH3 的 15 条已覆盖）：mod-shell 84，总计 1120。
 // SH4 入口收口 + 双来源 + 入口测试 +13：dsh-harness 17→30，总计 1133。
 // SH5（外壳收尾）：删掉旧 dsh-cockpit(15)/dsh-leftpanel(69)/dsh-design-system(14) 三包
-// （外壳改由 modules/shell + libs/ui + dsh-harness 提供），五项之外的数字不变：
-// 总计 1133 - 15 - 69 - 14 = 1035（主会话重录）。
+// （外壳改由 modules/shell + libs/ui + dsh-harness 提供）：1133 - 98 = 1035。
+// CT1/CT2/AR1/DS1/ME1 合入后：mod-context-domains 134、mod-archify 238、mod-distribution 49、
+// mod-memory 360，主会话重录 13 项 = 1816。
+// OLD3（删三个已搬进模块的旧包）：去掉 dsh-context-domains(83) / dsh-archify-projects(217) /
+// dsh-plugin-updater(34) 共 334 条，剩 10 项 = 1816 - 334 = 1482（主会话重录）。
 const EXPECTED = {
-  'dsh-context-domains': 83,
   'dsh-horon': 360,
-  'dsh-plugin-updater': 34,
   'dsh-credentials-vaultwarden': 110,
-  'dsh-archify-projects': 217,
   kernel: 104,
   'dsh-harness': 30,
   ui: 13,
@@ -72,7 +71,7 @@ const EXPECTED = {
   'mod-distribution': 49,
   'mod-memory': 360,
 }
-const EXPECTED_TOTALS = { tests: 1816, passed: 1816, failed: 0, skipped: 0 }
+const EXPECTED_TOTALS = { tests: 1482, passed: 1482, failed: 0, skipped: 0 }
 
 const RESET_COMMAND = 'pnpm -s nx reset'
 const VERIFY_COMMAND = `pnpm -s nx run-many -t verify -p ${PACKAGES.join(',')} --outputStyle=static`

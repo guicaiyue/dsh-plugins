@@ -9,8 +9,8 @@ pnpm -s nx run workspace-tools:selftest
 node tools/selftest/run.mjs
 ```
 
-`nx.json` 里所有 `verify` 目标都 `dependsOn` `workspace-tools:selftest`，所以八个旧包的
-verify 也会顺带跑这五组。
+`nx.json` 里所有 `verify` 目标都 `dependsOn` `workspace-tools:selftest`，所以每个带 `verify` 的项目
+（含旧包与模块）也会顺带跑这五组。
 
 ## 五组自检
 
@@ -20,7 +20,7 @@ verify 也会顺带跑这五组。
 | 2 | 类型感知 ESLint（经根配置） | `eslint <file>`（**不传 `--config` / `--no-ignore`**，走根 `eslint.config.mjs`） | `fixtures/eslint/clean.ts` 退出 0 | `fixtures/eslint/floating.ts` 退出非 0，报出 `no-floating-promises`、`await-thenable`、`no-misused-promises` |
 | 3 | 真实规则（ast-grep dsh-compat + depcruise 边界） | `ast-grep scan -c tools/rules/sgconfig.yml`；`depcruise -C --config tools/depcruise.config.mjs` | 规则清单 18 个 yml 齐全；`comment-string.ts` 0 命中；`guarded.ts` / `guarded-tools.ts` 命中两种 `info` 守卫；depcruise 的 `fs/promises` + `path/posix` 报 `client-no-node-builtin`、`libs` 同名循环报 `no-circular`、mobile-plugin `lib/shell` 存量环豁免 | `bad.ts` / `bad.js` / `bad.tsx` 各命中对应语言的 4 条 `error` 规则；`optional-chain.ts` 命中 6 条（`x?.method()`、`x.method?.()` 都算）；删掉任一规则 yml 即失败 |
 | 4 | Playwright | 无头 Chrome（`channel: 'chrome'`）打开 `fixtures/playwright/page.html` | 标题 `selftest-ok`、`#heading` 文本正确 | 标题/文本不符即失败 |
-| 5 | ts-morph | 打开仓库真实文件 `packages/dsh-archify-projects/src/shared/model-key.ts` 取函数符号 | 能读出 `modelKey` 且非空 | 读不出函数名即失败 |
+| 5 | ts-morph | 打开仓库真实文件 `modules/archify/src/shared/model-key.ts` 取函数符号 | 能读出 `modelKey` 且非空 | 读不出函数名即失败 |
 
 ## 反向验证
 

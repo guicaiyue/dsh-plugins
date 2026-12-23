@@ -21,7 +21,7 @@
 
 | 事实 | 实测 |
 | --- | --- |
-| 可发布插件 | **6 个**：archify / context-domains / credentials-vaultwarden / horon / mobile-plugin / plugin-updater（SH5 删掉旧 `dsh-cockpit` / `dsh-leftpanel` / `dsh-design-system` 三个外壳包；外壳改由私有装配包 `dsh-harness` + `modules/shell` + `libs/ui` 提供，不进 Release 分发） |
+| 可发布插件 | **3 个**：credentials-vaultwarden / horon / mobile-plugin（SH5 删掉旧 `dsh-cockpit` / `dsh-leftpanel` / `dsh-design-system`；OLD3 又删掉已搬进模块的 `dsh-context-domains` / `dsh-archify-projects` / `dsh-plugin-updater`；外壳与这三个包的能力由私有装配包 `dsh-harness` 的模块提供，不进 Release 分发） |
 | App 与插件依赖 | `apps/mobile` 唯一的 workspace 依赖是 `@dsh-mobile/protocol`；对插件包零 import、零依赖边 |
 | 移动 API 面 | `packages/protocol/src/routes.js` 由 bridge 的 `lib/routes/mobile-api.js` 生成，**215 条**；App 有 30+ 个手写 `*Screen` 对着它 |
 | 引擎 pin | 没有。只有各包 `engines.dsh` 区间与 `tools/check-dsh-compat.mjs` 的 `0.3.0-rc.3/rc.4`；没有 `dsh.lock.json` / `pins.json` / 精确 DSH 版本 |
@@ -76,7 +76,7 @@
 | 层面 | APK 与插件的关系 | 具体做法 |
 | --- | --- | --- |
 | 构建期 | **不绑** | APK 构建图只有 engine rootfs + proot + RN 壳；`plugins.json` 只是策略清单，不含插件代码；改插件不重打 APK |
-| 运行期 | **感知** | APK 只提供 WebView + 本机 DSH web；插件页面由 DSH 前端装载；安装/升级由 `dsh-plugin-updater` 管，新增插件不改 APK |
+| 运行期 | **感知** | APK 只提供 WebView + 本机 DSH web；插件页面由 DSH 前端装载；本合包的安装/升级由分发模块（`modules/distribution`，只做自更新）管，新增插件不改 APK |
 | 远程模式 | **只和一个插件有协议关系** | 宿主侧的 `dsh-mobile-plugin`（bridge）是远程路径的唯一插件级协议对象；APK 通过 `packages/protocol` 的 215 条路由与它说话，不 import 插件包 |
 | 本地模式 | **不需要 bridge** | 直连 `127.0.0.1:<port>`，`dsh-mobile-plugin` 标为 `desktop-only`，不进本地 profile |
 
@@ -306,7 +306,7 @@ files/dsh-home/
 
 后续升级：
 
-- `dsh-plugin-updater` 已经在桌面走 GitHub Release tarball；移动端复用同一逻辑；
+- 分发模块（原 `dsh-plugin-updater`）已经在桌面走 GitHub Release tarball（只更新 `dsh-harness`）；移动端复用同一逻辑；
 - 插件升级不触发 APK 重打；
 - updater 自己也要先装进 profile（bootstrap 的第一项）。
 
@@ -334,11 +334,11 @@ files/dsh-home/
 
 | 插件 | tier | 依赖 / 卡点 | 是否进首次安装 |
 | --- | --- | --- | --- |
-| `dsh-context-domains` | full | 纯 JS + web client | 是 |
+| ~~`dsh-context-domains`~~ | — | OLD3 并入 `dsh-harness` 的 `context-domains` 模块，不再单独发布 | — |
 | （外壳：驾驶舱 / 左侧面板 / 设计系统页已并入私有装配包 `dsh-harness`，SH5 删掉旧 `dsh-cockpit` / `@xirizhi/dsh-leftpanel` / `dsh-design-system`，不再单独发版） | — | — | — |
 | `@xirizhi/dsh-credentials-vaultwarden` | full | 纯 HTTP，需要网络 | 是 |
-| `@xirizhi/dsh-plugin-updater` | full | 需要 pnpm + GitHub 网络；rootfs 已带 pnpm | 是 |
-| `dsh-archify-projects` | partial | git / chromium / xdg-open；页面渲染可用，git 探测与 visual-check 受限 | 是（标注 partial） |
+| ~~`@xirizhi/dsh-plugin-updater`~~ | — | OLD3 并入 `dsh-harness` 的 `distribution` 模块（只做自更新），不再单独发布 | — |
+| ~~`dsh-archify-projects`~~ | — | OLD3 并入 `dsh-harness` 的 `archify` 模块，不再单独发布 | — |
 | `dsh-horon` | partial | 需要 Python 3.12 + uv；rootfs 预装 Python 后可用，uv 首启可能联网 | 是（标注 partial） |
 | `@xirizhi/dsh-mobile-plugin` | desktop-only | Tailscale + Go tailcat 助手 + bridge 路由；本地模式不需要，平台包无 android | 否 |
 
@@ -352,10 +352,7 @@ files/dsh-home/
   "profile": "web",
   "source": { "kind": "github-release", "repo": "guicaiyue/dsh-plugins" },
   "install": [
-    "dsh-context-domains",
     "@xirizhi/dsh-credentials-vaultwarden",
-    "@xirizhi/dsh-plugin-updater",
-    "dsh-archify-projects",
     "dsh-horon"
   ],
   "exclude": ["@xirizhi/dsh-mobile-plugin"]
@@ -475,7 +472,7 @@ depConstraints: [
 3. `plugins.json.install` 与包分级一致：`full`/`partial` 全部在 install；`desktop-only` 全部在 exclude；无重复、无未知包。
 4. `apps/mobile/package.json` 不依赖任何插件包；`apps/mobile/src` 不 import 插件包（边界 lint 也会拦）。
 5. `engine.json.rootfs.sha256` 与产物（若存在）一致；`runtime:build` 产物含 `runtime.json`、`rootfs.tar.zst`、`libproot.so`。
-6. `dsh-plugin-updater` 的 `DEFAULT_MANAGED` 覆盖所有可发布插件（除自身）；SH5 后它仍列着已删的 `dsh-leftpanel` / `dsh-cockpit` / `dsh-design-system`（`packages/dsh-plugin-updater/lib/config.js`，不在 SH5 地界），待 plugin-updater 侧清掉。
+6. 分发模块的自更新清单只含本合包：`modules/distribution/src/host/config.ts` 的 `DEFAULT_MANAGED` 必须恰好是 `[SELF_ENTRY]`（`dsh-harness`），且不得管理任何其它可发布插件（`tools/mobile/check-mobile-runtime.mjs` 的规则 5 守它）。
 7. `release-app.yml` 的 manifest 生成片段必须含 `engine` 字段（静态 grep 或生成脚本测试）。
 8. `tools/check-dsh-compat.mjs` 的 `DEFAULT_TARGETS` 与 `engine.json.engine.version` 对齐（现在硬编码 `0.3.0-rc.3/rc.4`；引擎真源建立后，改为读 engine.json 或把引擎版本加进 targets）。
 

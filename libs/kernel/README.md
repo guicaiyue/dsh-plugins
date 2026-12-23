@@ -91,7 +91,7 @@ const doc = await readJsonFile(file)        // 缺失 / 不可读 / JSON 损坏 
 
 ### 4. HTTP 鉴权闸（`http-auth.ts` + `http-types.ts`）
 
-现状（照 `packages/dsh-plugin-updater`、`packages/dsh-leftpanel` 注册路由的写法）：
+现状（照 `modules/distribution`、`modules/shell` 注册路由的写法）：
 
 - DSH 0.3 的 `ctx.webServer.register` 派发前按 `route.auth`（默认 `required`）准入，
   handler 第三参拿到准入后的 peer；匿名路由必须显式 `auth: 'anonymous'`（V1 结论）。

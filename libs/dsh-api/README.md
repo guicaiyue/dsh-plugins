@@ -105,8 +105,7 @@ Nx 目标：`pnpm -s nx run dsh-api:inventory:check`、`pnpm -s nx run dsh-api:i
   `packages/dsh-harness`、`modules/*`、`libs/*` 后，同一个脚本自然覆盖，不用改代码。
 - 排除：
   - `packages/dsh-mobile-plugin`：不在八个合包目标里（M4 搬走），不进主清单。
-  - `packages/dsh-archify-projects/lib`：tsdown 构建产物（其它包的 `lib/` 是手写宿主源码，照扫）。
-  - `packages/dsh-design-system/client`：`scripts/build.mjs` 从 `src/client.js` 生成的单文件产物。
+  - `packages/dsh-harness/{lib,dist}`：装配包的 tsdown 构建产物（源码在 `src/` 与 `modules/`，照扫）。
   - `test/`、`tests/`、`scripts/`、`skills/`、`locale/`、`design/`、`docs/`、`node_modules`、
     `dist`、`coverage`、`.nx`、`.git`，以及 `*.test.*`、`*.spec.*`、`*.d.ts`：不是插件运行时
     接口使用。
@@ -138,7 +137,7 @@ Nx 目标：`pnpm -s nx run dsh-api:inventory:check`、`pnpm -s nx run dsh-api:i
 ### 服务 helper 与注入子 ctx 的识别
 
 - **服务 helper**：扫描器会找出「函数体里用参数查 `ctx.get(param)`」的函数（当前是
-  `dsh-archify-projects/src/host/context.ts` 的 `serviceOf`），在调用处按字面量记 `service`。
+  `modules/archify/src/host/context.ts` 的 `serviceOf`），在调用处按字面量记 `service`。
   `serviceOf` 同时作为约定名兜底（helper 定义在扫描范围外也能识别）。
 - **注入子 ctx**：`ctx.inject([...], (scope) => …)` 的回调参数名会被收集，`scope.on('…')` /
   `scope.once('…')` 算 DSH 事件；`ctx` / `scope` / `scoped` / `context` / `*Ctx` 也是上下文接收者。
@@ -157,7 +156,7 @@ helper `serviceOf(ctx, '…')`。当前 26 处 service 里 3 处是字面 `ctx.g
 ```sh
 grep -rnE "ctx\??\.get\??\.?\('agentPresets'\)" packages   # ctx.get / ctx.get?. / ctx?.get?.
 grep -rnE "serviceOf(<[^>]*>)?\([^)]*'workspaceRegistry'" packages   # helper 调用（含泛型实参）
-grep -n "agentPresets" packages/dsh-context-domains/lib/catalog.js  # 或按清单里的 file:line 直接看
+grep -n "agentPresets" modules/context-domains/src/host/catalog.ts  # 或按清单里的 file:line 直接看
 ```
 
 ## 校验

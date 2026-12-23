@@ -13,7 +13,7 @@
 
 ```bash
 pnpm agent:context modules/shell/src/client/DesignSystemPage.tsx
-pnpm agent:impact  packages/dsh-context-domains/lib/paths.js
+pnpm agent:impact  modules/context-domains/src/host/paths.ts
 pnpm agent:verify
 pnpm agent:verify --json            # 只打印 JSON，可接 jq
 ```
@@ -75,7 +75,7 @@ pnpm agent:verify --json            # 只打印 JSON，可接 jq
 | `basename` | 只提到文件名 | **只在同一 Nx 项目内**采信，跨项目丢弃并计入 `note`（避免把别人的 `client.js` 算进来） |
 
 `agent:context` 的 import 边来自自己的解析器（`lib/imports.mjs`），不是 rg 字面量：
-`'./paths.js'`、`'../lib/paths.js'`、`'@xirizhi/dsh-plugin-updater/lib/http.js'`、TS 里写 `'./x.js'` 指向 `x.ts`
+`'./paths.js'`、`'../lib/paths.js'`、`'@dsh-harness/kernel/lib/http-auth.js'`、TS 里写 `'./x.js'` 指向 `x.ts`
 都会解析到同一个仓库内文件；`node:*`、第三方包、URL 记 external，解析不到记 `unresolved`（带 reason）。
 文本引用优先用 `rg`，机器上没有 rg 时退回 Node 扫同一份文件清单，结果口径一致。
 
@@ -198,7 +198,7 @@ cd "$TMP" && pnpm install --frozen-lockfile --offline
 node tools/agent/cli.mjs verify; echo "exit=$?"                      # 绿
 
 # A. 删一个测试文件 → baseline-regression（前提：该包实际数等于基线期望）
-rm packages/dsh-archify-projects/tests/unit/git.test.ts
+rm modules/archify/tests/unit/git.test.ts
 node tools/agent/cli.mjs verify; echo "exit=$?"                      # 红
 
 # B. 某个包的 verify 目标消失 → verify-target-missing
@@ -206,7 +206,7 @@ node -e "const f='packages/dsh-horon/package.json';const p=require('./'+f);delet
 node tools/agent/cli.mjs verify; echo "exit=$?"                      # 红
 
 # C. 把某个包 verify 换成空操作（0 个测试）→ verify-empty（不看期望值）
-node -e "const f='packages/dsh-context-domains/package.json';const p=require('./'+f);p.scripts.verify='node -e \"process.exit(0)\"';require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
+node -e "const f='packages/dsh-credentials-vaultwarden/package.json';const p=require('./'+f);p.scripts.verify='node -e \"process.exit(0)\"';require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
 node tools/agent/cli.mjs verify; echo "exit=$?"                      # 红
 
 # D. 把某个测试文件的 test( 全改 test.skip( → tests-skipped（nx 退出码 0，这里仍红）

@@ -16,8 +16,7 @@ export default [
       '**/node_modules/**',
       '**/dist/**',
       // 只有真正的构建产物才排除；其它包手写的 lib/ 要被类型规则与边界检查看到
-      // （K2：`**/lib/**` 会把旧宿主代码整块漏掉，收窄到 archify 的 tsdown 产物）。
-      'packages/dsh-archify-projects/lib/**',
+      // （K2：`**/lib/**` 会把旧宿主代码整块漏掉；旧 archify 包的 tsdown lib/ 已随包删除）。
       'packages/dsh-harness/lib/**',
       'packages/dsh-harness/dist/**',
       '**/coverage/**',

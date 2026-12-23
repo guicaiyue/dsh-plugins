@@ -678,11 +678,12 @@ test('cli lint --project <clean fixture> --json --fail: exit 0, no findings', ()
 
 test('cli lint --project . from a package cwd reports repo-relative paths (Nx flow)', () => {
   const { status, stdout } = runCli(['lint', '--project', '.', '--json'], {
-    cwd: path.join(REPO_ROOT, 'packages/dsh-context-domains'),
+    cwd: path.join(REPO_ROOT, 'modules/context-domains'),
   })
   assert.ok([0, 1].includes(status), stdout)
   const payload = JSON.parse(stdout)
-  assert.deepEqual(payload.files, ['packages/dsh-context-domains/client.js'])
+  assert.ok(payload.files.length > 0, 'the module owns frontend files')
+  for (const file of payload.files) assert.ok(file.startsWith('modules/context-domains/'), file)
   assert.equal(payload.total, 0, 'the workspace is converged: no findings')
 })
 

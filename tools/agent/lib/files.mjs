@@ -28,7 +28,8 @@ const SKIP_DIR_NAMES = new Set([
 
 // 路径前缀即跳过：构建产物目录（与 eslint 的 ignores 保持一致）
 const SKIP_PREFIXES = [
-  'packages/dsh-archify-projects/lib',
+  'packages/dsh-harness/lib',
+  'packages/dsh-harness/dist',
   'packages/dsh-mobile-plugin/lib/panel',
   'packages/dsh-mobile-plugin/native',
   'apps/mobile/android',

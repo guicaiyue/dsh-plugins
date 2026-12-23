@@ -1,7 +1,7 @@
 /**
  * Generate design/kit.d.ts from design/model.json.
  *
- * The unions let TSX pages (e.g. dsh-archify-projects) type-check kit class
+ * The unions let TSX pages (e.g. modules/archify) type-check kit class
  * names and token variables instead of spelling them as free strings.
  *
  *   node scripts/kit-types.mjs          write design/kit.d.ts

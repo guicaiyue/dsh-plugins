@@ -39,7 +39,7 @@ discover（找项目/文件：packages/*、libs/ui、modules/*/src/client，排�
 
 补充约定：
 
-- 生成物与已打包产物不扫也不修（`lib/**`、`dist/**`、`generated/**`、`panel/index.html`）；`dsh-plugin-updater` / `dsh-credentials-vaultwarden` 的 `client/client.js` 是手写源，参与检查与修复；
+- 生成物与已打包产物不扫也不修（`lib/**`、`dist/**`、`generated/**`、`panel/index.html`）；`modules/distribution/src/client/**`（TS 手写源）与 `dsh-credentials-vaultwarden` 的 `client/client.js` 参与检查与修复；
   旧 `dsh-design-system` 包在 SH5 已删除，`EXCLUDED_PROJECTS` 现在是空表；设计数据与 kit 在 `libs/ui`（`libs/ui/src/**` 照常检查，`design/**` 与 `spec/**` 不扫）。
 - 只判"样式声明与行内样式"，不判 JS 逻辑里传给别处的颜色常量；要把那种也管住，先把它抽成 CSS 自定义属性。
 - 一条 finding 里 `edit`（绝对偏移 + 替换文本）只在能精确定位到一处声明时才有。
@@ -66,7 +66,7 @@ discover（找项目/文件：packages/*、libs/ui、modules/*/src/client，排�
 {
   "version": 1,
   "packages": {
-    "packages/dsh-context-domains": {
+    "modules/context-domains": {
       "rules": {
         "no-raw-color": [
           {
@@ -97,7 +97,7 @@ discover（找项目/文件：packages/*、libs/ui、modules/*/src/client，排�
 - `reason` / `owner` / `until` 任一缺失、或 `until` 不是合法日期 → 条目**无效**，该违规照常计入，`lint` 会把它列成待修条目。
 - `until` 已过期 → 条目失效，被豁免的违规重新计数；过期条目在 `lint` 输出里单独提醒，别靠"再改一个日期"续命。
 - 例外清单**不参与**基线比较：基线记的是"豁免之后的存量"，所以条目过期会表现为新增，`verify` 会拦——这正是设计意图。
-- 审计入口：`node tools/design/cli.mjs lint --project packages/dsh-context-domains --format=agent`
+- 审计入口：`node tools/design/cli.mjs lint --project modules/context-domains --format=agent`
   会把有效/无效/过期条目分别列出来；报告（`report --format=markdown`）里同样分节呈现。
 
 ## 基线与 `--fail`

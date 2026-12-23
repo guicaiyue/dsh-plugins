@@ -75,16 +75,16 @@ node tools/design/visual/check.mjs --routes /,/settings
 
 ## 3. targets.json（路由是占位，需要按你的环境调）
 
-`targets.json` 里有 7 个条目，对应 7 个前端页面（SH5 起外壳在装配包 `dsh-harness` 下）：
+`targets.json` 里有 7 个条目，对应 7 个前端页面（SH5 起外壳在装配包 `dsh-harness` 下；OLD3 起架构建模/技能/插件更新三页也随 harness 的模块装配）：
 
 | package | 页面 |
 |---|---|
 | `dsh-harness` | 驾驶舱（`modules/shell`） |
 | `dsh-horon` | Horon 记忆（另有图谱/配置/维护标签） |
-| `dsh-archify-projects` | 架构建模 |
+| `dsh-harness` | 架构建模（模块 `archify`） |
 | `dsh-credentials-vaultwarden` | 凭证库 |
-| `dsh-plugin-updater` | 插件更新 |
-| `dsh-context-domains` | 上下文领域 |
+| `dsh-harness` | 插件更新（模块 `distribution`） |
+| `dsh-harness` | 技能 / 技能预设（模块 `context-domains`） |
 | `dsh-harness` | 设置 → 左栏菜单（`modules/shell`） |
 
 **DSH Web 是单页应用**：这些页面大多没有独立 URL，而是挂在 `/` 的驾驶舱标签（`cockpit.page`）

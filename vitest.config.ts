@@ -9,14 +9,14 @@ import { defineConfig } from 'vitest/config'
  * 根 vitest 配置：只做「收集」，把各包自己的 vitest.config.ts 作为 project 汇总。
  *
  * 包内配置（测试范围、setupFiles、覆盖率阈值）仍然归各包所有，
- * 例如 packages/dsh-archify-projects/vitest.config.ts 不在这里搬动或改写。
+ * 例如 modules/archify/vitest.config.ts 不在这里搬动或改写。
  *
  * 用法：
  *   pnpm exec vitest run                         # 跑全部已接入的包
- *   pnpm exec vitest run --project dsh-archify-projects
+ *   pnpm exec vitest run --project mod-archify
  */
 export default defineConfig({
   test: {
-    projects: ['packages/*/vitest.config.ts'],
+    projects: ['packages/*/vitest.config.ts', 'modules/*/vitest.config.ts'],
   },
 })

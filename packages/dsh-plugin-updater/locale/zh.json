@@ -1,6 +1,0 @@
-{
-  "meta": {
-    "title": "插件更新",
-    "description": "在驾驶舱新增「插件更新」页面：从 GitHub Releases 检查并安装本仓库其它插件的最新构建，安装的是版本化 Release tarball，不走 npm 注册表；支持逐个更新、查看已安装来源与版本。"
-  }
-}

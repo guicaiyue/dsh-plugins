@@ -1,7 +1,9 @@
 # DSH 0.3 兼容说明（2026-12-18）
 
-本文记录本仓库插件对 DSH 0.3 的适配范围、改动点与验证状态（SH5 起旧 `dsh-cockpit` / `dsh-leftpanel` /
-`dsh-design-system` 三个外壳包已删除，能力并入装配包 `dsh-harness` + `modules/shell` + `libs/ui`）。DSH 0.3 目前只有 RC：
+本文记录本仓库插件对 DSH 0.3 的适配范围、改动点与验证状态。SH5 删掉旧 `dsh-cockpit` / `dsh-leftpanel` /
+`dsh-design-system`（并入 `dsh-harness` + `modules/shell` + `libs/ui`）；OLD3 又删掉已搬进模块的
+`dsh-context-domains` / `dsh-archify-projects` / `dsh-plugin-updater`（并入 `dsh-harness` 的
+`context-domains` / `archify` / `distribution` 模块）。DSH 0.3 目前只有 RC：
 
 - 验证目标：`0.3.0-rc.3`（npm `latest`）与 `0.3.0-rc.4`（npm `next`）
 - Node 要求：`^24.22.3 || >=26.13.1`（DSH 0.3 与本仓库各包的 `engines.node` 一致）
@@ -9,11 +11,11 @@
 
 | 包                     | `engines.dsh`                              | 0.3 适配改动                                                                                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dsh-context-domains`  | `^0.2.2-rc.1 \|\| ^0.3.0-rc.1`             | 前缀 HTTP 路由鉴权：0.3 handler 收 `peer`（WebServer 已准入），0.2 继续调 `connection.requestRejection`，两者都不存在时 fail-closed 401；工具目录改用 `tools.getAll(scope)`（0.2 回退 `tools.definitions`，捕获 `TOOL_REGISTRY_UNAVAILABLE` 并如实标 `toolsAvailable:false`）；客户端几何测量跳过 `display:contents` 的 slot 工厂包装层；compaction 接管加防御（engine 无 config 时跳过）。 |
-| `dsh-archify-projects` | `^0.2.2-rc.1 \|\| ^0.3.0-rc.1`             | 两个 preset 的 `tool-fs` 显式 `applyPatch:false`、`readImage:false`（0.3 起 `applyPatch` 默认继承 `edit`，会多暴露 apply_patch）；shared baseline externals 按 0.3 模块表核对（static 3 + ui-react 5 + slots/primitives/dockkit 3，列表不变）；`hasSessionService` 改为健康检查时惰性探测，避免插件早于 `sessionController`/`agents` 激活时误报。                                           |
+| ~~`dsh-context-domains`~~ | 已并入 `dsh-harness` | 旧包 OLD3 删除；对应模块 `modules/context-domains`（同一引擎区间 `^0.2.2-rc.1 \|\| ^0.3.0-rc.1`）。0.3 适配随模块保留：前缀 HTTP 路由在 0.3 收 `peer`、0.2 走 `requestRejection`、都没有则 fail-closed 401；工具目录用 `tools.getAll(scope)`；客户端几何跳过 `display:contents` slot 包装层；compaction 接管加防御。 |
+| ~~`dsh-archify-projects`~~ | 已并入 `dsh-harness` | 旧包 OLD3 删除；对应模块 `modules/archify`（同一引擎区间 `^0.2.2-rc.1 \|\| ^0.3.0-rc.1`）。0.3 适配随模块保留：两个 preset 的 `tool-fs` 显式 `applyPatch:false` / `readImage:false`；shared baseline externals 按 0.3 模块表核对；`hasSessionService` 惰性探测。 |
 | `dsh-horon`            | `^0.2.1-rc.2 \|\| ^0.3.0-rc.1`             | 宿主控制台路由在 0.3 接收 `peer`；没有 `peer` 且无 `requestRejection` 时 fail-closed 401；`host-smoke` 增加 0.3 形状用例；`scripts/verify.mjs` 的 `npm` 调用兼容 Windows（`.cmd` + shell）。                                                                                                                                                                                                |
 | `dsh-harness`          | `^0.3.0-rc.1`                              | 装配包（SH5 起承接旧 `dsh-cockpit` / `dsh-leftpanel` / `dsh-design-system` 三个外壳包的能力）：一个 `dsh.bundle.patch` 把所有模块的宿主行插进去（`dsh-harness` 根行 + `dsh-harness/memory` + `dsh-harness/shell` + `dsh-harness/leftpanel`），一个浏览器入口（`dsh-harness/client`）把页面登记进驾驶舱。驾驶舱（纯 Client、`cockpit.page` keyed 子插槽、无 Host 服务）、左侧面板（`sidebar.panellist` 投影 / 集合行）与「设计系统」陈列页在 `modules/shell`；设计数据、`.ds-*` kit 与 `dsh-design` skill 在 `libs/ui` 与 `modules/shell`。0.3 侧栏仍是 `nav > div.panelEntry > button` 结构，两代结构适配继续适用；已在隔离 DSH 0.3.0-rc.1 实测集成 Horon / Archify / 凭证库 / 插件更新页面切换与 10 页基线。 |
-| `dsh-plugin-updater`   | `^0.3.0-rc.1`                              | 新包（仅支持 0.3）：Host 通过 `ctx.inject` 接入 `pluginManager`，在 Connection 认证栅栏内注册 `/api/plugin-updater/state`；Client 注册 `cockpit.page` 的「插件更新」页面，更新按钮直接调用 `pluginManager.installBundle` 安装版本化 GitHub Release tarball；支持手动/自动刷新与 `plugin-manager/changed` 事件。                                             |
+| ~~`dsh-plugin-updater`~~ | 已并入 `dsh-harness` | 旧包 OLD3 删除；对应模块 `modules/distribution`（`^0.3.0-rc.1`）。0.3 适配随模块保留：Host 经 `ctx.inject` 接 `pluginManager`、在认证栅栏内注册 `/api/plugin-updater/state`；**范围已收成只更新本合包**（受管清单只有 `dsh-harness`，更新走版本化 GitHub Release tarball）。 |
 | `dsh-credentials-vaultwarden` | `^0.3.0-rc.1`                       | 新包（仅支持 0.3）：Vaultwarden 凭证 provider。bundle patch 禁用内置 `credentials` 行并插入本插件行；Host 注册 `ctx.credentials`（`@deepseek-ai/*` 仅写 `peerDependencies` 供 DSH linked 解析）；Client 向驾驶舱（现 `modules/shell`）的 `cockpit.page` 注册「凭证库」页面（不再注册 `sidebar.panellist` / `main` / `settings.section`；连接设置集中在页内弹窗）；页面区分用户凭证（`Agent Credentials` + Secure Note + 文本 `value`/`description`，旧 ref 自动迁移）与只读插件私有状态；提供 owner 栅栏下的凭证列表/reveal/CRUD 与私有状态摘要路由。已在临时 DSH profile 用 HTTPS mock Vaultwarden 完成启动、迁移、路由与页面渲染实测。 |
 
 统一门禁：`pnpm run check:dsh-compat`（Nx target `workspace-tools:dsh-compat`）检查所有插件包的 `engines.dsh` 覆盖 `0.3.0-rc.3` / `0.3.0-rc.4`、`engines.node` 覆盖 `24.22.3` / `26.13.1`、`engines.dsh` 不会无界匹配到 `0.4.0`，并静态扫描未做特性检测的已移除 API（`connection.requestRejection`、`tools.definitions`、`ReactDOM.render`、`findDOMNode`）。
@@ -27,7 +29,7 @@
   - `GET /dsh-archify-projects/health` 200，`hasSessionService:true`，预设 `applyPatch:false` / `readImage:false` 已进入组合配置。
   - `GET /api/left-panel/state` 200。
 - 浏览器加载真实 0.3 rc.3 Web UI：无控制台错误；左侧注入「集合」行并采集到所有面板条目；`.cdx-bar` 坐标为 `top:40, height:34, left:280, width:1346`，与 0.3 的 display:contents slot 包装层兼容（旧代码会测得 0 而退化为内联）。
-- `dsh-plugin-updater`：临时 DSH 0.3.0-rc.1 profile 中，驾驶舱「插件更新」页面渲染正常，6 个受管插件的状态与刷新可用；`/api/plugin-updater/state` 鉴权后 200、未认证 401。更新动作现在直接调用 `pluginManager.installBundle` 安装版本化 Release tarball，尚未在真实 Release 更新上实测。
+- `dsh-plugin-updater`（现模块 `modules/distribution`）：临时 DSH 0.3.0-rc.1 profile 中，驾驶舱「插件更新」页面渲染正常，6 个受管插件的状态与刷新可用；`/api/plugin-updater/state` 鉴权后 200、未认证 401。更新动作直接调用 `pluginManager.installBundle` 安装版本化 Release tarball，尚未在真实 Release 更新上实测。**现范围只做自更新（受管清单只有 `dsh-harness`），上面是旧包实测记录。**
 - `dsh-credentials-vaultwarden` 0.1.0：包级 `verify` / `pack-check` 通过；在临时 DSH profile 中做过组合验证（禁用内置 `credentials` 行并挂载新 provider），未安装进真实 profile。另在 `dsh-dev` 容器升级到 DSH 0.3.0-rc.4 后，用临时 `DSH_HOME` + 打包 tgz + HTTPS mock Vaultwarden 复测：无激活警告，状态路由 GET/POST 200、未认证 401，client 模块注册，真实 Vaultwarden 只读登录/同步通过。
 - 2026-12-19 页面功能复测：本机 web profile 已通过 `link:` 安装（旧加载版本，未重启）；另起临时 DSH profile（0.3.0-rc.1）+ HTTPS mock Vaultwarden 验证：无激活警告；旧 2 refs + 2 records 启动时迁移（`credentialFormatVersion:1`，旧 ref 软删除，私有 records 保持）；凭证 CRUD/reveal/只读/私有状态只读路由均 200，未认证 401；headless Chrome 实测左侧「凭证库」独立页面与「凭证」「插件私有状态」标签页渲染正常。
 

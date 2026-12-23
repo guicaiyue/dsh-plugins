@@ -1,14 +1,14 @@
 name: release
 
 # 推一个包级标签就发该包的一版：
-#   <package-dir>-v<version>，例如 dsh-leftpanel-v0.1.5
+#   <package-dir>-v<version>，例如 dsh-horon-v1.8.0（或装配包 dsh-harness-v0.1.0）
 # 只发标签指向的那个包；其它包不受影响。
 #
 # 例：
-#   cd packages/dsh-leftpanel
+#   cd packages/dsh-horon
 #   npm version patch --no-git-tag-version
-#   git commit -am "chore: release dsh-leftpanel v0.1.5"
-#   git tag dsh-leftpanel-v0.1.5 && git push origin main --tags
+#   git commit -am "chore: release dsh-horon v1.8.0"
+#   git tag dsh-horon-v1.8.0 && git push origin main --tags
 #
 # 版本号以该包 package.json 为准：标签与它不一致时任务直接失败，不发版。
 #
@@ -21,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: '要发布的标签（格式 <package-dir>-v<version>，例如 dsh-leftpanel-v0.1.5）'
+        description: '要发布的标签（格式 <package-dir>-v<version>，例如 dsh-horon-v1.8.0）'
         required: true
       dry_run:
         description: '只演练 verify / pack，不创建 Release、不发布 npm、不检查下载地址'
