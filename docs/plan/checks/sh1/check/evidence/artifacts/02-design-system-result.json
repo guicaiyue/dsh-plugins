@@ -1,0 +1,163 @@
+{
+  "url": "http://127.0.0.1:13192/?token=***",
+  "tabs": [
+    "设计系统",
+    "Memory"
+  ],
+  "sections": {
+    "h2": [
+      "颜色角色",
+      "组件",
+      "设计"
+    ],
+    "h3": [
+      "字号",
+      "圆角",
+      "间距",
+      "控件高度"
+    ],
+    "roles": 20,
+    "comps": 35,
+    "cells": 197,
+    "themes": 3,
+    "cards": 3,
+    "selectedCards": 1
+  },
+  "initial": {
+    "design": "stone",
+    "bg": "#fcfcfb",
+    "stored": null,
+    "mode": "当前主题：暖石墨 · 浅色 · 深浅色跟随 DSH 主题"
+  },
+  "switchLog": [
+    {
+      "id": "mist",
+      "design": "mist",
+      "bg": "#f7f8fa",
+      "stored": "mist",
+      "selected": [
+        "冷雾冷灰蓝、直角利落✓"
+      ],
+      "mode": "当前主题：冷雾 · 浅色 · 深浅色跟随 DSH 主题"
+    },
+    {
+      "id": "paper",
+      "design": "paper",
+      "bg": "#f6f1e8",
+      "stored": "paper",
+      "selected": [
+        "纸本暖纸色、大圆角✓"
+      ],
+      "mode": "当前主题：纸本 · 浅色 · 深浅色跟随 DSH 主题"
+    },
+    {
+      "id": "stone",
+      "design": "stone",
+      "bg": "#fcfcfb",
+      "stored": "stone",
+      "selected": [
+        "暖石墨暖中性、磨砂✓"
+      ],
+      "mode": "当前主题：暖石墨 · 浅色 · 深浅色跟随 DSH 主题"
+    }
+  ],
+  "chunkRequests": [
+    "200 http://127.0.0.1:13192/plugins/dsh-harness/client.DesignSystemPage.js?rev=76ae04a46b98"
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "badResponses": [],
+  "results": [
+    {
+      "name": "驾驶舱标签页 = 设计系统 + Memory",
+      "ok": true,
+      "detail": "[\"设计系统\",\"Memory\"]"
+    },
+    {
+      "name": "页面根 .dsg-root[data-dsh-design-system] 可见",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "name": "根元素带 data-harness-page=\"shell:design-system\"",
+      "ok": true,
+      "detail": "shell:design-system"
+    },
+    {
+      "name": "只注入一个 <style data-dsh-design-system>，含 .dsh-ds/.ds-*/.dsg-*",
+      "ok": true,
+      "detail": "{\"count\":1,\"hasScope\":true,\"hasKit\":true,\"hasPage\":true,\"length\":120061}"
+    },
+    {
+      "name": "陈列页四段标题（颜色角色 / 组件 / 设计 + 阶梯）",
+      "ok": true,
+      "detail": "{\"h2\":[\"颜色角色\",\"组件\",\"设计\"],\"h3\":[\"字号\",\"圆角\",\"间距\",\"控件高度\"]}"
+    },
+    {
+      "name": "颜色角色 20 个、组件 35 个、格子 >= 100",
+      "ok": true,
+      "detail": "{\"roles\":20,\"comps\":35,\"cells\":197}"
+    },
+    {
+      "name": "三套设计预览卡 3 张",
+      "ok": true,
+      "detail": "3"
+    },
+    {
+      "name": "三张设计切换卡片，正好一张选中",
+      "ok": true,
+      "detail": "{\"cards\":3,\"selected\":1}"
+    },
+    {
+      "name": "默认设计 stone：html[data-ds-design]=stone、--bg=#fcfcfb",
+      "ok": true,
+      "detail": "{\"design\":\"stone\",\"bg\":\"#fcfcfb\",\"stored\":null,\"mode\":\"当前主题：暖石墨 · 浅色 · 深浅色跟随 DSH 主题\"}"
+    },
+    {
+      "name": "初始未写存储键（只有切换才写）",
+      "ok": true,
+      "detail": "null"
+    },
+    {
+      "name": "切到 mist：html 属性 / --bg / 存储键 / 选中卡 / 页头文案",
+      "ok": true,
+      "detail": "{\"design\":\"mist\",\"bg\":\"#f7f8fa\",\"stored\":\"mist\",\"selected\":[\"冷雾冷灰蓝、直角利落✓\"],\"mode\":\"当前主题：冷雾 · 浅色 · 深浅色跟随 DSH 主题\"}"
+    },
+    {
+      "name": "切到 paper：html 属性 / --bg / 存储键 / 选中卡 / 页头文案",
+      "ok": true,
+      "detail": "{\"design\":\"paper\",\"bg\":\"#f6f1e8\",\"stored\":\"paper\",\"selected\":[\"纸本暖纸色、大圆角✓\"],\"mode\":\"当前主题：纸本 · 浅色 · 深浅色跟随 DSH 主题\"}"
+    },
+    {
+      "name": "切到 stone：html 属性 / --bg / 存储键 / 选中卡 / 页头文案",
+      "ok": true,
+      "detail": "{\"design\":\"stone\",\"bg\":\"#fcfcfb\",\"stored\":\"stone\",\"selected\":[\"暖石墨暖中性、磨砂✓\"],\"mode\":\"当前主题：暖石墨 · 浅色 · 深浅色跟随 DSH 主题\"}"
+    },
+    {
+      "name": "按需块 client.DesignSystemPage.js 被真实加载",
+      "ok": true,
+      "detail": "[\"200 http://127.0.0.1:13192/plugins/dsh-harness/client.DesignSystemPage.js?rev=76ae04a46b98\"]"
+    },
+    {
+      "name": "控制台 0 error",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "无未捕获异常",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "无失败请求",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "无 4xx/5xx 响应",
+      "ok": true,
+      "detail": "[]"
+    }
+  ]
+}

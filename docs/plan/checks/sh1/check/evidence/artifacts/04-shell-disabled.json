@@ -1,0 +1,39 @@
+{
+  "tabs": [
+    "Memory"
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "results": [
+    {
+      "name": "关掉 harness-shell 后驾驶舱只剩 Memory（设计系统页消失）",
+      "ok": true,
+      "detail": "[\"Memory\"]"
+    },
+    {
+      "name": "页面 DOM 里没有 .dsg-root / [data-dsh-design-system]",
+      "ok": true,
+      "detail": "count=0"
+    },
+    {
+      "name": "没有设计系统切换卡片",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "正文里没有「颜色角色」陈列内容",
+      "ok": true,
+      "detail": "新会话 | 插件 | 驾驶舱 | 自动化任务 | 更多 | 工作区 | 暂无会话 | 更多 | 工作台 | 驾驶舱 | 各插件的页面集中在这里；点标签切换，页面保持独立。 | 1 个页面 | Memory | Memory 模块（M1 空壳） |  | 宿主行 dsh-harness/memory 与页面已装配；真实内容在 M2 迁入。 |  | 点击计数：0"
+    },
+    {
+      "name": "控制台 0 error",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "无未捕获异常",
+      "ok": true,
+      "detail": "[]"
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+== SH1 检查复跑 ==
+工作树：/home/xirizhi/work/worktrees/dsh-plugins/sh1
+临时根：/home/xirizhi/work/tmp/2026-12-23/chk-sh1（先删掉重来）
+
+== 1. 地界 / 搬迁保真 / 静态一致性 ==
+PASS  git status 干净（除本检查目录 docs/plan/checks/sh1） — exit=0（期望 0）
+PASS  旧包 / 锁文件 / 工具 / 基线与测试断言都未被 SH1 改 — exit=0（期望 0）
+PASS  cordis.patch.yml 与 package.json 未被 SH1 改（shell 行 id/name 没变） — exit=0（期望 0）
+PASS  三个提交都在 HEAD 祖先里（149b125 / dbcfa02 / 69536a8） — exit=0（期望 0）
+PASS  搬迁保真（旧包生成物 ≡ libs/ui 生成物） — exit=0（期望 0）
+PASS  静态一致性（module.json / baseline / identifiers / 装配 / schema） — exit=0（期望 0）
+
+== 2. 工作树门禁 ==
+PASS  ui:verify（13 条） — exit=0（期望 0）
+PASS  ui:verify tests 13（输出含 /tests 13/）
+PASS  ui:verify fail 0（输出含 /fail 0/）
+PASS  ui:verify skipped 0（输出含 /skipped 0/）
+PASS  mod-shell:verify（15 条） — exit=0（期望 0）
+PASS  mod-shell tests 15（输出含 /tests 15/）
+PASS  mod-shell fail 0（输出含 /fail 0/）
+PASS  dsh-harness:manifest:check — exit=0（期望 0）
+PASS  manifest:check ok（输出含 /harness-manifest:check ok/）
+PASS  dsh-harness:build — exit=0（期望 0）
+PASS  build 产物说明含块名（输出含 /client\.DesignSystemPage\.js/）
+PASS  build 报 require.async 2 处（输出含 /require\.async 2 处/）
+PASS  dist 块 / require.async / shell.js 可加载 — exit=0（期望 0）
+PASS  eslint modules libs/ui — exit=0（期望 0）
+PASS  workspace-tools:boundaries — exit=0（期望 0）
+PASS  workspace-tools:deps — exit=0（期望 0）
+PASS  deps 无违规（输出含 /no dependency violations found/）
+PASS  tokens audit（绿） — exit=0（期望 0）
+PASS  tokens audit 通过（输出含 /Token 审计通过/）
+PASS  lint:design（wp/sh1 上因 legacy entry.tsx 为红） — exit=1（期望 1）
+PASS  lint:design 违规在 entry.tsx（输出含 /packages/dsh-harness/src/client/entry\.tsx/）
+PASS  lint:design 较基线新增 2 条（输出含 /较基线新增 2 条/）
+PASS  lint:design 没有 libs/ui 或 modules 文件违规
+PASS  baseline --check（wp/sh1 上因 legacy entry.tsx 为红） — exit=1（期望 1）
+PASS  baseline 增量 = entry.tsx 的 2 条（输出含 /packages/dsh-harness no-inline-style-literal: 0 → 2/）
+PASS  dsh-design-system:verify（旧包 14 条，未动） — exit=0（期望 0）
+PASS  旧设计包 tests 14（输出含 /tests 14/）
+PASS  dsh-harness:verify（wp/sh1 上 14/15 + inventory 漂移；集成分支已修） — exit=1（期望 1）
+PASS  dsh-harness:verify 红在 bundle 断言（输出含 /每个页面各占一个按需块/）
+PASS  dsh-api 接口清单行号漂移（输出含 /inventory:check FAILED/）
+
+== 3. 反向验证（副本 /home/xirizhi/work/tmp/2026-12-23/chk-sh1/copy） ==
+  建副本（不含 node_modules，软链回工作树）…
+PASS  反向 A1：改坏 stone.token（不重生成）→ build --check 红 — exit=1（期望 1）
+PASS  反向 A2：改坏 token → data.test 红 — exit=1（期望 1）
+PASS  反向 A2 失败 4 条（输出含 /fail 4/）
+PASS  反向 A3：还原 → build --check 绿 — exit=0（期望 0）
+PASS  反向 A4：还原 → data.test 绿 — exit=0（期望 0）
+PASS  反向 A4 7/7（输出含 /tests 7/）
+PASS  反向 B1：改坏页面 key（不重生成）→ manifest:check 红 — exit=1（期望 1）
+PASS  反向 B2：改坏页面 key → mod-shell 测试红 — exit=1（期望 1）
+PASS  反向 B2 失败 2 条（输出含 /fail 2/）
+PASS  反向 B3：还原 → manifest:check 绿 — exit=0（期望 0）
+PASS  反向 B4：还原 → mod-shell 测试绿（15） — exit=0（期望 0）
+PASS  反向 B4 15 条（输出含 /tests 15/）
+PASS  反向 C1：改坏 dist 块 → 页面测试红（证明跑产物） — exit=1（期望 1）
+PASS  反向 C1 失败 1 条（输出含 /fail 1/）
+PASS  反向 C2：还原 → 页面测试绿（6） — exit=0（期望 0）
+PASS  反向 C2 6 条（输出含 /tests 6/）
+PASS  设计检查 --project modules/shell — exit=0（期望 0）
+PASS  设计检查 --project 扫到 DesignSystemPage.tsx 且 0 违规
+PASS  设计检查 --all（实际门禁的扫描面） — exit=0（期望 0）
+PASS  lint --all 的文件列表不含 modules/ 与 libs/
+PASS  注入行内样式后 --project modules/shell — exit=0（期望 0）
+PASS  注入的违规被 --project 抓到
+PASS  注入行内样式后 lint --all — exit=0（期望 0）
+PASS  lint --all 仍抓不到 modules/shell 的违规（total 仍 2）
+PASS  改坏 libs/ui 对比度后重新生成 — exit=0（期望 0）
+PASS  tokens audit 仍绿（它读旧包 design/） — exit=0（期望 0）
+PASS  ui 数据测试仍绿（只比对，不审对比度） — exit=0（期望 0）
+PASS  还原 + 重建 — exit=0（期望 0）
+PASS  还原后 build --check 绿 — exit=0（期望 0）
+PASS  发布包布局下 dsh-design skill 注册检查 — exit=0（期望 0）
+
+== 4. 隔离 DSH 实测（127.0.0.1:13192，DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/chk-sh1/iso/home） ==
+PASS  安装 dsh-cockpit 到隔离 profile — exit=0（期望 0）
+PASS  安装 dsh-harness 到隔离 profile — exit=0（期望 0）
+PASS  profile bundles 含 dsh-cockpit + dsh-harness
+PASS  DSH 已启动（127.0.0.1:13192，/proc/3894882/environ 的 DSH_HOME 已核对）
+PASS  注册表：两行都在，activeModules=[memory,shell] — exit=0（期望 0）
+PASS  驾驶舱「设计系统」页渲染 + 切三套设计（18 条） — exit=0（期望 0）
+PASS  设计系统页 18/18（输出含 /SUMMARY pass=18 fail=0/）
+PASS  模块页面的宿主包装 data-plugin=dsh-harness（3 条） — exit=0（期望 0）
+PASS  宿主包装 3/3（输出含 /SUMMARY pass=3 fail=0/）
+PASS  DSH 停止，端口释放
+PASS  DSH 已启动（127.0.0.1:13192，/proc/3896189/environ 的 DSH_HOME 已核对）
+PASS  注册表：关掉 harness-shell → activeModules 只剩 memory — exit=0（期望 0）
+PASS  关掉 shell 行后设计系统页消失、Memory 照常（6 条） — exit=0（期望 0）
+PASS  关掉 shell 行 6/6（输出含 /SUMMARY pass=6 fail=0/）
+PASS  DSH 停止，端口释放
+PASS  安装旧包 dsh-design-system 到隔离 profile — exit=0（期望 0）
+PASS  DSH 已启动（127.0.0.1:13192，/proc/3897197/environ 的 DSH_HOME 已核对）
+PASS  两处登记 design-system 的实测现象（6 条） — exit=0（期望 0）
+PASS  冲突场景 6/6（输出含 /SUMMARY pass=6 fail=0/）
+PASS  DSH 停止，端口释放
+PASS  移除旧包 dsh-design-system — exit=0（期望 0）
+
+== 汇总 ==
+全部探测符合预期（FAIL=0）
+日志：/home/xirizhi/work/tmp/2026-12-23/chk-sh1/logs
+截图/JSON：/home/xirizhi/work/tmp/2026-12-23/chk-sh1/artifacts

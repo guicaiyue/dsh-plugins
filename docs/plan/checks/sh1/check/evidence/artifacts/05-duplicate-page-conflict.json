@@ -1,0 +1,18 @@
+{
+  "tabs": [
+    "设计系统",
+    "Memory"
+  ],
+  "rootCount": 1,
+  "setCards": 0,
+  "galleryCells": 197,
+  "bodyHead": "新会话\n插件\n驾驶舱\n自动化任务\n更多\n工作区\n暂无会话\n更多\n工作台\n驾驶舱\n各插件的页面集中在这里；点标签切换，页面保持独立。\n2 个页面\n设计系统\nMemory\n设计系统\n\n规范定「有什么」，设计定「长什么样」。在 DSH 设置 → 通用 → 外观主题 里切换三套设计；页面加 .dsh-ds 后自动继承。\n\n当前主题：暖石墨 · 浅色 · 深浅色跟随 DSH 主题\n颜色角色\n\n只用这些角色上色；括号里是用途。\n\n--bg\n会话画布 / 页面底色\n--bg-sidebar\n两侧栏（下沉）\n--bg-elev\n浮起的卡片\n--bg-input\n输入框底色\n--bg-menu\n菜单、气泡、对话框\n--bg-hover\n悬停底色\n--bg-active\n按下 / 当前项底色\n--border\n常规分隔线、描边\n--border-strong\n强调描边、输入框边框\n--text\n正文\n--text-2\n次要文字\n--text-3\n说",
+  "consoleErrors": [],
+  "consoleWarnings": [
+    {
+      "type": "warning",
+      "text": "[dsh-harness] 读取模块注册表失败：keyed slot \"cockpit.page\" already has an entry for key \"design-system\" at priority 0 (registered by dsh-design-system) — register at a different priority to shadow it (lowest renders)"
+    }
+  ],
+  "pageErrors": []
+}
