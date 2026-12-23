@@ -163,7 +163,8 @@ pnpm agent:verify                   # 此后棘轮才咬得住：删一个测试
 
 ## Nx 项目与目标
 
-`tools/agent` 是一个 Nx 项目（`name: agent`），`project.json` 里显式声明 4 个 target，全部 `cache: false`：
+`tools/agent` 是一个 Nx 项目（`name: agent`），`project.json` 里显式声明 4 个 target：
+`agent-verify` / `context` / `impact` 都 `cache: false`（它们要跑真实门禁或查实时状态），`test`（本工具自测）`cache: true`：
 
 ```bash
 pnpm -s nx run agent:agent-verify            # 等价于 pnpm agent:verify

@@ -292,7 +292,14 @@ function runNxVerifyGate(result, options) {
 export function summarizeVerify(result) {
   const gates = result.items.filter((entry) => entry.kind === 'gate' && entry.status !== 'info')
   const ran = gates.filter((entry) => entry.status !== 'skip')
-  const failedGates = gates.filter((entry) => entry.status === 'fail').map((entry) => entry.name)
+  const gateNames = new Set(gates.map((entry) => entry.name))
+  // 门禁失败有两种表现：gate item 自己 fail（命令非 0），或 nx 退出 0 但比对出了错
+  // （verify-target-missing / verify-empty / baseline-regression 都挂在 nx-verify 上）。
+  // 两种情况都要算进「未通过」，否则会出现「7/7 通过」＋ FAIL 的自相矛盾摘要。
+  const failedGates = new Set(gates.filter((entry) => entry.status === 'fail').map((entry) => entry.name))
+  for (const error of result.errors) {
+    if (error.gate && gateNames.has(error.gate)) failedGates.add(error.gate)
+  }
   const packages = result.items.filter((entry) => entry.kind === 'package')
   const totals = packages.reduce(
     (acc, entry) => ({
@@ -303,11 +310,11 @@ export function summarizeVerify(result) {
     { tests: 0, failed: 0, skipped: 0 },
   )
   const parts = []
-  parts.push(`${ran.length - failedGates.length}/${ran.length} 道门禁通过`)
+  parts.push(`${ran.length - failedGates.size}/${ran.length} 道门禁通过`)
   if (packages.length > 0) {
     parts.push(`${packages.length} 个包 ${totals.tests} 个测试（fail=${totals.failed}, skipped=${totals.skipped}）`)
   }
-  if (failedGates.length > 0) parts.push(`未通过：${failedGates.join(', ')}`)
+  if (failedGates.size > 0) parts.push(`未通过：${[...failedGates].join(', ')}`)
   return parts.join('；')
 }
 
