@@ -152,10 +152,12 @@ export function parseVerifyOutput(rawOutput) {
  * 把解析结果与 tools/baseline/verify-baseline.json 的期望值比对。
  *
  * 规矩（M1-RULES：已有测试数只许 ≥ 基线）：
- *   - 实际 < 期望 → fail（测试数掉了）
+ *   - 实际 0 → fail（verify-empty：整包没跑出汇总；验收口径要求每包 tests>0，不看期望值）
+ *   - 实际 < 期望 → fail（baseline-regression：测试数掉了）
  *   - 实际 > 期望 → ok，但记一条「基线可更新」提示（基线 JSON 落后于当前实际值时是常态）
  *   - 实际 = 期望 → ok
  *   - 期望里没有这个包 → 只报计数，不做棘轮（新增项目还没录基线）
+ *   - options.checkTotals（整份基线范围都跑了）时再比一次合计：合计 < 基线合计 → fail
  */
 export function compareWithBaseline(parsed, baseline, options = {}) {
   const expectedPerPackage = baseline?.expectedPerPackage ?? {}
@@ -200,6 +202,21 @@ export function compareWithBaseline(parsed, baseline, options = {}) {
     if (counts.cancelled > 0) {
       errors.push({ code: 'tests-cancelled', gate: 'nx-verify', message: `${name}: ${counts.cancelled} 个测试被取消（tests=${counts.tests}）` })
     }
+    // 验收口径要求每包 tests>0：一个测试都没解析到 = 整包没跑出汇总（verify 被改成空操作 /
+    // 不再打印汇总 / 脚本直接 exit 0）。这条不看基线期望，因为「期望 0」本身可能就是旧口径
+    // （例如 dsh-horon 的 verify 在旧基线里记 0、现在跑 360 个测试）。
+    if (counts.tests === 0) {
+      errors.push({
+        code: 'verify-empty',
+        gate: 'nx-verify',
+        message:
+          expected !== null && expected > 0
+            ? `${name}: 基线期望 ${expected} 个测试，实际一个都没跑出来（tests=0；verify 脚本可能被改成空操作或不再打印汇总）`
+            : `${name}: 没解析到任何测试汇总（tests=0）；验收口径要求每包 tests>0（verify 脚本可能被改成空操作或不再打印汇总）`,
+      })
+      entry.status = 'fail'
+      continue
+    }
     if (expected === null) continue
     if (counts.tests < expected) {
       errors.push({
@@ -236,6 +253,19 @@ export function compareWithBaseline(parsed, baseline, options = {}) {
     }),
     { tests: 0, passed: 0, failed: 0, skipped: 0, todo: 0, cancelled: 0 },
   )
+
+  // 合计兜底：逐包比对之外再比一次合计，防「某个包整体消失但逐包判据被绕过」。
+  // 只在整份基线范围都跑了时才比（affected 模式只跑子集，合计天然变小）。
+  if (options.checkTotals && baseline?.expectedTotals?.tests != null) {
+    const expectedTotal = baseline.expectedTotals.tests
+    if (totals.tests < expectedTotal) {
+      errors.push({
+        code: 'baseline-total-regression',
+        gate: 'nx-verify',
+        message: `基线合计 ${expectedTotal}，实际只解析到 ${totals.tests}（少了 ${expectedTotal - totals.tests} 个）`,
+      })
+    }
+  }
 
   return { packages, totals, errors, baselineUpdateable }
 }
