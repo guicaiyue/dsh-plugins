@@ -40,7 +40,7 @@ export interface HarnessModule {
 
 export const MODULES: readonly HarnessModule[] = [
   {"id":"memory","name":"Memory","description":"Memory 模块（M1 空壳）：一行宿主 + 一个示例页面，用来验证装配链；真实内容在 M2 迁入。","dir":"modules/memory","rows":["harness-memory"],"rowNames":["dsh-harness/memory"],"pages":[{"slot":"cockpit.page","key":"harness-memory","label":"Memory","order":91,"component":"src/client/MemoryPage.tsx","export":"MemoryPage"}]},
-  {"id":"shell","name":"Shell","description":"外壳模块：驾驶舱「设计系统」陈列页（cockpit.page key design-system，order 5）与 dsh-design skill；设计数据与 .ds-* kit 在共享件 @dsh-harness/ui（libs/ui）。","dir":"modules/shell","rows":["harness-shell"],"rowNames":["dsh-harness/shell"],"pages":[{"slot":"cockpit.page","key":"design-system","label":"设计系统","order":5,"component":"src/client/DesignSystemPage.tsx","export":"DesignSystemPage"}]},
+  {"id":"shell","name":"Shell","description":"外壳模块：驾驶舱（侧栏入口 cockpit + 标签页，页面清单来自各模块 module.json 的 pages）与「设计系统」陈列页（cockpit.page key design-system，order 5）+ dsh-design skill；设计数据与 .ds-* kit 在共享件 @dsh-harness/ui（libs/ui）。","dir":"modules/shell","rows":["harness-shell"],"rowNames":["dsh-harness/shell"],"pages":[{"slot":"cockpit.page","key":"design-system","label":"设计系统","order":5,"component":"src/client/DesignSystemPage.tsx","export":"DesignSystemPage"}]},
 ]
 
 export const CLIENT_INJECT: readonly string[] = ["slots","locale"]

@@ -1,9 +1,14 @@
-// modules/shell/test/shell.cockpit.test.mjs —— 驾驶舱搬进外壳模块后的行为（node --test，不启动 DSH）。
+// modules/shell/test/shell.cockpit.test.mjs —— 驾驶舱（搬自旧包 packages/dsh-cockpit）在新实现下的行为。
 //
-// 这一步是「搬」：旧包 `packages/dsh-cockpit/test/{console,pages}.test.mjs` 的 15 条行为
-// 原样搬过来，跑的是**真实构建产物** `packages/dsh-harness/dist/client.js`（驾驶舱已被
-// 打进入口），只是把「独立插件的 `client.js`」换成「唯一浏览器入口里的驾驶舱」。
-// 页面清单仍来自运行时的 `cockpit.page` 字符串插槽（与旧包一致）；改成模块清单是下一步。
+// 两组用例：
+//   1. 纯逻辑（直接 import `src/client/cockpit/*.ts`）：模块清单 + 活跃模块 → 标签栏页面、
+//      标签兜底、当前页解析、可订阅快照、注册表载荷解析；
+//   2. 真实构建产物（`packages/dsh-harness/dist/client.js`，在 node:vm 里跑）：驾驶舱真的被装进
+//      唯一浏览器入口、标签栏来自模块清单、关掉模块行后它的标签消失、点开能渲染、
+//      记住的标签页生效、locale 生效、卸载干净。
+//
+// 对应旧包 `packages/dsh-cockpit/test/{console,pages}.test.mjs`（15 条）的每条行为：
+// 插槽协议换成清单协议，断言强度只升（旧包自己的 15 条仍然原样跑，旧包本轮不动）。
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -11,12 +16,107 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 
+import {
+  ACTIVE_KEY,
+  LOCALE_NAMESPACE,
+  PANEL_ID,
+  PANEL_ORDER,
+  PAGE_SLOT,
+  REGISTRY_PATH,
+} from '../src/client/cockpit/constants.ts'
+import { COCKPIT_MESSAGES, flatDictionaries } from '../src/client/cockpit/messages.ts'
+import {
+  createCockpitStore,
+  COCKPIT_LOADING,
+} from '../src/client/cockpit/store.ts'
+import {
+  pageLabel,
+  pagesFromModules,
+  readStoredActive,
+  resolveActiveKey,
+  storeActive,
+} from '../src/client/cockpit/pages.ts'
+import { readActiveModules, readModules, readRootActive } from '../src/client/cockpit/registry.ts'
+
 const moduleDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const rootDir = path.resolve(moduleDir, '../..')
 const distFile = path.join(rootDir, 'packages/dsh-harness/dist/client.js')
-const PAGE_SLOT = 'cockpit.page'
-const ACTIVE_KEY = 'dsh-cockpit:active'
-const PANEL_ID = 'cockpit'
+const modulesDir = path.join(rootDir, 'modules')
+
+/** 仓库里所有模块清单（单一真源；期望值从这里推导，不写死页面清单）。 */
+function readManifests() {
+  return fs
+    .readdirSync(modulesDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .filter((name) => fs.existsSync(path.join(modulesDir, name, 'module.json')))
+    .sort()
+    .map((name) => JSON.parse(fs.readFileSync(path.join(modulesDir, name, 'module.json'), 'utf8')))
+}
+
+/** 一份注册表载荷，形状与 `packages/dsh-harness/src/kernel.ts` 的 `getRegistry()` 一致。 */
+function registryPayload(options = {}) {
+  const manifests = readManifests()
+  const rootActive = options.rootActive !== false
+  const activeModules = options.activeModules ?? manifests.map((manifest) => manifest.id)
+  return {
+    package: 'dsh-harness',
+    rootRow: { id: 'dsh-harness', name: 'dsh-harness' },
+    registryPath: REGISTRY_PATH,
+    loaderAvailable: true,
+    rows: [
+      {
+        id: 'dsh-harness',
+        name: 'dsh-harness',
+        moduleId: null,
+        present: true,
+        disabled: !rootActive,
+        fiberState: rootActive ? 'ACTIVE' : 'DISPOSED',
+        active: rootActive,
+      },
+      ...manifests.flatMap((manifest) =>
+        manifest.hostRows.map((row) => ({
+          id: row.id,
+          name: `dsh-harness/${row.subpath}`,
+          moduleId: manifest.id,
+          present: true,
+          disabled: false,
+          fiberState: 'ACTIVE',
+          active: true,
+        })),
+      ),
+    ],
+    activeModules,
+    missingRowNames: [],
+    modules: manifests.map((manifest) => ({
+      id: manifest.id,
+      name: manifest.name,
+      description: manifest.description ?? '',
+      dir: `modules/${manifest.id}`,
+      rows: manifest.hostRows.map((row) => row.id),
+      rowNames: manifest.hostRows.map((row) => `dsh-harness/${row.subpath}`),
+      pages: manifest.pages.map((page) => ({
+        slot: manifest.client?.slot ?? PAGE_SLOT,
+        key: page.key,
+        label: page.label,
+        order: page.order ?? 0,
+        component: page.component,
+        export: page.export ?? 'default',
+      })),
+    })),
+  }
+}
+
+/** 期望的标签顺序（独立于实现再算一遍：order 升序，同 order 按 label）。 */
+function expectedKeys(payload) {
+  const active = new Set(payload.activeModules)
+  const pages = []
+  for (const module of payload.modules) {
+    if (!active.has(module.id)) continue
+    for (const page of module.pages) pages.push(page)
+  }
+  return pages.sort((a, b) => a.order - b.order || a.label.localeCompare(b.label)).map((page) => page.key)
+}
 
 function findAll(node, predicate, out = []) {
   if (node === null || node === undefined || typeof node !== 'object') return out
@@ -34,26 +134,43 @@ function toChildren(value) {
   return Array.isArray(value) ? value : [value]
 }
 
-/** 在 node:vm 里跑唯一浏览器入口；驾驶舱在入口里，页面登记走插槽协议。 */
-function makeHarness(options = {}) {
-  assert.ok(fs.existsSync(distFile), '缺少 packages/dsh-harness/dist/client.js；先跑 `pnpm -s nx run dsh-harness:build`')
+/** node:vm 里的对象带着另一个 realm 的原型，跨 realm 断言前先转成本地普通值。 */
+const plain = (value) => JSON.parse(JSON.stringify(value))
+
+/**
+ * 在 node:vm 里跑真实构建产物 `dist/client.js`（唯一浏览器入口，驾驶舱已被打进去）。
+ *
+ * 桩：React（createElement / jsx-runtime / hooks）、document、localStorage、fetch、
+ * slots（含 keyed 子插槽的声明与 `inject` 排队）、locale 服务、ctx.effect。
+ */
+function loadBundle(options = {}) {
+  assert.ok(
+    fs.existsSync(distFile),
+    '缺少 packages/dsh-harness/dist/client.js；先跑 `pnpm -s nx run dsh-harness:build`',
+  )
   const source = fs.readFileSync(distFile, 'utf8')
+  const payload = options.registry === undefined ? registryPayload() : options.registry
+  const consoleWarns = []
+  const styles = []
   const entries = []
+  const effects = []
   const declarations = new Set(['main', 'sidebar.panellist', 'settings.section'])
   const pendingInject = new Map()
   const listeners = new Map()
-  const localeListeners = new Set()
-  const styles = []
-  const effects = []
   const dictionaries = new Map()
+  const localeListeners = new Set()
+  const componentEffects = []
+  const fetches = []
   const storage = new Map()
-  if (options.stored !== undefined) storage.set(ACTIVE_KEY, options.stored)
 
   const React = {
     createElement: (type, props, ...children) => ({ type, props: props ?? {}, children }),
     Fragment: Symbol('Fragment'),
     useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
-    useEffect: () => {},
+    useEffect: (effect) => {
+      const dispose = effect()
+      if (typeof dispose === 'function') componentEffects.push(dispose)
+    },
     useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot(),
   }
   const jsx = (type, props, key) => ({
@@ -64,7 +181,11 @@ function makeHarness(options = {}) {
   const jsxRuntime = { jsx, jsxs: jsx, Fragment: React.Fragment }
 
   const document = {
-    head: { appendChild(node) { styles.push(node) } },
+    head: {
+      appendChild(node) {
+        styles.push(node)
+      },
+    },
     createElement(tag) {
       return {
         tag,
@@ -78,6 +199,7 @@ function makeHarness(options = {}) {
       }
     },
   }
+
   const localStorage = {
     getItem(key) {
       if (options.storageThrows === true) throw new Error('storage unavailable')
@@ -88,13 +210,21 @@ function makeHarness(options = {}) {
       storage.set(key, String(value))
     },
   }
+  if (options.stored !== undefined) storage.set(ACTIVE_KEY, options.stored)
+
+  const fetchImpl = async (url, init) => {
+    fetches.push({ url, init })
+    if (options.fetchError !== undefined) throw options.fetchError
+    if (options.httpStatus !== undefined) return { ok: false, status: options.httpStatus, json: async () => ({}) }
+    return { ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(payload)) }
+  }
 
   let loaded
   const sandbox = {
-    console: { warn: () => {}, error: () => {}, log: () => {}, info: () => {} },
+    console: { warn: (...args) => consoleWarns.push(args), error: () => {}, log: () => {}, info: () => {} },
     document,
     localStorage,
-    fetch: async () => ({ ok: true, status: 200, json: async () => ({ activeModules: [], modules: [], rows: [] }) }),
+    fetch: fetchImpl,
     AbortController,
     DOMException,
     setTimeout,
@@ -139,16 +269,7 @@ function makeHarness(options = {}) {
       return () => {}
     },
     entriesOfSlot(name) {
-      const list = entries.filter((entry) => entry.options?.name === name)
-      if (options.keyedProjection !== true || name !== PAGE_SLOT) return list
-      // keyed 插槽投影成一 key 一条目（DSH SlotCore.entriesOfSlot 的语义）
-      const seen = new Set()
-      return list.filter((entry) => {
-        const key = entry.options?.key
-        if (seen.has(key)) return false
-        seen.add(key)
-        return true
-      })
+      return entries.filter((entry) => entry.options?.name === name)
     },
     subscribe(name, listener) {
       const set = listeners.get(name) ?? new Set()
@@ -157,6 +278,7 @@ function makeHarness(options = {}) {
       return () => set.delete(listener)
     },
   }
+
   const locale = {
     register(namespace, dictionary) {
       dictionaries.set(namespace, dictionary)
@@ -176,6 +298,7 @@ function makeHarness(options = {}) {
       return () => localeListeners.delete(listener)
     },
   }
+
   const ctx = {
     effect(fn, label) {
       const dispose = fn()
@@ -187,7 +310,10 @@ function makeHarness(options = {}) {
     slots,
     locale,
   }
+
+  const required = []
   const plugin = loaded.factory((specifier) => {
+    required.push(specifier)
     if (specifier === 'react') return React
     if (specifier === 'react/jsx-runtime') return jsxRuntime
     throw new Error(`unexpected require('${specifier}')`)
@@ -195,242 +321,446 @@ function makeHarness(options = {}) {
   plugin.apply(ctx)
 
   const main = entries.find((entry) => entry.options.name === 'main' && entry.options.key === PANEL_ID)
-  assert.ok(main, '驾驶舱必须注册 main 面板')
   return {
     entries,
     effects,
     styles,
     storage,
     dictionaries,
+    consoleWarns,
+    fetches,
+    required,
     main,
-    face: () => main.options.inject(),
-    addPage: (registerOptions) => {
-      entries.push({ options: registerOptions })
-      notify(PAGE_SLOT)
+    declarations,
+    /** 驾驶舱注册的 `main` 面板的注入面（`{ t, store }`）。 */
+    face: () => {
+      assert.ok(main, '驾驶舱必须注册 main 面板')
+      return main.options.inject()
     },
-    notifySlot: (name) => notify(name),
-    notifyLocale: () => {
+    /** 直接渲染驾驶舱面板（宿主 slot 渲染器调组件的方式）。 */
+    render(renderSlot) {
+      assert.ok(main, '驾驶舱必须注册 main 面板')
+      const face = main.options.inject()
+      return main.component({ ...face, renderSlot })
+    },
+    disposeAll() {
+      for (const effect of effects) {
+        if (typeof effect.dispose === 'function') effect.dispose()
+      }
+    },
+    notifyLocale() {
       for (const listener of [...localeListeners]) listener()
     },
-    disposeAll: () => {
-      for (const effect of effects) if (typeof effect.dispose === 'function') effect.dispose()
-    },
   }
 }
 
-const page = (options) => ({ name: PAGE_SLOT, ...options })
-const tabsOf = (tree) => findAll(tree, (node) => node.props?.className === 'dwc-tab')
-
-function render(h, renderSlot = () => null) {
-  const face = h.face()
-  return h.main.component({ t: face.t, pagesStore: face.pagesStore, renderSlot })
-}
-
-function keys(h) {
-  return Array.from(h.face().pagesStore.getSnapshot(), (entry) => entry.key)
-}
-
-test('构建产物：驾驶舱装进入口，登记侧栏入口 cockpit 与声明 cockpit.page 的 main 面板', () => {
-  const h = makeHarness()
-  const sidebar = h.entries.find((entry) => entry.options.name === 'sidebar.panellist' && entry.options.id === PANEL_ID)
-  assert.ok(sidebar, '侧栏入口')
-  assert.equal(sidebar.options.order, 10)
-  assert.equal(sidebar.options.label(), '驾驶舱')
-  assert.equal(h.main.options.key, PANEL_ID)
-  assert.equal(h.main.options.children[PAGE_SLOT].kind, 'keyed')
-  assert.equal(h.main.options.children[PAGE_SLOT].scope, 'root')
-  assert.equal(typeof h.main.component, 'function')
-  assert.equal(h.styles.length, 1)
-  assert.equal(h.styles[0].tag, 'style')
-  assert.ok(h.dictionaries.has('dsh-cockpit'))
-})
-
-test('只有带非空字符串 key 的条目成为页面', () => {
-  const h = makeHarness()
-  h.addPage(page({ key: undefined, order: 1, label: 'no key' }))
-  h.addPage(page({ key: '', order: 2, label: 'empty key' }))
-  h.addPage(page({ key: 42, order: 3, label: 'numeric key' }))
-  h.addPage(page({ key: 'horon', order: 10, label: 'Horon' }))
-  h.addPage(page({ key: 'vault', order: 20, label: 'Vault' }))
-  assert.deepEqual(keys(h), ['horon', 'vault'])
-  const tree = render(h)
-  assert.deepEqual(tabsOf(tree).map((tab) => tab.children[0]), ['Horon', 'Vault'])
-})
-
-test('按 order 升序排；缺失 / 非有限数按 0；同 order 按标签排', () => {
-  const h = makeHarness()
-  for (const entry of [
-    page({ key: 'z', order: undefined, label: 'Zed' }),
-    page({ key: 'a', order: Number.NaN, label: 'Alpha' }),
-    page({ key: 'm', order: 5, label: 'Mid' }),
-    page({ key: 'n', order: -3, label: 'Neg' }),
-    page({ key: 'b', order: 5, label: 'Beta' }),
-    page({ key: 's', order: '5', label: 'Str' }),
-    page({ key: 'i', order: Number.POSITIVE_INFINITY, label: 'Inf' }),
-  ]) {
-    h.addPage(entry)
+/** 等注册表那次 fetch 的整条 promise 链（含 await 两次与 then/catch）跑完。 */
+async function settle() {
+  for (let index = 0; index < 3; index += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 0))
   }
-  assert.deepEqual(keys(h), ['n', 'a', 'i', 's', 'z', 'b', 'm'])
-  assert.deepEqual(tabsOf(render(h)).map((tab) => tab.props.key), ['n', 'a', 'i', 's', 'z', 'b', 'm'])
+}
+
+function tabsOf(tree) {
+  return findAll(tree, (node) => node.props?.className === 'dwc-tab')
+}
+
+// ── 纯逻辑：页面清单来自模块清单 ────────────────────────────────────────────────
+
+test('pagesFromModules：只留活跃模块的页面；顺序 = order 升序、同 order 按标签', () => {
+  const payload = registryPayload()
+  const pages = pagesFromModules(payload.modules, payload.activeModules)
+  assert.deepEqual(pages.map((page) => page.key), expectedKeys(payload))
+  assert.equal(pages[0]?.key, 'design-system', '设计系统 order 5 排第一（K13 冻结顺序）')
+  for (const page of pages) {
+    const manifest = readManifests().find((item) => item.pages.some((entry) => entry.key === page.key))
+    const declared = manifest.pages.find((entry) => entry.key === page.key)
+    assert.equal(page.label, declared.label, `${page.key} 的标签来自 module.json`)
+    assert.equal(page.order, declared.order ?? 0, `${page.key} 的顺序来自 module.json`)
+    assert.equal(page.moduleId, manifest.id)
+    assert.equal(page.slot, PAGE_SLOT)
+  }
+
+  // 关掉一个模块行 → 它的页面消失，其它模块照常
+  const withoutShell = pagesFromModules(payload.modules, payload.activeModules.filter((id) => id !== 'shell'))
+  assert.deepEqual(withoutShell.map((page) => page.key), expectedKeys({ ...payload, activeModules: payload.activeModules.filter((id) => id !== 'shell') }))
+  assert.ok(!withoutShell.some((page) => page.moduleId === 'shell'), 'shell 行的页面不该出现')
 })
 
-test('标签可以是 thunk；取不到时退回 key；locale 变化会重新读标签', () => {
-  let label = 'Horon 记忆'
+test('pagesFromModules：坏形状的清单只丢坏项，不抛错（key 空 / 重复 / order 非有限数 / 非活跃）', () => {
+  const pages = pagesFromModules(
+    [
+      { id: 'b', pages: [{ key: 'second', label: '乙', order: 2 }, { key: '', label: '空 key' }, { key: 'second', label: '重复 key' }] },
+      { id: 'a', pages: [{ key: 'alpha', label: '甲', order: Number.NaN }, { key: 'beta', label: '乙乙', order: 2 }, { label: '没 key' }] },
+      { id: 'c', pages: [{ key: 'inactive', label: '停用', order: -1 }] },
+      null,
+      { id: '', pages: [{ key: 'no-module', label: '无模块' }] },
+    ],
+    ['a', 'b'],
+  )
+  assert.deepEqual(pages.map((page) => page.key), ['alpha', 'second', 'beta'])
+  assert.deepEqual(pages.map((page) => page.label), ['甲', '乙', '乙乙'])
+  assert.deepEqual(pages.map((page) => page.order), [0, 2, 2])
+
+  // 没有 slot 字段时用默认插槽；有就用清单里的
+  const withSlot = pagesFromModules([{ id: 'a', pages: [{ key: 'x', label: 'X', slot: 'other.slot' }] }], ['a'])
+  assert.equal(withSlot[0]?.slot, 'other.slot')
+})
+
+test('pageLabel：字符串就用它，空白 / 非字符串 / 取不到 / 抛错的 thunk 一律退回 key（K12a 的既有 bug）', () => {
+  assert.equal(pageLabel({ key: 'a', label: '标签' }), '标签')
+  assert.equal(pageLabel({ key: 'a', label: '   ' }), 'a')
+  assert.equal(pageLabel({ key: 'a', label: 42 }), 'a')
+  assert.equal(pageLabel({ key: 'a' }), 'a')
+  assert.equal(pageLabel({ key: 'a', label: () => 'thunk' }), 'thunk')
+  assert.equal(pageLabel({ key: 'a', label: () => 7 }), 'a')
+  assert.equal(
+    pageLabel({
+      key: 'a',
+      label: () => {
+        throw new Error('label blew up')
+      },
+    }),
+    'a',
+    '标签取值抛错时用 key 兜底，绝不让标签栏挂掉',
+  )
+  // 整条页面清单里一条坏标签不影响其它页
+  const pages = pagesFromModules(
+    [
+      {
+        id: 'a',
+        pages: [
+          { key: 'boom', label: () => { throw new Error('x') } },
+          { key: 'fine', label: '正常' },
+        ],
+      },
+    ],
+    ['a'],
+  )
+  assert.deepEqual(pages.map((page) => [page.key, page.label]), [['fine', '正常'], ['boom', 'boom']])
+})
+
+test('当前标签：记住的 key 还在清单里就用它，否则第一页；一页都没有时 null', () => {
+  const pages = pagesFromModules(registryPayload().modules, registryPayload().activeModules)
+  assert.equal(resolveActiveKey(pages, null), pages[0].key)
+  assert.equal(resolveActiveKey(pages, 'gone'), pages[0].key)
+  assert.equal(resolveActiveKey(pages, pages[pages.length - 1].key), pages[pages.length - 1].key)
+  assert.equal(resolveActiveKey([], 'anything'), null)
+
+  assert.equal(ACTIVE_KEY, 'dsh-cockpit:active', '对外存储键是冻结的契约值')
+  const saved = globalThis.localStorage
+  try {
+    const store = new Map()
+    globalThis.localStorage = {
+      getItem: (key) => (store.has(key) ? store.get(key) : null),
+      setItem: (key, value) => store.set(key, String(value)),
+    }
+    storeActive('memory-key')
+    assert.equal(readStoredActive(), 'memory-key', '写入并读回 dsh-cockpit:active')
+    assert.deepEqual([...store.keys()], [ACTIVE_KEY], '只写这一个键')
+  } finally {
+    if (saved === undefined) delete globalThis.localStorage
+    else globalThis.localStorage = saved
+  }
+})
+
+test('storage 不可用时读回 null、写入不抛；全局没有 localStorage 也不抛', () => {
+  const saved = globalThis.localStorage
+  try {
+    globalThis.localStorage = {
+      getItem() {
+        throw new Error('blocked')
+      },
+      setItem() {
+        throw new Error('blocked')
+      },
+    }
+    assert.equal(readStoredActive(), null)
+    assert.doesNotThrow(() => storeActive('x'))
+    delete globalThis.localStorage
+    assert.equal(readStoredActive(), null)
+    assert.doesNotThrow(() => storeActive('x'))
+  } finally {
+    if (saved === undefined) delete globalThis.localStorage
+    else globalThis.localStorage = saved
+  }
+})
+
+test('可订阅快照：内容相同的设置不通知；一个坏订阅者不拖垮其它订阅者', () => {
+  const store = createCockpitStore()
+  assert.deepEqual(store.getSnapshot(), COCKPIT_LOADING)
+  assert.equal(store.getSnapshot().status, 'loading')
+
   let calls = 0
-  const h = makeHarness()
-  h.addPage(page({ key: 'thunk', order: 1, label: () => { calls += 1; return label } }))
-  h.addPage(page({ key: 'blank', order: 2, label: '   ' }))
-  h.addPage(page({ key: 'missing', order: 3 }))
-  h.addPage(page({ key: 'numeric', order: 4, label: 42 }))
-  h.addPage(page({ key: 'thunk-num', order: 5, label: () => 7 }))
-  h.addPage(page({ key: 'plain', order: 6, label: 'Vault' }))
-  const snapshot = () => Array.from(h.face().pagesStore.getSnapshot(), (entry) => [entry.key, entry.label])
-  assert.deepEqual(snapshot(), [
-    ['thunk', 'Horon 记忆'],
-    ['blank', 'blank'],
-    ['missing', 'missing'],
-    ['numeric', 'numeric'],
-    ['thunk-num', 'thunk-num'],
-    ['plain', 'Vault'],
-  ])
-  assert.ok(calls >= 1)
-  label = 'Horon memory'
-  h.notifyLocale()
-  assert.deepEqual(snapshot()[0], ['thunk', 'Horon memory'], 'locale 变化后重新读 thunk')
+  store.subscribe(() => {
+    calls += 1
+  })
+  store.subscribe(() => {
+    throw new Error('subscriber failed')
+  })
+  store.subscribe(() => {
+    calls += 1
+  })
+
+  const pages = pagesFromModules(registryPayload().modules, registryPayload().activeModules)
+  store.set({ pages, status: 'ready', detail: '' })
+  assert.equal(calls, 2, '两个正常订阅者各收到一次')
+  store.set({ pages: [...pages], status: 'ready', detail: '' })
+  assert.equal(calls, 2, '同样的页面列表再设一次是 no-op')
+  store.set({ pages: [], status: 'error', detail: 'boom' })
+  assert.equal(calls, 4, '状态变化会通知')
+  assert.equal(store.getSnapshot().status, 'error')
 })
 
-test('标签 thunk 抛错时退回 key，不拖垮整个标签栏（K12a 复现的既有 bug 已修）', () => {
-  const h = makeHarness()
-  h.addPage(page({ key: 'boom', order: 1, label: () => { throw new Error('label blew up') } }))
-  h.addPage(page({ key: 'fine', order: 2, label: '正常' }))
-  assert.doesNotThrow(() => keys(h))
-  assert.deepEqual(keys(h), ['boom', 'fine'])
-  const tabs = tabsOf(render(h))
-  assert.deepEqual(tabs.map((tab) => tab.children[0]), ['boom', '正常'])
+test('注册表载荷解析：activeModules / 根行活跃 / modules 的容错', () => {
+  const payload = registryPayload()
+  assert.deepEqual(readActiveModules(payload), payload.activeModules)
+  assert.equal(readRootActive(payload), true)
+  assert.equal(readRootActive({ ...payload, rows: payload.rows.map((row) => (row.moduleId === null ? { ...row, active: false } : row)) }), false)
+  assert.equal(readRootActive({}), true, '没有 rows 时按活跃处理（读不到行状态不该让页面全空）')
+  assert.equal(readActiveModules({ activeModules: ['a', 1, '', null] }).length, 1)
+  assert.deepEqual(readActiveModules({}), [])
+  assert.equal(readModules(payload).length, payload.modules.length)
+  assert.deepEqual(readModules({}), [])
+
+  // 模块里抄的注册表路由必须和生成的单一真源一致（模块不许 import 装配包，靠这条守住）
+  const generated = fs.readFileSync(path.join(rootDir, 'packages/dsh-harness/src/generated/modules.ts'), 'utf8')
+  assert.ok(
+    generated.includes(`REGISTRY_PATH = ${JSON.stringify(REGISTRY_PATH)}`),
+    `src/generated/modules.ts 的 REGISTRY_PATH 必须与 cockpit 的 ${REGISTRY_PATH} 一致`,
+  )
 })
 
-test('keyed 插槽一 key 一条目，标签栏不重复 key', () => {
-  const h = makeHarness({ keyedProjection: true })
-  h.addPage(page({ key: 'horon', order: 10, label: 'Horon (shadowed)' }))
-  h.addPage(page({ key: 'horon', order: 10, label: 'Horon' }))
-  h.addPage(page({ key: 'vault', order: 20, label: 'Vault' }))
-  assert.deepEqual(keys(h), ['horon', 'vault'])
-  const tabs = tabsOf(render(h))
-  assert.equal(tabs.length, 2)
-  assert.equal(new Set(tabs.map((tab) => tab.props.key)).size, tabs.length)
+// ── 构建产物：驾驶舱真的装在唯一浏览器入口里 ─────────────────────────────────────
+
+test('构建产物：驾驶舱装进入口，登记侧栏入口 cockpit（order 10）与声明 cockpit.page 的 main 面板', () => {
+  const bundle = loadBundle()
+  assert.deepEqual(bundle.required.sort(), ['react', 'react/jsx-runtime'], '入口只从宿主模块表取 react')
+
+  const sidebar = bundle.entries.find((entry) => entry.options.name === 'sidebar.panellist' && entry.options.id === PANEL_ID)
+  assert.ok(sidebar, '缺少侧栏入口 cockpit')
+  assert.equal(PANEL_ID, 'cockpit', '侧栏入口 id 是冻结的契约值')
+  assert.equal(sidebar.options.order, PANEL_ORDER)
+  assert.equal(sidebar.options.locale, LOCALE_NAMESPACE)
+  assert.equal(sidebar.options.label(), COCKPIT_MESSAGES.nav.zh, '默认中文标签是「驾驶舱」')
+
+  const main = bundle.main
+  assert.ok(main, '缺少 main 面板')
+  assert.equal(main.options.key, PANEL_ID)
+  assert.equal(main.options.children[PAGE_SLOT].kind, 'keyed', '声明 keyed 子插槽 cockpit.page')
+  assert.equal(main.options.children[PAGE_SLOT].scope, 'root')
+  assert.equal(typeof main.component, 'function')
+
+  assert.equal(bundle.styles.length, 1, '只注入一个 style 元素')
+  assert.equal(bundle.styles[0].tag, 'style')
+  assert.equal(bundle.styles[0]['data-dsh-harness-cockpit'], '')
+  assert.match(bundle.styles[0].textContent, /\.dwc-root/)
+
+  assert.ok(bundle.dictionaries.has(LOCALE_NAMESPACE), '注册了驾驶舱文案命名空间')
+  assert.deepEqual(plain(bundle.dictionaries.get(LOCALE_NAMESPACE).zh), flatDictionaries(COCKPIT_MESSAGES).zh)
 })
 
-test('页面清单没变时不通知订阅者；新增一页只通知一次', () => {
-  const h = makeHarness()
-  h.addPage(page({ key: 'horon', order: 10, label: 'Horon' }))
-  let calls = 0
-  h.face().pagesStore.subscribe(() => { calls += 1 })
-  h.notifySlot(PAGE_SLOT)
-  assert.equal(calls, 0, '重读同一份清单是 no-op')
-  h.addPage(page({ key: 'vault', order: 20, label: 'Vault' }))
-  assert.equal(calls, 1)
-  assert.deepEqual(keys(h), ['horon', 'vault'])
+test('构建产物：标签栏来自模块清单（不是旧包的字符串插槽）', async () => {
+  const bundle = loadBundle()
+  const face = bundle.face()
+  assert.equal(face.store.getSnapshot().status, 'loading', '注册表回来之前是 loading')
+
+  await settle()
+  assert.equal(bundle.fetches.length >= 1, true, '读了根行的匿名注册表')
+  assert.equal(bundle.fetches[0].url, REGISTRY_PATH)
+  assert.equal(bundle.fetches[0].init.cache, 'no-store', '不能吃缓存的旧行状态')
+
+  const snapshot = face.store.getSnapshot()
+  assert.equal(snapshot.status, 'ready')
+  assert.deepEqual(plain(snapshot.pages).map((page) => page.key), expectedKeys(registryPayload()))
+
+  const tree = bundle.render((_slot, _owner, options) => ({ type: 'page', options }))
+  const tabs = tabsOf(tree)
+  assert.deepEqual(tabs.map((tab) => tab.props.key), expectedKeys(registryPayload()))
+  assert.equal(tabs[0].props['aria-selected'], 'true', '默认选中第一页（设计系统）')
+  assert.equal(tabs[0].children.join(''), '设计系统')
+  assert.ok(tabs.some((tab) => tab.children.join('') === 'Memory'), 'memory 模块的页面也在标签栏上')
+
+  // 同一份清单重复读注册表不通知订阅者（内容去重）
+  let notified = 0
+  face.store.subscribe(() => {
+    notified += 1
+  })
+  await settle()
+  assert.equal(notified, 0)
 })
 
-test('一个坏订阅者不影响其它订阅者', () => {
-  const h = makeHarness()
-  h.addPage(page({ key: 'horon', order: 10, label: 'Horon' }))
-  let calls = 0
-  h.face().pagesStore.subscribe(() => { throw new Error('subscriber failed') })
-  h.face().pagesStore.subscribe(() => { calls += 1 })
-  h.addPage(page({ key: 'vault', order: 20, label: 'Vault' }))
-  assert.doesNotThrow(() => h.notifySlot(PAGE_SLOT))
-  assert.equal(calls, 1)
+test('构建产物：入口按模块清单把页面登记进 cockpit.page（组件仍由入口按需加载）', async () => {
+  const bundle = loadBundle()
+  await settle()
+  const pages = bundle.entries.filter((entry) => entry.options.name === PAGE_SLOT)
+  assert.deepEqual(
+    plain(pages.map((entry) => entry.options.key)).sort(),
+    expectedKeys(registryPayload()).sort(),
+    '入口登记的页面集合与清单一致（顺序由驾驶舱按 order 排）',
+  )
+  for (const entry of pages) {
+    assert.equal(typeof entry.component, 'function', `${entry.options.key} 有组件（按需块的占位）`)
+    assert.equal(typeof entry.options.label, 'function')
+    assert.equal(entry.options.order, registryPayload().modules.flatMap((module) => module.pages).find((page) => page.key === entry.options.key).order)
+  }
 })
 
-test('dsh-cockpit:active 选中记住的页，renderSlot 收到它的 key', () => {
-  const h = makeHarness({ stored: 'vault' })
-  h.addPage(page({ key: 'horon', order: 10, label: 'Horon' }))
-  h.addPage(page({ key: 'vault', order: 20, label: 'Vault' }))
+test('构建产物：点开标签用 renderSlot 按 entryKey 渲染；记住的标签页优先生效', async () => {
+  const payload = registryPayload()
+  const lastKey = expectedKeys(payload).at(-1)
+  const bundle = loadBundle({ registry: payload, stored: lastKey })
+  await settle()
   const rendered = []
-  const tree = render(h, (name, owner, opts) => {
-    rendered.push({ name, owner, opts })
-    return null
+  const tree = bundle.render((slot, owner, options) => {
+    rendered.push({ slot, owner, options })
+    return { type: 'page', props: { options } }
   })
   const tabs = tabsOf(tree)
-  assert.equal(tabs[0].props['aria-selected'], 'false')
-  assert.equal(tabs[1].props['aria-selected'], 'true')
+  const selected = tabs.filter((tab) => tab.props['aria-selected'] === 'true')
+  assert.equal(selected.length, 1, '只有一个标签被选中')
+  assert.equal(selected[0].props.key, lastKey, '记住的 dsh-cockpit:active 优先生效')
   assert.equal(rendered.length, 1)
-  assert.equal(rendered[0].name, PAGE_SLOT)
-  assert.equal(rendered[0].opts.entryKey, 'vault')
-  assert.deepEqual(JSON.parse(JSON.stringify(rendered[0].owner)), {})
+  assert.equal(rendered[0].slot, PAGE_SLOT)
+  assert.equal(rendered[0].options.entryKey, lastKey)
+  assert.deepEqual(plain(rendered[0].owner), {}, 'owner 是空对象（与旧包一致）')
+  assert.ok(findAll(tree, (node) => node.props?.className === 'dwc-content').length === 1)
+
+  // 记住的 key 不在清单里 → 退回第一页
+  const stale = loadBundle({ registry: payload, stored: 'gone' })
+  await settle()
+  const staleTabs = tabsOf(stale.render(() => null))
+  assert.equal(staleTabs[0].props['aria-selected'], 'true')
+  assert.equal(staleTabs[0].props.key, expectedKeys(payload)[0])
 })
 
-test('记住的 key 不在清单里时退回第一页', () => {
-  for (const stored of ['gone', undefined]) {
-    const h = makeHarness({ stored })
-    h.addPage(page({ key: 'horon', order: 10, label: 'Horon' }))
-    h.addPage(page({ key: 'vault', order: 20, label: 'Vault' }))
-    const rendered = []
-    const tree = render(h, (_name, _owner, opts) => {
-      rendered.push(opts.entryKey)
-      return null
-    })
-    const tabs = tabsOf(tree)
-    assert.equal(tabs[0].props['aria-selected'], 'true')
-    assert.equal(tabs[1].props['aria-selected'], 'false')
-    assert.deepEqual(rendered, ['horon'])
-  }
-})
-
-test('选中的页被撤掉时当前页跟着清单走', () => {
-  const h = makeHarness({ stored: 'vault' })
-  h.addPage(page({ key: 'horon', order: 10, label: 'Horon' }))
-  h.addPage(page({ key: 'vault', order: 20, label: 'Vault' }))
-  assert.equal(tabsOf(render(h))[1].props['aria-selected'], 'true')
-  const vaultIndex = h.entries.findIndex((entry) => entry.options?.key === 'vault')
-  h.entries.splice(vaultIndex, 1)
-  h.notifySlot(PAGE_SLOT)
-  const tabs = tabsOf(render(h))
-  assert.equal(tabs.length, 1)
-  assert.equal(tabs[0].props['aria-selected'], 'true')
-  assert.equal(tabs[0].props.key, 'horon')
-})
-
-test('点标签把 key 写进 dsh-cockpit:active（唯一存储键）', () => {
-  const h = makeHarness()
-  h.addPage(page({ key: 'horon', order: 10, label: 'Horon' }))
-  h.addPage(page({ key: 'vault', order: 20, label: 'Vault' }))
-  const tabs = tabsOf(render(h))
+test('构建产物：点标签把 key 写进 dsh-cockpit:active（唯一的存储键）', async () => {
+  const bundle = loadBundle()
+  await settle()
+  const tabs = tabsOf(bundle.render(() => null))
   tabs[1].props.onClick()
-  assert.equal(h.storage.get(ACTIVE_KEY), 'vault')
-  assert.deepEqual([...h.storage.keys()], [ACTIVE_KEY])
+  assert.equal(bundle.storage.get(ACTIVE_KEY), tabs[1].props.key)
+  assert.deepEqual([...bundle.storage.keys()], [ACTIVE_KEY], '不写别的存储键')
+
   tabs[0].props.onClick()
-  assert.equal(h.storage.get(ACTIVE_KEY), 'horon')
+  assert.equal(bundle.storage.get(ACTIVE_KEY), tabs[0].props.key)
 })
 
-test('storage 不可用时照常渲染、点标签不抛（隐私模式）', () => {
-  const h = makeHarness({ storageThrows: true })
-  h.addPage(page({ key: 'horon', order: 10, label: 'Horon' }))
-  h.addPage(page({ key: 'vault', order: 20, label: 'Vault' }))
-  const tabs = tabsOf(render(h))
-  assert.equal(tabs[0].props['aria-selected'], 'true')
-  assert.doesNotThrow(() => tabs[1].props.onClick())
-  assert.doesNotThrow(() => render(h))
-})
+test('构建产物：关掉模块行后它的标签消失（含根行关掉 → 一页都不显示）', async () => {
+  // 关掉 shell 行：活着的模块只剩其它模块
+  const withoutShell = registryPayload({ activeModules: registryPayload().activeModules.filter((id) => id !== 'shell') })
+  const bundle = loadBundle({ registry: withoutShell })
+  await settle()
+  const keys = tabsOf(bundle.render(() => null)).map((tab) => tab.props.key)
+  assert.deepEqual(keys, expectedKeys(withoutShell))
+  assert.ok(!keys.includes('design-system'), 'shell 行的设计系统页随行消失')
+  assert.deepEqual(
+    plain(bundle.entries.filter((entry) => entry.options.name === PAGE_SLOT).map((entry) => entry.options.key)),
+    expectedKeys(withoutShell),
+    '入口也不再登记它的页面',
+  )
 
-test('没有页面时显示空状态', () => {
-  const h = makeHarness()
-  const tree = render(h)
-  assert.equal(findAll(tree, (node) => node.props?.className === 'dwc-empty').length, 1)
+  // 根行关掉：模块仍算活跃，但根行自己不活跃 → 页面一律不显示
+  const rootOff = registryPayload({ rootActive: false })
+  const rootBundle = loadBundle({ registry: rootOff })
+  await settle()
+  const snapshot = rootBundle.face().store.getSnapshot()
+  assert.equal(snapshot.status, 'ready')
+  assert.deepEqual(plain(snapshot.pages), [], '根行关掉时不显示任何页面')
+  assert.equal(snapshot.detail, 'root-row-inactive')
+  const tree = rootBundle.render(() => null)
   assert.equal(tabsOf(tree).length, 0)
+  assert.equal(findAll(tree, (node) => node.props?.['data-dsh-cockpit-status'] === 'empty').length, 1, '显示空状态')
 })
 
-test('卸载干净：移除 style、注销文案、撤掉两处插槽登记', () => {
-  const h = makeHarness()
-  const before = h.entries.length
-  assert.ok(before >= 2)
-  h.disposeAll()
-  assert.equal(h.styles[0].removed, true)
-  assert.ok(!h.dictionaries.has('dsh-cockpit'), 'locale 字典被注销')
-  assert.equal(h.entries.filter((entry) => entry.options?.name === 'main' && entry.options.key === PANEL_ID).length, 0)
+test('构建产物：注册表读不到 → 可读的失败状态，不抛错、不白屏（入口与驾驶舱各 warn 一次）', async () => {
+  const bundle = loadBundle({ fetchError: new Error('network down') })
+  await settle()
+  const snapshot = bundle.face().store.getSnapshot()
+  assert.equal(snapshot.status, 'error')
+  assert.match(snapshot.detail, /network down/)
+  // 入口与驾驶舱各读一次同一份注册表（no-store），失败时各警告一次：驾驶舱这条带自己的前缀。
+  assert.equal(bundle.consoleWarns.length, 2, '入口与驾驶舱各警告一次')
+  assert.ok(
+    bundle.consoleWarns.some((args) => /驾驶舱读取模块注册表失败/.test(String(args[0]))),
+    '驾驶舱的警告带自己的前缀',
+  )
+
+  const tree = bundle.render(() => null)
+  const box = findAll(tree, (node) => node.props?.['data-dsh-cockpit-status'] === 'error')
+  assert.equal(box.length, 1, '显示失败状态')
+  assert.equal(box[0].children[0].children.join(''), COCKPIT_MESSAGES.loadFailed.zh)
+
+  // HTTP 非 2xx 也走失败状态
+  const http = loadBundle({ httpStatus: 500 })
+  await settle()
+  assert.equal(http.face().store.getSnapshot().status, 'error')
+  assert.match(http.face().store.getSnapshot().detail, /HTTP 500/)
+})
+
+test('构建产物：清单说页面在、但入口还没登记组件时给可读占位（不是一块空白）', async () => {
+  const bundle = loadBundle()
+  await settle()
+  const tree = bundle.render(() => null)
+  const missing = findAll(tree, (node) => typeof node.props?.['data-dsh-cockpit-missing'] === 'string')
+  assert.equal(missing.length, 1, '当前页没内容时给占位')
+  const key = expectedKeys(registryPayload())[0]
+  assert.equal(missing[0].props['data-dsh-cockpit-missing'], key)
+  assert.equal(missing[0].children.join(''), COCKPIT_MESSAGES.pageMissing.zh.replace('{key}', key))
+})
+
+test('构建产物：locale 生效（中文 / 英文），页标签仍是清单里的文案', async () => {
+  const zh = loadBundle()
+  await settle()
+  const zhTree = zh.render(() => null)
+  assert.equal(findAll(zhTree, (node) => node.props?.className === 'dwc-title')[0].children.join(''), COCKPIT_MESSAGES.title.zh)
+  assert.equal(findAll(zhTree, (node) => node.props?.className === 'dwc-count')[0].children.join(''), `${expectedKeys(registryPayload()).length} 个页面`)
+
+  const en = loadBundle({ locale: 'en' })
+  await settle()
+  const enTree = en.render(() => null)
+  assert.equal(findAll(enTree, (node) => node.props?.className === 'dwc-title')[0].children.join(''), COCKPIT_MESSAGES.title.en)
+  const enSidebar = en.entries.find((entry) => entry.options.name === 'sidebar.panellist' && entry.options.id === PANEL_ID)
+  assert.equal(enSidebar.options.label(), COCKPIT_MESSAGES.nav.en)
+  assert.ok(tabsOf(enTree).some((tab) => tab.children.join('') === '设计系统'), '页标签来自模块清单，不随驾驶舱文案语言变')
+})
+
+test('构建产物：storage 不可用时照常渲染、点标签不抛（隐私模式）', async () => {
+  const bundle = loadBundle({ storageThrows: true })
+  await settle()
+  const tabs = tabsOf(bundle.render(() => null))
+  assert.equal(tabs[0].props['aria-selected'], 'true', '退回第一页')
+  assert.doesNotThrow(() => tabs[1].props.onClick())
+  assert.doesNotThrow(() => bundle.render(() => null))
+})
+
+test('构建产物：卸载把样式、文案、两处插槽登记都清干净（入口可重入）', async () => {
+  const bundle = loadBundle()
+  await settle()
+  const registered = bundle.entries.length
+  assert.ok(registered >= 3, '侧栏入口 + main 面板 + 页面')
+  const labels = bundle.effects.map((effect) => effect.label)
+  for (const label of [
+    'harness-shell: cockpit styles',
+    'harness-shell: cockpit dictionaries',
+    'harness-shell: cockpit registry',
+    'harness-shell: cockpit sidebar entry',
+    'harness-shell: cockpit main panel',
+  ]) {
+    assert.ok(labels.includes(label), `缺少 effect「${label}」`)
+  }
+
+  bundle.disposeAll()
+  assert.equal(bundle.styles[0].removed, true, '卸载时移除 style')
+  assert.ok(!bundle.dictionaries.has(LOCALE_NAMESPACE), '卸载时注销文案命名空间')
   assert.equal(
-    h.entries.filter((entry) => entry.options?.name === 'sidebar.panellist' && entry.options.id === PANEL_ID).length,
+    bundle.entries.filter((entry) => entry.options.name === 'main' && entry.options.key === PANEL_ID).length,
     0,
+    '卸载时撤掉 main 面板',
+  )
+  assert.equal(
+    bundle.entries.filter((entry) => entry.options.name === 'sidebar.panellist' && entry.options.id === PANEL_ID).length,
+    0,
+    '卸载时撤掉侧栏入口',
   )
 })

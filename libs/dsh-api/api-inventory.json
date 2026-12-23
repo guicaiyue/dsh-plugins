@@ -31,12 +31,12 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 128,
+    "total": 126,
     "counts": {
       "service": 27,
       "inject": 36,
       "event": 13,
-      "slot": 42,
+      "slot": 40,
       "page": 10
     }
   },
@@ -510,20 +510,6 @@
     {
       "kind": "slot",
       "name": "cockpit.page",
-      "file": "modules/shell/src/client/cockpit/cockpit.tsx",
-      "line": 164,
-      "via": "PAGE_SLOT"
-    },
-    {
-      "kind": "slot",
-      "name": "cockpit.page",
-      "file": "modules/shell/src/client/cockpit/cockpit.tsx",
-      "line": 311,
-      "via": "PAGE_SLOT"
-    },
-    {
-      "kind": "slot",
-      "name": "cockpit.page",
       "file": "packages/dsh-archify-projects/src/client/entry.tsx",
       "line": 50
     },
@@ -682,14 +668,14 @@
     {
       "kind": "slot",
       "name": "main",
-      "file": "modules/shell/src/client/cockpit/cockpit.tsx",
-      "line": 296
+      "file": "modules/shell/src/client/cockpit/install.ts",
+      "line": 132
     },
     {
       "kind": "slot",
       "name": "main",
-      "file": "modules/shell/src/client/cockpit/cockpit.tsx",
-      "line": 299
+      "file": "modules/shell/src/client/cockpit/install.ts",
+      "line": 135
     },
     {
       "kind": "slot",
@@ -730,14 +716,14 @@
     {
       "kind": "slot",
       "name": "sidebar.panellist",
-      "file": "modules/shell/src/client/cockpit/cockpit.tsx",
-      "line": 286
+      "file": "modules/shell/src/client/cockpit/install.ts",
+      "line": 115
     },
     {
       "kind": "slot",
       "name": "sidebar.panellist",
-      "file": "modules/shell/src/client/cockpit/cockpit.tsx",
-      "line": 288
+      "file": "modules/shell/src/client/cockpit/install.ts",
+      "line": 118
     },
     {
       "kind": "slot",

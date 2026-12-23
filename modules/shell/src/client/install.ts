@@ -10,13 +10,16 @@
  * 为什么不是「页面」：清单的 `pages` 每项都会拆成一个按需块（`client.<名字>.js`），
  * 而驾驶舱是页面容器（它自己声明 `cockpit.page` 子插槽并登记侧栏入口），不是页；
  * 它必须随入口一起加载。
+ *
+ * 外壳模块的浏览器贡献目前就是驾驶舱（`src/client/cockpit/`）；SH3 的左侧面板接进来时
+ * 在这里再装一份即可。
  */
-import { applyCockpit } from './cockpit/cockpit.tsx'
-import type { CockpitCtx } from './cockpit/cockpit.tsx'
+import { installCockpit } from './cockpit/install.ts'
+import type { CockpitCtx } from './cockpit/install.ts'
 
 export type ShellClientCtx = CockpitCtx
 
-/** 外壳模块的浏览器安装器：装驾驶舱（侧栏入口 + `main` 面板 + 标签栏）。 */
+/** 外壳模块的浏览器安装器：装驾驶舱（侧栏入口 + `main` 面板 + 模块清单驱动的标签栏）。 */
 export function install(ctx: ShellClientCtx): void {
-  applyCockpit(ctx)
+  installCockpit(ctx)
 }
