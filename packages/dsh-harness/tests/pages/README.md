@@ -1,7 +1,10 @@
 # K13 · 整包页面测试（Playwright）
 
-装上八个插件、打开 DSH 的驾驶舱、逐个点开每个页面，断言它没崩。这是合包后界面搬运的第一把尺子：
-装配出错、页面白屏、控制台报错、请求 4xx/5xx，都会在这里红。
+装上外壳的现役装配——装配包 `dsh-harness`（驾驶舱、左侧面板、设计系统页）+ 五个旧插件
+（horon、context-domains、plugin-updater、credentials-vaultwarden、archify）——打开 DSH 的
+驾驶舱、逐个点开每个页面，断言它没崩。这是合包后界面搬运的第一把尺子：装配出错、页面白屏、
+控制台报错、请求 4xx/5xx，都会在这里红。SH5 起旧 `dsh-cockpit` / `dsh-leftpanel` /
+`dsh-design-system` 三个包已删除，外壳由 `modules/shell` + `libs/ui` + `packages/dsh-harness` 提供。
 
 ## 怎么跑
 
@@ -10,7 +13,7 @@ cd packages/dsh-harness
 pnpm exec playwright test
 ```
 
-- 不需要先起 DSH：`beforeAll` 会用 `start-dsh.mjs` 起一个隔离实例并装好八个包（约 5 秒），结束自己杀干净。
+- 不需要先起 DSH：`beforeAll` 会用 `start-dsh.mjs` 起一个隔离实例并装好现役装配（约 5 秒 + 两份构建副本），结束自己杀干净。
 - 不开 `--config`：验收命令就是上面这一句，所以没有 `playwright.config.*`；浏览器路径、超时、
   视口、locale 都在 `pages.spec.mjs` 里用 `test.use(...)` / `test.setTimeout(...)` 指定。
 - 浏览器用本机 `google-chrome-stable`（`/usr/bin/google-chrome-stable`，可用 `K13_CHROME` 覆盖），
@@ -24,9 +27,11 @@ pnpm exec playwright test
 | --- | --- | --- |
 | 隔离检查 | `start-dsh.mjs` `assertIsolatedHome()` | 无条件 `export DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/iso-k13/home`，再让子进程回报它读到的值；不等于就 `拒绝运行`。每次调 DSH 都在同一命令里显式带 `DSH_HOME`，并核对 `/proc/<pid>/environ`。 |
 | 清工作区 + 端口检查 | `start-dsh.mjs` `prepareWorkspace()` | 清 `iso-k13/{home,home-user,stage,certs,artifacts}`；`ss -ltnp | grep 13187` 有人就拒绝运行（不杀未知进程）。 |
+| harness 构建副本 | `start-dsh.mjs` `buildHarnessStage()` | `dsh-harness` 的 `lib/` 与 `dist/` 是 `.gitignore` 产物，checkout 里没有。把 `packages/dsh-harness` + `modules/` + `libs/` + `tools/harness-manifest/` + 根 `tsconfig*.json` 拷到 `iso-k13/stage/harness-root/`、`node_modules` 链回工作树，在副本里跑 `tools/harness-manifest/build.mjs`，再把**副本** link 进 profile。**工作树一个字节都不写。** |
 | archify 构建副本 | `start-dsh.mjs` `buildArchifyStage()` | `dsh-archify-projects` 的 `dist/` 与 `lib/` 是 `.gitignore` 产物，工作树 checkout 里没有。这里把包目录拷到 `iso-k13/stage/` 下、借工作树的 `node_modules` 跑 `tsdown` + `tsc`，再把**副本** link 进 profile。**工作树一个字节都不写。** |
-| 装八个包 | `start-dsh.mjs` `installPackages()` | 逐个 `node <dsh>/lib/bin.js plugin --profile web add <包目录>`；装完核对 `profiles/web/package.json` 的 `dsh.profile.bundles` 包含全部八个包名、`link:` 目标都存在。 |
+| 装现役装配 | `start-dsh.mjs` `installPackages()` | 逐个 `node <dsh>/lib/bin.js plugin --profile web add <包目录>`（`dsh-harness` 先装）；装完核对 `profiles/web/package.json` 的 `dsh.profile.bundles` 包含全部六个包名、`link:` 目标都存在。 |
 | 假 Vaultwarden | `mock-vaultwarden.mjs` + `writeProfileConfig()` | `credentials-vaultwarden` 这个 bundle 会停用内置 `credentials` 并换成 Vaultwarden provider；不配 `serverUrl/account/password` 时 DSH 的 `authentication-token` 行拿不到凭证，**不会打印带 `?token=` 的地址**（实测如此）。所以起一个本机假 Vaultwarden（复用该包 `test/mock-vault.mjs`，前面套一层自签 HTTPS 反向代理），把配置写进隔离 profile 的用户层 `cordis.patch.yml`；DSH 用 `NODE_EXTRA_CA_CERTS` 信任自签证书（不开 `NODE_TLS_REJECT_UNAUTHORIZED`）。 |
+| 关掉 memory 空壳行 | `writeProfileConfig()` | `modules/memory` 是 M1 装配空壳，它登记页面 `harness-memory`（order 91，标签「Memory」）。K13 的 10 页基线冻结（key 顺序标签不许变），所以同一份用户层补丁里写 `- id: harness-memory` / `disabled: true` 把它在隔离 profile 里关掉（用户层配置，不改代码与模块清单；记忆模块真迁入、主会话重录基线时再去掉）。 |
 | 起 DSH | `start-dsh.mjs` `startDsh()` | `node <dsh>/lib/bin.js web --no-open --host 127.0.0.1 --port 13187 --trusted-host 127.0.0.1:13187`，等它打印 `dsh web: http://127.0.0.1:13187/?token=...`，再确认带令牌请求得到 303。 |
 | 进驾驶舱 | `pages.spec.mjs` `openCockpit()` | 带令牌 `goto` → 关掉 DSH 自带的两层开屏弹窗（预览版说明「继续」、登录提示「关闭」）→ hover 左栏「集合」按钮打开 leftpanel 浮层 → 点 `.lp-fly-item[data-id="cockpit"]` → 等 `.dwc-root`。 |
 | 逐页检查 | `pages.spec.mjs` 每个页面一条测试 | 点该页标签 → 等页面根元素可见并量耗时 → 断言宿主包装 `data-plugin` 对得上 → 断言：无未捕获异常、无不在白名单的控制台 error、无不在白名单的失败请求、无网络层失败请求。 |
@@ -65,7 +70,7 @@ pnpm exec playwright test
 
 | # | key | 标签 | 宿主插件 | 根元素选择器 |
 | --- | --- | --- | --- | --- |
-| 0 | design-system | 设计系统 | dsh-design-system | `.dsg-root[data-dsh-design-system]` |
+| 0 | design-system | 设计系统 | dsh-harness | `.dsg-root[data-dsh-design-system]` |
 | 1 | archify-projects | 架构建模 | dsh-archify-projects | `.dap-page` |
 | 2 | dsh-horon | Horon 记忆 | dsh-horon | `.dshhw-page:has(h3:text-is("Horon 记忆"))` |
 | 3 | horon-graph | Horon 图谱 | dsh-horon | `.dshhw-graph-page` |

@@ -6,7 +6,8 @@
  *
  * 这一份 spec 做四件事：
  *   1. beforeAll 用 start-dsh.mjs 起隔离 DSH（DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/iso-k13/home，
- *      端口 13187），把仓库里八个包逐个 `dsh plugin --profile web add` 进隔离 profile；
+ *      端口 13187），把现役装配（`dsh-harness` + 五个旧包）逐个 `dsh plugin --profile web add`
+ *      进隔离 profile；
  *   2. 带令牌打开 DSH 页面，从左栏「集合 / 驾驶舱」进驾驶舱；
  *   3. 逐个点开驾驶舱每个标签页，断言：页面根元素出现、控制台没有 error（白名单除外）、
  *      没有未捕获异常、没有失败请求（白名单见 baseline.json 的 allowedFailures）；
@@ -42,7 +43,7 @@ const BASELINE_PATH = fileURLToPath(new URL('./baseline.json', import.meta.url))
 const UPDATE_BASELINE = process.env.K13_UPDATE_BASELINE === '1'
 const CHROME = process.env.K13_CHROME ?? '/usr/bin/google-chrome-stable'
 const VIEWPORT = { width: 1440, height: 900 }
-// 驾驶舱把当前页面的 key 存进 localStorage（dsh-cockpit/client.js 的 ACTIVE_KEY）。
+// 驾驶舱把当前页面的 key 存进 localStorage（`dsh-cockpit:active`，对外契约的存储键，SH5 后沿用）。
 // 这是运行期 key 的直接来源：点谁它就是谁，登记 key 改了就一定跟着变。
 const ACTIVE_KEY_STORAGE = 'dsh-cockpit:active'
 // 固定 zh-CN：DSH 的界面语言跟浏览器 navigator.language 走（Playwright 默认 en-US），
@@ -147,7 +148,7 @@ async function openCockpit(page, tokenUrl) {
     await page.locator(COCKPIT_ENTRY.flyItem).click({ timeout: 10_000 })
   } else if ((await page.locator(COCKPIT_ENTRY.root).count()) === 0) {
     // 兜底：没有 leftpanel 浮层时点侧栏真实条目。
-    await page.locator('[data-plugin="dsh-cockpit"][data-slot-item]').first().click({ timeout: 10_000 })
+    await page.locator('[data-plugin="dsh-harness"][data-slot-item]').first().click({ timeout: 10_000 })
   }
   await page.locator(COCKPIT_ENTRY.root).waitFor({ state: 'visible', timeout: 20_000 })
   await page.locator(COCKPIT_ENTRY.tab).first().waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {})
@@ -380,7 +381,7 @@ test.beforeAll(async () => {
     state.env = await startDshEnvironment({ overrides, cleanArtifacts: firstWorker })
     console.log(`[k13] 隔离 DSH 已启动：${state.env.tokenUrl}`)
     console.log(`[k13] DSH_HOME=${ISO_DSH_HOME}（DSH 进程 /proc environ 已核对）`)
-    console.log(`[k13] 已装八个包：${state.env.installed.map((entry) => entry.packageName).join(', ')}`)
+    console.log(`[k13] 已装现役装配：${state.env.installed.map((entry) => entry.packageName).join(', ')}`)
 
     const existing = readBaselineFile()
     if (existing === null || UPDATE_BASELINE) {
