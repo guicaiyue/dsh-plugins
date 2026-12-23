@@ -373,5 +373,8 @@ inventory:check ok
   `pnpm nx g tools:add-page <module> <page-id>`；改完按「验：改完模块要跑的四条」走。
 - 生成器本身怎么改：`tools/generators/README.md`；改模板后跑 `pnpm -s nx run tools:verify` 与
   `node tools/generators/drill.mjs`。
-- 待主会话决定的两件事：基线范围要不要纳入 `mod-*`（BLOCKED §1）、`tools/README.md` 补「例外」
-  一句（BLOCKED §3）。
+- 待主会话决定：基线范围要不要纳入 `mod-*`（BLOCKED §1）；`skills/harness/SKILL.md` 要不要也放进
+  `packages/dsh-harness/.dsh/skills/harness/` 才能被 `agent:context` 扫到（BLOCKED §5）；
+  `tools/README.md` 补「例外」一句（BLOCKED §3）。
+- `pnpm -s agent:context skills/harness/SKILL.md` 实测：`0 个 skill`（skill 发现只进 Nx 项目根，
+  见 BLOCKED §5）；`tools/generators/README.md` 与 `modules/*/AGENTS.md` 模板里都指到了这份 skill。

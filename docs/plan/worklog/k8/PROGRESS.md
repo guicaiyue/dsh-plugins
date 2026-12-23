@@ -34,6 +34,8 @@
    exit 1（inject 36→37），删掉演练模块后恢复 exit 0 → BLOCKED §2。
 3. **`tools/*` 不进 pnpm-workspace 的约定现在有一个例外**（`tools/generators`），`tools/README.md`
    不在 K8 地界没改 → BLOCKED §3。
+4. **`skills/harness/SKILL.md` 的位置按任务书，但仓库自带的 `agent:context` 扫不到它**
+   （skill 发现只进「目标所属 Nx 项目根」，仓库根 `skills/` 不是项目根）→ BLOCKED §5。
 
 ## 验收对照
 

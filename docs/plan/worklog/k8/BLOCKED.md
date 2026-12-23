@@ -51,3 +51,21 @@
   和 Node 内置模块——所以不需要 K1 加依赖、也不需要改 `pnpm-lock.yaml`。
 - 以后若要用 devkit 的 helper（`generateFiles` / `names` / `formatFiles`），需要 K1 在根
   `devDependencies` 加 `@nx/devkit` 并更新锁文件。
+
+## 5. `skills/harness/SKILL.md` 放对了地方，但仓库自带的 `agent:context` 看不见它
+
+- 事实：`tools/agent/lib/docs.mjs` 的 skill 发现是「**在目标所属 Nx 项目的根里**走
+  `skills/<名字>/SKILL.md` 与 `.dsh/skills/<名字>/SKILL.md`」（`findSkillFiles(project.root)`）。
+  仓库根的 `skills/harness/SKILL.md` 不在任何 Nx 项目根下，所以
+  `pnpm -s agent:context modules/README.md`、`pnpm -s agent:context skills/harness/SKILL.md`
+  的摘要都是 `0 个 skill`（`docs` 能列出来，skill 不能）。
+- K8 的处理：位置按任务书写（`skills/harness/SKILL.md`），内容按验证过的命令写；
+  没有为了「被扫到」去造一个假的 Nx 项目，也没改 `tools/agent`（K7 地界）。
+- 需要主会话决定（二选一）：
+  1. 把这份 skill 也放进包内（现有布局）：`packages/dsh-harness/.dsh/skills/harness/SKILL.md`
+     ——`packages/dsh-harness` 是 Nx 项目根，`agent:context` 立刻能扫到；
+     那个路径在 K8 地界之外（K6 的包），所以 K8 没写。
+  2. 让 `tools/agent/lib/docs.mjs` 把仓库根 `skills/*/SKILL.md` 当「仓库级 skill」（K7 地界），
+     并在 `agent:context` 输出里标明它是 repo-level。
+- 现状不影响任何门禁：`contract-guard` 只扫 `packages`/`modules`/`libs` 三个根，
+  `skills/` 不在扫描根里；`workspace-tools:boundaries` 的 eslint 也 `ignores: ['**/skills/**']`。
