@@ -7,9 +7,13 @@
 //   - 启动日志干净：不得出现 `did not activate`（有行没激活）或 `has been registered`（同服务名被
 //     注册两次——典型是内置 credentials 行没被停用）；内置 `credentials` 行在 --dump-config 里
 //     `disabled: true`，凭证门面行 `harness-credentials` ACTIVE（由模块清单 `disableRows` 生成）；
-//   - 引导图里 dsh-harness 只有一个浏览器模块；驾驶舱十个页面按 order 显示（设计系统、架构建模、
-//     六页 Horon：Horon 记忆 / Horon 图谱 / Horon 配置 / Horon 维护、凭证库、技能 / 技能预设、插件更新），
-//     六页 Horon 各占一个按需块（client.ConsolePage.js / GraphPage.js / SettingsPage.js / MaintenancePage.js）；
+//   - 引导图里 dsh-harness 只有一个浏览器模块；驾驶舱 12 个页面按 order 显示（设计系统、架构建模、
+//     六页 Horon：Horon 记忆 / 图谱 / 配置 / 维护 / 审核 / 解剖、凭证库、技能 / 技能预设、插件更新），
+//     每个模块页面各占一个按需块（client.ConsolePage.js / GraphPage.js / ... / client.CredentialsPage.js）；
+//   - 默认装配（无用户层补丁）下点开「凭证库」页：显示正确的「Vaultwarden 后端未启用」口径（不再有旧的
+//     `unconfiguredHint`）、`/api/credentials-vaultwarden/state` 是 `backend: 'local'` / `state: 'unconfigured'` /
+//     `writable: false`、匿名 401、0 console error —— 默认 local 后端由本脚本覆盖；带 `backend: vaultwarden`
+//     用户层补丁的凭证库页由 K13（`packages/dsh-harness/tests/pages/`）覆盖；
 //   - 用户层补丁关掉 harness-shell 行：设计系统页消失、六页 Horon 与其它模块页照常，根行与 memory 行照常；
 //   - 结束前杀掉自己起的 DSH 与浏览器，确认端口已释放。
 //
@@ -415,7 +419,7 @@ try {
     } catch {
       /* 非 JSON */
     }
-    return { status: response.status, text, json }
+    return { status: response.status, text, json, headers: response.headers }
   }
   check('令牌换到浏览器会话 cookie', cookie.length > 0)
   const registryAllOn = await httpJson(`http://127.0.0.1:${PORT}/api/harness/registry`)
@@ -522,11 +526,43 @@ try {
   const settingsErrors = await allOn.page.locator('[data-harness-page="memory:horon-settings"] .dshhw-error').count()
   check('配置页点「还原」不报错（页面 useState/useEffect 在宿主 React 上工作）', settingsErrors === 0, `errors=${settingsErrors}`)
 
-  const afterHoronChunks = pageChunkRequests(allOn.requests)
-  console.log(`    点开设计系统 + 六页 Horon 后已请求的页面块：${JSON.stringify(afterHoronChunks)}`)
-  const expectedChunks = ['client.DesignSystemPage.js', ...HORON_PAGES.map((page) => page.chunk)]
+  // 凭证库页：默认装配（无用户层补丁）→ 默认 local 后端。K13 的凭证库页带 vaultwarden 用户层补丁，
+  // 这里补上「默认 local」这一半（L5）：正确口径是「Vaultwarden 后端未启用」（backendOffHint 提 backend 条件），
+  // 旧的 `unconfiguredHint`（「请先在 profile 中配置 serverUrl、account、password」）不该再出现（L1）。
+  const credPage = ALL_PAGES.find((page) => page.key === 'credentials-vaultwarden')
+  await allOn.page.locator('.dwc-tab', { hasText: credPage.label }).first().click()
+  await allOn.page.waitForSelector('.dsh-cv-page[data-harness-page="credentials:credentials-vaultwarden"]', { timeout: 15000 })
+  const credRootCount = await allOn.page.locator('.dsh-cv-page[data-harness-page="credentials:credentials-vaultwarden"]').count()
+  const credText = await allOn.page.locator('[data-harness-page="credentials:credentials-vaultwarden"]').innerText()
+  check('默认装配下「凭证库」页渲染（.dsh-cv-page + 页面标记 credentials:credentials-vaultwarden）', credRootCount === 1, `count=${credRootCount}`)
   check(
-    '每个页面块按需加载（设计系统 + 六页 Horon 的块都请求了，没有别的块）',
+    '默认装配下凭证库页显示「Vaultwarden 后端未启用」口径，且没有旧的 unconfiguredHint',
+    credText.includes('Vaultwarden 后端未启用') &&
+      credText.includes('backend 设为 vaultwarden') &&
+      !credText.includes('请先在 profile 中配置 serverUrl、account、password。'),
+    credText.replace(/\n/g, ' | ').slice(0, 220),
+  )
+  const credState = await authedGet('/api/credentials-vaultwarden/state')
+  check(
+    '凭证页面 /state（带会话 cookie）= { backend: local, state: unconfigured, writable: false } + no-store',
+    credState.status === 200 &&
+      credState.json?.ok === true &&
+      credState.json?.value?.backend === 'local' &&
+      credState.json?.value?.state === 'unconfigured' &&
+      credState.json?.value?.writable === false &&
+      credState.headers?.get?.('cache-control') === 'no-store',
+    JSON.stringify({ status: credState.status, backend: credState.json?.value?.backend, state: credState.json?.value?.state, writable: credState.json?.value?.writable }),
+  )
+  check(
+    '匿名读凭证页面 /state 仍被 owner 栅栏挡住（401）',
+    (await httpJson(`http://127.0.0.1:${PORT}/api/credentials-vaultwarden/state`)).status === 401,
+  )
+
+  const afterHoronChunks = pageChunkRequests(allOn.requests)
+  console.log(`    点开设计系统 + 六页 Horon + 凭证库后已请求的页面块：${JSON.stringify(afterHoronChunks)}`)
+  const expectedChunks = ['client.DesignSystemPage.js', ...HORON_PAGES.map((page) => page.chunk), credPage.chunk]
+  check(
+    '每个页面块按需加载（设计系统 + 六页 Horon + 凭证库的块都请求了，没有别的块）',
     expectedChunks.every((chunk) => afterHoronChunks.some((u) => u.endsWith(chunk))) &&
       afterHoronChunks.every((u) => expectedChunks.some((chunk) => u.endsWith(chunk))),
     JSON.stringify(afterHoronChunks),
@@ -541,7 +577,7 @@ try {
   )
   fs.writeFileSync(
     path.join(EVIDENCE_DIR, 'page-all-on.json'),
-    `${JSON.stringify({ bootEntries, tabs, designText, horonTexts, settingsErrors, chunkRequests: afterHoronChunks, errors: allOn.errors, badResponses: allOn.badResponses, allowedBad }, null, 2)}\n`,
+    `${JSON.stringify({ bootEntries, tabs, designText, horonTexts, credentialsText: credText, credentialsState: credState.json?.value ?? null, settingsErrors, chunkRequests: afterHoronChunks, errors: allOn.errors, badResponses: allOn.badResponses, allowedBad }, null, 2)}\n`,
   )
   await allOn.page.close()
 

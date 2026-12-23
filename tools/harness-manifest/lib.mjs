@@ -401,6 +401,39 @@ export function renderPatch(modules) {
   return lines.join('\n')
 }
 
+/**
+ * 清单声明了 `disableRows` 时，`cordis.patch.yml` 里**必须**含每条停用行：
+ * 在 `- insert:` 之前有 `- id: <id>`，且它那块里紧跟 `disabled: true`。
+ * 返回缺失的 row id 列表（空数组 = 齐全）。
+ *
+ * 为什么要这条：DSH 只认 patch 里的 `disabled: true`；如果生成器/手工改补丁把这段丢了，
+ * 内置行会和模块行抢同一个服务名（启动日志 `has been registered` + `did not activate`），
+ * 而「只比对生成物内容」的 `--check` 在「清单声明也被一起删掉」时看不出来 —— 所以：
+ *   1. 生成器自己用本函数做自检（`buildOutputs` 里，渲染结果缺了就直接报错）；
+ *   2. `--check` 比对存量补丁时用本函数给出明确原因（而不是含糊的「内容不一致」）；
+ *   3. 模块自己的测试断言「清单声明的 disableRows 与补丁里的停用行」（删声明或删条目都会红）。
+ */
+export function missingDisableRows(content, modules) {
+  const missing = []
+  for (const module of modules) {
+    for (const row of module.disableRows ?? []) {
+      const insertAt = content.indexOf('\n- insert:')
+      const head = insertAt === -1 ? content : content.slice(0, insertAt)
+      const idLine = `\n- id: ${row.id}`
+      const idx = head.indexOf(idLine)
+      if (idx === -1 && !head.startsWith(`- id: ${row.id}`)) {
+        missing.push(row.id)
+        continue
+      }
+      // 取这条停用项的块（`- id:` 起最多 4 行），必须有 `disabled: true`。
+      const start = idx === -1 ? 0 : idx + 1
+      const block = head.slice(start).split('\n').slice(0, 4)
+      if (!block.some((line) => line.trim() === 'disabled: true')) missing.push(row.id)
+    }
+  }
+  return missing
+}
+
 /** 生成 src/generated/modules.ts 的内容（宿主与浏览器共用的元数据）。 */
 export function renderGeneratedModules(modules) {
   const hostRows = []
@@ -505,13 +538,22 @@ export function buildOutputs(root) {
   if (!('exports' in ordered)) ordered.exports = pkgNext.exports
   if (!('files' in ordered)) ordered.files = pkgNext.files
 
+  const patchContent = renderPatch(modules)
+  const missingPatch = missingDisableRows(patchContent, modules)
+  if (missingPatch.length > 0) {
+    throw new ManifestError([
+      `生成器没有把 disableRows 写进 cordis.patch.yml（缺：${missingPatch.join(', ')}）；` +
+        '要求 `- id: <row>` + `disabled: true` 且在 `- insert:` 之前',
+    ])
+  }
+
   return {
     modules,
     files: [
       {
         kind: 'cordis.patch.yml',
         path: path.join(root, HARNESS_DIR, PATCH_FILE),
-        content: renderPatch(modules),
+        content: patchContent,
       },
       {
         kind: 'package.json (exports/files)',
@@ -532,7 +574,7 @@ export function buildOutputs(root) {
  * @returns {{ written: string[], differing: Array<{ path: string, reason: string }> }}
  */
 export function syncOutputs(root, { check }) {
-  const { files } = buildOutputs(root)
+  const { files, modules } = buildOutputs(root)
   const written = []
   const differing = []
   for (const file of files) {
@@ -540,10 +582,14 @@ export function syncOutputs(root, { check }) {
     const current = fs.existsSync(file.path) ? fs.readFileSync(file.path, 'utf8') : null
     if (current === file.content) continue
     if (check) {
-      differing.push({
-        path: rel,
-        reason: current === null ? '缺失' : '内容与模块清单不一致（未重新生成）',
-      })
+      let reason = current === null ? '缺失' : '内容与模块清单不一致（未重新生成）'
+      if (file.kind === 'cordis.patch.yml' && current !== null) {
+        const missing = missingDisableRows(current, modules)
+        if (missing.length > 0) {
+          reason = `缺少 disableRows 声明的停用行（${missing.join(', ')}）：需要在 \`- insert:\` 之前有 \`- id: <row>\` 且带 \`disabled: true\``
+        }
+      }
+      differing.push({ path: rel, reason })
       continue
     }
     fs.mkdirSync(path.dirname(file.path), { recursive: true })

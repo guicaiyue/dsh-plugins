@@ -9,6 +9,7 @@ import {
   buildOutputs,
   loadManifests,
   loadManifestsStrict,
+  missingDisableRows,
   renderPatch,
   syncOutputs,
   yamlScalar,
@@ -180,6 +181,46 @@ test('disableRows：停用行写进 patch 顶层（insert 之前），包名加�
     assert.match(text, /disableRows 里的 "harness-cave" 是 .* 声明的宿主行/)
     assert.match(text, /不能停用根行/)
     assert.match(text, /行 id "credentials" 已被 .* 停用/)
+  } finally {
+    cleanup(root)
+  }
+})
+
+test('disableRows 快门禁：清单声明了停用行，patch 必须带 - id + disabled: true（生成器自检 + --check 点名 + missingDisableRows）', () => {
+  const root = makeFixture({
+    cave: { disableRows: [{ id: 'credentials', name: '@deepseek-ai/dsh-credentials-local' }] },
+  })
+  try {
+    const patchPath = path.join(root, 'packages', 'dsh-harness', 'cordis.patch.yml')
+    // 正：生成后停用行齐全，--check 绿，missingDisableRows 空。
+    syncOutputs(root, { check: false })
+    const patch = fs.readFileSync(patchPath, 'utf8')
+    assert.deepEqual(missingDisableRows(patch, loadManifestsStrict(root)), [])
+    assert.equal(syncOutputs(root, { check: true }).differing.length, 0)
+
+    // 反 1：手工删掉那条停用块（清单仍声明）→ --check 红，原因点名 disableRows/停用行。
+    const withoutBlock = patch.replace(
+      /- id: credentials\n  name: '@deepseek-ai\/dsh-credentials-local'\n  disabled: true\n\n/m,
+      '',
+    )
+    assert.notEqual(withoutBlock, patch, 'the generated patch really contains the disable block')
+    fs.writeFileSync(patchPath, withoutBlock)
+    const missingEntry = syncOutputs(root, { check: true })
+    assert.deepEqual(missingEntry.differing.map((d) => d.path), ['packages/dsh-harness/cordis.patch.yml'])
+    assert.match(missingEntry.differing[0].reason, /disableRows|停用行/)
+
+    // 反 2：missingDisableRows 自己认三种坏形状：没有 disabled: true、disabled 放到 insert 之后、整块没有。
+    const modules = loadManifestsStrict(root)
+    assert.deepEqual(missingDisableRows('- id: credentials\n  name: x\n\n- insert:\n  - id: r\n', modules), ['credentials'])
+    assert.deepEqual(
+      missingDisableRows('- id: credentials\n\n- insert:\n  - id: credentials\n    disabled: true\n', modules),
+      ['credentials'],
+    )
+    assert.deepEqual(missingDisableRows('- insert:\n  - id: r\n', modules), ['credentials'])
+
+    // 还原后绿。
+    syncOutputs(root, { check: false })
+    assert.equal(syncOutputs(root, { check: true }).differing.length, 0)
   } finally {
     cleanup(root)
   }
