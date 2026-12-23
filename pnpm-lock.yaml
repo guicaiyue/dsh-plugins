@@ -534,7 +534,11 @@ importers:
         specifier: 3.20.1
         version: 3.20.1
 
-  packages/dsh-harness: {}
+  packages/dsh-harness:
+    devDependencies:
+      tsdown:
+        specifier: ^0.23.5
+        version: 0.23.10(typescript@6.0.3)
 
   packages/dsh-horon: {}
 
