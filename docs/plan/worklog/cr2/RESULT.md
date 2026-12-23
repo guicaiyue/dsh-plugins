@@ -49,6 +49,24 @@ $ node docs/plan/worklog/cr2/en-probe.mjs（13232、iso-cr2-en；zh-CN 与 en-US
     zh-CN tabs 含 "凭证库"、"Vaultwarden 后端未启用"、无 unconfiguredHint；两个 locale 都 0 error
 ```
 
+**L4 的正反验证（实际输出）**：
+
+```text
+# 反 1：删掉清单 disableRows 声明 → 重生成 → 补丁里没有 disabled 行
+$ node --test modules/credentials/test/credentials.module.test.mjs
+  ✖ disableRows：清单恰停用内置 credentials 行，bundle 补丁在 insert 前带 - id / disabled: true（删声明或删条目都要红）
+  AssertionError [ERR_ASSERTION]: disableRows 必须恰为停用内置 credentials 行
+  ℹ tests 3 · pass 2 · fail 1
+# 还原 → generate --check ok；tests 3 · pass 3 · fail 0
+
+# 反 2：手工删掉包补丁里的停用块（module.json 仍声明 disableRows）
+$ node tools/harness-manifest/generate.mjs --check
+  harness-manifest:check failed …
+  - packages/dsh-harness/cordis.patch.yml: 缺少 disableRows 声明的停用行（credentials）：
+    需要在 `- insert:` 之前有 `- id: <row>` 且带 `disabled: true`      EXIT=1
+# 还原 → harness-manifest:check ok      EXIT=0
+```
+
 ## 提交（分支 `wp/cr2`）
 
 | 提交 | 内容 |
