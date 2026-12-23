@@ -36,13 +36,33 @@ $ npm view @deepseek-ai/dsh-invariants dist-tags --json
 '@deepseek-ai/schemastery'`，所以钉 `3.20.0`（与体测 DSH 树一致）。`@deepseek-ai/cordis` 同理由任务书
 指定为 `4.2.0`（DSH 0.3.0-rc.1 的 `~4.2.0`）。
 
-## 3. 清单排除 `packages/dsh-mobile-plugin`（lead 指定）
+## 2b. 补钉 `@deepseek-ai/dsh-attachment@0.3.0-rc.1`（返修轮，检查发现）
 
-主清单不扫 mobile-plugin。若把它算进去会多 **56 条 / 30 个文件**（service 38、inject 7、event 5、slot 6；
-总数 102 → 158），在临时副本里去掉那条排除实测得到：
+检查的 `tsc --traceResolution` 发现：`@deepseek-ai/dsh-llm@0.3.0-rc.1` 的 `.d.ts` 里间接 import
+`@deepseek-ai/dsh-attachment`，而根 `node_modules` 里被 mobile 旧线占着 `0.1.1-rc.2`（`dsh-llm` 没把
+它声明成 dependency，靠 hoist 兜底，`skipLibCheck` 又让漂移不报错）。
+
+处理：在 `libs/dsh-api` 的 `devDependencies` 直接钉 `@deepseek-ai/dsh-attachment@0.3.0-rc.1`
+（`npm view @deepseek-ai/dsh-attachment@0.3.0-rc.1 version` → `0.3.0-rc.1`，存在）。钉完
+`tsc -p libs/dsh-api/tsconfig.json --traceResolution | grep dsh-attachment` 实测解析到：
 
 ```
-{ "totalWithMobile": 158, "mobileEntries": 56, "byKind": {"service":38,"inject":7,"event":5,"slot":6}, "files": 30 }
+Found 'package.json' at '…/libs/dsh-api/node_modules/@deepseek-ai/dsh-attachment/package.json'
+… was successfully resolved to '…/libs/dsh-api/node_modules/@deepseek-ai/dsh-attachment/lib/types/index.d.ts'
+  with Package ID '@deepseek-ai/dsh-attachment/lib/types/index.d.ts@0.3.0-rc.1+@deepseek-ai/cordis@4.2.0'
+```
+
+这是「类型 oracle 纯度」的补丁，不是八个包运行时依赖；根 hoist 的旧线仍在，但 `libs/dsh-api` 的解析
+优先取到 0.3 线。`dsh-attachment` 现在是 18 个 devDependencies 之一。
+
+## 3. 清单排除 `packages/dsh-mobile-plugin`（lead 指定）
+
+主清单不扫 mobile-plugin。若把它算进去会多 **60 处使用 / 32 个文件**（service 42、inject 7、event 5、slot 6；
+总数 118 → 178 处使用 / 50 → 74 个名字），在临时副本里去掉那条排除实测得到（返修轮的新扫描器）：
+
+```
+{ "usesWithMobile": 178, "namesWithMobile": 74, "mobileUses": 60,
+  "byKind": {"service":42,"inject":7,"event":5,"slot":6}, "files": 32 }
 ```
 
 **留给 M4**：mobile-plugin 搬走 / 合入后，如果要把它的接口使用并进主清单，只需删掉
@@ -51,23 +71,27 @@ $ npm view @deepseek-ai/dsh-invariants dist-tags --json
 另外 mobile-plugin 的 `package.json` 还钉着一批旧线 DSH 包（如 `dsh-tools@0.1.1-rc.2`、
 `dsh-invariants@0.1.1-rc.2`），那是它自己的 pin，不在 K3 地界，没动。
 
-## 4. 验收 3 的 grep 形式：源码里 `ctx.get?.('…')` 比 `ctx.get('…')` 多
+## 4. 验收 3 的 grep 形式：源码里 service 有三种写法，字面 `ctx.get('…')` 只占 3/26 处
 
-清单里的 `service` 来自 `ctx.get('…')` **和**可选调用写法 `ctx.get?.('…')` / `ctx?.get?.('…')`（源码两种都有，
-是真实调用，不是误报）。当前 11 处 service：
+清单里的 `service` 来自 `ctx.get('…')`、可选调用 `ctx.get?.('…')` / `ctx?.get?.('…')`，以及服务 helper
+`serviceOf(ctx, '…')`（源码三种都有，是真实调用，不是误报）。返修后共 26 处 / 12 个名字：
 
 - 3 处是 `ctx.get('…')`：`configEditor`、`credentials`、`llm`；
 - 8 处是 `ctx.get?.('…')` / `ctx?.get?.('…')`：`agentPresets`、`agents`、`pluginManager`、`skills`。
+- 15 处是 `serviceOf(ctx, '…')`：`workspaceRegistry`、`sessionController`、`sessionProjections`、
+  `agentDefaultModel`、`agents`、`agentPresets`、`connection`（检查退回前漏掉，返修轮补上）。
 
-所以只按字面 `grep -rn "ctx.get('…')"` 只会命中 3 个名字，另外 4 个名字会「查无此行」。核实一条 service 请用
+所以只按字面 `grep -rn "ctx.get('…')"` 只会命中 3 个名字，另外 9 个名字会「查无此行」。核实一条 service 请用
 （`dsh-api.md` 规则表与 README「怎么手工核实一条 service」也写了）：
 
 ```sh
 grep -rnE "ctx\??\.get\??\.?\('agentPresets'\)" packages | grep -v packages/dsh-mobile-plugin
 # packages/dsh-context-domains/lib/catalog.js:57:  const presets = ctx.get?.('agentPresets')
+grep -rnE "serviceOf(<[^>]*>)?\([^)]*'workspaceRegistry'" packages | grep -v packages/dsh-mobile-plugin
+# packages/dsh-archify-projects/src/host/workspace.ts:34:  const registry = serviceOf<WorkspaceRegistryLike>(ctx, 'workspaceRegistry')
 ```
 
-**给检查者的提示**：这不是清单造假——102 条逐条核对过，每条 `file:line` 那一行都含 `name` 或 `via` 的常量名
+**给检查者的提示**：这不是清单造假——118 条逐条核对过，每条 `file:line` 那一行都含 `name` 或 `via` 的常量名
 （0 例外，见 `RESULT.md` 验收 3）。如果检查按字面 grep 没命中，请换成上面这条 `\??` 的写法，或直接看清单
 给的 `file:line`。
 
@@ -108,7 +132,23 @@ grep -rnE "ctx\??\.get\??\.?\('agentPresets'\)" packages | grep -v packages/dsh-
 ## 8. 环境事实
 
 - 工作树初始无 `node_modules`：先 `pnpm install --frozen-lockfile`（1.6s，exit 0），再加依赖 `pnpm install`
-  （exit 0；`pnpm-lock.yaml` 只增 461 行、0 删除）。装依赖时 pnpm 提示「Agent skills awaiting approval: tsdown」
-  与 peer warnings，与 K3 改动无关（K1 已有），未使用 `pnpm approve`。
-- 临时副本：`/home/xirizhi/work/tmp/2026-12-23/k3-reverse`（反向验证用，未提交；结束时已清掉夹具，
-  只留工作树的一份副本 + node_modules 软链）。没有起任何常驻进程（没启动 DSH）。
+  （exit 0）。装依赖时 pnpm 提示「Agent skills awaiting approval: tsdown」与 peer warnings，与 K3 改动
+  无关（K1 已有），未使用 `pnpm approve`。
+- 返修轮先把 `refactor/harness` 合进 `wp/k3`（`ec1842f`），再 `pnpm install`（exit 0）。
+- 临时副本：`/home/xirizhi/work/tmp/2026-12-23/k3-reverse`（首轮）与 `k3-reverse2`（返修轮）用于反向验证，
+  未提交；结束时已清掉探针文件，只留工作树副本 + node_modules 软链。没有起任何常驻进程（没启动 DSH）。
+
+## 9. 合并 `refactor/harness` 后的两处整合事实（留给主会话 / 后续包）
+
+1. **`refactor/harness` 的锁文件缺 `packages/dsh-harness` importer**：`refactor/harness` 里有
+   `packages/dsh-harness/package.json`（K13 加的），但它的 `pnpm-lock.yaml` 没有
+   `packages/dsh-harness: {}` importer，直接 `pnpm install --frozen-lockfile` 会报 lockfile 过期。
+   K3 返修轮合并后 `pnpm install` 自动补上了这一项（`pnpm-lock.yaml` 里 `+  packages/dsh-harness: {}`），
+   否则本工作树的 `--frozen-lockfile` 不成立。这不是 K3 的逻辑改动，但必须在合并时带上，
+   否则下一条 `pnpm install --frozen-lockfile` 会失败。合并后用
+   `pnpm install --frozen-lockfile --lockfile-only` 复核 exit 0。
+2. **`modules/` 目前没有 Nx 项目 → PR 的 affected CI 不会因 `modules/` 改动跑 `dsh-api:verify`**：
+   检查实测「改 `modules/README.md` → `nx show projects --affected` 输出为空」。当前 `modules/`
+   只有 README，还没有实际源码，所以暂无实际影响；**留给 M2**：模块各自有 `project.json` 后，
+   改 `modules/<模块>` 会自然把 `dsh-api`（verify inputs 含 `libs/**` 与 `modules/**`）带进 affected。
+   在那之前，`modules/` 的改动只在合入 main 的 `run-many -t verify` 里覆盖。
