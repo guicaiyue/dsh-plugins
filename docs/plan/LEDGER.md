@@ -80,7 +80,7 @@ G0：**已过（2026-12-23 10:45）**。五个包的开发脚本和检查脚本�
 
 | 包 | 内容 | 分支 | 状态 |
 |---|---|---|---|
-| K1 | 装工具、立根配置（tsconfig 预设 / 类型感知 ESLint / Vitest 工作区 / selftest / 基线 / GitNexus） | `wp/k1` `c787aa1` | 开发已交，主会话重跑通过（selftest 5/5、八包 438、archify 216、GitNexus 已索引）；检查中（11:25 派出 k1-check） |
+| K1 | 装工具、立根配置（tsconfig 预设 / 类型感知 ESLint / Vitest 工作区 / selftest / 基线 / GitNexus） | `wp/k1` `eec460c` | 检查结论：**要加限定条件**，5 个缺口 → 12:35 退回 k1-dev：archify 的 verify 不跑 selftest、selftest 守不住根 eslint 接线、archify 有预存 flaky、record.mjs 不查 nx reset 退出码、selftest 少断言两项 |
 | K10 | 对外标识契约清单与防退化检查 | `wp/k10` `9471600` | **已合入**（12:05）。检查后返修：补 7 条漏项（现不可变 41 = 31 非页面 + 10 页面 key）、两处 match 收紧到钉完整字面量、新增 8 条「随 M4 搬走」只记录不判定；主会话改坏 `context-domains` 路径验证会红 |
 | K11 | dsh-horon 宿主侧行为测试 | `wp/k11` `c3894c1` | **已合入**（12:18）。检查后返修：隔离测试不再依赖宿主 `~/.horon` 状态；verify 解析汇总行（tests>0、fail/skip/todo/cancelled 全 0）；补路由元数据、鉴权 21 条、managed-uv 分支。主会话自己复验：把 4 个测试改 skip 后 verify 变红、还原变绿 |
 | K12a | 界面三件（cockpit / leftpanel / design-system）行为测试 | `wp/k12a` `7196888` | **已合入**（11:50）。检查结论：站得住。三条既有 bug 独立复现（leftpanel 关集合模式不清理 DOM、并发 POST 丢更新、cockpit pageLabel 没兜错）→ M2 搬外壳时必修前两条 |
