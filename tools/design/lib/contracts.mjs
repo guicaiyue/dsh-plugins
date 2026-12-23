@@ -94,7 +94,7 @@ export const VENDORED_PATHS = [
 ]
 
 /**
- * Workspace directory roots whose direct children are §projects§. A project is
+ * Workspace directory roots whose direct children are projects. A project is
  * the unit the baseline and the allowlist are keyed on, so `packages/dsh-horon`,
  * `libs/ui` and `modules/shell` are three projects with three independent
  * ratchets. `tools/` is deliberately absent: it is author-side tooling, not

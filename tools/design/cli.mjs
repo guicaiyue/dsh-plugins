@@ -21,7 +21,7 @@
  *   modules/<id>     `src/client/**` only — host root and `shared/` are    (MODULE_FRONTEND_GLOBS)
  *                    node code and carry no CSS
  *
- * A §project§ is the key the baseline / allowlist / report group by, so the three
+ * A project is the key the baseline / allowlist / report group by, so the three
  * trees all get their own ratchet: `libs/ui` and `modules/shell` no longer fall
  * into `other`. `packages/*` globs are unchanged, and `generated/` directories
  * are never scanned or rewritten.

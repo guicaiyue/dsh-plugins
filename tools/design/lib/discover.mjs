@@ -1,7 +1,7 @@
 /**
  * Project and file discovery for the design lint.
  *
- * Scope is the workspace, and a §project§ is one child directory of
+ * Scope is the workspace, and a project is one child directory of
  * `PROJECT_ROOTS` (`packages/*`, `libs/*`, `modules/*`). Each project kind has
  * its own frontend globs, because the three trees lay browser code out
  * differently:
