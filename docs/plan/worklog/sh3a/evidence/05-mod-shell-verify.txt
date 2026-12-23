@@ -1,0 +1,84 @@
+
+ NX   Running target verify for project mod-shell and 4 tasks it depends on:
+
+
+
+> nx run mod-shell:typecheck
+
+> tsc -p modules/shell/tsconfig.json
+
+✔  nx run dsh-harness:"manifest:check"
+✔  nx run dsh-harness:build
+
+> nx run mod-shell:test
+
+> node --test modules/shell/test
+
+(node:3610043) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3610052) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3610052) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/src/host/index.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/sh3a/package.json.
+[32m✔ 宿主行：导出名与 inject 不变，匿名信息路由 /api/harness/shell/info 仍注册 [90m(1.91294ms)[39m[39m
+[32m✔ 宿主行：apply 时把 dsh-design 注册进 skills 服务（provider 供应同一份 SKILL.md） [90m(2.969657ms)[39m[39m
+[32m✔ 缺 skill 文件 / 没有 inject 能力时静默不注册，不抛错 [90m(0.480561ms)[39m[39m
+[32m✔ parseSkill：frontmatter 解析与坏文件拒绝 [90m(0.363799ms)[39m[39m
+(node:3610053) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3610053) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/src/host/leftpanel.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/sh3a/package.json.
+[32m✔ 宿主行：导出名、inject、路由路径与鉴权级别、effect 标签 [90m(3.076211ms)[39m[39m
+[32m✔ 注册失败只 warn 不抛；没有 effect 能力时直接注册 [90m(0.606001ms)[39m[39m
+[32m✔ GET：未带准入 peer 一律 401，不读不建文件；带 peer 回默认文档与 JSON 头 [90m(1.352412ms)[39m[39m
+[32m✔ POST 两份字段：响应即落盘文档；文件形状、0600、pretty + 换行、无临时文件 [90m(2.572541ms)[39m[39m
+[32m✔ POST 缺省不改：只带一半只改那一半；{} / null / 数组都不动文档 [90m(2.919333ms)[39m[39m
+[32m✔ 不支持的方法与坏请求体被拒，且不碰文件 [90m(2.615335ms)[39m[39m
+[32m✔ 请求体上限：超过 MAX_BODY_BYTES 回 400，不写文件 [90m(3.607917ms)[39m[39m
+[32m✔ 旧文件兼容：缺 collection 按默认值回落；多余字段下一次写被丢弃；版本号归 1 [90m(1.08271ms)[39m[39m
+[32m✔ 老文件根本没有 collection 键（collection 功能之前写的）→ 按默认开回落，再写回仍带 collection [90m(0.859229ms)[39m[39m
+[32m✔ 坏文件 / 空文件：回落成空文档并 warn 一次，不报错 [90m(1.200557ms)[39m[39m
+[32m✔ 不可写 home：GET 回落默认并 warn；POST 回 200 state-failed 并 warn [90m(0.698365ms)[39m[39m
+[32m✔ 并发 POST hidden 与 collection：两个字段都保留，不丢更新（bug ② 回归） [90m(0.86289ms)[39m[39m
+[32m✔ store 层并发 patch：串行合并，后一个读到前一个的结果 [90m(0.572747ms)[39m[39m
+[32m✔ store：读盘后 hidden-only write 保留 collection；write 兼容旧签名；文件路径固定 [90m(0.651518ms)[39m[39m
+[32m✔ store：一次写失败不毒化串行链，后续写照常成功 [90m(1.013162ms)[39m[39m
+[32m✔ 归一化限制：hidden 只留干净字符串并排序去重；collection 只认字面布尔与干净 id [90m(0.162339ms)[39m[39m
+[32m✔ createStateHandler 可直接用假响应驱动（不经路由包装） [90m(0.386607ms)[39m[39m
+(node:3610054) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ module.json 与目录名一致；两行宿主（harness-shell / harness-leftpanel），页面是 design-system [90m(0.922627ms)[39m[39m
+[32m✔ 页面组件：导出、根标记、只用共享件 @dsh-harness/ui，不 import 旧插件包 [90m(0.49457ms)[39m[39m
+[32m✔ 页面 key / 标签 / 顺序与 K13 页面基线和 K10 契约守卫一致 [90m(0.391985ms)[39m[39m
+[32m✔ 装配产物里有这个模块的行与页面（清单改了要重生成） [90m(0.175612ms)[39m[39m
+[32m✔ dsh-design skill 跟着模块走：文件在 modules/shell/skills/，frontmatter 名称不变 [90m(0.208682ms)[39m[39m
+(node:3610055) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 浏览器块：只从宿主模块表取 react，导出 DesignSystemPage [90m(5.598099ms)[39m[39m
+[32m✔ 页面渲染：根元素带 .dsh-ds 作用域、K13 选择器属性与页面标记 [90m(2.773491ms)[39m[39m
+[32m✔ 页面渲染：三张设计卡片，当前设计选中，标题显示当前设计名 [90m(1.80992ms)[39m[39m
+[32m✔ 样式注入：一个 <style> 同时带作用域 token、.ds-* kit 与陈列页外壳；卸载时移除 [90m(1.911357ms)[39m[39m
+[32m✔ 切换设计：点卡片改 html 属性、写唯一存储键、通知订阅者 [90m(2.689846ms)[39m[39m
+[32m✔ 深浅色跟随宿主：body[data-ds-dark-theme] 时显示深色，未存设计时用默认设计 [90m(2.376947ms)[39m[39m
+[34mℹ tests 32[39m
+[34mℹ suites 0[39m
+[34mℹ pass 32[39m
+[34mℹ fail 0[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 175.851662[39m
+
+
+
+ NX   Successfully ran target verify for project mod-shell and 4 tasks it depends on
+
+
+Output of 2 successful tasks were not shown. Run with --verbose or --output-style=static to see it.
+
+  Run duration:      913ms
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     863ms (2 tasks)
+  Recoverable time:  <1ms

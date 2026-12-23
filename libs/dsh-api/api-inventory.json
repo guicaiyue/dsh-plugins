@@ -31,10 +31,10 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 122,
+    "total": 123,
     "counts": {
       "service": 27,
-      "inject": 36,
+      "inject": 37,
       "event": 13,
       "slot": 36,
       "page": 10
@@ -404,6 +404,12 @@
       "name": "webServer",
       "file": "modules/shell/src/host/index.ts",
       "line": 21
+    },
+    {
+      "kind": "inject",
+      "name": "webServer",
+      "file": "modules/shell/src/host/leftpanel.ts",
+      "line": 17
     },
     {
       "kind": "inject",

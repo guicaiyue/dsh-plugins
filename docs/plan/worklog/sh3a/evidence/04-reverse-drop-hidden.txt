@@ -1,0 +1,269 @@
+--- reverse 3: 写盘丢掉 hidden 字段 ---
+(node:3606610) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/src/host/leftpanel.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/sh3a/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 宿主行：导出名、inject、路由路径与鉴权级别、effect 标签 (3.634466ms)
+✔ 注册失败只 warn 不抛；没有 effect 能力时直接注册 (0.688212ms)
+✔ GET：未带准入 peer 一律 401，不读不建文件；带 peer 回默认文档与 JSON 头 (1.636614ms)
+✖ POST 两份字段：响应即落盘文档；文件形状、0600、pretty + 换行、无临时文件 (3.600196ms)
+✖ POST 缺省不改：只带一半只改那一半；{} / null / 数组都不动文档 (2.220765ms)
+✔ 不支持的方法与坏请求体被拒，且不碰文件 (1.676226ms)
+✔ 请求体上限：超过 MAX_BODY_BYTES 回 400，不写文件 (8.080432ms)
+✖ 旧文件兼容：缺 collection 按默认值回落；多余字段下一次写被丢弃；版本号归 1 (8.709908ms)
+✖ 老文件根本没有 collection 键（collection 功能之前写的）→ 按默认开回落，再写回仍带 collection (2.81684ms)
+✔ 坏文件 / 空文件：回落成空文档并 warn 一次，不报错 (4.640331ms)
+✔ 不可写 home：GET 回落默认并 warn；POST 回 200 state-failed 并 warn (1.193086ms)
+✖ 并发 POST hidden 与 collection：两个字段都保留，不丢更新（bug ② 回归） (1.879081ms)
+✖ store 层并发 patch：串行合并，后一个读到前一个的结果 (3.065623ms)
+✖ store：读盘后 hidden-only write 保留 collection；write 兼容旧签名；文件路径固定 (2.272555ms)
+✖ store：一次写失败不毒化串行链，后续写照常成功 (4.116333ms)
+✔ 归一化限制：hidden 只留干净字符串并排序去重；collection 只认字面布尔与干净 id (0.741637ms)
+✔ createStateHandler 可直接用假响应驱动（不经路由包装） (1.859587ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 9
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 181.35651
+
+✖ failing tests:
+
+test at modules/shell/test/shell.leftpanel.host.test.mjs:225:1
+✖ POST 两份字段：响应即落盘文档；文件形状、0600、pretty + 换行、无临时文件 (3.600196ms)
+  AssertionError [ERR_ASSERTION]: 响应是落盘的那份文档
+  + actual - expected
+  
+    {
+      collection: {
+        enabled: false,
+        selectedId: 'horon'
+      },
+  +   hidden: [],
+  -   hidden: [
+  -     'a',
+  -     'b'
+  -   ],
+      version: 1
+    }
+  
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:238:14
+      at async withHost (file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:122:5)
+      at async file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:227:5
+      at async withHome (file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:132:5)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:226:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { version: 1, hidden: [], collection: { enabled: false, selectedId: 'horon' } },
+    expected: { version: 1, hidden: [ 'a', 'b' ], collection: { enabled: false, selectedId: 'horon' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at modules/shell/test/shell.leftpanel.host.test.mjs:250:1
+✖ POST 缺省不改：只带一半只改那一半；{} / null / 数组都不动文档 (2.220765ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      collection: {
+        enabled: false,
+        selectedId: 'horon'
+      },
+  +   hidden: [],
+  -   hidden: [
+  -     'plugins'
+  -   ],
+      version: 1
+    }
+  
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:259:14
+      at async withHost (file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:122:5)
+      at async file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:252:5
+      at async withHome (file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:132:5)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:251:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { version: 1, hidden: [], collection: { enabled: false, selectedId: 'horon' } },
+    expected: { version: 1, hidden: [ 'plugins' ], collection: { enabled: false, selectedId: 'horon' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at modules/shell/test/shell.leftpanel.host.test.mjs:352:1
+✖ 旧文件兼容：缺 collection 按默认值回落；多余字段下一次写被丢弃；版本号归 1 (8.709908ms)
+  AssertionError [ERR_ASSERTION]: hidden-only 写保留读到的 collection，未知字段被丢弃
+  + actual - expected
+  
+    {
+      collection: {
+        enabled: true,
+        selectedId: 'horon'
+      },
+  +   hidden: [],
+  -   hidden: [
+  -     'a'
+  -   ],
+      version: 1
+    }
+  
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:369:14
+      at async withHost (file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:122:5)
+      at async file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:359:5
+      at async withHome (file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:132:5)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:353:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { version: 1, hidden: [], collection: { enabled: true, selectedId: 'horon' } },
+    expected: { version: 1, hidden: [ 'a' ], collection: { enabled: true, selectedId: 'horon' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at modules/shell/test/shell.leftpanel.host.test.mjs:383:1
+✖ 老文件根本没有 collection 键（collection 功能之前写的）→ 按默认开回落，再写回仍带 collection (2.81684ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      collection: {
+        enabled: false,
+        selectedId: 'schedules'
+      },
+  +   hidden: [],
+  -   hidden: [
+  -     'plugins'
+  -   ],
+      version: 1
+    }
+  
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:394:14
+      at async withHost (file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:122:5)
+      at async file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:386:5
+      at async withHome (file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:132:5)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:384:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { version: 1, hidden: [], collection: { enabled: false, selectedId: 'schedules' } },
+    expected: { version: 1, hidden: [ 'plugins' ], collection: { enabled: false, selectedId: 'schedules' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at modules/shell/test/shell.leftpanel.host.test.mjs:453:1
+✖ 并发 POST hidden 与 collection：两个字段都保留，不丢更新（bug ② 回归） (1.879081ms)
+  AssertionError [ERR_ASSERTION]: 并发写后文件必须两个字段都在
+  + actual - expected
+  
+    {
+      collection: {
+        enabled: false,
+        selectedId: 'horon'
+      },
+  +   hidden: [],
+  -   hidden: [
+  -     'plugins'
+  -   ],
+      version: 1
+    }
+  
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:474:14
+      at async withHost (file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:122:5)
+      at async file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:455:5
+      at async withHome (file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:132:5)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:454:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { version: 1, hidden: [], collection: { enabled: false, selectedId: 'horon' } },
+    expected: { version: 1, hidden: [ 'plugins' ], collection: { enabled: false, selectedId: 'horon' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at modules/shell/test/shell.leftpanel.host.test.mjs:480:1
+✖ store 层并发 patch：串行合并，后一个读到前一个的结果 (3.065623ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   'plugins'
+  - ]
+  
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:487:12
+      at async withHome (file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:132:5)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:481:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ 'plugins' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at modules/shell/test/shell.leftpanel.host.test.mjs:498:1
+✖ store：读盘后 hidden-only write 保留 collection；write 兼容旧签名；文件路径固定 (2.272555ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      collection: {
+        enabled: false,
+        selectedId: 'plugins'
+      },
+  +   hidden: [],
+  -   hidden: [
+  -     'schedules'
+  -   ],
+      version: 1
+    }
+  
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:510:12
+      at async withHome (file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:132:5)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:499:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { version: 1, hidden: [], collection: { enabled: false, selectedId: 'plugins' } },
+    expected: { version: 1, hidden: [ 'schedules' ], collection: { enabled: false, selectedId: 'plugins' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at modules/shell/test/shell.leftpanel.host.test.mjs:522:1
+✖ store：一次写失败不毒化串行链，后续写照常成功 (4.116333ms)
+  AssertionError [ERR_ASSERTION]: 失败后链仍可用，下一次写成功
+  + actual - expected
+  
+  + []
+  - [
+  -   'b'
+  - ]
+  
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:533:12
+      at async withHome (file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:132:5)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/sh3a/modules/shell/test/shell.leftpanel.host.test.mjs:523:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ 'b' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

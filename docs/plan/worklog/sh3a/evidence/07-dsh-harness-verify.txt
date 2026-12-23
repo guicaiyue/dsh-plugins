@@ -1,0 +1,119 @@
+
+ NX   Running target verify for project dsh-harness and 10 tasks it depends on:
+
+
+✔  nx run workspace-tools:deps
+✔  nx run workspace-tools:dsh-compat
+✔  nx run workspace-tools:mobile-runtime
+
+> nx run dsh-harness:"manifest:check"
+
+> node tools/harness-manifest/generate.mjs --check
+
+(node:3611856) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+harness-manifest:check ok（cordis.patch.yml / package.json exports+files / src/generated/modules.ts 均与模块清单一致）
+
+> nx run dsh-harness:build
+
+> node tools/harness-manifest/build.mjs
+
+(node:3611873) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3611884) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[34mℹ[39m [34mtsdown v0.23.10[39m powered by [33mrolldown v1.5.0[39m
+[34mℹ[39m config file: [4m/home/xirizhi/work/worktrees/dsh-plugins/sh3a/packages/dsh-harness/tsdown.host.config.mjs[24m 
+[34mℹ[39m entry: [34msrc/index.ts, ../../modules/memory/src/host/index.ts, ../../modules/shell/src/host/index.ts, ../../modules/shell/src/host/leftpanel.ts[39m
+[34mℹ[39m target: [34mes2022[39m
+[34mℹ[39m tsconfig: [34mtsconfig.json[39m
+[34mℹ[39m Build start
+[34mℹ[39m [2mlib/[22m[1mmodules/shell/leftpanel.js[22m      [2m23.57 kB[22m [2m│ gzip:  9.17 kB[22m
+[34mℹ[39m [2mlib/[22m[1mindex.js[22m                        [2m 7.09 kB[22m [2m│ gzip:  3.06 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/shell/shell.js[22m          [2m 6.25 kB[22m [2m│ gzip:  3.01 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/memory/memory.js[22m        [2m 1.14 kB[22m [2m│ gzip:  0.78 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/shell/leftpanel.js.map  [2m60.05 kB[22m [2m│ gzip: 19.43 kB[22m
+[34mℹ[39m [2mlib/[22mindex.js.map                    [2m14.52 kB[22m [2m│ gzip:  5.10 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/shell/shell.js.map      [2m10.83 kB[22m [2m│ gzip:  4.45 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/memory/memory.js.map    [2m 2.06 kB[22m [2m│ gzip:  1.16 kB[22m
+[34mℹ[39m 8 files, total: 125.49 kB
+[32m✔[39m Build complete in [32m75ms[39m
+(node:3611967) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[34mℹ[39m [34mtsdown v0.23.10[39m powered by [33mrolldown v1.5.0[39m
+[34mℹ[39m config file: [4m/home/xirizhi/work/worktrees/dsh-plugins/sh3a/packages/dsh-harness/tsdown.client.config.mjs[24m 
+[34mℹ[39m entry: [34msrc/client/entry.tsx[39m
+[34mℹ[39m target: [34mes2022[39m
+[34mℹ[39m tsconfig: [34mtsconfig.json[39m
+[34mℹ[39m Build start
+[34mℹ[39m [2mdist/[22m[1mclient.js[22m                       [2m  5.80 kB[22m [2m│ gzip:  2.64 kB[22m
+[34mℹ[39m [2mdist/[22mclient.DesignSystemPage.js.map  [2m801.98 kB[22m [2m│ gzip: 51.70 kB[22m
+[34mℹ[39m [2mdist/[22mclient.DesignSystemPage.js      [2m214.25 kB[22m [2m│ gzip: 29.31 kB[22m
+[34mℹ[39m [2mdist/[22mclient.js.map                   [2m 17.09 kB[22m [2m│ gzip:  4.57 kB[22m
+[34mℹ[39m [2mdist/[22mclient.MemoryPage.js.map        [2m  3.33 kB[22m [2m│ gzip:  1.04 kB[22m
+[34mℹ[39m [2mdist/[22mclient.MemoryPage.js            [2m  1.61 kB[22m [2m│ gzip:  0.86 kB[22m
+[34mℹ[39m 6 files, total: 1.04 MB
+[32m✔[39m Build complete in [32m56ms[39m
+harness build ok: lib/index.js + 3 个模块行入口；dist 入口 client.js + 块 client.DesignSystemPage.js, client.MemoryPage.js；页面 2 个，require.async 2 处
+
+> nx run dsh-harness:typecheck
+
+> node tools/harness-manifest/typecheck.mjs
+
+(node:3612176) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔  nx run workspace-tools:selftest
+
+> nx run dsh-harness:test
+
+> node --test tools/harness-manifest/test packages/dsh-harness/test
+
+(node:3612356) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3612364) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 根行导出与注册：提供 harness kernel，注册匿名只读注册表路由 [90m(1.134073ms)[39m[39m
+[32m✔ 行状态：全部活跃 → 生成表里的行与模块都在；路由响应是 no-store JSON [90m(1.109128ms)[39m[39m
+[32m✔ 关掉 shell 行：activeModules 只剩其它模块；根行与其它行照常 [90m(0.30781ms)[39m[39m
+[32m✔ 关掉根行：模块行的 activeModules 照常，但 kernel 自检报根行不在活跃行里 [90m(0.286438ms)[39m[39m
+[32m✔ 行缺失 / 服务缺失 / 非 ACTIVE 状态：adopt 正确的判定 [90m(0.264872ms)[39m[39m
+[32m✔ 生成表里每一行都进 activeRowNames（加一行模块后自动覆盖，不写死清单） [90m(0.19714ms)[39m[39m
+[32m✔ 模块宿主行各自注册匿名信息路由（证明补丁行真的装上了宿主入口） [90m(0.353403ms)[39m[39m
+(node:3612365) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 浏览器端只有一个入口模块：client.js 是唯一不带 chunk 的产物 [90m(2.621052ms)[39m[39m
+[32m✔ 每个页面各占一个按需块，入口用 require.async 引用且不含页面专有内容 [90m(2.505656ms)[39m[39m
+[32m✔ 产物没有打进第二份 React，React 从宿主模块表 require [90m(0.935024ms)[39m[39m
+(node:3612366) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 合法清单：按目录名排序、字段归一化 [90m(2.371856ms)[39m[39m
+[32m✔ 校验：id 与目录不一致、重复 key、缺文件、重名组件都报出来 [90m(1.039237ms)[39m[39m
+[32m✔ 校验：空 hostRows、重复 subpath / 行 id、越界路径、未知字段 [90m(0.45853ms)[39m[39m
+[32m✔ 生成：patch 有根行 + 模块行（行名统一 dsh-harness/<subpath>），exports/files 正确 [90m(1.906403ms)[39m[39m
+[32m✔ --check：没生成时报缺失；生成后通过；改了清单不重生成必须失败并指出文件 [90m(4.214547ms)[39m[39m
+[32m✔ --check 能抓到 package.json 被手改 exports [90m(0.742183ms)[39m[39m
+[34mℹ tests 16[39m
+[34mℹ suites 0[39m
+[34mℹ pass 16[39m
+[34mℹ fail 0[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 102.805019[39m
+harness typecheck ok: packages/dsh-harness/tsconfig.json
+harness typecheck ok: modules/memory/tsconfig.json
+harness typecheck ok: modules/shell/tsconfig.json
+✔  nx run workspace-tools:boundaries
+✔  nx run dsh-api:verify
+
+
+
+ NX   Successfully ran target verify for project dsh-harness and 10 tasks it depends on
+
+
+Output of 6 successful tasks were not shown. Run with --verbose or --output-style=static to see it.
+
+  Run duration:      16.7s
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     16.5s (3 tasks)
+  Recoverable time:  213ms (1% of the run)
