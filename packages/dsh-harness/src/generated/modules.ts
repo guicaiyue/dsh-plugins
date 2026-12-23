@@ -43,4 +43,4 @@ export const MODULES: readonly HarnessModule[] = [
   {"id":"shell","name":"Shell","description":"外壳模块：驾驶舱「设计系统」陈列页（cockpit.page key design-system，order 5）与 dsh-design skill；设计数据与 .ds-* kit 在共享件 @dsh-harness/ui（libs/ui）。","dir":"modules/shell","rows":["harness-shell"],"rowNames":["dsh-harness/shell"],"pages":[{"slot":"cockpit.page","key":"design-system","label":"设计系统","order":5,"component":"src/client/DesignSystemPage.tsx","export":"DesignSystemPage"}]},
 ]
 
-export const CLIENT_INJECT: readonly string[] = ["slots"]
+export const CLIENT_INJECT: readonly string[] = ["slots","locale"]

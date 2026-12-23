@@ -31,12 +31,12 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 122,
+    "total": 128,
     "counts": {
       "service": 27,
       "inject": 36,
       "event": 13,
-      "slot": 36,
+      "slot": 42,
       "page": 10
     }
   },
@@ -510,6 +510,20 @@
     {
       "kind": "slot",
       "name": "cockpit.page",
+      "file": "modules/shell/src/client/cockpit/cockpit.tsx",
+      "line": 164,
+      "via": "PAGE_SLOT"
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "modules/shell/src/client/cockpit/cockpit.tsx",
+      "line": 311,
+      "via": "PAGE_SLOT"
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
       "file": "packages/dsh-archify-projects/src/client/entry.tsx",
       "line": 50
     },
@@ -668,6 +682,18 @@
     {
       "kind": "slot",
       "name": "main",
+      "file": "modules/shell/src/client/cockpit/cockpit.tsx",
+      "line": 296
+    },
+    {
+      "kind": "slot",
+      "name": "main",
+      "file": "modules/shell/src/client/cockpit/cockpit.tsx",
+      "line": 299
+    },
+    {
+      "kind": "slot",
+      "name": "main",
       "file": "packages/dsh-cockpit/client.js",
       "line": 251
     },
@@ -700,6 +726,18 @@
       "name": "settings.section",
       "file": "packages/dsh-leftpanel/client/client.js",
       "line": 1560
+    },
+    {
+      "kind": "slot",
+      "name": "sidebar.panellist",
+      "file": "modules/shell/src/client/cockpit/cockpit.tsx",
+      "line": 286
+    },
+    {
+      "kind": "slot",
+      "name": "sidebar.panellist",
+      "file": "modules/shell/src/client/cockpit/cockpit.tsx",
+      "line": 288
     },
     {
       "kind": "slot",

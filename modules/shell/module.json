@@ -22,6 +22,6 @@
   ],
   "client": {
     "slot": "cockpit.page",
-    "inject": ["slots"]
+    "inject": ["slots", "locale"]
   }
 }

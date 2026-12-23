@@ -85,6 +85,44 @@ function virtualPages() {
 }
 
 /**
+ * 内存里的虚拟模块 `virtual:harness-client-modules`：把每个模块的**非页面**浏览器贡献
+ * （约定 `modules/<id>/src/client/install.ts` 导出 `install(ctx)`，例如驾驶舱）静态收进入口。
+ *
+ * 为什么必须有这条通道：一个包只能有一个浏览器入口（M0 V1），而 `type:app` 不许静态 import
+ * `type:module`；清单的 `pages` 又只收「页面」（每页拆一个按需块，`bundle.test.mjs` 按它数
+ * `require.async` 的次数）。驾驶舱是页面容器而不是页，所以走这个构建期虚拟模块，
+ * 由入口按生成的 `MODULES` 顺序调用各模块的 `install(ctx)`。
+ *
+ * 只读文件系统，不 import 模块源码；没写 `src/client/install.ts` 的模块直接跳过。
+ */
+function virtualModuleClients() {
+  const VIRTUAL_ID = '\0virtual:harness-client-modules'
+  return {
+    name: 'dsh-harness-virtual-clients',
+    resolveId(id) {
+      if (id === 'virtual:harness-client-modules') return VIRTUAL_ID
+      return null
+    },
+    load(id) {
+      if (id !== VIRTUAL_ID) return null
+      const entries = readModules()
+        .map(({ dir, manifest }) => ({
+          id: manifest.id,
+          file: path.join(modulesRoot, dir, 'src/client/install.ts'),
+        }))
+        .filter((entry) => typeof entry.id === 'string' && fs.existsSync(entry.file))
+      const lines = entries.map((entry, index) => `import * as client${index} from ${JSON.stringify(entry.file)}`)
+      lines.push('export const moduleClients = {')
+      for (const [index, entry] of entries.entries()) {
+        lines.push(`  ${JSON.stringify(entry.id)}: client${index},`)
+      }
+      lines.push('}', '')
+      return lines.join('\n')
+    },
+  }
+}
+
+/**
  * DSH 模块加载壳 + require.async 改写。
  *
  * 守卫口径（M0 检查确认的修法）：只在「某个动态块一次都没被改写」时报错。
@@ -147,5 +185,5 @@ export default defineConfig({
     entryFileNames: 'client.js',
     chunkFileNames: 'client.[name].js',
   },
-  plugins: [virtualPages(), dshModuleLoader()],
+  plugins: [virtualPages(), virtualModuleClients(), dshModuleLoader()],
 })
