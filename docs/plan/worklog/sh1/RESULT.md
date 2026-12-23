@@ -9,7 +9,7 @@ order 5）+ `dsh-design` skill，并补齐 `mod-shell:verify`（15 条）。设�
 两条都记在 `BLOCKED.md` 第 1、2 条，不是 SH1 引入的新问题（第 1 条）或不是产物出错（第 2 条）。
 
 - 工作树：`/home/xirizhi/work/worktrees/dsh-plugins/sh1`，分支 `wp/sh1`，基于 `refactor/harness` `f843ff6`。
-- 提交：`149b125`（搬：`libs/ui`）+ `fbbb6de`（改：`modules/shell` 设计系统页 + skill + verify + worklog）。
+- 提交：`149b125`（搬：`libs/ui`）+ `dbcfa02`（改：`modules/shell` 设计系统页 + skill + verify + worklog；本文件的哈希引用由随后的 `docs(SH1)` 提交补齐）。
 - 只改了允许的路径：`libs/ui/**`、`modules/shell/**`、`packages/dsh-harness/src/generated/modules.ts`
   （`manifest:write` 生成）、`docs/plan/worklog/sh1/**`。旧包 `packages/dsh-design-system/**`
   一个字节没动（`git diff --stat` 里没有它）；没碰 `tools/generators/**`、`skills/harness/SKILL.md`、
@@ -251,12 +251,13 @@ $ ss -ltnp | grep 13191
 
 ```
 $ git log --oneline -2
-fbbb6de feat(SH1): 外壳模块换成设计系统页（页面 key design-system）+ dsh-design skill + verify
+dbcfa02 feat(SH1): 外壳模块换成设计系统页（页面 key design-system）+ dsh-design skill + verify
 149b125 feat(SH1): 设计系统共享件搬进 libs/ui（Nx ui / @dsh-harness/ui）
 ```
 
-- 两次提交按 M2-RULES：`149b125` = 搬（旧代码原样进 `libs/ui`，测试跟着搬并全绿），
-  `fbbb6de` = 改（`modules/shell` 换成真页面 + skill + verify + 测试 + worklog）。
+- 两次实质提交按 M2-RULES：`149b125` = 搬（旧代码原样进 `libs/ui`，测试跟着搬并全绿），
+  `dbcfa02` = 改（`modules/shell` 换成真页面 + skill + verify + 测试 + worklog）；
+  之后一个 `docs(SH1)` 提交只把本文里的提交号从 amend 前的短哈希改成最终值（代码零改动）。
 - `git status --porcelain | wc -l` → 0（见最后一条消息的现场）。
 - 没有 push、没有打标签、没有全局安装；`pnpm-lock.yaml` 零改动（`libs/ui` 无依赖，pnpm
   没有新增 importer 条目）。
