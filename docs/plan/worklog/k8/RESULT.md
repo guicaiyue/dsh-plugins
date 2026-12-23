@@ -378,3 +378,206 @@ inventory:check ok
   `tools/README.md` 补「例外」一句（BLOCKED §3）。
 - `pnpm -s agent:context skills/harness/SKILL.md` 实测：`0 个 skill`（skill 发现只进 Nx 项目根，
   见 BLOCKED §5）；`tools/generators/README.md` 与 `modules/*/AGENTS.md` 模板里都指到了这份 skill。
+
+---
+
+# 第二轮（回应 K8 检查 `docs/plan/checks/k8/CHECK.md`）
+
+- 先 `git merge refactor/harness`（`45ee13c`；基线已扩到 **10 包 1021** = 八旧包 902 + `kernel` 104 + `dsh-harness` 15，
+  `.npmrc` 与 `tools/generators` 的 lockfile importer 都在了）
+- 实现提交：`5654cfd`（`fix(K8): 合入集成分支后加模块不再让门禁红（kernel 期望/接口清单/bundle 断言/skill 口径）`）
+- 结果提交：本文件所在提交
+- 地界：按主会话第二轮的点名，改了 `packages/dsh-harness/test/kernel.test.mjs`、
+  `tools/harness-manifest/test/bundle.test.mjs`；生成器现在会写 `libs/dsh-api/api-inventory.json` + `dsh-api.md`。
+  其余 `tools/baseline/`、`tools/agent/`、`libs/dsh-api/scripts/`、根配置、锁文件一个字节没动（详见 BLOCKED §6）。
+
+## 改了什么（逐条对检查意见）
+
+| # | 检查意见 | 改法 |
+| --- | --- | --- |
+| 1 | `add-module` 后 `dsh-harness:test` 红（`kernel.test.mjs:97`/`:142` 写死 `ROOT`/`SHELL`/`MEMORY`） | `kernel.test.mjs` 的期望一律从 `src/generated/modules.ts` 的 `HOST_ROWS`/`MODULES`/`ROOT_ROW` 推导；夹具由生成表拼（`ALL_ROWS`）；`missingRowNames` 用「生成表里没给的那几行」算；新增一条「生成表里每一行都进 activeRowNames（加一行模块后自动覆盖，不写死清单）」+ 反向（漏一行必须点名）。6 → 7 条 |
+| 2 | `add-module` 后 `dsh-api:inventory:check` 红（inject 36→37） | `tools/generators/lib/harness.mjs` 新增 `writeInventory()`：`node libs/dsh-api/scripts/inventory.mjs --write`。`add-module` / `add-page` / `remove-module` 的 callback 在 `generate.mjs` 之后都跑它；`--dry-run` 不跑（Nx 不执行 callback）。README / SKILL 写明 |
+| 3 | `bundle.test.mjs` 只认 `require("react")` | 放宽成 `require("react")` **或** `require("react/jsx-runtime")` 任一（注释写明：用 hook 的块取前者，纯 JSX 的块取后者，都是宿主模块表给的） |
+| 4 | SKILL 三处不准 | ① 基线：8 包 902 → **10 包 1021**（八旧包 902 + kernel 104 + dsh-harness 15），并说明 `dsh-harness`/`kernel` 在棘轮里、`mod-*` 不在；② 页面基线：改成「K13 只装八个旧包（`start-dsh.mjs` 的 `PACKAGES`）+ `page-catalog.mjs` 要手写条目 → 生成的新页面**不在**那套基线里，`K13_UPDATE_BASELINE=1` 也录不到，等 M2」；③ 门禁名：`tools:selftest` → `workspace-tools:selftest`，7 道门禁写全名 |
+| 5 | 另两处小口径（CHECK §8） | `data-harness-page` 的注释改成「模块自己的测试按它找根元素；K13 的 Playwright 不看这个属性；shell/memory 单页用模块 id」；`add-page` 收尾提示改成「mod-`<id>` 不在 10 包基线里，测试数不变；新页面不在 K13 页面基线里」 |
+| 6 | drill 补闸 + 还原比对 + TMPDIR | 演练补 `dsh-harness:test`、`dsh-api:verify`（加模块后/加页面后/删除后各一遍）；收尾比对 5 个生成物 sha256（三份装配产物 + 接口清单两份）；`--reverse` 副本强制落 `/tmp`（`$HOME` 下会被 dsh-horon 隔离测试假红） |
+
+## 验收：集成分支上 `add-module probe` → 五道闸全绿
+
+```
+$ pnpm -s nx g tools:add-module probe
+CREATE modules/probe/{module.json,project.json,tsconfig.json,README.md,AGENTS.md}
+CREATE modules/probe/src/host/index.ts, modules/probe/src/client/ProbePage.tsx
+CREATE modules/probe/test/probe.{module,host}.test.mjs
+harness-manifest: 已重写 3 个文件
+  - packages/dsh-harness/cordis.patch.yml
+  - packages/dsh-harness/package.json
+  - packages/dsh-harness/src/generated/modules.ts
+dsh-api inventory: 123 uses / 51 names (uses: service 27, inject 37, event 13, slot 36, page 10; …)
+inventory:write ok: libs/dsh-api/api-inventory.json, libs/dsh-api/dsh-api.md
+# exit=0
+
+$ pnpm -s nx run dsh-harness:manifest:check
+harness-manifest:check ok（… 均与模块清单一致）                                   # exit=0
+
+$ pnpm -s nx run mod-probe:verify --outputStyle=static
+ℹ tests 4   ℹ pass 4   ℹ fail 0                                                  # exit=0
+
+$ pnpm -s nx run dsh-harness:build --outputStyle=static
+harness build ok: lib/index.js + 3 个模块行入口；dist 入口 client.js + 块 client.MemoryPage.js,
+client.ProbePage.js, client.ShellPage.js；页面 3 个，require.async 3 处                 # exit=0
+
+$ pnpm -s nx run dsh-harness:test --outputStyle=static
+ℹ tests 16   ℹ pass 16   ℹ fail 0        # 7 条 kernel（含新覆盖）+ 9 条浏览器产物/清单检查  # exit=0
+
+$ pnpm -s nx run dsh-api:verify --outputStyle=static
+inventory:check ok                                                               # exit=0
+
+$ pnpm agent:verify
+agent:verify → OK
+摘要: 7/7 道门禁通过；10 个包 1022 个测试（fail=0, skipped=0）
+  gate         nx-verify  — exit=0 · 10 个包 · 1022 tests / 0 fail / 0 skip / 0 todo / 0 cancelled · 28.1s
+  package      dsh-harness  — tests=16 · 基线 15，+1（基线可更新）
+  package      kernel  — tests=104 · 基线 104
+  baseline     [info] tools/baseline/verify-baseline.json  — 当前实际合计 1022 · 基线文件记的是 1021 ·
+               1 个包实际数大于基线（dsh-harness 15→16） · 数字只许长不许退：比基线多即通过，基线 JSON 可另行重录
+EXIT=0
+```
+
+**数字口径**：`mod-probe` 的 4 条测试**不在** `agent:verify` 的棘轮范围里（`mod-*` 还没进基线），
+所以 `agent:verify` 看到的是 10 包 **1022** = 1021 + 新增的 1 条 kernel 用例，**不是 1025**。
+`dsh-harness` 16 > 基线 15 → 通过并提示「基线可更新」（主会话重录即可，K8 不动 `tools/baseline/`）。
+
+## 验收：`add-page probe probe-page` → 仍全绿
+
+```
+$ pnpm -s nx g tools:add-page probe probe-page
+CREATE modules/probe/src/client/ProbePagePanel.tsx
+CREATE modules/probe/test/probe-page.page.test.mjs
+UPDATE modules/probe/module.json
+harness-manifest: 已重写 1 个文件  - packages/dsh-harness/src/generated/modules.ts
+inventory:write ok: libs/dsh-api/api-inventory.json, libs/dsh-api/dsh-api.md
+# exit=0
+
+$ pnpm -s nx run mod-probe:verify --outputStyle=static      → ℹ tests 6 / pass 6 / fail 0        # exit=0
+$ pnpm -s nx run dsh-harness:build --outputStyle=static     → 4 个页面块（+ client.ProbePagePanel.js），require.async 4 处 # exit=0
+$ pnpm -s nx run dsh-harness:test --outputStyle=static      → ℹ tests 16 / pass 16 / fail 0      # exit=0
+$ pnpm -s nx run dsh-api:verify --outputStyle=static        → inventory:check ok                 # exit=0
+$ pnpm agent:verify                                          → 7/7 · 10 包 1022                    # exit=0
+```
+
+## 验收：`remove-module probe` → 恢复，五个生成物逐字节回到 HEAD
+
+```
+$ pnpm -s nx g tools:remove-module probe
+DELETE modules/probe
+harness-manifest: 已重写 3 个文件 …
+dsh-api inventory: 122 uses / 51 names (uses: service 27, inject 36, …)
+inventory:write ok: libs/dsh-api/api-inventory.json, libs/dsh-api/dsh-api.md
+# exit=0
+
+$ for f in packages/dsh-harness/cordis.patch.yml packages/dsh-harness/package.json \
+           packages/dsh-harness/src/generated/modules.ts \
+           libs/dsh-api/api-inventory.json libs/dsh-api/dsh-api.md; do
+    a=$(git show HEAD:$f | sha256sum | cut -d' ' -f1); b=$(sha256sum $f | cut -d' ' -f1)
+    [ "$a" = "$b" ] && echo "同 $f" || echo "差 $f"; done
+同 packages/dsh-harness/cordis.patch.yml
+同 packages/dsh-harness/package.json
+同 packages/dsh-harness/src/generated/modules.ts
+同 libs/dsh-api/api-inventory.json
+同 libs/dsh-api/dsh-api.md
+
+$ pnpm -s nx run dsh-harness:manifest:check   → harness-manifest:check ok       # exit=0
+$ pnpm -s nx run dsh-harness:build            → 2 个模块行入口 / 2 个页面块       # exit=0
+$ pnpm -s nx run dsh-harness:test             → ℹ tests 16 / pass 16 / fail 0    # exit=0
+$ pnpm -s nx run dsh-api:verify               → inventory:check ok               # exit=0
+$ pnpm agent:verify                           → 7/7 · 10 包 1022                 # exit=0
+```
+
+## 红 → 绿（第二轮的三个「必须修」）
+
+原始输出在 `evidence/round2-red-green.txt`。
+
+### 1) kernel 期望写死 → 红，改从生成表推导 → 绿
+
+```
+# 用 HEAD 版 kernel.test.mjs + 已经生成 probe 的产物
+$ node --test packages/dsh-harness/test
+✖ 行状态：全部活跃 → 三个行都在、两个模块都活跃；路由响应是 no-store JSON
+✖ 行缺失 / 服务缺失 / 非 ACTIVE 状态：adopt 正确的判定
+ℹ tests 6   ℹ pass 4   ℹ fail 2
+    actual: [ 'dsh-harness/probe' ],                     expected: []
+    actual: [ 'dsh-harness/memory', 'dsh-harness/probe' ], expected: [ 'dsh-harness/memory' ]
+旧 kernel.test 退出码: 1
+
+# 换成修后的（期望从 HOST_ROWS / MODULES 推导）
+$ node --test packages/dsh-harness/test
+ℹ tests 7   ℹ pass 7   ℹ fail 0
+新 kernel.test 退出码: 0
+```
+
+### 2) 接口清单没跟着写 → 红，生成器跑 `--write` → 绿
+
+```
+# probe 还在，把生成器代写的清单回退到 HEAD
+$ node libs/dsh-api/scripts/inventory.mjs --check
+    - 期望:     "total": 123,        + 实际:     "total": 122,
+    - 期望: - 使用处总数：**123**（… inject 37 …）   + 实际: - 使用处总数：**122**（… inject 36 …）
+inventory:check FAILED                       inventory --check 退出码: 1
+
+$ node libs/dsh-api/scripts/inventory.mjs --write      # 生成器 callback 里跑的就是这句
+inventory:write ok: libs/dsh-api/api-inventory.json, libs/dsh-api/dsh-api.md
+$ node libs/dsh-api/scripts/inventory.mjs --check
+inventory:check ok                           inventory --check 退出码: 0
+```
+
+### 3) bundle 的 React 断言 → 旧断言红、放宽后绿（同一份 dist）
+
+```
+# 把 probe 的页面临时改成纯 JSX（不 import useState）
+$ pnpm -s nx run dsh-harness:build --outputStyle=static
+$ grep -ao 'require("react[^"]*")' packages/dsh-harness/dist/client.ProbePagePanel.js | sort -u
+require("react/jsx-runtime")
+
+# 旧断言（只认 require("react")）：
+$ node --test tools/harness-manifest/test
+✖ 产物没有打进第二份 React，React 从宿主模块表 require
+ℹ tests 9   ℹ pass 8   ℹ fail 1
+  AssertionError: client.ProbePagePanel.js 应该从宿主模块表取 React
+
+# 放宽后（react 或 react/jsx-runtime 任一）：
+$ node --test tools/harness-manifest/test
+ℹ tests 9   ℹ pass 9   ℹ fail 0
+```
+
+（生成器模板的页面用 `useState`，所以 `add-module` 出来的块两个 `require` 都有；
+这条放宽是为手写的、只用 JSX 的页面兜底。）
+
+## 反向验证（棘轮）重跑
+
+`evidence/reverse-round2.txt`：副本里 `mod-probe` 补进基线（`expectedPerPackage['mod-probe']=4`、合计 **1025**）→
+删掉 `probe.host.test.mjs` → `agent:verify` exit 1：
+`摘要: 6/7 道门禁通过；11 个包 1024 个测试…；未通过：nx-verify` /
+`[baseline-regression] (nx-verify) mod-probe: 测试数 2 < 基线期望 4（少了 2 个）` → 还原 → exit 0。
+工作树的基线文件没动（`mod-*` 入棘轮是主会话 M2 的事，BLOCKED §1）。
+
+## 演练脚本重跑
+
+```
+$ node tools/generators/drill.mjs
+✔ add-module --dry-run / dry-run 不落盘 / add-module
+✔ manifest:check / mod-probe:verify / dsh-harness:build / dsh-harness:test / dsh-api:verify / agent:verify（模块后）
+✔ add-page probe-page → manifest:check / dsh-harness:build / dsh-harness:test / dsh-api:verify / agent:verify（加页面后）
+✔ remove-module → manifest:check / dsh-harness:build / dsh-harness:test / dsh-api:verify / agent:verify（删除后）
+✔ 演练后仓库回到干净状态 — modules/probe 已删除
+✔ 三份装配产物 + 接口清单逐字节回到原值 — 5 个文件 sha256 与演练前相同
+[drill] 用时 60.6s
+[drill] 结论：全部通过                                    # exit=0
+```
+
+## 收尾核对
+
+- `git status --porcelain | wc -l` = **0**（第二轮提交之后）
+- 没启动 DSH、没连 127.0.0.1:13080 / :3080、没读写 `~/.dsh`、没碰 `dsh-dev`、没 `git push`、没全局安装。
+- 起的进程全是同步 `pnpm` / `node`；`--reverse` 的 `/tmp/k8-reverse-*` 副本由脚本自己删掉（输出里可见「已删除副本」），
+  收尾 `pgrep -af "dsh web|tools/generators/drill|node --test"` 无匹配；`ss -ltn` 无 13187/13189。

@@ -1,0 +1,112 @@
+# 第二轮（回应 K8 检查）：两条红 → 绿
+
+集成分支：`refactor/harness`（`45ee13c`，基线 10 包 1021）。下面都在合并后的工作树里跑，
+收尾已删掉 `modules/probe`、五个生成物逐字节回到 HEAD（`git status` 里没有它们）。
+
+## 1) `dsh-harness:test`：旧 kernel 期望（写死 3 行 / 2 模块）→ 红
+
+```
+$ pnpm -s nx g tools:add-module probe            # exit=0（生成器代写装配产物 + 接口清单）
+$ cp <HEAD 版 kernel.test.mjs> packages/dsh-harness/test/kernel.test.mjs
+$ pnpm -s nx run dsh-harness:build --outputStyle=static >/dev/null
+$ node --test packages/dsh-harness/test
+✖ 行状态：全部活跃 → 三个行都在、两个模块都活跃；路由响应是 no-store JSON
+✖ 行缺失 / 服务缺失 / 非 ACTIVE 状态：adopt 正确的判定
+ℹ tests 6
+ℹ pass 4
+ℹ fail 2
+✖ failing tests:
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    actual: [ 'dsh-harness/probe' ],
+    expected: []
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    actual: [ 'dsh-harness/memory', 'dsh-harness/probe' ],
+    expected: [ 'dsh-harness/memory' ]
+旧 kernel.test 退出码: 1
+```
+
+（与 `docs/plan/checks/k8/CHECK.md` §7 报的完全一致：`kernel.test.mjs:97` 与 `:142` 的期望写死。）
+
+## 2) `dsh-harness:test`：期望从 `src/generated/modules.ts` 的 `HOST_ROWS`/`MODULES` 推导 → 绿
+
+```
+$ cp <修后的 kernel.test.mjs> packages/dsh-harness/test/kernel.test.mjs
+$ pnpm -s nx run dsh-harness:build --outputStyle=static >/dev/null
+$ node --test packages/dsh-harness/test
+ℹ tests 7
+ℹ pass 7
+ℹ fail 0
+新 kernel.test 退出码: 0
+```
+
+（7 条 = 原来 6 条 + 新增「生成表里每一行都进 activeRowNames（加一行模块后自动覆盖，不写死清单）」；
+`dsh-harness:test` 合计 15 → 16 条，`agent:verify` 里显示「基线 15，+1（基线可更新）」。）
+
+## 3) `dsh-api:inventory:check`：清单没跟着重写 → 红
+
+```
+$ git checkout -- libs/dsh-api/api-inventory.json libs/dsh-api/dsh-api.md   # probe 还在，把生成器代写的清单回退
+$ node libs/dsh-api/scripts/inventory.mjs --check
+    - 期望:     "total": 123,
+    + 实际:     "total": 122,
+    - 期望: - 使用处总数：**123**（service 27 · inject 37 · event 13 · slot 36 · page 10）
+    + 实际: - 使用处总数：**122**（service 27 · inject 36 · event 13 · slot 36 · page 10）
+inventory:check FAILED
+inventory --check 退出码: 1
+```
+
+## 4) `dsh-api:inventory:check`：生成器 callback 里跑 `--write` → 绿
+
+```
+$ node libs/dsh-api/scripts/inventory.mjs --write
+dsh-api inventory: 123 uses / 51 names (uses: service 27, inject 37, event 13, slot 36, page 10; …); roots=packages,modules,libs
+inventory:write ok: libs/dsh-api/api-inventory.json, libs/dsh-api/dsh-api.md
+$ node libs/dsh-api/scripts/inventory.mjs --check
+inventory:check ok
+inventory --check 退出码: 0
+```
+
+## 5) `bundle.test.mjs` 的 React 断言：旧断言在「不用 hook 的页面」上 → 红
+
+```
+# 把 modules/probe/src/client/ProbePagePanel.tsx 临时改成纯 JSX（不 import useState）
+$ pnpm -s nx run dsh-harness:build --outputStyle=static          # exit=0
+$ grep -ao 'require("react[^"]*")' packages/dsh-harness/dist/client.ProbePagePanel.js | sort -u
+require("react/jsx-runtime")
+# 把断言临时改回旧写法（只认 require("react"）：
+$ node --test tools/harness-manifest/test
+✖ 产物没有打进第二份 React，React 从宿主模块表 require
+ℹ tests 9
+ℹ pass 8
+ℹ fail 1
+  AssertionError [ERR_ASSERTION]: client.ProbePagePanel.js 应该从宿主模块表取 React
+```
+
+## 6) 放宽成「`react` 或 `react/jsx-runtime` 任一即可」→ 绿
+
+```
+$ node --test tools/harness-manifest/test
+ℹ tests 9
+ℹ pass 9
+ℹ fail 0
+```
+
+（同一份产物、同一份 dist：只改断言就红转绿；生成器模板里的页面用 `useState`，
+所以 `add-module` 出来的页面块两者都有 `require`，这条放宽是为「只用 JSX 的页面」兜底。）
+
+## 7) 删掉 `modules/probe` 后：五个生成物逐字节回到 HEAD
+
+```
+$ pnpm -s nx g tools:remove-module probe          # exit=0
+$ for f in packages/dsh-harness/cordis.patch.yml packages/dsh-harness/package.json \
+           packages/dsh-harness/src/generated/modules.ts \
+           libs/dsh-api/api-inventory.json libs/dsh-api/dsh-api.md; do
+    a=$(git show HEAD:$f | sha256sum | cut -d' ' -f1); b=$(sha256sum $f | cut -d' ' -f1)
+    [ "$a" = "$b" ] && echo "同 $f" || echo "差 $f"
+  done
+同 packages/dsh-harness/cordis.patch.yml
+同 packages/dsh-harness/package.json
+同 packages/dsh-harness/src/generated/modules.ts
+同 libs/dsh-api/api-inventory.json
+同 libs/dsh-api/dsh-api.md
+```

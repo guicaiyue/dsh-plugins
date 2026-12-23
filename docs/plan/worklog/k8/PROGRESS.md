@@ -1,13 +1,30 @@
 # K8 进度（生成器与规矩：加模块、加页面）
 
-工作树 `~/work/worktrees/dsh-plugins/k8`，分支 `wp/k8`（基于 `refactor/harness` `32d1e44`，已含 K1–K7、K9–K13）。
+工作树 `~/work/worktrees/dsh-plugins/k8`，分支 `wp/k8`（第一轮基于 `refactor/harness` `32d1e44`；
+第二轮已 `git merge refactor/harness` 到 `45ee13c`，基线 10 包 1021）。
 
-## 当前状态：一轮做完，六项验收全过（验收 5 的红→绿是在副本里补基线后演示的，见 BLOCKED §1）
+## 第二轮（回应 K8 检查 `docs/plan/checks/k8/CHECK.md`）：合入集成分支后加模块不再红
+
+| 提交 | 内容 |
+| --- | --- |
+| `5654cfd` | kernel 期望从生成表推导（+1 条覆盖用例）、生成器代跑 `inventory.mjs --write`、bundle React 断言放宽、SKILL/README/模板口径修正、drill 补 `dsh-harness:test`/`dsh-api:verify`/sha256 还原比对 |
+| 本文件所在提交 | 第二轮工作记录与证据（PROGRESS / BLOCKED / RESULT + `evidence/round2-*`） |
+
+| 检查意见 | 状态 | 证据 |
+| --- | --- | --- |
+| 1. `add-module` 后 `dsh-harness:test` 红（kernel.test.mjs:97/:142 写死夹具） | 修完 | 旧期望：`missingRowNames` 期望 `[]` 实际 `['dsh-harness/probe']`（2 条 fail）；修后 7/7 绿，`dsh-harness:test` 16 条（基线 15 → 「+1，基线可更新」）。`evidence/round2-red-green.txt` §1/§2 |
+| 2. `add-module` 后 `dsh-api:inventory:check` 红（inject 36→37） | 修完 | 生成器 callback 跑 `--write`：加 probe 后 123 uses、`dsh-api:verify` 绿；删 probe 后 122 uses、两个清单文件与 HEAD 逐字节相同。§3/§4/§7 |
+| 3. `bundle.test.mjs` 只认 `require("react")` | 修完 | 不用 hook 的页面块只 `require("react/jsx-runtime")`：旧断言 8/9（1 fail）、放宽后 9/9。§5/§6 |
+| 4. SKILL 三处不准（基线 902→1021、页面基线口径、`tools:selftest`→`workspace-tools:selftest`） | 修完 | SKILL 第 17/90/107-135 行；另按 CHECK 建议统一 `data-harness-page` 注释、`add-page` 收尾基线口径 |
+| 5. 集成分支上验证：加 probe 全绿、删 probe 后恢复 | 完成 | `agent:verify` 7/7、10 包 **1022**（1021 + 新增的 1 条 kernel 用例；`mod-probe` 的 4 条不在棘轮范围，所以不是 1025）；删后仍 1022、五个生成物 sha256 回到 HEAD |
+| drill 补跑 | 完成 | `node tools/generators/drill.mjs` 60.6s 全绿（含 sha256 还原）；`--reverse` 1025 基线模拟：删测试红 → 还原绿 |
+
+## 第一轮（基于 `32d1e44`）：六项验收全过（验收 5 的红→绿在副本里补基线后演示，见 BLOCKED §1）
 
 | 提交 | 内容 |
 | --- | --- |
 | `aa91571` | `tools/generators/**`（三个 Nx 本地生成器 + 22 条自测 + 演练脚本）、`skills/harness/SKILL.md`、`pnpm-workspace.yaml` 加 `- tools/generators` |
-| 本文件所在提交 | 工作记录（PROGRESS / BLOCKED / RESULT + evidence）与 drill 的红行打印 |
+| `a1ed8c2` | 工作记录（PROGRESS / BLOCKED / RESULT + evidence）与 drill 的红行打印 |
 
 ## 做了什么
 
