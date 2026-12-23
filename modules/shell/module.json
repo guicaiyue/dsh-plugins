@@ -9,6 +9,12 @@
       "id": "harness-shell",
       "entry": "src/host/index.ts",
       "config": {}
+    },
+    {
+      "subpath": "leftpanel",
+      "id": "harness-leftpanel",
+      "entry": "src/host/leftpanel.ts",
+      "config": {}
     }
   ],
   "pages": [
@@ -22,6 +28,8 @@
   ],
   "client": {
     "slot": "cockpit.page",
-    "inject": ["slots"]
+    "inject": [
+      "slots"
+    ]
   }
 }

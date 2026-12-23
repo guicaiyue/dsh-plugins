@@ -20,11 +20,19 @@ const pageSource = fs.readFileSync(path.join(moduleDir, page.component), 'utf8')
 
 test('module.json 与目录名一致；宿主行仍是 harness-shell，页面是 design-system', () => {
   assert.equal(manifest.id, MODULE_ID)
-  assert.equal(manifest.hostRows.length, 1, '外壳模块只有一行宿主')
-  const row = manifest.hostRows[0]
+  // SH3 起外壳有两行宿主：`harness-shell`（设计系统页 + skill）与 `harness-leftpanel`
+  // （左侧面板的状态路由）。旧插件本来就能单独开关，所以左侧面板留自己的行。
+  assert.equal(manifest.hostRows.length, 2, '外壳模块两行宿主（shell + leftpanel）')
+  const row = manifest.hostRows.find((candidate) => candidate.id === 'harness-shell')
+  assert.ok(row, 'harness-shell 行还在')
   assert.equal(row.id, 'harness-shell', '行 id 是用户单行开关用的对外契约，M2 不改')
   assert.equal(row.subpath, 'shell', '行名 dsh-harness/shell 与 exports ./shell 不变')
   assert.ok(fs.existsSync(path.join(moduleDir, row.entry ?? 'src/host/index.ts')), '宿主入口文件存在')
+  const leftpanel = manifest.hostRows.find((candidate) => candidate.id === 'harness-leftpanel')
+  assert.ok(leftpanel, '左侧面板行 harness-leftpanel 存在')
+  assert.equal(leftpanel.subpath, 'leftpanel', '行名 dsh-harness/leftpanel')
+  assert.equal(leftpanel.entry, 'src/host/leftpanel.ts')
+  assert.ok(fs.existsSync(path.join(moduleDir, leftpanel.entry)), '左侧面板宿主入口文件存在')
 
   assert.equal(manifest.pages.length, 1, '外壳模块只有一个页面')
   assert.equal(page.key, 'design-system', '页面 key 保持旧包的值（cockpit.page 契约）')
