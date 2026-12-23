@@ -114,6 +114,11 @@ K1 独占根 `package.json`、锁文件、`nx.json`、`tsconfig.base.json`、`es
 - **2026-12-23 10:35：V5 的检查脚本交回时自报 40 条全过，我删掉隔离目录从零重跑是 38 过 2 败。原因是脚本依赖上一次运行留下的目录。教训：子代理说「可重跑」的脚本，验收时一律先删掉它的工作目录再跑。
 - 以后每次派包前后，主会话对用户的四个 DSH 配置文件取哈希对比（`~/work/tmp/<日期>/dsh-config.sha256`），并保留一份按行的哈希，变了能知道是哪一行。
 
+## 集成分支的验证（每合入一个包跑一次）
+
+- 2026-12-23 11:47，`refactor/harness` 合入 K12b 后：`nx run-many -t verify -p <八个包> --skip-nx-cache` 退出码 0，测试数 4 / 49 / 6 / 34 / 83 / 110 / 0（horon 尚未合入）/ 216（archify vitest），合计 502。
+- 2026-12-23 02:40 的原始基线 438 见下。M1 每合一个包，数字往上长，只许长不许退。
+
 ## 基线
 
 - 2026-12-23 02:40，main `63ba330`：`pnpm -s nx run-many -t verify -p <八个插件>` 退出码 0。测试器自报 438 通过、0 失败、0 跳过（archify 216、vaultwarden 110、leftpanel 49、context-domains 39、updater 14、design-system 6、cockpit 4、horon 0）。18 个任务里 12 个命中 Nx 缓存，K1 开工时清缓存重跑作为正式基线。
