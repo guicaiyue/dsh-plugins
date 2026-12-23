@@ -31,7 +31,7 @@
         "{workspaceRoot}/apps/mobile/runtime/**",
         "{workspaceRoot}/apps/mobile/package.json",
         "{workspaceRoot}/packages/*/package.json",
-        "{workspaceRoot}/packages/dsh-plugin-updater/lib/config.js",
+        "{workspaceRoot}/modules/distribution/src/host/**",
         "{workspaceRoot}/tools/mobile/**",
         "{workspaceRoot}/tools/check-dsh-compat.mjs"
       ],
@@ -48,7 +48,6 @@
         "{workspaceRoot}/tools/check-dsh-compat.mjs",
         "{workspaceRoot}/tools/rules/sgconfig.yml",
         "{workspaceRoot}/tools/rules/dsh-compat/**",
-        "{workspaceRoot}/packages/dsh-archify-projects/lib/**",
         "{workspaceRoot}/package.json"
       ],
       "cache": true
@@ -93,7 +92,7 @@
         "{workspaceRoot}/tools/rules/**",
         "{workspaceRoot}/tools/depcruise.config.mjs",
         "{workspaceRoot}/packages/dsh-mobile-plugin/lib/shell/**",
-        "{workspaceRoot}/packages/dsh-archify-projects/src/shared/model-key.ts"
+        "{workspaceRoot}/modules/archify/src/shared/model-key.ts"
       ],
       "cache": true
     }
