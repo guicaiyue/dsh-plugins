@@ -1,10 +1,10 @@
 # dsh-plugins
 
 guicaiyue 的 DeepSeek Harness 插件 monorepo。M2 重构后的现状是**一个装配包 + 模块 + 共享库 +
-两个仍独立可装的旧插件包**（旧 `dsh-cockpit` / `dsh-leftpanel` / `dsh-design-system` 在 SH5 删除、
-外壳由装配包与 `modules/shell` 提供；`dsh-context-domains` / `dsh-archify-projects` /
-`dsh-plugin-updater` 在 OLD3 删除、能力并入 `dsh-harness` 的 `context-domains` / `archify` /
-`distribution` 模块）。
+一个仍独立可装的旧插件包（`dsh-horon`）+ 手机宿主插件**（旧 `dsh-cockpit` / `dsh-leftpanel` /
+`dsh-design-system` 在 SH5 删除、外壳由装配包与 `modules/shell` 提供；`dsh-context-domains` /
+`dsh-archify-projects` / `dsh-plugin-updater` 在 OLD3 删除、`dsh-credentials-vaultwarden` 在 CR2 删除，
+能力并入 `dsh-harness` 的 `context-domains` / `archify` / `distribution` / `credentials` 模块）。
 
 ## 目录与包
 
@@ -17,16 +17,16 @@ guicaiyue 的 DeepSeek Harness 插件 monorepo。M2 重构后的现状是**一�
 | [`modules/context-domains`](modules/context-domains) | `mod-context-domains` | 环境调控：技能目录/级别、插件启停、技能预设与会话选择、压缩阈值；页面 key `context-domains` / `context-domains-presets`，路由前缀 `/context-domains/api` |
 | [`modules/archify`](modules/archify) | `mod-archify` | 架构建模：代码库项目台账、Git 感知、archify agent 出图；页面 key `archify-projects`，路由前缀 `/dsh-archify-projects` |
 | [`modules/distribution`](modules/distribution) | `mod-distribution` | 分发：驾驶舱「插件更新」页（key `plugin-updater`）+ `harness-distribution` 宿主行；只做自更新（受管清单只有 `dsh-harness`） |
+| [`modules/credentials`](modules/credentials) | `mod-credentials` | 凭证：常开门面行 `harness-credentials` 按行配置切后端（默认 `local` 用 DSH 内置 provider；配了 `serverUrl`/`account`/`password` 才切 Vaultwarden）+ 驾驶舱「凭证库」页（key `credentials-vaultwarden`，order 30），路由前缀 `/api/credentials-vaultwarden` |
 | [`modules/memory`](modules/memory) | `mod-memory` | 记忆模块（旧 `dsh-horon` 的宿主半边；四页待 ME2 换掉占位页） |
 | [`libs/ui`](libs/ui) | `@dsh-harness/ui` | 设计系统共享件：cosyee 规范、三套设计 stone/mist/paper、`.ds-*` kit、令牌与陈列页生成物、当前设计读写，以及作者侧规范脚本 |
 | [`libs/kernel`](libs/kernel)、[`libs/dsh-api`](libs/dsh-api) | `@dsh-harness/kernel`、`@dsh-harness/dsh-api` | 共享内核（数据目录、原子写、鉴权闸、文案）与 DSH 接口类型/接口清单 |
 
-**两个仍独立可装的旧插件包 + 手机宿主插件**（页面走旧 `cockpit.page` 槽，被驾驶舱的双来源接住）
+**一个仍独立可装的旧插件包 + 手机宿主插件**（页面走旧 `cockpit.page` 槽，被驾驶舱的双来源接住）
 
 | 目录 | npm 包 | 说明 |
 | --- | --- | --- |
 | [`packages/dsh-horon`](packages/dsh-horon) | `dsh-horon` | Horon 记忆图谱插件：`horon` 工具、生命周期钩子、驾驶舱页面与一键运行时 |
-| [`packages/dsh-credentials-vaultwarden`](packages/dsh-credentials-vaultwarden) | `@xirizhi/dsh-credentials-vaultwarden` | Vaultwarden 凭证 provider：用私有 Vaultwarden 账号透明替换 DSH 凭证能力 |
 | [`packages/dsh-mobile-plugin`](packages/dsh-mobile-plugin) | `@xirizhi/dsh-mobile-plugin` | 移动端宿主插件（`/api/mobile/v1`、Tailscale 节点、中继）+ `apps/mobile` RN 客户端与 `apps/panel` 面板 |
 
 每个包/模块自己的约束、开发与验证细节以包内 `AGENTS.md` / `README.md` 为准。对外标识契约
@@ -51,12 +51,11 @@ pnpm -s nx run dsh-harness:manifest:write         # 手改 module.json 后重生
 ## 安装
 
 每个包单独装（profile 默认 `web`）。外壳（驾驶舱 / 左侧面板 / 设计系统页）与架构建模、技能、
-插件更新三页现在都来自装配包 `dsh-harness`，旧 `dsh-leftpanel`、`dsh-cockpit`、`dsh-design-system`、
-`dsh-context-domains`、`dsh-archify-projects`、`dsh-plugin-updater` 都已删除，不用再装：
+插件更新、凭证库四页现在都来自装配包 `dsh-harness`，旧 `dsh-leftpanel`、`dsh-cockpit`、`dsh-design-system`、
+`dsh-context-domains`、`dsh-archify-projects`、`dsh-plugin-updater`、`dsh-credentials-vaultwarden` 都已删除，不用再装：
 
 ```bash
 dsh plugin --profile web add dsh-horon
-dsh plugin --profile web add @xirizhi/dsh-credentials-vaultwarden
 dsh plugin --profile web add @xirizhi/dsh-mobile-plugin
 ```
 
@@ -82,7 +81,7 @@ dsh plugin --profile web add link:/absolute/path/to/dsh-plugins/packages/<包目
 
 > 不推荐从 git 源码装带构建步骤的包（`dsh-harness` 的 `lib/`、`dist/` 不进仓库，先 `nx run dsh-harness:build`）。
 
-> **`dsh-credentials-vaultwarden` 注意**：它替换 DSH 内置凭证 provider。回退必须停用/卸载**整个 bundle**，只停用 `credentials-vaultwarden` 行会没有 provider；首次启动要求 Vaultwarden 可达，`password` 明文写在 profile `cordis.patch.yml` 中且 `dsh --dump-config` 可见。详见[包内 README](packages/dsh-credentials-vaultwarden/README.md)。
+> **凭证（`modules/credentials`）注意**：Vaultwarden 后端**默认关**——装配包里的常开行 `harness-credentials` 默认 `backend: local`，用 DSH 内置 `LocalCredentialProvider`（`$DSH_HOME/.credentials.yaml`）；只有配了 `serverUrl`/`account`/`password` 才切到 Vaultwarden（状态目录 `$DSH_HOME/state/credentials-vaultwarden/`）。这行占住 `credentials` 服务名，停用它就等于没有凭证 provider；`password` 明文写在 profile `cordis.patch.yml` 中且 `dsh --dump-config` 可见。详见[模块 README](modules/credentials/README.md)。
 
 ### 自更新（GitHub Releases，不走 npm）
 

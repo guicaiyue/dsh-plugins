@@ -1,23 +1,34 @@
-# modules/credentials（凭证 · 宿主）
+# modules/credentials（凭证 · 宿主 + 页面）
 
-旧包 `packages/dsh-credentials-vaultwarden` 的**宿主半边**搬进合包后的模块（M2 / CR1）。
-一行常开的宿主行占据 DSH 的 `credentials` 服务名，按行配置把调用转给两个后端之一：
+旧包 `packages/dsh-credentials-vaultwarden` 的**宿主半边**（CR1）与「凭证库」页面（CR2）都搬进了本模块，
+**旧包已在 CR2 删除**。模块现在同时包含：
+
+- 一行常开的宿主行 `harness-credentials`，占据 DSH 的 `credentials` 服务名，按行配置把调用转给两个后端之一；
+- 驾驶舱「凭证库」页（`cockpit.page` key `credentials-vaultwarden`，标签「凭证库」，order **30**）。
 
 | 后端 | 实现 | 存储 |
 | --- | --- | --- |
-| `local`（默认） | DSH 内置 `LocalCredentialProvider`（`@deepseek-ai/dsh-credentials-local`），挂在 `ctx.isolate('credentials')` 子 fiber 上 | `$DSH_HOME/.credentials.yaml`（与内置行完全一致） |
-| `vaultwarden` | 旧包 `lib/provider.js` 的 `createProvider()`（原样搬迁） | 私有 Vaultwarden 账号；状态在 `$DSH_HOME/state/credentials-vaultwarden/state.json` |
+| `local`（**默认**） | DSH 内置 `LocalCredentialProvider`（`@deepseek-ai/dsh-credentials-local`），挂在 `ctx.isolate('credentials')` 子 fiber 上 | `$DSH_HOME/.credentials.yaml`（与内置行完全一致） |
+| `vaultwarden`（默认关） | 旧包 `lib/provider.js` 的 `createProvider()`（原样搬迁） | 私有 Vaultwarden 账号；状态在 `$DSH_HOME/state/credentials-vaultwarden/state.json` |
 
-设计来源与实测证据：`docs/plan/briefs/V6.md`（门面行方案）。行为契约来自旧包
-`packages/dsh-credentials-vaultwarden/{AGENTS,README}.md`，冲突时以那边为准（数据映射、
-错误码、加密约束、只读与迁移语义都没变）。
+**Vaultwarden 后端默认关**：行配置留空（不配 `serverUrl` / `account` / `password`）时 `backend` 缺省 `local`，
+走 DSH 内置 provider，不连网、不需要 Vaultwarden 可达；**只有把这三个字段都配上才会切到 `vaultwarden` 后端**。
+页面与文案也按这个口径展示（未配置时显示 local 后端状态）。
+
+设计来源与实测证据：`docs/plan/briefs/V6.md`（门面行方案）。行为契约（数据映射、错误码、加密约束、
+只读与迁移语义都没变）已随搬迁继承到 `modules/credentials/AGENTS.md` 的硬约束清单；
+旧包文档只在 git 历史里。
 
 - 清单：`module.json`（单一真源）；宿主行 `harness-credentials`，`package.json` 子路径
-  `dsh-harness/credentials`
+  `dsh-harness/credentials`；页面 key `credentials-vaultwarden`（order 30），组件
+  `src/client/CredentialsPage.tsx`，根元素类名 `.dsh-cv-page`、页面标记
+  `data-harness-page="credentials:credentials-vaultwarden"`
 - 宿主代码：`src/host/**`（`index.ts` 行入口 / `facade.ts` 门面 / `backends.ts` 两个后端 /
-  `notifier.ts` 事件扇出 / `self-check.ts` 接口面自检 / `lib/**` 旧包原样搬迁的逻辑）
-- 测试：`test/*.test.mjs`（`node --test`，不需要启动 DSH；`mock-vault.mjs` 是本地假 Vaultwarden）
-- 页面（凭证库）：**CR2**，本模块目前 `pages: []`
+  `notifier.ts` 事件扇出 / `self-check.ts` 接口面自检 / `lib/**` 旧包原样搬迁的逻辑，含
+  `/api/credentials-vaultwarden/*` 路由与凭据 codec、crypto、session、legacy 迁移）
+- 页面代码：`src/client/**`（TSX，样式走设计系统 `.ds-*`；`install.ts` 的注入可清理）
+- 测试：`test/*.test.mjs`（`node --test`，不需要启动 DSH；`mock-vault.mjs` 是本地假 Vaultwarden，
+  K13 页面测试也从这里读它）。页面自检（旧 `ui-selfcheck` 10 条行为）与新页面测试都在 `test/` 里
 
 ## 行配置
 
@@ -28,16 +39,27 @@
 - id: harness-credentials
   name: dsh-harness/credentials
   config:
-    backend: local            # local | vaultwarden
+    backend: local            # local | vaultwarden（缺省 local）
     serverUrl: https://vault.example.com
     account: you@example.com
     password: 'YOUR_VAULTWARDEN_PASSWORD'
 ```
 
+- 默认（`config: {}`）就是 `local` 后端；要开 Vaultwarden 才填后三个字段。不配就是关，不会去连 Vaultwarden。
 - `password` 是明文随 profile 的配置（旧包同样如此），`.role('secret')` 只保护设置页/客户端投影，
   `dsh --dump-config` 仍会显示原文；不要用真实生产账号做实验。
 - 补丁里的 `config` 是整体替换（不深合并）：改一个字段也要把这一行的 config 写全。
 - 切换后端 = 整体换一套 ref/record 存储（`local` 与 `vaultwarden` 不共享记录空间）。
+
+## 页面（凭证库）
+
+- 只登记到 `cockpit.page` 槽（`module.json.client.slot`），不注册侧栏入口或主面板；浏览器端没有自己的
+  模块，页面挂在 `dsh-harness` 的根行浏览器模块下，按需块名为 `client.CredentialsPage.js`。
+- 页面管连接设置（`serverUrl` / `account` / `password`）与凭证 CRUD、只读的插件私有状态；
+  所有请求走 `/api/credentials-vaultwarden/*`，列表/状态/错误/日志/URL/localStorage/sessionStorage
+  永不包含 value、record payload、密码或 token。
+- 文案与状态体现「Vaultwarden 后端默认关」：未配置时显示 local 后端；页面区分用户凭证
+  （`Agent Credentials` + Secure Note + 文本 `value`/`description`）与只读插件私有状态。
 
 ## 行为（门面）
 
@@ -68,9 +90,13 @@
 ## 怎么改 / 验证
 
 ```bash
-pnpm -s nx run mod-credentials:verify          # 类型检查 + node --test
+pnpm -s nx run mod-credentials:verify          # 类型检查 + node --test（含宿主、门面与页面测试）
+pnpm -s nx run mod-credentials:test            # 只跑测试
 pnpm -s nx run dsh-harness:manifest:write      # 改 module.json 后重生成装配产物
+pnpm -s nx run dsh-harness:build               # 构建宿主与浏览器产物（含 client.CredentialsPage.js）
+pnpm -s nx run contract-guard:verify           # 对外标识契约（路由前缀 / 状态目录 / 页面 key）
 ```
 
-CR2 剩余：凭证库页面（`pages: []` 待填）、`/api/credentials-vaultwarden/*` 路由接线（`src/host/lib/http.ts`
-已经搬好，尚未注册）、默认关、删旧包。
+- 页面级整包验证（K13 Playwright，`packages/dsh-harness/tests/pages/`）只装 `dsh-harness`：
+  用户层补丁给 `harness-credentials` 配假 Vaultwarden 的 `serverUrl`/`account`/`password`。
+- 删掉这个模块：`pnpm nx g tools:remove-module credentials`（会一并重生成装配产物）。

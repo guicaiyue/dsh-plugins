@@ -73,7 +73,7 @@ node --test tools/design/test/*.mjs
 
 - 不修改生成物：`libs/ui/src/generated/design-data.ts`、
   `packages/dsh-harness/src/generated/modules.ts`、`lib/**`、`dist/**`、`generated/**`、`panel/index.html`。
-- `modules/distribution/src/client/**`、`modules/context-domains/src/client/**` 与 `dsh-credentials-vaultwarden` 的 `client/client.js` 是手写源，参与检查，也可被 `fix --write` 修改。
+- `modules/distribution/src/client/**`、`modules/context-domains/src/client/**` 与 `modules/credentials/src/client/**` 是手写源，参与检查，也可被 `fix --write` 修改。
 - 设计规范、三套设计与 kit 的唯一来源是 `libs/ui/design/` 与 `libs/ui/spec/`（SH5 起从旧 `packages/dsh-design-system` 搬来；
   `tokens.mjs` / `cli.mjs` 的 `DESIGN_SYSTEM_DIR` 与 `lib/model.mjs` 的默认目录都指 `libs/ui`）。
 - 自动修复只处理静态、高置信度的声明；动态片段跳过并标 `fixable: false`。

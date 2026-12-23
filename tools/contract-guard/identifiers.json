@@ -92,13 +92,13 @@
       "value": "/api/credentials-vaultwarden",
       "kind": "http-route-prefix",
       "source": {
-        "file": "packages/dsh-credentials-vaultwarden/lib/http.js",
+        "file": "modules/credentials/src/host/lib/http.ts",
         "line": 24
       },
       "match": "['\"]/api/credentials-vaultwarden/state['\"]",
       "immutable": true,
       "why": "凭证库 Host 路由前缀；页面与凭证 provider 的所有接口都挂在这个前缀下。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；运行时证据 docs/dsh-0.3-compat.md:32（状态路由 GET/POST 200）。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；运行时证据 docs/dsh-0.3-compat.md:33（状态路由 GET/POST 200）。CR2 起旧 dsh-credentials-vaultwarden 已删，宿主在 modules/credentials。"
     },
     {
       "id": "route.plugin-updater.state",
@@ -170,26 +170,26 @@
       "value": "$DSH_HOME/state/credentials-vaultwarden/",
       "kind": "data-dir",
       "source": {
-        "file": "packages/dsh-credentials-vaultwarden/lib/config.js",
+        "file": "modules/credentials/src/host/lib/config.ts",
         "line": 104
       },
       "match": "path\\.join\\(home \\?\\? defaultDshHome\\(\\),\\s*'state',\\s*'credentials-vaultwarden'\\)",
       "immutable": true,
       "why": "凭证库状态目录（state.json、locks）；改名会让只读/旧数据导入状态失效。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；测试 packages/dsh-credentials-vaultwarden/test/config.test.mjs:183-184 断言该路径。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；测试 modules/credentials/test/config.test.mjs:182-184 断言该路径。"
     },
     {
       "id": "data.credentials-vaultwarden.legacy-yaml",
       "value": "$DSH_HOME/.credentials.yaml",
       "kind": "data-path",
       "source": {
-        "file": "packages/dsh-credentials-vaultwarden/lib/config.js",
+        "file": "modules/credentials/src/host/lib/config.ts",
         "line": 109
       },
       "match": "path\\.join\\(home \\?\\? defaultDshHome\\(\\),\\s*'\\.credentials\\.yaml'\\)",
       "immutable": true,
       "why": "旧凭据只读路径；凭证库启动时从这里只读迁移旧 refs，改名会让已有用户的旧凭据迁移不到。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；路径解析见 packages/dsh-credentials-vaultwarden/lib/config.js:107-110。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；路径解析见 modules/credentials/src/host/lib/config.ts:107-110。"
     },
     {
       "id": "data.horon.project-dir",
@@ -430,13 +430,13 @@
       "value": "credentials-vaultwarden",
       "kind": "cockpit-page-key",
       "source": {
-        "file": "packages/dsh-credentials-vaultwarden/client/client.js",
-        "line": 22
+        "file": "modules/credentials/module.json",
+        "line": 16
       },
       "match": "['\"]credentials-vaultwarden['\"]",
       "immutable": true,
       "why": "驾驶舱凭证库页 key（PANEL_ID）；改名会让已选标签失效。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；注册见 packages/dsh-credentials-vaultwarden/client/client.js:1751。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；页面登记在 modules/credentials/module.json 的 pages（key credentials-vaultwarden，order 30），组件见 modules/credentials/src/client/CredentialsPage.tsx（CR2 起旧 dsh-credentials-vaultwarden 已删）。"
     },
     {
       "id": "cockpit.page.archify-projects",
@@ -627,13 +627,13 @@
       "value": "@xirizhi/dsh-credentials-vaultwarden",
       "kind": "npm-package-name",
       "source": {
-        "file": "packages/dsh-credentials-vaultwarden/package.json",
+        "file": "packages/dsh-harness/package.json",
         "line": 2
       },
       "match": "['\"]@xirizhi/dsh-credentials-vaultwarden['\"]",
       "immutable": false,
       "why": "合包后由 dsh-harness 统一安装入口，包名允许变更；路由前缀与状态目录在不可变组。",
-      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。"
+      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。CR2 起旧包已删除，安装入口由 dsh-harness 提供。"
     },
     {
       "id": "dom.left-panel.hide-attr",

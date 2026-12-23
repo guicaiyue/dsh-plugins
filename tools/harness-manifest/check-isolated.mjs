@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // 隔离 DSH 装配验证（K6 验收 3、4；现役装配 = 只装 packages/dsh-harness）：
 //   - 把 packages/dsh-harness 这一份装配包 link 进隔离 profile，起隔离 DSH（默认 13189）；
-//   - 七个行（根行 + archify / context / distribution / memory / shell / leftpanel）都加载，
+//   - 八个行（根行 + archify / context / credentials / distribution / memory / shell / leftpanel）都加载，
 //     注册表路由可用；shell 行匿名信息路由 200；memory 行状态路由 /dsh-horon/_dsh/status 在认证栅栏后
 //     （匿名 401，带会话 cookie 200）；期望行从模块清单推导，不写死；
-//   - 引导图里 dsh-harness 只有一个浏览器模块；驾驶舱九个页面按 order 显示（设计系统、架构建模、
-//     四页 Horon：Horon 记忆 / Horon 图谱 / Horon 配置 / Horon 维护、技能 / 技能预设、插件更新），
+//   - 引导图里 dsh-harness 只有一个浏览器模块；驾驶舱十个页面按 order 显示（设计系统、架构建模、
+//     四页 Horon：Horon 记忆 / Horon 图谱 / Horon 配置 / Horon 维护、凭证库、技能 / 技能预设、插件更新），
 //     四页 Horon 各占一个按需块（client.ConsolePage.js / GraphPage.js / SettingsPage.js / MaintenancePage.js）；
 //   - 用户层补丁关掉 harness-shell 行：设计系统页消失、四页 Horon 与其它模块页照常，根行与 memory 行照常；
 //   - 结束前杀掉自己起的 DSH 与浏览器，确认端口已释放。
@@ -19,8 +19,10 @@
 // 脚本在预检里先跑 `node tools/harness-manifest/build.mjs` 现构建一份（只写 .gitignore 的 lib/dist，
 // 不动已跟踪文件），再装。
 //
-// 旧 `dsh-cockpit` / `dsh-leftpanel` / `dsh-design-system` 三包在 SH5 已删除：驾驶舱、左侧面板、
-// 「设计系统」陈列页现在都在 `modules/shell` + `libs/ui` 里，由 `dsh-harness` 装配，所以这里只装一个包。
+// 旧 `dsh-cockpit` / `dsh-leftpanel` / `dsh-design-system` 三包在 SH5 已删除，`dsh-context-domains` /
+// `dsh-archify-projects` / `dsh-plugin-updater` 在 OLD3 删除，最后一个旧包 `dsh-credentials-vaultwarden`
+// 在 CR2 删除：驾驶舱、左侧面板、「设计系统」陈列页在 `modules/shell` + `libs/ui`，凭证宿主与「凭证库」页在
+// `modules/credentials`，都由 `dsh-harness` 装配，所以这里只装一个包。
 // 期望的行 / 页面 / 标签 / 块名从 `modules/*/module.json`（`loadManifestsStrict`）与 K13 页面目录
 // （`packages/dsh-harness/tests/pages/page-catalog.mjs`）推导：清单改了这里自动跟上，不写死任何占位页。
 import { spawn, spawnSync } from 'node:child_process'
@@ -422,7 +424,7 @@ try {
     `status=${leftPanel.status}`,
   )
 
-  // 3. 浏览器：一个 client 模块 + 九个页面（设计系统 + 四页 Horon + 其它模块页），四页 Horon 各一个按需块
+  // 3. 浏览器：一个 client 模块 + 十个页面（设计系统 + 四页 Horon + 凭证库 + 其它模块页），四页 Horon 各一个按需块
   section(`3. 浏览器端（全开）：引导图里只有一个 dsh-harness 模块，驾驶舱 ${EXPECTED_TABS.length} 页能打开，四页 Horon 块按需加载`)
   browser = await chromium.launch({ channel: 'chrome', headless: true })
   const allOn = await openCockpit(browser, `http://127.0.0.1:${PORT}/?token=${token}`)

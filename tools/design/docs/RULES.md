@@ -39,7 +39,7 @@ discover（找项目/文件：packages/*、libs/ui、modules/*/src/client，排�
 
 补充约定：
 
-- 生成物与已打包产物不扫也不修（`lib/**`、`dist/**`、`generated/**`、`panel/index.html`）；`modules/distribution/src/client/**`（TS 手写源）与 `dsh-credentials-vaultwarden` 的 `client/client.js` 参与检查与修复；
+- 生成物与已打包产物不扫也不修（`lib/**`、`dist/**`、`generated/**`、`panel/index.html`）；`modules/distribution/src/client/**`（TS 手写源）与 `modules/credentials/src/client/**`（CR2 起凭证页在模块内）参与检查与修复；
   旧 `dsh-design-system` 包在 SH5 已删除，`EXCLUDED_PROJECTS` 现在是空表；设计数据与 kit 在 `libs/ui`（`libs/ui/src/**` 照常检查，`design/**` 与 `spec/**` 不扫）。
 - 只判"样式声明与行内样式"，不判 JS 逻辑里传给别处的颜色常量；要把那种也管住，先把它抽成 CSS 自定义属性。
 - 一条 finding 里 `edit`（绝对偏移 + 替换文本）只在能精确定位到一处声明时才有。
