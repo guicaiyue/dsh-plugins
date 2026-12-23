@@ -87,6 +87,7 @@ G0：**已过（2026-12-23 10:45）**。五个包的开发脚本和检查脚本�
 | K12b | 环境调控与分发（context-domains / plugin-updater）行为测试 | `wp/k12b` `8852e67` | **已合入**（11:44）。检查结论：站得住。旧测试未被改松（39/14 单独跑仍绿），新增 44+20 条都是行为测试；strace 显示测试没碰 `~/.dsh`、`~/.horon` |
 | K2 | 目录与边界、删手机插件清单 | `wp/k2` `b97dfd6` | **已合入**（12:50）。加 `modules/*`、`libs/*` 工作区；边界规则扫到 modules/libs 并把 `**/lib/**` 收窄到 archify 构建产物；删 `apps/mobile/runtime/plugins.json` 及全部引用（`ProfileBootstrap.kt` 整份删除）；手机测试 32/0/0。检查中 |
 | K9 | 规则迁移（DSH 兼容检查改 ast-grep、depcruise 全仓） | `wp/k9` `0b678ed` | **已合入**（13:20）。12 条 error 规则 + 6 条 info 守卫规则；`deps` 目标 1441 模块 0 违规；mobile-plugin 的既有循环依赖用窄豁免放行（BLOCKED 建议后续把 `compareVersion` 挪走再删豁免）；selftest 第 3 组改测真实规则。检查中 |
+| K7 | 三条 agent 入口命令与 CI 接线 | `wp/k7` `0e5fc8b` | **已合入**（13:36）。`agent:context`/`agent:impact`/`agent:verify` 三条；`agent:verify` 解析每包测试汇总（skip/todo 也抓）并与基线比，数字只许长；默认验证范围为基线八包（devtools 测试断言仓库根目录名以 dsh-plugins 结尾，在 worktree 里必红，已记 BLOCKED）；CI PR 走 `--affected`。基线文件仍是 439，G1 收尾时用 `record.mjs` 重录到 902。检查中 |
 | V6 | 凭证门面方案验证（V2 的替代设计） | `wp/v6` `6271be8` | **检查通过，结论定稿：成立，带更正后的限定条件**（分支保留，不进主干；证据在 `wp/v6` 的 `spikes/v6/`） |
 
 K1 独占根 `package.json`、锁文件、`nx.json`、`tsconfig.base.json`、`eslint.config.mjs`。其余包不得改这些文件，要加依赖写进 `BLOCKED.md`。
@@ -132,6 +133,7 @@ K11 的检查发现：`node --test` 对「全部 skip」和「0 测试」都返�
 
 ## 集成分支的验证（每合入一个包跑一次）
 
+- 2026-12-23 13:38，合入 K7 后：`pnpm agent:verify` 退出码 0（7/7 门禁，8 包 902 测试）。
 - 2026-12-23 13:22，合入 K9 后：八包 verify 退出码 0（902/0/0），`dsh-compat` 566 文件 0 未守卫调用，`deps` 0 违规，selftest 5/5。
 - 2026-12-23 12:52，合入 K2 后：八包 verify 退出码 0（902/0/0），`workspace-tools:boundaries` 退出码 0，selftest 5/5，`mobile-runtime` 退出码 0。
 - 2026-12-23 12:30，合入 K1 后：八包 verify 退出码 0，selftest 5/5；测试数 15 / 69 / 14 / 34 / 83 / 360 / 110 / 217，合计 902。
