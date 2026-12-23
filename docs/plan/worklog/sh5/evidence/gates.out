@@ -1,0 +1,40 @@
+$ pnpm -s nx run contract-guard:verify --skip-nx-cache
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     530ms (1 task)
+  Recoverable time:  <1ms
+exit=0
+
+$ node tools/contract-guard/check.mjs | tail -2
+contract-guard: 不可变 41 条（失败 0 条），允许变更 14 条，随 M4 搬走 8 条（后两组不参与失败判定）。
+contract-guard: PASS
+
+$ node libs/dsh-api/scripts/inventory.mjs --check
+dsh-api inventory: 106 uses / 50 names (uses: service 30, inject 28, event 13, slot 26, page 9; names: service 16, inject 11, event 9, slot 5, page 9); roots=packages,modules,libs
+inventory:check ok
+
+$ node tools/design/cli.mjs lint --all --fail
+{"type":"baseline","status":"ok","baselineTotal":0,"currentTotal":0,"increased":[],"decreased":[]}
+
+$ node tools/design/cli.mjs baseline --check
+基线检查：基线 0 条；当前 0 条；无变化
+
+$ node tools/design/tokens.mjs audit
+Token 审计：3 个设计，20 个角色，66 项对比
+✔ 主题/模式值齐全，阶梯名一致
+✔ 对比度 66/66 项达标
+✔ Token 审计通过
+
+$ node tools/design/cli.mjs model --check
+✔ libs/ui/design/model.json 与 ui-spec/designs/kit.css 一致。
+
+$ pnpm -s nx run workspace-tools:deps --skip-nx-cache
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     1.8s (1 task)
+  Recoverable time:  <1ms
+exit=0
+
+$ pnpm -s nx run workspace-tools:dsh-compat --skip-nx-cache
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     170ms (1 task)
+  Recoverable time:  <1ms
+exit=0

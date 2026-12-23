@@ -1,0 +1,388 @@
+{
+  "ok": false,
+  "command": "verify",
+  "target": null,
+  "summary": "6/7 道门禁通过；12 个包 1035 个测试（fail=0, skipped=0）；未通过：nx-verify",
+  "items": [
+    {
+      "kind": "gate",
+      "name": "agent:selftest",
+      "status": "ok",
+      "detail": "exit=0 · tests=26 fail=0 skipped=0 · 0.2s",
+      "data": {
+        "command": "node --test（cwd=tools/agent）",
+        "exitCode": 0,
+        "durationMs": 207,
+        "counts": {
+          "tests": 26,
+          "passed": 26,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0,
+          "cancelled": 0,
+          "tasks": [
+            "selftest"
+          ],
+          "summaries": 1
+        }
+      }
+    },
+    {
+      "kind": "gate",
+      "name": "workspace-tools:boundaries",
+      "status": "ok",
+      "detail": "exit=0 · 0.4s",
+      "data": {
+        "command": "pnpm -s nx run workspace-tools:boundaries",
+        "exitCode": 0,
+        "durationMs": 420,
+        "outputTail": null
+      }
+    },
+    {
+      "kind": "gate",
+      "name": "workspace-tools:dsh-compat",
+      "status": "ok",
+      "detail": "exit=0 · 0.3s",
+      "data": {
+        "command": "pnpm -s nx run workspace-tools:dsh-compat",
+        "exitCode": 0,
+        "durationMs": 258,
+        "outputTail": null
+      }
+    },
+    {
+      "kind": "gate",
+      "name": "workspace-tools:selftest",
+      "status": "ok",
+      "detail": "exit=0 · 0.3s",
+      "data": {
+        "command": "pnpm -s nx run workspace-tools:selftest",
+        "exitCode": 0,
+        "durationMs": 265,
+        "outputTail": null
+      }
+    },
+    {
+      "kind": "gate",
+      "name": "workspace-tools:mobile-runtime",
+      "status": "ok",
+      "detail": "exit=0 · 0.2s",
+      "data": {
+        "command": "pnpm -s nx run workspace-tools:mobile-runtime",
+        "exitCode": 0,
+        "durationMs": 246,
+        "outputTail": null
+      }
+    },
+    {
+      "kind": "gate",
+      "name": "contract-guard:verify",
+      "status": "ok",
+      "detail": "exit=0 · 0.7s",
+      "data": {
+        "command": "pnpm -s nx run contract-guard:verify",
+        "exitCode": 0,
+        "durationMs": 710,
+        "outputTail": null
+      }
+    },
+    {
+      "kind": "package",
+      "name": "dsh-cockpit",
+      "status": "fail",
+      "detail": "没有 verify target（package.json 的 scripts.verify 被删或改名）：跑不出汇总，视为测试数掉了",
+      "data": {
+        "name": "dsh-cockpit",
+        "missingVerifyTarget": true
+      }
+    },
+    {
+      "kind": "package",
+      "name": "dsh-leftpanel",
+      "status": "fail",
+      "detail": "没有 verify target（package.json 的 scripts.verify 被删或改名）：跑不出汇总，视为测试数掉了",
+      "data": {
+        "name": "dsh-leftpanel",
+        "missingVerifyTarget": true
+      }
+    },
+    {
+      "kind": "package",
+      "name": "dsh-design-system",
+      "status": "fail",
+      "detail": "没有 verify target（package.json 的 scripts.verify 被删或改名）：跑不出汇总，视为测试数掉了",
+      "data": {
+        "name": "dsh-design-system",
+        "missingVerifyTarget": true
+      }
+    },
+    {
+      "kind": "gate",
+      "name": "nx-verify",
+      "status": "ok",
+      "detail": "exit=0 · 9 个包 · 1035 tests / 0 fail / 0 skip / 0 todo / 0 cancelled · 5.4s",
+      "data": {
+        "command": "pnpm -s nx run-many -t verify -p dsh-context-domains,dsh-horon,dsh-plugin-updater,dsh-credentials-vaultwarden,dsh-archify-projects,kernel,dsh-harness,ui,mod-shell --outputStyle=static",
+        "exitCode": 0,
+        "durationMs": 5405,
+        "scope": [
+          "dsh-context-domains",
+          "dsh-horon",
+          "dsh-plugin-updater",
+          "dsh-credentials-vaultwarden",
+          "dsh-archify-projects",
+          "kernel",
+          "dsh-harness",
+          "ui",
+          "mod-shell"
+        ],
+        "totals": {
+          "tests": 1035,
+          "passed": 1035,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0,
+          "cancelled": 0
+        },
+        "cache": {
+          "hit": 16,
+          "total": 31
+        },
+        "cacheReplay": true,
+        "successLine": true,
+        "failedTasks": []
+      }
+    },
+    {
+      "kind": "package",
+      "name": "dsh-archify-projects",
+      "status": "ok",
+      "detail": "tests=217 · 基线 217",
+      "data": {
+        "name": "dsh-archify-projects",
+        "tests": 217,
+        "passed": 217,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0,
+        "tasks": [
+          "build",
+          "lint",
+          "typecheck",
+          "\"format:check\"",
+          "test",
+          "\"deps:check\"",
+          "\"artifact:check\""
+        ],
+        "expected": 217,
+        "delta": 0,
+        "status": "ok"
+      }
+    },
+    {
+      "kind": "package",
+      "name": "dsh-context-domains",
+      "status": "ok",
+      "detail": "tests=83 · 基线 83",
+      "data": {
+        "name": "dsh-context-domains",
+        "tests": 83,
+        "passed": 83,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0,
+        "tasks": [
+          "verify"
+        ],
+        "expected": 83,
+        "delta": 0,
+        "status": "ok"
+      }
+    },
+    {
+      "kind": "package",
+      "name": "dsh-credentials-vaultwarden",
+      "status": "ok",
+      "detail": "tests=110 · 基线 110",
+      "data": {
+        "name": "dsh-credentials-vaultwarden",
+        "tests": 110,
+        "passed": 110,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0,
+        "tasks": [
+          "verify"
+        ],
+        "expected": 110,
+        "delta": 0,
+        "status": "ok"
+      }
+    },
+    {
+      "kind": "package",
+      "name": "dsh-harness",
+      "status": "ok",
+      "detail": "tests=30 · 基线 30",
+      "data": {
+        "name": "dsh-harness",
+        "tests": 30,
+        "passed": 30,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0,
+        "tasks": [
+          "\"manifest:check\"",
+          "build",
+          "typecheck",
+          "test"
+        ],
+        "expected": 30,
+        "delta": 0,
+        "status": "ok"
+      }
+    },
+    {
+      "kind": "package",
+      "name": "dsh-horon",
+      "status": "ok",
+      "detail": "tests=360 · 基线 360",
+      "data": {
+        "name": "dsh-horon",
+        "tests": 360,
+        "passed": 360,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0,
+        "tasks": [
+          "verify"
+        ],
+        "expected": 360,
+        "delta": 0,
+        "status": "ok"
+      }
+    },
+    {
+      "kind": "package",
+      "name": "dsh-plugin-updater",
+      "status": "ok",
+      "detail": "tests=34 · 基线 34",
+      "data": {
+        "name": "dsh-plugin-updater",
+        "tests": 34,
+        "passed": 34,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0,
+        "tasks": [
+          "verify"
+        ],
+        "expected": 34,
+        "delta": 0,
+        "status": "ok"
+      }
+    },
+    {
+      "kind": "package",
+      "name": "kernel",
+      "status": "ok",
+      "detail": "tests=104 · 基线 104",
+      "data": {
+        "name": "kernel",
+        "tests": 104,
+        "passed": 104,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0,
+        "tasks": [
+          "verify"
+        ],
+        "expected": 104,
+        "delta": 0,
+        "status": "ok"
+      }
+    },
+    {
+      "kind": "package",
+      "name": "mod-shell",
+      "status": "ok",
+      "detail": "tests=84 · 基线 84",
+      "data": {
+        "name": "mod-shell",
+        "tests": 84,
+        "passed": 84,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0,
+        "tasks": [
+          "typecheck",
+          "test"
+        ],
+        "expected": 84,
+        "delta": 0,
+        "status": "ok"
+      }
+    },
+    {
+      "kind": "package",
+      "name": "ui",
+      "status": "ok",
+      "detail": "tests=13 · 基线 13",
+      "data": {
+        "name": "ui",
+        "tests": 13,
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0,
+        "tasks": [
+          "typecheck",
+          "\"styles:check\"",
+          "test"
+        ],
+        "expected": 13,
+        "delta": 0,
+        "status": "ok"
+      }
+    },
+    {
+      "kind": "baseline",
+      "name": "tools/baseline/verify-baseline.json",
+      "status": "ok",
+      "detail": "每个包的测试数都与基线一致（录制于 2026-12-23T13:00:16.278Z）",
+      "data": null
+    }
+  ],
+  "errors": [
+    {
+      "code": "verify-target-missing",
+      "message": "dsh-cockpit: 在验证范围内，但 Nx 找不到它的 verify target（scripts.verify 被删或改名），无法证明测试没掉",
+      "gate": "nx-verify"
+    },
+    {
+      "code": "verify-target-missing",
+      "message": "dsh-leftpanel: 在验证范围内，但 Nx 找不到它的 verify target（scripts.verify 被删或改名），无法证明测试没掉",
+      "gate": "nx-verify"
+    },
+    {
+      "code": "verify-target-missing",
+      "message": "dsh-design-system: 在验证范围内，但 Nx 找不到它的 verify target（scripts.verify 被删或改名），无法证明测试没掉",
+      "gate": "nx-verify"
+    }
+  ],
+  "meta": {
+    "root": "/home/xirizhi/work/worktrees/dsh-plugins/sh5",
+    "generatedAt": "2026-12-23T13:43:07.233Z",
+    "node": "v26.13.1"
+  }
+}
