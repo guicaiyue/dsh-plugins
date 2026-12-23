@@ -134,7 +134,7 @@ $ pnpm -s nx run mod-shell:verify --skip-nx-cache
 exit=0
 ```
 
-（日志：`evidence/05-mod-shell-verify.log`；测试数 15 → 32，新增 17 条。`typecheck` 也在这个 target 里。）
+（日志：`evidence/05-mod-shell-verify.txt`；测试数 15 → 32，新增 17 条。`typecheck` 也在这个 target 里。）
 
 ### 2. `dsh-harness:verify`
 
@@ -216,7 +216,7 @@ $ node --test modules/shell/test/shell.leftpanel.host.test.mjs
 ℹ tests 17  ℹ pass 17  ℹ fail 0        exit=0
 ```
 
-（日志：`02-reverse-serialization.log`。）
+（日志：`02-reverse-serialization.txt`。）
 
 ### B. POST「缺省不改」改成「缺省覆盖」
 
@@ -234,7 +234,7 @@ $ node --test modules/shell/test/shell.leftpanel.host.test.mjs
 ℹ tests 17  ℹ pass 11  ℹ fail 6        exit=1
 ```
 
-还原后 17/17 绿。（日志：`03-reverse-omit-overwrites.log`。）
+还原后 17/17 绿。（日志：`03-reverse-omit-overwrites.txt`。）
 
 ### C. 写盘丢掉 `hidden` 字段（SH3 任务书 §6 的例子）
 
@@ -247,7 +247,7 @@ $ node --test modules/shell/test/shell.leftpanel.host.test.mjs
 ✖ store：读盘后 hidden-only write… ✖ store：写失败不毒化… （等）
 ```
 
-还原后 17/17 绿。（日志：`04-reverse-drop-hidden.log`。）
+还原后 17/17 绿。（日志：`04-reverse-drop-hidden.txt`。）
 
 ## 数据兼容实测（不启动 DSH，直接跑新实现 + 旧格式文件）
 
