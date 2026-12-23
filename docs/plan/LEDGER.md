@@ -81,9 +81,9 @@ G0：**已过（2026-12-23 10:45）**。五个包的开发脚本和检查脚本�
 | 包 | 内容 | 分支 | 状态 |
 |---|---|---|---|
 | K1 | 装工具、立根配置（tsconfig 预设 / 类型感知 ESLint / Vitest 工作区 / selftest / 基线 / GitNexus） | `wp/k1` `c787aa1` | 开发已交，主会话重跑通过（selftest 5/5、八包 438、archify 216、GitNexus 已索引）；检查中（11:25 派出 k1-check） |
-| K10 | 对外标识契约清单与防退化检查 | `wp/k10` `e7ae243` | 开发已交，主会话重跑通过；检查中（11:10 派出 k10-check）。返修过一次：扫描根补 `modules`、`libs` |
+| K10 | 对外标识契约清单与防退化检查 | `wp/k10` `e7ae243` | 检查结论：**要加限定条件**。漏了 4 类标识（`horon:theme`、archify 生成物 4 个键、`$DSH_HOME/.credentials.yaml`、`docs/horon`），两处 match 比 value 松，另要加「随 M4 搬走」一组 → 11:52 退回 k10-dev 补 |
 | K11 | dsh-horon 宿主侧行为测试 | `wp/k11` `514aabb` | 开发已交，主会话重跑通过（348 个测试，0 失败 0 跳过；插件源码未改）；检查中（11:32 派出 k11-check） |
-| K12a | 界面三件（cockpit / leftpanel / design-system）行为测试 | `wp/k12a` `a89c03e` | 开发已交，主会话重跑通过（15 / 69 / 14 个测试，0 失败 0 跳过；业务代码未改）；检查中（11:18 派出 k12a-check）。开发在 BLOCKED 里报了三条既有 bug 待核 |
+| K12a | 界面三件（cockpit / leftpanel / design-system）行为测试 | `wp/k12a` `7196888` | **已合入**（11:50）。检查结论：站得住。三条既有 bug 独立复现（leftpanel 关集合模式不清理 DOM、并发 POST 丢更新、cockpit pageLabel 没兜错）→ M2 搬外壳时必修前两条 |
 | K12b | 环境调控与分发（context-domains / plugin-updater）行为测试 | `wp/k12b` `8852e67` | **已合入**（11:44）。检查结论：站得住。旧测试未被改松（39/14 单独跑仍绿），新增 44+20 条都是行为测试；strace 显示测试没碰 `~/.dsh`、`~/.horon` |
 | V6 | 凭证门面方案验证（V2 的替代设计） | `wp/v6` `43e2b85` | 开发已交，结论**成立**，主会话从干净目录重跑退出码 0；检查中（11:38 派出 v6-check） |
 
@@ -108,6 +108,8 @@ K1 独占根 `package.json`、锁文件、`nx.json`、`tsconfig.base.json`、`es
 
 ## 事故与教训
 
+- **2026-12-23 11:50**：合入 K12a 时两次冲突——两个检查子代理都在工作树根写了 `check/run-check.sh`，两个开发子代理都在工作树根写了 `PROGRESS.md`、`BLOCKED.md`。处理：检查产物归到 `docs/plan/checks/<包>/`，工作记录改成 `docs/plan/worklog/<包>/`，主干上删掉工作树根的这三份文件；任务书已改。
+
 - **2026-12-23 09:26**：验收 V1 时发现 `~/.dsh/profiles/web/cordis.patch.yml` 的哈希和 08:55 取的不一样，修改时间 09:11:31。查到的事实：五个验证包启动过的 DSH 进程，从它们写下的记号文件、隔离 profile 的内容和堆栈路径看，都跑在各自的隔离目录里；用户 profile 的 `package.json` 和锁文件没变；`~/.dsh` 下没有任何 spike 的文件。同一时刻（09:11:03）`dsh-mobile-plugin` 工作区里新开了一个用 `deepseek-v4.1-flash` 的会话，而 DSH 在会话里选模型时会把它存成默认模型（`dsh-api-session-controller` 的 `selectModel` 调 `agentDefaultModel.saveSelection`）。所以最可能的来源是那个会话，不是验证包。08:55 只留了哈希没留内容，改了哪几行无法逐行还原，这一点没有证实。
 - 同时暴露的真问题：子代理的 shell 继承了 `DSH_HOME=/home/xirizhi/.dsh`，而最初的规矩文件没写这一条。V1 的 `run.sh` 靠继承来的导出属性才落在隔离目录，换个环境会静默跑到用户的 DSH 上。处理：规矩文件加了一条硬规定；V1、V2、V5 已按新规定改完；V3、V4 的脚本开头本来就是无条件导出。
 - **2026-12-23 10:35**：用户 profile 的 `cordis.patch.yml` 又变了（9381 → 9355 字节）。逐行哈希对过：只有 `agent-default-model` 一行变了，`reasoningEffort: high` 被去掉，provider 和 model 没变。同一时刻本会话收到「model changed … continues with xirizhi/deepseek/deepseek-v4.1-flash」，是会话切模型写的，不是子代理。
@@ -116,7 +118,8 @@ K1 独占根 `package.json`、锁文件、`nx.json`、`tsconfig.base.json`、`es
 
 ## 集成分支的验证（每合入一个包跑一次）
 
-- 2026-12-23 11:47，`refactor/harness` 合入 K12b 后：`nx run-many -t verify -p <八个包> --skip-nx-cache` 退出码 0，测试数 4 / 49 / 6 / 34 / 83 / 110 / 0（horon 尚未合入）/ 216（archify vitest），合计 502。
+- 2026-12-23 11:52，`refactor/harness` 合入 K12a 后：`nx run-many -t verify -p <八个包> --skip-nx-cache` 退出码 0，测试数 83 / 34 / 14 / 15 / 69 / 110 / 0 / 216，合计 540。
+- 2026-12-23 11:47，合入 K12b 后：`nx run-many -t verify -p <八个包> --skip-nx-cache` 退出码 0，测试数 4 / 49 / 6 / 34 / 83 / 110 / 0（horon 尚未合入）/ 216（archify vitest），合计 502。
 - 2026-12-23 02:40 的原始基线 438 见下。M1 每合一个包，数字往上长，只许长不许退。
 
 ## 基线
