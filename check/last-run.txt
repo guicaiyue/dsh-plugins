@@ -1,0 +1,241 @@
+
+=== 0. 准备工作（复制工作树；只读工作树） ===
+worktree = /home/xirizhi/work/worktrees/dsh-plugins/k1
+run dir  = /home/xirizhi/work/tmp/2026-12-23/chk-k1/run-check
+K1 commit = c787aa1
+  [OK]   临时副本已建立（copy 含 node_modules，install-probe 不含）
+
+=== 1. K1 提交事实（不改工作树） ===
+  [OK]   K1 提交 c787aa1 存在（HEAD=c787aa1）
+  [OK]   pnpm-lock.yaml 在 K1 里有变动： 1 file changed, 270 insertions(+), 3 deletions(-)
+  [OK]   tsconfig.base.json 与 archify 的 tsconfig/vitest 配置未被 K1 修改
+  [OK]   K1 未改 archify 的任何文件（测试/源码/配置）
+  [OK]   K1 提交文件都在白名单内（含 pnpm-workspace.yaml 这一已知例外）
+  [NOTE] pnpm-workspace.yaml 在白名单外，但为 @ast-grep/cli 的 allowBuilds 所必需（见第 8 节与 BLOCKED.md）
+  [OK]   verify-baseline.json 记录为 438/0/0、matchesBaseline=true、无 mismatches
+{"totals":{"tests":438,"passed":438,"failed":0,"skipped":0},"sum":438,"matchesBaseline":true,"mismatches":0}
+  [OK]   工作树 verify-run.log 显示 Cache 0/19（dev 那次录制没有读缓存）
+
+=== 2. 基线录制（副本：nx reset → 八包 verify） ===
+  [OK]   副本里未修改时 record.mjs 退出码（exit=0）
+  [OK]   副本真跑得到 438/0/0，与基线一致
+  dsh-cockpit                    tests=4 passed=4 failed=0 skipped=0
+  dsh-leftpanel                  tests=49 passed=49 failed=0 skipped=0
+  dsh-design-system              tests=6 passed=6 failed=0 skipped=0
+  dsh-context-domains            tests=39 passed=39 failed=0 skipped=0
+  dsh-horon                      tests=0 passed=0 failed=0 skipped=0
+  dsh-plugin-updater             tests=14 passed=14 failed=0 skipped=0
+  dsh-credentials-vaultwarden    tests=110 passed=110 failed=0 skipped=0
+  dsh-archify-projects           tests=216 passed=216 failed=0 skipped=0
+  总计: tests=438 passed=438 failed=0 skipped=0
+  期望基线: {"tests":438,"passed":438,"failed":0,"skipped":0}
+基线一致。
+  [OK]   副本 record 的 verify-run.log 显示 Cache 0/19，且无缓存回放行
+      Tests  216 passed (216)
+ℹ tests 4
+ℹ pass 4
+ℹ fail 0
+ℹ skipped 0
+ℹ tests 49
+ℹ pass 49
+ℹ fail 0
+ℹ skipped 0
+ℹ tests 6
+ℹ pass 6
+ℹ fail 0
+ℹ skipped 0
+ℹ tests 14
+ℹ pass 14
+ℹ fail 0
+  [GAP]  单跑 dsh-archify-projects:verify（缓存热）只跑 9 个依赖，未包含 workspace-tools:selftest
+ NX   Running target verify for project dsh-archify-projects and 9 tasks it depends on:
+> nx run dsh-archify-projects:build  [local cache]
+> nx run workspace-tools:boundaries  [existing outputs match the cache, left as is]
+> nx run dsh-archify-projects:lint  [existing outputs match the cache, left as is]
+> nx run dsh-archify-projects:typecheck  [existing outputs match the cache, left as is]
+> nx run dsh-archify-projects:"format:check"  [existing outputs match the cache, left as is]
+> nx run workspace-tools:dsh-compat  [existing outputs match the cache, left as is]
+> nx run dsh-archify-projects:test  [local cache]
+> nx run dsh-archify-projects:"deps:check"  [existing outputs match the cache, left as is]
+> nx run dsh-archify-projects:"artifact:check"  [existing outputs match the cache, left as is]
+ NX   Successfully ran target verify for project dsh-archify-projects and 9 tasks it depends on
+  Cache:             9/10 hit (90%)
+  [OK]   对照：单跑 dsh-cockpit:verify 包含 workspace-tools:selftest
+ NX   Running target verify for project dsh-cockpit and 4 tasks it depends on:
+> nx run workspace-tools:boundaries  [existing outputs match the cache, left as is]
+> nx run workspace-tools:selftest  [existing outputs match the cache, left as is]
+> nx run workspace-tools:dsh-compat  [existing outputs match the cache, left as is]
+> nx run workspace-tools:mobile-runtime  [existing outputs match the cache, left as is]
+> nx run dsh-cockpit:verify  [existing outputs match the cache, left as is]
+ NX   Successfully ran target verify for project dsh-cockpit and 4 tasks it depends on
+  Cache:             5/5 hit (100%)
+archify verify dependsOn = ["build","artifact:check","typecheck","lint","format:check","deps:check","test","workspace-tools:boundaries","workspace-tools:dsh-compat"]
+  [GAP]  nx 解析后的 dsh-archify-projects:verify.dependsOn 不含 workspace-tools:selftest（targetDefaults 被项目级 dependsOn 覆盖）
+  [NOTE] archify verify.dependsOn 也不含 workspace-tools:mobile-runtime（K1 之前就有的覆盖问题，同由显式 dependsOn 造成）
+  [OK]   模拟 nx reset 失败 + 缓存热：record 以 exit 1 失败（没有把缓存输出当新跑通过）
+FAKE pnpm: simulated 'nx reset' failure
+  dsh-cockpit                    tests=0 passed=0 failed=0 skipped=0
+  dsh-leftpanel                  tests=0 passed=0 failed=0 skipped=0
+  dsh-design-system              tests=0 passed=0 failed=0 skipped=0
+  dsh-context-domains            tests=0 passed=0 failed=0 skipped=0
+  dsh-horon                      tests=0 passed=0 failed=0 skipped=0
+  dsh-plugin-updater             tests=0 passed=0 failed=0 skipped=0
+  dsh-credentials-vaultwarden    tests=0 passed=0 failed=0 skipped=0
+  dsh-archify-projects           tests=0 passed=0 failed=0 skipped=0
+  总计: tests=0 passed=0 failed=0 skipped=0
+与基线不一致：
+  - dsh-cockpit: 测试数 0 ≠ 期望 4
+  [NOTE] 此时 verify 输出确实来自 Nx 缓存（含 'existing outputs match the cache' 行）；解析器因此得到 0，反而避免了假过
+  [GAP]  record.mjs 不检查 nx reset 的退出码（record.mjs:132 只调用不判 status）；当前靠缓存回放头解析为 0 才没有假过
+  [OK]   把 dsh-cockpit 测试从 4 减到 1：record 报 dsh-cockpit 1≠4、总计 435≠438，exit 1
+  dsh-cockpit                    tests=1 passed=1 failed=0 skipped=0
+  dsh-leftpanel                  tests=49 passed=49 failed=0 skipped=0
+  dsh-design-system              tests=6 passed=6 failed=0 skipped=0
+  dsh-context-domains            tests=39 passed=39 failed=0 skipped=0
+  dsh-horon                      tests=0 passed=0 failed=0 skipped=0
+  dsh-plugin-updater             tests=14 passed=14 failed=0 skipped=0
+  dsh-credentials-vaultwarden    tests=110 passed=110 failed=0 skipped=0
+  dsh-archify-projects           tests=216 passed=216 failed=0 skipped=0
+  总计: tests=435 passed=435 failed=0 skipped=0
+  期望基线: {"tests":438,"passed":438,"failed":0,"skipped":0}
+与基线不一致：
+  - dsh-cockpit: 测试数 1 ≠ 期望 4
+
+=== 3. selftest 每条都能失败（副本里改坏样例/改好样例） ===
+  [OK]   selftest 基线：5/5 通过，exit 0
+[PASS] 1. tsconfig 预设（tsconfig.harness.json） (364ms)
+[PASS] 2. 类型感知 ESLint（tools/eslint.types.config.mjs） (1010ms)
+[PASS] 3. ast-grep（no-console-log 规则） (15ms)
+[PASS] 4. Playwright（无头 Chrome 打开本地 file:// 页面） (295ms)
+[PASS] 5. ts-morph（读取仓库真实源文件的函数符号） (9ms)
+selftest 全部通过：5/5 组
+  [OK]   s1：tsconfig 坏样例改好 → selftest 红（exit 1，第 1 组 FAIL）
+[FAIL] 1. tsconfig 预设（tsconfig.harness.json） (344ms)
+       坏样例应当报错，实际通过
+  [OK]   s2a：eslint 坏样例改干净 → selftest 红（exit 1，第 2 组 FAIL）
+[FAIL] 2. 类型感知 ESLint（tools/eslint.types.config.mjs） (875ms)
+       坏样例应当报错，实际通过
+  [OK]   s2b：删掉 eslint.types 的 rules → selftest 红（exit 1，第 2 组 FAIL）
+[FAIL] 2. 类型感知 ESLint（tools/eslint.types.config.mjs） (587ms)
+       坏样例应当报错，实际通过
+  [OK]   s3a：ast-grep 坏样例改好 → selftest 红（exit 1，第 3 组 FAIL）
+[FAIL] 3. ast-grep（no-console-log 规则） (5ms)
+       坏样例应命中 1 处，实际 0 处
+  [OK]   s3b：清空 ast-grep 规则 → selftest 红（exit 1，第 3 组 FAIL；命不中坏样例）
+[FAIL] 3. ast-grep（no-console-log 规则） (4ms)
+       坏样例应命中 1 处，实际 0 处
+  [OK]   s4：Playwright 页面标题改坏 → selftest 红（exit 1，第 4 组 FAIL）
+[FAIL] 4. Playwright（无头 Chrome 打开本地 file:// 页面） (191ms)
+       页面标题应为 selftest-ok，实际 "selftest-bad"
+  [OK]   s5：真实源文件函数 modelKey 改名 → selftest 红（exit 1，第 5 组 FAIL）
+[FAIL] 5. ts-morph（读取仓库真实源文件的函数符号） (9ms)
+       应读出 modelKey，实际 ["modelKeyRenamed"]
+
+=== 4. 类型感知 ESLint 的作用范围（副本里造文件） ===
+  [GAP]  libs/probe/bad.ts 没有 tsconfig 时，根 eslint libs 报的是 projectService 解析错误（exit=1），不是 no-floating-promises
+  0:0  error  Parsing error: /home/xirizhi/work/tmp/2026-12-23/chk-k1/run-check/copy/libs/probe/bad.ts was not found by the project service. Consider either including it in the tsconfig.json or including it in allowDefaultProject
+✖ 1 problem (1 error, 0 warnings)
+  [OK]   libs 有 tsconfig 时，根 pnpm exec eslint libs 报 no-floating-promises（exit=1）
+  5:1  error  Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator  @typescript-eslint/no-floating-promises
+✖ 1 problem (1 error, 0 warnings)
+  [OK]   旧包负例：dsh-cockpit 下的浮动 Promise 文件不被类型规则报错（exit 0）
+  [OK]   modules/** 有 tsconfig 时命中 no-floating-promises（exit=1）
+  [OK]   packages/dsh-harness/** 有 tsconfig 时命中 no-floating-promises（exit=1）
+
+=== 5. 根 eslint.config.mjs 接线是否被 selftest 守住 ===
+  [GAP]  根 eslint.config.mjs 删掉 types 组合后 selftest 仍然 5/5 绿（第 2 组用 --config 直接测 tools/eslint.types.config.mjs，不经过根配置）
+[PASS] 1. tsconfig 预设（tsconfig.harness.json） (389ms)
+[PASS] 2. 类型感知 ESLint（tools/eslint.types.config.mjs） (956ms)
+[PASS] 3. ast-grep（no-console-log 规则） (10ms)
+[PASS] 4. Playwright（无头 Chrome 打开本地 file:// 页面） (255ms)
+[PASS] 5. ts-morph（读取仓库真实源文件的函数符号） (9ms)
+selftest 全部通过：5/5 组
+  [NOTE] 根配置去掉 types 后，pnpm exec eslint libs 以 exit=2 报“所有匹配文件被忽略”（没有静默通过）
+  [OK]   恢复根配置后，eslint libs 重新报 no-floating-promises（exit=1）
+  [OK]   所有 selftest 探针改回后，selftest 恢复 5/5 绿
+
+=== 6. tsconfig.harness.json 严格项与 archify typecheck ===
+  [OK]   对照：只继承 tsconfig.base.json 时同样的样例通过并产出 sample.js（exit 0）
+  [OK]   harness 预设：noUncheckedIndexedAccess 报 TS2322（exit=2），且 noEmit 未产出 sample.js
+tsprobe/sample.ts(2,7): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  [OK]   isolatedModules/verbatimModuleSyntax 生效：类型 re-export 报 TS1205（exit=2）
+  [NOTE] selftest 第 1 组只断言 TS1484/TS2322/TS2375，未断言 isolatedModules(TS1205) 与 noEmit；这里手动验证了它们生效
+  [OK]   archify typecheck 仍用原配置（tsc --noEmit && tsc -p tsconfig.host.json --noEmit）并通过
+$ tsc --noEmit && tsc -p tsconfig.host.json --noEmit
+
+=== 7. NODE_ENV=test 是环境修正还是放宽断言 ===
+  [OK]   去掉 NODE_ENV 固定行 + NODE_ENV=production：component 测试 14 failed (14)，exit 1
+ FAIL  |dsh-archify-projects| tests/component/page.test.tsx > PanelIcon > 跟随 size 且对辅助技术隐藏
+ FAIL  |dsh-archify-projects| tests/component/page.test.tsx > PanelIcon > 跟随 size 且对辅助技术隐藏
+ FAIL  |dsh-archify-projects| tests/component/page.test.tsx > StudioPage > 空台账显示空态与引导按钮
+ FAIL  |dsh-archify-projects| tests/component/page.test.tsx > StudioPage > 新增项目对话框：打开、必填校验、取消
+ FAIL  |dsh-archify-projects| tests/component/page.test.tsx > StudioPage > 总览卡片显示分支、工作区与概念数，点开进工作台
+ FAIL  |dsh-archify-projects| tests/component/page.test.tsx > StudioPage > 总览卡片的图条不再有单独拉长的整行（横线不许长过卡片）
+  [OK]   恢复 vitest.config.ts 的 NODE_ENV=test 固定行 + NODE_ENV=production：component 测试 14/14 通过，exit 0
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+  [OK]   根 vitest.config.ts 不传 --project：仍是 16 files / 216 tests（未重复收集、未漏）
+ RUN  v5.1.2 /home/xirizhi/work/tmp/2026-12-23/chk-k1/run-check/copy
+ Test Files  16 passed (16)
+      Tests  216 passed (216)
+
+=== 8. 依赖版本与工具可用性 ===
+{"@ast-grep/cli":"0.51.4","dependency-cruiser":"18.9.1","playwright":"1.66.1","vitest":"5.1.2","@opentelemetry/api":"1.9.1","@opentelemetry/sdk-trace":"2.11.0","ts-morph":"28.0.0","typescript":"6.0.3"}
+  [OK]   根 package.json devDependencies 版本与 K1 声明一致
+ts-morph 28.0.0
+@ast-grep/cli 0.51.4
+playwright 1.66.1
+dependency-cruiser 18.9.1
+vitest 5.1.2
+@opentelemetry/api 1.9.1
+@opentelemetry/sdk-trace 2.11.0
+typescript 6.0.3
+  [OK]   node_modules 实际安装版本已打印（8 个包）
+  [OK]   ast-grep / playwright / depcruise / vitest / tsc 版本命令输出正确
+  ast-grep: ast-grep 0.51.4 
+  playwright: Version 1.66.1 
+  depcruise: 18.9.1 
+  vitest: vitest/5.1.2 linux-x64 node-v26.13.1 
+  tsc: Version 6.0.3 
+  [OK]   node -e import('ts-morph') 打印 function
+function
+ts.version 6.0.2
+diagnostics 2322: Type 'string' is not assignable to type 'number'. | 2322: Type 'number' is not assignable to type 'string'.
+function f returnType number
+  [OK]   ts-morph 28.0.0 真能用：内存工程诊断返回 TS2322，函数返回类型可读
+  [NOTE] ts-morph 28.0.0 自带的 TypeScript 是 6.0.2（ts.version），并不消费根 typescript@6.0.3；两条线都工作
+typescript-eslint 8.76.0 peer typescript >=4.8.4 <6.1.0
+  [OK]   typescript-eslint peer 上限为 <6.1.0，typescript 6.0.3 在允许范围内
+
+=== 9. @ast-grep/cli 的 allowBuilds 是否必需（副本里删掉再 plain pnpm install） ===
+  [OK]   已从 install-probe 副本删掉 allowBuilds 的 @ast-grep/cli 行
+  [OK]   删掉 allowBuilds 后 plain pnpm install 失败（exit 1，ERR_PNPM_IGNORED_BUILDS: @ast-grep/cli）
++ @ast-grep/cli 0.51.4
+Error: ERR_PNPM_IGNORED_BUILDS
+  ╰─▶ Ignored build scripts: @ast-grep/cli@0.51.4
+  [OK]   保留 allowBuilds 后 plain pnpm install 成功（exit 0），ast-grep 可执行
+  [OK]   安装后的 ast-grep --version = ast-grep 0.51.4
+  [NOTE] 该行位于 pnpm-workspace.yaml（K1 白名单外），已由 dev 写进 BLOCKED.md 并称 lead 批准；合入时需保留
+
+=== 10. GitNexus 索引与忽略 ===
+  [OK]   .gitnexus/ 目录存在（本机索引产物）
+.gitignore:26:.gitnexus/	.gitnexus/
+  [OK]   .gitnexus/ 被 .gitignore 忽略
+  [OK]   git ls-files .gitnexus 为空（没有把索引提交进 git）
+仓库: /home/xirizhi/work/worktrees/dsh-plugins/k1
+分支: wp/k1
+索引时间: 2026/12/23 11:11:40
+索引提交: c787aa1
+当前提交: c787aa1
+状态: ⚠️ 已过期（重新运行 gitnexus analyze）
+  [NOTE] gitnexus 索引提交 c787aa1 与当前提交一致，但工作树有未提交改动（本次 check/ 或后续产物），gitnexus 标为过期；索引本身已建
+
+=== 11. 工作树状态与残留进程 ===
+git status --porcelain（工作树；只应出现 check/ 与 CHECK.md，或为空）：
+?? check/
+  [OK]   没有发现本脚本临时目录相关的残留进程
+  [OK]   没有发现本次 copy 路径相关的 Chrome/Playwright 残留进程
+
+=== 汇总 ===
+PASS=50 FAIL=0 GAP=5 NOTE=8
+已删除临时目录：/home/xirizhi/work/tmp/2026-12-23/chk-k1/run-check
