@@ -1,14 +1,13 @@
 /**
- * 维护页的状态与行为（逐字搬自旧包 `client.js` 的 `MaintenancePage` 前半段：state、两个轮询
- * effect、`list_tags` 自动加载、`recordHistory` / `runRecorded` / `run` / `confirmWrite` 与所有
- * `ask*` 写操作入口）。
+ * 维护页的行为 hook（逐字搬自旧包 `client.js` 的 `MaintenancePage` 中段：两个轮询 effect、
+ * `list_tags` 自动加载、`recordHistory` / `runRecorded` / `loadTags` / `listNodes` / `readNode` /
+ * `failWrite` / `askWrite` / `confirmWrite` / `run`，以及 `commandFields` 等派生片段）。
  *
- * 为什么拆成 hook：页面 JSX 拆在 `sections-*.tsx` 里，各自只从 hook 返回的模型上取自己用的
- * 字段（`const { ... } = m`），页面本体只负责拼顺序 —— 每个文件都控制在 400 行以内，行为不变。
- * 「最近维护操作」只存在当前页面状态（最多 10 条、切换标签页/刷新清空），与原实现一致。
+ * 拆件：状态声明在 `state.ts`，写操作入口在 `actions.ts`，确认面板/写反馈在 `panels.tsx`，
+ * 表单片段在 `fields.tsx`，九段 JSX 在 `sections-*.tsx` —— 每个文件 ≤ 400 行，行为逐条不变。
  */
-import { createElement as h, useEffect, useMemo, useState } from 'react'
-import type { ComponentType, Dispatch, ReactElement, ReactNode, SetStateAction } from 'react'
+import { useEffect, useMemo } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import type {
   HoronKit,
   MaintenanceManual,
@@ -20,31 +19,16 @@ import type {
   TextFieldProps,
   Translate,
 } from '../kit/types.ts'
+import { createAskActions } from './actions.ts'
 import {
-  EMPTY_MAINTENANCE_INPUTS,
-  MAINTENANCE_COMMANDS,
   MAINTENANCE_DELETE_VALUE_KINDS,
-  MAINTENANCE_MANUALS,
   MAINTENANCE_SET_PROPS,
 } from './constants.ts'
 import type { HistoryEntry, MaintenanceInputs, PendingWrite, WriteSection } from './constants.ts'
-import {
-  adapterOptionsFor,
-  commandFieldsFor,
-  deleteKindOptionsFor,
-  setValueFieldFor,
-} from './fields.tsx'
-import {
-  decideCreateTag,
-  decideCut,
-  decideDelete,
-  decideDeleteTag,
-  decidePlace,
-  decideSet,
-  decideUpdate,
-  maintenanceArgs,
-} from './writes.ts'
-import type { WriteDecision } from './writes.ts'
+import { adapterOptionsFor, commandFieldsFor, deleteKindOptionsFor, setValueFieldFor } from './fields.tsx'
+import { buildConfirmPanel, buildWriteFeedback } from './panels.tsx'
+import { useMaintenanceState } from './state.ts'
+import { maintenanceArgs } from './writes.ts'
 
 /** 维护页模型里挂着的共享原子（入口套件里那一份）。 */
 export interface MaintenanceAtoms {
@@ -70,78 +54,51 @@ export function useMaintenanceModel(kit: HoronKit) {
     LocalStatus: kit.LocalStatus,
     MaintenanceResult: kit.MaintenanceResult,
   }
-
-  const [status, setStatus] = useState<StatusPayload | undefined>(undefined)
-  const [manualName, setManualName] = useState<string>(MAINTENANCE_MANUALS[0] ?? 'horon-cli')
-  const [manual, setManual] = useState<MaintenanceManual | undefined>(undefined)
-  const [manualLoading, setManualLoading] = useState(false)
-  const [manualError, setManualError] = useState<string | undefined>(undefined)
-  const [command, setCommand] = useState<string>(MAINTENANCE_COMMANDS[0] ?? 'audit')
-  const [inputs, setInputs] = useState<MaintenanceInputs>(EMPTY_MAINTENANCE_INPUTS)
-  const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<MaintenanceOutcome | undefined>(undefined)
-  const [error, setError] = useState<string | undefined>(undefined)
-
-  // Node browser state.
-  const [nodeTag, setNodeTag] = useState('')
-  const [nodeNames, setNodeNames] = useState('')
-  const [nodeListBusy, setNodeListBusy] = useState(false)
-  const [nodeListResult, setNodeListResult] = useState<MaintenanceOutcome | undefined>(undefined)
-  const [nodeListError, setNodeListError] = useState<string | undefined>(undefined)
-  const [nodeDetailBusy, setNodeDetailBusy] = useState(false)
-  const [nodeDetailResult, setNodeDetailResult] = useState<MaintenanceOutcome | undefined>(undefined)
-  const [nodeDetailError, setNodeDetailError] = useState<string | undefined>(undefined)
-
-  // Tag management state.
-  const [tagsBusy, setTagsBusy] = useState(false)
-  const [tagsResult, setTagsResult] = useState<MaintenanceOutcome | undefined>(undefined)
-  const [tagsError, setTagsError] = useState<string | undefined>(undefined)
-  const [newTag, setNewTag] = useState('')
-  const [deleteTagName, setDeleteTagName] = useState('')
-
-  // Suggestion edge state.
-  const [placeSuggested, setPlaceSuggested] = useState('')
-  const [placeOwner, setPlaceOwner] = useState('')
-  const [placeRank, setPlaceRank] = useState('1')
-  const [cutSuggested, setCutSuggested] = useState('')
-  const [cutOwner, setCutOwner] = useState('')
-  const [cutBoth, setCutBoth] = useState(false)
-
-  // Circuit property state.
-  const [setTarget, setSetTarget] = useState('')
-  const [setProp, setSetProp] = useState<string>(MAINTENANCE_SET_PROPS[0] ?? 'role')
-  const [setValue, setSetValue] = useState('plain')
-  const [setLifespan, setSetLifespan] = useState('')
-  const [setActivationRule, setSetActivationRule] = useState('')
-  const [setMatchPattern, setSetMatchPattern] = useState('')
-  const [setTool, setSetTool] = useState('')
-  const [setAdapter, setSetAdapter] = useState('')
-  const [setArgsPattern, setSetArgsPattern] = useState('')
-  const [setJev, setSetJev] = useState('')
-  const [setJevThreshold, setSetJevThreshold] = useState('')
-
-  // Node content edit state.
-  const [updateTarget, setUpdateTarget] = useState('')
-  const [updateMode, setUpdateMode] = useState('append')
-  const [updateAppend, setUpdateAppend] = useState('')
-  const [updateOld, setUpdateOld] = useState('')
-  const [updateNew, setUpdateNew] = useState('')
-
-  // Delete state.
-  const [deleteTarget, setDeleteTarget] = useState('')
-  const [deleteKind, setDeleteKind] = useState('')
-  const [deleteValue, setDeleteValue] = useState('')
-
-  // Local (non-persistent) recent maintenance operation log.
-  const [history, setHistory] = useState<HistoryEntry[]>([])
-
-  // Shared write confirmation/result state.
-  const [pendingWrite, setPendingWrite] = useState<PendingWrite | undefined>(undefined)
-  const [writeBusy, setWriteBusy] = useState(false)
-  const [writeResult, setWriteResult] = useState<MaintenanceOutcome | undefined>(undefined)
-  const [writeError, setWriteError] = useState<string | undefined>(undefined)
-  const [writeSection, setWriteSection] = useState<WriteSection | undefined>(undefined)
-
+  const state = useMaintenanceState()
+  const {
+    status,
+    setStatus,
+    manualName,
+    manual,
+    setManual,
+    setManualLoading,
+    setManualError,
+    command,
+    inputs,
+    setInputs,
+    busy,
+    setBusy,
+    setResult,
+    error,
+    setError,
+    nodeTag,
+    nodeNames,
+    nodeListBusy,
+    setNodeListBusy,
+    setNodeListResult,
+    setNodeListError,
+    nodeDetailBusy,
+    setNodeDetailBusy,
+    setNodeDetailResult,
+    setNodeDetailError,
+    setTagsBusy,
+    setTagsResult,
+    setTagsError,
+    setProp,
+    setValue,
+    setSetValue,
+    setHistory,
+    pendingWrite,
+    setPendingWrite,
+    writeBusy,
+    setWriteBusy,
+    writeResult,
+    setWriteResult,
+    writeError,
+    setWriteError,
+    writeSection,
+    setWriteSection,
+  } = state
   useEffect(() => {
     let cancelled = false
     const tick = (): void => {
@@ -327,75 +284,6 @@ export function useMaintenanceModel(kit: HoronKit) {
     }
   }
 
-  const applyDecision = (decision: WriteDecision): void => {
-    if (decision.kind === 'fail') {
-      failWrite(decision.section, decision.message)
-      return
-    }
-    askWrite(decision.section, decision.command, decision.args, decision.danger)
-  }
-
-  const askCreateTag = (): void =>
-    applyDecision(decideCreateTag(newTag.trim(), t('maintMissingArgs')))
-  const askDeleteTag = (): void =>
-    applyDecision(decideDeleteTag(deleteTagName.trim(), t('maintMissingArgs')))
-  const askPlace = (): void =>
-    applyDecision(
-      decidePlace(
-        placeSuggested,
-        placeOwner,
-        placeRank,
-        t('maintMissingArgs'),
-        t('maintInvalidArgs'),
-      ),
-    )
-  const askCut = (): void =>
-    applyDecision(
-      decideCut(cutSuggested, cutOwner, cutBoth, tokensOf, t('maintMissingArgs')),
-    )
-  const askSet = (): void =>
-    applyDecision(
-      decideSet(
-        {
-          target: setTarget,
-          prop: setProp,
-          value: setValue,
-          lifespan: setLifespan,
-          activationRule: setActivationRule,
-          matchPattern: setMatchPattern,
-          tool: setTool,
-          adapter: setAdapter,
-          argsPattern: setArgsPattern,
-          jev: setJev,
-          jevThreshold: setJevThreshold,
-        },
-        t('maintMissingArgs'),
-        t('maintInvalidArgs'),
-      ),
-    )
-  const askUpdate = (): void =>
-    applyDecision(
-      decideUpdate(
-        updateTarget,
-        updateMode,
-        updateAppend,
-        updateOld,
-        updateNew,
-        t('maintMissingArgs'),
-        t('maintInvalidArgs'),
-      ),
-    )
-  const askDelete = (): void =>
-    applyDecision(
-      decideDelete(
-        deleteTarget,
-        deleteKind,
-        deleteValue,
-        t('maintMissingArgs'),
-        t('maintInvalidArgs'),
-      ),
-    )
-
   const run = async (): Promise<void> => {
     if (busy) return
     const currentArgs = maintenanceArgs(command, inputs, tokensOf)
@@ -415,55 +303,24 @@ export function useMaintenanceModel(kit: HoronKit) {
     }
   }
 
-  const confirmPanel = (section: WriteSection): ReactNode => {
-    if (pendingWrite === undefined || pendingWrite.section !== section) return null
-    return h(
-      'div',
-      null,
-      h('h4', null, t('maintConfirmTitle')),
-      h('div', { className: 'dshhw-note' }, t('maintConfirmNote')),
-      h('div', { className: 'dshhw-preview' }, commandPreview(pendingWrite.command, pendingWrite.args)),
-      pendingWrite.danger ? h('div', { className: 'dshhw-warn' }, t('maintConfirmDanger')) : null,
-      h(
-        'div',
-        { className: 'dshhw-actions' },
-        h(
-          'button',
-          {
-            type: 'button',
-            className: 'ds-btn ds-btn--primary',
-            disabled: writeBusy || !ready,
-            onClick: () => {
-              void confirmWrite()
-            },
-          },
-          writeBusy ? t('maintRunning') : t('maintConfirmButton'),
-        ),
-        h(
-          'button',
-          {
-            type: 'button',
-            className: 'ds-btn',
-            disabled: writeBusy,
-            onClick: () => setPendingWrite(undefined),
-          },
-          t('maintCancel'),
-        ),
-      ),
-    )
-  }
-
-  const writeFeedback = (section: WriteSection): ReactNode => {
-    if (writeSection !== section) return null
-    return h(
-      'div',
-      null,
-      writeError === undefined
-        ? null
-        : h('div', { className: 'dshhw-error' }, t('error', { message: writeError })),
-      h(atoms.MaintenanceResult, { result: writeResult, t }),
-    )
-  }
+  const confirmPanel = (section: WriteSection): ReactNode =>
+    buildConfirmPanel(section, {
+      t,
+      ready,
+      pendingWrite,
+      writeBusy,
+      setPendingWrite,
+      confirmWrite,
+      commandPreview,
+    })
+  const writeFeedback = (section: WriteSection): ReactNode =>
+    buildWriteFeedback(section, {
+      t,
+      writeSection,
+      writeError,
+      writeResult,
+      MaintenanceResult: atoms.MaintenanceResult,
+    })
 
   const commandFields = useMemo(
     () => commandFieldsFor({ t, command, inputs, setInput, TextField: atoms.TextField }),
@@ -480,102 +337,22 @@ export function useMaintenanceModel(kit: HoronKit) {
     SelectField: atoms.SelectField,
   })
 
+
+  const { askCreateTag, askDeleteTag, askPlace, askCut, askSet, askUpdate, askDelete } =
+    createAskActions({ t, tokensOf, state, failWrite, askWrite })
+
   return {
     ...atoms,
     t,
     tokensOf,
-    // state
-    status,
-    manualName,
-    setManualName,
-    manual,
-    manualLoading,
-    manualError,
-    command,
-    setCommand,
-    inputs,
-    setInput,
-    busy,
-    setResult,
-    setError,
-    result,
-    error,
-    nodeTag,
-    setNodeTag,
-    nodeNames,
-    setNodeNames,
-    nodeListBusy,
-    nodeListResult,
-    nodeListError,
-    nodeDetailBusy,
-    nodeDetailResult,
-    nodeDetailError,
-    tagsBusy,
-    tagsResult,
-    tagsError,
-    newTag,
-    setNewTag,
-    deleteTagName,
-    setDeleteTagName,
-    placeSuggested,
-    setPlaceSuggested,
-    placeOwner,
-    setPlaceOwner,
-    placeRank,
-    setPlaceRank,
-    cutSuggested,
-    setCutSuggested,
-    cutOwner,
-    setCutOwner,
-    cutBoth,
-    setCutBoth,
-    setTarget,
-    setSetTarget,
-    setProp,
-    setSetProp,
-    setValue,
-    setSetValue,
-    setLifespan,
-    setSetLifespan,
-    setActivationRule,
-    setSetActivationRule,
-    setMatchPattern,
-    setSetMatchPattern,
-    setTool,
-    setSetTool,
-    setAdapter,
-    setSetAdapter,
-    setArgsPattern,
-    setSetArgsPattern,
-    setJev,
-    setSetJev,
-    setJevThreshold,
-    setSetJevThreshold,
-    updateTarget,
-    setUpdateTarget,
-    updateMode,
-    setUpdateMode,
-    updateAppend,
-    setUpdateAppend,
-    updateOld,
-    setUpdateOld,
-    updateNew,
-    setUpdateNew,
-    deleteTarget,
-    setDeleteTarget,
-    deleteKind,
-    setDeleteKind,
-    deleteValue,
-    setDeleteValue,
-    history,
-    setHistory,
-    pendingWrite,
-    setPendingWrite,
-    writeBusy,
-    writeResult,
-    writeError,
-    writeSection,
-    // derived
+    ...state,
+    askCreateTag,
+    askDeleteTag,
+    askPlace,
+    askCut,
+    askSet,
+    askUpdate,
+    askDelete,
     local,
     ready,
     args,
@@ -586,17 +363,9 @@ export function useMaintenanceModel(kit: HoronKit) {
     setValueField,
     deleteValueKinds: MAINTENANCE_DELETE_VALUE_KINDS,
     setProps: MAINTENANCE_SET_PROPS,
-    // handlers
     loadTags,
     listNodes,
     readNode,
-    askCreateTag,
-    askDeleteTag,
-    askPlace,
-    askCut,
-    askSet,
-    askUpdate,
-    askDelete,
     confirmWrite,
     run,
     confirmPanel,
@@ -606,13 +375,3 @@ export function useMaintenanceModel(kit: HoronKit) {
 
 /** 维护页里 `set` 属性下拉的选项（`MAINTENANCE_SET_PROPS` 共享给 CircuitSection）。 */
 export const SET_PROP_OPTIONS = MAINTENANCE_SET_PROPS
-
-/** 类型出口（页面与 sections 共用）。 */
-export type {
-  Dispatch,
-  MaintenanceInputs,
-  PendingWrite,
-  ReactElement,
-  SetStateAction,
-  WriteSection,
-}

@@ -11,12 +11,13 @@
    - `ConsolePage.tsx`：「Horon 记忆」（key `dsh-horon`，order 20）——旧 `Console`；`data-harness-page="memory:dsh-horon"`
    - `GraphPage.tsx` + `graph/{data,select,view,canvas}.ts(x)`：「Horon 图谱」（key `horon-graph`，order 22）——旧 `GraphPage`；归一/布局/派生计算/过滤条/图例/详情/画布逐条搬；`data-harness-page="memory:horon-graph"`；根仍 `dshhw-page dshhw-graph-page dsh-ds`（K13）
    - `SettingsPage.tsx`：「Horon 配置」（key `horon-settings`，order 25）——旧 `ConfigPage`；`data-harness-page="memory:horon-settings"`
-   - `MaintenancePage.tsx` + `maintenance/{constants,writes,model,fields}.ts(x)` + `sections-{manual,nodes,edit,tags,edges,history}.tsx`：「Horon 维护」（key `horon-maintenance`，order 30）——旧 `MaintenancePage` 状态/行为拆 hook，九段 JSX 逐个搬；参数校验/二次确认/历史/禁用逻辑逐字保留；`data-harness-page="memory:horon-maintenance"`
+   - `MaintenancePage.tsx` + `maintenance/{constants,writes,state,actions,model,fields,panels}.ts(x)` + `sections-{manual,nodes,edit,tags,edges,history}.tsx`：「Horon 维护」（key `horon-maintenance`，order 30）——旧 `MaintenancePage` 状态/行为拆 hook（`state.ts` 状态、`model.ts` effect/请求/确认执行、`actions.ts` 写入口、`panels.tsx` 确认面板/写反馈），九段 JSX 逐个搬；参数校验/二次确认/历史/禁用逻辑逐字保留；`data-harness-page="memory:horon-maintenance"`；单文件最大 377 行（`model.ts`）
    - 每页 h3 标题仍走旧文案 key（`title` / `graphTitle` / `sectionTitle` / `maintTitle`），K13 `text-is` 四个标题不变
    - 各页自带套件桥（`globalThis.__dshMemoryKit` 字面量读取），不共用一个无 React 的模块（bundle.test 要求每块都 require react）
+   - 拆件后最大源码文件 377 行（`maintenance/model.ts`），全部 ≤400 行；无模块级副作用，离页卸载 effect 清定时器/样式
 2. **换页**：`modules/memory/module.json` 的 `pages` 去掉 `harness-memory`，加四页（key/label/order/component/export 见上）；删 `src/client/MemoryPage.tsx`；`modules/memory/project.json` test 目标 `dependsOn: ["dsh-harness:build"]`；`pnpm -s nx run dsh-harness:manifest:write` → 只重写 `packages/dsh-harness/src/generated/modules.ts`；`dsh-harness:build` 出现四个块 `client.{ConsolePage,GraphPage,SettingsPage,MaintenancePage}.js`（各块只 `require("react")`）
 3. **测试**（`modules/memory/test/`，+14 条 → 374）：`pages.test.mjs`（9 条：入口样式/字典/套件+卸载清理、en 文案、按需加载、四页挂载/K13 类名/`data-harness-page`/请求/错误态 + 交互：记忆页准备运行时、配置页保存/还原/准备 + 降级、图谱页选节点/读正文/关闭/失败/搜索/角色过滤/Tag 连线开关/空图/加载/失败重试、维护页九段/说明书切换/只读命令+历史/创建 Tag 二次确认/取消/参数校验/危险提示/删除失败反馈）、`pages-contract.test.mjs`（5 条：四页 key/标签/order/组件/导出/标记、生成物一致、九页相对顺序、K13 类名与文案、模块边界）、`_client-harness.mjs`（node:vm 跑真实 dist 块的最小运行时，搬自 context-domains 并加 interval unref / unmount / locale 注入）
-4. **隔离 DSH**：`docs/plan/worklog/me2/isolated-dsh.mjs`（端口 13217、`DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/iso-me2/home`，开头无条件 export + 子进程核对 + 非隔离 REFUSE；只装 `dsh-harness`，**不装旧 `dsh-horon`**；Python 桩运行时，dataDir 隔离）。输出：`evidence/isolated-dsh.txt`（PASS 48 / FAIL 0）、`evidence/page-horon.json`、`evidence/registry.json`
+4. **隔离 DSH**：`docs/plan/worklog/me2/isolated-dsh.mjs`（端口 13217、`DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/iso-me2/home`，开头无条件 export + 子进程核对 + 非隔离 REFUSE；只装 `dsh-harness`，**不装旧 `dsh-horon`**；Python 桩运行时，dataDir 隔离）。输出：`evidence/isolated-dsh.txt`（最终拆件代码上重跑：PASS 48 / FAIL 0）、`evidence/page-horon.json`、`evidence/registry.json`
 5. **文档**：`modules/memory/README.md` 更新四页/客户端结构/冻结面；本目录 `PROGRESS.md`、`BLOCKED.md`、`RESULT.md`、`evidence/**`
 
 ## 共享测试改动（lead 明确授权；都是 K6 占位页 `harness-memory`/「Memory」写死的断言，未放宽）
@@ -24,7 +25,7 @@
 **`packages/dsh-harness/test/entry.test.mjs`**（tests 30 不变）：
 - `:543`（关 shell 行）：`offPages.includes('harness-memory')` → 按生成表逐个断言 `ALL_PAGES.filter(p => p.moduleId !== 'shell')` 的 key 都在 `offPages`
 - `:562`（同 key 冲突后其它页照常）：`keys.includes('harness-memory')` → 从 `ALL_PAGES` 取 `moduleId !== 'shell' && key !== shellPage.key` 的 `other`，断言 `keys.includes(other.key)`
-- `:629`（en 标签兜底）：改为按内核文案表推导 `expectedOtherLabel = KERNEL_MESSAGES['page.<other.key>.title']?.en ?? other.label` 并断言；**「内核表没有的页退回 module.json label」原意**用入口同一个 `createPageLabeler(en.ctx)` 对合成页 key `not-in-kernel-table` 断言 `label === 'Fallback Label'` 单独覆盖（当前 manifesto 里所有真实模块页都在内核文案表里，没有现成的缺词条真实页 —— 与授权消息里「dsh-horon 不在内核表」的假设不同，已按真实内核表处理）
+- `:629`（en 标签兜底）：改为按内核文案表推导 `expectedOtherLabel = KERNEL_MESSAGES['page.<other.key>.title']?.en ?? other.label` 并断言；**「内核表没有的页退回 module.json label」原意**用入口同一个 `createPageLabeler(en.ctx)` 对合成页 key `not-in-kernel-table` 断言 `label === 'Fallback Label'` 单独覆盖（当前模块清单里所有真实模块页都在内核文案表里，没有现成的缺词条真实页 —— 与授权消息里「dsh-horon 不在内核表」的假设不同，已按真实内核表处理）
 
 **`modules/shell/test/shell.cockpit.test.mjs`**（tests 84 不变）：
 - `:587`：`tabs.some(label==='Memory')` → 用本测试 `registryPayload()` 的 `expectedKeys` 推导「至少有一个非 design-system 的模块页面在标签栏上」
@@ -49,7 +50,7 @@
 
 - `pnpm -s nx run mod-memory:verify --skip-nx-cache` → **exit 0**，`tests 374 / pass 374 / fail 0 / skipped 0`（360 宿主 + 14 页面）
 - `pnpm -s nx run dsh-horon:verify`（实际 `dsh-horon:verify --skip-nx-cache`）→ **exit 0**，360 条基线保持
-- `pnpm -s nx run dsh-harness:verify --skip-nx-cache` → **exit 0**，30/0/0（含 `tools/harness-manifest/test` 9 条 + `entry.test.mjs` 30 条中的 `dsh-harness:test`）
+- `pnpm -s nx run dsh-harness:verify --skip-nx-cache` → **exit 0**（`dsh-harness:test` 30/0/0 + `tools/harness-manifest/test` 9/0/0；manifest:check / build / typecheck / boundaries / dsh-compat / deps / mobile-runtime / selftest / dsh-api:verify 全过）
 - `pnpm -s nx run mod-shell:verify`（测试已含在 `agent:verify`）→ `mod-shell:test` 84/0/0
 - `pnpm -s nx run dsh-harness:manifest:check --skip-nx-cache` → **exit 0**
 - `pnpm -s nx run dsh-api:inventory:check --skip-nx-cache` → **exit 0**

@@ -31,7 +31,7 @@
 
 == B. 运行时：status 指向隔离数据目录；prepare 就绪；数据只在 ISO_DATA
    PASS GET /_dsh/status 200 且 local.dataDir 是隔离目录 —— /home/xirizhi/work/tmp/2026-12-23/iso-me2/horon-data
-   PASS POST /_dsh/prepare 200 且 ready=true —— {"mode":"local","available":true,"ready":true,"sourceReady":true,"pythonReady":true,"state":"ready","step":3,"label":"就绪","startedAt":1798050803689,"managed":fa
+   PASS POST /_dsh/prepare 200 且 ready=true —— {"mode":"local","available":true,"ready":true,"sourceReady":true,"pythonReady":true,"state":"ready","step":3,"label":"就绪","startedAt":1798051196971,"managed":fa
    PASS horon.db 在隔离数据目录下 —— /home/xirizhi/work/tmp/2026-12-23/iso-me2/horon-data/horon.db
    PASS 数据目录里有 .env 与内置 tag 插件（隔离目录播种）
    PASS prepare 后 status.local.ready=true
@@ -58,7 +58,7 @@
    PASS 维护页自动 list_tags 显示 TAG（horon 宿主联动） —— Horon 维护 | 维护工具只在驾驶舱里可用，不会注册为对话模型的工具或 skill。 | 运行时已就绪：python3 | 说明书 | 读取当前运行时源码里的 .agents/skills/<name>/SKILL.md。 | horon-cli | horon-circuit | horon-plugin | /
    PASS 维护页九段都在
    PASS 维护页点「刷新 Tag 列表」→ POST maintenance/run list_tags 200 —— status=200
-   PASS 维护页「最近维护操作」记下一条（horon list_tags） —— 2026/12/24 02:33:28 | 成功 | exit 0 | horon list_tags
+   PASS 维护页「最近维护操作」记下一条（horon list_tags） —— 2026/12/24 02:40:01 | 成功 | exit 0 | horon list_tags
    PASS 点开维护页后请求了 client.MaintenancePage.js
    PASS 浏览器无 console error / 未捕获异常 —— []
    PASS 浏览器 ≥400 响应 0 条 —— []
