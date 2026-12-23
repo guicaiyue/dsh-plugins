@@ -2,7 +2,7 @@
   "$schema": "../../tools/harness-manifest/module.schema.json",
   "id": "distribution",
   "name": "Distribution",
-  "description": "Distribution 模块（生成器骨架）：一行宿主 + 一个页面；真实内容在后续工作包迁入。",
+  "description": "分发模块：旧包 dsh-plugin-updater 合入后的「插件更新」页（cockpit.page key plugin-updater，标签「插件更新」，order 40）+ 宿主行 harness-distribution（认证 Fetch 路由 /api/plugin-updater/state 与 /api/plugin-updater/update、agent 工具 plugin_updater）。只做自更新：受管清单只有本合包 dsh-harness，更新走 GitHub Release 版本化 tarball 并经 pluginManager.installBundle，不走 npm。",
   "hostRows": [
     {
       "subpath": "distribution",
@@ -13,17 +13,15 @@
   ],
   "pages": [
     {
-      "key": "harness-distribution",
-      "label": "Distribution",
-      "order": 92,
-      "component": "src/client/DistributionPage.tsx",
-      "export": "DistributionPage"
+      "key": "plugin-updater",
+      "label": "插件更新",
+      "order": 40,
+      "component": "src/client/PluginUpdaterPage.tsx",
+      "export": "PluginUpdaterPage"
     }
   ],
   "client": {
     "slot": "cockpit.page",
-    "inject": [
-      "slots"
-    ]
+    "inject": []
   }
 }

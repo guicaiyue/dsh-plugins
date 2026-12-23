@@ -1,46 +1,76 @@
-/** Updater state computation and installation orchestration. */
+/**
+ * 更新状态计算与安装编排（搬自旧包 `packages/dsh-plugin-updater/lib/updater.js`）。
+ *
+ * 行为与旧包一致（状态字段、缓存、错误降级、安装只经 `pluginManager.installBundle`
+ * 且用版本化 URL）；范围改成只更新本合包 `dsh-harness`（见 `config.ts` 的说明）。
+ */
 
-import { normalizeConfig } from './config.js'
-import { collectLatestReleases } from './releases.js'
-import { VERSION } from '../version.js'
-import { compareVersions } from './versions.js'
+import { VERSION } from '../shared/constants.ts'
+import { collectLatestReleases } from '../shared/releases.ts'
+import { classifySource } from '../shared/sources.ts'
+import type {
+  ManagedEntry,
+  PackageAction,
+  PackageState,
+  PackageStatus,
+  ReleaseCandidate,
+  UpdaterState,
+} from '../shared/types.ts'
+import { compareVersions } from '../shared/versions.ts'
+import { normalizeConfig } from './config.ts'
+import type { UpdaterConfig } from './config.ts'
+import type { BundleLike, LoggerLike, PluginManagerLike } from './types.ts'
 
-export const STATE_VERSION = 1
+export { STATE_VERSION } from '../shared/constants.ts'
 
-function messageOf(error) {
+export interface ReleaseCache {
+  releases: unknown[]
+  etag: string | null
+  fetchedAt: string | null
+  expiresAt: number
+  rateLimitRemaining: number | null
+}
+
+export interface ReleaseInfo extends ReleaseCache {
+  readonly fromCache: boolean
+  readonly stale: boolean
+  readonly error: string | null
+}
+
+export interface UpdaterDeps {
+  readonly config?: unknown
+  readonly getManager?: () => PluginManagerLike | undefined
+  readonly fetchImpl?: typeof fetch | undefined
+  readonly now?: () => number
+  readonly logger?: LoggerLike | undefined
+}
+
+export type UpdatePackageResult =
+  | {
+      readonly status: 'up-to-date'
+      readonly name: string
+      readonly installedVersion: string | null
+      readonly latestVersion: string
+    }
+  | {
+      readonly status: 'updated'
+      readonly name: string
+      readonly from: string | null
+      readonly to: string
+      readonly sourceUrl: string
+      readonly result: Record<string, unknown> | null
+    }
+
+function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-function isHttpUrl(value) {
-  if (typeof value !== 'string') return false
-  try {
-    const url = new URL(value)
-    return url.protocol === 'http:' || url.protocol === 'https:'
-  } catch {
-    return false
-  }
-}
-
-/**
- * @param {string | null} source
- * @param {string | null} availability
- * @returns {'built-in' | 'local' | 'release' | 'git' | 'npm' | 'url' | 'unknown'}
- */
-export function classifySource(source, availability) {
-  if (typeof source !== 'string' || source.trim() === '') {
-    return availability === 'installation' ? 'built-in' : 'unknown'
-  }
-  const value = source.trim()
-  if (/^(?:link:|file:)/i.test(value)) return 'local'
-  if (isHttpUrl(value)) {
-    if (/\.(?:tgz|tar\.gz)(?:$|[?#])/i.test(value)) return 'release'
-    return 'url'
-  }
-  if (/^(?:git\+|git:|github:|gitlab:|bitbucket:|git@)/i.test(value)) return 'git'
-  return 'npm'
-}
-
-function packageState(entry, bundle, latest, managerAvailable) {
+function packageState(
+  entry: ManagedEntry,
+  bundle: BundleLike | undefined,
+  latest: ReleaseCandidate | null,
+  managerAvailable: boolean,
+): PackageState {
   const installed = bundle?.installed === true
   const installedVersion =
     typeof bundle?.version === 'string' && bundle.version.trim() !== ''
@@ -51,87 +81,82 @@ function packageState(entry, bundle, latest, managerAvailable) {
   const sourceKind = classifySource(source, availability)
   const enabled = bundle?.enabled === true
 
-  let status
-  let action = null
-  if (!managerAvailable) {
-    status = latest === null ? 'unavailable' : 'unknown'
-  } else if (bundle === undefined || !installed) {
-    status = latest === null ? 'unavailable' : 'not-installed'
-    if (latest !== null) action = 'install'
-  } else if (sourceKind === 'local') {
-    status = 'local'
-  } else if (availability === 'missing') {
-    status = 'missing'
-    if (latest !== null) action = 'update'
-  } else if (latest === null) {
-    status = 'unavailable'
-  } else if (installedVersion === null) {
-    status = 'unknown'
-    action = 'update'
-  } else {
-    let order
-    try {
-      order = compareVersions(latest.version, installedVersion)
-    } catch {
-      status = 'unknown'
-      action = 'update'
-      return finishPackageState(entry, latest, {
-        installed,
-        installedVersion,
-        availability,
-        source,
-        sourceKind,
-        enabled,
-        status,
-        action,
-        bundle,
-      })
-    }
-    if (order > 0) {
-      status = 'update'
-      action = 'update'
-    } else if (order === 0) {
-      status = 'current'
-    } else {
-      status = 'ahead'
-    }
-  }
+  const bundleErrorRaw = bundle?.error
+  const bundleError =
+    bundleErrorRaw !== null &&
+    bundleErrorRaw !== undefined &&
+    typeof bundleErrorRaw.code === 'string'
+      ? bundleErrorRaw.code
+      : null
 
-  return finishPackageState(entry, latest, {
+  let status: PackageStatus
+  let action: PackageAction = null
+  const finish = (): PackageState => ({
+    dir: entry.dir,
+    name: entry.name,
+    pack: entry.pack,
     installed,
     installedVersion,
     availability,
     source,
     sourceKind,
     enabled,
+    bundleError,
     status,
     action,
-    bundle,
+    latest,
   })
-}
 
-function finishPackageState(entry, latest, fields) {
-  const { bundle, ...state } = fields
-  return {
-    dir: entry.dir,
-    name: entry.name,
-    pack: entry.pack,
-    installed: state.installed,
-    installedVersion: state.installedVersion,
-    availability: state.availability,
-    source: state.source,
-    sourceKind: state.sourceKind,
-    enabled: state.enabled,
-    bundleError: bundle?.error?.code ?? null,
-    status: state.status,
-    action: state.action,
-    latest: latest === null ? null : latest,
+  if (!managerAvailable) {
+    status = latest === null ? 'unavailable' : 'unknown'
+    return finish()
   }
+  if (bundle === undefined || !installed) {
+    status = latest === null ? 'unavailable' : 'not-installed'
+    if (latest !== null) action = 'install'
+    return finish()
+  }
+  if (sourceKind === 'local') {
+    status = 'local'
+    return finish()
+  }
+  if (availability === 'missing') {
+    status = 'missing'
+    if (latest !== null) action = 'update'
+    return finish()
+  }
+  if (latest === null) {
+    status = 'unavailable'
+    return finish()
+  }
+  if (installedVersion === null) {
+    status = 'unknown'
+    action = 'update'
+    return finish()
+  }
+  let order: number
+  try {
+    order = compareVersions(latest.version, installedVersion)
+  } catch {
+    status = 'unknown'
+    action = 'update'
+    return finish()
+  }
+  if (order > 0) {
+    status = 'update'
+    action = 'update'
+  } else if (order === 0) {
+    status = 'current'
+  } else {
+    status = 'ahead'
+  }
+  return finish()
 }
 
-function compactInstallResult(result) {
+function compactInstallResult(result: unknown): Record<string, unknown> | null {
   if (result === null || typeof result !== 'object') return null
-  const out = {}
+  const source = result as Record<string, unknown>
+  const out: Record<string, unknown> = {}
   for (const key of [
     'application',
     'enabled',
@@ -143,48 +168,37 @@ function compactInstallResult(result) {
     'warnings',
     'pendingBuilds',
   ]) {
-    if (result[key] !== undefined) out[key] = result[key]
+    if (source[key] !== undefined) out[key] = source[key]
   }
   return out
 }
 
-/**
- * @param {{
- *   config?: object,
- *   getManager?: () => any,
- *   fetchImpl?: typeof fetch,
- *   now?: () => number,
- *   logger?: { warn?: (message: string) => void },
- * }} [deps]
- */
-export function createUpdater(deps = {}) {
-  const config = normalizeConfig(deps.config)
+export function createUpdater(deps: UpdaterDeps = {}) {
+  const config: UpdaterConfig = normalizeConfig(deps.config)
   const getManager = deps.getManager ?? (() => undefined)
   const fetchImpl = deps.fetchImpl ?? globalThis.fetch
   const now = deps.now ?? (() => Date.now())
-  const warn = (message) => {
+  const warn = (message: string): void => {
     try {
       deps.logger?.warn?.(message)
     } catch {
-      // Logging must never break an update check.
+      // 记日志绝不能打断更新检查。
     }
   }
-  for (const warning of config.warnings ?? []) warn(warning)
+  for (const warning of config.warnings) warn(warning)
 
-  /** @type {{ releases: any[], etag: string | null, fetchedAt: string, expiresAt: number, rateLimitRemaining: number | null } | null} */
-  let cache = null
-  /** @type {Promise<any> | null} */
-  let pending = null
+  let cache: ReleaseCache | null = null
+  let pending: Promise<ReleaseInfo> | null = null
 
-  async function runFetch() {
+  async function runFetch(): Promise<ReleaseInfo> {
     const url = `${config.apiBase}/repos/${config.repo}/releases?per_page=100`
-    const headers = {
+    const headers: Record<string, string> = {
       accept: 'application/vnd.github+json',
       'user-agent': `dsh-plugin-updater/${VERSION}`,
       'x-github-api-version': '2022-11-28',
     }
     if (config.githubToken !== '') headers.authorization = `Bearer ${config.githubToken}`
-    if (cache?.etag) headers['if-none-match'] = cache.etag
+    if (cache?.etag !== null && cache?.etag !== undefined) headers['if-none-match'] = cache.etag
     const timeout = AbortSignal.timeout(config.timeoutMs)
     try {
       if (typeof fetchImpl !== 'function') throw new Error('global fetch is unavailable')
@@ -198,19 +212,26 @@ export function createUpdater(deps = {}) {
         try {
           text = (await response.text()).trim()
         } catch {
-          // Keep the status-only message.
+          // 只有状态码也行。
         }
         let detail = text
         try {
-          const parsed = JSON.parse(text)
-          if (typeof parsed?.message === 'string' && parsed.message !== '') detail = parsed.message
+          const parsed: unknown = JSON.parse(text)
+          if (
+            parsed !== null &&
+            typeof parsed === 'object' &&
+            typeof (parsed as { message?: unknown }).message === 'string' &&
+            (parsed as { message: string }).message !== ''
+          ) {
+            detail = (parsed as { message: string }).message
+          }
         } catch {
-          // Plain text body is already the detail.
+          // 纯文本 body 本身就是 detail。
         }
         const suffix = detail === '' ? '' : `: ${detail.slice(0, 240)}`
         throw new Error(`GitHub API ${response.status}${suffix}`)
       }
-      const releases = await response.json()
+      const releases: unknown = await response.json()
       if (!Array.isArray(releases)) throw new Error('GitHub API returned a non-array release list')
       const rateLimitRaw = response.headers.get('x-ratelimit-remaining')
       const rateLimitRemaining =
@@ -241,9 +262,9 @@ export function createUpdater(deps = {}) {
     }
   }
 
-  async function fetchReleases({ force = false } = {}) {
+  async function fetchReleases(options: { force?: boolean } = {}): Promise<ReleaseInfo> {
     if (pending !== null) return pending
-    if (!force && cache !== null && now() < cache.expiresAt) {
+    if (options.force !== true && cache !== null && now() < cache.expiresAt) {
       return { ...cache, fromCache: true, stale: false, error: null }
     }
     const task = runFetch()
@@ -255,55 +276,57 @@ export function createUpdater(deps = {}) {
     }
   }
 
-  /**
-   * @param {{ force?: boolean }} [options]
-   */
-  async function state(options = {}) {
+  async function state(options: { force?: boolean } = {}): Promise<UpdaterState> {
     const releaseInfo = await fetchReleases({ force: options.force === true })
-    const latest = collectLatestReleases(releaseInfo.releases ?? [], config.managed, {
+    const latest = collectLatestReleases(releaseInfo.releases, config.managed, {
       repo: config.repo,
       allowPrerelease: config.allowPrerelease,
     })
-    const errors = []
-    if (releaseInfo.error) {
+    const errors: { scope: string; message: string; stale: boolean }[] = []
+    if (releaseInfo.error !== null) {
       errors.push({
         scope: 'github-releases',
         message: releaseInfo.error,
-        stale: releaseInfo.stale === true,
+        stale: releaseInfo.stale,
       })
     }
 
     const manager = getManager()
-    let managerError = null
-    let bundles = []
+    let managerError: string | null = null
+    let bundles: BundleLike[] = []
     if (typeof manager?.listBundles !== 'function') {
       managerError = 'pluginManager service unavailable'
     } else {
       try {
-        const listed = await manager.listBundles({
+        const listed: unknown = await manager.listBundles({
           names: config.managed.map((entry) => entry.name),
         })
-        if (Array.isArray(listed)) bundles = listed
+        if (Array.isArray(listed)) {
+          bundles = listed.filter(
+            (item): item is BundleLike => item !== null && typeof item === 'object',
+          )
+        }
       } catch (error) {
         managerError = messageOf(error)
         errors.push({ scope: 'plugin-manager', message: managerError, stale: false })
       }
     }
-    const managerAvailable = typeof manager?.installBundle === 'function' && managerError === null
+    const managerAvailable =
+      typeof manager?.installBundle === 'function' && managerError === null
 
     const packages = config.managed.map((entry) => {
-      const bundle = bundles.find((item) => item !== null && item?.name === entry.name)
+      const bundle = bundles.find((item) => item.name === entry.name)
       return packageState(entry, bundle, latest.get(entry.name) ?? null, managerAvailable)
     })
 
     return {
-      schemaVersion: STATE_VERSION,
+      schemaVersion: 1,
       repo: config.repo,
       checkedAt: new Date(now()).toISOString(),
-      fetchedAt: releaseInfo.fetchedAt ?? null,
-      fromCache: releaseInfo.fromCache === true,
-      stale: releaseInfo.stale === true,
-      rateLimitRemaining: releaseInfo.rateLimitRemaining ?? null,
+      fetchedAt: releaseInfo.fetchedAt,
+      fromCache: releaseInfo.fromCache,
+      stale: releaseInfo.stale,
+      rateLimitRemaining: releaseInfo.rateLimitRemaining,
       allowPrerelease: config.allowPrerelease,
       manager: { available: managerAvailable, error: managerError },
       errors,
@@ -311,7 +334,7 @@ export function createUpdater(deps = {}) {
     }
   }
 
-  function resolveEntry(selector) {
+  function resolveEntry(selector: string): ManagedEntry | undefined {
     if (typeof selector !== 'string' || selector.trim() === '') return undefined
     const key = selector.trim()
     return config.managed.find(
@@ -320,22 +343,23 @@ export function createUpdater(deps = {}) {
   }
 
   /**
-   * Install the newest release tarball for one managed plugin through the
-   * profile's pluginManager service. The versioned tarball URL differs from
-   * the previous source spec, so the built-in manager replaces the package
-   * rather than refusing it as already installed.
+   * 通过 profile 的 `pluginManager` 安装受管合包的最新 Release tarball。
    *
-   * @param {string} selector package name, package dir, or asset prefix
-   * @param {{ force?: boolean }} [options]
+   * 用版本化 tarball URL（与旧依赖 spec 不同），内置 manager 才会真正替换而不是报
+   * already-installed；本地 link/file 安装永不覆盖。
    */
-  async function updatePackage(selector, options = {}) {
+  async function updatePackage(
+    selector: string,
+    options: { force?: boolean } = {},
+  ): Promise<UpdatePackageResult> {
     const entry = resolveEntry(selector)
     if (entry === undefined) throw new Error(`unknown managed plugin: ${selector}`)
     const current = await state({ force: options.force === true })
     const pkg = current.packages.find((item) => item.name === entry.name)
     if (pkg === undefined) throw new Error(`managed plugin missing from state: ${entry.name}`)
-    if (!current.manager.available)
+    if (!current.manager.available) {
       throw new Error(current.manager.error ?? 'pluginManager unavailable')
+    }
     if (pkg.status === 'local') {
       throw new Error(`${entry.name} is installed from a local path; refusing to overwrite it`)
     }
@@ -369,7 +393,7 @@ export function createUpdater(deps = {}) {
     }
     try {
       const result = await manager.installBundle(pkg.latest.assetUrl, {
-        // Preserve an installed bundle's disabled state; a fresh install starts enabled.
+        // 已安装的 bundle 保留禁用状态；全新安装默认启用。
         enabled: pkg.installed ? pkg.enabled : true,
         expected: { name: entry.name, version: pkg.latest.version },
       })
@@ -399,9 +423,12 @@ export function createUpdater(deps = {}) {
     config,
     state,
     updatePackage,
-    refresh: (options = {}) => state({ ...options, force: true }),
-    dispose() {
+    refresh: (options: { force?: boolean } = {}): Promise<UpdaterState> =>
+      state({ ...options, force: true }),
+    dispose(): void {
       pending = null
     },
   }
 }
+
+export type Updater = ReturnType<typeof createUpdater>

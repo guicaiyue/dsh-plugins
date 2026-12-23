@@ -2,7 +2,7 @@
 // 资产地址兜底 / 元数据兜底，以及多插件取最新时的平局规则。
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { collectLatestReleases, latestFromRelease } from '../lib/releases.js'
+import { collectLatestReleases, latestFromRelease } from '../src/shared/releases.ts'
 
 const REPO = 'guicaiyue/dsh-plugins'
 const ENTRY = { dir: 'dsh-leftpanel', name: '@xirizhi/dsh-leftpanel', pack: 'dsh-leftpanel' }

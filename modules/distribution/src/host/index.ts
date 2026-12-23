@@ -1,50 +1,77 @@
 /**
- * dsh-harness/distribution — distribution 模块的宿主行（生成器 add-module 的骨架）。
+ * dsh-harness/distribution —— 分发模块的宿主行（旧包 `packages/dsh-plugin-updater` 的宿主半边）。
  *
- * 与 modules/shell、modules/memory 同形：最小职责是注册一条匿名只读路由，
- * 证明这一行真的被 Loader 加载并激活。真实宿主逻辑（数据目录、设置、读写）在 M2 迁入，
- * 副作用一律包在 ctx.effect 里，不要写在模块顶层。
+ * 做一个「只做自更新」的插件更新服务：
+ *   1. 注册已认证 Fetch 路由 `/api/plugin-updater/state`（冻结）与 `/api/plugin-updater/update`；
+ *   2. 注册可选的 agent 工具 `plugin_updater`（冻结名/参数）；
+ *   3. 更新只经 profile 的 `pluginManager.installBundle`，装版本化 GitHub Release tarball
+ *      （`dsh-harness-<version>.tgz`），不走 npm；受管清单只有 `dsh-harness` 一个条目。
+ *
+ * 没有 `connection` / `pluginManager` / `tools` 时不抛错，只在状态里报告不可用。
+ * 可重入：动态注入都用 `effect` 注册，行关掉时清掉 managerRef 与路由/工具。
  */
+
+import { VERSION } from '../shared/constants.ts'
+import { registerHttp } from './http.ts'
+import { registerTool } from './tool.ts'
+import { createUpdater } from './updater.ts'
+import type { HostCtx, LoggerLike, PluginManagerLike } from './types.ts'
+
+/** Loader 行 id（`cordis.patch.yml` 的 `id:`；用户用它单行开关）。 */
 export const name = 'harness-distribution'
 
-/** 需要 webServer 才能注册路由；loader 不需要 inject（V1 结论：ctx.get('loader') 随时可读）。 */
-export const inject = ['webServer']
+/** 不强制任何服务：路由、工具、pluginManager 都是可选接入（与旧包一致）。 */
+export const inject: readonly string[] = []
 
-/** 这一行自己的匿名信息路由（演练与隔离装配验证用）。 */
-export const INFO_PATH = '/api/harness/distribution/info'
+export { VERSION }
 
-interface ResponseLike {
-  writeHead(status: number, headers: Record<string, string>): void
-  end(body?: string): void
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
 }
 
-interface CtxLike {
-  readonly webServer: { register(route: unknown): () => void }
-  effect(fn: () => (() => void) | void, label?: string): unknown
-}
+export function apply(ctx: HostCtx, config?: unknown): void {
+  const logger: LoggerLike = {
+    warn(message: string): void {
+      try {
+        ctx.logger?.warn?.(`[distribution] ${message}`)
+      } catch {
+        // 日志缺失绝不能打断激活。
+      }
+    },
+  }
 
-export function apply(ctx: CtxLike): void {
-  ctx.effect(
-    () =>
-      ctx.webServer.register({
-        kind: 'exact',
-        path: INFO_PATH,
-        auth: 'anonymous',
-        handler: (_request: unknown, response: ResponseLike) => {
-          response.writeHead(200, {
-            'content-type': 'application/json; charset=utf-8',
-            'cache-control': 'no-store',
-          })
-          response.end(
-            JSON.stringify({
-              ok: true,
-              module: 'distribution',
-              rowId: 'harness-distribution',
-              rowName: 'dsh-harness/distribution',
-            }),
-          )
-        },
-      }),
-    'harness-distribution: info route',
-  )
+  const managerRef: { current: PluginManagerLike | undefined } = { current: undefined }
+  ctx.inject(['pluginManager'], (scoped) => {
+    const manager = scoped.pluginManager
+    if (manager === undefined || manager === null) return
+    const effect =
+      typeof scoped.effect === 'function'
+        ? scoped.effect.bind(scoped)
+        : typeof ctx.effect === 'function'
+          ? ctx.effect.bind(ctx)
+          : undefined
+    try {
+      if (effect !== undefined) {
+        effect(() => {
+          managerRef.current = manager
+          return () => {
+            if (managerRef.current === manager) managerRef.current = undefined
+          }
+        }, 'harness-distribution: pluginManager')
+      } else {
+        managerRef.current = manager
+      }
+    } catch (error) {
+      managerRef.current = manager
+      logger.warn?.(`pluginManager hook failed: ${messageOf(error)}`)
+    }
+  })
+
+  const updater = createUpdater({
+    config,
+    getManager: () => managerRef.current,
+    logger,
+  })
+  registerHttp(ctx, updater, logger)
+  ctx.inject(['tools'], (scoped) => registerTool(scoped, updater, logger))
 }

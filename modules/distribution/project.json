@@ -3,10 +3,7 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "library",
   "sourceRoot": "modules/distribution",
-  "tags": [
-    "type:module",
-    "stack:typescript"
-  ],
+  "tags": ["type:module", "stack:typescript"],
   "targets": {
     "lint:design": {
       "executor": "nx:run-commands",
@@ -35,19 +32,24 @@
         "cwd": "{workspaceRoot}"
       },
       "cache": true,
+      "dependsOn": ["dsh-harness:build"],
       "inputs": [
         "{projectRoot}/**/*",
+        "{workspaceRoot}/libs/kernel/src/**/*.ts",
+        "{workspaceRoot}/libs/kernel/package.json",
         "{workspaceRoot}/packages/dsh-harness/cordis.patch.yml",
         "{workspaceRoot}/packages/dsh-harness/package.json",
-        "{workspaceRoot}/packages/dsh-harness/src/generated/modules.ts"
+        "{workspaceRoot}/packages/dsh-harness/src/generated/modules.ts",
+        "{workspaceRoot}/packages/dsh-harness/lib/modules/distribution/**",
+        "{workspaceRoot}/packages/dsh-harness/dist/client.js",
+        "{workspaceRoot}/packages/dsh-harness/dist/client.PluginUpdaterPage.js",
+        "{workspaceRoot}/modules/*/module.json",
+        "{workspaceRoot}/tools/contract-guard/identifiers.json"
       ]
     },
     "verify": {
       "executor": "nx:noop",
-      "dependsOn": [
-        "typecheck",
-        "test"
-      ],
+      "dependsOn": ["typecheck", "test"],
       "cache": false
     }
   }

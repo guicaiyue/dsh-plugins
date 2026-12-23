@@ -1,0 +1,32 @@
+===== pnpm -s nx run dsh-api:verify --skip-nx-cache
+
+ NX   Running target verify for project dsh-api and 5 tasks it depends on:
+
+
+✔  nx run workspace-tools:deps
+✔  nx run workspace-tools:dsh-compat
+✔  nx run workspace-tools:mobile-runtime
+✔  nx run workspace-tools:selftest
+✔  nx run workspace-tools:boundaries
+
+> nx run dsh-api:verify
+
+> node libs/dsh-api/scripts/inventory.mjs --check && tsc -p libs/dsh-api/tsconfig.json
+
+(node:639363) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+dsh-api inventory: 109 uses / 50 names (uses: service 30, inject 31, event 13, slot 26, page 9; names: service 16, inject 11, event 9, slot 5, page 9); roots=packages,modules,libs
+inventory:check ok
+
+
+
+ NX   Successfully ran target verify for project dsh-api and 5 tasks it depends on
+
+
+Output of 5 successful tasks were not shown. Run with --verbose or --output-style=static to see it.
+
+  Run duration:      14.7s
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     14.7s (2 tasks)
+  Recoverable time:  29ms (0% of the run)
+exit=0

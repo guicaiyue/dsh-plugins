@@ -1,12 +1,15 @@
-// /api/plugin-updater/state 的返回结构、缓存/304、错误降级、manager 异常与路由注册。
+// /api/plugin-updater/state 的返回结构、缓存/304、错误降级、manager 异常与路由注册
+// （搬自旧包 packages/dsh-plugin-updater/test/state-http.test.mjs 的 8 条行为；
+//  受管清单改成只有 dsh-harness 一项，旧的「两包」断言改成「别包被忽略」的更强断言）。
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { VERSION } from '../version.js'
-import { classifySource, createUpdater } from '../lib/updater.js'
-import { handleStateRequest, registerHttp, STATE_PATH } from '../lib/http.js'
+import { VERSION } from '../src/shared/constants.ts'
+import { createUpdater } from '../src/host/updater.ts'
+import { classifySource } from '../src/shared/sources.ts'
+import { handleStateRequest, registerHttp, STATE_PATH, UPDATE_PATH } from '../src/host/http.ts'
 
 const REPO = 'guicaiyue/dsh-plugins'
-const ENTRY = { dir: 'dsh-leftpanel', name: '@xirizhi/dsh-leftpanel', pack: 'dsh-leftpanel' }
+const ENTRY = { dir: 'dsh-harness', name: 'dsh-harness', pack: 'dsh-harness' }
 const HORON = { dir: 'dsh-horon', name: 'dsh-horon', pack: 'dsh-horon' }
 
 function asset(tag, name, extra = {}) {
@@ -34,8 +37,8 @@ function release(tag, assets, extra = {}) {
 
 function releaseList() {
   return [
-    release('dsh-leftpanel-v0.1.4', [asset('dsh-leftpanel-v0.1.4', 'dsh-leftpanel-0.1.4.tgz')]),
-    release('dsh-leftpanel-v0.1.5', [asset('dsh-leftpanel-v0.1.5', 'dsh-leftpanel-0.1.5.tgz')]),
+    release('dsh-harness-v0.1.4', [asset('dsh-harness-v0.1.4', 'dsh-harness-0.1.4.tgz')]),
+    release('dsh-harness-v0.1.5', [asset('dsh-harness-v0.1.5', 'dsh-harness-0.1.5.tgz')]),
     release('dsh-horon-v1.6.6', [asset('dsh-horon-v1.6.6', 'dsh-horon-1.6.6.tgz')]),
   ]
 }
@@ -46,7 +49,7 @@ function bundle(overrides = {}) {
     installed: true,
     version: '0.1.4',
     availability: 'profile',
-    source: '@xirizhi/dsh-leftpanel@0.1.4',
+    source: 'dsh-harness@0.1.4',
     enabled: true,
     ...overrides,
   }
@@ -84,6 +87,7 @@ test('GET /api/plugin-updater/state：返回结构固定且字段齐全', async 
   const calls = []
   let nowMs = Date.parse('2026-12-18T01:00:00Z')
   const updater = createUpdater({
+    // 旧配置里还写着 dsh-horon：它必须被忽略并 warn（受管清单只有 dsh-harness）
     config: { managed: [ENTRY, HORON], githubToken: 'secret-token' },
     getManager: () => manager,
     fetchImpl: async (url, init) => {
@@ -127,11 +131,11 @@ test('GET /api/plugin-updater/state：返回结构固定且字段齐全', async 
   assert.equal(state.allowPrerelease, false)
   assert.deepEqual(state.manager, { available: true, error: null })
   assert.deepEqual(state.errors, [])
-  assert.equal(state.packages.length, 2)
-  assert.deepEqual(listCalls, [[ENTRY.name, HORON.name]])
+  assert.equal(state.packages.length, 1, '只受管本合包；旧配置里的别包被忽略')
+  assert.deepEqual(listCalls, [[ENTRY.name]])
 
-  const [left, horon] = state.packages
-  assert.deepEqual(Object.keys(left).sort(), [
+  const [self] = state.packages
+  assert.deepEqual(Object.keys(self).sort(), [
     'action',
     'availability',
     'bundleError',
@@ -146,7 +150,7 @@ test('GET /api/plugin-updater/state：返回结构固定且字段齐全', async 
     'sourceKind',
     'status',
   ])
-  assert.deepEqual(Object.keys(left.latest).sort(), [
+  assert.deepEqual(Object.keys(self.latest).sort(), [
     'assetName',
     'assetSize',
     'assetUrl',
@@ -159,34 +163,21 @@ test('GET /api/plugin-updater/state：返回结构固定且字段齐全', async 
     'version',
     'versionedTag',
   ])
-  assert.equal(left.dir, 'dsh-leftpanel')
-  assert.equal(left.name, ENTRY.name)
-  assert.equal(left.pack, 'dsh-leftpanel')
-  assert.equal(left.installed, true)
-  assert.equal(left.installedVersion, '0.1.4')
-  assert.equal(left.availability, 'profile')
-  assert.equal(left.source, '@xirizhi/dsh-leftpanel@0.1.4')
-  assert.equal(left.sourceKind, 'npm')
-  assert.equal(left.enabled, true)
-  assert.equal(left.bundleError, null)
-  assert.equal(left.status, 'update')
-  assert.equal(left.action, 'update')
-  assert.equal(left.latest.version, '0.1.5')
-  assert.equal(left.latest.assetName, 'dsh-leftpanel-0.1.5.tgz')
-  assert.equal(left.latest.versionedTag, true)
-
-  assert.equal(horon.dir, 'dsh-horon')
-  assert.equal(horon.name, HORON.name)
-  assert.equal(horon.installed, false)
-  assert.equal(horon.installedVersion, null)
-  assert.equal(horon.availability, null)
-  assert.equal(horon.source, null)
-  assert.equal(horon.sourceKind, 'unknown')
-  assert.equal(horon.enabled, false)
-  assert.equal(horon.bundleError, null)
-  assert.equal(horon.status, 'not-installed')
-  assert.equal(horon.action, 'install')
-  assert.equal(horon.latest.version, '1.6.6')
+  assert.equal(self.dir, 'dsh-harness')
+  assert.equal(self.name, ENTRY.name)
+  assert.equal(self.pack, 'dsh-harness')
+  assert.equal(self.installed, true)
+  assert.equal(self.installedVersion, '0.1.4')
+  assert.equal(self.availability, 'profile')
+  assert.equal(self.source, 'dsh-harness@0.1.4')
+  assert.equal(self.sourceKind, 'npm')
+  assert.equal(self.enabled, true)
+  assert.equal(self.bundleError, null)
+  assert.equal(self.status, 'update')
+  assert.equal(self.action, 'update')
+  assert.equal(self.latest.version, '0.1.5')
+  assert.equal(self.latest.assetName, 'dsh-harness-0.1.5.tgz')
+  assert.equal(self.latest.versionedTag, true)
 
   // 请求 GitHub 的 URL / 请求头；token 只进 Host 请求，不回给浏览器
   assert.equal(calls.length, 1)
@@ -398,6 +389,7 @@ test('state：manager 异常/缺方法/缺 installBundle 如实降级，bundle �
     async installBundle() {},
   }
   state = await make().state({ force: true })
+  assert.equal(state.packages.length, 1)
   assert.equal(state.packages[0].bundleError, 'broken-link')
   assert.equal(state.packages[0].status, 'not-installed')
   assert.equal(state.packages[0].action, 'install')
@@ -476,10 +468,14 @@ test('http：缺 url / 大小写方法 / POST 非对象 body / 405 / state 抛�
   })
 })
 
-test('registerHttp：注册 GET/POST 路由；缺 connection/fetch 静默跳过；注册抛错记 warn', async () => {
+test('registerHttp：注册状态与更新两条路由；缺 connection/fetch 静默跳过；注册抛错记 warn', async () => {
   const updater = {
+    config: { managed: [ENTRY] },
     async state() {
       return { ok: true }
+    },
+    async updatePackage() {
+      return { status: 'updated', name: ENTRY.name, from: '0.1.4', to: '0.1.5', sourceUrl: 'x', result: null }
     },
   }
   const registered = []
@@ -505,16 +501,26 @@ test('registerHttp：注册 GET/POST 路由；缺 connection/fetch 静默跳过�
     },
   }
   registerHttp(ctx, updater, { warn() {} })
-  assert.equal(registered.length, 1)
-  const route = registered[0]
-  assert.equal(route.path, STATE_PATH)
-  assert.deepEqual(route.methods, ['GET', 'POST'])
-  assert.equal(route.requestBody, 'buffered')
-  const response = await route.fetch(
-    new Request('http://localhost/api/plugin-updater/state'),
-  )
+  assert.equal(registered.length, 2)
+  const [stateRoute, updateRoute] = registered
+  assert.equal(stateRoute.path, STATE_PATH)
+  assert.deepEqual(stateRoute.methods, ['GET', 'POST'])
+  assert.equal(stateRoute.requestBody, 'buffered')
+  assert.equal(updateRoute.path, UPDATE_PATH)
+  assert.deepEqual(updateRoute.methods, ['POST'])
+  assert.equal(updateRoute.requestBody, 'buffered')
+  const response = await stateRoute.fetch(new Request('http://localhost/api/plugin-updater/state'))
   assert.equal(response.status, 200)
   assert.deepEqual(await response.json(), { ok: true, value: { ok: true } })
+
+  const updated = await updateRoute.fetch(
+    new Request('http://localhost/api/plugin-updater/update', {
+      method: 'POST',
+      body: JSON.stringify({ name: 'dsh-harness' }),
+    }),
+  )
+  assert.equal(updated.status, 200)
+  assert.equal((await updated.json()).value.results[0].status, 'updated')
 
   registerHttp(
     { inject(names, callback) { callback({ connection: undefined, effect: (run) => run() }) } },
@@ -560,5 +566,5 @@ test('registerHttp：注册 GET/POST 路由；缺 connection/fetch 静默跳过�
     { warn: (message) => warnLogs.push(message) },
   )
   assert.equal(warnLogs.length, 1)
-  assert.match(warnLogs[0], /state route registration skipped: dup route/)
+  assert.match(warnLogs[0], /update route registration skipped: dup route/)
 })

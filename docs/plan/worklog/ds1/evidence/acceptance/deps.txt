@@ -1,0 +1,23 @@
+===== pnpm -s nx run workspace-tools:deps
+
+> nx run workspace-tools:deps  [existing outputs match the cache, left as is]
+
+> dirs=''; for d in packages apps modules libs; do [ -d "$d" ] && dirs="$dirs $d"; done; pnpm exec depcruise -C --config tools/depcruise.config.mjs $dirs
+
+(node:637633) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[32m✔[39m no dependency violations found (1561 modules, 6251 dependencies cruised)
+
+
+
+
+ NX   Successfully ran target deps for project workspace-tools
+
+Nx read the output from the cache instead of running the command for 1 out of 1 tasks.
+
+  Run duration:      27ms
+  Cache:             1/1 hit (100%)
+  Critical path:     1ms (1 task)
+  Recoverable time:  <1ms
+exit=0

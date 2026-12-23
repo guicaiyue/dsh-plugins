@@ -1,52 +1,64 @@
 # modules/distribution —— 给接手这个模块的 agent
 
-`Distribution` 模块。先读 `../../AGENTS.md`、`../../modules/README.md`、`../../skills/harness/SKILL.md`。
+`Distribution`（分发）模块：旧包 `dsh-plugin-updater` 的合包版——驾驶舱「插件更新」页 +
+宿主行 `harness-distribution`。先读 `../../AGENTS.md`、`../../modules/README.md`、
+`../../skills/harness/SKILL.md` 与旧包 `../../packages/dsh-plugin-updater/AGENTS.md`。
+
+## 这个模块只做一件事：自更新
+
+- 受管清单只有本合包：`src/host/config.ts` 的 `DEFAULT_MANAGED = [SELF_ENTRY]`
+  （`{ dir: 'dsh-harness', name: 'dsh-harness', pack: 'dsh-harness' }`）。
+- **没有「不更新自己」规则**：旧包把自己排除在受管清单外，合包后删掉了这条规则与相关文案；
+  更新自己就是它唯一的工作。旧 profile 的 `managed` 列表按迁移规则处理：非本包条目**忽略并 warn**，
+  认得出的本包条目归一化成固定值（`config.ts` 的 `normalizeManaged`，注释里写清）。
+- 更新只经 profile 的 `pluginManager.installBundle`，传**版本化 Release tarball URL**
+  （`<pack>-<version>.tgz`），不走 npm；本地 `link:` / `file:` 安装永不覆盖。不自己写 profile。
 
 ## 边界
 
-- 只许依赖 `type:shared`（`libs/*`，例如 `@dsh-harness/kernel`）；**不许** import 旧插件包
-  （`packages/dsh-*`）、别的模块或应用。模块之间也不许互相 import。
+- 只许依赖 `type:shared`（`@dsh-harness/kernel` 等）；不许 import 旧插件包、别的模块或应用。
 - 装配不写代码：宿主行与页面只登记在 `module.json`，由 `tools/harness-manifest/generate.mjs`
-  写进 `packages/dsh-harness/cordis.patch.yml`、`package.json` 的 `exports`/`files`、
-  `src/generated/modules.ts`。**不要手改那三份产物**；改完清单跑
-  `pnpm -s nx run dsh-harness:manifest:write`，用 `manifest:check` 验。
-- 页面只登记到 `cockpit.page` 插槽（`module.json.client.slot`）；不要注册侧栏入口或主面板。
-- 浏览器端没有自己的模块：`dsh-harness` 只有一个浏览器入口（包根行），页面各自拆成
-  `client.<组件文件名>.js` 按需块。组件文件名（不含扩展名）全仓唯一，改名要连清单一起改。
-- 宿主入口可重入：初始化放在 `apply` 里、副作用包在 `ctx.effect`，模块顶层只放常量。
+  写进三份装配产物。改完清单跑 `pnpm -s nx run dsh-harness:manifest:write`，用 `manifest:check` 验。
+- 三层：`src/host/` 宿主、`src/client/` 浏览器、`src/shared/` 纯逻辑；host 不依赖 client，
+  client 不依赖 host，shared 不依赖两侧（`distribution.module.test.mjs` 也断言了这一点）。
+- 浏览器端没有自己的模块入口：页面由 `dsh-harness` 的浏览器入口按需拆成
+  `client.PluginUpdaterPage.js` 块；模块没有 `install.ts`（不贡献非页面浏览器代码）。
+- 页面组件拿不到 props（页面宿主不传）：文案用 `translate.ts`（kernel `createTranslator`），
+  安装走 Host 路由 `/api/plugin-updater/update`，没有旧包的 `remote.pluginManager`。
+- 可重入：宿主 `apply` 与页面 effect 都可清理；页面不写模块级副作用。
 
-## 数据目录
-
-- 运行时数据写 `$DSH_HOME/dsh-harness/modules/distribution/`（一个模块一个子目录，不写仓库内、不写 profile）。
-- 路径不要自己拼：用共享内核 `@dsh-harness/kernel` 的 `resolveModuleDataDir('distribution')`
-  （见 `libs/kernel/src/data-dir.ts`）。骨架现在不落盘任何数据。
-- 测试不许读写真实的 `~/.dsh`；需要目录就传显式 `{ env, home }` 或用 `os.tmpdir()` 下的临时目录。
-
-## 对外标识（发布后不能改）
+## 对外标识（冻结，不能改）
 
 | 标识 | 值 | 在哪 |
 | --- | --- | --- |
-| 行 id | `harness-distribution` | `module.json` `hostRows[].id`（`cordis.patch.yml` 里用户按它单行开关） |
-| 行名 | `dsh-harness/distribution` | `module.json` `hostRows[].subpath`（`package.json` exports 的 `./<subpath>`） |
-| 页面 key | `harness-distribution` | `module.json` `pages[].key`（`cockpit.page` 插槽 key） |
-| 匿名信息路由 | `/api/harness/distribution/info` | `src/host/index.ts` 的 `INFO_PATH` |
-| 数据目录 | `$DSH_HOME/dsh-harness/modules/distribution/` | `resolveModuleDataDir('distribution')` |
+| 行 id | `harness-distribution` | `module.json` `hostRows[].id` |
+| 行名 | `dsh-harness/distribution` | `module.json` `hostRows[].subpath` |
+| 状态路由 | `/api/plugin-updater/state`（GET/POST） | `src/shared/constants.ts` 的 `STATE_PATH` |
+| 更新路由 | `/api/plugin-updater/update`（POST，本轮新增） | `src/shared/constants.ts` 的 `UPDATE_PATH` |
+| 工具名与参数 | `plugin_updater` / `action`,`name`,`all`,`refresh` | `src/host/tool.ts` |
+| 页面 key / 标签 / order | `plugin-updater` / 「插件更新」 / 40 | `module.json` `pages[0]` |
+| locale | 命名空间 `pluginUpdater`，键见 `src/shared/messages.ts` | 页面译者 `translate.ts`（旧 `ctx.locale.register` 不再可及，见 worklog RESULT） |
+| Release 资产命名 | `dsh-harness-<version>.tgz`、`dsh-harness.tgz`；标签 `dsh-harness-v<version>`、`dsh-harness-latest` | `config.ts` / `releases.ts` |
 
-改这些就是改对外契约：M2 迁移必须保持旧值；`pnpm agent:verify` 里的 `contract-guard:verify`
-会扫 `modules/**`（`tools/contract-guard/identifiers.json`）。
+`pnpm -s nx run contract-guard:verify` 扫 `modules/**`；契约清单 `tools/contract-guard/identifiers.json`
+的 `source.file:line` 仍指向旧包（旧包本轮不删），不要为了它改那个文件。
 
-## 测试命令
+## 测试与验证
 
 ```bash
-pnpm -s nx run mod-distribution:verify            # 类型检查 + 本模块测试（node --test，不起 DSH）
-pnpm -s nx run mod-distribution:test              # 只跑测试
-pnpm -s nx run dsh-harness:build           # 清单 check → tsdown 宿主/浏览器构建 → 产物检查
-pnpm -s nx run dsh-harness:manifest:check  # 生成物与模块清单一致
-pnpm agent:verify                          # 全仓库 7 道门禁 + 基线 10 包的测试数（含 dsh-harness）
+pnpm -s nx run mod-distribution:verify     # typecheck + test（test dependsOn dsh-harness:build）
+pnpm -s nx run mod-distribution:lint:design
+pnpm -s nx run dsh-harness:build
+pnpm -s nx run dsh-harness:manifest:check
+pnpm -s nx run contract-guard:verify
 ```
 
-- 测试只断言「清单 ↔ 文件 ↔ 装配产物」的契约与宿主行行为，**不启动 DSH**、不连网络、不写 `~/.dsh`。
-- 驾驶舱整包页面测试（Playwright，K13）在 `packages/dsh-harness/tests/pages/`，需要起隔离 DSH；
-  它只装八个旧插件包（`start-dsh.mjs` 的 PACKAGES）、且 `page-catalog.mjs` 要手写条目，
-  所以**新加的页面不在那套基线里**，现在也录不到；等 M2 把模块真正装进驾驶舱再一起改。
-- 删掉这个模块：`pnpm nx g tools:remove-module distribution`（会一并重生成装配产物）。
+- `test/updater.test.mjs`、`state-http.test.mjs`、`update-actions.test.mjs`、`release-parse.test.mjs`：
+  旧包 34 条行为里 31 条逐条重测（受管清单改成只有 `dsh-harness`）。
+- `test/release-e2e.test.mjs`：本地 HTTP 假 Release 把「检查」与「安装」走通（下载、sha256 校验、
+  写回临时安装目录），含 404 / 篡改的反向用例。
+- `test/client-selfcheck.test.mjs`：客户端模块约束、文案键、视图/API/安装器行为。
+- `test/pack.test.mjs`：构建产物（宿主行入口、页面块、exports、冻结标识）。
+- 不启动 DSH、不连网络、不写 `~/.dsh`；假 Release 只绑 `127.0.0.1` 的随机端口。
+- 驾驶舱整包页面测试（K13）只装旧包、`page-catalog.mjs` 手写条目，本模块页面不在那套基线里；
+  隔离 DSH 实测见 `docs/plan/worklog/ds1/RESULT.md`。

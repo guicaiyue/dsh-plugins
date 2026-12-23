@@ -1,0 +1,60 @@
+===== pnpm -s nx run workspace-tools:boundaries
+
+> nx run workspace-tools:boundaries  [existing outputs match the cache, left as is]
+
+> node tools/check-workspace-protocol.mjs && eslint --no-error-on-unmatched-pattern packages apps modules libs
+
+(node:637548) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+workspace protocol check ok: 11 packages
+(node:637547) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[0m
+[4m/home/xirizhi/work/worktrees/dsh-plugins/ds1/apps/mobile/__tests__/promptTemplates.test.ts[24m
+  [2m93:11[22m  [33mwarning[39m  Unused eslint-disable directive (no problems were reported from 'no-sparse-arrays')
+
+[4m/home/xirizhi/work/worktrees/dsh-plugins/ds1/apps/mobile/src/screens/BrowserScreen.tsx[24m
+  [2m243:5[22m  [33mwarning[39m  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+
+[4m/home/xirizhi/work/worktrees/dsh-plugins/ds1/apps/mobile/src/screens/ChatScreen.tsx[24m
+  [2m2518:5[22m  [33mwarning[39m  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+
+[4m/home/xirizhi/work/worktrees/dsh-plugins/ds1/apps/mobile/src/screens/OnboardingScreen.tsx[24m
+  [2m187:5[22m  [33mwarning[39m  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+
+[4m/home/xirizhi/work/worktrees/dsh-plugins/ds1/apps/mobile/src/screens/SessionsScreen.tsx[24m
+  [2m325:5[22m  [33mwarning[39m  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+
+[4m/home/xirizhi/work/worktrees/dsh-plugins/ds1/apps/panel/src/Onboarding.tsx[24m
+  [2m182:5[22m  [33mwarning[39m  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+
+[4m/home/xirizhi/work/worktrees/dsh-plugins/ds1/apps/panel/src/components/PortDialog.tsx[24m
+  [2m56:5[22m  [33mwarning[39m  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+
+[4m/home/xirizhi/work/worktrees/dsh-plugins/ds1/apps/panel/src/components/RelayConfigDialog.tsx[24m
+  [2m234:5[22m  [33mwarning[39m  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+
+[4m/home/xirizhi/work/worktrees/dsh-plugins/ds1/packages/dsh-mobile-plugin/lib/mobile/git.js[24m
+  [2m510:5[22m  [33mwarning[39m  Unused eslint-disable directive (no problems were reported from 'no-await-in-loop')
+
+[4m/home/xirizhi/work/worktrees/dsh-plugins/ds1/packages/dsh-mobile-plugin/test/client-factory.test.cjs[24m
+  [2m40:5[22m  [33mwarning[39m  Unused eslint-disable directive (no problems were reported from 'no-await-in-loop')
+
+[4m/home/xirizhi/work/worktrees/dsh-plugins/ds1/packages/dsh-mobile-plugin/test/directory-browse-parity.test.cjs[24m
+  [2m103:3[22m  [33mwarning[39m  Unused eslint-disable directive (no problems were reported from 'no-new-func')
+
+[33m[1m✖ 11 problems (0 errors, 11 warnings)[22m[39m
+[33m[1m  0 errors and 11 warnings potentially fixable with the `--fix` option.[22m[39m
+[0m
+
+
+
+ NX   Successfully ran target boundaries for project workspace-tools
+
+Nx read the output from the cache instead of running the command for 1 out of 1 tasks.
+
+  Run duration:      25ms
+  Cache:             1/1 hit (100%)
+  Critical path:     <1ms (1 task)
+  Recoverable time:  <1ms
+exit=0

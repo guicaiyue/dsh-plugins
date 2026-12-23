@@ -1,0 +1,193 @@
+(node:568481) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/client/api.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 客户端模块：只用 react 与共享件，页面根挂 .dsh-ds 作用域与 .ds-* kit，无旧全局/硬编码颜色 (4.001364ms)
+✔ 文案与 locale 键：旧键齐全、受管文案只写 dsh-harness、兄弟插件文案删除 (1.90596ms)
+✔ 视图逻辑：标题/状态/来源/动作/摘要/时间与安装状态映射 (14.999015ms)
+✔ API 层：状态读取与更新请求的路径/方法/参数/错误消息 (7.801701ms)
+✔ 页面刷新与清理：5 分钟定时 + 可见性刷新 + 更新后刷新 + 样式注入与移除 (3.221972ms)
+(node:568482) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/host/index.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 宿主行：name/inject/VERSION 不变；接上 pluginManager、两条路由与 plugin_updater 工具 (1.682212ms)
+✔ 宿主行：缺 connection/tools/pluginManager 时 apply 不抛错、不注册任何东西 (0.292779ms)
+✖ 宿主行：state 路由真的用上注入的 pluginManager；清理 pluginManager 后如实降级为不可用 (18.958321ms)
+✔ module.json：只有一行宿主行，页面 key/标签/order 对上冻结基线 (1.411903ms)
+✔ 装配产物里有这个模块的行与页面（清单改了要重生成） (0.38002ms)
+✔ 冻结标识：路由/工具名/页面 key 在模块源码里，旧插件包不被 import (2.870115ms)
+✔ 模块运行期入口齐全，清单指向真实文件 (1.529901ms)
+✔ 装配产物：宿主行入口、页面按需块、exports 与冻结标识齐全 (1.105774ms)
+(node:568485) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/host/updater.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ 假 Release：检查更新解析最新版，安装更新下载 dsh-harness-<version>.tgz 并校验后写回安装目录 (36.990267ms)
+✔ 假 Release：没有版本化标签时从稳定别名标签的 dsh-harness-<version>.tgz 资产解析并仍能安装 (11.933183ms)
+✔ 假 Release 反向：资产 404 与内容被篡改都原样报错，安装目录不落文件 (13.332233ms)
+(node:568486) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/shared/releases.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ versioned tag：优先版本化资产，候选字段完整 (1.871707ms)
+✔ versioned tag：只有稳定别名资产时兜底；没有可用资产返回 null (0.188629ms)
+✔ versioned tag：预发布默认跳过、非法版本/草稿/别的目录都返回 null (0.220914ms)
+✔ stable alias tag：从资产名里挑最高版本，跳过预发布/非 tgz/别的包 (0.303119ms)
+✔ 资产地址与元数据兜底：缺下载地址时按 tag/资产名拼，坏值回落 null (0.247026ms)
+✔ collectLatestReleases：多插件各取最新，同版本优先版本化 tag，忽略草稿与未知项 (0.95725ms)
+(node:568487) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/shared/constants.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ GET /api/plugin-updater/state：返回结构固定且字段齐全 (12.571645ms)
+✔ state 缓存：TTL 内复用、过期重取、304 续期且保留旧清单 (1.23091ms)
+✔ state：GitHub 非 2xx / 非数组 / 网络错误 → stale + errors，不抛错 (1.517594ms)
+✔ state：刷新失败保留旧缓存并标 stale，错误带 stale=true (0.846019ms)
+✔ state：manager 异常/缺方法/缺 installBundle 如实降级，bundle 错误码透出 (1.447882ms)
+✔ classifySource：内置/未知/本地/Release/URL/git/npm 的判定边界 (0.304498ms)
+✔ http：缺 url / 大小写方法 / POST 非对象 body / 405 / state 抛错 500 (1.540633ms)
+✔ registerHttp：注册状态与更新两条路由；缺 connection/fetch 静默跳过；注册抛错记 warn (1.449342ms)
+(node:568488) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/host/index.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ 只做自更新：默认受管清单只有 dsh-harness；旧 managed 配置塞不回别包；自身可检查可更新 (1.423044ms)
+✖ 检查更新解析：假 Release 清单里挑出最新版并跳过草稿/预发布 (3.185617ms)
+✔ 更新动作：下载失败、校验失败原样报错；already-installed 归为 up-to-date (2.875169ms)
+✔ updatePackage：installBundle 返回值只透出白名单字段，空返回值落成 null (0.748498ms)
+✔ updatePackage：未知/本地/无 Release/缺 manager/已最新/领先/版本未知/未安装 (1.96233ms)
+✔ tool：更新失败逐项汇报、不吞错；all=true 遍历；参数校验 (1.031909ms)
+(node:568489) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/shared/versions.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ versions: parse, prerelease ordering, invalid input (1.611025ms)
+✖ config：缺省只受管本合包 dsh-harness；旧 managed 列表被忽略并 warn；非法值回落 (1.26889ms)
+✔ releases: picks highest versioned asset, skips prerelease, prefers versioned tag (0.564655ms)
+✔ classifySource distinguishes npm, release tarball, local and git (0.232499ms)
+✔ state: installed npm 0.1.4 sees 0.1.5 update; missing is installable; local is protected (4.164541ms)
+✔ state: up-to-date package returns up-to-date from updatePackage (0.518178ms)
+✔ updatePackage preserves a disabled installed bundle (0.441741ms)
+✔ state: failed refresh keeps the cached releases and reports stale (0.567066ms)
+✔ state: missing pluginManager leaves releases readable but not installable (0.513601ms)
+✔ http: GET refresh flag, POST body, invalid body, wrong method (1.712864ms)
+✔ tool: check and update share updater operations (1.151857ms)
+ℹ tests 47
+ℹ suites 0
+ℹ pass 42
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 221.448658
+
+✖ failing tests:
+
+test at modules/distribution/test/distribution.host.test.mjs:131:1
+✖ 宿主行：state 路由真的用上注入的 pluginManager；清理 pluginManager 后如实降级为不可用 (18.958321ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  2 !== 1
+  
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/test/distribution.host.test.mjs:175:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at modules/distribution/test/release-e2e.test.mjs:217:1
+✖ 假 Release：检查更新解析最新版，安装更新下载 dsh-harness-<version>.tgz 并校验后写回安装目录 (36.990267ms)
+  AssertionError [ERR_ASSERTION]: 受管清单只有 dsh-harness
+  
+  2 !== 1
+  
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/test/release-e2e.test.mjs:242:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at modules/distribution/test/update-actions.test.mjs:65:1
+✖ 只做自更新：默认受管清单只有 dsh-harness；旧 managed 配置塞不回别包；自身可检查可更新 (1.423044ms)
+  AssertionError [ERR_ASSERTION]: default managed must exclude dsh-leftpanel
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/test/update-actions.test.mjs:82:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at modules/distribution/test/update-actions.test.mjs:138:1
+✖ 检查更新解析：假 Release 清单里挑出最新版并跳过草稿/预发布 (3.185617ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  2 !== 1
+  
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/test/update-actions.test.mjs:164:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at modules/distribution/test/updater.test.mjs:106:1
+✖ config：缺省只受管本合包 dsh-harness；旧 managed 列表被忽略并 warn；非法值回落 (1.26889ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      {
+        dir: 'dsh-harness',
+        name: 'dsh-harness',
+        pack: 'dsh-harness'
+      },
+  +   {
+  +     dir: 'dsh-leftpanel',
+  +     name: '@xirizhi/dsh-leftpanel',
+  +     pack: 'dsh-leftpanel'
+  +   }
+    ]
+  
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/test/updater.test.mjs:114:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { dir: 'dsh-harness', name: 'dsh-harness', pack: 'dsh-harness' }, { dir: 'dsh-leftpanel', name: '@xirizhi/dsh-leftpanel', pack: 'dsh-leftpanel' } ],
+    expected: [ { dir: 'dsh-harness', name: 'dsh-harness', pack: 'dsh-harness' } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

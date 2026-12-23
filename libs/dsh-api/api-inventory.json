@@ -30,10 +30,10 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 107,
+    "total": 109,
     "counts": {
       "service": 30,
-      "inject": 29,
+      "inject": 31,
       "event": 13,
       "slot": 26,
       "page": 9
@@ -233,6 +233,12 @@
     {
       "kind": "inject",
       "name": "connection",
+      "file": "modules/distribution/src/host/http.ts",
+      "line": 126
+    },
+    {
+      "kind": "inject",
+      "name": "connection",
       "file": "packages/dsh-context-domains/index.js",
       "line": 15
     },
@@ -283,6 +289,12 @@
       "name": "locale",
       "file": "packages/dsh-plugin-updater/client/client.js",
       "line": 672
+    },
+    {
+      "kind": "inject",
+      "name": "pluginManager",
+      "file": "modules/distribution/src/host/index.ts",
+      "line": 44
     },
     {
       "kind": "inject",
@@ -347,6 +359,12 @@
     {
       "kind": "inject",
       "name": "tools",
+      "file": "modules/distribution/src/host/index.ts",
+      "line": 76
+    },
+    {
+      "kind": "inject",
+      "name": "tools",
       "file": "packages/dsh-horon/harness.js",
       "line": 594
     },
@@ -355,12 +373,6 @@
       "name": "tools",
       "file": "packages/dsh-plugin-updater/index.js",
       "line": 63
-    },
-    {
-      "kind": "inject",
-      "name": "webServer",
-      "file": "modules/distribution/src/host/index.ts",
-      "line": 11
     },
     {
       "kind": "inject",

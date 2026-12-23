@@ -9,7 +9,7 @@
 
 - 扫描根：`packages/`、`modules/`、`libs/`
 - 不存在的根（跳过）：无
-- 使用处总数：**107**（service 30 · inject 29 · event 13 · slot 26 · page 9）
+- 使用处总数：**109**（service 30 · inject 31 · event 13 · slot 26 · page 9）
 - 去重后名字数：**50**（service 16 · inject 11 · event 9 · slot 5 · page 9；按 kind 分别去重，同名跨 kind 各算一次）
 
 ## 判定规则
@@ -62,21 +62,21 @@
 
 ## inject（`ctx.inject([...])` 与插件 `inject` 声明）
 
-共 11 个名字、29 处使用：
+共 11 个名字、31 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `connection` | `packages/dsh-context-domains/index.js:15`<br>`packages/dsh-credentials-vaultwarden/lib/http.js:324`<br>`packages/dsh-horon/index.js:1137`<br>`packages/dsh-plugin-updater/lib/http.js:56` |
+| `connection` | `modules/distribution/src/host/http.ts:126`<br>`packages/dsh-context-domains/index.js:15`<br>`packages/dsh-credentials-vaultwarden/lib/http.js:324`<br>`packages/dsh-horon/index.js:1137`<br>`packages/dsh-plugin-updater/lib/http.js:56` |
 | `credentials` | `packages/dsh-horon/index.js:1204` |
 | `locale` | `packages/dsh-archify-projects/src/client/entry.tsx:20`<br>`packages/dsh-credentials-vaultwarden/client/client.js:1734`<br>`packages/dsh-horon/client.js:3109`<br>`packages/dsh-plugin-updater/client/client.js:672` |
-| `pluginManager` | `packages/dsh-plugin-updater/index.js:41` |
+| `pluginManager` | `modules/distribution/src/host/index.ts:44`<br>`packages/dsh-plugin-updater/index.js:41` |
 | `remote` | `packages/dsh-plugin-updater/client/client.js:672` |
 | `remote.pluginManager` | `packages/dsh-plugin-updater/client/client.js:721` |
 | `skills` | `packages/dsh-horon/index.js:1008` |
 | `slots` | `packages/dsh-archify-projects/src/client/entry.tsx:20`<br>`packages/dsh-context-domains/client.js:1786`<br>`packages/dsh-credentials-vaultwarden/client/client.js:1734`<br>`packages/dsh-horon/client.js:3109`<br>`packages/dsh-plugin-updater/client/client.js:672` |
 | `systemPrompt` | `packages/dsh-horon/harness.js:595` |
-| `tools` | `packages/dsh-horon/harness.js:594`<br>`packages/dsh-plugin-updater/index.js:63` |
-| `webServer` | `modules/distribution/src/host/index.ts:11`<br>`modules/memory/src/host/index.ts:10`<br>`modules/shell/src/host/index.ts:21`<br>`modules/shell/src/host/leftpanel.ts:17`<br>`packages/dsh-archify-projects/src/host/index.ts:62`<br>`packages/dsh-context-domains/index.js:15`<br>`packages/dsh-harness/src/index.ts:19`<br>`packages/dsh-horon/index.js:1137` |
+| `tools` | `modules/distribution/src/host/index.ts:76`<br>`packages/dsh-horon/harness.js:594`<br>`packages/dsh-plugin-updater/index.js:63` |
+| `webServer` | `modules/memory/src/host/index.ts:10`<br>`modules/shell/src/host/index.ts:21`<br>`modules/shell/src/host/leftpanel.ts:17`<br>`packages/dsh-archify-projects/src/host/index.ts:62`<br>`packages/dsh-context-domains/index.js:15`<br>`packages/dsh-harness/src/index.ts:19`<br>`packages/dsh-horon/index.js:1137` |
 
 ## event（`ctx.on('…')` / 注入子 ctx 的 `.on('…')`）
 
