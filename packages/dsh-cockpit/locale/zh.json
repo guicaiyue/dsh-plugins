@@ -1,7 +1,0 @@
-{
-  "meta": {
-    "title": "驾驶舱",
-    "description": "把各插件的页面集中到一个左侧入口，以标签页切换（Horon、架构建模、凭证库、插件更新等）；其它插件通过 cockpit.page 插槽登记自己的页面。",
-    "detail": "docs/DETAIL.md"
-  }
-}

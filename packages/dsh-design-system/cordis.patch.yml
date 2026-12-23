@@ -1,5 +1,0 @@
-# 设计系统：把 cosyee 的规范、三套设计、令牌与 .ds-* 组件带进 DSH 插件页面，
-# 并在驾驶舱登记「设计系统」陈列页。宿主半边只提供 dsh-design skill。
-- insert:
-    - id: dsh-design-system
-      name: dsh-design-system

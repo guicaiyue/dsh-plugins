@@ -1,7 +1,0 @@
-{
-  "meta": {
-    "title": "设计系统",
-    "description": "把 cosyee 的设计系统（规范、三套设计、令牌与 .ds-* 组件）带进 DSH 插件页面：页面加 .dsh-ds 即继承当前设计，驾驶舱里可切换设计与查看组件陈列。",
-    "detail": "docs/DETAIL.md"
-  }
-}
