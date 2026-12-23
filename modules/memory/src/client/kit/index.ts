@@ -14,6 +14,7 @@
  * 套件），之后才登记页面；页面块只在页面真的被渲染时按需加载 —— 页面拿到套件时它一定已发布。
  */
 import { api } from './api.ts'
+import { consoleApi } from './console-api.ts'
 import { commandPreview, commandSummary, maintenanceRun, tokensOf } from './commands.ts'
 import { Field, LocalStatus, SelectField, TextArea, TextField } from './atoms.tsx'
 import { MaintenanceResult } from './result.tsx'
@@ -37,6 +38,7 @@ export function createKit(t: Translate): HoronKit {
     tokensOf,
     commandPreview,
     commandSummary,
+    consoleApi,
   }
 }
 

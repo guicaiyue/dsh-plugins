@@ -2,7 +2,7 @@
   "$schema": "../../tools/harness-manifest/module.schema.json",
   "id": "memory",
   "name": "Memory",
-  "description": "记忆模块：旧包 dsh-horon 的宿主半边（本地无服务运行时：内置 Horon 源码 + uv 管理的 Python 3.12）。宿主行 harness-memory（行名 dsh-harness/memory）注册 `horon` 工具、记忆策略提示词与生命周期钩子、horon-cli / horon-project 两个 skill，以及 /dsh-horon/_dsh/* 配置/状态/图谱/维护接口与 /dsh-horon/ 控制台页面；数据目录 ~/.horon（horon.db、.env、runtime/local、tag_plugins、local/）。浏览器四页：dsh-horon（Horon 记忆，order 20）、horon-graph（Horon 图谱，22）、horon-settings（Horon 配置，25）、horon-maintenance（Horon 维护，30），类名 .dshhw-*。",
+  "description": "记忆模块：旧包 dsh-horon 的宿主半边（本地无服务运行时：内置 Horon 源码 + uv 管理的 Python 3.12）。宿主行 harness-memory（行名 dsh-harness/memory）注册 `horon` 工具、记忆策略提示词与生命周期钩子、horon-cli / horon-project 两个 skill，以及 /dsh-horon/_dsh/* 配置/状态/图谱/维护接口、/dsh-horon/api/* 旧控制台接口与 /dsh-horon/ 控制台页面；数据目录 ~/.horon（horon.db、.env、runtime/local、tag_plugins、local/）。浏览器六页：dsh-horon（Horon 记忆，order 20）、horon-graph（Horon 图谱，22）、horon-settings（Horon 配置，25）、horon-maintenance（Horon 维护，30）、horon-review（审核，31，走 /dsh-horon/api/reviews|approve|rollback|audit）、horon-dissection（解剖，32，走 /dsh-horon/api/sessions|concepts/search|neighborhood），类名 .dshhw-*。",
   "hostRows": [
     {
       "subpath": "memory",
@@ -39,6 +39,20 @@
       "order": 30,
       "component": "src/client/MaintenancePage.tsx",
       "export": "MaintenancePage"
+    },
+    {
+      "key": "horon-review",
+      "label": "审核",
+      "order": 31,
+      "component": "src/client/ReviewPage.tsx",
+      "export": "ReviewPage"
+    },
+    {
+      "key": "horon-dissection",
+      "label": "解剖",
+      "order": 32,
+      "component": "src/client/DissectionPage.tsx",
+      "export": "DissectionPage"
     }
   ],
   "client": {

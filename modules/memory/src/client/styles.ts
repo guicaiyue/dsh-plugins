@@ -97,6 +97,59 @@ export const HORON_CSS = `
 .dshhw-graph-detail-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
 @media (max-width:960px){.dshhw-graph-body.has-detail{grid-template-columns:minmax(0,1fr);}}
 @media (max-width:640px){.dshhw-graph-filters{gap:8px;}.dshhw-graph-svg{max-height:none;}}
+/* 迁移自旧控制台 web/app.css 的 review / dissection 两段：类名改成 .dshhw-*，颜色走 DSH 角色变量，尺寸走阶梯。 */
+.dshhw-review-page{min-width:0;}
+.dshhw-review-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.dshhw-review-heading{margin:0;font-size:14px;line-height:1.4;}
+.dshhw-review-list{display:flex;flex-direction:column;gap:12px;}
+.dshhw-review-item{display:flex;flex-direction:column;gap:8px;}
+.dshhw-review-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px;}
+.dshhw-review-name{font-size:14px;font-weight:600;color:var(--dsw-alias-label-primary);text-align:left;word-break:break-word;}
+.dshhw-review-time{font-size:11px;color:var(--dsw-alias-label-tertiary);margin-left:auto;font-variant-numeric:tabular-nums;}
+.dshhw-diff{border-top:1px solid var(--dsw-alias-border-l1);padding-top:8px;}
+.dshhw-diff-field{font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary);margin-bottom:4px;}
+.dshhw-diff-block{margin-bottom:8px;}
+.dshhw-diff-label{font-size:11px;color:var(--dsw-alias-label-tertiary);margin-bottom:4px;}
+.dshhw-diff-text{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.5;color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l1);border-radius:6px;padding:8px;max-height:30vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;}
+.dshhw-review-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;}
+.dshhw-review-note{font-size:12px;color:var(--dsw-alias-label-tertiary);}
+.dshhw-review-note--ok{color:var(--dsw-alias-state-success-primary);}
+.dshhw-review-note--error{color:var(--dsw-alias-state-error-primary);}
+.dshhw-review-audit{display:flex;flex-direction:column;gap:6px;}
+.dshhw-muted{font-size:12px;color:var(--dsw-alias-label-tertiary);}
+.dshhw-placeholder{padding:24px;color:var(--dsw-alias-label-tertiary);font-size:13px;line-height:1.5;}
+.dshhw-placeholder-error{color:var(--dsw-alias-state-error-primary);}
+.dshhw-dissection-page{max-width:none;}
+.dshhw-dissection{display:flex;flex-direction:column;gap:12px;min-width:0;}
+.dshhw-dissection-filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;}
+.dshhw-dissection-filters>.dshhw-field{flex:1 1 160px;}
+.dshhw-dissection-filters>.dshhw-field:first-child{flex:2 1 240px;}
+.dshhw-dissection-filters .dshhw-input{width:100%;box-sizing:border-box;}
+.dshhw-search-results{display:flex;flex-direction:column;gap:2px;padding:4px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;background:var(--dsw-alias-bg-layer-1);}
+.dshhw-search-item{display:flex;align-items:flex-start;justify-content:flex-start;text-align:left;background:transparent;border:0;cursor:pointer;}
+.dshhw-search-body{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;}
+.dshhw-search-empty{padding:8px 10px;font-size:12px;color:var(--dsw-alias-label-tertiary);}
+.dshhw-search-empty--error{color:var(--dsw-alias-state-error-primary);}
+.dshhw-concept-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:0 0 10px;border-bottom:1px solid var(--dsw-alias-border-l1);}
+.dshhw-concept-title{margin:0;font-size:16px;line-height:1.4;font-weight:600;color:var(--dsw-alias-label-primary);word-break:break-word;}
+.dshhw-concept-badges{display:flex;flex-wrap:wrap;gap:8px;}
+.dshhw-link-body{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;text-align:left;}
+.dshhw-when-box{border-left:3px solid var(--dsw-alias-state-warn-primary);background:var(--dsw-alias-bg-base);border-radius:6px;padding:8px 12px;}
+.dshhw-when-label{font-size:11px;font-weight:600;color:var(--dsw-alias-state-warn-primary);}
+.dshhw-when-box p{margin:4px 0 0;font-size:13px;line-height:1.5;color:var(--dsw-alias-label-primary);}
+.dshhw-aliases{font-size:11px;color:var(--dsw-alias-label-tertiary);margin:0;}
+.dshhw-concept-content{font-family:inherit;font-size:14px;line-height:1.5;color:var(--dsw-alias-label-primary);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:6px;padding:12px;margin:0;}
+.dshhw-meta-grid{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0;font-size:13px;line-height:1.5;}
+.dshhw-meta-grid dt{color:var(--dsw-alias-label-tertiary);}
+.dshhw-meta-grid dd{color:var(--dsw-alias-label-secondary);margin:0;overflow-wrap:anywhere;}
+.dshhw-panel-section{display:flex;flex-direction:column;gap:8px;}
+.dshhw-panel-section h2{margin:0;font-size:13px;font-weight:600;color:var(--dsw-alias-label-secondary);}
+.dshhw-rule-item{display:flex;flex-direction:column;gap:4px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;padding:8px 12px;font-size:12px;line-height:1.5;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1);}
+.dshhw-rule-item code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;color:var(--dsw-alias-label-secondary);word-break:break-all;}
+.dshhw-dissection-body{display:flex;gap:16px;align-items:flex-start;min-width:0;}
+.dshhw-dissection-main{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:12px;}
+.dshhw-dissection-side{flex:0 0 min(300px,38%);min-width:0;display:flex;flex-direction:column;gap:12px;border-left:1px solid var(--dsw-alias-border-l1);padding-left:12px;}
+@media (max-width:720px){.dshhw-dissection-body{flex-direction:column;}.dshhw-dissection-side{flex:1 1 auto;width:100%;border-left:0;padding-left:0;border-top:1px solid var(--dsw-alias-border-l1);padding-top:12px;}}
 `
 
 /** 样式标签的唯一标记（与 context-domains 的 `<id>/plugin.css` 同款）。 */
