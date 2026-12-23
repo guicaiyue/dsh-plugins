@@ -32,7 +32,15 @@ echo "== 0. 准备副本（从工作树复制，reflink）"
 rm -rf "$REPO" "$ISO_ROOT" "$EVIDENCE"
 mkdir -p "$TEMP_ROOT" "$EVIDENCE"
 cp -a --reflink=auto "$WORKTREE/." "$REPO/" || { echo "复制失败"; exit 3; }
-rm -rf "$REPO/docs/plan/checks/sh4"   # 副本里不用带本次检查脚本（别的包已入库的 check/ 不能删）
+# 副本不能沿用工作树的 .git 文件：本仓库的 worktree `.git` 指向主仓库共享的
+# `.git/worktrees/sh4`，在副本里跑 `git checkout <分支>` 会改到真实工作树的 HEAD
+# （检查过程中踩过一次：真实工作树被 detach 到 refactor/harness，已恢复）。
+# 所以复制后在副本里重建一个独立仓库作为「改坏→还原」的还原点。
+rm -rf "$REPO/.git"
+git -C "$REPO" init -q
+git -C "$REPO" add -A
+git -C "$REPO" -c user.email=check@chk-sh4 -c user.name=chk-sh4 commit -qm "check copy baseline"
+git -C "$REPO" clean -fdq
 (cd "$REPO" && git status --porcelain | grep -q .) && bad "副本不干净（git status 非空）" || ok "副本干净（git status 为空）"
 
 echo
