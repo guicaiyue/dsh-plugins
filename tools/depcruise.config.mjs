@@ -50,8 +50,8 @@ export default {
         '↔ manager.js 的既有互相 import（不是本包引入，修它要动 dsh-mobile-plugin 源码，' +
         '超出 K9 地界；已记 docs/plan/worklog/k9/BLOCKED.md）。除此之外的循环仍然报错。',
       from: {
-        pathNot:
-          '(^|/)(packages/dsh-mobile-plugin/)?lib/shell/(device-ota|manager)\\.js$',
+        // 锚定到仓库根的两个精确路径：其它包（如 libs/…/lib/shell/）里的同名文件不在豁免内。
+        pathNot: '^packages/dsh-mobile-plugin/lib/shell/(device-ota|manager)\\.js$',
       },
       to: { circular: true },
     },
@@ -89,7 +89,8 @@ export default {
       comment: '浏览器产物里出现 node 内置模块（或 node:*）会在运行期炸。',
       from: { path: '(^|/)(client|web)/|(^|/)client\\.js$' },
       to: {
-        path: '^(node:|fs$|path$|os$|child_process$|crypto$|url$)',
+        // node 内置及子路径（fs/promises、path/posix 等）；depcruise 会把 node: 归一掉。
+        path: '^(node:)?(fs|path|os|child_process|crypto|url)(/|$)',
         dependencyTypes: ['core'],
       },
     },

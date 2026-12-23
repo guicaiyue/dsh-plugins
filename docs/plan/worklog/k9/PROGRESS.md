@@ -56,3 +56,30 @@
 原工作树的 `node_modules`。副本验证一律用 `./node_modules/.bin/ast-grep` / `depcruise` 或
 `node tools/...`，不要用 `pnpm exec`。已用 `pnpm install --frozen-lockfile --offline` 还原工作树
 并重跑 selftest 确认无影响。
+
+## 第二轮（lead 退回 F1–F7，全部修复）
+
+- [x] F1 可选链：4 条 API 规则补 `$OBJ?.method(...)` / `$OBJ?.method?.(...)` /
+  `method?.(...)` 形态；`tools/selftest/fixtures/dsh-compat/optional-chain.ts` 守 6 条命中。
+- [x] F2 node 内置子路径：`client-no-node-builtin` 改为
+  `^(node:)?(fs|path|os|child_process|crypto|url)(/|$)`（保留 `dependencyTypes: ['core']`）；
+  selftest 第 3 组加 depcruise fixture，断言 `fs/promises`、`path/posix` 都被报。
+- [x] F3 缓存 inputs：`tools/project.json` 的 `deps.inputs` 补 `modules/**`、`libs/**`
+  （各带 node_modules/dist/coverage 排除）；`dsh-compat.inputs` 补 archify `lib/**`。
+- [x] F4 archify verify：`packages/dsh-archify-projects/project.json` 的 `verify.dependsOn`
+  加 `workspace-tools:deps`（lead 明确授权的地界外改动）；`nx show project` 已含该项。
+- [x] F5 循环豁免收窄：`no-circular` 的 `from.pathNot` 改为
+  `^packages/dsh-mobile-plugin/lib/shell/(device-ota|manager)\.js$`；selftest 同时守
+  「别的路径同名文件必须报」与「mobile-plugin 存量环仍豁免」。
+- [x] F6 规则清单自检：selftest 断言 `tools/rules/dsh-compat` 恰好 18 个 `.yml`（4 API ×
+  3 语言 + 2 守卫 × 3 语言）；另加 `bad.js` / `bad.tsx` / `guarded-tools.ts` fixture。
+  落地细节：`tools/selftest/tsconfig.json` 加 `jsx: preserve`，并用 `files` 显式列入
+  `fixtures/dsh-compat/bad.tsx`（实测 TS 6 在 `include` 同时写 `**/*.ts` 与 `**/*.tsx` 时
+  `.tsx` 不进项目，ESLint projectService 会报找不到文件；`files` 方式正常）。
+- [x] F7 扩展名：`check-dsh-compat.mjs` 的 `SOURCE_EXTENSIONS` 补 `.mts`、`.cts`。
+- [x] 重跑：`dsh-compat`（13 包/566 文件/0 命中）、`deps`（1441 modules/5905 deps）、
+  `selftest` 5/5、`boundaries` 0 error、八包 verify 902/0/0；副本红/绿与 Nx 缓存失效验证见 RESULT。
+
+说明：合并 `refactor/harness` 后 K13 的 `packages/dsh-harness` 空壳 `package.json` 没有
+`engines.dsh/node`，`dsh-compat` 会按设计报它；该文件属 K13/K6，不在本轮 K9 改动里。
+因此本轮提交仍基于 `wp/k9` 的 `becf505`（`0b678ed` + 检查报告），不把 K13 的裸壳并进来。
