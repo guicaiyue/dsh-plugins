@@ -1,0 +1,17 @@
+{
+  "name": "cr1-probe",
+  "version": "0.0.0",
+  "private": true,
+  "description": "CR1 隔离 DSH 实测用观察者行：在真 DSH 里走公开路径验证 credentials 门面（读/写/切后端/降级/事件/loader 行状态）。只在隔离 home 里装，不属于仓库产物。",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

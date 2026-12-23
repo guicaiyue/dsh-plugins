@@ -29,21 +29,21 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 102,
+    "total": 104,
     "counts": {
       "service": 32,
-      "inject": 27,
-      "event": 20,
+      "inject": 28,
+      "event": 21,
       "slot": 18,
       "page": 5
     }
   },
   "names": {
-    "total": 43,
+    "total": 44,
     "counts": {
       "service": 16,
       "inject": 9,
-      "event": 8,
+      "event": 9,
       "slot": 5,
       "page": 5
     }
@@ -240,6 +240,12 @@
       "name": "workspaceRegistry",
       "file": "modules/archify/src/host/workspace.ts",
       "line": 34
+    },
+    {
+      "kind": "inject",
+      "name": "connection",
+      "file": "modules/credentials/src/host/lib/http.ts",
+      "line": 326
     },
     {
       "kind": "inject",
@@ -486,6 +492,12 @@
       "name": "credentials/reference-updated",
       "file": "packages/dsh-horon/index.js",
       "line": 1206
+    },
+    {
+      "kind": "event",
+      "name": "loader/volatile-update",
+      "file": "modules/credentials/src/host/index.ts",
+      "line": 73
     },
     {
       "kind": "event",

@@ -1,0 +1,62 @@
+
+== 0. 准备隔离 home / 观察者包
+   PASS plugin add packages/dsh-harness 退出码 0 —— exit=0 dsh: initialized profile web at /home/xirizhi/work/tmp/2026-12-23/iso-cr1/home/profiles/web
+
+   PASS plugin add cr1-probe（观察者包，只在隔离目录）退出码 0 —— exit=0 
+   PASS profile 依赖里只有 dsh-harness 与 cr1-probe，没有旧包 dsh-credentials-vaultwarden —— ["cr1-probe","dsh-harness"]
+   PASS --dump-config 退出码 0 —— exit=0
+   PASS --dump-config 里有 harness-credentials 行
+   PASS --dump-config 里内置 credentials 行是 disabled
+
+== 1. 起假 Vaultwarden（HTTPS 包装，复用 K13 的 wrapper + 旧包 mock 模块只读路径）
+   PASS 假 Vaultwarden 就绪（https + 自签证书） —— https://127.0.0.1:33251
+   PASS 旧包 test/mock-vault.mjs 仍在原位
+
+== 2. 第一轮：backend=local 起，端口 13218，依次切 vaultwarden → local → 坏配置
+   PASS DSH 打印带令牌的地址（web 就绪）
+   PASS credentials 服务由门面提供（harnessStatus 存在、9 个方法齐全） —— ["resolve","describe","set","unset","readRecord","describeRecord","listRecords","modifyRecord","deleteRecord"]
+   PASS 启动后当前后端是 local —— {"row":"harness-credentials","backend":"local","generation":1,"backendError":null,"pendingBackend":null,"forwarded":0,"noBackend":0,"unsupportedMethods":[]}
+   PASS loader：内置 credentials 行已停用 —— {"id":"credentials","name":"@deepseek-ai/dsh-credentials-local","disabled":true,"fiber":null}
+   PASS loader：harness-credentials 行 ACTIVE（fiber=2，未停用） —— {"id":"harness-credentials","name":"dsh-harness/credentials","disabled":false,"fiber":2}
+   PASS local 后端读到种子值（source=file） —— {"value":"cr1-local-secret","source":"file"}
+   PASS set + resolve 走通 —— {"value":"cr1-local-write","source":"file"}
+   PASS unset 后 resolve 为空
+   PASS 写事件扇出（reference-updated 计数 ≥ 2） —— {"ref":3,"record":2,"lastRef":"CR1_LOCAL_ONLY","lastRecord":"client-remote-connection/browser-session"}
+   PASS 切到 vaultwarden 成功（volatile 原地更新，不重启门面行） —— {"row":"harness-credentials","backend":"vaultwarden","generation":2,"backendError":null,"pendingBackend":null,"forwarded":24,"noBackend":0,"unsupportedMethods":[]}
+   PASS 旧 .credentials.yaml 的 ref 在 vaultwarden 后端仍可读（首次导入语义） —— {"value":"cr1-local-secret","source":"file"}
+   PASS local 的 .credentials.yaml 就是 vaultwarden 后端的 legacy 源：首次切过去时被导入（旧迁移语义） —— {"value":"cr1-local-only","source":"file"}
+   PASS vaultwarden 后端 set + resolve 走通 —— {"value":"cr1-vault-secret","source":"file"}
+   PASS vaultwarden 后端 modifyRecord/readRecord 走通 —— {"kind":"api-key","key":"probe-key"}
+   PASS vaultwarden 后端 listRecords 列出刚写的 record —— [{"key":"client-connection/browser-session","kind":"grant"},{"key":"client-remote-connection/browser-session","kind":"grant"},{"key":"cr1-probe/sample","kind":"api-key"}]
+   PASS record 事件扇出（record-updated 计数 ≥ 2） —— {"ref":4,"record":4,"lastRef":"CR1_VAULT_KEY","lastRecord":"cr1-probe/sample"}
+   PASS 切回 local 成功 —— {"row":"harness-credentials","backend":"local","generation":3,"backendError":null,"pendingBackend":null,"forwarded":35,"noBackend":0,"unsupportedMethods":[]}
+   PASS 切回 local 后原 local 值回来了 —— {"value":"cr1-local-secret","source":"file"}
+   PASS 切回 local 后 vaultwarden 的 ref 读不到 —— null
+   PASS 切回 local 后 local 专有 ref 又读得到 —— {"value":"cr1-local-only","source":"file"}
+   PASS 坏配置不换委托指针：仍保留 local 后端 —— {"row":"harness-credentials","backend":"local","generation":3,"backendError":"credentials backend \"vaultwarden\" needs serverUrl, account and password","pendingBackend":null,"forwarded":38,"noBackend":0,"unsupportedMethods":[]}
+   PASS backendError 说明缺什么 —— credentials backend "vaultwarden" needs serverUrl, account and password
+   PASS 降级后仍能从 local 读到值（无空窗） —— {"value":"cr1-local-secret","source":"file"}
+   PASS probe 走完全部阶段（done=true，无错误） —— []
+   PASS loader（切换之后）：credentials 行仍停用、门面行仍 ACTIVE —— [{"id":"credentials","name":"@deepseek-ai/dsh-credentials-local","disabled":true,"fiber":null},{"id":"harness-credentials","name":"dsh-harness/credentials","disabled":false,"fiber":2}]
+   PASS DSH 日志里没有 credentials 相关的激活失败
+   PASS 第一轮 DSH 退出后端口 13218 释放
+
+== 3. 第二轮：backend=vaultwarden 且缺配置的冷启动（降级语义）
+    .. DSH 第二轮 web 没进入就绪 —— Error: DSH 启动超时；日志：
+[dsh-horon] local runtime source not found at /home/xirizhi/work/worktrees/dsh-plugins/cr1/packages/dsh-harness/lib/horon-src; install a package with horon-src or set root
+dsh: warning: 3 entries did not activate
+deepseek-account (@deepseek-ai/dsh-deepseek-account): Error: credentials: no backend is active for row "harness-credentials": credentials backend "vaultwarden" needs serverUrl, account and password
+    at noBackendError (file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/packages/dsh-harness/lib/modules/credentials/credentials.js:11173:33)
+    at forward (file:///
+   PASS 冷启动坏配置：门面仍提供 credentials 服务
+   PASS 冷启动坏配置：没有后端（backend=null） —— {"row":"harness-credentials","backend":null,"generation":0,"backendError":"credentials backend \"vaultwarden\" needs serverUrl, account and password","pendingBackend":null,"forwarded":0,"noBackend":0,"unsupportedMethods":[]}
+   PASS 冷启动坏配置：backendError 可读 —— credentials backend "vaultwarden" needs serverUrl, account and password
+   PASS 冷启动坏配置：resolve 给 CREDENTIALS_NO_BACKEND 明确错误（不静默回退到启动环境） —— {"code":"CREDENTIALS_NO_BACKEND","message":"credentials: no backend is active for row \"harness-credentials\": credentials backend \"vaultwarden\" needs serverUrl, account and password"}
+   PASS 冷启动坏配置：门面行 ACTIVE、内置 credentials 行停用 —— [{"id":"credentials","name":"@deepseek-ai/dsh-credentials-local","disabled":true,"fiber":null},{"id":"harness-credentials","name":"dsh-harness/credentials","disabled":false,"fiber":2}]
+    .. 第二轮 web 是否就绪（V6 限定条件 2 的观测） —— 否（web 未进入就绪；与旧包「首次启动要求 Vaultwarden 可达」同性质）
+   PASS 冷启动坏配置：DSH 日志记录了 no backend 的原因 —— did not activate | no backend is active for row "harness-credentials": credentials backend "vaultwarden" needs serverUrl, account and password
+   PASS 第二轮 DSH 退出后端口 13218 释放
+   PASS 收尾：端口 13218 已释放、没有本次实测的残留进程
+
+SUMMARY: 43 通过 / 0 失败
+SUMMARY: 全部断言通过

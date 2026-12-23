@@ -17,6 +17,7 @@
     "./client": "./dist/client.js",
     "./archify": "./lib/modules/archify/archify.js",
     "./context": "./lib/modules/context-domains/context.js",
+    "./credentials": "./lib/modules/credentials/credentials.js",
     "./distribution": "./lib/modules/distribution/distribution.js",
     "./memory": "./lib/modules/memory/memory.js",
     "./shell": "./lib/modules/shell/shell.js",
