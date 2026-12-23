@@ -5,9 +5,9 @@
 > 重新生成：`node tools/contract-guard/report.mjs`；校验：`pnpm -s nx run contract-guard:verify`。
 
 - 不可变标识：**41** 条
-- 允许变更标识：**14** 条
+- 允许变更标识：**11** 条
 - 随 M4 搬走（仅记录）：**8** 条
-- 合计：**63** 条
+- 合计：**60** 条
 
 ## 不可变标识
 
@@ -16,14 +16,14 @@
 | # | 标识 | 种类 | 来源 | 为什么不能变 | 验证方式 |
 | --- | --- | --- | --- | --- | --- |
 | 1 | `/api/left-panel/state` | http-route | `modules/shell/src/host/leftpanel-state.ts:34` | 左栏状态 Host 路由；浏览器半部读写与已安装页面都打这个路径，改前缀会让现有客户端请求 404。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；路由注册见 modules/shell/src/host/leftpanel.ts（SH5 起旧 dsh-leftpanel 已删，宿主半边在 modules/shell）。 |
-| 2 | `/context-domains/api` | http-route-prefix | `packages/dsh-context-domains/lib/http.js:15` | 上下文域 Host 路由前缀；浏览器端与设置页所有请求依赖它，改前缀会让现有客户端全部落空。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；运行时证据 docs/dsh-0.3-compat.md:26（health/catalog 200）。 |
+| 2 | `/context-domains/api` | http-route-prefix | `modules/context-domains/src/host/http/types.ts:15` | 上下文域 Host 路由前缀；浏览器端与设置页所有请求依赖它，改前缀会让现有客户端全部落空。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；实现见 modules/context-domains/src/host/http/types.ts（PREFIX），运行时证据见 docs/dsh-0.3-compat.md「已做的运行验证」（health/catalog 200）。 |
 | 3 | `/dsh-horon` | http-route-prefix | `packages/dsh-horon/index.js:34` | Horon Host 路由前缀；驾驶舱页面、skill 维护接口和已装客户端都依赖它。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；运行时证据 docs/dsh-0.3-compat.md:27（_dsh/status 200）。 |
-| 4 | `/dsh-archify-projects` | http-route-prefix | `packages/dsh-archify-projects/src/shared/protocol.ts:19` | 架构建模 Host 路由前缀；页面、预设会话与外部调用都依赖它。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；运行时证据 docs/dsh-0.3-compat.md:28（health 200）。 |
+| 4 | `/dsh-archify-projects` | http-route-prefix | `modules/archify/src/shared/protocol.ts:19` | 架构建模 Host 路由前缀；页面、预设会话与外部调用都依赖它。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；实现见 modules/archify/src/shared/protocol.ts（ROUTE_PREFIX），运行时证据见 docs/dsh-0.3-compat.md「已做的运行验证」。 |
 | 5 | `/api/credentials-vaultwarden` | http-route-prefix | `packages/dsh-credentials-vaultwarden/lib/http.js:24` | 凭证库 Host 路由前缀；页面与凭证 provider 的所有接口都挂在这个前缀下。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；运行时证据 docs/dsh-0.3-compat.md:32（状态路由 GET/POST 200）。 |
-| 6 | `/api/plugin-updater/state` | http-route | `packages/dsh-plugin-updater/lib/http.js:3` | 插件更新 Host 路由；驾驶舱页面、工具与测试都直接访问该路径。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；运行时证据 docs/dsh-0.3-compat.md:31（鉴权后 200）。 |
+| 6 | `/api/plugin-updater/state` | http-route | `modules/distribution/src/shared/constants.ts:16` | 插件更新 Host 路由；驾驶舱页面、工具与测试都直接访问该路径。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；实现见 modules/distribution/src/shared/constants.ts（STATE_PATH），运行时证据见 docs/dsh-0.3-compat.md「已做的运行验证」（鉴权后 200）。 |
 | 7 | `$DSH_HOME/left-panel.json` | data-path | `modules/shell/src/host/leftpanel-state.ts:78` | 左栏隐藏集与集合状态的唯一持久化文件；改名后已有用户升级会读不到原来的左栏配置。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；文件名见 modules/shell/src/host/leftpanel-state.ts:78（SH5 起旧 dsh-leftpanel 已删）。 |
-| 8 | `$DSH_HOME/context-domains/` | data-dir | `packages/dsh-context-domains/lib/paths.js:13` | 上下文域插件数据目录（state.json、disabled skills）；改名会丢已有配置与技能开关。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；state 文件解析见 packages/dsh-context-domains/lib/paths.js:16-18。 |
-| 9 | `$DSH_HOME/dsh-archify-projects/` | data-dir | `packages/dsh-archify-projects/src/host/config.ts:61` | 架构建模台账 projects.json 与 workspace 工作区所在目录；改名会让已有项目和图产物失联。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；台账/工作区拼接见 packages/dsh-archify-projects/src/host/config.ts:131-137。 |
+| 8 | `$DSH_HOME/context-domains/` | data-dir | `modules/context-domains/src/host/paths.ts:19` | 上下文域插件数据目录（state.json、disabled skills）；改名会丢已有配置与技能开关。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；dataDir / state.json 拼接见 modules/context-domains/src/host/paths.ts。 |
+| 9 | `$DSH_HOME/dsh-archify-projects/` | data-dir | `modules/archify/src/host/config.ts:64` | 架构建模台账 projects.json 与 workspace 工作区所在目录；改名会让已有项目和图产物失联。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；台账 / 工作区拼接见 modules/archify/src/host/config.ts。 |
 | 10 | `~/.horon/` | data-dir | `packages/dsh-horon/paths.js:18` | Horon 默认数据目录（horon.db、.env、runtime、tag_plugins）；改名会让用户已有记忆库找不到。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；默认目录见 packages/dsh-horon/paths.js:18-19。 |
 | 11 | `$DSH_HOME/state/credentials-vaultwarden/` | data-dir | `packages/dsh-credentials-vaultwarden/lib/config.js:104` | 凭证库状态目录（state.json、locks）；改名会让只读/旧数据导入状态失效。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；测试 packages/dsh-credentials-vaultwarden/test/config.test.mjs:183-184 断言该路径。 |
 | 12 | `$DSH_HOME/.credentials.yaml` | data-path | `packages/dsh-credentials-vaultwarden/lib/config.js:109` | 旧凭据只读路径；凭证库启动时从这里只读迁移旧 refs，改名会让已有用户的旧凭据迁移不到。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；路径解析见 packages/dsh-credentials-vaultwarden/lib/config.js:107-110。 |
@@ -33,29 +33,29 @@
 | 16 | `dsh-leftpanel:collection` | localstorage-key | `modules/shell/src/client/leftpanel/constants.ts:27` | 左栏集合模式的首屏镜像 localStorage 键；改名会让用户收纳设置丢失。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；常量见 modules/shell/src/client/leftpanel/constants.ts:27，首屏镜像读写见 modules/shell/src/client/leftpanel/mirror.ts（SH5 起旧 dsh-leftpanel 已删）。 |
 | 17 | `dsh-design-system:design` | localstorage-key | `libs/ui/src/store.ts:17` | 设计系统当前主题的浏览器持久化键；改名会让用户已选主题重置。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；读写见 libs/ui/src/store.ts 的 DESIGN_STORAGE_KEY（SH5 起旧 dsh-design-system 已删，设计数据在 libs/ui）。 |
 | 18 | `horon:theme` | localstorage-key | `packages/dsh-horon/web/theme.js:9` | Horon 控制台暗色主题的 localStorage 键；改名会让用户已选暗色主题重置。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；DARK_KEY 见 packages/dsh-horon/web/theme.js:9。 |
-| 19 | `archify-theme` | localstorage-key | `packages/dsh-archify-projects/skills/archify/assets/template.html:26` | archify 生成物（skills/archify/assets/template.html）里的主题 localStorage 键；改名会让已生成页面的用户选择重置。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；见 packages/dsh-archify-projects/skills/archify/assets/template.html:26。 |
-| 20 | `archify-motion` | localstorage-key | `packages/dsh-archify-projects/skills/archify/assets/template.html:7136` | archify 生成物里的动效开关 localStorage 键；改名会让已生成页面的动效偏好重置。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；见 packages/dsh-archify-projects/skills/archify/assets/template.html:7136。 |
-| 21 | `archify-rail-collapsed` | localstorage-key | `packages/dsh-archify-projects/skills/archify/assets/template.html:9386` | archify 生成物里的工具栏折叠状态 localStorage 键；改名会让已生成页面的 UI 状态丢失。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；见 packages/dsh-archify-projects/skills/archify/assets/template.html:9386。 |
-| 22 | `archify-rail-placement` | localstorage-key | `packages/dsh-archify-projects/skills/archify/assets/template.html:9387` | archify 生成物里的工具栏位置 localStorage 键；改名会让已生成页面的 UI 位置丢失。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；见 packages/dsh-archify-projects/skills/archify/assets/template.html:9387。 |
+| 19 | `archify-theme` | localstorage-key | `modules/archify/skills/archify/assets/template.html:26` | archify 生成物（skills/archify/assets/template.html）里的主题 localStorage 键；改名会让已生成页面的用户选择重置。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；见 modules/archify/skills/archify/assets/template.html。 |
+| 20 | `archify-motion` | localstorage-key | `modules/archify/skills/archify/assets/template.html:7136` | archify 生成物里的动效开关 localStorage 键；改名会让已生成页面的动效偏好重置。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；见 modules/archify/skills/archify/assets/template.html。 |
+| 21 | `archify-rail-collapsed` | localstorage-key | `modules/archify/skills/archify/assets/template.html:9386` | archify 生成物里的工具栏折叠状态 localStorage 键；改名会让已生成页面的 UI 状态丢失。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；见 modules/archify/skills/archify/assets/template.html。 |
+| 22 | `archify-rail-placement` | localstorage-key | `modules/archify/skills/archify/assets/template.html:9387` | archify 生成物里的工具栏位置 localStorage 键；改名会让已生成页面的 UI 位置丢失。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；见 modules/archify/skills/archify/assets/template.html。 |
 | 23 | `design-system` | cockpit-page-key | `modules/shell/module.json:22` | 驾驶舱页面 key；dsh-cockpit:active 记录它，改名会让已选标签与指向该页的链接失效。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；页面登记见 modules/shell/module.json 的 pages（key design-system，order 5），组件 modules/shell/src/client/DesignSystemPage.tsx（SH5 起旧 dsh-design-system 已删）。 |
-| 24 | `context-domains` | cockpit-page-key | `packages/dsh-context-domains/client.js:1817` | 驾驶舱页面 key；dsh-cockpit:active 记录它，改名会让已选标签失效。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；注册见 packages/dsh-context-domains/client.js:1816。 |
-| 25 | `context-domains-presets` | cockpit-page-key | `packages/dsh-context-domains/client.js:1829` | 驾驶舱技能预设页面 key；dsh-cockpit:active 记录它，改名会让已选标签失效。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；注册见 packages/dsh-context-domains/client.js:1828。 |
+| 24 | `context-domains` | cockpit-page-key | `modules/context-domains/module.json:16` | 驾驶舱页面 key；dsh-cockpit:active 记录它，改名会让已选标签失效。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；页面登记在 modules/context-domains/module.json 的 pages（key context-domains），组件见 modules/context-domains/src/client/SkillsPage.tsx。 |
+| 25 | `context-domains-presets` | cockpit-page-key | `modules/context-domains/module.json:23` | 驾驶舱技能预设页面 key；dsh-cockpit:active 记录它，改名会让已选标签失效。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；页面登记在 modules/context-domains/module.json 的 pages（key context-domains-presets），组件见 modules/context-domains/src/client/SkillPresetManagerPage.tsx。 |
 | 26 | `dsh-horon` | cockpit-page-key | `packages/dsh-horon/client.js:22` | 驾驶舱 Horon 主页 key（PANEL_ID）；dsh-cockpit:active 记录它，改名会让已选标签失效。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；注册见 packages/dsh-horon/client.js:3118。 |
 | 27 | `horon-graph` | cockpit-page-key | `packages/dsh-horon/client.js:3132` | 驾驶舱 Horon 图谱页 key；改名会让已选标签失效。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；注册见 packages/dsh-horon/client.js:3131。 |
 | 28 | `horon-settings` | cockpit-page-key | `packages/dsh-horon/client.js:3146` | 驾驶舱 Horon 设置页 key；改名会让已选标签失效。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；注册见 packages/dsh-horon/client.js:3145。 |
 | 29 | `horon-maintenance` | cockpit-page-key | `packages/dsh-horon/client.js:3160` | 驾驶舱 Horon 维护页 key；改名会让已选标签失效。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；注册见 packages/dsh-horon/client.js:3159。 |
-| 30 | `plugin-updater` | cockpit-page-key | `packages/dsh-plugin-updater/client/client.js:735` | 驾驶舱插件更新页 key；改名会让已选标签失效。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；注册见 packages/dsh-plugin-updater/client/client.js:734。 |
+| 30 | `plugin-updater` | cockpit-page-key | `modules/distribution/module.json:16` | 驾驶舱插件更新页 key；改名会让已选标签失效。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；页面登记在 modules/distribution/module.json 的 pages（key plugin-updater），组件见 modules/distribution/src/client/PluginUpdaterPage.tsx。 |
 | 31 | `credentials-vaultwarden` | cockpit-page-key | `packages/dsh-credentials-vaultwarden/client/client.js:22` | 驾驶舱凭证库页 key（PANEL_ID）；改名会让已选标签失效。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；注册见 packages/dsh-credentials-vaultwarden/client/client.js:1751。 |
-| 32 | `archify-projects` | cockpit-page-key | `packages/dsh-archify-projects/src/client/entry.tsx:17` | 驾驶舱架构建模页 key（PANEL_ID）；改名会让已选标签失效。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；注册见 packages/dsh-archify-projects/src/client/entry.tsx:54。 |
+| 32 | `archify-projects` | cockpit-page-key | `modules/archify/module.json:16` | 驾驶舱架构建模页 key（PANEL_ID）；改名会让已选标签失效。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；页面登记在 modules/archify/module.json 的 pages（key archify-projects），组件见 modules/archify/src/client/ArchifyPage.tsx。 |
 | 33 | `cockpit` | sidebar-panel-id | `modules/shell/src/client/cockpit/constants.ts:14` | 侧栏面板 id；left-panel.json 的隐藏集与集合 selectedId 用它，改名会让用户的隐藏/收纳状态对不上。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；sidebar.panellist 与 main 注册见 modules/shell/src/client/cockpit/install.ts（SH5 起旧 dsh-cockpit 已删）。 |
 | 34 | `horon-cli` | skill-name | `packages/dsh-horon/index.js:970` | 对外 skill 名；用户手册、手写提示词和 agent 调用都按名加载，改名会断。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；skill provider 注册见 packages/dsh-horon/index.js:970-980。 |
 | 35 | `horon-project` | skill-name | `packages/dsh-horon/index.js:984` | 对外 skill 名；项目知识库 skill 按名加载，改名会让已有项目知识查询断掉。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；skill provider 注册见 packages/dsh-horon/index.js:984-996。 |
 | 36 | `dsh-design` | skill-name | `modules/shell/skills/dsh-design/SKILL.md:2` | 对外 skill 名；设计系统 skill 按名加载，改名会让已有引用失效。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；skill provider 注册见 modules/shell/src/host/skill.ts（SH5 起旧 dsh-design-system 已删）。 |
-| 37 | `archify` | skill-name | `packages/dsh-archify-projects/skills/archify/SKILL.md:2` | 对外 skill 名；架构建模 preset 只供应这份 skill，改名会让预设里的 skill 加载不到。 | contract-guard: check.mjs 校验 SKILL.md frontmatter 行并全仓扫描；preset 的 bundledSkillDir 见 packages/dsh-archify-projects/cordis.patch.yml:67、108。 |
+| 37 | `archify` | skill-name | `modules/archify/skills/archify/SKILL.md:2` | 对外 skill 名；架构建模 preset 只供应这份 skill，改名会让预设里的 skill 加载不到。 | contract-guard: check.mjs 校验 SKILL.md frontmatter 行并全仓扫描；preset 的 bundledSkillDir 见 modules/archify/src/host/presets.ts。 |
 | 38 | `horon` | tool-name | `packages/dsh-horon/harness.js:306` | agent 工具名；模型调用与已有 prompt 按名寻址，改名会让工具调用断掉。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；tools.register 见 packages/dsh-horon/harness.js:305-306。 |
-| 39 | `plugin_updater` | tool-name | `packages/dsh-plugin-updater/lib/tool.js:5` | agent 工具名；模型调用与已有 prompt 按名寻址，改名会让工具调用断掉。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；tools.register 见 packages/dsh-plugin-updater/lib/tool.js:20。 |
-| 40 | `archify-projects` | agent-preset-id | `packages/dsh-archify-projects/src/host/config.ts:64` | agent preset id；已写入 profile 配置与会话的 agentPreset，改名会让旧会话/配置找不到 preset。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；preset 定义见 packages/dsh-archify-projects/cordis.patch.yml:21。 |
-| 41 | `archify-projects-ask` | agent-preset-id | `packages/dsh-archify-projects/src/host/config.ts:65` | 只读问答 preset id；已写入 profile 配置与会话的 agentPreset，改名会让旧会话/配置找不到 preset。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；preset 定义见 packages/dsh-archify-projects/cordis.patch.yml:75。 |
+| 39 | `plugin_updater` | tool-name | `modules/distribution/src/shared/constants.ts:22` | agent 工具名；模型调用与已有 prompt 按名寻址，改名会让工具调用断掉。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；tools.register 见 modules/distribution/src/host/tool.ts。 |
+| 40 | `archify-projects` | agent-preset-id | `modules/archify/src/host/presets.ts:46` | agent preset id；已写入 profile 配置与会话的 agentPreset，改名会让旧会话/配置找不到 preset。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；preset 定义见 modules/archify/src/host/presets.ts。 |
+| 41 | `archify-projects-ask` | agent-preset-id | `modules/archify/src/host/presets.ts:48` | 只读问答 preset id；已写入 profile 配置与会话的 agentPreset，改名会让旧会话/配置找不到 preset。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；preset 定义见 modules/archify/src/host/presets.ts。 |
 
 ## 允许变更标识
 
@@ -66,17 +66,14 @@
 | 1 | `@xirizhi/dsh-leftpanel` | npm-package-name | `packages/dsh-harness/package.json:2` | 合包后由 dsh-harness 统一安装入口，包名允许变更；包内对外标识见不可变组。 | 允许变更：check.mjs 只报告来源位置，不参与失败判定。SH5 起旧包已删除，安装入口由 dsh-harness 提供。 |
 | 2 | `dsh-cockpit` | npm-package-name | `packages/dsh-harness/package.json:2` | 合包后由 dsh-harness 统一安装入口，包名允许变更；侧栏面板 id cockpit 在不可变组。 | 允许变更：check.mjs 只报告来源位置，不参与失败判定。SH5 起旧包已删除，安装入口由 dsh-harness 提供。 |
 | 3 | `dsh-design-system` | npm-package-name | `packages/dsh-harness/package.json:2` | 合包后由 dsh-harness 统一安装入口，包名允许变更；对外 skill 名 dsh-design 在不可变组。 | 允许变更：check.mjs 只报告来源位置，不参与失败判定。SH5 起旧包已删除，安装入口由 dsh-harness 提供。 |
-| 4 | `dsh-context-domains` | npm-package-name | `packages/dsh-context-domains/package.json:2` | 合包后由 dsh-harness 统一安装入口，包名允许变更；路由前缀与数据目录在不可变组。 | 允许变更：check.mjs 只报告来源位置，不参与失败判定。 |
-| 5 | `dsh-horon` | npm-package-name | `packages/dsh-horon/package.json:2` | 合包后由 dsh-harness 统一安装入口，包名允许变更；同名页面 key 与路由 /dsh-horon 在不可变组。 | 允许变更：check.mjs 只报告来源位置，不参与失败判定。 |
-| 6 | `@xirizhi/dsh-plugin-updater` | npm-package-name | `packages/dsh-plugin-updater/package.json:2` | 合包后由 dsh-harness 统一安装入口，包名允许变更；路由与工具名在不可变组。 | 允许变更：check.mjs 只报告来源位置，不参与失败判定。 |
-| 7 | `@xirizhi/dsh-credentials-vaultwarden` | npm-package-name | `packages/dsh-credentials-vaultwarden/package.json:2` | 合包后由 dsh-harness 统一安装入口，包名允许变更；路由前缀与状态目录在不可变组。 | 允许变更：check.mjs 只报告来源位置，不参与失败判定。 |
-| 8 | `dsh-archify-projects` | npm-package-name | `packages/dsh-archify-projects/package.json:2` | 合包后由 dsh-harness 统一安装入口，包名允许变更；preset id 与路由前缀在不可变组。 | 允许变更：check.mjs 只报告来源位置，不参与失败判定。 |
-| 9 | `data-dsh-leftpanel-hidden` | dom-attribute | `modules/shell/src/client/leftpanel/constants.ts:30` | 插件内部 DOM/CSS 钩子，不是用户数据或对外 API，允许随实现调整。 | 允许变更：check.mjs 只报告来源位置，不参与失败判定。属性常量见 modules/shell/src/client/leftpanel/constants.ts:30（SH5 起旧 dsh-leftpanel 已删）。 |
-| 10 | `data-dsh-design-system` | dom-attribute | `modules/shell/src/client/DesignSystemPage.tsx:51` | 插件内部 DOM/CSS 钩子，不是用户数据或对外 API，允许随实现调整。 | 允许变更：check.mjs 只报告来源位置，不参与失败判定。作用域样式见 modules/shell/src/client/DesignSystemPage.tsx（SH5 起旧 dsh-design-system 已删）。 |
-| 11 | `left-panel` | settings-section-id | `modules/shell/src/client/leftpanel/constants.ts:20` | 设置页内部 section id，不是持久化用户数据，允许随 UI 重构调整。 | 允许变更：check.mjs 只报告来源位置，不参与失败判定。section id 常量见 modules/shell/src/client/leftpanel/constants.ts:20，注册见 mount.ts（SH5 起旧 dsh-leftpanel 已删）。 |
-| 12 | `dsh-design-theme` | settings-item-id | `modules/shell/src/client/DesignSystemPage.tsx:108` | 设置页内部 item id，不是持久化用户数据，允许随 UI 重构调整。 | 允许变更：check.mjs 只报告来源位置，不参与失败判定。SH5 起外观主题切换从 DSH 设置页搬到驾驶舱「设计系统」页的页头，旧 settings 项 id dsh-design-theme 不再存在。 |
-| 13 | `dsh-horon` | skill-provider-name | `packages/dsh-horon/index.js:38` | skill provider 注册名是内部寻址，允许随合包调整；对外 skill 名在不可变组。 | 允许变更：check.mjs 只报告来源位置，不参与失败判定。 |
-| 14 | `dsh-design-system` | skill-provider-name | `modules/shell/src/host/skill.ts:21` | skill provider 注册名是内部寻址，允许随合包调整；对外 skill 名在不可变组。 | 允许变更：check.mjs 只报告来源位置，不参与失败判定。SH5 起 provider 名改为 modules/shell/src/host/skill.ts 的 SKILL_PROVIDER（harness-shell）。 |
+| 4 | `dsh-horon` | npm-package-name | `packages/dsh-horon/package.json:2` | 合包后由 dsh-harness 统一安装入口，包名允许变更；同名页面 key 与路由 /dsh-horon 在不可变组。 | 允许变更：check.mjs 只报告来源位置，不参与失败判定。 |
+| 5 | `@xirizhi/dsh-credentials-vaultwarden` | npm-package-name | `packages/dsh-credentials-vaultwarden/package.json:2` | 合包后由 dsh-harness 统一安装入口，包名允许变更；路由前缀与状态目录在不可变组。 | 允许变更：check.mjs 只报告来源位置，不参与失败判定。 |
+| 6 | `data-dsh-leftpanel-hidden` | dom-attribute | `modules/shell/src/client/leftpanel/constants.ts:30` | 插件内部 DOM/CSS 钩子，不是用户数据或对外 API，允许随实现调整。 | 允许变更：check.mjs 只报告来源位置，不参与失败判定。属性常量见 modules/shell/src/client/leftpanel/constants.ts:30（SH5 起旧 dsh-leftpanel 已删）。 |
+| 7 | `data-dsh-design-system` | dom-attribute | `modules/shell/src/client/DesignSystemPage.tsx:51` | 插件内部 DOM/CSS 钩子，不是用户数据或对外 API，允许随实现调整。 | 允许变更：check.mjs 只报告来源位置，不参与失败判定。作用域样式见 modules/shell/src/client/DesignSystemPage.tsx（SH5 起旧 dsh-design-system 已删）。 |
+| 8 | `left-panel` | settings-section-id | `modules/shell/src/client/leftpanel/constants.ts:20` | 设置页内部 section id，不是持久化用户数据，允许随 UI 重构调整。 | 允许变更：check.mjs 只报告来源位置，不参与失败判定。section id 常量见 modules/shell/src/client/leftpanel/constants.ts:20，注册见 mount.ts（SH5 起旧 dsh-leftpanel 已删）。 |
+| 9 | `dsh-design-theme` | settings-item-id | `modules/shell/src/client/DesignSystemPage.tsx:108` | 设置页内部 item id，不是持久化用户数据，允许随 UI 重构调整。 | 允许变更：check.mjs 只报告来源位置，不参与失败判定。SH5 起外观主题切换从 DSH 设置页搬到驾驶舱「设计系统」页的页头，旧 settings 项 id dsh-design-theme 不再存在。 |
+| 10 | `dsh-horon` | skill-provider-name | `packages/dsh-horon/index.js:38` | skill provider 注册名是内部寻址，允许随合包调整；对外 skill 名在不可变组。 | 允许变更：check.mjs 只报告来源位置，不参与失败判定。 |
+| 11 | `dsh-design-system` | skill-provider-name | `modules/shell/src/host/skill.ts:21` | skill provider 注册名是内部寻址，允许随合包调整；对外 skill 名在不可变组。 | 允许变更：check.mjs 只报告来源位置，不参与失败判定。SH5 起 provider 名改为 modules/shell/src/host/skill.ts 的 SKILL_PROVIDER（harness-shell）。 |
 
 ## 随 M4 搬走（仅记录）
 

@@ -62,7 +62,7 @@ honest):
 | Layer | Truth source | Where it lives | Change triggers APK rebuild? |
 | --- | --- | --- | --- |
 | **Engine** (DSH + Node + pnpm + rootfs + proot + zstd) | `engine.json` | `android/app/src/main/assets/runtime/<target-id>/` + `android/app/src/main/jniLibs/<abi>/` | **Yes** |
-| **Plugins** (context-domains, credentials-vaultwarden, plugin-updater, archify, horon; SH5 起旧 cockpit / leftpanel / design-system 三包已删，外壳在装配包 `dsh-harness` 与 `modules/shell`；`dsh-harness` 目前是私有包，不从 Release 分发) | `plugins.json` | `DSH_HOME/profiles/web` on device, installed by DSH/pnpm from GitHub Release tarballs | **No** |
+| **Plugins** (horon, credentials-vaultwarden; 其余能力在私有装配包 `dsh-harness` 的模块里 —— SH5 删掉旧 cockpit / leftpanel / design-system，OLD3 又删掉已搬进模块的 context-domains / archify-projects / plugin-updater，`dsh-harness` 不从 Release 分发) | `plugins.json` | `DSH_HOME/profiles/web` on device, installed by DSH/pnpm from GitHub Release tarballs | **No** |
 
 - `plugins.json` is a **policy list only** — package names, not plugin code.
   `install` holds the mobile-usable plugins (`full` / `partial` tiers);

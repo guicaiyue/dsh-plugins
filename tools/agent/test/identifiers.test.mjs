@@ -10,7 +10,7 @@ const CONTENT_WITH_BOTH = [
 ].join('\n')
 
 test('同一行上更具体的匹配会压掉通用正则（数据目录 vs 页面 key）', () => {
-  const hits = identifiersForFile('packages/dsh-context-domains/lib/some-other-file.js', CONTENT_WITH_BOTH)
+  const hits = identifiersForFile('modules/context-domains/src/host/some-other-file.ts', CONTENT_WITH_BOTH)
   const dataDir = hits.find((hit) => hit.id === 'data.context-domains.dir')
   const pageKey = hits.find((hit) => hit.id === 'cockpit.page.context-domains')
   assert.ok(dataDir, 'path.join(dshHome(env), …) 这行应命中 data.context-domains.dir')
@@ -22,7 +22,7 @@ test('同一行上更具体的匹配会压掉通用正则（数据目录 vs 页�
 
 test('只写数据目录那一行时，不再误报页面 key 的 usage', () => {
   const hits = identifiersForFile(
-    'packages/dsh-context-domains/lib/only-datadir.js',
+    'modules/context-domains/src/host/only-datadir.ts',
     "export function dataDir(env) { return path.join(dshHome(env), 'context-domains') }",
   )
   assert.deepEqual(
@@ -33,7 +33,7 @@ test('只写数据目录那一行时，不再误报页面 key 的 usage', () => 
 
 test('声明文件本身只报 declaration，不重复报 usage', () => {
   const hits = identifiersForFile(
-    'packages/dsh-context-domains/lib/paths.js',
+    'modules/context-domains/src/host/paths.ts',
     "export function dataDir(env) { return path.join(dshHome(env), 'context-domains') }",
   )
   const declarations = hits.filter((hit) => hit.role === 'declaration')

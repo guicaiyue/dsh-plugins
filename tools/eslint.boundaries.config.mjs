@@ -4,20 +4,14 @@ import nx from '@nx/eslint-plugin'
 import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
 
-// 旧八个插件包 + 手机宿主插件（packages/dsh-*，tag type:plugin）。模块不许依赖它们。
+// 剩下的旧插件包 + 手机宿主插件（packages/dsh-*，tag type:plugin）。模块不许依赖它们。
 // 为什么不用 Nx depConstraints 就够了：`@nx/enforce-module-boundaries` 只有先把 import
 // 解析成工作区项目才走 depConstraints；旧插件包没被别的包声明成依赖、也没有 tsconfig
 // paths，按包名 import 会落到「未知外部包」分支被静默放过（K2 独立检查 6.6 实测 exit 0）。
 // 所以这里用显式包名清单 + `packages/dsh-*` 相对路径补上「模块不许依赖旧插件」这条边界。
 const OLD_PLUGIN_PACKAGES = [
-  'dsh-cockpit',
-  '@xirizhi/dsh-leftpanel',
-  'dsh-design-system',
-  'dsh-context-domains',
   'dsh-horon',
-  '@xirizhi/dsh-plugin-updater',
   '@xirizhi/dsh-credentials-vaultwarden',
-  'dsh-archify-projects',
   '@xirizhi/dsh-mobile-plugin',
 ]
 const OLD_PLUGIN_MESSAGE =
@@ -28,9 +22,8 @@ export default [
     ignores: [
       '**/node_modules/**',
       '**/dist/**',
-      // 只有真正的构建产物才排除：archify 的 lib/ 是 tsdown 产物（包内 .gitignore 已忽略）。
-      // 其它包的 lib/ 是手写的宿主源码，必须进边界检查，不能再用 `**/lib/**` 一刀切。
-      'packages/dsh-archify-projects/lib/**',
+      // 只有真正的构建产物才排除；包里手写的 lib/ 是宿主源码，必须进边界检查，
+      // 不能用 `**/lib/**` 一刀切（旧 archify 包的 tsdown lib/ 已随包删除）。
       // 装配包的构建产物（K6：tsdown 写 lib/ 与 dist/；源码在 src/ 与 modules/，照扫）
       'packages/dsh-harness/lib/**',
       'packages/dsh-harness/dist/**',

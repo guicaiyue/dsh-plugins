@@ -103,12 +103,12 @@ node tools/contract-guard/check.mjs; echo "exit=$?"          # 绿：exit 0
 
 # 把一条不可变标识的字面量改掉（例：/dsh-archify-projects → /dsh-archify-projects-v2）
 sed -i "s#/dsh-archify-projects#/dsh-archify-projects-v2#g" \
-  packages/dsh-archify-projects/src/shared/protocol.ts
+  modules/archify/src/shared/protocol.ts
 node tools/contract-guard/check.mjs; echo "exit=$?"          # 红：exit 1，MISSING route.archify.prefix
 
 # 还原后再跑
-cp /path/to/k10/packages/dsh-archify-projects/src/shared/protocol.ts \
-  packages/dsh-archify-projects/src/shared/protocol.ts
+cp /path/to/k10/modules/archify/src/shared/protocol.ts \
+  modules/archify/src/shared/protocol.ts
 node tools/contract-guard/check.mjs; echo "exit=$?"          # 绿：exit 0
 ```
 

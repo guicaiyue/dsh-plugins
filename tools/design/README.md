@@ -7,16 +7,16 @@ Monorepo 级设计检查工具：AST 提取样式 → 规则 + 语义映射 → 
 
 ```bash
 node tools/design/cli.mjs lint --all --fail
-node tools/design/cli.mjs lint --project packages/dsh-context-domains --format=agent
-node tools/design/cli.mjs fix --project packages/dsh-context-domains --dry-run
-node tools/design/cli.mjs fix --project packages/dsh-context-domains --write --rules=color,scale
+node tools/design/cli.mjs lint --project modules/context-domains --format=agent
+node tools/design/cli.mjs fix --project modules/context-domains --dry-run
+node tools/design/cli.mjs fix --project modules/context-domains --write --rules=color,scale
 node tools/design/cli.mjs baseline --check
-node tools/design/cli.mjs baseline --update --project packages/dsh-context-domains
+node tools/design/cli.mjs baseline --update --project modules/context-domains
 node tools/design/cli.mjs report --format=markdown --out design-report.md
 node tools/design/cli.mjs model --out libs/ui/design/model.json
 
 # 修复安全：只改当前 diff 的新增/修改行；默认策略把视觉意图规则降为 suggestion
-node tools/design/cli.mjs fix --project packages/dsh-context-domains --changed-lines --write
+node tools/design/cli.mjs fix --project modules/context-domains --changed-lines --write
 
 # token 审计 / DTCG / 采用度
 node tools/design/tokens.mjs audit
@@ -73,7 +73,7 @@ node --test tools/design/test/*.mjs
 
 - 不修改生成物：`libs/ui/src/generated/design-data.ts`、
   `packages/dsh-harness/src/generated/modules.ts`、`lib/**`、`dist/**`、`generated/**`、`panel/index.html`。
-- `dsh-plugin-updater`、`dsh-credentials-vaultwarden` 的 `client/client.js` 是手写源，参与检查，也可被 `fix --write` 修改。
+- `modules/distribution/src/client/**`、`modules/context-domains/src/client/**` 与 `dsh-credentials-vaultwarden` 的 `client/client.js` 是手写源，参与检查，也可被 `fix --write` 修改。
 - 设计规范、三套设计与 kit 的唯一来源是 `libs/ui/design/` 与 `libs/ui/spec/`（SH5 起从旧 `packages/dsh-design-system` 搬来；
   `tokens.mjs` / `cli.mjs` 的 `DESIGN_SYSTEM_DIR` 与 `lib/model.mjs` 的默认目录都指 `libs/ui`）。
 - 自动修复只处理静态、高置信度的声明；动态片段跳过并标 `fixable: false`。

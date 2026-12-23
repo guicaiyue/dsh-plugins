@@ -1,8 +1,8 @@
 # modules/distribution —— 给接手这个模块的 agent
 
-`Distribution`（分发）模块：旧包 `dsh-plugin-updater` 的合包版——驾驶舱「插件更新」页 +
-宿主行 `harness-distribution`。先读 `../../AGENTS.md`、`../../modules/README.md`、
-`../../skills/harness/SKILL.md` 与旧包 `../../packages/dsh-plugin-updater/AGENTS.md`。
+`Distribution`（分发）模块：旧包 `dsh-plugin-updater` 的合包版（旧包已在 OLD3 删除）——驾驶舱
+「插件更新」页 + 宿主行 `harness-distribution`。先读 `../../AGENTS.md`、`../../modules/README.md`
+与 `../../skills/harness/SKILL.md`。
 
 ## 这个模块只做一件事：自更新
 
@@ -45,8 +45,9 @@
 | Release 资产命名 | `dsh-harness-<version>.tgz`、`dsh-harness.tgz`；标签 `dsh-harness-v<version>`、`dsh-harness-latest` | `config.ts` / `releases.ts` |
 
 `pnpm -s nx run contract-guard:verify` 扫 `modules/**`；契约清单 `tools/contract-guard/identifiers.json`
-的 `source.file:line` 仍指向旧包（旧包本轮不删），不要为了它改那个文件。删旧包那轮（DS2）要改的 4 条
-迁移目标（含 `modules/distribution/**` 的行号）写在 `docs/plan/worklog/ds1/BLOCKED.md` 第 4 节。
+的 3 条不可变 `source.file:line` 已在 OLD3 删旧包时改到 `modules/distribution/src/shared/constants.ts`
+与 `modules/distribution/module.json`（`value` / `match` 不动）；孤儿 mutable 条目
+`package.dsh-plugin-updater` 已按 mutable 规则删掉。迁移依据见 `docs/plan/worklog/ds1/BLOCKED.md` 第 4 节。
 
 ## 测试与验证
 
@@ -66,5 +67,6 @@ pnpm -s nx run contract-guard:verify
   视图/API 行为，以及 **node:vm 里真跑页面产物**（加载壳、首屏、样式注入与清理、5 分钟定时、可见性刷新）。
 - `test/pack.test.mjs`：构建产物（宿主行入口、页面块、exports、冻结标识）。
 - 不启动 DSH、不连网络、不写 `~/.dsh`；假 Release 只绑 `127.0.0.1` 的随机端口。
-- 驾驶舱整包页面测试（K13）只装旧包、`page-catalog.mjs` 手写条目，本模块页面不在那套基线里；
+- 驾驶舱整包页面测试（K13）装的是 `dsh-harness` + horon + credentials，本模块页面随 harness 装配并已在
+  10 页基线里（`page-catalog.mjs` 的 `plugin` 是 `dsh-harness`、`source` 是 `modules/distribution/module.json`）；
   隔离 DSH 实测见 `docs/plan/worklog/ds1/RESULT.md`。

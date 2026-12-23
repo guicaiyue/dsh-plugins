@@ -519,14 +519,14 @@ test('real repo: counts by rule / file / package over every frontend file', (t) 
   )
   t.diagnostic(`byPackage: ${JSON.stringify(byPackageCounts)}`)
 
-  assert.ok(entries.length >= 13, `discover found ${entries.length} files`)
+  assert.ok(entries.length >= 80, `discover found ${entries.length} files`)
   assert.equal(total, 0, 'the workspace is converged: every frontend file is clean')
   assert.deepEqual(byRuleCounts, {})
   for (const id of Object.keys(byRuleCounts)) assert.ok(RULES.includes(id))
 
   // Rule coverage lives in the fixtures above; this test only guards that the
   // real workspace stays clean and that discovery still sees every package.
-  assert.ok(entries.some((entry) => entry.file.endsWith('dsh-archify-projects/src/client/styles.ts')))
+  assert.ok(entries.some((entry) => entry.file.endsWith('modules/archify/src/client/styles.ts')))
   assert.ok(entries.some((entry) => entry.file.endsWith('modules/shell/src/client/leftpanel/styles.ts')))
 
   // Every auto-fixable finding must be a clean token → var replacement.

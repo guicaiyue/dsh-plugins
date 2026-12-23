@@ -45,7 +45,7 @@ export function findSkillFiles(projectRoot) {
       if (entry.isDirectory()) {
         if (SKILL_WALK_SKIP.has(entry.name)) continue
         if (entry.name === '.dsh') {
-          // `.dsh` 里只认 skills（例：packages/dsh-context-domains/.dsh/skills/cdx-check/SKILL.md）
+          // `.dsh` 里只认 skills（例：modules/context-domains/.dsh/skills/cdx-check/SKILL.md）
           if (existsSync(path.join(ROOT, `${child}/skills`))) visit(`${child}/skills`)
           continue
         }

@@ -18,7 +18,7 @@ const PLUGIN_ID = 'dsh-harness'
 const ENTRY_FILE = 'client.js'
 
 /**
- * 宿主模块表（baseline externals）—— 与 packages/dsh-archify-projects/tsdown.config.ts 同源。
+ * 宿主模块表（baseline externals）—— 与 modules/archify 的 tsdown 构建配置同源。
  * 这些模块由宿主提供，打进去就是第二份 React（实测后果：页面整块白屏 / Invalid hook call）。
  */
 const BASELINE_EXTERNALS = [

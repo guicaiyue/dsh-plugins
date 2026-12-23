@@ -25,7 +25,7 @@
 ## 边界
 
 - 只许依赖 `type:shared`（`@dsh-harness/kernel`、`@dsh-harness/ui` 等）；**不许** import 旧插件包
-  （`packages/dsh-*`）、别的模块或应用。`scripts/...` 与旧包只读。
+  （`packages/dsh-*`）、别的模块或应用。`scripts/...` 只读（旧包已删）。
 - 装配不写代码：宿主行与页面只登记在 `module.json`；由 `tools/harness-manifest/generate.mjs` 写进
   `packages/dsh-harness/{cordis.patch.yml,package.json,src/generated/modules.ts}`。**不要手改那三份产物**；
   改完清单跑 `pnpm -s nx run dsh-harness:manifest:write`，用 `manifest:check` 验。
@@ -64,8 +64,8 @@
 | 浏览器存储键 | 4 个 `archify-*` 键（模板里） | `skills/archify/assets/template.html` |
 | locale 命名空间 | `dsh-archify-projects` | `src/client/locale.ts` |
 
-`tools/contract-guard/identifiers.json` 里 archify 共 **10 条**不可变标识；旧包还在时 `source` 仍指旧包，
-删旧包时按 `docs/plan/worklog/ar1/BLOCKED.md` 的迁移表改到 `modules/archify/**`（`value` 不动）。
+`tools/contract-guard/identifiers.json` 里 archify 共 **10 条**不可变标识；OLD3 删旧包时 `source` 已按
+`docs/plan/worklog/ar1/BLOCKED.md` 的迁移表改到 `modules/archify/**`（`value` / `match` 不动）。
 
 ## 不要碰
 
@@ -73,7 +73,7 @@
   它是两个 preset 唯一的 skill 来源，删了插件就出不了图。
 - `src/host/routes.ts` / `runner.ts` / `src/client/page.tsx` / `components.tsx` 是大文件（旧包原样），
   改动前先看 `README.md` 的职责表；冻结 217 条测试在 `tests/**`，改行为后跑 `mod-archify:verify`。
-- `packages/dsh-archify-projects/**`、`tools/**`、`libs/kernel/**` 不是本模块的地界（旧包收尾前只读）。
+- `tools/**`、`libs/kernel/**` 不是本模块的地界（只读）；旧包 `packages/dsh-archify-projects` 已删除。
 
 ## 测试命令
 
@@ -88,5 +88,6 @@ pnpm agent:verify                                   # 全仓库门禁 + 测试�
 - `tests/**` 是 vitest（225 条：217 搬来的 + 8 preset；17 个文件，node 环境 + jsdom 环境按文件头声明），
   `test/*.test.mjs` 是 `node --test` 结构契约（8 条）。测试**不启动 DSH**、不连网络、不写 `~/.dsh`。
 - 隔离 DSH 实测（Playwright + 只装 `dsh-harness` + 端口 13207）在 `docs/plan/worklog/ar1/iso-smoke.mjs`；
-  K13 整包页面测试在 `packages/dsh-harness/tests/pages/`（其 archify 页 `plugin`/`source` 仍指旧包，删旧包时同步改）。
+  K13 整包页面测试在 `packages/dsh-harness/tests/pages/`（其 archify 页 `plugin` 已指向 `dsh-harness`、
+  `source` 指向 `modules/archify/module.json`）。
 - 删掉这个模块：`pnpm nx g tools:remove-module archify`（会一并重生成装配产物）。

@@ -9,7 +9,6 @@
   "skippedRoots": [],
   "excluded": [
     "packages/dsh-mobile-plugin",
-    "packages/dsh-archify-projects/lib",
     "packages/dsh-harness/lib",
     "packages/dsh-harness/dist",
     "**/.git",
@@ -30,23 +29,23 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 160,
+    "total": 102,
     "counts": {
-      "service": 56,
-      "inject": 40,
-      "event": 25,
-      "slot": 30,
-      "page": 9
+      "service": 32,
+      "inject": 27,
+      "event": 20,
+      "slot": 18,
+      "page": 5
     }
   },
   "names": {
-    "total": 50,
+    "total": 43,
     "counts": {
       "service": 16,
-      "inject": 11,
-      "event": 9,
+      "inject": 9,
+      "event": 8,
       "slot": 5,
-      "page": 9
+      "page": 5
     }
   },
   "entries": [
@@ -54,12 +53,6 @@
       "kind": "service",
       "name": "agentDefaultModel",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 1237
-    },
-    {
-      "kind": "service",
-      "name": "agentDefaultModel",
-      "file": "packages/dsh-archify-projects/src/host/runner.ts",
       "line": 1237
     },
     {
@@ -79,24 +72,6 @@
       "name": "agentPresets",
       "file": "modules/context-domains/src/host/catalog.ts",
       "line": 123
-    },
-    {
-      "kind": "service",
-      "name": "agentPresets",
-      "file": "packages/dsh-archify-projects/src/host/runner.ts",
-      "line": 383
-    },
-    {
-      "kind": "service",
-      "name": "agentPresets",
-      "file": "packages/dsh-archify-projects/src/host/runner.ts",
-      "line": 1208
-    },
-    {
-      "kind": "service",
-      "name": "agentPresets",
-      "file": "packages/dsh-context-domains/lib/catalog.js",
-      "line": 57
     },
     {
       "kind": "service",
@@ -142,48 +117,6 @@
     },
     {
       "kind": "service",
-      "name": "agents",
-      "file": "packages/dsh-archify-projects/src/host/index.ts",
-      "line": 45
-    },
-    {
-      "kind": "service",
-      "name": "agents",
-      "file": "packages/dsh-archify-projects/src/host/runner.ts",
-      "line": 342
-    },
-    {
-      "kind": "service",
-      "name": "agents",
-      "file": "packages/dsh-archify-projects/src/host/runner.ts",
-      "line": 382
-    },
-    {
-      "kind": "service",
-      "name": "agents",
-      "file": "packages/dsh-archify-projects/src/host/runner.ts",
-      "line": 818
-    },
-    {
-      "kind": "service",
-      "name": "agents",
-      "file": "packages/dsh-archify-projects/src/host/runner.ts",
-      "line": 1207
-    },
-    {
-      "kind": "service",
-      "name": "agents",
-      "file": "packages/dsh-context-domains/lib/preset-hide.js",
-      "line": 204
-    },
-    {
-      "kind": "service",
-      "name": "agents",
-      "file": "packages/dsh-context-domains/lib/projects.js",
-      "line": 35
-    },
-    {
-      "kind": "service",
       "name": "configEditor",
       "file": "modules/memory/src/host/config.ts",
       "line": 147
@@ -208,12 +141,6 @@
     },
     {
       "kind": "service",
-      "name": "connection",
-      "file": "packages/dsh-archify-projects/src/host/http.ts",
-      "line": 146
-    },
-    {
-      "kind": "service",
       "name": "credentials",
       "file": "packages/dsh-horon/index.js",
       "line": 1210
@@ -229,12 +156,6 @@
       "name": "llm",
       "file": "modules/context-domains/src/host/compaction.ts",
       "line": 144
-    },
-    {
-      "kind": "service",
-      "name": "llm",
-      "file": "packages/dsh-context-domains/lib/compaction.js",
-      "line": 64
     },
     {
       "kind": "service",
@@ -262,18 +183,6 @@
     },
     {
       "kind": "service",
-      "name": "pluginManager",
-      "file": "packages/dsh-context-domains/lib/plugins.js",
-      "line": 57
-    },
-    {
-      "kind": "service",
-      "name": "pluginManager",
-      "file": "packages/dsh-context-domains/lib/plugins.js",
-      "line": 71
-    },
-    {
-      "kind": "service",
       "name": "sessionController",
       "file": "modules/archify/src/host/index.ts",
       "line": 53
@@ -292,24 +201,6 @@
     },
     {
       "kind": "service",
-      "name": "sessionController",
-      "file": "packages/dsh-archify-projects/src/host/index.ts",
-      "line": 45
-    },
-    {
-      "kind": "service",
-      "name": "sessionController",
-      "file": "packages/dsh-archify-projects/src/host/models.ts",
-      "line": 34
-    },
-    {
-      "kind": "service",
-      "name": "sessionController",
-      "file": "packages/dsh-archify-projects/src/host/runner.ts",
-      "line": 314
-    },
-    {
-      "kind": "service",
       "name": "sessionProjections",
       "file": "modules/archify/src/host/runner.ts",
       "line": 979
@@ -318,18 +209,6 @@
       "kind": "service",
       "name": "sessionProjections",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 1006
-    },
-    {
-      "kind": "service",
-      "name": "sessionProjections",
-      "file": "packages/dsh-archify-projects/src/host/runner.ts",
-      "line": 979
-    },
-    {
-      "kind": "service",
-      "name": "sessionProjections",
-      "file": "packages/dsh-archify-projects/src/host/runner.ts",
       "line": 1006
     },
     {
@@ -352,24 +231,6 @@
     },
     {
       "kind": "service",
-      "name": "skills",
-      "file": "packages/dsh-context-domains/lib/catalog.js",
-      "line": 12
-    },
-    {
-      "kind": "service",
-      "name": "skills",
-      "file": "packages/dsh-context-domains/lib/http.js",
-      "line": 481
-    },
-    {
-      "kind": "service",
-      "name": "skills",
-      "file": "packages/dsh-context-domains/lib/preset-hide.js",
-      "line": 134
-    },
-    {
-      "kind": "service",
       "name": "slots",
       "file": "modules/shell/src/client/leftpanel/mount.ts",
       "line": 76
@@ -378,12 +239,6 @@
       "kind": "service",
       "name": "workspaceRegistry",
       "file": "modules/archify/src/host/workspace.ts",
-      "line": 34
-    },
-    {
-      "kind": "service",
-      "name": "workspaceRegistry",
-      "file": "packages/dsh-archify-projects/src/host/workspace.ts",
       "line": 34
     },
     {
@@ -401,12 +256,6 @@
     {
       "kind": "inject",
       "name": "connection",
-      "file": "packages/dsh-context-domains/index.js",
-      "line": 15
-    },
-    {
-      "kind": "inject",
-      "name": "connection",
       "file": "packages/dsh-credentials-vaultwarden/lib/http.js",
       "line": 324
     },
@@ -415,12 +264,6 @@
       "name": "connection",
       "file": "packages/dsh-horon/index.js",
       "line": 1137
-    },
-    {
-      "kind": "inject",
-      "name": "connection",
-      "file": "packages/dsh-plugin-updater/lib/http.js",
-      "line": 56
     },
     {
       "kind": "inject",
@@ -437,12 +280,6 @@
     {
       "kind": "inject",
       "name": "locale",
-      "file": "packages/dsh-archify-projects/src/client/entry.tsx",
-      "line": 20
-    },
-    {
-      "kind": "inject",
-      "name": "locale",
       "file": "packages/dsh-credentials-vaultwarden/client/client.js",
       "line": 1734
     },
@@ -454,33 +291,9 @@
     },
     {
       "kind": "inject",
-      "name": "locale",
-      "file": "packages/dsh-plugin-updater/client/client.js",
-      "line": 672
-    },
-    {
-      "kind": "inject",
       "name": "pluginManager",
       "file": "modules/distribution/src/host/index.ts",
       "line": 44
-    },
-    {
-      "kind": "inject",
-      "name": "pluginManager",
-      "file": "packages/dsh-plugin-updater/index.js",
-      "line": 41
-    },
-    {
-      "kind": "inject",
-      "name": "remote",
-      "file": "packages/dsh-plugin-updater/client/client.js",
-      "line": 672
-    },
-    {
-      "kind": "inject",
-      "name": "remote.pluginManager",
-      "file": "packages/dsh-plugin-updater/client/client.js",
-      "line": 721
     },
     {
       "kind": "inject",
@@ -497,18 +310,6 @@
     {
       "kind": "inject",
       "name": "slots",
-      "file": "packages/dsh-archify-projects/src/client/entry.tsx",
-      "line": 20
-    },
-    {
-      "kind": "inject",
-      "name": "slots",
-      "file": "packages/dsh-context-domains/client.js",
-      "line": 1786
-    },
-    {
-      "kind": "inject",
-      "name": "slots",
       "file": "packages/dsh-credentials-vaultwarden/client/client.js",
       "line": 1734
     },
@@ -517,12 +318,6 @@
       "name": "slots",
       "file": "packages/dsh-horon/client.js",
       "line": 3109
-    },
-    {
-      "kind": "inject",
-      "name": "slots",
-      "file": "packages/dsh-plugin-updater/client/client.js",
-      "line": 672
     },
     {
       "kind": "inject",
@@ -553,12 +348,6 @@
       "name": "tools",
       "file": "packages/dsh-horon/harness.js",
       "line": 594
-    },
-    {
-      "kind": "inject",
-      "name": "tools",
-      "file": "packages/dsh-plugin-updater/index.js",
-      "line": 63
     },
     {
       "kind": "inject",
@@ -605,18 +394,6 @@
     {
       "kind": "inject",
       "name": "webServer",
-      "file": "packages/dsh-archify-projects/src/host/index.ts",
-      "line": 62
-    },
-    {
-      "kind": "inject",
-      "name": "webServer",
-      "file": "packages/dsh-context-domains/index.js",
-      "line": 15
-    },
-    {
-      "kind": "inject",
-      "name": "webServer",
       "file": "packages/dsh-harness/src/index.ts",
       "line": 19
     },
@@ -647,18 +424,6 @@
     {
       "kind": "event",
       "name": "agent/created",
-      "file": "packages/dsh-context-domains/lib/projects.js",
-      "line": 32
-    },
-    {
-      "kind": "event",
-      "name": "agent/created",
-      "file": "packages/dsh-context-domains/lib/runtime.js",
-      "line": 23
-    },
-    {
-      "kind": "event",
-      "name": "agent/created",
       "file": "packages/dsh-horon/harness.js",
       "line": 441
     },
@@ -679,18 +444,6 @@
       "name": "agent/disposed",
       "file": "modules/memory/src/host/hooks.ts",
       "line": 129
-    },
-    {
-      "kind": "event",
-      "name": "agent/disposed",
-      "file": "packages/dsh-context-domains/lib/projects.js",
-      "line": 33
-    },
-    {
-      "kind": "event",
-      "name": "agent/disposed",
-      "file": "packages/dsh-context-domains/lib/runtime.js",
-      "line": 27
     },
     {
       "kind": "event",
@@ -721,12 +474,6 @@
       "name": "agent/turn-stopping",
       "file": "packages/dsh-horon/harness.js",
       "line": 550
-    },
-    {
-      "kind": "event",
-      "name": "connection/reset",
-      "file": "packages/dsh-plugin-updater/client/client.js",
-      "line": 698
     },
     {
       "kind": "event",
@@ -775,42 +522,6 @@
       "name": "tools/pre-execute",
       "file": "packages/dsh-horon/harness.js",
       "line": 499
-    },
-    {
-      "kind": "slot",
-      "name": "cockpit.page",
-      "file": "packages/dsh-archify-projects/src/client/entry.tsx",
-      "line": 50
-    },
-    {
-      "kind": "slot",
-      "name": "cockpit.page",
-      "file": "packages/dsh-archify-projects/src/client/entry.tsx",
-      "line": 53
-    },
-    {
-      "kind": "slot",
-      "name": "cockpit.page",
-      "file": "packages/dsh-context-domains/client.js",
-      "line": 1813
-    },
-    {
-      "kind": "slot",
-      "name": "cockpit.page",
-      "file": "packages/dsh-context-domains/client.js",
-      "line": 1816
-    },
-    {
-      "kind": "slot",
-      "name": "cockpit.page",
-      "file": "packages/dsh-context-domains/client.js",
-      "line": 1825
-    },
-    {
-      "kind": "slot",
-      "name": "cockpit.page",
-      "file": "packages/dsh-context-domains/client.js",
-      "line": 1828
     },
     {
       "kind": "slot",
@@ -874,18 +585,6 @@
     },
     {
       "kind": "slot",
-      "name": "cockpit.page",
-      "file": "packages/dsh-plugin-updater/client/client.js",
-      "line": 731
-    },
-    {
-      "kind": "slot",
-      "name": "cockpit.page",
-      "file": "packages/dsh-plugin-updater/client/client.js",
-      "line": 734
-    },
-    {
-      "kind": "slot",
       "name": "conversation.hero.options",
       "file": "modules/context-domains/src/client/install.ts",
       "line": 63
@@ -898,18 +597,6 @@
     },
     {
       "kind": "slot",
-      "name": "conversation.hero.options",
-      "file": "packages/dsh-context-domains/client.js",
-      "line": 1790
-    },
-    {
-      "kind": "slot",
-      "name": "conversation.hero.options",
-      "file": "packages/dsh-context-domains/client.js",
-      "line": 1793
-    },
-    {
-      "kind": "slot",
       "name": "conversation.session.header.utilities",
       "file": "modules/context-domains/src/client/install.ts",
       "line": 76
@@ -919,18 +606,6 @@
       "name": "conversation.session.header.utilities",
       "file": "modules/context-domains/src/client/install.ts",
       "line": 78
-    },
-    {
-      "kind": "slot",
-      "name": "conversation.session.header.utilities",
-      "file": "packages/dsh-context-domains/client.js",
-      "line": 1801
-    },
-    {
-      "kind": "slot",
-      "name": "conversation.session.header.utilities",
-      "file": "packages/dsh-context-domains/client.js",
-      "line": 1804
     },
     {
       "kind": "slot",
@@ -955,25 +630,6 @@
       "name": "sidebar.panellist",
       "file": "modules/shell/src/client/cockpit/install.ts",
       "line": 118
-    },
-    {
-      "kind": "page",
-      "name": "archify-projects",
-      "file": "packages/dsh-archify-projects/src/client/entry.tsx",
-      "line": 54,
-      "via": "PANEL_ID"
-    },
-    {
-      "kind": "page",
-      "name": "context-domains",
-      "file": "packages/dsh-context-domains/client.js",
-      "line": 1817
-    },
-    {
-      "kind": "page",
-      "name": "context-domains-presets",
-      "file": "packages/dsh-context-domains/client.js",
-      "line": 1829
     },
     {
       "kind": "page",
@@ -1006,12 +662,6 @@
       "name": "horon-settings",
       "file": "packages/dsh-horon/client.js",
       "line": 3146
-    },
-    {
-      "kind": "page",
-      "name": "plugin-updater",
-      "file": "packages/dsh-plugin-updater/client/client.js",
-      "line": 735
     }
   ]
 }

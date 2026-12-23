@@ -155,17 +155,24 @@ function baseEngineTargets() {
 function baseState() {
   return {
     packages: {
-      'dsh-cockpit': pluginPackage('dsh-cockpit', 'full', []),
+      'dsh-harness': {
+        name: 'dsh-harness',
+        version: '0.1.0',
+        private: true,
+        type: 'module',
+        engines: { node: '>=20.19', dsh: '^0.3.0-rc.1' },
+      },
       'dsh-horon': pluginPackage(
         'dsh-horon',
         'partial',
         ['python3.12', 'uv'],
         '^0.2.1-rc.2 || ^0.3.0-rc.1',
       ),
-      'dsh-plugin-updater': pluginPackage('@xirizhi/dsh-plugin-updater', 'full', [
-        'pnpm',
-        'network:github',
-      ]),
+      'dsh-credentials-vaultwarden': pluginPackage(
+        '@xirizhi/dsh-credentials-vaultwarden',
+        'full',
+        ['pnpm', 'network:vaultwarden'],
+      ),
       'dsh-mobile-plugin': pluginPackage(
         '@xirizhi/dsh-mobile-plugin',
         'desktop-only',
@@ -221,17 +228,24 @@ function baseState() {
       dependencies: { 'react-native': '0.89.1' },
       devDependencies: { jest: '29.6.3' },
     },
-    managed: ['dsh-cockpit', 'dsh-horon', '@xirizhi/dsh-mobile-plugin'],
+    selfEntry: 'dsh-harness',
+    managed: ['SELF_ENTRY'],
     compatTargets: ['0.3.0-rc.3', ENGINE_VERSION],
     skipEngine: false,
   }
 }
 
-function managedSource(names) {
-  const rows = names
-    .map((name) => `  Object.freeze({ dir: '${name}', name: '${name}', pack: '${name}' }),`)
-    .join('\n')
-  return `export const DEFAULT_MANAGED = Object.freeze([\n${rows}\n])\n`
+/** modules/distribution 的配置源（自更新清单只认 SELF_ENTRY）。 */
+function managedSource(state) {
+  const entries = state.managed.join(', ')
+  return `export const SELF_ENTRY: ManagedEntry = Object.freeze({
+  dir: '${state.selfEntry}',
+  name: '${state.selfEntry}',
+  pack: '${state.selfEntry}',
+})
+
+export const DEFAULT_MANAGED: readonly ManagedEntry[] = Object.freeze([${entries}])
+`
 }
 
 function compatSource(targets) {
@@ -247,10 +261,10 @@ async function runFixture(mutate = () => {}) {
   for (const [dir, pkg] of Object.entries(state.packages)) {
     writeJson(path.join(root, 'packages', dir, 'package.json'), pkg)
   }
-  fs.mkdirSync(path.join(root, 'packages', 'dsh-plugin-updater', 'lib'), { recursive: true })
+  fs.mkdirSync(path.join(root, 'modules', 'distribution', 'src', 'host'), { recursive: true })
   fs.writeFileSync(
-    path.join(root, 'packages', 'dsh-plugin-updater', 'lib', 'config.js'),
-    managedSource(state.managed),
+    path.join(root, 'modules', 'distribution', 'src', 'host', 'config.ts'),
+    managedSource(state),
   )
   fs.mkdirSync(path.join(root, 'apps', 'mobile', 'runtime'), { recursive: true })
   writeJson(path.join(root, 'apps', 'mobile', 'package.json'), state.app)
@@ -405,9 +419,9 @@ test('happy path: a coherent planned workspace has no errors', async (t) => {
   t.after(cleanup)
 
   assert.deepEqual(result.errors, [])
-  assert.equal(result.summary.publishable, 4)
-  assert.deepEqual(result.summary.tiers, { full: 2, partial: 1, 'desktop-only': 1 })
-  assert.equal(result.summary.managed, 3)
+  assert.equal(result.summary.publishable, 3)
+  assert.deepEqual(result.summary.tiers, { full: 1, partial: 1, 'desktop-only': 1 })
+  assert.equal(result.summary.managed, 1)
   assert.equal(result.summary.engineVersion, ENGINE_VERSION)
   assert.equal(result.summary.status, 'planned')
   assert.equal(result.summary.builtTargets, 0)
@@ -426,17 +440,17 @@ test('happy path: a coherent planned workspace has no errors', async (t) => {
 
 test('missing dsh.mobile.tier is an error', async (t) => {
   const { result, cleanup } = await runFixture((state) => {
-    delete state.packages['dsh-cockpit'].dsh.mobile
+    delete state.packages['dsh-horon'].dsh.mobile
   })
   t.after(cleanup)
 
   assert.equal(matching(result.errors, /dsh\.mobile is missing/).length, 1)
-  assert.ok(result.errors.some((error) => error.includes('packages/dsh-cockpit/package.json')))
+  assert.ok(result.errors.some((error) => error.includes('packages/dsh-horon/package.json')))
 })
 
 test('an unknown tier and a partial tier without requires are errors', async (t) => {
   const { result, cleanup } = await runFixture((state) => {
-    state.packages['dsh-cockpit'].dsh.mobile = { tier: 'mobile' }
+    state.packages['dsh-credentials-vaultwarden'].dsh.mobile = { tier: 'mobile' }
     delete state.packages['dsh-horon'].dsh.mobile.requires
   })
   t.after(cleanup)
@@ -454,7 +468,7 @@ test('engine version must satisfy every publishable engines.dsh range', async (t
 
   assert.equal(
     matching(result.errors, /engines\.dsh .* does not accept the runtime engine 9\.9\.9/).length,
-    4,
+    3,
   )
 })
 
@@ -709,7 +723,7 @@ test('defaultTarget must point at a declared target', async (t) => {
 
 test('apps/mobile must not depend on plugin packages or the DSH engine', async (t) => {
   const { result, cleanup } = await runFixture((state) => {
-    state.app.dependencies['dsh-cockpit'] = '^0.1.0'
+    state.app.dependencies['dsh-horon'] = '^0.1.0'
     state.app.devDependencies['@deepseek-ai/dsh'] = '0.3.0-rc.1'
   })
   t.after(cleanup)
@@ -721,25 +735,25 @@ test('apps/mobile must not depend on plugin packages or the DSH engine', async (
   )
 })
 
-test('DEFAULT_MANAGED must cover every publishable plugin except the updater', async (t) => {
-  const missing = await runFixture((state) => {
-    state.managed = ['dsh-cockpit', 'dsh-horon']
+test('DEFAULT_MANAGED must be the assembly package only (self-update)', async (t) => {
+  const extra = await runFixture((state) => {
+    state.managed = [
+      'SELF_ENTRY',
+      "Object.freeze({ dir: 'dsh-horon', name: 'dsh-horon', pack: 'dsh-horon' })",
+    ]
   })
-  t.after(missing.cleanup)
+  t.after(extra.cleanup)
   assert.equal(
-    matching(
-      missing.result.errors,
-      /DEFAULT_MANAGED is missing publishable plugin "@xirizhi\/dsh-mobile-plugin"/,
-    ).length,
+    matching(extra.result.errors, /DEFAULT_MANAGED must contain only SELF_ENTRY/).length,
     1,
   )
 
-  const selfManaged = await runFixture((state) => {
-    state.managed = [...state.managed, '@xirizhi/dsh-plugin-updater']
+  const wrongSelf = await runFixture((state) => {
+    state.selfEntry = 'dsh-horon'
   })
-  t.after(selfManaged.cleanup)
+  t.after(wrongSelf.cleanup)
   assert.equal(
-    matching(selfManaged.result.errors, /must not manage the updater itself/).length,
+    matching(wrongSelf.result.errors, /SELF_ENTRY must name the assembly package "dsh-harness"/).length,
     1,
   )
 })

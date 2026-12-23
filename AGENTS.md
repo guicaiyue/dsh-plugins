@@ -1,7 +1,9 @@
 # dsh-plugins —— 给接手这个仓库的 agent
 
-guicaiyue 的 DSH 插件 monorepo。M2 重构后的现状是「一个装配包 + 模块 + 共享库 + 五个仍独立可装的旧插件包」；
-SH5 已删掉旧 `packages/dsh-cockpit`、`packages/dsh-leftpanel`、`packages/dsh-design-system` 三个包。
+guicaiyue 的 DSH 插件 monorepo。M2 重构后的现状是「一个装配包 + 模块 + 共享库 + 两个仍独立可装的旧插件包」；
+SH5 已删掉旧 `packages/dsh-cockpit`、`packages/dsh-leftpanel`、`packages/dsh-design-system` 三个外壳包；
+OLD3 又删掉已搬进模块的 `packages/dsh-context-domains`、`packages/dsh-archify-projects`、
+`packages/dsh-plugin-updater`（它们的测试随包删掉，行为测试在对应模块里）。
 
 **装配与模块（外壳的新家）**
 
@@ -13,7 +15,15 @@ SH5 已删掉旧 `packages/dsh-cockpit`、`packages/dsh-leftpanel`、`packages/d
   `module.json` 的 `pages` 与旧插件 `cockpit.page` 槽，双来源、同 key 插槽优先）、左侧面板（宿主行
   `harness-leftpanel`，路由 `/api/left-panel/state`，数据 `$DSH_HOME/left-panel.json`、两个浏览器镜像键）、
   「设计系统」陈列页（`cockpit.page` key `design-system`，order 5）与 `dsh-design` skill。
-- `modules/memory`（`mod-memory`）：记忆模块（M1 装配空壳，M2 迁入）。
+- `modules/context-domains`（`mod-context-domains`）：环境调控模块 —— 技能目录与级别、插件启停、技能预设与会话
+  选择、压缩阈值计数；页面 key `context-domains` / `context-domains-presets`，路由前缀 `/context-domains/api`，
+  数据目录 `$DSH_HOME/context-domains/`。
+- `modules/archify`（`mod-archify`）：架构建模模块 —— 代码库项目台账、Git 感知、受限 archify agent 出图；
+  页面 key `archify-projects`，路由前缀 `/dsh-archify-projects`，数据目录 `$DSH_HOME/dsh-archify-projects/`。
+- `modules/distribution`（`mod-distribution`）：分发模块 —— 驾驶舱「插件更新」页（key `plugin-updater`）+
+  宿主行 `harness-distribution`（`/api/plugin-updater/state`、`/api/plugin-updater/update`、`plugin_updater` 工具）；
+  只做自更新（受管清单只有 `dsh-harness`）。
+- `modules/memory`（`mod-memory`）：记忆模块（旧 `dsh-horon` 的宿主半边；四页待 ME2 换掉占位页）。
 - `libs/ui`（`@dsh-harness/ui`）：设计系统共享件 —— cosyee 规范（`design/ui-spec.json` + 三套设计
   stone/mist/paper）、`.ds-*` kit（`spec/kit.css`）、作用域 token 与陈列页 HTML 的生成物、当前设计 id 的读写
   （唯一持久化键 `dsh-design-system:design`），以及作者侧脚本（`scripts/{spec,kit-types,syntax-check}.mjs`）。
@@ -21,13 +31,10 @@ SH5 已删掉旧 `packages/dsh-cockpit`、`packages/dsh-leftpanel`、`packages/d
 - `libs/kernel`（`@dsh-harness/kernel`）与 `libs/dsh-api`（`@dsh-harness/dsh-api`）：共享内核（数据目录、原子写、
   鉴权闸、文案）与 DSH 接口类型 / 接口清单。
 
-**五个仍独立可装的旧插件包**（页面走旧 `cockpit.page` 槽，被驾驶舱的双来源接住）
+**两个仍独立可装的旧插件包 + 手机宿主插件**（页面走旧 `cockpit.page` 槽，被驾驶舱的双来源接住）
 
-- `packages/dsh-context-domains`（`dsh-context-domains`）
-- `packages/dsh-archify-projects`（`dsh-archify-projects`）
 - `packages/dsh-horon`（`dsh-horon`；只提供无服务本地运行时，`horon.lock.json` 只锁定上游 commit，发 npm 用 `dsh-horon-v<version>` 标签）
 - `packages/dsh-credentials-vaultwarden`（`@xirizhi/dsh-credentials-vaultwarden`；用私有 Vaultwarden 账号替换 DSH 凭证 provider。配置只有 `serverUrl`/`account`/`password`，`password` 明文随 profile 配置且 `dsh --dump-config` 可见；回退必须停用/卸载整个 bundle，只停用 `credentials-vaultwarden` 行会没有 provider；首次启动要求 Vaultwarden 可达）
-- `packages/dsh-plugin-updater`（`@xirizhi/dsh-plugin-updater`；驾驶舱「插件更新」页 + `plugin_updater` 工具：检查/更新其它旧插件，更新走 GitHub Release 版本化 tarball，不走 npm；仅支持 DSH 0.3）
 - `packages/dsh-mobile-plugin`（`@xirizhi/dsh-mobile-plugin`；移动端宿主插件：`/api/mobile/v1/*` 路由、内置 Tailscale 节点、中继与面板；配套 `apps/mobile`（RN 客户端，`dsh-mobile-app`）、`apps/panel`（Vite 面板，产物进包内 `lib/panel/index.html`）、`tailcat-host/`（Go 模块，Tailscale 助手）与 `packages/{protocol,remote-engine,test-fixtures,devtools}` 共享包）
 
 对外标识契约（storage 键、路由、数据文件、页面 key、skill 名、侧栏 id）冻结在
@@ -63,5 +70,6 @@ SH5 已删掉旧 `packages/dsh-cockpit`、`packages/dsh-leftpanel`、`packages/d
 5. 同步/发布不自动进行；往别人仓库开 PR（`scripts/market-submit.sh`）前先问人。
 6. 发布凭据：本仓库需要在 Settings → Secrets 配 `NPM_TOKEN`（旧独立仓库的 secret 不会自动带过来）。
    旧仓库保留作历史与旧 Release 资产，不再从它们发新版本。
-7. 改 `dsh-plugin-updater` 或发版流程时，保持 Release 资产命名 `<pack>-<version>.tgz`（更新安装目标）
-   与 `<pack>.tgz`（稳定别名），否则管理器的 GitHub Release 检查和升级会失效。
+7. 改分发模块（原 `dsh-plugin-updater`）或发版流程时，保持 `dsh-harness` 的 Release 资产命名
+   `dsh-harness-<version>.tgz`（更新安装目标）与 `dsh-harness.tgz`（稳定别名）、标签
+   `dsh-harness-v<version>` / `dsh-harness-latest`，否则自更新的 GitHub Release 检查和升级会失效。

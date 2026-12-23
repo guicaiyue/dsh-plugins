@@ -1,16 +1,15 @@
 #!/usr/bin/env node
 /**
  * K13 · 启动脚本：用隔离的 DSH_HOME 起一个 DSH，并把外壳的现役装配装进这个隔离 profile：
- * 装配包 `dsh-harness`（驾驶舱、左侧面板、设计系统页与 memory 页）+ 五个旧插件
- * （horon、context-domains、plugin-updater、credentials-vaultwarden、archify）。
+ * 装配包 `dsh-harness`（驾驶舱、左侧面板、设计系统页、memory、架构建模、环境调控与分发模块的
+ * 页面）+ 还没迁进模块的两个旧插件（horon、credentials-vaultwarden）。
  *
  * 流程（全部在 /home/xirizhi/work/tmp/2026-12-23/iso-k13/ 下）：
  *   1. 无条件把 DSH_HOME 钉到隔离目录，并用子进程证明它真的到了子进程；
  *   2. 清空隔离工作目录（home / home-user / stage / certs / artifacts），确认端口 13187 空闲；
- *   3. 给 dsh-archify-projects 在隔离目录里准备一份**构建副本**（工作树里没有 dist/ 与 lib/，
- *      它们是 .gitignore 的产物；这里把副本构建出来再 link 进 profile，工作树本身不写一个字节）；
- *   4. 在隔离目录里构建一份 dsh-harness 副本（dist/ 与 lib/ 是 .gitignore 产物），
- *      再逐个 `node <dsh>/lib/bin.js plugin --profile web add <包目录>` 装六个包（link 进 profile）；
+ *   3. 在隔离目录里构建一份 dsh-harness 副本（dist/ 与 lib/ 是 .gitignore 产物）；
+ *      模块的页面都在 harness 构建里，旧包只需 link 进 profile，没有单独构建副本；
+ *   4. 逐个 `node <dsh>/lib/bin.js plugin --profile web add <包目录>` 装三个包（link 进 profile）；
  *   5. 起本地假 Vaultwarden（mock-vaultwarden.mjs），把它的 serverUrl/account/password 写进
  *      profile 用户层 cordis.patch.yml（否则 credentials-vaultwarden 未配置，DSH 不会发令牌）；
  *   6. 起 DSH：`web --no-open --host 127.0.0.1 --port 13187 --trusted-host 127.0.0.1:13187`，
@@ -20,7 +19,7 @@
  *   node packages/dsh-harness/tests/pages/start-dsh.mjs            # 起好等着，Ctrl+C 清理
  *   node packages/dsh-harness/tests/pages/start-dsh.mjs --keep     # Ctrl+C 时保留隔离目录
  *
- * 反向验证用的包覆盖：K13_PACKAGE_OVERRIDE="dsh-harness=/abs/copy,dsh-plugin-updater=/abs/copy2"
+ * 反向验证用的包覆盖：K13_PACKAGE_OVERRIDE="dsh-harness=/abs/copy,dsh-horon=/abs/copy2"
  * （key 是 packages/ 下的目录名；绝对路径；只影响这一次运行）。
  */
 import { spawn, spawnSync } from 'node:child_process'
@@ -73,8 +72,9 @@ export const PORT = (() => {
 export const PROFILE = 'web'
 
 /**
- * 现役装配：装配包 `dsh-harness` + 五个旧插件（key 是 packages/ 下的目录名）。
- * 顺序即安装顺序——harness 先装，五个旧插件的页面随后通过 `cockpit.page` 槽登记。
+ * 现役装配：装配包 `dsh-harness` + 两个还没迁进模块的旧插件（key 是 packages/ 下的目录名）。
+ * 顺序即安装顺序——harness 先装，两个旧插件的页面随后通过 `cockpit.page` 槽登记；
+ * archify / context-domains / distribution 的页面已随 `dsh-harness` 的模块清单装配，不再单独装。
  */
 export const PACKAGES = [
   'dsh-harness',
@@ -177,31 +177,6 @@ async function prepareWorkspace({ cleanArtifacts = true } = {}) {
 }
 
 /**
- * 在隔离目录里构建一份 dsh-archify-projects 副本。
- * 工作树里的 dist/ 与 lib/ 是 .gitignore 的构建产物，checkout 里没有；这里不写工作树，
- * 把包目录拷到 iso-k13/stage 下，借工作树根 node_modules 构建（tsdown + tsc）。
- */
-export async function buildArchifyStage(overrides = {}) {
-  const source = packageDir('dsh-archify-projects', overrides)
-  const target = path.join(ISO_STAGE, 'dsh-archify-projects')
-  await rm(target, { recursive: true, force: true })
-  await cp(source, target, { recursive: true })
-  await rm(path.join(target, 'node_modules'), { recursive: true, force: true })
-  await symlink(path.join(WORKTREE_ROOT, 'node_modules'), path.join(target, 'node_modules'), 'dir')
-
-  const env = childEnv()
-  const tsdown = path.join(WORKTREE_ROOT, 'node_modules', '.bin', 'tsdown')
-  const tsc = path.join(WORKTREE_ROOT, 'node_modules', '.bin', 'tsc')
-  run(tsdown, [], { cwd: target, env, label: '构建 archify 客户端（tsdown）' })
-  run(tsc, ['-p', 'tsconfig.host.json'], { cwd: target, env, label: '构建 archify 宿主（tsc）' })
-
-  for (const file of ['dist/client.js', 'lib/host/index.js']) {
-    if (!existsSync(path.join(target, file))) throw new Error(`archify 构建副本缺少 ${file}：${path.join(target, file)}`)
-  }
-  return target
-}
-
-/**
  * 在隔离目录里构建一份 dsh-harness 副本。
  *
  * `lib/` 与 `dist/` 是 `.gitignore` 的构建产物，checkout 里没有；这里不写工作树：
@@ -251,11 +226,11 @@ export async function buildHarnessStage(overrides = {}) {
 export async function installPackages(overrides = {}) {
   const dirs = new Map()
   for (const name of PACKAGES) {
-    if (name === 'dsh-archify-projects') dirs.set(name, path.join(ISO_STAGE, 'dsh-archify-projects'))
-    else if (name === 'dsh-harness') {
+    if (name === 'dsh-harness') {
       dirs.set(name, overrides['dsh-harness'] ?? path.join(ISO_STAGE, 'harness-root', 'packages', 'dsh-harness'))
+    } else {
+      dirs.set(name, packageDir(name, overrides))
     }
-    else dirs.set(name, packageDir(name, overrides))
   }
   const env = childEnv()
   for (const name of PACKAGES) {
@@ -438,7 +413,7 @@ async function stopGroup(child, label) {
 }
 
 /**
- * 完整启动：隔离检查 → 工作区 → harness 构建副本 → archify 构建副本 → 装现役装配 →
+ * 完整启动：隔离检查 → 工作区 → harness 构建副本（含模块页面）→ 装现役装配 →
  * 假 Vaultwarden → profile 配置 → 起 DSH。返回 { tokenUrl, dsh, mock, installed, stop }。
  */
 export async function startDshEnvironment({ overrides = parseOverrides(), cleanArtifacts = true } = {}) {
@@ -469,12 +444,11 @@ export async function startDshEnvironment({ overrides = parseOverrides(), cleanA
 
   try {
     const harnessStage = await buildHarnessStage(overrides)
-    const archifyStage = await buildArchifyStage(overrides)
     const { profileDir, installed } = await installPackages(overrides)
     mock = await startMockVault(overrides)
     await writeProfileConfig(profileDir, mock)
     dsh = await startDsh({ certPath: mock.certPath })
-    return { tokenUrl: dsh.tokenUrl, dsh, mock, installed, harnessStage, archifyStage, profileDir, overrides, stop }
+    return { tokenUrl: dsh.tokenUrl, dsh, mock, installed, harnessStage, profileDir, overrides, stop }
   } catch (error) {
     // 启动失败也要把已经起的进程清掉。
     if (dsh) await stopGroup(dsh.child, 'DSH').catch(() => {})

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Wire the `lint:design` Nx target into the frontend packages' `project.json`.
+ * Wire the `lint:design` Nx target into the frontend projects' `project.json`.
  *
  * The target list is data, not something to hand-edit one file at a time: this
  * script is the single source, so CI (or a reviewer) can re-run it to converge.
@@ -23,13 +23,16 @@ import path from 'node:path'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
-/** Packages that render plugin UI and must pass the design checks. */
+/** Projects (repo-relative dirs) that render plugin UI and must pass the design checks. */
 export const PROJECTS = [
-  'dsh-context-domains',
-  'dsh-archify-projects',
-  'dsh-horon',
-  'dsh-plugin-updater',
-  'dsh-credentials-vaultwarden',
+  'packages/dsh-horon',
+  'packages/dsh-credentials-vaultwarden',
+  'modules/archify',
+  'modules/context-domains',
+  'modules/distribution',
+  'modules/memory',
+  'modules/shell',
+  'libs/ui',
 ]
 
 /** The target every project gets. Keep in sync with nx.json targetDefaults. */
@@ -44,7 +47,7 @@ export const TARGET = {
 const TARGET_NAME = 'lint:design'
 
 function projectFile(project) {
-  return path.join(ROOT, 'packages', project, 'project.json')
+  return path.join(ROOT, project, 'project.json')
 }
 
 /** Order-insensitive JSON form, so key order never reports a false difference. */

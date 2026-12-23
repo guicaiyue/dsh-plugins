@@ -53,13 +53,13 @@
       "value": "/context-domains/api",
       "kind": "http-route-prefix",
       "source": {
-        "file": "packages/dsh-context-domains/lib/http.js",
+        "file": "modules/context-domains/src/host/http/types.ts",
         "line": 15
       },
       "match": "['\"]/context-domains/api['\"]",
       "immutable": true,
       "why": "上下文域 Host 路由前缀；浏览器端与设置页所有请求依赖它，改前缀会让现有客户端全部落空。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；运行时证据 docs/dsh-0.3-compat.md:26（health/catalog 200）。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；实现见 modules/context-domains/src/host/http/types.ts（PREFIX），运行时证据见 docs/dsh-0.3-compat.md「已做的运行验证」（health/catalog 200）。"
     },
     {
       "id": "route.horon.prefix",
@@ -79,13 +79,13 @@
       "value": "/dsh-archify-projects",
       "kind": "http-route-prefix",
       "source": {
-        "file": "packages/dsh-archify-projects/src/shared/protocol.ts",
+        "file": "modules/archify/src/shared/protocol.ts",
         "line": 19
       },
       "match": "['\"]/dsh-archify-projects['\"]",
       "immutable": true,
       "why": "架构建模 Host 路由前缀；页面、预设会话与外部调用都依赖它。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；运行时证据 docs/dsh-0.3-compat.md:28（health 200）。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；实现见 modules/archify/src/shared/protocol.ts（ROUTE_PREFIX），运行时证据见 docs/dsh-0.3-compat.md「已做的运行验证」。"
     },
     {
       "id": "route.credentials-vaultwarden.prefix",
@@ -105,13 +105,13 @@
       "value": "/api/plugin-updater/state",
       "kind": "http-route",
       "source": {
-        "file": "packages/dsh-plugin-updater/lib/http.js",
-        "line": 3
+        "file": "modules/distribution/src/shared/constants.ts",
+        "line": 16
       },
       "match": "['\"]/api/plugin-updater/state['\"]",
       "immutable": true,
       "why": "插件更新 Host 路由；驾驶舱页面、工具与测试都直接访问该路径。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；运行时证据 docs/dsh-0.3-compat.md:31（鉴权后 200）。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；实现见 modules/distribution/src/shared/constants.ts（STATE_PATH），运行时证据见 docs/dsh-0.3-compat.md「已做的运行验证」（鉴权后 200）。"
     },
     {
       "id": "data.left-panel.file",
@@ -131,26 +131,26 @@
       "value": "$DSH_HOME/context-domains/",
       "kind": "data-dir",
       "source": {
-        "file": "packages/dsh-context-domains/lib/paths.js",
-        "line": 13
+        "file": "modules/context-domains/src/host/paths.ts",
+        "line": 19
       },
       "match": "path\\.join\\(dshHome\\(env\\),\\s*'context-domains'\\)",
       "immutable": true,
       "why": "上下文域插件数据目录（state.json、disabled skills）；改名会丢已有配置与技能开关。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；state 文件解析见 packages/dsh-context-domains/lib/paths.js:16-18。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；dataDir / state.json 拼接见 modules/context-domains/src/host/paths.ts。"
     },
     {
       "id": "data.archify.dir",
       "value": "$DSH_HOME/dsh-archify-projects/",
       "kind": "data-dir",
       "source": {
-        "file": "packages/dsh-archify-projects/src/host/config.ts",
-        "line": 61
+        "file": "modules/archify/src/host/config.ts",
+        "line": 64
       },
       "match": "path\\.join\\(dshHome\\(\\),\\s*'dsh-archify-projects'\\)",
       "immutable": true,
       "why": "架构建模台账 projects.json 与 workspace 工作区所在目录；改名会让已有项目和图产物失联。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；台账/工作区拼接见 packages/dsh-archify-projects/src/host/config.ts:131-137。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；台账 / 工作区拼接见 modules/archify/src/host/config.ts。"
     },
     {
       "id": "data.horon.dir",
@@ -274,52 +274,52 @@
       "value": "archify-theme",
       "kind": "localstorage-key",
       "source": {
-        "file": "packages/dsh-archify-projects/skills/archify/assets/template.html",
+        "file": "modules/archify/skills/archify/assets/template.html",
         "line": 26
       },
       "match": "['\"]archify-theme['\"]",
       "immutable": true,
       "why": "archify 生成物（skills/archify/assets/template.html）里的主题 localStorage 键；改名会让已生成页面的用户选择重置。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；见 packages/dsh-archify-projects/skills/archify/assets/template.html:26。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；见 modules/archify/skills/archify/assets/template.html。"
     },
     {
       "id": "storage.archify.motion",
       "value": "archify-motion",
       "kind": "localstorage-key",
       "source": {
-        "file": "packages/dsh-archify-projects/skills/archify/assets/template.html",
+        "file": "modules/archify/skills/archify/assets/template.html",
         "line": 7136
       },
       "match": "['\"]archify-motion['\"]",
       "immutable": true,
       "why": "archify 生成物里的动效开关 localStorage 键；改名会让已生成页面的动效偏好重置。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；见 packages/dsh-archify-projects/skills/archify/assets/template.html:7136。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；见 modules/archify/skills/archify/assets/template.html。"
     },
     {
       "id": "storage.archify.rail-collapsed",
       "value": "archify-rail-collapsed",
       "kind": "localstorage-key",
       "source": {
-        "file": "packages/dsh-archify-projects/skills/archify/assets/template.html",
+        "file": "modules/archify/skills/archify/assets/template.html",
         "line": 9386
       },
       "match": "['\"]archify-rail-collapsed['\"]",
       "immutable": true,
       "why": "archify 生成物里的工具栏折叠状态 localStorage 键；改名会让已生成页面的 UI 状态丢失。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；见 packages/dsh-archify-projects/skills/archify/assets/template.html:9386。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；见 modules/archify/skills/archify/assets/template.html。"
     },
     {
       "id": "storage.archify.rail-placement",
       "value": "archify-rail-placement",
       "kind": "localstorage-key",
       "source": {
-        "file": "packages/dsh-archify-projects/skills/archify/assets/template.html",
+        "file": "modules/archify/skills/archify/assets/template.html",
         "line": 9387
       },
       "match": "['\"]archify-rail-placement['\"]",
       "immutable": true,
       "why": "archify 生成物里的工具栏位置 localStorage 键；改名会让已生成页面的 UI 位置丢失。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；见 packages/dsh-archify-projects/skills/archify/assets/template.html:9387。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；见 modules/archify/skills/archify/assets/template.html。"
     },
     {
       "id": "cockpit.page.design-system",
@@ -339,26 +339,26 @@
       "value": "context-domains",
       "kind": "cockpit-page-key",
       "source": {
-        "file": "packages/dsh-context-domains/client.js",
-        "line": 1817
+        "file": "modules/context-domains/module.json",
+        "line": 16
       },
       "match": "['\"]context-domains['\"]",
       "immutable": true,
       "why": "驾驶舱页面 key；dsh-cockpit:active 记录它，改名会让已选标签失效。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；注册见 packages/dsh-context-domains/client.js:1816。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；页面登记在 modules/context-domains/module.json 的 pages（key context-domains），组件见 modules/context-domains/src/client/SkillsPage.tsx。"
     },
     {
       "id": "cockpit.page.context-domains-presets",
       "value": "context-domains-presets",
       "kind": "cockpit-page-key",
       "source": {
-        "file": "packages/dsh-context-domains/client.js",
-        "line": 1829
+        "file": "modules/context-domains/module.json",
+        "line": 23
       },
       "match": "['\"]context-domains-presets['\"]",
       "immutable": true,
       "why": "驾驶舱技能预设页面 key；dsh-cockpit:active 记录它，改名会让已选标签失效。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；注册见 packages/dsh-context-domains/client.js:1828。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；页面登记在 modules/context-domains/module.json 的 pages（key context-domains-presets），组件见 modules/context-domains/src/client/SkillPresetManagerPage.tsx。"
     },
     {
       "id": "cockpit.page.horon",
@@ -417,13 +417,13 @@
       "value": "plugin-updater",
       "kind": "cockpit-page-key",
       "source": {
-        "file": "packages/dsh-plugin-updater/client/client.js",
-        "line": 735
+        "file": "modules/distribution/module.json",
+        "line": 16
       },
       "match": "['\"]plugin-updater['\"]",
       "immutable": true,
       "why": "驾驶舱插件更新页 key；改名会让已选标签失效。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；注册见 packages/dsh-plugin-updater/client/client.js:734。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；页面登记在 modules/distribution/module.json 的 pages（key plugin-updater），组件见 modules/distribution/src/client/PluginUpdaterPage.tsx。"
     },
     {
       "id": "cockpit.page.credentials-vaultwarden",
@@ -443,13 +443,13 @@
       "value": "archify-projects",
       "kind": "cockpit-page-key",
       "source": {
-        "file": "packages/dsh-archify-projects/src/client/entry.tsx",
-        "line": 17
+        "file": "modules/archify/module.json",
+        "line": 16
       },
       "match": "['\"]archify-projects['\"]",
       "immutable": true,
       "why": "驾驶舱架构建模页 key（PANEL_ID）；改名会让已选标签失效。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；注册见 packages/dsh-archify-projects/src/client/entry.tsx:54。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；页面登记在 modules/archify/module.json 的 pages（key archify-projects），组件见 modules/archify/src/client/ArchifyPage.tsx。"
     },
     {
       "id": "sidebar.panel.cockpit",
@@ -508,13 +508,13 @@
       "value": "archify",
       "kind": "skill-name",
       "source": {
-        "file": "packages/dsh-archify-projects/skills/archify/SKILL.md",
+        "file": "modules/archify/skills/archify/SKILL.md",
         "line": 2
       },
       "match": "^name:\\s*archify\\s*$",
       "immutable": true,
       "why": "对外 skill 名；架构建模 preset 只供应这份 skill，改名会让预设里的 skill 加载不到。",
-      "verification": "contract-guard: check.mjs 校验 SKILL.md frontmatter 行并全仓扫描；preset 的 bundledSkillDir 见 packages/dsh-archify-projects/cordis.patch.yml:67、108。"
+      "verification": "contract-guard: check.mjs 校验 SKILL.md frontmatter 行并全仓扫描；preset 的 bundledSkillDir 见 modules/archify/src/host/presets.ts。"
     },
     {
       "id": "tool.horon",
@@ -534,39 +534,39 @@
       "value": "plugin_updater",
       "kind": "tool-name",
       "source": {
-        "file": "packages/dsh-plugin-updater/lib/tool.js",
-        "line": 5
+        "file": "modules/distribution/src/shared/constants.ts",
+        "line": 22
       },
       "match": "['\"]plugin_updater['\"]",
       "immutable": true,
       "why": "agent 工具名；模型调用与已有 prompt 按名寻址，改名会让工具调用断掉。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；tools.register 见 packages/dsh-plugin-updater/lib/tool.js:20。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；tools.register 见 modules/distribution/src/host/tool.ts。"
     },
     {
       "id": "preset.archify-projects",
       "value": "archify-projects",
       "kind": "agent-preset-id",
       "source": {
-        "file": "packages/dsh-archify-projects/src/host/config.ts",
-        "line": 64
+        "file": "modules/archify/src/host/presets.ts",
+        "line": 46
       },
       "match": "['\"]archify-projects['\"]",
       "immutable": true,
       "why": "agent preset id；已写入 profile 配置与会话的 agentPreset，改名会让旧会话/配置找不到 preset。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；preset 定义见 packages/dsh-archify-projects/cordis.patch.yml:21。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；preset 定义见 modules/archify/src/host/presets.ts。"
     },
     {
       "id": "preset.archify-projects-ask",
       "value": "archify-projects-ask",
       "kind": "agent-preset-id",
       "source": {
-        "file": "packages/dsh-archify-projects/src/host/config.ts",
-        "line": 65
+        "file": "modules/archify/src/host/presets.ts",
+        "line": 48
       },
       "match": "['\"]archify-projects-ask['\"]",
       "immutable": true,
       "why": "只读问答 preset id；已写入 profile 配置与会话的 agentPreset，改名会让旧会话/配置找不到 preset。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；preset 定义见 packages/dsh-archify-projects/cordis.patch.yml:75。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；preset 定义见 modules/archify/src/host/presets.ts。"
     }
   ],
   "mutable": [
@@ -610,19 +610,6 @@
       "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。SH5 起旧包已删除，安装入口由 dsh-harness 提供。"
     },
     {
-      "id": "package.dsh-context-domains",
-      "value": "dsh-context-domains",
-      "kind": "npm-package-name",
-      "source": {
-        "file": "packages/dsh-context-domains/package.json",
-        "line": 2
-      },
-      "match": "['\"]dsh-context-domains['\"]",
-      "immutable": false,
-      "why": "合包后由 dsh-harness 统一安装入口，包名允许变更；路由前缀与数据目录在不可变组。",
-      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。"
-    },
-    {
       "id": "package.dsh-horon",
       "value": "dsh-horon",
       "kind": "npm-package-name",
@@ -636,19 +623,6 @@
       "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。"
     },
     {
-      "id": "package.dsh-plugin-updater",
-      "value": "@xirizhi/dsh-plugin-updater",
-      "kind": "npm-package-name",
-      "source": {
-        "file": "packages/dsh-plugin-updater/package.json",
-        "line": 2
-      },
-      "match": "['\"]@xirizhi/dsh-plugin-updater['\"]",
-      "immutable": false,
-      "why": "合包后由 dsh-harness 统一安装入口，包名允许变更；路由与工具名在不可变组。",
-      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。"
-    },
-    {
       "id": "package.dsh-credentials-vaultwarden",
       "value": "@xirizhi/dsh-credentials-vaultwarden",
       "kind": "npm-package-name",
@@ -659,19 +633,6 @@
       "match": "['\"]@xirizhi/dsh-credentials-vaultwarden['\"]",
       "immutable": false,
       "why": "合包后由 dsh-harness 统一安装入口，包名允许变更；路由前缀与状态目录在不可变组。",
-      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。"
-    },
-    {
-      "id": "package.dsh-archify-projects",
-      "value": "dsh-archify-projects",
-      "kind": "npm-package-name",
-      "source": {
-        "file": "packages/dsh-archify-projects/package.json",
-        "line": 2
-      },
-      "match": "['\"]dsh-archify-projects['\"]",
-      "immutable": false,
-      "why": "合包后由 dsh-harness 统一安装入口，包名允许变更；preset id 与路由前缀在不可变组。",
       "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。"
     },
     {

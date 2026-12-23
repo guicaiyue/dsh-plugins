@@ -37,7 +37,6 @@
         "{workspaceRoot}/packages/**/*.{js,mjs,cjs,jsx,ts,tsx}",
         "!{workspaceRoot}/packages/**/node_modules/**",
         "!{workspaceRoot}/packages/dsh-mobile-plugin/**",
-        "!{workspaceRoot}/packages/dsh-archify-projects/lib/**",
         "{workspaceRoot}/modules/**/*.{js,mjs,cjs,jsx,ts,tsx}",
         "{workspaceRoot}/libs/**/*.{js,mjs,cjs,jsx,ts,tsx}",
         "!{workspaceRoot}/libs/**/node_modules/**"
@@ -65,7 +64,6 @@
         "{workspaceRoot}/packages/**/*.{js,mjs,cjs,jsx,ts,tsx}",
         "!{workspaceRoot}/packages/**/node_modules/**",
         "!{workspaceRoot}/packages/dsh-mobile-plugin/**",
-        "!{workspaceRoot}/packages/dsh-archify-projects/lib/**",
         "{workspaceRoot}/modules/**/*.{js,mjs,cjs,jsx,ts,tsx}",
         "{workspaceRoot}/libs/**/*.{js,mjs,cjs,jsx,ts,tsx}",
         "!{workspaceRoot}/libs/**/node_modules/**"
