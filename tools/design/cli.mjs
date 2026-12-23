@@ -69,7 +69,7 @@ import {
 } from './lib/baseline.mjs'
 import { FORMATS, render, summarize } from './lib/report.mjs'
 
-const DESIGN_SYSTEM_DIR = path.join(REPO_ROOT, 'packages', 'dsh-design-system')
+const DESIGN_SYSTEM_DIR = path.join(REPO_ROOT, 'libs', 'ui')
 const SKIP_DIRS = new Set(['node_modules', '.git', '.nx', '.cache', 'coverage', '.turbo'])
 
 /** A command-line contract violation (bad flag, unknown command) → exit 2. */
@@ -271,8 +271,6 @@ export function affectedProjects() {
       file === 'pnpm-workspace.yaml' ||
       file.startsWith('tools/design/') ||
       file.startsWith('design/') ||
-      file.startsWith('packages/dsh-design-system/spec/') ||
-      file.startsWith('packages/dsh-design-system/design/') ||
       /^libs\/[^/]+\/(?:spec|design)\//.test(file)
     ) {
       return 'all'
@@ -1077,7 +1075,7 @@ async function cmdModel(flags) {
       : path.join(DESIGN_SYSTEM_DIR, MODEL_PATH)
   if (flags.check) {
     const current = fs.existsSync(outPath) ? fs.readFileSync(outPath, 'utf8') : null
-    const { model } = buildModel(DESIGN_SYSTEM_DIR)
+    const model = buildModel(DESIGN_SYSTEM_DIR)
     const expected = stableJson(model)
     if (current === null) {
       emit(
@@ -1133,7 +1131,7 @@ fix     默认 dry-run（打印 unified diff，不写盘）；--write 才落盘�
 baseline 无 --update：比对 design/lint-baseline.json，有新增退 1；--check：有新增或陈旧条目退 1（CI 用）；
         --update：写入当前计数（放宽已有条目要再加 --force，放宽须显式）
 report  --format（默认 markdown）| --out <file>；内容同 lint 的统计口径
-model   --out <file>（默认 packages/dsh-design-system/design/model.json）；--check 校验是否过期
+model   --out <file>（默认 libs/ui/design/model.json）；--check 校验是否过期
 
 退出码：0 通过 / 1 策略失败（lint --fail、基线新增、fix 回归）/ 2 用法或内部错误。
 扫描面：packages/<name>、libs/ui（src/**）、modules/<id>（src/client/**）；每个项目一份基线。

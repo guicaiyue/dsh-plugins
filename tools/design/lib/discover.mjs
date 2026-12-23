@@ -19,14 +19,15 @@
  *
  * Generated vs. source deserves a note, because the two collide in this repo.
  * `GENERATED_PATHS` names build outputs, and `client/client.js` is an output in
- * packages that keep a template (`dsh-design-system/src/client.js` → generated
- * `client/client.js`). Three packages — dsh-leftpanel, dsh-plugin-updater,
- * dsh-credentials-vaultwarden — hand-maintain `client/client.js` as their only
- * source and have no template, so excluding it by path alone would silently skip
- * three real stylesheets. A candidate is therefore treated as generated when it
- * matches `GENERATED_PATHS` **and** either sits in a pure output directory
- * (`lib/`, `dist/`, `generated/`, `panel/index.html`) or has a sibling build
- * template.
+ * packages that keep a template (`src/client.js` → generated `client/client.js`;
+ * the old `dsh-design-system` was the last one and was deleted in SH5).
+ * Several packages — dsh-context-domains, dsh-horon, dsh-plugin-updater,
+ * dsh-credentials-vaultwarden — hand-maintain `client.js` / `client/client.js` as
+ * their only source and have no template, so excluding it by path alone would
+ * silently skip real stylesheets. A candidate is therefore treated as generated
+ * when it matches `GENERATED_PATHS` **and** either sits in a pure output
+ * directory (`lib/`, `dist/`, `generated/`, `panel/index.html`) or has a sibling
+ * build template.
  */
 
 import fs from 'node:fs'

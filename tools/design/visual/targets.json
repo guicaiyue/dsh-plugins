@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "note": "7 个 DSH 前端插件页面的检查目标。DSH Web 是单页应用，这些页面目前挂在 / 的驾驶舱标签或设置弹窗里，没有独立 URL；route 只是占位，实际运行前请按你的 DSH 版本调整，或给条目加可选的 click / waitFor 选择器（见 README）。",
+  "note": "7 个 DSH 前端页面检查目标（SH5 起外壳由装配包 dsh-harness 提供：驾驶舱 / 设计系统页 / 左栏菜单；旧 dsh-cockpit、dsh-leftpanel 已删）。DSH Web 是单页应用，这些页面目前挂在 / 的驾驶舱标签或设置弹窗里，没有独立 URL；route 只是占位，实际运行前请按你的 DSH 版本调整，或给条目加可选的 click / waitFor 选择器（见 README）。",
   "targets": [
     {
-      "package": "dsh-cockpit",
+      "package": "dsh-harness",
       "route": "/",
       "label": "驾驶舱"
     },
@@ -33,7 +33,7 @@
       "label": "上下文领域"
     },
     {
-      "package": "dsh-leftpanel",
+      "package": "dsh-harness",
       "route": "/",
       "label": "左栏菜单（设置）"
     }

@@ -31,7 +31,7 @@ import { colorContext, colorLiterals } from '../lib/rules/shared.mjs'
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const MODEL = JSON.parse(
   fs.readFileSync(
-    path.resolve(HERE, '../../../packages/dsh-design-system/design/model.json'),
+    path.resolve(HERE, '../../../libs/ui/design/model.json'),
     'utf8',
   ),
 )
