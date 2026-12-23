@@ -30,11 +30,11 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 106,
+    "total": 121,
     "counts": {
-      "service": 30,
-      "inject": 28,
-      "event": 13,
+      "service": 39,
+      "inject": 30,
+      "event": 17,
       "slot": 26,
       "page": 9
     }
@@ -59,6 +59,12 @@
     {
       "kind": "service",
       "name": "agentPresets",
+      "file": "modules/context-domains/src/host/lib/catalog.mjs",
+      "line": 57
+    },
+    {
+      "kind": "service",
+      "name": "agentPresets",
       "file": "packages/dsh-archify-projects/src/host/runner.ts",
       "line": 383
     },
@@ -73,6 +79,18 @@
       "name": "agentPresets",
       "file": "packages/dsh-context-domains/lib/catalog.js",
       "line": 57
+    },
+    {
+      "kind": "service",
+      "name": "agents",
+      "file": "modules/context-domains/src/host/lib/preset-hide.mjs",
+      "line": 204
+    },
+    {
+      "kind": "service",
+      "name": "agents",
+      "file": "modules/context-domains/src/host/lib/projects.mjs",
+      "line": 35
     },
     {
       "kind": "service",
@@ -143,6 +161,12 @@
     {
       "kind": "service",
       "name": "llm",
+      "file": "modules/context-domains/src/host/lib/compaction.mjs",
+      "line": 64
+    },
+    {
+      "kind": "service",
+      "name": "llm",
       "file": "packages/dsh-context-domains/lib/compaction.js",
       "line": 64
     },
@@ -157,6 +181,18 @@
       "name": "locale",
       "file": "modules/shell/src/client/leftpanel/mount.ts",
       "line": 77
+    },
+    {
+      "kind": "service",
+      "name": "pluginManager",
+      "file": "modules/context-domains/src/host/lib/plugins.mjs",
+      "line": 57
+    },
+    {
+      "kind": "service",
+      "name": "pluginManager",
+      "file": "modules/context-domains/src/host/lib/plugins.mjs",
+      "line": 71
     },
     {
       "kind": "service",
@@ -203,6 +239,24 @@
     {
       "kind": "service",
       "name": "skills",
+      "file": "modules/context-domains/src/host/lib/catalog.mjs",
+      "line": 12
+    },
+    {
+      "kind": "service",
+      "name": "skills",
+      "file": "modules/context-domains/src/host/lib/http.mjs",
+      "line": 481
+    },
+    {
+      "kind": "service",
+      "name": "skills",
+      "file": "modules/context-domains/src/host/lib/preset-hide.mjs",
+      "line": 134
+    },
+    {
+      "kind": "service",
+      "name": "skills",
       "file": "packages/dsh-context-domains/lib/catalog.js",
       "line": 12
     },
@@ -229,6 +283,12 @@
       "name": "workspaceRegistry",
       "file": "packages/dsh-archify-projects/src/host/workspace.ts",
       "line": 34
+    },
+    {
+      "kind": "inject",
+      "name": "connection",
+      "file": "modules/context-domains/src/host/index.mjs",
+      "line": 15
     },
     {
       "kind": "inject",
@@ -359,6 +419,12 @@
     {
       "kind": "inject",
       "name": "webServer",
+      "file": "modules/context-domains/src/host/index.mjs",
+      "line": 15
+    },
+    {
+      "kind": "inject",
+      "name": "webServer",
       "file": "modules/memory/src/host/index.ts",
       "line": 10
     },
@@ -401,6 +467,18 @@
     {
       "kind": "event",
       "name": "agent/created",
+      "file": "modules/context-domains/src/host/lib/projects.mjs",
+      "line": 32
+    },
+    {
+      "kind": "event",
+      "name": "agent/created",
+      "file": "modules/context-domains/src/host/lib/runtime.mjs",
+      "line": 23
+    },
+    {
+      "kind": "event",
+      "name": "agent/created",
       "file": "packages/dsh-context-domains/lib/projects.js",
       "line": 32
     },
@@ -415,6 +493,18 @@
       "name": "agent/created",
       "file": "packages/dsh-horon/harness.js",
       "line": 441
+    },
+    {
+      "kind": "event",
+      "name": "agent/disposed",
+      "file": "modules/context-domains/src/host/lib/projects.mjs",
+      "line": 33
+    },
+    {
+      "kind": "event",
+      "name": "agent/disposed",
+      "file": "modules/context-domains/src/host/lib/runtime.mjs",
+      "line": 27
     },
     {
       "kind": "event",

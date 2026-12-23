@@ -15,6 +15,7 @@ export interface HarnessHostRow {
 }
 
 export const HOST_ROWS: readonly HarnessHostRow[] = [
+  {"moduleId":"context-domains","rowId":"harness-context","subpath":"context","rowName":"dsh-harness/context","entry":"src/host/index.mjs","config":{}},
   {"moduleId":"memory","rowId":"harness-memory","subpath":"memory","rowName":"dsh-harness/memory","entry":"src/host/index.ts","config":{}},
   {"moduleId":"shell","rowId":"harness-shell","subpath":"shell","rowName":"dsh-harness/shell","entry":"src/host/index.ts","config":{}},
   {"moduleId":"shell","rowId":"harness-leftpanel","subpath":"leftpanel","rowName":"dsh-harness/leftpanel","entry":"src/host/leftpanel.ts","config":{}},
@@ -40,6 +41,7 @@ export interface HarnessModule {
 }
 
 export const MODULES: readonly HarnessModule[] = [
+  {"id":"context-domains","name":"ContextDomains","description":"环境调控模块（旧包 dsh-context-domains 的宿主半边）：skill 目录与级别、用户 skill 目录搬运、插件启停、预设级 skill 软隐藏、技能预设与会话选择、压缩阈值计数器；路由前缀 /context-domains/api，数据目录 $DSH_HOME/context-domains/。","dir":"modules/context-domains","rows":["harness-context"],"rowNames":["dsh-harness/context"],"pages":[]},
   {"id":"memory","name":"Memory","description":"Memory 模块（M1 空壳）：一行宿主 + 一个示例页面，用来验证装配链；真实内容在 M2 迁入。","dir":"modules/memory","rows":["harness-memory"],"rowNames":["dsh-harness/memory"],"pages":[{"slot":"cockpit.page","key":"harness-memory","label":"Memory","order":91,"component":"src/client/MemoryPage.tsx","export":"MemoryPage"}]},
   {"id":"shell","name":"Shell","description":"外壳模块：驾驶舱（侧栏入口 cockpit + 标签页，页面清单来自各模块 module.json 的 pages）、「设计系统」陈列页（cockpit.page key design-system，order 5）、dsh-design skill，以及左侧面板宿主行（harness-leftpanel，路由 /api/left-panel/state）；设计数据与 .ds-* kit 在共享件 @dsh-harness/ui（libs/ui）。","dir":"modules/shell","rows":["harness-shell","harness-leftpanel"],"rowNames":["dsh-harness/shell","dsh-harness/leftpanel"],"pages":[{"slot":"cockpit.page","key":"design-system","label":"设计系统","order":5,"component":"src/client/DesignSystemPage.tsx","export":"DesignSystemPage"}]},
 ]
