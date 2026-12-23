@@ -136,7 +136,9 @@ test('page core: the vaultwarden backend is forwarded with arguments, return val
     }
   }
 
-  const vwStatus = { state: 'ready', backend: 'vaultwarden', writable: true, readOnly: false, lastError: null }
+  // 真实 Vaultwarden 后端（session.status()）的 shape —— 注意：**没有** `backend` 字段（L2）。
+  const vwStatus = { state: 'ready', configured: true, writable: true, readOnly: false, lastError: null }
+  assert.equal('backend' in vwStatus, false, '真实 vaultwarden status() 不带 backend；page core 负责补')
   const record = []
   const makeVaultwardenBackend = (tag) => {
     const backend = {
@@ -170,9 +172,10 @@ test('page core: the vaultwarden backend is forwarded with arguments, return val
   // 切到 vaultwarden：同一个 page core 立刻按新后端作答。
   active = { id: 'vaultwarden', backend: vw }
 
-  assert.deepEqual(await core.status(), vwStatus)
-  assert.deepEqual(await core.refresh(), { state: 'ready', tag: 'a' })
-  assert.deepEqual(await core.setReadOnly(false), { readOnly: false, tag: 'a' })
+  // 状态类方法：page core 在转发的返回值上补 `backend: 'vaultwarden'`（L2 修正）。
+  assert.deepEqual(await core.status(), { ...vwStatus, backend: 'vaultwarden' })
+  assert.deepEqual(await core.refresh(), { state: 'ready', tag: 'a', backend: 'vaultwarden' })
+  assert.deepEqual(await core.setReadOnly(false), { readOnly: false, tag: 'a', backend: 'vaultwarden' })
   assert.deepEqual(await core.listCredentials(), [{ key: 'API_TOKEN_a' }])
   assert.deepEqual(await core.revealCredential('API_TOKEN'), { key: 'API_TOKEN', value: 'SECRET-SENTINEL' })
   const createInput = { key: 'NEW_KEY', value: 'v', description: 'd' }
@@ -218,12 +221,36 @@ test('page core: the vaultwarden backend is forwarded with arguments, return val
   // 换一个 vaultwarden 后端实例后，转发跟着新实例走（pageDelegate 每次现读）。
   active = { id: 'vaultwarden', backend: vw2 }
   assert.deepEqual(await core.listCredentials(), [{ key: 'API_TOKEN_b' }])
-  assert.deepEqual(await core.status(), vwStatus)
+  assert.deepEqual(await core.status(), { ...vwStatus, backend: 'vaultwarden' })
   assert.equal(record.at(-1).tag, 'b')
   assert.equal(record.at(-1).self, vw2)
   assert.equal(record.at(-2).tag, 'b')
   assert.equal(record.at(-2).self, vw2)
   assert.deepEqual(localCalls, [])
+})
+
+test('page core: every /state response carries backend (real vaultwarden status has no backend field; local/null keep theirs)', async () => {
+  const state = { state: 'ready', configured: true, writable: true, readOnly: false, lastError: null }
+  assert.equal('backend' in state, false, 'vaultwarden status() 的真实 shape 没有 backend')
+  const vw = {
+    status() { return { ...state } },
+    refresh() { return { ...state, lastSyncAt: null } },
+    setReadOnly(value) { return { ...state, readOnly: value } },
+    listCredentials() { return [{ key: 'API_TOKEN' }] },
+  }
+  const core = createPageCore({ facade: { pageDelegate: () => ({ id: 'vaultwarden', backend: vw }) } })
+  assert.deepEqual(await core.status(), { ...state, backend: 'vaultwarden' })
+  assert.deepEqual(await core.refresh(), { ...state, lastSyncAt: null, backend: 'vaultwarden' })
+  assert.deepEqual(await core.setReadOnly(true), { ...state, readOnly: true, backend: 'vaultwarden' })
+  // 非状态方法原样转发，不额外加字段。
+  assert.deepEqual(await core.listCredentials(), [{ key: 'API_TOKEN' }])
+  // local / 无后端 的 state 也各自带 backend（'local' / null）。
+  const localCore = createPageCore({ facade: { pageDelegate: () => ({ id: 'local', backend: {} }) } })
+  assert.equal((await localCore.status()).backend, 'local')
+  const noneCore = createPageCore({ facade: { pageDelegate: () => null } })
+  assert.equal((await noneCore.status()).backend, null)
+  assert.equal((await noneCore.refresh()).backend, null)
+  assert.equal((await noneCore.setReadOnly(true)).backend, null)
 })
 
 test('registerStateRoute registers the 8 frozen routes and every response is cache-control: no-store', async () => {
@@ -329,7 +356,7 @@ function createRouteCore() {
   }
   return {
     calls,
-    status: async () => record('status', [], { state: 'ready', backend: 'vaultwarden' }),
+    status: async () => record('status', [], { state: 'ready', configured: true, writable: true, readOnly: false, lastError: null }),
     refresh: async () => record('refresh', [], { state: 'ready' }),
     setReadOnly: async (value) => record('setReadOnly', [value], { readOnly: value }),
     listCredentials: async () => record('listCredentials', [], [{ key: 'API_TOKEN' }]),

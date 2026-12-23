@@ -27,7 +27,12 @@ export type PageBackendId = 'local' | 'vaultwarden' | null
 /** `GET /api/credentials-vaultwarden/state` 的返回形状（旧页面读的字段一个不少）。 */
 export interface PageState {
   readonly state: 'unconfigured' | 'connecting' | 'ready' | 'degraded' | 'error'
-  /** CR2 新增：当前生效的后端（页面据此区分「未启用 Vaultwarden」与「未配置账号」）。 */
+  /**
+   * 当前生效的后端（页面据此区分「未启用 Vaultwarden」/「vaultwarden」/「没有后端」）。
+   * **每一条 `/state` 响应都带它**（CR2 L2 修正）：vaultwarden 后端自己的 `status()` 只有旧包的字段，
+   * 由本文件统一补 `backend: 'vaultwarden'`；local 与无后端分别给 `'local'` / `null`。
+   * 页面不再靠「字段缺失 = 不是 local」兜底。
+   */
   readonly backend: PageBackendId
   readonly configured: boolean
   readonly serverUrl: string
@@ -91,6 +96,15 @@ function needsVaultwarden(method: string, backend: PageBackendId): Error {
   )
 }
 
+/** 状态类方法：它们的返回值是 `PageState`，必须补上 `backend` 字段（见 `PageState.backend` 注释）。 */
+const STATE_METHODS: readonly string[] = ['status', 'refresh', 'setReadOnly']
+
+/** 给状态对象补 `backend`（vaultwarden 后端的 `status()` 原样只有旧包的字段）。 */
+function withBackend(value: unknown, backend: PageBackendId): unknown {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return value
+  return { ...(value as Record<string, unknown>), backend }
+}
+
 /** 转发给当前后端的方法；没有就返回 undefined（由调用方决定降级形状）。 */
 function delegateMethod(facade: CredentialFacade, name: string): ((...args: unknown[]) => unknown) | undefined {
   const current = facade.pageDelegate()
@@ -112,10 +126,12 @@ export function createPageCore(options: PageCoreOptions): PageCore {
     return backend === null ? noBackendState() : backendOffState(backend)
   }
 
-  async function call<T>(name: string, args: unknown[], fallback: () => T): Promise<T | unknown> {
+  async function call(name: string, args: unknown[], fallback: () => unknown): Promise<unknown> {
     const fn = delegateMethod(facade, name)
-    if (fn !== undefined) return await fn(...args)
-    return fallback()
+    if (fn === undefined) return fallback()
+    const value = await fn(...args)
+    // 状态类响应统一带 `backend`：vaultwarden 后端的 status() 是旧包原样（没有这个字段）。
+    return STATE_METHODS.includes(name) ? withBackend(value, activeBackend()) : value
   }
 
   function reject(name: string): never {

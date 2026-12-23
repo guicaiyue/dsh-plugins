@@ -47,9 +47,15 @@
 门面行默认 `backend: local`（DSH 内置本地凭证，`$DSH_HOME/.credentials.yaml`）；**Vaultwarden 后端默认关**：
 只有把 `backend` 配成 `vaultwarden` **并且** `serverUrl`/`account`/`password` 三个字段都配上，才会切到 Vaultwarden。
 `config: {}` 时 `/api/credentials-vaultwarden/state` 返回 `{ state: 'unconfigured', backend: 'local', writable: false }`，
-页面显示「Vaultwarden 后端未启用」（`backendOffTitle`/`backendOffHint`）。回退只能改 `backend`：本模块的
-`module.json` 用 `disableRows` 在 bundle 补丁里停用了内置 `credentials` 行（否则两行抢同一个服务名，DSH 启动报
-`service "credentials" has been registered`），停用/卸载整个 bundle 会**没有任何 provider**。详见 `README.md`。
+页面显示「Vaultwarden 后端未启用」（`backendOffTitle`/`backendOffHint`），**不再**同时显示旧的 `unconfiguredHint`。
+
+回退的三条路径（事实，别写反）：改 `backend: local`/删字段 → 回到内置 local 凭证（不重启行）；**卸载/移除装配包**
+→ bundle 补丁失效、DSH 内置 `credentials` 行恢复启用，回到 DSH 内置 local credentials；**停用 `harness-credentials`
+这一行**（bundle 补丁仍在停用内置行）→ 没有任何凭证 provider（`CREDENTIALS_NO_BACKEND`）。详见 `README.md`。
+
+`/state`（含 `refresh`/`setReadOnly` 的返回）**每条都带 `backend`**（`local` / `vaultwarden` / `null`）：vaultwarden
+后端自己的 `status()` 没有这个字段，由 `src/host/page-api.ts` 统一补；页面按它分三种面板（默认关 / 凭证表 /
+「凭证后端不可用」），不做「缺字段就不是 local」的兜底。
 
 ## 行配置
 

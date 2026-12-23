@@ -26,7 +26,7 @@ import type { ReactNode } from 'react'
 import { CREDENTIALS_CSS, STYLE_ATTRIBUTE } from './styles.ts'
 import { createCredentialsTranslate } from './translate.ts'
 import { useVault } from './useVault.ts'
-import { badgeClass, errorText, stateLabel } from './view.ts'
+import { badgeClass, errorText, isVaultwardenBackend, stateLabel } from './view.ts'
 import { CredentialsPanel } from './CredentialsPanel.tsx'
 import { RecordsPanel } from './RecordsPanel.tsx'
 import { CredentialDialogs } from './CredentialDialogs.tsx'
@@ -90,7 +90,10 @@ export function CredentialsPage() {
       </div>,
     )
   }
-  if (stateValue !== null && stateName === 'unconfigured') {
+  // 「未配置」横幅只给 vaultwarden 后端（真的在等 serverUrl/account/password 时）。
+  // 默认 local 后端下 `/state` 也是 `unconfigured`，但那时正确的口径是面板里的
+  // `backendOffTitle`/`backendOffHint`（带 backend 条件）—— 不再同时显示旧的 `unconfiguredHint`（L1）。
+  if (stateValue !== null && stateName === 'unconfigured' && isVaultwardenBackend(stateValue)) {
     banners.push(
       <div key="unconfigured" className="dsh-cv-banner dsh-cv-banner-warn" role="status">
         <span className="dsh-cv-banner-text">{t('unconfiguredHint')}</span>

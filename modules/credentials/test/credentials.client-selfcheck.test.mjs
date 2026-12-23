@@ -246,13 +246,17 @@ test('文案表 zh/en 键集同步且非空；页面契约文案在；README 诚
   assert.match(en.backendOffHint, /vaultwarden/i)
 
   // 旧的「市场页 meta description 必须诚实说明」改成对模块 README 断言：
-  // 明文密码随 profile（dump-config 可见）、回退只能在 cordis.patch.yml 里切 backend（停用 bundle 会没有 provider）、
-  // 以及 Vaultwarden 默认关（backend 默认 local，要 serverUrl/account/password 齐全才切）。
+  // 明文密码随 profile（dump-config 可见）、Vaultwarden 默认关（backend 默认 local，要 backend: vaultwarden +
+  // serverUrl/account/password 齐全才切）、以及两条回退路径的事实（L3）：
+  // 停用 `harness-credentials` 行 → 没有凭证 provider；卸载/移除装配包 → 回到 DSH 内置 local credentials。
   const readme = await readFile(README_FILE, 'utf8')
   assert.match(readme, /cordis\.patch\.yml/, 'README 提到 cordis.patch.yml')
   assert.match(readme, /dump-config/, 'README 说明 --dump-config 可见明文密码')
   assert.match(readme, /回退/, 'README 说明回退口径')
-  assert.match(readme, /停用|卸载|bundle/, 'README 说明停用/卸载 bundle 的后果')
+  assert.match(readme, /停用/, 'README 说明停用行的后果')
+  assert.match(readme, /卸载|移除/, 'README 说明卸载/移除装配包的后果')
+  assert.match(readme, /harness-credentials/, 'README 点名回退要停用的行')
+  assert.match(readme, /内置/ , 'README 说明卸载后回到内置 credentials')
   assert.match(readme, /默认关/, 'README 写明 Vaultwarden 默认关')
   assert.match(readme, /backend/)
   assert.match(readme, /serverUrl/)
@@ -817,6 +821,8 @@ test('page: default backend local shows the backend-off hint instead of the empt
   assert.ok(text.includes(zh.backendOffHint), 'backend-off hint')
   assert.equal(text.includes(zh.emptyTitle), false, 'local backend is not an empty vault')
   assert.equal(text.includes(zh.emptyHint), false)
+  // L1：默认 local 后端下不再同时显示旧的 `unconfiguredHint`（它漏了 backend 条件）。
+  assert.equal(text.includes(zh.unconfiguredHint), false, 'local backend must not show the legacy unconfiguredHint')
 
   // 连接设置里有一行「后端」= local。
   const settingsButton = findNode(tree, (node) => node.type === 'button' && textOf(node) === zh.connectionSettings)
@@ -829,12 +835,54 @@ test('page: default backend local shows the backend-off hint instead of the empt
   assert.ok(dialogText.includes(zh.backendLabel))
   assert.ok(dialogText.includes(zh.backendLocal))
   assert.ok(dialogText.includes(zh.backendOffHint))
+  assert.equal(dialogText.includes(zh.unconfiguredHint), false, 'settings dialog must not show the legacy unconfiguredHint')
   const backendRow = findNode(
     dialog,
     (node) => node.props?.className === 'dsh-cv-row' && textOf(node).includes(zh.backendLabel),
   )
   assert.ok(backendRow, 'settings dialog has a backend row')
   assert.ok(textOf(backendRow).includes(zh.backendLocal), 'backend row says local')
+  assert.equal(textOf(backendRow).includes(zh.backendVaultwarden), false, 'backend row is not vaultwarden')
+})
+
+test('page: no available backend (backend: null) shows the unavailable panel, not the empty state; settings says unavailable', async () => {
+  const NONE_STATE = {
+    state: 'error', backend: null, configured: false, serverUrl: '', account: '',
+    writable: false, readOnly: false, lastSyncAt: null,
+    lastError: { code: 'vaultwarden-unavailable', message: 'no credentials backend is active' },
+    counts: { refs: 0, records: 0, credentials: 0 }, legacy: { available: false, imported: false, importedAt: null },
+  }
+  const handler = baseHandler(NONE_STATE, {
+    '/api/credentials-vaultwarden/credentials': () => jsonResponse({ ok: true, value: [] }),
+    '/api/credentials-vaultwarden/private-records': () => jsonResponse({ ok: true, value: [] }),
+  })
+  const { harness, component } = await mountPage(handler)
+  let tree = await harness.settle(component, {})
+  const text = textOf(tree)
+  assert.ok(text.includes(zh.backendUnavailableTitle), 'unavailable title is rendered when backend is null')
+  assert.ok(text.includes(zh.errVaultwardenUnavailable), 'unavailable hint names the failure')
+  assert.equal(text.includes(zh.emptyTitle), false, 'no backend must not pretend the vault is empty')
+  assert.equal(text.includes(zh.backendOffTitle), false, 'no backend is not the backend-off (local) state')
+
+  // 连接设置：后端行写「凭证后端不可用」，不是 local / vaultwarden。
+  const settingsButton = findNode(tree, (node) => node.type === 'button' && textOf(node) === zh.connectionSettings)
+  assert.ok(settingsButton)
+  settingsButton.props.onClick()
+  tree = await harness.settle(component, {})
+  const dialog = findNode(tree, (node) => node.props?.role === 'dialog')
+  assert.ok(dialog)
+  const dialogText = textOf(dialog)
+  assert.ok(dialogText.includes(zh.backendUnavailableTitle))
+  assert.ok(dialogText.includes(zh.errVaultwardenUnavailable))
+  // 只看「后端」那一行：它写 unavailable，不写 local / vaultwarden（对话框别处可能带
+  // `vaultwarden-unavailable` 错误码，不能按整段文本判）。
+  const backendRow = findNode(
+    dialog,
+    (node) => node.props?.className === 'dsh-cv-row' && textOf(node).includes(zh.backendLabel),
+  )
+  assert.ok(backendRow, 'settings dialog has a backend row')
+  assert.ok(textOf(backendRow).includes(zh.backendUnavailableTitle), 'backend row says unavailable')
+  assert.equal(textOf(backendRow).includes(zh.backendLocal), false, 'backend row is not local')
   assert.equal(textOf(backendRow).includes(zh.backendVaultwarden), false, 'backend row is not vaultwarden')
 })
 
