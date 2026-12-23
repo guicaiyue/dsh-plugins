@@ -10,7 +10,6 @@
   "excluded": [
     "packages/dsh-mobile-plugin",
     "packages/dsh-archify-projects/lib",
-    "packages/dsh-design-system/client",
     "packages/dsh-harness/lib",
     "packages/dsh-harness/dist",
     "**/.git",
@@ -31,23 +30,23 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 130,
+    "total": 106,
     "counts": {
       "service": 30,
-      "inject": 37,
+      "inject": 28,
       "event": 13,
-      "slot": 40,
-      "page": 10
+      "slot": 26,
+      "page": 9
     }
   },
   "names": {
-    "total": 54,
+    "total": 50,
     "counts": {
       "service": 16,
-      "inject": 12,
+      "inject": 11,
       "event": 9,
-      "slot": 7,
-      "page": 10
+      "slot": 5,
+      "page": 9
     }
   },
   "entries": [
@@ -252,12 +251,6 @@
     {
       "kind": "inject",
       "name": "connection",
-      "file": "packages/dsh-leftpanel/index.js",
-      "line": 57
-    },
-    {
-      "kind": "inject",
-      "name": "connection",
       "file": "packages/dsh-plugin-updater/lib/http.js",
       "line": 56
     },
@@ -276,32 +269,14 @@
     {
       "kind": "inject",
       "name": "locale",
-      "file": "packages/dsh-cockpit/client.js",
-      "line": 230
-    },
-    {
-      "kind": "inject",
-      "name": "locale",
       "file": "packages/dsh-credentials-vaultwarden/client/client.js",
       "line": 1734
     },
     {
       "kind": "inject",
       "name": "locale",
-      "file": "packages/dsh-design-system/src/client.js",
-      "line": 265
-    },
-    {
-      "kind": "inject",
-      "name": "locale",
       "file": "packages/dsh-horon/client.js",
       "line": 3109
-    },
-    {
-      "kind": "inject",
-      "name": "locale",
-      "file": "packages/dsh-leftpanel/client/client.js",
-      "line": 365
     },
     {
       "kind": "inject",
@@ -330,12 +305,6 @@
     {
       "kind": "inject",
       "name": "skills",
-      "file": "packages/dsh-design-system/index.js",
-      "line": 67
-    },
-    {
-      "kind": "inject",
-      "name": "skills",
       "file": "packages/dsh-horon/index.js",
       "line": 1008
     },
@@ -344,12 +313,6 @@
       "name": "slots",
       "file": "packages/dsh-archify-projects/src/client/entry.tsx",
       "line": 20
-    },
-    {
-      "kind": "inject",
-      "name": "slots",
-      "file": "packages/dsh-cockpit/client.js",
-      "line": 230
     },
     {
       "kind": "inject",
@@ -366,20 +329,8 @@
     {
       "kind": "inject",
       "name": "slots",
-      "file": "packages/dsh-design-system/src/client.js",
-      "line": 265
-    },
-    {
-      "kind": "inject",
-      "name": "slots",
       "file": "packages/dsh-horon/client.js",
       "line": 3109
-    },
-    {
-      "kind": "inject",
-      "name": "slots",
-      "file": "packages/dsh-leftpanel/client/client.js",
-      "line": 365
     },
     {
       "kind": "inject",
@@ -392,12 +343,6 @@
       "name": "systemPrompt",
       "file": "packages/dsh-horon/harness.js",
       "line": 595
-    },
-    {
-      "kind": "inject",
-      "name": "theme",
-      "file": "packages/dsh-design-system/src/client.js",
-      "line": 273
     },
     {
       "kind": "inject",
@@ -546,20 +491,6 @@
     {
       "kind": "slot",
       "name": "cockpit.page",
-      "file": "packages/dsh-cockpit/client.js",
-      "line": 111,
-      "via": "PAGE_SLOT"
-    },
-    {
-      "kind": "slot",
-      "name": "cockpit.page",
-      "file": "packages/dsh-cockpit/client.js",
-      "line": 264,
-      "via": "PAGE_SLOT"
-    },
-    {
-      "kind": "slot",
-      "name": "cockpit.page",
       "file": "packages/dsh-context-domains/client.js",
       "line": 1813
     },
@@ -592,18 +523,6 @@
       "name": "cockpit.page",
       "file": "packages/dsh-credentials-vaultwarden/client/client.js",
       "line": 1750
-    },
-    {
-      "kind": "slot",
-      "name": "cockpit.page",
-      "file": "packages/dsh-design-system/src/client.js",
-      "line": 303
-    },
-    {
-      "kind": "slot",
-      "name": "cockpit.page",
-      "file": "packages/dsh-design-system/src/client.js",
-      "line": 305
     },
     {
       "kind": "slot",
@@ -703,42 +622,6 @@
     },
     {
       "kind": "slot",
-      "name": "main",
-      "file": "packages/dsh-cockpit/client.js",
-      "line": 251
-    },
-    {
-      "kind": "slot",
-      "name": "main",
-      "file": "packages/dsh-cockpit/client.js",
-      "line": 254
-    },
-    {
-      "kind": "slot",
-      "name": "settings.general.item",
-      "file": "packages/dsh-design-system/src/client.js",
-      "line": 296
-    },
-    {
-      "kind": "slot",
-      "name": "settings.general.item",
-      "file": "packages/dsh-design-system/src/client.js",
-      "line": 298
-    },
-    {
-      "kind": "slot",
-      "name": "settings.section",
-      "file": "packages/dsh-leftpanel/client/client.js",
-      "line": 1559
-    },
-    {
-      "kind": "slot",
-      "name": "settings.section",
-      "file": "packages/dsh-leftpanel/client/client.js",
-      "line": 1560
-    },
-    {
-      "kind": "slot",
       "name": "sidebar.panellist",
       "file": "modules/shell/src/client/cockpit/install.ts",
       "line": 115
@@ -748,32 +631,6 @@
       "name": "sidebar.panellist",
       "file": "modules/shell/src/client/cockpit/install.ts",
       "line": 118
-    },
-    {
-      "kind": "slot",
-      "name": "sidebar.panellist",
-      "file": "packages/dsh-cockpit/client.js",
-      "line": 244
-    },
-    {
-      "kind": "slot",
-      "name": "sidebar.panellist",
-      "file": "packages/dsh-cockpit/client.js",
-      "line": 246
-    },
-    {
-      "kind": "slot",
-      "name": "sidebar.panellist",
-      "file": "packages/dsh-leftpanel/client/client.js",
-      "line": 1294,
-      "via": "SLOT"
-    },
-    {
-      "kind": "slot",
-      "name": "sidebar.panellist",
-      "file": "packages/dsh-leftpanel/client/client.js",
-      "line": 1569,
-      "via": "SLOT"
     },
     {
       "kind": "page",
@@ -800,12 +657,6 @@
       "file": "packages/dsh-credentials-vaultwarden/client/client.js",
       "line": 1751,
       "via": "PANEL_ID"
-    },
-    {
-      "kind": "page",
-      "name": "design-system",
-      "file": "packages/dsh-design-system/src/client.js",
-      "line": 305
     },
     {
       "kind": "page",

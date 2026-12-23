@@ -9,8 +9,8 @@
 
 - 扫描根：`packages/`、`modules/`、`libs/`
 - 不存在的根（跳过）：无
-- 使用处总数：**130**（service 30 · inject 37 · event 13 · slot 40 · page 10）
-- 去重后名字数：**54**（service 16 · inject 12 · event 9 · slot 7 · page 10；按 kind 分别去重，同名跨 kind 各算一次）
+- 使用处总数：**106**（service 30 · inject 28 · event 13 · slot 26 · page 9）
+- 去重后名字数：**50**（service 16 · inject 11 · event 9 · slot 5 · page 9；按 kind 分别去重，同名跨 kind 各算一次）
 
 ## 判定规则
 
@@ -30,10 +30,9 @@
 
 ## 范围
 
-- 排除的路径：`packages/dsh-mobile-plugin`、`packages/dsh-archify-projects/lib`、`packages/dsh-design-system/client`、`packages/dsh-harness/lib`、`packages/dsh-harness/dist`、`**/.git`、`**/.nx`、`**/__tests__`、`**/coverage`、`**/design`、`**/dist`、`**/docs`、`**/locale`、`**/node_modules`、`**/scripts`、`**/skills`、`**/test`、`**/tests`、`**/*.test.*`、`**/*.spec.*`、`**/*.d.ts`
+- 排除的路径：`packages/dsh-mobile-plugin`、`packages/dsh-archify-projects/lib`、`packages/dsh-harness/lib`、`packages/dsh-harness/dist`、`**/.git`、`**/.nx`、`**/__tests__`、`**/coverage`、`**/design`、`**/dist`、`**/docs`、`**/locale`、`**/node_modules`、`**/scripts`、`**/skills`、`**/test`、`**/tests`、`**/*.test.*`、`**/*.spec.*`、`**/*.d.ts`
 - `packages/dsh-mobile-plugin`：不在八个合包目标里（M4 搬走），不进主清单。
 - `packages/dsh-archify-projects/lib`：tsdown 构建产物（其它包的 `lib/` 是手写宿主源码，照扫）。
-- `packages/dsh-design-system/client`：`scripts/build.mjs` 从 `src/client.js` 生成的单文件产物。
 - `packages/dsh-harness/lib`：K6 的 tsdown 构建产物（源码在 src/ 与 modules/，照扫）。
 - `packages/dsh-harness/dist`：K6 的浏览器端构建产物（源码在 src/client/，照扫）。
 - 测试、脚本、技能、文案、设计数据、文档里的接口调用不算插件运行时使用，不扫。
@@ -63,20 +62,19 @@
 
 ## inject（`ctx.inject([...])` 与插件 `inject` 声明）
 
-共 12 个名字、37 处使用：
+共 11 个名字、28 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `connection` | `packages/dsh-context-domains/index.js:15`<br>`packages/dsh-credentials-vaultwarden/lib/http.js:324`<br>`packages/dsh-horon/index.js:1137`<br>`packages/dsh-leftpanel/index.js:57`<br>`packages/dsh-plugin-updater/lib/http.js:56` |
+| `connection` | `packages/dsh-context-domains/index.js:15`<br>`packages/dsh-credentials-vaultwarden/lib/http.js:324`<br>`packages/dsh-horon/index.js:1137`<br>`packages/dsh-plugin-updater/lib/http.js:56` |
 | `credentials` | `packages/dsh-horon/index.js:1204` |
-| `locale` | `packages/dsh-archify-projects/src/client/entry.tsx:20`<br>`packages/dsh-cockpit/client.js:230`<br>`packages/dsh-credentials-vaultwarden/client/client.js:1734`<br>`packages/dsh-design-system/src/client.js:265`<br>`packages/dsh-horon/client.js:3109`<br>`packages/dsh-leftpanel/client/client.js:365`<br>`packages/dsh-plugin-updater/client/client.js:672` |
+| `locale` | `packages/dsh-archify-projects/src/client/entry.tsx:20`<br>`packages/dsh-credentials-vaultwarden/client/client.js:1734`<br>`packages/dsh-horon/client.js:3109`<br>`packages/dsh-plugin-updater/client/client.js:672` |
 | `pluginManager` | `packages/dsh-plugin-updater/index.js:41` |
 | `remote` | `packages/dsh-plugin-updater/client/client.js:672` |
 | `remote.pluginManager` | `packages/dsh-plugin-updater/client/client.js:721` |
-| `skills` | `packages/dsh-design-system/index.js:67`<br>`packages/dsh-horon/index.js:1008` |
-| `slots` | `packages/dsh-archify-projects/src/client/entry.tsx:20`<br>`packages/dsh-cockpit/client.js:230`<br>`packages/dsh-context-domains/client.js:1786`<br>`packages/dsh-credentials-vaultwarden/client/client.js:1734`<br>`packages/dsh-design-system/src/client.js:265`<br>`packages/dsh-horon/client.js:3109`<br>`packages/dsh-leftpanel/client/client.js:365`<br>`packages/dsh-plugin-updater/client/client.js:672` |
+| `skills` | `packages/dsh-horon/index.js:1008` |
+| `slots` | `packages/dsh-archify-projects/src/client/entry.tsx:20`<br>`packages/dsh-context-domains/client.js:1786`<br>`packages/dsh-credentials-vaultwarden/client/client.js:1734`<br>`packages/dsh-horon/client.js:3109`<br>`packages/dsh-plugin-updater/client/client.js:672` |
 | `systemPrompt` | `packages/dsh-horon/harness.js:595` |
-| `theme` | `packages/dsh-design-system/src/client.js:273` |
 | `tools` | `packages/dsh-horon/harness.js:594`<br>`packages/dsh-plugin-updater/index.js:63` |
 | `webServer` | `modules/memory/src/host/index.ts:10`<br>`modules/shell/src/host/index.ts:21`<br>`modules/shell/src/host/leftpanel.ts:17`<br>`packages/dsh-archify-projects/src/host/index.ts:62`<br>`packages/dsh-context-domains/index.js:15`<br>`packages/dsh-harness/src/index.ts:19`<br>`packages/dsh-horon/index.js:1137` |
 
@@ -98,21 +96,19 @@
 
 ## slot（`ctx.slots.inject|register|subscribe|entriesOfSlot('…')`）
 
-共 7 个名字、40 处使用：
+共 5 个名字、26 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `cockpit.page` | `packages/dsh-archify-projects/src/client/entry.tsx:50`<br>`packages/dsh-archify-projects/src/client/entry.tsx:53`<br>`packages/dsh-cockpit/client.js:111`（via `PAGE_SLOT`）<br>`packages/dsh-cockpit/client.js:264`（via `PAGE_SLOT`）<br>`packages/dsh-context-domains/client.js:1813`<br>`packages/dsh-context-domains/client.js:1816`<br>`packages/dsh-context-domains/client.js:1825`<br>`packages/dsh-context-domains/client.js:1828`<br>`packages/dsh-credentials-vaultwarden/client/client.js:1747`<br>`packages/dsh-credentials-vaultwarden/client/client.js:1750`<br>`packages/dsh-design-system/src/client.js:303`<br>`packages/dsh-design-system/src/client.js:305`<br>`packages/dsh-horon/client.js:3114`<br>`packages/dsh-horon/client.js:3117`<br>`packages/dsh-horon/client.js:3128`<br>`packages/dsh-horon/client.js:3131`<br>`packages/dsh-horon/client.js:3142`<br>`packages/dsh-horon/client.js:3145`<br>`packages/dsh-horon/client.js:3156`<br>`packages/dsh-horon/client.js:3159`<br>`packages/dsh-plugin-updater/client/client.js:731`<br>`packages/dsh-plugin-updater/client/client.js:734` |
+| `cockpit.page` | `packages/dsh-archify-projects/src/client/entry.tsx:50`<br>`packages/dsh-archify-projects/src/client/entry.tsx:53`<br>`packages/dsh-context-domains/client.js:1813`<br>`packages/dsh-context-domains/client.js:1816`<br>`packages/dsh-context-domains/client.js:1825`<br>`packages/dsh-context-domains/client.js:1828`<br>`packages/dsh-credentials-vaultwarden/client/client.js:1747`<br>`packages/dsh-credentials-vaultwarden/client/client.js:1750`<br>`packages/dsh-horon/client.js:3114`<br>`packages/dsh-horon/client.js:3117`<br>`packages/dsh-horon/client.js:3128`<br>`packages/dsh-horon/client.js:3131`<br>`packages/dsh-horon/client.js:3142`<br>`packages/dsh-horon/client.js:3145`<br>`packages/dsh-horon/client.js:3156`<br>`packages/dsh-horon/client.js:3159`<br>`packages/dsh-plugin-updater/client/client.js:731`<br>`packages/dsh-plugin-updater/client/client.js:734` |
 | `conversation.hero.options` | `packages/dsh-context-domains/client.js:1790`<br>`packages/dsh-context-domains/client.js:1793` |
 | `conversation.session.header.utilities` | `packages/dsh-context-domains/client.js:1801`<br>`packages/dsh-context-domains/client.js:1804` |
-| `main` | `modules/shell/src/client/cockpit/install.ts:132`<br>`modules/shell/src/client/cockpit/install.ts:135`<br>`packages/dsh-cockpit/client.js:251`<br>`packages/dsh-cockpit/client.js:254` |
-| `settings.general.item` | `packages/dsh-design-system/src/client.js:296`<br>`packages/dsh-design-system/src/client.js:298` |
-| `settings.section` | `packages/dsh-leftpanel/client/client.js:1559`<br>`packages/dsh-leftpanel/client/client.js:1560` |
-| `sidebar.panellist` | `modules/shell/src/client/cockpit/install.ts:115`<br>`modules/shell/src/client/cockpit/install.ts:118`<br>`packages/dsh-cockpit/client.js:244`<br>`packages/dsh-cockpit/client.js:246`<br>`packages/dsh-leftpanel/client/client.js:1294`（via `SLOT`）<br>`packages/dsh-leftpanel/client/client.js:1569`（via `SLOT`） |
+| `main` | `modules/shell/src/client/cockpit/install.ts:132`<br>`modules/shell/src/client/cockpit/install.ts:135` |
+| `sidebar.panellist` | `modules/shell/src/client/cockpit/install.ts:115`<br>`modules/shell/src/client/cockpit/install.ts:118` |
 
 ## page（注册到 `cockpit.page` 的 key）
 
-共 10 个名字、10 处使用：
+共 9 个名字、9 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
@@ -120,7 +116,6 @@
 | `context-domains` | `packages/dsh-context-domains/client.js:1817` |
 | `context-domains-presets` | `packages/dsh-context-domains/client.js:1829` |
 | `credentials-vaultwarden` | `packages/dsh-credentials-vaultwarden/client/client.js:1751`（via `PANEL_ID`） |
-| `design-system` | `packages/dsh-design-system/src/client.js:305` |
 | `dsh-horon` | `packages/dsh-horon/client.js:3118`（via `PANEL_ID`） |
 | `horon-graph` | `packages/dsh-horon/client.js:3132` |
 | `horon-maintenance` | `packages/dsh-horon/client.js:3160` |

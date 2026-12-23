@@ -12,7 +12,7 @@
 不装第三方依赖，不在 pnpm workspace 里（`tools/*` 不进 `pnpm-workspace.yaml`；例外是 `tools/generators`，它是 Nx 本地生成器插件，需要作为 workspace 包）。
 
 ```bash
-pnpm agent:context packages/dsh-cockpit/client.js
+pnpm agent:context modules/shell/src/client/DesignSystemPage.tsx
 pnpm agent:impact  packages/dsh-context-domains/lib/paths.js
 pnpm agent:verify
 pnpm agent:verify --json            # 只打印 JSON，可接 jq
@@ -24,7 +24,7 @@ pnpm agent:verify --json            # 只打印 JSON，可接 jq
 {
   "ok": true,
   "command": "context",
-  "target": "packages/dsh-cockpit/client.js",
+  "target": "modules/shell/src/client/DesignSystemPage.tsx",
   "summary": "一句话结论",
   "items": [{ "kind": "test", "name": "…", "status": "ok", "detail": "…", "data": {} }],
   "errors": [{ "code": "baseline-regression", "gate": "nx-verify", "message": "…" }],
@@ -57,10 +57,13 @@ pnpm agent:verify --json            # 只打印 JSON，可接 jq
 
 ## 口径（别把三件事混在一起）
 
-`packages/dsh-cockpit/client.js` 这个例子最能说明区别：
+`modules/shell/src/client/DesignSystemPage.tsx` 这个例子最能说明区别（SH5 起旧包 `dsh-cockpit`
+已删，外壳的浏览器代码在 `modules/shell`）：
 
-- **importer**：`import` / `require` 解析得到的边。它一个都没有——没有代码 import 它，DSH 直接加载它。
-- **reference**：正文里提到它的文件。两个测试用 `path.join(HERE, '..', '<文件名>')` 读源码，属于这一档。
+- **importer**：`import` / `require` 解析得到的边。它一个都没有——页面组件由装配包
+  `dsh-harness` 的按需块加载器（构建期虚拟模块生成的字面量 `import()`）带起来，不是源码里的静态 import 边。
+- **reference**：正文里提到它的文件。模块自己的测试与 `tools/design/test/extract.test.mjs`
+  用路径提到它，属于这一档。
 - **test**：上面两档里是测试的文件 + 同包同名/同目录的测试文件。
 
 三类匹配强度：
@@ -72,7 +75,7 @@ pnpm agent:verify --json            # 只打印 JSON，可接 jq
 | `basename` | 只提到文件名 | **只在同一 Nx 项目内**采信，跨项目丢弃并计入 `note`（避免把别人的 `client.js` 算进来） |
 
 `agent:context` 的 import 边来自自己的解析器（`lib/imports.mjs`），不是 rg 字面量：
-`'./paths.js'`、`'../lib/paths.js'`、`'@xirizhi/dsh-leftpanel/lib/paths.js'`、TS 里写 `'./x.js'` 指向 `x.ts`
+`'./paths.js'`、`'../lib/paths.js'`、`'@xirizhi/dsh-plugin-updater/lib/http.js'`、TS 里写 `'./x.js'` 指向 `x.ts`
 都会解析到同一个仓库内文件；`node:*`、第三方包、URL 记 external，解析不到记 `unresolved`（带 reason）。
 文本引用优先用 `rg`，机器上没有 rg 时退回 Node 扫同一份文件清单，结果口径一致。
 
@@ -118,19 +121,20 @@ pnpm agent:verify --json            # 只打印 JSON，可接 jq
 `tools/baseline/verify-baseline.json` 读（`rg -n '\b902\b|\b439\b' tools/agent -g '*.mjs'` 无匹配）：
 
 ```bash
-node tools/baseline/record.mjs      # 清 Nx 缓存后真跑八包，把基线更新到当前实际值（约 1–2 分钟，属 K1 地界）
+node tools/baseline/record.mjs      # 清 Nx 缓存后真跑 PACKAGES 里的包，把基线更新到当前实际值（约 1–2 分钟，属主会话地界）
 pnpm agent:verify                   # 此后棘轮才咬得住：删一个测试文件就会红
 ```
 
-> 现状（2026-12-23 检查报告发现）：`verify-baseline.json` 记的还是 **439**，集成后八包实际是
-> **902**（cockpit 15、leftpanel 69、design-system 14、context-domains 83、updater 34、
-> vaultwarden 110、horon 360、archify 217）。按「实际比期望多就通过」的口径，现在整体绿并在
-> `baseline` item 里提示可更新，但只有 archify（217）和 vaultwarden（110）两个包的棘轮真正咬得住。
-> 主会话在 M1 收尾时会把基线重录到 902，之后八个包全部咬得住；在那之前别把「删测试必红」当通用结论。
+> 现状（SH5，2026-12-23）：`tools/baseline/record.mjs` 的 `PACKAGES` 已改成现役 9 个包、
+> `EXPECTED` 合计 **1035**（五个旧包 804：context-domains 83 / horon 360 / updater 34 /
+> vaultwarden 110 / archify 217；`kernel` 104、`dsh-harness` 30、`ui` 13、`mod-shell` 84）——
+> 旧 `dsh-cockpit` 15 / `dsh-leftpanel` 69 / `dsh-design-system` 14 三个包已删除。
+> `verify-baseline.json` 仍是上一轮的 **1133**（含已删的三个项目），由主会话重录；
+> 重录前 `agent:verify` 会因基线里那几个项目在 Nx 里找不到而报缺项/不一致（如实报告，不静默跳过）。
 
 ### 跑哪些包
 
-- 默认：`verify-baseline.json` 里的包（八个旧包）——「每包测试数」的比对范围。范围里的包如果
+- 默认：`verify-baseline.json` 里登记的包——「每包测试数」的比对范围。范围里的包如果
   **没有 `verify` 目标**（`scripts.verify` 被删或改名），直接红 `verify-target-missing`，
   不会退化成一条 `[info] 已跳过`。
 - `--affected --base=<sha> --head=<sha>`：只跑 `nx show projects --affected` 命中的包（CI 的 PR 用）。
@@ -169,7 +173,7 @@ pnpm agent:verify                   # 此后棘轮才咬得住：删一个测试
 ```bash
 pnpm -s nx run agent:agent-verify            # 等价于 pnpm agent:verify
 pnpm -s nx run agent:test                    # 只跑本工具自测（25 条）
-pnpm -s nx run agent:context -- packages/dsh-cockpit/client.js   # 参数用 -- 转发
+pnpm -s nx run agent:context -- modules/shell/src/client/DesignSystemPage.tsx   # 参数用 -- 转发
 ```
 
 `tools/agent/package.json` **不写 `scripts`**：Nx 会把 package.json 的脚本推断成同名 target
@@ -198,11 +202,11 @@ rm packages/dsh-archify-projects/tests/unit/git.test.ts
 node tools/agent/cli.mjs verify; echo "exit=$?"                      # 红
 
 # B. 某个包的 verify 目标消失 → verify-target-missing
-node -e "const f='packages/dsh-leftpanel/package.json';const p=require('./'+f);delete p.scripts.verify;require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
+node -e "const f='packages/dsh-horon/package.json';const p=require('./'+f);delete p.scripts.verify;require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
 node tools/agent/cli.mjs verify; echo "exit=$?"                      # 红
 
 # C. 把某个包 verify 换成空操作（0 个测试）→ verify-empty（不看期望值）
-node -e "const f='packages/dsh-cockpit/package.json';const p=require('./'+f);p.scripts.verify='node -e \"process.exit(0)\"';require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
+node -e "const f='packages/dsh-context-domains/package.json';const p=require('./'+f);p.scripts.verify='node -e \"process.exit(0)\"';require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
 node tools/agent/cli.mjs verify; echo "exit=$?"                      # 红
 
 # D. 把某个测试文件的 test( 全改 test.skip( → tests-skipped（nx 退出码 0，这里仍红）

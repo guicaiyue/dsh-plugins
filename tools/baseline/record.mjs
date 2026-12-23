@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// tools/baseline —— 录制八个旧包的 verify 基线（M1/K1）。
+// tools/baseline —— 录制现役 verify 基线（M1/K1 建；SH5 起旧外壳三包已删，只剩五个旧包 +
+// kernel + dsh-harness + ui + mod-shell）。
 //
 // 做三件事：
 //   1. `pnpm -s nx reset`（清 Nx 缓存，避免读缓存冒充真跑）
-//   2. `pnpm -s nx run-many -t verify -p <八个包> --outputStyle=static`
+//   2. `pnpm -s nx run-many -t verify -p <PACKAGES> --outputStyle=static`
 //   3. 解析每个包的测试计数，写 tools/baseline/verify-baseline.json；
 //      原始输出写到 tools/baseline/verify-run.log（已在 .gitignore 里，不入库）。
 //
@@ -20,9 +21,6 @@ const logPath = path.join(outDir, 'verify-run.log')
 const jsonPath = path.join(outDir, 'verify-baseline.json')
 
 const PACKAGES = [
-  'dsh-cockpit',
-  'dsh-leftpanel',
-  'dsh-design-system',
   'dsh-context-domains',
   'dsh-horon',
   'dsh-plugin-updater',
@@ -51,10 +49,10 @@ const PACKAGES = [
 // 修 activeModules 语义（模块至少一行活跃即活跃）+1 条测试：dsh-harness 17，总计 1137。
 // 删掉 SH3a 重复的宿主测试文件（17 条，SH3 的 15 条已覆盖）：mod-shell 84，总计 1120。
 // SH4 入口收口 + 双来源 + 入口测试 +13：dsh-harness 17→30，总计 1133。
+// SH5（外壳收尾）：删掉旧 dsh-cockpit(15)/dsh-leftpanel(69)/dsh-design-system(14) 三包
+// （外壳改由 modules/shell + libs/ui + dsh-harness 提供），五项之外的数字不变：
+// 总计 1133 - 15 - 69 - 14 = 1035（主会话重录）。
 const EXPECTED = {
-  'dsh-cockpit': 15,
-  'dsh-leftpanel': 69,
-  'dsh-design-system': 14,
   'dsh-context-domains': 83,
   'dsh-horon': 360,
   'dsh-plugin-updater': 34,
@@ -65,7 +63,7 @@ const EXPECTED = {
   ui: 13,
   'mod-shell': 84,
 }
-const EXPECTED_TOTALS = { tests: 1133, passed: 1133, failed: 0, skipped: 0 }
+const EXPECTED_TOTALS = { tests: 1035, passed: 1035, failed: 0, skipped: 0 }
 
 const RESET_COMMAND = 'pnpm -s nx reset'
 const VERIFY_COMMAND = `pnpm -s nx run-many -t verify -p ${PACKAGES.join(',')} --outputStyle=static`

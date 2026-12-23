@@ -46,11 +46,9 @@ const EXCLUDED_DIR_NAMES = new Set([
 // 按路径排除（每条都给理由，写进 dsh-api.md）：
 // - packages/dsh-mobile-plugin：不在八个合包目标里，M4 搬走（见 BLOCKED.md）
 // - packages/dsh-archify-projects/lib：tsdown 构建产物（其它包的 lib/ 是手写宿主源码，要扫）
-// - packages/dsh-design-system/client：scripts/build.mjs 从 src/client.js 生成的单文件产物
 const EXCLUDED_PATH_NOTES = {
   'packages/dsh-mobile-plugin': '不在八个合包目标里（M4 搬走），不进主清单',
   'packages/dsh-archify-projects/lib': 'tsdown 构建产物（其它包的 `lib/` 是手写宿主源码，照扫）',
-  'packages/dsh-design-system/client': '`scripts/build.mjs` 从 `src/client.js` 生成的单文件产物',
   'packages/dsh-harness/lib': 'K6 的 tsdown 构建产物（源码在 src/ 与 modules/，照扫）',
   'packages/dsh-harness/dist': 'K6 的浏览器端构建产物（源码在 src/client/，照扫）',
 }

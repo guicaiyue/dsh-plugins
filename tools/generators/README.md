@@ -82,13 +82,15 @@ pnpm agent:verify
 ## 生成器不代写的东西（故意的）
 
 - **测试数基线** `tools/baseline/verify-baseline.json`：归 K1 / 主会话，用
-  `node tools/baseline/record.mjs` 重录。现在登记 10 个包（八旧包 902 + `kernel` 104 +
-  `dsh-harness` 15），新模块 `mod-<id>` 不在这个棘轮里；详见 `skills/harness/SKILL.md`
-  的「棘轮只咬基线里登记的包」。
+  `node tools/baseline/record.mjs` 重录。SH5 删掉旧外壳三包后，`record.mjs` 的 `PACKAGES`
+  是 9 个包（五个旧包 804 + `kernel` 104 + `dsh-harness` 30 + `ui` 13 + `mod-shell` 84 =
+  1035），新模块 `mod-<id>` 不在这个棘轮里；`verify-baseline.json` 由主会话重录到 1035。
+  详见 `skills/harness/SKILL.md` 的「棘轮只咬基线里登记的包」。
 - **整包页面基线** `packages/dsh-harness/tests/pages/baseline.json`：K13 的 Playwright 测试
-  **装的仍是八个旧插件包**（`start-dsh.mjs` 的 `PACKAGES`），且 `pages.spec.mjs` 要求
-  `page-catalog.mjs` 里有手写条目——生成器加出来的页面**不在**这份基线里，重录要等 M2
-  把模块真正装进驾驶舱。生成器只在收尾提示里点名，不猜数字。
+  SH5 起装的是**现役装配**（`start-dsh.mjs` 的 `PACKAGES` = `dsh-harness` + 五个旧插件；
+  旧 `dsh-cockpit` / `dsh-leftpanel` / `dsh-design-system` 已删除），10 页基线冻结，且
+  `pages.spec.mjs` 要求 `page-catalog.mjs` 里有手写条目——生成器加出来的页面**不在**这份
+  基线里。生成器只在收尾提示里点名，不猜数字。
 - **接口清单** 不由人写：生成器已经代跑 `--write`（见上）。手工改过模块源码后自己跑一次
   `node libs/dsh-api/scripts/inventory.mjs --write`，用 `--check` 验。
 

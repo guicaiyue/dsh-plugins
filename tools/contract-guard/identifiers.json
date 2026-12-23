@@ -31,7 +31,7 @@
       ".git"
     ],
     "excludeFiles": [
-      "packages/dsh-design-system/client/client.js"
+      "libs/ui/src/generated/design-data.ts"
     ]
   },
   "immutable": [
@@ -40,13 +40,13 @@
       "value": "/api/left-panel/state",
       "kind": "http-route",
       "source": {
-        "file": "packages/dsh-leftpanel/index.js",
-        "line": 36
+        "file": "modules/shell/src/host/leftpanel-state.ts",
+        "line": 34
       },
       "match": "['\"]/api/left-panel/state['\"]",
       "immutable": true,
       "why": "左栏状态 Host 路由；浏览器半部读写与已安装页面都打这个路径，改前缀会让现有客户端请求 404。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；运行时证据 docs/dsh-0.3-compat.md:29（GET 200）。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；路由注册见 modules/shell/src/host/leftpanel.ts（SH5 起旧 dsh-leftpanel 已删，宿主半边在 modules/shell）。"
     },
     {
       "id": "route.context-domains.prefix",
@@ -118,13 +118,13 @@
       "value": "$DSH_HOME/left-panel.json",
       "kind": "data-path",
       "source": {
-        "file": "packages/dsh-leftpanel/index.js",
-        "line": 128
+        "file": "modules/shell/src/host/leftpanel-state.ts",
+        "line": 78
       },
       "match": "join\\(homeDir,\\s*'left-panel\\.json'\\)",
       "immutable": true,
       "why": "左栏隐藏集与集合状态的唯一持久化文件；改名后已有用户升级会读不到原来的左栏配置。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；DSH_HOME 解析规则见 packages/dsh-leftpanel/index.js:225-231。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；文件名见 modules/shell/src/host/leftpanel-state.ts:78（SH5 起旧 dsh-leftpanel 已删）。"
     },
     {
       "id": "data.context-domains.dir",
@@ -209,52 +209,52 @@
       "value": "dsh-cockpit:active",
       "kind": "localstorage-key",
       "source": {
-        "file": "packages/dsh-cockpit/client.js",
-        "line": 28
+        "file": "modules/shell/src/client/cockpit/constants.ts",
+        "line": 20
       },
       "match": "['\"]dsh-cockpit:active['\"]",
       "immutable": true,
       "why": "驾驶舱当前标签页的浏览器持久化键；改名会让用户已选页面重置。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；读写见 packages/dsh-cockpit/client.js:123 与 131。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；常量见 modules/shell/src/client/cockpit/constants.ts:20，读写见 modules/shell/src/client/cockpit/CockpitPanel.tsx（SH5 起旧 dsh-cockpit 已删）。"
     },
     {
       "id": "storage.left-panel.hidden",
       "value": "dsh-leftpanel:hidden",
       "kind": "localstorage-key",
       "source": {
-        "file": "packages/dsh-leftpanel/client/client.js",
-        "line": 55
+        "file": "modules/shell/src/client/leftpanel/constants.ts",
+        "line": 24
       },
       "match": "['\"]dsh-leftpanel:hidden['\"]",
       "immutable": true,
       "why": "左栏隐藏项的首屏镜像 localStorage 键；改名会让首屏隐藏集回退/闪烁。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；读写见 packages/dsh-leftpanel/client/client.js:441 与 468。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；常量见 modules/shell/src/client/leftpanel/constants.ts:24，首屏镜像读写见 modules/shell/src/client/leftpanel/mirror.ts（SH5 起旧 dsh-leftpanel 已删）。"
     },
     {
       "id": "storage.left-panel.collection",
       "value": "dsh-leftpanel:collection",
       "kind": "localstorage-key",
       "source": {
-        "file": "packages/dsh-leftpanel/client/client.js",
-        "line": 69
+        "file": "modules/shell/src/client/leftpanel/constants.ts",
+        "line": 27
       },
       "match": "['\"]dsh-leftpanel:collection['\"]",
       "immutable": true,
       "why": "左栏集合模式的首屏镜像 localStorage 键；改名会让用户收纳设置丢失。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；读写见 packages/dsh-leftpanel/client/client.js:450 与 459。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；常量见 modules/shell/src/client/leftpanel/constants.ts:27，首屏镜像读写见 modules/shell/src/client/leftpanel/mirror.ts（SH5 起旧 dsh-leftpanel 已删）。"
     },
     {
       "id": "storage.design-system.design",
       "value": "dsh-design-system:design",
       "kind": "localstorage-key",
       "source": {
-        "file": "packages/dsh-design-system/src/client.js",
-        "line": 20
+        "file": "libs/ui/src/store.ts",
+        "line": 17
       },
       "match": "['\"]dsh-design-system:design['\"]",
       "immutable": true,
       "why": "设计系统当前主题的浏览器持久化键；改名会让用户已选主题重置。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；读写见 packages/dsh-design-system/src/client.js:113 与 156（client/client.js 为构建产物）。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；读写见 libs/ui/src/store.ts 的 DESIGN_STORAGE_KEY（SH5 起旧 dsh-design-system 已删，设计数据在 libs/ui）。"
     },
     {
       "id": "storage.horon.theme",
@@ -326,13 +326,13 @@
       "value": "design-system",
       "kind": "cockpit-page-key",
       "source": {
-        "file": "packages/dsh-design-system/src/client.js",
-        "line": 305
+        "file": "modules/shell/module.json",
+        "line": 22
       },
       "match": "['\"]design-system['\"]",
       "immutable": true,
       "why": "驾驶舱页面 key；dsh-cockpit:active 记录它，改名会让已选标签与指向该页的链接失效。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；注册见 cockpit.page 同行。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；页面登记见 modules/shell/module.json 的 pages（key design-system，order 5），组件 modules/shell/src/client/DesignSystemPage.tsx（SH5 起旧 dsh-design-system 已删）。"
     },
     {
       "id": "cockpit.page.context-domains",
@@ -456,13 +456,13 @@
       "value": "cockpit",
       "kind": "sidebar-panel-id",
       "source": {
-        "file": "packages/dsh-cockpit/client.js",
-        "line": 26
+        "file": "modules/shell/src/client/cockpit/constants.ts",
+        "line": 14
       },
       "match": "['\"]cockpit['\"]",
       "immutable": true,
       "why": "侧栏面板 id；left-panel.json 的隐藏集与集合 selectedId 用它，改名会让用户的隐藏/收纳状态对不上。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；sidebar.panellist 与 main 注册见 packages/dsh-cockpit/client.js:246、255。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；sidebar.panellist 与 main 注册见 modules/shell/src/client/cockpit/install.ts（SH5 起旧 dsh-cockpit 已删）。"
     },
     {
       "id": "skill.horon-cli",
@@ -495,13 +495,13 @@
       "value": "dsh-design",
       "kind": "skill-name",
       "source": {
-        "file": "packages/dsh-design-system/skills/dsh-design/SKILL.md",
+        "file": "modules/shell/skills/dsh-design/SKILL.md",
         "line": 2
       },
       "match": "^name:\\s*dsh-design\\s*$",
       "immutable": true,
       "why": "对外 skill 名；设计系统 skill 按名加载，改名会让已有引用失效。",
-      "verification": "contract-guard: check.mjs 校验 SKILL.md frontmatter 行并全仓扫描；provider 注册见 packages/dsh-design-system/index.js:46。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；skill provider 注册见 modules/shell/src/host/skill.ts（SH5 起旧 dsh-design-system 已删）。"
     },
     {
       "id": "skill.archify",
@@ -575,39 +575,39 @@
       "value": "@xirizhi/dsh-leftpanel",
       "kind": "npm-package-name",
       "source": {
-        "file": "packages/dsh-leftpanel/package.json",
+        "file": "packages/dsh-harness/package.json",
         "line": 2
       },
       "match": "['\"]@xirizhi/dsh-leftpanel['\"]",
       "immutable": false,
       "why": "合包后由 dsh-harness 统一安装入口，包名允许变更；包内对外标识见不可变组。",
-      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。"
+      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。SH5 起旧包已删除，安装入口由 dsh-harness 提供。"
     },
     {
       "id": "package.dsh-cockpit",
       "value": "dsh-cockpit",
       "kind": "npm-package-name",
       "source": {
-        "file": "packages/dsh-cockpit/package.json",
+        "file": "packages/dsh-harness/package.json",
         "line": 2
       },
       "match": "['\"]dsh-cockpit['\"]",
       "immutable": false,
       "why": "合包后由 dsh-harness 统一安装入口，包名允许变更；侧栏面板 id cockpit 在不可变组。",
-      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。"
+      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。SH5 起旧包已删除，安装入口由 dsh-harness 提供。"
     },
     {
       "id": "package.dsh-design-system",
       "value": "dsh-design-system",
       "kind": "npm-package-name",
       "source": {
-        "file": "packages/dsh-design-system/package.json",
+        "file": "packages/dsh-harness/package.json",
         "line": 2
       },
       "match": "['\"]dsh-design-system['\"]",
       "immutable": false,
       "why": "合包后由 dsh-harness 统一安装入口，包名允许变更；对外 skill 名 dsh-design 在不可变组。",
-      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。"
+      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。SH5 起旧包已删除，安装入口由 dsh-harness 提供。"
     },
     {
       "id": "package.dsh-context-domains",
@@ -679,52 +679,52 @@
       "value": "data-dsh-leftpanel-hidden",
       "kind": "dom-attribute",
       "source": {
-        "file": "packages/dsh-leftpanel/client/client.js",
-        "line": 57
+        "file": "modules/shell/src/client/leftpanel/constants.ts",
+        "line": 30
       },
       "match": "['\"]data-dsh-leftpanel-hidden['\"]",
       "immutable": false,
       "why": "插件内部 DOM/CSS 钩子，不是用户数据或对外 API，允许随实现调整。",
-      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。"
+      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。属性常量见 modules/shell/src/client/leftpanel/constants.ts:30（SH5 起旧 dsh-leftpanel 已删）。"
     },
     {
       "id": "dom.design-system.root-attr",
       "value": "data-dsh-design-system",
       "kind": "dom-attribute",
       "source": {
-        "file": "packages/dsh-design-system/src/client.js",
-        "line": 184
+        "file": "modules/shell/src/client/DesignSystemPage.tsx",
+        "line": 51
       },
       "match": "['\"]data-dsh-design-system['\"]",
       "immutable": false,
       "why": "插件内部 DOM/CSS 钩子，不是用户数据或对外 API，允许随实现调整。",
-      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。"
+      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。作用域样式见 modules/shell/src/client/DesignSystemPage.tsx（SH5 起旧 dsh-design-system 已删）。"
     },
     {
       "id": "settings.left-panel.section",
       "value": "left-panel",
       "kind": "settings-section-id",
       "source": {
-        "file": "packages/dsh-leftpanel/client/client.js",
-        "line": 53
+        "file": "modules/shell/src/client/leftpanel/constants.ts",
+        "line": 20
       },
       "match": "['\"]left-panel['\"]",
       "immutable": false,
       "why": "设置页内部 section id，不是持久化用户数据，允许随 UI 重构调整。",
-      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。"
+      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。section id 常量见 modules/shell/src/client/leftpanel/constants.ts:20，注册见 mount.ts（SH5 起旧 dsh-leftpanel 已删）。"
     },
     {
       "id": "settings.design-system.theme-item",
       "value": "dsh-design-theme",
       "kind": "settings-item-id",
       "source": {
-        "file": "packages/dsh-design-system/src/client.js",
-        "line": 298
+        "file": "modules/shell/src/client/DesignSystemPage.tsx",
+        "line": 108
       },
       "match": "['\"]dsh-design-theme['\"]",
       "immutable": false,
       "why": "设置页内部 item id，不是持久化用户数据，允许随 UI 重构调整。",
-      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。"
+      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。SH5 起外观主题切换从 DSH 设置页搬到驾驶舱「设计系统」页的页头，旧 settings 项 id dsh-design-theme 不再存在。"
     },
     {
       "id": "skill-provider.horon",
@@ -744,13 +744,13 @@
       "value": "dsh-design-system",
       "kind": "skill-provider-name",
       "source": {
-        "file": "packages/dsh-design-system/index.js",
-        "line": 18
+        "file": "modules/shell/src/host/skill.ts",
+        "line": 21
       },
       "match": "['\"]dsh-design-system['\"]",
       "immutable": false,
       "why": "skill provider 注册名是内部寻址，允许随合包调整；对外 skill 名在不可变组。",
-      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。"
+      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。SH5 起 provider 名改为 modules/shell/src/host/skill.ts 的 SKILL_PROVIDER（harness-shell）。"
     }
   ],
   "m4Relocate": [
