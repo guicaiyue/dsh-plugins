@@ -9,7 +9,7 @@
 
 - 扫描根：`packages/`、`modules/`、`libs/`
 - 不存在的根（跳过）：无
-- 使用处总数：**123**（service 27 · inject 37 · event 13 · slot 36 · page 10）
+- 使用处总数：**127**（service 27 · inject 37 · event 13 · slot 40 · page 10）
 - 去重后名字数：**51**（service 13 · inject 12 · event 9 · slot 7 · page 10；按 kind 分别去重，同名跨 kind 各算一次）
 
 ## 判定规则
@@ -95,17 +95,17 @@
 
 ## slot（`ctx.slots.inject|register|subscribe|entriesOfSlot('…')`）
 
-共 7 个名字、36 处使用：
+共 7 个名字、40 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
 | `cockpit.page` | `packages/dsh-archify-projects/src/client/entry.tsx:50`<br>`packages/dsh-archify-projects/src/client/entry.tsx:53`<br>`packages/dsh-cockpit/client.js:111`（via `PAGE_SLOT`）<br>`packages/dsh-cockpit/client.js:264`（via `PAGE_SLOT`）<br>`packages/dsh-context-domains/client.js:1813`<br>`packages/dsh-context-domains/client.js:1816`<br>`packages/dsh-context-domains/client.js:1825`<br>`packages/dsh-context-domains/client.js:1828`<br>`packages/dsh-credentials-vaultwarden/client/client.js:1747`<br>`packages/dsh-credentials-vaultwarden/client/client.js:1750`<br>`packages/dsh-design-system/src/client.js:303`<br>`packages/dsh-design-system/src/client.js:305`<br>`packages/dsh-horon/client.js:3114`<br>`packages/dsh-horon/client.js:3117`<br>`packages/dsh-horon/client.js:3128`<br>`packages/dsh-horon/client.js:3131`<br>`packages/dsh-horon/client.js:3142`<br>`packages/dsh-horon/client.js:3145`<br>`packages/dsh-horon/client.js:3156`<br>`packages/dsh-horon/client.js:3159`<br>`packages/dsh-plugin-updater/client/client.js:731`<br>`packages/dsh-plugin-updater/client/client.js:734` |
 | `conversation.hero.options` | `packages/dsh-context-domains/client.js:1790`<br>`packages/dsh-context-domains/client.js:1793` |
 | `conversation.session.header.utilities` | `packages/dsh-context-domains/client.js:1801`<br>`packages/dsh-context-domains/client.js:1804` |
-| `main` | `packages/dsh-cockpit/client.js:251`<br>`packages/dsh-cockpit/client.js:254` |
+| `main` | `modules/shell/src/client/cockpit/install.ts:132`<br>`modules/shell/src/client/cockpit/install.ts:135`<br>`packages/dsh-cockpit/client.js:251`<br>`packages/dsh-cockpit/client.js:254` |
 | `settings.general.item` | `packages/dsh-design-system/src/client.js:296`<br>`packages/dsh-design-system/src/client.js:298` |
 | `settings.section` | `packages/dsh-leftpanel/client/client.js:1559`<br>`packages/dsh-leftpanel/client/client.js:1560` |
-| `sidebar.panellist` | `packages/dsh-cockpit/client.js:244`<br>`packages/dsh-cockpit/client.js:246`<br>`packages/dsh-leftpanel/client/client.js:1294`（via `SLOT`）<br>`packages/dsh-leftpanel/client/client.js:1569`（via `SLOT`） |
+| `sidebar.panellist` | `modules/shell/src/client/cockpit/install.ts:115`<br>`modules/shell/src/client/cockpit/install.ts:118`<br>`packages/dsh-cockpit/client.js:244`<br>`packages/dsh-cockpit/client.js:246`<br>`packages/dsh-leftpanel/client/client.js:1294`（via `SLOT`）<br>`packages/dsh-leftpanel/client/client.js:1569`（via `SLOT`） |
 
 ## page（注册到 `cockpit.page` 的 key）
 

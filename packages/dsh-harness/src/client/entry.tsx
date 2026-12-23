@@ -13,6 +13,7 @@
 import { useEffect, useState } from 'react'
 import type { ComponentType } from 'react'
 import { CLIENT_INJECT, MODULES, REGISTRY_PATH } from '../generated/modules'
+import { moduleClients } from 'virtual:harness-client-modules'
 import { pageLoaders } from 'virtual:harness-client-pages'
 
 export const name = 'dsh-harness'
@@ -95,6 +96,12 @@ function readActiveModules(payload: RegistryPayload): Set<string> {
 
 export function apply(ctx: ClientContext): void {
   let disposed = false
+  // 模块的非页面浏览器贡献（外壳模块的驾驶舱：侧栏入口 + `main` 面板 + 模块清单驱动的标签栏）。
+  // 它先声明 `cockpit.page` 子插槽，下面登记的页面才有地方落；`ctx.slots.inject` 会等插槽出现。
+  for (const module of MODULES) {
+    const client = moduleClients[module.id]
+    if (typeof client?.install === 'function') client.install(ctx)
+  }
   ctx.effect(() => {
     const abort = new AbortController()
     fetch(REGISTRY_PATH, {

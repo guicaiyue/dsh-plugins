@@ -31,12 +31,12 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 123,
+    "total": 127,
     "counts": {
       "service": 27,
       "inject": 37,
       "event": 13,
-      "slot": 36,
+      "slot": 40,
       "page": 10
     }
   },
@@ -674,6 +674,18 @@
     {
       "kind": "slot",
       "name": "main",
+      "file": "modules/shell/src/client/cockpit/install.ts",
+      "line": 132
+    },
+    {
+      "kind": "slot",
+      "name": "main",
+      "file": "modules/shell/src/client/cockpit/install.ts",
+      "line": 135
+    },
+    {
+      "kind": "slot",
+      "name": "main",
       "file": "packages/dsh-cockpit/client.js",
       "line": 251
     },
@@ -706,6 +718,18 @@
       "name": "settings.section",
       "file": "packages/dsh-leftpanel/client/client.js",
       "line": 1560
+    },
+    {
+      "kind": "slot",
+      "name": "sidebar.panellist",
+      "file": "modules/shell/src/client/cockpit/install.ts",
+      "line": 115
+    },
+    {
+      "kind": "slot",
+      "name": "sidebar.panellist",
+      "file": "modules/shell/src/client/cockpit/install.ts",
+      "line": 118
     },
     {
       "kind": "slot",

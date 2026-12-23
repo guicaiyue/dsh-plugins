@@ -1,0 +1,17 @@
+{
+  "tabs": [
+    "设计系统",
+    "Memory"
+  ],
+  "expected": [
+    "设计系统",
+    "Memory"
+  ],
+  "dsgText": "设计系统\n\n规范定「有什么」，设计定「长什么样」。页面根元素加 .dsh-ds 就继承当前设计；这里陈列颜色角色、阶梯、组件与三套设计。\n\n外观主题\n直接选择一套主题；选择写入 dsh-design-system:design\n冷雾\n冷灰蓝、直角利落\n纸本\n暖纸色、大圆角\n暖石墨\n暖中性、磨砂\n✓\n当前主题：暖石墨 · 浅色 · 深浅色跟随 DSH 主题\n颜色角色\n\n只用这些角色上色；括号里是用途。\n\n--bg\n会话画布 / 页面底色\n--bg-sidebar\n两侧栏（下沉）\n--bg-elev\n浮起的卡片\n--bg-input\n输入框底色\n--bg-menu\n菜单、气泡、对话框\n--bg-hover\n悬停底色\n--bg-active\n按下 / 当前项底色\n--border\n常规分隔线、描边\n--border-strong\n强调描边、输入框边框\n--text\n正文\n--text-2\n次要文",
+  "memoryText": "Memory 模块（M1 空壳）\n\n宿主行 dsh-harness/memory 与页面已装配；真实内容在 M2 迁入。\n\n点击计数：0",
+  "chunks": [
+    "/plugins/dsh-harness/client.DesignSystemPage.js",
+    "/plugins/dsh-harness/client.MemoryPage.js"
+  ],
+  "errors": []
+}
