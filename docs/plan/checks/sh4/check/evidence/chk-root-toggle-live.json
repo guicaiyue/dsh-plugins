@@ -1,0 +1,17 @@
+{
+  "liveOff": {
+    "cockpitRoots": 0,
+    "cockpitStyles": 0,
+    "leftpanelStyles": 0,
+    "sidebarCockpit": 0
+  },
+  "liveBack": {
+    "cockpitRoots": 0,
+    "cockpitStyles": 1,
+    "leftpanelStyles": 1,
+    "sidebarCockpit": 1,
+    "tabs": []
+  },
+  "errors": [],
+  "warnings": []
+}

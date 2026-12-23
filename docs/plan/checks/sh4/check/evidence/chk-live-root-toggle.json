@@ -1,0 +1,32 @@
+{
+  "beforeTabs": [
+    "设计系统",
+    "Memory"
+  ],
+  "liveOff": {
+    "cockpitRoots": 0,
+    "cockpitStyles": 0,
+    "leftpanelStyles": 0,
+    "sidebarButtons": 0,
+    "tabs": []
+  },
+  "afterOn": {
+    "cockpitRoots": 0,
+    "cockpitStyles": 1,
+    "leftpanelStyles": 1,
+    "sidebarButtons": 1,
+    "tabs": []
+  },
+  "afterClick": {
+    "cockpitRoots": 1,
+    "cockpitStyles": 1,
+    "leftpanelStyles": 1,
+    "sidebarButtons": 1,
+    "tabs": [
+      "设计系统",
+      "Memory"
+    ]
+  },
+  "clicked": "驾驶舱",
+  "errors": []
+}

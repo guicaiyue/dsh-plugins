@@ -1,0 +1,13 @@
+{
+  "tabs": [
+    "设计系统",
+    "Memory"
+  ],
+  "counts": {
+    "cockpitStyles": 1,
+    "leftpanelStyles": 1,
+    "cockpitRoots": 1,
+    "sidebarCockpit": 1
+  },
+  "errors": []
+}

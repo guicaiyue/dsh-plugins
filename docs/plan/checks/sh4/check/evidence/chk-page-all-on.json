@@ -1,0 +1,16 @@
+{
+  "tabs": [
+    "设计系统",
+    "Memory"
+  ],
+  "expected": [
+    "设计系统",
+    "Memory"
+  ],
+  "chunks": [
+    "/plugins/dsh-harness/client.DesignSystemPage.js",
+    "/plugins/dsh-harness/client.MemoryPage.js"
+  ],
+  "warnings": [],
+  "errors": []
+}
