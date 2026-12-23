@@ -1,0 +1,305 @@
+// agent:verify —— 一条命令跑完所有门禁，并把结果写成同一种 JSON 加可读摘要。
+//
+// 门禁（顺序 = 由便宜到贵，先挂就早挂）：
+//   1. agent:selftest            —— 本工具的汇总解析器自测（node --test）
+//   2. workspace-tools:boundaries —— 模块边界 + workspace: 协议
+//   3. workspace-tools:dsh-compat —— 插件引擎版本与已移除 API
+//   4. workspace-tools:selftest   —— M1 工具链自检（tsc / eslint / ast-grep / playwright / ts-morph）
+//   5. workspace-tools:mobile-runtime —— 移动端 runtime 清单
+//   6. contract-guard:verify      —— 对外标识契约
+//   7. nx-verify                  —— `nx run-many -t verify`，真解析每包测试计数并与基线比
+//
+// 基线规矩（写进 README）：实际 < 基线期望 → 失败；实际 > 期望 → 通过并提示「基线可更新」。
+import { spawnSync } from 'node:child_process'
+import { ROOT } from './repo.mjs'
+import { loadVerifyBaseline } from './projects.mjs'
+import { parseVerifyOutput, compareWithBaseline } from './summary.mjs'
+import { addError, createResult, finalize, item } from './result.mjs'
+
+const GATE_TIMEOUT_MS = 30 * 60 * 1000
+
+function run(command, args, options = {}) {
+  const startedAt = Date.now()
+  const result = spawnSync(command, args, {
+    cwd: options.cwd ?? ROOT,
+    encoding: 'utf8',
+    maxBuffer: 256 * 1024 * 1024,
+    timeout: options.timeout ?? GATE_TIMEOUT_MS,
+    env: process.env,
+  })
+  return {
+    status: result.error ? -1 : (result.status ?? -1),
+    stdout: result.stdout ?? '',
+    stderr: result.stderr ?? '',
+    error: result.error ?? null,
+    durationMs: Date.now() - startedAt,
+  }
+}
+
+function tail(text, maxLines = 25) {
+  const lines = String(text ?? '')
+    .replace(/\u001b\[[0-9;]*m/g, '')
+    .trimEnd()
+    .split(/\r?\n/)
+  return lines.slice(Math.max(0, lines.length - maxLines)).join('\n')
+}
+
+export function projectsWithVerifyTarget() {
+  const result = run('pnpm', ['-s', 'nx', 'show', 'projects', '--with-target', 'verify'], {
+    timeout: 180_000,
+  })
+  if (result.status !== 0) return []
+  return result.stdout
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !line.startsWith('>'))
+}
+
+export function affectedProjects(base, head) {
+  const args = ['-s', 'nx', 'show', 'projects', '--affected']
+  if (base) args.push(`--base=${base}`)
+  if (head) args.push(`--head=${head}`)
+  const result = run('pnpm', args, { timeout: 180_000 })
+  if (result.status !== 0) return null
+  return result.stdout
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !line.startsWith('>'))
+}
+
+function runGate(result, gate) {
+  const startedAt = Date.now()
+  const command = gate.command ?? 'pnpm'
+  const args = gate.args ?? ['-s', 'nx', 'run', gate.target]
+  const runResult = run(command, args, { cwd: gate.cwd ?? ROOT })
+  const durationMs = Date.now() - startedAt
+  const ok = runResult.status === 0
+  item(result, 'gate', gate.name, {
+    status: ok ? 'ok' : 'fail',
+    detail: `${ok ? 'exit=0' : `exit=${runResult.status}`} · ${(durationMs / 1000).toFixed(1)}s${gate.detailSuffix ? ` · ${gate.detailSuffix}` : ''}`,
+    data: {
+      command: [command, ...args].join(' '),
+      exitCode: runResult.status,
+      durationMs,
+      outputTail: ok ? null : tail(`${runResult.stdout}\n${runResult.stderr}`),
+    },
+  })
+  if (!ok) {
+    addError(result, 'gate-failed', `${gate.name} 未通过（exit=${runResult.status}）`, {
+      gate: gate.name,
+      outputTail: tail(`${runResult.stdout}\n${runResult.stderr}`, 20),
+    })
+  }
+  return { ok, runResult, durationMs }
+}
+
+/** 本工具的解析器自测：真跑 node --test，并要求 tests>0 / fail=0 / skip=0 */
+function runAgentSelftestGate(result) {
+  const startedAt = Date.now()
+  const runResult = run('node', ['--test'], { cwd: `${ROOT}/tools/agent` })
+  const durationMs = Date.now() - startedAt
+  const parsed = parseVerifyOutput(
+    // 把 node --test 的输出包成 nx 分块的样子，复用同一套解析
+    `> nx run agent:selftest\n${runResult.stdout}\n${runResult.stderr}`,
+  )
+  const counts = Object.values(parsed.projects)[0] ?? {
+    tests: 0,
+    passed: 0,
+    failed: 0,
+    skipped: 0,
+    todo: 0,
+    cancelled: 0,
+  }
+  const ok =
+    runResult.status === 0 &&
+    counts.tests > 0 &&
+    counts.failed === 0 &&
+    counts.skipped === 0 &&
+    counts.todo === 0
+  item(result, 'gate', 'agent:selftest', {
+    status: ok ? 'ok' : 'fail',
+    detail: `exit=${runResult.status} · tests=${counts.tests} fail=${counts.failed} skipped=${counts.skipped} · ${(durationMs / 1000).toFixed(1)}s`,
+    data: { command: 'node --test（cwd=tools/agent）', exitCode: runResult.status, durationMs, counts },
+  })
+  if (!ok) {
+    addError(
+      result,
+      'gate-failed',
+      `agent:selftest 未通过（exit=${runResult.status}，tests=${counts.tests}，fail=${counts.failed}，skipped=${counts.skipped}）`,
+      { gate: 'agent:selftest', outputTail: tail(`${runResult.stdout}\n${runResult.stderr}`, 20) },
+    )
+  }
+  return ok
+}
+
+const SIMPLE_GATES = [
+  { name: 'workspace-tools:boundaries', target: 'workspace-tools:boundaries' },
+  { name: 'workspace-tools:dsh-compat', target: 'workspace-tools:dsh-compat' },
+  { name: 'workspace-tools:selftest', target: 'workspace-tools:selftest' },
+  { name: 'workspace-tools:mobile-runtime', target: 'workspace-tools:mobile-runtime' },
+  { name: 'contract-guard:verify', target: 'contract-guard:verify' },
+]
+
+function runNxVerifyGate(result, options) {
+  const baseline = loadVerifyBaseline()
+  const allVerifyProjects = projectsWithVerifyTarget()
+  let scope = baseline?.packageOrder?.length ? [...baseline.packageOrder] : [...allVerifyProjects]
+  if (options.allProjects) scope = [...allVerifyProjects]
+  // contract-guard 有自己的门禁，不在这里重复跑
+  scope = scope.filter((name) => name !== 'contract-guard')
+  if (allVerifyProjects.length > 0) {
+    const missing = scope.filter((name) => !allVerifyProjects.includes(name))
+    if (missing.length > 0) {
+      item(result, 'gate', 'nx-verify', {
+        status: 'info',
+        detail: `这些包没有 verify target，已跳过：${missing.join(', ')}`,
+      })
+    }
+    scope = scope.filter((name) => allVerifyProjects.includes(name))
+  }
+
+  if (options.affected) {
+    const affected = affectedProjects(options.base, options.head)
+    if (affected === null) {
+      item(result, 'gate', 'nx-verify', {
+        status: 'fail',
+        detail: 'nx show projects --affected 失败，无法确定受影响范围',
+      })
+      addError(result, 'gate-failed', 'nx-verify 未能算出受影响范围', { gate: 'nx-verify' })
+      return
+    }
+    const before = scope.length
+    scope = scope.filter((name) => affected.includes(name))
+    item(result, 'gate', 'nx-verify', {
+      status: 'info',
+      detail: `affected 模式：${affected.length} 个受影响项目，其中 ${scope.length}/${before} 个在验证范围内`,
+      data: { affected },
+    })
+    if (scope.length === 0) {
+      item(result, 'gate', 'nx-verify', {
+        status: 'skip',
+        detail: '受影响范围为空，跳过 nx 验证（其余门禁照常跑）',
+      })
+      return
+    }
+  }
+
+  if (scope.length === 0) {
+    item(result, 'gate', 'nx-verify', { status: 'skip', detail: '没有可跑的包' })
+    return
+  }
+
+  const args = [
+    '-s',
+    'nx',
+    'run-many',
+    '-t',
+    'verify',
+    '-p',
+    scope.join(','),
+    '--outputStyle=static',
+  ]
+  const startedAt = Date.now()
+  const runResult = run('pnpm', args)
+  const durationMs = Date.now() - startedAt
+  const parsed = parseVerifyOutput(`${runResult.stdout}\n${runResult.stderr}`)
+  const comparison = compareWithBaseline(parsed, baseline, { scope })
+
+  const gateOk = runResult.status === 0 && comparison.errors.length === 0
+  item(result, 'gate', 'nx-verify', {
+    status: gateOk ? 'ok' : 'fail',
+    detail: `exit=${runResult.status} · ${scope.length} 个包 · ${comparison.totals.tests} tests / ${comparison.totals.failed} fail / ${comparison.totals.skipped} skip / ${comparison.totals.todo} todo / ${comparison.totals.cancelled} cancelled · ${(durationMs / 1000).toFixed(1)}s`,
+    data: {
+      command: `pnpm ${args.join(' ')}`,
+      exitCode: runResult.status,
+      durationMs,
+      scope,
+      totals: comparison.totals,
+      cache: parsed.cache,
+      cacheReplay: parsed.cacheReplay,
+      successLine: parsed.success,
+      failedTasks: parsed.failedTasks,
+    },
+  })
+
+  for (const pkg of comparison.packages) {
+    const detailParts = [`tests=${pkg.tests}`]
+    if (pkg.expected === null) detailParts.push('基线无此包')
+    else if (pkg.delta === 0) detailParts.push(`基线 ${pkg.expected}`)
+    else if (pkg.delta > 0) detailParts.push(`基线 ${pkg.expected}，+${pkg.delta}（基线可更新）`)
+    else detailParts.push(`基线 ${pkg.expected}，${pkg.delta}（掉了）`)
+    if (pkg.failed > 0) detailParts.push(`fail=${pkg.failed}`)
+    if (pkg.skipped > 0) detailParts.push(`skipped=${pkg.skipped}`)
+    item(result, 'package', pkg.name, {
+      status: pkg.status,
+      detail: detailParts.join(' · '),
+      data: pkg,
+    })
+  }
+
+  for (const error of comparison.errors) {
+    addError(result, error.code, error.message, { gate: error.gate })
+  }
+  if (runResult.status !== 0 && comparison.errors.length === 0) {
+    addError(result, 'nx-exit', `nx run-many 退出码 ${runResult.status}（没有解析到具体测试计数问题，见 outputTail）`, {
+      gate: 'nx-verify',
+      outputTail: tail(`${runResult.stdout}\n${runResult.stderr}`, 30),
+    })
+  }
+  if (baseline && comparison.baselineUpdateable.length > 0) {
+    const recordedTotal = baseline.expectedTotals?.tests ?? null
+    const detailParts = [
+      `当前实际合计 ${comparison.totals.tests}`,
+      recordedTotal === null ? null : `基线文件记的是 ${recordedTotal}`,
+      `${comparison.baselineUpdateable.length} 个包实际数大于基线（${comparison.baselineUpdateable
+        .map((entry) => `${entry.name} ${entry.expected}→${entry.actual}`)
+        .join('、')}）`,
+      '数字只许长不许退：比基线多即通过，基线 JSON 可另行重录（node tools/baseline/record.mjs，归 K1 地界）',
+    ].filter(Boolean)
+    item(result, 'baseline', baseline.file, { status: 'info', detail: detailParts.join(' · ') })
+  } else if (baseline) {
+    item(result, 'baseline', baseline.file, {
+      status: 'ok',
+      detail: `每个包的测试数都与基线一致（录制于 ${baseline.recordedAt ?? '未知'}）`,
+    })
+  }
+}
+
+/** 汇总：agents 命令之间共享的统计口径 */
+export function summarizeVerify(result) {
+  const gates = result.items.filter((entry) => entry.kind === 'gate' && entry.status !== 'info')
+  const ran = gates.filter((entry) => entry.status !== 'skip')
+  const failedGates = gates.filter((entry) => entry.status === 'fail').map((entry) => entry.name)
+  const packages = result.items.filter((entry) => entry.kind === 'package')
+  const totals = packages.reduce(
+    (acc, entry) => ({
+      tests: acc.tests + (entry.data?.tests ?? 0),
+      failed: acc.failed + (entry.data?.failed ?? 0),
+      skipped: acc.skipped + (entry.data?.skipped ?? 0),
+    }),
+    { tests: 0, failed: 0, skipped: 0 },
+  )
+  const parts = []
+  parts.push(`${ran.length - failedGates.length}/${ran.length} 道门禁通过`)
+  if (packages.length > 0) {
+    parts.push(`${packages.length} 个包 ${totals.tests} 个测试（fail=${totals.failed}, skipped=${totals.skipped}）`)
+  }
+  if (failedGates.length > 0) parts.push(`未通过：${failedGates.join(', ')}`)
+  return parts.join('；')
+}
+
+export function runVerify(options = {}) {
+  const result = createResult('verify')
+  const baseline = loadVerifyBaseline()
+  if (baseline === null) {
+    addError(result, 'baseline-missing', '读不到 tools/baseline/verify-baseline.json：无法做「只许长不许退」比对', {
+      gate: 'nx-verify',
+    })
+  }
+
+  runAgentSelftestGate(result)
+  for (const gate of SIMPLE_GATES) runGate(result, gate)
+  runNxVerifyGate(result, options)
+
+  return finalize(result, summarizeVerify(result))
+}
