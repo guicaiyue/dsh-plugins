@@ -39,14 +39,14 @@ pnpm exec playwright test
 
 ## 文件
 
-- `pages.spec.mjs` — 15 条测试：1 条「page-catalog 与 baseline 一致」（双源防漂移）+ 1 条「驾驶舱标签与
+- `pages.spec.mjs` — 17 条测试：1 条「page-catalog 与 baseline 一致」（双源防漂移）+ 1 条「驾驶舱标签与
   baseline 一致（顺序 / key / 标签）」+ 10 条「页面可打开：<标签>（<key>）」+ 1 条「默认装配自洽」
   （只装 `dsh-harness`、内置 `credentials` 行被 bundle 补丁停用、启动日志无 `did not activate` /
   `has been registered`、`GET /api/harness/registry` 里 `harness-credentials` 行 ACTIVE）+ 1 条「凭证库页
   （默认装配 + 假 Vaultwarden）」（状态徽章「已连接」、连接设置对话框有假账号与地址）+ 1 条汇总。
 - `start-dsh.mjs` — 启动脚本（也被 spec import）。可单独跑：`node packages/dsh-harness/tests/pages/start-dsh.mjs`（起好后 Ctrl+C 清理；`--keep` 保留隔离目录）。
 - `mock-vaultwarden.mjs` — 本机假 Vaultwarden（HTTPS 包装），mock 模块是 `modules/credentials/test/mock-vault.mjs`。
-- `page-catalog.mjs` — 10 个页面的 key / 标签 / 选择器（首次录 baseline 时用来把标签对上 key）与允许失败白名单。
+- `page-catalog.mjs` — 12 个页面的 key / 标签 / 选择器（首次录 baseline 时用来把标签对上 key）与允许失败白名单。
 - `baseline.json` — 录好的基线：页面 key、顺序、标签、宿主插件、关键选择器，以及允许的 404/500 白名单。
 
 ## baseline.json
