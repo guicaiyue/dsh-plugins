@@ -19,10 +19,14 @@
 - 浏览器（`src/client/`）
   - `PluginUpdaterPage.tsx`：页面组件（读状态 + 触发更新 + 安装状态提示；无 props，文案走 `translate.ts`）
   - `UpdaterItem.tsx`：单行卡片；`view.ts`：纯展示逻辑；`api.ts`：Host 路由调用；`styles.ts`：旧 `.dsh-pu-*` 样式
-  - 没有 `install.ts`（模块不贡献非页面浏览器代码）：页面按需块只用 react 与自身源码，避免与入口块抽出
-    `client.browser.js` / `client.messages.js` 共享块（DSH 模块表与 K6 产物测试只认「入口块 + 页面块」）
+  - 没有 `install.ts`（模块不贡献非页面浏览器代码）：页面按需块只用 react 与自身源码（不引 kernel）。
+    **DSH 的浏览器模块表支持共享块**（带 `deps` 的产物在隔离 DSH 里照常加载、页面 PASS，检查方实测）；
+    不允许共享块的是 harness 自己的测试——`tools/harness-manifest/test/bundle.test.mjs` 要求每个产物
+    （含共享块）都 require react，`packages/dsh-harness/test/entry.test.mjs` 的假加载器遇到
+    `require('./client.messages.js')` 就抛 `unexpected require`。那两处本轮不在 DS1 地界，所以页面不引 kernel；
+    共享块这件事记在 `docs/plan/worklog/ds1/BLOCKED.md` 交 M3/R1 决定。
 - 共享（`src/shared/`）：`constants.ts`（冻结常量）、`versions.ts`、`releases.ts`、`sources.ts`、
-  `messages.ts`（中英文案与 locale 键）、`types.ts`
+  `messages.ts`（中英文案，50 键 = 旧 48 + 新 2；不再注册 locale）、`types.ts`
 
 ## 冻结面
 
@@ -32,7 +36,9 @@
 | 工具 | `plugin_updater`（`check` / `update`，`name` / `all` / `refresh`） |
 | 页面 | `cockpit.page` key `plugin-updater`、标签「插件更新」、order 40 |
 | Release 资产 | `dsh-harness-<version>.tgz`（安装目标）与 `dsh-harness.tgz`（稳定别名）；标签 `dsh-harness-v<version>` / `dsh-harness-latest` |
-| locale | 命名空间 `pluginUpdater`，键见 `src/shared/messages.ts` |
+
+`pluginUpdater` **不再是 locale 命名空间**：旧包在 client `apply` 里注册过，新页面不注册（模块页面拿不到 ctx，
+见 `BLOCKED.md`）；`src/shared/messages.ts` 的键只是页面内部文案键（50 键，测试钉死，改动要同步测试与本文）。
 
 ## 假 Release 实测
 

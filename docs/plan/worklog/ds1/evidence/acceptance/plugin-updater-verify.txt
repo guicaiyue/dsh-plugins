@@ -11,64 +11,64 @@
 
 > nx run dsh-plugin-updater:verify
 
-(node:609318) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:1079503) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:609348) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:1079570) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
 $ node scripts/syntax-check.mjs && node --test "test/*.mjs"
-(node:609398) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:1079701) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
 语法检查通过：17 个文件
-(node:609642) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:1079996) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:609650) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:1080004) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-[32m✔ client bundle registers the cockpit page and uses only react [90m(3.84103ms)[39m[39m
-[32m✔ cockpit page opts into the design system components [90m(0.519897ms)[39m[39m
-(node:609651) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[32m✔ client bundle registers the cockpit page and uses only react [90m(3.848625ms)[39m[39m
+[32m✔ cockpit page opts into the design system components [90m(0.525257ms)[39m[39m
+(node:1080005) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:609720) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:1080062) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-[32m✔ npm pack includes every runtime entry (version.js regression) [90m(171.360536ms)[39m[39m
-(node:609652) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[32m✔ npm pack includes every runtime entry (version.js regression) [90m(174.962063ms)[39m[39m
+(node:1080006) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-[32m✔ versioned tag：优先版本化资产，候选字段完整 [90m(0.806238ms)[39m[39m
-[32m✔ versioned tag：只有稳定别名资产时兜底；没有可用资产返回 null [90m(0.156194ms)[39m[39m
-[32m✔ versioned tag：预发布默认跳过、非法版本/草稿/别的目录都返回 null [90m(0.157619ms)[39m[39m
-[32m✔ stable alias tag：从资产名里挑最高版本，跳过预发布/非 tgz/别的包 [90m(0.197111ms)[39m[39m
-[32m✔ 资产地址与元数据兜底：缺下载地址时按 tag/资产名拼，坏值回落 null [90m(0.14621ms)[39m[39m
-[32m✔ collectLatestReleases：多插件各取最新，同版本优先版本化 tag，忽略草稿与未知项 [90m(0.557736ms)[39m[39m
-(node:609653) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[32m✔ versioned tag：优先版本化资产，候选字段完整 [90m(0.800563ms)[39m[39m
+[32m✔ versioned tag：只有稳定别名资产时兜底；没有可用资产返回 null [90m(0.125009ms)[39m[39m
+[32m✔ versioned tag：预发布默认跳过、非法版本/草稿/别的目录都返回 null [90m(0.131763ms)[39m[39m
+[32m✔ stable alias tag：从资产名里挑最高版本，跳过预发布/非 tgz/别的包 [90m(0.24575ms)[39m[39m
+[32m✔ 资产地址与元数据兜底：缺下载地址时按 tag/资产名拼，坏值回落 null [90m(0.154913ms)[39m[39m
+[32m✔ collectLatestReleases：多插件各取最新，同版本优先版本化 tag，忽略草稿与未知项 [90m(0.553937ms)[39m[39m
+(node:1080007) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-[32m✔ GET /api/plugin-updater/state：返回结构固定且字段齐全 [90m(7.752207ms)[39m[39m
-[32m✔ state 缓存：TTL 内复用、过期重取、304 续期且保留旧清单 [90m(0.573311ms)[39m[39m
-[32m✔ state：GitHub 非 2xx / 非数组 / 网络错误 → stale + errors，不抛错 [90m(0.796459ms)[39m[39m
-[32m✔ state：刷新失败保留旧缓存并标 stale，错误带 stale=true [90m(0.379333ms)[39m[39m
-[32m✔ state：manager 异常/缺方法/缺 installBundle 如实降级，bundle 错误码透出 [90m(0.856193ms)[39m[39m
-[32m✔ classifySource：内置/未知/本地/Release/URL/git/npm 的判定边界 [90m(0.170346ms)[39m[39m
-[32m✔ http：缺 url / 大小写方法 / POST 非对象 body / 405 / state 抛错 500 [90m(0.754545ms)[39m[39m
-[32m✔ registerHttp：注册 GET/POST 路由；缺 connection/fetch 静默跳过；注册抛错记 warn [90m(0.450079ms)[39m[39m
-(node:609654) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[32m✔ GET /api/plugin-updater/state：返回结构固定且字段齐全 [90m(8.02044ms)[39m[39m
+[32m✔ state 缓存：TTL 内复用、过期重取、304 续期且保留旧清单 [90m(0.575078ms)[39m[39m
+[32m✔ state：GitHub 非 2xx / 非数组 / 网络错误 → stale + errors，不抛错 [90m(0.752908ms)[39m[39m
+[32m✔ state：刷新失败保留旧缓存并标 stale，错误带 stale=true [90m(0.380741ms)[39m[39m
+[32m✔ state：manager 异常/缺方法/缺 installBundle 如实降级，bundle 错误码透出 [90m(1.132682ms)[39m[39m
+[32m✔ classifySource：内置/未知/本地/Release/URL/git/npm 的判定边界 [90m(0.189525ms)[39m[39m
+[32m✔ http：缺 url / 大小写方法 / POST 非对象 body / 405 / state 抛错 500 [90m(0.741535ms)[39m[39m
+[32m✔ registerHttp：注册 GET/POST 路由；缺 connection/fetch 静默跳过；注册抛错记 warn [90m(0.480561ms)[39m[39m
+(node:1080008) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-[32m✔ 不更新自己：默认托管清单与状态都不含本插件；显式加入才可更新 [90m(5.086642ms)[39m[39m
-[32m✔ 检查更新解析：假 Release 清单里挑出各插件最新版并跳过草稿/预发布 [90m(0.82691ms)[39m[39m
-[32m✔ 更新动作：下载失败、校验失败原样报错；already-installed 归为 up-to-date [90m(1.976085ms)[39m[39m
-[32m✔ updatePackage：installBundle 返回值只透出白名单字段，空返回值落成 null [90m(0.755172ms)[39m[39m
-[32m✔ updatePackage：未知/本地/无 Release/缺 manager/已最新/领先/版本未知/未安装 [90m(1.665376ms)[39m[39m
-[32m✔ tool：更新失败逐项汇报、不吞错；all=true 遍历；参数校验 [90m(1.088825ms)[39m[39m
-(node:609655) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[32m✔ 不更新自己：默认托管清单与状态都不含本插件；显式加入才可更新 [90m(5.768113ms)[39m[39m
+[32m✔ 检查更新解析：假 Release 清单里挑出各插件最新版并跳过草稿/预发布 [90m(0.724842ms)[39m[39m
+[32m✔ 更新动作：下载失败、校验失败原样报错；already-installed 归为 up-to-date [90m(1.897624ms)[39m[39m
+[32m✔ updatePackage：installBundle 返回值只透出白名单字段，空返回值落成 null [90m(0.7421ms)[39m[39m
+[32m✔ updatePackage：未知/本地/无 Release/缺 manager/已最新/领先/版本未知/未安装 [90m(1.472211ms)[39m[39m
+[32m✔ tool：更新失败逐项汇报、不吞错；all=true 遍历；参数校验 [90m(1.387424ms)[39m[39m
+(node:1080009) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-[32m✔ versions: parse, prerelease ordering, invalid input [90m(1.328319ms)[39m[39m
-[32m✔ config: defaults, invalid values fallback, custom managed [90m(0.386444ms)[39m[39m
-[32m✔ releases: picks highest versioned asset, skips prerelease, prefers versioned tag [90m(0.569315ms)[39m[39m
-[32m✔ classifySource distinguishes npm, release tarball, local and git [90m(0.835498ms)[39m[39m
-[32m✔ state: installed npm 0.1.4 sees 0.1.5 update; missing is installable; local is protected [90m(3.158326ms)[39m[39m
-[32m✔ state: up-to-date package returns up-to-date from updatePackage [90m(0.575777ms)[39m[39m
-[32m✔ updatePackage preserves a disabled installed bundle [90m(0.420262ms)[39m[39m
-[32m✔ state: failed refresh keeps the cached releases and reports stale [90m(0.621014ms)[39m[39m
-[32m✔ state: missing pluginManager leaves releases readable but not installable [90m(0.487261ms)[39m[39m
-[32m✔ http: GET refresh flag, POST body, invalid body, wrong method [90m(1.539627ms)[39m[39m
-[32m✔ tool: check and update share updater operations [90m(0.970974ms)[39m[39m
+[32m✔ versions: parse, prerelease ordering, invalid input [90m(1.189731ms)[39m[39m
+[32m✔ config: defaults, invalid values fallback, custom managed [90m(0.348775ms)[39m[39m
+[32m✔ releases: picks highest versioned asset, skips prerelease, prefers versioned tag [90m(1.157907ms)[39m[39m
+[32m✔ classifySource distinguishes npm, release tarball, local and git [90m(0.306866ms)[39m[39m
+[32m✔ state: installed npm 0.1.4 sees 0.1.5 update; missing is installable; local is protected [90m(3.337753ms)[39m[39m
+[32m✔ state: up-to-date package returns up-to-date from updatePackage [90m(0.639772ms)[39m[39m
+[32m✔ updatePackage preserves a disabled installed bundle [90m(0.482124ms)[39m[39m
+[32m✔ state: failed refresh keeps the cached releases and reports stale [90m(0.678216ms)[39m[39m
+[32m✔ state: missing pluginManager leaves releases readable but not installable [90m(0.468908ms)[39m[39m
+[32m✔ http: GET refresh flag, POST body, invalid body, wrong method [90m(1.628472ms)[39m[39m
+[32m✔ tool: check and update share updater operations [90m(0.901973ms)[39m[39m
 [34mℹ tests 34[39m
 [34mℹ suites 0[39m
 [34mℹ pass 34[39m
@@ -76,7 +76,7 @@ $ node scripts/syntax-check.mjs && node --test "test/*.mjs"
 [34mℹ cancelled 0[39m
 [34mℹ skipped 0[39m
 [34mℹ todo 0[39m
-[34mℹ duration_ms 240.80671[39m
+[34mℹ duration_ms 252.641179[39m
 
 
 
@@ -85,8 +85,8 @@ $ node scripts/syntax-check.mjs && node --test "test/*.mjs"
 
 Output of 5 successful tasks were not shown. Run with --verbose or --output-style=static to see it.
 
-  Run duration:      15.6s
+  Run duration:      17.6s
   Cache:             Skipped (--skip-nx-cache)
-  Critical path:     15.6s (2 tasks)
-  Recoverable time:  27ms (0% of the run)
+  Critical path:     17.5s (2 tasks)
+  Recoverable time:  100ms (1% of the run)
 exit=0

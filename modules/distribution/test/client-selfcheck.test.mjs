@@ -1,12 +1,15 @@
 // 「插件更新」页的客户端自检（旧包 client-selfcheck.test.mjs 的 2 条行为的合包版）：
-// 页面模块只用 react + 共享件、根挂设计系统作用域与 .ds-* kit；文案/视图/API/安装器逐项行为。
+// 页面模块只用 react + 共享件、根挂设计系统作用域与 .ds-* kit；文案/视图/API 逐项行为；
+// 并在 node:vm 里真跑构建产物（样式的注入/清理、定时与可见性刷新是运行时断言，不是源码 grep）。
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import vm from 'node:vm'
 import { fetchState, requestUpdate } from '../src/client/api.ts'
-import { AUTO_CHECK_MS, STYLE_ATTRIBUTE, UPDATER_CSS } from '../src/client/styles.ts'
+import { AUTO_CHECK_MS, REFRESH_DEBOUNCE_MS, STYLE_ATTRIBUTE, UPDATER_CSS } from '../src/client/styles.ts'
 import { createUpdaterTranslate } from '../src/client/translate.ts'
 import {
   actionLabel,
@@ -25,7 +28,6 @@ import {
   STATUS_KEYS,
   SOURCE_KEYS,
   UPDATER_MESSAGES,
-  flatDictionaries,
 } from '../src/shared/messages.ts'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -169,10 +171,11 @@ test('文案与 locale 键：旧键齐全、受管文案只写 dsh-harness、兄
     assert.equal(typeof UPDATER_MESSAGES[key].zh, 'string')
     assert.equal(typeof UPDATER_MESSAGES[key].en, 'string')
   }
-  // 新增本合包文案；删掉六个旧兄弟插件的标题/描述
+  // 新增本合包文案；删掉六个旧兄弟插件的 12 个标题/描述键
   assert.ok(UPDATER_MESSAGES.pkgHarness)
   assert.ok(UPDATER_MESSAGES.descHarness)
-  for (const removed of [
+  assert.equal(legacyKeys.length, 48, '旧包保留的键应恰好 48 个')
+  const removedKeys = [
     'pkgLeftpanel',
     'pkgContextDomains',
     'pkgArchify',
@@ -180,10 +183,27 @@ test('文案与 locale 键：旧键齐全、受管文案只写 dsh-harness、兄
     'pkgCredentialsVaultwarden',
     'pkgCockpit',
     'descLeftpanel',
+    'descContextDomains',
+    'descArchify',
     'descHoron',
+    'descCredentialsVaultwarden',
     'descCockpit',
-  ]) {
+  ]
+  assert.equal(removedKeys.length, 12)
+  for (const removed of removedKeys) {
     assert.equal(UPDATER_MESSAGES[removed], undefined, `${removed} 不该再出现`)
+  }
+  // 键集合钉死：恰好 48 个旧键 + 2 个新键 = 50，不多不少（旧包 60 = 48 保留 + 12 删除）
+  assert.equal(legacyKeys.length + removedKeys.length, 60)
+  assert.equal(Object.keys(UPDATER_MESSAGES).length, 50)
+  assert.deepEqual(
+    Object.keys(UPDATER_MESSAGES).sort(),
+    [...legacyKeys, 'pkgHarness', 'descHarness'].sort(),
+    '文案键集合 = 48 个旧键 + 2 个新键（不多不少）',
+  )
+  for (const [key, entry] of Object.entries(UPDATER_MESSAGES)) {
+    assert.notEqual(entry.zh, '', `${key}.zh 不能为空`)
+    assert.notEqual(entry.en, '', `${key}.en 不能为空`)
   }
   // 文案不再写「其它插件」，改成合包自更新
   for (const [key, entry] of Object.entries(UPDATER_MESSAGES)) {
@@ -192,12 +212,10 @@ test('文案与 locale 键：旧键齐全、受管文案只写 dsh-harness、兄
   }
   assert.match(UPDATER_MESSAGES.lede.zh, /dsh-harness/)
   assert.match(UPDATER_MESSAGES.lede.en, /dsh-harness/)
-  // locale 命名空间沿用旧值，扁平字典覆盖全部键
+  // 受管包文案表只留本合包（兄弟插件不再有标题/描述映射）
   assert.ok(PACKAGE_COPY['dsh-harness'])
   assert.equal(PACKAGE_COPY['dsh-leftpanel'], undefined)
-  const flat = flatDictionaries()
-  assert.equal(Object.keys(flat.zh).length, Object.keys(UPDATER_MESSAGES).length)
-  assert.equal(Object.keys(flat.en).length, Object.keys(UPDATER_MESSAGES).length)
+  assert.deepEqual(Object.keys(PACKAGE_COPY), ['dsh-harness'])
   assert.deepEqual(
     Object.keys(STATUS_KEYS).sort(),
     ['ahead', 'current', 'local', 'missing', 'not-installed', 'unavailable', 'unknown', 'update'],
@@ -393,22 +411,249 @@ test('API 层：状态读取与更新请求的路径/方法/参数/错误消息'
   assert.equal(failedEnvelope.results[0].status, 'failed')
 })
 
-test('页面刷新与清理：5 分钟定时 + 可见性刷新 + 更新后刷新 + 样式注入与移除', async () => {
-  // 刷新参数与样式属性
+test('页面刷新与会话清理：常量 + 更新后刷新契约（运行时行为见下面的 node:vm 测试）', async () => {
   assert.equal(AUTO_CHECK_MS, 5 * 60 * 1000)
+  assert.equal(REFRESH_DEBOUNCE_MS, 250)
   assert.equal(STYLE_ATTRIBUTE, 'data-dsh-plugin-updater')
+  assert.equal(createUpdaterTranslate('zh')('title'), '插件更新')
+  assert.equal(createUpdaterTranslate('en')('title'), 'Plugin updates')
   const page = await read('PluginUpdaterPage.tsx')
-  assert.match(page, /AUTO_CHECK_MS/)
-  assert.match(page, /document\.visibilityState !== 'hidden'/)
-  assert.match(page, /addEventListener\('visibilitychange'/)
-  assert.match(page, /style\.setAttribute\(STYLE_ATTRIBUTE, ''\)/)
-  assert.match(page, /style\.remove\(\)/)
   assert.match(page, /REFRESH_DEBOUNCE_MS/)
   assert.match(page, /requestUpdate\(\{ name: pkg\.name \}\)/)
   assert.match(page, /setStatus\(outcomeToStatus\(outcome, title, t\)\)/)
-  assert.match(page, /window\.clearInterval\(timer\)/)
-  assert.match(page, /removeEventListener\('visibilitychange'/)
-  // 文案表是页面译者的唯一来源（locale 键冻结）；文案表的 zh/en 与旧命名空间一致
-  assert.equal(flatDictionaries().zh.title, '插件更新')
-  assert.equal(flatDictionaries().en.title, 'Plugin updates')
+})
+
+/** 在 node:vm 里跑真实构建产物（参考 modules/shell/test/shell.page.test.mjs）。 */
+function loadPage({ fetchImpl } = {}) {
+  const distFile = path.join(HERE, '..', '..', '..', 'packages/dsh-harness/dist/client.PluginUpdaterPage.js')
+  assert.ok(
+    fs.existsSync(distFile),
+    '缺少 packages/dsh-harness/dist/client.PluginUpdaterPage.js；先跑 `pnpm -s nx run dsh-harness:build`',
+  )
+  const source = fs.readFileSync(distFile, 'utf8')
+  const state = {
+    styles: [],
+    intervals: [],
+    clearedIntervals: [],
+    timeouts: [],
+    listeners: new Map(),
+    setCalls: [],
+    fetches: [],
+    cleanups: [],
+  }
+  const document = {
+    documentElement: { lang: 'zh-CN' },
+    visibilityState: 'visible',
+    head: {
+      appendChild(node) {
+        state.styles.push(node)
+      },
+    },
+    createElement(tag) {
+      return {
+        tag,
+        textContent: '',
+        attributes: {},
+        setAttribute(key, value) {
+          this.attributes[key] = value
+        },
+        remove() {
+          this.removed = true
+        },
+      }
+    },
+    addEventListener(type, listener) {
+      state.listeners.set(type, listener)
+    },
+    removeEventListener(type) {
+      state.listeners.delete(type)
+    },
+  }
+  const windowStub = {
+    __ModuleLoader__: { load(entry) { state.loaded = entry } },
+    setInterval(fn, ms) {
+      state.intervals.push({ fn, ms })
+      return state.intervals.length
+    },
+    clearInterval(id) {
+      state.clearedIntervals.push(id)
+    },
+    setTimeout(fn, ms) {
+      state.timeouts.push({ fn, ms })
+      return state.timeouts.length
+    },
+    clearTimeout() {},
+  }
+  const React = {
+    createElement: (type, props, ...children) => ({ type, props: props ?? {}, children }),
+    Fragment: Symbol('Fragment'),
+    useState: (initial) => {
+      const value = typeof initial === 'function' ? initial() : initial
+      return [value, (next) => state.setCalls.push(next)]
+    },
+    useEffect: (effect) => {
+      const dispose = effect()
+      if (typeof dispose === 'function') state.cleanups.push(dispose)
+    },
+    useCallback: (fn) => fn,
+    useRef: (initial) => ({ current: initial }),
+  }
+  const jsx = (type, props, key) => ({
+    type,
+    props: { ...(props ?? {}), ...(key === undefined ? {} : { key }) },
+    children: toChildren(props?.children),
+  })
+  const jsxRuntime = { jsx, jsxs: jsx, Fragment: React.Fragment }
+  const fetchStub = async (url, init) => {
+    state.fetches.push({ url, init })
+    if (fetchImpl !== undefined) return fetchImpl(url, init)
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        ok: true,
+        value: {
+          schemaVersion: 1,
+          repo: 'guicaiyue/dsh-plugins',
+          checkedAt: '2026-12-23T00:00:00Z',
+          fetchedAt: '2026-12-23T00:00:00Z',
+          fromCache: false,
+          stale: false,
+          rateLimitRemaining: 9,
+          allowPrerelease: false,
+          manager: { available: true, error: null },
+          errors: [],
+          packages: [],
+        },
+      }),
+    }
+  }
+  const sandbox = {
+    console,
+    document,
+    navigator: { language: 'zh-CN' },
+    window: windowStub,
+    fetch: fetchStub,
+    setInterval: windowStub.setInterval,
+    clearInterval: windowStub.clearInterval,
+    setTimeout: windowStub.setTimeout,
+    clearTimeout: windowStub.clearTimeout,
+  }
+  vm.createContext(sandbox)
+  vm.runInContext(source, sandbox, { filename: 'client.PluginUpdaterPage.js' })
+  assert.ok(state.loaded, '块必须调用 window.__ModuleLoader__.load')
+  assert.equal(state.loaded.id, 'dsh-harness')
+  assert.equal(state.loaded.chunk, 'client.PluginUpdaterPage.js')
+  const required = []
+  const exports = state.loaded.factory((specifier) => {
+    required.push(specifier)
+    if (specifier === 'react') return React
+    if (specifier === 'react/jsx-runtime') return jsxRuntime
+    throw new Error(`unexpected require('${specifier}')`)
+  })
+  return {
+    state,
+    document,
+    required,
+    exports,
+    render: () => exports.PluginUpdaterPage(),
+    cleanup: () => {
+      for (const dispose of state.cleanups) dispose()
+    },
+  }
+}
+
+function toChildren(value) {
+  if (value === undefined) return []
+  return Array.isArray(value) ? value : [value]
+}
+
+function collect(node, predicate, out = []) {
+  if (node === null || node === undefined || typeof node !== 'object') return out
+  if (Array.isArray(node)) {
+    for (const child of node) collect(child, predicate, out)
+    return out
+  }
+  if (predicate(node)) out.push(node)
+  for (const child of toChildren(node.children)) collect(child, predicate, out)
+  return out
+}
+
+test('产物运行时（node:vm）：加载壳、只 require react、首屏、样式注入/清理、5 分钟定时与可见性刷新', async () => {
+  const run = loadPage()
+  // 页面按需块只从宿主模块表取 react，不 require 共享块 / DSH 客户端包
+  assert.deepEqual([...new Set(run.required)].sort(), ['react', 'react/jsx-runtime'])
+
+  const tree = run.render()
+  assert.equal(tree.type, 'div')
+  assert.equal(tree.props.className, 'dsh-pu-cockpit dsh-ds')
+  assert.equal(tree.props['data-harness-page'], 'distribution:plugin-updater')
+  const loading = collect(tree, (node) => node.props?.className === 'dsh-pu-loading')
+  assert.equal(loading.length, 1, '首屏只有加载占位')
+  assert.equal(loading[0].props.role, 'status')
+  assert.equal(loading[0].children[0], '检查中…')
+  const tab = collect(tree, (node) => node.props?.['data-plugin-tab'] === 'plugin-updater')
+  assert.equal(tab.length, 1, '页面根仍带旧 data-plugin-tab 标记')
+
+  // 首次打开强制检查：GET /api/plugin-updater/state?refresh=1，同源 cookie、no-store
+  assert.equal(run.state.fetches.length, 1)
+  assert.equal(run.state.fetches[0].url, '/api/plugin-updater/state?refresh=1')
+  assert.equal(run.state.fetches[0].init.cache, 'no-store')
+  assert.equal(run.state.fetches[0].init.credentials, 'same-origin')
+  assert.equal(run.state.fetches[0].init.headers.accept, 'application/json')
+
+  // 样式真的注入：一个 <style data-dsh-plugin-updater>，带 .dsh-pu 规则
+  assert.equal(run.state.styles.length, 1)
+  assert.deepEqual(run.state.styles[0].attributes, { [STYLE_ATTRIBUTE]: '' })
+  assert.match(run.state.styles[0].textContent, /\.dsh-pu\{/)
+  assert.match(run.state.styles[0].textContent, /\.dsh-pu-cockpit\{/)
+
+  // 5 分钟定时 + 可见性监听
+  assert.equal(run.state.intervals.length, 1)
+  assert.equal(run.state.intervals[0].ms, AUTO_CHECK_MS)
+  assert.equal(run.state.listeners.has('visibilitychange'), true)
+  // 可见性回调：document 可见时切回标签静默刷新（不强制 refresh）；隐藏时不发请求
+  run.state.fetches.length = 0
+  run.document.visibilityState = 'hidden'
+  run.state.listeners.get('visibilitychange')()
+  assert.equal(run.state.fetches.length, 0, '隐藏时不发请求')
+  run.document.visibilityState = 'visible'
+  run.state.listeners.get('visibilitychange')()
+  assert.equal(run.state.fetches.length, 1, '可见时切回标签触发一次静默刷新')
+  assert.equal(run.state.fetches[0].url, '/api/plugin-updater/state')
+  assert.equal(run.state.fetches[0].init.cache, 'no-store')
+
+  // 等微任务：状态读取结果写回（setState 拿到 state 对象）
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(
+    run.state.setCalls.some((value) => value !== null && typeof value === 'object' && Array.isArray(value.packages)),
+    true,
+    '状态读取结果交给 setState',
+  )
+  assert.equal(
+    run.state.setCalls.some((value) => value !== null && typeof value === 'object' && value.repo === 'guicaiyue/dsh-plugins'),
+    true,
+  )
+
+  // 卸载清理：样式移除、定时器清掉、可见性监听解绑
+  run.cleanup()
+  assert.equal(run.state.styles[0].removed, true, '样式在清理时被移除')
+  assert.deepEqual(run.state.clearedIntervals, [1])
+  assert.equal(run.state.listeners.has('visibilitychange'), false)
+})
+
+test('产物运行时（node:vm）：状态读取失败时把错误消息交给 setState，而不是抛错', async () => {
+  const run = loadPage({
+    fetchImpl: async () => ({ ok: false, status: 503, json: async () => ({}) }),
+  })
+  const tree = run.render()
+  assert.equal(tree.props['data-harness-page'], 'distribution:plugin-updater')
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(run.state.setCalls.includes('HTTP 503'), true, '错误消息进 setError')
+  assert.equal(
+    run.state.setCalls.some((value) => typeof value === 'function' && value('loading') === 'error'),
+    true,
+    '失败时相位从 loading 落成 error',
+  )
+  run.cleanup()
 })

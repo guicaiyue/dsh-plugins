@@ -1,91 +1,93 @@
-(node:559004) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/client/api.ts is not specified and it doesn't parse as CommonJS.
+(node:1121840) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/client/api.ts is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
-✔ 客户端模块：只用 react 与共享件，页面根挂 .dsh-ds 作用域与 .ds-* kit，无旧全局/硬编码颜色 (5.388216ms)
-✔ 文案与 locale 键：旧键齐全、受管文案只写 dsh-harness、兄弟插件文案删除 (1.128593ms)
-✔ 视图逻辑：标题/状态/来源/动作/摘要/时间与安装状态映射 (10.091208ms)
-✔ API 层：状态读取与更新请求的路径/方法/参数/错误消息 (5.851002ms)
-✔ 页面刷新与清理：5 分钟定时 + 可见性刷新 + 更新后刷新 + 样式注入与移除 (6.077545ms)
-(node:559005) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/host/index.ts is not specified and it doesn't parse as CommonJS.
+✔ 客户端模块：只用 react 与共享件，页面根挂 .dsh-ds 作用域与 .ds-* kit，无旧全局/硬编码颜色 (6.047655ms)
+✔ 文案与 locale 键：旧键齐全、受管文案只写 dsh-harness、兄弟插件文案删除 (1.340318ms)
+✔ 视图逻辑：标题/状态/来源/动作/摘要/时间与安装状态映射 (13.363494ms)
+✔ API 层：状态读取与更新请求的路径/方法/参数/错误消息 (6.5565ms)
+✔ 页面刷新与会话清理：常量 + 更新后刷新契约（运行时行为见下面的 node:vm 测试） (1.371277ms)
+✔ 产物运行时（node:vm）：加载壳、只 require react、首屏、样式注入/清理、5 分钟定时与可见性刷新 (3.867946ms)
+✔ 产物运行时（node:vm）：状态读取失败时把错误消息交给 setState，而不是抛错 (1.377547ms)
+(node:1121841) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/host/index.ts is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
-✔ 宿主行：name/inject/VERSION 不变；接上 pluginManager、两条路由与 plugin_updater 工具 (2.720558ms)
-✔ 宿主行：缺 connection/tools/pluginManager 时 apply 不抛错、不注册任何东西 (0.354396ms)
-✔ 宿主行：state 路由真的用上注入的 pluginManager；清理 pluginManager 后如实降级为不可用 (31.139634ms)
-✔ module.json：只有一行宿主行，页面 key/标签/order 对上冻结基线 (1.102125ms)
-✔ 装配产物里有这个模块的行与页面（清单改了要重生成） (0.377775ms)
-✔ 冻结标识：路由/工具名/页面 key 在模块源码里，旧插件包不被 import (2.263944ms)
-✔ 模块运行期入口齐全，清单指向真实文件 (1.470364ms)
-✔ 装配产物：宿主行入口、页面按需块、exports 与冻结标识齐全 (1.016565ms)
-(node:559008) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/host/updater.ts is not specified and it doesn't parse as CommonJS.
+✔ 宿主行：name/inject/VERSION 不变；接上 pluginManager、两条路由与 plugin_updater 工具 (1.911871ms)
+✔ 宿主行：缺 connection/tools/pluginManager 时 apply 不抛错、不注册任何东西 (0.259668ms)
+✔ 宿主行：state 路由真的用上注入的 pluginManager；清理 pluginManager 后如实降级为不可用 (30.253455ms)
+✔ module.json：只有一行宿主行，页面 key/标签/order 对上冻结基线 (1.581766ms)
+✔ 装配产物里有这个模块的行与页面（清单改了要重生成） (0.42809ms)
+✔ 冻结标识：路由/工具名/页面 key 在模块源码里，旧插件包不被 import (3.463122ms)
+✔ 模块运行期入口齐全，清单指向真实文件 (1.414211ms)
+✔ 装配产物：宿主行入口、页面按需块、exports 与冻结标识齐全 (1.404083ms)
+(node:1121844) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/host/updater.ts is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
-✖ 假 Release：检查更新解析最新版，安装更新下载 dsh-harness-<version>.tgz 并校验后写回安装目录 (39.95885ms)
-✔ 假 Release：没有版本化标签时从稳定别名标签的 dsh-harness-<version>.tgz 资产解析并仍能安装 (18.798172ms)
-✔ 假 Release 反向：资产 404 与内容被篡改都原样报错，安装目录不落文件 (16.91027ms)
-(node:559009) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/shared/releases.ts is not specified and it doesn't parse as CommonJS.
+✖ 假 Release：检查更新解析最新版，安装更新下载 dsh-harness-<version>.tgz 并校验后写回安装目录 (33.335269ms)
+✔ 假 Release：没有版本化标签时从稳定别名标签的 dsh-harness-<version>.tgz 资产解析并仍能安装 (10.862555ms)
+✔ 假 Release 反向：资产 404 与内容被篡改都原样报错，安装目录不落文件 (15.90398ms)
+(node:1121845) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/shared/releases.ts is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
-✖ versioned tag：优先版本化资产，候选字段完整 (5.743532ms)
-✔ versioned tag：只有稳定别名资产时兜底；没有可用资产返回 null (0.389066ms)
-✖ versioned tag：预发布默认跳过、非法版本/草稿/别的目录都返回 null (0.279965ms)
-✔ stable alias tag：从资产名里挑最高版本，跳过预发布/非 tgz/别的包 (0.653556ms)
-✖ 资产地址与元数据兜底：缺下载地址时按 tag/资产名拼，坏值回落 null (0.255187ms)
-✖ collectLatestReleases：多插件各取最新，同版本优先版本化 tag，忽略草稿与未知项 (1.235719ms)
-(node:559010) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/shared/constants.ts is not specified and it doesn't parse as CommonJS.
+✖ versioned tag：优先版本化资产，候选字段完整 (2.431647ms)
+✔ versioned tag：只有稳定别名资产时兜底；没有可用资产返回 null (0.207583ms)
+✖ versioned tag：预发布默认跳过、非法版本/草稿/别的目录都返回 null (0.142617ms)
+✔ stable alias tag：从资产名里挑最高版本，跳过预发布/非 tgz/别的包 (0.190291ms)
+✖ 资产地址与元数据兜底：缺下载地址时按 tag/资产名拼，坏值回落 null (0.138377ms)
+✖ collectLatestReleases：多插件各取最新，同版本优先版本化 tag，忽略草稿与未知项 (1.002839ms)
+(node:1121847) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/shared/constants.ts is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
-✖ GET /api/plugin-updater/state：返回结构固定且字段齐全 (8.481725ms)
-✖ state 缓存：TTL 内复用、过期重取、304 续期且保留旧清单 (1.587876ms)
-✔ state：GitHub 非 2xx / 非数组 / 网络错误 → stale + errors，不抛错 (1.919297ms)
-✖ state：刷新失败保留旧缓存并标 stale，错误带 stale=true (1.092081ms)
-✖ state：manager 异常/缺方法/缺 installBundle 如实降级，bundle 错误码透出 (1.84836ms)
-✔ classifySource：内置/未知/本地/Release/URL/git/npm 的判定边界 (0.342186ms)
-✔ http：缺 url / 大小写方法 / POST 非对象 body / 405 / state 抛错 500 (2.579222ms)
-✔ registerHttp：注册状态与更新两条路由；缺 connection/fetch 静默跳过；注册抛错记 warn (1.531732ms)
-(node:559016) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/host/index.ts is not specified and it doesn't parse as CommonJS.
+✖ GET /api/plugin-updater/state：返回结构固定且字段齐全 (5.462143ms)
+✖ state 缓存：TTL 内复用、过期重取、304 续期且保留旧清单 (0.879295ms)
+✔ state：GitHub 非 2xx / 非数组 / 网络错误 → stale + errors，不抛错 (1.636374ms)
+✖ state：刷新失败保留旧缓存并标 stale，错误带 stale=true (1.152128ms)
+✖ state：manager 异常/缺方法/缺 installBundle 如实降级，bundle 错误码透出 (1.869626ms)
+✔ classifySource：内置/未知/本地/Release/URL/git/npm 的判定边界 (0.369661ms)
+✔ http：缺 url / 大小写方法 / POST 非对象 body / 405 / state 抛错 500 (2.47022ms)
+✔ registerHttp：注册状态与更新两条路由；缺 connection/fetch 静默跳过；注册抛错记 warn (1.5058ms)
+(node:1121849) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/host/index.ts is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
-✖ 只做自更新：默认受管清单只有 dsh-harness；旧 managed 配置塞不回别包；自身可检查可更新 (4.933166ms)
-✖ 检查更新解析：假 Release 清单里挑出最新版并跳过草稿/预发布 (0.934185ms)
-✖ 更新动作：下载失败、校验失败原样报错；already-installed 归为 up-to-date (0.88086ms)
-✖ updatePackage：installBundle 返回值只透出白名单字段，空返回值落成 null (0.494335ms)
-✖ updatePackage：未知/本地/无 Release/缺 manager/已最新/领先/版本未知/未安装 (1.263204ms)
-✖ tool：更新失败逐项汇报、不吞错；all=true 遍历；参数校验 (1.009455ms)
-(node:559017) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/shared/versions.ts is not specified and it doesn't parse as CommonJS.
+✖ 只做自更新：默认受管清单只有 dsh-harness；旧 managed 配置塞不回别包；自身可检查可更新 (8.244737ms)
+✖ 检查更新解析：假 Release 清单里挑出最新版并跳过草稿/预发布 (1.873541ms)
+✖ 更新动作：下载失败、校验失败原样报错；already-installed 归为 up-to-date (1.653801ms)
+✖ updatePackage：installBundle 返回值只透出白名单字段，空返回值落成 null (0.901382ms)
+✖ updatePackage：未知/本地/无 Release/缺 manager/已最新/领先/版本未知/未安装 (2.38749ms)
+✖ tool：更新失败逐项汇报、不吞错；all=true 遍历；参数校验 (1.669448ms)
+(node:1121857) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/shared/versions.ts is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ds1/package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
-✔ versions: parse, prerelease ordering, invalid input (1.273159ms)
-✔ config：缺省只受管本合包 dsh-harness；旧 managed 列表被忽略并 warn；非法值回落 (0.73268ms)
-✖ releases: picks highest versioned asset, skips prerelease, prefers versioned tag (1.079425ms)
-✔ classifySource distinguishes npm, release tarball, local and git (0.228053ms)
-✖ state: installed npm 0.1.4 sees 0.1.5 update; missing is installable; local is protected (4.107505ms)
-✔ state: up-to-date package returns up-to-date from updatePackage (0.61233ms)
-✔ updatePackage preserves a disabled installed bundle (0.429222ms)
-✔ state: failed refresh keeps the cached releases and reports stale (0.78398ms)
-✔ state: missing pluginManager leaves releases readable but not installable (0.575764ms)
-✔ http: GET refresh flag, POST body, invalid body, wrong method (1.698402ms)
-✔ tool: check and update share updater operations (0.935537ms)
-ℹ tests 47
+✔ versions: parse, prerelease ordering, invalid input (2.353314ms)
+✔ config：缺省只受管本合包 dsh-harness；旧 managed 列表被忽略并 warn；非法值回落 (1.301759ms)
+✖ releases: picks highest versioned asset, skips prerelease, prefers versioned tag (1.795681ms)
+✔ classifySource distinguishes npm, release tarball, local and git (0.423705ms)
+✖ state: installed npm 0.1.4 sees 0.1.5 update; missing is installable; local is protected (6.110992ms)
+✔ state: up-to-date package returns up-to-date from updatePackage (1.138154ms)
+✔ updatePackage preserves a disabled installed bundle (0.884595ms)
+✔ state: failed refresh keeps the cached releases and reports stale (1.066889ms)
+✔ state: missing pluginManager leaves releases readable but not installable (1.058103ms)
+✔ http: GET refresh flag, POST body, invalid body, wrong method (2.77887ms)
+✔ tool: check and update share updater operations (1.632537ms)
+ℹ tests 49
 ℹ suites 0
-ℹ pass 30
+ℹ pass 32
 ℹ fail 17
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 268.967764
+ℹ duration_ms 250.044983
 
 ✖ failing tests:
 
 test at modules/distribution/test/release-e2e.test.mjs:217:1
-✖ 假 Release：检查更新解析最新版，安装更新下载 dsh-harness-<version>.tgz 并校验后写回安装目录 (39.95885ms)
+✖ 假 Release：检查更新解析最新版，安装更新下载 dsh-harness-<version>.tgz 并校验后写回安装目录 (33.335269ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
   
@@ -106,7 +108,7 @@ test at modules/distribution/test/release-e2e.test.mjs:217:1
   }
 
 test at modules/distribution/test/release-parse.test.mjs:34:1
-✖ versioned tag：优先版本化资产，候选字段完整 (5.743532ms)
+✖ versioned tag：优先版本化资产，候选字段完整 (2.431647ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
   
@@ -129,7 +131,7 @@ test at modules/distribution/test/release-parse.test.mjs:34:1
   }
 
 test at modules/distribution/test/release-parse.test.mjs:75:1
-✖ versioned tag：预发布默认跳过、非法版本/草稿/别的目录都返回 null (0.279965ms)
+✖ versioned tag：预发布默认跳过、非法版本/草稿/别的目录都返回 null (0.142617ms)
   TypeError [Error]: Cannot read properties of null (reading 'version')
       at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/test/release-parse.test.mjs:80:24)
       at Test.runInAsyncScope (node:async_hooks:226:14)
@@ -141,7 +143,7 @@ test at modules/distribution/test/release-parse.test.mjs:75:1
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
 
 test at modules/distribution/test/release-parse.test.mjs:148:1
-✖ 资产地址与元数据兜底：缺下载地址时按 tag/资产名拼，坏值回落 null (0.255187ms)
+✖ 资产地址与元数据兜底：缺下载地址时按 tag/资产名拼，坏值回落 null (0.138377ms)
   TypeError [Error]: Cannot read properties of null (reading 'assetUrl')
       at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/test/release-parse.test.mjs:165:10)
       at Test.runInAsyncScope (node:async_hooks:226:14)
@@ -153,7 +155,7 @@ test at modules/distribution/test/release-parse.test.mjs:148:1
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
 
 test at modules/distribution/test/release-parse.test.mjs:186:1
-✖ collectLatestReleases：多插件各取最新，同版本优先版本化 tag，忽略草稿与未知项 (1.235719ms)
+✖ collectLatestReleases：多插件各取最新，同版本优先版本化 tag，忽略草稿与未知项 (1.002839ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
   
@@ -179,7 +181,7 @@ test at modules/distribution/test/release-parse.test.mjs:186:1
   }
 
 test at modules/distribution/test/state-http.test.mjs:76:1
-✖ GET /api/plugin-updater/state：返回结构固定且字段齐全 (8.481725ms)
+✖ GET /api/plugin-updater/state：返回结构固定且字段齐全 (5.462143ms)
   TypeError [Error]: Cannot convert undefined or null to object
       at Object.keys (<anonymous>)
       at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/test/state-http.test.mjs:153:27)
@@ -188,7 +190,7 @@ test at modules/distribution/test/state-http.test.mjs:76:1
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
 
 test at modules/distribution/test/state-http.test.mjs:233:1
-✖ state 缓存：TTL 内复用、过期重取、304 续期且保留旧清单 (1.587876ms)
+✖ state 缓存：TTL 内复用、过期重取、304 续期且保留旧清单 (0.879295ms)
   TypeError [Error]: Cannot read properties of null (reading 'version')
       at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/test/state-http.test.mjs:265:47)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
@@ -196,7 +198,7 @@ test at modules/distribution/test/state-http.test.mjs:233:1
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
 
 test at modules/distribution/test/state-http.test.mjs:314:1
-✖ state：刷新失败保留旧缓存并标 stale，错误带 stale=true (1.092081ms)
+✖ state：刷新失败保留旧缓存并标 stale，错误带 stale=true (1.152128ms)
   TypeError [Error]: Cannot read properties of null (reading 'version')
       at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/test/state-http.test.mjs:336:41)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
@@ -204,7 +206,7 @@ test at modules/distribution/test/state-http.test.mjs:314:1
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
 
 test at modules/distribution/test/state-http.test.mjs:339:1
-✖ state：manager 异常/缺方法/缺 installBundle 如实降级，bundle 错误码透出 (1.84836ms)
+✖ state：manager 异常/缺方法/缺 installBundle 如实降级，bundle 错误码透出 (1.869626ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
   
@@ -225,7 +227,7 @@ test at modules/distribution/test/state-http.test.mjs:339:1
   }
 
 test at modules/distribution/test/update-actions.test.mjs:65:1
-✖ 只做自更新：默认受管清单只有 dsh-harness；旧 managed 配置塞不回别包；自身可检查可更新 (4.933166ms)
+✖ 只做自更新：默认受管清单只有 dsh-harness；旧 managed 配置塞不回别包；自身可检查可更新 (8.244737ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
   
@@ -245,7 +247,7 @@ test at modules/distribution/test/update-actions.test.mjs:65:1
   }
 
 test at modules/distribution/test/update-actions.test.mjs:138:1
-✖ 检查更新解析：假 Release 清单里挑出最新版并跳过草稿/预发布 (0.934185ms)
+✖ 检查更新解析：假 Release 清单里挑出最新版并跳过草稿/预发布 (1.873541ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
   
@@ -266,7 +268,7 @@ test at modules/distribution/test/update-actions.test.mjs:138:1
   }
 
 test at modules/distribution/test/update-actions.test.mjs:182:1
-✖ 更新动作：下载失败、校验失败原样报错；already-installed 归为 up-to-date (0.88086ms)
+✖ 更新动作：下载失败、校验失败原样报错；already-installed 归为 up-to-date (1.653801ms)
   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /download failed: HTTP 404/. Input:
   
   'Error: no GitHub Release tarball available for dsh-harness'
@@ -291,7 +293,7 @@ test at modules/distribution/test/update-actions.test.mjs:182:1
   }
 
 test at modules/distribution/test/update-actions.test.mjs:239:1
-✖ updatePackage：installBundle 返回值只透出白名单字段，空返回值落成 null (0.494335ms)
+✖ updatePackage：installBundle 返回值只透出白名单字段，空返回值落成 null (0.901382ms)
   Error: no GitHub Release tarball available for dsh-harness
       at Object.updatePackage (file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/host/updater.ts:367:13)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
@@ -300,7 +302,7 @@ test at modules/distribution/test/update-actions.test.mjs:239:1
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
 
 test at modules/distribution/test/update-actions.test.mjs:301:1
-✖ updatePackage：未知/本地/无 Release/缺 manager/已最新/领先/版本未知/未安装 (1.263204ms)
+✖ updatePackage：未知/本地/无 Release/缺 manager/已最新/领先/版本未知/未安装 (2.38749ms)
   Error: no GitHub Release tarball available for dsh-harness
       at Object.updatePackage (file:///home/xirizhi/work/worktrees/dsh-plugins/ds1/modules/distribution/src/host/updater.ts:367:13)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
@@ -309,7 +311,7 @@ test at modules/distribution/test/update-actions.test.mjs:301:1
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
 
 test at modules/distribution/test/update-actions.test.mjs:379:1
-✖ tool：更新失败逐项汇报、不吞错；all=true 遍历；参数校验 (1.009455ms)
+✖ tool：更新失败逐项汇报、不吞错；all=true 遍历；参数校验 (1.669448ms)
   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /download failed: 502/. Input:
   
   'no GitHub Release tarball available for dsh-harness'
@@ -327,7 +329,7 @@ test at modules/distribution/test/update-actions.test.mjs:379:1
   }
 
 test at modules/distribution/test/updater.test.mjs:194:1
-✖ releases: picks highest versioned asset, skips prerelease, prefers versioned tag (1.079425ms)
+✖ releases: picks highest versioned asset, skips prerelease, prefers versioned tag (1.795681ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
   
@@ -352,7 +354,7 @@ test at modules/distribution/test/updater.test.mjs:194:1
   }
 
 test at modules/distribution/test/updater.test.mjs:231:1
-✖ state: installed npm 0.1.4 sees 0.1.5 update; missing is installable; local is protected (4.107505ms)
+✖ state: installed npm 0.1.4 sees 0.1.5 update; missing is installable; local is protected (6.110992ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
   

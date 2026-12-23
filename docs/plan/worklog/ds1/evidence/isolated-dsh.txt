@@ -1,16 +1,16 @@
 profile bundles=["@deepseek-ai/dsh-base","@deepseek-ai/dsh-web-app","dsh-harness","ds1-probe"]
-dump-config 里 apiBase=http://127.0.0.1:38049：有
+dump-config 里 apiBase=http://127.0.0.1:35693：有
 DSH 已启动：http://127.0.0.1:13206/?token=<redacted>
 探针 tools.keys=["ctx","name","notifyChange","layers","roots","unscoped","hosts","guards","viewing","callingRoot","includedRoots","guidanceTools","registrations"]
 探针 tools.names=["plugin_updater","team_task_create","team_task_get","team_task_list","team_task_update"]
 tools 名单包含 plugin_updater：是
 未认证 GET /api/plugin-updater/state → HTTP 401
-注册表 distribution=[{"slot":"cockpit.page","key":"plugin-updater","label":"插件更新","order":40,"component":"src/client/PluginUpdaterPage.tsx","export":"PluginUpdaterPage"}] activeModules=["distribution","memory","shell"]
-驾驶舱标签=["设计系统","插件更新","Memory"]
+注册表 distribution=[{"slot":"cockpit.page","key":"plugin-updater","label":"插件更新","order":40,"component":"src/client/PluginUpdaterPage.tsx","export":"PluginUpdaterPage"}] activeModules=["archify","context-domains","distribution","memory","shell"]
+驾驶舱标签=["设计系统","架构建模","插件更新","Memory"]
 页面标题="插件更新"
 受管行 data-status="local"
 受管行文本="DSH Harness 合包 本地安装 dsh-harness 一个补丁把各业务模块的宿主行插进去，一个浏览器模块把它们的页面登记进驾驶舱。 已安装 0.0.0 Release 0.2.0 来源：本地路径 发布于 2026/12/23 本地 link / 路径安装，不会被 GitHub Release 覆盖"
-页面文本摘要="插件更新 从 GitHub Releases 更新本合包 dsh-harness；不走 npm 注册表。 guicaiyue/dsh-plugins · 上次检查：2026/12/23 23:01:42 · 已安装的版本是最新版 检查更新 DSH Harness 合包 本地安装 dsh-harness 一个补丁把各业务模块的宿主行插进去，一个浏览器模块把它们的页面登记进驾驶舱。 已安装 0.0.0 Release 0.2.0 来源：本地"
+页面文本摘要="插件更新 从 GitHub Releases 更新本合包 dsh-harness；不走 npm 注册表。 guicaiyue/dsh-plugins · 上次检查：2026/12/24 00:13:10 · 已安装的版本是最新版 检查更新 DSH Harness 合包 本地安装 dsh-harness 一个补丁把各业务模块的宿主行插进去，一个浏览器模块把它们的页面登记进驾驶舱。 已安装 0.0.0 Release 0.2.0 来源：本地"
 认证 GET /api/plugin-updater/state → HTTP 200 ok=true packages=1
 state.packages[0]={"dir":"dsh-harness","installedVersion":"0.0.0","status":"local","action":null,"latest":"0.2.0","assetName":"dsh-harness-0.2.0.tgz"}
 假 Release 服务收到的请求=["GET /repos/guicaiyue/dsh-plugins/releases?per_page=100","GET /repos/guicaiyue/dsh-plugins/releases?per_page=100"]

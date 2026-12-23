@@ -1,13 +1,13 @@
 ===== pnpm -s nx run workspace-tools:boundaries
 
-> nx run workspace-tools:boundaries  [existing outputs match the cache, left as is]
+> nx run workspace-tools:boundaries
 
 > node tools/check-workspace-protocol.mjs && eslint --no-error-on-unmatched-pattern packages apps modules libs
 
-(node:637548) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:1110372) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
 workspace protocol check ok: 11 packages
-(node:637547) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:1110371) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
 [0m
 [4m/home/xirizhi/work/worktrees/dsh-plugins/ds1/apps/mobile/__tests__/promptTemplates.test.ts[24m
@@ -51,10 +51,9 @@ workspace protocol check ok: 11 packages
 
  NX   Successfully ran target boundaries for project workspace-tools
 
-Nx read the output from the cache instead of running the command for 1 out of 1 tasks.
 
-  Run duration:      25ms
-  Cache:             1/1 hit (100%)
-  Critical path:     <1ms (1 task)
+  Run duration:      14.4s
+  Cache:             0/1 hit (0%)
+  Critical path:     14.4s (1 task)
   Recoverable time:  <1ms
 exit=0
