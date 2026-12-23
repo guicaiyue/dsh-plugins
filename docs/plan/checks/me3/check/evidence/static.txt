@@ -1,0 +1,73 @@
+
+== A. 地界：提交范围 / 旧包只读 / 工作树干净
+  PASS 工作树没有检查目录之外的改动 —— []
+  PASS 提交 39112ef 存在
+  PASS 提交 3ddd7bd 存在
+  PASS 开发提交 3ddd7bd 是 HEAD 的祖先（检查提交只跟在它后面）
+  PASS HEAD 相对 3ddd7bd 只多了检查目录的提交 —— ["docs/plan/checks/me3/CHECK.md","docs/plan/checks/me3/check/evidence/build.txt","docs/plan/checks/me3/check/evidence/design.txt","docs/plan/checks/me3/check/evidence/iso.txt","docs/plan/checks/me3/check/evidence/k13.txt","docs/plan/checks/me3/check/evidence/manifest-check.txt","docs/plan/checks/me3/check/evidence/mod-memory.txt","docs/plan/checks/me3/check/evidence/reverse.txt","docs/plan/checks/me3/check/evidence/run-check.out","docs/plan/checks/me3/check/evidence/static.txt","docs/plan/checks/me3/check/evidence/typecheck.txt","docs/plan/checks/me3/check/iso-check.mjs","docs/plan/checks/me3/check/reverse.mjs","docs/plan/checks/me3/check/run-check.sh","docs/plan/checks/me3/check/static-probe.mjs"]
+  PASS packages/dsh-horon/** 自基线 e8c1a7b 起一行未改
+  PASS 模块宿主 / console_api.py / web/ 自基线未改（ME3 没补路由）
+  PASS 39112ef 只改 ME3 地界（modules/memory/** + 生成物 + worklog） —— []
+  PASS 3ddd7bd 只改 docs/plan/worklog/me3/**
+  PASS 未改共享测试 / kernel / tools / K13 基线（地界只读）
+
+== B. 搬迁保真：旧 review/dissection 视图 ↔ 新两页
+  PASS 旧审核视图中文串逐条在新文案表/页面里 —— []
+  PASS 旧解剖视图中文串逐条在新文案表/页面里 —— []
+  PASS 旧两视图所有中文串（含模板）都迁到新代码 —— []
+  PASS app.js 外壳文案未搬（预期：会话标签/主题是控制台外壳） —— ["刚刚","未知宿主","切换亮暗主题"]
+  PASS 未搬的取舍在 RESULT/BLOCKED 里写明（openNode 跳转 + 会话标签）
+  NOTE 旧控制台切模式保留解剖状态 vs 驾驶舱切标签卸载页面 —— 未记录（inherent to cockpit page slot）
+  PASS 两页用到的 64 个文案键在 zh 表里都有 —— []
+  PASS 两页用到的 64 个文案键在 en 表里都有 —— []
+  PASS en 表的 review*/diss* 条目不夹中文 —— []
+  PASS en 表有 64 条 review*/diss* 文案 —— 实际 64
+  PASS 69 个页面 class 都在 styles.ts 里有样式（DS 类除外） —— []
+  PASS 旧 app.css 的 review/dissection 类名逐条有 .dshhw-* 对应样式 —— []
+  PASS 九个旧控制台方法在 旧 api.js / 新 console-api.ts / 宿主 / python 四层都在位 —— []
+  PASS 新 console-api.ts 的绝对前缀是 /dsh-horon/api/
+  PASS 新 console-api.ts 与旧 api.js 的非 2xx 口径一致（detail / 截断 300 / status）
+  PASS 新 console-api.ts 的 query 编码与旧一致（session_id / q 都 encodeURIComponent）
+  PASS 两页不调用 graph()
+  PASS 两页不调用 concept()
+  PASS 旧 graph-view.js 确实调用 api.graph（RESULT 说「旧 web 视图也没调用」不准确）
+  PASS 旧 web 里没有 api.concept 调用（concept 一直是死方法）
+  NOTE console-api.ts 保留 graph()/concept()：模块六个页面都不调用（GraphPage 走 kit/api.ts 的 /dsh-horon/_dsh/graph） —— dead code，2 个方法无测试覆盖
+  PASS 29 项旧视图交互/文案在新页面里都有对应 —— []
+
+== C. 测试真假：skip/todo/only、断言形态、用例数
+  PASS modules/memory/test 没有 .skip / .todo / .only / xit / xdescribe
+  PASS 没有 `|| true` 吞失败
+  PASS 新页面测试 9 条（node --test）
+  PASS 契约测试 5 条
+  PASS 页面测试跑真实产物块（client.ReviewPage.js / client.DissectionPage.js）
+  PASS 页面测试断言真实请求路径/方法（不是只看文本存在）
+  PASS 页面测试断言重拉（刷新/同意后 GET reviews 计数）
+  PASS 契约测试含 data-harness-page 与 order/标签/生成物断言
+
+== D. K13 基线与 locale（主会话合入后的 refactor/harness 副本）
+  PASS baseline 是 12 页 —— 实际 12
+  PASS horon-review 在 position 7 / order 31 / label 审核 / plugin dsh-harness —— {"key":"horon-review","label":"审核","plugin":"dsh-harness","selector":".dshhw-page:has(h3:text-is(\"审核\"))","declaredOrder":31,"source":"modules/memory/module.json:44","position":7}
+  PASS horon-dissection 在 position 8 / order 32 / label 解剖 / plugin dsh-harness —— {"key":"horon-dissection","label":"解剖","plugin":"dsh-harness","selector":".dshhw-page:has(h3:text-is(\"解剖\"))","declaredOrder":32,"source":"modules/memory/module.json:51","position":8}
+  PASS 审核页选择器是 .dshhw-page:has(h3:text-is("审核"))
+  PASS 解剖页选择器是 .dshhw-page:has(h3:text-is("解剖"))
+  PASS horon-review 的 source modules/memory/module.json:44 那一行真的是 key 声明 —— "key": "horon-review",
+  PASS horon-dissection 的 source modules/memory/module.json:51 那一行真的是 key 声明 —— "key": "horon-dissection",
+  PASS page-catalog 的 horon-review 与 baseline 一致（key/label/order/selector/source/plugin） —— {"key":"horon-review","label":"审核","declaredOrder":31,"plugin":"dsh-harness","selector":".dshhw-page:has(h3:text-is(\"审核\"))","source":"modules/memory/module.json:44"}
+  PASS page-catalog 的 horon-dissection 与 baseline 一致（key/label/order/selector/source/plugin） —— {"key":"horon-dissection","label":"解剖","declaredOrder":32,"plugin":"dsh-harness","selector":".dshhw-page:has(h3:text-is(\"解剖\"))","source":"modules/memory/module.json:51"}
+  PASS locale.ts 有 page.horon-review.title: text('审核', 'Review')
+  PASS locale.ts 有 page.horon-dissection.title: text('解剖', 'Dissection')
+  PASS allowedFailures 有 GET /dsh-horon/api/reviews 503 —— {"method":"GET","path":"/dsh-horon/api/reviews","status":503,"why":"工作树没有 horon-src（发布生成物）；Horon 审核页挂载时读取待审列表失败，页面显示「读取失败」"}
+  PASS allowedFailures 有 GET /dsh-horon/api/sessions 503 —— {"method":"GET","path":"/dsh-horon/api/sessions","status":503,"why":"工作树没有 horon-src（发布生成物）；Horon 解剖页读取会话下拉失败，页面显示「读取会话列表失败」"}
+  PASS page-catalog 的 DEFAULT_ALLOWED_FAILURES 与 baseline 逐条一致（含 why） —— 4 vs 4
+  PASS module.json：horon-review 审核 31 / ReviewPage
+  PASS module.json：horon-dissection 解剖 32 / DissectionPage
+  PASS 生成的 modules.ts 含两页登记行
+  PASS 构建产物含 client.ReviewPage.js —— client.ArchifyPage.js,client.ConsolePage.js,client.DesignSystemPage.js,client.DissectionPage.js,client.GraphPage.js,client.MaintenancePage.js,client.PluginUpdaterPage.js,client.ReviewPage.js,client.SettingsPage.js,client.SkillPresetManagerPage.js,client.SkillsPage.js,client.js
+  PASS 构建产物含 client.DissectionPage.js
+  PASS client.js 对两块都是 require.async
+  PASS 11 个页面块（11 页，含两个新块） —— 11: client.ArchifyPage.js,client.ConsolePage.js,client.DesignSystemPage.js,client.DissectionPage.js,client.GraphPage.js,client.MaintenancePage.js,client.PluginUpdaterPage.js,client.ReviewPage.js,client.SettingsPage.js,client.SkillPresetManagerPage.js,client.SkillsPage.js
+  PASS 两个新块只 require("react") 不带别的块依赖
+  NOTE K13 README 仍写「13 条测试 / 10 个页面 / 白名单只有两条」（主会话更新 K13 时漏改文档） —— true
+
+static-probe: 60 PASS / 0 FAIL / 3 NOTE

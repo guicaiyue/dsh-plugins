@@ -1,0 +1,96 @@
+== 0b. 拷贝工作树副本（node_modules 链回工作树，工作树不写）
+repo 副本 81M；k13 副本 83M
+
+########## 1. 副本构建 + modules/memory 全量测试
+构建 exit=0：harness build ok: lib/index.js + 6 个模块行入口；dist 入口 client.js + 块 client.ArchifyPage.js, client.ConsolePage.js, client.DesignSystemPage.js, client.DissectionPage.js, client.GraphPage.js, client.MaintenancePage.js, client.PluginUpdaterPage.js, client.ReviewPage.js, client.SettingsPage.js, client.SkillPresetManagerPage.js, client.SkillsPage.js；页面 11 个，require.async 11 处
+ℹ tests 383
+ℹ pass 383
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+typecheck exit=0（tsc -p modules/memory/tsconfig.json）
+manifest:check exit=0
+design lint（modules/memory）exit=0：{"type":"baseline","status":"ok","baselineTotal":0,"currentTotal":0,"increased":[],"decreased":[]}
+
+########## 2. 静态探测（地界 / 搬迁保真 / 路由 / 测试真假 / K13+locale）
+  NOTE 旧控制台切模式保留解剖状态 vs 驾驶舱切标签卸载页面 —— 未记录（inherent to cockpit page slot）
+  NOTE console-api.ts 保留 graph()/concept()：模块六个页面都不调用（GraphPage 走 kit/api.ts 的 /dsh-horon/_dsh/graph） —— dead code，2 个方法无测试覆盖
+  PASS page-catalog 的 DEFAULT_ALLOWED_FAILURES 与 baseline 逐条一致（含 why） —— 4 vs 4
+  NOTE K13 README 仍写「13 条测试 / 10 个页面 / 白名单只有两条」（主会话更新 K13 时漏改文档） —— true
+static-probe: 60 PASS / 0 FAIL / 3 NOTE
+
+########## 3. 反向验证（4 处变异，红→绿）
+  PASS 干净副本 pages-review-dissection 9 条全绿 —— exit=0 tests 9 fail 0 pass 9
+  PASS 干净副本 pages-contract 5 条全绿 —— exit=0 tests 5 fail 0 pass 5
+  PASS 干净副本 manifest:check exit 0 —— exit=0
+  PASS M1 解剖搜索参数 q → query（console-api.ts）：改坏后重建 exit 0 —— ✔ Build complete in 149ms / harness build ok: lib/index.js + 6 个模块行入口；dist 入口 client.js + 块 client.ArchifyPage.js, client.ConsolePage.js, client.DesignSystemPage.js, client.DissectionPage.js, client.GraphPage.js, client.MaintenancePage.js, client.PluginUpdaterPage.js, client.ReviewPage.js, client.SettingsPage.js, client.SkillPresetManagerPage.js, client.SkillsPage.js；页面 11 个，require.async 11 处
+  PASS M1 解剖搜索参数 q → query（console-api.ts）：pages-review-dissection 必须红 —— exit=1 tests 9 fail 1 pass 8
+  PASS M1 解剖搜索参数 q → query（console-api.ts）：还原后重建 exit 0
+  PASS M1 解剖搜索参数 q → query（console-api.ts）：还原后 pages-review-dissection 绿 —— exit=0 tests 9 fail 0 pass 9
+  PASS M2 审核回滚路由 /rollback → /rollbacks（console-api.ts）：改坏后重建 exit 0 —— ✔ Build complete in 122ms / harness build ok: lib/index.js + 6 个模块行入口；dist 入口 client.js + 块 client.ArchifyPage.js, client.ConsolePage.js, client.DesignSystemPage.js, client.DissectionPage.js, client.GraphPage.js, client.MaintenancePage.js, client.PluginUpdaterPage.js, client.ReviewPage.js, client.SettingsPage.js, client.SkillPresetManagerPage.js, client.SkillsPage.js；页面 11 个，require.async 11 处
+  PASS M2 审核回滚路由 /rollback → /rollbacks（console-api.ts）：pages-review-dissection 必须红 —— exit=1 tests 9 fail 1 pass 8
+  PASS M2 审核回滚路由 /rollback → /rollbacks（console-api.ts）：还原后重建 exit 0
+  PASS M2 审核回滚路由 /rollback → /rollbacks（console-api.ts）：还原后 pages-review-dissection 绿 —— exit=0 tests 9 fail 0 pass 9
+  PASS M3 页面标签「审核」→「审核改」（module.json，不重生成）：改坏后重建必须红（清单与生成物不一致） —— exit=1
+  PASS M3 页面标签「审核」→「审核改」（module.json，不重生成）：pages-contract 必须红 —— exit=1 tests 5 fail 1 pass 4
+  PASS M3 页面标签「审核」→「审核改」（module.json，不重生成）：manifest:check 必须红 —— exit=1 tests ? fail ? pass ?
+  PASS M3 页面标签「审核」→「审核改」（module.json，不重生成）：还原后重建 exit 0
+  PASS M3 页面标签「审核」→「审核改」（module.json，不重生成）：还原后 pages-contract 绿 —— exit=0 tests 5 fail 0 pass 5
+  PASS M3 页面标签「审核」→「审核改」（module.json，不重生成）：还原后 manifest:check 绿 —— exit=0 tests ? fail ? pass ?
+  PASS M4 解剖权重文案改了（messages-zh.ts）：改坏后重建 exit 0 —— ✔ Build complete in 141ms / harness build ok: lib/index.js + 6 个模块行入口；dist 入口 client.js + 块 client.ArchifyPage.js, client.ConsolePage.js, client.DesignSystemPage.js, client.DissectionPage.js, client.GraphPage.js, client.MaintenancePage.js, client.PluginUpdaterPage.js, client.ReviewPage.js, client.SettingsPage.js, client.SkillPresetManagerPage.js, client.SkillsPage.js；页面 11 个，require.async 11 处
+  PASS M4 解剖权重文案改了（messages-zh.ts）：pages-review-dissection 必须红 —— exit=1 tests 9 fail 1 pass 8
+  PASS M4 解剖权重文案改了（messages-zh.ts）：还原后重建 exit 0
+  PASS M4 解剖权重文案改了（messages-zh.ts）：还原后 pages-review-dissection 绿 —— exit=0 tests 9 fail 0 pass 9
+reverse: 21 PASS / 0 FAIL
+
+########## 4. K13 15 条 Playwright（12 页，端口 13227，隔离 iso-k13）
+[k13] 页面「解剖」（horon-dissection）已打开：点开到渲染完成 64ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 2 条）
+[k13] 页面「技能」（context-domains）已打开：点开到渲染完成 84ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+[k13] 页面「技能预设」（context-domains-presets）已打开：点开到渲染完成 58ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+[k13] 页面「插件更新」（plugin-updater）已打开：点开到渲染完成 59ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+[k13] 驾驶舱 12 个页面全部打开过；每页耗时（点开标签 → 页面根元素可见）：
+  - Horon 图谱（horon-graph）：55 ms；控制台 error 0；未捕获异常 0；失败请求 0；白名单命中 2 条
+  - Horon 维护（horon-maintenance）：75 ms；控制台 error 0；未捕获异常 0；失败请求 0；白名单命中 2 条
+  - 审核（horon-review）：63 ms；控制台 error 0；未捕获异常 0；失败请求 0；白名单命中 2 条
+  - 解剖（horon-dissection）：64 ms；控制台 error 0；未捕获异常 0；失败请求 0；白名单命中 2 条
+[k13] 合计：控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 8 条）
+[k13] 清理：DSH 与假 Vaultwarden 已停止；端口 13227 空闲（ss -ltnp | grep 13227 为空）；临时目录已删除（home / home-user / stage / certs / artifacts）
+  15 passed (1.9m)
+
+########## 5. 隔离 DSH 实测（只装 dsh-harness，端口 13227）
+    .. 12 页基线里的「凭证库」来自旧包 dsh-credentials-vaultwarden（CR2 才进模块）；只装 dsh-harness 时没有这一页 —— K13 装两个包才凑满 12 页
+iso-check: 49 PASS / 0 FAIL
+
+########## 6. 收尾核对
+端口 13227 已释放（ss -ltn 无 13227）
+没有 --port 13227 的 DSH 进程（pgrep -af 'dsh/lib/bin.js web' | grep 13227 为空）
+没有 chk-me3 子进程残留
+--- 工作树 git status --porcelain（应只有检查自己的 docs/plan/checks/me3/）
+ M docs/plan/checks/me3/CHECK.md
+ M docs/plan/checks/me3/check/evidence/build.txt
+ M docs/plan/checks/me3/check/evidence/k13.txt
+ M docs/plan/checks/me3/check/evidence/mod-memory.txt
+ M docs/plan/checks/me3/check/evidence/reverse.txt
+ M docs/plan/checks/me3/check/evidence/run-check.out
+ M docs/plan/checks/me3/check/evidence/static.txt
+ M docs/plan/checks/me3/check/run-check.sh
+ M docs/plan/checks/me3/check/static-probe.mjs
+工作树除检查目录外干净
+
+########## 7. 证据抄进 check/evidence/
+总计 116
+drwxr-xr-x 1 xirizhi xirizhi   224 12月24日 04:28 .
+drwxr-xr-x 1 xirizhi xirizhi   120 12月24日 04:24 ..
+-rw-r--r-- 1 xirizhi xirizhi  4617 12月24日 04:34 build.txt
+-rw-r--r-- 1 xirizhi xirizhi    99 12月24日 04:34 design.txt
+-rw-r--r-- 1 xirizhi xirizhi  6144 12月24日 04:34 iso.txt
+-rw-r--r-- 1 xirizhi xirizhi  8302 12月24日 04:34 k13.txt
+-rw-r--r-- 1 xirizhi xirizhi   129 12月24日 04:34 manifest-check.txt
+-rw-r--r-- 1 xirizhi xirizhi 47744 12月24日 04:34 mod-memory.txt
+-rw-r--r-- 1 xirizhi xirizhi  5756 12月24日 04:34 reverse.txt
+-rw-r--r-- 1 xirizhi xirizhi 14681 12月24日 04:32 run-check.out
+-rw-r--r-- 1 xirizhi xirizhi  7499 12月24日 04:34 static.txt
+-rw-r--r-- 1 xirizhi xirizhi     0 12月24日 04:34 typecheck.txt
+
+run-check: ALL PASS

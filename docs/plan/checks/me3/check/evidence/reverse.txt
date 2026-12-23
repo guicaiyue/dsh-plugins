@@ -1,0 +1,38 @@
+== 0. 干净副本基线
+  PASS 干净副本 pages-review-dissection 9 条全绿 —— exit=0 tests 9 fail 0 pass 9
+  PASS 干净副本 pages-contract 5 条全绿 —— exit=0 tests 5 fail 0 pass 5
+  PASS 干净副本 manifest:check exit 0 —— exit=0
+
+== M1 解剖搜索参数 q → query（console-api.ts）
+  PASS M1 解剖搜索参数 q → query（console-api.ts）：改坏后重建 exit 0 —— ✔ Build complete in 149ms / harness build ok: lib/index.js + 6 个模块行入口；dist 入口 client.js + 块 client.ArchifyPage.js, client.ConsolePage.js, client.DesignSystemPage.js, client.DissectionPage.js, client.GraphPage.js, client.MaintenancePage.js, client.PluginUpdaterPage.js, client.ReviewPage.js, client.SettingsPage.js, client.SkillPresetManagerPage.js, client.SkillsPage.js；页面 11 个，require.async 11 处
+  PASS M1 解剖搜索参数 q → query（console-api.ts）：pages-review-dissection 必须红 —— exit=1 tests 9 fail 1 pass 8
+      红证据：✖ 解剖页：挂载渲染（.dshhw-dissection-page + 页面标记）、会话下拉、搜索防抖与结果列表 (370.501347ms) | ✖ failing tests: | ✖ 解剖页：挂载渲染（.dshhw-dissection-page + 页面标记）、会话下拉、搜索防抖与结果列表 (370.501347ms) |   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /q=alpha/. Input:
+  PASS M1 解剖搜索参数 q → query（console-api.ts）：还原后重建 exit 0
+  PASS M1 解剖搜索参数 q → query（console-api.ts）：还原后 pages-review-dissection 绿 —— exit=0 tests 9 fail 0 pass 9
+
+== M2 审核回滚路由 /rollback → /rollbacks（console-api.ts）
+  PASS M2 审核回滚路由 /rollback → /rollbacks（console-api.ts）：改坏后重建 exit 0 —— ✔ Build complete in 122ms / harness build ok: lib/index.js + 6 个模块行入口；dist 入口 client.js + 块 client.ArchifyPage.js, client.ConsolePage.js, client.DesignSystemPage.js, client.DissectionPage.js, client.GraphPage.js, client.MaintenancePage.js, client.PluginUpdaterPage.js, client.ReviewPage.js, client.SettingsPage.js, client.SkillPresetManagerPage.js, client.SkillsPage.js；页面 11 个，require.async 11 处
+  PASS M2 审核回滚路由 /rollback → /rollbacks（console-api.ts）：pages-review-dissection 必须红 —— exit=1 tests 9 fail 1 pass 8
+      红证据：✖ 审核页：同意 / 回滚（成功备注与重拉、失败备注与按钮恢复）、刷新、审计 (51.098601ms) | ✖ failing tests: | ✖ 审核页：同意 / 回滚（成功备注与重拉、失败备注与按钮恢复）、刷新、审计 (51.098601ms) |   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  PASS M2 审核回滚路由 /rollback → /rollbacks（console-api.ts）：还原后重建 exit 0
+  PASS M2 审核回滚路由 /rollback → /rollbacks（console-api.ts）：还原后 pages-review-dissection 绿 —— exit=0 tests 9 fail 0 pass 9
+
+== M3 页面标签「审核」→「审核改」（module.json，不重生成）
+  PASS M3 页面标签「审核」→「审核改」（module.json，不重生成）：改坏后重建必须红（清单与生成物不一致） —— exit=1
+      红证据：  - packages/dsh-harness/src/generated/modules.ts: 内容与模块清单不一致（未重新生成）
+  PASS M3 页面标签「审核」→「审核改」（module.json，不重生成）：pages-contract 必须红 —— exit=1 tests 5 fail 1 pass 4
+      红证据：✖ module.json：六页 key / 标签 / order / 组件 / 导出名与冻结面一致 (1.537239ms) | ✖ failing tests: | ✖ module.json：六页 key / 标签 / order / 组件 / 导出名与冻结面一致 (1.537239ms) |   AssertionError [ERR_ASSERTION]: 页面 key / 标签 / order 必须与冻结面一致（MEM2 四页 + ME3 审核/解剖两页）
+  PASS M3 页面标签「审核」→「审核改」（module.json，不重生成）：manifest:check 必须红 —— exit=1 tests ? fail ? pass ?
+      红证据：
+  PASS M3 页面标签「审核」→「审核改」（module.json，不重生成）：还原后重建 exit 0
+  PASS M3 页面标签「审核」→「审核改」（module.json，不重生成）：还原后 pages-contract 绿 —— exit=0 tests 5 fail 0 pass 5
+  PASS M3 页面标签「审核」→「审核改」（module.json，不重生成）：还原后 manifest:check 绿 —— exit=0 tests ? fail ? pass ?
+
+== M4 解剖权重文案改了（messages-zh.ts）
+  PASS M4 解剖权重文案改了（messages-zh.ts）：改坏后重建 exit 0 —— ✔ Build complete in 141ms / harness build ok: lib/index.js + 6 个模块行入口；dist 入口 client.js + 块 client.ArchifyPage.js, client.ConsolePage.js, client.DesignSystemPage.js, client.DissectionPage.js, client.GraphPage.js, client.MaintenancePage.js, client.PluginUpdaterPage.js, client.ReviewPage.js, client.SettingsPage.js, client.SkillPresetManagerPage.js, client.SkillsPage.js；页面 11 个，require.async 11 处
+  PASS M4 解剖权重文案改了（messages-zh.ts）：pages-review-dissection 必须红 —— exit=1 tests 9 fail 1 pass 8
+      红证据：✖ 解剖页：详情展示（徽标 / 何时该读 / 别名 / 正文 / 元信息 / 成员 / 钩子 / 守卫 / 抑制 / 相关） (55.607626ms) | ✖ failing tests: | ✖ 解剖页：详情展示（徽标 / 何时该读 / 别名 / 正文 / 元信息 / 成员 / 钩子 / 守卫 / 抑制 / 相关） (55.607626ms) |   AssertionError [ERR_ASSERTION]: neighbors plain + 激活 + 权重
+  PASS M4 解剖权重文案改了（messages-zh.ts）：还原后重建 exit 0
+  PASS M4 解剖权重文案改了（messages-zh.ts）：还原后 pages-review-dissection 绿 —— exit=0 tests 9 fail 0 pass 9
+
+reverse: 21 PASS / 0 FAIL
