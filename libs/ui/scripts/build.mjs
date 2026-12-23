@@ -28,6 +28,7 @@ const designFiles = fs.readdirSync(path.join(ROOT, 'design/designs')).filter((f)
 const designs = designFiles.map((f) => readJson(`design/designs/${f}`))
 const samples = readJson('spec/samples.json')
 const kitCss = read('spec/kit.css')
+const pageCss = read('spec/gallery.css')
 const dshMap = readJson('design/dsh-map.json')
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -273,6 +274,9 @@ export const DESIGN_CSS: string = ${JSON.stringify(css)}
 
 /** 驾驶舱「设计系统」陈列页的 HTML（颜色角色 / 阶梯 / 组件 / 三套设计）。 */
 export const GALLERY_HTML: string = ${JSON.stringify(html)}
+
+/** 陈列页与设计切换卡片的外壳样式（.dsg-*；只引用角色变量与阶梯）。 */
+export const PAGE_CSS: string = ${JSON.stringify(pageCss)}
 `
 
 if (process.argv.includes('--check')) {

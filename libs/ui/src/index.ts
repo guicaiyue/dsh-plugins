@@ -20,7 +20,7 @@ export type {
   ScaleMeta,
 } from './types.ts'
 
-export { DESIGN_ACTIVE, DESIGN_CSS, DESIGN_META, GALLERY_HTML, HOST_TOKENS } from './generated/design-data.ts'
+export { DESIGN_ACTIVE, DESIGN_CSS, DESIGN_META, GALLERY_HTML, HOST_TOKENS, PAGE_CSS } from './generated/design-data.ts'
 
 export {
   DESIGN_STORAGE_KEY,

@@ -12,7 +12,7 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { DESIGN_ACTIVE, DESIGN_CSS, DESIGN_META, GALLERY_HTML, HOST_TOKENS } from '../src/index.ts'
+import { DESIGN_ACTIVE, DESIGN_CSS, DESIGN_META, GALLERY_HTML, HOST_TOKENS, PAGE_CSS } from '../src/index.ts'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const readJson = (relative: string): any => JSON.parse(fs.readFileSync(path.join(ROOT, relative), 'utf8'))
@@ -168,6 +168,15 @@ void test('陈列页 HTML：颜色角色 / 阶梯 / 组件 / 三套设计四段�
   assert.ok(!GALLERY_HTML.includes('undefined'))
   const cells = GALLERY_HTML.match(/class="dsg-cell"/g) ?? []
   assert.ok(cells.length >= 100, `陈列页组件格子应覆盖 变体×状态×尺寸（实际 ${cells.length} 个）`)
+})
+
+void test('陈列页外壳样式：.dsg-* 齐备，且与 kit.css 分开（页面样式不混进 .ds-* kit）', () => {
+  for (const cls of ['.dsg-root', '.dsg-head', '.dsg-switch', '.dsg-mode', '.dsg-body', '.dsg-sec', '.dsg-set-cards', '.dsg-set-card']) {
+    assert.ok(PAGE_CSS.includes(cls), `PAGE_CSS 有 ${cls}`)
+  }
+  assert.ok(!PAGE_CSS.includes('.ds-btn'), 'PAGE_CSS 不重复定义 kit 组件')
+  assert.ok(!DESIGN_CSS.includes('.dsg-root'), 'DESIGN_CSS 不含陈列页外壳类')
+  assert.ok(PAGE_CSS.trim().length > 0)
 })
 
 void test('生成物是最新的：design/ 或 spec/ 改了没重跑 build 就红', () => {

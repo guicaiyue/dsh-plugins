@@ -19,6 +19,7 @@ libs/ui/
 ├── spec/
 │   ├── kit.css              # .ds-* 组件外观（只引用角色变量与阶梯）
 │   ├── samples.json         # 陈列页样本
+│   ├── gallery.css          # 陈列页外壳与设计切换卡片的 .dsg-* 样式
 │   └── schema.json          # 规范/设计的 JSON Schema（作者用）
 ├── scripts/build.mjs        # design/ + spec/ → src/generated/design-data.ts（--check 只比对）
 ├── src/

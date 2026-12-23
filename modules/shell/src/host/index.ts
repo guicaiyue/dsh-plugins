@@ -1,12 +1,23 @@
 /**
- * dsh-harness/shell — shell 模块的宿主行（M1 空壳）。
+ * dsh-harness/shell — 外壳模块的宿主行。
  *
- * 最小职责：注册一条匿名只读路由，证明这一行真的被 Loader 加载并激活。
- * 真实宿主逻辑（数据目录、设置等）在 M2 迁入。
+ * 两件事（都来自旧包 dsh-design-system 的宿主半边 + M1 空壳的验证路由）：
+ *   1. 注册匿名只读信息路由 `/api/harness/shell/info`（M1 装配验证用，K6 的 kernel 测试按它
+ *      断言「补丁行真的装上了宿主入口」）；
+ *   2. 注册 `dsh-design` skill provider（skill 文件在 `modules/shell/skills/dsh-design/SKILL.md`）。
+ *
+ * 设计系统本体（数据、.ds-* kit、陈列页）在共享件 `@dsh-harness/ui`（libs/ui）与
+ * 浏览器页 `src/client/DesignSystemPage.tsx`；宿主行不落盘、不写数据目录。
  */
+import { registerSkill, type SkillCtx } from './skill.ts'
+
 export const name = 'harness-shell'
 
-/** 需要 webServer 才能注册路由；loader 不需要 inject（V1 结论：ctx.get('loader') 随时可读）。 */
+/**
+ * 需要 webServer 才能注册路由。
+ * `skills` 不写进 inject：skill 是可选能力（旧包也是动态 `ctx.inject(['skills'], ...)`，
+ * 找不到 skill 文件就静默不注册），而且 inject 名单由 libs/dsh-api 的接口清单统计。
+ */
 export const inject = ['webServer']
 
 /** 这一行自己的匿名信息路由（M1 用来做隔离 DSH 的装配验证）。 */
@@ -17,7 +28,7 @@ interface ResponseLike {
   end(body?: string): void
 }
 
-interface CtxLike {
+interface CtxLike extends SkillCtx {
   readonly webServer: { register(route: unknown): () => void }
   effect(fn: () => (() => void) | void, label?: string): unknown
 }
@@ -46,4 +57,5 @@ export function apply(ctx: CtxLike): void {
       }),
     'harness-shell: info route',
   )
+  registerSkill(ctx)
 }
