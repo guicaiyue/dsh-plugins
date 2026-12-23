@@ -403,7 +403,7 @@
       "kind": "inject",
       "name": "webServer",
       "file": "modules/shell/src/host/index.ts",
-      "line": 10
+      "line": 21
     },
     {
       "kind": "inject",

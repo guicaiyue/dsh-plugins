@@ -31,6 +31,9 @@ const PACKAGES = [
   // M1 新增的两个有测试的 Nx 项目（共享内核、装配包）：纳入基线，agent:verify 才会跑它们
   'kernel',
   'dsh-harness',
+  // M2：每个模块/共享库合入后加进基线，agent:verify 的棘轮才咬得住
+  'ui',
+  'mod-shell',
 ]
 
 // 2026-12-23 10:45 在 main 63ba330 上实测的基线是 438（见 docs/plan/briefs/M1-RULES.md）。
@@ -42,6 +45,7 @@ const PACKAGES = [
 // K4 返修补 3 条 http-auth 断言：kernel 97，总计 1014。
 // K5 返修补 7 条（租约清表/关闭闸/匿名裁剪/写盘失败/AST 门禁）：kernel 104，总计 1021。
 // K8 返修给 kernel.test 加 1 条（从生成表推导）：dsh-harness 16，总计 1022。
+// SH1（M2 首包）：libs/ui 13 + modules/shell 15 纳入，总计 1050。
 const EXPECTED = {
   'dsh-cockpit': 15,
   'dsh-leftpanel': 69,
@@ -53,8 +57,10 @@ const EXPECTED = {
   'dsh-archify-projects': 217,
   kernel: 104,
   'dsh-harness': 16,
+  ui: 13,
+  'mod-shell': 15,
 }
-const EXPECTED_TOTALS = { tests: 1022, passed: 1022, failed: 0, skipped: 0 }
+const EXPECTED_TOTALS = { tests: 1050, passed: 1050, failed: 0, skipped: 0 }
 
 const RESET_COMMAND = 'pnpm -s nx reset'
 const VERIFY_COMMAND = `pnpm -s nx run-many -t verify -p ${PACKAGES.join(',')} --outputStyle=static`

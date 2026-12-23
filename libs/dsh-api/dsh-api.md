@@ -75,7 +75,7 @@
 | `systemPrompt` | `packages/dsh-horon/harness.js:595` |
 | `theme` | `packages/dsh-design-system/src/client.js:273` |
 | `tools` | `packages/dsh-horon/harness.js:594`<br>`packages/dsh-plugin-updater/index.js:63` |
-| `webServer` | `modules/memory/src/host/index.ts:10`<br>`modules/shell/src/host/index.ts:10`<br>`packages/dsh-archify-projects/src/host/index.ts:62`<br>`packages/dsh-context-domains/index.js:15`<br>`packages/dsh-harness/src/index.ts:19`<br>`packages/dsh-horon/index.js:1137` |
+| `webServer` | `modules/memory/src/host/index.ts:10`<br>`modules/shell/src/host/index.ts:21`<br>`packages/dsh-archify-projects/src/host/index.ts:62`<br>`packages/dsh-context-domains/index.js:15`<br>`packages/dsh-harness/src/index.ts:19`<br>`packages/dsh-horon/index.js:1137` |
 
 ## event（`ctx.on('…')` / 注入子 ctx 的 `.on('…')`）
 

@@ -71,14 +71,14 @@ function PageHost({ loader, exportName }: { readonly loader: PageLoader; readonl
 
   if (state.error !== null) {
     return (
-      <div data-harness-page-error="" style={{ padding: 24 }}>
+      <div data-harness-page-error="">
         页面加载失败：{state.error}
       </div>
     )
   }
   if (state.Component === null) {
     return (
-      <div data-harness-page-loading="" style={{ padding: 24 }}>
+      <div data-harness-page-loading="">
         正在加载页面…
       </div>
     )

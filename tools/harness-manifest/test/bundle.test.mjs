@@ -56,12 +56,21 @@ test('每个页面各占一个按需块，入口用 require.async 引用且不�
   assert.equal(asyncCount, expectedChunks.length)
 
   // 页面专有内容只在块里；入口只有元数据（label/order/component 路径）。
-  const shell = files.get(expectedChunks.find((name) => name.includes('ShellPage')))
-  const memory = files.get(expectedChunks.find((name) => name.includes('MemoryPage')))
-  assert.ok(shell.includes('data-harness-page": "shell"') && shell.includes('点击计数'))
-  assert.ok(memory.includes('data-harness-page": "memory"') && memory.includes('点击计数'))
-  assert.ok(!entry.includes('data-harness-counter'), '入口不该含页面 DOM')
-  assert.ok(!entry.includes('点击计数'), '入口不该含页面代码')
+  // 断言从模块清单推导（不写死某个页面的文案/组件名）：每个块要有自己的 DOM 标记与足够体积，
+  // 入口一个页面标记都不许带。M2 换页面后这条仍然成立。
+  // 入口的错误/加载占位带 data-harness-page-error/loading，所以页面标记要带序列化后的键值形状。
+  const pageMarkers = ['data-harness-page": "', 'data-dsh-design-system']
+  for (const chunkName of expectedChunks) {
+    const chunk = files.get(chunkName)
+    assert.ok(chunk.length > 400, `${chunkName} 太小（${chunk.length} B），页面代码可能没进块`)
+    assert.ok(
+      pageMarkers.some((marker) => chunk.includes(marker)),
+      `${chunkName} 里没有任何页面 DOM 标记（${pageMarkers.join(' / ')}）`,
+    )
+  }
+  for (const marker of pageMarkers) {
+    assert.ok(!entry.includes(marker), `入口不该含页面 DOM（${marker}）`)
+  }
 })
 
 test('产物没有打进第二份 React，React 从宿主模块表 require', () => {
