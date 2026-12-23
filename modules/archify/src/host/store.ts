@@ -8,8 +8,9 @@
  *      插件不该因为一个手工改坏的 json 让宿主起不来。
  */
 
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { rename } from 'node:fs/promises'
 import path from 'node:path'
+import { JsonFileError, readJsonFile, writeJsonFile } from '@dsh-harness/kernel/host'
 import {
   ARCHIFY_TYPES,
   LEDGER_VERSION,
@@ -43,31 +44,33 @@ export class ProjectStore {
     return out
   }
 
-  /** 读台账。文件不存在或损坏都返回空台账（损坏件会被备份）。 */
+  /**
+   * 读台账。文件不存在或损坏都返回空台账（损坏件会被备份）。
+   *
+   * 读走共享内核 `readJsonFile`（缺失 / 不可读 / 坏 JSON 分得很清，不吞）；
+   * 语义与旧实现一致：not-found → 空台账；invalid-json → 备份坏文件后空台账；
+   * 其它 IO 错误照旧上抛。
+   */
   async load(): Promise<ProjectLedger> {
-    let text: string
-    try {
-      text = await readFile(this.file, 'utf8')
-    } catch (err) {
-      if (isNotFound(err)) return emptyLedger(new Date().toISOString())
-      throw err
-    }
     let parsed: unknown
     try {
-      parsed = JSON.parse(text)
-    } catch {
-      await this.quarantine('台账不是合法 JSON')
-      return emptyLedger(new Date().toISOString())
+      parsed = await readJsonFile<unknown>(this.file)
+    } catch (err) {
+      if (err instanceof JsonFileError) {
+        if (err.code === 'not-found') return emptyLedger(new Date().toISOString())
+        if (err.code === 'invalid-json') {
+          await this.quarantine('台账不是合法 JSON')
+          return emptyLedger(new Date().toISOString())
+        }
+      }
+      throw err
     }
     return this.normalize(parsed)
   }
 
-  /** 写入台账（原子）。 */
+  /** 写入台账（内核原子写：唯一临时文件 + fsync + rename，0600；失败时旧文件原样保留）。 */
   async save(ledger: ProjectLedger): Promise<void> {
-    await mkdir(path.dirname(this.file), { recursive: true })
-    const tmp = `${this.file}.tmp-${process.pid}-${Date.now()}`
-    await writeFile(tmp, `${JSON.stringify(ledger, null, 2)}\n`, 'utf8')
-    await rename(tmp, this.file)
+    await writeJsonFile(this.file, ledger)
   }
 
   /** 串行读-改-写。`fn` 必须是纯函数：拿到旧台账，返回新台账。 */
@@ -390,8 +393,4 @@ function normalizeRun(value: unknown): Project['lastRun'] {
     todos: normalizeTodos(r.todos),
     usage: normalizeUsage(r.usage),
   }
-}
-
-function isNotFound(err: unknown): boolean {
-  return typeof err === 'object' && err !== null && (err as { code?: unknown }).code === 'ENOENT'
 }

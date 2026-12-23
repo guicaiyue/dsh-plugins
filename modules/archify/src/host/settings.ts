@@ -12,8 +12,8 @@
  * DSH 的全局默认模型——分析用哪个模型是插件自己的事。
  */
 
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { readJsonFile, writeJsonFile } from '@dsh-harness/kernel/host'
 import type { ModelRef } from '../shared/protocol.js'
 import { type ResolvedConfig } from './config.js'
 
@@ -63,14 +63,10 @@ export function normalizeSettings(value: unknown): PluginSettings {
  * 由调用方在日志里看到 `settings.json` 的读失败（见 index.ts）。
  */
 export async function readSettings(config: ResolvedConfig): Promise<PluginSettings> {
-  let text: string
   try {
-    text = await readFile(settingsPath(config), 'utf8')
-  } catch {
-    return DEFAULT_SETTINGS
-  }
-  try {
-    return normalizeSettings(JSON.parse(text))
+    // 内核的 readJsonFile：缺失 / 不可读 / 坏 JSON 一律抛 JsonFileError（不吞），
+    // 这里按「坏偏好文件不该让页面打不开」的旧语义整体回落默认值。
+    return normalizeSettings(await readJsonFile<unknown>(settingsPath(config)))
   } catch {
     return DEFAULT_SETTINGS
   }
@@ -86,10 +82,7 @@ export async function writeSettings(
   next: PluginSettings,
 ): Promise<PluginSettings> {
   const normalized = normalizeSettings(next)
-  const target = settingsPath(config)
-  await mkdir(path.dirname(target), { recursive: true })
-  const temp = `${target}.tmp`
-  await writeFile(temp, `${JSON.stringify(normalized, null, 2)}\n`, 'utf8')
-  await rename(temp, target)
+  // 内核原子写：同目录唯一临时文件 + fsync + rename（0600），失败时旧文件原样保留。
+  await writeJsonFile(settingsPath(config), normalized)
   return normalized
 }

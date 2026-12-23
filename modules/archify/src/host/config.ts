@@ -5,8 +5,8 @@
  * 宿主内部包的硬依赖；对第三方插件来说，手写解析 + 明确报错更稳。
  */
 
-import os from 'node:os'
 import path from 'node:path'
+import { resolveDshHome } from '@dsh-harness/kernel/host'
 import type { Pricing } from '../shared/format.js'
 
 /** 宿主 profile 传入的原始配置（YAML 反序列化结果，什么都可能是）。 */
@@ -41,11 +41,14 @@ export interface ResolvedConfig {
   readonly pricing: Pricing | null
 }
 
-/** DSH 配置根。 */
+/**
+ * DSH 配置根（`$DSH_HOME`，空/空白回落 `~/.dsh`；`~` 展开交给共享内核）。
+ *
+ * 与旧实现逐字节兼容：旧版 `path.resolve(env.trim())`，这里在 kernel 结果上仍做
+ * `path.resolve`（相对 `DSH_HOME` 也按 cwd 解析），保证数据目录 string 不变。
+ */
 export function dshHome(): string {
-  const env = process.env.DSH_HOME
-  if (typeof env === 'string' && env.trim().length > 0) return path.resolve(env.trim())
-  return path.join(os.homedir(), '.dsh')
+  return path.resolve(resolveDshHome())
 }
 
 /**
