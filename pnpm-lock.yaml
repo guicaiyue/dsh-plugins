@@ -459,8 +459,6 @@ importers:
         specifier: ^0.23.5
         version: 0.23.10(typescript@6.0.3)
 
-  packages/dsh-horon: {}
-
   packages/dsh-mobile-plugin:
     dependencies:
       '@deepseek-ai/dsh-settings':

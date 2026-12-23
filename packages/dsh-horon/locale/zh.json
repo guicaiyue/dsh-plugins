@@ -1,7 +1,0 @@
-{
-  "meta": {
-    "title": "Horon 记忆",
-    "description": "在统一驾驶舱（dsh-cockpit）里提供 Horon 记忆与 Horon 配置页面；模型环境变量直接使用 Horon 源码的 HORON_* 名称，API key 由 DSH 原生 credentials 提供。插件本身不再注册独立的侧栏或主页面。"
-  },
-  "nav": "Horon 记忆"
-}

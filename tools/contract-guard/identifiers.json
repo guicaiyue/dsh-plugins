@@ -66,13 +66,13 @@
       "value": "/dsh-horon",
       "kind": "http-route-prefix",
       "source": {
-        "file": "packages/dsh-horon/index.js",
-        "line": 34
+        "file": "modules/memory/src/host/console.ts",
+        "line": 15
       },
       "match": "['\"]/dsh-horon['\"]",
       "immutable": true,
       "why": "Horon Host 路由前缀；驾驶舱页面、skill 维护接口和已装客户端都依赖它。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；运行时证据 docs/dsh-0.3-compat.md:27（_dsh/status 200）。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；实现见 modules/memory/src/host/console.ts（ROUTE，ME4 起旧包 dsh-horon 已删），运行时证据 docs/dsh-0.3-compat.md:27（_dsh/status 200）。"
     },
     {
       "id": "route.archify.prefix",
@@ -157,13 +157,13 @@
       "value": "~/.horon/",
       "kind": "data-dir",
       "source": {
-        "file": "packages/dsh-horon/paths.js",
-        "line": 18
+        "file": "modules/memory/src/host/paths.ts",
+        "line": 50
       },
       "match": "path\\.join\\(os\\.homedir\\(\\),\\s*'\\.horon'\\)",
       "immutable": true,
       "why": "Horon 默认数据目录（horon.db、.env、runtime、tag_plugins）；改名会让用户已有记忆库找不到。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；默认目录见 packages/dsh-horon/paths.js:18-19。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；默认目录见 modules/memory/src/host/paths.ts:50（ME4 起旧包 dsh-horon 已删）。"
     },
     {
       "id": "data.credentials-vaultwarden.state-dir",
@@ -196,13 +196,13 @@
       "value": "docs/horon",
       "kind": "data-dir",
       "source": {
-        "file": "packages/dsh-horon/project.js",
+        "file": "modules/memory/src/host/project.ts",
         "line": 11
       },
       "match": "['\"]docs/horon['\"]",
       "immutable": true,
       "why": "Horon 项目知识库在用户仓库里的默认目录；改名会让已有项目的 docs/horon 知识库读不到。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；默认值见 packages/dsh-horon/project.js:11。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；默认值见 modules/memory/src/host/project.ts:11（DEFAULT_PROJECT_DIR，ME4 起旧包已删）。"
     },
     {
       "id": "storage.cockpit.active",
@@ -261,13 +261,13 @@
       "value": "horon:theme",
       "kind": "localstorage-key",
       "source": {
-        "file": "packages/dsh-horon/web/theme.js",
+        "file": "modules/memory/web/theme.js",
         "line": 9
       },
       "match": "['\"]horon:theme['\"]",
       "immutable": true,
       "why": "Horon 控制台暗色主题的 localStorage 键；改名会让用户已选暗色主题重置。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；DARK_KEY 见 packages/dsh-horon/web/theme.js:9。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；DARK_KEY 见 modules/memory/web/theme.js:9（ME4 起旧包已删）。"
     },
     {
       "id": "storage.archify.theme",
@@ -365,52 +365,52 @@
       "value": "dsh-horon",
       "kind": "cockpit-page-key",
       "source": {
-        "file": "packages/dsh-horon/client.js",
-        "line": 22
+        "file": "modules/memory/module.json",
+        "line": 16
       },
       "match": "['\"]dsh-horon['\"]",
       "immutable": true,
-      "why": "驾驶舱 Horon 主页 key（PANEL_ID）；dsh-cockpit:active 记录它，改名会让已选标签失效。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；注册见 packages/dsh-horon/client.js:3118。"
+      "why": "驾驶舱 Horon 主页 key（旧包 PANEL_ID）；dsh-cockpit:active 记录它，改名会让已选标签失效。",
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；页面登记在 modules/memory/module.json 的 pages（key dsh-horon，order 20），组件见 modules/memory/src/client/ConsolePage.tsx（ME4 起旧包已删）。"
     },
     {
       "id": "cockpit.page.horon-graph",
       "value": "horon-graph",
       "kind": "cockpit-page-key",
       "source": {
-        "file": "packages/dsh-horon/client.js",
-        "line": 3132
+        "file": "modules/memory/module.json",
+        "line": 23
       },
       "match": "['\"]horon-graph['\"]",
       "immutable": true,
       "why": "驾驶舱 Horon 图谱页 key；改名会让已选标签失效。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；注册见 packages/dsh-horon/client.js:3131。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；页面登记在 modules/memory/module.json 的 pages（key horon-graph），组件见 modules/memory/src/client/GraphPage.tsx。"
     },
     {
       "id": "cockpit.page.horon-settings",
       "value": "horon-settings",
       "kind": "cockpit-page-key",
       "source": {
-        "file": "packages/dsh-horon/client.js",
-        "line": 3146
+        "file": "modules/memory/module.json",
+        "line": 30
       },
       "match": "['\"]horon-settings['\"]",
       "immutable": true,
       "why": "驾驶舱 Horon 设置页 key；改名会让已选标签失效。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；注册见 packages/dsh-horon/client.js:3145。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；页面登记在 modules/memory/module.json 的 pages（key horon-settings），组件见 modules/memory/src/client/SettingsPage.tsx。"
     },
     {
       "id": "cockpit.page.horon-maintenance",
       "value": "horon-maintenance",
       "kind": "cockpit-page-key",
       "source": {
-        "file": "packages/dsh-horon/client.js",
-        "line": 3160
+        "file": "modules/memory/module.json",
+        "line": 37
       },
       "match": "['\"]horon-maintenance['\"]",
       "immutable": true,
       "why": "驾驶舱 Horon 维护页 key；改名会让已选标签失效。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；注册见 packages/dsh-horon/client.js:3159。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；页面登记在 modules/memory/module.json 的 pages（key horon-maintenance），组件见 modules/memory/src/client/MaintenancePage.tsx。"
     },
     {
       "id": "cockpit.page.plugin-updater",
@@ -469,26 +469,26 @@
       "value": "horon-cli",
       "kind": "skill-name",
       "source": {
-        "file": "packages/dsh-horon/index.js",
-        "line": 970
+        "file": "modules/memory/src/host/skills.ts",
+        "line": 238
       },
       "match": "['\"]horon-cli['\"]",
       "immutable": true,
       "why": "对外 skill 名；用户手册、手写提示词和 agent 调用都按名加载，改名会断。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；skill provider 注册见 packages/dsh-horon/index.js:970-980。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；skill provider 注册见 modules/memory/src/host/skills.ts:238（registerSkills，ME4 起旧包已删）。"
     },
     {
       "id": "skill.horon-project",
       "value": "horon-project",
       "kind": "skill-name",
       "source": {
-        "file": "packages/dsh-horon/index.js",
-        "line": 984
+        "file": "modules/memory/src/host/skills.ts",
+        "line": 252
       },
       "match": "['\"]horon-project['\"]",
       "immutable": true,
       "why": "对外 skill 名；项目知识库 skill 按名加载，改名会让已有项目知识查询断掉。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；skill provider 注册见 packages/dsh-horon/index.js:984-996。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；skill provider 注册见 modules/memory/src/host/skills.ts:252（registerSkills，ME4 起旧包已删）。"
     },
     {
       "id": "skill.dsh-design",
@@ -521,13 +521,13 @@
       "value": "horon",
       "kind": "tool-name",
       "source": {
-        "file": "packages/dsh-horon/harness.js",
-        "line": 306
+        "file": "modules/memory/src/host/tool.ts",
+        "line": 73
       },
       "match": "['\"]horon['\"]",
       "immutable": true,
       "why": "agent 工具名；模型调用与已有 prompt 按名寻址，改名会让工具调用断掉。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；tools.register 见 packages/dsh-horon/harness.js:305-306。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；tools.register 见 modules/memory/src/host/harness.ts（工具定义在 modules/memory/src/host/tool.ts:73，ME4 起旧包已删）。"
     },
     {
       "id": "tool.plugin_updater",
@@ -614,13 +614,13 @@
       "value": "dsh-horon",
       "kind": "npm-package-name",
       "source": {
-        "file": "packages/dsh-horon/package.json",
+        "file": "packages/dsh-harness/package.json",
         "line": 2
       },
       "match": "['\"]dsh-horon['\"]",
       "immutable": false,
       "why": "合包后由 dsh-harness 统一安装入口，包名允许变更；同名页面 key 与路由 /dsh-horon 在不可变组。",
-      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。"
+      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。ME4 起旧包已删除，安装入口由 dsh-harness 提供。"
     },
     {
       "id": "package.dsh-credentials-vaultwarden",
@@ -692,13 +692,13 @@
       "value": "dsh-horon",
       "kind": "skill-provider-name",
       "source": {
-        "file": "packages/dsh-horon/index.js",
-        "line": 38
+        "file": "modules/memory/src/host/skills.ts",
+        "line": 14
       },
       "match": "['\"]dsh-horon['\"]",
       "immutable": false,
       "why": "skill provider 注册名是内部寻址，允许随合包调整；对外 skill 名在不可变组。",
-      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。"
+      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。ME4 起 provider 注册名改为 modules/memory/src/host/skills.ts 的 SKILL_PROVIDER（harness-memory），旧包已删除。"
     },
     {
       "id": "skill-provider.design-system",

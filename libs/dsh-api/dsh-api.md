@@ -9,8 +9,8 @@
 
 - 扫描根：`packages/`、`modules/`、`libs/`
 - 不存在的根（跳过）：无
-- 使用处总数：**98**（service 32 · inject 25 · event 21 · slot 16 · page 4）
-- 去重后名字数：**43**（service 16 · inject 9 · event 9 · slot 5 · page 4；按 kind 分别去重，同名跨 kind 各算一次）
+- 使用处总数：**68**（service 30 · inject 17 · event 13 · slot 8 · page 0）
+- 去重后名字数：**35**（service 15 · inject 7 · event 9 · slot 4 · page 0；按 kind 分别去重，同名跨 kind 各算一次）
 
 ## 判定规则
 
@@ -38,16 +38,15 @@
 
 ## service（`ctx.get('…')` / `serviceOf(ctx, '…')`）
 
-共 16 个名字、32 处使用：
+共 15 个名字、30 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
 | `agentDefaultModel` | `modules/archify/src/host/runner.ts:1237` |
 | `agentPresets` | `modules/archify/src/host/runner.ts:383`<br>`modules/archify/src/host/runner.ts:1208`<br>`modules/context-domains/src/host/catalog.ts:123` |
 | `agents` | `modules/archify/src/host/index.ts:53`<br>`modules/archify/src/host/runner.ts:342`<br>`modules/archify/src/host/runner.ts:382`<br>`modules/archify/src/host/runner.ts:818`<br>`modules/archify/src/host/runner.ts:1207`<br>`modules/context-domains/src/host/preset-hide.ts:270`<br>`modules/context-domains/src/host/projects.ts:42` |
-| `configEditor` | `modules/memory/src/host/config.ts:147`<br>`packages/dsh-horon/index.js:259` |
+| `configEditor` | `modules/memory/src/host/config.ts:147` |
 | `connection` | `modules/archify/src/host/http.ts:146`<br>`modules/context-domains/src/host/http/router.ts:33` |
-| `credentials` | `packages/dsh-horon/index.js:1210` |
 | `layout` | `modules/shell/src/client/leftpanel/mount.ts:78` |
 | `llm` | `modules/context-domains/src/host/compaction.ts:144` |
 | `loader` | `packages/dsh-harness/src/kernel.ts:107` |
@@ -61,43 +60,40 @@
 
 ## inject（`ctx.inject([...])` 与插件 `inject` 声明）
 
-共 9 个名字、25 处使用：
+共 7 个名字、17 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `connection` | `modules/credentials/src/host/lib/http.ts:326`<br>`modules/distribution/src/host/http.ts:126`<br>`modules/memory/src/host/index.ts:66`<br>`packages/dsh-horon/index.js:1137` |
-| `credentials` | `modules/memory/src/host/index.ts:135`<br>`packages/dsh-horon/index.js:1204` |
-| `locale` | `packages/dsh-horon/client.js:3109` |
+| `connection` | `modules/credentials/src/host/lib/http.ts:326`<br>`modules/distribution/src/host/http.ts:126`<br>`modules/memory/src/host/index.ts:66` |
+| `credentials` | `modules/memory/src/host/index.ts:135` |
 | `pluginManager` | `modules/distribution/src/host/index.ts:44` |
-| `skills` | `modules/memory/src/host/skills.ts:276`<br>`packages/dsh-horon/index.js:1008` |
-| `slots` | `packages/dsh-horon/client.js:3109` |
-| `systemPrompt` | `modules/memory/src/host/harness.ts:16`<br>`packages/dsh-horon/harness.js:595` |
-| `tools` | `modules/distribution/src/host/index.ts:76`<br>`modules/memory/src/host/harness.ts:15`<br>`packages/dsh-horon/harness.js:594` |
-| `webServer` | `modules/archify/src/host/index.ts:30`<br>`modules/archify/src/host/index.ts:77`<br>`modules/context-domains/src/host/index.ts:24`<br>`modules/memory/src/host/index.ts:31`<br>`modules/memory/src/host/index.ts:66`<br>`modules/shell/src/host/index.ts:21`<br>`modules/shell/src/host/leftpanel.ts:17`<br>`packages/dsh-harness/src/index.ts:19`<br>`packages/dsh-horon/index.js:1137` |
+| `skills` | `modules/memory/src/host/skills.ts:276` |
+| `systemPrompt` | `modules/memory/src/host/harness.ts:16` |
+| `tools` | `modules/distribution/src/host/index.ts:76`<br>`modules/memory/src/host/harness.ts:15` |
+| `webServer` | `modules/archify/src/host/index.ts:30`<br>`modules/archify/src/host/index.ts:77`<br>`modules/context-domains/src/host/index.ts:24`<br>`modules/memory/src/host/index.ts:31`<br>`modules/memory/src/host/index.ts:66`<br>`modules/shell/src/host/index.ts:21`<br>`modules/shell/src/host/leftpanel.ts:17`<br>`packages/dsh-harness/src/index.ts:19` |
 
 ## event（`ctx.on('…')` / 注入子 ctx 的 `.on('…')`）
 
-共 9 个名字、21 处使用：
+共 9 个名字、13 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `agent/created` | `modules/context-domains/src/host/projects.ts:37`<br>`modules/context-domains/src/host/runtime.ts:36`<br>`modules/memory/src/host/hooks.ts:109`<br>`packages/dsh-horon/harness.js:441` |
-| `agent/disposed` | `modules/context-domains/src/host/projects.ts:38`<br>`modules/context-domains/src/host/runtime.ts:40`<br>`modules/memory/src/host/hooks.ts:129`<br>`packages/dsh-horon/harness.js:461` |
-| `agent/pre-step` | `modules/memory/src/host/hooks.ts:139`<br>`packages/dsh-horon/harness.js:467` |
-| `agent/turn-stopping` | `modules/memory/src/host/hooks.ts:240`<br>`packages/dsh-horon/harness.js:550` |
-| `credentials/reference-updated` | `modules/memory/src/host/index.ts:139`<br>`packages/dsh-horon/index.js:1206` |
+| `agent/created` | `modules/context-domains/src/host/projects.ts:37`<br>`modules/context-domains/src/host/runtime.ts:36`<br>`modules/memory/src/host/hooks.ts:109` |
+| `agent/disposed` | `modules/context-domains/src/host/projects.ts:38`<br>`modules/context-domains/src/host/runtime.ts:40`<br>`modules/memory/src/host/hooks.ts:129` |
+| `agent/pre-step` | `modules/memory/src/host/hooks.ts:139` |
+| `agent/turn-stopping` | `modules/memory/src/host/hooks.ts:240` |
+| `credentials/reference-updated` | `modules/memory/src/host/index.ts:139` |
 | `loader/volatile-update` | `modules/credentials/src/host/index.ts:75` |
-| `session/event` | `modules/memory/src/host/hooks.ts:116`<br>`packages/dsh-horon/harness.js:448` |
-| `tools/post-execute` | `modules/memory/src/host/hooks.ts:209`<br>`packages/dsh-horon/harness.js:526` |
-| `tools/pre-execute` | `modules/memory/src/host/hooks.ts:175`<br>`packages/dsh-horon/harness.js:499` |
+| `session/event` | `modules/memory/src/host/hooks.ts:116` |
+| `tools/post-execute` | `modules/memory/src/host/hooks.ts:209` |
+| `tools/pre-execute` | `modules/memory/src/host/hooks.ts:175` |
 
 ## slot（`ctx.slots.inject|register|subscribe|entriesOfSlot('…')`）
 
-共 5 个名字、16 处使用：
+共 4 个名字、8 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `cockpit.page` | `packages/dsh-horon/client.js:3114`<br>`packages/dsh-horon/client.js:3117`<br>`packages/dsh-horon/client.js:3128`<br>`packages/dsh-horon/client.js:3131`<br>`packages/dsh-horon/client.js:3142`<br>`packages/dsh-horon/client.js:3145`<br>`packages/dsh-horon/client.js:3156`<br>`packages/dsh-horon/client.js:3159` |
 | `conversation.hero.options` | `modules/context-domains/src/client/install.ts:63`<br>`modules/context-domains/src/client/install.ts:65` |
 | `conversation.session.header.utilities` | `modules/context-domains/src/client/install.ts:76`<br>`modules/context-domains/src/client/install.ts:78` |
 | `main` | `modules/shell/src/client/cockpit/install.ts:132`<br>`modules/shell/src/client/cockpit/install.ts:135` |
@@ -105,14 +101,7 @@
 
 ## page（注册到 `cockpit.page` 的 key）
 
-共 4 个名字、4 处使用：
-
-| 名字 | 出现位置 |
-| --- | --- |
-| `dsh-horon` | `packages/dsh-horon/client.js:3118`（via `PANEL_ID`） |
-| `horon-graph` | `packages/dsh-horon/client.js:3132` |
-| `horon-maintenance` | `packages/dsh-horon/client.js:3160` |
-| `horon-settings` | `packages/dsh-horon/client.js:3146` |
+（无）
 
 ## DSH 包版本钉（`libs/dsh-api/package.json` 的 `devDependencies`）
 
