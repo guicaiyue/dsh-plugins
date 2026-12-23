@@ -101,3 +101,48 @@
 - `node apps/mobile/runtime/verify-runtime.mjs --help`：exit 0，无 `--plugins`。
 - `node tools/mobile/test/check-mobile-runtime.test.mjs`：exit 0，32 tests / 32 pass / 0 fail / 0 skipped。
 - `pnpm -s nx run workspace-tools:selftest`：5/5 组 PASS（K1 的 5 组未被改坏）。
+
+## 第二轮：K2 独立检查两个缺口的修复
+
+检查报告：`docs/plan/checks/k2/CHECK.md`（主验收全部复现；两个真缺口 + 两条留给后续）。
+
+### 1. boundaries 的 Nx inputs 缺 project.json/package.json
+
+- `tools/project.json` 的 `boundaries.inputs` 补：
+  `{workspaceRoot}/modules/*/project.json`、`{workspaceRoot}/modules/*/package.json`、
+  `{workspaceRoot}/libs/*/project.json`、`{workspaceRoot}/libs/*/package.json`。
+  `packages/*/project.json` 已在 `nx.json` 的 `workspaceBoundaries` 里，无需重复。
+- 副本复验（`/home/xirizhi/work/tmp/2026-12-23/k2-fix-check`，`NX_DAEMON=false`，**不带
+  `--skip-nx-cache`**）：
+  - `libs/a`（type:shared）import `@dsh-harness/lib-b`（libs/b，type:shared）→ 首次跑
+    `Cache: 0/1 hit`、exit 0；再跑 `Cache: 1/1 hit`、exit 0（写入缓存）。
+  - 只把 `libs/b/project.json` 的 tag 改成 `type:plugin`，同命令（不 skip）→ **未命中缓存、
+    重新执行**，报 `A project tagged with "type:shared" can only depend on libs tagged with
+    "type:shared"`，exit 1（修复前这里会回放旧缓存返回 exit 0）。
+  - 把 tag 改回 `type:shared` → 命中之前缓存的绿态，exit 0。
+
+### 2. 模块按包名 import 旧插件不触发 depConstraints
+
+- `tools/eslint.boundaries.config.mjs` 给 `modules/**/*.{js,mjs,cjs,jsx,ts,tsx}` 增加
+  `no-restricted-imports`：
+  - `paths`：9 个旧插件包名（8 个旧插件 + `@xirizhi/dsh-mobile-plugin`）精确禁；
+  - `patterns`：上述包名的 `/**` 子路径，以及 `**/packages/dsh-*`、`**/packages/dsh-*/**`
+    （相对/绝对路径指向旧插件包也禁）；
+  - 共享件（`@dsh-harness/*`、`@dsh-mobile/devtools`、libs/*）不在禁列。
+- 副本复验（命令同上，不 skip；新文件使缓存失效）：
+  - `modules/x/index.js` 写 `import 'dsh-horon'` → 报
+    `'dsh-horon' import is restricted from being used. modules 不能依赖旧插件包...`
+    （`no-restricted-imports`），exit 1。
+  - 写 `import '@xirizhi/dsh-mobile-plugin'` → 同类报错，exit 1。
+  - 写 `import '../../packages/dsh-horon/index.js'` → 同时报 Nx 相对路径错 + `no-restricted-imports`
+    模式错，exit 1。
+  - 改写 `import '@dsh-harness/lib-b'`（`libs/b` 的共享库）→ exit 0（0 errors）。
+- 副本夹具清理后回到 baseline：exit 0（0 errors / 11 warnings）。Nx 会为临时夹具在
+  `node_modules` 建软链，测试完已删悬空链（`node_modules/@dsh-harness/{lib-a,lib-b,mod-x}`），
+  `node_modules/@dsh-harness` 空目录也删掉。
+
+### 3. 第二轮最终数字（工作树）
+
+- `pnpm -s nx run workspace-tools:boundaries`：exit 0（0 errors / 11 warnings）。
+- 八包 `nx run-many -t verify`：exit 0，**902 通过 / 0 失败 / 0 跳过**。
+- mobile-runtime / mobile 测试 / selftest 未受本轮改动影响（verify 依赖链里都会跑）。
