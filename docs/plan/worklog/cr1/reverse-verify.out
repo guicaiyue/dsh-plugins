@@ -1,0 +1,29 @@
+== 0. 起点：还原后必须是绿的
+   PASS 起点 facade 测试全绿 —— {"status":0,"fail":0,"pass":12}
+
+== 门面漏转发一个方法（deleteRecord 不转发）（facade.ts）
+   PASS 改坏后测试变红 —— credentials.facade.test.mjs exit=1 fail=2 pass=10
+   PASS 还原后测试变绿 —— credentials.facade.test.mjs exit=0 fail=0 pass=12
+
+== 行配置的 backend 不再是 .volatile()（改配置会重启门面行）（index.ts）
+   PASS 改坏后测试变红 —— credentials.facade.test.mjs exit=1 fail=1 pass=11
+   PASS 还原后测试变绿 —— credentials.facade.test.mjs exit=0 fail=0 pass=12
+
+== 写方法不走串行队列（切换会撞上在途写）（facade.ts）
+   PASS 改坏后测试变红 —— credentials.facade.test.mjs exit=1 fail=2 pass=10
+   PASS 还原后测试变绿 —— credentials.facade.test.mjs exit=0 fail=0 pass=12
+
+== 本地后端不挂隔离作用域（与门面抢 credentials 服务名）（backends.ts）
+   PASS 改坏后测试变红 —— credentials.backends.test.mjs exit=1 fail=1 pass=5
+   PASS 还原后测试变绿 —— credentials.backends.test.mjs exit=0 fail=0 pass=6
+
+== 接口面自检退回 8 个方法（DSH 的抽象面被漏掉一个）（types.ts）
+   PASS 改坏后测试变红 —— credentials.self-check.test.mjs exit=1 fail=3 pass=2
+   PASS 还原后测试变绿 —— credentials.self-check.test.mjs exit=0 fail=0 pass=5
+
+== 收尾：整包测试
+   PASS 整包测试全绿（124 条） —— exit=0 pass=124 fail=0
+   PASS 反向验证没有留下源码改动
+
+SUMMARY: 13 通过 / 0 失败
+SUMMARY: 反向验证全部通过（5 处改坏都红、还原都绿）

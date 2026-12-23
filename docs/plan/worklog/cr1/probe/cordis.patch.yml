@@ -1,0 +1,4 @@
+# cr1-probe：CR1 隔离 DSH 实测的观察者行（只在隔离 profile 里装）。
+- insert:
+    - id: cr1-probe
+      name: cr1-probe

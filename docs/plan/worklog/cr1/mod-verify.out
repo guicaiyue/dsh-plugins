@@ -1,0 +1,245 @@
+
+ NX   Running target verify for project mod-credentials and 2 tasks it depends on:
+
+
+
+> nx run mod-credentials:test
+
+> node --test modules/credentials/test
+
+
+> nx run mod-credentials:typecheck
+
+> tsc -p modules/credentials/tsconfig.json
+
+(node:2084197) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2084213) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2084213) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/item-codec.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+[32m✔ ref encode/decode round-trips and hides the plaintext everywhere [90m(6.527209ms)[39m[39m
+[32m✔ record encode/decode round-trips JSON records, including empty api-key records [90m(2.93576ms)[39m[39m
+[32m✔ items without the namespace marker are ignored [90m(0.941255ms)[39m[39m
+[32m✔ old items without a cipher.key decode with the user key [90m(0.513894ms)[39m[39m
+[32m✔ folder names encode/decode with the user key [90m(1.771846ms)[39m[39m
+[32m✔ marked items with missing or invalid ids are rejected [90m(0.68616ms)[39m[39m
+[32m✔ malformed marked items with a valid key fail cleanly [90m(4.449671ms)[39m[39m
+[32m✔ record validation and encoding reject invalid values [90m(0.648845ms)[39m[39m
+[32m✔ identity helpers match the credential grammar [90m(1.189318ms)[39m[39m
+[32m✔ user credential encode/decode round-trips with text value/description and no DSH markers [90m(1.572214ms)[39m[39m
+[32m✔ user credential decode treats a missing description as empty and ignores non-credential items [90m(1.646838ms)[39m[39m
+[32m✔ user credential validation rejects invalid keys, values, and descriptions [90m(0.27445ms)[39m[39m
+(node:2084214) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2084214) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/kdf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+[32m✔ two processes concurrently setting the same ref create exactly one item [90m(308.92176ms)[39m[39m
+[32m✔ a process setting while another unsets leaves no item (no lost delete) [90m(665.560657ms)[39m[39m
+[32m✔ two processes appending to one record serialize and keep both updates [90m(844.681967ms)[39m[39m
+[32m✔ a process setting a ref and another modifying a record both survive first-folder creation [90m(135.505586ms)[39m[39m
+(node:2084215) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2084215) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/config.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+[32m✔ normalizeConfig accepts exactly serverUrl/account/password and defaults to unconfigured [90m(1.769817ms)[39m[39m
+[32m✔ normalizeConfig rejects unknown keys and invalid values without echoing the password [90m(0.806744ms)[39m[39m
+[32m✔ device identifiers are deterministic, non-secret, and distinct per account/server [90m(0.769974ms)[39m[39m
+[32m✔ maskCredential follows the local provider rule [90m(0.230667ms)[39m[39m
+[32m✔ record normalization validates shapes and returns fresh JSON-safe values [90m(1.24032ms)[39m[39m
+[32m✔ env fallback prefers process over project-env over user-env and treats empty as unset [90m(0.371723ms)[39m[39m
+[32m✔ state and legacy path helpers use DSH-style layout [90m(0.21064ms)[39m[39m
+(node:2084216) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2084216) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/kdf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+[32m✔ concurrent writers on one identity are serialized by the in-process queue [90m(175.955097ms)[39m[39m
+[32m✔ a mutate longer than 5s holding a live-PID lock is waited on, never preempted [90m(5273.641145ms)[39m[39m
+[32m✔ locks: a dead PID is reclaimed, while a live PID with old mtime is never preempted [90m(86.585913ms)[39m[39m
+[32m✔ a stale revision returns CONFLICT, re-GETs, reruns mutate, and succeeds [90m(33.46641ms)[39m[39m
+[32m✔ conflict retries are bounded and exhausted attempts never overwrite [90m(13.439305ms)[39m[39m
+[32m✔ the write path reconciles the latest revision and lets mutate see external changes [90m(7.790496ms)[39m[39m
+[32m✔ a delayed sync cannot roll back a write committed while it was in flight [90m(9.205826ms)[39m[39m
+[32m✔ a delayed sync cannot resurrect an item deleted while it was in flight [90m(15016.290854ms)[39m[39m
+(node:2084217) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2084217) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/backends.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+[32m✔ 后端 id 只有 local 与 vaultwarden；未知名字给明确错误 [90m(1.866974ms)[39m[39m
+[32m✔ Vaultwarden 后端：三个字段缺一个就明确报错（不是启一个永远不可用的 provider） [90m(0.730587ms)[39m[39m
+[32m✔ 本地后端：挂在 credentials 隔离子作用域里，取回实例、卸载后服务消失 [90m(12.938585ms)[39m[39m
+[32m✔ 本地后端：模块里没有 LocalCredentialProvider 时给明确错误 [90m(18.590237ms)[39m[39m
+[32m✔ dsh-modules：按宿主/插件作用域解析并缓存；解析不到时给出可读错误 [90m(3.546193ms)[39m[39m
+[32m✔ 本地后端默认模块名指向 DSH 内置 provider [90m(0.129478ms)[39m[39m
+(node:2084218) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2084218) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/index.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+[32m✔ 9 个接口方法都转发给当前后端，事件由门面扇出 [90m(4.151122ms)[39m[39m
+[32m✔ 配置字段四个都是 volatile，行名与默认后端取自入口 [90m(0.257515ms)[39m[39m
+[32m✔ configFieldValue 读 volatile 引用与纯值；touchesFacadeConfig 只认本行字段 [90m(0.249675ms)[39m[39m
+[32m✔ 未知后端：冷启动不抛、服务仍在，调用拿到 CREDENTIALS_NO_BACKEND 明确错误 [90m(1.403572ms)[39m[39m
+[32m✔ 切换后端：换指针后拆旧后端，代数递增；失败时保留旧后端且继续可用 [90m(0.907745ms)[39m[39m
+[32m✔ 凭据字段变化也触发重建（serverUrl 等与 backend 一起走 volatile 更新） [90m(1.096502ms)[39m[39m
+[32m✔ 写请求串行化：后一个写等前一个写完，读不排队 [90m(0.733279ms)[39m[39m
+[32m✔ 切换后端排在在途写之后：旧后端在写完成后才被 dispose [90m(1.29894ms)[39m[39m
+[32m✔ dispose 排空在途写并拆掉当前后端；之后调用给明确错误 [90m(0.650101ms)[39m[39m
+[32m✔ 自检：后端缺方法时记进 unsupportedMethods，调用时点名而不是 TypeError [90m(0.469042ms)[39m[39m
+[32m✔ notifier：监听者抛错被收容、INVARIANT 重抛、异步失败不改写已提交结果 [90m(8.263173ms)[39m[39m
+[32m✔ 行入口 apply：provide credentials、注册 volatile 监听、冷启动失败降级、卸载反注册 [90m(3.620227ms)[39m[39m
+(node:2084219) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ module.json 与目录名一致，宿主行与页面都指向真实文件 [90m(1.209858ms)[39m[39m
+[32m✔ 装配产物里有这个模块的行与页面（清单改了要重生成） [90m(0.568837ms)[39m[39m
+(node:2084220) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2084220) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/self-check.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+[32m✔ DSH 抽象类的方法面与门面转发的 9 个方法一致（DSH 加第 10 个方法时这里会红） [90m(2.960136ms)[39m[39m
+[32m✔ 9 个方法名就是 DSH 的接口面：4 个写方法在前面的清单里 [90m(0.26673ms)[39m[39m
+[32m✔ abstractMethodsInDeclaration 只认 abstract 方法声明 [90m(0.325858ms)[39m[39m
+[32m✔ missingCredentialMethods 点名缺少的接口方法（不是等消费者撞 TypeError） [90m(0.289866ms)[39m[39m
+[32m✔ backendMethodNames / implementedCredentialMethods 反映真实原型链 [90m(0.302894ms)[39m[39m
+(node:2084231) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2084231) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/hkdf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+[32m✔ HKDF-Expand matches RFC 5869 test case 1 output [90m(1.77289ms)[39m[39m
+[32m✔ stretched master key uses HKDF-Expand enc and mac (64 bytes) [90m(1.332379ms)[39m[39m
+[32m✔ PBKDF2 master key matches lowercased trimmed account and raw password [90m(6.293201ms)[39m[39m
+[32m✔ PBKDF2 600000 iterations works and is 32 bytes [90m(199.98802ms)[39m[39m
+[32m✔ server hash is base64 PBKDF2(masterKey, password, 1) and not the plaintext [90m(1.888421ms)[39m[39m
+[32m✔ prelogin KDF parser accepts legacy and kdfSettings shapes [90m(0.624095ms)[39m[39m
+[32m✔ prelogin KDF parser rejects Argon2id and malformed settings [90m(1.428113ms)[39m[39m
+[32m✔ login KDF response must match prelogin [90m(0.538731ms)[39m[39m
+[32m✔ user key encrypt/decrypt round trip and wrong master key rejection [90m(2.780752ms)[39m[39m
+[32m✔ user key decrypt rejects tampered ciphertext [90m(0.97677ms)[39m[39m
+[32m✔ item key wrap/unwrap round trip and wrong user key rejection [90m(0.694713ms)[39m[39m
+(node:2084242) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2084242) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/enc-string.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+[32m✔ EncString type 2 round-trips UTF-8 strings and raw bytes [90m(7.803208ms)[39m[39m
+[32m✔ EncString uses a fresh random IV and does not contain the plaintext [90m(10.490125ms)[39m[39m
+[32m✔ tampering with IV, ciphertext, or MAC is rejected [90m(0.912644ms)[39m[39m
+[32m✔ wrong key is rejected [90m(0.356453ms)[39m[39m
+[32m✔ non-type-2 EncStrings are rejected as unsupported [90m(1.054323ms)[39m[39m
+[32m✔ malformed EncStrings and invalid keys are rejected without detail [90m(0.635372ms)[39m[39m
+(node:2084253) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2084253) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/kdf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+[32m✔ sentinel passwords, ref values, and record payloads never appear in logs, errors, state, or status [90m(134.707998ms)[39m[39m
+[32m✔ a wrong sentinel password produces a safe error and status without echoing the password [90m(11.336251ms)[39m[39m
+[32m✔ page routes keep values out of lists/errors/logs; reveal is POST-only with no-store [90m(29.736359ms)[39m[39m
+(node:2084254) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2084254) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/kdf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+[32m✔ legacy parser validates strictly and never quotes secrets [90m(23.204877ms)[39m[39m
+[32m✔ auto-import fills the snapshot before ready, so startup reads see browser-session immediately [90m(137.499745ms)[39m[39m
+[32m✔ a failed auto-import leaves no marker, keeps legacy readable, and retries on next ready [90m(45.529414ms)[39m[39m
+[32m✔ after migration the legacy file is never read again, even on empty vault or offline restart [90m(45.332336ms)[39m[39m
+[32m✔ readOnly skips auto-import; legacy stays readable until readOnly is turned off [90m(15.599482ms)[39m[39m
+[32m✔ auto-import only fills missing identities and never overwrites vault values [90m(11.733413ms)[39m[39m
+[32m✔ a legacy file that appears after ready is not read while the vault is reachable [90m(4.409323ms)[39m[39m
+[32m✔ KDF and authentication failures propagate instead of falling back to legacy [90m(6.565088ms)[39m[39m
+[32m✔ unmigrated degraded fallback is read-only and refuses writes [90m(4.016542ms)[39m[39m
+(node:2084255) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2084255) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/kdf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+[32m✔ sync ignores unmarked items, other folders, and reads old items without cipher.key [90m(124.102546ms)[39m[39m
+[32m✔ duplicate dsh-id items fail the sync with a duplicate error and are never guessed [90m(23.243474ms)[39m[39m
+(node:2084276) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2084276) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/kdf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+[32m✔ migrates 6 old refs to Agent Credentials, preserves 3 private records, and is idempotent [90m(167.283686ms)[39m[39m
+[32m✔ migration target wins: an existing new credential is not overwritten and old Login is removed [90m(18.060658ms)[39m[39m
+[32m✔ readOnly skips migration; turning readOnly off runs it later [90m(19.86041ms)[39m[39m
+[32m✔ a failed migration keeps the old Login, writes no marker, and retries on refresh [90m(18.551477ms)[39m[39m
+[32m✔ duplicate keys in Agent Credentials fail sync with a duplicate error [90m(7.666529ms)[39m[39m
+[32m✔ old Login refs remain readable before migration and after a failed attempt [90m(5.902795ms)[39m[39m
+(node:2084277) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2084277) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/kdf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+[32m✔ credential CRUD routes expose metadata only, reveal explicitly, and keep values out of lists [90m(93.430362ms)[39m[39m
+[32m✔ credential validation maps to stable page error codes [90m(20.551165ms)[39m[39m
+[32m✔ readOnly blocks write routes at the server but keeps list and reveal available [90m(12.228177ms)[39m[39m
+[32m✔ private records routes are read-only metadata and summary only [90m(13.088943ms)[39m[39m
+[32m✔ page and seam writes emit reference-updated exactly once per valid ref change [90m(18.175029ms)[39m[39m
+[32m✔ update maps exhausted Vaultwarden conflicts to vaultwarden-conflict [90m(12.660622ms)[39m[39m
+[32m✔ page delete also soft-deletes a not-yet-migrated old Login for a POSIX key [90m(11.507393ms)[39m[39m
+(node:2084279) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2084279) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/kdf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+[32m✔ unconfigured provider resolves env only and rejects writes [90m(15.34116ms)[39m[39m
+[32m✔ ref CRUD preserves seam semantics, masking, env fallback, and events [90m(114.969851ms)[39m[39m
+[32m✔ record CRUD supports grants, empty api-key records, no-op mutations, and events [90m(54.959327ms)[39m[39m
+[32m✔ readOnly rejects every write before any network access and can be toggled [90m(11.498812ms)[39m[39m
+[32m✔ readOnly wins before network even when Vaultwarden is unreachable [90m(5.219255ms)[39m[39m
+[32m✔ writes reconcile an external item added after the last sync (no duplicate, real delete) [90m(19.599229ms)[39m[39m
+[32m✔ status and state route expose only safe state and drive refresh/readOnly [90m(9.018121ms)[39m[39m
+[32m✔ state route registers inside the connection owner fence [90m(0.334497ms)[39m[39m
+(node:2084297) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2084297) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/kdf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+[32m✔ ensureReady is single-flight and a caller timeout does not cancel the shared init [90m(84.899022ms)[39m[39m
+[32m✔ transient init failure degrades, backs off, then retries on demand [90m(21.921197ms)[39m[39m
+[32m✔ a 401 refreshes the token and retries the request; bad refresh falls back to password login [90m(39.224599ms)[39m[39m
+[32m✔ an expired access token refreshes before the next request [90m(7.328947ms)[39m[39m
+[32m✔ sync is single-flight and only external value changes emit events [90m(20.100705ms)[39m[39m
+[32m✔ dispose clears key material, snapshot, tokens, and the poll timer [90m(8.405367ms)[39m[39m
+(node:2084298) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2084298) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/cr1/modules/credentials/src/host/lib/crypto/kdf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/cr1/package.json.
+[32m✔ password grant sends serverHash, never the plaintext, with expected form fields and headers [90m(55.220433ms)[39m[39m
+[32m✔ prelogin falls back to /prelogin/password on 404 [90m(34.975582ms)[39m[39m
+[32m✔ refresh_token grant rotates tokens and works without the password [90m(10.470255ms)[39m[39m
+[32m✔ 2FA challenge is classified without leaking the server body [90m(5.19652ms)[39m[39m
+[32m✔ invalid credentials become AUTH errors without response detail [90m(7.188134ms)[39m[39m
+[32m✔ 429 with Retry-After retries once for retryable reads, and exhausts cleanly [90m(11.739584ms)[39m[39m
+[32m✔ writes do not retry after a 429 [90m(7.918517ms)[39m[39m
+[32m✔ timeout, network failure, HTML responses, and redirect policy are handled [90m(46.081333ms)[39m[39m
+[32m✔ soft delete uses only PUT /api/ciphers/{id}/delete and permanent deletes are never exposed [90m(9.801976ms)[39m[39m
+[32m✔ folder, cipher create/update requests carry the expected shape [90m(9.987332ms)[39m[39m
+[34mℹ tests 124[39m
+[34mℹ suites 0[39m
+[34mℹ pass 124[39m
+[34mℹ fail 0[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 20935.216461[39m
+
+
+
+ NX   Successfully ran target verify for project mod-credentials and 2 tasks it depends on
+
+
+  Run duration:      21.1s
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     21.0s (2 tasks)
+  Recoverable time:  <1ms

@@ -1,0 +1,595 @@
+### env NODE_ENV=test pnpm -s nx run dsh-credentials-vaultwarden:verify --skip-nx-cache
+
+ NX   Running target verify for project dsh-credentials-vaultwarden and 5 tasks it depends on:
+
+
+✔  nx run workspace-tools:deps
+✔  nx run workspace-tools:dsh-compat
+✔  nx run workspace-tools:mobile-runtime
+✔  nx run workspace-tools:selftest
+✔  nx run workspace-tools:boundaries
+
+> nx run dsh-credentials-vaultwarden:verify
+
+(node:2088167) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2088347) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+$ npm run lint && npm run test
+(node:2088467) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+npm notice run @xirizhi/dsh-credentials-vaultwarden@0.1.0 lint
+npm notice run node scripts/syntax-check.mjs
+(node:2088537) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+语法检查通过：40 个文件
+(node:2089020) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+npm notice run @xirizhi/dsh-credentials-vaultwarden@0.1.0 test
+npm notice run node --test "test/**/*.test.mjs"
+(node:2089049) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2089057) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ ref encode/decode round-trips and hides the plaintext everywhere [90m(4.294779ms)[39m[39m
+[32m✔ record encode/decode round-trips JSON records, including empty api-key records [90m(2.158775ms)[39m[39m
+[32m✔ items without the namespace marker are ignored [90m(0.781573ms)[39m[39m
+[32m✔ old items without a cipher.key decode with the user key [90m(0.369702ms)[39m[39m
+[32m✔ folder names encode/decode with the user key [90m(0.645698ms)[39m[39m
+[32m✔ marked items with missing or invalid ids are rejected [90m(0.549316ms)[39m[39m
+[32m✔ malformed marked items with a valid key fail cleanly [90m(1.891233ms)[39m[39m
+[32m✔ record validation and encoding reject invalid values [90m(0.433849ms)[39m[39m
+[32m✔ identity helpers match the credential grammar [90m(0.276358ms)[39m[39m
+[32m✔ user credential encode/decode round-trips with text value/description and no DSH markers [90m(0.76745ms)[39m[39m
+[32m✔ user credential decode treats a missing description as empty and ignores non-credential items [90m(1.185477ms)[39m[39m
+[32m✔ user credential validation rejects invalid keys, values, and descriptions [90m(0.214498ms)[39m[39m
+(node:2089058) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ two processes concurrently setting the same ref create exactly one item [90m(187.554173ms)[39m[39m
+[32m✔ a process setting while another unsets leaves no item (no lost delete) [90m(652.586732ms)[39m[39m
+[32m✔ two processes appending to one record serialize and keep both updates [90m(815.609286ms)[39m[39m
+[32m✔ a process setting a ref and another modifying a record both survive first-folder creation [90m(86.718617ms)[39m[39m
+(node:2089059) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ normalizeConfig accepts exactly serverUrl/account/password and defaults to unconfigured [90m(1.499088ms)[39m[39m
+[32m✔ normalizeConfig rejects unknown keys and invalid values without echoing the password [90m(0.633907ms)[39m[39m
+[32m✔ device identifiers are deterministic, non-secret, and distinct per account/server [90m(0.457007ms)[39m[39m
+[32m✔ maskCredential follows the local provider rule [90m(0.222821ms)[39m[39m
+[32m✔ record normalization validates shapes and returns fresh JSON-safe values [90m(0.853801ms)[39m[39m
+[32m✔ env fallback prefers process over project-env over user-env and treats empty as unset [90m(0.870316ms)[39m[39m
+[32m✔ state and legacy path helpers use DSH-style layout [90m(0.305078ms)[39m[39m
+(node:2089060) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ concurrent writers on one identity are serialized by the in-process queue [90m(147.730338ms)[39m[39m
+[32m✔ a mutate longer than 5s holding a live-PID lock is waited on, never preempted [90m(5275.949536ms)[39m[39m
+[32m✔ locks: a dead PID is reclaimed, while a live PID with old mtime is never preempted [90m(86.697333ms)[39m[39m
+[32m✔ a stale revision returns CONFLICT, re-GETs, reruns mutate, and succeeds [90m(24.69173ms)[39m[39m
+[32m✔ conflict retries are bounded and exhausted attempts never overwrite [90m(12.042185ms)[39m[39m
+[32m✔ the write path reconciles the latest revision and lets mutate see external changes [90m(7.148365ms)[39m[39m
+[32m✔ a delayed sync cannot roll back a write committed while it was in flight [90m(9.910939ms)[39m[39m
+[32m✔ a delayed sync cannot resurrect an item deleted while it was in flight [90m(15009.071699ms)[39m[39m
+(node:2089061) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ HKDF-Expand matches RFC 5869 test case 1 output [90m(1.628295ms)[39m[39m
+[32m✔ stretched master key uses HKDF-Expand enc and mac (64 bytes) [90m(1.217238ms)[39m[39m
+[32m✔ PBKDF2 master key matches lowercased trimmed account and raw password [90m(5.405304ms)[39m[39m
+[32m✔ PBKDF2 600000 iterations works and is 32 bytes [90m(149.210245ms)[39m[39m
+[32m✔ server hash is base64 PBKDF2(masterKey, password, 1) and not the plaintext [90m(1.650493ms)[39m[39m
+[32m✔ prelogin KDF parser accepts legacy and kdfSettings shapes [90m(0.505504ms)[39m[39m
+[32m✔ prelogin KDF parser rejects Argon2id and malformed settings [90m(1.020111ms)[39m[39m
+[32m✔ login KDF response must match prelogin [90m(0.410718ms)[39m[39m
+[32m✔ user key encrypt/decrypt round trip and wrong master key rejection [90m(2.309086ms)[39m[39m
+[32m✔ user key decrypt rejects tampered ciphertext [90m(0.646993ms)[39m[39m
+[32m✔ item key wrap/unwrap round trip and wrong user key rejection [90m(0.293953ms)[39m[39m
+(node:2089062) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ EncString type 2 round-trips UTF-8 strings and raw bytes [90m(4.191156ms)[39m[39m
+[32m✔ EncString uses a fresh random IV and does not contain the plaintext [90m(0.653163ms)[39m[39m
+[32m✔ tampering with IV, ciphertext, or MAC is rejected [90m(0.631846ms)[39m[39m
+[32m✔ wrong key is rejected [90m(0.411417ms)[39m[39m
+[32m✔ non-type-2 EncStrings are rejected as unsupported [90m(0.243383ms)[39m[39m
+[32m✔ malformed EncStrings and invalid keys are rejected without detail [90m(0.471997ms)[39m[39m
+(node:2089063) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ sentinel passwords, ref values, and record payloads never appear in logs, errors, state, or status [90m(94.705375ms)[39m[39m
+[32m✔ a wrong sentinel password produces a safe error and status without echoing the password [90m(11.151457ms)[39m[39m
+[32m✔ page routes keep values out of lists/errors/logs; reveal is POST-only with no-store [90m(37.560147ms)[39m[39m
+(node:2089064) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ legacy parser validates strictly and never quotes secrets [90m(11.756234ms)[39m[39m
+[32m✔ auto-import fills the snapshot before ready, so startup reads see browser-session immediately [90m(78.426032ms)[39m[39m
+[32m✔ a failed auto-import leaves no marker, keeps legacy readable, and retries on next ready [90m(32.086572ms)[39m[39m
+[32m✔ after migration the legacy file is never read again, even on empty vault or offline restart [90m(53.745616ms)[39m[39m
+[32m✔ readOnly skips auto-import; legacy stays readable until readOnly is turned off [90m(19.254477ms)[39m[39m
+[32m✔ auto-import only fills missing identities and never overwrites vault values [90m(13.225545ms)[39m[39m
+[32m✔ a legacy file that appears after ready is not read while the vault is reachable [90m(4.804275ms)[39m[39m
+[32m✔ KDF and authentication failures propagate instead of falling back to legacy [90m(14.850855ms)[39m[39m
+[32m✔ unmigrated degraded fallback is read-only and refuses writes [90m(7.351269ms)[39m[39m
+(node:2089070) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ sync ignores unmarked items, other folders, and reads old items without cipher.key [90m(98.153487ms)[39m[39m
+[32m✔ duplicate dsh-id items fail the sync with a duplicate error and are never guessed [90m(20.711505ms)[39m[39m
+(node:2089081) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ migrates 6 old refs to Agent Credentials, preserves 3 private records, and is idempotent [90m(125.579841ms)[39m[39m
+[32m✔ migration target wins: an existing new credential is not overwritten and old Login is removed [90m(19.889441ms)[39m[39m
+[32m✔ readOnly skips migration; turning readOnly off runs it later [90m(24.408454ms)[39m[39m
+[32m✔ a failed migration keeps the old Login, writes no marker, and retries on refresh [90m(27.347946ms)[39m[39m
+[32m✔ duplicate keys in Agent Credentials fail sync with a duplicate error [90m(7.022648ms)[39m[39m
+[32m✔ old Login refs remain readable before migration and after a failed attempt [90m(7.812492ms)[39m[39m
+(node:2089092) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2089213) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ npm pack includes every runtime entry, docs, locale, icon, and license [90m(428.520887ms)[39m[39m
+(node:2089103) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ credential CRUD routes expose metadata only, reveal explicitly, and keep values out of lists [90m(101.447179ms)[39m[39m
+[32m✔ credential validation maps to stable page error codes [90m(42.445763ms)[39m[39m
+[32m✔ readOnly blocks write routes at the server but keeps list and reveal available [90m(15.751381ms)[39m[39m
+[32m✔ private records routes are read-only metadata and summary only [90m(23.50556ms)[39m[39m
+[32m✔ page and seam writes emit reference-updated exactly once per valid ref change [90m(32.606352ms)[39m[39m
+[32m✔ update maps exhausted Vaultwarden conflicts to vaultwarden-conflict [90m(25.597432ms)[39m[39m
+[32m✔ page delete also soft-deletes a not-yet-migrated old Login for a POSIX key [90m(16.452905ms)[39m[39m
+(node:2089109) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ unconfigured provider resolves env only and rejects writes [90m(10.864198ms)[39m[39m
+[32m✔ ref CRUD preserves seam semantics, masking, env fallback, and events [90m(113.042325ms)[39m[39m
+[32m✔ record CRUD supports grants, empty api-key records, no-op mutations, and events [90m(38.399546ms)[39m[39m
+[32m✔ readOnly rejects every write before any network access and can be toggled [90m(11.887072ms)[39m[39m
+[32m✔ readOnly wins before network even when Vaultwarden is unreachable [90m(7.354894ms)[39m[39m
+[32m✔ writes reconcile an external item added after the last sync (no duplicate, real delete) [90m(17.992751ms)[39m[39m
+[32m✔ status and state route expose only safe state and drive refresh/readOnly [90m(14.036623ms)[39m[39m
+[32m✔ state route registers inside the connection owner fence [90m(0.350886ms)[39m[39m
+(node:2089130) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ ensureReady is single-flight and a caller timeout does not cancel the shared init [90m(71.544598ms)[39m[39m
+[32m✔ transient init failure degrades, backs off, then retries on demand [90m(13.970206ms)[39m[39m
+[32m✔ a 401 refreshes the token and retries the request; bad refresh falls back to password login [90m(28.290722ms)[39m[39m
+[32m✔ an expired access token refreshes before the next request [90m(10.973673ms)[39m[39m
+[32m✔ sync is single-flight and only external value changes emit events [90m(32.092204ms)[39m[39m
+[32m✔ dispose clears key material, snapshot, tokens, and the poll timer [90m(13.618169ms)[39m[39m
+(node:2089140) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ client bundle registers the console page and requires only react [90m(8.73297ms)[39m[39m
+[32m✔ client locale dictionaries and locale/*.json stay key-synchronized [90m(3.490044ms)[39m[39m
+[32m✔ page: loading first, then masked rows; reveal is POST-only and clears on tab switch [90m(26.693924ms)[39m[39m
+[32m✔ page: search filters by key and description only, and never by value [90m(10.189782ms)[39m[39m
+[32m✔ page: read-only disables writes but keeps reveal and copy [90m(2.589495ms)[39m[39m
+[32m✔ page: connection settings dialog holds status, legacy, read-only toggle and refresh [90m(8.157619ms)[39m[39m
+[32m✔ page: create posts key/value/description, delete asks for confirmation with soft-delete note [90m(7.207132ms)[39m[39m
+[32m✔ page: Escape closes the dialog; list failure offers retry without showing the empty state [90m(8.331477ms)[39m[39m
+[32m✔ page: reveal failure surfaces an error and keeps the value masked [90m(5.632052ms)[39m[39m
+[32m✔ page: tab keyboard switches panels; Escape on a dirty form asks before discarding [90m(10.906599ms)[39m[39m
+(node:2089142) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ password grant sends serverHash, never the plaintext, with expected form fields and headers [90m(31.027737ms)[39m[39m
+[32m✔ prelogin falls back to /prelogin/password on 404 [90m(14.391215ms)[39m[39m
+[32m✔ refresh_token grant rotates tokens and works without the password [90m(13.337169ms)[39m[39m
+[32m✔ 2FA challenge is classified without leaking the server body [90m(7.117127ms)[39m[39m
+[32m✔ invalid credentials become AUTH errors without response detail [90m(8.634587ms)[39m[39m
+[32m✔ 429 with Retry-After retries once for retryable reads, and exhausts cleanly [90m(15.92569ms)[39m[39m
+[32m✔ writes do not retry after a 429 [90m(5.713861ms)[39m[39m
+[32m✔ timeout, network failure, HTML responses, and redirect policy are handled [90m(46.215543ms)[39m[39m
+[32m✔ soft delete uses only PUT /api/ciphers/{id}/delete and permanent deletes are never exposed [90m(5.643772ms)[39m[39m
+[32m✔ folder, cipher create/update requests carry the expected shape [90m(7.447922ms)[39m[39m
+[34mℹ tests 110[39m
+[34mℹ suites 0[39m
+[34mℹ pass 110[39m
+[34mℹ fail 0[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 20695.603145[39m
+
+
+
+ NX   Successfully ran target verify for project dsh-credentials-vaultwarden and 5 tasks it depends on
+
+
+Output of 5 successful tasks were not shown. Run with --verbose or --output-style=static to see it.
+
+  Run duration:      36.5s
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     36.4s (2 tasks)
+  Recoverable time:  32ms (0% of the run)
+
+  Recommendations:
+    - Cache: drop --skip-nx-cache to restore unchanged tasks instantly.
+    - Speed up or split the longest tasks on the critical path:
+        dsh-credentials-vaultwarden:verify    22.7s
+        workspace-tools:boundaries            13.7s
+    exit=0
+### pnpm -s nx run dsh-harness:manifest:check
+
+> nx run dsh-harness:"manifest:check"  [existing outputs match the cache, left as is]
+
+> node tools/harness-manifest/generate.mjs --check
+
+(node:2022794) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+harness-manifest:check ok（cordis.patch.yml / package.json exports+files / src/generated/modules.ts 均与模块清单一致）
+
+
+
+ NX   Successfully ran target manifest:check for project dsh-harness
+
+Nx read the output from the cache instead of running the command for 1 out of 1 tasks.
+
+  Run duration:      26ms
+  Cache:             1/1 hit (100%)
+  Critical path:     <1ms (1 task)
+  Recoverable time:  <1ms
+    exit=0
+### pnpm -s nx run dsh-api:inventory:check
+
+> nx run dsh-api:"inventory:check"
+
+> node libs/dsh-api/scripts/inventory.mjs --check
+
+(node:2090836) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+dsh-api inventory: 104 uses / 44 names (uses: service 32, inject 28, event 21, slot 18, page 5; names: service 16, inject 9, event 9, slot 5, page 5); roots=packages,modules,libs
+inventory:check ok
+
+
+
+ NX   Successfully ran target inventory:check for project dsh-api
+
+
+  Run duration:      677ms
+  Cache:             0/1 hit (0%)
+  Critical path:     652ms (1 task)
+  Recoverable time:  <1ms
+    exit=0
+### pnpm -s nx run workspace-tools:deps
+
+> nx run workspace-tools:deps  [existing outputs match the cache, left as is]
+
+> dirs=''; for d in packages apps modules libs; do [ -d "$d" ] && dirs="$dirs $d"; done; pnpm exec depcruise -C --config tools/depcruise.config.mjs $dirs
+
+(node:2086835) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[32m✔[39m no dependency violations found (1673 modules, 6792 dependencies cruised)
+
+
+
+
+ NX   Successfully ran target deps for project workspace-tools
+
+Nx read the output from the cache instead of running the command for 1 out of 1 tasks.
+
+  Run duration:      22ms
+  Cache:             1/1 hit (100%)
+  Critical path:     1ms (1 task)
+  Recoverable time:  <1ms
+    exit=0
+### pnpm exec eslint --no-error-on-unmatched-pattern modules
+    exit=0
+### node tools/contract-guard/check.mjs
+contract-guard: 扫描根 packages, modules, libs；源码文件 929 个
+
+OK   route.left-panel.state  [http-route]  /api/left-panel/state  @ modules/shell/src/host/leftpanel-state.ts:34  (扫描命中 3 处)
+OK   route.context-domains.prefix  [http-route-prefix]  /context-domains/api  @ modules/context-domains/src/host/http/types.ts:15  (扫描命中 4 处)
+OK   route.horon.prefix  [http-route-prefix]  /dsh-horon  @ packages/dsh-horon/index.js:34  (扫描命中 4 处)
+OK   route.archify.prefix  [http-route-prefix]  /dsh-archify-projects  @ modules/archify/src/shared/protocol.ts:19  (扫描命中 4 处)
+OK   route.credentials-vaultwarden.prefix  [http-route-prefix]  /api/credentials-vaultwarden  @ packages/dsh-credentials-vaultwarden/lib/http.js:24  (扫描命中 3 处)
+OK   route.plugin-updater.state  [http-route]  /api/plugin-updater/state  @ modules/distribution/src/shared/constants.ts:16  (扫描命中 2 处)
+OK   data.left-panel.file  [data-path]  $DSH_HOME/left-panel.json  @ modules/shell/src/host/leftpanel-state.ts:78  (扫描命中 1 处)
+OK   data.context-domains.dir  [data-dir]  $DSH_HOME/context-domains/  @ modules/context-domains/src/host/paths.ts:19  (扫描命中 1 处)
+OK   data.archify.dir  [data-dir]  $DSH_HOME/dsh-archify-projects/  @ modules/archify/src/host/config.ts:64  (扫描命中 1 处)
+OK   data.horon.dir  [data-dir]  ~/.horon/  @ packages/dsh-horon/paths.js:18  (扫描命中 2 处)
+OK   data.credentials-vaultwarden.state-dir  [data-dir]  $DSH_HOME/state/credentials-vaultwarden/  @ packages/dsh-credentials-vaultwarden/lib/config.js:104  (扫描命中 2 处)
+OK   data.credentials-vaultwarden.legacy-yaml  [data-path]  $DSH_HOME/.credentials.yaml  @ packages/dsh-credentials-vaultwarden/lib/config.js:109  (扫描命中 2 处)
+OK   data.horon.project-dir  [data-dir]  docs/horon  @ packages/dsh-horon/project.js:11  (扫描命中 ≥5 处)
+OK   storage.cockpit.active  [localstorage-key]  dsh-cockpit:active  @ modules/shell/src/client/cockpit/constants.ts:20  (扫描命中 3 处)
+OK   storage.left-panel.hidden  [localstorage-key]  dsh-leftpanel:hidden  @ modules/shell/src/client/leftpanel/constants.ts:24  (扫描命中 1 处)
+OK   storage.left-panel.collection  [localstorage-key]  dsh-leftpanel:collection  @ modules/shell/src/client/leftpanel/constants.ts:27  (扫描命中 1 处)
+OK   storage.design-system.design  [localstorage-key]  dsh-design-system:design  @ libs/ui/src/store.ts:17  (扫描命中 ≥5 处)
+OK   storage.horon.theme  [localstorage-key]  horon:theme  @ packages/dsh-horon/web/theme.js:9  (扫描命中 2 处)
+OK   storage.archify.theme  [localstorage-key]  archify-theme  @ modules/archify/skills/archify/assets/template.html:26  (扫描命中 ≥5 处)
+OK   storage.archify.motion  [localstorage-key]  archify-motion  @ modules/archify/skills/archify/assets/template.html:7136  (扫描命中 ≥5 处)
+OK   storage.archify.rail-collapsed  [localstorage-key]  archify-rail-collapsed  @ modules/archify/skills/archify/assets/template.html:9386  (扫描命中 ≥5 处)
+OK   storage.archify.rail-placement  [localstorage-key]  archify-rail-placement  @ modules/archify/skills/archify/assets/template.html:9387  (扫描命中 ≥5 处)
+OK   cockpit.page.design-system  [cockpit-page-key]  design-system  @ modules/shell/module.json:22  (扫描命中 3 处)
+OK   cockpit.page.context-domains  [cockpit-page-key]  context-domains  @ modules/context-domains/module.json:16  (扫描命中 ≥5 处)
+OK   cockpit.page.context-domains-presets  [cockpit-page-key]  context-domains-presets  @ modules/context-domains/module.json:23  (扫描命中 3 处)
+OK   cockpit.page.horon  [cockpit-page-key]  dsh-horon  @ packages/dsh-horon/client.js:22  (扫描命中 ≥5 处)
+OK   cockpit.page.horon-graph  [cockpit-page-key]  horon-graph  @ packages/dsh-horon/client.js:3132  (扫描命中 2 处)
+OK   cockpit.page.horon-settings  [cockpit-page-key]  horon-settings  @ packages/dsh-horon/client.js:3146  (扫描命中 2 处)
+OK   cockpit.page.horon-maintenance  [cockpit-page-key]  horon-maintenance  @ packages/dsh-horon/client.js:3160  (扫描命中 2 处)
+OK   cockpit.page.plugin-updater  [cockpit-page-key]  plugin-updater  @ modules/distribution/module.json:16  (扫描命中 ≥5 处)
+OK   cockpit.page.credentials-vaultwarden  [cockpit-page-key]  credentials-vaultwarden  @ packages/dsh-credentials-vaultwarden/client/client.js:22  (扫描命中 ≥5 处)
+OK   cockpit.page.archify-projects  [cockpit-page-key]  archify-projects  @ modules/archify/module.json:16  (扫描命中 ≥5 处)
+OK   sidebar.panel.cockpit  [sidebar-panel-id]  cockpit  @ modules/shell/src/client/cockpit/constants.ts:14  (扫描命中 2 处)
+OK   skill.horon-cli  [skill-name]  horon-cli  @ packages/dsh-horon/index.js:970  (扫描命中 ≥5 处)
+OK   skill.horon-project  [skill-name]  horon-project  @ packages/dsh-horon/index.js:984  (扫描命中 ≥5 处)
+OK   skill.dsh-design  [skill-name]  dsh-design  @ modules/shell/skills/dsh-design/SKILL.md:2  (扫描命中 1 处)
+OK   skill.archify  [skill-name]  archify  @ modules/archify/skills/archify/SKILL.md:2  (扫描命中 1 处)
+OK   tool.horon  [tool-name]  horon  @ packages/dsh-horon/harness.js:306  (扫描命中 ≥5 处)
+OK   tool.plugin_updater  [tool-name]  plugin_updater  @ modules/distribution/src/shared/constants.ts:22  (扫描命中 2 处)
+OK   preset.archify-projects  [agent-preset-id]  archify-projects  @ modules/archify/src/host/presets.ts:46  (扫描命中 ≥5 处)
+OK   preset.archify-projects-ask  [agent-preset-id]  archify-projects-ask  @ modules/archify/src/host/presets.ts:48  (扫描命中 ≥5 处)
+
+MUTABLE package.dsh-leftpanel  [npm-package-name]  @xirizhi/dsh-leftpanel  @ packages/dsh-harness/package.json:2  (允许变更/来源已移动: 声明行 packages/dsh-harness/package.json:2 不含 /['"]@xirizhi/dsh-leftpanel['"]/（实际: "name": "dsh-harness",）)
+MUTABLE package.dsh-cockpit  [npm-package-name]  dsh-cockpit  @ packages/dsh-harness/package.json:2  (允许变更/来源已移动: 声明行 packages/dsh-harness/package.json:2 不含 /['"]dsh-cockpit['"]/（实际: "name": "dsh-harness",）)
+MUTABLE package.dsh-design-system  [npm-package-name]  dsh-design-system  @ packages/dsh-harness/package.json:2  (允许变更/来源已移动: 声明行 packages/dsh-harness/package.json:2 不含 /['"]dsh-design-system['"]/（实际: "name": "dsh-harness",）)
+MUTABLE package.dsh-horon  [npm-package-name]  dsh-horon  @ packages/dsh-horon/package.json:2  (来源已核对)
+MUTABLE package.dsh-credentials-vaultwarden  [npm-package-name]  @xirizhi/dsh-credentials-vaultwarden  @ packages/dsh-credentials-vaultwarden/package.json:2  (来源已核对)
+MUTABLE dom.left-panel.hide-attr  [dom-attribute]  data-dsh-leftpanel-hidden  @ modules/shell/src/client/leftpanel/constants.ts:30  (来源已核对)
+MUTABLE dom.design-system.root-attr  [dom-attribute]  data-dsh-design-system  @ modules/shell/src/client/DesignSystemPage.tsx:51  (来源已核对)
+MUTABLE settings.left-panel.section  [settings-section-id]  left-panel  @ modules/shell/src/client/leftpanel/constants.ts:20  (来源已核对)
+MUTABLE settings.design-system.theme-item  [settings-item-id]  dsh-design-theme  @ modules/shell/src/client/DesignSystemPage.tsx:108  (允许变更/来源已移动: 声明行 modules/shell/src/client/DesignSystemPage.tsx:108 不含 /['"]dsh-design-theme['"]/（实际: <div className="dsg-switch">）)
+MUTABLE skill-provider.horon  [skill-provider-name]  dsh-horon  @ packages/dsh-horon/index.js:38  (来源已核对)
+MUTABLE skill-provider.design-system  [skill-provider-name]  dsh-design-system  @ modules/shell/src/host/skill.ts:21  (允许变更/来源已移动: 声明行 modules/shell/src/host/skill.ts:21 不含 /['"]dsh-design-system['"]/（实际: export const SKILL_PROVIDER = 'harness-shell'）)
+
+M4-RELOCATE mobile.route.mobile-v1  [http-route-prefix]  /api/mobile/v1  @ packages/dsh-mobile-plugin/lib/routes/mobile-api.js:296  (来源已核对)
+M4-RELOCATE mobile.route.relay  [http-route-prefix]  /api/relay  @ packages/dsh-mobile-plugin/lib/routes/control-plane.js:461  (来源已核对)
+M4-RELOCATE mobile.data.relay-json  [data-path]  $DSH_HOME/relay.json  @ packages/dsh-mobile-plugin/lib/shared/paths.js:21  (来源已核对)
+M4-RELOCATE mobile.data.remote-computers-json  [data-path]  $DSH_HOME/storages/mobile-plugin/remote-computers.json  @ packages/dsh-mobile-plugin/lib/remote/store.cjs:22  (来源已核对)
+M4-RELOCATE mobile.storage.feedback-device-id  [localstorage-key]  dsh-mobile-plugin.feedback.deviceId  @ packages/dsh-mobile-plugin/lib/client.js:187  (来源已核对)
+M4-RELOCATE mobile.skill.dsh-mobile-kb  [skill-name]  dsh-mobile-kb  @ packages/dsh-mobile-plugin/config/agent-presets/standard/skills/dsh-mobile-kb/SKILL.md:2  (来源已核对)
+M4-RELOCATE mobile.skill.skill-authoring  [skill-name]  skill-authoring  @ packages/dsh-mobile-plugin/config/agent-presets/standard/skills/skill-authoring/SKILL.md:2  (来源已核对)
+M4-RELOCATE mobile.preset.standard  [agent-preset-id]  standard  @ packages/dsh-mobile-plugin/lib/host-preset-patches.cjs:11  (来源已核对)
+
+contract-guard: 不可变 41 条（失败 0 条），允许变更 11 条，随 M4 搬走 8 条（后两组不参与失败判定）。
+contract-guard: PASS
+    exit=0
+### node tools/design/cli.mjs lint --all --fail
+{"type":"baseline","status":"ok","baselineTotal":0,"currentTotal":0,"increased":[],"decreased":[]}
+    exit=0
+### node tools/design/cli.mjs baseline --check
+基线检查：基线 0 条；当前 0 条；无变化
+    exit=0
+### node tools/design/tokens.mjs audit
+Token 审计：3 个设计，20 个角色，66 项对比
+✔ 主题/模式值齐全，阶梯名一致
+✔ 对比度 66/66 项达标
+✔ Token 审计通过
+    exit=0
+### pnpm -s nx run dsh-harness:build --skip-nx-cache
+
+ NX   Running target build for project dsh-harness and 1 task it depends on:
+
+
+
+> nx run dsh-harness:"manifest:check"
+
+> node tools/harness-manifest/generate.mjs --check
+
+(node:2092013) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+harness-manifest:check ok（cordis.patch.yml / package.json exports+files / src/generated/modules.ts 均与模块清单一致）
+
+> nx run dsh-harness:build
+
+> node tools/harness-manifest/build.mjs
+
+(node:2092023) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2092033) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[34mℹ[39m [34mtsdown v0.23.10[39m powered by [33mrolldown v1.5.0[39m
+[34mℹ[39m config file: [4m/home/xirizhi/work/worktrees/dsh-plugins/cr1/packages/dsh-harness/tsdown.host.config.mjs[24m 
+[34mℹ[39m entry: [34msrc/index.ts, ../../modules/archify/src/host/index.ts, ../../modules/context-domains/src/host/index.ts, ../../modules/credentials/src/host/index.ts, ../../modules/distribution/src/host/index.ts, ../../modules/memory/src/host/index.ts, ../../modules/shell/src/host/index.ts, ../../modules/shell/src/host/leftpanel.ts[39m
+[34mℹ[39m target: [34mes2022[39m
+[34mℹ[39m tsconfig: [34mtsconfig.json[39m
+[34mℹ[39m Build start
+[34mℹ[39m Hint: consider adding [34mdeps.onlyBundle[39m option to avoid unintended bundling of dependencies, or set [34mdeps.onlyBundle: false[39m to disable this hint.
+See more at [4mhttps://tsdown.dev/options/dependencies#deps-onlybundle[24m
+Detected dependencies in bundle:
+- [34m@deepseek-ai/cosmokit[39m
+- [34m@deepseek-ai/schemastery[39m
+- [34m@deepseek-ai/dsh-launch-environment[39m
+- [34myaml[39m
+[34mℹ[39m [2mlib/[22m[1mmodules/credentials/credentials.js[22m        [2m404.68 kB[22m [2m│ gzip:  95.96 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/archify/archify.js[22m                [2m131.67 kB[22m [2m│ gzip:  41.01 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/memory/memory.js[22m                  [2m109.23 kB[22m [2m│ gzip:  33.91 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/context-domains/context.js[22m        [2m 72.85 kB[22m [2m│ gzip:  23.32 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/distribution/distribution.js[22m      [2m 34.67 kB[22m [2m│ gzip:  11.01 kB[22m
+[34mℹ[39m [2mlib/[22m[1mindex.js[22m                                  [2m 11.85 kB[22m [2m│ gzip:   4.50 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/shell/leftpanel.js[22m                [2m 10.15 kB[22m [2m│ gzip:   4.62 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/shell/shell.js[22m                    [2m  6.25 kB[22m [2m│ gzip:   3.02 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/credentials/credentials.js.map    [2m769.73 kB[22m [2m│ gzip: 166.55 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/archify/archify.js.map            [2m271.57 kB[22m [2m│ gzip:  75.68 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/memory/memory.js.map              [2m218.26 kB[22m [2m│ gzip:  61.15 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/context-domains/context.js.map    [2m148.75 kB[22m [2m│ gzip:  42.53 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/distribution/distribution.js.map  [2m 66.45 kB[22m [2m│ gzip:  18.93 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/http-auth-7e034932.js.map          [2m 30.33 kB[22m [2m│ gzip:   9.89 kB[22m
+[34mℹ[39m [2mlib/[22mindex.js.map                              [2m 20.56 kB[22m [2m│ gzip:   6.88 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/shell/leftpanel.js.map            [2m 18.17 kB[22m [2m│ gzip:   7.10 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/shell/shell.js.map                [2m 10.83 kB[22m [2m│ gzip:   4.46 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/http-auth-7e034932.js              [2m  9.06 kB[22m [2m│ gzip:   3.37 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/atomic-json-8bb7b0c1.js.map        [2m  7.73 kB[22m [2m│ gzip:   3.17 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/data-dir-c0483136.js.map           [2m  4.33 kB[22m [2m│ gzip:   1.84 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/atomic-json-8bb7b0c1.js            [2m  4.14 kB[22m [2m│ gzip:   1.95 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/data-dir-c0483136.js               [2m  1.37 kB[22m [2m│ gzip:   0.88 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/src-39cc784c.js                    [2m  0.05 kB[22m [2m│ gzip:   0.06 kB[22m
+[34mℹ[39m 23 files, total: 2.36 MB
+[32m✔[39m Build complete in [32m266ms[39m
+(node:2092216) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[34mℹ[39m [34mtsdown v0.23.10[39m powered by [33mrolldown v1.5.0[39m
+[34mℹ[39m config file: [4m/home/xirizhi/work/worktrees/dsh-plugins/cr1/packages/dsh-harness/tsdown.client.config.mjs[24m 
+[34mℹ[39m entry: [34msrc/client/entry.tsx[39m
+[34mℹ[39m target: [34mes2022[39m
+[34mℹ[39m tsconfig: [34mtsconfig.json[39m
+[34mℹ[39m Build start
+[34mℹ[39m [2mdist/[22m[1mclient.js[22m                             [2m217.50 kB[22m [2m│ gzip:  64.76 kB[22m
+[34mℹ[39m [2mdist/[22mclient.DesignSystemPage.js.map        [2m801.98 kB[22m [2m│ gzip:  51.70 kB[22m
+[34mℹ[39m [2mdist/[22mclient.js.map                         [2m567.01 kB[22m [2m│ gzip: 113.45 kB[22m
+[34mℹ[39m [2mdist/[22mclient.ArchifyPage.js.map             [2m259.03 kB[22m [2m│ gzip:  38.99 kB[22m
+[34mℹ[39m [2mdist/[22mclient.DesignSystemPage.js            [2m214.25 kB[22m [2m│ gzip:  29.31 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SkillsPage.js.map              [2m105.75 kB[22m [2m│ gzip:  17.13 kB[22m
+[34mℹ[39m [2mdist/[22mclient.PluginUpdaterPage.js.map       [2m 88.40 kB[22m [2m│ gzip:  18.13 kB[22m
+[34mℹ[39m [2mdist/[22mclient.ArchifyPage.js                 [2m 71.90 kB[22m [2m│ gzip:  15.58 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SkillPresetManagerPage.js.map  [2m 52.94 kB[22m [2m│ gzip:   8.92 kB[22m
+[34mℹ[39m [2mdist/[22mclient.PluginUpdaterPage.js           [2m 32.30 kB[22m [2m│ gzip:   9.90 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SkillsPage.js                  [2m 32.01 kB[22m [2m│ gzip:   7.93 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SkillPresetManagerPage.js      [2m 16.86 kB[22m [2m│ gzip:   4.59 kB[22m
+[34mℹ[39m [2mdist/[22mclient.MemoryPage.js.map              [2m  3.10 kB[22m [2m│ gzip:   1.13 kB[22m
+[34mℹ[39m [2mdist/[22mclient.MemoryPage.js                  [2m  1.80 kB[22m [2m│ gzip:   1.01 kB[22m
+[34mℹ[39m 14 files, total: 2.46 MB
+[32m✔[39m Build complete in [32m131ms[39m
+harness build ok: lib/index.js + 7 个模块行入口；dist 入口 client.js + 块 client.ArchifyPage.js, client.DesignSystemPage.js, client.MemoryPage.js, client.PluginUpdaterPage.js, client.SkillPresetManagerPage.js, client.SkillsPage.js；页面 6 个，require.async 6 处
+
+
+
+ NX   Successfully ran target build for project dsh-harness and 1 task it depends on
+
+
+  Run duration:      750ms
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     681ms (2 tasks)
+  Recoverable time:  <1ms
+    exit=0
+### pnpm -s nx run dsh-harness:test --skip-nx-cache
+
+ NX   Running target test for project dsh-harness and 2 tasks it depends on:
+
+
+
+> nx run dsh-harness:"manifest:check"
+
+> node tools/harness-manifest/generate.mjs --check
+
+(node:2092601) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+harness-manifest:check ok（cordis.patch.yml / package.json exports+files / src/generated/modules.ts 均与模块清单一致）
+
+> nx run dsh-harness:build
+
+> node tools/harness-manifest/build.mjs
+
+(node:2092609) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2092618) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[34mℹ[39m [34mtsdown v0.23.10[39m powered by [33mrolldown v1.5.0[39m
+[34mℹ[39m config file: [4m/home/xirizhi/work/worktrees/dsh-plugins/cr1/packages/dsh-harness/tsdown.host.config.mjs[24m 
+[34mℹ[39m entry: [34msrc/index.ts, ../../modules/archify/src/host/index.ts, ../../modules/context-domains/src/host/index.ts, ../../modules/credentials/src/host/index.ts, ../../modules/distribution/src/host/index.ts, ../../modules/memory/src/host/index.ts, ../../modules/shell/src/host/index.ts, ../../modules/shell/src/host/leftpanel.ts[39m
+[34mℹ[39m target: [34mes2022[39m
+[34mℹ[39m tsconfig: [34mtsconfig.json[39m
+[34mℹ[39m Build start
+[34mℹ[39m Hint: consider adding [34mdeps.onlyBundle[39m option to avoid unintended bundling of dependencies, or set [34mdeps.onlyBundle: false[39m to disable this hint.
+See more at [4mhttps://tsdown.dev/options/dependencies#deps-onlybundle[24m
+Detected dependencies in bundle:
+- [34m@deepseek-ai/cosmokit[39m
+- [34m@deepseek-ai/schemastery[39m
+- [34m@deepseek-ai/dsh-launch-environment[39m
+- [34myaml[39m
+[34mℹ[39m [2mlib/[22m[1mmodules/credentials/credentials.js[22m        [2m404.68 kB[22m [2m│ gzip:  95.96 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/archify/archify.js[22m                [2m131.67 kB[22m [2m│ gzip:  41.01 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/memory/memory.js[22m                  [2m109.23 kB[22m [2m│ gzip:  33.91 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/context-domains/context.js[22m        [2m 72.85 kB[22m [2m│ gzip:  23.32 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/distribution/distribution.js[22m      [2m 34.67 kB[22m [2m│ gzip:  11.01 kB[22m
+[34mℹ[39m [2mlib/[22m[1mindex.js[22m                                  [2m 11.85 kB[22m [2m│ gzip:   4.50 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/shell/leftpanel.js[22m                [2m 10.15 kB[22m [2m│ gzip:   4.62 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/shell/shell.js[22m                    [2m  6.25 kB[22m [2m│ gzip:   3.02 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/credentials/credentials.js.map    [2m769.73 kB[22m [2m│ gzip: 166.55 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/archify/archify.js.map            [2m271.57 kB[22m [2m│ gzip:  75.68 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/memory/memory.js.map              [2m218.26 kB[22m [2m│ gzip:  61.15 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/context-domains/context.js.map    [2m148.75 kB[22m [2m│ gzip:  42.53 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/distribution/distribution.js.map  [2m 66.45 kB[22m [2m│ gzip:  18.93 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/http-auth-7e034932.js.map          [2m 30.33 kB[22m [2m│ gzip:   9.89 kB[22m
+[34mℹ[39m [2mlib/[22mindex.js.map                              [2m 20.56 kB[22m [2m│ gzip:   6.88 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/shell/leftpanel.js.map            [2m 18.17 kB[22m [2m│ gzip:   7.10 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/shell/shell.js.map                [2m 10.83 kB[22m [2m│ gzip:   4.46 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/http-auth-7e034932.js              [2m  9.06 kB[22m [2m│ gzip:   3.37 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/atomic-json-8bb7b0c1.js.map        [2m  7.73 kB[22m [2m│ gzip:   3.17 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/data-dir-c0483136.js.map           [2m  4.33 kB[22m [2m│ gzip:   1.84 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/atomic-json-8bb7b0c1.js            [2m  4.14 kB[22m [2m│ gzip:   1.95 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/data-dir-c0483136.js               [2m  1.37 kB[22m [2m│ gzip:   0.88 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/src-39cc784c.js                    [2m  0.05 kB[22m [2m│ gzip:   0.06 kB[22m
+[34mℹ[39m 23 files, total: 2.36 MB
+[32m✔[39m Build complete in [32m222ms[39m
+(node:2092816) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[34mℹ[39m [34mtsdown v0.23.10[39m powered by [33mrolldown v1.5.0[39m
+[34mℹ[39m config file: [4m/home/xirizhi/work/worktrees/dsh-plugins/cr1/packages/dsh-harness/tsdown.client.config.mjs[24m 
+[34mℹ[39m entry: [34msrc/client/entry.tsx[39m
+[34mℹ[39m target: [34mes2022[39m
+[34mℹ[39m tsconfig: [34mtsconfig.json[39m
+[34mℹ[39m Build start
+[34mℹ[39m [2mdist/[22m[1mclient.js[22m                             [2m217.50 kB[22m [2m│ gzip:  64.76 kB[22m
+[34mℹ[39m [2mdist/[22mclient.DesignSystemPage.js.map        [2m801.98 kB[22m [2m│ gzip:  51.70 kB[22m
+[34mℹ[39m [2mdist/[22mclient.js.map                         [2m567.01 kB[22m [2m│ gzip: 113.45 kB[22m
+[34mℹ[39m [2mdist/[22mclient.ArchifyPage.js.map             [2m259.03 kB[22m [2m│ gzip:  38.99 kB[22m
+[34mℹ[39m [2mdist/[22mclient.DesignSystemPage.js            [2m214.25 kB[22m [2m│ gzip:  29.31 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SkillsPage.js.map              [2m105.75 kB[22m [2m│ gzip:  17.13 kB[22m
+[34mℹ[39m [2mdist/[22mclient.PluginUpdaterPage.js.map       [2m 88.40 kB[22m [2m│ gzip:  18.13 kB[22m
+[34mℹ[39m [2mdist/[22mclient.ArchifyPage.js                 [2m 71.90 kB[22m [2m│ gzip:  15.58 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SkillPresetManagerPage.js.map  [2m 52.94 kB[22m [2m│ gzip:   8.92 kB[22m
+[34mℹ[39m [2mdist/[22mclient.PluginUpdaterPage.js           [2m 32.30 kB[22m [2m│ gzip:   9.90 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SkillsPage.js                  [2m 32.01 kB[22m [2m│ gzip:   7.93 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SkillPresetManagerPage.js      [2m 16.86 kB[22m [2m│ gzip:   4.59 kB[22m
+[34mℹ[39m [2mdist/[22mclient.MemoryPage.js.map              [2m  3.10 kB[22m [2m│ gzip:   1.13 kB[22m
+[34mℹ[39m [2mdist/[22mclient.MemoryPage.js                  [2m  1.80 kB[22m [2m│ gzip:   1.01 kB[22m
+[34mℹ[39m 14 files, total: 2.46 MB
+[32m✔[39m Build complete in [32m144ms[39m
+harness build ok: lib/index.js + 7 个模块行入口；dist 入口 client.js + 块 client.ArchifyPage.js, client.DesignSystemPage.js, client.MemoryPage.js, client.PluginUpdaterPage.js, client.SkillPresetManagerPage.js, client.SkillsPage.js；页面 6 个，require.async 6 处
+
+> nx run dsh-harness:test
+
+> node --test tools/harness-manifest/test packages/dsh-harness/test
+
+(node:2092996) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2093022) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 纯逻辑：readActiveModules / readRootActive 容错（缺字段按活跃、根行不活跃可识别） [90m(1.602519ms)[39m[39m
+[32m✔ 纯逻辑：selectPages 只留活跃模块的页面，按 key 去重，键是「模块 id:页面 key」 [90m(0.277319ms)[39m[39m
+[32m✔ 首屏只引入口：入口块只取 react；apply 之后一个页面块都没请求 [90m(12.434657ms)[39m[39m
+[32m✔ 页面块按需：只有渲染某页时才知道它自己的块（一次一页） [90m(18.011579ms)[39m[39m
+[32m✔ 登记组件只渲染 PageHost：块没回来前显示加载占位，不出现页面 DOM [90m(7.268318ms)[39m[39m
+[32m✔ 关掉模块行：它的页面不被登记、块不被请求；其它模块照常 [90m(13.115451ms)[39m[39m
+[32m✔ 根行不活跃：一页都不登记、一个页面块都不请求 [90m(6.087995ms)[39m[39m
+[32m✔ 注册表读不到：不抛错、不登记页面，只 warn [90m(6.962348ms)[39m[39m
+[32m✔ 双来源：模块页与旧插件槽页同时进标签栏（按 order 排）；关模块行只掉模块页 [90m(17.307358ms)[39m[39m
+[32m✔ 双来源：同 key 冲突时插槽/旧插件优先；入口跳过该模块页并 warn，其余页面照常登记 [90m(7.360547ms)[39m[39m
+[32m✔ 单页登记抛错不中断其余页面（每页各自 try/catch；故意让**第一个**页面抛错，后面还有页面） [90m(14.015154ms)[39m[39m
+[32m✔ 页面标签走 locale（驾驶舱合并页面时本地化）：en 下是 Design system，内核表没有的退回 label [90m(27.874639ms)[39m[39m
+[32m✔ 可重入：dispose 后登记清空；再次 apply 不重复注入、状态重建、左侧面板只挂一次 [90m(21.876464ms)[39m[39m
+(node:2093023) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 根行导出与注册：提供 harness kernel，注册匿名只读注册表路由 [90m(0.923136ms)[39m[39m
+[32m✔ 行状态：全部活跃 → 生成表里的行与模块都在；路由响应是 no-store JSON [90m(0.439705ms)[39m[39m
+[32m✔ 关掉 shell 行（模块根行）：shell 模块不活跃，左侧面板那行开着也不顶替 [90m(0.226461ms)[39m[39m
+[32m✔ 关掉 harness-leftpanel（子行）不影响 shell 模块活跃；只关它不关 shell 行 [90m(0.18798ms)[39m[39m
+[32m✔ 关掉根行：模块行的 activeModules 照常，但 kernel 自检报根行不在活跃行里 [90m(0.221609ms)[39m[39m
+[32m✔ 行缺失 / 服务缺失 / 非 ACTIVE 状态：adopt 正确的判定 [90m(0.235642ms)[39m[39m
+[32m✔ 生成表里每一行都进 activeRowNames（加一行模块后自动覆盖，不写死清单） [90m(0.217817ms)[39m[39m
+[32m✔ 模块宿主行各自注册匿名信息路由（证明补丁行真的装上了宿主入口） [90m(0.374026ms)[39m[39m
+(node:2093024) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 浏览器端只有一个入口模块：client.js 是唯一不带 chunk 的产物 [90m(1.772598ms)[39m[39m
+[32m✔ 每个页面各占一个按需块，入口用 require.async 引用且不含页面专有内容 [90m(3.065454ms)[39m[39m
+[32m✔ 产物没有打进第二份 React，React 从宿主模块表 require [90m(1.04574ms)[39m[39m
+(node:2093025) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 合法清单：按目录名排序、字段归一化 [90m(2.094ms)[39m[39m
+[32m✔ 校验：id 与目录不一致、重复 key、缺文件、重名组件都报出来 [90m(0.960776ms)[39m[39m
+[32m✔ 校验：空 hostRows、重复 subpath / 行 id、越界路径、未知字段 [90m(0.403955ms)[39m[39m
+[32m✔ 生成：patch 有根行 + 模块行（行名统一 dsh-harness/<subpath>），exports/files 正确 [90m(1.504616ms)[39m[39m
+[32m✔ --check：没生成时报缺失；生成后通过；改了清单不重生成必须失败并指出文件 [90m(1.991895ms)[39m[39m
+[32m✔ --check 能抓到 package.json 被手改 exports [90m(0.536205ms)[39m[39m
+[34mℹ tests 30[39m
+[34mℹ suites 0[39m
+[34mℹ pass 30[39m
+[34mℹ fail 0[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 244.425827[39m
+
+
+
+ NX   Successfully ran target test for project dsh-harness and 2 tasks it depends on
+
+
+  Run duration:      1.1s
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     1.0s (3 tasks)
+  Recoverable time:  <1ms
+    exit=0
