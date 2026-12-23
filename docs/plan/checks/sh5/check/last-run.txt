@@ -1,0 +1,245 @@
+== 0. 准备副本（reflink 拷贝；独立 git 作还原点）
+警告：在 'docs/plan/worklog/sh5/evidence/nx-lint-design.out' 的工作拷贝中，下次 Git 处理时 CRLF 将被 LF 替换
+PASS 副本干净
+PASS 工作树除 docs/plan/checks/sh5/ 外干净
+
+== 1. 删干净了没（目录 / Nx 项目 / workspace / 现役依赖）
+PASS packages/dsh-cockpit 不存在
+PASS packages/dsh-leftpanel 不存在
+PASS packages/dsh-design-system 不存在
+INFO ls packages/ = devtools dsh-archify-projects dsh-context-domains dsh-credentials-vaultwarden dsh-harness dsh-horon dsh-mobile-plugin dsh-plugin-updater protocol remote-engine test-fixtures 
+PASS nx show projects 不含三个旧包（22 个项目）
+INFO nx show projects = dsh-credentials-vaultwarden dsh-archify-projects dsh-context-domains dsh-plugin-updater dsh-mobile-plugin remote-engine test-fixtures contract-guard dsh-harness dsh-horon devtools protocol tools mod-memory mod-shell dsh-api agent dsh-mobile-app kernel dsh-mobile-plugin-panel ui workspace-tools 
+PASS pnpm-workspace.yaml 不含旧包
+PASS 现役代码没有 import/require 三个旧包
+PASS 没有 package.json 依赖旧包
+GAP  node_modules 有 3 个指向已删包的悬空软链（本机安装残留，不入库；pnpm install 会清）
+INFO 全仓旧包名命中 1419 行 / 非 docs-plan 文件 108 个；其中 docs/plan 977 行（worklog 304、checks 611，属历史）
+INFO 非 docs/plan 里还提到旧包的文件（需逐条分类）：
+     ./AGENTS.md
+     ./docs/contracts/external-identifiers.md
+     ./docs/dsh-0.3-compat.md
+     ./docs/mobile/architecture-review.md
+     ./docs/mobile/local-dsh-plan.md
+     ./.github/CODEOWNERS
+     ./.github/workflows/release.yml
+     ./libs/dsh-api/README.md
+     ./libs/kernel/README.md
+     ./libs/ui/design/ui-spec.json
+     ./libs/ui/README.md
+     ./libs/ui/scripts/build.mjs
+     ./libs/ui/scripts/cli.mjs
+     ./libs/ui/spec/presets/cosyee/ui-spec.json
+     ./libs/ui/src/index.ts
+     ./libs/ui/src/store.ts
+     ./libs/ui/test/data.test.ts
+     ./libs/ui/test/store.test.ts
+     ./modules/shell/README.md
+     ./modules/shell/skills/dsh-design/SKILL.md
+     ./modules/shell/src/client/cockpit/CockpitPanel.tsx
+     ./modules/shell/src/client/cockpit/constants.ts
+     ./modules/shell/src/client/cockpit/index.ts
+     ./modules/shell/src/client/cockpit/install.ts
+     ./modules/shell/src/client/cockpit/messages.ts
+     ./modules/shell/src/client/cockpit/pages.ts
+     ./modules/shell/src/client/cockpit/PanelIcon.tsx
+     ./modules/shell/src/client/cockpit/registry.ts
+     ./modules/shell/src/client/cockpit/styles.ts
+     ./modules/shell/src/client/DesignSystemPage.tsx
+     ./modules/shell/src/client/leftpanel/constants.ts
+     ./modules/shell/src/client/leftpanel/index.ts
+     ./modules/shell/src/client/leftpanel/mirror.ts
+     ./modules/shell/src/client/leftpanel/mount.ts
+     ./modules/shell/src/client/leftpanel/overflow.ts
+     ./modules/shell/src/host/index.ts
+     ./modules/shell/src/host/leftpanel-state.ts
+     ./modules/shell/src/host/leftpanel.ts
+     ./modules/shell/src/host/skill.ts
+     ./modules/shell/test/helpers/leftpanel-dom.mjs
+     ./modules/shell/test/shell.cockpit.test.mjs
+     ./modules/shell/test/shell.host.test.mjs
+     ./modules/shell/test/shell.leftpanel-client.test.mjs
+     ./modules/shell/test/shell.leftpanel-host.test.mjs
+     ./modules/shell/test/shell.leftpanel.module.test.mjs
+     ./modules/shell/test/shell.module.test.mjs
+     ./modules/shell/test/shell.page.test.mjs
+     ./nx.json
+     ./package.json
+     ./packages/dsh-archify-projects/src/client/entry.tsx
+     ./packages/dsh-context-domains/AGENTS.md
+     ./packages/dsh-context-domains/client.js
+     ./packages/dsh-context-domains/README.md
+     ./packages/dsh-context-domains/test/plugin-match.test.js
+     ./packages/dsh-credentials-vaultwarden/client/client.js
+     ./packages/dsh-credentials-vaultwarden/docs/market/guicaiyue__dsh-plugins--packages-dsh-credentials-vaultwarden.yml
+     ./packages/dsh-credentials-vaultwarden/README.md
+     ./packages/dsh-harness/lib/modules/shell/leftpanel.js
+     ./packages/dsh-harness/lib/modules/shell/leftpanel.js.map
+     ./packages/dsh-harness/lib/modules/shell/shell.js
+     ./packages/dsh-harness/lib/modules/shell/shell.js.map
+     ./packages/dsh-harness/README.md
+     ./packages/dsh-harness/tests/pages/baseline.json
+     ./packages/dsh-harness/tests/pages/page-catalog.mjs
+     ./packages/dsh-harness/tests/pages/pages.spec.mjs
+     ./packages/dsh-harness/tests/pages/README.md
+     ./packages/dsh-horon/AGENTS.md
+     ./packages/dsh-horon/client.js
+     ./packages/dsh-horon/locale/en.json
+     ./packages/dsh-horon/locale/zh.json
+     ./packages/dsh-horon/README.md
+     ./packages/dsh-horon/scripts/sync-design-system.mjs
+     ./packages/dsh-horon/web/design-system.css
+     ./packages/dsh-horon/web/theme.js
+     ./packages/dsh-mobile-plugin/docs/host-capability-preflight.md
+     ./packages/dsh-plugin-updater/client/client.js
+     ./packages/dsh-plugin-updater/lib/config.js
+     ./packages/dsh-plugin-updater/lib/tool.js
+     ./packages/dsh-plugin-updater/README.md
+     ./packages/dsh-plugin-updater/test/release-parse.test.mjs
+     ./packages/dsh-plugin-updater/test/state-http.test.mjs
+     ./packages/dsh-plugin-updater/test/update-actions.test.mjs
+     ./packages/dsh-plugin-updater/test/updater.test.mjs
+     ./pnpm-lock.yaml
+     ./README.md
+     ./skills/harness/SKILL.md
+     ./tools/agent/lib/imports.mjs
+     ./tools/agent/README.md
+     ./tools/agent/test/summary.test.mjs
+     ./tools/baseline/README.md
+     ./tools/baseline/record.mjs
+     ./tools/baseline/verify-baseline.json
+     ./tools/contract-guard/identifiers.json
+     ./tools/contract-guard/README.md
+     ./tools/design/docs/CI.md
+     ./tools/design/docs/RULES.md
+     ./tools/design/lib/contracts.mjs
+     ./tools/design/lib/discover.mjs
+     ./tools/design/README.md
+     ./tools/design/visual/check.mjs
+     ./tools/design/visual/README.md
+     ./tools/design/visual/targets.json
+     ./tools/eslint.boundaries.config.mjs
+     ./tools/generators/README.md
+     ./tools/harness-manifest/check-isolated.mjs
+     ./tools/harness-manifest/test/bundle.test.mjs
+     ./tools/mobile/test/check-mobile-runtime.test.mjs
+     ./tools/release-meta.mjs
+
+== 2. 锁文件 / workspace importer
+FAIL pnpm-lock.yaml 仍留已删包 importer：487:  packages/dsh-cockpit: {} 
+FAIL pnpm-lock.yaml 仍留已删包 importer：519:  packages/dsh-leftpanel: {} 
+FAIL pnpm-lock.yaml 仍留已删包 importer：513:  packages/dsh-design-system: {} 
+FAIL pnpm-lock.yaml 缺 libs/ui importer（libs/ui/package.json 已是 workspace 包，锁文件却不同步）
+INFO 复现：副本里跑一次 pnpm 命令就把 pnpm-lock.yaml 同步成下面这样（2	6	pnpm-lock.yaml）：
+     +  libs/ui: {}
+     -  packages/dsh-cockpit: {}
+     -  packages/dsh-design-system: {}
+     -  packages/dsh-leftpanel: {}
+
+== 3. 契约守卫（值不变 / source 指新家 / 反向验证）
+PASS contract-guard check.mjs：41 条 OK (exit 0)
+PASS 输出含「不可变 41 条（失败 0 条）」
+PASS 输出含 contract-guard: PASS
+PASS contract-guard report --check（md 与 JSON 同步） (exit 0)
+PASS contract-guard:verify（Nx target） (exit 0)
+     source 改新家的条目 = 17
+     LINE/MATCH [mutable] package.dsh-leftpanel -> packages/dsh-harness/package.json:2
+     LINE/MATCH [mutable] package.dsh-cockpit -> packages/dsh-harness/package.json:2
+     LINE/MATCH [mutable] package.dsh-design-system -> packages/dsh-harness/package.json:2
+     LINE/MATCH [mutable] settings.design-system.theme-item -> modules/shell/src/client/DesignSystemPage.tsx:108
+     LINE/MATCH [mutable] skill-provider.design-system -> modules/shell/src/host/skill.ts:21
+     mutable/m4 声明行不匹配 = 5（不参与失败判定）: ['mutable:package.dsh-leftpanel', 'mutable:package.dsh-cockpit', 'mutable:package.dsh-design-system', 'mutable:settings.design-system.theme-item', 'mutable:skill-provider.design-system']
+     report_exit 0
+PASS identifiers.json：value/match/kind 逐条未变；17 条 source 改新家；41 条 immutable 声明行都存在且含字面量
+GAP  反向(改 identifiers.json 的 value 一个字、source/match 不动) → check 仍 PASS：value 只是说明字段，不参与判定；lead 建议的「改 value 应红」不成立（要红得改 match 或源码/声明行）
+PASS 反向(改 match 为不存在串) → check 红，点名 storage.cockpit.active
+PASS 反向(immutable source 指到不存在的文件) → check 红（check.mjs 对 immutable 不会漏）
+PASS 反向(源码里把存储键常量改一个字) → check 红，点名声明行
+PASS 还原后 contract-guard 绿 (exit 0)
+
+== 4. 设计工具链（审计对象、搬文件、作者侧脚本）
+PASS tokens audit 绿（66/66） (exit 0)
+PASS tokens audit 输出 66/66
+PASS 反向(改坏 libs/ui/design/designs/stone.json 的对比度) → tokens audit 红（exit 1，contrast-failure）
+PASS 还原 stone.json 后 tokens audit 绿 (exit 0)
+PASS design lint --all --fail (exit 0)
+PASS design baseline --check (exit 0)
+PASS design model --check (exit 0)
+PASS node --test tools/design/test/*.mjs（104 条） (exit 0)
+PASS tools/design 测试数 = 104
+PASS 搬到 libs/ui 的 9 个文件 + 7 个 spec 预设/起始文件与旧包逐字节相同
+PASS libs/ui/scripts/kit-types.mjs --check (exit 0)
+PASS libs/ui/scripts/syntax-check.mjs (exit 0)
+PASS libs/ui/scripts/cli.mjs spec validate --root libs/ui (exit 0)
+PASS libs/ui/scripts/build.mjs --check (exit 0)
+GAP  旧 dsh-design-system verify 里的 3 条检查（scripts/syntax-check.mjs、kit-types --check、spec validate）删除后没接进任何门禁；spec.mjs（1550 行）现在没有测试也没有门禁（libs/ui/README 已说明「都不在 ui:verify 的门禁里」）
+INFO tools/design 里还提到旧包的行（人工看：均为注释/文档/存储键，无现役路径）：
+     tools/design/README.md:77:- 设计规范、三套设计与 kit 的唯一来源是 `libs/ui/design/` 与 `libs/ui/spec/`（SH5 起从旧 `packages/dsh-design-system` 搬来；
+     tools/design/docs/RULES.md:43:  旧 `dsh-design-system` 包在 SH5 已删除，`EXCLUDED_PROJECTS` 现在是空表；设计数据与 kit 在 `libs/ui`（`libs/ui/src/**` 照常检查，`design/**` 与 `spec/**` 不扫）。
+     tools/design/docs/CI.md:69:- `/libs/ui/design/`、`/libs/ui/spec/` —— 设计规范、三套设计与 kit 的唯一来源（SH5 起从旧 `dsh-design-system` 包搬来）。
+     tools/design/lib/contracts.mjs:149:/** Project directories excluded from the design lint (none since SH5 deleted `dsh-design-system`). */
+     tools/design/lib/discover.mjs:23: * the old `dsh-design-system` was the last one and was deleted in SH5).
+     tools/design/visual/README.md:134:  和 `localStorage['dsh-design-system:design']`（与驾驶舱「设计系统」页一致）。
+     tools/design/visual/check.mjs:51:    localStorage['dsh-design-system:design'] 切换。
+     tools/design/visual/check.mjs:280:      window.localStorage.setItem('dsh-design-system:design', design)
+     tools/design/visual/targets.json:3:  "note": "7 个 DSH 前端页面检查目标（SH5 起外壳由装配包 dsh-harness 提供：驾驶舱 / 设计系统页 / 左栏菜单；旧 dsh-cockpit、dsh-leftpanel 已删）。DSH Web 是单页应用，这些页面目前挂在 / 的驾驶舱标签或设置弹窗里，没有独立 URL；route 只是占位，实际运行前请按你的 DSH 版本调整，或给条目加可选的 click / waitFor 选择器（见 README）。",
+GAP  tools/design/install-targets.mjs 的 PROJECTS 仍只有 5 个旧包，不含 libs/ui、modules/shell、dsh-harness（它不在任何门禁里，但拿 --check 当门禁会漏新项目）
+
+== 5. 基线脚本与门禁
+     record.mjs PACKAGES = ['dsh-context-domains', 'dsh-horon', 'dsh-plugin-updater', 'dsh-credentials-vaultwarden', 'dsh-archify-projects', 'kernel', 'dsh-harness', 'ui', 'mod-shell']
+     EXPECTED 各项之和 = 1035 [83, 360, 34, 110, 217, 104, 30, 13, 84]
+PASS record.mjs：PACKAGES 9 项与期望一致、EXPECTED 合计 1035
+     wp/sh5 的 verify-baseline.json：12 个包，合计 1133，旧包条目 ['dsh-cockpit', 'dsh-leftpanel', 'dsh-design-system']
+GAP  wp/sh5 的 tools/baseline/verify-baseline.json 仍是 12 包 1133（含已删三包）；SH5 按规矩没重录，合入后才由主会话重录（见下面合入树检查）
+     合入树 verify-baseline.json：9 个包 ['dsh-context-domains', 'dsh-horon', 'dsh-plugin-updater', 'dsh-credentials-vaultwarden', 'dsh-archify-projects', 'kernel', 'dsh-harness', 'ui', 'mod-shell']，合计 1035；recordedAt=2026-12-23T13:54:30.021Z
+PASS 合入树（lead）的 verify-baseline.json 已重录为 9 包 1035
+INFO 合入树 verify-run.log 最后一行：Successfully ran target verify for 9 projects and 22 tasks they depend on
+PASS 五个旧包在 30565fd..HEAD 零改动（所以没有重跑它们的 verify）
+PASS tools:test（22 条） (exit 0)
+PASS tools:test 测试数 = 22
+     agent:verify exit = 1 ; summary = 6/7 道门禁通过；12 个包 1035 个测试（fail=0, skipped=0）；未通过：nx-verify
+     errors = [('verify-target-missing', 'dsh-cockpit: 在验证范围内，但 Nx 找不到它的 verify ta'), ('verify-target-missing', 'dsh-leftpanel: 在验证范围内，但 Nx 找不到它的 verify '), ('verify-target-missing', 'dsh-design-system: 在验证范围内，但 Nx 找不到它的 ver')]
+PASS wp/sh5 的 agent:verify 只红在 3 条 verify-target-missing（6/7 门禁过、9 包 1035 测试）；证实开发说法
+GAP  tools/baseline/README.md 仍是旧口径（「八个旧包」「1133」与含已删包的命令示例）；SH5 任务书与 BLOCKED 都没提它，主会话重录后也没改
+
+== 6. K13 页面测试（静态 + 反向红→绿）
+     旧基线页数 10 新基线页数 10
+     design-system: plugin= dsh-harness  source= modules/shell/module.json:22
+     allowedFailures = [('GET', '/dsh-horon/_dsh/graph', 503), ('GET', '/dsh-horon/_dsh/maintenance/manual?name=horon-cli', 404)]
+     start-dsh PACKAGES = ['dsh-harness', 'dsh-context-domains', 'dsh-horon', 'dsh-plugin-updater', 'dsh-credentials-vaultwarden', 'dsh-archify-projects']
+     memory 页 = [('harness-memory', 'Memory', 91)]
+     生成表 rowId = ['harness-memory', 'harness-shell', 'harness-leftpanel'] （+ 根行 dsh-harness = 4 行）
+PASS K13 静态：10 页 key/顺序/标签/选择器/白名单与删包前一致（只改 design-system 的 plugin/source）；PACKAGES = harness + 五旧包；memory 页靠用户层补丁关掉
+INFO K13 反向：只把 baseline.json 里 design-system 的 selector 改坏（副本）
+PASS K13 红：改坏 baseline selector → exit 1；3 failed（页面目录不一致 / 设计系统页超时 / 汇总缺页）
+       ✘   3 tests/pages/pages.spec.mjs:499:3 › 页面可打开：设计系统（design-system） (23.7s)
+       ✘  13 tests/pages/pages.spec.mjs:610:1 › 汇总：所有页面均已打开，控制台 0 error / 0 未捕获异常 / 0 失败请求（白名单除外） (5ms)
+           failed responses=[]
+           598 |         `\n  failed responses=${JSON.stringify(rec.failedResponses)}` +
+       3 failed
+       10 passed (2.0m)
+PASS K13 绿：还原后 13 passed，exit 0
+PASS K13 实际装的是 dsh-harness + 五个旧包（不含三个旧外壳包）
+PASS K13 白名单命中 4 条（2 页 × 失败响应 + 资源 console error；条目仍是原来的 2 条）
+PASS K13 结束端口 13205 空闲
+
+== 7. 遗留项逐条复现（改坏都在副本里）
+GAP  root package.json 的 model:design（--out packages/dsh-design-system/design/model.json）：实跑 exit 0，并把已删目录 packages/dsh-design-system/design/model.json 重建出来（BLOCKED 写「会写进不存在的路径/报错」不准确）。必须现在修（主会话，改 --out libs/ui/design/model.json 或删掉 --out）
+GAP  nx.json 的 lint:design inputs 仍指 packages/dsh-design-system → 改 libs/ui/design/designs/stone.json 后跑 nx run-many -t lint:design：8/8 命中旧缓存（8 个任务），只改 design 源时 lint:design 不重算。必须现在修（主会话改两行 inputs）
+GAP  packages/dsh-plugin-updater/lib/config.js 的 DEFAULT_MANAGED 仍列 3 个已删包（BLOCKED 已列）→ 交给 DS1：新模块 modules/distribution 的受管清单只留本包；旧包那 3 条死项随旧包删除处理
+GAP  packages/dsh-horon/scripts/sync-design-system.mjs 的 SOURCE 仍指已删 dsh-design-system；--check 因源不存在打印「skipping sync check」并 exit 0（dsh-horon:verify 仍过，但副本不会再随 libs/ui 的设计更新）。交给 horon 模块工作包
+GAP  tools/harness-manifest/check-isolated.mjs 已过时：仍 plugin add packages/dsh-cockpit（已删），并预期 --dump-config 只有 3 行（现在是 4 行：root/shell/leftpanel/memory）。它被 tools/harness-manifest/README 与 packages/dsh-harness/README 当作隔离验证命令；SH5 没列进 BLOCKED。建议主会话删掉或改指 K13
+GAP  .github/CODEOWNERS 仍有 /packages/dsh-design-system/design/（已删路径）
+GAP  docs/dsh-0.3-compat.md 仍把三个已删包列在兼容表里（SH5 文档对齐没覆盖到；主会话标注历史或删行）
+INFO tools/eslint.boundaries.config.mjs 的 OLD_PLUGIN_PACKAGES 仍含三个已删包（作为「禁止 import」的名单仍有效，无害；可顺手删）
+INFO libs/ui 里还有旧路径字样（build.mjs/cli.mjs 注释、ui-spec.json 的 ignore）；均非现役行为
+INFO .github/workflows/release.yml 仍以旧包名举例（纯注释/示例文字）
+
+== 8. 收尾：端口 / 进程 / 工作树 / 临时目录
+PASS 端口 13205 / 13201 / 13203 / 13187 / 13189 均空闲
+PASS 没有本次检查起的残留进程（pgrep -af 无 iso-sh5 / chk-sh5 / mock-vaultwarden）
+PASS 工作树除 docs/plan/checks/sh5/ 外干净
+PASS 临时目录 /home/xirizhi/work/tmp/2026-12-23/chk-sh5 已删除
+
+SUMMARY: 49 PASS / 4 FAIL / 13 GAP
+（FAIL = 开发/主会话结论被推翻；GAP = 限定条件或遗留项，需要主会话处理或交给别的包）
