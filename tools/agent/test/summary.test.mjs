@@ -179,12 +179,22 @@ test('基线期望 > 0 但一个测试都没解析到：报 verify-empty（区�
   assert.ok(!comparison.errors.some((entry) => entry.code === 'baseline-regression'))
 })
 
-test('基线期望 0 的包解析到 0：不报错（该包 verify 本来就不跑测试时正常）', () => {
+test('基线期望 0 的包解析到 0 也要红：验收口径要求每包 tests>0', () => {
+  // 旧基线里 dsh-horon 记 0（verify 本来不跑测试），verify 被换成空操作时 0==0 会漏判；
+  // 所以 tests===0 一律 verify-empty，不看期望值。
   const baseline = { expectedPerPackage: { 'dsh-horon': 0 } }
   const parsed = parseVerifyOutput('> nx run dsh-horon:verify\n(没有汇总)')
   const comparison = compareWithBaseline(parsed, baseline, { scope: ['dsh-horon'] })
-  assert.deepEqual(comparison.errors, [])
-  assert.equal(comparison.packages[0].tests, 0)
+  const error = comparison.errors.find((entry) => entry.code === 'verify-empty')
+  assert.ok(error, 'tests=0 必须报 verify-empty')
+  assert.match(error.message, /没解析到任何测试汇总（tests=0）/)
+  assert.equal(comparison.packages[0].status, 'fail')
+})
+
+test('基线里没有的包解析到 0 也红（tests>0 是验收口径，不是棘轮）', () => {
+  const parsed = parseVerifyOutput('> nx run test-fixtures:verify\n(node --check 不跑测试)')
+  const comparison = compareWithBaseline(parsed, BASELINE, { scope: ['test-fixtures'] })
+  assert.ok(comparison.errors.some((entry) => entry.code === 'verify-empty'))
 })
 
 test('checkTotals：整份基线范围都跑了才比合计，合计少了要红', () => {

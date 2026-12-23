@@ -258,16 +258,6 @@ function runNxVerifyGate(result, options) {
       detail: detailParts.join(' · '),
       data: pkg,
     })
-    if (pkg.tests === 0) {
-      item(result, 'note', `${pkg.name}: 没解析到任何测试汇总`, {
-        status: 'info',
-        detail:
-          pkg.expected && pkg.expected > 0
-            ? `基线期望 ${pkg.expected}（见上面的 verify-empty / baseline-regression 错误）`
-            : '基线期望 0：该包 verify 本来就不跑测试时属正常；重录基线后期望值会把它钉住',
-        data: { name: pkg.name, expected: pkg.expected },
-      })
-    }
   }
 
   for (const error of comparison.errors) {

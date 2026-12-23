@@ -152,7 +152,7 @@ export function parseVerifyOutput(rawOutput) {
  * 把解析结果与 tools/baseline/verify-baseline.json 的期望值比对。
  *
  * 规矩（M1-RULES：已有测试数只许 ≥ 基线）：
- *   - 期望 > 0 且实际 0 → fail（verify-empty：整包没跑出汇总）
+ *   - 实际 0 → fail（verify-empty：整包没跑出汇总；验收口径要求每包 tests>0，不看期望值）
  *   - 实际 < 期望 → fail（baseline-regression：测试数掉了）
  *   - 实际 > 期望 → ok，但记一条「基线可更新」提示（基线 JSON 落后于当前实际值时是常态）
  *   - 实际 = 期望 → ok
@@ -202,17 +202,23 @@ export function compareWithBaseline(parsed, baseline, options = {}) {
     if (counts.cancelled > 0) {
       errors.push({ code: 'tests-cancelled', gate: 'nx-verify', message: `${name}: ${counts.cancelled} 个测试被取消（tests=${counts.tests}）` })
     }
-    if (expected === null) continue
-    if (expected > 0 && counts.tests === 0) {
-      // 基线期望 > 0 却一个测试都没解析到：verify 脚本被改成空操作、或不再打印汇总。
-      // 与「少了几个」分开报，避免只看到 0 < N 却看不出是整包没跑。
+    // 验收口径要求每包 tests>0：一个测试都没解析到 = 整包没跑出汇总（verify 被改成空操作 /
+    // 不再打印汇总 / 脚本直接 exit 0）。这条不看基线期望，因为「期望 0」本身可能就是旧口径
+    // （例如 dsh-horon 的 verify 在旧基线里记 0、现在跑 360 个测试）。
+    if (counts.tests === 0) {
       errors.push({
         code: 'verify-empty',
         gate: 'nx-verify',
-        message: `${name}: 基线期望 ${expected} 个测试，实际一个都没跑出来（tests=0；verify 脚本可能被改成空操作或不再打印汇总）`,
+        message:
+          expected !== null && expected > 0
+            ? `${name}: 基线期望 ${expected} 个测试，实际一个都没跑出来（tests=0；verify 脚本可能被改成空操作或不再打印汇总）`
+            : `${name}: 没解析到任何测试汇总（tests=0）；验收口径要求每包 tests>0（verify 脚本可能被改成空操作或不再打印汇总）`,
       })
       entry.status = 'fail'
-    } else if (counts.tests < expected) {
+      continue
+    }
+    if (expected === null) continue
+    if (counts.tests < expected) {
       errors.push({
         code: 'baseline-regression',
         gate: 'nx-verify',

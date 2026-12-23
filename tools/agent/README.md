@@ -96,7 +96,7 @@ pnpm agent:verify --json            # 只打印 JSON，可接 jq
 - vitest：`Tests  217 passed (217)`（含 `failed` / `skipped` / `todo` 混合写法）
 - jest：`Tests:  692 passed, 692 total`
 
-任何一包 `fail>0`、`skipped>0`、`todo>0`、`cancelled>0` 都直接红——
+任何一包 `tests=0`、`fail>0`、`skipped>0`、`todo>0`、`cancelled>0` 都直接红——
 **把测试 `test.skip` 掉，nx 的退出码仍是 0，但这里会红**。这是本命令存在的理由。
 
 ### 与基线的比对规则（重要）
@@ -105,8 +105,8 @@ pnpm agent:verify --json            # 只打印 JSON，可接 jq
 
 | 情况 | 结论 |
 | --- | --- |
-| 期望 > 0，实际 **0** | **红**：`verify-empty`（整包没跑出汇总：verify 脚本被改成空操作 / 不再打印汇总） |
-| 实际 **<** 期望 | **红**：`baseline-regression`，写明「少了几个」 |
+| 范围内任何包实际 **0** 个测试 | **红**：`verify-empty`（整包没跑出汇总：verify 被改成空操作 / 不再打印汇总）。**不看期望值**——旧基线里 `dsh-horon` 记 0，但它的 verify 现在跑 360 个测试，`0==0` 不能当成「正常」 |
+| 实际 **<** 期望（且实际 > 0） | **红**：`baseline-regression`，写明「少了几个」 |
 | 实际 **=** 期望 | 绿 |
 | 实际 **>** 期望 | 绿，并提示「基线可更新」，列出 `包 旧→新` |
 | 基线里没有这个包 | 只报计数，不做棘轮（新项目还没录基线） |
@@ -200,7 +200,7 @@ node tools/agent/cli.mjs verify; echo "exit=$?"                      # 红
 node -e "const f='packages/dsh-leftpanel/package.json';const p=require('./'+f);delete p.scripts.verify;require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
 node tools/agent/cli.mjs verify; echo "exit=$?"                      # 红
 
-# C. 把某个包 verify 换成空操作 → verify-empty（基线期望 > 0 时）
+# C. 把某个包 verify 换成空操作（0 个测试）→ verify-empty（不看期望值）
 node -e "const f='packages/dsh-cockpit/package.json';const p=require('./'+f);p.scripts.verify='node -e \"process.exit(0)\"';require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
 node tools/agent/cli.mjs verify; echo "exit=$?"                      # 红
 
