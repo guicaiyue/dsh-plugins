@@ -4,10 +4,15 @@
 原始日志在 `docs/plan/worklog/old3/evidence/`。提交：
 
 ```
+ff0b17c chore(deps,config): 锁文件去掉三包 importer；tools/project.json / selftest README / 根 vitest 配置对齐模块路径（OLD3）
+e485e4b docs(plan): OLD3 删包轮 worklog（PROGRESS / BLOCKED / RESULT + evidence）（OLD3）
 2eae129 chore(gates): 现役引用、门禁与文档改到「两个旧包 + 模块」（OLD3）
 6958a48 fix(mod-context-domains): test target 补 dsh-harness:build 依赖（OLD3 验证）
 d45806e chore(shell): 删除已搬进模块的 dsh-context-domains / dsh-archify-projects / dsh-plugin-updater 三包（OLD3）
 ```
+
+锁文件：删包后 `pnpm-lock.yaml` 里三个 importer 随删（删 115 行 / 增 2 行），
+`pnpm install --frozen-lockfile` 复核 `Lockfile is up to date`（exit 0）。
 
 ## 1. 删包与安装
 
@@ -120,9 +125,12 @@ $ ss -ltnp | grep 13215 || echo 空闲          # 跑完 13215 空闲；iso-old3
 ## 6. 工作树状态
 
 ```console
-$ git status --porcelain      # 提交后只剩 worklog（本文件）待提交
-$ git log --oneline -3
-2eae129 chore(gates): …
-6958a48 fix(mod-context-domains): …
-d45806e chore(shell): 删除三包 …
+$ git status --porcelain | wc -l
+0
+$ pnpm agent:verify --json        # 终态：exit=1，仅 3 条 verify-target-missing（见 BLOCKED.md 1）
+gates: agent:selftest:ok workspace-tools:boundaries:ok workspace-tools:dsh-compat:ok
+workspace-tools:selftest:ok workspace-tools:mobile-runtime:ok contract-guard:verify:ok
+nx-verify:ok（10 个包 · 1482 tests / 0 fail / 0 skip）
+$ ss -ltnp | grep 13215 || echo 空闲          # 13215 空闲
+$ ps -eo pid,args | grep -E "iso-old3|mock-vaultwarden"   # 无残留（只剩用户自己的 DSH 13080）
 ```

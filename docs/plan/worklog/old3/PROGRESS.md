@@ -81,7 +81,8 @@
 
 ## 交接
 
-- 提交：`wp/old3`（见 `RESULT.md` 的哈希）。
+- 提交：`wp/old3` 上 5 个提交（d45806e 删包 → 6958a48 context-domains build 依赖 → 2eae129 门禁/文档 → e485e4b worklog → ff0b17c 锁文件与配置；见 `RESULT.md`）。
+- `pnpm-lock.yaml` 删了三个已删包的 importer（`pnpm install --frozen-lockfile` 复核 exit 0）。
 - `verify-baseline.json` 留主会话重录（见 `BLOCKED.md` 1）。
 - 本轮新增一处模块 `project.json` 改动（`modules/context-domains/project.json` 的 `test.dependsOn`），
   是为让验收项 6 在干净 checkout 上真的成立，已在 `RESULT.md` 与 `BLOCKED.md` 说明。
