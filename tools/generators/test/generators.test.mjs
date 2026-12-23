@@ -106,32 +106,27 @@ test('add-page 追加页面并建组件 + 页面测试（组件基名用 Panel �
   assert.equal(typeof result.callback, 'function')
 })
 
-test('add-page 拒绝不存在的模块、非法 page-id、与既有页面撞名', async () => {
+test('add-page 拒绝不存在的模块、非法 page-id、名字撞车', async () => {
   await assert.rejects(() => addPage(newTree(), { module: 'nope', pageId: 'x' }), /模块 nope 不存在/)
 
-  // 撞名要跟真实仓库里的模块比。add-page 算出的页面 key 永远是 `harness-<page-id>`
-  // （naming.mjs 的 rowId），所以夹具得挑一个页面 key 仍是 `harness-*` 的模块：
-  // modules/memory 是 `harness-memory`；modules/shell 在 SH1 换成了 `design-system`，
-  // 用 shell 当夹具的话 pageId 怎么取都撞不上。碰撞 id 从清单里读，不写死。
+  // 撞车拦截（add-page 的 /撞车/ fail 分支）：`harness-<page-id>` 形的新页面 key 与现役各模块
+  // 那些**冻结的旧页面 key**（`dsh-horon` / `design-system` / `archify-projects` …）撞不上，
+  // 所以「页面 key 撞车」这一支已经没法用真实清单构造了（ME2 换掉占位页 `harness-memory` 起，
+  // 见 docs/plan/worklog/me4/BLOCKED.md）。这里用同一个 fail 分支里仍能构造的「组件文件已存在」
+  // 钉住撞车拦截：仍然断言以 /撞车/ 报错、且一个字节都不落盘。
   const memoryManifest = fs.readFileSync(path.join(REPO_ROOT, 'modules/memory/module.json'), 'utf8')
-  const memoryPageKey = JSON.parse(memoryManifest).pages[0].key
-  assert.ok(
-    memoryPageKey.startsWith('harness-'),
-    `夹具模块 modules/memory 的页面 key 应是 harness-*（实际 ${memoryPageKey}）`,
-  )
   const memoryTree = new FakeTree({
     'pnpm-workspace.yaml': WORKSPACE,
     'modules/memory/module.json': memoryManifest,
+    'modules/memory/src/client/ZzprobePanel.tsx': '// 夹具：已存在的页面组件\n',
   })
   await assert.rejects(() => addPage(memoryTree, { module: 'memory', pageId: 'Zzprobe' }), /kebab-case/)
   await assert.rejects(
-    () =>
-      addPage(memoryTree, {
-        module: 'memory',
-        pageId: memoryPageKey.slice('harness-'.length),
-      }),
+    () => addPage(memoryTree, { module: 'memory', pageId: 'zzprobe' }),
     /撞车/,
   )
+  assert.equal(memoryTree.readText('modules/memory/module.json'), memoryManifest, '撞车时不改清单')
+  assert.deepEqual(memoryTree.log, [], '撞车时不写任何文件')
 })
 
 test('remove-module 删掉整个模块目录，并保护 shell / memory', async () => {

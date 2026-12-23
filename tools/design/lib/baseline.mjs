@@ -10,7 +10,7 @@
  *
  * Shape (contracts.mjs `Baseline`):
  *
- *   { "packages/dsh-horon": { "no-raw-color": 12, "fs-on-scale": 3 }, ... }
+ *   { "modules/memory": { "no-raw-color": 12, "fs-on-scale": 3 }, ... }
  *
  * The file holds that map verbatim (no `version` wrapper), so a diff of the file
  * reads as "this package moved from 12 raw colours to 9".
@@ -210,7 +210,7 @@ export function compare(current, baseline, scope = null) {
  *
  * @param {import('./contracts.mjs').Baseline} baseline existing map
  * @param {import('./contracts.mjs').Baseline} current counts for the scanned scope
- * @param {string[]} scopedPackages package dirs (e.g. `packages/dsh-horon`)
+ * @param {string[]} scopedPackages package dirs (e.g. `modules/memory`)
  * @returns {import('./contracts.mjs').Baseline}
  */
 export function mergeScoped(baseline, current, scopedPackages) {

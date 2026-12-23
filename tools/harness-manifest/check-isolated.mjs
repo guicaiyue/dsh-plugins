@@ -23,9 +23,10 @@
 // 不动已跟踪文件），再装。
 //
 // 旧 `dsh-cockpit` / `dsh-leftpanel` / `dsh-design-system` 三包在 SH5 已删除，`dsh-context-domains` /
-// `dsh-archify-projects` / `dsh-plugin-updater` 在 OLD3 删除，最后一个旧包 `dsh-credentials-vaultwarden`
-// 在 CR2 删除：驾驶舱、左侧面板、「设计系统」陈列页在 `modules/shell` + `libs/ui`，凭证宿主与「凭证库」页在
-// `modules/credentials`，都由 `dsh-harness` 装配，所以这里只装一个包。
+// `dsh-archify-projects` / `dsh-plugin-updater` 在 OLD3 删除，`dsh-credentials-vaultwarden` 在 CR2 删除，
+// 最后一个旧包 `dsh-horon` 在 ME4 删除：驾驶舱、左侧面板、「设计系统」陈列页在 `modules/shell` + `libs/ui`，
+// 凭证宿主与「凭证库」页在 `modules/credentials`，Horon 宿主与六页在 `modules/memory`，都由 `dsh-harness`
+// 装配，所以这里只装一个包。
 // 期望的行 / 页面 / 标签 / 块名从 `modules/*/module.json`（`loadManifestsStrict`）与 K13 页面目录
 // （`packages/dsh-harness/tests/pages/page-catalog.mjs`）推导：清单改了这里自动跟上，不写死任何占位页。
 import { spawn, spawnSync } from 'node:child_process'

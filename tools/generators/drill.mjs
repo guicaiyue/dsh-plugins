@@ -233,7 +233,7 @@ function drillReverse() {
   // 副本自己一份 nx 缓存与 daemon：别和主工作树抢。
   const copyEnv = { ...process.env, NX_DAEMON: 'false' }
   const stamp = new Date().toISOString().replace(/[:.]/g, '-')
-  // 副本必须落在 /tmp：落在 $HOME 下会被 dsh-horon 的隔离测试（扫 home）假红，见 docs/plan/checks/k8/CHECK.md。
+  // 副本必须落在 /tmp：落在 $HOME 下会被记忆模块（原 dsh-horon）的隔离测试（扫 home）假红，见 docs/plan/checks/k8/CHECK.md。
   const baseTmp = os.tmpdir().startsWith(os.homedir()) ? '/tmp' : os.tmpdir()
   const copyRoot = path.join(baseTmp, `k8-reverse-${stamp}`)
   fs.mkdirSync(copyRoot, { recursive: true })

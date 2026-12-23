@@ -76,26 +76,30 @@ pnpm exec playwright test
 | --- | --- | --- | --- | --- |
 | 0 | design-system | 设计系统 | dsh-harness（模块 `shell`） | `.dsg-root[data-dsh-design-system]` |
 | 1 | archify-projects | 架构建模 | dsh-harness（模块 `archify`） | `.dap-page` |
-| 2 | dsh-horon | Horon 记忆 | dsh-horon | `.dshhw-page:has(h3:text-is("Horon 记忆"))` |
-| 3 | horon-graph | Horon 图谱 | dsh-horon | `.dshhw-graph-page` |
-| 4 | horon-settings | Horon 配置 | dsh-horon | `.dshhw-page:has(h3:text-is("Horon 配置"))` |
+| 2 | dsh-horon | Horon 记忆 | dsh-harness（模块 `memory`） | `.dshhw-page:has(h3:text-is("Horon 记忆"))` |
+| 3 | horon-graph | Horon 图谱 | dsh-harness（模块 `memory`） | `.dshhw-graph-page` |
+| 4 | horon-settings | Horon 配置 | dsh-harness（模块 `memory`） | `.dshhw-page:has(h3:text-is("Horon 配置"))` |
 | 5 | credentials-vaultwarden | 凭证库 | dsh-harness（模块 `credentials`） | `.dsh-cv-page` |
-| 6 | horon-maintenance | Horon 维护 | dsh-horon | `.dshhw-page:has(h3:text-is("Horon 维护"))` |
-| 7 | context-domains | 技能 | dsh-harness（模块 `context-domains`） | `.cdx-page:has(.cdx-list)` |
-| 8 | context-domains-presets | 技能预设 | dsh-harness（模块 `context-domains`） | `.cdx-page:has(button:has-text("新建预设"))` |
-| 9 | plugin-updater | 插件更新 | dsh-harness（模块 `distribution`） | `.dsh-pu-cockpit [data-plugin-tab="plugin-updater"]` |
+| 6 | horon-maintenance | Horon 维护 | dsh-harness（模块 `memory`） | `.dshhw-page:has(h3:text-is("Horon 维护"))` |
+| 7 | horon-review | 审核 | dsh-harness（模块 `memory`） | `.dshhw-page:has(h3:text-is("审核"))` |
+| 8 | horon-dissection | 解剖 | dsh-harness（模块 `memory`） | `.dshhw-page:has(h3:text-is("解剖"))` |
+| 9 | context-domains | 技能 | dsh-harness（模块 `context-domains`） | `.cdx-page:has(.cdx-list)` |
+| 10 | context-domains-presets | 技能预设 | dsh-harness（模块 `context-domains`） | `.cdx-page:has(button:has-text("新建预设"))` |
+| 11 | plugin-updater | 插件更新 | dsh-harness（模块 `distribution`） | `.dsh-pu-cockpit [data-plugin-tab="plugin-updater"]` |
 
-顺序 = 各登记里的 `order` 升序（5 / 16 / 20 / 22 / 25 / 30 / 30 / 35 / 36 / 40），
+顺序 = 各登记里的 `order` 升序（5 / 16 / 20 / 22 / 25 / 30 / 30 / 31 / 32 / 35 / 36 / 40），
 两个 30 实测是「凭证库」在「Horon 维护」前（按 `label.localeCompare` 的 zh 结果）。
 
 ## 白名单（allowedFailures）
 
-只有两条，都是因为**工作树里没有 `horon-src/`**（它是发布生成物，见 `packages/dsh-horon/README.md`）：
+只有四条，都是因为**工作树里没有 `horon-src/`**（它是发布生成物，见 `modules/memory/README.md`）：
 
 | 方法 | 请求 | 状态 | 来源 |
 | --- | --- | --- | --- |
 | GET | `/dsh-horon/_dsh/graph` | 503 | Horon 图谱页挂载时的状态探测（页面显示「找不到内置 Horon 源码」） |
 | GET | `/dsh-horon/_dsh/maintenance/manual?name=horon-cli` | 404 | Horon 维护页读 horon-cli 说明文档（页面显示运行时未就绪） |
+| GET | `/dsh-horon/api/reviews` | 503 | Horon 审核页挂载时读待审列表（页面显示「读取失败」） |
+| GET | `/dsh-horon/api/sessions` | 503 | Horon 解剖页读会话下拉（页面显示「读取会话列表失败」） |
 
 匹配是 **method + URL 路径（含 query）+ 状态码** 三者一起比：同路径的 `POST 404` 不会被 `GET 404`
 放行。浏览器给失败请求打的 `Failed to load resource: ... 503/404` console error 不带 method，
@@ -146,6 +150,6 @@ pnpm exec playwright test
    （`iso-k13/failed.flag`）和逐页结果（`iso-k13/artifacts/results/`）放在隔离目录，跨 worker 保留；
    失败后 DSH 会重新起一遍（多数 ~10 秒）。
 5. **horon 页面在无 `horon-src/` 的 checkout 里只显示降级状态**：测试验证的是「页面照常渲染 + 只有
-   那两条白名单失败」。带 `horon-src` 的发布形态没有在这里测。
+   那四条白名单失败」。带 `horon-src` 的发布形态没有在这里测。
 6. **只测驾驶舱页面**：DSH Settings 里的设置页、会话面板等不在本测试范围（K10 的 10 个
    `cockpit.page.*` key 全部覆盖）。

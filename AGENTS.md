@@ -1,10 +1,10 @@
 # dsh-plugins —— 给接手这个仓库的 agent
 
-guicaiyue 的 DSH 插件 monorepo。M2 重构后的现状是「一个装配包 + 模块 + 共享库 + 一个仍独立可装的旧插件包（`dsh-horon`）+ 手机宿主插件」；
-SH5 已删掉旧 `packages/dsh-cockpit`、`packages/dsh-leftpanel`、`packages/dsh-design-system` 三个外壳包；
-OLD3 又删掉已搬进模块的 `packages/dsh-context-domains`、`packages/dsh-archify-projects`、
-`packages/dsh-plugin-updater`，CR2 删掉最后一个旧包 `packages/dsh-credentials-vaultwarden`
-（它们的测试随包删掉，行为测试在对应模块里）。
+guicaiyue 的 DSH 插件 monorepo。M2 重构后的现状是「一个装配包 + 模块 + 共享库 + 手机宿主插件」；
+SH5 删掉旧 `packages/dsh-cockpit`、`packages/dsh-leftpanel`、`packages/dsh-design-system` 三个外壳包；
+OLD3 删掉已搬进模块的 `packages/dsh-context-domains`、`packages/dsh-archify-projects`、
+`packages/dsh-plugin-updater`；CR2 删掉 `packages/dsh-credentials-vaultwarden`；ME4 删掉最后一个旧包
+`packages/dsh-horon`（`packages/` 下只剩 `dsh-harness` 与移动端相关包；旧包测试随包删掉，行为测试在对应模块里）。
 
 **装配与模块（外壳的新家）**
 
@@ -24,7 +24,11 @@ OLD3 又删掉已搬进模块的 `packages/dsh-context-domains`、`packages/dsh-
 - `modules/distribution`（`mod-distribution`）：分发模块 —— 驾驶舱「插件更新」页（key `plugin-updater`）+
   宿主行 `harness-distribution`（`/api/plugin-updater/state`、`/api/plugin-updater/update`、`plugin_updater` 工具）；
   只做自更新（受管清单只有 `dsh-harness`）。
-- `modules/memory`（`mod-memory`）：记忆模块（旧 `dsh-horon` 的宿主半边；四页待 ME2 换掉占位页）。
+- `modules/memory`（`mod-memory`）：记忆模块（原 `dsh-horon` 的宿主与全部页面）—— `harness-memory` 宿主行
+  （`horon` 工具、生命周期钩子与记忆策略、`horon-cli` / `horon-project` 两个 skill、本地无服务运行时、
+  `/dsh-horon/_dsh/*` 与 `/dsh-horon/api/*` 路由、`/dsh-horon/` 控制台页面），数据目录 `~/.horon`；
+  六页 `dsh-horon`（20）/ `horon-graph`（22）/ `horon-settings`（25）/ `horon-maintenance`（30）/
+  `horon-review`（31）/ `horon-dissection`（32）。
 - `modules/credentials`（`mod-credentials`）：凭证模块（旧 `dsh-credentials-vaultwarden` 的宿主与页面）——
   常开门面行 `harness-credentials` 占住 `credentials` 服务名，按行配置切后端：默认 `local`（DSH 内置
   `LocalCredentialProvider`，`$DSH_HOME/.credentials.yaml`），配了 `serverUrl`/`account`/`password` 才切
@@ -37,9 +41,8 @@ OLD3 又删掉已搬进模块的 `packages/dsh-context-domains`、`packages/dsh-
 - `libs/kernel`（`@dsh-harness/kernel`）与 `libs/dsh-api`（`@dsh-harness/dsh-api`）：共享内核（数据目录、原子写、
   鉴权闸、文案）与 DSH 接口类型 / 接口清单。
 
-**一个仍独立可装的旧插件包 + 手机宿主插件**（页面走旧 `cockpit.page` 槽，被驾驶舱的双来源接住）
+**手机宿主插件**（独立可装；页面走旧 `cockpit.page` 槽，被驾驶舱的双来源接住）
 
-- `packages/dsh-horon`（`dsh-horon`；只提供无服务本地运行时，`horon.lock.json` 只锁定上游 commit，发 npm 用 `dsh-horon-v<version>` 标签）
 - `packages/dsh-mobile-plugin`（`@xirizhi/dsh-mobile-plugin`；移动端宿主插件：`/api/mobile/v1/*` 路由、内置 Tailscale 节点、中继与面板；配套 `apps/mobile`（RN 客户端，`dsh-mobile-app`）、`apps/panel`（Vite 面板，产物进包内 `lib/panel/index.html`）、`tailcat-host/`（Go 模块，Tailscale 助手）与 `packages/{protocol,remote-engine,test-fixtures,devtools}` 共享包）
 
 对外标识契约（storage 键、路由、数据文件、页面 key、skill 名、侧栏 id）冻结在
@@ -70,11 +73,12 @@ OLD3 又删掉已搬进模块的 `packages/dsh-context-domains`、`packages/dsh-
    不要在运行时使用 `workspace:*` 依赖——市场/用户从 git 子目录安装时无法解析 workspace 协议；要共享代码就先发布成独立 npm 包或构建时内联。
 3. **发版只推包级标签 `<包目录>-v<version>`**（不是 `v*`；根目录 `release.yml` 只认 `*-v*` 并校验包内 version）。
    不要删标签重建（GitHub Release 会变 untagged draft）；发坏了 bump 下一个版本再发。
-4. 市场条目文件名是 `guicaiyue__dsh-plugins--packages-<包目录>.yml`，`url` 带 `/tree/main/packages/<包目录>`；
-   `tarball` 指向 `<包目录>-latest` Release 的稳定别名（旧 `releases/latest/download/...` 在多包共仓下会串包）。不要手写 `npm:` 字段。
-5. 同步/发布不自动进行；往别人仓库开 PR（`scripts/market-submit.sh`）前先问人。
-6. 发布凭据：本仓库需要在 Settings → Secrets 配 `NPM_TOKEN`（旧独立仓库的 secret 不会自动带过来）。
-   旧仓库保留作历史与旧 Release 资产，不再从它们发新版本。
+4. 安装地址用 `<包目录>-latest` Release 的稳定别名（`releases/download/<包目录>-latest/<alias>.tgz`）；
+   多包共仓时 `releases/latest/download/...` 会串包，不要用。
+5. **不做市场条目、只走 GitHub Release**（2026-12 决定）：不再维护 awesome-dsh-plugin 的
+   `guicaiyue__dsh-plugins--packages-<包目录>.yml`，也没有 `scripts/market-submit.sh` 了。
+6. 发布凭据：`NPM_TOKEN` 是**可选**的——Settings → Secrets 配了才会 `npm publish`，没配就只发 GitHub Release
+   （安装器按上一条的稳定别名地址装）。旧独立仓库保留作历史与旧 Release 资产，不再从它们发新版本。
 7. 改分发模块（原 `dsh-plugin-updater`）或发版流程时，保持 `dsh-harness` 的 Release 资产命名
    `dsh-harness-<version>.tgz`（更新安装目标）与 `dsh-harness.tgz`（稳定别名）、标签
    `dsh-harness-v<version>` / `dsh-harness-latest`，否则自更新的 GitHub Release 检查和升级会失效。

@@ -89,12 +89,14 @@ export const GENERATED_PATHS = [
 
 /** Generated artifacts copied into another package verbatim (never linted). */
 export const VENDORED_PATHS = [
-  /packages\/dsh-horon\/web\/design-system\.css$/,
+  // 旧包 `web/design-system.css` 的副本（旧包在 ME4 删除，现居 modules/memory/web）；
+  // 模块项目的 glob 只扫 `src/client/**`，所以这条当前不会命中，留着防止以后把 `web/` 纳入扫描时误报。
+  /modules\/memory\/web\/design-system\.css$/,
 ]
 
 /**
  * Workspace directory roots whose direct children are projects. A project is
- * the unit the baseline and the allowlist are keyed on, so `packages/dsh-horon`,
+ * the unit the baseline and the allowlist are keyed on, so `modules/memory`,
  * `libs/ui` and `modules/shell` are three projects with three independent
  * ratchets. `tools/` is deliberately absent: it is author-side tooling, not
  * shipped browser code.

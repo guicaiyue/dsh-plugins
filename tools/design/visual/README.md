@@ -80,7 +80,7 @@ node tools/design/visual/check.mjs --routes /,/settings
 | package | 页面 |
 |---|---|
 | `dsh-harness` | 驾驶舱（`modules/shell`） |
-| `dsh-horon` | Horon 记忆（另有图谱/配置/维护标签） |
+| `dsh-harness` | Horon 记忆（模块 `memory`；另有图谱/配置/维护/审核/解剖标签） |
 | `dsh-harness` | 架构建模（模块 `archify`） |
 | `dsh-harness` | 凭证库（模块 `credentials`） |
 | `dsh-harness` | 插件更新（模块 `distribution`） |
@@ -96,7 +96,7 @@ node tools/design/visual/check.mjs --routes /,/settings
 
 ```json
 {
-  "package": "dsh-horon",
+  "package": "dsh-harness",
   "route": "/",
   "label": "Horon 记忆",
   "click": "[role=\"tab\"]:has-text(\"Horon 记忆\")",
