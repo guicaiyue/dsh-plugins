@@ -366,6 +366,8 @@ export function createRuntime(options = {}) {
     document,
     window,
     fetches,
+    /** 沙箱全局（vm 里的 `globalThis`）：页面共享套件 `__dshContextDomainsKit` 挂在这里，不在宿主全局。 */
+    sandbox,
     loadFile,
     /** 页面块：加载 `client.<名字>.js` 并把导出的组件挂起来。 */
     mountPage(chunkName, exportName) {

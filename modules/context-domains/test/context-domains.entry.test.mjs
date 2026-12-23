@@ -110,6 +110,8 @@ function mountEntry(handlers) {
     entries,
     effects,
     slots,
+    record,
+    ctx,
     entryOf(withOptions) {
       return entries.find((entry) => Object.entries(withOptions).every(([key, value]) => entry.options?.[key] === value))
     },
@@ -166,14 +168,28 @@ test('卸载清理：样式摘掉、两处插槽与两个页面登记都撤掉�
   assert.ok(host.entryOf({ id: 'context-domains.skill-dock' }))
   assert.equal(host.entries.filter((entry) => entry.options?.name === 'cockpit.page').length, 2)
 
+  assert.equal(typeof host.runtime.sandbox.__dshContextDomainsKit, 'object', '装好时入口把共享套件挂到沙箱全局键')
   host.dispose()
   assert.equal(ourStyle().removed, true, '卸载时把样式整块移除')
+  assert.equal(host.runtime.sandbox.__dshContextDomainsKit, undefined, '卸载时把共享套件撤掉（不留残留）')
   assert.equal(host.entryOf({ id: 'context-domains.skill-preset' }), undefined, 'hero 下拉登记撤掉')
   assert.equal(host.entryOf({ id: 'context-domains.skill-dock' }), undefined, '会话头弹窗登记撤掉')
   assert.equal(
     host.entries.filter((entry) => entry.options?.name === 'cockpit.page' && entry.options.key.startsWith('context-domains')).length,
     0,
     '两个驾驶舱页面登记撤掉',
+  )
+
+  // 入口可重入：再次 apply 后共享套件重新发布，样式与登记各回一份
+  host.record.exports.apply(host.ctx)
+  await settle(host.runtime)
+  assert.equal(typeof host.runtime.sandbox.__dshContextDomainsKit, 'object', '重入后共享套件重新发布')
+  assert.equal(
+    host.runtime.document.styles.filter(
+      (node) => node.dataset?.pluginCss === 'context-domains/plugin.css' && node.removed !== true,
+    ).length,
+    1,
+    '重入后仍挂着的样式只有一份',
   )
 })
 
