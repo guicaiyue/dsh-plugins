@@ -89,6 +89,11 @@ G0：**已过（2026-12-23 10:45）**。五个包的开发脚本和检查脚本�
 
 K1 独占根 `package.json`、锁文件、`nx.json`、`tsconfig.base.json`、`eslint.config.mjs`。其余包不得改这些文件，要加依赖写进 `BLOCKED.md`。
 
+### 工具链的两条临时决定（2026-12-23 10:57）
+
+- `pnpm-workspace.yaml` 里 `allowBuilds: '@ast-grep/cli': true` 这一行归 K1 保留：它是 `pnpm install --allow-build @ast-grep/cli` 自动写的，pnpm 12 默认拒绝构建脚本，不留这行任何工作树跑 plain `pnpm install` 都会失败。
+- ts-morph 用 28.0.0，不用 29.x：29.x 依赖的 `@ts-morph/common@~0.30.0` 在 npmmirror 上没有（npmjs 有）。主会话实测 28.0.0 在 typescript 6.0.3 下能正常建 Project 读符号。selftest 里加一条 ts-morph 自检，防以后升级踩坑。
+
 ### 我定的设计判断（记录在此，后面按这个走）
 
 1. **凭证改用门面方案**：本包一个常开的行占据 `credentials` 服务名，按配置把调用转给后端（本地凭证 / Vaultwarden），开关只换委托对象。理由：V2 那套做法在第二次「开」时静默失效、且每次切换有无 provider 的空窗。先由 V6 验证，成立才进 M2。
