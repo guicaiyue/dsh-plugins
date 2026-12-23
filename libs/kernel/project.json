@@ -1,0 +1,46 @@
+{
+  "name": "kernel",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/kernel/src",
+  "tags": ["type:shared", "stack:typescript"],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc -p libs/kernel/tsconfig.json",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": true,
+      "inputs": [
+        "default",
+        "{workspaceRoot}/tsconfig.harness.json",
+        "{workspaceRoot}/tsconfig.base.json"
+      ],
+      "outputs": []
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test test/*.test.ts",
+        "cwd": "{projectRoot}"
+      },
+      "cache": true,
+      "outputs": []
+    },
+    "verify": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc -p libs/kernel/tsconfig.json && node --test libs/kernel/test/*.test.ts",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": true,
+      "inputs": [
+        "default",
+        "{workspaceRoot}/tsconfig.harness.json",
+        "{workspaceRoot}/tsconfig.base.json"
+      ],
+      "outputs": []
+    }
+  }
+}
