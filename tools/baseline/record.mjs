@@ -49,6 +49,7 @@ const PACKAGES = [
 // SH3a（左侧面板宿主）：mod-shell 15→32，总计 1067。
 // SH2（驾驶舱）+ SH3（左侧面板完整）：mod-shell 32→101，总计 1136。
 // 修 activeModules 语义（模块至少一行活跃即活跃）+1 条测试：dsh-harness 17，总计 1137。
+// 删掉 SH3a 重复的宿主测试文件（17 条，SH3 的 15 条已覆盖）：mod-shell 84，总计 1120。
 const EXPECTED = {
   'dsh-cockpit': 15,
   'dsh-leftpanel': 69,
@@ -61,9 +62,9 @@ const EXPECTED = {
   kernel: 104,
   'dsh-harness': 17,
   ui: 13,
-  'mod-shell': 101,
+  'mod-shell': 84,
 }
-const EXPECTED_TOTALS = { tests: 1137, passed: 1137, failed: 0, skipped: 0 }
+const EXPECTED_TOTALS = { tests: 1120, passed: 1120, failed: 0, skipped: 0 }
 
 const RESET_COMMAND = 'pnpm -s nx reset'
 const VERIFY_COMMAND = `pnpm -s nx run-many -t verify -p ${PACKAGES.join(',')} --outputStyle=static`

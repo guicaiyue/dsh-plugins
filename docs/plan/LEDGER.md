@@ -98,7 +98,7 @@ G0：**已过（2026-12-23 10:45）**。五个包的开发脚本和检查脚本�
 | SH3a | 外壳 · 左侧面板宿主 | `wp/sh3a` `8dd9ec6` | **已合入**（19:25）。行 `harness-leftpanel`（`dsh-harness/leftpanel`）；`GET|POST /api/left-panel/state`（required、no-store）；`$DSH_HOME/left-panel.json` 0600 原子写；POST 缺省才不改；坏文件回落默认；并发写串行化（bug② 修）；17 条宿主测试（mod-shell 15→32）。SH3 原包 dev 上下文耗尽 → 拆 SH3a 宿主 / SH3b 浏览器。基线重录 1067。检查中 |
 | SH1b | 设计门禁扫描面扩容 | `wp/sh1b` `2953b2d` | **已合入**（19:40）。`tools/design` 的「项目」模型扩到 `packages|libs|modules`：`libs/ui/src/**`、`modules/*/src/client/**`、`packages/dsh-harness/src/client/**` 都进扫描；基线仍 0 条（未放松）；生成器模板去掉行内样式并给新模块加 `lint:design` 目标；`modules/memory` 占位页两处行内样式删掉；`tools:test` 22/22（修了 SH1 改页面 key 后的夹具漂移）。 |
 | SH2 | 外壳 · 驾驶舱 | `wp/sh2` `5b2609a` | **已合入**（19:45）。驾驶舱界面搬进 `modules/shell/src/client/`（拆 10 文件），页面清单改由注册表（`/api/harness/registry` 的 `modules` + `activeModules` + 根行状态）驱动；`mod-shell` 15→33；隔离 DSH 30 PASS（标签=模块清单、关行消失、块按需）。新增约定：`modules/<id>/src/client/install.ts` 导出 `install(ctx)`，tsdown 虚拟模块 `virtual:harness-client-modules` 静态收进入口，`entry.tsx` 按 `MODULES` 顺序调用（SH4 收口）。检查结论：**要加限定条件**（注册表驱动、旧包契约、install 通道、隔离 DSH 29 PASS、反向验证都独立复现）；两处集成发现已修：`module.json` 描述被 SH3 合并改回旧文案（已恢复）、`packages/dsh-harness/src/kernel.ts` 的 `activeModules` 用 `every` 与 `libs/kernel` 的「至少一行活跃」矛盾（改成 `some`，+1 条测试，dsh-harness 16→17）。契约源指针 `storage.cockpit.active` / `sidebar.panel.cockpit` 仍指旧包，SH5 必须同步到新 `constants.ts`。 |
-| SH3 | 外壳 · 左侧面板 | `wp/sh3` `e9da69b` | **已合入**（19:50）。宿主行 `harness-leftpanel` + 浏览器 14 文件（拆到单文件 ≤ 400 行）；`left-panel.json`/两个存储键/路由/属性冻结；修 K12a 两条既有 bug（关集合模式不清理、并发 POST 丢更新）；`mod-shell` 33→101（宿主 14 + 浏览器 28 + 契约 7 等）；隔离 DSH 16 PASS、数据兼容对拍 6 项。SH3a（先前的宿主分包）与 SH3b（浏览器分包，已取消）都被本包取代。 |
+| SH3 | 外壳 · 左侧面板 | `wp/sh3` `e9da69b` | **已合入**（19:50）。宿主行 `harness-leftpanel` + 浏览器 14 文件（拆到单文件 ≤ 400 行）；`left-panel.json`/两个存储键/路由/属性冻结；修 K12a 两条既有 bug（关集合模式不清理、并发 POST 丢更新）；`mod-shell` 33→101（宿主 14 + 浏览器 28 + 契约 7 等）；隔离 DSH 16 PASS、数据兼容对拍 6 项。SH3a（先前的宿主分包）与 SH3b（浏览器分包，已取消）都被本包取代。检查结论：**要加限定条件**（数据兼容双向对拍、两 bug 修复、冻结面 38 个类、隔离 DSH 15 PASS 都复现）→ 合入后处理：删掉 SH3a 重复的 17 条宿主测试（SH3 的 15 条已覆盖）→ mod-shell 101→84；`mountLeftpanel` 在合入树里还没被调用（SH4 收口）；契约守卫 4 条 immutable + 2 条 mutable 的 `source` 仍指旧包（SH5 改）；`shell.leftpanel.module.test.mjs` 断言旧包仍存在（SH5 改） |
 | V6 | 凭证门面方案验证（V2 的替代设计） | `wp/v6` `6271be8` | **检查通过，结论定稿：成立，带更正后的限定条件**（分支保留，不进主干；证据在 `wp/v6` 的 `spikes/v6/`） |
 
 K1 独占根 `package.json`、锁文件、`nx.json`、`tsconfig.base.json`、`eslint.config.mjs`。其余包不得改这些文件，要加依赖写进 `BLOCKED.md`。
@@ -186,6 +186,7 @@ K11 的检查发现：`node --test` 对「全部 skip」和「0 测试」都返�
 
 - `tools/design/tokens.mjs` 的 `DESIGN_SYSTEM_DIR` 仍指 `packages/dsh-design-system`：`tokens audit` 审计不到 `libs/ui`（改坏 `libs/ui/design/designs/stone.json` 的对比度仍报 66/66 达标）。SH5 要把审计对象改成 `libs/ui`。
 - 删三个旧包时同步：K10 `identifiers.json` 里 3 条 design-system 的 `source`、`storage.cockpit.active`/`sidebar.panel.cockpit` 的 source、K13 `baseline.json` 的 `plugin` 字段（从 `dsh-design-system`/`dsh-cockpit` 改成 `dsh-harness`）；这些是结构性指针，允许改，key/顺序/标签不动。
+- 契约守卫 SH5 要改的 `source`：leftpanel 的 4 条 immutable（route/data/两个 storage 键）+ 2 条 mutable 仍指 `packages/dsh-leftpanel/**`；`modules/shell/test/shell.leftpanel.module.test.mjs` 还断言旧包存在。
 - `dsh-design` skill 现在由宿主行代码从仓库根 `modules/shell/skills` 位置注册（`BUILT_CANDIDATE`），发布包 `files` 不含它、`module.schema.json` 无 `skills` 字段 → M3/R1 要把 skill 打进包并在清单里声明。
 - 页面标签写死中文（旧包有 en）；`buildVarBlocks` 在 `libs/ui` 与旧包各一份，`spec.mjs` 1550 行仍在旧包 → SH5 搬或删。
 

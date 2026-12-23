@@ -2,7 +2,7 @@
 
 M1/K1 录下的「尺子」：合包重构期间，`dsh-cockpit`、`dsh-leftpanel`、`dsh-design-system`、
 `dsh-context-domains`、`dsh-horon`、`dsh-plugin-updater`、`dsh-credentials-vaultwarden`、
-`dsh-archify-projects` 这八个旧包的验证必须保持 **1137 通过 / 0 失败 / 0 跳过** 的测试口径。
+`dsh-archify-projects` 这八个旧包的验证必须保持 **1120 通过 / 0 失败 / 0 跳过** 的测试口径。
 
 > 原基线是 438（archify 216）。K1 修预存 flake `newProjectId` 时在
 > `packages/dsh-archify-projects/tests/unit/routes.test.ts` 补了 1 条「同一毫秒内连续生成也不撞」
@@ -46,7 +46,7 @@ pnpm -s nx run-many -t verify -p dsh-cockpit,dsh-leftpanel,dsh-design-system,dsh
 | `logFile` | 原始日志路径（`tools/baseline/verify-run.log`，不入库） |
 | `packages[]` | 每包 `{ name, tests, passed, failed, skipped }` |
 | `totals` | 八包合计 |
-| `expectedBaseline` | 期望总计 `{ tests: 1137, passed: 1137, failed: 0, skipped: 0 }` |
+| `expectedBaseline` | 期望总计 `{ tests: 1120, passed: 1120, failed: 0, skipped: 0 }` |
 | `expectedPerPackage` | 期望每包测试数 |
 | `matchesBaseline` | 是否与期望基线一致（含退出码） |
 | `mismatches` | 不一致明细；一致时为空数组 |
@@ -60,5 +60,5 @@ pnpm -s nx run-many -t verify -p dsh-cockpit,dsh-leftpanel,dsh-design-system,dsh
 
 ## 规矩
 
-已有测试数只许 ≥ 1137（原 438 + K1 的 1 条回归 + M1 的 K11/K12a/K12b/K13 行为测试 + K4/K5 的 kernel 94 + K6 的 dsh-harness 15）；要改测试口径先改这里的 `EXPECTED` 并说清原因。
+已有测试数只许 ≥ 1120（原 438 + K1 的 1 条回归 + M1 的 K11/K12a/K12b/K13 行为测试 + K4/K5 的 kernel 94 + K6 的 dsh-harness 15）；要改测试口径先改这里的 `EXPECTED` 并说清原因。
 不要为了让基线好看去删测试、skip/todo 或减少断言。
