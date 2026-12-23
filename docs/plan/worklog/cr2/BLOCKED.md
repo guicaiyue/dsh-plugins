@@ -1,5 +1,28 @@
 # CR2 · BLOCKED（没有硬阻塞；以下是交给主会话裁决/收尾的清单与偏差说明）
 
+> **第二轮（检查退回 5 条 + 1 条顺带）**：已合并 `refactor/harness`（主线含 ME4 删 `dsh-horon`、基线 9 包 1179、
+> K13 17 条/12 页）后逐条修完，详见 `RESULT.md`「CR2 返修」段。本轮没有新增阻塞；仍然留给主会话的只有下面几条。
+
+## 本轮（返修）交给主会话的
+
+1. **`tools/baseline/**` 未动**（按指示主会话重录）。合并主线后 `record.mjs` 是 ME4 的 **9 包 1179** 口径；
+   本轮返修后实际数：`mod-credentials` **143 → 146**（+3：`page-core` 4→5、`module` 2→3、`client-selfcheck` 14→15）、
+   `dsh-harness` **31 → 32**（+1：`tools/harness-manifest/test` 加一条 disableRows 快门禁用例，它随 `dsh-harness:test` 跑），
+   其余 7 包不变 → 新合计应为 **1183**（1179 + 4）。请主会话重录 `verify-baseline.json`（并同步 `record.mjs` 的
+   `EXPECTED`/`EXPECTED_TOTALS` 与注释）。
+2. **`libs/kernel/src/**` 未改**（归主会话）。**en 标签不需要改**：`libs/kernel/src/locale.ts:48` 已有
+   `'page.credentials-vaultwarden.title': text('凭证库', 'Credential vault')`，驾驶舱
+   `modules/shell/src/client/cockpit/registry.ts` 的 `createPageTitleLookup` 把 `page.*.title` 注册进
+   `dsh-harness:pages`，入口 `packages/dsh-harness/src/client/entry/labels.ts:24` 的 `createPageLabeler` 绑定同一命名空间。
+   真实隔离 DSH 实测（`docs/plan/worklog/cr2/en-probe.mjs`）：en-US 下 tab 是 `Credential vault`、凭证库页全英文、
+   0 console error。**检查报告 L5/§一 的「en 下标签不再本地化」这一句不成立**（它按 `module.json` 的单语 `label` 静态
+   推断）。仍存在的一般限制：新加页面若忘了往 `KERNEL_MESSAGES`（`locale.ts` 第 28–52 行的表）加
+   `page.<key>.title`，en 下会退回清单里的中文 label（不崩，只是不本地化）——已写进 `modules/credentials/README.md`
+   「已知限制」。
+3. **`tools/agent/README.md:209`** 的示例路径仍指已删旧包（`tools/agent/**` 归主会话）——上一轮已提，未改。
+4. **`docs/plan/checks/cr2/**` 未改**（检查报告与探针属于检查，不改写它；我的修复与反驳都写在 `RESULT.md`）。
+
+
 按 M2-RULES 的口径，这里只列「我按任务书不能改 / 留给主会话」的条目与如实记录的偏差；工作包本身没有卡住的验收项。
 
 ## 1. `pnpm agent:verify` 的 `verify-target-missing: dsh-credentials-vaultwarden`（等主会话重录）

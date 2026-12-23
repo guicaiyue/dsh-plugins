@@ -8,6 +8,47 @@
 唯一未绿的是 `pnpm agent:verify` 的 `verify-target-missing: dsh-credentials-vaultwarden` —— 因为
 `tools/baseline/verify-baseline.json` 按任务书留给主会话重录（见 `BLOCKED.md` §1）。
 
+## CR2 返修（检查退回：5 条限定 + 1 条顺带）
+
+检查报告：`docs/plan/checks/cr2/CHECK.md`（结论「要加限定条件」）。已 `git merge refactor/harness` 后逐条修：
+**L1 默认关口径统一 / L2 `/state` 必带 `backend` / L3 回退事实 / L4 `disableRows` 快门禁 / L5 默认 local 凭证页进 check-isolated / L6 en 标签**。
+
+| 条 | 修法 | 证据 |
+| --- | --- | --- |
+| **L1** | `CredentialsPage.tsx`：`unconfiguredHint` 横幅只在 `isVaultwardenBackend(stateValue)` 时渲染（默认 `local` 不再同时出旧横幅）；`module.json` description、`AGENTS.md:29-31`、`docs/dsh-0.3-compat.md:20` 全部改成「`backend` 默认 `local`；显式 `backend: vaultwarden` 且三字段齐全才切」；`manifest:write` 重生成 `modules.ts` | 单测：`page: default backend local…` 新增 `unconfiguredHint` 不出现（页面与设置对话框各一条）；真实 DSH 探针（en-US/zh-CN）：`has backend-off title: true; has legacy unconfiguredHint: false`；`check-isolated` 断言默认装配下凭证库页文本含 `Vaultwarden 后端未启用`、不含 `请先在 profile 中配置 serverUrl、account、password。` |
+| **L2** | `page-api.ts`：`STATE_METHODS = ['status','refresh','setReadOnly']`，转发返回值统一 `withBackend(value, activeBackend())` → vaultwarden 后端也带 `backend: 'vaultwarden'`（local 给 `'local'`、无后端给 `null`）；`view.ts` 去掉「缺字段 = 非 local」注释，拆出 `isVaultwardenBackend` / `isBackendUnavailable`（严格按字段）；`CredentialsPanel` 加「凭证后端不可用」面板（`backendUnavailableTitle` + `errVaultwardenUnavailable` + 重试，不再冒充空库）；`SettingsDialog` 后端行分 local/vaultwarden/不可用/未知四条 | 单测：`page-core` 转发用例的假 vaultwarden `status()` 改成**真实形状（无 `backend`）**并断言 core 补上；新增「every /state response carries backend」用例（vaultwarden/local/null 各一）；`client-selfcheck` 新增「no available backend (backend: null)」用例；`page-core` 4→5 条 |
+| **L3** | 三处回退文案改成事实（表格式）：改 `backend: local` → 回内置 local 凭证；**卸载/移除装配包** → bundle 补丁失效、DSH 内置 `credentials` 行恢复启用、回到内置 local credentials；**停用 `harness-credentials` 行**（补丁仍停内置行）→ 没有任何 provider。`modules/credentials/README.md`、`AGENTS.md`、根 `README.md` 同步 | README 断言（`client-selfcheck`）改成宽正则钉住 `harness-credentials`、`停用`、`卸载|移除`、`内置`；check 报告里「不装 dsh-harness 时 base credentials 行恢复启用、DSH 仍发 token」的实测与事实一致 |
+| **L4** | `lib.mjs` 新增 `missingDisableRows(content, modules)`；`buildOutputs` 渲染后自检（生成器掉了停用块直接 `ManifestError`）；`--check` 比对存量 patch 时缺停用行给点名原因；`manifest.test.mjs` 新增「disableRows 快门禁」用例（正 + 反 + 三种坏形状）；`credentials.module.test.mjs` 新增断言「清单 `disableRows` 恰为停用内置 `credentials` 行 + bundle 补丁顶层块在」 | 正反验证：删 `disableRows` 声明 → `credentials.module.test.mjs` 红；手工删补丁块 → `generate --check` 红且 reason 点名 `disableRows 声明的停用行`；`missingDisableRows` 对「无 disabled: true / disabled 在 insert 后 / 整块缺失」都报 |
+| **L5** | `check-isolated.mjs` 在默认装配（无用户层补丁）下新增：点开「凭证库」页 → 等 `.dsh-cv-page[data-harness-page="credentials:credentials-vaultwarden"]` → 断言文本（正确口径、无旧横幅）→ 带 cookie 的 `/state` = `{backend:'local',state:'unconfigured',writable:false}` + `no-store` → 匿名 `/state` 401；按需块列表含 `client.CredentialsPage.js`；K13 README 新增「与其它脚本的分工」说明 K13 用 vaultwarden 补丁、默认 local 由 check-isolated 覆盖；`start-dsh.mjs`/`pages.spec.mjs` 注释同步（删掉「不配 Vaultwarden 不打印 token」的过时说法、10→12 页） | `HARNESS_CHECK_PORT=13224 … check-isolated.mjs` → **54 PASS / 0 FAIL**（50 → 54）；K13 → **17 passed (2.1m)** |
+| **L6** | 无需改代码：已核实 en 标签本来就本地化——`libs/kernel/src/locale.ts:48` 有 `page.credentials-vaultwarden.title: ('凭证库','Credential vault')`，驾驶舱 `createPageTitleLookup` 把 `page.*.title` 注册进 `dsh-harness:pages`，入口 `createPageLabeler` 绑定同一命名空间 | 真实隔离 DSH 探针（`docs/plan/worklog/cr2/en-probe.mjs`，13232/iso-cr2-en）：`locale=en-US htmlLang=en errors=0 tabs=["Design system",…,"Credential vault",…]`、凭证库页文本全英文、有 `Vaultwarden backend is off`；`locale=zh-CN` 时 tab「凭证库」。**`libs/kernel/src/**` 未改**（也没必要）；README「页面标签本地化」段写明机制 |
+| 顺带 | 删 `credentials.module.test.mjs` 的「页面留 CR2」旧注释；`start-dsh.mjs` 过时注释；K13 README 12 页 / 六页 Horon 口径 | 改动见提交 |
+
+**返修后的计数**（`tools/baseline/**` 按指令未动，由主会话重录）：`mod-credentials` **143 → 146**
+（+3：page-core 4→5、module 2→3、client-selfcheck 14→15），`dsh-harness` **31 → 32**（`tools/harness-manifest/test` 10→11，
+它随 `dsh-harness:test` 一起跑）；其余包不变。`record.mjs` 现写的是 1530 / dsh-harness 31 / mod-credentials 143，
+主会话重录时应为 **1533 / 32 / 146**。
+
+本轮的验证输出：
+
+```text
+$ node --test modules/credentials/test            → ℹ tests 146 · pass 146 · fail 0 · skipped 0 · todo 0
+$ pnpm -s nx run mod-credentials:verify --skip-nx-cache --output-style=static
+  → NX Successfully ran target verify for project mod-credentials and 4 tasks it depends on
+$ node --test tools/harness-manifest/test         → ℹ tests 11 · pass 11 · fail 0
+$ node --test tools/harness-manifest/test packages/dsh-harness/test → ℹ tests 32 · pass 32 · fail 0
+$ node tools/harness-manifest/generate.mjs --check → harness-manifest:check ok
+$ pnpm -s nx run tools:test --skip-nx-cache --output-style=static → ℹ tests 22 · pass 22 · fail 0
+$ pnpm exec eslint --no-error-on-unmatched-pattern modules → 无输出，exit 0
+$ node tools/contract-guard/check.mjs → contract-guard: PASS（不可变 41 条，失败 0 条）
+$ HARNESS_CHECK_PORT=13224 HARNESS_CHECK_ISO_ROOT=/home/xirizhi/work/tmp/2026-12-23/iso-cr2 node tools/harness-manifest/check-isolated.mjs
+  → 结果：54 PASS / 0 FAIL；隔离 DSH 验证通过（13224 已释放、无残留进程）
+$ cd packages/dsh-harness && K13_PORT=13223 K13_ISO_ROOT=.../iso-cr2   K13_DSH_BIN=/home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js pnpm exec playwright test
+  → 17 passed (2.1m)（端口 13223 空闲、临时目录已删）
+$ node docs/plan/worklog/cr2/en-probe.mjs（13232、iso-cr2-en；zh-CN 与 en-US 各跑一遍）
+  → en-US tabs 含 "Credential vault"、凭证库页 "Vaultwarden backend is off"、0 console error；
+    zh-CN tabs 含 "凭证库"、"Vaultwarden 后端未启用"、无 unconfiguredHint；两个 locale 都 0 error
+```
+
 ## 提交（分支 `wp/cr2`）
 
 | 提交 | 内容 |

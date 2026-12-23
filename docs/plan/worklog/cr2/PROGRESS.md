@@ -24,6 +24,17 @@
 | 14 验收实跑（verify / 门禁 / 设计三件 / 隔离 DSH / 反向验证） | 完成 | 见 `RESULT.md` |
 | 15 提交 + 工作记录 | 完成 | 见 `RESULT.md` 提交段 |
 
+## 返修轮（检查退回 5+1 条，合并 `refactor/harness` 后）
+
+| 条 | 状态 | 证据 |
+| --- | --- | --- |
+| L1 默认关口径统一（页面 + module.json/AGENTS/dsh-0.3-compat） | 完成 | 单测 + check-isolated + en/zh 真实 DSH 探针 |
+| L2 `/state` 必带 `backend`（page-api 补）+ 页面去兜底 + 无后端面板 | 完成 | page-core 5 条（含真实形状）、client-selfcheck 15 条 |
+| L3 回退文案改事实（停用行/卸载包两种后果） | 完成 | README/AGENTS/根 README + README 断言 |
+| L4 `disableRows` 快门禁（`missingDisableRows` + `--check` 点名 + 两个测试） | 完成 | manifest 测试 11 条、credentials.module 3 条；正反验证 |
+| L5 默认 local 凭证页进 `check-isolated`（12 页）+ K13 README 分工 | 完成 | check-isolated **54 PASS / 0 FAIL**；K13 **17 passed** |
+| L6 en 标签 | 核实无需改（`libs/kernel/src/locale.ts:48` 已有 en 标题；实测 en-US tab `Credential vault`） | `en-probe.mjs` 输出 |
+
 ## 分工
 
 - `mech`（子代理）：契约守卫、全仓引用、删旧包 + 锁文件、README 首版、`mech.md`。
