@@ -1,0 +1,275 @@
+== 0. 隔离变量与临时根
+   WT=/home/xirizhi/work/worktrees/dsh-plugins/me1
+   DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/chk-me1/iso/home
+   HOME=/home/xirizhi/work/tmp/2026-12-23/chk-me1/home TMPDIR=/home/xirizhi/work/tmp/2026-12-23/chk-me1/tmp
+
+== 1. mod-memory 副本 typecheck
+typecheck ok (exit=0)
+
+########## 2. 静态保真/冻结面/发布面/隔离
+[static] PASS git status 只多出检查自己的 docs/plan/checks/me1/ —— ["?? docs/plan/checks/me1/"]
+[static] PASS 只读面相对 ME1 基线零改动（旧包 / tools / kernel / 两个只读测试 / harness 配置 / lock）
+[static] PASS packages/dsh-harness 只改了生成的 modules.ts —— packages/dsh-harness/src/generated/modules.ts
+[static] PASS kernel.test.mjs 与基线/refactor-harness 同 blob —— 996ba6f07bfb / 996ba6f07bfb / 996ba6f07bfb
+[static] PASS bundle.test.mjs 与基线/refactor-harness 同 blob —— 693789bb682f / 693789bb682f / 693789bb682f
+[static] PASS 资产逐字节相同（20 个文件） —— missing=[] diff=[]
+[static] PASS web/ 文件集合一致 —— ["api.js","app.css","app.js","design-system.css","dissection-view.js","dom.js","favicon.svg","graph-view.js","index.html","review-view.js","theme.js"]
+[static] PASS 旧 tests/ 与 modules/memory/test 文件集合一致 —— 11/11
+[static] PASS 11 个测试文件只有 4 条 import 路径映射差异（断言逐条未改） —— []
+[static] PASS 测试里没有 skip/todo/only/|| true（新旧同口径）
+[static] PASS 新增测试目录里没有 process.exit / 写死输出
+[static] PASS 路由前缀 /dsh-horon 保留
+[static] PASS API 前缀 /dsh-horon/_dsh/ 保留
+[static] PASS 六个 _dsh 端点都在 api.ts/graph 里
+[static] PASS 控制台页面路由 /dsh-horon/（ROUTE + handleConsole）保留
+[static] PASS 工具白名单 NORMAL_COMMANDS 与旧包一致 —— ["add","create_concept","delete","list_tags","login","read_concept","recent","search_keyword","search_semantic","set","update"]
+[static] PASS 工具白名单 NORMAL_ADD_KINDS 与旧包一致 —— ["name","tag"]
+[static] PASS 工具白名单 NORMAL_SET_PROPS 与旧包一致 —— ["name","when_to_read"]
+[static] PASS 工具白名单 NORMAL_DELETE_KINDS 与旧包一致 —— ["name","tag","when_to_read"]
+[static] PASS 维护白名单 MAINTENANCE_COMMANDS 与旧包一致 —— {"old":["audit","compile","create_tag","cut","delete","delete_tag","list_concepts","list_tags","place","read_concept","read_hook","set","suggest_name","update"],"new":["audit","compile","create_tag","cut","delete","delete_tag","list_concepts","list_tags","place","read_concept","read_hook","set","suggest_name","update"]}
+[static] PASS 维护白名单 MAINTENANCE_WRITE_COMMANDS 与旧包一致 —— {"old":["create_tag","cut","delete","delete_tag","place","set","update"],"new":["create_tag","cut","delete","delete_tag","place","set","update"]}
+[static] PASS 维护白名单 MAINTENANCE_SET_PROPS 与旧包一致 —— {"old":["active","lifespan","on_fire","role","sensor_hook","tool_guard"],"new":["active","lifespan","on_fire","role","sensor_hook","tool_guard"]}
+[static] PASS 维护白名单 MAINTENANCE_DELETE_KINDS 与旧包一致 —— {"old":["activation-rule","activation_rule","inhibition","name","sensor-hook","sensor_hook","tag","tool-guard","tool_guard","when_to_read"],"new":["activation-rule","activation_rule","inhibition","name","sensor-hook","sensor_hook","tag","tool-guard","tool_guard","when_to_read"]}
+[static] PASS 维护白名单 MAINTENANCE_DELETE_VALUE_KINDS 与旧包一致 —— {"old":["inhibition","name","tag"],"new":["inhibition","name","tag"]}
+[static] PASS 维护白名单 MAINTENANCE_ADAPTERS 与旧包一致 —— {"old":["antigravity","claude-code","codex","dsh","opencode","pi","qoder","zcode"],"new":["antigravity","claude-code","codex","dsh","opencode","pi","qoder","zcode"]}
+[static] PASS 维护白名单 MAINTENANCE_MANUALS 与旧包一致 —— {"old":["horon-circuit","horon-cli","horon-plugin"],"new":["horon-circuit","horon-cli","horon-plugin"]}
+[static] PASS 记忆策略提示词逐字一致 —— len=715
+[static] PASS horon 工具 description 模板与旧包一致（字面段逐段同）
+[static] PASS dataDir 默认 ~/.horon 的源码形态保留
+[static] PASS projectDir 默认 docs/horon 保留
+[static] PASS skill 描述常量 horon-cli 一致
+[static] PASS skill 描述常量 horon-project 一致
+[static] PASS 两个 skill 名 horon-cli / horon-project 保留
+[static] PASS skill provider 名改为 harness-memory（identifiers 里标 mutable）
+[static] PASS horon-project 模板在模块根
+[static] PASS 占位页 key harness-memory / label Memory / order 91 保留 —— {"key":"harness-memory","label":"Memory","order":91,"component":"src/client/MemoryPage.tsx","export":"MemoryPage"}
+[static] PASS 占位页 MemoryPage.tsx 一个字节未改 —— 8d4cc33b7e2d
+[static] PASS module.json 宿主行 harness-memory（entry src/host/index.ts、行名 dsh-harness/memory） —— [{"subpath":"memory","id":"harness-memory","entry":"src/host/index.ts","config":{}}]
+[static] PASS dsh 生命周期事件集合一致 —— ["agent/created","agent/disposed","agent/pre-step","agent/turn-stopping","session/event","tools/post-execute","tools/pre-execute"]
+[static] PASS Horon 网关事件集合一致（UserPromptSubmit/SessionStart/PreToolUse/PostToolUse/Interrupt/Stop/Requeue） —— ["Interrupt","PostToolUse","PreToolUse","Requeue","SessionStart","Stop","UserPromptSubmit"]
+[static] PASS 网关超时 45_000 保留
+[static] PASS 开局提醒 OPENING_REMINDER 逐字一致
+[static] PASS 可编辑配置字段 EDITABLE 字面量一致 —— ["dataDir","hooks","project","projectDir","proxy","python","root","skills"]
+[static] PASS MODEL_ENV_KEYS 与 MODEL_SECRET_KEYS 一致 —— ["HORON_EMBEDDING_API_KEY","HORON_JEV_API_KEY","HORON_NAMER_API_KEY"]
+[static] PASS 代理默认值 https://gh-proxy.com 保留
+[static] PASS horon.lock.json 只锁 horon.commit（40 位 sha，无 image/artifact） —— 99ae275e37b17977368e70a02809823c1fa4ca0e
+[static] PASS 数据派生名保留（horon.db / .env / runtime / local / tag_plugins）
+[static] PASS GRAPH_SESSION_MAX_CHARS 常量一致（128 / 128）
+[static] PASS GRAPH_TIMEOUT_MS 常量一致（120_000 / 120_000）
+[static] PASS GRAPH_STDERR_SNIPPET 常量一致（2000 / 2000）
+[static] PASS MAINTENANCE_TIMEOUT_MS 常量一致（120_000 / 120_000）
+[static] PASS MAINTENANCE_WRITE_TIMEOUT_MS 常量一致（60_000 / 60_000）
+[static] PASS MAINTENANCE_MAX_ARGS 常量一致（64 / 64）
+[static] PASS MAINTENANCE_MAX_ARG_CHARS 常量一致（8192 / 8192）
+[static] PASS GRAPH_SESSION_DEFAULT 常量一致（'devonly' / 'devonly'）
+[static] PASS MAX_BODY_BYTES 常量一致（512 * 1024 / 512 * 1024）
+[static] PASS CONSOLE_TIMEOUT_MS 常量一致（120000 / 120000）
+[static] PASS SKILL_RANK 常量一致（600 / 600）
+[static] PASS UV_VERSION 常量一致（'0.13.8' / '0.13.8'）
+[static] PASS PYTHON_VERSION 常量一致（'3.12' / '3.12'）
+[static] PASS STALE_LOCK_MS 常量一致（30 * 60_000 / 30 * 60_000）
+[static] PASS GRAPH_SESSION_RE 同形保留
+[static] .. 不可变标识里以旧包为 source 的条目：11 条 —— route.horon.prefix, data.horon.dir, data.horon.project-dir, storage.horon.theme, cockpit.page.horon, cockpit.page.horon-graph, cockpit.page.horon-settings, cockpit.page.horon-maintenance, skill.horon-cli, skill.horon-project, tool.horon
+[static] PASS 旧包 source 的 11 条不可变标识里，已能定位到新模块的（其余归 ME2/旧包） —— resolved=7 [route.horon.prefix, data.horon.dir, data.horon.project-dir, storage.horon.theme, skill.horon-cli, skill.horon-project, tool.horon] ; not-yet-in-module=cockpit.page.horon, cockpit.page.horon-graph, cockpit.page.horon-settings, cockpit.page.horon-maintenance
+[static] .. dsh-harness files —— ["lib","dist","cordis.patch.yml","README.md"]
+[static] PASS 发布 files 仍只有 lib/dist/cordis.patch.yml/README.md（模块资产不在包内） —— ["lib","dist","cordis.patch.yml","README.md"]
+[static] PASS dsh-harness 的 exports 有 ./memory —— ./lib/modules/memory/memory.js
+[static] PASS 构建/清单脚本里没有拷贝模块资产（console_api.py / horon.lock.json / web 等）
+[static] .. build.mjs 只清 lib/dist，tsdown 只编 TS 入口 —— 清 lib/dist；资产缺失见 npm 布局探测
+[static] PASS 模块源码/测试里没有硬编码 /home/xirizhi 路径
+[static] PASS 全部 10 个测试文件在加载插件前调用 isolateHome() —— 10/10
+[static] PASS support.isolateHome 同时改 HOME 与 DSH_HOME
+
+[static] ALL PASS（69/69）
+
+########## 2b. 函数面结构对拍（旧包 8 个 JS → 新模块 29 个 TS）
+[emit-diff] PASS tsc 发射出 JS（允许类型错误，只看产出） —— exit=2
+[emit-diff] .. 旧函数名数量 / 新产物函数名数量 —— 117 / 129
+[emit-diff] PASS 旧包函数除 generatedSource(→bundledSource) 外全部保留 —— onlyOld=["generatedSource"]
+[emit-diff] .. 新模块新增函数（拆文件 helper） —— applyHarnessConfigEnv, bundledSource, consoleApiScript, consoleWebDir, moduleDirCandidates, moduleFile, moduleFileCandidates, projectNoteFor, readMaintenanceManual, registerInfoRoute, resetHarnessStats, sendInfo, spawnPython
+
+[emit-diff] ALL PASS（2/2）
+
+########## 3. 模块 360 条与旧包 360 条（副本）
+--- modules/memory/test
+ℹ tests 360
+ℹ pass 360
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+--- packages/dsh-horon/tests
+ℹ tests 360
+ℹ pass 360
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+
+########## 3b. skill provider / 本地运行时 status 旧新对拍
+(node:1575162) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/src/host/local.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/me1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-horon] 同步 Horon 环境
+[dsh-horon] 同步 Horon 环境
+[dsh-horon] created /home/xirizhi/work/tmp/2026-12-23/chk-me1/tmp/dsh-horon-skill-new-1Q5whb/.env from env.example
+[dsh-horon] created /home/xirizhi/work/tmp/2026-12-23/chk-me1/tmp/dsh-horon-skill-old-mViEjZ/.env from env.example
+[dsh-horon] seeded app/.env from /home/xirizhi/work/tmp/2026-12-23/chk-me1/tmp/dsh-horon-skill-new-1Q5whb/.env
+[dsh-horon] seeded app/.env from /home/xirizhi/work/tmp/2026-12-23/chk-me1/tmp/dsh-horon-skill-old-mViEjZ/.env
+[dsh-horon] tag plugin installed: 记忆入库.py
+[dsh-horon] tag registered: concept 记忆入库
+[dsh-horon] tag registered: tag 记忆入库
+[dsh-horon] tag plugins: mirrored 1 file(s)
+[dsh-horon] tag plugin installed: 记忆入库.py
+[dsh-horon] tag registered: concept 记忆入库
+[dsh-horon] tag registered: tag 记忆入库
+[dsh-horon] tag plugins: mirrored 1 file(s)
+[skill-parity] PASS 旧/新本地运行时都在 Python 桩上 ready —— ready/ready
+[skill-parity] PASS 两边各注册一个 skill provider —— 1/1
+[skill-parity] PASS provider 名旧 dsh-horon → 新 harness-memory（identifiers 标 mutable） —— dsh-horon → harness-memory
+[skill-parity] PASS 候选数量 2（horon-cli / horon-project） —— 2/2
+[skill-parity] PASS horon-cli 候选元数据一致（name/description/invocation/source/rank） —— {"name":"horon-cli","description":"需要跨会话背景（历史判断、偏好、本机或跨项目事实）或要读写 Horon 记忆节点时阅读。","invocation":{"modelInvocable":true,"userInvocable":true},"source":"bundled","rank":600}
+[skill-parity] PASS horon-cli get() 正文逐字节相同 —— oldLen=962 newLen=962
+[skill-parity] PASS horon-cli get() 摘要（除 provider/rank/locator/resourceBase）一致
+[skill-parity] .. horon-cli resourceBase 旧/新 —— /home/xirizhi/work/tmp/2026-12-23/chk-me1/tmp/dsh-horon-src-rHPiE9/.agents/skills/horon-cli | /home/xirizhi/work/tmp/2026-12-23/chk-me1/tmp/dsh-horon-src-rHPiE9/.agents/skills/horon-cli
+[skill-parity] PASS horon-project 候选元数据一致（name/description/invocation/source/rank） —— {"name":"horon-project","description":"定位功能、修改代码、调研、排查报错之前先查项目知识，可以直达相关文件、少翻代码。新增或修改功能后，同步维护知识库。","invocation":{"modelInvocable":true,"userInvocable":true},"source":"bundled","rank":600}
+[skill-parity] PASS horon-project get() 正文逐字节相同 —— oldLen=1938 newLen=1938
+[skill-parity] PASS horon-project get() 摘要（除 provider/rank/locator/resourceBase）一致
+[skill-parity] .. horon-project resourceBase 旧/新 —— /home/xirizhi/work/worktrees/dsh-plugins/me1/packages/dsh-horon/horon-project | /home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/horon-project
+[skill-parity] PASS horon-cli 合成手册确实被改写：登录句/启动清单/在线离线/电路链接/维护段去掉，delete 用法写入 —— len=962
+[skill-parity] PASS horon-project 正文已渲染（无 {{HORON_*}} 占位，含 docs/horon）
+[skill-parity] PASS localSettings 除路径与 version 外无差异 —— []
+[skill-parity] .. localSettings 预期差异 —— dataDir 等派生路径；lockPath 旧=/home/xirizhi/work/worktrees/dsh-plugins/me1/packages/dsh-horon/requirements.lock.txt 新=/home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/requirements.lock.txt；version 旧="1.8.0" 新=""
+[skill-parity] PASS lockPath 指向的文件内容相同（旧包与模块各一份 requirements.lock.txt）
+[skill-parity] PASS localStatus 除 dataDir/dbFile/envFile 与 startedAt 外无差异 —— []
+[skill-parity] PASS localStatus 的 root 同为运行时源码路径 —— /home/xirizhi/work/tmp/2026-12-23/chk-me1/tmp/dsh-horon-src-rHPiE9 | /home/xirizhi/work/tmp/2026-12-23/chk-me1/tmp/dsh-horon-src-rHPiE9
+[skill-parity] PASS localStatus 的 commit 同为锁文件 commit —— 99ae275e37b17977368e70a02809823c1fa4ca0e
+
+[skill-parity] ALL PASS（17/17）
+
+########## 4. 隔离 DSH 实测（端口 13213）
+
+== 1. stage 构建（检查方副本 + 只读探针）
+   PASS stage 构建成功，lib/modules/memory/memory.js 存在 —— /home/xirizhi/work/tmp/2026-12-23/chk-me1/iso/stage/harness-root/packages/dsh-harness
+    .. 运行时桩 source —— /home/xirizhi/work/tmp/2026-12-23/chk-me1/tmp/dsh-horon-src-uvEdPt
+    .. python —— python3
+
+== 2. 只装 dsh-harness（不装旧 dsh-horon）
+   PASS profile 依赖只有 dsh-harness（无旧包 dsh-horon） —— ["dsh-harness"]
+
+== 3. 启动隔离 DSH（端口 13213）
+   PASS DSH 进程 DSH_HOME 是隔离目录 —— /home/xirizhi/work/tmp/2026-12-23/chk-me1/iso/home
+    .. DSH 已起 —— http://127.0.0.1:13213/?token=<hidden>
+   PASS 令牌换到浏览器会话 cookie —— cookies=1
+
+== 4. 装配（/api/harness/registry）
+    .. registry rows —— dsh-harness:dsh-harness:true, harness-archify:dsh-harness/archify:true, harness-context:dsh-harness/context:true, harness-distribution:dsh-harness/distribution:true, harness-memory:dsh-harness/memory:true, harness-shell:dsh-harness/shell:true, harness-leftpanel:dsh-harness/leftpanel:true
+   PASS 注册表有 harness-memory 行（name dsh-harness/memory） —— {"id":"harness-memory","name":"dsh-harness/memory","moduleId":"memory","present":true,"disabled":false,"fiberState":"ACTIVE","active":true}
+   PASS harness-memory 行 ACTIVE 且 active —— fiberState=ACTIVE
+   PASS memory 在 activeModules 里 —— ["archify","context-domains","distribution","memory","shell"]
+   PASS harness-archify 行也在且 ACTIVE —— {"id":"harness-archify","name":"dsh-harness/archify","moduleId":"archify","present":true,"disabled":false,"fiberState":"ACTIVE","active":true}
+   PASS activeModules 同时含 archify/shell/distribution —— ["archify","context-domains","distribution","memory","shell"]
+
+== 5. 鉴权：匿名 401 → cookie 200
+    .. 匿名状态码 —— 401 / 401 / 401
+   PASS 匿名 GET /_dsh/status → 401 —— status=401
+   PASS 匿名 GET /dsh-horon/ → 401 —— status=401
+   PASS 匿名 GET /dsh-horon/api/sessions → 401 —— status=401
+   PASS cookie GET /_dsh/status → 200 mode=local —— status=200
+   PASS cookie GET /_dsh/config → 200 且 editable 是布尔 —— editable=true
+   PASS cookie GET /dsh-horon/ → 200 html —— ct=text/html; charset=utf-8
+   PASS status.local.dataDir 指向隔离数据目录 —— /home/xirizhi/work/tmp/2026-12-23/chk-me1/iso/home/horon-data
+
+== 6. 真实路由表探针（ctx.webServer.prefixes / exact）
+    .. prefixes —— ["/open-in-app/icon","/plugins","/api","/dsh-horon","/dsh-archify-projects","/context-domains/api"]
+    .. exact —— ["/api/harness/registry","/api/harness/shell/info","/open-in-app/apps","/open-in-app/open","/api/left-panel/state","/connect","/pairing/client.js","/pairing/request","/pairing/status","/pairing/cancel","/"]
+   PASS 真实 prefix 路由含 /dsh-horon —— ["/open-in-app/icon","/plugins","/api","/dsh-horon","/dsh-archify-projects","/context-domains/api"]
+   PASS 真实 exact 路由**不含** /api/harness/memory/info（说明走了真实分支，不是 kernel 夹具分支）
+   PASS 探针有效性：exact 含 shell 的 /api/harness/shell/info
+   PASS 匿名 GET /api/harness/shell/info → 200（对照壳行） —— status=200 body={"ok":true,"module":"shell","rowId":"harness-shell","rowName":"dsh-harness/shell
+    .. 匿名 GET /api/harness/memory/info（预期不是那条匿名 JSON 路由） —— status=401 ct=null body=unauthorized
+
+== 7. 真实 ctx.tools 探针（读 ToolService 各层登记表）
+    .. tool probe —— {"layers":8,"tries":1,"found":"horon"}
+   PASS ctx.tools 里读到 horon 工具（真实 DSH 服务登记表） —— horon
+   PASS horon 工具参数：args 为 string[]、required=[args]、封闭对象 —— {"type":"object","properties":{"args":{"type":"array","items":{"type":"string"},"description":"CLI arguments, e.g. [\"read_concept\", \"42\"]."}},"required":["args"],"additionalProperties":false}
+   PASS horon 工具描述含正常命令面（非维护面） —— Horon memory commands. Pass each argument as one array item; no shell quoting is applied. Read the horon-cli skill before first use. Read: l
+   PASS horon 工具 output.schema=string / render 是函数 —— {"schema":{"type":"string"},"renderType":"function"}
+    .. schema —— {"type":"object","properties":{"args":{"type":"array","items":{"type":"string"},"description":"CLI arguments, e.g. [\"read_concept\", \"42\"]."}},"required":["args"],"additionalProperties":false}
+
+== 8. prepare / 数据落盘（隔离目录）
+   PASS POST /_dsh/prepare → 200 —— status=200
+   PASS 本地运行时 ready（本地 Python 桩真跑起来） —— {"ready":true,"state":"ready"}
+   PASS .env 播种到隔离 dataDir
+   PASS 内置 tag 插件 seed 到隔离 dataDir
+   PASS 隔离 HOME 下没有 .horon（dataDir 用的是显式隔离配置）
+    .. dataDir 内容 —— .env, tag_plugins
+
+== 9. maintenance/run 与 graph（经本地 Python 真跑）
+    .. maintenance list_tags —— {"ok":true,"code":0,"stdout":"TAG: alpha\nplugin 记忆入库\n    ↳ When: plugin hint\n","stderr":""}
+   PASS maintenance/run list_tags → ok:true 且 stdout 有 TAG —— status=200
+   PASS 非法维护参数被拒（400） —— status=400
+   PASS GET /_dsh/graph → 200 且有 nodes/links 数组 —— status=200 keys=nodes,links,stats
+   PASS GET /_dsh/graph 非法 session → 400 —— status=400
+   PASS GET /dsh-horon/api/sessions → 200 JSON 数组 —— status=200
+
+== 10. 控制台页面（headless chromium）
+    .. console title —— Horon 记忆
+    .. console errors —— {"consoleErrors":[],"pageErrors":[],"failedResponses":[],"requestFailures":[]}
+   PASS 控制台页面 HTTP 200 且标题含 Horon —— status=200 title=Horon 记忆
+   PASS 控制台 0 console error / 0 pageerror —— []
+   PASS 控制台 0 失败请求 / 0 requestfailed —— []
+
+== 11. 收尾
+   PASS 端口 13213 已释放
+   PASS DSH 进程已退出 —— exit=0 signal=null
+
+[iso] ALL PASS（39/39）
+
+########## 5. npm 布局探测（M3 资产解析缺口）
+[npm-layout] PASS 打包产物里仍是原始候选公式（SOURCE=HERE/../..；BUILT=往上五级+modules/memory）
+[npm-layout] .. 候选目录 —— ["/home/xirizhi/work/tmp/2026-12-23/chk-me1/iso/npm-sim/node_modules/dsh-harness/lib","/home/xirizhi/work/tmp/2026-12-23/chk-me1/iso/npm-sim/modules/memory"]
+[npm-layout] PASS 候选 1 是 <pkg>/lib（比 bundle 目录高两级，不是 lib/modules/memory） —— /home/xirizhi/work/tmp/2026-12-23/chk-me1/iso/npm-sim/node_modules/dsh-harness/lib
+[npm-layout] PASS 候选 2 在 <sim>/modules/memory（npm 安装下不存在） —— /home/xirizhi/work/tmp/2026-12-23/chk-me1/iso/npm-sim/modules/memory
+[npm-layout] PASS 资产确实已拷到 <pkg>/lib/modules/memory/（8/8） —— 8/8
+[npm-layout] PASS 但 moduleFile() 对这些资产 8/8 都解析不到（候选没覆盖 lib/modules/memory） —— unresolved=8/8
+[npm-layout] .. moduleFile(console_api.py) 返回 —— /home/xirizhi/work/tmp/2026-12-23/chk-me1/iso/npm-sim/node_modules/dsh-harness/lib/console_api.py
+[npm-layout] .. 资产真实位置 —— /home/xirizhi/work/tmp/2026-12-23/chk-me1/iso/npm-sim/node_modules/dsh-harness/lib/modules/memory/console_api.py
+[npm-layout] PASS 候选里没有 <pkg>/lib/modules/memory（紧挨 bundle 的位置）
+[npm-layout] PASS 候选里没有 <pkg>/modules/memory（包根）
+
+[npm-layout] ALL PASS（7/7）
+
+########## 6. 反向验证（5 变异 + K6 分流双向反证）
+
+[reverse] == 模块级反向验证（红 → 绿）
+[reverse] PASS M1-tool-whitelist 工具参数白名单去掉 when_to_read → 测试红 —— exit=1 tests=68 pass=66 fail=2 ✖ set node when_to_read when (0.248435ms)
+[reverse] PASS M1-tool-whitelist 还原干净副本 → 同一文件绿 —— exit=0 tests=68 pass=68 fail=0
+[reverse] PASS M2-lock-parse horon.lock.json 解析置空（commit 变空） → 测试红 —— exit=1 tests=38 pass=34 fail=4 ✖ GET status reports the local runtime and hook counters (1.451987ms)
+[reverse] PASS M2-lock-parse 还原干净副本 → 同一文件绿 —— exit=0 tests=38 pass=38 fail=0
+[reverse] PASS M3-local-assembly 本地运行时装配去掉 tag 插件镜像 → 测试红 —— exit=1 tests=6 pass=5 fail=1 ✖ ensureLocalRuntime prepares the fixture runtime inside the temp dataDir (28.213523ms)
+[reverse] PASS M3-local-assembly 还原干净副本 → 同一文件绿 —— exit=0 tests=6 pass=6 fail=0
+[reverse] PASS M4-default-datadir 默认数据目录 .horon 改名 → 测试红 —— exit=1 tests=4 pass=2 fail=2 ✖ default data dir and default root derive from the isolated home (38.03088ms)
+[reverse] PASS M4-default-datadir 还原干净副本 → 同一文件绿 —— exit=0 tests=4 pass=4 fail=0
+[reverse] PASS M5-route-prefix 路由前缀 /dsh-horon 改名 → 测试红 —— exit=1 tests=26 pass=23 fail=3 ✖ the plugin registers one prefix route at /dsh-horon (1.820432ms)
+[reverse] PASS M5-route-prefix 还原干净副本 → 同一文件绿 —— exit=0 tests=26 pass=26 fail=0
+
+[reverse] == K6 分流必要性：两个只能靠 ctx 形状区分的冻结测试
+[reverse] PASS 干净 stage 上 kernel.test.mjs 绿 —— exit=0 tests=8 pass=8 fail=0
+[reverse] PASS K6-A 去掉最小夹具分支（永远走真实分支）→ kernel.test.mjs 红 —— exit=1 tests=8 pass=7 fail=1 ✖ 模块宿主行各自注册匿名信息路由（证明补丁行真的装上了宿主入口） (1.807131ms)
+[reverse] PASS K6-B 只注册 K6 匿名 info 路由（不注册 /dsh-horon prefix）→ routes-auth.test.mjs 红 —— exit=1 tests=26 pass=0 fail=26 ✖ the plugin registers one prefix route at /dsh-horon (0.94756ms)
+[reverse] .. K6-B 具体断言 —— AssertionError [ERR_ASSERTION]: 'exact' == 'prefix'
+
+[reverse] ALL PASS（13/13）
+
+########## 7. 收尾核对
+端口 13213 已释放（ss -ltn 无 13213）
+没有 --port 13213 的 DSH 进程（pgrep -af 'dsh/lib/bin.js web' | grep 13213 为空）
+没有 harness-root 子进程残留
+--- 工作树 git status --porcelain（应只有检查自己的 docs/plan/checks/me1/）
+?? docs/plan/checks/me1/
+工作树除检查目录外干净
+已清理临时根 /home/xirizhi/work/tmp/2026-12-23/chk-me1
+
+run-check: ALL PASS
