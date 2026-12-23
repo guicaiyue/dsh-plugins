@@ -1,0 +1,19 @@
+--- green: check-tag dsh-harness-v0.1.0
+dir=dsh-harness
+version=0.1.0
+name=dsh-harness
+pack=dsh-harness
+tag=dsh-harness-v0.1.0
+check-tag ok: dsh-harness-v0.1.0 → packages/dsh-harness/package.json 0.1.0
+exit=0
+--- red: check-tag dsh-harness-v0.2.0 (标签与包内版本不一致)
+check-tag: 标签版本 0.2.0 与 packages/dsh-harness/package.json 的 0.1.0 不一致
+exit=1
+--- green again
+dir=dsh-harness
+version=0.1.0
+name=dsh-harness
+pack=dsh-harness
+tag=dsh-harness-v0.1.0
+check-tag ok: dsh-harness-v0.1.0 → packages/dsh-harness/package.json 0.1.0
+exit=0

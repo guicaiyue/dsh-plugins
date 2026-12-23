@@ -147,8 +147,13 @@ test('缺 skill 文件 / 没有 inject 能力时静默不注册，不抛错', as
   assert.equal(resolveSkillFile([]), null)
   assert.equal(resolveSkillFile(), skillFile, '默认候选路径命中模块里的 SKILL.md')
   const candidates = skillCandidates()
-  assert.equal(candidates.length, 2)
+  assert.equal(candidates.length, 3, '源码树 → 仓库构建产物 → npm 安装包 assets/')
   assert.ok(candidates.every((candidate) => candidate.endsWith(path.join('skills', 'dsh-design', 'SKILL.md'))))
+  assert.equal(
+    candidates[2],
+    path.join(moduleDir, 'src', 'host', 'assets', 'skills', 'dsh-design', 'SKILL.md'),
+    '第三个候选是安装包内 lib/modules/shell/assets（构建产物在源码树里对应 src/host/assets）',
+  )
 })
 
 test('parseSkill：frontmatter 解析与坏文件拒绝', () => {

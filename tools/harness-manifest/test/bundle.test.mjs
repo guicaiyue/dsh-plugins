@@ -10,6 +10,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadManifestsStrict } from '../lib.mjs'
+import { listAssetFiles } from '../assets.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const distDir = path.join(root, 'packages', 'dsh-harness', 'dist')
@@ -38,6 +39,16 @@ test('浏览器端只有一个入口模块：client.js 是唯一不带 chunk 的
   assert.equal(pkg.exports['./client'], './dist/client.js')
   assert.equal(pkg.dsh.client.platform, 'web')
   assert.ok(pkg.files.includes('dist'), 'files 必须含 dist（否则发布后块不会随包走）')
+})
+
+test('模块资产随构建拷到 lib/modules/<id>/assets/（npm 安装布局的来源）', () => {
+  const files = listAssetFiles(root)
+  assert.ok(files.length > 100)
+  for (const file of files) {
+    assert.ok(fs.existsSync(file.target), `构建产物缺资产 ${path.relative(root, file.target)}；先运行 build`)
+  }
+  const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, 'package.json'), 'utf8'))
+  assert.ok(pkg.files.includes('lib'), 'files 必须含 lib（资产在 lib/modules/<id>/assets 下随包走）')
 })
 
 test('每个页面各占一个按需块，入口用 require.async 引用且不含页面专有内容', () => {

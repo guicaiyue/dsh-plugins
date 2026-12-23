@@ -8,9 +8,10 @@
 | `module.schema.json` | 模块清单的 JSON Schema（字段、约束、语义） |
 | `lib.mjs` | 读取 / 校验 / 计算三份生成物（`cordis.patch.yml`、`package.json` 的 `exports`+`files`、`src/generated/modules.ts`） |
 | `generate.mjs` | CLI：默认重写生成物；`--check` 只比对，不一致退出 1 并逐条指出文件；`--root <dir>` 供测试 |
-| `build.mjs` | 清单 check → 清 `lib`/`dist` → tsdown 宿主构建 → tsdown 浏览器构建 → 产物检查 |
+| `assets.mjs` | 模块资产清单（不进 TS 构建、但要随包走）：memory 9 项（`console_api.py`/`graph.py`/`horon.lock.json`/`requirements.lock.txt`/`env.example`/`tag_plugins`/`horon-project`/`web`/`locale`）、archify（`skills/archify`+`locale`）、shell（`skills/dsh-design`）；展开 129 个文件，目标 `lib/modules/<id>/assets/...`；`validateAssetManifest` / `listAssetFiles` / `copyModuleAssets` / `missingBuiltAssets` |
+| `build.mjs` | 清单 check → 清 `lib`/`dist` → tsdown 宿主构建 → tsdown 浏览器构建 → **模块资产拷到 `lib/modules/<id>/assets/`** → 产物检查（入口/块/资产齐全） |
 | `typecheck.mjs` | `tsc -p` 跑 harness 与所有模块的 `tsconfig.json` |
-| `check-isolated.mjs` | 隔离 DSH 装配验证（默认 13189）：只装 `dsh-harness`（旧插件包全部已删：CR2 删 `dsh-credentials-vaultwarden`，ME4 删最后一个 `dsh-horon`）；期望的行 / 页面 / 标签 / 块名从 `modules/*/module.json`（`loadManifestsStrict`）与 K13 页面目录（`page-catalog.mjs`）推导 —— 当前 8 行、12 页（设计系统、架构建模、六页 Horon、凭证库、技能/技能预设、插件更新）；核对 `--dump-config` 行名与「内置 `credentials` 行 `disabled: true`」、启动日志（无 `did not activate` / `has been registered`）、行状态 ACTIVE、shell 匿名信息路由与 memory 鉴权状态路由（匿名 401 / cookie 200）、驾驶舱 12 页与六页 Horon 的渲染和按需块（`client.ConsolePage.js` 等）、配置页「还原」交互；**默认装配（无用户层补丁）下点开「凭证库」页**——显示「Vaultwarden 后端未启用」（`backendOffTitle`/`backendOffHint`，且没有旧的 `unconfiguredHint`）、带 cookie 的 `/api/credentials-vaultwarden/state` 是 `{backend:'local',state:'unconfigured',writable:false}`、匿名 401（带 vaultwarden 补丁的凭证库页由 K13 覆盖）；关 `harness-shell` 行反向验证（设计系统页消失、六页 Horon 与其它页照常）；K13 允许失败（graph / reviews / sessions 503、maintenance manual 404）放行；清理 |
+| `check-isolated.mjs` | 隔离 DSH 装配验证（默认 13189）：只装 `dsh-harness`（旧插件包全部已删：CR2 删 `dsh-credentials-vaultwarden`，ME4 删最后一个 `dsh-horon`）；期望的行 / 页面 / 标签 / 块名从 `modules/*/module.json`（`loadManifestsStrict`）与 K13 页面目录（`page-catalog.mjs`）推导 —— 当前 8 行、12 页（设计系统、架构建模、六页 Horon、凭证库、技能/技能预设、插件更新）；核对 `--dump-config` 行名与「内置 `credentials` 行 `disabled: true`」、启动日志（无 `did not activate` / `has been registered`）、行状态 ACTIVE、shell 匿名信息路由与 memory 鉴权状态路由（匿名 401 / cookie 200）、驾驶舱 12 页与六页 Horon 的渲染和按需块（`client.ConsolePage.js` 等）、配置页「还原」交互；关 `harness-shell` 行反向验证（设计系统页消失、六页 Horon 与其它页照常）；K13 允许失败（graph / reviews / sessions 503、maintenance manual 404）放行；清理。**`HARNESS_CHECK_TARBALL=<tgz>` 切到发布态**：`plugin add <tarball>` 安装（不现构建），额外核对 profile 依赖指向 tarball、安装后的版本与 129 个资产、`/context-domains/api/health` 的 `version`、`/api/plugin-updater/state` 的 `installed: true` + `installedVersion`（updater 的 `apiBase` 在隔离 profile 补丁里钉到 `http://127.0.0.1:9`，不连真 GitHub） |
 | `test/` | 生成器校验 / `--check` 红绿 / 浏览器产物检查（`node --test`） |
 
 ```bash
@@ -19,6 +20,17 @@ node tools/harness-manifest/build.mjs
 node tools/harness-manifest/check-isolated.mjs
 node --test tools/harness-manifest/test
 ```
+
+## 模块资产与发布形态（R1）
+
+- 资产清单在 `assets.mjs`（单一真源）；`build.mjs` 拷到 `packages/dsh-harness/lib/modules/<id>/assets/<rel>`，
+  `files: ["lib", ...]` 让它们随 `npm pack` 进 tarball。宿主定位候选见
+  `packages/dsh-harness/README.md` 的「模块资产」表（源码树 → 仓库构建产物 → 安装包 `assets/`）。
+- 发布/验收工具在 `tools/release/`：`pack.mjs`（`release:pack`）、`npm-layout-probe.mjs`（`release:probe`，
+  解 tarball 到临时 `node_modules/dsh-harness/` 跑解析，23 PASS）、`check-tag.mjs`（标签/版本校验）、
+  `check-tarball-install.mjs`（调本脚本的 tarball 模式，端口 13233 / `iso-r1`）。
+- 构建产物描述：`lib/index.js` + `lib/modules/<id>/<subpath>.js`（7 个宿主行）+ `lib/modules/<id>/assets/**`
+  （129 个资产文件）+ `lib/chunks/*` + `dist/client.js` + 12 个页面块；`npm pack` 的 tarball 共 181 个文件。
 
 ## 模块清单可选的 `disableRows`（停用内置/其它行）
 
@@ -37,18 +49,8 @@ node --test tools/harness-manifest/test
 - 约束：`id` 不能是根行 `dsh-harness`，也不能是任何模块清单里声明的宿主行（停用自己/别的模块行是配置错误，
   校验会报错）；同一行不能被两个模块重复停用。
 - 不只是 `modules/credentials`：任何模块都能用；期望的行/页面推导不受影响（停用行不进 `HOST_ROWS`）。
-- **快门禁（CR2 L4）**：`lib.mjs` 的 `missingDisableRows(content, modules)` 检查「清单声明了 `disableRows` → patch 里
-  在 `- insert:` 之前有 `- id: <row>` 且紧跟 `disabled: true`」；三处用上它：
-  1. `buildOutputs` 渲染 patch 后自检（生成器掉了这段就直接 `ManifestError`，不会写出坏 patch）；
-  2. `generate --check` 比对存量 `cordis.patch.yml` 时，缺停用行给的 reason 会点名 `disableRows` / 停用行（不是
-     含糊的「内容不一致」）；
-  3. 回归测试：`tools/harness-manifest/test/manifest.test.mjs` 的「disableRows」与「disableRows 快门禁」两条用例
-     （正：合成模块声明后 patch 有块、`--check` 绿；反：手工删块 → `--check` 红、`missingDisableRows` 认出三种坏形状）。
-  还有模块自己的断言：`modules/credentials/test/credentials.module.test.mjs` 钉住「清单声明的 `disableRows` 恰为停用
-  内置 `credentials` 行」+「bundle 补丁的顶层块在」——**删掉声明或删掉生成条目都会让单测红**（`--check` 本身在
-  「清单与补丁一起删」时看不出来，所以这条必须由模块测试守）。
-- 真实隔离 DSH 里的回归：`check-isolated.mjs` 断言 `--dump-config` 里内置 `credentials` 行 `disabled: true`、
-  启动日志无 `did not activate` / `has been registered`、8 行全 ACTIVE（含 `harness-credentials`）。
+- 回归：`tools/harness-manifest/test/manifest.test.mjs` 的「disableRows」用例钉住生成位置与三种校验报错；
+  `check-isolated.mjs` 在真实隔离 DSH 里钉住「内置行被停用 + 门面行 ACTIVE + 启动日志干净」。
 
 ## 隔离规矩（`check-isolated.mjs`）
 

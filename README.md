@@ -42,10 +42,8 @@ pnpm nx g tools:add-page <module> <page-id>       # 加一页（生成器不代�
 pnpm -s nx run dsh-harness:manifest:write         # 手改 module.json 后重生成
 ```
 
-仍要独立发一个插件包时：在 `packages/<目录>` 放独立可安装的 npm 包（`dsh.bundle.patch`、`engines.dsh`、
-包名、版本各自独立；运行时不要依赖 `workspace:*`），加 `packages/<目录>/project.json`（`name` 用目录名、
-`tags` 至少写 `type:plugin` 和 `stack:*`，加 `pack-check` target），市场条目写成
-`docs/market/guicaiyue__dsh-plugins--packages-<目录>.yml`，发版推 `<目录>-v<version>` 标签。
+发版只发 `dsh-harness` 一个包（只走 GitHub Release、不做市场条目、不发 npm，2026-12 决定）；
+`packages/dsh-mobile-plugin` 与 `apps/mobile` 走各自的 `release.yml` / `release-app.yml` 流程。
 
 ## 安装
 
@@ -58,18 +56,18 @@ pnpm -s nx run dsh-harness:manifest:write         # 手改 module.json 后重生
 dsh plugin --profile web add @xirizhi/dsh-mobile-plugin
 ```
 
-装配包 `packages/dsh-harness` 目前是仓库内私有包（`private: true`），从源码 link 装：
+装配包 `packages/dsh-harness` 目前是仓库内私有包（`private: true`，不发 npm），从本地构建产物或
+GitHub Release 的 tarball 装：
 
 ```bash
 pnpm -s nx run dsh-harness:build                         # 先构建 lib/ 与 dist/（不入库）
 dsh plugin --profile web add link:/absolute/path/to/dsh-plugins/packages/dsh-harness
 ```
 
-从 GitHub Release 稳定别名装（不经过 npm）：
+从 GitHub Release 装（标签 `dsh-harness-v<version>` 下的稳定别名 `dsh-harness.tgz`；不走 npm / 市场）：
 
 ```bash
-dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/<包目录>-latest/<alias>.tgz
-# 例：https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-harness-latest/dsh-harness.tgz
+dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-harness-v0.1.0/dsh-harness.tgz
 ```
 
 从本仓库源码装（本地开发，link 到单个包）：
@@ -91,8 +89,8 @@ DSH 自带的 `pluginManager.installBundle`，profile 依赖会切换到 Release
 经过 npm。
 
 ```bash
-# 首次安装装配包（稳定别名；dsh-harness 目前是仓库内私有包，从源码 link 见上）
-dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-harness-latest/dsh-harness.tgz
+# 首次安装装配包（版本化标签下的稳定别名；dsh-harness 目前是仓库内私有包，从源码 link 见上）
+dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-harness-v0.1.0/dsh-harness.tgz
 ```
 
 打开 **驾驶舱 → 插件更新**：打开时检查一次、之后每 5 分钟自动检查，切回页面或插件状态变化
@@ -122,51 +120,62 @@ Nx 缓存键包含各包源码、根锁文件、Nx 配置、各包 `project.json
 
 ## 发版
 
-推**包级标签**，标签名必须是 `<包目录>-v<版本>`，且与 `packages/<包目录>/package.json` 的 version 一致：
+只发 `dsh-harness` 一个包，只走 GitHub Release（2026-12 决定：不做插件市场条目、不发 npm）。
+推**版本化标签** `dsh-harness-v<版本>`，且与 `packages/dsh-harness/package.json` 的 version 一致：
 
 ```bash
-cd packages/<包目录>
-npm version patch --no-git-tag-version   # 或手工改该包 package.json 的 version
-git commit -am "chore: release <包目录> vX.Y.Z"
-git tag <包目录>-vX.Y.Z && git push origin main --tags
+cd packages/dsh-harness
+npm version patch --no-git-tag-version   # 或手工改 package.json 的 version（当前 0.1.0）
+git commit -am "chore: release dsh-harness vX.Y.Z"
+git tag dsh-harness-vX.Y.Z && git push origin main --tags
 ```
 
-仓库根目录的 `.github/workflows/release.yml` 只发标签对应的那个包：
-`verify`（不绿不发）→ 校验标签与包内 version 一致 → `pnpm pack` →
-建版本化 Release `<包目录>-vX.Y.Z`（`<pack>-<version>.tgz` + `<pack>.tgz` + `SHA256SUMS.txt`）→
-更新固定标签 `<包目录>-latest` 的 Release（安装器用的稳定别名地址）→
-有 `NPM_TOKEN` secret 才 `npm publish`（幂等；没配就跳过）→ 自检稳定别名 200。
+仓库根目录的 `.github/workflows/release.yml`（12 步）只处理 `dsh-harness-v<version>` 标签：
+校验标签/版本一致（`tools/release/check-tag.mjs`，不一致红）→ `pnpm run verify`（不绿不发）→
+`pnpm -s release:pack`（构建 + 模块资产校验 + `npm pack`）→ `pnpm -s release:probe`（npm 布局探针）→
+建版本化 Release `dsh-harness-vX.Y.Z`，挂 `dsh-harness-<version>.tgz`（更新安装目标）+ `dsh-harness.tgz`
+（稳定别名）+ `SHA256SUMS.txt` → 自检两个下载地址 200。没有 npm publish / 市场步骤。
 
-> 多包共仓时 `releases/latest/download/...` 会指向最近发布的那个包，不要用它；
-> 统一用 `releases/download/<包目录>-latest/<alias>.tgz`。
+> 不用 `releases/latest/download/...`（多包共仓会串包）；安装地址统一用
+> `releases/download/dsh-harness-v<version>/dsh-harness.tgz`。
 
-演练发布（不建 Release、不发布 npm、不检查下载地址，只跑 Install / Verify / Pack）：
+本地打包与验收（不连 GitHub、不打标签）：
 
 ```bash
-gh workflow run release.yml -f tag=<包目录>-v<version> -f dry_run=true
+pnpm -s release:pack              # → build/release/dsh-harness-0.1.0.tgz + dsh-harness.tgz（181 文件 / 129 资产）
+pnpm -s release:probe             # tarball 解到临时 node_modules/dsh-harness/ 的 npm 布局探针（23 PASS）
+node tools/release/check-tag.mjs dsh-harness-v0.1.0   # 标签/版本校验（一致绿，不一致红）
+pnpm -s release:tarball-check     # tarball 真实装进隔离 DSH（13233 / iso-r1）
 ```
 
-市场条目**停更**（2026-12 决定「不做市场条目、只走 GitHub Release」）：旧的
+演练发布（不建 Release、不发布、不检查下载地址，只跑 Install / Verify / Pack / Probe）：
+
+```bash
+gh workflow run release.yml -f tag=dsh-harness-v<version> -f dry_run=true
+```
+
+市场条目**停更**、npm **不发**（2026-12 决定「不做市场条目、只走 GitHub Release」）：旧的
 `guicaiyue__dsh-plugins--packages-<包目录>.yml` 与 `scripts/market-submit.sh` 随旧包删除，不再同步
-awesome-dsh-plugin。
+awesome-dsh-plugin；也不再需要 `NPM_TOKEN`。
 
-### 记忆模块（原 `dsh-horon`）的发布 TODO
+### 记忆模块（原 `dsh-horon`）的发布状态
 
 `horon.lock.json`（现居 `modules/memory/`）只锁定上游 Horon commit。旧 `dsh-horon` 的 `scripts/assemble.mjs`
-（从锁定 commit 生成 `skills/` 与 `horon-src/`）随旧包删除，**还没搬进 `dsh-harness` 的发布流程**：
-`dsh-harness` 的 `files` 目前只有 `lib` / `dist` / `cordis.patch.yml` / `README.md`，所以发布包里没有
-`horon-src/`（工作树里也没有，记忆各页按降级状态渲染）。要做「带运行时的发布包」，需在
-`tools/harness-manifest` 的地界里补组装步骤（见 `docs/plan/worklog/me1/BLOCKED.md` 第 2/3 条与
-`docs/plan/worklog/me4/BLOCKED.md`）。
+（从锁定 commit 生成 `skills/` 与 `horon-src/`）随旧包删除。R1 起模块资产随包发布：`console_api.py`、
+`graph.py`、`horon.lock.json`、`requirements.lock.txt`、`env.example`、`tag_plugins/`、`horon-project/`、
+`web/`、`locale/` 都在 tarball 的 `lib/modules/memory/assets/`（archify 的 `skills/archify` 与 shell 的
+`skills/dsh-design` 同理）。**仍未进包的是 `horon-src/`**（工作树里也没有）：记忆的图谱 / 审核 / 解剖 /
+维护页按降级态渲染，与工作树一致。要做「带运行时的发布包」，需补组装步骤（见
+`docs/plan/worklog/r1/BLOCKED.md`、`docs/plan/worklog/me1/BLOCKED.md`）。
 
 ## DSH 升级清单
 
 1. 在单仓库内一次改完受影响的包：`engines.dsh` 与 DSH API 适配。
 2. 根目录 `pnpm install && pnpm run verify`。
-3. 哪个包需要发布，就推哪个包的 `<包目录>-v<版本>` 标签（可一次推多个）。
+3. 需要发布就推 `dsh-harness-v<版本>` 标签（`packages/dsh-mobile-plugin` 与 `apps/mobile` 走各自的 flow）。
 
 ## 从旧仓库迁移
 
 原独立仓库（`guicaiyue/dsh-leftpanel`、`guicaiyue/dsh-context-domains`、`guicaiyue/dsh-archify-projects`）
 保留作历史与旧 Release 资产；新版本只从本仓库发布。各包提交历史已用 git subtree 保留在本仓库。
-本仓库需要在 Settings → Secrets 配 `NPM_TOKEN` 才能自动 `npm publish`；`dsh-plugin` topic 供插件市场校验。
+本仓库不再自动 `npm publish`（只走 GitHub Release，不需要 `NPM_TOKEN`）；旧市场条目不再维护。

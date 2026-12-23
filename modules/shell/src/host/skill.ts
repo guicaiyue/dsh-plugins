@@ -3,12 +3,10 @@
  *
  * 旧包把 skill 文件放在包内 `skills/dsh-design/SKILL.md`，由宿主半边注册成一个 skill
  * provider。合包后 skill 文件随模块走：`modules/shell/skills/dsh-design/SKILL.md`。
- * 模块的宿主入口有两个可能的位置（源码树 / `packages/dsh-harness/lib/modules/shell/`），
- * 所以候选路径按顺序试，找不到就**静默不注册**（旧包也是这样：缺文件不注册坏条目）。
- *
- * 注意：`packages/dsh-harness` 的 `files` 现在只有 `lib`、`dist`、`cordis.patch.yml`、`README.md`，
- * 模块的 `skills/` 目录还没进发布包 —— 这是清单/构建工具（tools/harness-manifest）的口径，
- * 不在 SH1 地界，记在 docs/plan/worklog/sh1/BLOCKED.md。
+ * 模块的宿主入口有三个可能的位置（源码树 / `packages/dsh-harness/lib/modules/shell/` /
+ * npm 安装包内 `lib/modules/shell/assets/`），所以候选路径按顺序试，找不到就**静默不注册**
+ * （旧包也是这样：缺文件不注册坏条目）。安装包内那份由构建拷进去（`tools/harness-manifest/assets.mjs`），
+ * `packages/dsh-harness` 的 `files: ["lib", ...]` 会把它带进 tarball。
  */
 import { existsSync } from 'node:fs'
 import fs from 'node:fs/promises'
@@ -43,9 +41,12 @@ const BUILT_CANDIDATE = path.join(
   'SKILL.md',
 )
 
-/** SKILL.md 的候选路径（按优先顺序）。 */
+/** npm 安装包内的 SKILL.md：`lib/modules/shell` → `lib/modules/shell/assets/skills/dsh-design/SKILL.md`。 */
+const PACKAGE_CANDIDATE = path.join(HERE, 'assets', 'skills', SKILL_NAME, 'SKILL.md')
+
+/** SKILL.md 的候选路径（按优先顺序：源码树 → 仓库内构建产物 → npm 安装包内 assets/）。 */
 export function skillCandidates(): string[] {
-  return [SOURCE_CANDIDATE, BUILT_CANDIDATE]
+  return [SOURCE_CANDIDATE, BUILT_CANDIDATE, PACKAGE_CANDIDATE]
 }
 
 /** 第一个存在的 SKILL.md；一个都没有时返回 null。 */

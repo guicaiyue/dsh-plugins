@@ -59,3 +59,6 @@ export function apply(ctx: CtxLike): void {
   )
   registerSkill(ctx)
 }
+
+/** `dsh-design` skill 定位的公开出口（发布态 npm 布局探针用）。 */
+export { resolveSkillFile, skillCandidates } from './skill.ts'

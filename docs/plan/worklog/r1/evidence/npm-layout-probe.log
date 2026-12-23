@@ -1,0 +1,30 @@
+$ pnpm -s release:probe
+$ node tools/release/npm-layout-probe.mjs
+解包：build/release/dsh-harness-0.1.0.tgz → /tmp/dsh-harness-npm-layout-nzY4Wy/node_modules/dsh-harness
+  PASS 解包目录有 lib/index.js 与 dist/client.js
+  PASS 安装包里 129 个模块资产文件一个不少
+  PASS 安装包里没有仓库源码树（modules/ 不在 tarball）
+  PASS 探针子进程跑完了全部检查
+  PASS memory console_api.py —— /tmp/dsh-harness-npm-layout-nzY4Wy/node_modules/dsh-harness/lib/modules/memory/assets/console_api.py
+  PASS memory graph.py —— /tmp/dsh-harness-npm-layout-nzY4Wy/node_modules/dsh-harness/lib/modules/memory/assets/graph.py
+  PASS memory horon.lock.json —— /tmp/dsh-harness-npm-layout-nzY4Wy/node_modules/dsh-harness/lib/modules/memory/assets/horon.lock.json
+  PASS memory requirements.lock.txt —— /tmp/dsh-harness-npm-layout-nzY4Wy/node_modules/dsh-harness/lib/modules/memory/assets/requirements.lock.txt
+  PASS memory env.example —— /tmp/dsh-harness-npm-layout-nzY4Wy/node_modules/dsh-harness/lib/modules/memory/assets/env.example
+  PASS memory tag_plugins —— /tmp/dsh-harness-npm-layout-nzY4Wy/node_modules/dsh-harness/lib/modules/memory/assets/tag_plugins
+  PASS memory horon-project —— /tmp/dsh-harness-npm-layout-nzY4Wy/node_modules/dsh-harness/lib/modules/memory/assets/horon-project
+  PASS memory web —— /tmp/dsh-harness-npm-layout-nzY4Wy/node_modules/dsh-harness/lib/modules/memory/assets/web
+  PASS memory locale —— /tmp/dsh-harness-npm-layout-nzY4Wy/node_modules/dsh-harness/lib/modules/memory/assets/locale
+  PASS memory 安装包候选（第 3 个） —— ["/tmp/dsh-harness-npm-layout-nzY4Wy/node_modules/dsh-harness/lib","/tmp/dsh-harness-npm-layout-nzY4Wy/modules/memory","/tmp/dsh-harness-npm-layout-nzY4Wy/node_modules/dsh-harness/lib/modules/memory/assets"]
+  PASS archify resolveBundledSkillRoot() —— /tmp/dsh-harness-npm-layout-nzY4Wy/node_modules/dsh-harness/lib/modules/archify/assets/skills
+  PASS archify resolveArchifySkillDir(null) —— /tmp/dsh-harness-npm-layout-nzY4Wy/node_modules/dsh-harness/lib/modules/archify/assets/skills/archify
+  PASS archify skill 可读（SKILL.md 非空）
+  PASS shell resolveSkillFile() —— /tmp/dsh-harness-npm-layout-nzY4Wy/node_modules/dsh-harness/lib/modules/shell/assets/skills/dsh-design/SKILL.md
+  PASS shell dsh-design skill 可读
+  PASS credentials 宿主入口加载（name/apply/Config/DEFAULT_BACKEND 不变） —— harness-credentials
+  PASS lib/modules/context-domains/context.js 可加载 —— harness-context
+  PASS lib/modules/distribution/distribution.js 可加载 —— harness-distribution
+  PASS lib/modules/shell/leftpanel.js 可加载 —— harness-leftpanel
+
+结果：23 PASS / 0 FAIL
+npm 安装布局探针通过
+exit=0
