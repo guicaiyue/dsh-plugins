@@ -14,7 +14,10 @@
       整跑 **13 passed, exit 0**。
 - [x] B. 删除三个旧包：`packages/dsh-cockpit`、`packages/dsh-leftpanel`、`packages/dsh-design-system`。
       `ls packages/` 只剩五个旧包 + `dsh-harness` + mobile 相关（mobile-plugin / protocol / remote-engine /
-      test-fixtures / devtools）。`pnpm install --frozen-lockfile --offline` 仍 up to date（锁文件不用改）。
+      test-fixtures / devtools）。
+      （**更正**：第一轮写的「锁文件不用改」不成立——`pnpm-lock.yaml` 还留着三个已删包的 importer、缺
+      `libs/ui` importer；`pnpm install --frozen-lockfile --offline` 当时没报是因为 pnpm 只在需要时重写。
+      检查方发现后由主会话以 `fb293da` 同步：`libs/ui: {}` 在，三个死 importer 已无。）
 - [x] C. 门禁/基线/文档改到新家：
       `tools/contract-guard/identifiers.json` 17 条 source 改新位置（值不变）→ `contract-guard:verify` 41 OK；
       重生成 `docs/contracts/external-identifiers.md`；`modules/shell/test` 的「旧包仍在」断言改成
@@ -59,3 +62,47 @@
 - 提交：`fcf424a`（A）→ `1e992b0`（B）→ `40d2e4b`（C）→ `7c55a74`（D）→ `8e6174c`（E）；
   工作记录随后一个 docs(plan) 提交。
 - `BLOCKED.md`：只读文件里仍指旧包的清单 + `verify-baseline.json` 留给主会话重录。
+
+## 第二轮（检查退回，6 条要求）
+
+检查报告：`docs/plan/checks/sh5/CHECK.md`（49 PASS / 4 FAIL / 13 GAP；4 FAIL 同根因 = 锁文件，主会话已修）。
+本轮把检查点名的 6 条做完（都在 `wp/sh5`，先 `git merge lead/refactor/harness` 拿到 9 包 1035 基线与锁文件修正）：
+
+- [x] 1. 根 `package.json`：`model:design` 改成 `--out libs/ui/design/model.json`；`description` 改成现口径
+      （检查实测旧值会 exit 0 并重建 `packages/dsh-design-system/design/model.json`，不是我第一轮写的「会报错」；
+      第一轮 BLOCKED 这条判错，已更正）。实测：`pnpm -s model:design` exit 0，旧目录没出现，`model.json` 无 diff。
+- [x] 2. `nx.json` 的 `lint:design.inputs`：`packages/dsh-design-system/design/**` +
+      `packages/dsh-design-system/spec/kit.css` → `libs/ui/design/**` + `libs/ui/spec/kit.css`。
+      实测：冷跑一次 `mod-shell:lint:design` → 再跑 `[existing outputs match the cache]`（1/1 hit）→
+      改坏 `libs/ui/design/designs/stone.json` 的 `palette.light.text` → **重跑（Cache 0/1 hit，命令真的执行）**
+      → 还原 → 又回缓存命中。
+- [x] 3. `tools/harness-manifest/check-isolated.mjs` 改到现役装配并跑通：
+      只装 `packages/dsh-harness` 一个包；预检先跑 `tools/harness-manifest/build.mjs` 现构建 `lib/`+`dist/`
+      （checkout 里没有这两份，旧脚本跑到第 1 步就挂）；`--dump-config` 断言 4 行
+      （`dsh-harness` / `/memory` / `/shell` / `/leftpanel`）；注册表 4 行 ACTIVE、`activeModules=[memory,shell]`、
+      shell/memory 信息路由 200、`/api/left-panel/state` 匿名 401；驾驶舱用现役选择器（左侧面板「集合」行
+      `[data-dsh-leftpanel-collection]` → `.lp-fly-item[data-id="cockpit"]`，打不开退回
+      `[data-plugin="dsh-harness"][data-slot-item]`），开屏弹窗按 K13 的 `dismissStartupDialogs` 同法关
+      （用 exact 名关不掉，遮罩会挡住 hover——第一遍就是这么失败的）；两页变「设计系统」「Memory」，
+      断言 `.dsg-root[data-dsh-design-system]`、`颜色角色`、Memory 计数 0→1、两个按需块
+      `client.DesignSystemPage.js` / `client.MemoryPage.js`、无 console error；反向验证关 `harness-shell` 行
+      → `activeModules=[memory]`、标签只剩 Memory、设计系统块不再请求、Memory 照常。
+      端口/隔离根改成可用环境变量覆盖（`HARNESS_CHECK_PORT` / `HARNESS_CHECK_ISO_ROOT`，默认仍 13189/iso-k6，
+      隔离根必须在 `/home/xirizhi/work/tmp/` 下）；本轮按 SH5 规矩用 13201 + iso-sh5 跑 →
+      **36 PASS / 0 FAIL，exit 0**。`packages/dsh-harness/README.md`、`tools/harness-manifest/README.md` 同步。
+- [x] 4. `tools/baseline/README.md` 改成 9 项 1035（五旧包 804 + kernel 104 + dsh-harness 30 + ui 13 +
+      mod-shell 84），命令示例、字段说明、计数口径（horon 现在计 360）、规矩一并对齐。
+- [x] 5. `.github/CODEOWNERS` 的 `/packages/dsh-design-system/design/` → `/libs/ui/design/`（并加
+      `/libs/ui/spec/`）；`docs/dsh-0.3-compat.md` 的三旧包行合成一行 `dsh-harness`（说明承接三旧包能力与
+      四个宿主行、壳在哪），开头「七个插件」改口径，凭证行里的 `dsh-cockpit` 改「驾驶舱（现 `modules/shell`）」。
+- [x] 6. 搬来的三条检查挂进门禁：`libs/ui/project.json` 新增 `spec:validate`、`kit-types:check`、
+      `syntax:check`，并加 `model:check`（`tools/design/cli.mjs model --check`，kit-types 的输入新鲜度，旧包
+      verify 没查过它），四条都进 `verify.dependsOn` → `ui:verify` 现在跑 7 个任务；`libs/ui/README.md` 同步
+      （硬约束 1 写明改设计源要重跑 build/model/kit-types）。实测 `pnpm -s nx run ui:verify` exit 0：
+      `kit-types: design/kit.d.ts 是最新的（183 个类）`、`spec:validate ok:true errors:[]`、
+      `语法检查通过：5 个文件`、`model:check ✔`、`test 13 pass`、`styles:check`、`typecheck`。
+
+本轮复核（合并后）：`pnpm -s agent:verify` → **exit 0, 7/7 门禁 ok, 9 包 1035、逐包对上基线**；
+`dsh-harness:verify` 30、`mod-shell:verify` 84、`ui:verify` 13、`tools:test` 22、`tools/design/test` 104、
+`contract-guard:verify` 41 OK、`eslint modules libs packages/dsh-harness` 0、K13 Playwright 13 passed；
+13201 空闲、无残留进程（只剩用户自己的 13080）。

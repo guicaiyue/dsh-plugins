@@ -2,7 +2,7 @@
   "name": "dsh-plugins",
   "version": "0.0.0",
   "private": true,
-  "description": "Monorepo for guicaiyue's DeepSeek Harness plugins (dsh-leftpanel, dsh-context-domains, dsh-archify-projects, dsh-horon, dsh-cockpit, dsh-plugin-updater, dsh-credentials-vaultwarden)",
+  "description": "Monorepo for guicaiyue's DeepSeek Harness plugins: the dsh-harness assembly package (modules/shell, modules/memory), shared libs (libs/ui, libs/kernel, libs/dsh-api), and the standalone plugins dsh-context-domains, dsh-archify-projects, dsh-horon, dsh-plugin-updater, dsh-credentials-vaultwarden, dsh-mobile-plugin",
   "license": "MIT",
   "packageManager": "pnpm@12.16.1",
   "scripts": {
@@ -20,7 +20,7 @@
     "fix:design": "node tools/design/cli.mjs fix --all --write",
     "baseline:design": "node tools/design/cli.mjs baseline --update",
     "report:design": "node tools/design/cli.mjs report --format=markdown --out design-report.md",
-    "model:design": "node tools/design/cli.mjs model --out packages/dsh-design-system/design/model.json",
+    "model:design": "node tools/design/cli.mjs model --out libs/ui/design/model.json",
     "tokens:design": "node tools/design/tokens.mjs audit",
     "adoption:design": "node tools/design/tokens.mjs adoption",
     "visual:design": "node tools/design/visual/check.mjs",

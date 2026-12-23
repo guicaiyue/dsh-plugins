@@ -47,8 +47,11 @@ libs/ui/
 
 ## 硬约束
 
-1. **改了 `design/` 或 `spec/kit.css` 就跑 `node libs/ui/scripts/build.mjs`**，否则
-   `ui:styles:check` 会红（`--check` 逐字节比对生成物）。
+1. **改了 `design/` 或 `spec/kit.css` 就把三份生成物都重跑一遍**：`node libs/ui/scripts/build.mjs`
+   （`ui:styles:check` 逐字节比对的 `src/generated/design-data.ts`）、`node tools/design/cli.mjs model`
+   （`ui:model:check` 比对的 `design/model.json`）、`node libs/ui/scripts/kit-types.mjs`
+   （`ui:kit-types:check` 比对的 `design/kit.d.ts`）；改的是 `design/ui-spec.json` 的文案/阶梯时还要
+   `node libs/ui/scripts/cli.mjs spec gen --root libs/ui` 重生成 `design/tokens.css` 与 `design/ui-spec.md`。
 2. **持久化键 `dsh-design-system:design` 不许改**（`tools/contract-guard/identifiers.json` 的
    `storage.design-system.design`）：改名会让用户已选主题重置。
 3. **零运行时依赖**：这里只有数据、CSS 字符串与纯函数；不 import 任何插件包、不引 node 内置
@@ -70,16 +73,24 @@ libs/ui/
 ```bash
 node libs/ui/scripts/build.mjs            # 重新生成 design-data.ts
 node libs/ui/scripts/build.mjs --check    # 只比对（新鲜度门）
-pnpm -s nx run ui:verify                  # typecheck + node --test + styles:check
+pnpm -s nx run ui:verify                  # typecheck + test + styles:check + model:check + spec:validate + kit-types:check + syntax:check
 
-# 作者侧工具（SH5 从旧包搬来；都不在 ui:verify 的门禁里）
-node libs/ui/scripts/cli.mjs spec validate --root libs/ui
+# 作者侧工具（SH5 从旧包搬来；validate / kit-types --check / syntax-check 已是 ui:verify 的门禁）
+node libs/ui/scripts/cli.mjs spec validate --root libs/ui  # = nx run ui:spec:validate
 node libs/ui/scripts/cli.mjs spec gen --root libs/ui        # 重生成 tokens.css / ui-spec.md
-node libs/ui/scripts/kit-types.mjs --check                  # design/kit.d.ts 是否新鲜
-node libs/ui/scripts/syntax-check.mjs                       # 本包 .mjs 语法检查
+node libs/ui/scripts/kit-types.mjs --check                  # = nx run ui:kit-types:check（design/kit.d.ts 是否新鲜）
+node libs/ui/scripts/syntax-check.mjs                       # = nx run ui:syntax:check（本包 .mjs 语法检查）
+node tools/design/cli.mjs model --check                     # = nx run ui:model:check（design/model.json 是否新鲜）
 node tools/design/cli.mjs model                             # 重生成 design/model.json
 node tools/design/tokens.mjs dtcg                           # 重生成 design/tokens.dtcg.json
 ```
 
 设计检查的门禁（`lint:design` / `baseline --check` / `tokens audit`）在 `tools/design`，
 它们读的规范源就是本包的 `design/` 与 `spec/`。
+
+旧 `dsh-design-system` 包 `verify` 里的四条检查在 SH5 删包后都还在门禁里：
+`scripts/build.mjs --check`（`ui:styles:check`）、`scripts/kit-types.mjs --check`（`ui:kit-types:check`）、
+`scripts/cli.mjs spec validate`（`ui:spec:validate`，规范/对比度校验）、`scripts/syntax-check.mjs`
+（`ui:syntax:check`）；另外补了 `ui:model:check`（`tools/design/cli.mjs model --check`，`design/model.json`
+新鲜度——kit-types 的输入，旧包 verify 没查它）。旧包的 14 条行为测试随包删除，等价覆盖在
+`libs/ui/test`（13 条：数据完整性、生成物新鲜度、设计切换语义）与 `modules/shell/test`（84 条）。

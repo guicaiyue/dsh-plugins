@@ -59,9 +59,73 @@
       "cache": false,
       "outputs": []
     },
+    "model:check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/design/cli.mjs model --check",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/design/ui-spec.json",
+        "{projectRoot}/design/active.json",
+        "{projectRoot}/design/designs/**",
+        "{projectRoot}/design/model.json",
+        "{projectRoot}/spec/kit.css",
+        "{workspaceRoot}/tools/design/**"
+      ],
+      "outputs": []
+    },
+    "spec:validate": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node libs/ui/scripts/cli.mjs spec validate --root libs/ui",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/design/**",
+        "{projectRoot}/spec/**",
+        "{projectRoot}/scripts/spec.mjs",
+        "{projectRoot}/scripts/cli.mjs"
+      ],
+      "outputs": []
+    },
+    "kit-types:check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node libs/ui/scripts/kit-types.mjs --check",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/design/model.json",
+        "{projectRoot}/design/kit.d.ts",
+        "{projectRoot}/scripts/kit-types.mjs"
+      ],
+      "outputs": []
+    },
+    "syntax:check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node libs/ui/scripts/syntax-check.mjs",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": true,
+      "inputs": ["{projectRoot}/scripts/**", "{projectRoot}/**/*.js", "{projectRoot}/**/*.mjs"],
+      "outputs": []
+    },
     "verify": {
       "executor": "nx:noop",
-      "dependsOn": ["typecheck", "test", "styles:check"],
+      "dependsOn": [
+        "typecheck",
+        "test",
+        "styles:check",
+        "model:check",
+        "spec:validate",
+        "kit-types:check",
+        "syntax:check"
+      ],
       "cache": false
     }
   }

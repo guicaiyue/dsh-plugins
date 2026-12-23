@@ -4,4 +4,5 @@
 /design/lint-baseline.json @guicaiyue
 /design/lint-allow.json @guicaiyue
 /tools/design/ @guicaiyue
-/packages/dsh-design-system/design/ @guicaiyue
+/libs/ui/design/ @guicaiyue
+/libs/ui/spec/ @guicaiyue
