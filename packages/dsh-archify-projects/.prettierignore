@@ -1,7 +1,0 @@
-skills/
-coverage/
-lib/
-dist/
-node_modules/
-pnpm-lock.yaml
-scripts/*.sh
