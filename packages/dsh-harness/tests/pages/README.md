@@ -1,12 +1,13 @@
 # K13 · 整包页面测试（Playwright）
 
-**只装**外壳的现役装配——装配包 `dsh-harness`（驾驶舱、左侧面板与十个模块页面：设计系统、架构建模、
-Memory 四页、凭证库、技能 / 技能预设、插件更新）——打开 DSH 的驾驶舱、逐个点开每个页面，断言它没崩。
+**只装**外壳的现役装配——装配包 `dsh-harness`（驾驶舱、左侧面板与 12 个模块页面：设计系统、架构建模、
+Memory 六页、凭证库、技能 / 技能预设、插件更新）——打开 DSH 的驾驶舱、逐个点开每个页面，断言它没崩。
 这是合包后界面搬运的第一把尺子：装配出错、页面白屏、控制台报错、请求 4xx/5xx，都会在这里红。
 
 历史：SH5 删掉旧 `dsh-cockpit` / `dsh-leftpanel` / `dsh-design-system` 三包；OLD3 又删掉已搬进模块的
 `dsh-context-domains` / `dsh-archify-projects` / `dsh-plugin-updater`；CR2 搬完凭证库页并删掉最后一个旧包
-`dsh-credentials-vaultwarden`——`packages/` 下再也没有别的插件包，十个页面全部随 `dsh-harness` 的模块清单装配。
+`dsh-credentials-vaultwarden`；ME4 又删掉最后一个旧包 `dsh-horon`（Memory 六页搬进 `modules/memory`）——
+`packages/` 下再也没有别的插件包，12 个页面全部随 `dsh-harness` 的模块清单装配。
 
 ## 怎么跑
 
@@ -32,7 +33,7 @@ pnpm exec playwright test
 | harness 构建副本 | `start-dsh.mjs` `buildHarnessStage()` | `dsh-harness` 的 `lib/` 与 `dist/` 是 `.gitignore` 产物，checkout 里没有。把 `packages/dsh-harness` + `modules/` + `libs/` + `tools/harness-manifest/` + 根 `tsconfig*.json` 拷到 `iso-k13/stage/harness-root/`、`node_modules` 链回工作树，在副本里跑 `tools/harness-manifest/build.mjs`，再把**副本** link 进 profile。**工作树一个字节都不写。** |
 | 装现役装配 | `start-dsh.mjs` `installPackages()` | **只装 `dsh-harness`**：`node <dsh>/lib/bin.js plugin --profile web add <包目录>`（本地 link）；装完核对 `profiles/web/package.json` 的 `dsh.profile.bundles` 包含 `dsh-harness`、`link:` 目标存在。`PACKAGES` 里只有 `dsh-harness` 一项——旧插件包都已删掉，不再装别的包。 |
 | 停用内置 credentials 行 | `packages/dsh-harness/cordis.patch.yml`（bundle 补丁，生成物） | 模块清单 `modules/credentials/module.json` 的 `disableRows` 生成了顶层 `- id: credentials` / `name: '@deepseek-ai/dsh-credentials-local'` / `disabled: true`，位置在 `- insert:` 之前。不关它，内置行和门面行 `harness-credentials` 会抢同一个 `credentials` 服务名（Cordis 抛 `service "credentials" has been registered`）。用户层补丁**不**写任何 `disabled: true`。 |
-| 假 Vaultwarden | `mock-vaultwarden.mjs` + `writeProfileConfig()` | 凭证门面行 `harness-credentials`（`dsh-harness/credentials`，模块 `modules/credentials`）可切到 vaultwarden 后端：`serverUrl/account/password` 三项缺一不可。「Vaultwarden 默认关」的口径是——门面行默认后端 `local`，只配三个连接字段不会切后端，用户层补丁必须显式写 `backend: vaultwarden`（配在 `- id: harness-credentials` / `name: dsh-harness/credentials` 的 `config:` 下）。假 Vaultwarden 复用 `modules/credentials/test/mock-vault.mjs`（前面套一层自签 HTTPS 反向代理），因为后端的 `normalizeServerUrl` 只接受 `https://`；DSH 用 `NODE_EXTRA_CA_CERTS` 信任自签证书（不开 `NODE_TLS_REJECT_UNAUTHORIZED`）。不配时 DSH 的 `authentication-token` 行拿不到凭证，**不会打印带 `?token=` 的地址**（实测如此），凭证库页也只会显示「未配置 / Vaultwarden 后端未启用」。 |
+| 假 Vaultwarden | `mock-vaultwarden.mjs` + `writeProfileConfig()` | 凭证门面行 `harness-credentials`（`dsh-harness/credentials`，模块 `modules/credentials`）切到 vaultwarden 后端：`serverUrl/account/password` 三项缺一不可。「Vaultwarden 默认关」的口径是——门面行默认后端 `local`，只配三个连接字段不会切后端，用户层补丁必须显式写 `backend: vaultwarden`（配在 `- id: harness-credentials` / `name: dsh-harness/credentials` 的 `config:` 下）。假 Vaultwarden 复用 `modules/credentials/test/mock-vault.mjs`（前面套一层自签 HTTPS 反向代理），因为后端的 `normalizeServerUrl` 只接受 `https://`；DSH 用 `NODE_EXTRA_CA_CERTS` 信任自签证书（不开 `NODE_TLS_REJECT_UNAUTHORIZED`）。**K13 整套跑的是一份带 vaultwarden 用户层补丁的装配**（所以凭证库页显示「已连接」）；**不带补丁的默认 `local` 装配**（凭证库页显示「Vaultwarden 后端未启用」、`/state` 的 `backend: 'local'`）由 `tools/harness-manifest/check-isolated.mjs` 端到端覆盖。不配这份补丁 DSH 照样启动、照样打印带 `?token=` 的地址（默认 local 后端也提供 `credentials`）。 |
 | 起 DSH | `start-dsh.mjs` `startDsh()` | `node <dsh>/lib/bin.js web --no-open --host 127.0.0.1 --port 13187 --trusted-host 127.0.0.1:13187`，等它打印 `dsh web: http://127.0.0.1:13187/?token=...`，再确认带令牌请求得到 303。 |
 | 进驾驶舱 | `pages.spec.mjs` `openCockpit()` | 带令牌 `goto` → 关掉 DSH 自带的两层开屏弹窗（预览版说明「继续」、登录提示「关闭」）→ hover 左栏「集合」按钮打开 leftpanel 浮层 → 点 `.lp-fly-item[data-id="cockpit"]` → 等 `.dwc-root`。 |
 | 逐页检查 | `pages.spec.mjs` 每个页面一条测试 | 点该页标签 → 等页面根元素可见并量耗时 → 断言宿主包装 `data-plugin` 对得上 → 断言：无未捕获异常、无不在白名单的控制台 error、无不在白名单的失败请求、无网络层失败请求。 |
@@ -121,6 +122,16 @@ pnpm exec playwright test
 - Playwright 自己的默认输出目录 `packages/dsh-harness/test-results/` 已由包根 `.gitignore` 忽略
   （失败时的 `error-context.md`、收尾的 `.last-run.json`），跑完 `git status --porcelain` 干净。
 - 两种情况下都杀 DSH 与假 Vaultwarden 进程组（`SIGTERM` → 5 秒 → `SIGKILL`），并等端口空出来。
+
+## 与其它脚本的分工（凭证库页）
+
+- **K13（本目录）**：带 `harness-credentials` 的 Vaultwarden 用户层补丁（`backend: vaultwarden` + 三字段）——
+  凭证库页断言「已连接」徽章与连接设置里的假账号/地址；「默认装配自洽」那条断言装配层（bundle patch 里内置
+  `credentials` 行 `disabled: true`、启动日志无 `did not activate`/`has been registered`、registry 行 ACTIVE）。
+- **`tools/harness-manifest/check-isolated.mjs`**：默认装配（**无**用户层补丁、`backend` 默认 `local`）——
+  点开「凭证库」页断言显示「Vaultwarden 后端未启用」（`backendOffTitle`/`backendOffHint`，且没有旧的
+  `unconfiguredHint` 横幅）、带会话 cookie 的 `/api/credentials-vaultwarden/state` 是
+  `{ backend: 'local', state: 'unconfigured', writable: false }`、匿名 401、0 console error。
 
 ## 环境变量
 
