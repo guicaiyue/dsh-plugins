@@ -171,11 +171,25 @@ jobs:
           git fetch --no-tags origin "${{ github.base_ref }}"
           echo "base=$(git merge-base HEAD "origin/${{ github.base_ref }}")" >> "$GITHUB_OUTPUT"
 
-      # PR 只跑受影响的包（由 Nx 的 project graph + inputs 判定）；main 与手动触发跑全部包
-      - name: Verify affected packages (PR)
+      # ── agent 门禁（M1/K7）──────────────────────────────────────────────────
+      # `pnpm agent:verify` 一条命令跑完：workspace-tools 的四道门禁（boundaries / dsh-compat /
+      # selftest / mobile-runtime）+ contract-guard:verify + 基线八包的每包测试数（真解析汇总行，
+      # 与 tools/baseline/verify-baseline.json 比：实际数只许 ≥ 期望值，少了就红）。
+      # PR 只跑 affected 到的基线包；受影响范围为空时跳过 nx-verify，其余门禁照跑。
+      - name: Agent verify (PR, affected)
+        if: github.event_name == 'pull_request'
+        run: pnpm agent:verify --affected --base="${{ steps.base.outputs.base }}" --head="${{ github.sha }}"
+
+      - name: Agent verify (main / manual)
+        if: github.event_name != 'pull_request'
+        run: pnpm agent:verify
+
+      # agent:verify 的 nx 范围是基线八包；其余项目（背包 / 移动端 / 共享件）的 verify 与
+      # 全部 pack-check 仍然走 nx。已跑过的 verify 任务命中 Nx 缓存，不重复耗时。
+      - name: Verify remaining projects and pack-check (PR)
         if: github.event_name == 'pull_request'
         run: pnpm nx affected -t verify pack-check --base="${{ steps.base.outputs.base }}" --head="${{ github.sha }}"
 
-      - name: Verify all packages (main / manual)
+      - name: Verify remaining projects and pack-check (main / manual)
         if: github.event_name != 'pull_request'
         run: pnpm nx run-many -t verify pack-check

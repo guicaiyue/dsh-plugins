@@ -1,0 +1,13 @@
+{
+  "name": "agent",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "M1/K7 的三条 agent 入口命令：context（这段代码的上下文）/ impact（改了会影响谁）/ verify（改完对不对）",
+  "scripts": {
+    "context": "node cli.mjs context",
+    "impact": "node cli.mjs impact",
+    "verify": "node cli.mjs verify",
+    "test": "node --test test/*.test.mjs"
+  }
+}

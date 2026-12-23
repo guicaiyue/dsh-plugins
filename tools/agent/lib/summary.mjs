@@ -1,0 +1,241 @@
+// 解析 `nx run-many -t verify --outputStyle=static` 的输出：每包的测试计数 + 缓存/失败信息。
+//
+// 为什么要真解析：nx 的退出码只说明「进程没崩」，测试被删/被 skip 时退出码仍是 0。
+// 这里按 `> nx run <项目>:<目标>` 分块，累加块内 node --test（ℹ 前缀）、vitest（Tests ... (N)）、
+// jest（Tests: N passed, M total）三种汇总行；解析不到就如实记 0，让基线比对去判。
+const ANSI_PATTERN = /\u001b\[[0-9;]*m/g
+
+function emptyCounts() {
+  return { tests: 0, passed: 0, failed: 0, skipped: 0, todo: 0, cancelled: 0, tasks: [], summaries: 0 }
+}
+
+/**
+ * @param {string} rawOutput
+ * @returns {{
+ *   projects: Record<string, ReturnType<typeof emptyCounts>>,
+ *   announcedProjects: string[],
+ *   cache: { hit: number, total: number } | null,
+ *   cacheReplay: boolean,
+ *   success: boolean,
+ *   failedTasks: string[],
+ * }}
+ */
+export function parseVerifyOutput(rawOutput) {
+  const text = String(rawOutput ?? '').replace(ANSI_PATTERN, '')
+  const lines = text.split(/\r?\n/)
+  const projects = {}
+  const announcedProjects = []
+  let currentProject = null
+  let inAnnouncedList = false
+  let failedTasks = []
+  let readingFailedTasks = false
+
+  const ensure = (name) => {
+    if (!projects[name]) projects[name] = emptyCounts()
+    return projects[name]
+  }
+
+  for (const line of lines) {
+    if (/^NX\s+Running target verify for\s+\d+\s+projects?/.test(line.trim())) {
+      inAnnouncedList = true
+      continue
+    }
+    if (inAnnouncedList) {
+      const announced = /^-\s+(\S+)\s*$/.exec(line)
+      if (announced) {
+        announcedProjects.push(announced[1])
+        continue
+      }
+      if (line.trim() !== '') inAnnouncedList = false
+    }
+
+    const header = /^> nx run ([^:\s]+):(\S+)/.exec(line)
+    if (header) {
+      currentProject = header[1]
+      const entry = ensure(currentProject)
+      entry.tasks.push(header[2])
+      continue
+    }
+
+    if (/^Failed tasks:/.test(line.trim())) {
+      readingFailedTasks = true
+      continue
+    }
+    if (readingFailedTasks) {
+      const failed = /^-\s+(\S+:\S+)/.exec(line.trim())
+      if (failed) failedTasks.push(failed[1])
+      else if (line.trim() !== '') readingFailedTasks = false
+    }
+
+    if (!currentProject) continue
+    const entry = projects[currentProject]
+    const trimmed = line.trim()
+
+    // node --test：ℹ tests 15 / ℹ pass 15 / ℹ fail 0 / ℹ skipped 0 / ℹ todo 0 / ℹ cancelled 0
+    const nodeSummary = /^ℹ\s+(tests|pass|fail|skipped|todo|cancelled)\s+(\d+)\s*$/.exec(trimmed)
+    if (nodeSummary) {
+      const value = Number(nodeSummary[2])
+      switch (nodeSummary[1]) {
+        case 'tests':
+          entry.tests += value
+          entry.summaries += 1
+          break
+        case 'pass':
+          entry.passed += value
+          break
+        case 'fail':
+          entry.failed += value
+          break
+        case 'skipped':
+          entry.skipped += value
+          break
+        case 'todo':
+          entry.todo += value
+          break
+        case 'cancelled':
+          entry.cancelled += value
+          break
+        default:
+          break
+      }
+      continue
+    }
+
+    // vitest：`Tests  217 passed (217)` / `Tests  1 failed | 216 passed (217)` / `Tests  2 skipped (217)`
+    const vitest = /^Tests\s+(.+?)\s+\((\d+)\)\s*$/.exec(trimmed)
+    if (vitest) {
+      const detail = vitest[1]
+      const total = Number(vitest[2])
+      const pick = (label) => {
+        const found = new RegExp(`(\\d+)\\s+${label}`).exec(detail)
+        return found ? Number(found[1]) : 0
+      }
+      entry.tests += total
+      entry.passed += pick('passed')
+      entry.failed += pick('failed')
+      entry.skipped += pick('skipped') + pick('todo')
+      entry.todo += pick('todo')
+      entry.summaries += 1
+      continue
+    }
+
+    // jest：`Tests:       692 passed, 692 total` / `Tests:  1 failed, 691 passed, 692 total`
+    const jest = /^Tests:\s+(.+?),\s+(\d+)\s+total\s*$/.exec(trimmed)
+    if (jest) {
+      const detail = jest[1]
+      const pick = (label) => {
+        const found = new RegExp(`(\\d+)\\s+${label}`).exec(detail)
+        return found ? Number(found[1]) : 0
+      }
+      entry.tests += Number(jest[2])
+      entry.passed += pick('passed')
+      entry.failed += pick('failed')
+      entry.skipped += pick('skipped') + pick('todo')
+      entry.todo += pick('todo')
+      entry.summaries += 1
+      continue
+    }
+  }
+
+  const cacheMatch = /Cache:\s+(\d+)\/(\d+) hit/.exec(text)
+  return {
+    projects,
+    announcedProjects,
+    cache: cacheMatch ? { hit: Number(cacheMatch[1]), total: Number(cacheMatch[2]) } : null,
+    cacheReplay: /existing outputs match the cache/i.test(text),
+    success: /NX\s+Successfully ran target verify/.test(text),
+    failedTasks,
+  }
+}
+
+/**
+ * 把解析结果与 tools/baseline/verify-baseline.json 的期望值比对。
+ *
+ * 规矩（M1-RULES：已有测试数只许 ≥ 基线）：
+ *   - 实际 < 期望 → fail（测试数掉了）
+ *   - 实际 > 期望 → ok，但记一条「基线可更新」提示（基线 JSON 落后于当前实际值时是常态）
+ *   - 实际 = 期望 → ok
+ *   - 期望里没有这个包 → 只报计数，不做棘轮（新增项目还没录基线）
+ */
+export function compareWithBaseline(parsed, baseline, options = {}) {
+  const expectedPerPackage = baseline?.expectedPerPackage ?? {}
+  const scope = options.scope ?? null // 本次真正跑的包；null = 不限制
+  const packages = []
+  const errors = []
+  const baselineUpdateable = []
+  const names = Object.keys(parsed.projects)
+    .filter((name) => !scope || scope.includes(name))
+    .sort()
+
+  for (const name of names) {
+    const counts = parsed.projects[name]
+    const expected = Object.prototype.hasOwnProperty.call(expectedPerPackage, name)
+      ? expectedPerPackage[name]
+      : null
+    const status = counts.failed > 0 || counts.skipped > 0 || counts.todo > 0 || counts.cancelled > 0 ? 'fail' : 'ok'
+    const entry = {
+      name,
+      tests: counts.tests,
+      passed: counts.passed,
+      failed: counts.failed,
+      skipped: counts.skipped,
+      todo: counts.todo,
+      cancelled: counts.cancelled,
+      tasks: counts.tasks,
+      expected,
+      delta: expected === null ? null : counts.tests - expected,
+      status,
+    }
+    packages.push(entry)
+
+    if (counts.failed > 0) {
+      errors.push({ code: 'tests-failed', gate: 'nx-verify', message: `${name}: ${counts.failed} 个测试失败（tests=${counts.tests}）` })
+    }
+    if (counts.skipped > 0) {
+      errors.push({ code: 'tests-skipped', gate: 'nx-verify', message: `${name}: ${counts.skipped} 个测试被 skip（tests=${counts.tests}）` })
+    }
+    if (counts.todo > 0) {
+      errors.push({ code: 'tests-todo', gate: 'nx-verify', message: `${name}: ${counts.todo} 个测试是 todo（tests=${counts.tests}）` })
+    }
+    if (counts.cancelled > 0) {
+      errors.push({ code: 'tests-cancelled', gate: 'nx-verify', message: `${name}: ${counts.cancelled} 个测试被取消（tests=${counts.tests}）` })
+    }
+    if (expected === null) continue
+    if (counts.tests < expected) {
+      errors.push({
+        code: 'baseline-regression',
+        gate: 'nx-verify',
+        message: `${name}: 测试数 ${counts.tests} < 基线期望 ${expected}（少了 ${expected - counts.tests} 个）`,
+      })
+      entry.status = 'fail'
+    } else if (counts.tests > expected) {
+      baselineUpdateable.push({ name, expected, actual: counts.tests })
+    }
+  }
+
+  // 本次该跑却没跑（或没解析出计数）的基线包
+  if (scope) {
+    for (const name of scope) {
+      if (names.includes(name)) continue
+      errors.push({
+        code: 'package-missing',
+        gate: 'nx-verify',
+        message: `${name}: 在期望范围内，但输出里没有它的测试汇总（没跑或没解析到）`,
+      })
+    }
+  }
+
+  const totals = packages.reduce(
+    (acc, pkg) => ({
+      tests: acc.tests + pkg.tests,
+      passed: acc.passed + pkg.passed,
+      failed: acc.failed + pkg.failed,
+      skipped: acc.skipped + pkg.skipped,
+      todo: acc.todo + pkg.todo,
+      cancelled: acc.cancelled + pkg.cancelled,
+    }),
+    { tests: 0, passed: 0, failed: 0, skipped: 0, todo: 0, cancelled: 0 },
+  )
+
+  return { packages, totals, errors, baselineUpdateable }
+}
