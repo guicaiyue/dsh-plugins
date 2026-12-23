@@ -1,0 +1,46 @@
+{
+  "tabs": [
+    "设计系统",
+    "架构建模",
+    "Horon 记忆",
+    "Horon 图谱",
+    "Horon 配置",
+    "Horon 维护",
+    "技能",
+    "技能预设",
+    "插件更新"
+  ],
+  "expectedTabs": [
+    "设计系统",
+    "架构建模",
+    "Horon 记忆",
+    "Horon 图谱",
+    "Horon 配置",
+    "Horon 维护",
+    "技能",
+    "技能预设",
+    "插件更新"
+  ],
+  "nodeCount": 2,
+  "chunks": [
+    "/plugins/@deepseek-ai/dsh-client-ui-react/client.react.js",
+    "/plugins/@deepseek-ai/dsh-client-ui-react/client.react-jsx-runtime.js",
+    "/plugins/@deepseek-ai/dsh-client-ui-react/client.react-dom.js",
+    "/plugins/@deepseek-ai/dsh-client-ui-react/client.react-dom-client.js",
+    "/plugins/@deepseek-ai/dsh-client-ui-react/client.react-virtual.js",
+    "/plugins/@deepseek-ai/dsh-client-ui-react/client.rolldown-runtime.js",
+    "/plugins/dsh-harness/client.DesignSystemPage.js",
+    "/plugins/dsh-harness/client.ConsolePage.js",
+    "/plugins/dsh-harness/client.GraphPage.js",
+    "/plugins/dsh-harness/client.SettingsPage.js",
+    "/plugins/dsh-harness/client.MaintenancePage.js"
+  ],
+  "errors": [],
+  "badResponses": [],
+  "memoryText": "Horon 记忆\n`horon` 工具与生命周期 hooks 直接运行本地 Horon 运行时，不启动常驻服务。\n运行时已就绪：python3\n准备 / 重试运行时",
+  "detailText": "alpha\n关闭\nID\n1\n角色\nplain（记忆）\nTags\nboot\n何时阅读\nwhen alpha\ndegree\n1\n正文大小\n9 B (9 B)\nis_active\n否（0）\nlifespan\npermanent\n读取正文\n通过驾驶舱维护 API 调用 read_concept（仅驾驶舱可用）。",
+  "graphText": "Horon 图谱\n本地 Horon 记忆图谱：圆点是记忆（plain），空心圈是 sensor，菱形是 logic，方块是 guard；亮色/光晕是已激活节点。Tag 源节点作为 hub 连接同 Tag 成员。\n刷新图谱\n搜索\nTag\n全部 Tag\nboot (1)\n角色\n全部角色\nplain（记忆）\nsensor（传感器）\nlogic（逻辑）\nguard（守卫）\n显示 Tag hub 连线\nalpha\nalpha\n关闭\nID\n1\n角色\nplain（记忆）\nTags\nboot\n何时阅读\nwhen alpha\ndegree\n1\n正文大小\n9 B (9 B)\nis_active\n否（0）\nlifespan\npermanent\n读取正文\n通过驾驶舱维护 API 调用 read_concept（仅驾驶舱可用）。\n命令完成（exit 0）\nstdout\nCONCEPT: sample (ID: 1, GUARD, PASS)\nTool Guard: bash\nbody of the concept\n[ YOU MAY ALSO NEED ]\n#1 [2] other\n    ↳ When: suggested when text\n\n2\n节点\n1\n连线\n1\nplain\n0\nsensor\n0\nlogic\n1\nguard\n1\ntags\n0\n已激活",
+  "configText": "Horon 配置\n运行时已就绪：python3\n数据与运行环境\n所有数据（数据库、.env、运行时、tag 插件）都在这一个目录下。留空用默认值，可以写 ~。\n数据目录\n默认：/home/xirizhi/work/tmp/2026-12-23/iso-me2/horon-data\n下载代理\n默认 https://gh-proxy.com，用于下载 uv / Python / 依赖；留空表示直连。\n实际生效: /home/xirizhi/work/tmp/2026-12-23/iso-me2/horon-data/horon.db · /home/xirizhi/work/tmp/2026-12-23/iso-me2/horon-data/.env · /home/xirizhi/work/tmp/2026-12-23/iso-me2/runtime-src\n模型环境变量\n直接使用 Horon 源码的环境变量名；留空就用 Horon 自带默认值。API key 不写进配置，由 DSH 原生 credentials 提供。\nHORON_EMBEDDING_BASE_URL\nHORON_EMBEDDING_MODEL\n换嵌入模型要重建全库向量，否则旧向量与新向量不可比，语义检索会错。\nHORON_EMBEDDING_DIMENSIONS\nHORON_NAMER_BASE_URL\nHORON_NAMER_MODEL\nHORON_JEV_BASE_URL\nHORON_JEV_MODEL\n保存会改写 profile 的 cordis.patch.yml；插件会立即重载。\n保存\n还原\n准备 / 重试运行时",
+  "maintenanceText": "Horon 维护\n维护工具只在驾驶舱里可用，不会注册为对话模型的工具或 skill。\n运行时已就绪：python3\n说明书\n读取当前运行时源码里的 .agents/skills/<name>/SKILL.md。\nhoron-cli\nhoron-circuit\nhoron-plugin\n/home/xirizhi/work/tmp/2026-12-23/iso-me2/runtime-src/.agents/skills/horon-cli/SKILL.md\n---\nname: horon-cli\ndescription: stub manual for tests\n---\n\n# horon-cli\n\nstub content for horon-cli\n\n只读维护命令\n只允许只读维护命令；参数直接传给本地 horon CLI，不经过 shell。\n命令\naudit\ncompile\nsuggest_name\nread_hook\nlist_concepts\nTag（可选）\n留空审计全库；填 Tag 只审计该 Tag 成员。\n概念（可选，空格分隔）\n填了概念时按 --concept 审计这些节点，忽略 Tag。\n将执行: horon audit\n执行\n节点浏览\n只读：按 Tag 列出节点，按名称 / ID / 别名读取节点详情。\nTag 表达式（可选）\n例如 \"TagA & TagB\"；留空列出全库。\n列出节点\n节点（名称 / ID / 别名，空格分隔）\n调用 read_concept 读取节点内容、属性与推荐。\n读取详情\n节点内容编辑（update）\n追加节点内容，或把原文替换为 new（--old/--new）；会直接改写数据库，执行前需要确认。\n目标节点（名称 / 别名 / ID）\n编辑模式\n追加（--append）\n替换 old → new\n追加内容\n追加到节点 content 末尾（空行分隔）；必须是纯文本，不支持文件参数。\n编辑内容\n删除节点 / 部分（delete）\n删除整个节点，或只删除它的某个部分（别名、Tag、书腰、规则、抑制等）；会直接改写数据库，执行前需要确认。\n目标节点（名称 / 别名 / ID）\n删除范围\n整个节点（危险）\n别名（name）\n激活规则（activation-rule）\nTag 关联（tag）\n书腰（when_to_read）\n感知钩子（sensor_hook）\n工具门禁（tool_guard）\n抑制关系（inhibition）\n删除\nTag 管理\n列出已注册 Tag；创建/删除 Tag 会直接写入数据库，执行前需要确认。\n刷新 Tag 列表\n已注册 Tag\n命令完成（exit 0）\nstdout\nTAG: alpha\nplugin 记忆入库\n    ↳ When: plugin hint\n\n创建 Tag（名称必须是已有概念的正式名称）\ncreate_tag 会把该概念注册为 Tag，并自动把它加入该 Tag；别名不能用作 Tag 名。\n创建 Tag\n删除 Tag（危险）\ndelete_tag 只取消 Tag 注册；系统保留 Tag 不能删，仍被其它概念携带的 Tag 也会被拒绝。\n删除 Tag\n推荐边（place / cut）\n维护另一个概念的 [ YOU MAY ALSO NEED ] 推荐列表；会直接修改数据库，执行前需要确认。\n推荐节点 suggested\n要放入列表的概念（名称 / 别名 / ID）。\n列表所属节点 list owner\n被编辑推荐列表的概念。\n名次 rank（1 = 最前）\n超过列表长度的名次会放到最后。\n放置推荐边\n要移除的推荐节点（空格分隔）\n一个或多个概念（名称 / 别名 / ID）。\n列表所属节点 list owner\n被编辑推荐列表的概念。\n同时移除反向推荐边（--both）\n移除推荐边\n电路属性（set）\n修改 role / lifespan / active / on_fire / sensor_hook / tool_guard 等电路属性；会直接改写数据库，执行前需要确认。\n目标节点（名称 / 别名 / ID）\n属性\nrole\nlifespan\nactive\non_fire\nsensor_hook\ntool_guard\n值\nplain\nsensor\nlogic\nguard\nplain / sensor / logic / guard\n设置属性\n最近维护操作\n仅保存在当前页面状态中，刷新或切换标签页即清空；最多保留最近 10 条。\n还没有维护操作。",
+  "historyText": "2026/12/24 02:40:01\n成功\nexit 0\nhoron list_tags"
+}

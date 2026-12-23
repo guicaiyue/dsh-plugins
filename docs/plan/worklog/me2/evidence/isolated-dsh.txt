@@ -1,0 +1,71 @@
+
+== 0. 准备隔离 home 与 Python 桩运行时（root 指向它，python=python3）
+    .. 解释器 —— python3
+   PASS 隔离目录在 os.tmpdir 之外、DSH_HOME 已钉住
+
+== 1. 在隔离 stage 构建 dsh-harness（packages/dsh-harness + modules + libs + 工具）
+    .. stage dist —— client.ArchifyPage.js, client.ConsolePage.js, client.DesignSystemPage.js, client.GraphPage.js, client.MaintenancePage.js, client.PluginUpdaterPage.js, client.SettingsPage.js, client.SkillPresetManagerPage.js, client.SkillsPage.js, client.js
+   PASS stage 产物含 client.ConsolePage.js
+   PASS client.js require.async 引用 ./client.ConsolePage.js
+   PASS stage 产物含 client.GraphPage.js
+   PASS client.js require.async 引用 ./client.GraphPage.js
+   PASS stage 产物含 client.SettingsPage.js
+   PASS client.js require.async 引用 ./client.SettingsPage.js
+   PASS stage 产物含 client.MaintenancePage.js
+   PASS client.js require.async 引用 ./client.MaintenancePage.js
+
+== 2. 只装 dsh-harness（不装旧包 dsh-horon）
+   PASS plugin add dsh-harness 退出码 0
+   PASS profile 依赖里只有 dsh-harness（没有旧包 dsh-horon） —— ["dsh-harness"]
+   PASS profile patch 钉在隔离数据目录
+
+== 3. 起隔离 DSH（端口 13217）
+   PASS DSH 打印带令牌的地址
+   PASS DSH 进程自己的 DSH_HOME 是隔离目录 —— /home/xirizhi/work/tmp/2026-12-23/iso-me2/home
+   PASS 令牌换到浏览器会话 cookie
+
+== A. 装配：memory 行 ACTIVE、只装了 dsh-harness
+    .. 注册表行 —— {"id":"harness-memory","name":"dsh-harness/memory","moduleId":"memory","present":true,"disabled":false,"fiberState":"ACTIVE","active":true}
+   PASS 注册表有行 harness-memory 且 ACTIVE
+   PASS memory 在 activeModules 里 —— ["archify","context-domains","distribution","memory","shell"]
+
+== B. 运行时：status 指向隔离数据目录；prepare 就绪；数据只在 ISO_DATA
+   PASS GET /_dsh/status 200 且 local.dataDir 是隔离目录 —— /home/xirizhi/work/tmp/2026-12-23/iso-me2/horon-data
+   PASS POST /_dsh/prepare 200 且 ready=true —— {"mode":"local","available":true,"ready":true,"sourceReady":true,"pythonReady":true,"state":"ready","step":3,"label":"就绪","startedAt":1798051196971,"managed":fa
+   PASS horon.db 在隔离数据目录下 —— /home/xirizhi/work/tmp/2026-12-23/iso-me2/horon-data/horon.db
+   PASS 数据目录里有 .env 与内置 tag 插件（隔离目录播种）
+   PASS prepare 后 status.local.ready=true
+   PASS GET /_dsh/graph 200 且有 nodes/links —— {"nodes":2,"links":1}
+   PASS maintenance/run list_tags 200 且 stdout 有 TAG —— TAG: alpha | plugin 记忆入库 |     ↳ When: plugin hint | 
+
+== C. 浏览器：驾驶舱四页顺序 + 四页能开能点 + 控制台 0 error / ≥400 响应 0
+    .. 驾驶舱标签页 —— ["设计系统","架构建模","Horon 记忆","Horon 图谱","Horon 配置","Horon 维护","技能","技能预设","插件更新"]
+   PASS 驾驶舱九个标签顺序正确（Horon 四页 20/22/25/30 夹在架构建模 16 与技能 35 之间） —— ["设计系统","架构建模","Horon 记忆","Horon 图谱","Horon 配置","Horon 维护","技能","技能预设","插件更新"]
+   PASS 首屏只加载设计系统页块（Horon 四块尚未请求） —— ["/plugins/@deepseek-ai/dsh-client-ui-react/client.react.js","/plugins/@deepseek-ai/dsh-client-ui-react/client.react-jsx-runtime.js","/plugins/@deepseek-ai/dsh-client-ui-react/client.react-dom.js","/plugins/@deepseek-ai/dsh-client-ui-react/client.react-dom-client.js","/plugins/@deepseek-ai/dsh-client-ui-react/client.react-virtual.js","/plugins/@deepseek-ai/dsh-client-ui-react/client.rolldown-runtime.js","/plugins/dsh-harness/client.DesignSystemPage.js"]
+   PASS 「Horon 记忆」页渲染，K13 选择器命中且带页面标记 —— count=1
+   PASS 记忆页点「准备 / 重试运行时」→ POST /_dsh/prepare 200 —— status=200
+   PASS 记忆页状态条显示「运行时已就绪」 —— Horon 记忆 | `horon` 工具与生命周期 hooks 直接运行本地 Horon 运行时，不启动常驻服务。 | 运行时已就绪：python3 | 准备 / 重试运行时
+   PASS 点开记忆页后请求了 client.ConsolePage.js
+   PASS 图谱页渲染 SVG 且节点来自 /_dsh/graph（≥2） —— nodes=2
+   PASS 点节点打开详情面板 —— alpha | 关闭 | ID | 1 | 角色 | plain（记忆） | Tags | boot | 何时阅读 | when alpha | degree | 1 | 正文大小 | 9 B (9 B) | is_active | 否（0
+   PASS 图谱页「读取正文」→ POST maintenance/run read_concept 200 —— {"command":"read_concept","args":["1"]}
+   PASS 图谱页显示 read_concept 结果（命令完成 + stdout） —— Horon 图谱 | 本地 Horon 记忆图谱：圆点是记忆（plain），空心圈是 sensor，菱形是 logic，方块是 guard；亮色/光晕是已激活节点。Tag 源节点作为 hub 连接同 Tag 成员。 | 刷新图谱 | 搜索 | Tag | 全部 Tag | boot (1) | 角色 | 全部角色 | 
+   PASS 点开图谱页后请求了 client.GraphPage.js
+   PASS 配置页渲染（数据目录 / 实际生效 / 模型环境变量） —— Horon 配置 | 运行时已就绪：python3 | 数据与运行环境 | 所有数据（数据库、.env、运行时、tag 插件）都在这一个目录下。留空用默认值，可以写 ~。 | 数据目录 | 默认：/home/xirizhi/work/tmp/2026-12-23/iso-me2/
+   PASS 配置页数据目录来自隔离 profile（实际生效段有隔离路径） —— /home/xirizhi/work/tmp/2026-12-23/iso-me2/horon-data
+   PASS 配置页点「还原」不报错
+   PASS 点开配置页后请求了 client.SettingsPage.js
+   PASS 维护页自动 list_tags 显示 TAG（horon 宿主联动） —— Horon 维护 | 维护工具只在驾驶舱里可用，不会注册为对话模型的工具或 skill。 | 运行时已就绪：python3 | 说明书 | 读取当前运行时源码里的 .agents/skills/<name>/SKILL.md。 | horon-cli | horon-circuit | horon-plugin | /
+   PASS 维护页九段都在
+   PASS 维护页点「刷新 Tag 列表」→ POST maintenance/run list_tags 200 —— status=200
+   PASS 维护页「最近维护操作」记下一条（horon list_tags） —— 2026/12/24 02:40:01 | 成功 | exit 0 | horon list_tags
+   PASS 点开维护页后请求了 client.MaintenancePage.js
+   PASS 浏览器无 console error / 未捕获异常 —— []
+   PASS 浏览器 ≥400 响应 0 条 —— []
+
+== G. 收尾：端口与进程
+   PASS 端口 13217 已释放（ss -ltn 无 13217）
+   PASS DSH 进程已退出 —— exit=0 signal=null
+
+结果：PASS 48，FAIL 0
+EXIT:0

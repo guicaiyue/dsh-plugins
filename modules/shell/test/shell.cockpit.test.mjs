@@ -119,6 +119,19 @@ function expectedKeys(payload) {
   return pages.sort((a, b) => a.order - b.order || a.label.localeCompare(b.label)).map((page) => page.key)
 }
 
+/** 期望的页面标签（en 下内核文案表有词条取 en 标题；没有的退回 module.json 的 label）。 */
+function expectedLabelsFor(payload, lang) {
+  const active = new Set(payload.activeModules)
+  const pages = []
+  for (const module of payload.modules) {
+    if (!active.has(module.id)) continue
+    for (const page of module.pages) pages.push(page)
+  }
+  return pages
+    .sort((a, b) => a.order - b.order || a.label.localeCompare(b.label))
+    .map((page) => KERNEL_MESSAGES[`page.${page.key}.title`]?.[lang] ?? page.label)
+}
+
 function findAll(node, predicate, out = []) {
   if (node === null || node === undefined || typeof node !== 'object') return out
   if (predicate(node)) out.push(node)
@@ -584,7 +597,13 @@ test('构建产物：标签栏来自模块清单（不是旧包的字符串插�
   assert.deepEqual(tabs.map((tab) => tab.props.key), expectedKeys(registryPayload()))
   assert.equal(tabs[0].props['aria-selected'], 'true', '默认选中第一页（设计系统）')
   assert.equal(tabs[0].children.join(''), '设计系统')
-  assert.ok(tabs.some((tab) => tab.children.join('') === 'Memory'), 'memory 模块的页面也在标签栏上')
+  // K6 占位页「Memory」已被四个 Horon 页面替换（ME2）：按本测试自己的注册表载荷推导，
+  // 断言「至少有一个非 design-system 的模块页面也在标签栏上」，不写死任何标签。
+  const expectedAll = expectedKeys(registryPayload())
+  assert.ok(
+    tabs.some((tab) => tab.props.key !== 'design-system' && expectedAll.includes(tab.props.key)),
+    '至少有一个非 design-system 的模块页面也在标签栏上',
+  )
 
   // 同一份清单重复读注册表不通知订阅者（内容去重）
   let notified = 0
@@ -662,10 +681,16 @@ test('构建产物：关掉模块行后它的标签消失（含根行关掉 → 
   const keys = tabsOf(bundle.render(() => null)).map((tab) => tab.props.key)
   assert.deepEqual(keys, expectedKeys(withoutShell))
   assert.ok(!keys.includes('design-system'), 'shell 行的设计系统页随行消失')
+  // 入口按 MODULES 顺序登记页面；驾驶舱显示时才按 order 排。多页模块（memory 四页 20/22/25/30）
+  // 让「入口登记顺序」不再等于「标签栏显示顺序」（单页占位时代只是巧合），所以这里比集合：
+  // 上方 `keys` 已断言标签栏显示顺序按 order；这里断言入口登记的 key 集合与期望一致。
+  const entryKeys = plain(
+    bundle.entries.filter((entry) => entry.options.name === PAGE_SLOT).map((entry) => entry.options.key),
+  )
   assert.deepEqual(
-    plain(bundle.entries.filter((entry) => entry.options.name === PAGE_SLOT).map((entry) => entry.options.key)),
-    expectedKeys(withoutShell),
-    '入口也不再登记它的页面',
+    entryKeys.slice().sort(),
+    expectedKeys(withoutShell).slice().sort(),
+    '入口登记的页面集合与期望一致（顺序由标签栏按 order 排）',
   )
 
   // 根行关掉：模块仍算活跃，但根行自己不活跃 → 页面一律不显示
@@ -730,13 +755,22 @@ test('构建产物：locale 生效（中文 / 英文）；模块页标签走 loc
   assert.equal(findAll(enTree, (node) => node.props?.className === 'dwc-title')[0].children.join(''), COCKPIT_MESSAGES.title.en)
   const enSidebar = en.entries.find((entry) => entry.options.name === 'sidebar.panellist' && entry.options.id === PANEL_ID)
   assert.equal(enSidebar.options.label(), COCKPIT_MESSAGES.nav.en)
-  // SH4：模块页面的标签由入口按 locale 取（内核文案表 `page.<key>.title`），en 下是
-  // 「Design system」；内核表里没有的页面（Memory 示例页）退回 module.json 的 label。
+  // SH4：模块页面的标签由入口按 locale 取（内核文案表 `page.<key>.title`）。
+  // K6 占位页「Memory」已被四个 Horon 页面替换（ME2），现在所有真实模块页在内核文案表里都有词条：
+  // en 期望值按「内核表有词条取 en，没有的退回 module.json 的 label」从载荷推导，不写死标签。
   const zhTabs = tabsOf(zhTree).map((tab) => tab.children.join(''))
   const enTabs = tabsOf(enTree).map((tab) => tab.children.join(''))
   assert.ok(zhTabs.includes(KERNEL_MESSAGES['page.design-system.title'].zh), 'zh 下是内核文案表的中文标签')
   assert.ok(enTabs.includes(KERNEL_MESSAGES['page.design-system.title'].en), 'en 下标签走 locale（不写死中文）')
-  assert.ok(enTabs.includes('Memory'), '内核表没有的页退回 module.json 的 label')
+  assert.deepEqual(
+    enTabs,
+    expectedLabelsFor(registryPayload(), 'en'),
+    'en 下所有模块页标签走内核文案表（内核表没有的页退回 module.json 的 label）',
+  )
+  assert.ok(
+    enTabs.every((label) => typeof label === 'string' && label.length > 0),
+    'en 下每个模块页都有非空 label',
+  )
 })
 
 test('构建产物：storage 不可用时照常渲染、点标签不抛（隐私模式）', async () => {
