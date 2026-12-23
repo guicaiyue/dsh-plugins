@@ -1,0 +1,37 @@
+✔ 浏览器端只有一个入口模块：client.js 是唯一不带 chunk 的产物 (1.424006ms)
+✔ 每个页面各占一个按需块，入口用 require.async 引用且不含页面专有内容 (1.780348ms)
+✖ 产物没有打进第二份 React，React 从宿主模块表 require (1.748614ms)
+✔ 合法清单：按目录名排序、字段归一化 (2.058312ms)
+✔ 校验：id 与目录不一致、重复 key、缺文件、重名组件都报出来 (0.995084ms)
+✔ 校验：空 hostRows、重复 subpath / 行 id、越界路径、未知字段 (0.440586ms)
+✔ 生成：patch 有根行 + 模块行（行名统一 dsh-harness/<subpath>），exports/files 正确 (2.02837ms)
+✔ --check：没生成时报缺失；生成后通过；改了清单不重生成必须失败并指出文件 (2.441429ms)
+✔ --check 能抓到 package.json 被手改 exports (0.665886ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 8
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 91.377838
+
+✖ failing tests:
+
+test at tools/harness-manifest/test/bundle.test.mjs:76:1
+✖ 产物没有打进第二份 React，React 从宿主模块表 require (1.748614ms)
+  AssertionError [ERR_ASSERTION]: client.messages.js 应该从宿主模块表取 React（"react" 或 "react/jsx-runtime"）
+      at TestContext.<anonymous> (file:///home/xirizhi/work/tmp/2026-12-23/chk-ds1/copy-locale/tools/harness-manifest/test/bundle.test.mjs:86:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
