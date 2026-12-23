@@ -10,3 +10,6 @@
     - id: harness-shell
       name: dsh-harness/shell
       config: {}
+    - id: harness-leftpanel
+      name: dsh-harness/leftpanel
+      config: {}
