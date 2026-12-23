@@ -1,5 +1,10 @@
 # SH3 · 外壳 · 左侧面板
 
+> **2026-12-23 19:05 拆包**：SH3 原任务上下文耗尽（`wp/sh3` 上留了 WIP 提交 `63946a1`）。拆成两包：
+> **SH3a（宿主）**：`modules/shell/src/host/leftpanel*.ts` 的 `/api/left-panel/state` 路由、`$DSH_HOME/left-panel.json` 原子读写、数据兼容、并发写串行化（bug②）、宿主侧测试。
+> **SH3b（浏览器）**：1660 行 `client/client.js` 拆成 `modules/shell/src/client/leftpanel/**`、收纳/隐藏/排序、两个存储键兼容、集合模式清理（bug①）、DOM 测试。
+> 两份共用的数据形状与接口约定以 SH3a 的 RESULT 为准；SH3b 在 SH3a 合入后开工。
+
 工作树 `~/work/worktrees/dsh-plugins/sh3`，分支 `wp/sh3`，基于 `refactor/harness`。先读 `M2-RULES.md`。要起 DSH 时端口 **13194**、隔离目录 `/home/xirizhi/work/tmp/2026-12-23/iso-sh3/home`，脚本开头无条件 export 并拒绝非隔离。
 
 ## 为什么干
