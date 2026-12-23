@@ -19,6 +19,12 @@ preview.html
 # Nx 本地缓存
 .nx/
 
+# 基线录制的原始日志（*.log 已忽略，这里显式写出路径，便于一眼确认）
+tools/baseline/verify-run.log
+
+# GitNexus 本地索引（每台机器各自生成，不入库）
+.gitnexus/
+
 # 宿主包根的原生产物（本机编过原生助手后会被 git add 带进来）
 /packages/dsh-mobile-plugin/native/
 # tailcat-host 的 Go 构建产物与打包产物

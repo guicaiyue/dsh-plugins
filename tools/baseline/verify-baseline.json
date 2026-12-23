@@ -1,0 +1,93 @@
+{
+  "recordedAt": "2026-12-23T03:10:15.637Z",
+  "worktree": "/home/xirizhi/work/worktrees/dsh-plugins/k1",
+  "node": "v26.13.1",
+  "commands": {
+    "reset": "pnpm -s nx reset",
+    "verify": "pnpm -s nx run-many -t verify -p dsh-cockpit,dsh-leftpanel,dsh-design-system,dsh-context-domains,dsh-horon,dsh-plugin-updater,dsh-credentials-vaultwarden,dsh-archify-projects --outputStyle=static"
+  },
+  "verifyExitCode": 0,
+  "logFile": "tools/baseline/verify-run.log",
+  "packages": [
+    {
+      "name": "dsh-cockpit",
+      "tests": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "dsh-leftpanel",
+      "tests": 49,
+      "passed": 49,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "dsh-design-system",
+      "tests": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "dsh-context-domains",
+      "tests": 39,
+      "passed": 39,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "dsh-horon",
+      "tests": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "dsh-plugin-updater",
+      "tests": 14,
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "dsh-credentials-vaultwarden",
+      "tests": 110,
+      "passed": 110,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "dsh-archify-projects",
+      "tests": 216,
+      "passed": 216,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "totals": {
+    "tests": 438,
+    "passed": 438,
+    "failed": 0,
+    "skipped": 0
+  },
+  "expectedBaseline": {
+    "tests": 438,
+    "passed": 438,
+    "failed": 0,
+    "skipped": 0
+  },
+  "expectedPerPackage": {
+    "dsh-cockpit": 4,
+    "dsh-leftpanel": 49,
+    "dsh-design-system": 6,
+    "dsh-context-domains": 39,
+    "dsh-horon": 0,
+    "dsh-plugin-updater": 14,
+    "dsh-credentials-vaultwarden": 110,
+    "dsh-archify-projects": 216
+  },
+  "matchesBaseline": true,
+  "mismatches": []
+}

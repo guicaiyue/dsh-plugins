@@ -22,6 +22,7 @@
     ],
     "workspaceBoundaries": [
       "{workspaceRoot}/eslint.config.mjs",
+      "{workspaceRoot}/tools/eslint.types.config.mjs",
       "{workspaceRoot}/tsconfig.base.json",
       "{workspaceRoot}/tools/eslint.boundaries.config.mjs",
       "{workspaceRoot}/tools/check-workspace-protocol.mjs",
@@ -43,7 +44,8 @@
       "dependsOn": [
         "workspace-tools:boundaries",
         "workspace-tools:dsh-compat",
-        "workspace-tools:mobile-runtime"
+        "workspace-tools:mobile-runtime",
+        "workspace-tools:selftest"
       ]
     },
     "build": {

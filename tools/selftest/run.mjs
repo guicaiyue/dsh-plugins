@@ -1,0 +1,190 @@
+#!/usr/bin/env node
+// tools/selftest —— M1/K1 新配置的自检入口。
+//
+// 每组都真的调用对应工具（tsc / eslint / ast-grep / playwright / ts-morph），
+// 好样例必须通过、坏样例必须报错，不做文本 grep 式假自检。
+//
+// 用法：pnpm -s nx run workspace-tools:selftest
+// 或直接：node tools/selftest/run.mjs
+import { spawnSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { chromium } from 'playwright'
+import { Project, ts } from 'ts-morph'
+
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+const binDir = path.join(rootDir, 'node_modules', '.bin')
+
+class SelftestError extends Error {}
+
+function assert(condition, message) {
+  if (!condition) throw new SelftestError(message)
+}
+
+function run(bin, args, { allowFailure = false } = {}) {
+  const binPath = path.join(binDir, bin)
+  assert(existsSync(binPath), `找不到可执行文件：${binPath}`)
+  const result = spawnSync(binPath, args, {
+    cwd: rootDir,
+    encoding: 'utf8',
+    env: process.env,
+  })
+  if (result.error) throw new SelftestError(`${bin} 启动失败：${result.error.message}`)
+  const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
+  if (!allowFailure && result.status !== 0) {
+    throw new SelftestError(`${bin} ${args.join(' ')} 退出码 ${result.status}\n${output}`)
+  }
+  return { status: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '', output }
+}
+
+const fixture = (...parts) => path.join(rootDir, 'tools', 'selftest', 'fixtures', ...parts)
+
+const groups = [
+  {
+    name: '1. tsconfig 预设（tsconfig.harness.json）',
+    async run() {
+      const goodConfig = fixture('tsconfig-good', 'tsconfig.json')
+      const badConfig = fixture('tsconfig-bad', 'tsconfig.json')
+
+      const good = run('tsc', ['-p', goodConfig])
+      assert(good.status === 0, `好样例应当通过，实际退出码 ${good.status}`)
+
+      const bad = run('tsc', ['-p', badConfig], { allowFailure: true })
+      assert(bad.status !== 0, '坏样例应当报错，实际通过')
+      for (const code of ['TS1484', 'TS2322', 'TS2375']) {
+        assert(
+          bad.output.includes(code),
+          `坏样例输出缺少 ${code}（noUncheckedIndexedAccess / exactOptionalPropertyTypes / verbatimModuleSyntax 未生效）`,
+        )
+      }
+      return `好样例 exit=0；坏样例 exit=${bad.status} 且报出 TS1484 / TS2322 / TS2375`
+    },
+  },
+  {
+    name: '2. 类型感知 ESLint（tools/eslint.types.config.mjs）',
+    async run() {
+      const config = path.join('tools', 'eslint.types.config.mjs')
+      const clean = run('eslint', [
+        '--no-ignore',
+        '--config',
+        config,
+        fixture('eslint', 'clean.ts'),
+      ])
+      assert(clean.status === 0, `干净样例应当通过，实际退出码 ${clean.status}`)
+
+      const bad = run(
+        'eslint',
+        ['--no-ignore', '--config', config, fixture('eslint', 'floating.ts')],
+        { allowFailure: true },
+      )
+      assert(bad.status !== 0, '坏样例应当报错，实际通过')
+      for (const rule of [
+        '@typescript-eslint/no-floating-promises',
+        '@typescript-eslint/await-thenable',
+        '@typescript-eslint/no-misused-promises',
+      ]) {
+        assert(bad.output.includes(rule), `坏样例输出缺少规则 ${rule}`)
+      }
+      return `干净样例 exit=0；坏样例 exit=${bad.status} 且报出三条类型感知规则`
+    },
+  },
+  {
+    name: '3. ast-grep（no-console-log 规则）',
+    async run() {
+      const rule = fixture('ast-grep', 'rule.yml')
+
+      const bad = run(
+        'ast-grep',
+        ['scan', '--rule', rule, '--json=compact', fixture('ast-grep', 'bad.ts')],
+        { allowFailure: true },
+      )
+      const badMatches = JSON.parse(bad.stdout.trim())
+      assert(Array.isArray(badMatches), '坏样例输出不是 JSON 数组')
+      assert(badMatches.length === 1, `坏样例应命中 1 处，实际 ${badMatches.length} 处`)
+      assert(
+        badMatches[0].ruleId === 'no-console-log',
+        `命中的规则 id 不对：${String(badMatches[0].ruleId)}`,
+      )
+
+      const good = run(
+        'ast-grep',
+        ['scan', '--rule', rule, '--json=compact', fixture('ast-grep', 'good.ts')],
+        { allowFailure: true },
+      )
+      const goodMatches = JSON.parse(good.stdout.trim())
+      assert(Array.isArray(goodMatches), '好样例输出不是 JSON 数组')
+      assert(goodMatches.length === 0, `好样例不应命中，实际 ${goodMatches.length} 处`)
+      return `坏样例命中 1 处（ruleId=no-console-log）；好样例 0 命中`
+    },
+  },
+  {
+    name: '4. Playwright（无头 Chrome 打开本地 file:// 页面）',
+    async run() {
+      const pagePath = fixture('playwright', 'page.html')
+      const browser = await chromium.launch({ channel: 'chrome', headless: true })
+      try {
+        const page = await browser.newPage()
+        await page.goto(pathToFileURL(pagePath).href)
+        const title = await page.title()
+        assert(title === 'selftest-ok', `页面标题应为 selftest-ok，实际 ${JSON.stringify(title)}`)
+        const heading = await page.locator('#heading').textContent()
+        assert(
+          heading === 'Playwright selftest',
+          `#heading 文本不对：${JSON.stringify(heading)}`,
+        )
+        return `标题=${JSON.stringify(title)}，#heading=${JSON.stringify(heading)}`
+      } finally {
+        await browser.close()
+      }
+    },
+  },
+  {
+    name: '5. ts-morph（读取仓库真实源文件的函数符号）',
+    async run() {
+      const target = path.join(
+        rootDir,
+        'packages',
+        'dsh-archify-projects',
+        'src',
+        'shared',
+        'model-key.ts',
+      )
+      assert(existsSync(target), `目标源文件不存在：${target}`)
+      const project = new Project({ skipAddingFilesFromTsConfig: true })
+      const sourceFile = project.addSourceFileAtPath(target)
+      const functionNames = sourceFile.getFunctions().map((fn) => fn.getName())
+      assert(functionNames.length > 0, '没有从真实源文件里读出任何函数名')
+      assert(
+        functionNames.includes('modelKey'),
+        `应读出 modelKey，实际 ${JSON.stringify(functionNames)}`,
+      )
+      return `ts-morph 自带 TypeScript ${ts.version}；函数名 ${JSON.stringify(functionNames)}`
+    },
+  },
+]
+
+async function main() {
+  const failures = []
+  for (const group of groups) {
+    const startedAt = Date.now()
+    try {
+      const detail = await group.run()
+      console.log(`[PASS] ${group.name} (${Date.now() - startedAt}ms)`)
+      console.log(`       ${detail}`)
+    } catch (error) {
+      failures.push(group.name)
+      console.error(`[FAIL] ${group.name} (${Date.now() - startedAt}ms)`)
+      console.error(
+        `       ${error instanceof SelftestError ? error.message : (error?.stack ?? String(error))}`,
+      )
+    }
+  }
+  if (failures.length > 0) {
+    console.error(`\nselftest 失败 ${failures.length}/${groups.length} 组：${failures.join('；')}`)
+    process.exit(1)
+  }
+  console.log(`\nselftest 全部通过：${groups.length}/${groups.length} 组`)
+}
+
+await main()
