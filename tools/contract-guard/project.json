@@ -1,0 +1,26 @@
+{
+  "name": "contract-guard",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "tools/contract-guard",
+  "tags": ["type:tool", "stack:javascript"],
+  "targets": {
+    "verify": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/contract-guard/check.mjs && node tools/contract-guard/report.mjs --check",
+        "cwd": "{workspaceRoot}"
+      },
+      "dependsOn": [],
+      "cache": false
+    },
+    "report": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/contract-guard/report.mjs",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": false
+    }
+  }
+}
