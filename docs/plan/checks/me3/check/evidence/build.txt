@@ -1,0 +1,60 @@
+ℹ tsdown v0.23.10 powered by rolldown v1.5.0
+ℹ config file: /home/xirizhi/work/tmp/2026-12-23/chk-me3/repo/packages/dsh-harness/tsdown.host.config.mjs 
+ℹ entry: src/index.ts, ../../modules/archify/src/host/index.ts, ../../modules/context-domains/src/host/index.ts, ../../modules/distribution/src/host/index.ts, ../../modules/memory/src/host/index.ts, ../../modules/shell/src/host/index.ts, ../../modules/shell/src/host/leftpanel.ts
+ℹ target: es2022
+ℹ tsconfig: tsconfig.json
+ℹ Build start
+ℹ lib/modules/archify/archify.js                131.62 kB │ gzip: 40.99 kB
+ℹ lib/modules/memory/memory.js                  109.23 kB │ gzip: 33.91 kB
+ℹ lib/modules/context-domains/context.js         72.84 kB │ gzip: 23.32 kB
+ℹ lib/modules/distribution/distribution.js       34.67 kB │ gzip: 11.00 kB
+ℹ lib/index.js                                   12.21 kB │ gzip:  4.50 kB
+ℹ lib/modules/shell/leftpanel.js                 10.10 kB │ gzip:  4.60 kB
+ℹ lib/modules/shell/shell.js                      6.25 kB │ gzip:  3.02 kB
+ℹ lib/modules/archify/archify.js.map            271.57 kB │ gzip: 75.68 kB
+ℹ lib/modules/memory/memory.js.map              218.26 kB │ gzip: 61.15 kB
+ℹ lib/modules/context-domains/context.js.map    148.79 kB │ gzip: 42.55 kB
+ℹ lib/modules/distribution/distribution.js.map   66.45 kB │ gzip: 18.93 kB
+ℹ lib/chunks/http-auth-4eb144e4.js.map           30.45 kB │ gzip:  9.91 kB
+ℹ lib/index.js.map                               20.96 kB │ gzip:  6.89 kB
+ℹ lib/modules/shell/leftpanel.js.map             18.17 kB │ gzip:  7.10 kB
+ℹ lib/chunks/atomic-json-fdfa5156.js.map         12.04 kB │ gzip:  4.57 kB
+ℹ lib/modules/shell/shell.js.map                 10.83 kB │ gzip:  4.46 kB
+ℹ lib/chunks/http-auth-4eb144e4.js                9.17 kB │ gzip:  3.38 kB
+ℹ lib/chunks/atomic-json-fdfa5156.js              5.49 kB │ gzip:  2.58 kB
+ℹ lib/chunks/src-df631c1e.js                      0.05 kB │ gzip:  0.06 kB
+ℹ 19 files, total: 1.19 MB
+✔ Build complete in 88ms
+ℹ tsdown v0.23.10 powered by rolldown v1.5.0
+ℹ config file: /home/xirizhi/work/tmp/2026-12-23/chk-me3/repo/packages/dsh-harness/tsdown.client.config.mjs 
+ℹ entry: src/client/entry.tsx
+ℹ target: es2022
+ℹ tsconfig: tsconfig.json
+ℹ Build start
+ℹ dist/client.js                             277.27 kB │ gzip:  81.54 kB
+ℹ dist/client.DesignSystemPage.js.map        802.05 kB │ gzip:  51.73 kB
+ℹ dist/client.js.map                         698.28 kB │ gzip: 139.67 kB
+ℹ dist/client.ArchifyPage.js.map             259.03 kB │ gzip:  38.99 kB
+ℹ dist/client.DesignSystemPage.js            214.32 kB │ gzip:  29.35 kB
+ℹ dist/client.MaintenancePage.js.map         156.34 kB │ gzip:  23.20 kB
+ℹ dist/client.GraphPage.js.map               119.81 kB │ gzip:  20.49 kB
+ℹ dist/client.SkillsPage.js.map              105.75 kB │ gzip:  17.13 kB
+ℹ dist/client.PluginUpdaterPage.js.map        88.40 kB │ gzip:  18.13 kB
+ℹ dist/client.ArchifyPage.js                  71.90 kB │ gzip:  15.58 kB
+ℹ dist/client.DissectionPage.js.map           61.94 kB │ gzip:  11.71 kB
+ℹ dist/client.SkillPresetManagerPage.js.map   52.94 kB │ gzip:   8.92 kB
+ℹ dist/client.MaintenancePage.js              51.92 kB │ gzip:  11.80 kB
+ℹ dist/client.GraphPage.js                    34.78 kB │ gzip:   9.72 kB
+ℹ dist/client.PluginUpdaterPage.js            32.30 kB │ gzip:   9.90 kB
+ℹ dist/client.SkillsPage.js                   32.01 kB │ gzip:   7.93 kB
+ℹ dist/client.ReviewPage.js.map               27.99 kB │ gzip:   6.01 kB
+ℹ dist/client.SettingsPage.js.map             23.70 kB │ gzip:   4.40 kB
+ℹ dist/client.DissectionPage.js               20.72 kB │ gzip:   6.15 kB
+ℹ dist/client.SkillPresetManagerPage.js       16.86 kB │ gzip:   4.59 kB
+ℹ dist/client.ReviewPage.js                    9.74 kB │ gzip:   3.37 kB
+ℹ dist/client.ConsolePage.js.map               8.20 kB │ gzip:   2.62 kB
+ℹ dist/client.SettingsPage.js                  7.82 kB │ gzip:   2.52 kB
+ℹ dist/client.ConsolePage.js                   3.30 kB │ gzip:   1.69 kB
+ℹ 24 files, total: 3.18 MB
+✔ Build complete in 126ms
+harness build ok: lib/index.js + 6 个模块行入口；dist 入口 client.js + 块 client.ArchifyPage.js, client.ConsolePage.js, client.DesignSystemPage.js, client.DissectionPage.js, client.GraphPage.js, client.MaintenancePage.js, client.PluginUpdaterPage.js, client.ReviewPage.js, client.SettingsPage.js, client.SkillPresetManagerPage.js, client.SkillsPage.js；页面 11 个，require.async 11 处

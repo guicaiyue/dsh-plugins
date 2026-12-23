@@ -1,0 +1,68 @@
+
+== 0. 隔离 home / 桩运行时 / 端口
+  PASS 隔离 DSH_HOME / HOME 在 chk-me3/iso 下且子进程复核一致 —— DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/chk-me3/iso/home HOME=/home/xirizhi/work/tmp/2026-12-23/chk-me3/iso/home-user
+  PASS Python 桩运行时已就位（backend/web_api.py + db.py）
+
+== 1. 隔离 stage 构建 dsh-harness（从工作树拷，工作树不写）
+  PASS stage 产物含两页块 —— client.ArchifyPage.js,client.ConsolePage.js,client.DesignSystemPage.js,client.DissectionPage.js,client.GraphPage.js,client.MaintenancePage.js,client.PluginUpdaterPage.js,client.ReviewPage.js,client.SettingsPage.js,client.SkillPresetManagerPage.js,client.SkillsPage.js,client.js
+  PASS client.js 对两块都是 require.async
+
+== 2. 只装 dsh-harness；harness-memory 行指到隔离数据目录
+  PASS profile 依赖只有 dsh-harness（没有旧包 dsh-horon） —— ["dsh-harness"]
+  PASS profile patch 钉在隔离数据目录
+  PASS horon.db 启动前不存在（空库场景）
+
+== 3. 起隔离 DSH（端口 13227）
+  PASS DSH 打印带令牌的地址
+  PASS DSH 进程自己的 DSH_HOME 是隔离目录 —— /home/xirizhi/work/tmp/2026-12-23/chk-me3/iso/home
+  PASS DSH 进程自己的 HOME 是隔离目录 —— /home/xirizhi/work/tmp/2026-12-23/chk-me3/iso/home-user
+  PASS 令牌换到浏览器会话 cookie
+
+== A. 装配：只装 harness；memory 行 ACTIVE
+  PASS 注册表行 harness-memory 是 ACTIVE —— {"id":"harness-memory","name":"dsh-harness/memory","moduleId":"memory","present":true,"disabled":false,"fiberState":"ACTIVE","active":true}
+  PASS memory 在 activeModules 里 —— ["archify","context-domains","distribution","memory","shell"]
+
+== B. 空库：/dsh-horon/api/* 与旧控制台一致（404 记忆库文件不存在。）
+  PASS POST /dsh-horon/_dsh/prepare 200（桩运行时就绪） —— status=200
+  PASS horon.db 仍未创建
+  PASS 空库 GET /api/reviews → 404 detail=记忆库文件不存在。 —— {"detail":"记忆库文件不存在。"}
+  PASS 空库 GET /api/sessions → 404 detail=记忆库文件不存在。 —— {"detail":"记忆库文件不存在。"}
+  PASS 未知旧控制台接口 GET /api/nope → 404 not found —— {"detail":"not found"}
+
+== C. 浏览器：标签顺序 / 按需块 / 空库降级 / 补库后交互 / 控制台干净
+  PASS 只装 dsh-harness 时 11 个标签顺序正确（审核 31 / 解剖 32 在维护 30 后、技能 35 前） —— ["设计系统","架构建模","Horon 记忆","Horon 图谱","Horon 配置","Horon 维护","审核","解剖","技能","技能预设","插件更新"]
+    .. 12 页基线里的「凭证库」来自旧包 dsh-credentials-vaultwarden（CR2 才进模块）；只装 dsh-harness 时没有这一页 —— K13 装两个包才凑满 12 页
+  PASS 首屏只加载设计系统块（两页块尚未请求） —— ["/plugins/@deepseek-ai/dsh-client-ui-react/client.react.js","/plugins/@deepseek-ai/dsh-client-ui-react/client.react-jsx-runtime.js","/plugins/@deepseek-ai/dsh-client-ui-react/client.react-dom.js","/plugins/@deepseek-ai/dsh-client-ui-react/client.react-dom-client.js","/plugins/@deepseek-ai/dsh-client-ui-react/client.react-virtual.js","/plugins/@deepseek-ai/dsh-client-ui-react/client.rolldown-runtime.js","/plugins/dsh-harness/client.DesignSystemPage.js"]
+  PASS 审核页渲染（K13 选择器命中）并显示空库降级「读取失败：记忆库文件不存在。」
+  PASS 点审核页后请求了 client.ReviewPage.js
+  PASS 点审核页时还没请求 client.DissectionPage.js
+  PASS 解剖页会话列表失败退回「离线（devonly）」 —— devonly
+  PASS 空库搜索显示「搜索失败：记忆库文件不存在。」
+  PASS 空库按 ID 解剖显示「读取失败：记忆库文件不存在。」
+  PASS 点解剖页后请求了 client.DissectionPage.js
+  PASS 空库 4 条 404 都是 /dsh-horon/api/* 的预期响应 —— ["404 /dsh-horon/api/reviews","404 /dsh-horon/api/sessions","404 /dsh-horon/api/concepts/search?q=alpha","404 /dsh-horon/api/neighborhood/1?session_id=devonly"]
+  PASS 未捕获异常 0 —— []
+  PASS console error 只有空库 4 条 404 资源日志 —— ["Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server responded with a status of 404 (Not Found)"]
+  PASS 补库后审核页列出待审快照（#1 / 待审修改（1）） —— 审核 | 待审修改（1） | 刷新 | 审计 | #1 | 同意 | 回滚
+  PASS 点「同意」→ 备注「已完成」（桩 approve 无 message）
+  PASS 同意请求是 POST /dsh-horon/api/reviews/1/approve
+  PASS 点「审计」→ POST /dsh-horon/api/audit 200，report 显示在页面上
+  PASS 补库后会话下拉选中 session-stub
+  PASS 搜索「alpha」→ 搜索结果出现
+  PASS 点搜索结果 → 详情标题 #1（桩 focal 无 name）
+  PASS neighborhood 请求带 session_id=session-stub
+  PASS 详情显示关系占位与体积 0 B —— 解剖 | 搜索概念 | 会话 | session-stub | 概念 ID（按 ID 解剖） | 解剖 | ← 图谱 | #1 | 知识 | 熄灭 | （无正文） | 体积 | 0 B | 关系 |  | 这个节点还没有电路邻居或阅读路径。
+  PASS 按 ID 解剖「2」→ 标题 #2
+  PASS 「← 图谱」回到选择态（提示文案回来）
+  PASS 补库后没有新增 >=400 响应（仍只有空库 4 条 404） —— ["404 /dsh-horon/api/reviews","404 /dsh-horon/api/sessions","404 /dsh-horon/api/concepts/search?q=alpha","404 /dsh-horon/api/neighborhood/1?session_id=devonly"]
+  PASS 补库后未捕获异常仍为 0 —— []
+  PASS 补库后 console error 仍只有空库 4 条资源日志 —— 4
+
+== F. 数据落点与收尾
+  PASS horon.db 落在隔离 dataDir
+  PASS 隔离 HOME 下没有 ~/.horon（默认家目录没被写）
+  PASS 隔离 DSH_HOME 下没有 .horon
+  PASS 端口 13227 已释放（ss -ltn 无 13227）
+  PASS DSH 进程已退出 —— exit=0 signal=null
+
+iso-check: 49 PASS / 0 FAIL
