@@ -1,7 +1,9 @@
 {
   "extends": "../../tsconfig.harness.json",
   "compilerOptions": {
-    "types": []
+    "types": [],
+    "jsx": "preserve"
   },
+  "files": ["fixtures/dsh-compat/bad.tsx"],
   "include": ["**/*.ts"]
 }

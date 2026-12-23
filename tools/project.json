@@ -44,6 +44,7 @@
         "{workspaceRoot}/tools/check-dsh-compat.mjs",
         "{workspaceRoot}/tools/rules/sgconfig.yml",
         "{workspaceRoot}/tools/rules/dsh-compat/**",
+        "{workspaceRoot}/packages/dsh-archify-projects/lib/**",
         "{workspaceRoot}/package.json"
       ],
       "cache": true
@@ -59,7 +60,15 @@
         "{workspaceRoot}/tools/depcruise.config.mjs",
         "{workspaceRoot}/apps/**/*.{js,mjs,cjs,jsx,ts,tsx}",
         "!{workspaceRoot}/apps/mobile/android/**",
-        "!{workspaceRoot}/apps/mobile/ios/**"
+        "!{workspaceRoot}/apps/mobile/ios/**",
+        "{workspaceRoot}/modules/**/*.{js,mjs,cjs,jsx,ts,tsx}",
+        "!{workspaceRoot}/modules/**/node_modules/**",
+        "!{workspaceRoot}/modules/**/dist/**",
+        "!{workspaceRoot}/modules/**/coverage/**",
+        "{workspaceRoot}/libs/**/*.{js,mjs,cjs,jsx,ts,tsx}",
+        "!{workspaceRoot}/libs/**/node_modules/**",
+        "!{workspaceRoot}/libs/**/dist/**",
+        "!{workspaceRoot}/libs/**/coverage/**"
       ],
       "cache": true
     },
@@ -78,6 +87,8 @@
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/pnpm-lock.yaml",
         "{workspaceRoot}/tools/rules/**",
+        "{workspaceRoot}/tools/depcruise.config.mjs",
+        "{workspaceRoot}/packages/dsh-mobile-plugin/lib/shell/**",
         "{workspaceRoot}/packages/dsh-archify-projects/src/shared/model-key.ts"
       ],
       "cache": true

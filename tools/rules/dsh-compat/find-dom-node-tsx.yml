@@ -1,5 +1,6 @@
 # DSH 兼容检查（ast-grep）· find-dom-node · Tsx
 # 由 tools/check-dsh-compat.mjs 调用；注释和字符串字面量不会被匹配。
+# 可选链：$OBJ?.method(...)（可选链接收者）与 method?.(...)（可选调用）都要命中。
 id: dsh-compat/find-dom-node-tsx
 language: Tsx
 severity: error
@@ -23,4 +24,8 @@ ignores:
 rule:
   any:
     - pattern: "findDOMNode($$$ARGS)"
+    - pattern: "findDOMNode?.($$$ARGS)"
     - pattern: "$OBJ.findDOMNode($$$ARGS)"
+    - pattern: "$OBJ.findDOMNode?.($$$ARGS)"
+    - pattern: "$OBJ?.findDOMNode($$$ARGS)"
+    - pattern: "$OBJ?.findDOMNode?.($$$ARGS)"
