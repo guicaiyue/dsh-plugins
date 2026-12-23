@@ -7,7 +7,7 @@
  *   2. 记录允许的失败请求白名单（见 DEFAULT_ALLOWED_FAILURES）。
  *
  * 页面 key 与 K10 的对外标识契约（tools/contract-guard/identifiers.json，
- * 10 条 `cockpit.page.*`）一致；顺序来自各登记里的 `order` 选项。
+ * 12 条 `cockpit.page.*`）一致；顺序来自各登记里的 `order` 选项。
  * 标签是 zh 文案，随 DSH 默认语言；语言变了 baseline 对比会红（这是有意的）。
  */
 

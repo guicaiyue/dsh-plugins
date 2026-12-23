@@ -33,18 +33,18 @@ pnpm exec playwright test
 | harness 构建副本 | `start-dsh.mjs` `buildHarnessStage()` | `dsh-harness` 的 `lib/` 与 `dist/` 是 `.gitignore` 产物，checkout 里没有。把 `packages/dsh-harness` + `modules/` + `libs/` + `tools/harness-manifest/` + 根 `tsconfig*.json` 拷到 `iso-k13/stage/harness-root/`、`node_modules` 链回工作树，在副本里跑 `tools/harness-manifest/build.mjs`，再把**副本** link 进 profile。**工作树一个字节都不写。** |
 | 装现役装配 | `start-dsh.mjs` `installPackages()` | 逐个 `node <dsh>/lib/bin.js plugin --profile web add <包目录>`（`dsh-harness` 先装）；装完核对 `profiles/web/package.json` 的 `dsh.profile.bundles` 包含全部三个包名、`link:` 目标都存在。 |
 | 假 Vaultwarden | `mock-vaultwarden.mjs` + `writeProfileConfig()` | `credentials-vaultwarden` 这个 bundle 会停用内置 `credentials` 并换成 Vaultwarden provider；不配 `serverUrl/account/password` 时 DSH 的 `authentication-token` 行拿不到凭证，**不会打印带 `?token=` 的地址**（实测如此）。所以起一个本机假 Vaultwarden（复用该包 `test/mock-vault.mjs`，前面套一层自签 HTTPS 反向代理），把配置写进隔离 profile 的用户层 `cordis.patch.yml`；DSH 用 `NODE_EXTRA_CA_CERTS` 信任自签证书（不开 `NODE_TLS_REJECT_UNAUTHORIZED`）。 |
-| 关掉 memory 空壳行 | `writeProfileConfig()` | `modules/memory` 是 M1 装配空壳，它登记页面 `harness-memory`（order 91，标签「Memory」）。K13 的 10 页基线冻结（key 顺序标签不许变），所以同一份用户层补丁里写 `- id: harness-memory` / `disabled: true` 把它在隔离 profile 里关掉（用户层配置，不改代码与模块清单；记忆模块真迁入、主会话重录基线时再去掉）。 |
+| 关掉 memory 空壳行 | `writeProfileConfig()` | `modules/memory` 是 M1 装配空壳，它登记页面 `harness-memory`（order 91，标签「Memory」）。K13 的 12 页基线冻结（key 顺序标签不许变），所以同一份用户层补丁里写 `- id: harness-memory` / `disabled: true` 把它在隔离 profile 里关掉（用户层配置，不改代码与模块清单；记忆模块真迁入、主会话重录基线时再去掉）。 |
 | 起 DSH | `start-dsh.mjs` `startDsh()` | `node <dsh>/lib/bin.js web --no-open --host 127.0.0.1 --port 13187 --trusted-host 127.0.0.1:13187`，等它打印 `dsh web: http://127.0.0.1:13187/?token=...`，再确认带令牌请求得到 303。 |
 | 进驾驶舱 | `pages.spec.mjs` `openCockpit()` | 带令牌 `goto` → 关掉 DSH 自带的两层开屏弹窗（预览版说明「继续」、登录提示「关闭」）→ hover 左栏「集合」按钮打开 leftpanel 浮层 → 点 `.lp-fly-item[data-id="cockpit"]` → 等 `.dwc-root`。 |
 | 逐页检查 | `pages.spec.mjs` 每个页面一条测试 | 点该页标签 → 等页面根元素可见并量耗时 → 断言宿主包装 `data-plugin` 对得上 → 断言：无未捕获异常、无不在白名单的控制台 error、无不在白名单的失败请求、无网络层失败请求。 |
 
 ## 文件
 
-- `pages.spec.mjs` — 13 条测试：1 条「page-catalog 与 baseline 一致」（双源防漂移）+ 1 条「驾驶舱标签与
+- `pages.spec.mjs` — 15 条测试：1 条「page-catalog 与 baseline 一致」（双源防漂移）+ 1 条「驾驶舱标签与
   baseline 一致（顺序 / key / 标签）」+ 10 条「页面可打开：<标签>（<key>）」+ 1 条汇总。
 - `start-dsh.mjs` — 启动脚本（也被 spec import）。可单独跑：`node packages/dsh-harness/tests/pages/start-dsh.mjs`（起好后 Ctrl+C 清理；`--keep` 保留隔离目录）。
 - `mock-vaultwarden.mjs` — 本机假 Vaultwarden（HTTPS 包装）。
-- `page-catalog.mjs` — 10 个页面的 key / 标签 / 选择器（首次录 baseline 时用来把标签对上 key）与允许失败白名单。
+- `page-catalog.mjs` — 12 个页面的 key / 标签 / 选择器（首次录 baseline 时用来把标签对上 key）与允许失败白名单。
 - `baseline.json` — 录好的基线：页面 key、顺序、标签、宿主插件、关键选择器，以及允许的 404/500 白名单。
 
 ## baseline.json
@@ -88,7 +88,7 @@ pnpm exec playwright test
 
 ## 白名单（allowedFailures）
 
-只有两条，都是因为**工作树里没有 `horon-src/`**（它是发布生成物，见 `packages/dsh-horon/README.md`）：
+共四条，都是因为**工作树里没有 `horon-src/`**（它是发布生成物，见 `packages/dsh-horon/README.md`）：
 
 | 方法 | 请求 | 状态 | 来源 |
 | --- | --- | --- | --- |
@@ -98,7 +98,7 @@ pnpm exec playwright test
 匹配是 **method + URL 路径（含 query）+ 状态码** 三者一起比：同路径的 `POST 404` 不会被 `GET 404`
 放行。浏览器给失败请求打的 `Failed to load resource: ... 503/404` console error 不带 method，
 所以按「已放行的失败请求」逐条配发额度——同路径同状态码只能抵掉同样多的资源错误，多出来的算红。
-其余任何 console error / 4xx / 5xx / 网络层失败 / 未捕获异常都算红。白名单两处必须一致
+其余任何 console error / 4xx / 5xx / 网络层失败 / 未捕获异常都算红。白名单两处（`page-catalog.mjs` 与 `baseline.json`）必须一致
 （`baseline.json` 的 `allowedFailures` 与 `page-catalog.mjs` 的 `DEFAULT_ALLOWED_FAILURES`，
 含 `why`；目录一致性测试会拦漂移）。
 
@@ -143,6 +143,6 @@ pnpm exec playwright test
    （`iso-k13/failed.flag`）和逐页结果（`iso-k13/artifacts/results/`）放在隔离目录，跨 worker 保留；
    失败后 DSH 会重新起一遍（多数 ~10 秒）。
 5. **horon 页面在无 `horon-src/` 的 checkout 里只显示降级状态**：测试验证的是「页面照常渲染 + 只有
-   那两条白名单失败」。带 `horon-src` 的发布形态没有在这里测。
-6. **只测驾驶舱页面**：DSH Settings 里的设置页、会话面板等不在本测试范围（K10 的 10 个
+   那几条白名单失败」。带 `horon-src` 的发布形态没有在这里测。
+6. **只测驾驶舱页面**：DSH Settings 里的设置页、会话面板等不在本测试范围（K10 的 12 个
    `cockpit.page.*` key 全部覆盖）。
