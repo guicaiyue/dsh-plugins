@@ -2,7 +2,7 @@
   "$schema": "../../tools/harness-manifest/module.schema.json",
   "id": "context-domains",
   "name": "ContextDomains",
-  "description": "环境调控模块（旧包 dsh-context-domains 的宿主半边）：skill 目录与级别、用户 skill 目录搬运、插件启停、预设级 skill 软隐藏、技能预设与会话选择、压缩阈值计数器；路由前缀 /context-domains/api，数据目录 $DSH_HOME/context-domains/。",
+  "description": "环境调控模块（旧包 dsh-context-domains）：skill 目录与级别、用户 skill 目录搬运、插件启停、预设级 skill 软隐藏、技能预设与会话选择、压缩阈值计数器；页面 key context-domains（标签「技能」，order 35）与 context-domains-presets（标签「技能预设」，order 36）；会话插槽 conversation.hero.options（id context-domains.skill-preset，order 20）与 conversation.session.header.utilities（id context-domains.skill-dock，order -20）；路由前缀 /context-domains/api，数据目录 $DSH_HOME/context-domains/。",
   "hostRows": [
     {
       "subpath": "context",
@@ -11,5 +11,26 @@
       "config": {}
     }
   ],
-  "pages": []
+  "pages": [
+    {
+      "key": "context-domains",
+      "label": "技能",
+      "order": 35,
+      "component": "src/client/SkillsPage.tsx",
+      "export": "SkillsPage"
+    },
+    {
+      "key": "context-domains-presets",
+      "label": "技能预设",
+      "order": 36,
+      "component": "src/client/SkillPresetManagerPage.tsx",
+      "export": "SkillPresetManagerPage"
+    }
+  ],
+  "client": {
+    "slot": "cockpit.page",
+    "inject": [
+      "slots"
+    ]
+  }
 }

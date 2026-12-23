@@ -3,7 +3,8 @@
 //
 // 这一份是 CT1（宿主侧）的模块契约：模块清单、装配产物、以及三处跨进程冻结标识
 // （路由前缀 /context-domains/api、数据目录 $DSH_HOME/context-domains/、
-// 行 id harness-context + 行名 dsh-harness/context）。页面 key 由 CT2 加，这里不断言。
+// 行 id harness-context + 行名 dsh-harness/context）。两个页面 key / 标签 / order 是 CT2 加的
+// 冻结面（旧包 `cockpit.page` 槽的同值），也在这里断。
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -34,7 +35,7 @@ function sourceFiles(dir = path.join(moduleDir, 'src')) {
 
 const manifest = readJson(`modules/${MODULE_ID}/module.json`)
 
-test('module.json：一行宿主 harness-context（dsh-harness/context），CT1 期间没有页面', () => {
+test('module.json：一行宿主 harness-context（dsh-harness/context）+ 两个驾驶舱页面（CT2）', () => {
   assert.equal(manifest.id, MODULE_ID, '模块 id 必须等于目录名')
   assert.equal(manifest.hostRows.length, 1, '宿主侧只有一行（旧包就是一个可单独开关的插件）')
   const row = manifest.hostRows[0]
@@ -45,7 +46,21 @@ test('module.json：一行宿主 harness-context（dsh-harness/context），CT1 
     fs.existsSync(path.join(moduleDir, row.entry ?? 'src/host/index.ts')),
     `宿主入口不存在：${row.entry}`,
   )
-  assert.deepEqual(manifest.pages, [], 'CT1 只做宿主：页面（context-domains / context-domains-presets）由 CT2 加')
+  // 两个页面：key / 标签 / order 对旧包 `cockpit.page` 槽冻结（K13 / K10 认这套）。
+  assert.deepEqual(
+    manifest.pages.map((page) => [page.key, page.label, page.order, page.export]),
+    [
+      ['context-domains', '技能', 35, 'SkillsPage'],
+      ['context-domains-presets', '技能预设', 36, 'SkillPresetManagerPage'],
+    ],
+    '页面 key / 标签 / order 必须与旧包一致（context-domains 35 技能、context-domains-presets 36 技能预设）',
+  )
+  for (const page of manifest.pages) {
+    assert.ok(fs.existsSync(path.join(moduleDir, page.component)), `页面组件不存在：${page.component}`)
+  }
+  // 清单说页面在 `cockpit.page`（keyed 插槽）里；客户端入口的 inject 只需要 slots（两处会话插槽）。
+  assert.equal(manifest.client?.slot, 'cockpit.page')
+  assert.deepEqual(manifest.client?.inject, ['slots'])
 })
 
 test('装配产物：cordis.patch.yml / modules.ts / exports 都带这一行（清单改了要重生成）', () => {

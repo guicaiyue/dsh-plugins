@@ -30,12 +30,12 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 141,
+    "total": 145,
     "counts": {
       "service": 55,
       "inject": 34,
       "event": 17,
-      "slot": 26,
+      "slot": 30,
       "page": 9
     }
   },
@@ -797,6 +797,18 @@
     {
       "kind": "slot",
       "name": "conversation.hero.options",
+      "file": "modules/context-domains/src/client/install.ts",
+      "line": 63
+    },
+    {
+      "kind": "slot",
+      "name": "conversation.hero.options",
+      "file": "modules/context-domains/src/client/install.ts",
+      "line": 65
+    },
+    {
+      "kind": "slot",
+      "name": "conversation.hero.options",
       "file": "packages/dsh-context-domains/client.js",
       "line": 1790
     },
@@ -805,6 +817,18 @@
       "name": "conversation.hero.options",
       "file": "packages/dsh-context-domains/client.js",
       "line": 1793
+    },
+    {
+      "kind": "slot",
+      "name": "conversation.session.header.utilities",
+      "file": "modules/context-domains/src/client/install.ts",
+      "line": 76
+    },
+    {
+      "kind": "slot",
+      "name": "conversation.session.header.utilities",
+      "file": "modules/context-domains/src/client/install.ts",
+      "line": 78
     },
     {
       "kind": "slot",
