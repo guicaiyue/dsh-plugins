@@ -2,7 +2,7 @@
 
 ## 阻塞项
 
-无。没有新增依赖、没有改根配置；测试只用 Node 内置模块与包内已有代码，外部进程用本地 Python fixture（配置 `python` 后不进入 uv 下载分支）。
+无。没有新增依赖、没有改根配置；测试只用 Node 内置模块与包内已有代码，外部进程用本地 Python fixture 与假 uv（managed 分支走假 uv 的本地失败路径，不进入 `downloadUv`、不联网）。
 
 ## 发现但没动手（按 M1-RULES 只记录）
 

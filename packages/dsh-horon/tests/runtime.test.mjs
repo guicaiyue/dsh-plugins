@@ -1,7 +1,7 @@
 // Runtime preparation boundaries: the plugin's own routes/tool/hooks stay real; Python is a
 // configured interpreter we can point at a fixture (or at a missing path) to see the "runtime not
-// found" errors and the fail-open degradation. No uv download and no network are ever attempted:
-// every config here sets an explicit `python`, so the managed-uv branch is never taken.
+// found" errors and the fail-open degradation. The managed-uv branch is exercised with a fake
+// `uv` executable that fails locally, so no uv download and no network are ever attempted.
 import assert from 'node:assert'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -227,6 +227,83 @@ test('a missing interpreter degrades tool, routes and hooks with readable errors
     .map((block) => block?.text ?? '')
     .join('\n')
   assert.match(texts, /运行时提醒与拦截暂时不可用/, 'the model is told the guard chain is down')
+})
+
+test('a managed runtime with a failing uv reports the failure and degrades without network', async () => {
+  const source = await makeRuntimeSource()
+  const dataDir = await tempDir('dsh-horon-uv-')
+  const binDir = path.join(dataDir, 'runtime', 'local', 'bin')
+  fs.mkdirSync(binDir, { recursive: true })
+  const fakeUv = path.join(binDir, process.platform === 'win32' ? 'uv.exe' : 'uv')
+  const marker = path.join(dataDir, 'uv-called.txt')
+  // `findUv` picks this executable before PATH or the download path; it fails locally and leaves
+  // a marker so the test can prove which branch ran.
+  fs.writeFileSync(
+    fakeUv,
+    `#!/bin/sh\necho STUB_UV_FAIL >&2\nprintf '%s\\n' "$@" > '${marker}'\nexit 2\n`,
+    { mode: 0o755 },
+  )
+  // No `python`: localSettings treats the runtime as uv-managed.
+  const plugin = await makePlugin({
+    source,
+    python: undefined,
+    dataDir,
+    wait: false,
+    hooks: false,
+    project: false,
+    skills: false,
+  })
+  assert.equal(plugin.settings.managed, true)
+  const { localStatus } = await loadLocal()
+  const deadline = Date.now() + 10_000
+  let status = localStatus(plugin.settings)
+  while (status.state !== 'failed' && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    status = localStatus(plugin.settings)
+  }
+  assert.equal(status.state, 'failed', `expected the uv failure to settle, got ${JSON.stringify(status)}`)
+  assert.equal(status.available, true)
+  assert.equal(status.managed, true)
+  assert.equal(status.ready, false)
+  assert.match(status.error, /STUB_UV_FAIL|exited with code 2/)
+  assert.ok(fs.existsSync(marker), 'the local fake uv ran instead of the download path')
+  const uvArgs = fs.readFileSync(marker, 'utf8').trim().split('\n')
+  assert.equal(uvArgs[0], 'venv', 'uv was asked to create the venv')
+  assert.ok(uvArgs.includes('--managed-python'))
+  assert.ok(!fs.existsSync(plugin.settings.venvPython), 'no venv was created')
+  assert.ok(!fs.existsSync(plugin.settings.envFile), 'the env sync step is not reached')
+
+  const statusRoute = await call(plugin, 'GET', `${API}/status`)
+  assert.equal(statusRoute.status, 200)
+  const statusBody = JSON.parse(statusRoute.text)
+  assert.equal(statusBody.local.state, 'failed')
+  assert.equal(statusBody.local.ready, false)
+  assert.equal(statusBody.local.available, true)
+  assert.equal(statusBody.local.managed, true)
+  assert.match(statusBody.local.error, /STUB_UV_FAIL|exited with code 2/)
+
+  const maintenance = await call(plugin, 'POST', `${API}/maintenance/run`, { command: 'audit', args: [] })
+  assert.equal(maintenance.status, 503)
+  const maintenanceBody = JSON.parse(maintenance.text)
+  assert.match(maintenanceBody.error, /Horon 运行时初始化失败/)
+  assert.match(maintenanceBody.error, /STUB_UV_FAIL|exited with code 2/)
+  assert.equal(maintenanceBody.local.state, 'failed')
+
+  const graph = await call(plugin, 'GET', `${API}/graph`)
+  assert.equal(graph.status, 503)
+  assert.match(JSON.parse(graph.text).error, /Horon 运行时初始化失败/)
+
+  const sessions = await call(plugin, 'GET', '/dsh-horon/api/sessions')
+  assert.equal(sessions.status, 503)
+  assert.deepEqual(JSON.parse(sessions.text), { detail: 'Horon runtime is not ready' })
+
+  const tool = plugin.tools.get('horon')
+  const out = await tool.execute(
+    { args: ['login'] },
+    { agent: { id: 'r-uv', session: { header: { cwd: process.cwd() } } } },
+  )
+  assert.equal(typeof out, 'string')
+  assert.match(out, /Horon 运行时初始化失败/)
 })
 
 async function call(plugin, method, url, body) {

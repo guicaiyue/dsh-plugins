@@ -37,6 +37,7 @@ after(async () => {
 const routes = [
   ['GET', `${API}/status`],
   ['GET', `${API}/config`],
+  ['POST', `${API}/config`],
   ['GET', `${API}/graph`],
   ['POST', `${API}/prepare`],
   ['POST', `${API}/maintenance/run`],
@@ -44,9 +45,26 @@ const routes = [
   ['GET', CONSOLE],
   ['GET', `${CONSOLE}/`],
   ['GET', `${CONSOLE}/app.js`],
+  ['GET', `${CONSOLE}/app.css`],
+  ['GET', `${CONSOLE}/favicon.svg`],
   ['GET', `${CONSOLE}/api/sessions`],
+  ['GET', `${CONSOLE}/api/graph`],
+  ['GET', `${CONSOLE}/api/concepts/search?q=x`],
+  ['GET', `${CONSOLE}/api/concepts/1`],
+  ['GET', `${CONSOLE}/api/neighborhood/1`],
+  ['GET', `${CONSOLE}/api/reviews`],
+  ['POST', `${CONSOLE}/api/reviews/1/approve`],
+  ['POST', `${CONSOLE}/api/reviews/1/rollback`],
   ['POST', `${CONSOLE}/api/audit`],
 ]
+
+test('the plugin registers one prefix route at /dsh-horon', () => {
+  assert.equal(plugin.routes.length, 1)
+  assert.equal(plugin.routes[0].kind, 'prefix')
+  assert.equal(plugin.routes[0].path, CONSOLE)
+  assert.equal(plugin.routes[0].path, '/dsh-horon')
+  assert.equal(typeof plugin.routes[0].handler, 'function')
+})
 
 test('anonymous requests get 401 when no requestRejection hook is installed', async (t) => {
   assert.equal(plugin.ctx.connection.requestRejection, undefined)

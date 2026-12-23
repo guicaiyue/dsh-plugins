@@ -61,7 +61,13 @@ test('a plugin without dataDir writes only under the temp home', async () => {
   assert.equal(plugin.local.envFile, path.join(expected, '.env'))
   assert.ok(fs.existsSync(path.join(expected, '.env')), 'runtime env file is created inside the temp home')
   assert.ok(fs.existsSync(path.join(expected, 'tag_plugins', '记忆入库.py')), 'tag plugin is seeded inside the temp home')
-  assert.ok(!fs.existsSync(path.join(REAL_HOME, '.horon', 'horon.db')), 'the real ~/.horon did not receive a database')
+  // Assert on the resolved paths only: whether the operator's real ~/.horon already contains a
+  // database (or anything else) is host state and must not decide this test.
+  assert.ok(plugin.local.dbFile.startsWith(`${expected}${path.sep}`), 'the database path is inside the temp home')
+  assert.ok(plugin.local.envFile.startsWith(`${expected}${path.sep}`), 'the env path is inside the temp home')
+  assert.notEqual(plugin.local.dbFile, path.join(REAL_HOME, '.horon', 'horon.db'))
+  assert.ok(!plugin.local.dbFile.startsWith(`${REAL_HOME}${path.sep}`), 'the database path is not under the real HOME')
+  assert.ok(!plugin.local.envFile.startsWith(`${REAL_HOME}${path.sep}`), 'the env path is not under the real HOME')
 })
 
 test('temp directories are created under os.tmpdir()', async () => {

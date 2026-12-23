@@ -32,6 +32,39 @@ function run(cmd, args, opts = {}) {
   return r.stdout
 }
 
+// `node --test` exits 0 for a suite that is entirely skipped or runs zero tests, so the exit
+// code alone cannot gate behaviour tests. Read the spec reporter summary and insist on
+// tests > 0, fail == 0, skipped == 0, cancelled == 0 and todo == 0.
+function requireBehaviourTestSummary(output) {
+  const plain = output.replace(/\u001b\[[0-9;]*m/g, '')
+  const read = (label) => {
+    const match = new RegExp(`^\\u2139\\s+${label}\\s+(\\d+)\\s*$`, 'm').exec(plain)
+    return match === null ? undefined : Number(match[1])
+  }
+  const summary = {
+    tests: read('tests'),
+    fail: read('fail'),
+    skipped: read('skipped'),
+    cancelled: read('cancelled'),
+    todo: read('todo'),
+  }
+  const problems = []
+  if (summary.tests === undefined) problems.push('summary line "tests" is missing')
+  else if (summary.tests <= 0) problems.push(`tests must be > 0 (got ${summary.tests})`)
+  if (summary.fail === undefined) problems.push('summary line "fail" is missing')
+  else if (summary.fail !== 0) problems.push(`fail must be 0 (got ${summary.fail})`)
+  if (summary.skipped === undefined) problems.push('summary line "skipped" is missing')
+  else if (summary.skipped !== 0) problems.push(`skipped must be 0 (got ${summary.skipped})`)
+  if (summary.cancelled === undefined) problems.push('summary line "cancelled" is missing')
+  else if (summary.cancelled !== 0) problems.push(`cancelled must be 0 (got ${summary.cancelled})`)
+  if (summary.todo === undefined) problems.push('summary line "todo" is missing')
+  else if (summary.todo !== 0) problems.push(`todo must be 0 (got ${summary.todo})`)
+  if (problems.length > 0) {
+    fail(`behaviour tests did not pass the summary gate: ${problems.join('; ')}`)
+  }
+  console.log(`behaviour tests ok: tests ${summary.tests}, fail ${summary.fail}, skipped ${summary.skipped}`)
+}
+
 for (const file of [
   'index.js',
   'harness.js',
@@ -137,8 +170,11 @@ try {
 run(process.execPath, ['test/host-smoke.mjs'])
 
 // Host behaviour suite (node:test): HTTP routes, the horon tool, runtime boundaries and
-// data-directory isolation. Its summary (tests/pass/fail/skipped) is printed on success.
-process.stdout.write(run(process.execPath, ['--test', '--test-reporter=spec', 'tests']))
+// data-directory isolation. The summary is printed and then checked: a green exit code from
+// node --test is not enough (all-skipped and zero-test suites also exit 0).
+const behaviourTests = run(process.execPath, ['--test', '--test-reporter=spec', 'tests'])
+process.stdout.write(behaviourTests)
+requireBehaviourTestSummary(behaviourTests)
 
 const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 const packOut = run(npmCommand, ['pack', '--dry-run', '--json'])
