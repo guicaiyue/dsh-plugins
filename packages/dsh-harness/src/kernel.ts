@@ -130,7 +130,9 @@ export function createKernel(ctx: KernelCtxLike): HarnessKernel {
 
     const activeRowNames = rows.filter((row) => row.active).map((row) => row.name)
     const activeSet = new Set(activeRowNames)
-    const activeModules = MODULES.filter((module) => module.rowNames.every((name) => activeSet.has(name))).map(
+    // 模块只要**至少一行**活跃就算活跃（与 libs/kernel 的 getActiveModules 口径一致）：
+    // 外壳模块有 shell 与 leftpanel 两行，关掉左侧面板那行不该让设计系统页跟着消失。
+    const activeModules = MODULES.filter((module) => module.rowNames.some((name) => activeSet.has(name))).map(
       (module) => module.id,
     )
     const missingRowNames = rows.filter((row) => !row.present).map((row) => row.name)

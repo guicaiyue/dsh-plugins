@@ -121,7 +121,7 @@ test('行状态：全部活跃 → 生成表里的行与模块都在；路由响
   assert.equal(shellRow.active, true)
 })
 
-test('关掉 shell 行：activeModules 只剩其它模块；根行与其它行照常', () => {
+test('关掉 shell 行（左侧面板那行仍活跃）：shell 模块仍算活跃；根行与其它行照常', () => {
   const entries = [
     ROOT,
     ...HOST_ROWS.map((row) =>
@@ -129,10 +129,8 @@ test('关掉 shell 行：activeModules 只剩其它模块；根行与其它行�
     ),
   ]
   const { registry } = readRegistry(entries)
-  assert.deepEqual(
-    registry.activeModules,
-    MODULES.filter((module) => module.id !== 'shell').map((module) => module.id),
-  )
+  // 口径与 libs/kernel 一致：模块只要至少一行活跃就算活跃（外壳有两行：shell + leftpanel）。
+  assert.deepEqual(registry.activeModules, MODULES.map((module) => module.id))
   assert.deepEqual(
     [...registry.activeRowNames].sort(),
     [ROOT_NAME, ...ROW_NAMES.filter((rowName) => rowName !== SHELL_ROW.rowName)].sort(),
@@ -142,6 +140,21 @@ test('关掉 shell 行：activeModules 只剩其它模块；根行与其它行�
   assert.equal(shellRow.disabled, true)
   assert.equal(shellRow.active, false)
   assert.equal(shellRow.fiberState, 'DISPOSED')
+})
+
+test('关掉 shell 模块的两行：模块才从 activeModules 消失（单行模块同理）', () => {
+  const shellRows = new Set(HOST_ROWS.filter((row) => row.moduleId === 'shell').map((row) => row.rowId))
+  const entries = [
+    ROOT,
+    ...HOST_ROWS.map((row) =>
+      shellRows.has(row.rowId) ? rowEntry(row, { disabled: true, fiber: { state: 4 } }) : rowEntry(row),
+    ),
+  ]
+  const { registry } = readRegistry(entries)
+  assert.deepEqual(
+    registry.activeModules,
+    MODULES.filter((module) => module.id !== 'shell').map((module) => module.id),
+  )
 })
 
 test('关掉根行：模块行的 activeModules 照常，但 kernel 自检报根行不在活跃行里', () => {

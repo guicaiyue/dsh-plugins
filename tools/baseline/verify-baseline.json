@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-23T11:40:50.648Z",
+  "recordedAt": "2026-12-23T12:35:02.526Z",
   "worktree": "/home/xirizhi/work/worktrees/dsh-plugins/lead",
   "node": "v26.13.1",
   "commands": {
@@ -75,8 +75,8 @@
     },
     {
       "name": "dsh-harness",
-      "tests": 16,
-      "passed": 16,
+      "tests": 17,
+      "passed": 17,
       "failed": 0,
       "skipped": 0
     },
@@ -96,14 +96,14 @@
     }
   ],
   "totals": {
-    "tests": 1136,
-    "passed": 1136,
+    "tests": 1137,
+    "passed": 1137,
     "failed": 0,
     "skipped": 0
   },
   "expectedBaseline": {
-    "tests": 1136,
-    "passed": 1136,
+    "tests": 1137,
+    "passed": 1137,
     "failed": 0,
     "skipped": 0
   },
@@ -117,7 +117,7 @@
     "dsh-credentials-vaultwarden": 110,
     "dsh-archify-projects": 217,
     "kernel": 104,
-    "dsh-harness": 16,
+    "dsh-harness": 17,
     "ui": 13,
     "mod-shell": 101
   },

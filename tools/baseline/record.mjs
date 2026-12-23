@@ -48,6 +48,7 @@ const PACKAGES = [
 // SH1（M2 首包）：libs/ui 13 + modules/shell 15 纳入，总计 1050。
 // SH3a（左侧面板宿主）：mod-shell 15→32，总计 1067。
 // SH2（驾驶舱）+ SH3（左侧面板完整）：mod-shell 32→101，总计 1136。
+// 修 activeModules 语义（模块至少一行活跃即活跃）+1 条测试：dsh-harness 17，总计 1137。
 const EXPECTED = {
   'dsh-cockpit': 15,
   'dsh-leftpanel': 69,
@@ -58,11 +59,11 @@ const EXPECTED = {
   'dsh-credentials-vaultwarden': 110,
   'dsh-archify-projects': 217,
   kernel: 104,
-  'dsh-harness': 16,
+  'dsh-harness': 17,
   ui: 13,
   'mod-shell': 101,
 }
-const EXPECTED_TOTALS = { tests: 1136, passed: 1136, failed: 0, skipped: 0 }
+const EXPECTED_TOTALS = { tests: 1137, passed: 1137, failed: 0, skipped: 0 }
 
 const RESET_COMMAND = 'pnpm -s nx reset'
 const VERIFY_COMMAND = `pnpm -s nx run-many -t verify -p ${PACKAGES.join(',')} --outputStyle=static`
