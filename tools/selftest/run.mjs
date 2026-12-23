@@ -103,32 +103,63 @@ const groups = [
     },
   },
   {
-    name: '3. ast-grep（no-console-log 规则）',
+    name: '3. ast-grep（真实 DSH 兼容规则，tools/rules/）',
     async run() {
-      const rule = fixture('ast-grep', 'rule.yml')
+      const config = path.join(rootDir, 'tools', 'rules', 'sgconfig.yml')
+      const scan = (file) => {
+        const result = run(
+          'ast-grep',
+          ['scan', '--config', config, '--json=compact', '--include-metadata', file],
+          { allowFailure: true },
+        )
+        const matches = JSON.parse(result.stdout.trim())
+        assert(Array.isArray(matches), `ast-grep 输出不是 JSON 数组：${file}`)
+        return matches
+      }
 
-      const bad = run(
-        'ast-grep',
-        ['scan', '--rule', rule, '--json=compact', fixture('ast-grep', 'bad.ts')],
-        { allowFailure: true },
-      )
-      const badMatches = JSON.parse(bad.stdout.trim())
-      assert(Array.isArray(badMatches), '坏样例输出不是 JSON 数组')
-      assert(badMatches.length === 1, `坏样例应命中 1 处，实际 ${badMatches.length} 处`)
+      // 坏样例：四条真实规则各命中一处旧 API 调用，全部是 error。
+      const bad = scan(fixture('dsh-compat', 'bad.ts'))
+      const badIds = bad.map((match) => match.ruleId).sort()
       assert(
-        badMatches[0].ruleId === 'no-console-log',
-        `命中的规则 id 不对：${String(badMatches[0].ruleId)}`,
+        JSON.stringify(badIds) ===
+          JSON.stringify([
+            'dsh-compat/find-dom-node-ts',
+            'dsh-compat/react-dom-render-ts',
+            'dsh-compat/request-rejection-ts',
+            'dsh-compat/tools-definitions-ts',
+          ]),
+        `坏样例命中的规则不对：${JSON.stringify(badIds)}`,
+      )
+      assert(
+        bad.every((match) => match.severity === 'error'),
+        `坏样例里的命中都应是 error：${JSON.stringify(bad.map((m) => m.severity))}`,
       )
 
-      const good = run(
-        'ast-grep',
-        ['scan', '--rule', rule, '--json=compact', fixture('ast-grep', 'good.ts')],
-        { allowFailure: true },
+      // 注释与字符串里的旧 API 名：语法树规则必须 0 命中（旧正则检查会误报）。
+      const clean = scan(fixture('dsh-compat', 'comment-string.ts'))
+      assert(
+        clean.length === 0,
+        `注释/字符串样例不应命中，实际 ${clean.length} 处：${JSON.stringify(clean.map((m) => m.ruleId))}`,
       )
-      const goodMatches = JSON.parse(good.stdout.trim())
-      assert(Array.isArray(goodMatches), '好样例输出不是 JSON 数组')
-      assert(goodMatches.length === 0, `好样例不应命中，实际 ${goodMatches.length} 处`)
-      return `坏样例命中 1 处（ruleId=no-console-log）；好样例 0 命中`
+
+      // 守卫样例：info 级守卫规则命中 1 处，调用仍被真实规则命中（侧检查脚本按文件放行）。
+      const guarded = scan(fixture('dsh-compat', 'guarded.ts'))
+      const guardHits = guarded.filter(
+        (match) => match.ruleId === 'dsh-compat/guard-request-rejection-ts',
+      )
+      const callHits = guarded.filter(
+        (match) => match.ruleId === 'dsh-compat/request-rejection-ts',
+      )
+      assert(
+        guardHits.length === 1 && guardHits[0].severity === 'info',
+        `守卫规则应命中 1 条 info，实际 ${guardHits.length}`,
+      )
+      assert(
+        callHits.length === 1,
+        `守卫样例里的真实调用应被规则命中（再由侧检查脚本放行），实际 ${callHits.length}`,
+      )
+
+      return `坏样例命中 4 条 error 规则；注释/字符串 0 命中；守卫样例命中 1 条 info 守卫 + 1 条调用`
     },
   },
   {

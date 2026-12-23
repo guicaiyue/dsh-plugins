@@ -44,6 +44,7 @@
       "dependsOn": [
         "workspace-tools:boundaries",
         "workspace-tools:dsh-compat",
+        "workspace-tools:deps",
         "workspace-tools:mobile-runtime",
         "workspace-tools:selftest"
       ]

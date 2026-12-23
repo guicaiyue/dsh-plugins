@@ -1,0 +1,25 @@
+# DSH 兼容检查（ast-grep）· react-dom-render · TypeScript
+# 由 tools/check-dsh-compat.mjs 调用；注释和字符串字面量不会被匹配。
+id: dsh-compat/react-dom-render-ts
+language: TypeScript
+severity: error
+message: "DSH 0.3 clients use React 19 createRoot/hydrateRoot; ReactDOM.render is gone"
+metadata:
+  api: react-dom-render
+ignores:
+  - "**/node_modules/**"
+  - "**/dist/**"
+  - "**/build/**"
+  - "**/.build/**"
+  - "**/coverage/**"
+  - "**/.git/**"
+  - "**/.nx/**"
+  - "**/test/**"
+  - "**/tests/**"
+  - "**/docs/**"
+  - "**/mock/**"
+  - "**/skills/**"
+  - "**/locale/**"
+rule:
+  any:
+    - pattern: "ReactDOM.render($$$ARGS)"

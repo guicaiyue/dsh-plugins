@@ -1,0 +1,27 @@
+# DSH 兼容检查（ast-grep）· request-rejection · JavaScript
+# 由 tools/check-dsh-compat.mjs 调用；注释和字符串字面量不会被匹配。
+id: dsh-compat/request-rejection-js
+language: JavaScript
+severity: error
+message: "DSH 0.3 removed connection.requestRejection; feature-detect it and fail closed when neither it nor peer exists"
+metadata:
+  api: request-rejection
+  guard: request-rejection
+ignores:
+  - "**/node_modules/**"
+  - "**/dist/**"
+  - "**/build/**"
+  - "**/.build/**"
+  - "**/coverage/**"
+  - "**/.git/**"
+  - "**/.nx/**"
+  - "**/test/**"
+  - "**/tests/**"
+  - "**/docs/**"
+  - "**/mock/**"
+  - "**/skills/**"
+  - "**/locale/**"
+rule:
+  any:
+    - pattern: "$OBJ.requestRejection($$$ARGS)"
+    - pattern: "$OBJ.requestRejection?.($$$ARGS)"
