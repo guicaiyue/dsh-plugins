@@ -1,0 +1,135 @@
+// 生成器自测：add-module / add-page / remove-module 在内存 tree 上跑一遍。
+//
+// 为什么用假 tree：生成器只通过 tree.exists/read/write/delete 落盘，换成内存实现就能断言
+// 「会建哪些文件、内容对不对、撞车会不会被拦住」，同时一个字节都不碰真实工作树
+// （真实链路由 tools/generators/drill.mjs 演练）。
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+import addModule from '../add-module/index.mjs'
+import { nextPageOrder } from '../lib/repo.mjs'
+import addPage from '../add-page/index.mjs'
+import removeModule from '../remove-module/index.mjs'
+import { FakeTree } from './fake-tree.mjs'
+
+const GENERATORS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const REPO_ROOT = path.resolve(GENERATORS_DIR, '../..')
+const WORKSPACE = 'packages:\n  - packages/*\n  - modules/*\n'
+
+const newTree = () => new FakeTree({ 'pnpm-workspace.yaml': WORKSPACE })
+
+test('生成器集合与 schema 都能被读出来，factory 指向真实文件', () => {
+  const collection = JSON.parse(fs.readFileSync(path.join(GENERATORS_DIR, 'generators.json'), 'utf8'))
+  assert.deepEqual(Object.keys(collection.generators).sort(), ['add-module', 'add-page', 'remove-module'])
+  for (const [name, entry] of Object.entries(collection.generators)) {
+    assert.ok(fs.existsSync(path.join(GENERATORS_DIR, entry.factory)), `${name} 的 factory 不存在`)
+    assert.ok(fs.existsSync(path.join(GENERATORS_DIR, entry.schema)), `${name} 的 schema 不存在`)
+    const schema = JSON.parse(fs.readFileSync(path.join(GENERATORS_DIR, entry.schema), 'utf8'))
+    assert.equal(schema.type, 'object', `${name} 的 schema 必须是对象`)
+  }
+  const pkg = JSON.parse(fs.readFileSync(path.join(GENERATORS_DIR, 'package.json'), 'utf8'))
+  assert.equal(pkg.name, 'tools', '集合名 tools 来自 package.json 的 name（`pnpm nx g tools:...`）')
+  assert.equal(pkg.generators, './generators.json')
+})
+
+test('add-module 建出清单/入口/页面/测试/README/AGENTS，并留 callback 重生成装配产物', async () => {
+  const tree = newTree()
+  const result = await addModule(tree, { id: 'zzprobe' })
+
+  assert.deepEqual(tree.list(), [
+    'modules/zzprobe/AGENTS.md',
+    'modules/zzprobe/README.md',
+    'modules/zzprobe/module.json',
+    'modules/zzprobe/project.json',
+    'modules/zzprobe/src/client/ZzprobePage.tsx',
+    'modules/zzprobe/src/host/index.ts',
+    'modules/zzprobe/test/zzprobe.host.test.mjs',
+    'modules/zzprobe/test/zzprobe.module.test.mjs',
+    'modules/zzprobe/tsconfig.json',
+    'pnpm-workspace.yaml',
+  ])
+
+  const manifest = JSON.parse(tree.readText('modules/zzprobe/module.json'))
+  assert.equal(manifest.id, 'zzprobe')
+  assert.equal(manifest.hostRows[0].id, 'harness-zzprobe')
+  assert.equal(manifest.pages[0].key, 'harness-zzprobe')
+  assert.equal(manifest.pages[0].order, nextPageOrder(REPO_ROOT), 'order 默认取现有最大 order + 1')
+  assert.match(tree.readText('modules/zzprobe/src/host/index.ts'), /export const name = 'harness-zzprobe'/)
+  assert.match(
+    tree.readText('modules/zzprobe/src/client/ZzprobePage.tsx'),
+    /data-harness-page="zzprobe:harness-zzprobe"/,
+  )
+  const project = JSON.parse(tree.readText('modules/zzprobe/project.json'))
+  assert.equal(project.name, 'mod-zzprobe')
+  assert.equal(typeof result.callback, 'function', 'callback 负责重生成三份装配产物')
+})
+
+test('add-module 拒绝非法 id、已存在的目录、与既有模块撞名', async () => {
+  await assert.rejects(() => addModule(newTree(), { id: 'Zzprobe' }), /kebab-case/)
+  await assert.rejects(() => addModule(newTree(), { id: 'zzprobe', name: ' ' }), /name 不能为空/)
+
+  const existing = new FakeTree({ 'pnpm-workspace.yaml': WORKSPACE, 'modules/zzprobe/module.json': '{}' })
+  await assert.rejects(() => addModule(existing, { id: 'zzprobe' }), /已存在/)
+
+  // shell 是真实模块：行 id / 页面 key / 组件基名都会撞
+  await assert.rejects(() => addModule(newTree(), { id: 'shell' }), /撞车/)
+})
+
+test('add-module 在 pnpm-workspace.yaml 缺 `- modules/*` 时补上', async () => {
+  const tree = new FakeTree({ 'pnpm-workspace.yaml': 'packages:\n  - packages/*\n' })
+  await addModule(tree, { id: 'zzprobe' })
+  assert.match(tree.readText('pnpm-workspace.yaml'), /^packages:\n {2}- modules\/\*$/m)
+})
+
+test('add-page 追加页面并建组件 + 页面测试（组件基名用 Panel 后缀避开模块首页）', async () => {
+  const tree = newTree()
+  await addModule(tree, { id: 'zzprobe' })
+  const before = JSON.parse(tree.readText('modules/zzprobe/module.json')).pages.length
+  const result = await addPage(tree, { module: 'zzprobe', pageId: 'zzprobe-page' })
+
+  const manifest = JSON.parse(tree.readText('modules/zzprobe/module.json'))
+  assert.equal(manifest.pages.length, before + 1)
+  const page = manifest.pages[before]
+  assert.equal(page.key, 'harness-zzprobe-page')
+  assert.equal(page.label, 'Zzprobe Page')
+  assert.equal(page.component, 'src/client/ZzprobePagePanel.tsx')
+  assert.equal(page.export, 'ZzprobePagePanel')
+  // 假 tree 里 collectUsage 看不到刚建的模块，所以只断言「是个数字」；
+  // 真实流程里 add-page 会看到已落盘的模块，拿到更大 order（演练里是 92 → 93）
+  assert.equal(typeof page.order, 'number')
+  assert.ok(page.order >= manifest.pages[0].order)
+
+  assert.ok(tree.exists('modules/zzprobe/src/client/ZzprobePagePanel.tsx'))
+  assert.ok(tree.exists('modules/zzprobe/test/zzprobe-page.page.test.mjs'))
+  assert.equal(typeof result.callback, 'function')
+})
+
+test('add-page 拒绝不存在的模块、非法 page-id、与既有页面撞名', async () => {
+  await assert.rejects(() => addPage(newTree(), { module: 'nope', pageId: 'x' }), /模块 nope 不存在/)
+
+  // 撞名要跟真实仓库里的模块比：拿 modules/shell 的清单当夹具（它的页面 key 是 harness-shell）
+  const shellManifest = fs.readFileSync(path.join(REPO_ROOT, 'modules/shell/module.json'), 'utf8')
+  const shellTree = new FakeTree({
+    'pnpm-workspace.yaml': WORKSPACE,
+    'modules/shell/module.json': shellManifest,
+  })
+  await assert.rejects(() => addPage(shellTree, { module: 'shell', pageId: 'Zzprobe' }), /kebab-case/)
+  await assert.rejects(() => addPage(shellTree, { module: 'shell', pageId: 'shell' }), /撞车/)
+})
+
+test('remove-module 删掉整个模块目录，并保护 shell / memory', async () => {
+  const tree = newTree()
+  await addModule(tree, { id: 'zzprobe' })
+  const result = await removeModule(tree, { id: 'zzprobe' })
+  assert.deepEqual(tree.list(), ['pnpm-workspace.yaml'])
+  assert.equal(typeof result.callback, 'function')
+
+  const protectedTree = new FakeTree({
+    'pnpm-workspace.yaml': WORKSPACE,
+    'modules/shell/module.json': '{"id":"shell"}',
+  })
+  await assert.rejects(() => removeModule(protectedTree, { id: 'shell' }), /--force/)
+  await assert.rejects(() => removeModule(newTree(), { id: 'zzprobe' }), /不存在/)
+})

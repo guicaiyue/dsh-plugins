@@ -1,0 +1,9 @@
+{
+  "name": "tools",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "dsh-harness 的本地 Nx 生成器集合（add-module / add-page）。包名 tools 就是 `pnpm nx g tools:add-module` 里的集合名。",
+  "main": "./generators.json",
+  "generators": "./generators.json"
+}

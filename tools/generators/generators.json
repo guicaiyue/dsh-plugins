@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema",
+  "$comment": "本地生成器集合。Nx 通过 project.json 的项目名 tools + 本文件定位：`pnpm nx g tools:add-module <id>`。",
+  "generators": {
+    "add-module": {
+      "factory": "./add-module/index.mjs",
+      "schema": "./add-module/schema.json",
+      "description": "给 dsh-harness 加一个业务模块：modules/<id>/（清单、宿主行、页面、测试、AGENTS.md、README）。"
+    },
+    "add-page": {
+      "factory": "./add-page/index.mjs",
+      "schema": "./add-page/schema.json",
+      "description": "给已有模块加一个页面：组件、module.json 登记、页面测试。"
+    },
+    "remove-module": {
+      "factory": "./remove-module/index.mjs",
+      "schema": "./remove-module/schema.json",
+      "description": "删掉一个模块（add-module 的逆操作）：删 modules/<id>/ 并重生成装配产物。"
+    }
+  }
+}

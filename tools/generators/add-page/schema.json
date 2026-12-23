@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema",
+  "title": "add-page",
+  "description": "给已有模块加一个页面：组件、module.json 登记、页面测试，并重生成装配产物。",
+  "type": "object",
+  "properties": {
+    "module": {
+      "type": "string",
+      "description": "已有模块 id（modules/<module>/ 必须存在）。",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "$default": { "$source": "argv", "index": 0 }
+    },
+    "pageId": {
+      "type": "string",
+      "description": "页面 id（kebab-case）；页面 key = harness-<page-id>。",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "$default": { "$source": "argv", "index": 1 }
+    },
+    "label": {
+      "type": "string",
+      "description": "标签页标题（默认由 page-id 生成，如 probe-page → Probe Page）。"
+    },
+    "order": {
+      "type": "number",
+      "description": "标签顺序（默认取全仓现有页面最大值 + 1）。"
+    }
+  },
+  "required": ["module", "pageId"]
+}

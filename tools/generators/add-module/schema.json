@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema",
+  "title": "add-module",
+  "description": "在 modules/<id>/ 建一个 dsh-harness 业务模块：清单、宿主行入口、页面组件、测试、AGENTS.md、README，并重生成装配产物。",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "模块 id（kebab-case，必须等于目录名）；也是数据目录名与行 id 的片段。",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "$default": { "$source": "argv", "index": 0 }
+    },
+    "name": {
+      "type": "string",
+      "description": "展示名（默认由 id 生成，如 probe → Probe）。"
+    },
+    "label": {
+      "type": "string",
+      "description": "页面标签（默认等于 name）。"
+    },
+    "description": {
+      "type": "string",
+      "description": "一句话说明（写进 module.json 与 README）。"
+    },
+    "order": {
+      "type": "number",
+      "description": "页面在驾驶舱里的排序（默认取现有页面最大值 + 1）。"
+    }
+  },
+  "required": ["id"]
+}

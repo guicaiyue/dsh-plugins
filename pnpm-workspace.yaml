@@ -3,6 +3,7 @@ packages:
   - apps/*
   - modules/*
   - libs/*
+  - tools/generators
 allowBuilds:
   '@ast-grep/cli': true
   nx: true
