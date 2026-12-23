@@ -1,0 +1,12 @@
+# 本文件由 tools/harness-manifest/generate.mjs 生成，不要手改。
+# 改 modules/<id>/module.json 后运行 `pnpm -s nx run dsh-harness:manifest:write`。
+# 根行（dsh-harness）带唯一的浏览器模块；模块行只有宿主入口（宿主、页面都挂在根行的浏览器模块里）。
+- insert:
+    - id: dsh-harness
+      name: dsh-harness
+    - id: harness-memory
+      name: dsh-harness/memory
+      config: {}
+    - id: harness-shell
+      name: dsh-harness/shell
+      config: {}
