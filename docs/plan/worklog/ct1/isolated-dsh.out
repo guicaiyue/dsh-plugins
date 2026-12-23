@@ -1,0 +1,107 @@
+
+== 0. 准备隔离 home（老数据可读性 + 用户 skill 目录）
+
+== 1. 只装 packages/dsh-harness（不装旧包 dsh-context-domains）
+   PASS plugin add packages/dsh-harness 退出码 0 —— exit=0 dsh: initialized profile web at /home/xirizhi/work/tmp/2026-12-23/iso-ct1/home/profiles/web
+
+   PASS profile 依赖里只有 dsh-harness，没有旧包 dsh-context-domains —— ["dsh-harness"]
+   PASS profile bundles 里有 dsh-harness
+   PASS 用户层补丁没被写进插件行（装配由 bundle 的 cordis.patch.yml 提供）
+
+== 2. 起隔离 DSH（端口 13204）
+    .. 地址：http://127.0.0.1:13204/?token=<redacted>
+   PASS DSH 打印带令牌的地址
+   PASS 令牌换到会话 cookie
+
+== A. 装配：行 harness-context / dsh-harness/context 在注册表里 ACTIVE
+    .. 注册表行 —— {"id":"harness-context","name":"dsh-harness/context","moduleId":"context-domains","present":true,"disabled":false,"fiberState":"ACTIVE","active":true}
+   PASS 注册表有行 harness-context
+   PASS 行名是 dsh-harness/context —— dsh-harness/context
+   PASS 行 fiberState=ACTIVE 且 active
+   PASS 模块 context-domains 在 activeModules 里
+
+== B. 鉴权级别 required：不带凭据 401，带 cookie 200
+    .. 匿名请求 —— 401 unauthorized
+   PASS 不带凭据 GET /health → 401 —— status=401
+   PASS 带 cookie GET /health → 200 且 ok:true
+   PASS 响应带 cache-control: no-store
+   PASS content-type 是 application/json
+
+== C. 老 state.json 可读（v7 + 旧字段 hidden 读作 keep）
+    .. /health —— {"plugin":"context-domains","version":"0.0.0","stateFile":"/home/xirizhi/work/tmp/2026-12-23/iso-ct1/home/context-domains/state.json","compaction":{"budgetTokens":300000,"tokens":3,"stepTokens":100000,"minTokens":200000,"maxTokens":10000000,"engines":5,"targets":[],"degraded":[]}}
+   PASS /health plugin=context-domains
+   PASS /health stateFile 指向 $DSH_HOME/context-domains/state.json —— /home/xirizhi/work/tmp/2026-12-23/iso-ct1/home/context-domains/state.json
+   PASS /health 版本的影子存在（字符串）
+   PASS /health 认出老预算 300000 —— 300000
+   PASS GET /catalog 200 且 ok:true
+   PASS /catalog 认出老技能预设（hidden 读作 keep） —— [{"id":"p-old","name":"老预设","keep":["imgurl"],"at":2}]
+   PASS /catalog 认出老隐藏名单
+   PASS /catalog 的 compaction 预算 300000
+    .. skillsAvailable / discoverComplete —— true / true
+    .. pluginGroups / plugins 数 —— 4 / 237
+
+== D. 压缩阈值计数：POST /compaction {tokens:4} → 400000，落盘到 state.json
+    .. 响应 —— {"budgetTokens":400000,"tokens":4,"stepTokens":100000,"minTokens":200000,"maxTokens":10000000,"status":{"budgetTokens":400000,"tokens":4,"stepTokens":100000,"minTokens":200000,"maxTokens":10000000,"engines":5,"targets":[],"degraded":[]}}
+   PASS POST /compaction 200
+   PASS budgetTokens=400000 / tokens=4 / stepTokens=100000 —— 400000
+   PASS 预算写进 $DSH_HOME/context-domains/state.json
+   PASS 低于下限被夹到 200000 —— 200000
+   PASS 再写回 300000
+   PASS 缺 tokens/budgetTokens → 400 bad-request
+
+== E. skill 目录搬运：关 → disabled/dsh/，开 → 搬回
+   PASS 关 skill 200
+   PASS 目录搬到 $DSH_HOME/context-domains/disabled/dsh/demo-skill
+   PASS 原位置不再有它
+   PASS state.disabledSkills 记了一行
+   PASS 开 skill 200
+   PASS 目录搬回 $DSH_HOME/skills/demo-skill
+   PASS state.disabledSkills 清掉
+   PASS 越界 skill 名被拒绝（400/404 都算拒绝，且不能搬文件） —— status=400
+   PASS 越界请求没在 $DSH_HOME 外留东西
+
+== F. 技能预设：save / session-preset / presets?sessionId / delete
+    .. 新预设 —— {"id":"skill-preset-my08w404-8r0z7","name":"只留 imgurl","description":"测试","keep":["imgurl"],"at":1798037144644}
+   PASS 新建预设 200 且有 id
+   PASS state.skillPresets 多一条
+   PASS 会话选择 200
+   PASS state.sessionPresets 记下 s-old
+   PASS GET /presets?sessionId 返回 selected —— skill-preset-my08w404-8r0z7
+   PASS /presets 带回每条预设的 keep 与 at
+   PASS 同名预设 409
+   PASS 选不存在的预设 404 preset-not-found
+   PASS 删预设 200 且 removedSessions=1 —— {"id":"skill-preset-my08w404-8r0z7","removedSessions":1,"mask":{"agents":0,"masked":0,"degraded":[]}}
+   PASS 会话选择被一并清掉
+
+== G. 预设级 skill 软隐藏（不搬文件，只记名单 + 遮罩）
+   PASS 隐藏 200 且带 mask 状态
+   PASS state.hiddenPresetSkills 记下
+   PASS 恢复 200
+   PASS state.hiddenPresetSkills 清掉
+   PASS 非 kebab-case 名字 400
+
+== H. 插件启停：pluginManager.setPluginEnabled 真走通
+    .. 候选插件行 —— {"entryId":"include:harness-memory","moduleName":"dsh-harness/memory","enabled":true}
+   PASS /catalog 的 plugins 列表非空（pluginManager 可见） —— count=237
+    .. 关插件响应 —— {"provider":"dsh-harness/memory","enabled":false,"pending":false,"application":"applied","result":{"stage":"enable","target":"include:harness-memory","enabled":false,"changed":true,"application":"applied","warnings":[]}}
+   PASS 关插件 200 且 application 有值
+   PASS state.disabledPlugins 记下 provider
+    .. 开插件响应 —— {"provider":"dsh-harness/memory","enabled":true,"pending":false,"application":"applied","result":{"stage":"enable","target":"include:harness-memory","enabled":true,"changed":true,"application":"applied","warnings":[]}}
+   PASS 开插件 200
+   PASS state.disabledPlugins 清掉 provider
+   PASS 手工解绑 200
+
+== I. 页面控制台 0 error（headless chromium 打开首页）
+   PASS 控制台 0 error —— []
+   PASS 没有 /context-domains/api 的失败请求（页面没打坏）
+
+== J. 落盘位置：只有 $DSH_HOME/context-domains/，没有内核默认模块目录
+   PASS state.json 版本还是 7
+   PASS 没有生成 $DSH_HOME/dsh-harness/modules/context-domains/
+   PASS disabled 目录没有残留（搬回后清空）
+
+== 收尾
+   PASS 端口 13204 已释放 —— listening=false
+    .. ss -ltnp | grep 13204 → ""
+
+== 结果：64 PASS / 0 FAIL

@@ -13,8 +13,8 @@ import {
 } from 'node:fs'
 import os, { tmpdir } from 'node:os'
 import path from 'node:path'
-import { createStore, emptyDocument, normalizeDocument } from '../src/host/lib/store.mjs'
-import { dataDir, dshHome, stateFile } from '../src/host/lib/paths.mjs'
+import { createStore, emptyDocument, normalizeDocument } from '../src/host/store.ts'
+import { dataDir, dshHome, stateFile } from '../src/host/paths.ts'
 
 function tmpFile(prefix = 'cdx-store-') {
   const dir = mkdtempSync(path.join(tmpdir(), prefix))

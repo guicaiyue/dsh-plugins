@@ -2,7 +2,7 @@
 // entryId 兜底、filesystem/runtime 不参与、手工绑定优先且失效回落。
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { groupSkillsByPlugin, matchPlugin, normalizePluginName } from '../src/host/lib/plugins.mjs'
+import { groupSkillsByPlugin, matchPlugin, normalizePluginName } from '../src/host/plugins.ts'
 
 const infos = [
   { entryId: 'e1', moduleName: '@deepseek-ai/dsh-skill-office', enabled: true },

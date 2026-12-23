@@ -1,7 +1,7 @@
 // 预设级 skill 软隐藏：只挑预设级名字、stub 只改 modelInvocable、反复重算先撤后投。
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createPresetMasker, planHiddenTargets, planPresetTargets, shadowSkill } from '../src/host/lib/preset-hide.mjs'
+import { createPresetMasker, planHiddenTargets, planPresetTargets, shadowSkill } from '../src/host/preset-hide.ts'
 
 const summaries = [
   { name: 'dsh-doc', provider: 'filesystem', source: 'custom', modelInvocable: true },

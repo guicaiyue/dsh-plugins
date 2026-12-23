@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import test, { after } from 'node:test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { VERSION } from '../src/host/lib/version.mjs'
+import { VERSION } from '../src/host/version.ts'
 import { callRoute, fakeBudget, fakeMasker, makeHome, makeRoute, makeStore } from './_http-harness.mjs'
 
 const { home, restore } = makeHome('cdx-http-catalog-')

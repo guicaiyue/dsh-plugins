@@ -15,7 +15,7 @@ export interface HarnessHostRow {
 }
 
 export const HOST_ROWS: readonly HarnessHostRow[] = [
-  {"moduleId":"context-domains","rowId":"harness-context","subpath":"context","rowName":"dsh-harness/context","entry":"src/host/index.mjs","config":{}},
+  {"moduleId":"context-domains","rowId":"harness-context","subpath":"context","rowName":"dsh-harness/context","entry":"src/host/index.ts","config":{}},
   {"moduleId":"memory","rowId":"harness-memory","subpath":"memory","rowName":"dsh-harness/memory","entry":"src/host/index.ts","config":{}},
   {"moduleId":"shell","rowId":"harness-shell","subpath":"shell","rowName":"dsh-harness/shell","entry":"src/host/index.ts","config":{}},
   {"moduleId":"shell","rowId":"harness-leftpanel","subpath":"leftpanel","rowName":"dsh-harness/leftpanel","entry":"src/host/leftpanel.ts","config":{}},

@@ -5,7 +5,7 @@
 // 两者都没有时必须 fail-closed（401），不能静默放行。
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { registerHttp } from '../src/host/lib/http.mjs'
+import { registerHttp } from '../src/host/http/router.ts'
 
 function makeRoute(connection) {
   let route

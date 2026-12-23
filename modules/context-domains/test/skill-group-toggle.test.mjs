@@ -9,7 +9,7 @@ import {
   PRESET_SKILL_NAME,
   sessionPresetOf,
   shadowSkill,
-} from '../src/host/lib/preset-hide.mjs'
+} from '../src/host/preset-hide.ts'
 
 const summaries = [
   { name: 'dsh-doc', provider: 'filesystem', source: 'custom', modelInvocable: true },

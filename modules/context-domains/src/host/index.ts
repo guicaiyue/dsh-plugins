@@ -1,0 +1,34 @@
+/**
+ * dsh-harness/context —— 环境调控模块的宿主行（旧包 `dsh-context-domains` 的宿主半边）。
+ *
+ * 只做两件事（旧包的契约一条没变）：
+ *   1. 把「非项目级」的 skill 按级别（用户 / 插件 / 预设）列给驾驶舱页面，并提供用户 skill
+ *      目录搬运、插件启停、预设级 skill 软隐藏、技能预设 / 会话预设；
+ *   2. 接管上下文压缩阈值（compaction-basic 的压力线）。
+ *
+ * 「领域」是早期草稿：把插件设计成「一批 skill / tool 的命名集合 + 会话级整块开关」，
+ * 后来确认 skill 的可见性由 preset 组合、运行时注册与磁盘根决定，领域这层抽象既遮不干净
+ * 也加不了东西，已整体移除（v0.5）；这里不把它加回来，也不做工具拦截。
+ *
+ * 路由是一条 prefix 路由 `/context-domains/api`，`auth: 'required'`（见 `http/router.ts`）。
+ * 行形状：`name` 用行 id；`inject` 只要 webServer（skills / pluginManager / agentPresets / llm
+ * 都是可选服务，缺了要按降级路径报，而不是让整行挂不上）。
+ */
+import { createRuntime, type RuntimeHandle } from './runtime.ts'
+import type { HostCtx } from './types.ts'
+
+/** Loader 行 id（`cordis.patch.yml` 里的 `id:`；用户单行开关用它）。 */
+export const name = 'harness-context'
+
+/** 需要 webServer 才能注册路由。`connection` 只在 DSH 0.2 兼容路径里可选读取，不进 inject。 */
+export const inject = ['webServer']
+
+/**
+ * 行入口：建运行时并注册路由。
+ *
+ * @param ctx Cordis 上下文
+ * @param config 行内配置（cordis.patch.yml 的 config；目前没有旋钮，未知键一律忽略）
+ */
+export function apply(ctx: HostCtx, config?: unknown): Promise<RuntimeHandle> {
+  return createRuntime(ctx, config)
+}

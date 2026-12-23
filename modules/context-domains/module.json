@@ -7,7 +7,7 @@
     {
       "subpath": "context",
       "id": "harness-context",
-      "entry": "src/host/index.mjs",
+      "entry": "src/host/index.ts",
       "config": {}
     }
   ],

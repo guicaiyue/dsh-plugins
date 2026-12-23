@@ -2,7 +2,7 @@
 // 这里锁住归一与匹配规则：匹配不到就不给开关，不猜。
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { groupSkillsByPlugin, matchPlugin, normalizePluginName } from '../src/host/lib/plugins.mjs'
+import { groupSkillsByPlugin, matchPlugin, normalizePluginName } from '../src/host/plugins.ts'
 
 const infos = [
   { entryId: 'e1', moduleName: '@deepseek-ai/dsh-skill-office', enabled: true },

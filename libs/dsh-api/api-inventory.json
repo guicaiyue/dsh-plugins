@@ -32,8 +32,8 @@
   "uses": {
     "total": 121,
     "counts": {
-      "service": 39,
-      "inject": 30,
+      "service": 40,
+      "inject": 29,
       "event": 17,
       "slot": 26,
       "page": 9
@@ -59,8 +59,8 @@
     {
       "kind": "service",
       "name": "agentPresets",
-      "file": "modules/context-domains/src/host/lib/catalog.mjs",
-      "line": 57
+      "file": "modules/context-domains/src/host/catalog.ts",
+      "line": 123
     },
     {
       "kind": "service",
@@ -83,14 +83,14 @@
     {
       "kind": "service",
       "name": "agents",
-      "file": "modules/context-domains/src/host/lib/preset-hide.mjs",
-      "line": 204
+      "file": "modules/context-domains/src/host/preset-hide.ts",
+      "line": 270
     },
     {
       "kind": "service",
       "name": "agents",
-      "file": "modules/context-domains/src/host/lib/projects.mjs",
-      "line": 35
+      "file": "modules/context-domains/src/host/projects.ts",
+      "line": 42
     },
     {
       "kind": "service",
@@ -143,6 +143,12 @@
     {
       "kind": "service",
       "name": "connection",
+      "file": "modules/context-domains/src/host/http/router.ts",
+      "line": 33
+    },
+    {
+      "kind": "service",
+      "name": "connection",
       "file": "packages/dsh-archify-projects/src/host/http.ts",
       "line": 146
     },
@@ -161,8 +167,8 @@
     {
       "kind": "service",
       "name": "llm",
-      "file": "modules/context-domains/src/host/lib/compaction.mjs",
-      "line": 64
+      "file": "modules/context-domains/src/host/compaction.ts",
+      "line": 144
     },
     {
       "kind": "service",
@@ -185,14 +191,14 @@
     {
       "kind": "service",
       "name": "pluginManager",
-      "file": "modules/context-domains/src/host/lib/plugins.mjs",
-      "line": 57
+      "file": "modules/context-domains/src/host/plugins.ts",
+      "line": 86
     },
     {
       "kind": "service",
       "name": "pluginManager",
-      "file": "modules/context-domains/src/host/lib/plugins.mjs",
-      "line": 71
+      "file": "modules/context-domains/src/host/plugins.ts",
+      "line": 106
     },
     {
       "kind": "service",
@@ -239,20 +245,20 @@
     {
       "kind": "service",
       "name": "skills",
-      "file": "modules/context-domains/src/host/lib/catalog.mjs",
-      "line": 12
+      "file": "modules/context-domains/src/host/catalog.ts",
+      "line": 74
     },
     {
       "kind": "service",
       "name": "skills",
-      "file": "modules/context-domains/src/host/lib/http.mjs",
-      "line": 481
+      "file": "modules/context-domains/src/host/http/skills.ts",
+      "line": 59
     },
     {
       "kind": "service",
       "name": "skills",
-      "file": "modules/context-domains/src/host/lib/preset-hide.mjs",
-      "line": 134
+      "file": "modules/context-domains/src/host/preset-hide.ts",
+      "line": 200
     },
     {
       "kind": "service",
@@ -283,12 +289,6 @@
       "name": "workspaceRegistry",
       "file": "packages/dsh-archify-projects/src/host/workspace.ts",
       "line": 34
-    },
-    {
-      "kind": "inject",
-      "name": "connection",
-      "file": "modules/context-domains/src/host/index.mjs",
-      "line": 15
     },
     {
       "kind": "inject",
@@ -419,8 +419,8 @@
     {
       "kind": "inject",
       "name": "webServer",
-      "file": "modules/context-domains/src/host/index.mjs",
-      "line": 15
+      "file": "modules/context-domains/src/host/index.ts",
+      "line": 24
     },
     {
       "kind": "inject",
@@ -467,14 +467,14 @@
     {
       "kind": "event",
       "name": "agent/created",
-      "file": "modules/context-domains/src/host/lib/projects.mjs",
-      "line": 32
+      "file": "modules/context-domains/src/host/projects.ts",
+      "line": 37
     },
     {
       "kind": "event",
       "name": "agent/created",
-      "file": "modules/context-domains/src/host/lib/runtime.mjs",
-      "line": 23
+      "file": "modules/context-domains/src/host/runtime.ts",
+      "line": 36
     },
     {
       "kind": "event",
@@ -497,14 +497,14 @@
     {
       "kind": "event",
       "name": "agent/disposed",
-      "file": "modules/context-domains/src/host/lib/projects.mjs",
-      "line": 33
+      "file": "modules/context-domains/src/host/projects.ts",
+      "line": 38
     },
     {
       "kind": "event",
       "name": "agent/disposed",
-      "file": "modules/context-domains/src/host/lib/runtime.mjs",
-      "line": 27
+      "file": "modules/context-domains/src/host/runtime.ts",
+      "line": 40
     },
     {
       "kind": "event",

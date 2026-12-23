@@ -3,8 +3,8 @@
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { registerHttp } from '../src/host/lib/http.mjs'
-import { createStore } from '../src/host/lib/store.mjs'
+import { registerHttp } from '../src/host/http/router.ts'
+import { createStore } from '../src/host/store.ts'
 
 /** 建一个临时 DSH_HOME 并设到 process.env；返回 restore 用于测试收尾。 */
 export function makeHome(prefix = 'cdx-http-') {

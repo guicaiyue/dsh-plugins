@@ -5,7 +5,7 @@
 // engine.config。这样测的是「重写 config 之后原生判定会怎么走」，而不是自说自话。
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createCompactionBudget, clampBudgetTokens, budgetOf, MIN_TOKENS, MAX_TOKENS } from '../src/host/lib/compaction.mjs'
+import { createCompactionBudget, clampBudgetTokens, budgetOf, MIN_TOKENS, MAX_TOKENS } from '../src/host/compaction.ts'
 
 const WINDOW = 1_000_000
 const RESERVED = 64_000

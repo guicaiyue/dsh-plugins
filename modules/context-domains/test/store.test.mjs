@@ -5,7 +5,7 @@ import test from 'node:test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { createStore, emptyDocument, normalizeDocument } from '../src/host/lib/store.mjs'
+import { createStore, emptyDocument, normalizeDocument } from '../src/host/store.ts'
 
 test('v1 文档：domains / sessions 丢弃，compaction 保留', () => {
   const doc = normalizeDocument({

@@ -10,7 +10,7 @@ import {
   locateUserSkill,
   listDisabledOnDisk,
   userSkillRoots,
-} from '../src/host/lib/skills.mjs'
+} from '../src/host/skills.ts'
 
 function makeHome() {
   const home = mkdtempSync(path.join(tmpdir(), 'cdx-skill-'))

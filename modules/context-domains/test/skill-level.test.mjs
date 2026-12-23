@@ -2,7 +2,7 @@
 // 改 provider 或 source 语义时把插件自带的 skill 误标成用户自己的。
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { readSkills, skillLevel, SKILL_LEVEL_ORDER } from '../src/host/lib/catalog.mjs'
+import { readSkills, skillLevel, SKILL_LEVEL_ORDER } from '../src/host/catalog.ts'
 
 test('filesystem 来源按 origin 落到用户 / 预设 / 项目级', () => {
   assert.equal(skillLevel({ provider: 'filesystem', source: 'user-dsh' }), 'user')
