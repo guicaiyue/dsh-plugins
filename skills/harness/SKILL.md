@@ -14,7 +14,7 @@ pnpm nx g tools:add-module <id> --dry-run      # 先看会建哪些文件（不�
 pnpm nx g tools:add-module <id>                # 建 modules/<id>/ 并重生成装配产物
 pnpm nx g tools:add-page <module> <page-id>    # 给已有模块加页面
 pnpm nx g tools:remove-module <id>             # 删模块并恢复装配产物（add-module 的逆操作）
-pnpm agent:verify                              # 全仓 7 道门禁 + 基线八包测试数
+pnpm agent:verify                              # 全仓 7 道门禁 + 基线 10 包的测试数
 ```
 
 生成器是 **Nx 本地生成器**，在 `tools/generators/`（Nx 项目名 `tools`，集合名就是 `tools`）。
@@ -79,27 +79,38 @@ pnpm -s nx run dsh-harness:manifest:check   # 只比对；不一致退出 1 并�
 - 浏览器端只有一个入口（包根行），每个页面拆成 `client.<组件文件名>.js` 按需块。
 - 检查：`pnpm -s nx run workspace-tools:boundaries`（也是 `pnpm agent:verify` 的第 2 道门禁）。
 
-## 验：改完模块要跑的四条
+## 验：改完模块要跑的五条
 
 ```bash
 pnpm -s nx run dsh-harness:manifest:check          # 生成物与清单一致
 pnpm -s nx run mod-<id>:verify                     # tsc -p 模块 tsconfig + node --test 模块测试（不起 DSH）
 pnpm -s nx run dsh-harness:build                   # 清单 check → tsdown 宿主/浏览器构建 → 产物检查（块名、require.async、没打进第二份 React）
-pnpm agent:verify                                  # 7 道门禁：selftest / boundaries / dsh-compat / tools:selftest / mobile-runtime / contract-guard / nx-verify
+pnpm -s nx run dsh-harness:test                    # kernel 行状态测试 + 浏览器产物检查（加了一行/一页之后最容易红的就是它）
+pnpm -s nx run dsh-api:verify                      # 接口清单 --check + 类型检查
+pnpm agent:verify                                  # 7 道门禁：agent:selftest / workspace-tools:boundaries / workspace-tools:dsh-compat / workspace-tools:selftest / workspace-tools:mobile-runtime / contract-guard:verify / nx-verify
 ```
 
 - 模块测试不需要 DSH、不连网络、不写 `~/.dsh`；`node --test modules/<id>/test` 单独跑也行。
-- 新代码若用了 DSH 服务（`ctx.get('…')`、`export const inject = [...]`、`slots.register`），要同步接口清单：
-  `node libs/dsh-api/scripts/inventory.mjs --check`（不一致就退出 1；`--write` 重生成 `libs/dsh-api/api-inventory.json` 与 `dsh-api.md`）。
-  **生成器产出的模块会多一条 `inject: webServer` 使用记录**，所以演练期间这条 check 会红，删掉演练模块后恢复 —— 这是清单口径，不是 bug。
-- `pnpm agent:verify` 只跑基线八包（`tools/baseline/verify-baseline.json`），新模块不在其中（见下节）。
+- **接口清单生成器会代你跑**：`add-module` / `add-page` / `remove-module` 落盘后会依次跑
+  `node tools/harness-manifest/generate.mjs` 与 `node libs/dsh-api/scripts/inventory.mjs --write`
+  （生成的模块带 `export const inject = ['webServer']` 这类使用处，不跟着重写的话
+  `dsh-api:inventory:check` 与根 `pnpm verify` 会红）。手工改模块源码后自己跑一次
+  `node libs/dsh-api/scripts/inventory.mjs --write`，用 `--check` 验。
+- `dsh-harness:test` 的期望值从 `packages/dsh-harness/src/generated/modules.ts` 的 `HOST_ROWS` / `MODULES`
+  推导，所以「加一行模块」不会假红；浏览器产物检查要求每个块 `require("react")` **或**
+  `require("react/jsx-runtime")`（只用 JSX、不用 hook 的页面只有后者）。
+- `pnpm agent:verify` 只跑基线里的那 10 个包（`tools/baseline/verify-baseline.json`），新模块不在其中（见下节）。
 
-## 棘轮只咬基线八包（重要）
+## 棘轮只咬基线里登记的包（重要）
 
-`pnpm agent:verify` 的「每包测试数只许长不许退」**只覆盖** `tools/baseline/verify-baseline.json` 里登记的包：
-现在还是八个旧包（cockpit / leftpanel / design-system / context-domains / horon / updater / vaultwarden / archify，合计 902）。
-新模块 `mod-<id>` 的测试**不在**这个棘轮里：删掉它的测试，`pnpm agent:verify` 仍然绿，只有 `pnpm -s nx run mod-<id>:verify`
-的用例数会变小。
+`pnpm agent:verify` 的「每包测试数只许长不许退」**只覆盖** `tools/baseline/verify-baseline.json` 里登记的包。
+现在登记 **10 个、基线合计 1021**：八个旧插件包 902（cockpit 15 / leftpanel 69 / design-system 14 /
+context-domains 83 / horon 360 / updater 34 / vaultwarden 110 / archify 217）+ `kernel` 104 + `dsh-harness` 15。
+`tools/baseline/` 归 K1 / 主会话；比基线多即通过（会提示「基线可更新」），比基线少才红。
+
+新模块 `mod-<id>` **不在**这份名单里：删掉它的测试，`pnpm agent:verify` 仍然绿，
+只有 `pnpm -s nx run mod-<id>:verify` 的用例数会变小。而 `dsh-harness` / `kernel` 在名单里，
+删它们的测试会真的红（这也是「加模块后 dsh-harness:test 假红」必须修的原因）。
 
 要让新模块真正被咬住，两步：先由基线主人把新项目加进 `tools/baseline/record.mjs` 的 `PACKAGES`（`tools/baseline/` 归 K1 / 主会话），
 再 `node tools/baseline/record.mjs` 重录。这两步不在生成器地界，生成器不代写。
@@ -108,16 +119,27 @@ pnpm agent:verify                                  # 7 道门禁：selftest / bo
 node tools/generators/drill.mjs --reverse   # 在 /tmp 副本里模拟「mod-probe 已进基线」，删掉生成的测试 → agent:verify 必红 → 还原 → 绿
 ```
 
-## 页面基线（驾驶舱整包测试）
+## 页面基线（K13 整包页面测试）——生成的新页面**不在**里面
 
-`packages/dsh-harness/tests/pages/` 是 Playwright 的整包页面测试，需要起隔离 DSH（端口 13187、隔离 `DSH_HOME`）。
-加页面后要么重录那份 `baseline.json`（`K13_UPDATE_BASELINE=1 pnpm exec playwright test`，cwd 在 `packages/dsh-harness`），
-要么至少知道它会因为「页面清单变了」而红。**它不在 `pnpm agent:verify` 里**，也不许在没有隔离环境时硬跑。
+`packages/dsh-harness/tests/pages/` 是 K13 的 Playwright 整包页面测试，跑起来要起隔离 DSH（端口 13187、隔离 `DSH_HOME`），
+而且它的口径是「**装的还是八个旧插件包**」：
+
+- `start-dsh.mjs` 的 `PACKAGES` 只装 `packages/dsh-*` 那八个；`packages/dsh-harness` 本身不在安装列表里；
+- `pages.spec.mjs` 要求 `page-catalog.mjs` 里**手动**列一条（key / 标签 / 插件 / 根元素选择器），
+  加页面时生成器**不会**代你加，那份 `baseline.json` 也不会自动变。
+
+所以：**生成器加出来的页面不在 K13 页面基线里**，`K13_UPDATE_BASELINE=1` 现在也录不到它们
+（要等 M2 把模块真正装进驾驶舱、并把 `page-catalog.mjs` 与安装列表一起改）。在那之前：
+
+- 改模块/加页面只需要跑上面那五条 + `pnpm agent:verify`；K13 页面测试不在 `pnpm agent:verify` 里；
+- 不要在没有隔离环境时硬跑它，也不要为了「让它绿」去改 `baseline.json`。
 
 ## 演练与自测
 
 ```bash
-node tools/generators/drill.mjs        # 本工作树：add-module → manifest:check / mod-probe:verify / build / agent:verify → add-page → 再来一遍 → remove-module → agent:verify
+node tools/generators/drill.mjs        # 本工作树：add-module → manifest:check / mod-probe:verify / build / dsh-harness:test /
+                                       #   dsh-api:verify / agent:verify → add-page → 再来一遍 → remove-module → 再来一遍
+                                       #   → 三份装配产物 + 接口清单 sha256 必须逐字节回到演练前
 node tools/generators/drill.mjs --reverse   # 反向验证（副本）：删掉生成的测试，基线棘轮必须红
 pnpm -s nx run tools:test              # 生成器自己的自测（模板、命名、查重、清单生成器接线）
 ```

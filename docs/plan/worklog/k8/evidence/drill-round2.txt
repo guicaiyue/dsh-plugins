@@ -1,0 +1,57 @@
+$ node tools/generators/drill.mjs
+[drill] 仓库：/home/xirizhi/work/worktrees/dsh-plugins/k8
+[drill] 模式：生成→过闸→删除（本工作树）
+✔ add-module --dry-run — exit=0（期望 0）
+✔ dry-run 不落盘 — modules/probe 仍不存在
+✔ add-module — exit=0（期望 0）
+✔ manifest:check — exit=0（期望 0）
+✔ mod-probe:verify — exit=0（期望 0）
+✔ dsh-harness:build — exit=0（期望 0）
+✔ dsh-harness:test — exit=0（期望 0）
+✔ dsh-api:verify — exit=0（期望 0）
+✔ agent:verify（模块后） — exit=0（期望 0）
+✔ add-page probe-page — exit=0（期望 0）
+✔ manifest:check（加页面后） — exit=0（期望 0）
+✔ dsh-harness:build（加页面后） — exit=0（期望 0）
+✔ dsh-harness:test（加页面后） — exit=0（期望 0）
+✔ dsh-api:verify（加页面后） — exit=0（期望 0）
+✔ agent:verify（加页面后） — exit=0（期望 0）
+✔ remove-module — exit=0（期望 0）
+✔ manifest:check（删除后） — exit=0（期望 0）
+✔ dsh-harness:build（删除后） — exit=0（期望 0）
+✔ dsh-harness:test（删除后） — exit=0（期望 0）
+✔ dsh-api:verify（删除后） — exit=0（期望 0）
+✔ agent:verify（删除后） — exit=0（期望 0）
+✔ 演练后仓库回到干净状态 — modules/probe 已删除
+✔ 三份装配产物 + 接口清单逐字节回到原值 — 5 个文件 sha256 与演练前相同
+
+[drill] 开工前 git status：
+    M packages/dsh-harness/test/kernel.test.mjs
+     M skills/harness/SKILL.md
+     M tools/generators/README.md
+     M tools/generators/add-module/index.mjs
+     M tools/generators/add-page/index.mjs
+     M tools/generators/drill.mjs
+     M tools/generators/lib/harness.mjs
+     M tools/generators/lib/templates.mjs
+     M tools/generators/remove-module/index.mjs
+     M tools/harness-manifest/test/bundle.test.mjs
+    ?? docs/plan/worklog/k8/evidence/drill-round2.txt
+    ?? docs/plan/worklog/k8/evidence/reverse-round2.txt
+[drill] 现在 git status：
+    M packages/dsh-harness/test/kernel.test.mjs
+     M skills/harness/SKILL.md
+     M tools/generators/README.md
+     M tools/generators/add-module/index.mjs
+     M tools/generators/add-page/index.mjs
+     M tools/generators/drill.mjs
+     M tools/generators/lib/harness.mjs
+     M tools/generators/lib/templates.mjs
+     M tools/generators/remove-module/index.mjs
+     M tools/harness-manifest/test/bundle.test.mjs
+    ?? docs/plan/worklog/k8/evidence/drill-round2.txt
+    ?? docs/plan/worklog/k8/evidence/reverse-round2.txt
+[drill] 用时 60.6s
+[drill] 结论：全部通过
+
+# exit=0

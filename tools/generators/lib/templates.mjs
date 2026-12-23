@@ -105,7 +105,9 @@ export function renderPageComponent({ moduleId, pageKey, componentName, title })
 /**
  * ${title}（生成器产出的页面骨架）。
  *
- * data-harness-page 的值是「模块 id:页面 key」，页面测试与 Playwright 按它找根元素。
+ * data-harness-page 的值是「模块 id:页面 key」：**模块自己的测试**按它找根元素（同模块多页也不会撞）。
+ * 示例模块 modules/shell、modules/memory 是单页，用的是模块 id（data-harness-page="shell"）；
+ * K13 的 Playwright 页面套件不看这个属性（它用 page-catalog.mjs 里的选择器，且只装八个旧包）。
  */
 export function ${componentName}() {
   const [count, setCount] = useState(0)
@@ -258,12 +260,13 @@ pnpm -s nx run mod-${id}:verify            # 类型检查 + 本模块测试（no
 pnpm -s nx run mod-${id}:test              # 只跑测试
 pnpm -s nx run dsh-harness:build           # 清单 check → tsdown 宿主/浏览器构建 → 产物检查
 pnpm -s nx run dsh-harness:manifest:check  # 生成物与模块清单一致
-pnpm agent:verify                          # 全仓库 7 道门禁 + 基线八包测试数
+pnpm agent:verify                          # 全仓库 7 道门禁 + 基线 10 包的测试数（含 dsh-harness）
 \`\`\`
 
 - 测试只断言「清单 ↔ 文件 ↔ 装配产物」的契约与宿主行行为，**不启动 DSH**、不连网络、不写 \`~/.dsh\`。
-- 驾驶舱整包页面测试（Playwright）在 \`packages/dsh-harness/tests/pages/\`，需要起隔离 DSH；
-  新增页面要重录那边的 \`baseline.json\`（\`K13_UPDATE_BASELINE=1\`），见该目录 README。
+- 驾驶舱整包页面测试（Playwright，K13）在 \`packages/dsh-harness/tests/pages/\`，需要起隔离 DSH；
+  它只装八个旧插件包（\`start-dsh.mjs\` 的 PACKAGES）、且 \`page-catalog.mjs\` 要手写条目，
+  所以**新加的页面不在那套基线里**，现在也录不到；等 M2 把模块真正装进驾驶舱再一起改。
 - 删掉这个模块：\`pnpm nx g tools:remove-module ${id}\`（会一并重生成装配产物）。
 `
 }

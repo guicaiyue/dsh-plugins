@@ -8,7 +8,7 @@
 //   modules/<module>/test/<page-id>.page.test.mjs   页面登记与装配产物的契约测试
 //   modules/<module>/module.json                    追加 pages[] 条目
 // 落盘后由 callback 重生成三份装配产物。
-import { printManifestNote, writeManifest } from '../lib/harness.mjs'
+import { printManifestNote, writeInventory, writeManifest } from '../lib/harness.mjs'
 import { assertId, pascal, rowId, titleCase } from '../lib/naming.mjs'
 import { collectUsage, ROOT } from '../lib/repo.mjs'
 import * as templates from '../lib/templates.mjs'
@@ -91,18 +91,23 @@ export default async function addPage(tree, options) {
   return {
     callback: () => {
       writeManifest(ROOT)
+      writeInventory(ROOT)
       console.log(
         [
           `[生成器] 页面 ${pageKey} 就绪。接着跑：`,
           `  pnpm -s nx run dsh-harness:manifest:check`,
           `  pnpm -s nx run mod-${moduleId}:verify`,
-          `  pnpm -s nx run dsh-harness:build`,
+          '  pnpm -s nx run dsh-harness:build',
+          '  pnpm -s nx run dsh-harness:test',
+          '  pnpm -s nx run dsh-api:verify',
           '  pnpm agent:verify',
           '',
-          '注意（基线）：新页面会让「每包测试数」与驾驶舱页面清单变多——',
-          '  - 测试数基线 tools/baseline/verify-baseline.json 归 K1 / 主会话重录（node tools/baseline/record.mjs）；',
-          '  - 整包页面基线 packages/dsh-harness/tests/pages/baseline.json 需重录（K13_UPDATE_BASELINE=1 跑 pages.spec）。',
-          '  生成器不代写这两份基线：它们是实测录出来的，不是拼出来的。',
+          '注意（基线口径）：',
+          `  - tools/baseline/verify-baseline.json 登记的是 10 个包（八旧包 902 + kernel 104 + dsh-harness 15），`,
+          `    新模块 mod-${moduleId} 不在其中 —— 加页面不会改变 agent:verify 的测试数，只让 mod-${moduleId}:verify 的用例数变多；`,
+          '  - K13 页面基线 packages/dsh-harness/tests/pages/ 只装八个旧包、page-catalog.mjs 要手写条目，',
+          '    所以新页面不在那套基线里，现在也录不到（等 M2 把模块真正装进驾驶舱）。',
+          '  生成器不代写基线：它们是实测录出来的，不是拼出来的。',
         ].join('\n'),
       )
     },
