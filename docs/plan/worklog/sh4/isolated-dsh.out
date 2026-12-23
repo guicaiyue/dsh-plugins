@@ -1,0 +1,76 @@
+
+== A. 只装 dsh-harness：首屏只引入口 / 页面块按需 / 关行消失 / 根行关再开
+    .. 隔离 DSH_HOME：/home/xirizhi/work/tmp/2026-12-23/iso-sh4/home
+   PASS plugin add dsh-harness 退出码 0 —— exit=0
+    .. 地址：http://127.0.0.1:13195/?token=<redacted>
+   PASS DSH 打印带令牌的地址
+   PASS GET /api/harness/registry 200，且 no-store
+    .. 首屏（未点驾驶舱）dsh-harness 请求 —— ["/plugins/??@deepseek-ai/dsh-client-ui-agent-team/client.js,@deepseek-ai/dsh-client-ui-subagent/client.js,@deepseek-ai/dsh-client-ui-reference/client.js,@deepseek-ai/dsh-client-ui-secret-mask/client.js,@deepseek-ai/dsh-client-ui-jobs/client.js,@deepseek-ai/dsh-client-ui-schedule/client.js,@deepseek-ai/dsh-client-ui-session-panel/client.js,@deepseek-ai/dsh-client-ui-goal/client.js,@deepseek-ai/dsh-client-ui-message-feedback/client.js,@deepseek-ai/dsh-client-ui-model-selection/client.js,@deepseek-ai/dsh-client-ui-permission-presets/client.js,@deepseek-ai/dsh-client-ui-agent-preset/client.js,@deepseek-ai/dsh-client-ui-entry-customization/client.js,@deepseek-ai/dsh-client-ui-settings-session-log/client.js,@deepseek-ai/dsh-client-ui-settings-shell/client.js,@deepseek-ai/dsh-client-ui-settings-agent-loop/client.js,@deepseek-ai/dsh-client-ui-settings-subagent/client.js,@deepseek-ai/dsh-client-ui-settings-web-search/client.js,@deepseek-ai/dsh-client-ui-plan/client.js,@deepseek-ai/dsh-client-ui-user-questions/client.js,@deepseek-ai/dsh-client-ui-trajectory/client.js,dsh-harness/client.js,@deepseek-ai/dsh-api-remote-access/client.js,@deepseek-ai/dsh-host-directory-picker-auto/client.js,@deepseek-ai/dsh-client-file-upload/client.js,@deepseek-ai/dsh-api-remotes/client.js,@deepseek-ai/dsh-client-ui-connector-account/client.js,@deepseek-ai/dsh-client-ui-deliverables/client.js,@deepseek-ai/dsh-typert-registry/client.js,@deepseek-ai/dsh-client-connection/client.js,@deepseek-ai/dsh-device-hub/client.js,@deepseek-ai/dsh-api-session-controller/client.js,@deepseek-ai/dsh-api-workspace-controller/client.js,@deepseek-ai/dsh-client-remote-connection/client.js,@deepseek-ai/dsh-deepseek-chat-import/client.js&rev=cf22cd3ca513"]
+   PASS 首屏请求了入口 client.js —— ["/plugins/??@deepseek-ai/dsh-client-ui-agent-team/client.js,@deepseek-ai/dsh-client-ui-subagent/client.js,@deepseek-ai/dsh-client-ui-reference/client.js,@deepseek-ai/dsh-client-ui-secret-mask/client.js,@deepseek-ai/dsh-client-ui-jobs/client.js,@deepseek-ai/dsh-client-ui-schedule/client.js,@deepseek-ai/dsh-client-ui-session-panel/client.js,@deepseek-ai/dsh-client-ui-goal/client.js,@deepseek-ai/dsh-client-ui-message-feedback/client.js,@deepseek-ai/dsh-client-ui-model-selection/client.js,@deepseek-ai/dsh-client-ui-permission-presets/client.js,@deepseek-ai/dsh-client-ui-agent-preset/client.js,@deepseek-ai/dsh-client-ui-entry-customization/client.js,@deepseek-ai/dsh-client-ui-settings-session-log/client.js,@deepseek-ai/dsh-client-ui-settings-shell/client.js,@deepseek-ai/dsh-client-ui-settings-agent-loop/client.js,@deepseek-ai/dsh-client-ui-settings-subagent/client.js,@deepseek-ai/dsh-client-ui-settings-web-search/client.js,@deepseek-ai/dsh-client-ui-plan/client.js,@deepseek-ai/dsh-client-ui-user-questions/client.js,@deepseek-ai/dsh-client-ui-trajectory/client.js,dsh-harness/client.js,@deepseek-ai/dsh-api-remote-access/client.js,@deepseek-ai/dsh-host-directory-picker-auto/client.js,@deepseek-ai/dsh-client-file-upload/client.js,@deepseek-ai/dsh-api-remotes/client.js,@deepseek-ai/dsh-client-ui-connector-account/client.js,@deepseek-ai/dsh-client-ui-deliverables/client.js,@deepseek-ai/dsh-typert-registry/client.js,@deepseek-ai/dsh-client-connection/client.js,@deepseek-ai/dsh-device-hub/client.js,@deepseek-ai/dsh-api-session-controller/client.js,@deepseek-ai/dsh-api-workspace-controller/client.js,@deepseek-ai/dsh-client-remote-connection/client.js,@deepseek-ai/dsh-deepseek-chat-import/client.js&rev=cf22cd3ca513"]
+   PASS 首屏没有任何页面块请求 —— []
+   PASS 首屏控制台 0 error —— []
+    .. 打开驾驶舱的路 —— direct
+   PASS 驾驶舱存在且标签 = 注册表模块页 —— ["设计系统","Memory"]
+   PASS 点开驾驶舱后默认标签（设计系统）的块被请求 —— ["/plugins/dsh-harness/client.DesignSystemPage.js"]
+   PASS 还没点 Memory，Memory 的块未被请求 —— ["/plugins/dsh-harness/client.DesignSystemPage.js"]
+   PASS 设计系统页渲染
+   PASS 点 Memory 标签后才请求 Memory 的块 —— ["/plugins/dsh-harness/client.DesignSystemPage.js","/plugins/dsh-harness/client.MemoryPage.js"]
+   PASS Memory 页渲染
+   PASS 入口只加载一次（client.js 请求数 1） —— ["http://127.0.0.1:13195/plugins/??@deepseek-ai/dsh-client-ui-agent-team/client.js,@deepseek-ai/dsh-client-ui-subagent/client.js,@deepseek-ai/dsh-client-ui-reference/client.js,@deepseek-ai/dsh-client-ui-secret-mask/client.js,@deepseek-ai/dsh-client-ui-jobs/client.js,@deepseek-ai/dsh-client-ui-schedule/client.js,@deepseek-ai/dsh-client-ui-session-panel/client.js,@deepseek-ai/dsh-client-ui-goal/client.js,@deepseek-ai/dsh-client-ui-message-feedback/client.js,@deepseek-ai/dsh-client-ui-model-selection/client.js,@deepseek-ai/dsh-client-ui-permission-presets/client.js,@deepseek-ai/dsh-client-ui-agent-preset/client.js,@deepseek-ai/dsh-client-ui-entry-customization/client.js,@deepseek-ai/dsh-client-ui-settings-session-log/client.js,@deepseek-ai/dsh-client-ui-settings-shell/client.js,@deepseek-ai/dsh-client-ui-settings-agent-loop/client.js,@deepseek-ai/dsh-client-ui-settings-subagent/client.js,@deepseek-ai/dsh-client-ui-settings-web-search/client.js,@deepseek-ai/dsh-client-ui-plan/client.js,@deepseek-ai/dsh-client-ui-user-questions/client.js,@deepseek-ai/dsh-client-ui-trajectory/client.js,dsh-harness/client.js,@deepseek-ai/dsh-api-remote-access/client.js,@deepseek-ai/dsh-host-directory-picker-auto/client.js,@deepseek-ai/dsh-client-file-upload/client.js,@deepseek-ai/dsh-api-remotes/client.js,@deepseek-ai/dsh-client-ui-connector-account/client.js,@deepseek-ai/dsh-client-ui-deliverables/client.js,@deepseek-ai/dsh-typert-registry/client.js,@deepseek-ai/dsh-client-connection/client.js,@deepseek-ai/dsh-device-hub/client.js,@deepseek-ai/dsh-api-session-controller/client.js,@deepseek-ai/dsh-api-workspace-controller/client.js,@deepseek-ai/dsh-client-remote-connection/client.js,@deepseek-ai/dsh-deepseek-chat-import/client.js&rev=cf22cd3ca513"]
+   PASS A 全开：控制台 0 error —— []
+   PASS 关行后 activeModules 只剩 memory（Loader 自己重合成） —— ["memory"]
+    .. 关 harness-shell 后标签 —— ["Memory"]
+    .. 关 harness-shell 后页面块请求 —— ["/plugins/dsh-harness/client.MemoryPage.js"]
+   PASS 关掉 harness-shell 后「设计系统」标签消失 —— ["Memory"]
+   PASS 关行后「Memory」标签仍在 —— ["Memory"]
+   PASS 关行后设计系统的块没有被请求 —— ["/plugins/dsh-harness/client.MemoryPage.js"]
+   PASS 关行后 Memory 的块按需被请求 —— ["/plugins/dsh-harness/client.MemoryPage.js"]
+   PASS 关行后控制台 0 error —— []
+    .. 根行关掉后 /api/harness/registry —— status=401
+   PASS 根行关掉后注册表路由随根行卸载（401） —— status=401
+    .. 根行关掉后 dsh-harness 请求 —— []
+   PASS 根行关掉后驾驶舱侧栏入口消失（界面全消失） —— entryCount=0
+   PASS 根行关掉后没有任何页面块请求 —— []
+    .. 根行关掉后页面里入口的痕迹 —— {"cockpitStyles":0,"leftpanelStyles":0,"cockpitRoots":0,"sidebarCockpitRows":0}
+   PASS 根行关掉后入口没有生效（无驾驶舱 style / 面板 / 侧栏入口 / 左侧面板注入） —— {"cockpitStyles":0,"leftpanelStyles":0,"cockpitRoots":0,"sidebarCockpitRows":0}
+   PASS 根行关掉后控制台 0 error —— []
+    .. 根行关掉再打开后的注入计数 —— {"cockpitStyles":1,"leftpanelStyles":1,"cockpitRoots":1,"harnessStyles":2,"sidebarCockpitRows":1}
+   PASS 根行关掉再打开后驾驶舱恢复（标签回来） —— ["设计系统","Memory"]
+   PASS 再打开后控制台 0 error（无 SyntaxError / 未捕获异常） —— []
+   PASS 驾驶舱 style 恰好 1 个（不重复注入） —— {"cockpitStyles":1,"leftpanelStyles":1,"cockpitRoots":1,"harnessStyles":2,"sidebarCockpitRows":1}
+   PASS 左侧面板 style 恰好 1 个（不重复注入） —— {"cockpitStyles":1,"leftpanelStyles":1,"cockpitRoots":1,"harnessStyles":2,"sidebarCockpitRows":1}
+   PASS 驾驶舱面板恰好 1 个 —— {"cockpitStyles":1,"leftpanelStyles":1,"cockpitRoots":1,"harnessStyles":2,"sidebarCockpitRows":1}
+   PASS 右侧栏入口「驾驶舱」只有 1 条（不重复登记） —— {"cockpitStyles":1,"leftpanelStyles":1,"cockpitRoots":1,"harnessStyles":2,"sidebarCockpitRows":1}
+   PASS 入口注入的 style 合计 2 个（驾驶舱 1 + 左侧面板 1） —— {"cockpitStyles":1,"leftpanelStyles":1,"cockpitRoots":1,"harnessStyles":2,"sidebarCockpitRows":1}
+   PASS 左侧面板挂载后与宿主对账（请求了 /api/left-panel/state） —— ["http://127.0.0.1:13195/api/left-panel/state"]
+    .. 运行中关根行（不刷新）观察 —— cockpitRoots=0, sidebar=0; 再开后 cockpitRoots=0; errors=0
+   PASS harness：端口 13195 已释放 —— listening=false
+
+== B. dsh-harness + 旧插件 dsh-plugin-updater：注册表页与 cockpit.page 槽页并存
+    .. 隔离 DSH_HOME：/home/xirizhi/work/tmp/2026-12-23/iso-sh4/home-dual
+   PASS plugin add dsh-harness 退出码 0 —— exit=0
+   PASS plugin add dsh-plugin-updater 退出码 0 —— exit=0
+    .. 地址：http://127.0.0.1:13195/?token=<redacted>
+   PASS DSH 打印带令牌的地址
+    .. 注册表里的模块页面标签 —— ["Memory","设计系统"]
+    .. 双来源标签栏 —— ["设计系统","插件更新","Memory"]
+   PASS 标签栏同时有模块页（设计系统 / Memory） —— ["设计系统","插件更新","Memory"]
+   PASS 标签栏同时有旧插件页（插件更新，来自 cockpit.page 槽） —— ["设计系统","插件更新","Memory"]
+   PASS 标签顺序按 order（设计系统 5 < 插件更新 40 < Memory 91） —— ["设计系统","插件更新","Memory"]
+   PASS 旧插件页（插件更新）能点开并渲染
+   PASS 点开旧插件页没有新增任何 dsh-harness 页面块请求 —— before=["/plugins/dsh-harness/client.DesignSystemPage.js"] after=["/plugins/dsh-harness/client.DesignSystemPage.js"]
+   PASS 设计系统（模块页）能点开并渲染
+   PASS 设计系统的块按需请求 —— ["/plugins/dsh-harness/client.DesignSystemPage.js"]
+   PASS Memory（模块页）能点开并渲染
+   PASS B 全开：控制台 0 error —— []
+   PASS 关 harness-shell 后 activeModules 只剩 memory —— ["memory"]
+    .. 关 harness-shell 后双来源标签栏 —— ["插件更新","Memory"]
+   PASS 关模块行后只有模块页「设计系统」消失 —— ["插件更新","Memory"]
+   PASS 关模块行后旧插件页「插件更新」仍在 —— ["插件更新","Memory"]
+   PASS 关模块行后设计系统的块不再被请求 —— []
+   PASS 关模块行后旧插件页仍能点开渲染
+   PASS 关模块行后 Memory 页仍能点开
+   PASS 关模块行后控制台 0 error —— []
+   PASS dual：端口 13195 已释放 —— listening=false
+
+SH4 isolated: 54 PASS / 0 FAIL

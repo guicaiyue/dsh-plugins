@@ -1,0 +1,38 @@
+== 1. 用「同步 import」副本配置构建（产物进临时目录）
+ℹ tsdown v0.23.10 powered by rolldown v1.5.0
+ℹ config file: /home/xirizhi/work/worktrees/dsh-plugins/sh4/packages/dsh-harness/.sh4-reverse-sync.config.mjs 
+ℹ entry: src/client/entry.tsx
+ℹ target: es2022
+ℹ tsconfig: tsconfig.json
+ℹ Build start
+ℹ ../../../../../tmp/2026-12-23/iso-sh4/reverse-sync/dist-sync/client.js      336.62 kB │ gzip: 67.89 kB
+ℹ ../../../../../tmp/2026-12-23/iso-sh4/reverse-sync/dist-sync/client.js.map    1.17 MB
+ℹ 2 files, total: 1.50 MB
+✔ Build complete in 60ms
+
+   PASS 同步 import 副本构建成功（副本产物在临时目录） —— exit=0
+    .. 副本产物：["client.js"]
+   PASS 副本产物确实是同步 import：入口没有 require.async 调用，也没有页面块 —— files=["client.js"]
+
+== 2. 红：把副本产物交给 bundle.test
+✔ 浏览器端只有一个入口模块：client.js 是唯一不带 chunk 的产物 (2.123028ms)
+✖ 每个页面各占一个按需块，入口用 require.async 引用且不含页面专有内容 (1.97213ms)
+✔ 产物没有打进第二份 React，React 从宿主模块表 require (0.830319ms)
+ℹ tests 3
+ℹ pass 2
+ℹ fail 1
+✖ failing tests:
+✖ 每个页面各占一个按需块，入口用 require.async 引用且不含页面专有内容 (1.97213ms)
+   PASS 同步 import 副本 → bundle.test 红（退出码非 0） —— exit=1
+   PASS 红的理由指向「缺少页面块 / 没有 require.async」（不是别的原因）
+
+== 3. 绿：把工作树真实产物交给同一个 bundle.test
+✔ 浏览器端只有一个入口模块：client.js 是唯一不带 chunk 的产物 (2.238069ms)
+✔ 每个页面各占一个按需块，入口用 require.async 引用且不含页面专有内容 (1.920176ms)
+✔ 产物没有打进第二份 React，React 从宿主模块表 require (0.717301ms)
+ℹ tests 3
+ℹ pass 3
+ℹ fail 0
+   PASS 真实产物 → bundle.test 绿（退出码 0） —— exit=0
+
+SH4 reverse-sync-import: 5 PASS / 0 FAIL
