@@ -1,22 +1,22 @@
 # tools/baseline —— 现役 verify 基线
 
 M1/K1 录下的「尺子」：合包重构期间，现役 **10 个**带测试的 Nx 项目的验证必须保持
-**1620 通过 / 0 失败 / 0 跳过** 的测试口径：
+**1530 通过 / 0 失败 / 0 跳过** 的测试口径（CR2 起；旧包全部删完，只剩 `dsh-horon` 一个旧插件包）：
 
 | 项目 | 测试数 | 说明 |
 | --- | --- | --- |
-| `dsh-horon` | 360 | 旧插件包（剩两个旧包之一） |
-| `dsh-credentials-vaultwarden` | 110 | 旧插件包（剩两个旧包之一） |
+| `dsh-horon` | 360 | 旧插件包（只剩这一个旧包） |
 | `kernel` | 104 | 共享内核 `libs/kernel` |
-| `dsh-harness` | 30 | 装配包 `packages/dsh-harness` |
+| `dsh-harness` | 31 | 装配包 `packages/dsh-harness`（30 → 31：`tools/harness-manifest/test` 加 1 条 disableRows 用例，它随 dsh-harness:test 一起跑） |
 | `ui` | 13 | 设计系统共享件 `libs/ui` |
 | `mod-shell` | 84 | 外壳模块 `modules/shell` |
 | `mod-context-domains` | 134 | 环境调控模块 `modules/context-domains` |
 | `mod-archify` | 238 | 架构建模模块 `modules/archify` |
 | `mod-distribution` | 49 | 分发模块 `modules/distribution` |
-| `mod-memory` | 360 | 记忆模块 `modules/memory` |
+| `mod-memory` | 374 | 记忆模块 `modules/memory` |
+| `mod-credentials` | 143 | 凭证模块 `modules/credentials`（CR1 124 → CR2 143：旧 `ui-selfcheck` 10 条行为搬入 + 页面新测试 + page-api 测试 + 门面自检 +1） |
 
-两个旧包合计 470；470 + 104 + 30 + 13 + 84 + 134 + 238 + 49 + 360 = **1482**。
+360 + 104 + 31 + 13 + 84 + 134 + 238 + 49 + 374 + 143 = **1530**。
 
 > 历史：原基线 438（archify 216）；K1 补 1 条回归 → 439；M1 收尾 → 八旧包 902；
 > K4/K5 的 kernel 104、K6/K8/SH4 的 dsh-harness 30、SH1 的 ui 13、SH5 的 mod-shell 84
@@ -25,7 +25,10 @@ M1/K1 录下的「尺子」：合包重构期间，现役 **10 个**带测试的
 > DS1（mod-distribution 49）、ME1（mod-memory 360）合入 → 主会话重录 13 项 **1816**。
 > **OLD3 删掉三个已搬进模块的旧包**：`dsh-context-domains` 83 / `dsh-archify-projects` 217 /
 > `dsh-plugin-updater` 34，合计 334；其余各项数字不变，1816 − 334 = **1482**（主会话重录）。
-> 已有测试只增不减。
+> ME1 收尾把 `mod-memory` 记到 374、`mod-credentials` 记到 124（CR1）→ 11 项 **1620**。
+> **CR2 删掉最后一个旧包 `dsh-credentials-vaultwarden`**（110 条），`mod-credentials` 124 → 143
+> （+19）、`dsh-harness` 30 → 31（manifest 测试加 disableRows 用例）+1，其余不变：1620 − 110 − 124 + 143 + 1 = **1530**（`record.mjs` 已改；
+> `verify-baseline.json` 由主会话重录）。已有测试只增不减。
 
 ## 怎么用
 
@@ -36,7 +39,7 @@ node tools/baseline/record.mjs
 ```
 
 - 脚本先跑 `pnpm -s nx reset`，再跑
-  `pnpm -s nx run-many -t verify -p dsh-horon,dsh-credentials-vaultwarden,kernel,dsh-harness,ui,mod-shell,mod-context-domains,mod-archify,mod-distribution,mod-memory --outputStyle=static`
+  `pnpm -s nx run-many -t verify -p dsh-horon,kernel,dsh-harness,ui,mod-shell,mod-context-domains,mod-archify,mod-distribution,mod-memory,mod-credentials --outputStyle=static`
   （`PACKAGES` 的真源是 `record.mjs` 的同名常量）。
 - **`nx reset` 的退出码会被检查**：非 0 就写日志并以退出码 1 中止，不运行 verify、不更新基线 JSON
   （避免「缓存没清干净却假装重录」）。
@@ -50,7 +53,7 @@ node tools/baseline/record.mjs
 
 ```bash
 pnpm -s nx reset
-pnpm -s nx run-many -t verify -p dsh-horon,dsh-credentials-vaultwarden,kernel,dsh-harness,ui,mod-shell,mod-context-domains,mod-archify,mod-distribution,mod-memory --outputStyle=static
+pnpm -s nx run-many -t verify -p dsh-horon,kernel,dsh-harness,ui,mod-shell,mod-context-domains,mod-archify,mod-distribution,mod-memory,mod-credentials --outputStyle=static
 ```
 
 ## verify-baseline.json 字段
