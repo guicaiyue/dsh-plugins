@@ -1,0 +1,12 @@
+{
+  "name": "contract-guard",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "对外标识契约清单与防退化检查：identifiers.json + check.mjs + report.mjs（K10）",
+  "scripts": {
+    "check": "node check.mjs",
+    "report": "node report.mjs",
+    "verify": "node check.mjs && node report.mjs --check"
+  }
+}
