@@ -28,15 +28,53 @@
       "cache": true,
       "outputs": []
     },
-    "verify": {
+    "guard": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "tsc -p libs/kernel/tsconfig.json && node --test libs/kernel/test/*.test.ts",
+        "command": "node libs/kernel/scripts/check-no-global-tracer.mjs",
         "cwd": "{workspaceRoot}"
       },
       "cache": true,
       "inputs": [
         "default",
+        "{workspaceRoot}/libs/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
+        "{workspaceRoot}/modules/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
+        "{workspaceRoot}/packages/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
+        "{workspaceRoot}/apps/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
+        "{workspaceRoot}/tools/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}"
+      ],
+      "outputs": []
+    },
+    "verify": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc -p libs/kernel/tsconfig.json && node libs/kernel/scripts/check-no-global-tracer.mjs && node --test libs/kernel/test/*.test.ts",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": true,
+      "inputs": [
+        "default",
+        "{workspaceRoot}/tsconfig.harness.json",
+        "{workspaceRoot}/tsconfig.base.json",
+        "{workspaceRoot}/libs/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
+        "{workspaceRoot}/modules/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
+        "{workspaceRoot}/packages/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
+        "{workspaceRoot}/apps/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
+        "{workspaceRoot}/tools/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}"
+      ],
+      "outputs": []
+    },
+    "e2e": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node libs/kernel/test/e2e/run-dsh.mjs",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": false,
+      "inputs": [
+        "default",
+        "{workspaceRoot}/package.json",
+        "{workspaceRoot}/pnpm-lock.yaml",
         "{workspaceRoot}/tsconfig.harness.json",
         "{workspaceRoot}/tsconfig.base.json"
       ],

@@ -12,7 +12,10 @@
    `node tools/check-workspace-protocol.mjs && eslint --no-error-on-unmatched-pattern packages apps modules libs`；
    `inputs` 在 `workspaceBoundaries` 之外补
    `modules/**/*.{js,mjs,cjs,jsx,ts,tsx}`、`libs/**/*.{js,mjs,cjs,jsx,ts,tsx}`，
-   否则改 modules/libs 不会让 Nx 缓存失效。`--no-error-on-unmatched-pattern` 只用于
+   以及 `modules/*/project.json`、`modules/*/package.json`、`libs/*/project.json`、
+   `libs/*/package.json`（第二轮按独立检查补：`type:module` 等约束就写在这些 project.json 的
+   tag 里，不补会命中旧缓存）。`packages/*/project.json` 已在 `nx.json` 的
+   `workspaceBoundaries` 里。`--no-error-on-unmatched-pattern` 只用于
    modules/libs 目前只有 README 时的「无匹配文件」错误，不会跳过真实文件。
 2. **`tools/eslint.types.config.mjs`（K1 白名单文件）**：它的 `ignores` 也写了
    `**/lib/**`；flat config 的全局 ignore 会盖住 boundaries 配置的收窄，不收窄验收 3
@@ -32,6 +35,9 @@ K2 不改 mobile-plugin 源码，所以在 `tools/eslint.boundaries.config.mjs` 
 
 **留给 M4**：搬移动端时把这两个文件改成包名导入（`@dsh-mobile/devtools/repo-root` /
 `@dsh-mobile/devtools/version-bump`），然后从 `allow` 里删掉这两条。
+
+注意（独立检查 3.2 指出）：`allow` 匹配的是 **import 串**，不限定来源文件；新文件写同一串也会被
+放行。这是已知限制，M4 删 `allow` 时要确认没有别的文件蹭这两条放行。
 
 ## 3. 验收 4 的 grep 剩余命中（社区目录，不是手机清单）
 
@@ -64,4 +70,19 @@ K2 不改 mobile-plugin 源码，所以在 `tools/eslint.boundaries.config.mjs` 
 
 - 本工作树没有 `node_modules`：已用
   `pnpm install --offline --frozen-lockfile --ignore-scripts` 装好；`pnpm-lock.yaml` 未改。
-- 临时验证副本在 `/home/xirizhi/work/tmp/2026-12-23/k2-reverse`（已清理测试夹具，未提交）。
+- 临时验证副本在 `/home/xirizhi/work/tmp/2026-12-23/k2-reverse`（第一轮）与
+  `.../k2-fix-check`（第二轮），均已清理测试夹具，未提交。
+- Nx 会给它发现的临时夹具项目在 `node_modules` 里建软链，夹具删掉后变成悬空链；两轮验证后都
+  已清掉（`node_modules/@dsh-harness/{lib-a,lib-b,mod-x,mod-control,mod-memory}` 等），
+  当前无悬空链。
+
+## 7. 已知告警与后续可清理项
+
+- `boundaries` 的 warning 由基线 10 变 11：新增的一条是收窄 `**/lib/**` 后新进检查的预存代码
+  `packages/dsh-mobile-plugin/lib/mobile/git.js:510` 的 `Unused eslint-disable directive`，
+  不是 K2 新写的代码；以后清掉那条多余 disable 即可回到 10。
+- 模块按包名 import 旧插件的 Nx 限制（独立检查 6.6）：`@nx/enforce-module-boundaries` 只对能被
+  解析成工作区项目的 import 走 `depConstraints`。K2 第二轮已在 `modules/**` 用
+  `no-restricted-imports` 显式禁 9 个旧插件包名 + `packages/dsh-*` 路径；但同样的 Nx 限制对
+  `libs/**`（type:shared）按包名 import 旧插件仍存在，K2 未扩展该规则（lead 只要求 modules）。
+  若 M2+ 需要，可把同一段规则扩展到 `libs/**`。

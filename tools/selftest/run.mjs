@@ -103,47 +103,104 @@ const groups = [
     },
   },
   {
-    name: '3. ast-grep（真实 DSH 兼容规则，tools/rules/）',
+    name: '3. 真实规则（ast-grep dsh-compat + depcruise 边界）',
     async run() {
-      const config = path.join(rootDir, 'tools', 'rules', 'sgconfig.yml')
-      const scan = (file) => {
+      const rulesConfig = path.join(rootDir, 'tools', 'rules', 'sgconfig.yml')
+      const scanFile = (file) => {
         const result = run(
           'ast-grep',
-          ['scan', '--config', config, '--json=compact', '--include-metadata', file],
+          ['scan', '--config', rulesConfig, '--json=compact', '--include-metadata', file],
           { allowFailure: true },
         )
         const matches = JSON.parse(result.stdout.trim())
         assert(Array.isArray(matches), `ast-grep 输出不是 JSON 数组：${file}`)
         return matches
       }
+      const expectRuleIds = (matches, expected, label) => {
+        const actual = matches.map((match) => match.ruleId).sort()
+        const wanted = [...expected].sort()
+        assert(
+          JSON.stringify(actual) === JSON.stringify(wanted),
+          `${label} 命中的规则不对：${JSON.stringify(actual)}（期望 ${JSON.stringify(wanted)}）`,
+        )
+        assert(
+          matches.every((match) => match.severity === 'error'),
+          `${label} 的命中都应是 error：${JSON.stringify(matches.map((m) => m.severity))}`,
+        )
+      }
 
-      // 坏样例：四条真实规则各命中一处旧 API 调用，全部是 error。
-      const bad = scan(fixture('dsh-compat', 'bad.ts'))
-      const badIds = bad.map((match) => match.ruleId).sort()
+      // 规则清单：4 条 API × 3 语言（-ts/-js/-tsx）+ 2 条守卫 × 3 语言 = 18 个 yml；
+      // 少一份、多一份或改名都红（防止只删 JS/TSX 规则时 selftest 仍绿）。
+      const rulesDir = path.join(rootDir, 'tools', 'rules', 'dsh-compat')
+      const actualRuleFiles = readdirSync(rulesDir)
+        .filter((name) => name.endsWith('.yml'))
+        .sort()
+      const expectedRuleFiles = [
+        'find-dom-node-js.yml',
+        'find-dom-node-ts.yml',
+        'find-dom-node-tsx.yml',
+        'guard-request-rejection-js.yml',
+        'guard-request-rejection-ts.yml',
+        'guard-request-rejection-tsx.yml',
+        'guard-tools-get-all-js.yml',
+        'guard-tools-get-all-ts.yml',
+        'guard-tools-get-all-tsx.yml',
+        'react-dom-render-js.yml',
+        'react-dom-render-ts.yml',
+        'react-dom-render-tsx.yml',
+        'request-rejection-js.yml',
+        'request-rejection-ts.yml',
+        'request-rejection-tsx.yml',
+        'tools-definitions-js.yml',
+        'tools-definitions-ts.yml',
+        'tools-definitions-tsx.yml',
+      ].sort()
       assert(
-        JSON.stringify(badIds) ===
-          JSON.stringify([
-            'dsh-compat/find-dom-node-ts',
-            'dsh-compat/react-dom-render-ts',
-            'dsh-compat/request-rejection-ts',
-            'dsh-compat/tools-definitions-ts',
-          ]),
-        `坏样例命中的规则不对：${JSON.stringify(badIds)}`,
+        JSON.stringify(actualRuleFiles) === JSON.stringify(expectedRuleFiles),
+        `规则清单不对：实际 ${JSON.stringify(actualRuleFiles)}，期望 ${JSON.stringify(expectedRuleFiles)}`,
       )
-      assert(
-        bad.every((match) => match.severity === 'error'),
-        `坏样例里的命中都应是 error：${JSON.stringify(bad.map((m) => m.severity))}`,
+
+      // 坏样例：TS / JS / TSX 三种语言各一份，四条真实规则各命中一处。
+      for (const [file, lang] of [
+        ['bad.ts', 'ts'],
+        ['bad.js', 'js'],
+        ['bad.tsx', 'tsx'],
+      ]) {
+        expectRuleIds(
+          scanFile(fixture('dsh-compat', file)),
+          [
+            `dsh-compat/find-dom-node-${lang}`,
+            `dsh-compat/react-dom-render-${lang}`,
+            `dsh-compat/request-rejection-${lang}`,
+            `dsh-compat/tools-definitions-${lang}`,
+          ],
+          file,
+        )
+      }
+
+      // 可选链：x?.method() 与 x.method?.() 都必须命中（旧脚本会报，新规则不能漏）。
+      expectRuleIds(
+        scanFile(fixture('dsh-compat', 'optional-chain.ts')),
+        [
+          'dsh-compat/find-dom-node-ts',
+          'dsh-compat/react-dom-render-ts',
+          'dsh-compat/request-rejection-ts',
+          'dsh-compat/request-rejection-ts',
+          'dsh-compat/tools-definitions-ts',
+          'dsh-compat/tools-definitions-ts',
+        ],
+        'optional-chain.ts',
       )
 
       // 注释与字符串里的旧 API 名：语法树规则必须 0 命中（旧正则检查会误报）。
-      const clean = scan(fixture('dsh-compat', 'comment-string.ts'))
+      const clean = scanFile(fixture('dsh-compat', 'comment-string.ts'))
       assert(
         clean.length === 0,
         `注释/字符串样例不应命中，实际 ${clean.length} 处：${JSON.stringify(clean.map((m) => m.ruleId))}`,
       )
 
-      // 守卫样例：info 级守卫规则命中 1 处，调用仍被真实规则命中（侧检查脚本按文件放行）。
-      const guarded = scan(fixture('dsh-compat', 'guarded.ts'))
+      // 守卫样例：info 级守卫规则命中，调用仍被真实规则命中（由侧检查脚本按文件放行）。
+      const guarded = scanFile(fixture('dsh-compat', 'guarded.ts'))
       const guardHits = guarded.filter(
         (match) => match.ruleId === 'dsh-compat/guard-request-rejection-ts',
       )
@@ -159,7 +216,72 @@ const groups = [
         `守卫样例里的真实调用应被规则命中（再由侧检查脚本放行），实际 ${callHits.length}`,
       )
 
-      return `坏样例命中 4 条 error 规则；注释/字符串 0 命中；守卫样例命中 1 条 info 守卫 + 1 条调用`
+      const guardedTools = scanFile(fixture('dsh-compat', 'guarded-tools.ts'))
+      const getAllGuardHits = guardedTools.filter(
+        (match) =>
+          match.ruleId === 'dsh-compat/guard-tools-get-all-ts' && match.severity === 'info',
+      )
+      const definitionsCallHits = guardedTools.filter(
+        (match) => match.ruleId === 'dsh-compat/tools-definitions-ts',
+      )
+      assert(
+        getAllGuardHits.length > 0,
+        `tools.getAll 守卫规则应命中 info，实际 ${getAllGuardHits.length}`,
+      )
+      assert(
+        definitionsCallHits.length === 1,
+        `tools.definitions 调用应被真实规则命中（再由侧检查脚本放行），实际 ${definitionsCallHits.length}`,
+      )
+
+      // dependency-cruiser：浏览器层引 node 内置子路径必须报（fs/promises、path/posix）。
+      const depcruiseConfig = path.join(rootDir, 'tools', 'depcruise.config.mjs')
+      const nodeBuiltin = run(
+        'depcruise',
+        ['-C', '--config', depcruiseConfig, fixture('depcruise', 'node-builtin')],
+        { allowFailure: true },
+      )
+      assert(nodeBuiltin.status !== 0, '浏览器层引 node 内置应当报错，实际通过')
+      assert(
+        nodeBuiltin.output.includes('client-no-node-builtin'),
+        `depcruise 输出缺少 client-no-node-builtin：${nodeBuiltin.output.slice(0, 500)}`,
+      )
+      for (const target of ['fs/promises', 'path/posix']) {
+        assert(
+          nodeBuiltin.output.includes(target),
+          `depcruise 输出缺少内置子路径 ${target}（client-no-node-builtin 漏子路径）`,
+        )
+      }
+
+      // 循环豁免只认 packages/dsh-mobile-plugin 的两个精确路径：
+      // 别的路径下同名文件成环仍必须报；mobile-plugin 的存量环仍然豁免。
+      const circular = run(
+        'depcruise',
+        ['-C', '--config', depcruiseConfig, fixture('depcruise', 'circular')],
+        { allowFailure: true },
+      )
+      assert(
+        circular.status !== 0,
+        '别的路径同名文件的循环应报错（豁免不能按文件名放行）',
+      )
+      assert(
+        circular.output.includes('no-circular'),
+        `循环样例应报 no-circular：${circular.output.slice(0, 500)}`,
+      )
+      const exempted = run('depcruise', [
+        '-C',
+        '--config',
+        depcruiseConfig,
+        'packages/dsh-mobile-plugin/lib/shell',
+      ])
+      assert(
+        exempted.status === 0,
+        `mobile-plugin lib/shell 存量循环应被豁免，实际 exit=${exempted.status}\n${exempted.output}`,
+      )
+
+      return (
+        '规则清单 18 个 yml 齐；bad.ts/js/tsx 各命中 4 条；可选链 6 条命中；注释/字符串 0 命中；' +
+        '两种守卫均命中；depcruise 报 fs/promises + path/posix，libs 同名循环仍报、mobile-plugin 存量豁免'
+      )
     },
   },
   {

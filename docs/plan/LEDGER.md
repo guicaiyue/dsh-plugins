@@ -85,9 +85,14 @@ G0：**已过（2026-12-23 10:45）**。五个包的开发脚本和检查脚本�
 | K11 | dsh-horon 宿主侧行为测试 | `wp/k11` `c3894c1` | **已合入**（12:18）。检查后返修：隔离测试不再依赖宿主 `~/.horon` 状态；verify 解析汇总行（tests>0、fail/skip/todo/cancelled 全 0）；补路由元数据、鉴权 21 条、managed-uv 分支。主会话自己复验：把 4 个测试改 skip 后 verify 变红、还原变绿 |
 | K12a | 界面三件（cockpit / leftpanel / design-system）行为测试 | `wp/k12a` `7196888` | **已合入**（11:50）。检查结论：站得住。三条既有 bug 独立复现（leftpanel 关集合模式不清理 DOM、并发 POST 丢更新、cockpit pageLabel 没兜错）→ M2 搬外壳时必修前两条 |
 | K12b | 环境调控与分发（context-domains / plugin-updater）行为测试 | `wp/k12b` `8852e67` | **已合入**（11:44）。检查结论：站得住。旧测试未被改松（39/14 单独跑仍绿），新增 44+20 条都是行为测试；strace 显示测试没碰 `~/.dsh`、`~/.horon` |
-| K2 | 目录与边界、删手机插件清单 | `wp/k2` `b97dfd6` | **已合入**（12:50）。加 `modules/*`、`libs/*` 工作区；边界规则扫到 modules/libs 并把 `**/lib/**` 收窄到 archify 构建产物；删 `apps/mobile/runtime/plugins.json` 及全部引用（`ProfileBootstrap.kt` 整份删除）；手机测试 32/0/0。检查中 |
-| K9 | 规则迁移（DSH 兼容检查改 ast-grep、depcruise 全仓） | `wp/k9` `0b678ed` | **已合入**（13:20）。12 条 error 规则 + 6 条 info 守卫规则；`deps` 目标 1441 模块 0 违规；mobile-plugin 的既有循环依赖用窄豁免放行（BLOCKED 建议后续把 `compareVersion` 挪走再删豁免）；selftest 第 3 组改测真实规则。检查中 |
-| K7 | 三条 agent 入口命令与 CI 接线 | `wp/k7` `0e5fc8b` | **已合入**（13:36）。`agent:context`/`agent:impact`/`agent:verify` 三条；`agent:verify` 解析每包测试汇总（skip/todo 也抓）并与基线比，数字只许长；默认验证范围为基线八包（devtools 测试断言仓库根目录名以 dsh-plugins 结尾，在 worktree 里必红，已记 BLOCKED）；CI PR 走 `--affected`。基线文件仍是 439，G1 收尾时用 `record.mjs` 重录到 902。检查中 |
+| K2 | 目录与边界、删手机插件清单 | `wp/k2` `b97dfd6` | **已合入**（12:50）。加 `modules/*`、`libs/*` 工作区；边界规则扫到 modules/libs 并把 `**/lib/**` 收窄到 archify 构建产物；删 `apps/mobile/runtime/plugins.json` 及全部引用（`ProfileBootstrap.kt` 整份删除）；手机测试 32/0/0。检查结论：**要加限定条件**，2 个缺口已修（`82b87f0`）：boundaries inputs 补 `modules/*/project.json` 等；`modules/**` 加 `no-restricted-imports` 禁 9 个旧插件包名与 `packages/dsh-*` 路径。合后 `agent:verify` 7/7、902/0/0 |
+| K9 | 规则迁移（DSH 兼容检查改 ast-grep、depcruise 全仓） | `wp/k9` `0b678ed` | **已合入**（13:20）。12 条 error 规则 + 6 条 info 守卫规则；`deps` 目标 1441 模块 0 违规；mobile-plugin 的既有循环依赖用窄豁免放行（BLOCKED 建议后续把 `compareVersion` 挪走再删豁免）；selftest 第 3 组改测真实规则。检查结论：**要加限定条件**，7 缺口已修（`0798cb1`）：可选链、`fs/promises`/`path/posix`、deps 缓存 inputs、archify verify 加 deps、循环豁免收窄到精确路径、规则清单自检、`.mts/.cts` 扫描；15:20 合入 |
+| K7 | 三条 agent 入口命令与 CI 接线 | `wp/k7` `0e5fc8b` | **已合入**（13:36）。`agent:context`/`agent:impact`/`agent:verify` 三条；`agent:verify` 解析每包测试汇总（skip/todo 也抓）并与基线比，数字只许长；默认验证范围为基线八包（devtools 测试断言仓库根目录名以 dsh-plugins 结尾，在 worktree 里必红，已记 BLOCKED）；CI PR 走 `--affected`。检查结论：**要加限定条件**，已修（`7f9046d`）：缺 verify target 的基线包硬失败、`tests=0` 一律判红、去掉 Nx 推断的 verify 目标、`.dsh/skills` 能列出、gitnexus 非 git 目录与标识收窄。15:42 合入；`agent:verify` 7/7，八包 902 与基线一致 |
+| K3 | libs/dsh-api 类型入口与接口清单 | `wp/k3` `1aece59` | **已合入**（13:40）。`@dsh-harness/dsh-api` 再导出 cordis/credentials/home-paths/tools/launch-environment/ui-slots/locale/theme/store 类型；清单 102 条（service 11 / inject 33 / event 12 / slot 36 / page 10），`--check` 可校验；扫描根 packages/modules/libs，排除 mobile、archify 产物、design-system 生成物。检查结论：**要加限定条件**，已修（`08bb9e1`）：清单补 `serviceOf(ctx,x)` 与注入子 ctx 事件（118 处使用 / 50 个名字，uses/names 分开）；`--check` 只认默认 roots；`dsh-attachment` 钉到 0.3 线；devDeps 18 个全 @deepseek-ai/。16:05 合入 |
+| K13 | 整包页面测试（Playwright） | `wp/k13` `b8a761b` | **已合入**（14:30）。隔离 DSH 起 + 装八包 + 10 个驾驶舱页面逐个打开，控制台 0 error / 0 未捕获 / 0 失败请求（2 条白名单）；主会话重跑 12 passed、exit 0（1.7 分钟）。发现：装 vaultwarden 后默认不打印令牌地址（要配假 Vaultwarden 才能开凭证库页）；Playwright 默认 en-US 要固定 zh-CN。检查结论：**要加限定条件**，已修（`2af00a6`）：标签测试逐个点开从 `dsh-cockpit:active` 读运行期 key 与 baseline 对照；白名单带 method 且同路径同状态配额匹配；新增 catalog↔baseline 一致性测试（13 条）；包根 `.gitignore` 忽略 test-results；ISO/端口/DSH/Chrome 可由环境变量覆盖。16:10 合入（`.gitignore` 取 K6 与 K13 并集） |
+| K4 | libs/kernel 共享内核 | `wp/k4` `499b2dd` | **已合入**（15:28）。注册表 `getActiveModules` + 匿名 `/api/harness/modules`；数据目录 `$DSH_HOME/dsh-harness/modules/<id>/`；原子 JSON 写（0600、fsync、rename）；鉴权闸默认拒绝（匿名白名单/peer/requestRejection/Bearer）；文案 zh/en；包内文件定位。51 条测试。零依赖、未改锁文件。检查结论：**要加限定条件**，无功能缺陷 → 16:35 退回 k4-dev：匿名白名单大小写无测试保护、peer「非 undefined 即准入」是约定要写明、`entries()` 抛错吞成 200、根行关掉模块仍在 `modules`（消费方看 `rootActive`）、三处文档漂移、`requestRejection` 短路 `verify` |
+| K6 | 装配包与模块清单 | `wp/k6` `42df404` | **已合入**（15:55）。`packages/dsh-harness` 根行 + 唯一浏览器入口 + 两个示例模块（shell/memory）；清单单源生成 `cordis.patch.yml`、`exports`/`files`、`src/generated/modules.ts`；tsdown 自带 `__ModuleLoader__.load` 壳（2 个动态块、React 外置）；隔离 DSH 三行 ACTIVE、页面能开、关行后页面消失且块不被请求；15 条测试。合并时 `package.json` 取 K6 超集并保留 K13 的 `test:pages`；接口清单排除 harness 构建产物后重生成 122 处使用 / 51 名字。检查中 |
+| K5 | 埋点与自检（OpenTelemetry） | `wp/k5` `d26951d` | **已合入**（16:20）。kernel 加 span 文件（纳秒时间戳、单文件上限轮转）、容器级单例 tracer（自建有界队列+丢包计数，不用 SDK BatchSpanProcessor）、租约引用计数、自检注册表、匿名诊断路由与 `harness_diagnostics` 工具、`check-no-global-tracer` 门禁；kernel 测试 51→94；隔离 DSH e2e 20 PASS（3 条 span、ERROR span、工具成功/失败、全局 provider 仍是空实现、51 条连接采样 0 非回环、停用后 57 条无坏行）。检查中 |
 | V6 | 凭证门面方案验证（V2 的替代设计） | `wp/v6` `6271be8` | **检查通过，结论定稿：成立，带更正后的限定条件**（分支保留，不进主干；证据在 `wp/v6` 的 `spikes/v6/`） |
 
 K1 独占根 `package.json`、锁文件、`nx.json`、`tsconfig.base.json`、`eslint.config.mjs`。其余包不得改这些文件，要加依赖写进 `BLOCKED.md`。
@@ -123,6 +128,12 @@ K11 的检查发现：`node --test` 对「全部 skip」和「0 测试」都返�
 
 ## 事故与教训
 
+- **2026-12-23 16:35 供应链策略核对失败**：`pnpm install --frozen-lockfile` 在 lock 的 policy 缓存过期后报 `ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`——npmmirror 缺 `@ast-grep/cli-{darwin-x64,win32-ia32-msvc,win32-x64-msvc}@0.51.4` 的 manifest（K1 加 `@ast-grep/cli` 时锁文件带进来的 optional 平台包）。加根 `.npmrc` 只把 `@ast-grep` scope 指回 npmjs，装 0 失败、锁文件不变。
+- **2026-12-23 16:35 接线补齐**：基线录制 `PACKAGES` 加 `kernel`（94）与 `dsh-harness`（15），合计 1011，`agent:verify` 才覆盖到这两个新项目；`tools/check-dsh-compat.mjs` 扫描根加 `modules`、`libs`（600 文件 0 未守卫）。`dsh-api` 没有测试（verify=typecheck+inventory）故不进基线，仍由 nx verify 覆盖。
+
+- **2026-12-23 15:00 合并 K13 后 verify 红**：K13 建的空壳 `packages/dsh-harness/package.json` 没有 `engines`，而 `workspace-tools:dsh-compat` 扫所有 packages（含新包），于是 dsh-compat 失败、八包 verify 全挂。已给空壳补 `engines.dsh: ^0.3.0-rc.1` 与 `engines.node` 并重录基线到 902（record exit 0，agent:verify 7/7）。K6 合入时会用真 package.json 覆盖，需保留同样两台 engines。
+- 基线重录（15:00）：`tools/baseline/record.mjs` 的 `EXPECTED` 与 README 从 439 改为 902（15/69/14/83/360/34/110/217），`verify-baseline.json` 更新，`pnpm agent:verify` 报每个包与基线一致。
+
 - **2026-12-23 11:50**：合入 K12a 时两次冲突——两个检查子代理都在工作树根写了 `check/run-check.sh`，两个开发子代理都在工作树根写了 `PROGRESS.md`、`BLOCKED.md`。处理：检查产物归到 `docs/plan/checks/<包>/`，工作记录改成 `docs/plan/worklog/<包>/`，主干上删掉工作树根的这三份文件；任务书已改。
 
 - **2026-12-23 09:26**：验收 V1 时发现 `~/.dsh/profiles/web/cordis.patch.yml` 的哈希和 08:55 取的不一样，修改时间 09:11:31。查到的事实：五个验证包启动过的 DSH 进程，从它们写下的记号文件、隔离 profile 的内容和堆栈路径看，都跑在各自的隔离目录里；用户 profile 的 `package.json` 和锁文件没变；`~/.dsh` 下没有任何 spike 的文件。同一时刻（09:11:03）`dsh-mobile-plugin` 工作区里新开了一个用 `deepseek-v4.1-flash` 的会话，而 DSH 在会话里选模型时会把它存成默认模型（`dsh-api-session-controller` 的 `selectModel` 调 `agentDefaultModel.saveSelection`）。所以最可能的来源是那个会话，不是验证包。08:55 只留了哈希没留内容，改了哪几行无法逐行还原，这一点没有证实。
@@ -133,6 +144,11 @@ K11 的检查发现：`node --test` 对「全部 skip」和「0 测试」都返�
 
 ## 集成分支的验证（每合入一个包跑一次）
 
+- 2026-12-23 16:22，合入 K5 后：`kernel:verify` 94/0/0；`pnpm agent:verify` 7/7、八包 902 与基线一致；集成分支页面测试 13 passed。
+- 2026-12-23 16:00，合入 K6 后：`dsh-harness:verify` 15/0/0；`pnpm agent:verify` 7/7、八包 902 与基线一致。
+- 2026-12-23 15:30，合入 K9 返修与 K4 后：`agent:verify` 7/7 退出码 0，kernel:verify 51/0/0，dsh-compat 566 文件 0，deps 1441 模块 0，selftest 5/5。
+- 2026-12-23 14:35，合入 K13 后：`packages/dsh-harness/tests/pages` 的 Playwright 12 条通过（约 1.7 分钟）。
+- 2026-12-23 13:45，合入 K3 后：`dsh-api:verify`（typecheck + inventory:check）退出码 0，八包 verify 退出码 0（902/0/0）。
 - 2026-12-23 13:38，合入 K7 后：`pnpm agent:verify` 退出码 0（7/7 门禁，8 包 902 测试）。
 - 2026-12-23 13:22，合入 K9 后：八包 verify 退出码 0（902/0/0），`dsh-compat` 566 文件 0 未守卫调用，`deps` 0 违规，selftest 5/5。
 - 2026-12-23 12:52，合入 K2 后：八包 verify 退出码 0（902/0/0），`workspace-tools:boundaries` 退出码 0，selftest 5/5，`mobile-runtime` 退出码 0。

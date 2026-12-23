@@ -1,0 +1,142 @@
+
+Running 12 tests using 1 worker
+
+(node:1306038) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[k13] 使用包覆盖（反向验证/调试）：{"dsh-context-domains":"/home/xirizhi/work/tmp/2026-12-23/iso-k13/reverse/context-domains"}
+[k13] 隔离 DSH 已启动：http://127.0.0.1:13187/?token=4-ogCYpXnNmZ5RJJaS2It8psFxNNbD_PuS0a622vHak
+[k13] DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/iso-k13/home（DSH 进程 /proc environ 已核对）
+[k13] 已装八个包：dsh-cockpit, @xirizhi/dsh-leftpanel, dsh-design-system, dsh-context-domains, dsh-horon, @xirizhi/dsh-plugin-updater, @xirizhi/dsh-credentials-vaultwarden, dsh-archify-projects
+[k13] 已清掉 Playwright 默认输出目录：/home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/test-results
+[k13] 清理：DSH 与假 Vaultwarden 已停止；端口 13187 空闲（ss -ltnp | grep 13187 为空）；失败，保留 artifacts（截图 / trace / DSH 日志）：/home/xirizhi/work/tmp/2026-12-23/iso-k13/artifacts
+  ✘   1 tests/pages/pages.spec.mjs:387:1 › 驾驶舱标签与 baseline 一致（key / 顺序 / 标签） (2.6s)
+(node:1307409) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[k13] 使用包覆盖（反向验证/调试）：{"dsh-context-domains":"/home/xirizhi/work/tmp/2026-12-23/iso-k13/reverse/context-domains"}
+[k13] 隔离 DSH 已启动：http://127.0.0.1:13187/?token=yh8eWRDt-FGQ5mSpjyO52hgXLMLPfi7l1xPCt3pyWdA
+[k13] DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/iso-k13/home（DSH 进程 /proc environ 已核对）
+[k13] 已装八个包：dsh-cockpit, @xirizhi/dsh-leftpanel, dsh-design-system, dsh-context-domains, dsh-horon, @xirizhi/dsh-plugin-updater, @xirizhi/dsh-credentials-vaultwarden, dsh-archify-projects
+[k13] 页面「设计系统」（design-system）已打开：点开到渲染完成 103ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   2 tests/pages/pages.spec.mjs:414:3 › 页面可打开：设计系统（design-system） (4.2s)
+[k13] 页面「架构建模」（archify-projects）已打开：点开到渲染完成 73ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   3 tests/pages/pages.spec.mjs:414:3 › 页面可打开：架构建模（archify-projects） (9.1s)
+[k13] 页面「Horon 记忆」（dsh-horon）已打开：点开到渲染完成 71ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   4 tests/pages/pages.spec.mjs:414:3 › 页面可打开：Horon 记忆（dsh-horon） (9.1s)
+[k13] 页面「Horon 图谱」（horon-graph）已打开：点开到渲染完成 66ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 2 条）
+  ✓   5 tests/pages/pages.spec.mjs:414:3 › 页面可打开：Horon 图谱（horon-graph） (9.2s)
+[k13] 页面「Horon 配置」（horon-settings）已打开：点开到渲染完成 92ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   6 tests/pages/pages.spec.mjs:414:3 › 页面可打开：Horon 配置（horon-settings） (9.2s)
+[k13] 页面「凭证库」（credentials-vaultwarden）已打开：点开到渲染完成 78ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   7 tests/pages/pages.spec.mjs:414:3 › 页面可打开：凭证库（credentials-vaultwarden） (9.1s)
+[k13] 页面「Horon 维护」（horon-maintenance）已打开：点开到渲染完成 85ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 2 条）
+  ✓   8 tests/pages/pages.spec.mjs:414:3 › 页面可打开：Horon 维护（horon-maintenance） (9.1s)
+[k13] 页面「技能」（context-domains）已打开：点开到渲染完成 68ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   9 tests/pages/pages.spec.mjs:414:3 › 页面可打开：技能（context-domains） (9.1s)
+[k13] 已清掉 Playwright 默认输出目录：/home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/test-results
+[k13] 清理：DSH 与假 Vaultwarden 已停止；端口 13187 空闲（ss -ltnp | grep 13187 为空）；失败，保留 artifacts（截图 / trace / DSH 日志）：/home/xirizhi/work/tmp/2026-12-23/iso-k13/artifacts
+  ✘  10 tests/pages/pages.spec.mjs:414:3 › 页面可打开：技能预设（context-domains-presets） (8.4s)
+(node:1313394) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[k13] 使用包覆盖（反向验证/调试）：{"dsh-context-domains":"/home/xirizhi/work/tmp/2026-12-23/iso-k13/reverse/context-domains"}
+[k13] 隔离 DSH 已启动：http://127.0.0.1:13187/?token=oGXNPrOGPLrIdYN36ZvF4f03OsbpSHTga8HzAX0YOlY
+[k13] DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/iso-k13/home（DSH 进程 /proc environ 已核对）
+[k13] 已装八个包：dsh-cockpit, @xirizhi/dsh-leftpanel, dsh-design-system, dsh-context-domains, dsh-horon, @xirizhi/dsh-plugin-updater, @xirizhi/dsh-credentials-vaultwarden, dsh-archify-projects
+[k13] 页面「插件更新」（plugin-updater）已打开：点开到渲染完成 51ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓  11 tests/pages/pages.spec.mjs:414:3 › 页面可打开：插件更新（plugin-updater） (3.8s)
+[k13] 已清掉 Playwright 默认输出目录：/home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/test-results
+[k13] 清理：DSH 与假 Vaultwarden 已停止；端口 13187 空闲（ss -ltnp | grep 13187 为空）；失败，保留 artifacts（截图 / trace / DSH 日志）：/home/xirizhi/work/tmp/2026-12-23/iso-k13/artifacts
+  ✘  12 tests/pages/pages.spec.mjs:517:1 › 汇总：所有页面均已打开，控制台 0 error / 0 未捕获异常 / 0 失败请求（白名单除外） (6ms)
+
+
+  1) tests/pages/pages.spec.mjs:387:1 › 驾驶舱标签与 baseline 一致（key / 顺序 / 标签） ──────────────────────────
+
+    Error: 驾驶舱标签与 baseline 不一致。
+      期望（顺序）：["设计系统","架构建模","Horon 记忆","Horon 图谱","Horon 配置","凭证库","Horon 维护","技能","技能预设","插件更新"]
+      实际（顺序）：["设计系统","架构建模","Horon 记忆","Horon 图谱","Horon 配置","凭证库","Horon 维护","技能","插件更新"]
+      缺失页面：技能预设（context-domains-presets）
+      多出标签：无
+      提示：缺失页面通常是该页面的 client 入口没加载或没有登记到 cockpit.page。
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 0
+
+    @@ -5,8 +5,7 @@
+        "Horon 图谱",
+        "Horon 配置",
+        "凭证库",
+        "Horon 维护",
+        "技能",
+    -   "技能预设",
+        "插件更新",
+      ]
+
+      404 |         `  多出标签：${extra.join('、') || '无'}\n` +
+      405 |         '  提示：缺失页面通常是该页面的 client 入口没加载或没有登记到 cockpit.page。',
+    > 406 |     ).toEqual(expected)
+          |       ^
+      407 |   } finally {
+      408 |     await context.close().catch(() => {})
+      409 |   }
+        at /home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/tests/pages/pages.spec.mjs:406:7
+
+    Error Context: test-results/tests-pages-pages-驾驶舱标签与-baseline-一致（key-顺序-标签）/error-context.md
+
+    Error Context: test-results/tests-pages-pages-驾驶舱标签与-baseline-一致（key-顺序-标签）/error-context.md
+
+  2) tests/pages/pages.spec.mjs:414:3 › 页面可打开：技能预设（context-domains-presets） ────────────────────────
+
+    Error: 页面「技能预设」（context-domains-presets）检查失败：页面「技能预设」（context-domains-presets）不在驾驶舱标签里。实际标签：["设计系统","架构建模","Horon 记忆","Horon 图谱","Horon 配置","凭证库","Horon 维护","技能","插件更新"]。该页面的 client 入口可能没加载或没登记到 cockpit.page。
+      已记录：console errors=[]
+      page errors=[]
+      failed responses=[]
+      request failures=[]
+
+      505 |         `\n  failed responses=${JSON.stringify(rec.failedResponses)}` +
+      506 |         `\n  request failures=${JSON.stringify(rec.requestFailures)}`
+    > 507 |       throw new Error(`页面「${entry.label}」（${entry.key}）检查失败：${error.message}${dump}`, { cause: error })
+          |             ^
+      508 |     } finally {
+      509 |       if (tracing) await context.tracing.stop().catch(() => {})
+      510 |       await context.close().catch(() => {})
+        at /home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/tests/pages/pages.spec.mjs:507:13
+    [cause]: Error: 页面「技能预设」（context-domains-presets）不在驾驶舱标签里。实际标签：["设计系统","架构建模","Horon 记忆","Horon 图谱","Horon 配置","凭证库","Horon 维护","技能","插件更新"]。该页面的 client 入口可能没加载或没登记到 cockpit.page。
+        at /home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/tests/pages/pages.spec.mjs:431:15
+
+    Error Context: test-results/tests-pages-pages-页面可打开：技能预设（context-domains-presets）/error-context.md
+
+    Error Context: test-results/tests-pages-pages-页面可打开：技能预设（context-domains-presets）/error-context.md
+
+  3) tests/pages/pages.spec.mjs:517:1 › 汇总：所有页面均已打开，控制台 0 error / 0 未捕获异常 / 0 失败请求（白名单除外） ──────────
+
+    Error: 以下页面没有跑出结果（测试失败或未执行）：技能预设（context-domains-presets）
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "技能预设（context-domains-presets）",
+    + ]
+
+      519 |   const results = loadResults()
+      520 |   const missing = pages.filter((entry) => !results.has(entry.key)).map((entry) => `${entry.label}（${entry.key}）`)
+    > 521 |   expect(missing, `以下页面没有跑出结果（测试失败或未执行）：${missing.join('、')}`).toEqual([])
+          |                                                                ^
+      522 |
+      523 |   const rows = pages.map((entry) => results.get(entry.key))
+      524 |   const totalConsole = rows.reduce((sum, row) => sum + row.consoleErrors, 0)
+        at /home/xirizhi/work/worktrees/dsh-plugins/k13/packages/dsh-harness/tests/pages/pages.spec.mjs:521:64
+
+    Error Context: test-results/tests-pages-pages-汇总：所有页面均-4fb59-error-0-未捕获异常-0-失败请求（白名单除外）/error-context.md
+
+    Error Context: test-results/tests-pages-pages-汇总：所有页面均-4fb59-error-0-未捕获异常-0-失败请求（白名单除外）/error-context.md
+
+  3 failed
+    tests/pages/pages.spec.mjs:387:1 › 驾驶舱标签与 baseline 一致（key / 顺序 / 标签） ───────────────────────────
+    tests/pages/pages.spec.mjs:414:3 › 页面可打开：技能预设（context-domains-presets） ─────────────────────────
+    tests/pages/pages.spec.mjs:517:1 › 汇总：所有页面均已打开，控制台 0 error / 0 未捕获异常 / 0 失败请求（白名单除外） ───────────
+  9 passed (1.7m)

@@ -13,11 +13,12 @@
       （extends 根 `tsconfig.harness.json`）+ `README.md`
 - [x] 4. 写 `src/`：`index.ts`（公共）/ `host.ts`（宿主）/ `browser.ts`（浏览器）/ `inventory.ts`（清单形状）；
       全部 `export type`，没有运行时代码
-- [x] 5. `package.json` 的 `devDependencies` 钉 16 个 `@deepseek-ai/*` + `@deepseek-ai/schemastery`；
-      `pnpm install` 更新 `pnpm-lock.yaml`（只增 461 行）
+- [x] 5. `package.json` 的 `devDependencies` 首轮钉 17 个 `@deepseek-ai/*`（含 `schemastery`）；
+      返修轮补 `dsh-attachment`，共 **18 个**；`pnpm install` 更新 `pnpm-lock.yaml`
 - [x] 6. 写 `scripts/inventory.mjs`：用 TypeScript 编译器 API 扫 `packages/`、`modules/`、`libs/`；
       `--write` / `--check` / `--json` / `--roots`
-- [x] 7. 生成 `api-inventory.json`（102 条）与 `dsh-api.md`；`--check` 通过
+- [x] 7. 生成 `api-inventory.json` 与 `dsh-api.md`（首轮 102 处使用；返修后 **118 处使用 / 50 个名字**）；
+      `--check` 通过
 - [x] 8. 反向验证（临时副本 `/home/xirizhi/work/tmp/2026-12-23/k3-reverse`）：typecheck 红→绿（两种红）、
       清单 `--check` 红→绿、`--roots` 跳过不存在的根、模拟 K4 的消费者探针
 - [x] 9. 跑验收：`dsh-api:typecheck` / `dsh-api:verify` / boundaries / 八包 verify / `eslint libs` / selftest
@@ -46,11 +47,13 @@
   的 `dependencies` 里也没有）。仓库里唯一引用是 `packages/dsh-mobile-plugin/package.json` 的
   `devDependencies` `0.1.1-rc.2`（旧线，且 mobile-plugin 不在八个包内）。
   **报 lead，lead 确认：不装、不改钉 `0.2.0-rc.2`**，写进 `BLOCKED.md` §1。
-- 实际钉的 17 个（16 个 `@deepseek-ai/dsh-*`/`cordis` + `schemastery`）见
+- 实际钉的 18 个（17 个 `@deepseek-ai/dsh-*`/`cordis`/`schemastery` + 返修轮补的 `dsh-attachment`，
+  全部以 `@deepseek-ai/` 开头）见
   `libs/dsh-api/package.json` 与 `libs/dsh-api/dsh-api.md` 最后一节。选包依据：八个包源码里
   `import` / `require` 的 DSH 包（`cordis`、`schemastery`、`dsh-credentials`、`dsh-home-paths`、
   `dsh-launch-environment`）、`dsh.client.inject` / tsdown externals 里的浏览器包、任务书点名的
-  `dsh-tools`。`dsh-llm` / `dsh-app-boot` / `dsh-cmdline` 只被 mobile-plugin 用（不在八个包内），没钉。
+  `dsh-tools`；`dsh-attachment` 是 `dsh-llm` 的 `.d.ts` 间接 import 的类型依赖（返修轮补）。
+  `dsh-llm` / `dsh-app-boot` / `dsh-cmdline` 只被 mobile-plugin 用（不在八个包内），没钉。
 
 ### 2. 包与入口
 
@@ -92,3 +95,29 @@
 ### 5. 验收命令（最终状态）
 
 见 `RESULT.md`；八包 verify 仍为 **902 / 0 / 0**，boundaries 退出 0，selftest 5/5，`eslint libs` 退出 0。
+
+## 返修轮（2026-12-23 15:06 起，独立检查退回后）
+
+依据：`docs/plan/checks/k3/CHECK.md`（总判断「要加限定条件」）与 lead 的 5 条返修要求。
+返修提交 `87c9c8d`（代码 + 锁文件），工作记录随下一笔提交。
+
+- [x] 0. 把集成分支 `refactor/harness` 合进 `wp/k3`（`ec1842f`），拿到 K7 的 `pnpm agent:verify`
+      与 K9/K13/K2 的当前接线；`pnpm install` 同步（并补上 refactor/harness 缺的
+      `packages/dsh-harness` lockfile importer，见 `BLOCKED.md` §9）
+- [x] 1. 扫描器补两类漏项：服务 helper（函数体里用参数查 `ctx.get(param)` 的函数，如 `serviceOf`）
+      + 注入子 ctx 的 `.on`/`.once`（`ctx.inject([...], (scope) => …)` 回调参数、`ctx`/`scope`/
+      `scoped`/`context`/`*Ctx` 接收者）
+- [x] 2. 清单口径：`api-inventory.json` 升 `schemaVersion: 2`，`uses`（使用处）与 `names`
+      （去重名字）分开计数；`dsh-api.md`/README 写清「118 处使用 / 50 个名字」，
+      并解释一次 `cockpit.page` 页面注册 = 3 条使用
+- [x] 3. `--check` 只支持默认 roots：自定义 `--roots` 时明确报错退出 1（`--json` / `--write` 不受限）
+- [x] 4. 补 `@deepseek-ai/dsh-attachment@0.3.0-rc.1`（`npm view` 已确认存在）：
+      `tsc --traceResolution` 从根 hoist 的 `0.1.1-rc.2` 改为
+      `libs/dsh-api/node_modules/@deepseek-ai/dsh-attachment@0.3.0-rc.1`
+- [x] 5. devDependencies 口径统一：**18 个，全部以 `@deepseek-ai/` 开头**（首轮 17 + `dsh-attachment`）
+- [x] 6. 反向验证（新副本 `/home/xirizhi/work/tmp/2026-12-23/k3-reverse2`）：
+      `serviceOf(ctx,'ghostSvc')` + `scope.on('ghost/event')` → `--check` 红（修复前是假绿）；
+      注入回调别名 + 泛型 helper → 红；非 ctx 接收者 / 注释 / 字符串 / 动态参数 → 绿；
+      typecheck（`ctx.sessionArchiver`）红→绿
+- [x] 7. 跑验收：`dsh-api:verify`、八包 verify 902、boundaries、`eslint libs`、`pnpm agent:verify`（7/7 门禁）
+- [x] 8. 更新 `RESULT.md` / `BLOCKED.md` 并提交

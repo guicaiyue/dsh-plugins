@@ -1,0 +1,13 @@
+{
+  "tabs": [
+    "Memory"
+  ],
+  "bootIds": [
+    "dsh-harness"
+  ],
+  "chunkRequests": [
+    "/plugins/dsh-harness/client.MemoryPage.js"
+  ],
+  "memoryVisible": 1,
+  "errors": []
+}

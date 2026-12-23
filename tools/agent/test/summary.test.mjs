@@ -166,3 +166,54 @@ test('基线里没有的新包：只报计数，不做棘轮', () => {
   assert.equal(comparison.packages[0].expected, null)
   assert.deepEqual(comparison.baselineUpdateable, [])
 })
+
+test('基线期望 > 0 但一个测试都没解析到：报 verify-empty（区别于「少了几个」）', () => {
+  const parsed = parseVerifyOutput(
+    ['> nx run dsh-cockpit:verify', '(verify 被改成空操作，没有任何汇总行)'].join('\n'),
+  )
+  const comparison = compareWithBaseline(parsed, BASELINE, { scope: ['dsh-cockpit'] })
+  const error = comparison.errors.find((entry) => entry.code === 'verify-empty')
+  assert.ok(error, '期望 4 个测试却解析到 0 个必须报 verify-empty')
+  assert.match(error.message, /基线期望 4 个测试，实际一个都没跑出来/)
+  assert.equal(comparison.packages[0].status, 'fail')
+  assert.ok(!comparison.errors.some((entry) => entry.code === 'baseline-regression'))
+})
+
+test('基线期望 0 的包解析到 0 也要红：验收口径要求每包 tests>0', () => {
+  // 旧基线里 dsh-horon 记 0（verify 本来不跑测试），verify 被换成空操作时 0==0 会漏判；
+  // 所以 tests===0 一律 verify-empty，不看期望值。
+  const baseline = { expectedPerPackage: { 'dsh-horon': 0 } }
+  const parsed = parseVerifyOutput('> nx run dsh-horon:verify\n(没有汇总)')
+  const comparison = compareWithBaseline(parsed, baseline, { scope: ['dsh-horon'] })
+  const error = comparison.errors.find((entry) => entry.code === 'verify-empty')
+  assert.ok(error, 'tests=0 必须报 verify-empty')
+  assert.match(error.message, /没解析到任何测试汇总（tests=0）/)
+  assert.equal(comparison.packages[0].status, 'fail')
+})
+
+test('基线里没有的包解析到 0 也红（tests>0 是验收口径，不是棘轮）', () => {
+  const parsed = parseVerifyOutput('> nx run test-fixtures:verify\n(node --check 不跑测试)')
+  const comparison = compareWithBaseline(parsed, BASELINE, { scope: ['test-fixtures'] })
+  assert.ok(comparison.errors.some((entry) => entry.code === 'verify-empty'))
+})
+
+test('checkTotals：整份基线范围都跑了才比合计，合计少了要红', () => {
+  const baseline = {
+    expectedPerPackage: { 'dsh-cockpit': 15, 'dsh-horon': 360 },
+    expectedTotals: { tests: 375 },
+  }
+  const short = parseVerifyOutput(
+    ['> nx run dsh-cockpit:verify', ANSI('ℹ tests 15'), '> nx run dsh-horon:verify'].join('\n'),
+  )
+  const withTotals = compareWithBaseline(short, baseline, {
+    scope: ['dsh-cockpit', 'dsh-horon'],
+    checkTotals: true,
+  })
+  // 逐包已经能抓到 horon 的 verify-empty，合计兜底再报一条
+  assert.ok(withTotals.errors.some((entry) => entry.code === 'verify-empty'))
+  assert.ok(withTotals.errors.some((entry) => entry.code === 'baseline-total-regression'))
+
+  // affected 模式（只跑子集）不比合计：15 < 375 不应报错
+  const subset = compareWithBaseline(short, baseline, { scope: ['dsh-cockpit'] })
+  assert.ok(!subset.errors.some((entry) => entry.code === 'baseline-total-regression'))
+})

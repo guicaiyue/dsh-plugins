@@ -1,5 +1,6 @@
 # DSH 兼容检查（ast-grep）· react-dom-render · TypeScript
 # 由 tools/check-dsh-compat.mjs 调用；注释和字符串字面量不会被匹配。
+# 可选链：$OBJ?.method(...)（可选链接收者）与 method?.(...)（可选调用）都要命中。
 id: dsh-compat/react-dom-render-ts
 language: TypeScript
 severity: error
@@ -23,3 +24,6 @@ ignores:
 rule:
   any:
     - pattern: "ReactDOM.render($$$ARGS)"
+    - pattern: "ReactDOM.render?.($$$ARGS)"
+    - pattern: "ReactDOM?.render($$$ARGS)"
+    - pattern: "ReactDOM?.render?.($$$ARGS)"

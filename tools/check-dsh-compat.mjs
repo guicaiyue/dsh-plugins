@@ -23,7 +23,16 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PACKAGES = path.join(ROOT, 'packages')
 const DEFAULT_TARGETS = ['0.3.0-rc.1', '0.3.0-rc.3', '0.3.0-rc.4']
 const REQUIRED_NODE_VERSIONS = ['24.22.3', '26.13.1']
-const SOURCE_EXTENSIONS = new Set(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx'])
+const SOURCE_EXTENSIONS = new Set([
+  '.js',
+  '.mjs',
+  '.cjs',
+  '.jsx',
+  '.ts',
+  '.mts',
+  '.cts',
+  '.tsx',
+])
 const SKIP_DIRS = new Set([
   'node_modules',
   'dist',
@@ -196,8 +205,13 @@ for (const dir of packageDirs) {
   }
 }
 
+// M2 起 modules/ 与 libs/ 也有源码（模块宿主/浏览器代码、共享内核），同样要过已移除 API 检查；
+// engines.dsh / engines.node 检查仍只针对 packages/ 下可发布的包（modules/libs 不发 npm 包）。
+const SCAN_ROOTS = [PACKAGES, path.join(ROOT, 'modules'), path.join(ROOT, 'libs')].filter((dir) =>
+  fs.existsSync(dir),
+)
 const files = []
-walkSourceFiles(PACKAGES, files)
+for (const root of SCAN_ROOTS) walkSourceFiles(root, files)
 files.sort()
 const apiErrors = scanRemovedApis(files)
 errors.push(...apiErrors)

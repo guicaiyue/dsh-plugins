@@ -1,0 +1,46 @@
+
+Running 13 tests using 1 worker
+
+(node:2149129) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[k13] 隔离 DSH 已启动：http://127.0.0.1:13187/?token=607aDKvOPbTqwjuoLPErgdi_rBd5KmqtQnBe5GZdPYM
+[k13] DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/iso-k13-alt/home（DSH 进程 /proc environ 已核对）
+[k13] 已装八个包：dsh-cockpit, @xirizhi/dsh-leftpanel, dsh-design-system, dsh-context-domains, dsh-horon, @xirizhi/dsh-plugin-updater, @xirizhi/dsh-credentials-vaultwarden, dsh-archify-projects
+  ✓   1 tests/pages/pages.spec.mjs:420:1 › 页面目录 page-catalog 与 baseline 一致（key / 顺序 / 标签 / 选择器 / 白名单） (4ms)
+  ✓   2 tests/pages/pages.spec.mjs:446:1 › 驾驶舱标签与 baseline 一致（顺序 / key / 标签） (4.1s)
+[k13] 页面「设计系统」（design-system）已打开：点开到渲染完成 102ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   3 tests/pages/pages.spec.mjs:498:3 › 页面可打开：设计系统（design-system） (9.5s)
+[k13] 页面「架构建模」（archify-projects）已打开：点开到渲染完成 74ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   4 tests/pages/pages.spec.mjs:498:3 › 页面可打开：架构建模（archify-projects） (9.1s)
+[k13] 页面「Horon 记忆」（dsh-horon）已打开：点开到渲染完成 77ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   5 tests/pages/pages.spec.mjs:498:3 › 页面可打开：Horon 记忆（dsh-horon） (9.1s)
+[k13] 页面「Horon 图谱」（horon-graph）已打开：点开到渲染完成 94ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 2 条）
+  ✓   6 tests/pages/pages.spec.mjs:498:3 › 页面可打开：Horon 图谱（horon-graph） (9.1s)
+[k13] 页面「Horon 配置」（horon-settings）已打开：点开到渲染完成 73ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   7 tests/pages/pages.spec.mjs:498:3 › 页面可打开：Horon 配置（horon-settings） (9.1s)
+[k13] 页面「凭证库」（credentials-vaultwarden）已打开：点开到渲染完成 74ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   8 tests/pages/pages.spec.mjs:498:3 › 页面可打开：凭证库（credentials-vaultwarden） (9.1s)
+[k13] 页面「Horon 维护」（horon-maintenance）已打开：点开到渲染完成 103ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 2 条）
+  ✓   9 tests/pages/pages.spec.mjs:498:3 › 页面可打开：Horon 维护（horon-maintenance） (9.0s)
+[k13] 页面「技能」（context-domains）已打开：点开到渲染完成 150ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓  10 tests/pages/pages.spec.mjs:498:3 › 页面可打开：技能（context-domains） (9.2s)
+[k13] 页面「技能预设」（context-domains-presets）已打开：点开到渲染完成 71ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓  11 tests/pages/pages.spec.mjs:498:3 › 页面可打开：技能预设（context-domains-presets） (8.9s)
+[k13] 页面「插件更新」（plugin-updater）已打开：点开到渲染完成 84ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓  12 tests/pages/pages.spec.mjs:498:3 › 页面可打开：插件更新（plugin-updater） (9.1s)
+[k13] 驾驶舱 10 个页面全部打开过；每页耗时（点开标签 → 页面根元素可见）：
+  - 设计系统（design-system）：102 ms；控制台 error 0；未捕获异常 0；失败请求 0
+  - 架构建模（archify-projects）：74 ms；控制台 error 0；未捕获异常 0；失败请求 0
+  - Horon 记忆（dsh-horon）：77 ms；控制台 error 0；未捕获异常 0；失败请求 0
+  - Horon 图谱（horon-graph）：94 ms；控制台 error 0；未捕获异常 0；失败请求 0；白名单命中 2 条
+  - Horon 配置（horon-settings）：73 ms；控制台 error 0；未捕获异常 0；失败请求 0
+  - 凭证库（credentials-vaultwarden）：74 ms；控制台 error 0；未捕获异常 0；失败请求 0
+  - Horon 维护（horon-maintenance）：103 ms；控制台 error 0；未捕获异常 0；失败请求 0；白名单命中 2 条
+  - 技能（context-domains）：150 ms；控制台 error 0；未捕获异常 0；失败请求 0
+  - 技能预设（context-domains-presets）：71 ms；控制台 error 0；未捕获异常 0；失败请求 0
+  - 插件更新（plugin-updater）：84 ms；控制台 error 0；未捕获异常 0；失败请求 0
+[k13] 合计：控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 4 条）
+[k13] 清理：DSH 与假 Vaultwarden 已停止；端口 13187 空闲（ss -ltnp | grep 13187 为空）；临时目录已删除（home / home-user / stage / certs / artifacts）
+  ✓  13 tests/pages/pages.spec.mjs:609:1 › 汇总：所有页面均已打开，控制台 0 error / 0 未捕获异常 / 0 失败请求（白名单除外） (3ms)
+
+  13 passed (1.7m)

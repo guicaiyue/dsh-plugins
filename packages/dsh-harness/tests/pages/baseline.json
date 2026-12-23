@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-23T07:27:41.300Z",
+  "dshVersion": "0.3.0-rc.1",
+  "dshHome": "/home/xirizhi/work/tmp/2026-12-23/iso-k13/home",
+  "port": 13187,
+  "cockpit": {
+    "entry": {
+      "collectionRow": "[data-dsh-leftpanel-collection]",
+      "flyItem": ".lp-fly-item[data-id=\"cockpit\"]",
+      "fly": ".lp-fly",
+      "root": ".dwc-root",
+      "tab": ".dwc-tab",
+      "content": ".dwc-content",
+      "slotWrapper": ".dwc-content > [data-plugin][data-slot=\"cockpit.page\"]"
+    },
+    "pages": [
+      {
+        "position": 0,
+        "key": "design-system",
+        "label": "设计系统",
+        "plugin": "dsh-design-system",
+        "selector": ".dsg-root[data-dsh-design-system]",
+        "declaredOrder": 5,
+        "source": "packages/dsh-design-system/src/client.js:305"
+      },
+      {
+        "position": 1,
+        "key": "archify-projects",
+        "label": "架构建模",
+        "plugin": "dsh-archify-projects",
+        "selector": ".dap-page",
+        "declaredOrder": 16,
+        "source": "packages/dsh-archify-projects/src/client/entry.tsx:50"
+      },
+      {
+        "position": 2,
+        "key": "dsh-horon",
+        "label": "Horon 记忆",
+        "plugin": "dsh-horon",
+        "selector": ".dshhw-page:has(h3:text-is(\"Horon 记忆\"))",
+        "declaredOrder": 20,
+        "source": "packages/dsh-horon/client.js:3114"
+      },
+      {
+        "position": 3,
+        "key": "horon-graph",
+        "label": "Horon 图谱",
+        "plugin": "dsh-horon",
+        "selector": ".dshhw-graph-page",
+        "declaredOrder": 22,
+        "source": "packages/dsh-horon/client.js:3128"
+      },
+      {
+        "position": 4,
+        "key": "horon-settings",
+        "label": "Horon 配置",
+        "plugin": "dsh-horon",
+        "selector": ".dshhw-page:has(h3:text-is(\"Horon 配置\"))",
+        "declaredOrder": 25,
+        "source": "packages/dsh-horon/client.js:3142"
+      },
+      {
+        "position": 5,
+        "key": "credentials-vaultwarden",
+        "label": "凭证库",
+        "plugin": "@xirizhi/dsh-credentials-vaultwarden",
+        "selector": ".dsh-cv-page",
+        "declaredOrder": 30,
+        "source": "packages/dsh-credentials-vaultwarden/client/client.js:1747"
+      },
+      {
+        "position": 6,
+        "key": "horon-maintenance",
+        "label": "Horon 维护",
+        "plugin": "dsh-horon",
+        "selector": ".dshhw-page:has(h3:text-is(\"Horon 维护\"))",
+        "declaredOrder": 30,
+        "source": "packages/dsh-horon/client.js:3156"
+      },
+      {
+        "position": 7,
+        "key": "context-domains",
+        "label": "技能",
+        "plugin": "dsh-context-domains",
+        "selector": ".cdx-page:has(.cdx-list)",
+        "declaredOrder": 35,
+        "source": "packages/dsh-context-domains/client.js:1813"
+      },
+      {
+        "position": 8,
+        "key": "context-domains-presets",
+        "label": "技能预设",
+        "plugin": "dsh-context-domains",
+        "selector": ".cdx-page:has(button:has-text(\"新建预设\"))",
+        "declaredOrder": 36,
+        "source": "packages/dsh-context-domains/client.js:1825"
+      },
+      {
+        "position": 9,
+        "key": "plugin-updater",
+        "label": "插件更新",
+        "plugin": "@xirizhi/dsh-plugin-updater",
+        "selector": ".dsh-pu-cockpit [data-plugin-tab=\"plugin-updater\"]",
+        "declaredOrder": 40,
+        "source": "packages/dsh-plugin-updater/client/client.js:731"
+      }
+    ]
+  },
+  "allowedFailures": [
+    {
+      "method": "GET",
+      "path": "/dsh-horon/_dsh/graph",
+      "status": 503,
+      "why": "工作树没有 horon-src（发布生成物）；Horon 图谱页挂载时的状态探测，页面显示「找不到内置 Horon 源码」"
+    },
+    {
+      "method": "GET",
+      "path": "/dsh-horon/_dsh/maintenance/manual?name=horon-cli",
+      "status": 404,
+      "why": "工作树没有 horon-src；Horon 维护页读取 horon-cli 说明文档失败，页面显示运行时未就绪"
+    }
+  ]
+}

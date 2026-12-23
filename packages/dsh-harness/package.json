@@ -1,0 +1,54 @@
+{
+  "name": "dsh-harness",
+  "version": "0.0.0",
+  "private": true,
+  "description": "DeepSeek Harness 合包：一个补丁把各业务模块的宿主行插进去，一个浏览器模块把它们的页面登记进驾驶舱。补丁与 exports/files 由模块清单生成。",
+  "type": "module",
+  "main": "lib/index.js",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "dsh-harness"
+  ],
+  "license": "MIT",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./dist/client.js",
+    "./memory": "./lib/modules/memory/memory.js",
+    "./shell": "./lib/modules/shell/shell.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "dist",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": "^0.3.0-rc.1"
+  },
+  "scripts": {
+    "manifest:write": "node ../../tools/harness-manifest/generate.mjs",
+    "manifest:check": "node ../../tools/harness-manifest/generate.mjs --check",
+    "build": "node ../../tools/harness-manifest/build.mjs",
+    "typecheck": "node ../../tools/harness-manifest/typecheck.mjs",
+    "test": "node --test ../../tools/harness-manifest/test test",
+    "test:pages": "playwright test"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  }
+}

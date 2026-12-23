@@ -9,46 +9,58 @@
 
 - 扫描根：`packages/`、`modules/`、`libs/`
 - 不存在的根（跳过）：无
-- 条目总数：**102**（service 11 · inject 33 · event 12 · slot 36 · page 10）
+- 使用处总数：**122**（service 27 · inject 36 · event 13 · slot 36 · page 10）
+- 去重后名字数：**51**（service 13 · inject 12 · event 9 · slot 7 · page 10；按 kind 分别去重，同名跨 kind 各算一次）
 
 ## 判定规则
 
 | kind | 来源 | 说明 |
 | --- | --- | --- |
-| `service` | service（`ctx.get('…')`） | 按名读取一个 DSH 服务：`ctx.get('…')`，以及本仓库也在用的可选调用写法 `ctx.get?.('…')` / `ctx?.get?.('…')`。 |
+| `service` | service（`ctx.get('…')` / `serviceOf(ctx, '…')`） | 按名读取一个 DSH 服务：`ctx.get('…')`（含可选调用 `ctx.get?.('…')` / `ctx?.get?.('…')`），以及本仓库的服务 helper `serviceOf(ctx, '…')`——函数体里用参数查 `ctx.get(param)` 的函数会被识别为 helper，按调用处的字面量记。 |
 | `inject` | inject（`ctx.inject([...])` 与插件 `inject` 声明） | 声明依赖的 DSH 服务：`ctx.inject(['…'], …)`、`inject: ['…']`、`export const inject = ['…']`。 |
-| `event` | event（`ctx.on('…')`） | 监听的 DSH 事件：`ctx.on('…', …)`（含可选调用 `ctx.on?.('…', …)`）。 |
+| `event` | event（`ctx.on('…')` / 注入子 ctx 的 `.on('…')`） | 监听的 DSH 事件：`ctx.on('…')`（含 `ctx.on?.('…')`），以及注入回调里子 ctx 上的 `.on` / `.once`（如 `ctx.inject([...], (scope) => scope.on('…')`）。子进程/流/进程等非 ctx 接收者（`child.on('data')`、`process.on('SIGTERM')`）不算。 |
 | `slot` | slot（`ctx.slots.inject\|register\|subscribe\|entriesOfSlot('…')`） | 用到的插槽名：`ctx.slots.inject('…')`、`ctx.slots.register({ name: '…' })`、`ctx.slots.subscribe('…')`、`ctx.slots.entriesOfSlot('…')`。参数是简单常量时按同文件 `const` 解析。 |
 | `page` | page（注册到 `cockpit.page` 的 key） | `ctx.slots.register({ name: 'cockpit.page', key: '…' })` 的 `key`；常量按同文件 `const` 解析。 |
 
 同一个接口可能在多处出现；每处都单独记 `file:line`，不合并。
+
+**口径**：上面的数字是「使用处」不是「接口数」。同一个名字出现多次就记多条（如 `agents` 在 `serviceOf` 里出现 5 处、`skills` 出现 3 处）；**一次 `cockpit.page` 页面注册会产生 3 条使用**（`slots.inject('cockpit.page')` + `slots.register({ name: 'cockpit.page', key })` 的 2 条 slot + 1 条 page），所以 10 个页面 key 对应 30 条使用。要回答「我们依赖多少个 DSH 接口」看「去重后名字数」。
+
 实参是同文件常量时（如 `const SLOT = 'sidebar.panellist'`、`PANEL_ID`），`name` 记解析后的值，`via` 记常量名；表里用「（via `常量名`）」标出，对应那一行显示的是常量名而不是字面量。
 
 ## 范围
 
-- 排除的路径：`packages/dsh-mobile-plugin`、`packages/dsh-archify-projects/lib`、`packages/dsh-design-system/client`、`**/.git`、`**/.nx`、`**/__tests__`、`**/coverage`、`**/design`、`**/dist`、`**/docs`、`**/locale`、`**/node_modules`、`**/scripts`、`**/skills`、`**/test`、`**/tests`、`**/*.test.*`、`**/*.spec.*`、`**/*.d.ts`
+- 排除的路径：`packages/dsh-mobile-plugin`、`packages/dsh-archify-projects/lib`、`packages/dsh-design-system/client`、`packages/dsh-harness/lib`、`packages/dsh-harness/dist`、`**/.git`、`**/.nx`、`**/__tests__`、`**/coverage`、`**/design`、`**/dist`、`**/docs`、`**/locale`、`**/node_modules`、`**/scripts`、`**/skills`、`**/test`、`**/tests`、`**/*.test.*`、`**/*.spec.*`、`**/*.d.ts`
 - `packages/dsh-mobile-plugin`：不在八个合包目标里（M4 搬走），不进主清单。
 - `packages/dsh-archify-projects/lib`：tsdown 构建产物（其它包的 `lib/` 是手写宿主源码，照扫）。
 - `packages/dsh-design-system/client`：`scripts/build.mjs` 从 `src/client.js` 生成的单文件产物。
+- `packages/dsh-harness/lib`：K6 的 tsdown 构建产物（源码在 src/ 与 modules/，照扫）。
+- `packages/dsh-harness/dist`：K6 的浏览器端构建产物（源码在 src/client/，照扫）。
 - 测试、脚本、技能、文案、设计数据、文档里的接口调用不算插件运行时使用，不扫。
 
-## service（`ctx.get('…')`）
+## service（`ctx.get('…')` / `serviceOf(ctx, '…')`）
 
-共 7 个名字、11 处：
+共 13 个名字、27 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `agentPresets` | `packages/dsh-context-domains/lib/catalog.js:57` |
-| `agents` | `packages/dsh-context-domains/lib/preset-hide.js:204`<br>`packages/dsh-context-domains/lib/projects.js:35` |
+| `agentDefaultModel` | `packages/dsh-archify-projects/src/host/runner.ts:1237` |
+| `agentPresets` | `packages/dsh-archify-projects/src/host/runner.ts:383`<br>`packages/dsh-archify-projects/src/host/runner.ts:1208`<br>`packages/dsh-context-domains/lib/catalog.js:57` |
+| `agents` | `packages/dsh-archify-projects/src/host/index.ts:45`<br>`packages/dsh-archify-projects/src/host/runner.ts:342`<br>`packages/dsh-archify-projects/src/host/runner.ts:382`<br>`packages/dsh-archify-projects/src/host/runner.ts:818`<br>`packages/dsh-archify-projects/src/host/runner.ts:1207`<br>`packages/dsh-context-domains/lib/preset-hide.js:204`<br>`packages/dsh-context-domains/lib/projects.js:35` |
 | `configEditor` | `packages/dsh-horon/index.js:259` |
+| `connection` | `packages/dsh-archify-projects/src/host/http.ts:146` |
 | `credentials` | `packages/dsh-horon/index.js:1210` |
 | `llm` | `packages/dsh-context-domains/lib/compaction.js:64` |
+| `loader` | `packages/dsh-harness/src/kernel.ts:107` |
 | `pluginManager` | `packages/dsh-context-domains/lib/plugins.js:57`<br>`packages/dsh-context-domains/lib/plugins.js:71` |
+| `sessionController` | `packages/dsh-archify-projects/src/host/index.ts:45`<br>`packages/dsh-archify-projects/src/host/models.ts:34`<br>`packages/dsh-archify-projects/src/host/runner.ts:314` |
+| `sessionProjections` | `packages/dsh-archify-projects/src/host/runner.ts:979`<br>`packages/dsh-archify-projects/src/host/runner.ts:1006` |
 | `skills` | `packages/dsh-context-domains/lib/catalog.js:12`<br>`packages/dsh-context-domains/lib/http.js:481`<br>`packages/dsh-context-domains/lib/preset-hide.js:134` |
+| `workspaceRegistry` | `packages/dsh-archify-projects/src/host/workspace.ts:34` |
 
 ## inject（`ctx.inject([...])` 与插件 `inject` 声明）
 
-共 12 个名字、33 处：
+共 12 个名字、36 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
@@ -63,11 +75,11 @@
 | `systemPrompt` | `packages/dsh-horon/harness.js:595` |
 | `theme` | `packages/dsh-design-system/src/client.js:273` |
 | `tools` | `packages/dsh-horon/harness.js:594`<br>`packages/dsh-plugin-updater/index.js:63` |
-| `webServer` | `packages/dsh-archify-projects/src/host/index.ts:62`<br>`packages/dsh-context-domains/index.js:15`<br>`packages/dsh-horon/index.js:1137` |
+| `webServer` | `modules/memory/src/host/index.ts:10`<br>`modules/shell/src/host/index.ts:10`<br>`packages/dsh-archify-projects/src/host/index.ts:62`<br>`packages/dsh-context-domains/index.js:15`<br>`packages/dsh-harness/src/index.ts:19`<br>`packages/dsh-horon/index.js:1137` |
 
-## event（`ctx.on('…')`）
+## event（`ctx.on('…')` / 注入子 ctx 的 `.on('…')`）
 
-共 8 个名字、12 处：
+共 9 个名字、13 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
@@ -76,13 +88,14 @@
 | `agent/pre-step` | `packages/dsh-horon/harness.js:467` |
 | `agent/turn-stopping` | `packages/dsh-horon/harness.js:550` |
 | `connection/reset` | `packages/dsh-plugin-updater/client/client.js:698` |
+| `credentials/reference-updated` | `packages/dsh-horon/index.js:1206` |
 | `session/event` | `packages/dsh-horon/harness.js:448` |
 | `tools/post-execute` | `packages/dsh-horon/harness.js:526` |
 | `tools/pre-execute` | `packages/dsh-horon/harness.js:499` |
 
 ## slot（`ctx.slots.inject|register|subscribe|entriesOfSlot('…')`）
 
-共 7 个名字、36 处：
+共 7 个名字、36 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
@@ -96,7 +109,7 @@
 
 ## page（注册到 `cockpit.page` 的 key）
 
-共 10 个名字、10 处：
+共 10 个名字、10 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
@@ -117,6 +130,7 @@
 | --- | --- |
 | `@deepseek-ai/cordis` | `4.2.0` |
 | `@deepseek-ai/dsh-api-remotes` | `0.3.0-rc.1` |
+| `@deepseek-ai/dsh-attachment` | `0.3.0-rc.1` |
 | `@deepseek-ai/dsh-client-locale` | `0.3.0-rc.1` |
 | `@deepseek-ai/dsh-client-store` | `0.3.0-rc.1` |
 | `@deepseek-ai/dsh-client-ui-dockkit` | `0.3.0-rc.1` |
@@ -134,3 +148,4 @@
 | `@deepseek-ai/schemastery` | `3.20.0` |
 
 `@deepseek-ai/dsh-invariants` 未钉：registry 上没有 `0.3.0-rc.1`（最高 `0.2.0-rc.2`），DSH 0.3.0-rc.1 的依赖闭包里也没有它；证据见 `docs/plan/worklog/k3/BLOCKED.md`。
+`@deepseek-ai/dsh-attachment` 是 `dsh-llm` 的 `.d.ts` 间接 import 的包；根 `node_modules` 里 mobile 旧线占着 `0.1.1-rc.2`，所以这里直接钉 `0.3.0-rc.1` 让类型解析落到 0.3 线。

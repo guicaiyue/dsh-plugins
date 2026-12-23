@@ -1,0 +1,36 @@
+{
+  "bootEntries": [
+    {
+      "id": "dsh-harness",
+      "url": "plugins/??dsh-harness/client.js&rev=6f6e5442a67b",
+      "rev": "6f6e5442a67b",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ],
+      "immediately": true
+    }
+  ],
+  "tabs": [
+    "Shell",
+    "Memory"
+  ],
+  "shellText": "Shell 模块（M1 空壳）\n\n宿主行 dsh-harness/shell 与页面已装配；真实内容在 M2 迁入。\n\n点击计数：0",
+  "memoryText": "Memory 模块（M1 空壳）\n\n宿主行 dsh-harness/memory 与页面已装配；真实内容在 M2 迁入。\n\n点击计数：0",
+  "counter": {
+    "shell": [
+      "点击计数：0",
+      "点击计数：1"
+    ],
+    "memory": [
+      "点击计数：0",
+      "点击计数：1"
+    ]
+  },
+  "chunkRequests": [
+    "/plugins/dsh-harness/client.ShellPage.js",
+    "/plugins/dsh-harness/client.MemoryPage.js"
+  ],
+  "errors": []
+}

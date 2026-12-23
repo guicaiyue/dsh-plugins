@@ -1,0 +1,27 @@
+{
+  "$schema": "../../tools/harness-manifest/module.schema.json",
+  "id": "memory",
+  "name": "Memory",
+  "description": "Memory 模块（M1 空壳）：一行宿主 + 一个示例页面，用来验证装配链；真实内容在 M2 迁入。",
+  "hostRows": [
+    {
+      "subpath": "memory",
+      "id": "harness-memory",
+      "entry": "src/host/index.ts",
+      "config": {}
+    }
+  ],
+  "pages": [
+    {
+      "key": "harness-memory",
+      "label": "Memory",
+      "order": 91,
+      "component": "src/client/MemoryPage.tsx",
+      "export": "MemoryPage"
+    }
+  ],
+  "client": {
+    "slot": "cockpit.page",
+    "inject": ["slots"]
+  }
+}

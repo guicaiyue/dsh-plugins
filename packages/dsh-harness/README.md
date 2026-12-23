@@ -1,0 +1,82 @@
+# dsh-harness
+
+DeepSeek Harness 的合包（M1 骨架）：**只做装配**。
+
+- `cordis.patch.yml`：根行 `dsh-harness`（带唯一的浏览器模块）加上各业务模块的宿主行
+  （行名统一 `dsh-harness/<子路径>`，见图 `modules/<id>/module.json` 的 `hostRows`）。
+- `package.json` 的 `exports` / `files`：把根入口、模块宿主入口、`./client` 与产物目录暴露出去。
+- 三份东西（`cordis.patch.yml`、`package.json` 的 `exports`/`files`、`src/generated/modules.ts`）
+  都由 `tools/harness-manifest/generate.mjs` 从模块清单生成，**不要手改**。
+
+## 目录
+
+| 路径 | 作用 |
+| --- | --- |
+| `src/index.ts` | 根行宿主入口：提供最小内核（`ctx.provide('harness', kernel)`）并注册匿名注册表路由 `GET /api/harness/registry` |
+| `src/kernel.ts` | 最小内核：读 `ctx.get('loader').entries()` 的行状态，算 `getActiveModules()` / 注册表快照 |
+| `src/client/entry.tsx` | 唯一的浏览器模块：按注册表把各模块页面登记进驾驶舱的 `cockpit.page` 插槽；页面各拆一个按需块 |
+| `src/generated/modules.ts` | 生成物：模块元数据（宿主与浏览器共用） |
+| `tsdown.host.config.mjs` | 宿主构建：`src/index.ts → lib/index.js`、`modules/<id>/<subpath> → lib/modules/<id>/<subpath>.js` |
+| `tsdown.client.config.mjs` | 浏览器构建：DSH 加载壳、块名 `client.<名字>.js`、`require.async` 改写、React 等外部化 |
+| `cordis.patch.yml` | 生成物：根行 + 模块宿主行 |
+
+## 模块清单 → 生成物
+
+单一真源是 `modules/<id>/module.json`（字段见 `tools/harness-manifest/module.schema.json`）：
+
+```json
+{
+  "id": "shell",
+  "name": "Shell",
+  "hostRows": [{ "subpath": "shell", "id": "harness-shell", "entry": "src/host/index.ts", "config": {} }],
+  "pages": [{ "key": "harness-shell", "label": "Shell", "order": 90, "component": "src/client/ShellPage.tsx", "export": "ShellPage" }],
+  "client": { "slot": "cockpit.page", "inject": ["slots"] }
+}
+```
+
+约束（生成器会校验并报错）：
+
+- 行名只能是 `dsh-harness/<subpath>`；`subpath`、行 `id`、页面 `key` 全仓唯一；行 `id` 不能占用根行 `dsh-harness`。
+- `entry` / `component` 是模块内的相对路径（存在、不得越界）；页面组件文件名全仓唯一
+  （浏览器块按组件文件名命名 `client.<名字>.js`）。
+- 每个模块至少一行宿主；`pages` 可以为空。
+- 清单有任何未知识别字段都报错，避免写了不生效。
+
+```bash
+pnpm -s nx run dsh-harness:manifest:write   # 重写三份生成物
+pnpm -s nx run dsh-harness:manifest:check   # 不一致就退出 1 并指出文件
+pnpm -s nx run dsh-harness:build            # 先 check，再构建宿主 + 浏览器，并检查产物
+pnpm -s nx run dsh-harness:verify           # manifest:check + build + typecheck + test + 工作区门禁
+```
+
+## 装配链（为什么这样能跑）
+
+- M0 V1：一个包可以多行，但浏览器模块只挂在**包根行**（`name: dsh-harness`）；子路径行
+  （`dsh-harness/<subpath>`）不会被当成浏览器模块来源。所以 `dsh.client` 只在包根；
+  同包第二种写法会让 DSH 启动失败。
+- 根行是浏览器侧的总开关；根行关掉时整个浏览器模块消失且不报错。
+- 浏览器端要判断各模块行开没开，只能问根行的匿名路由：`ctx.get('loader').entries()` 的
+  `disabled` / `fiber.state`。响应带 `Cache-Control: no-store`，客户端每次加载重新取，
+  不缓存旧状态。
+- M0 V3：tsdown 自带的产物不符合 DSH 加载约定，`tsdown.client.config.mjs` 自带
+  `renderChunk` 插件做三件事：块名 `client.[name].js` 且与入口同目录、动态块引用改写成
+  `require.async`（守卫按「某个动态块一次都没被改写」才报错，避免同一页面多处 import 误报）、
+  每个产物套 `window.__ModuleLoader__.load({id, chunk?, deps?, factory})` 壳。
+- 页面组件各占一个按需块；驾驶舱打开后默认激活的页面才会请求它的块。
+- 模块宿主行的匿名信息路由（`/api/harness/<module>/info`）用来证明行真的被 Loader 激活。
+
+## 已知限制（M1 范围）
+
+- 内核只做「读行状态 + 快照」；数据目录、原子写、鉴权闸、文案、包内定位由后续 `libs/kernel`（K4）补。
+- 页面只登记到 `cockpit.page`；未装 `dsh-cockpit` 时登记保持休眠（页面不出现，宿主行照常）。
+- `package.json` 目前没有 `dependencies`/`devDependencies`：新包加依赖需要动根 `pnpm-lock.yaml`，
+  不在 K6 地界（见 `docs/plan/worklog/k6/BLOCKED.md`）。构建用的 `tsdown`/`typescript`/`react`
+  目前靠仓库根 hoisted `node_modules` 解析。
+
+## 验证
+
+隔离 DSH 验证（起 13189，装 `dsh-harness` + `dsh-cockpit`，跑页面、关行、清理）：
+
+```bash
+node tools/harness-manifest/check-isolated.mjs
+```

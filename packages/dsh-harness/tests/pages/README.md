@@ -1,0 +1,141 @@
+# K13 · 整包页面测试（Playwright）
+
+装上八个插件、打开 DSH 的驾驶舱、逐个点开每个页面，断言它没崩。这是合包后界面搬运的第一把尺子：
+装配出错、页面白屏、控制台报错、请求 4xx/5xx，都会在这里红。
+
+## 怎么跑
+
+```bash
+cd packages/dsh-harness
+pnpm exec playwright test
+```
+
+- 不需要先起 DSH：`beforeAll` 会用 `start-dsh.mjs` 起一个隔离实例并装好八个包（约 5 秒），结束自己杀干净。
+- 不开 `--config`：验收命令就是上面这一句，所以没有 `playwright.config.*`；浏览器路径、超时、
+  视口、locale 都在 `pages.spec.mjs` 里用 `test.use(...)` / `test.setTimeout(...)` 指定。
+- 浏览器用本机 `google-chrome-stable`（`/usr/bin/google-chrome-stable`，可用 `K13_CHROME` 覆盖），
+  不依赖 `~/.cache/ms-playwright` 里下载的 Chromium。
+- 页面语言固定 `zh-CN`：DSH 界面语言跟浏览器 `navigator.language` 走（Playwright 默认 en-US），
+  baseline 的标签按 zh 录。语言变了 baseline 对比会红，这是有意的。
+
+## 它做了什么
+
+| 步骤 | 位置 | 说明 |
+| --- | --- | --- |
+| 隔离检查 | `start-dsh.mjs` `assertIsolatedHome()` | 无条件 `export DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/iso-k13/home`，再让子进程回报它读到的值；不等于就 `拒绝运行`。每次调 DSH 都在同一命令里显式带 `DSH_HOME`，并核对 `/proc/<pid>/environ`。 |
+| 清工作区 + 端口检查 | `start-dsh.mjs` `prepareWorkspace()` | 清 `iso-k13/{home,home-user,stage,certs,artifacts}`；`ss -ltnp | grep 13187` 有人就拒绝运行（不杀未知进程）。 |
+| archify 构建副本 | `start-dsh.mjs` `buildArchifyStage()` | `dsh-archify-projects` 的 `dist/` 与 `lib/` 是 `.gitignore` 产物，工作树 checkout 里没有。这里把包目录拷到 `iso-k13/stage/` 下、借工作树的 `node_modules` 跑 `tsdown` + `tsc`，再把**副本** link 进 profile。**工作树一个字节都不写。** |
+| 装八个包 | `start-dsh.mjs` `installPackages()` | 逐个 `node <dsh>/lib/bin.js plugin --profile web add <包目录>`；装完核对 `profiles/web/package.json` 的 `dsh.profile.bundles` 包含全部八个包名、`link:` 目标都存在。 |
+| 假 Vaultwarden | `mock-vaultwarden.mjs` + `writeProfileConfig()` | `credentials-vaultwarden` 这个 bundle 会停用内置 `credentials` 并换成 Vaultwarden provider；不配 `serverUrl/account/password` 时 DSH 的 `authentication-token` 行拿不到凭证，**不会打印带 `?token=` 的地址**（实测如此）。所以起一个本机假 Vaultwarden（复用该包 `test/mock-vault.mjs`，前面套一层自签 HTTPS 反向代理），把配置写进隔离 profile 的用户层 `cordis.patch.yml`；DSH 用 `NODE_EXTRA_CA_CERTS` 信任自签证书（不开 `NODE_TLS_REJECT_UNAUTHORIZED`）。 |
+| 起 DSH | `start-dsh.mjs` `startDsh()` | `node <dsh>/lib/bin.js web --no-open --host 127.0.0.1 --port 13187 --trusted-host 127.0.0.1:13187`，等它打印 `dsh web: http://127.0.0.1:13187/?token=...`，再确认带令牌请求得到 303。 |
+| 进驾驶舱 | `pages.spec.mjs` `openCockpit()` | 带令牌 `goto` → 关掉 DSH 自带的两层开屏弹窗（预览版说明「继续」、登录提示「关闭」）→ hover 左栏「集合」按钮打开 leftpanel 浮层 → 点 `.lp-fly-item[data-id="cockpit"]` → 等 `.dwc-root`。 |
+| 逐页检查 | `pages.spec.mjs` 每个页面一条测试 | 点该页标签 → 等页面根元素可见并量耗时 → 断言宿主包装 `data-plugin` 对得上 → 断言：无未捕获异常、无不在白名单的控制台 error、无不在白名单的失败请求、无网络层失败请求。 |
+
+## 文件
+
+- `pages.spec.mjs` — 13 条测试：1 条「page-catalog 与 baseline 一致」（双源防漂移）+ 1 条「驾驶舱标签与
+  baseline 一致（顺序 / key / 标签）」+ 10 条「页面可打开：<标签>（<key>）」+ 1 条汇总。
+- `start-dsh.mjs` — 启动脚本（也被 spec import）。可单独跑：`node packages/dsh-harness/tests/pages/start-dsh.mjs`（起好后 Ctrl+C 清理；`--keep` 保留隔离目录）。
+- `mock-vaultwarden.mjs` — 本机假 Vaultwarden（HTTPS 包装）。
+- `page-catalog.mjs` — 10 个页面的 key / 标签 / 选择器（首次录 baseline 时用来把标签对上 key）与允许失败白名单。
+- `baseline.json` — 录好的基线：页面 key、顺序、标签、宿主插件、关键选择器，以及允许的 404/500 白名单。
+
+## baseline.json
+
+首次跑（没有 `baseline.json`）或 `K13_UPDATE_BASELINE=1` 时，`beforeAll` 会实测一遍：
+逐个点标签，用 `page-catalog.mjs` 的选择器把「标签 → key」对上，记下运行期的位置、标签、
+宿主 `data-plugin`、选择器，写进 `baseline.json`。之后每次跑：
+
+- 「page-catalog 与 baseline 一致」：`page-catalog.mjs` 的页面目录（key / 顺序 / 标签 / 选择器）与
+  `baseline.json` 的 `cockpit.pages` **逐条相等**；`DEFAULT_ALLOWED_FAILURES` 与
+  `baseline.json` 的 `allowedFailures`（method / 路径 / 状态码 / why）也逐条相等。改目录或白名单只改一处
+  就会红，避免双源漂移。
+- 「驾驶舱标签与 baseline 一致」：标签数组（顺序）必须逐项相等；**并逐个点开标签，从驾驶舱自己的
+  `localStorage['dsh-cockpit:active']` 读运行期 key**，与 baseline 的 key（顺序）逐条相等。
+  不一致时输出期望/实际、缺失页面（标签 + key）、多出标签，以及每个位置的 baseline key vs 运行期 key
+  —— **缺页、key 改名都会点名是哪个页面**。
+- 每个页面的测试用 baseline 里该页的 `label` 找标签、`selector` 等根元素、`plugin` 对宿主包装，
+  并断言点开后 `localStorage['dsh-cockpit:active']` 就是 baseline 的 key。
+
+`baseline.json` 里 `recordedAt` / `dshHome` / `dshVersion` 只是录制时的元数据，**不参与任何对比**；
+参与对比的是 `cockpit.entry`、`cockpit.pages`（key / position / label / plugin / selector）与
+`allowedFailures`。
+
+当前基线（2026-12-23，DSH 0.3.0-rc.1，zh-CN）：
+
+| # | key | 标签 | 宿主插件 | 根元素选择器 |
+| --- | --- | --- | --- | --- |
+| 0 | design-system | 设计系统 | dsh-design-system | `.dsg-root[data-dsh-design-system]` |
+| 1 | archify-projects | 架构建模 | dsh-archify-projects | `.dap-page` |
+| 2 | dsh-horon | Horon 记忆 | dsh-horon | `.dshhw-page:has(h3:text-is("Horon 记忆"))` |
+| 3 | horon-graph | Horon 图谱 | dsh-horon | `.dshhw-graph-page` |
+| 4 | horon-settings | Horon 配置 | dsh-horon | `.dshhw-page:has(h3:text-is("Horon 配置"))` |
+| 5 | credentials-vaultwarden | 凭证库 | @xirizhi/dsh-credentials-vaultwarden | `.dsh-cv-page` |
+| 6 | horon-maintenance | Horon 维护 | dsh-horon | `.dshhw-page:has(h3:text-is("Horon 维护"))` |
+| 7 | context-domains | 技能 | dsh-context-domains | `.cdx-page:has(.cdx-list)` |
+| 8 | context-domains-presets | 技能预设 | dsh-context-domains | `.cdx-page:has(button:has-text("新建预设"))` |
+| 9 | plugin-updater | 插件更新 | @xirizhi/dsh-plugin-updater | `.dsh-pu-cockpit [data-plugin-tab="plugin-updater"]` |
+
+顺序 = 各登记里的 `order` 升序（5 / 16 / 20 / 22 / 25 / 30 / 30 / 35 / 36 / 40），
+两个 30 实测是「凭证库」在「Horon 维护」前（按 `label.localeCompare` 的 zh 结果）。
+
+## 白名单（allowedFailures）
+
+只有两条，都是因为**工作树里没有 `horon-src/`**（它是发布生成物，见 `packages/dsh-horon/README.md`）：
+
+| 方法 | 请求 | 状态 | 来源 |
+| --- | --- | --- | --- |
+| GET | `/dsh-horon/_dsh/graph` | 503 | Horon 图谱页挂载时的状态探测（页面显示「找不到内置 Horon 源码」） |
+| GET | `/dsh-horon/_dsh/maintenance/manual?name=horon-cli` | 404 | Horon 维护页读 horon-cli 说明文档（页面显示运行时未就绪） |
+
+匹配是 **method + URL 路径（含 query）+ 状态码** 三者一起比：同路径的 `POST 404` 不会被 `GET 404`
+放行。浏览器给失败请求打的 `Failed to load resource: ... 503/404` console error 不带 method，
+所以按「已放行的失败请求」逐条配发额度——同路径同状态码只能抵掉同样多的资源错误，多出来的算红。
+其余任何 console error / 4xx / 5xx / 网络层失败 / 未捕获异常都算红。白名单两处必须一致
+（`baseline.json` 的 `allowedFailures` 与 `page-catalog.mjs` 的 `DEFAULT_ALLOWED_FAILURES`，
+含 `why`；目录一致性测试会拦漂移）。
+
+## 耗时
+
+每页记录「点开标签 → 页面根元素可见」的耗时（只记录，不设门槛；`> 0` 的断言只是防 0 值）。
+逐页结果写到 `iso-k13/artifacts/results/<key>.json`，汇总测试把它们打印出来。
+
+## 失败时留下什么、成功时清什么
+
+- 失败：`iso-k13/artifacts/` 保留 `fail-<key>.png`（截图）、`fail-<key>-trace.zip`（Playwright trace）、
+  `dsh-web.log`（DSH 启动日志）、`results/*.json`；隔离 `home/`、`home-user/`、`stage/`、`certs/` 照样删。
+- 成功：`iso-k13/{home,home-user,stage,certs,artifacts}` 全删；`afterAll` 还核对端口 13187 已释放。
+- Playwright 自己的默认输出目录 `packages/dsh-harness/test-results/` 已由包根 `.gitignore` 忽略
+  （失败时的 `error-context.md`、收尾的 `.last-run.json`），跑完 `git status --porcelain` 干净。
+- 两种情况下都杀 DSH 与假 Vaultwarden 进程组（`SIGTERM` → 5 秒 → `SIGKILL`），并等端口空出来。
+
+## 环境变量
+
+| 变量 | 作用 |
+| --- | --- |
+| `K13_ISO_ROOT` | 隔离工作目录（默认 `/home/xirizhi/work/tmp/2026-12-23/iso-k13`；`home`/`home-user`/`stage`/`certs`/`artifacts` 都从它派生）。 |
+| `K13_PORT` | web 端口（默认 `13187`；必须是 1..65535 的整数）。 |
+| `K13_DSH_BIN` | DSH 的 `lib/bin.js`（默认 `/home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js`）。 |
+| `K13_CHROME` | 覆盖 Chrome 路径（默认 `/usr/bin/google-chrome-stable`）。 |
+| `K13_UPDATE_BASELINE=1` | 重新录 baseline（仍跑全部断言）。 |
+| `K13_PACKAGE_OVERRIDE` | 反向验证/调试：`"<包目录名>=<绝对路径>[,<包目录名>=<绝对路径>]"`，用副本替换某个包再装。 |
+| `K13_RUN_ID` | 内部用（主进程生成、worker 继承），一轮运行（含失败后重启的 worker）共用一个。 |
+
+## 已知限制 / 给 K6 的交接
+
+1. **假 Vaultwarden 复用 `packages/dsh-credentials-vaultwarden/test/mock-vault.mjs`**（相对路径 import）。
+   合包后那个包可能不带 test 目录；K6 要么把 mock 搬进 `tests/pages/fixtures/`，要么保留跨包引用。
+2. **archify 需要构建副本**：工作树里 `dist/`、`lib/` 不入库；K6 合包后如果产物随包提交，这段可以删，
+   否则保留。
+3. **Playwright 默认输出目录**：验收命令不带 `--config`，所以 Playwright 的 `outputDir` 是
+   `packages/dsh-harness/test-results/`（`.last-run.json`，失败时还有 `error-context.md`）。测试的
+   `afterAll` 会清一次，runner 在 worker 退出后又会写 `.last-run.json`；包根 `.gitignore` 已忽略
+   `test-results/` / `playwright-report/`，所以跑完 `git status` 干净。K6 若在包根放
+   `playwright.config.mjs`（把 `outputDir` 指到临时目录）也可，二者留一即可。
+4. **worker 重启**：Playwright 在测试失败后会重启 worker 并重跑 `beforeAll`。本测试为此把失败标记
+   （`iso-k13/failed.flag`）和逐页结果（`iso-k13/artifacts/results/`）放在隔离目录，跨 worker 保留；
+   失败后 DSH 会重新起一遍（多数 ~10 秒）。
+5. **horon 页面在无 `horon-src/` 的 checkout 里只显示降级状态**：测试验证的是「页面照常渲染 + 只有
+   那两条白名单失败」。带 `horon-src` 的发布形态没有在这里测。
+6. **只测驾驶舱页面**：DSH Settings 里的设置页、会话面板等不在本测试范围（K10 的 10 个
+   `cockpit.page.*` key 全部覆盖）。

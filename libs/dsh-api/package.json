@@ -32,6 +32,7 @@
   "devDependencies": {
     "@deepseek-ai/cordis": "4.2.0",
     "@deepseek-ai/dsh-api-remotes": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-attachment": "0.3.0-rc.1",
     "@deepseek-ai/dsh-client-locale": "0.3.0-rc.1",
     "@deepseek-ai/dsh-client-store": "0.3.0-rc.1",
     "@deepseek-ai/dsh-client-ui-dockkit": "0.3.0-rc.1",

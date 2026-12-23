@@ -1,0 +1,17 @@
+{
+  "name": "k5-tracer-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "K5 端到端验证插件：在真实 DSH 进程里用 libs/kernel 的埋点（容器级单例 tracer + 文件导出器 + 自检/诊断）。",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

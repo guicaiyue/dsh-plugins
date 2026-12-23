@@ -19,7 +19,7 @@
 | `tools/agent/lib/summary.mjs` | **真解析** `nx run-many -t verify` 输出（node --test / vitest / jest）+ 与基线比对 |
 | `tools/agent/lib/verify.mjs` | 7 道门禁编排与结论 |
 | `tools/agent/lib/{repo,files,projects,target,identifiers,docs,boundaries,gitnexus,result}.mjs` | 路径/文件枚举/项目地图/目标解析/契约清单/文档发现/边界规则/GitNexus 降级/输出形状 |
-| `tools/agent/test/{summary,imports}.test.mjs` | 16 条自测（解析器 + 基线比对 + 解析器） |
+| `tools/agent/test/{summary,imports,identifiers,docs}.test.mjs` | 26 条自测（三种测试器汇总解析、基线五个分支、import 图解析、标识最长匹配、skill 发现） |
 | `tools/agent/README.md` | 口径、基线规则（多了放行并提示可更新、少了才红）、GitNexus 降级、反向验证做法 |
 | 根 `package.json` | 只加 `agent:context` / `agent:impact` / `agent:verify` 三条脚本，已有 scripts 未动 |
 | `.github/workflows/verify.yml` | 「跑包」两步改成 `pnpm agent:verify`（PR 带 `--affected`），其余项目 verify 与 pack-check 的 nx 步骤保留 |
@@ -240,21 +240,105 @@ EXIT=1
 
 改回后 `EXIT=0`（见 `/tmp/k7-rev-green3.log`）。
 
+## 第二轮：检查报告（`docs/plan/checks/k7/CHECK.md`）之后的修补
+
+检查报告的 6 条限定条件里，除「基线重录」（`tools/baseline/` 归 K1、主会话在 M1 收尾时做）外全部修完。
+
+| 提交 | 内容 |
+| --- | --- |
+| `2ec6e07` | `verify-target-missing` 硬失败、`verify-empty`、`baseline-total-regression`、去掉 Nx 推断出的 `agent:verify`、`.dsh/skills` 发现、gitnexus 非 git 仓库、标识 usage 收紧、文档「还有 N 篇」、CI 缓存 key 补 `tools/agent/project.json` |
+| `7aae176` | `tests=0` 一律 `verify-empty`（不看基线期望值：horon 旧基线记 0 也不放行） |
+| 本提交 | 摘要一致性（挂在门禁上的错误也计入「未通过」）+ 工作记录 |
+
+### 逐条对账
+
+| 检查项 | 修法 | 实测 |
+| --- | --- | --- |
+| 限定条件 3 / GAP-3：基线包失去 `verify` 目标被静默跳过 | `projectsWithVerifyTarget()` 失败返回 `null` 而不是空集；基线范围内的包缺 target 直接 `verify-target-missing` 硬失败，不再 `[info] 已跳过` | 删 `dsh-leftpanel` 的 `scripts.verify` → **exit 1** |
+| 限定条件 2 / GAP-2：期望 0 的包可静默消失 | 新增 `verify-empty`：**任何**范围内的包解析到 `tests=0` 就红（`tests>0` 是任务书验收口径，不看基线期望值）；再加 `baseline-total-regression`：整份基线范围都跑时合计 < 基线合计也红（`--affected` 子集不比合计） | `dsh-horon` 的 verify 换成 `node -e "process.exit(0)"` → **exit 1**（902→542） |
+| 限定条件 4：Nx 把 `package.json` 的 `"verify"` 推断成 `agent:verify` 目标 | `tools/agent/package.json` 不再写 `scripts`（target 全部在 `project.json` 显式声明） | `nx show project agent --json` → `targets = test, context, impact, agent-verify`；`nx show projects --with-target verify` 里**没有** `agent` |
+| 限定条件 6：`.dsh/skills` 被 `SKIP_DIR_NAMES` 跳过 | `docs.mjs` 新增 `findSkillFiles()`：认 `skills/<名字>/SKILL.md` 与 `.dsh/skills/<名字>/SKILL.md`，`.dsh` 下其它子目录仍不扫 | context-domains 目录 → `3 个 skill`（cdx-check / cdx-release / cdx-task） |
+| 限定条件 7①：非 git 目录里 `gitnexus status` 被误判成「已索引」 | `gitnexus.mjs` 增认「当前目录不是 git 仓库」→ `not-a-git-repo`；summary 与 item 一致 | 无 `.git` 的副本 → `GitNexus not-a-git-repo（符号/流程写 null）` + item `[unavailable] null` |
+| 限定条件 7②：`cockpit.page.context-domains` 的通用 `match` 误报 usage | `identifiersForFile` 改为「同一行只认匹配最长的标识」：`path.join(dshHome(env), 'context-domains')` 会被 `data.context-domains.dir` 的更具体匹配压掉 | `context packages/dsh-context-domains/lib/paths.js` → 只剩 1 条 `identifier data.context-domains.dir（declaration）` |
+| 限定条件 7③：summary 说 11 篇文档、items 只印 10 条 | 超出 10 条时补一条 `note`：`…还有 N 篇文档未列出（共 M 篇）` | paths.js → `note …还有 1 篇文档未列出（共 11 篇）` |
+| 限定条件 7④：README 说 targets 都 `cache:false`，推断出的 `verify` 是 `cache:true` | 推断目标已消失；README 改为「显式声明 4 个 target：`agent-verify`/`context`/`impact` 是 `cache:false`，`test`（自测）是 `cache:true`」并说明为什么 `package.json` 不写 `scripts` | `cache flags = test:true, context:false, impact:false, agent-verify:false`（与 README 一致） |
+| 限定条件 5：`--all-projects` 归因不准 | 改写成「任何 checkout 都会红」：`remote-engine` 8 条预存 skip（缺仓库根 `lib/shared`）、`devtools` 目录名断言（worktree）、`dsh-mobile-plugin` 环境 skip 且级联 devtools | 见 `BLOCKED.md` §1 与 README「跑哪些包」 |
+| 建议 4：给合计加兜底 | 见上 `baseline-total-regression` | 自测 `checkTotals` 用例覆盖 |
+| 建议 2：`--all-projects` 把 `agent` 自己算进去 | `package.json` 去掉 `scripts` 后 `agent` 不再有 `verify` 目标，自然不在 scope 里 | `--with-target verify` 列表无 `agent` |
+
+另一个顺手修掉的自相矛盾：`verify-target-missing` / `verify-empty` / `baseline-regression` 这些错误挂在
+`nx-verify` 上（nx 退出码仍是 0），旧版 `summarizeVerify` 只数 gate item 的 fail，会出现
+「7/7 道门禁通过」+ FAIL 的摘要。现在错误里的 gate 名也计入「未通过」，实测摘要是
+`6/7 道门禁通过；…；未通过：nx-verify`。
+
+### 实测（副本 `/tmp/k7-rev2`，用自己的一份 `node_modules`，不软链本工作树）
+
+```
+绿  $ node tools/agent/cli.mjs verify
+    agent:verify → OK
+    摘要: 7/7 道门禁通过；8 个包 902 个测试（fail=0, skipped=0）
+
+红1 删 packages/dsh-leftpanel/package.json 的 scripts.verify
+    $ node tools/agent/cli.mjs verify ; echo EXIT=$?
+    EXIT=1
+    agent:verify → FAIL
+    摘要: 6/7 道门禁通过；8 个包 833 个测试（fail=0, skipped=0）；未通过：nx-verify
+      package [fail] dsh-leftpanel — 没有 verify target（package.json 的 scripts.verify 被删或改名）：跑不出汇总，视为测试数掉了
+    错误: [verify-target-missing] (nx-verify) dsh-leftpanel: 在验证范围内，但 Nx 找不到它的 verify target…
+
+红2 把 packages/dsh-horon/package.json 的 scripts.verify 换成 node -e "process.exit(0)"
+    EXIT=1
+    摘要: 6/7 道门禁通过；8 个包 542 个测试（fail=0, skipped=0）；未通过：nx-verify
+      package [fail] dsh-horon — tests=0 · 基线 0
+    错误: [verify-empty] (nx-verify) dsh-horon: 没解析到任何测试汇总（tests=0）；验收口径要求每包 tests>0…
+
+红3 删 packages/dsh-archify-projects/tests/unit/git.test.ts
+    EXIT=1
+    摘要: 6/7 道门禁通过；8 个包 881 个测试（fail=0, skipped=0）；未通过：nx-verify
+      package [fail] dsh-archify-projects — tests=196 · 基线 217，-21（掉了）
+    错误: [baseline-regression] (nx-verify) dsh-archify-projects: 测试数 196 < 基线期望 217（少了 21 个）
+
+红4 把 packages/dsh-cockpit/test/console.test.mjs 的 4 条 test( 全改 test.skip(
+    EXIT=1
+    摘要: 6/7 道门禁通过；8 个包 902 个测试（fail=0, skipped=4）；未通过：nx-verify
+      package [fail] dsh-cockpit — tests=15 · 基线 4，+11（基线可更新） · skipped=4
+    错误: [tests-skipped] (nx-verify) dsh-cockpit: 4 个测试被 skip（tests=15）
+
+绿  四份改动逐个还原后再次运行 → EXIT=0，8 个包 902
+```
+
+（红4 的 nx 直接跑 `pnpm -s nx run dsh-cockpit:verify` 退出码仍是 0、`ℹ skipped 4`——门禁不是只看退出码。
+
+### 基线重录（未在 K7 做，写明顺序）
+
+`tools/baseline/verify-baseline.json` 现在记 439，实际 902。要让八个包的棘轮全部咬住：
+
+```bash
+node tools/baseline/record.mjs      # K1 地界；清 Nx 缓存后真跑八包并重录 JSON（约 1–2 分钟）
+pnpm agent:verify                   # 之后 leftpanel 69、cockpit 15… 少一个测试就红
+```
+
+`tools/agent/README.md` 的「与基线的比对规则」把这条写成了前置步骤；agent 里没有任何写死的期望数字
+（`rg -n '\b902\b|\b439\b' tools/agent -g '*.mjs'` 无匹配）。
+
 ## 没做的事 / 已知限制
 
-- `tools/project.json` 未改：agent 的 Nx 目标挂在 `tools/agent/project.json`（项目名 `agent`）。
-  target 故意不叫 `verify`（否则 `nx run-many -t verify` 会自己调自己），叫 `agent-verify`。
-- 设计系统那两道门禁（`lint:design` / `design baseline` / `tokens audit`）没有塞进 `agent:verify`：
-  K7 任务书列的门禁里没有它们，且它们要 `--base` 参数；CI 里仍是独立步骤，没有丢。
-- `agent:verify` 的 nx 范围默认是基线八包，原因见上（`devtools` 既有 worktree 失败）。
+- `tools/project.json` 未改：agent 的 Nx 目标挂在 `tools/agent/project.json`（项目名 `agent`），
+  target 叫 `agent-verify` / `context` / `impact` / `test`，且 `package.json` 不写 `scripts`
+  （否则 Nx 会推断出 `verify` 目标，让根 `pnpm verify` 与 CI 把工具自己再跑一遍）。
+- 设计系统那三道门（`lint:design` / design baseline / tokens audit）不在 `agent:verify` 里：
+  K7 任务书列的门禁不含它们，CI 里仍是独立步骤。
+- `agent:verify` 默认 nx 范围是基线八包；`--all-projects` 在当前仓库任何 checkout 都会红
+  （`remote-engine` 8 条预存 skip、`devtools` 目录名断言、`dsh-mobile-plugin` 环境 skip +
+  级联 devtools），只作手动全量体检，不进 CI。详见 `BLOCKED.md` §1。
+- 基线重录前，六个包的棘轮只到 439 这个旧地板（见上）。
+- `agent:impact <符号>` 的口径是「同名符号全仓取并集」（`dataDir` 在 horon / context-domains /
+  archify 各有定义时会一起算），偏保守；README 已写明。
 - `--json` 想直接接管道要用 `pnpm --silent`（`pnpm -s` 仍会打一行 `$ node …`）。
-- 反向验证用的副本先软链了 `node_modules`，导致副本里跑 pnpm 时把本工作树的 `node_modules` 重链了一次；
-  已在本工作树重跑 `pnpm install`（隐式）+ `agent:verify` 复核为绿，`node_modules` 里无指向 `/tmp` 的链接，
-  `pnpm-lock.yaml` 无改动。副本的 `node_modules` 软链已摘除。
 
 ## 收尾
 
-- 提交：`6f6b583`（实现）+ 本文件所在提交（工作记录）
+- 提交：`6f6b583` + `0e5fc8b`（第一轮）、`2ec6e07` + `7aae176` + 本提交（检查后修补）。
 - 进程：起过的只有 `nx run-many` / `node --test` / `gitnexus status|context|query|impact`（都已退出）；
-  k7 的 Nx daemon 在收尾时停掉（见最后一条消息）。
-- 工作树里 `git status --porcelain | wc -l` 的结果见最后一条消息（提交后应为 0）。
+  k7 与副本的 Nx daemon 在收尾时停掉，副本 `/tmp/k7-rev2` 已删。
+- `git status --porcelain | wc -l` 的结果见最后一条消息（提交后应为 0）。

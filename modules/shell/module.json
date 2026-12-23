@@ -1,0 +1,27 @@
+{
+  "$schema": "../../tools/harness-manifest/module.schema.json",
+  "id": "shell",
+  "name": "Shell",
+  "description": "Shell 模块（M1 空壳）：一行宿主 + 一个示例页面，用来验证装配链；真实内容在 M2 迁入。",
+  "hostRows": [
+    {
+      "subpath": "shell",
+      "id": "harness-shell",
+      "entry": "src/host/index.ts",
+      "config": {}
+    }
+  ],
+  "pages": [
+    {
+      "key": "harness-shell",
+      "label": "Shell",
+      "order": 90,
+      "component": "src/client/ShellPage.tsx",
+      "export": "ShellPage"
+    }
+  ],
+  "client": {
+    "slot": "cockpit.page",
+    "inject": ["slots"]
+  }
+}
