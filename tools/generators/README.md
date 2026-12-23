@@ -57,32 +57,48 @@ modules/<id>/README.md / AGENTS.md
 
 ## 落盘之后做什么
 
-生成器返回的 `callback` 会跑 `node tools/harness-manifest/generate.mjs`（等价
-`pnpm -s nx run dsh-harness:manifest:write`），把三份装配产物按新清单重写。之后自己再跑：
+生成器返回的 `callback` 会**依次**跑两件事（都在落盘之后）：
+
+1. `node tools/harness-manifest/generate.mjs`（等价 `pnpm -s nx run dsh-harness:manifest:write`）——
+   按新清单重写三份装配产物；
+2. `node libs/dsh-api/scripts/inventory.mjs --write`——重生成接口清单
+   （`libs/dsh-api/api-inventory.json` + `dsh-api.md`）。
+
+第 2 步是必须的：生成的模块带 `export const inject = ['webServer']` 这类使用处，
+`dsh-api:inventory:check` 的 `inject` 使用处会从 36 变 37，不跟着重写的话
+`dsh-api:verify` 与根 `pnpm verify` 都会红。`remove-module` 同样重生成（清单会回到原样）。
+
+之后自己再跑：
 
 ```bash
 pnpm -s nx run dsh-harness:manifest:check
 pnpm -s nx run mod-<id>:verify
 pnpm -s nx run dsh-harness:build
+pnpm -s nx run dsh-harness:test        # kernel 行状态 + 浏览器产物检查（加行/加页后最容易红）
+pnpm -s nx run dsh-api:verify          # 接口清单 --check + tsc
 pnpm agent:verify
 ```
 
 ## 生成器不代写的东西（故意的）
 
 - **测试数基线** `tools/baseline/verify-baseline.json`：归 K1 / 主会话，用
-  `node tools/baseline/record.mjs` 重录。新模块不在这个棘轮里，详见 `skills/harness/SKILL.md`
-  的「棘轮只咬基线八包」。
-- **整包页面基线** `packages/dsh-harness/tests/pages/baseline.json`：要起隔离 DSH 实测，
-  用 `K13_UPDATE_BASELINE=1` 重录。生成器只在收尾提示里点名，不猜数字。
-- **接口清单** `libs/dsh-api/api-inventory.json`：生成出来的模块会多一条
-  `inject: webServer` 使用记录，`node libs/dsh-api/scripts/inventory.mjs --check` 因此会红；
-  删掉演练模块后恢复。这条口径由 `libs/dsh-api` 说话。
+  `node tools/baseline/record.mjs` 重录。现在登记 10 个包（八旧包 902 + `kernel` 104 +
+  `dsh-harness` 15），新模块 `mod-<id>` 不在这个棘轮里；详见 `skills/harness/SKILL.md`
+  的「棘轮只咬基线里登记的包」。
+- **整包页面基线** `packages/dsh-harness/tests/pages/baseline.json`：K13 的 Playwright 测试
+  **装的仍是八个旧插件包**（`start-dsh.mjs` 的 `PACKAGES`），且 `pages.spec.mjs` 要求
+  `page-catalog.mjs` 里有手写条目——生成器加出来的页面**不在**这份基线里，重录要等 M2
+  把模块真正装进驾驶舱。生成器只在收尾提示里点名，不猜数字。
+- **接口清单** 不由人写：生成器已经代跑 `--write`（见上）。手工改过模块源码后自己跑一次
+  `node libs/dsh-api/scripts/inventory.mjs --write`，用 `--check` 验。
 
 ## 自测与演练
 
 ```bash
 pnpm -s nx run tools:verify                  # 生成器自测（node --test，22 条）
-node tools/generators/drill.mjs              # 演练：add-module → 四道门禁 → add-page → 再来一遍 → remove-module → agent:verify
+node tools/generators/drill.mjs              # 演练：add-module → manifest:check / mod-probe:verify / build / dsh-harness:test /
+                                             #   dsh-api:verify / agent:verify → add-page → 再来一遍 → remove-module → 再来一遍
+                                             #   → 三份装配产物 + 接口清单 sha256 逐字节回到演练前
 node tools/generators/drill.mjs --reverse    # 反向验证：在 /tmp 副本里把 mod-probe 补进基线，删掉生成的测试 → agent:verify 必红 → 还原 → 绿
 ```
 

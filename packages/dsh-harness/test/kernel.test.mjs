@@ -4,15 +4,29 @@
 //   - 关掉某个模块行 → activeModules 少一个（浏览器据此不登记它的页面）；
 //   - 根行关掉 → 其它模块行照常，kernel 自检报根行不在活跃行里；
 //   - 每个模块宿主行的匿名信息路由真的注册出来。
+//
+// 期望值一律从 `src/generated/modules.ts`（由 `modules/<id>/module.json` 生成）推导，
+// **不写死行名与模块清单**：`pnpm nx g tools:add-module <id>` 加一行之后这些用例照样成立，
+// 而且新行会被「每一行都要进 activeRowNames」那条真的覆盖到。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { apply, inject, name } from '../lib/index.js'
 import * as shellHost from '../lib/modules/shell/shell.js'
 import * as memoryHost from '../lib/modules/memory/memory.js'
+import { HOST_ROWS, MODULES, ROOT_ROW } from '../src/generated/modules.ts'
 
-const ROOT = { options: { id: 'dsh-harness', name: 'dsh-harness' }, disabled: false, fiber: { state: 2 } }
-const SHELL = { options: { id: 'harness-shell', name: 'dsh-harness/shell' }, disabled: false, fiber: { state: 2 } }
-const MEMORY = { options: { id: 'harness-memory', name: 'dsh-harness/memory' }, disabled: false, fiber: { state: 2 } }
+const ROOT_NAME = ROOT_ROW.name
+const ROOT = { options: { id: ROOT_ROW.id, name: ROOT_NAME }, disabled: false, fiber: { state: 2 } }
+const ROW_NAMES = HOST_ROWS.map((row) => row.rowName)
+const SHELL_ROW = HOST_ROWS.find((row) => row.moduleId === 'shell')
+
+/** 一条 Loader 行（ACTIVE）；overrides 用来做「关掉 / PENDING」等变体。 */
+function rowEntry(row, overrides = {}) {
+  return { options: { id: row.rowId, name: row.rowName }, disabled: false, fiber: { state: 2 }, ...overrides }
+}
+
+/** 全部生成行都 ACTIVE 的夹具。 */
+const ALL_ROWS = HOST_ROWS.map((row) => rowEntry(row))
 
 function makeCtx(entries) {
   const routes = []
@@ -63,10 +77,19 @@ function jsonResponse() {
   }
 }
 
+/** apply 一次并把注册表路由的 JSON 响应解出来。 */
+function readRegistry(entries) {
+  const { ctx, routes, provided } = makeCtx(entries)
+  apply(ctx)
+  const { res, captured } = jsonResponse()
+  routes[0].handler({ method: 'GET' }, res)
+  return { registry: JSON.parse(captured.body), captured, routes, provided }
+}
+
 test('根行导出与注册：提供 harness kernel，注册匿名只读注册表路由', () => {
   assert.equal(name, 'dsh-harness')
   assert.deepEqual(inject, ['webServer'])
-  const { ctx, routes, provided } = makeCtx([ROOT, SHELL, MEMORY])
+  const { ctx, routes, provided } = makeCtx([ROOT, ...ALL_ROWS])
   apply(ctx)
   assert.equal(routes.length, 1)
   const route = routes[0]
@@ -81,36 +104,40 @@ test('根行导出与注册：提供 harness kernel，注册匿名只读注册�
   assert.equal(typeof kernel.selfCheck, 'function')
 })
 
-test('行状态：全部活跃 → 三个行都在、两个模块都活跃；路由响应是 no-store JSON', () => {
-  const { ctx, routes } = makeCtx([ROOT, SHELL, MEMORY])
-  apply(ctx)
-  const { res, captured } = jsonResponse()
-  routes[0].handler({ method: 'GET' }, res)
+test('行状态：全部活跃 → 生成表里的行与模块都在；路由响应是 no-store JSON', () => {
+  const { registry, captured } = readRegistry([ROOT, ...ALL_ROWS])
   assert.equal(captured.status, 200)
   assert.match(captured.headers['content-type'], /application\/json/)
   assert.equal(captured.headers['cache-control'], 'no-store', '页面缓存不能留旧状态')
-  const registry = JSON.parse(captured.body)
   assert.equal(registry.package, 'dsh-harness')
   assert.equal(registry.loaderAvailable, true)
-  assert.deepEqual(registry.activeRowNames.sort(), ['dsh-harness', 'dsh-harness/memory', 'dsh-harness/shell'])
-  assert.deepEqual(registry.activeModules, ['memory', 'shell'])
+  assert.deepEqual([...registry.activeRowNames].sort(), [ROOT_NAME, ...ROW_NAMES].sort())
+  assert.deepEqual(registry.activeModules, MODULES.map((module) => module.id))
   assert.deepEqual(registry.missingRowNames, [])
-  const shellRow = registry.rows.find((row) => row.id === 'harness-shell')
+  assert.ok(SHELL_ROW, '模块清单里必须有 shell 行（M1 示例模块）')
+  const shellRow = registry.rows.find((row) => row.id === SHELL_ROW.rowId)
   assert.equal(shellRow.moduleId, 'shell')
   assert.equal(shellRow.fiberState, 'ACTIVE')
   assert.equal(shellRow.active, true)
 })
 
-test('关掉 shell 行：activeModules 只剩 memory；根行与 memory 照常', () => {
-  const disabledShell = { ...SHELL, disabled: true, fiber: { state: 4 } }
-  const { ctx, routes } = makeCtx([ROOT, disabledShell, MEMORY])
-  apply(ctx)
-  const { res, captured } = jsonResponse()
-  routes[0].handler({ method: 'GET' }, res)
-  const registry = JSON.parse(captured.body)
-  assert.deepEqual(registry.activeModules, ['memory'])
-  assert.deepEqual(registry.activeRowNames.sort(), ['dsh-harness', 'dsh-harness/memory'])
-  const shellRow = registry.rows.find((row) => row.id === 'harness-shell')
+test('关掉 shell 行：activeModules 只剩其它模块；根行与其它行照常', () => {
+  const entries = [
+    ROOT,
+    ...HOST_ROWS.map((row) =>
+      row.rowId === SHELL_ROW.rowId ? rowEntry(row, { disabled: true, fiber: { state: 4 } }) : rowEntry(row),
+    ),
+  ]
+  const { registry } = readRegistry(entries)
+  assert.deepEqual(
+    registry.activeModules,
+    MODULES.filter((module) => module.id !== 'shell').map((module) => module.id),
+  )
+  assert.deepEqual(
+    [...registry.activeRowNames].sort(),
+    [ROOT_NAME, ...ROW_NAMES.filter((rowName) => rowName !== SHELL_ROW.rowName)].sort(),
+  )
+  const shellRow = registry.rows.find((row) => row.id === SHELL_ROW.rowId)
   assert.equal(shellRow.present, true)
   assert.equal(shellRow.disabled, true)
   assert.equal(shellRow.active, false)
@@ -119,28 +146,23 @@ test('关掉 shell 行：activeModules 只剩 memory；根行与 memory 照常',
 
 test('关掉根行：模块行的 activeModules 照常，但 kernel 自检报根行不在活跃行里', () => {
   const disabledRoot = { ...ROOT, disabled: true }
-  const { ctx, routes, provided } = makeCtx([disabledRoot, SHELL, MEMORY])
-  apply(ctx)
-  const { res, captured } = jsonResponse()
-  routes[0].handler({ method: 'GET' }, res)
-  const registry = JSON.parse(captured.body)
-  assert.deepEqual(registry.activeModules, ['memory', 'shell'])
-  assert.ok(!registry.activeRowNames.includes('dsh-harness'))
+  const { registry, provided } = readRegistry([disabledRoot, ...ALL_ROWS])
+  assert.deepEqual(registry.activeModules, MODULES.map((module) => module.id))
+  assert.ok(!registry.activeRowNames.includes(ROOT_NAME))
   const check = provided.get('harness').selfCheck()
   assert.equal(check.ok, false)
   assert.equal(check.items.find((item) => item.name === 'root-row').ok, false)
 })
 
 test('行缺失 / 服务缺失 / 非 ACTIVE 状态：adopt 正确的判定', () => {
-  const pendingShell = { ...SHELL, fiber: { state: 0 } }
-  const { ctx, routes } = makeCtx([ROOT, pendingShell])
-  apply(ctx)
-  const { res, captured } = jsonResponse()
-  routes[0].handler({}, res)
-  const registry = JSON.parse(captured.body)
+  const pendingShell = rowEntry(SHELL_ROW, { fiber: { state: 0 } })
+  const { registry } = readRegistry([ROOT, pendingShell])
   assert.deepEqual(registry.activeModules, [])
-  assert.deepEqual(registry.missingRowNames, ['dsh-harness/memory'])
-  const shellRow = registry.rows.find((row) => row.id === 'harness-shell')
+  assert.deepEqual(
+    registry.missingRowNames,
+    ROW_NAMES.filter((rowName) => rowName !== SHELL_ROW.rowName),
+  )
+  const shellRow = registry.rows.find((row) => row.id === SHELL_ROW.rowId)
   assert.equal(shellRow.fiberState, 'PENDING')
   assert.equal(shellRow.active, false)
 
@@ -152,6 +174,24 @@ test('行缺失 / 服务缺失 / 非 ACTIVE 状态：adopt 正确的判定', () 
   assert.equal(registry2.loaderAvailable, false)
   assert.deepEqual(registry2.activeModules, [])
   assert.equal(noLoader.provided.get('harness').selfCheck().ok, false)
+})
+
+test('生成表里每一行都进 activeRowNames（加一行模块后自动覆盖，不写死清单）', () => {
+  const { registry } = readRegistry([ROOT, ...ALL_ROWS])
+  for (const row of HOST_ROWS) {
+    assert.ok(
+      registry.activeRowNames.includes(row.rowName),
+      `activeRowNames 缺 ${row.rowName}（生成表共 ${String(HOST_ROWS.length)} 行：${ROW_NAMES.join(', ')}）`,
+    )
+  }
+  // 根行 + 每个模块行各一条，不多不少
+  assert.equal(registry.rows.length, HOST_ROWS.length + 1)
+  assert.equal(registry.activeRowNames.length, HOST_ROWS.length + 1)
+
+  // 反向：夹具故意漏掉生成表最后一行，missingRowNames 必须点名它——证明期望来自生成表而不是写死的清单
+  const lastRow = HOST_ROWS[HOST_ROWS.length - 1]
+  const { registry: partial } = readRegistry([ROOT, ...HOST_ROWS.slice(0, -1).map((row) => rowEntry(row))])
+  assert.deepEqual(partial.missingRowNames, [lastRow.rowName])
 })
 
 test('模块宿主行各自注册匿名信息路由（证明补丁行真的装上了宿主入口）', async () => {

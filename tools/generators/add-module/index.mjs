@@ -9,7 +9,7 @@
 //   modules/<id>/src/client/<Name>Page.tsx    页面组件
 //   modules/<id>/test/<id>.{module,host}.test.mjs
 // 落盘后由 callback 跑 tools/harness-manifest/generate.mjs 重生成三份装配产物。
-import { printManifestNote, writeManifest } from '../lib/harness.mjs'
+import { printManifestNote, writeInventory, writeManifest } from '../lib/harness.mjs'
 import { assertId, infoPath, pascal, rowId, rowName } from '../lib/naming.mjs'
 import {
   hasModulesWorkspacePattern,
@@ -123,12 +123,15 @@ export default async function addModule(tree, options) {
   return {
     callback: () => {
       writeManifest(ROOT)
+      writeInventory(ROOT)
       console.log(
         [
           `[生成器] ${id} 就绪。接着跑：`,
-          `  pnpm -s nx run dsh-harness:manifest:check`,
+          '  pnpm -s nx run dsh-harness:manifest:check',
           `  pnpm -s nx run mod-${id}:verify`,
-          `  pnpm -s nx run dsh-harness:build`,
+          '  pnpm -s nx run dsh-harness:build',
+          '  pnpm -s nx run dsh-harness:test',
+          '  pnpm -s nx run dsh-api:verify',
           '  pnpm agent:verify',
         ].join('\n'),
       )

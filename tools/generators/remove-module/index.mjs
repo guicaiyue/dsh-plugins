@@ -6,7 +6,7 @@
 // 只做两件事：删 modules/<id>/ 整个目录；跑清单生成器把装配产物恢复成「没有这个模块」的状态。
 // 为什么不手删：手删目录后 cordis.patch.yml / package.json exports / src/generated/modules.ts
 // 还留着旧行，`manifest:check` 与 `dsh-harness:build` 会红，仓库就不是干净状态了。
-import { printManifestNote, writeManifest } from '../lib/harness.mjs'
+import { printManifestNote, writeInventory, writeManifest } from '../lib/harness.mjs'
 import { assertId } from '../lib/naming.mjs'
 import { ROOT } from '../lib/repo.mjs'
 import { fail } from '../lib/tree.mjs'
@@ -48,11 +48,14 @@ export default async function removeModule(tree, options) {
   return {
     callback: () => {
       writeManifest(ROOT)
+      writeInventory(ROOT)
       console.log(
         [
           `[生成器] ${id} 已删除。接着跑：`,
           '  pnpm -s nx run dsh-harness:manifest:check',
           '  pnpm -s nx run dsh-harness:build',
+          '  pnpm -s nx run dsh-harness:test',
+          '  pnpm -s nx run dsh-api:verify',
           '  pnpm agent:verify',
           '',
           '另需人工确认（不在生成器地界，生成器不代写）：',

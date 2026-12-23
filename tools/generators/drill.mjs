@@ -12,6 +12,7 @@
 // 必须先由基线主人（K1 / 主会话）重录基线；那一步不在 K8 地界。所以反向验证在 /tmp 的副本里
 // 把 `mod-probe` 补进基线，模拟「重录之后」的状态，再删测试看它红。
 import { spawnSync } from 'node:child_process'
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -23,6 +24,14 @@ const DRILL_PAGE = 'probe-page'
 const BASELINE_REL = 'tools/baseline/verify-baseline.json'
 /** 反向验证删掉的生成测试（2 条用例）。 */
 const REVERSE_DELETED_TEST = 'modules/probe/test/probe.host.test.mjs'
+/** 演练前后必须逐字节回到原值的生成物（三份装配产物 + 接口清单两份）。 */
+const SNAPSHOT_FILES = [
+  'packages/dsh-harness/cordis.patch.yml',
+  'packages/dsh-harness/package.json',
+  'packages/dsh-harness/src/generated/modules.ts',
+  'libs/dsh-api/api-inventory.json',
+  'libs/dsh-api/dsh-api.md',
+]
 
 const args = new Set(process.argv.slice(2))
 const options = {
@@ -83,6 +92,25 @@ function gitStatus() {
   return (result.stdout ?? '').trim()
 }
 
+/** 生成物的 sha256 快照（演练前后比一遍，证明删除后逐字节还原）。 */
+function snapshotFiles(cwd = ROOT) {
+  const snapshot = new Map()
+  for (const rel of SNAPSHOT_FILES) {
+    const file = path.join(cwd, rel)
+    snapshot.set(rel, fs.existsSync(file) ? crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex') : null)
+  }
+  return snapshot
+}
+
+/** 对比两份快照，返回变了/缺了的文件；also 供演练收尾打印。 */
+function diffSnapshots(before, after) {
+  const changed = []
+  for (const rel of SNAPSHOT_FILES) {
+    if (before.get(rel) !== after.get(rel)) changed.push(rel)
+  }
+  return changed
+}
+
 /** 把工作树的已跟踪文件 + 未跟踪但不被忽略的文件搬到副本里（不含 node_modules / .git / 产物）。 */
 function exportTree(target) {
   const list = spawnSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'buffer', maxBuffer: 256 * 1024 * 1024 })
@@ -111,6 +139,7 @@ function exportTree(target) {
 }
 
 /** 本机 pnpm store 路径（副本离线安装要用它；只读，不往里写新东西）。 */
+/** 副本根（/tmp 或系统 tmp；$HOME 下一律不落，避免 horon 隔离测试扫 home 假红）。 */
 function pnpmStorePath() {
   const result = spawnSync('pnpm', ['store', 'path'], { cwd: ROOT, encoding: 'utf8' })
   const lines = String(result.stdout ?? '')
@@ -153,25 +182,40 @@ function drillInPlace() {
     fs.existsSync(moduleDir) ? `modules/${DRILL_ID} 被 dry-run 建出来了` : `modules/${DRILL_ID} 仍不存在`,
   )
 
+  const before = snapshotFiles()
+
   pnpm('add-module', ['-s', 'nx', 'g', 'tools:add-module', DRILL_ID], { quiet: true })
   pnpm('manifest:check', ['-s', 'nx', 'run', 'dsh-harness:manifest:check'], { quiet: true })
   pnpm(`mod-${DRILL_ID}:verify`, ['-s', 'nx', 'run', `mod-${DRILL_ID}:verify`, '--outputStyle=static'], { quiet: true })
   pnpm('dsh-harness:build', ['-s', 'nx', 'run', 'dsh-harness:build', '--outputStyle=static'], { quiet: true })
+  pnpm('dsh-harness:test', ['-s', 'nx', 'run', 'dsh-harness:test', '--outputStyle=static'], { quiet: true })
+  pnpm('dsh-api:verify', ['-s', 'nx', 'run', 'dsh-api:verify', '--outputStyle=static'], { quiet: true })
   if (!options.skipVerify) pnpm('agent:verify（模块后）', ['agent:verify'], { quiet: true })
 
   pnpm(`add-page ${DRILL_PAGE}`, ['-s', 'nx', 'g', 'tools:add-page', DRILL_ID, DRILL_PAGE], { quiet: true })
   pnpm('manifest:check（加页面后）', ['-s', 'nx', 'run', 'dsh-harness:manifest:check'], { quiet: true })
   pnpm('dsh-harness:build（加页面后）', ['-s', 'nx', 'run', 'dsh-harness:build', '--outputStyle=static'], { quiet: true })
+  pnpm('dsh-harness:test（加页面后）', ['-s', 'nx', 'run', 'dsh-harness:test', '--outputStyle=static'], { quiet: true })
+  pnpm('dsh-api:verify（加页面后）', ['-s', 'nx', 'run', 'dsh-api:verify', '--outputStyle=static'], { quiet: true })
   if (!options.skipVerify) pnpm('agent:verify（加页面后）', ['agent:verify'], { quiet: true })
 
   pnpm('remove-module', ['-s', 'nx', 'g', 'tools:remove-module', DRILL_ID], { quiet: true })
   pnpm('manifest:check（删除后）', ['-s', 'nx', 'run', 'dsh-harness:manifest:check'], { quiet: true })
+  pnpm('dsh-harness:build（删除后）', ['-s', 'nx', 'run', 'dsh-harness:build', '--outputStyle=static'], { quiet: true })
+  pnpm('dsh-harness:test（删除后）', ['-s', 'nx', 'run', 'dsh-harness:test', '--outputStyle=static'], { quiet: true })
+  pnpm('dsh-api:verify（删除后）', ['-s', 'nx', 'run', 'dsh-api:verify', '--outputStyle=static'], { quiet: true })
   if (!options.skipVerify) pnpm('agent:verify（删除后）', ['agent:verify'], { quiet: true })
 
   record(
     '演练后仓库回到干净状态',
     fs.existsSync(moduleDir) ? 'fail' : 'ok',
-    fs.existsSync(moduleDir) ? `modules/${DRILL_ID} 还在` : 'modules/probe 已删除，装配产物已恢复',
+    fs.existsSync(moduleDir) ? `modules/${DRILL_ID} 还在` : 'modules/probe 已删除',
+  )
+  const changed = diffSnapshots(before, snapshotFiles())
+  record(
+    '三份装配产物 + 接口清单逐字节回到原值',
+    changed.length === 0 ? 'ok' : 'fail',
+    changed.length === 0 ? `${SNAPSHOT_FILES.length} 个文件 sha256 与演练前相同` : `变了：${changed.join(', ')}`,
   )
 }
 
@@ -189,7 +233,9 @@ function drillReverse() {
   // 副本自己一份 nx 缓存与 daemon：别和主工作树抢。
   const copyEnv = { ...process.env, NX_DAEMON: 'false' }
   const stamp = new Date().toISOString().replace(/[:.]/g, '-')
-  const copyRoot = path.join(os.tmpdir(), `k8-reverse-${stamp}`)
+  // 副本必须落在 /tmp：落在 $HOME 下会被 dsh-horon 的隔离测试（扫 home）假红，见 docs/plan/checks/k8/CHECK.md。
+  const baseTmp = os.tmpdir().startsWith(os.homedir()) ? '/tmp' : os.tmpdir()
+  const copyRoot = path.join(baseTmp, `k8-reverse-${stamp}`)
   fs.mkdirSync(copyRoot, { recursive: true })
   try {
     console.log(`\n[drill] 临时副本：${copyRoot}`)

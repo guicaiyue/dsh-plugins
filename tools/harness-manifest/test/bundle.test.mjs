@@ -71,6 +71,9 @@ test('产物没有打进第二份 React，React 从宿主模块表 require', () 
     for (const marker of markers) {
       assert.ok(!text.includes(marker), `${name} 里打进了 React 实现（${marker}）`)
     }
-    assert.ok(text.includes('require("react"'), `${name} 应该从宿主模块表取 React`)
+    // 页面用不用 hook 决定它 require 哪个 React 入口：用 useState 的块取 "react"，
+    // 只用 JSX 的块取 "react/jsx-runtime"。两者都是宿主模块表给的，都算「没打进第二份 React」。
+    const requiresReact = text.includes('require("react"') || text.includes('require("react/jsx-runtime"')
+    assert.ok(requiresReact, `${name} 应该从宿主模块表取 React（"react" 或 "react/jsx-runtime"）`)
   }
 })
