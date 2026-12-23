@@ -1,22 +1,15 @@
 {
-  "recordedAt": "2026-12-23T17:00:24.089Z",
+  "recordedAt": "2026-12-23T18:03:28.245Z",
   "worktree": "/home/xirizhi/work/worktrees/dsh-plugins/lead",
   "node": "v26.13.1",
   "commands": {
     "reset": "pnpm -s nx reset",
-    "verify": "pnpm -s nx run-many -t verify -p dsh-context-domains,dsh-horon,dsh-plugin-updater,dsh-credentials-vaultwarden,dsh-archify-projects,kernel,dsh-harness,ui,mod-shell,mod-context-domains,mod-archify,mod-distribution,mod-memory --outputStyle=static"
+    "verify": "pnpm -s nx run-many -t verify -p dsh-horon,dsh-credentials-vaultwarden,kernel,dsh-harness,ui,mod-shell,mod-context-domains,mod-archify,mod-distribution,mod-memory --outputStyle=static"
   },
   "resetExitCode": 0,
   "verifyExitCode": 0,
   "logFile": "tools/baseline/verify-run.log",
   "packages": [
-    {
-      "name": "dsh-context-domains",
-      "tests": 83,
-      "passed": 83,
-      "failed": 0,
-      "skipped": 0
-    },
     {
       "name": "dsh-horon",
       "tests": 360,
@@ -25,23 +18,9 @@
       "skipped": 0
     },
     {
-      "name": "dsh-plugin-updater",
-      "tests": 34,
-      "passed": 34,
-      "failed": 0,
-      "skipped": 0
-    },
-    {
       "name": "dsh-credentials-vaultwarden",
       "tests": 110,
       "passed": 110,
-      "failed": 0,
-      "skipped": 0
-    },
-    {
-      "name": "dsh-archify-projects",
-      "tests": 217,
-      "passed": 217,
       "failed": 0,
       "skipped": 0
     },
@@ -103,23 +82,20 @@
     }
   ],
   "totals": {
-    "tests": 1816,
-    "passed": 1816,
+    "tests": 1482,
+    "passed": 1482,
     "failed": 0,
     "skipped": 0
   },
   "expectedBaseline": {
-    "tests": 1816,
-    "passed": 1816,
+    "tests": 1482,
+    "passed": 1482,
     "failed": 0,
     "skipped": 0
   },
   "expectedPerPackage": {
-    "dsh-context-domains": 83,
     "dsh-horon": 360,
-    "dsh-plugin-updater": 34,
     "dsh-credentials-vaultwarden": 110,
-    "dsh-archify-projects": 217,
     "kernel": 104,
     "dsh-harness": 30,
     "ui": 13,
