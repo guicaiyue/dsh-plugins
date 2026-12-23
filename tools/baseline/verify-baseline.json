@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-23T10:36:46.672Z",
+  "recordedAt": "2026-12-23T11:28:36.180Z",
   "worktree": "/home/xirizhi/work/worktrees/dsh-plugins/lead",
   "node": "v26.13.1",
   "commands": {
@@ -89,21 +89,21 @@
     },
     {
       "name": "mod-shell",
-      "tests": 15,
-      "passed": 15,
+      "tests": 32,
+      "passed": 32,
       "failed": 0,
       "skipped": 0
     }
   ],
   "totals": {
-    "tests": 1050,
-    "passed": 1050,
+    "tests": 1067,
+    "passed": 1067,
     "failed": 0,
     "skipped": 0
   },
   "expectedBaseline": {
-    "tests": 1050,
-    "passed": 1050,
+    "tests": 1067,
+    "passed": 1067,
     "failed": 0,
     "skipped": 0
   },
@@ -119,7 +119,7 @@
     "kernel": 104,
     "dsh-harness": 16,
     "ui": 13,
-    "mod-shell": 15
+    "mod-shell": 32
   },
   "matchesBaseline": true,
   "mismatches": []

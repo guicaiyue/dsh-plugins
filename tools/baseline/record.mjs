@@ -46,6 +46,7 @@ const PACKAGES = [
 // K5 返修补 7 条（租约清表/关闭闸/匿名裁剪/写盘失败/AST 门禁）：kernel 104，总计 1021。
 // K8 返修给 kernel.test 加 1 条（从生成表推导）：dsh-harness 16，总计 1022。
 // SH1（M2 首包）：libs/ui 13 + modules/shell 15 纳入，总计 1050。
+// SH3a（左侧面板宿主）：mod-shell 15→32，总计 1067。
 const EXPECTED = {
   'dsh-cockpit': 15,
   'dsh-leftpanel': 69,
@@ -58,9 +59,9 @@ const EXPECTED = {
   kernel: 104,
   'dsh-harness': 16,
   ui: 13,
-  'mod-shell': 15,
+  'mod-shell': 32,
 }
-const EXPECTED_TOTALS = { tests: 1050, passed: 1050, failed: 0, skipped: 0 }
+const EXPECTED_TOTALS = { tests: 1067, passed: 1067, failed: 0, skipped: 0 }
 
 const RESET_COMMAND = 'pnpm -s nx reset'
 const VERIFY_COMMAND = `pnpm -s nx run-many -t verify -p ${PACKAGES.join(',')} --outputStyle=static`
