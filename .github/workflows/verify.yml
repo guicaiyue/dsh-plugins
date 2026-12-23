@@ -45,9 +45,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .nx/cache
-          key: nx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'nx.json', 'packages/*/project.json', 'tools/project.json') }}-${{ github.sha }}
+          key: nx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'nx.json', 'packages/*/project.json', 'tools/project.json', 'tools/agent/project.json') }}-${{ github.sha }}
           restore-keys: |
-            nx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'nx.json', 'packages/*/project.json', 'tools/project.json') }}-
+            nx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'nx.json', 'packages/*/project.json', 'tools/project.json', 'tools/agent/project.json') }}-
             nx-${{ runner.os }}-
 
       - name: Install

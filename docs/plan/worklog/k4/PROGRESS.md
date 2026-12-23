@@ -72,3 +72,35 @@
 - 15:05 反向验证八组（见 `RESULT.md` 的反向验证节，日志 `/tmp/k4-reverse.log`、
   `/tmp/k4-reverse2.log`）；每组还原后 `node --test` 绿。
 - 15:10 提交代码 `4776e18`。
+
+## 检查返修（第二轮，2026-12-23 16:12 起）
+
+独立检查（`docs/plan/checks/k4/CHECK.md`）结论：六条验收全成立、无功能性缺陷；
+报 3 处事实不准 + 1 处安全相关的测试覆盖缺口 + 2 条行为记录 + 1 条注释建议。
+
+- [x] 1. 合并集成分支：`git merge refactor/harness --no-edit` → 合并提交 `ceb5db7`
+      （含 K5 埋点/自检/诊断；`pnpm install --frozen-lockfile` exit 0）；
+      合并后 `kernel:verify` 基线 **94** 条（0 失败 0 跳过）。
+- [x] 2. 补大小写断言（安全缺口）：`http-auth.test.ts` 新增
+      「匿名白名单大小写敏感」——`/api/PUBLIC/x` 401、`/api/public/x` 200、`/api/publicity` 401，
+      精确白名单 `/api/HARNESS/modules` 也 401；**反正向验证**：把 `matchesAnonymous` 的
+      pathname 改成 `.toLowerCase()` → 该测试红（`actual 200 expected 401`）；还原 → 绿。
+- [x] 3. peer 约定写清：`http-auth.ts` 文件头 + `GateAdmission` + `authorize`/`wrapNode`
+      注释说明「第三参 `!== undefined` 即已准入，`null`/`false`/`0`/`''` 也算」是约定不是校验
+      （DSH 0.3 `required` 在 undefined 时自己 503、`anonymous` 给不带 peer 的 allow，
+      HTTP 侧不可伪造）；README 同步；新增测试钉住 `undefined` → 401、
+      `null`/`false`/`0`/`''` → 200。
+- [x] 4. 三处文档/事实漂移：
+      README 测试条数不再写死（以 `kernel:verify` 输出为准，K5 后是 97）；
+      RESULT「15 条 common.*」→ common 16 + page 10 = 26；
+      `KERNEL_MESSAGES` 的 archify 英文标签 `Archify Projects` → `Archify`（对齐包内
+      `packages/dsh-archify-projects/src/client/locale.ts` 的 `panel.title`），测试同步。
+- [x] 5. 行为记录写进 README / RESULT / BLOCKED：
+      `loader.entries()` 抛错被吞成 `loaderAvailable:false` + HTTP 200（「不吞」只对
+      `getLoader` / `readJsonFile` 成立）；根行关掉时模块仍在 `modules`、只给
+      `rootActive:false`（M2 消费方必须看 `rootActive`）。
+- [x] 6. `requestRejection` 只保留给 DSH 0.2 的说明写进注释/README；新增测试钉住
+      「requestRejection 优先于 verify（恒放行会短路 verify）」，行为未改。
+- [x] 7. 跑门禁：`kernel:verify` exit 0（**97/0/0**）、`eslint libs` 0、`boundaries` 0、
+      `dsh-compat` 0、`agent:verify` 7/7（10 个包 1014 测试，kernel 97 = 基线 94 + 3）。
+- [x] 8. 提交代码 `0c67392`，更新本目录三份工作记录并提交。

@@ -1,0 +1,95 @@
+{
+  "name": "dsh-harness",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "packages/dsh-harness",
+  "tags": ["type:app", "stack:typescript"],
+  "targets": {
+    "manifest:write": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/harness-manifest/generate.mjs",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": false
+    },
+    "manifest:check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/harness-manifest/generate.mjs --check",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/package.json",
+        "{projectRoot}/cordis.patch.yml",
+        "{projectRoot}/src/generated/modules.ts",
+        "{workspaceRoot}/modules/*/module.json",
+        "{workspaceRoot}/modules/*/src/**",
+        "{workspaceRoot}/tools/harness-manifest/**"
+      ]
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/harness-manifest/build.mjs",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": true,
+      "dependsOn": ["manifest:check"],
+      "inputs": [
+        "production",
+        "{workspaceRoot}/modules/*/module.json",
+        "{workspaceRoot}/modules/*/src/**",
+        "{workspaceRoot}/tools/harness-manifest/**",
+        "{workspaceRoot}/tsconfig.harness.json"
+      ],
+      "outputs": ["{projectRoot}/lib", "{projectRoot}/dist"]
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/harness-manifest/typecheck.mjs",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": true,
+      "inputs": [
+        "default",
+        "{workspaceRoot}/modules/*/module.json",
+        "{workspaceRoot}/modules/*/src/**",
+        "{workspaceRoot}/modules/*/tsconfig.json",
+        "{workspaceRoot}/tsconfig.harness.json",
+        "{workspaceRoot}/tsconfig.base.json"
+      ]
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test tools/harness-manifest/test packages/dsh-harness/test",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": true,
+      "dependsOn": ["build"],
+      "inputs": [
+        "default",
+        "{workspaceRoot}/modules/*/src/**",
+        "{workspaceRoot}/tools/harness-manifest/**"
+      ]
+    },
+    "verify": {
+      "executor": "nx:noop",
+      "dependsOn": [
+        "manifest:check",
+        "build",
+        "typecheck",
+        "test",
+        "workspace-tools:boundaries",
+        "workspace-tools:dsh-compat",
+        "workspace-tools:deps",
+        "workspace-tools:mobile-runtime",
+        "workspace-tools:selftest"
+      ],
+      "cache": false
+    }
+  }
+}

@@ -33,7 +33,8 @@ pnpm exec playwright test
 
 ## 文件
 
-- `pages.spec.mjs` — 12 条测试：1 条「驾驶舱标签与 baseline 一致」+ 10 条「页面可打开：<标签>（<key>）」+ 1 条汇总。
+- `pages.spec.mjs` — 13 条测试：1 条「page-catalog 与 baseline 一致」（双源防漂移）+ 1 条「驾驶舱标签与
+  baseline 一致（顺序 / key / 标签）」+ 10 条「页面可打开：<标签>（<key>）」+ 1 条汇总。
 - `start-dsh.mjs` — 启动脚本（也被 spec import）。可单独跑：`node packages/dsh-harness/tests/pages/start-dsh.mjs`（起好后 Ctrl+C 清理；`--keep` 保留隔离目录）。
 - `mock-vaultwarden.mjs` — 本机假 Vaultwarden（HTTPS 包装）。
 - `page-catalog.mjs` — 10 个页面的 key / 标签 / 选择器（首次录 baseline 时用来把标签对上 key）与允许失败白名单。
@@ -45,9 +46,20 @@ pnpm exec playwright test
 逐个点标签，用 `page-catalog.mjs` 的选择器把「标签 → key」对上，记下运行期的位置、标签、
 宿主 `data-plugin`、选择器，写进 `baseline.json`。之后每次跑：
 
-- 「驾驶舱标签与 baseline 一致」：标签数组（顺序）必须逐项相等；不一致时输出期望/实际、缺失页面
-  （标签 + key）、多出标签 —— **缺页会点名是哪个页面**；
-- 每个页面的测试用 baseline 里该页的 `label` 找标签、`selector` 等根元素、`plugin` 对宿主包装。
+- 「page-catalog 与 baseline 一致」：`page-catalog.mjs` 的页面目录（key / 顺序 / 标签 / 选择器）与
+  `baseline.json` 的 `cockpit.pages` **逐条相等**；`DEFAULT_ALLOWED_FAILURES` 与
+  `baseline.json` 的 `allowedFailures`（method / 路径 / 状态码 / why）也逐条相等。改目录或白名单只改一处
+  就会红，避免双源漂移。
+- 「驾驶舱标签与 baseline 一致」：标签数组（顺序）必须逐项相等；**并逐个点开标签，从驾驶舱自己的
+  `localStorage['dsh-cockpit:active']` 读运行期 key**，与 baseline 的 key（顺序）逐条相等。
+  不一致时输出期望/实际、缺失页面（标签 + key）、多出标签，以及每个位置的 baseline key vs 运行期 key
+  —— **缺页、key 改名都会点名是哪个页面**。
+- 每个页面的测试用 baseline 里该页的 `label` 找标签、`selector` 等根元素、`plugin` 对宿主包装，
+  并断言点开后 `localStorage['dsh-cockpit:active']` 就是 baseline 的 key。
+
+`baseline.json` 里 `recordedAt` / `dshHome` / `dshVersion` 只是录制时的元数据，**不参与任何对比**；
+参与对比的是 `cockpit.entry`、`cockpit.pages`（key / position / label / plugin / selector）与
+`allowedFailures`。
 
 当前基线（2026-12-23，DSH 0.3.0-rc.1，zh-CN）：
 
@@ -71,15 +83,17 @@ pnpm exec playwright test
 
 只有两条，都是因为**工作树里没有 `horon-src/`**（它是发布生成物，见 `packages/dsh-horon/README.md`）：
 
-| 请求 | 状态 | 来源 |
-| --- | --- | --- |
-| `GET /dsh-horon/_dsh/graph` | 503 | Horon 图谱页挂载时的状态探测（页面显示「找不到内置 Horon 源码」） |
-| `GET /dsh-horon/_dsh/maintenance/manual?name=horon-cli` | 404 | Horon 维护页读 horon-cli 说明文档（页面显示运行时未就绪） |
+| 方法 | 请求 | 状态 | 来源 |
+| --- | --- | --- | --- |
+| GET | `/dsh-horon/_dsh/graph` | 503 | Horon 图谱页挂载时的状态探测（页面显示「找不到内置 Horon 源码」） |
+| GET | `/dsh-horon/_dsh/maintenance/manual?name=horon-cli` | 404 | Horon 维护页读 horon-cli 说明文档（页面显示运行时未就绪） |
 
-浏览器会为这两条各打一条 `Failed to load resource: ... 503/404` 的 console error；测试只放行
-**URL 路径 + 状态码都对得上**的那一条资源错误。其余任何 console error / 4xx / 5xx / 网络层失败 /
-未捕获异常都算红。白名单在 `baseline.json` 里（`allowedFailures`，含 `why`），代码里的默认值在
-`page-catalog.mjs`。
+匹配是 **method + URL 路径（含 query）+ 状态码** 三者一起比：同路径的 `POST 404` 不会被 `GET 404`
+放行。浏览器给失败请求打的 `Failed to load resource: ... 503/404` console error 不带 method，
+所以按「已放行的失败请求」逐条配发额度——同路径同状态码只能抵掉同样多的资源错误，多出来的算红。
+其余任何 console error / 4xx / 5xx / 网络层失败 / 未捕获异常都算红。白名单两处必须一致
+（`baseline.json` 的 `allowedFailures` 与 `page-catalog.mjs` 的 `DEFAULT_ALLOWED_FAILURES`，
+含 `why`；目录一致性测试会拦漂移）。
 
 ## 耗时
 
@@ -91,12 +105,17 @@ pnpm exec playwright test
 - 失败：`iso-k13/artifacts/` 保留 `fail-<key>.png`（截图）、`fail-<key>-trace.zip`（Playwright trace）、
   `dsh-web.log`（DSH 启动日志）、`results/*.json`；隔离 `home/`、`home-user/`、`stage/`、`certs/` 照样删。
 - 成功：`iso-k13/{home,home-user,stage,certs,artifacts}` 全删；`afterAll` 还核对端口 13187 已释放。
+- Playwright 自己的默认输出目录 `packages/dsh-harness/test-results/` 已由包根 `.gitignore` 忽略
+  （失败时的 `error-context.md`、收尾的 `.last-run.json`），跑完 `git status --porcelain` 干净。
 - 两种情况下都杀 DSH 与假 Vaultwarden 进程组（`SIGTERM` → 5 秒 → `SIGKILL`），并等端口空出来。
 
 ## 环境变量
 
 | 变量 | 作用 |
 | --- | --- |
+| `K13_ISO_ROOT` | 隔离工作目录（默认 `/home/xirizhi/work/tmp/2026-12-23/iso-k13`；`home`/`home-user`/`stage`/`certs`/`artifacts` 都从它派生）。 |
+| `K13_PORT` | web 端口（默认 `13187`；必须是 1..65535 的整数）。 |
+| `K13_DSH_BIN` | DSH 的 `lib/bin.js`（默认 `/home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js`）。 |
 | `K13_CHROME` | 覆盖 Chrome 路径（默认 `/usr/bin/google-chrome-stable`）。 |
 | `K13_UPDATE_BASELINE=1` | 重新录 baseline（仍跑全部断言）。 |
 | `K13_PACKAGE_OVERRIDE` | 反向验证/调试：`"<包目录名>=<绝对路径>[,<包目录名>=<绝对路径>]"`，用副本替换某个包再装。 |
@@ -110,8 +129,9 @@ pnpm exec playwright test
    否则保留。
 3. **Playwright 默认输出目录**：验收命令不带 `--config`，所以 Playwright 的 `outputDir` 是
    `packages/dsh-harness/test-results/`（`.last-run.json`，失败时还有 `error-context.md`）。测试的
-   `afterAll` 会清掉它，但 runner 在 worker 退出后还会写一次 `.last-run.json`；本包提交前该目录已删除。
-   K6 在包根放 `playwright.config.mjs`（或 `.gitignore` 加 `test-results/`）就能根治。
+   `afterAll` 会清一次，runner 在 worker 退出后又会写 `.last-run.json`；包根 `.gitignore` 已忽略
+   `test-results/` / `playwright-report/`，所以跑完 `git status` 干净。K6 若在包根放
+   `playwright.config.mjs`（把 `outputDir` 指到临时目录）也可，二者留一即可。
 4. **worker 重启**：Playwright 在测试失败后会重启 worker 并重跑 `beforeAll`。本测试为此把失败标记
    （`iso-k13/failed.flag`）和逐页结果（`iso-k13/artifacts/results/`）放在隔离目录，跨 worker 保留；
    失败后 DSH 会重新起一遍（多数 ~10 秒）。

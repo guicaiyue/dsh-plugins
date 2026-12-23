@@ -174,6 +174,26 @@ export function runContext(input, options = {}) {
   const { docs, skills } = docsForFile(target.path, project)
   for (const doc of docs.slice(0, 10)) item(result, 'doc', doc.file, { detail: doc.reason })
   for (const skill of skills.slice(0, 10)) item(result, 'skill', skill.file, { detail: skill.reason })
+  if (docs.length > 10) {
+    item(result, 'note', `…还有 ${docs.length - 10} 篇文档未列出（共 ${docs.length} 篇）`, {
+      status: 'info',
+      detail: docs
+        .slice(10)
+        .map((doc) => doc.file)
+        .join(', '),
+      data: { total: docs.length, listed: 10 },
+    })
+  }
+  if (skills.length > 10) {
+    item(result, 'note', `…还有 ${skills.length - 10} 个 skill 未列出（共 ${skills.length} 个）`, {
+      status: 'info',
+      detail: skills
+        .slice(10)
+        .map((skill) => skill.file)
+        .join(', '),
+      data: { total: skills.length, listed: 10 },
+    })
+  }
 
   // 8. GitNexus 符号与流程（查不到写 null）
   if (!options.noGitnexus && !isDirectory) {

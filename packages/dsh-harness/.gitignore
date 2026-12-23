@@ -1,0 +1,11 @@
+node_modules/
+lib/
+dist/
+coverage/
+
+# Playwright 默认输出（没有 playwright.config.*，验收命令又固定为 `pnpm exec playwright test`，
+# 所以 outputDir 只能是 <最近的 package.json 目录>/test-results）。
+# 测试自己的截图/trace 走 iso-k13/artifacts；这里只兜住 runner 收尾写的 .last-run.json 与失败 error-context。
+test-results/
+playwright-report/
+blob-report/

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-12-23T05:54:45.250Z",
+  "recordedAt": "2026-12-23T07:27:41.300Z",
   "dshVersion": "0.3.0-rc.1",
   "dshHome": "/home/xirizhi/work/tmp/2026-12-23/iso-k13/home",
   "port": 13187,
@@ -109,11 +109,13 @@
   },
   "allowedFailures": [
     {
+      "method": "GET",
       "path": "/dsh-horon/_dsh/graph",
       "status": 503,
       "why": "工作树没有 horon-src（发布生成物）；Horon 图谱页挂载时的状态探测，页面显示「找不到内置 Horon 源码」"
     },
     {
+      "method": "GET",
       "path": "/dsh-horon/_dsh/maintenance/manual?name=horon-cli",
       "status": 404,
       "why": "工作树没有 horon-src；Horon 维护页读取 horon-cli 说明文档失败，页面显示运行时未就绪"

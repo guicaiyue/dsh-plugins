@@ -36,7 +36,7 @@ export interface DshApiUse {
 
 /** `api-inventory.json` 的完整形状。 */
 export interface DshApiInventory {
-  schemaVersion: 1
+  schemaVersion: 2
   generator: string
   /** 配置的扫描根（相对仓库根）。 */
   roots: string[]
@@ -44,8 +44,21 @@ export interface DshApiInventory {
   skippedRoots: string[]
   /** 排除的路径与模式（相对仓库根或 glob 片段）。 */
   excluded: string[]
-  /** 条目总数，等于 `entries.length`。 */
+  /**
+   * 使用处计数：`total` 等于 `entries.length`，`counts` 按 kind 分。
+   * 同一个接口在多处出现时每处都算一次（`agents` 5 处就是 5）。
+   */
+  uses: DshApiCounts
+  /**
+   * 去重后的名字数：按 kind 分别去重，`total` 是各 kind 名字数之和
+   * （同一个名字出现在不同 kind 时各算一次，如 `credentials` 既是 service 也是 inject）。
+   */
+  names: DshApiCounts
+  entries: DshApiUse[]
+}
+
+/** 一组按 kind 分类的计数（`total` = 各 kind 之和）。 */
+export interface DshApiCounts {
   total: number
   counts: Record<DshApiKind, number>
-  entries: DshApiUse[]
 }

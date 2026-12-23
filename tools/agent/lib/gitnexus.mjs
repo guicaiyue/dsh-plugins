@@ -23,7 +23,12 @@ export function gitnexusStatus() {
     return cachedStatus
   }
   const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
-  // 注意：未索引时 `gitnexus status` 退出码仍是 0，只能看文本。
+  // 注意：未索引 / 不在 git 仓库里时 `gitnexus status` 退出码仍是 0，只能看文本。
+  // 非 git 目录（例如从 tar 拷出来的副本）会打印「当前目录不是 git 仓库。」，不认这句会被误判成「已索引」。
+  if (/当前目录不是 git 仓库|不是 git 仓库|not a git repository/i.test(output)) {
+    cachedStatus = { available: false, reason: 'not-a-git-repo' }
+    return cachedStatus
+  }
   if (/尚未索引|尚未建立索引|not indexed/i.test(output)) {
     cachedStatus = { available: false, reason: 'not-indexed' }
     return cachedStatus

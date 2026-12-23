@@ -1,0 +1,343 @@
+
+== 0. 工作树与提交 ==
+  eff648c check(K3): 检查报告与可重跑探测脚本
+  1aece59 docs(K3): PROGRESS / BLOCKED / RESULT
+  55cab5d feat(K3): libs/dsh-api —— DSH 接口的类型入口与可校验的接口清单
+  4482d4e merge K2: modules/libs 工作区、边界规则收紧、删手机插件清单
+PASS  除 docs/plan/checks/k3 外工作树没有改动（开发文件未被检查者修改）
+
+== 1. 从零准备副本并跑基线 ==
+  copy=/home/xirizhi/work/tmp/2026-12-23/chk-k3/run (node_modules 与 libs/dsh-api/node_modules 软链回工作树)
+  $ node libs/dsh-api/scripts/inventory.mjs --check
+PASS  清单 --check（基线） (exit=0)
+PASS  基线清单 102 条 / 五种 kind 计数
+PASS  基线清单 check ok
+  $ node node_modules/typescript/bin/tsc -p libs/dsh-api/tsconfig.json
+PASS  dsh-api:typecheck 的等价命令 tsc -p libs/dsh-api/tsconfig.json (exit=0)
+  $ node /home/xirizhi/work/worktrees/dsh-plugins/k3/docs/plan/checks/k3/check/probe-inventory.mjs /home/xirizhi/work/tmp/2026-12-23/chk-k3/run
+PASS  清单结构/抽样/via/inject/page-slot 口径（probe-inventory） (exit=0)
+    [probe-inventory] PASS  schemaVersion = 1
+    [probe-inventory] PASS  generator = "libs/dsh-api/scripts/inventory.mjs"
+    [probe-inventory] PASS  roots = "[\"packages\",\"modules\",\"libs\"]"
+    [probe-inventory] PASS  skippedRoots = "[]"
+    [probe-inventory] PASS  total = 102
+    [probe-inventory] PASS  entries.length = 102
+    [probe-inventory] PASS  sum(counts) = 102
+    [probe-inventory] PASS  counts.service = 11
+    [probe-inventory] PASS  counts.inject = 33
+    [probe-inventory] PASS  counts.event = 12
+    [probe-inventory] PASS  counts.slot = 36
+    [probe-inventory] PASS  counts.page = 10
+    [probe-inventory] PASS  file:line 不含 name/via 的条目数 = 0
+    [probe-inventory] PASS  via 条目数 = 7
+    [probe-inventory] PASS  via 可核实: PAGE_SLOT=cockpit.page @ packages/dsh-cockpit/client.js
+    [probe-inventory] PASS  via 可核实: PAGE_SLOT=cockpit.page @ packages/dsh-cockpit/client.js
+    [probe-inventory] PASS  via 可核实: SLOT=sidebar.panellist @ packages/dsh-leftpanel/client/client.js
+    [probe-inventory] PASS  via 可核实: SLOT=sidebar.panellist @ packages/dsh-leftpanel/client/client.js
+    [probe-inventory] PASS  via 可核实: PANEL_ID=archify-projects @ packages/dsh-archify-projects/src/client/entry.tsx
+    [probe-inventory] PASS  via 可核实: PANEL_ID=credentials-vaultwarden @ packages/dsh-credentials-vaultwarden/client/client.js
+    [probe-inventory] PASS  via 可核实: PANEL_ID=dsh-horon @ packages/dsh-horon/client.js
+    [probe-inventory] 抽样 10 条（2 条/kind）：
+      service skills                           packages/dsh-context-domains/lib/catalog.js:12 | const skills = ctx.get?.('skills')
+      service agents                           packages/dsh-context-domains/lib/preset-hide.js:204 | const service = ctx.get?.('agents')
+      inject  webServer                        packages/dsh-archify-projects/src/host/index.ts:62 | ctx.inject(['webServer'], (scoped) => {
+      inject  remote.pluginManager             packages/dsh-plugin-updater/client/client.js:721 | ctx.inject(['remote.pluginManager'], (scope) => {
+      event   agent/pre-step                   packages/dsh-horon/harness.js:467 | ctx.on('agent/pre-step', async ({ agent, messages, signal }, next) => {
+      event   connection/reset                 packages/dsh-plugin-updater/client/client.js:698 | ctx.on('connection/reset', notify),
+      slot    conversation.hero.options        packages/dsh-context-domains/client.js:1790 | ctx.slots.inject('conversation.hero.options', () =>
+      slot    settings.section                 packages/dsh-leftpanel/client/client.js:1559 | ctx.slots.inject('settings.section', () => ctx.slots.register({
+      page    horon-graph                      packages/dsh-horon/client.js:3132 | key: 'horon-graph',
+      page    context-domains                  packages/dsh-context-domains/client.js:1817 | key: 'context-domains',
+    [probe-inventory] PASS  inject 条目总数 = 33
+    [probe-inventory] PASS  inject：ctx.inject 调用条数 = 15
+    [probe-inventory] PASS  inject：声明数组条目数 = 18
+    [probe-inventory] PASS  inject：声明点个数 = 9
+    [probe-inventory] PASS  slot 条目总数 = 36
+    [probe-inventory] PASS  page 条目总数 = 10
+    [probe-inventory] PASS  slot 里 cockpit.page 的处数 = 22
+      page archify-projects           @54 <- slot@[50, 53]
+      page context-domains            @1817 <- slot@[1813, 1816]
+      page context-domains-presets    @1829 <- slot@[1825, 1828]
+      page credentials-vaultwarden    @1751 <- slot@[1747, 1750]
+      page design-system              @305 <- slot@[303, 305]
+      page dsh-horon                  @3118 <- slot@[3114, 3117]
+      page horon-graph                @3132 <- slot@[3128, 3131]
+      page horon-maintenance          @3160 <- slot@[3156, 3159]
+      page horon-settings             @3146 <- slot@[3142, 3145]
+      page plugin-updater             @735 <- slot@[731, 734]
+    [probe-inventory] PASS  10 个 page key 各自对应 2 处 cockpit.page slot（inject + register）
+    [probe-inventory] PASS  service：字面 ctx.get(…) = 3
+    [probe-inventory] PASS  service：可选调用 ctx.get?.(…) = 8
+    [probe-inventory] PASS  dsh-api.md 概览 = 102 / 11·33·12·36·10
+    [probe-inventory] OK
+
+== 2. 类型入口有没有放水 ==
+  2.1 有效编译配置（tsc --showConfig）
+PASS  extends tsconfig.harness.json 后严格项全在：strict/noUncheckedIndexedAccess/exactOptionalPropertyTypes/verbatimModuleSyntax/isolatedModules/noEmit
+    {"strict":true,"noUncheckedIndexedAccess":true,"exactOptionalPropertyTypes":true,"verbatimModuleSyntax":true,"isolatedModules":true,"noEmit":true,"skipLibCheck":true,"rootDir":"./src","types":[],"files":["./src/browser.ts","./src/host.ts","./src/index.ts","./src/inventory.ts"]}
+  2.2 src 里只有类型再导出（无 any / @ts-ignore / 运行时代码）
+PASS  src 里没有 any / @ts-ignore / @ts-expect-error / @ts-nocheck
+  $ node node_modules/typescript/bin/tsc -p libs/dsh-api/tsconfig.json --noEmit false --outDir /home/xirizhi/work/tmp/2026-12-23/chk-k3/run/.chk/emit --declaration false --declarationMap false
+PASS  发烟编译（noEmit=false）到临时 outDir (exit=0)
+PASS  四个入口编译产物都没有运行时代码（去掉注释后每份只剩 export {};）
+    emitted js: browser.js, host.js, index.js, inventory.js -> 全部只有 export {};
+  2.3 types:[] 有没有把必要的类型环境弄丢
+  $ node node_modules/typescript/bin/tsc -p libs/dsh-api/tsconfig.json
+PASS  当前 types:[] 下，src 用 Node 全局 Buffer 会报错（环境被挡住，符合纯类型入口） (exit=2)
+PASS  Buffer 报错是 TS2591 Cannot find name
+  $ node node_modules/typescript/bin/tsc -p libs/dsh-api/tsconfig.json
+PASS  去掉 types:[] 后同一个探针仍然报错（本机 @types/node 不会被自动加载，types:[] 没丢东西） (exit=2)
+  $ node node_modules/typescript/bin/tsc -p libs/dsh-api/tsconfig.json
+PASS  显式 types:[node] 才通过（说明 Node 类型环境本来就在，只是不自动注入） (exit=0)
+  $ node node_modules/typescript/bin/tsc -p libs/dsh-api/tsconfig.json
+PASS  还原 tsconfig 后基线绿 (exit=0)
+  2.4 反向验证：换成 DSH 0.3 里不存在的服务名 sessionArchiver（不是开发的 apiProxy）
+PASS  DSH 0.3 上游树（@deepseek-ai 包）里没有 sessionArchiver（0 处）
+  $ node node_modules/typescript/bin/tsc -p libs/dsh-api/tsconfig.json
+PASS  红：ctx.sessionArchiver 被 tsc 拒绝 (exit=2)
+PASS  红是 TS2339 Property 'sessionArchiver' does not exist on type 'Context'
+  $ node node_modules/typescript/bin/tsc -p libs/dsh-api/tsconfig.json
+PASS  红：从 ./browser.js 要一个不存在的类型名也被拒绝 (exit=2)
+PASS  红是 TS2305 no exported member 'SessionArchiverService'
+  $ node node_modules/typescript/bin/tsc -p libs/dsh-api/tsconfig.json
+PASS  还原绿：删掉探针后 tsc 退出 0 (exit=0)
+  2.5 消费者探针：从四个入口取类型（tsconfig.harness.json 严格设置）
+  $ node node_modules/typescript/bin/tsc -p modules/zz-consumer/tsconfig.json
+PASS  消费者从 . / /host / /browser / /inventory 取类型编译通过 (exit=0)
+
+== 3. 清单对不对：抽样、via、inject、slot/page（probe-inventory 已在第 1 节跑） ==
+  3.1 逐条 file:line 已核（probe-inventory 第 2 项）；再贴 5 条服务的 grep 形式
+  --- service skills
+    12:  const skills = ctx.get?.('skills')
+  --- service agents
+    35:  const live = ctx.get?.('agents')
+  --- service llm
+    64:      return ctx.get('llm')
+  --- service configEditor
+    259:  const editor = ctx.get('configEditor')
+  --- service pluginManager
+    57:  const manager = ctx.get?.('pluginManager')
+    71:  const manager = ctx.get?.('pluginManager')
+  3.2 任务书字面 grep 只命中 3/11（另 8 处是 ctx.get?. / ctx?.get?.）；README/BLOCKED 已写明，核实需带 \??
+    packages/dsh-context-domains/lib/compaction.js:64:      return ctx.get('llm')
+    packages/dsh-horon/index.js:259:  const editor = ctx.get('configEditor')
+    packages/dsh-horon/index.js:1210:    refreshModelCredentials(ctx.get('credentials'))
+
+== 4. 漏项探测：自己搜一遍（probe-missing + AST 盲区实测） ==
+  $ node /home/xirizhi/work/worktrees/dsh-plugins/k3/docs/plan/checks/k3/check/probe-missing.mjs /home/xirizhi/work/tmp/2026-12-23/chk-k3/run
+PASS  漏项账目：serviceOf 15 处/7 名字 + scope.on 1 处 + 动态 ctx.get (exit=0)
+    [probe-missing] serviceOf(ctx,'…') 共 15 处：
+      connection           packages/dsh-archify-projects/src/host/http.ts:144
+      sessionController    packages/dsh-archify-projects/src/host/index.ts:45
+      agents               packages/dsh-archify-projects/src/host/index.ts:45
+      sessionController    packages/dsh-archify-projects/src/host/models.ts:34
+      sessionController    packages/dsh-archify-projects/src/host/runner.ts:314
+      agents               packages/dsh-archify-projects/src/host/runner.ts:336
+      agents               packages/dsh-archify-projects/src/host/runner.ts:382
+      agentPresets         packages/dsh-archify-projects/src/host/runner.ts:383
+      agents               packages/dsh-archify-projects/src/host/runner.ts:818
+      sessionProjections   packages/dsh-archify-projects/src/host/runner.ts:979
+      sessionProjections   packages/dsh-archify-projects/src/host/runner.ts:1006
+      agents               packages/dsh-archify-projects/src/host/runner.ts:1207
+      agentPresets         packages/dsh-archify-projects/src/host/runner.ts:1208
+      agentDefaultModel    packages/dsh-archify-projects/src/host/runner.ts:1237
+      workspaceRegistry    packages/dsh-archify-projects/src/host/workspace.ts:34
+    [probe-missing] PASS  serviceOf 账目 = 15 处 / 7 个名字（各名字次数与源码核对一致）
+    [probe-missing] PASS  serviceOf 15 处中未被清单记录的处数 = 15 处（预期 15）
+    [probe-missing] PASS  清单 service 完全没有 workspaceRegistry
+    [probe-missing] PASS  清单 service 完全没有 sessionController
+    [probe-missing] PASS  清单 service 完全没有 sessionProjections
+    [probe-missing] PASS  清单 service 完全没有 agentDefaultModel
+    [probe-missing] PASS  connection 不在 service 里（只在 inject 出现）
+      service 名字 agents 清单 2 处；源码另有 serviceOf 5 处未记
+      service 名字 agentPresets 清单 1 处；源码另有 serviceOf 2 处未记
+    [probe-missing] PASS  源码里有别名接收者事件 scope.on('credentials/reference-updated') @ packages/dsh-horon/index.js:1206
+    [probe-missing] PASS  清单 event 没有 credentials/reference-updated（1 处漏记）
+    [probe-missing] PASS  DSH 0.3 的 @deepseek-ai/dsh-credentials/src/types.ts 确实声明了 credentials/reference-updated
+    [probe-missing] PASS  动态读取 service：ctx.get(name) @ packages/dsh-archify-projects/src/host/context.ts:272
+    [probe-missing] INFO  其余 .get/.on 调用（query/headers/child/ws 等）不是 DSH 接口；未计入漏项
+    [probe-missing] OK
+  4.1 别名接收者/helper 包装/动态参数确实不被清单抓到（副本里加探针，--check 仍绿）
+  $ node libs/dsh-api/scripts/inventory.mjs --check
+PASS  泄漏形态探针（ctx.get(name) / scope.on / serviceOf）不触发 --check（假通过盲区） (exit=0)
+  （对照）同文件 const 的动态参数会被解析到：
+  $ node libs/dsh-api/scripts/inventory.mjs --check
+PASS  同文件 const 做参数时 --check 会红（total 103 / service 12） (exit=1)
+PASS  const 解析生效
+  4.2 对象形式 inject / 非数组 ctx.inject 在仓库里是否存在（存在就说明漏了）
+PASS  扫描范围内没有 inject: { … } / ctx.inject({ … }) 对象形式（当前无漏）
+PASS  扫描范围内 ctx.inject 调用全是数组字面量（唯一的非数组形式 ctx.inject(names, …) 在已排除的 packages/dsh-mobile-plugin/lib/client.js:469）
+
+== 5. 清单会不会假通过 ==
+  5.1 加一条新的源码（覆盖五种 kind）→ --check 必须红
+  $ node libs/dsh-api/scripts/inventory.mjs --check
+PASS  新增 5 种 kind 探针 → --check 红 (exit=1)
+PASS  期望 total 109
+PASS  期望计数 12/35/13/38/11
+  5.2 删/改一条已有源码（去掉 llm 的 ctx.get）→ --check 必须红
+  $ node libs/dsh-api/scripts/inventory.mjs --check
+PASS  删掉一处 service 使用 → --check 红 (exit=1)
+PASS  期望 total 101 / service 10
+  5.3 注释/字符串里的调用 → --check 仍绿（AST 不当证据）
+  $ node libs/dsh-api/scripts/inventory.mjs --check
+PASS  注释+字符串里的伪调用不产生条目（--check 绿） (exit=0)
+  5.4 modules/ 与 libs/ 两个扫描根都真的被扫
+  $ node libs/dsh-api/scripts/inventory.mjs --check
+PASS  modules/ 下新增调用 → --check 红 (exit=1)
+  $ node libs/dsh-api/scripts/inventory.mjs --check
+PASS  libs/ 下新增调用 → --check 红 (exit=1)
+PASS  libs 探针算 slot
+  5.5 手改 dsh-api.md / api-inventory.json → --check 必须红
+  $ node libs/dsh-api/scripts/inventory.mjs --check
+PASS  手改 md → --check 红 (exit=1)
+PASS  md diff 指到第 138 行
+  $ node libs/dsh-api/scripts/inventory.mjs --check
+PASS  手改 json → --check 红 (exit=1)
+PASS  json diff 显示 total 101/102
+  5.6 --roots 带不存在的根：--json 跳过；--check 只能对默认 roots 用
+  $ bash -c node libs/dsh-api/scripts/inventory.mjs --json --roots packages,no-such-root > .chk/roots.json 2>&1
+PASS  --json --roots packages,no-such-root (exit=0)
+PASS  --json 结果：roots=packages,no-such-root、skippedRoots=[no-such-root]、total=102
+    roots=packages,no-such-root skipped=no-such-root total=102
+  $ node libs/dsh-api/scripts/inventory.mjs --check --roots packages,no-such-root
+PASS  --check --roots packages,no-such-root 会红（因为清单里记着默认 roots；不是崩溃） (exit=1)
+PASS  红的原因：roots 元数据差异
+INFO  --check 只能按清单自己的 roots 校验；要用非默认 roots 只能 --json/--write（--write 会把 roots 写进文件，别对已提交清单跑）
+  5.7 --write 后必须与 --check 一致
+  $ node libs/dsh-api/scripts/inventory.mjs --write
+PASS  --write 重新生成 (exit=0)
+  $ node libs/dsh-api/scripts/inventory.mjs --check
+PASS  紧接着 --check 绿 (exit=0)
+PASS  生成的 JSON 含 ghostWriteService
+    ghost entries: [{"kind":"service","name":"ghostWriteService","file":"packages/zz-probe/index.js","line":1}]
+  $ node libs/dsh-api/scripts/inventory.mjs --check
+PASS  还原后 --check 绿 (exit=0)
+  5.8 排除项：mobile / archify lib / design-system client 不参与（改了不影响 check）
+  $ node libs/dsh-api/scripts/inventory.mjs --check
+PASS  排除目录里加调用 → --check 仍绿 (exit=0)
+  $ node libs/dsh-api/scripts/inventory.mjs --check
+PASS  清掉探针后基线 --check 绿 (exit=0)
+  5.9 核开发说的数字：去掉 mobile 排除 → 158 条 / mobile 56 条 / 30 文件
+  $ bash -c node libs/dsh-api/scripts/inventory.mjs --json > .chk/with-mobile.json 2>&1
+PASS  去掉 mobile 排除后生成（只输出到 stdout，不写工作树） (exit=0)
+PASS  with-mobile 账目 = total 158 / mobile 56 / service 38 inject 7 event 5 slot 6 / 30 files
+    totalWithMobile=158 mobileEntries=56 byKind={"service":38,"inject":7,"event":5,"slot":6} files=30
+  $ node libs/dsh-api/scripts/inventory.mjs --check
+PASS  还原清单脚本后 --check 绿 (exit=0)
+
+== 6. 依赖钉死（probe-deps + 锁文件 + 安装版本） ==
+  $ node /home/xirizhi/work/worktrees/dsh-plugins/k3/docs/plan/checks/k3/check/probe-deps.mjs /home/xirizhi/work/tmp/2026-12-23/chk-k3/run
+PASS  package.json / lockfile importer / 实际安装版本（probe-deps） (exit=0)
+    [probe-deps] PASS  package.json 没有 dependencies
+    [probe-deps] PASS  package.json 没有 peerDependencies
+    [probe-deps] PASS  package.json private: true
+    [probe-deps] PASS  devDependencies 共 17 个
+    [probe-deps] PASS  @deepseek-ai/cordis 钉 4.2.0
+    [probe-deps] PASS  @deepseek-ai/dsh-api-remotes 钉 0.3.0-rc.1
+    [probe-deps] PASS  @deepseek-ai/dsh-client-locale 钉 0.3.0-rc.1
+    [probe-deps] PASS  @deepseek-ai/dsh-client-store 钉 0.3.0-rc.1
+    [probe-deps] PASS  @deepseek-ai/dsh-client-ui-dockkit 钉 0.3.0-rc.1
+    [probe-deps] PASS  @deepseek-ai/dsh-client-ui-layout 钉 0.3.0-rc.1
+    [probe-deps] PASS  @deepseek-ai/dsh-client-ui-plugin-manager 钉 0.3.0-rc.1
+    [probe-deps] PASS  @deepseek-ai/dsh-client-ui-primitives 钉 0.3.0-rc.1
+    [probe-deps] PASS  @deepseek-ai/dsh-client-ui-settings 钉 0.3.0-rc.1
+    [probe-deps] PASS  @deepseek-ai/dsh-client-ui-sidebar 钉 0.3.0-rc.1
+    [probe-deps] PASS  @deepseek-ai/dsh-client-ui-slots 钉 0.3.0-rc.1
+    [probe-deps] PASS  @deepseek-ai/dsh-client-ui-theme 钉 0.3.0-rc.1
+    [probe-deps] PASS  @deepseek-ai/dsh-credentials 钉 0.3.0-rc.1
+    [probe-deps] PASS  @deepseek-ai/dsh-home-paths 钉 0.3.0-rc.1
+    [probe-deps] PASS  @deepseek-ai/dsh-launch-environment 钉 0.3.0-rc.1
+    [probe-deps] PASS  @deepseek-ai/dsh-tools 钉 0.3.0-rc.1
+    [probe-deps] PASS  @deepseek-ai/schemastery 钉 3.20.0
+    [probe-deps] PASS  lockfile importer 有 17 条
+    [probe-deps] PASS  lock @deepseek-ai/cordis: spec=4.2.0 -> 4.2.0
+    [probe-deps] PASS  lock @deepseek-ai/dsh-api-remotes: spec=0.3.0-rc.1 -> 0.3.0-rc.1
+    [probe-deps] PASS  lock @deepseek-ai/dsh-client-locale: spec=0.3.0-rc.1 -> 0.3.0-rc.1
+    [probe-deps] PASS  lock @deepseek-ai/dsh-client-store: spec=0.3.0-rc.1 -> 0.3.0-rc.1
+    [probe-deps] PASS  lock @deepseek-ai/dsh-client-ui-dockkit: spec=0.3.0-rc.1 -> 0.3.0-rc.1
+    [probe-deps] PASS  lock @deepseek-ai/dsh-client-ui-layout: spec=0.3.0-rc.1 -> 0.3.0-rc.1
+    [probe-deps] PASS  lock @deepseek-ai/dsh-client-ui-plugin-manager: spec=0.3.0-rc.1 -> 0.3.0-rc.1
+    [probe-deps] PASS  lock @deepseek-ai/dsh-client-ui-primitives: spec=0.3.0-rc.1 -> 0.3.0-rc.1
+    [probe-deps] PASS  lock @deepseek-ai/dsh-client-ui-settings: spec=0.3.0-rc.1 -> 0.3.0-rc.1
+    [probe-deps] PASS  lock @deepseek-ai/dsh-client-ui-sidebar: spec=0.3.0-rc.1 -> 0.3.0-rc.1
+    [probe-deps] PASS  lock @deepseek-ai/dsh-client-ui-slots: spec=0.3.0-rc.1 -> 0.3.0-rc.1
+    [probe-deps] PASS  lock @deepseek-ai/dsh-client-ui-theme: spec=0.3.0-rc.1 -> 0.3.0-rc.1
+    [probe-deps] PASS  lock @deepseek-ai/dsh-credentials: spec=0.3.0-rc.1 -> 0.3.0-rc.1
+    [probe-deps] PASS  lock @deepseek-ai/dsh-home-paths: spec=0.3.0-rc.1 -> 0.3.0-rc.1
+    [probe-deps] PASS  lock @deepseek-ai/dsh-launch-environment: spec=0.3.0-rc.1 -> 0.3.0-rc.1
+    [probe-deps] PASS  lock @deepseek-ai/dsh-tools: spec=0.3.0-rc.1 -> 0.3.0-rc.1
+    [probe-deps] PASS  lock @deepseek-ai/schemastery: spec=3.20.0 -> 3.20.0
+    [probe-deps] PASS  package.json 的 17 个 devDependencies 全在 lockfile importer 里
+    [probe-deps] 实际安装版本（libs/dsh-api/node_modules 优先，其次 root node_modules）：
+    [probe-deps] PASS  @deepseek-ai/cordis@4.2.0 (libs/dsh-api/node_modules)
+    [probe-deps] PASS  @deepseek-ai/dsh-api-remotes@0.3.0-rc.1 (libs/dsh-api/node_modules)
+    [probe-deps] PASS  @deepseek-ai/dsh-client-locale@0.3.0-rc.1 (root node_modules)
+    [probe-deps] PASS  @deepseek-ai/dsh-client-store@0.3.0-rc.1 (root node_modules)
+    [probe-deps] PASS  @deepseek-ai/dsh-client-ui-dockkit@0.3.0-rc.1 (root node_modules)
+    [probe-deps] PASS  @deepseek-ai/dsh-client-ui-layout@0.3.0-rc.1 (root node_modules)
+    [probe-deps] PASS  @deepseek-ai/dsh-client-ui-plugin-manager@0.3.0-rc.1 (root node_modules)
+    [probe-deps] PASS  @deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1 (root node_modules)
+    [probe-deps] PASS  @deepseek-ai/dsh-client-ui-settings@0.3.0-rc.1 (root node_modules)
+    [probe-deps] PASS  @deepseek-ai/dsh-client-ui-sidebar@0.3.0-rc.1 (root node_modules)
+    [probe-deps] PASS  @deepseek-ai/dsh-client-ui-slots@0.3.0-rc.1 (root node_modules)
+    [probe-deps] PASS  @deepseek-ai/dsh-client-ui-theme@0.3.0-rc.1 (root node_modules)
+    [probe-deps] PASS  @deepseek-ai/dsh-credentials@0.3.0-rc.1 (libs/dsh-api/node_modules)
+    [probe-deps] PASS  @deepseek-ai/dsh-home-paths@0.3.0-rc.1 (libs/dsh-api/node_modules)
+    [probe-deps] PASS  @deepseek-ai/dsh-launch-environment@0.3.0-rc.1 (root node_modules)
+    [probe-deps] PASS  @deepseek-ai/dsh-tools@0.3.0-rc.1 (libs/dsh-api/node_modules)
+    [probe-deps] PASS  @deepseek-ai/schemastery@3.20.0 (libs/dsh-api/node_modules)
+    [probe-deps] OK
+  6.1 离线 frozen lockfile 校验（不改 lockfile）
+  $ pnpm install --frozen-lockfile --lockfile-only --offline --ignore-scripts
+PASS  pnpm install --frozen-lockfile --lockfile-only --offline --ignore-scripts (exit=0)
+PASS  lockfile 未被改动（package.json 与 lockfile 一致）
+  6.2 环境事实（不是 K3 缺陷，但会影响类型入口的纯度）
+INFO  root node_modules 有移动插件的旧线 DSH 包（cordis 4.0.4 / dsh-credentials 0.1.1-rc.2 / dsh-tools 0.1.1-rc.2 / dsh-home-paths 0.3.0-rc.4 / schemastery 3.20.1）；libs/dsh-api 的直连依赖解析到钉版（probe-deps 已核）
+INFO  tsc --traceResolution 显示：直连 cordis 解析 libs/dsh-api/node_modules/@deepseek-ai/cordis@4.2.0；dsh-client-* 的嵌套 cordis 也是 4.2.0；但 dsh-llm(0.3.0-rc.1) 的 d.ts 里 import 的 @deepseek-ai/dsh-attachment 解析到 root 的 0.1.1-rc.2（DSH 该包未声明它，靠根 hoist 兜底；skipLibCheck:true 让它不报错）
+INFO  tsconfig.base.json 自带 skipLibCheck:true（K3 未加也未关）：DSH 自己 .d.ts 内部的类型漂移不会被这层抓到；抓到的是再导出符号缺失（TS2305）与 Context 成员缺失（TS2339）
+INFO  @deepseek-ai/dsh-invariants：上游 DSH 0.3 树里不存在，@deepseek-ai/dsh 的 dependencies 里也没有（与 BLOCKED §1 一致）
+
+== 7. 会不会被后续破坏（Nx / 根 verify / CI / affected） ==
+  $ env NX_DAEMON=false node node_modules/nx/dist/bin/nx.js show projects --with-target verify
+PASS  nx show projects --with-target verify (exit=0)
+PASS  verify 目标集合里有 dsh-api
+  $ env NX_DAEMON=false node node_modules/nx/dist/bin/nx.js show projects --with-target typecheck
+PASS  nx show projects --with-target typecheck (exit=0)
+PASS  typecheck 目标集合里有 dsh-api
+  $ env NX_DAEMON=false node node_modules/nx/dist/bin/nx.js show projects --with-target inventory:check
+PASS  nx show projects --with-target inventory:check (exit=0)
+PASS  inventory:check 目标在 dsh-api 上
+PASS  根 package.json 的 verify 走 nx run-many -t verify（会覆盖 dsh-api）
+    scripts.verify=NODE_ENV=test nx run-many -t verify lint:design && node tools/design/cli.mjs baseline --check && node tools/design/tokens.mjs audit
+PASS  CI verify.yml 同时有 nx run-many -t verify pack-check（main/manual）与 nx affected -t verify pack-check（PR）
+INFO  没有 tools/agent 目录
+INFO  不存在 agent:verify 脚本；接线完全靠 Nx 自动发现（run-many / affected）
+  7.1 affected：改 packages/ 或 libs/dsh-api 会不会带上 dsh-api
+  $ (cd aff) nx show projects --affected --base=HEAD~1 --head=HEAD  # 改 packages/dsh-cockpit
+PASS  改 packages/dsh-cockpit → affected 包含 dsh-api（Nx 按 verify inputs 的 packages/**/* 计入）
+    dsh-cockpit
+    dsh-api
+    workspace-tools
+  $ (cd aff) nx show projects --affected --base=HEAD~1 --head=HEAD  # 改 modules/README.md
+INFO  改 modules/README.md（当前 modules/ 下没有 Nx 项目）→ affected 输出为空、不含 dsh-api；PR 的 affected CI 不会跑到，等合入 main 的 run-many 才跑（见 CHECK.md 建议）
+    
+  $ (cd aff) nx show projects --affected --base=HEAD~1 --head=HEAD  # 改 libs/dsh-api
+PASS  改 libs/dsh-api → affected 包含 dsh-api
+    dsh-api
+    workspace-tools
+
+== 8. 报告/数字口径一致性 ==
+PASS  worklog 三份文件存在
+    PROGRESS.md, BLOCKED.md, RESULT.md ok
+  --- devDependencies 口径说法（实际 17 个全是 @deepseek-ai/*，含 @deepseek-ai/schemastery）
+    /home/xirizhi/work/worktrees/dsh-plugins/k3/docs/plan/worklog/k3/PROGRESS.md:16:- [x] 5. `package.json` 的 `devDependencies` 钉 16 个 `@deepseek-ai/*` + `@deepseek-ai/schemastery`；
+    /home/xirizhi/work/worktrees/dsh-plugins/k3/docs/plan/worklog/k3/PROGRESS.md:49:- 实际钉的 17 个（16 个 `@deepseek-ai/dsh-*`/`cordis` + `schemastery`）见
+    /home/xirizhi/work/worktrees/dsh-plugins/k3/docs/plan/worklog/k3/RESULT.md:6:`src/` 只做类型再导出（`. / ./host / ./browser / ./inventory`），`devDependencies` 钉 16 个 `@deepseek-ai/*`
+    /home/xirizhi/work/worktrees/dsh-plugins/k3/docs/plan/worklog/k3/RESULT.md:249:  17 个 `@deepseek-ai/*` 全在 `devDependencies`（钉死版本，无 `^` / `~`）。`pnpm-lock.yaml` 只增 461 行、0 删除。
+PASS  实际 17 个 devDependencies 全部以 @deepseek-ai/ 开头（含 schemastery）
+    17/17 全部 @deepseek-ai/*（schemastery 也在内）
+INFO  PROGRESS/BLOCKED 写「16 个 @deepseek-ai/* + schemastery」而 RESULT 写「17 个 @deepseek-ai/*」；两种口径指同一份 17 项，只是把同属 @deepseek-ai 的 schemastery 拆开数了
+
+== 9. 汇总 ==
+PASS=69 FAIL=0 INFO=9
+RESULT: OK（所有硬断言通过；限定条件见 CHECK.md）

@@ -40,3 +40,22 @@
    `agent:verify` 当前按「只许长」通过（提示 6 个包基线可更新），不归 K4 地界，未动。
 
 6. **没有发现别处的 bug 需要顺手修。** 八包 verify 与 `agent:verify` 在改动前后都是绿的。
+
+## 检查返修（第二轮）记录到的行为（不是阻塞，M2 消费方要知道）
+
+1. **`loader.entries()` 抛错被吞成 `loaderAvailable: false`，模块列表路由仍回 HTTP 200。**
+   `getActiveModules` 对 `loader.entries()` 的异常 catch 后返回空行集 + `loaderAvailable:false`，
+   全部模块进 `inactive`；只有 `getLoader` 抛错才是 `500 modules-failed`，`readJsonFile` 的
+   「不吞」也只对读 JSON 文件成立。消费方要区分「loader 不可用」与「没有模块」：看
+   `loaderAvailable`（`RESULT.md` 第一轮里「不吞」的表述已在返修节更正）。
+2. **根行关掉时模块仍在 `modules` 里，只给 `rootActive: false`。**
+   活跃判定是「至少一行 ACTIVE」；`rows[0]` 是根行。V1 结论是根行关掉浏览器模块就没了，
+   所以 **M2 消费方必须看 `rootActive`**，不能只看模块是否在 `modules` 里
+   （lead 已把这条写进 M2 规则）。
+3. **`requestRejection` 只保留给 DSH 0.2。** DSH 0.3 已移除 `connection.requestRejection`，
+   由 `webServer` 在派发前完成准入；在 0.3 上传它等于死代码，且它排在 `verify` 之前——
+   误传一个恒放行的实现会短路 `verify`（有测试钉住这个顺序）。0.3 宿主不要传它。
+4. **peer 是约定不是校验；匿名白名单大小写敏感。** handler 第三参 `!== undefined` 即视为
+   已准入（`null`/`false`/`0`/`''` 也算）——0.3 `required` 在 peer 为 undefined 时自己 503、
+   `anonymous` 给不带 peer 的 allow，HTTP 侧伪造不出非 undefined 的 peer；匿名白名单按原样
+   比较 pathname，`/api/PUBLIC/x` 不命中 `/api/public/*`（有断言与反向验证）。

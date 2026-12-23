@@ -2,20 +2,19 @@
 
 **无阻塞。** 验收四项全部通过；下面只记「不是阻塞、但需要主会话/K6 知道」的四件事。
 
-## 提示 1（建议 K6 处理）：Playwright 默认输出目录会落在 `packages/dsh-harness/test-results/`
+## 提示 1（第二轮已处理）：Playwright 默认输出目录会落在 `packages/dsh-harness/test-results/`
 
-验收命令是固定的 `cd packages/dsh-harness && pnpm exec playwright test`，不能带 `--config`；
-本工作包又不允许在 `packages/dsh-harness/` 根写 `playwright.config.mjs` 或 `.gitignore`。
-结果是 Playwright 的 `outputDir` 取「cwd 最近的 package.json 目录 + test-results」：
+验收命令固定为 `cd packages/dsh-harness && pnpm exec playwright test`，不能带 `--config`；
+Playwright 的 `outputDir` 取「cwd 最近的 package.json 目录 + test-results」：
 
-- 失败时往 `packages/dsh-harness/test-results/<测试名>/` 写 `error-context.md`（测试的 `afterAll` 会清）；
-- **runner 在 worker 退出后还会写一次 `packages/dsh-harness/test-results/.last-run.json`**，
-  这个时间点在所有 hook 之后，测试自己清不掉（试过在 spec 顶层设 `PLAYWRIGHT_LAST_RUN_OUTPUT_FILE`：
-  reporter 在测试文件加载之前就构造了，不生效）。
+- 失败时写 `packages/dsh-harness/test-results/<测试名>/error-context.md`（测试的 `afterAll` 会清）；
+- runner 在 worker 退出后还会写一次 `packages/dsh-harness/test-results/.last-run.json`（hook 之后，
+  测试自己清不掉；spec 顶层设 `PLAYWRIGHT_LAST_RUN_OUTPUT_FILE` 无效——reporter 在测试文件加载前构造）。
 
-处理：每次验收跑完，我已 `rm -rf packages/dsh-harness/test-results`（提交里没有它）。
-K6 合入时在包根放 `playwright.config.mjs`（`outputDir` 指到包内可忽略目录或临时目录）或
-`.gitignore` 加 `test-results/` 就能根治；这两处在 K13 的写入范围之外，所以没做。
+第二轮按检查意见加了 **`packages/dsh-harness/.gitignore`**（`test-results/`、`playwright-report/`、
+`blob-report/`），跑完 `git status --porcelain` 为空（`git status --ignored` 里能看到
+`!! packages/dsh-harness/test-results/`）。K6 若在包根放 `playwright.config.mjs` 把 `outputDir`
+指到临时目录也可以，二者留一即可；`.gitignore` 无害，建议保留。
 
 ## 提示 2（建议 K6 搬文件）：假 Vaultwarden 复用了 `packages/dsh-credentials-vaultwarden/test/mock-vault.mjs`
 

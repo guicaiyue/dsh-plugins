@@ -1,10 +1,10 @@
 {
-  "recordedAt": "2026-12-23T07:00:20.016Z",
+  "recordedAt": "2026-12-23T08:21:38.835Z",
   "worktree": "/home/xirizhi/work/worktrees/dsh-plugins/lead",
   "node": "v26.13.1",
   "commands": {
     "reset": "pnpm -s nx reset",
-    "verify": "pnpm -s nx run-many -t verify -p dsh-cockpit,dsh-leftpanel,dsh-design-system,dsh-context-domains,dsh-horon,dsh-plugin-updater,dsh-credentials-vaultwarden,dsh-archify-projects --outputStyle=static"
+    "verify": "pnpm -s nx run-many -t verify -p dsh-cockpit,dsh-leftpanel,dsh-design-system,dsh-context-domains,dsh-horon,dsh-plugin-updater,dsh-credentials-vaultwarden,dsh-archify-projects,kernel,dsh-harness --outputStyle=static"
   },
   "resetExitCode": 0,
   "verifyExitCode": 0,
@@ -65,17 +65,31 @@
       "passed": 217,
       "failed": 0,
       "skipped": 0
+    },
+    {
+      "name": "kernel",
+      "tests": 97,
+      "passed": 97,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "dsh-harness",
+      "tests": 15,
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0
     }
   ],
   "totals": {
-    "tests": 902,
-    "passed": 902,
+    "tests": 1014,
+    "passed": 1014,
     "failed": 0,
     "skipped": 0
   },
   "expectedBaseline": {
-    "tests": 902,
-    "passed": 902,
+    "tests": 1014,
+    "passed": 1014,
     "failed": 0,
     "skipped": 0
   },
@@ -87,7 +101,9 @@
     "dsh-horon": 360,
     "dsh-plugin-updater": 34,
     "dsh-credentials-vaultwarden": 110,
-    "dsh-archify-projects": 217
+    "dsh-archify-projects": 217,
+    "kernel": 97,
+    "dsh-harness": 15
   },
   "matchesBaseline": true,
   "mismatches": []
