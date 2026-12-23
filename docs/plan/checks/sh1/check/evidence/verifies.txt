@@ -1,0 +1,44 @@
+### pnpm -s nx run ui:verify --skip-nx-cache
+✔ 三套设计：id / 名称 / 说明 / 色板都来自 design/designs/*.json (1.134484ms)
+✔ 陈列页元数据：颜色角色 / 阶梯 / 组件目录都来自 ui-spec.json (0.199542ms)
+✔ 宿主 token 映射：每套设计每个 token 都有 light/dark，取值来自色板与阶梯 (0.670016ms)
+✔ 作用域 CSS：宿主别名映射到角色变量、三套设计可切换、kit 全文都在 (0.737564ms)
+✔ 陈列页 HTML：颜色角色 / 阶梯 / 组件 / 三套设计四段齐全且没有残留占位符 (0.434879ms)
+✔ 陈列页外壳样式：.dsg-* 齐备，且与 kit.css 分开（页面样式不混进 .ds-* kit） (0.146219ms)
+✔ 生成物是最新的：design/ 或 spec/ 改了没重跑 build 就红 (51.127405ms)
+✔ 唯一持久化键：dsh-design-system:design（对外契约，改名会让用户已选主题重置） (1.037839ms)
+✔ 存了合法设计就用它；空的 / 未知的 / 大小写不对的 / 别的键都回退到默认设计 (0.887827ms)
+✔ 切换设计：html 属性 + 存储 + 订阅者都更新，非法 id 被忽略 (0.280451ms)
+✔ 沙箱存储：读不了也写不进，但本次挂载仍然能切 (0.141103ms)
+✔ 没有 document / localStorage 时也不炸（宿主侧 import 不会产生副作用） (0.09107ms)
+✔ isKnownDesign / designIds 只认三套设计 (0.103277ms)
+ℹ tests 13
+ℹ pass 13
+ℹ fail 0
+ℹ skipped 0
+ NX   Successfully ran target verify for project ui and 3 tasks it depends on
+exit=0
+### pnpm -s nx run mod-shell:verify --skip-nx-cache
+✔  nx run dsh-harness:"manifest:check"
+✔  nx run dsh-harness:build
+✔ 宿主行：导出名与 inject 不变，匿名信息路由 /api/harness/shell/info 仍注册 (1.628366ms)
+✔ 宿主行：apply 时把 dsh-design 注册进 skills 服务（provider 供应同一份 SKILL.md） (1.99146ms)
+✔ 缺 skill 文件 / 没有 inject 能力时静默不注册，不抛错 (0.467962ms)
+✔ parseSkill：frontmatter 解析与坏文件拒绝 (0.321297ms)
+✔ module.json 与目录名一致；宿主行仍是 harness-shell，页面是 design-system (0.534712ms)
+✔ 页面组件：导出、根标记、只用共享件 @dsh-harness/ui，不 import 旧插件包 (0.69129ms)
+✔ 页面 key / 标签 / 顺序与 K13 页面基线和 K10 契约守卫一致 (0.36902ms)
+✔ 装配产物里有这个模块的行与页面（清单改了要重生成） (0.157784ms)
+✔ dsh-design skill 跟着模块走：文件在 modules/shell/skills/，frontmatter 名称不变 (0.197841ms)
+✔ 浏览器块：只从宿主模块表取 react，导出 DesignSystemPage (4.574304ms)
+✔ 页面渲染：根元素带 .dsh-ds 作用域、K13 选择器属性与页面标记 (2.088722ms)
+✔ 页面渲染：三张设计卡片，当前设计选中，标题显示当前设计名 (0.924323ms)
+✔ 样式注入：一个 <style> 同时带作用域 token、.ds-* kit 与陈列页外壳；卸载时移除 (1.003461ms)
+✔ 切换设计：点卡片改 html 属性、写唯一存储键、通知订阅者 (1.654899ms)
+✔ 深浅色跟随宿主：body[data-ds-dark-theme] 时显示深色，未存设计时用默认设计 (1.204448ms)
+ℹ tests 15
+ℹ pass 15
+ℹ fail 0
+ℹ skipped 0
+ NX   Successfully ran target verify for project mod-shell and 4 tasks it depends on
+exit=0

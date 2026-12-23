@@ -1,0 +1,52 @@
+### pnpm -s run lint:design
+$ node tools/design/cli.mjs lint --all --fail
+{"type":"violation","file":"packages/dsh-harness/src/client/entry.tsx","line":74,"rule":"no-inline-style-literal","message":"行内样式 padding: 24 写死尺寸","suggestion":"抽成 class 用阶梯变量；随数据变化的尺寸用 CSS 自定义属性传入","confidence":0.85,"fixable":false}
+{"type":"violation","file":"packages/dsh-harness/src/client/entry.tsx","line":81,"rule":"no-inline-style-literal","message":"行内样式 padding: 24 写死尺寸","suggestion":"抽成 class 用阶梯变量；随数据变化的尺寸用 CSS 自定义属性传入","confidence":0.85,"fixable":false}
+{"type":"baseline","status":"increased","baselineTotal":0,"currentTotal":2,"increased":[{"package":"packages/dsh-harness","rule":"no-inline-style-literal","current":2,"baseline":0,"delta":2}],"decreased":[]}
+✖ lint 失败：较基线新增 2 条（1 处）
+[ELIFECYCLE] Command failed with exit code 1.
+exit=1
+### node tools/design/cli.mjs baseline --check
+基线检查：基线 0 条；当前 2 条；新增 2 条（1 处）
+✖ 新增违规（基线未收紧）：
+  packages/dsh-harness no-inline-style-literal: 0 → 2
+exit=1
+### node tools/design/tokens.mjs audit
+Token 审计：3 个设计，20 个角色，66 项对比
+✔ 主题/模式值齐全，阶梯名一致
+✔ 对比度 66/66 项达标
+✔ Token 审计通过
+exit=0
+### pnpm -s nx run dsh-harness:verify --skip-nx-cache
+ NX   Running target verify for project dsh-harness and 10 tasks it depends on:
+✔  nx run workspace-tools:deps
+✔  nx run workspace-tools:dsh-compat
+✔  nx run workspace-tools:mobile-runtime
+✔ Build complete in 24ms
+✔ Build complete in 47ms
+✔ 根行导出与注册：提供 harness kernel，注册匿名只读注册表路由 (0.942679ms)
+✔ 行状态：全部活跃 → 三个行都在、两个模块都活跃；路由响应是 no-store JSON (0.383838ms)
+✔ 关掉 shell 行：activeModules 只剩 memory；根行与 memory 照常 (0.158614ms)
+✔ 关掉根行：模块行的 activeModules 照常，但 kernel 自检报根行不在活跃行里 (0.214238ms)
+✔ 行缺失 / 服务缺失 / 非 ACTIVE 状态：adopt 正确的判定 (0.202804ms)
+✔ 模块宿主行各自注册匿名信息路由（证明补丁行真的装上了宿主入口） (0.29287ms)
+✔ 浏览器端只有一个入口模块：client.js 是唯一不带 chunk 的产物 (1.250073ms)
+✖ 每个页面各占一个按需块，入口用 require.async 引用且不含页面专有内容 (1.672939ms)
+✔ 产物没有打进第二份 React，React 从宿主模块表 require (0.547717ms)
+✔ 合法清单：按目录名排序、字段归一化 (3.563313ms)
+✔ 校验：id 与目录不一致、重复 key、缺文件、重名组件都报出来 (2.689537ms)
+✔ 校验：空 hostRows、重复 subpath / 行 id、越界路径、未知字段 (2.439556ms)
+✔ 生成：patch 有根行 + 模块行（行名统一 dsh-harness/<subpath>），exports/files 正确 (3.057506ms)
+✔ --check：没生成时报缺失；生成后通过；改了清单不重生成必须失败并指出文件 (5.216407ms)
+exit=1
+### node libs/dsh-api/scripts/inventory.mjs --check
+inventory:check: libs/dsh-api/api-inventory.json: 与源码生成结果不一致，第 406 行
+    - 期望:       "line": 21
+    + 实际:       "line": 10
+    源码变了就重跑 `node libs/dsh-api/scripts/inventory.mjs --write`。
+inventory:check: libs/dsh-api/dsh-api.md: 与源码生成结果不一致，第 78 行
+    - 期望: | `webServer` | `modules/memory/src/host/index.ts:10`<br>`modules/shell/src/host/index.ts:21`<br>`packages/dsh-archify-projects/src/host/index.ts:62`<br>`packages/dsh-context-domains/index.js:15`<br>`packages/dsh-harness/src/index.ts:19`<br>`packages/dsh-horon/index.js:1137` |
+    + 实际: | `webServer` | `modules/memory/src/host/index.ts:10`<br>`modules/shell/src/host/index.ts:10`<br>`packages/dsh-archify-projects/src/host/index.ts:62`<br>`packages/dsh-context-domains/index.js:15`<br>`packages/dsh-harness/src/index.ts:19`<br>`packages/dsh-horon/index.js:1137` |
+    源码变了就重跑 `node libs/dsh-api/scripts/inventory.mjs --write`。
+inventory:check FAILED
+exit=1
