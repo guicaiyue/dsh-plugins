@@ -1,0 +1,165 @@
+
+=== 0. 环境与副本 ===
+worktree:  /home/xirizhi/work/worktrees/dsh-plugins/k7
+copy1:     /home/xirizhi/work/tmp/2026-12-23/chk-k7/run-check/copy1 （无 .git / .nx）
+copy2:     /home/xirizhi/work/tmp/2026-12-23/chk-k7/run-check/copy2 （探针用，探针后从工作树拷回原文件）
+node:      v26.13.1；pnpm: 12.16.1；jq: jq-1.8.2
+提交范围（4482d4e..HEAD）:
+0e5fc8b docs(K7): 工作记录（PROGRESS / BLOCKED / RESULT）与验收证据
+6f6b583 feat(K7): 三条 agent 入口命令 context / impact / verify
+
+=== 1. 基线：干净副本里的 agent:verify ===
+  [OK]   干净副本 agent:verify（exit=0）
+  [OK]   7/7 道门禁通过
+  [OK]   8 个包 902 个测试
+  [OK]   dsh-horon 360（基线 0，+360）
+  [OK]   agent:verify --json 是合法 JSON 且 ok=true
+
+=== 2. 反向验证 A：删一个测试文件 ===
+  [OK]   删 leftpanel client-boundaries.test.mjs（69→57）后 agent:verify（exit=0）
+  [GAP]  删 leftpanel 的测试文件掉了 12 个测试仍绿（57 > 旧基线 49）：8 个基线包里只有 archify（217）和 vaultwarden（110）的棘轮真的会咬；其余 6 包需重录基线（归 K1）
+  [OK]   删 archify routes.test.ts（217→182）后 agent:verify（exit=1）
+  [OK]   指出 archify 182 < 217（baseline-regression）
+  [OK]   写明少了 35 个
+
+=== 3. 反向验证 B：某包的测试文件全部 test.skip ===
+  [OK]   直接跑 nx dsh-leftpanel:verify（全 skip）仍 exit 0 —— 只看 nx 退出码会放行（exit=0）
+  [OK]   raw nx 输出显示 skipped 8（8 条 test.skip）
+  [OK]   全 skip 后 agent:verify（exit=1）
+  [OK]   报 tests-skipped
+
+=== 4. 某包 verify 脚本直接 exit 0（不跑测试） ===
+  [OK]   leftpanel verify 改成 no-op 后 agent:verify（exit=1）
+  [OK]   报 baseline-regression（0 < 49）
+  [OK]   dsh-horon verify 改成 no-op 后 agent:verify（exit=0）
+  [GAP]  dsh-horon 的 verify 被换成 exit 0，360 个测试消失（902→542），agent:verify 仍 7/7 绿：基线期望 0 == 实际 0，summary 里的总数也没和基线比
+
+=== 5. 基线包失去 verify target ===
+  [OK]   删掉 scripts.verify 后 leftpanel 不再有 verify target
+  [OK]   leftpanel 失去 verify target 后 agent:verify（exit=0）
+  [GAP]  基线包被删掉 verify target 后 agent:verify 只留一条 [info] 就放行（7 个包 833 测试，exit 0）：package-missing 不会触发，因为 scope 在比对前已被过滤掉
+
+=== 6. contract-guard：identifiers.json 改坏一条 ===
+  [OK]   contract-guard check.mjs（声明行 999）（exit=1）
+  [OK]   check.mjs 指出声明行超出文件行数
+  [OK]   identifiers 改坏后 agent:verify（exit=1）
+  [OK]   报 gate-failed contract-guard:verify
+
+=== 7. 跨模块 import（plugin → plugin） ===
+  [OK]   workspace-tools:boundaries（cockpit → leftpanel 相对 import）（exit=1）
+  [OK]   eslint 报 @nx/enforce-module-boundaries
+  [OK]   跨模块 import 后 agent:verify（exit=1）
+  [OK]   报 gate-failed workspace-tools:boundaries
+  [NOTE] boundaries 先挂后，nx verify 的其余包因 dependsOn 级联未跑，nx-verify 额外报 package-missing（符合预期，不是独立故障）
+  [OK]   agent:impact 在反向边上报越界 warn
+
+=== 8. agent:context：与手工 rg 对照（工作树） ===
+  [OK]   agent:context packages/dsh-cockpit/client.js（exit=0）
+  [OK]   手工 rg：同包引用 = console.test.mjs
+  [OK]   手工 rg：同包引用 = pages.test.mjs
+  [OK]   手工 rg：跨包全路径引用 = tools/design/test/extract.test.mjs
+  [OK]   agent:context 列 3 个相关测试（含上面 3 个）
+  [OK]   agent:context 列 test console.test.mjs
+  [OK]   agent:context 列 test pages.test.mjs
+  [OK]   agent:context 列 test extract.test.mjs
+  [OK]   agent:context 报 0 个 import 方
+  [OK]   手工没有 import 边指向 dsh-cockpit/client.js
+  [OK]   identifier storage.cockpit.active（declaration）
+  [OK]   identifier sidebar.panel.cockpit（declaration）
+  [OK]   identifier package.dsh-cockpit（usage）
+  [OK]   doc README.md
+  [OK]   doc AGENTS.md
+  [OK]   doc docs/DETAIL.md
+  [OK]   GitNexus 未索引写 null、不报错
+  [OK]   agent:context packages/dsh-context-domains/lib/paths.js（exit=0）
+  [OK]   paths.js import 方 3 个
+  [OK]   手工 rg：runtime.js 是 importer
+  [OK]   手工 rg：skills.js 是 importer
+  [OK]   手工 rg：store-version.test.js 是 importer
+  [OK]   context 列 importer runtime.js
+  [OK]   context 列 importer skills.js
+  [OK]   context 列 importer store-version.test.js
+  [OK]   identifier data.context-domains.dir（declaration）
+  [OK]   context-domains 有 11 篇文档
+  [GAP]  context-domains 有 3 个 .dsh/skills/*/SKILL.md，但 agent:context 报 0 个 skill：files.mjs 的 SKIP_DIR_NAMES 含 '.dsh'，与 docs.mjs / README 声称的 '.dsh/skills' 口径矛盾
+  [OK]   skills/ 布局（archify）能被发现：1 个 skill
+  [OK]   skill 行工程路径
+
+=== 9. agent:impact：影响面与 GitNexus 降级（工作树） ===
+  [OK]   agent:impact packages/dsh-context-domains/lib/paths.js（exit=0）
+  [OK]   影响面 8 个文件（逐条数 = 8）
+  [OK]   摘要：影响面 8 个文件
+  [OK]   影响面含 lib/runtime.js
+  [OK]   影响面含 lib/skills.js
+  [OK]   影响面含 test/store-version.test.js
+  [OK]   影响面含 index.js
+  [OK]   影响面含 lib/http.js
+  [OK]   影响面含 test/skills.test.js
+  [OK]   影响面含 test/_http-harness.js
+  [OK]   影响面含 test/http-auth.test.js
+  [OK]   GitNexus 不可用写 null、退回 import 图
+  [OK]   摘要：GitNexus 写 null
+  [OK]   手工例如：runtime.js 的 importer 是 index.js
+  [OK]   手工例如：skills.js 有两个 importer（http.js / skills.test.js）
+  [OK]   手工例如：http.js 被 runtime.js / http-auth.test.js / _http-harness.js import
+  [OK]   手工：_http-harness.js 也 import http.js
+  [OK]   副本（无 .git）gitnexus status 文案是「当前目录不是 git 仓库」
+  [GAP]  非 git 目录里 gitnexus status 的「当前目录不是 git 仓库」没被 gitnexus.mjs 识别：summary 写「GitNexus 已索引，符号/流程见 items」，items 却是 [unavailable] null（不报错，exit 0）
+
+=== 10. --json 与 pnpm 参数转发 ===
+  [OK]   pnpm --silent agent:context ... --json 是合法 JSON
+  [OK]   pnpm --silent agent:impact ... --json 是合法 JSON
+  [OK]   pnpm agent:verify --affected --base=4482d4e --head=HEAD（参数转发）（exit=0）
+  [OK]   affected 模式：8/8 个在验证范围内
+
+=== 11. CI 改动与 YAML 语法 ===
+  [OK]   PR 步骤跑 agent:verify --affected
+  [OK]   main/手动 步骤跑 pnpm agent:verify
+  [OK]   全仓 verify 步骤仍在（nx run-many -t verify pack-check）
+  [OK]   PR 全仓 affected 步骤仍在
+  [OK]   verify.yml 能被 js-yaml 解析（exit=0）
+  [OK]   YAML 解析出的 step id 含 base
+  [OK]   steps.base.outputs.base 对应的 step 存在
+  [OK]   Agent verify (PR, affected) 存在且仅在 pull_request 跑
+  [OK]   Agent verify (main / manual) 存在且非 PR 跑
+
+=== 12. 地界：K7 是否改过不该改的路径 / 基线文件 ===
+  [OK]   tools/baseline、tools/contract-guard、tools/project.json、devtools 在 4482d4e..HEAD 无改动
+  [OK]   K7 的 diff 只在允许路径内（tools/agent/**、worklog、根 package.json、.github/workflows）
+  [OK]   根 package.json 只新增 3 条 scripts，未删改既有 scripts
+  [OK]   工作树里除 docs/plan/checks/k7/ 外没有未提交改动
+
+=== 13. 假检查扫描（tools/agent 的实现） ===
+  [OK]   tools/agent 的 .mjs 里没有 || true / process.exit(0) / set +e / 硬编码 902 或 439
+  [OK]   agent:verify 真的解析 nx 汇总（parseVerifyOutput + compareWithBaseline），不是只看退出码
+  [OK]   skip/todo/cancelled 计入失败判定
+
+=== 14. --all-projects 与全仓范围 ===
+带 verify target 的项目数: 16
+  [OK]   全仓 verify 覆盖 devtools
+  [OK]   全仓 verify 覆盖 dsh-mobile-plugin
+  [OK]   全仓 verify 覆盖 dsh-mobile-app
+  [OK]   全仓 verify 覆盖 remote-engine
+  [OK]   全仓 verify 覆盖 protocol
+  [OK]   全仓 verify 覆盖 test-fixtures
+  [GAP]  Nx 从 tools/agent/package.json 的 "verify": "node cli.mjs verify" 推断出 agent:verify 目标（nx:run-script）：根 pnpm verify / CI 余下 nx 步骤 / --all-projects 都会把 agent 自己再跑一遍；--all-projects 的 scope 含 agent 自己（见下），只因嵌套 cli 用默认八包才没无限递归——默认范围一旦改成全仓就会自调用成环
+  [OK]   副本里 devtools:verify（仓库根目录名断言）（exit=1）
+  [OK]   断言失败信息是 root=... 目录名
+  [OK]   失败用例名：向上找到仓库根与关键目录
+  [OK]   副本里 remote-engine tests（node --test）（exit=0）
+  [OK]   remote-engine 有 8 条预存 skip（任何 checkout 都一样）
+  [NOTE] remote-engine 的 8 条 skip 依赖仓库根 lib/shared（本仓不存在），主工作区同样 skip —— 所以 --all-projects 在任何 checkout 都会因 skipped>0 而红，不只 worktree
+  [OK]   副本里 agent:verify --all-projects（exit=1）
+  [OK]   --all-projects 覆盖 15 个包
+  [OK]   --all-projects 的 scope 里真的跑了 agent 自己（package agent tests=0）
+  [OK]   --all-projects 报 devtools tests-failed
+  [OK]   --all-projects 报 remote-engine tests-skipped
+  [OK]   --all-projects 报 dsh-mobile-plugin tests-failed（其 test:packages 含 devtools）
+
+=== 汇总 ===
+PASS=111 FAIL=0 GAP=6 NOTE=2
+（GAP 是如实记录的缺口，不影响脚本退出码；FAIL>0 才退出 1）
+临时目录: /home/xirizhi/work/tmp/2026-12-23/chk-k7/run-check（KEEP_TMP=0）
+已删除临时目录：/home/xirizhi/work/tmp/2026-12-23/chk-k7/run-check
+残留进程检查（只匹配本脚本会起的命令行）:
+(无)
