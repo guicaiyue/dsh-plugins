@@ -5,9 +5,9 @@
 //     注册表路由可用；shell 行匿名信息路由 200；memory 行状态路由 /dsh-horon/_dsh/status 在认证栅栏后
 //     （匿名 401，带会话 cookie 200）；期望行从模块清单推导，不写死；
 //   - 引导图里 dsh-harness 只有一个浏览器模块；驾驶舱九个页面按 order 显示（设计系统、架构建模、
-//     四页 Horon：Horon 记忆 / Horon 图谱 / Horon 配置 / Horon 维护、技能 / 技能预设、插件更新），
-//     四页 Horon 各占一个按需块（client.ConsolePage.js / GraphPage.js / SettingsPage.js / MaintenancePage.js）；
-//   - 用户层补丁关掉 harness-shell 行：设计系统页消失、四页 Horon 与其它模块页照常，根行与 memory 行照常；
+//     六页 Horon：Horon 记忆 / Horon 图谱 / Horon 配置 / Horon 维护、技能 / 技能预设、插件更新），
+//     六页 Horon 各占一个按需块（client.ConsolePage.js / GraphPage.js / SettingsPage.js / MaintenancePage.js）；
+//   - 用户层补丁关掉 harness-shell 行：设计系统页消失、六页 Horon 与其它模块页照常，根行与 memory 行照常；
 //   - 结束前杀掉自己起的 DSH 与浏览器，确认端口已释放。
 //
 // 隔离规矩：脚本开头无条件把 DSH_HOME 钉到隔离目录，并让子进程回报它实际拿到的值；
@@ -290,6 +290,8 @@ const pageChunkRequests = (requests) =>
 const ALLOWED_FAILURES = [
   { status: 503, path: '/dsh-horon/_dsh/graph', why: '工作树没有 horon-src' },
   { status: 404, path: '/dsh-horon/_dsh/maintenance/manual', why: '工作树没有 horon-src' },
+  { status: 503, path: '/dsh-horon/api/reviews', why: '工作树没有 horon-src；审核页读取待审列表' },
+  { status: 503, path: '/dsh-horon/api/sessions', why: '工作树没有 horon-src；解剖页读取会话下拉' },
 ]
 const isAllowedFailure = (entry) =>
   ALLOWED_FAILURES.some((item) => item.status === entry.status && item.path === entry.path)
@@ -306,7 +308,7 @@ try {
   check('dsh-harness 包存在且有 package.json', fs.existsSync(path.join(HARNESS_DIR, 'package.json')))
   check(`端口 ${PORT} 空闲`, !portListening())
   if (portListening()) throw new Error(`端口 ${PORT} 已被别的进程占用，拒绝继续`)
-  check('模块清单里 memory 是四页（Horon 记忆 / 图谱 / 配置 / 维护）', HORON_PAGES.length === 4 && HORON_PAGES.every((page) => page.chunk !== 'client.MemoryPage.js'), JSON.stringify(HORON_PAGES.map((page) => page.chunk)))
+  check('模块清单里 memory 是六页（Horon 记忆 / 图谱 / 配置 / 维护 / 审核 / 解剖）', HORON_PAGES.length === 6 && HORON_PAGES.every((page) => page.chunk !== 'client.MemoryPage.js'), JSON.stringify(HORON_PAGES.map((page) => page.chunk)))
   check('每个模块页面在 K13 页面目录里都有根选择器', ALL_PAGES.every((page) => page.selector !== null), JSON.stringify(ALL_PAGES.filter((page) => page.selector === null).map((page) => page.key)))
 
   // 0b. 现构建一份 dsh-harness（lib/ 与 dist/ 是 .gitignore 产物）
@@ -422,8 +424,8 @@ try {
     `status=${leftPanel.status}`,
   )
 
-  // 3. 浏览器：一个 client 模块 + 九个页面（设计系统 + 四页 Horon + 其它模块页），四页 Horon 各一个按需块
-  section(`3. 浏览器端（全开）：引导图里只有一个 dsh-harness 模块，驾驶舱 ${EXPECTED_TABS.length} 页能打开，四页 Horon 块按需加载`)
+  // 3. 浏览器：一个 client 模块 + 九个页面（设计系统 + 六页 Horon + 其它模块页），六页 Horon 各一个按需块
+  section(`3. 浏览器端（全开）：引导图里只有一个 dsh-harness 模块，驾驶舱 ${EXPECTED_TABS.length} 页能打开，六页 Horon 块按需加载`)
   browser = await chromium.launch({ channel: 'chrome', headless: true })
   const allOn = await openCockpit(browser, `http://127.0.0.1:${PORT}/?token=${token}`)
   const bootEntries = await allOn.page.evaluate(() => (window.__DSH_BOOT__?.entries ?? []).filter((entry) => entry.id === 'dsh-harness'))
@@ -454,7 +456,7 @@ try {
   const afterDesignChunks = pageChunkRequests(allOn.requests)
   console.log(`    点开设计系统后已请求的页面块：${JSON.stringify(afterDesignChunks)}`)
 
-  // 四页 Horon（memory 模块；key / 标签 / 选择器 / 块名来自模块清单 + K13 页面目录）。
+  // 六页 Horon（memory 模块；key / 标签 / 选择器 / 块名来自模块清单 + K13 页面目录）。
   const horonTexts = {}
   for (const page of HORON_PAGES) {
     await allOn.page.locator('.dwc-tab', { hasText: page.label }).first().click()
@@ -469,7 +471,7 @@ try {
     )
     horonTexts[page.key] = text.replace(/\n/g, ' | ').slice(0, 160)
   }
-  console.log(`    四页 Horon 文本：${JSON.stringify(horonTexts)}`)
+  console.log(`    六页 Horon 文本：${JSON.stringify(horonTexts)}`)
 
   // 交互（宿主那份 React 的 hooks 真在跑）：配置页点「还原」不报错。
   // 这里不点「准备运行时」/写操作（K6 隔离脚本没有 horon-src 运行时，也不该访问真实 ~/.horon）。
@@ -491,10 +493,10 @@ try {
   check('配置页点「还原」不报错（页面 useState/useEffect 在宿主 React 上工作）', settingsErrors === 0, `errors=${settingsErrors}`)
 
   const afterHoronChunks = pageChunkRequests(allOn.requests)
-  console.log(`    点开设计系统 + 四页 Horon 后已请求的页面块：${JSON.stringify(afterHoronChunks)}`)
+  console.log(`    点开设计系统 + 六页 Horon 后已请求的页面块：${JSON.stringify(afterHoronChunks)}`)
   const expectedChunks = ['client.DesignSystemPage.js', ...HORON_PAGES.map((page) => page.chunk)]
   check(
-    '每个页面块按需加载（设计系统 + 四页 Horon 的块都请求了，没有别的块）',
+    '每个页面块按需加载（设计系统 + 六页 Horon 的块都请求了，没有别的块）',
     expectedChunks.every((chunk) => afterHoronChunks.some((u) => u.endsWith(chunk))) &&
       afterHoronChunks.every((u) => expectedChunks.some((chunk) => u.endsWith(chunk))),
     JSON.stringify(afterHoronChunks),
@@ -513,8 +515,8 @@ try {
   )
   await allOn.page.close()
 
-  // 4. 反向验证：用户层关掉 harness-shell 行 → 设计系统页消失，四页 Horon 与其它模块页照常
-  section('4. 反向验证：关掉 harness-shell 行 → 设计系统页消失，四页 Horon 与其它模块页照常')
+  // 4. 反向验证：用户层关掉 harness-shell 行 → 设计系统页消失，六页 Horon 与其它模块页照常
+  section('4. 反向验证：关掉 harness-shell 行 → 设计系统页消失，六页 Horon 与其它模块页照常')
   const patchFile = path.join(ISO_HOME, 'profiles', 'web', 'cordis.patch.yml')
   fs.writeFileSync(patchFile, '- id: harness-shell\n  disabled: true\n')
   const expectedOffModules = EXPECTED_ACTIVE_MODULES.filter((id) => id !== 'shell')
@@ -555,7 +557,7 @@ try {
   const offTabs = await offPage.page.locator('.dwc-tab').allTextContents()
   console.log(`    -- 关 shell 行后：标签页 ${JSON.stringify(offTabs)}；dsh-harness boot 条目 ${JSON.stringify(offBootIds)}`)
   check(
-    `设计系统页消失（标签页 = ${expectedOffTabs.length} 个非 shell 模块页，含四页 Horon）`,
+    `设计系统页消失（标签页 = ${expectedOffTabs.length} 个非 shell 模块页，含六页 Horon）`,
     JSON.stringify(offTabs) === JSON.stringify(expectedOffTabs),
     JSON.stringify(offTabs),
   )
@@ -572,7 +574,7 @@ try {
     offMemoryText.replace(/\n/g, ' | ').slice(0, 100),
   )
   check(
-    '关 shell 行后四页 Horon 的块仍按需加载（ConsolePage 请求了）',
+    '关 shell 行后六页 Horon 的块仍按需加载（ConsolePage 请求了）',
     afterOffChunks.some((u) => u.endsWith('client.ConsolePage.js')),
     JSON.stringify(afterOffChunks),
   )
