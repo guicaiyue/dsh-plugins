@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-23T16:00:06.529Z",
+  "recordedAt": "2026-12-23T16:16:45.268Z",
   "worktree": "/home/xirizhi/work/worktrees/dsh-plugins/lead",
   "node": "v26.13.1",
   "commands": {
@@ -89,21 +89,21 @@
     },
     {
       "name": "mod-distribution",
-      "tests": 47,
-      "passed": 47,
+      "tests": 49,
+      "passed": 49,
       "failed": 0,
       "skipped": 0
     }
   ],
   "totals": {
-    "tests": 1414,
-    "passed": 1414,
+    "tests": 1416,
+    "passed": 1416,
     "failed": 0,
     "skipped": 0
   },
   "expectedBaseline": {
-    "tests": 1414,
-    "passed": 1414,
+    "tests": 1416,
+    "passed": 1416,
     "failed": 0,
     "skipped": 0
   },
@@ -119,7 +119,7 @@
     "mod-shell": 84,
     "mod-context-domains": 94,
     "mod-archify": 238,
-    "mod-distribution": 47
+    "mod-distribution": 49
   },
   "matchesBaseline": true,
   "mismatches": []
