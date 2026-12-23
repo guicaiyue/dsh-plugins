@@ -6,6 +6,14 @@
 
 M0 V1 验证过：一个包只能有一个浏览器入口，其它页面必须按需加载，否则关掉模块后界面不会消失、首屏也会把全部页面代码拖下来。SH1–SH3 已经把设计系统、驾驶舱、左侧面板的代码搬进 `modules/shell`；SH4 把「唯一的浏览器入口」收口，并证明三件事：首屏只加载入口、页面按需加载、关掉模块行后它的标签消失。
 
+## 现状（先读；SH1–SH3 已合入，2026-12-23 20:00）
+
+- `packages/dsh-harness/src/client/entry.tsx`：唯一浏览器入口。SH2 加了一条最小通道：约定 `modules/<id>/src/client/install.ts` 导出 `install(ctx)`，`tsdown.client.config.mjs` 用虚拟模块 `virtual:harness-client-modules` 把它们静态收进入口，入口按 `MODULES` 顺序调用。**SH4 要把这条通道收口成可重入、可清理、单文件 ≤ 400 行的入口**。
+- `modules/shell/src/client/`：SH2 的驾驶舱（10 文件，含 `install.ts`）、SH3 的左侧面板（14 文件，导出 `mountLeftpanel(ctx)` / `LEFTPANEL_CLIENT_ID='dsh-harness/leftpanel'` / `LEFTPANEL_CLIENT_INJECT=['slots','locale']`）、SH1 的设计系统页。
+- 页面清单来自 `modules/*/module.json` 的 `pages` → 生成的 `MODULES`（`src/generated/modules.ts`）；注册表路由 `GET /api/harness/registry` 返回 `modules`/`activeModules`/根行状态。
+- 基线：`pnpm agent:verify` 7/7、12 包 **1136**（八旧包 902 + kernel 104 + dsh-harness 16 + ui 13 + mod-shell 101）；`dsh-harness:verify` 16 条。
+- 证据：SH2 的 `docs/plan/worklog/sh2/check-isolated.mjs`（30 PASS）与 SH3 的 `docs/plan/worklog/sh3/isolated-dsh.out`（16 PASS）可以直接当起点。
+
 ## 现状（先读）
 
 - `packages/dsh-harness/src/client/entry.tsx`：K6 建的入口雏形（读 `MODULES`/`HOST_ROWS`、注册 `cockpit.page` 页面、错误/加载占位）。
