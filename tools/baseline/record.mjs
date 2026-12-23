@@ -30,7 +30,8 @@ const PACKAGES = [
   'dsh-archify-projects',
 ]
 
-// 2026-12-23 10:45 在 main 63ba330 上实测的基线（见 docs/plan/briefs/M1-RULES.md）。
+// 2026-12-23 10:45 在 main 63ba330 上实测的基线是 438（见 docs/plan/briefs/M1-RULES.md）。
+// K1 修 newProjectId flake 时在 dsh-archify-projects 补了 1 条回归测试：216 → 217，总计 438 → 439。
 const EXPECTED = {
   'dsh-cockpit': 4,
   'dsh-leftpanel': 49,
@@ -39,9 +40,9 @@ const EXPECTED = {
   'dsh-horon': 0,
   'dsh-plugin-updater': 14,
   'dsh-credentials-vaultwarden': 110,
-  'dsh-archify-projects': 216,
+  'dsh-archify-projects': 217,
 }
-const EXPECTED_TOTALS = { tests: 438, passed: 438, failed: 0, skipped: 0 }
+const EXPECTED_TOTALS = { tests: 439, passed: 439, failed: 0, skipped: 0 }
 
 const RESET_COMMAND = 'pnpm -s nx reset'
 const VERIFY_COMMAND = `pnpm -s nx run-many -t verify -p ${PACKAGES.join(',')} --outputStyle=static`
@@ -132,6 +133,22 @@ function main() {
   const reset = run('pnpm', ['-s', 'nx', 'reset'])
   process.stdout.write(reset.stdout)
   process.stderr.write(reset.stderr)
+  if (reset.status !== 0) {
+    const failedLog = [
+      `# 录制于 ${new Date().toISOString()}`,
+      `# 工作树 ${rootDir}`,
+      `# 命令 $ ${RESET_COMMAND}`,
+      `# nx reset 退出码 ${reset.status}（非 0，中止录制）`,
+      '',
+      reset.stdout,
+      reset.stderr,
+    ].join('\n')
+    writeFileSync(logPath, failedLog)
+    console.error(
+      `\nnx reset 失败（退出码 ${reset.status}），缓存未清干净，中止基线录制：未运行 verify，未更新 verify-baseline.json。`,
+    )
+    process.exit(1)
+  }
 
   console.log(`$ ${VERIFY_COMMAND}`)
   const verify = run('pnpm', [
@@ -148,6 +165,7 @@ function main() {
     `# 录制于 ${new Date().toISOString()}`,
     `# 工作树 ${rootDir}`,
     `# 命令 $ ${RESET_COMMAND}`,
+    `# reset 退出码 ${reset.status}`,
     `# 命令 $ ${VERIFY_COMMAND}`,
     `# 退出码 ${verify.status}`,
     '',
@@ -169,8 +187,18 @@ function main() {
   )
 
   const mismatches = []
+  if (reset.status !== 0) {
+    mismatches.push(`nx reset 退出码 ${reset.status}`)
+  }
   if (verify.status !== 0) {
     mismatches.push(`verify 退出码 ${verify.status}`)
+  }
+  if (/existing outputs match the cache/i.test(log)) {
+    mismatches.push('verify 输出出现 Nx 缓存回放（existing outputs match the cache）：reset 后仍读到缓存')
+  }
+  const cacheHit = /Cache:\s+(\d+)\/(\d+) hit/.exec(log)
+  if (cacheHit && Number(cacheHit[1]) !== 0) {
+    mismatches.push(`verify 缓存命中 ${cacheHit[1]}/${cacheHit[2]}，应为 0（nx reset 后应全量真跑）`)
   }
   for (const pkg of packages) {
     if (pkg.tests !== EXPECTED[pkg.name]) {
@@ -188,6 +216,7 @@ function main() {
     worktree: rootDir,
     node: process.version,
     commands: { reset: RESET_COMMAND, verify: VERIFY_COMMAND },
+    resetExitCode: reset.status,
     verifyExitCode: verify.status,
     logFile: 'tools/baseline/verify-run.log',
     packages,

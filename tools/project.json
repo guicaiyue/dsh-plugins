@@ -50,6 +50,7 @@
       },
       "inputs": [
         "{workspaceRoot}/tools/selftest/**",
+        "{workspaceRoot}/eslint.config.mjs",
         "{workspaceRoot}/tools/eslint.types.config.mjs",
         "{workspaceRoot}/tsconfig.base.json",
         "{workspaceRoot}/tsconfig.harness.json",

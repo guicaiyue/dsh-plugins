@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": []
   },
-  "include": ["bad.ts", "types.ts"]
+  "include": ["bad.ts", "types.ts", "reexport.ts"]
 }

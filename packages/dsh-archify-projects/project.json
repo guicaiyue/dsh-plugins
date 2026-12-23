@@ -94,7 +94,9 @@
         "deps:check",
         "test",
         "workspace-tools:boundaries",
-        "workspace-tools:dsh-compat"
+        "workspace-tools:dsh-compat",
+        "workspace-tools:mobile-runtime",
+        "workspace-tools:selftest"
       ],
       "cache": false
     },

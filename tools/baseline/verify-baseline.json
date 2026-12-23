@@ -1,11 +1,12 @@
 {
-  "recordedAt": "2026-12-23T03:10:15.637Z",
+  "recordedAt": "2026-12-23T04:12:17.714Z",
   "worktree": "/home/xirizhi/work/worktrees/dsh-plugins/k1",
   "node": "v26.13.1",
   "commands": {
     "reset": "pnpm -s nx reset",
     "verify": "pnpm -s nx run-many -t verify -p dsh-cockpit,dsh-leftpanel,dsh-design-system,dsh-context-domains,dsh-horon,dsh-plugin-updater,dsh-credentials-vaultwarden,dsh-archify-projects --outputStyle=static"
   },
+  "resetExitCode": 0,
   "verifyExitCode": 0,
   "logFile": "tools/baseline/verify-run.log",
   "packages": [
@@ -60,21 +61,21 @@
     },
     {
       "name": "dsh-archify-projects",
-      "tests": 216,
-      "passed": 216,
+      "tests": 217,
+      "passed": 217,
       "failed": 0,
       "skipped": 0
     }
   ],
   "totals": {
-    "tests": 438,
-    "passed": 438,
+    "tests": 439,
+    "passed": 439,
     "failed": 0,
     "skipped": 0
   },
   "expectedBaseline": {
-    "tests": 438,
-    "passed": 438,
+    "tests": 439,
+    "passed": 439,
     "failed": 0,
     "skipped": 0
   },
@@ -86,7 +87,7 @@
     "dsh-horon": 0,
     "dsh-plugin-updater": 14,
     "dsh-credentials-vaultwarden": 110,
-    "dsh-archify-projects": 216
+    "dsh-archify-projects": 217
   },
   "matchesBaseline": true,
   "mismatches": []

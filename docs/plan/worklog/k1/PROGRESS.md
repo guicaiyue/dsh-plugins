@@ -2,6 +2,7 @@
 
 任务书：`docs/plan/briefs/K1.md`（规矩见 `docs/plan/briefs/M1-RULES.md`）。
 工作树：`/home/xirizhi/work/worktrees/dsh-plugins/k1`，分支 `wp/k1`，基线 `aa56e3d`。
+工作记录：本文件与同目录 `BLOCKED.md`、`RESULT.md`（按新规定放 `docs/plan/worklog/k1/`，工作树根不放）。
 
 ## 步骤
 
@@ -66,9 +67,11 @@ ast-grep 命中/不误报、Playwright 无头 Chrome 读 `file://` 标题、ts-m
 
 - `tools/baseline/record.mjs`：`pnpm -s nx reset` → `pnpm -s nx run-many -t verify -p <八包> --outputStyle=static`，
   解析每包计数写 `verify-baseline.json`，原始日志写 `verify-run.log`（已 gitignore）。
-- 手跑一次观察：退出码 0；共 19 个任务（含 workspace-tools:selftest），Cache 0/19；
+- 第一轮手跑一次观察：退出码 0；共 19 个任务（含 workspace-tools:selftest），Cache 0/19；
   计数 216+49+4+6+14+39+110 = 438，0 失败 0 跳过，与 M1-RULES 实测一致。
-- 正式录制结果见 `tools/baseline/verify-baseline.json`：438/0/0，`matchesBaseline: true`。
+- 第一轮正式录制：438/0/0，`matchesBaseline: true`。
+- 第二轮（修 `newProjectId` flake 后）：archify 216 → 217，总计 **439/0/0**；`record.mjs` 的
+  `EXPECTED` 改为 `dsh-archify-projects: 217` / 总计 439，已写进 `verify-baseline.json`。
 
 ### 8. GitNexus
 
@@ -86,10 +89,39 @@ ast-grep 命中/不误报、Playwright 无头 Chrome 读 `file://` 标题、ts-m
   `Packages: +1409`，`Done in 905ms`，`ast-grep 0.51.4` 可用。
 - `node_modules/` 未入库（.gitignore 原有）；`git status --porcelain` 未出现 node_modules。
 
-### 最终验收复跑（全部改完之后）
+### 第一轮最终验收复跑（全部改完之后）
 
 - `pnpm -s nx reset && pnpm -s nx run-many -t verify -p <八包> --outputStyle=static` 退出码 0；
   `Cache: 0/19 hit (0%)`；`Successfully ran target verify for 8 projects and 11 tasks they depend on`；
   计数 216+49+4+6+14+39+110 = 438，0 失败 0 跳过；日志中可见 `workspace-tools:selftest` 5/5 PASS。
 - `pnpm exec vitest run --project dsh-archify-projects`：`Test Files 16 passed (16)` /
   `Tests 216 passed (216)`，退出码 0（在 `rm -rf node_modules && pnpm install` 之后复跑）。
+
+## 第二轮（独立检查退回 5 个缺口，2026-12-23 12:00 前后）
+
+1. **F1 接线缺口**：`packages/dsh-archify-projects/project.json` 的 `verify.dependsOn` 覆盖了
+   `targetDefaults`，只跑 archify 时不会带 `workspace-tools:selftest`（也漏了
+   `workspace-tools:mobile-runtime`）。已把两者补进项目级 `dependsOn`；
+   `nx show project dsh-archify-projects | jq '.targets.verify.dependsOn'` 已含
+   `workspace-tools:mobile-runtime` 与 `workspace-tools:selftest`；
+   `pnpm -s nx run dsh-archify-projects:verify --skip-nx-cache` 可见 11 个依赖任务，
+   含 `✔ nx run workspace-tools:selftest`（`--outputStyle=static` 时可见 5/5 PASS）。
+2. **F2 selftest 不守根配置接线**：第 2 组改为**不传 `--config` / `--no-ignore`**，直接
+   `eslint tools/selftest/fixtures/eslint/floating.ts`，走根 `eslint.config.mjs`；新增
+   `fixtures/eslint/tsconfig.json`；`tools/eslint.types.config.mjs` 去掉
+   `tools/selftest/fixtures/**` 的 ignore。`tools/project.json` 的 selftest inputs 补
+   `{workspaceRoot}/eslint.config.mjs`。反向验证：删掉根配置 types 组合 → 第 2 组 FAIL
+   （`坏样例应当报错，实际通过`），退出 1；还原 → 5/5 PASS 退出 0。
+3. **F3 预存 flaky**：`packages/dsh-archify-projects/src/host/routes.ts` 的 `newProjectId`
+   加进程内单调序号（4 位 base36 循环）+ 定长随机尾巴；`tests/unit/routes.test.ts`
+   补「同一毫秒内连续生成也不撞」（固定 Date、500 个 id 全唯一）。**单独提交** `87edfff`。
+   archify 测试 216 → 217，总基线 438 → **439**。
+4. **F4 `record.mjs` 不检查 `nx reset` 退出码**：现在 reset 非 0 即写日志、明确报错并退出 1
+   （不跑 verify、不写 JSON）；基线 JSON 增加 `resetExitCode`；另检查 verify 输出里出现
+   `existing outputs match the cache` 或 `Cache: N/M hit` 的 N ≠ 0 都算不一致。
+5. **F5 selftest 第 1 组覆盖缺口**：新增 `fixtures/tsconfig-bad/reexport.ts`
+   （`export { Payload } from './types'`，触发 `TS1205`，isolatedModules/verbatimModuleSyntax），
+   并断言编译好/坏样例后 `tsconfig-good`、`tsconfig-bad` 目录都不出现 `.js`/`.d.ts`/`.map`
+   等产物（noEmit 生效）。
+
+第二轮最终数字与命令输出见 `RESULT.md`。

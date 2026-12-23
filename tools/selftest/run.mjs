@@ -7,7 +7,7 @@
 // 用法：pnpm -s nx run workspace-tools:selftest
 // 或直接：node tools/selftest/run.mjs
 import { spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
@@ -40,6 +40,10 @@ function run(bin, args, { allowFailure = false } = {}) {
 
 const fixture = (...parts) => path.join(rootDir, 'tools', 'selftest', 'fixtures', ...parts)
 
+// tsc 在这些 fixture 目录里不该产出任何编译物（noEmit 生效）。
+const emittedFiles = (dir) =>
+  readdirSync(dir).filter((name) => /\.(?:js|mjs|cjs|jsx|d\.ts|map)$/.test(name))
+
 const groups = [
   {
     name: '1. tsconfig 预设（tsconfig.harness.json）',
@@ -52,30 +56,39 @@ const groups = [
 
       const bad = run('tsc', ['-p', badConfig], { allowFailure: true })
       assert(bad.status !== 0, '坏样例应当报错，实际通过')
-      for (const code of ['TS1484', 'TS2322', 'TS2375']) {
+      for (const code of ['TS1484', 'TS2322', 'TS2375', 'TS1205']) {
         assert(
           bad.output.includes(code),
-          `坏样例输出缺少 ${code}（noUncheckedIndexedAccess / exactOptionalPropertyTypes / verbatimModuleSyntax 未生效）`,
+          `坏样例输出缺少 ${code}（noUncheckedIndexedAccess / exactOptionalPropertyTypes / verbatimModuleSyntax / isolatedModules 未生效）`,
         )
       }
-      return `好样例 exit=0；坏样例 exit=${bad.status} 且报出 TS1484 / TS2322 / TS2375`
+
+      // noEmit：编译好样例与坏样例后，两个 fixture 目录里都不能冒出 .js 等产物。
+      const goodEmitted = emittedFiles(fixture('tsconfig-good'))
+      assert(
+        goodEmitted.length === 0,
+        `noEmit 未生效：tsconfig-good 目录下出现了产物 ${JSON.stringify(goodEmitted)}`,
+      )
+      const badEmitted = emittedFiles(fixture('tsconfig-bad'))
+      assert(
+        badEmitted.length === 0,
+        `noEmit 未生效：tsconfig-bad 目录下出现了产物 ${JSON.stringify(badEmitted)}`,
+      )
+
+      return `好样例 exit=0；坏样例 exit=${bad.status} 且报出 TS1484 / TS2322 / TS2375 / TS1205；两个目录均无编译产物（noEmit 生效）`
     },
   },
   {
-    name: '2. 类型感知 ESLint（tools/eslint.types.config.mjs）',
+    name: '2. 类型感知 ESLint（经根 eslint.config.mjs 接线）',
     async run() {
-      const config = path.join('tools', 'eslint.types.config.mjs')
-      const clean = run('eslint', [
-        '--no-ignore',
-        '--config',
-        config,
-        fixture('eslint', 'clean.ts'),
-      ])
+      // 故意不传 --config / --no-ignore：走根 eslint.config.mjs（boundaries + types 组合），
+      // 这样把根配置里的 types 组合删掉时，本组必须红。
+      const clean = run('eslint', [fixture('eslint', 'clean.ts')])
       assert(clean.status === 0, `干净样例应当通过，实际退出码 ${clean.status}`)
 
       const bad = run(
         'eslint',
-        ['--no-ignore', '--config', config, fixture('eslint', 'floating.ts')],
+        [fixture('eslint', 'floating.ts')],
         { allowFailure: true },
       )
       assert(bad.status !== 0, '坏样例应当报错，实际通过')
@@ -86,7 +99,7 @@ const groups = [
       ]) {
         assert(bad.output.includes(rule), `坏样例输出缺少规则 ${rule}`)
       }
-      return `干净样例 exit=0；坏样例 exit=${bad.status} 且报出三条类型感知规则`
+      return `经根 eslint.config.mjs：干净样例 exit=0；坏样例 exit=${bad.status} 且报出三条类型感知规则`
     },
   },
   {

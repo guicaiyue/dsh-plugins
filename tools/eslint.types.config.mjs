@@ -19,8 +19,6 @@ export default [
       '**/coverage/**',
       '**/.nx/**',
       '**/.gitnexus/**',
-      // 自检样例故意违反规则；tools/selftest 用 --no-ignore 显式触发它们。
-      'tools/selftest/fixtures/**',
     ],
   },
   {

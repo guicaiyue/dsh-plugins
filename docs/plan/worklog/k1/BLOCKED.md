@@ -57,5 +57,15 @@
 - 根已装好可供工作区配置使用的工具：`typescript@6.0.3`、`vitest@5.1.2`、`ts-morph@28.0.0`、
   `@ast-grep/cli@0.51.4`、`playwright@1.66.1`（用本机 Chrome `channel: 'chrome'`，未下载浏览器）、
   `dependency-cruiser@18.9.1`、`@opentelemetry/api@1.9.1`、`@opentelemetry/sdk-trace@2.11.0`。
-- `nx.json` 的 `verify` 现在统一 `dependsOn` `workspace-tools:selftest`，任何工作包新增
-  `verify` 都会自动带上这五组自检。
+- `nx.json` 的 `verify` 现在统一 `dependsOn` `workspace-tools:selftest`。**注意**：项目级
+  `targets.verify.dependsOn` 会覆盖 `targetDefaults`（独立检查 F1）。K1 已把
+  `dsh-archify-projects:verify` 的显式依赖补上 `workspace-tools:selftest` 与
+  `workspace-tools:mobile-runtime`；以后哪个包在 `project.json` 里显式写了 `verify.dependsOn`，
+  也必须自己带上这两个（或干脆不写，交给 targetDefaults）。
+- `libs/**`、`modules/**` 若以后加源码：类型感知 ESLint 的 projectService 要求它们各自有
+  tsconfig（`E8` 同款注意）；另外 `workspace-tools:boundaries` 目前只跑 `eslint packages apps`，
+  还没把 `libs` / `modules` 接进 lint 入口（CHECK F2 的建议，K1 未在退回清单里，未改动）。
+  在此之前，根 config 接线由 selftest 第 2 组守着。
+- 第二轮结果（独立检查 F1–F5 已修）：`newProjectId` flake 在单独提交 `87edfff` 修掉，
+  archify 测试 216 → 217、八包基线 438 → **439**；selftest 第 2 组改走根 `eslint.config.mjs`；
+  `record.mjs` 检查 `nx reset` 退出码与缓存回放；selftest 第 1 组补 `TS1205` 与 `noEmit`。
