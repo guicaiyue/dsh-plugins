@@ -13,7 +13,8 @@
 - 你的工作树是 `/home/xirizhi/work/worktrees/dsh-plugins/v<N>`（分支 `wp/v<N>`）。**只允许**在它的 `spikes/v<N>/` 目录下新建和修改文件。仓库里其它文件一律只读。
 - 所有文件操作用绝对路径。会话默认目录是 `/home/xirizhi/Projects/dsh-plugins`（主工作区），**不许在那里写任何东西**，也不许碰别人的工作树。
 - 隔离 DSH 的数据目录只用 `/home/xirizhi/work/tmp/2026-12-23/iso-v<N>/home`。**不许**读写 `~/.dsh`，不许碰名叫 `dsh-dev` 的容器，不许向 `127.0.0.1:13080` 或 `:3080` 发请求（那是用户正在用的 DSH）。
-- 只用分给你的端口（任务书里写了）。你启动的进程，结束前必须全部杀掉。
+- **你的 shell 默认继承了 `DSH_HOME=/home/xirizhi/.dsh`**（用户正在用的那份，2026-12-23 09:31 从子代理进程的环境里实测到）。所以每一次调用 DSH 二进制都必须在同一条命令里显式写 `DSH_HOME=<你的隔离目录>`；脚本开头无条件 `export` 这个值，并检查它等于隔离目录，不等就拒绝运行。不许用 `${DSH_HOME:-…}`，也不许只赋值不 `export`。
+- 只用分给你的端口（任务书里写了）。你启动的进程，结束前必须全部杀掉。杀之前先 `pgrep -af` 看清是谁，只杀自己起的；不许用按命令行模糊匹配的 `pkill -f`。
 - 不许 `git push`、不许打标签、不许全局安装（`npm -g`、`pnpm add -g`、`sudo`）。要装依赖就在 `spikes/v<N>/` 里放自己的 `package.json`，用 `pnpm install --ignore-workspace` 装在这个目录内。不许改仓库根的 `package.json` 和 `pnpm-lock.yaml`。
 - 发现别处有 bug 或想顺手改的东西：写进 `BLOCKED.md`，不动手。
 
