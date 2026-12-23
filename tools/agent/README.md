@@ -9,7 +9,7 @@
 | 改完对不对？ | `pnpm agent:verify` | 动手后 / CI：所有门禁 + 每包测试数「只许长不许退」 |
 
 三条命令只依赖 Node 内置模块（外加可选的 `rg`、`gitnexus`、`nx`、`pnpm` 命令行），
-不装第三方依赖，不在 pnpm workspace 里（`tools/*` 不进 `pnpm-workspace.yaml`）。
+不装第三方依赖，不在 pnpm workspace 里（`tools/*` 不进 `pnpm-workspace.yaml`；例外是 `tools/generators`，它是 Nx 本地生成器插件，需要作为 workspace 包）。
 
 ```bash
 pnpm agent:context packages/dsh-cockpit/client.js
