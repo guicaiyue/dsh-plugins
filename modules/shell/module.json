@@ -2,7 +2,7 @@
   "$schema": "../../tools/harness-manifest/module.schema.json",
   "id": "shell",
   "name": "Shell",
-  "description": "外壳模块：驾驶舱「设计系统」陈列页（cockpit.page key design-system，order 5）与 dsh-design skill；设计数据与 .ds-* kit 在共享件 @dsh-harness/ui（libs/ui）。",
+  "description": "外壳模块：驾驶舱「设计系统」陈列页（cockpit.page key design-system，order 5）、dsh-design skill 与左侧面板宿主行（harness-leftpanel，路由 /api/left-panel/state）；设计数据与 .ds-* kit 在共享件 @dsh-harness/ui（libs/ui）。",
   "hostRows": [
     {
       "subpath": "shell",
