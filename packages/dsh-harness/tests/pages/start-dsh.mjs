@@ -320,13 +320,16 @@ export async function startMockVault(overrides = {}) {
 }
 
 /**
- * 把假 Vaultwarden 的配置写进隔离 profile 的用户层补丁，并关掉 `harness-memory` 行。
+ * 把假 Vaultwarden 的配置写进隔离 profile 的用户层补丁，并关掉**已在模块里重做、但旧包仍装着**的行。
  *
- * 为什么关 memory 行：`modules/memory` 是 M1 的装配空壳，它的页面（`harness-memory`，
- * order 91，标签「Memory」）不属于 K13 冻结的 10 页基线（key 顺序标签不许变）。
- * 这里用**用户层配置**（与 SH4 的 `harness-shell: disabled` 同法，不改代码、不改模块清单）
- * 把它在隔离 profile 里关掉，驾驶舱就只显示基线那 10 个页面；等记忆模块真迁入、基线
- * 由主会话重录时再去掉这一条。
+ * 为什么关这些行（`harness-archify` / `harness-context` / `harness-distribution` / `harness-memory`）：
+ * M2 把分发、环境调控、记忆、架构建模的宿主逐个搬进了 `modules/*`，这些行与旧包注册的是**同一套
+ * 路由前缀**（`/dsh-archify-projects`、`/context-domains/api`、`/api/plugin-updater/*`、`/dsh-horon`），
+ * 两套同时装会让 DSH webserver 报 `duplicate prefix route` 直接起不来（CT2 的检查在基线提交上复现过）。
+ * K13 的 10 页基线仍由**旧包**提供，所以这里用用户层配置（与 SH4 的 `harness-shell: disabled` 同法，
+ * 不改代码、不改模块清单）把这些「已搬家但还没删旧包」的行关掉；对应的模块页面/路由由旧包顶上。
+ * `harness-shell` 与 `harness-leftpanel` 不关：驾驶舱与左侧面板只有新实现（旧包已删）。
+ * CT3/ME4/AR2 等删旧包的那一轮要做的是：删旧包 → 重录基线 → 从这里删掉对应的一条。
  */
 export async function writeProfileConfig(profileDir, mock) {
   const patch = [
@@ -339,8 +342,14 @@ export async function writeProfileConfig(profileDir, mock) {
     `    account: ${mock.account}`,
     `    password: ${mock.password}`,
     '',
-    '# memory 模块是 M1 空壳，它的页面不在 K13 的 10 页基线里（见函数头注释）。',
+    '# 四个模块行已搬家但旧包仍在（同前缀路由会 duplicate prefix route，见函数头注释）。',
     '- id: harness-memory',
+    '  disabled: true',
+    '- id: harness-archify',
+    '  disabled: true',
+    '- id: harness-context',
+    '  disabled: true',
+    '- id: harness-distribution',
     '  disabled: true',
     '',
   ].join('\n')

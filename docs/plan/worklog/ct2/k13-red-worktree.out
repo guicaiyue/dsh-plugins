@@ -1,0 +1,7 @@
+# K13 页面测试（CT2 工作树，a8a3ecb + 工作日志未提交）
+# 命令：cd packages/dsh-harness && pnpm exec playwright test
+
+    Error: DSH 提前退出（退出码 1），日志：
+    dsh: fatal load failure: Error: webserver: duplicate prefix route "/context-domains/api"
+  1 failed
+  12 did not run

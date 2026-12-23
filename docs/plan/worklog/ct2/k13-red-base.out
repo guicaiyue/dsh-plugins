@@ -1,0 +1,7 @@
+# K13 页面测试（基线提交 ea01921，同一命令；证明红是既有的，不是 CT2 引入）
+# 工作树：git worktree add /home/xirizhi/work/tmp/2026-12-23/ct2-base ea01921
+
+    Error: DSH 提前退出（退出码 1），日志：
+    dsh: fatal load failure: Error: webserver: duplicate prefix route "/context-domains/api"
+  1 failed
+  12 did not run

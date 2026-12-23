@@ -1,0 +1,75 @@
+# CT2 门禁输出（2026-12-24T00:48:14+08:00）
+
+$ node --test modules/context-domains/test
+ℹ tests 134
+ℹ pass 134
+ℹ fail 0
+ℹ skipped 0
+  -> exit 0
+
+$ pnpm -s nx run mod-context-domains:verify --skip-nx-cache
+[34mℹ tests 134[39m
+[34mℹ pass 134[39m
+[34mℹ fail 0[39m
+[34mℹ skipped 0[39m
+ NX   Successfully ran target verify for project mod-context-domains and 2 tasks it depends on
+  -> exit 0
+
+$ pnpm -s nx run dsh-harness:verify --skip-nx-cache
+[32m✔ --check：没生成时报缺失；生成后通过；改了清单不重生成必须失败并指出文件 [90m(3.771255ms)[39m[39m
+[34mℹ tests 30[39m
+[34mℹ pass 30[39m
+[34mℹ fail 0[39m
+[34mℹ skipped 0[39m
+ NX   Successfully ran target verify for project dsh-harness and 10 tasks it depends on
+  -> exit 0
+
+$ pnpm -s nx run dsh-context-domains:verify --skip-nx-cache
+语法检查通过：29 个文件
+[34mℹ tests 83[39m
+[34mℹ pass 83[39m
+[34mℹ fail 0[39m
+[34mℹ skipped 0[39m
+ NX   Successfully ran target verify for project dsh-context-domains and 5 tasks it depends on
+  -> exit 0
+
+$ pnpm -s nx run dsh-harness:manifest:check
+ NX   Successfully ran target manifest:check for project dsh-harness
+  -> exit 0
+
+$ pnpm -s nx run dsh-api:inventory:check
+inventory:check ok
+ NX   Successfully ran target inventory:check for project dsh-api
+  -> exit 0
+
+$ pnpm exec eslint modules
+  -> exit 0
+
+$ pnpm -s nx run workspace-tools:deps
+ NX   Successfully ran target deps for project workspace-tools
+  -> exit 0
+
+$ pnpm -s nx run contract-guard:verify
+ NX   Successfully ran target verify for project contract-guard
+  -> exit 0
+
+$ node tools/design/cli.mjs lint --all --fail
+  -> exit 0
+
+$ node tools/design/cli.mjs baseline --check
+基线检查：基线 0 条；当前 0 条；无变化
+  -> exit 0
+
+$ node tools/design/tokens.mjs audit
+Token 审计：3 个设计，20 个角色，66 项对比
+✔ Token 审计通过
+  -> exit 0
+
+$ node --test tools/harness-manifest/test/
+✔ --check：没生成时报缺失；生成后通过；改了清单不重生成必须失败并指出文件 (1.979858ms)
+ℹ tests 9
+ℹ pass 9
+ℹ fail 0
+ℹ skipped 0
+  -> exit 0
+
