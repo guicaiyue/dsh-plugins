@@ -1,0 +1,4 @@
+# K5 端到端验证插件：唯一的一行。行为全部走环境变量（见 index.js 顶部）。
+- insert:
+    - id: k5-tracer-fixture
+      name: k5-tracer-fixture

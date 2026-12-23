@@ -1,12 +1,14 @@
 # libs/kernel —— dsh-harness 共享内核
 
 六个模块并进 `dsh-harness` 之后会各写一遍的东西，收在这里：模块注册表、数据目录、
-原子 JSON 写、HTTP 鉴权闸、共享文案、包内文件定位。**模块只调它，不各写各的。**
+原子 JSON 写、HTTP 鉴权闸、共享文案、包内文件定位、span 落盘、埋点、自检与诊断。
+**模块只调它，不各写各的。**
 
 - 包名：`@dsh-harness/kernel`（`private`，Nx 项目名 `kernel`，tag `type:shared`）
 - 源码：`src/*.ts`（TypeScript，Node 26 直接跑 `.ts`，无需构建）
-- 测试：`test/*.test.ts`（`node --test`，46 条）
-- 依赖：**没有** `dependencies` / `peerDependencies` / `devDependencies`（零依赖，不碰锁文件）
+- 测试：`test/*.test.ts`（`node --test`，93 条）+ `test/e2e/`（真起 DSH 的端到端验证）
+- 依赖：只有 `@opentelemetry/api@1.9.1` 与 `@opentelemetry/sdk-trace@2.11.0`（与根 devDependencies 同版本，
+  见「依赖为什么钉死」）；其余零依赖。
 
 ## 入口
 
@@ -14,9 +16,9 @@
 | --- | --- | --- |
 | `@dsh-harness/kernel` | `src/index.ts` | 全部（宿主侧用） |
 | `@dsh-harness/kernel/host` | `src/host.ts` | 宿主侧：注册表 + 数据目录 + 原子写 + 鉴权闸 + 文案 + 包内文件 |
-| `@dsh-harness/kernel/browser` | `src/browser.ts` | 浏览器安全子集：注册表 + 文案（不引 node 内置模块） |
+| `@dsh-harness/kernel/browser` | `src/browser.ts` | 浏览器安全子集：注册表 + 文案 + 自检类型（不引 node 内置模块） |
 
-## 六个共享件
+## 九个共享件
 
 ### 1. 模块注册表（`registry.ts`）
 
@@ -136,6 +138,107 @@ resolvePackageFile('package.json')                                    // 缺省�
 `packageRootOf(moduleUrl)` 从模块 URL 所在目录向上找最近的 `package.json`；不依赖 cwd。
 绝对路径、`..` 越界、空串、NUL、非 `file:` URL 一律拒绝。
 
+### 7. span 落盘（`span-file.ts`）
+
+```ts
+const record = spanToRecord(readableSpan, { source: 'cockpit' })   // ReadableSpan → 一行记录
+const line = serializeSpanRecord(record)                           // 一行 JSON（带换行）
+const writer = new RotatingFileWriter({ file, maxFileBytes: 4 << 20, maxRotatedFiles: 3 })
+const exporter = new FileSpanExporter({ file })                    // kind: 'file'（只有文件，没有网络）
+```
+
+- **时间戳不四舍五入到毫秒**：`hrTimeToNanos()` 给精确纳秒的十进制**字符串**
+  （`startTimeUnixNano` / `endTimeUnixNano`），`hrTimeToMs()` 给**浮点**毫秒
+  （`sec * 1000 + ns / 1e6`，没有 `Math.round`），另外给整数微秒 `durationMicros`。
+  `durationMs` / `durationMicros` 从 `span.duration` 这个 `HrTime` 直接算——**不要**拿
+  `startTimeMs` 与 `endTimeMs` 两个 1e12 量级的浮点毫秒相减（那样 1e12 的尾数只有约
+  0.00024ms 精度，789ns 会被算成 0.000732ms，这条是实测出来的）。
+- **有上限、有轮转**：`spans.jsonl` + `spans.jsonl.1` … `spans.jsonl.<maxRotatedFiles>`。
+  每次追加一行前，若「当前大小 + 这一行 > `maxFileBytes`」且当前文件非空，就先轮转
+  （删最老的、其余后移、当前 → `.1`、新建空文件）。总量上界 =
+  `maxFileBytes × (maxRotatedFiles + 1)` + 最长的一行（单行超上限时允许超出一行，
+  **绝不写半行 JSON**）。`maxRotatedFiles: 0` 表示不留旧文件（直接清空重写）。
+- **单行瘦身**：一行超过 `maxLineBytes`（默认 4 MiB / 8）时先省 `attributes`、再省
+  `events`（记 `harness.span.attributesOmitted` / `harness.span.originalBytes`），
+  而不是截断 JSON 文本。
+- `FileSpanExporter.shutdown()` 幂等、**必须 await**（V5 实测：不 await 会丢最后一批）；
+  关掉之后再 `export()` 会明确失败（`code: 1`），不静默成功。
+
+### 8. 埋点（`tracing.ts`）
+
+```ts
+const service = getTracerService({ source: 'cockpit' })          // 容器级单例（key = span 文件）
+const tracer = service.tracer('cockpit')
+const route = wrapFetchRoute(tracer, { route: '/api/…', module: 'cockpit' }, handler)
+const tool = wrapTool(tracer, { route: 'some_tool' }, async (input) => …)
+
+// 根行停用（**必须 await**）：
+await shutdownTracing()
+```
+
+- 默认落盘 `$DSH_HOME/dsh-harness/spans.jsonl`（`resolvePackageDataDir()`）。
+- **不注册全局**：不调 `setGlobalTracerProvider` / `provider.register()` / `registerGlobal`。
+  V5 实测两份 `@opentelemetry/api` 副本共享 `globalThis[Symbol.for('opentelemetry.js.api.1')]`，
+  注册一次两边都看得见。门禁：`scripts/check-no-global-tracer.mjs`（`kernel:verify` 里跑）。
+- **容器级单例 + 租约**：`getTracerService()` 同一文件只有一个 provider；多行共用请用
+  `acquireTracer()`，`release()` 引用计数到 0 才关（V5 检查侧探测戊+：一行自己的 cleanup
+  调 `provider.shutdown()` 会让别的行 span **静默消失**）。
+- **队列满不静默丢**：用自建的 `BoundedSpanProcessor`（不是 SDK 的 `BatchSpanProcessor`，
+  它队列顶满只调 `diag.warn`，而 diag 默认 no-op；`diag.setLogger` 自己又会写全局注册表）。
+  丢一条就 `droppedSpans + 1`，并往告警通道写一行（默认 stderr，可用 `onWarning` 替换）；
+  关掉之后还来的 span 记 `droppedAfterShutdown` 并告警。
+- 包装语义：路由 span 记 `http.route` / `http.request.method` /
+  `http.response.status_code`（≥500 记 ERROR）、`harness.module`；工具 span 记
+  `harness.tool.name` / `harness.tool.ok` / `harness.tool.error`。抛错一律
+  `recordException` + `setStatus(ERROR)` 后**原样抛出**（路由自己决定怎么回，别赌框架兜底）。
+
+| 选项 | 默认 | 说明 |
+| --- | --- | --- |
+| `fileName` | `spans.jsonl` | 单段文件名 |
+| `enabled` | `true` | 关掉后不记录、不写文件（`exporterKind: 'noop'`） |
+| `maxFileBytes` | 4 MiB | 单文件上限 |
+| `maxRotatedFiles` | 3 | 保留几个旧文件 |
+| `maxLineBytes` | 512 KiB | 单行瘦身阈值 |
+| `maxQueueSize` | 2048 | 队列上限（超过就丢并计数） |
+| `maxExportBatchSize` | 64 | 单批条数 |
+| `scheduledDelayMillis` | 1000 | 定时导出间隔 |
+| `exportTimeoutMillis` | 5000 | 单批导出超时 |
+| `onWarning` | 写 stderr | 告警通道 |
+| `exporter` | 内置文件导出器 | **只给测试/验证用**：换掉内置导出器（例如造一个「导出很慢」的导出器来验证队列满的行为） |
+
+`service.stats()` 给出：`exportedSpans / droppedSpans / droppedAfterShutdown / exportErrors /
+pendingSpans / rotations / bytes / maxFileBytes / maxRotatedFiles / globalProvider /
+globalSpanRecording / warnings`——诊断与自检都读它。`exportedSpans` 由处理器自己数
+（`exportedSpans + droppedSpans + pendingSpans` 等于进来的 span 数），不依赖导出器的内部计数器。
+
+### 9. 自检与诊断（`self-check.ts` + `diagnostics.ts`）
+
+每个模块一个自检，形状是任务书定死的 `{ ok, items: [{ name, ok, detail }] }`：
+
+```ts
+const registry = createSelfCheckRegistry([
+  { id: 'kernel', name: '内核', check: createTracingSelfCheck(service) },
+  { id: 'cockpit', name: '驾驶舱', check: () => selfCheckOf([item('route', ok, detail)]) },
+])
+const unregister = registry.register({ id: 'updater', check })   // 交给 ctx.effect，行停掉就注销
+const report = await registry.run()                              // { ok, generatedAt, modules, failures }
+```
+
+- 自检抛错 / 卡住（默认 2000ms 超时）只影响它自己那个模块：记 `ok: false` + `error` 文本，
+  其它模块照常汇总。**空 items 不算通过**（`ok` 必为 `false`，`failures` 里会有一条说明）。
+- kernel 自己的自检 `createTracingSelfCheck(service)` 有 9 条：`tracer-enabled`、
+  `tracer-not-global`、`tracer-not-closed`、`tracer-no-dropped-spans`、
+  `tracer-no-dropped-after-shutdown`、`tracer-no-export-errors`、`tracer-queue-headroom`、
+  `tracer-file-bounded`、`tracer-file-exporter-only`。
+- **诊断入口**（kernel 汇总）：`createDiagnosticsRoute({ selfChecks, tracing })` →
+  `GET /api/harness/diagnostics`，`auth: 'anonymous'`（浏览器可读，与模块列表路由同理），
+  返回 `{ ok: true, value: DiagnosticsSnapshot }`；快照里**只有计数与文件名，没有绝对路径**。
+- **给模型的诊断工具**：`createDiagnosticsTool({ selfChecks, tracing })` →
+  `{ name: 'harness_diagnostics', description, parameters, execute }`（宿主用
+  `ctx.tool(...)` 之类注册）；与匿名路由的差别只有一条——这里给 `absoluteFile`。
+- `readSpanTail(file, maxLines)` 读 span 文件尾部，给出 `lines / malformed / spans / routes /
+  statusCodes / lastError`，诊断与 e2e 都用它。
+
 ## 为什么内核不直接写 `ctx.get('loader')`、也不依赖 `libs/dsh-api`
 
 1. `libs/dsh-api` 的接口清单由 `scripts/inventory.mjs` 扫 `libs/**` 生成，而清单文件
@@ -149,14 +252,27 @@ resolvePackageFile('package.json')                                    // 缺省�
 ## 验证
 
 ```sh
-pnpm -s nx run kernel:verify          # tsc -p libs/kernel/tsconfig.json && node --test libs/kernel/test/*.test.ts
+pnpm -s nx run kernel:verify          # tsc && 全局注册门禁 && node --test libs/kernel/test/*.test.ts
 pnpm -s nx run kernel:typecheck
 pnpm -s nx run kernel:test
+pnpm -s nx run kernel:guard           # 单独跑「不许注册全局 tracer」门禁（verify 里已经跑）
+pnpm -s nx run kernel:e2e             # 真起隔离 DSH（端口 13188）跑端到端验证，约 20 秒
 pnpm exec eslint libs                 # 类型感知规则（no-floating-promises 等）
 pnpm -s nx run workspace-tools:boundaries
 pnpm -s nx run workspace-tools:dsh-compat
 pnpm -s nx run workspace-tools:deps
 ```
+
+`kernel:e2e` 需要本机 DSH（`/home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js`）
+与端口 13188；隔离目录 `/home/xirizhi/work/tmp/2026-12-23/iso-k5/`。脚本自己无条件把
+`DSH_HOME` 钉到隔离目录、端口被占就拒绝运行、结束前杀进程并核对端口已释放。
+
+### 依赖为什么钉死 `@opentelemetry/api@1.9.1`
+
+DSH 0.3.0-rc.1 自带的就是 `@opentelemetry/api@1.9.1` + `sdk-trace@2.11.0`。V5 实测：
+两份 `api` 是**两个模块实例**但共享同一个全局注册表，且 `registerGlobal` 要求版本**严格相等**
+——版本不同时后来者静默失败（返回 `false`）。我们不注册全局，所以本来不受影响；但一旦有人
+以后想复用宿主那份全局，版本漂移就会变成一个「什么都没发生」的坑，所以这里钉死同版本。
 
 `tsconfig.json` 继承根 `tsconfig.harness.json`（`strict` + `noUncheckedIndexedAccess` +
 `exactOptionalPropertyTypes` + `verbatimModuleSyntax` + `isolatedModules` + `noEmit`），
