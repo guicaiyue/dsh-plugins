@@ -453,28 +453,6 @@ importers:
 
   packages/devtools: {}
 
-  packages/dsh-credentials-vaultwarden:
-    dependencies:
-      yaml:
-        specifier: ^2.9.0
-        version: 2.9.0
-    devDependencies:
-      '@deepseek-ai/cordis':
-        specifier: 4.0.4
-        version: 4.0.4(@deepseek-ai/cordis-plugin-include@1.2.1)(@deepseek-ai/cordis-plugin-loader@1.2.1)
-      '@deepseek-ai/dsh-credentials':
-        specifier: 0.0.1-rc.1
-        version: 0.0.1-rc.1(@deepseek-ai/cordis@4.0.4)(@deepseek-ai/dsh-brand@0.0.1-rc.1(@deepseek-ai/cordis@4.0.4)(@deepseek-ai/dsh-invariants@0.0.1-rc.5(@deepseek-ai/cordis@4.0.4)))(@deepseek-ai/dsh-invariants@0.0.1-rc.5(@deepseek-ai/cordis@4.0.4))
-      '@deepseek-ai/dsh-home-paths':
-        specifier: 0.0.1-rc.3
-        version: 0.0.1-rc.3(@deepseek-ai/cordis@4.0.4)(@deepseek-ai/dsh-invariants@0.0.1-rc.5(@deepseek-ai/cordis@4.0.4))
-      '@deepseek-ai/dsh-launch-environment':
-        specifier: 0.0.1-rc.3
-        version: 0.0.1-rc.3(@deepseek-ai/cordis@4.0.4)(@deepseek-ai/dsh-invariants@0.0.1-rc.5(@deepseek-ai/cordis@4.0.4))
-      '@deepseek-ai/schemastery':
-        specifier: 3.20.1
-        version: 3.20.1
-
   packages/dsh-harness:
     devDependencies:
       tsdown:

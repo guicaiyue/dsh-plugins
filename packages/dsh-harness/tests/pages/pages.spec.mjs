@@ -4,15 +4,19 @@
  * 验收命令（在 packages/dsh-harness 下）：
  *   pnpm exec playwright test
  *
- * 这一份 spec 做四件事：
+ * 这一份 spec 做六件事：
  *   1. beforeAll 用 start-dsh.mjs 起隔离 DSH（DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/iso-k13/home，
- *      端口 13187），把现役装配（`dsh-harness` + 五个旧包）逐个 `dsh plugin --profile web add`
- *      进隔离 profile；
+ *      端口 13187），把现役装配（**只装 `dsh-harness`**；十个页面全是它的模块页面，旧包已删）
+ *      用 `dsh plugin --profile web add` 装进隔离 profile，并给凭证门面行 `harness-credentials`
+ *      配本地假 Vaultwarden（`backend: vaultwarden` + 三字段）；
  *   2. 带令牌打开 DSH 页面，从左栏「集合 / 驾驶舱」进驾驶舱；
  *   3. 逐个点开驾驶舱每个标签页，断言：页面根元素出现、控制台没有 error（白名单除外）、
  *      没有未捕获异常、没有失败请求（白名单见 baseline.json 的 allowedFailures）；
  *   4. 记录每个页面从点开到渲染完成的耗时；结束后杀 DSH、关浏览器、删临时目录，
  *      失败时把截图 / trace / DSH 日志留在 iso-k13/artifacts/。
+ *   5. 默认装配自洽：只装了 `dsh-harness`、内置 `credentials` 行被 bundle 补丁停用、启动日志没有
+ *      未激活/重复注册、`GET /api/harness/registry` 里凭证门面行 `harness-credentials` 是 ACTIVE；
+ *   6. 凭证库页（默认装配 + 假 Vaultwarden）：状态徽章是「已连接」，连接设置对话框里有假账号与地址。
  *
  * 首次跑（没有 baseline.json）或 K13_UPDATE_BASELINE=1 时，会先实测一遍把
  * 页面 key、顺序、标签、关键选择器写进 baseline.json；之后每次跑都对比。
@@ -606,7 +610,92 @@ for (const pageSpec of TEST_PAGES) {
   })
 }
 
-// ── 4. 汇总：所有页面都打开过，控制台 0 error，并打出每页耗时 ──────────────────
+// ── 4. 默认装配自洽：只装 dsh-harness，凭证门面行生效、内置 credentials 行被停用 ──
+test('默认装配自洽：只装 dsh-harness，凭证门面行 harness-credentials ACTIVE，日志无未激活/重复注册', async () => {
+  // 1) 只装装配包：十个页面（含凭证库）全是 `dsh-harness` 的模块页面，旧插件包一个都不装。
+  const installed = state.env.installed.map((entry) => entry.packageName)
+  expect(installed, '现役装配只应装 dsh-harness（旧插件包都已删）').toEqual(['dsh-harness'])
+
+  // 2) 内置 credentials 行（@deepseek-ai/dsh-credentials-local）由装配包的 bundle 补丁
+  //    （disableRows）在 `- insert:` 之前停用；不关它就会和门面行抢同一个 credentials 服务名。
+  const bundlePatch = readFileSync(path.join(state.env.harnessStage, 'cordis.patch.yml'), 'utf8')
+  const insertAt = bundlePatch.indexOf('- insert:')
+  expect(insertAt, '装配包的 cordis.patch.yml 里找不到 `- insert:` 段').toBeGreaterThan(0)
+  expect(
+    bundlePatch.slice(0, insertAt),
+    '装配包的 bundle 补丁没有在 insert 之前停用内置 credentials 行（disableRows 没生成进 cordis.patch.yml）',
+  ).toContain("- id: credentials\n  name: '@deepseek-ai/dsh-credentials-local'\n  disabled: true")
+
+  // 3) 启动日志：没有行「did not activate」（插件行没激活），也没有「has been registered」
+  //    （重复注册同名服务——内置 credentials 行若还开着，门面行的 ctx.provide('credentials')
+  //    会抛 service "credentials" has been registered，整行激活失败）。
+  const log = state.env.dsh.log()
+  expect(log, `DSH 启动日志里有未激活的插件行（did not activate）：\n${log}`).not.toContain('did not activate')
+  expect(log, `DSH 启动日志里有重复注册的服务（has been registered）：\n${log}`).not.toContain('has been registered')
+
+  // 4) 门面行真的生效：匿名路由 GET /api/harness/registry 里 harness-credentials 行 ACTIVE。
+  const response = await fetch(new URL('/api/harness/registry', state.env.tokenUrl))
+  expect(response.status, 'GET /api/harness/registry 应返回 200（匿名路由）').toBe(200)
+  const registry = await response.json()
+  expect(registry.loaderAvailable, '内核读不到 Loader 行状态（loader.entries() 不可用）').toBe(true)
+  expect(registry.missingRowNames, '装配里的模块行有缺失（有行没加载进来）').toEqual([])
+
+  const row = registry.rows.find((candidate) => candidate.name === 'dsh-harness/credentials')
+  expect(row, `registry.rows 里没有凭证门面行 harness-credentials（实际：${JSON.stringify(registry.rows)}）`).toBeTruthy()
+  expect(
+    { id: row.id, present: row.present, disabled: row.disabled, fiberState: row.fiberState, active: row.active },
+    `凭证门面行 harness-credentials 不是 ACTIVE（fiberState=${row.fiberState}，disabled=${row.disabled}，present=${row.present}）`,
+  ).toEqual({ id: 'harness-credentials', present: true, disabled: false, fiberState: 'ACTIVE', active: true })
+  expect(registry.activeRowNames, 'activeRowNames 里没有 dsh-harness/credentials').toContain('dsh-harness/credentials')
+  expect(registry.activeModules, 'activeModules 里没有 credentials 模块（门面行没生效）').toContain('credentials')
+})
+
+// ── 5. 凭证库页（默认装配 + 假 Vaultwarden）：已连接 + 连接设置对话框 ──────────────
+test('凭证库页（默认装配 + 假 Vaultwarden）：状态已连接，连接设置显示假账号与地址', async ({ browser }) => {
+  const mock = state.env.mock
+  const context = await browser.newContext(CONTEXT_OPTIONS)
+  const page = await context.newPage()
+  try {
+    await openCockpit(page, state.env.tokenUrl)
+    const tabs = await readTabs(page)
+    const index = tabs.indexOf('凭证库')
+    expect(index, `驾驶舱里没有「凭证库」标签。实际标签：${JSON.stringify(tabs)}`).toBeGreaterThanOrEqual(0)
+    await page.locator(COCKPIT_ENTRY.tab).nth(index).click()
+    await page.locator('.dsh-cv-page').waitFor({ state: 'visible', timeout: 15_000 })
+
+    // 状态徽章：页面读 /api/credentials-vaultwarden/state，连上假 Vaultwarden 后是 ready →
+    // 文案「已连接」（zh 文案表的 stateReady）。连接中/未配置/降级都不是这条。
+    const badge = page.locator('.dsh-cv-page .dsh-cv-head-actions .ds-badge')
+    await expect(badge, '凭证库页的状态徽章应显示「已连接」（state: ready）').toContainText('已连接', {
+      timeout: 20_000,
+    })
+    expect(
+      await page.locator('.dsh-cv-page .dsh-cv-banner').count(),
+      '已连接时不应出现未配置 / 降级 / 连接中横幅',
+    ).toBe(0)
+
+    // 假 Vaultwarden 每次都是全新的空库：凭证列表是空状态（不碰列表内容本身）。
+    await expect(page.locator('.dsh-cv-page'), '空库时凭证列表应显示空状态「还没有凭证」').toContainText('还没有凭证')
+
+    // 连接设置对话框：假 Vaultwarden 的账号与地址（取运行期 mock 的值，不写死）。
+    await page.locator('.dsh-cv-page .dsh-cv-head-actions').getByRole('button', { name: '连接设置', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.waitFor({ state: 'visible', timeout: 10_000 })
+    await expect(dialog, `连接设置对话框里应有假 Vaultwarden 的账号 ${mock.account}`).toContainText(mock.account)
+    await expect(dialog, `连接设置对话框里应有假 Vaultwarden 的地址 ${mock.url}`).toContainText(mock.url)
+    await expect(dialog, '连接设置对话框里应显示当前后端是 vaultwarden（显式选择，不是默认的 local）').toContainText(
+      'vaultwarden',
+    )
+
+    // 关闭对话框（底边「关闭」按钮），对话框消失。
+    await dialog.getByRole('button', { name: '关闭', exact: true }).last().click()
+    await expect(dialog, '点了「关闭」后连接设置对话框应消失').toHaveCount(0)
+  } finally {
+    await context.close().catch(() => {})
+  }
+})
+
+// ── 6. 汇总：所有页面都打开过，控制台 0 error，并打出每页耗时 ──────────────────
 test('汇总：所有页面均已打开，控制台 0 error / 0 未捕获异常 / 0 失败请求（白名单除外）', async () => {
   const pages = state.baseline.cockpit.pages
   const results = loadResults()

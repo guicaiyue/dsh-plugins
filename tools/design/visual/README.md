@@ -82,7 +82,7 @@ node tools/design/visual/check.mjs --routes /,/settings
 | `dsh-harness` | 驾驶舱（`modules/shell`） |
 | `dsh-horon` | Horon 记忆（另有图谱/配置/维护标签） |
 | `dsh-harness` | 架构建模（模块 `archify`） |
-| `dsh-credentials-vaultwarden` | 凭证库 |
+| `dsh-harness` | 凭证库（模块 `credentials`） |
 | `dsh-harness` | 插件更新（模块 `distribution`） |
 | `dsh-harness` | 技能 / 技能预设（模块 `context-domains`） |
 | `dsh-harness` | 设置 → 左栏菜单（`modules/shell`） |

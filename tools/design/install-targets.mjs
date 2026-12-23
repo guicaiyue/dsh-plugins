@@ -26,8 +26,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 /** Projects (repo-relative dirs) that render plugin UI and must pass the design checks. */
 export const PROJECTS = [
   'packages/dsh-horon',
-  'packages/dsh-credentials-vaultwarden',
   'modules/archify',
+  'modules/credentials',
   'modules/context-domains',
   'modules/distribution',
   'modules/memory',

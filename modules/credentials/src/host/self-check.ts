@@ -4,8 +4,9 @@
  * 两道检查：
  * 1. 运行时：`missingCredentialMethods()` 逐个确认当前后端真的实现了 9 个方法（缺一个就明确点名，
  *    而不是等到消费者调用时抛 `TypeError: not a function`）；
- * 2. 测试期：`abstractMethodsInDeclaration()` 直接读 `@deepseek-ai/dsh-credentials` 的类型声明，
- *    把「抽象方法清单」与 `CREDENTIAL_METHODS` 对比 —— DSH 升级后新增抽象方法时测试立刻变红，
+ * 2. 测试期：`abstractMethodsInDeclaration()` 读 **DSH 运行时自带**那份 `@deepseek-ai/dsh-credentials`
+ *    的类型声明（`dsh-modules.ts` 的 `resolveDshCredentialsDeclaration()`，不用 node_modules 顶层 hoist
+ *    的旧版），把「抽象方法清单」与 `CREDENTIAL_METHODS` 对比 —— DSH 升级后新增抽象方法时测试立刻变红，
  *    提醒来补门面（而不是在真实 DSH 里才发现某个方法转发不到）。
  */
 import { CREDENTIAL_METHODS, type CredentialBackend } from './types.ts'

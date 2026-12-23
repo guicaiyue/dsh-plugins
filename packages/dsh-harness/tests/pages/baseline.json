@@ -64,10 +64,10 @@
         "position": 5,
         "key": "credentials-vaultwarden",
         "label": "凭证库",
-        "plugin": "@xirizhi/dsh-credentials-vaultwarden",
+        "plugin": "dsh-harness",
         "selector": ".dsh-cv-page",
         "declaredOrder": 30,
-        "source": "packages/dsh-credentials-vaultwarden/client/client.js:1747"
+        "source": "modules/credentials/module.json:22"
       },
       {
         "position": 6,

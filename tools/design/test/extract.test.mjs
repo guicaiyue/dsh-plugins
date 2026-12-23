@@ -239,7 +239,6 @@ test('discover: the workspace frontend set', () => {
     "modules/shell/src/client/leftpanel/state.ts",
     "modules/shell/src/client/leftpanel/styles.ts",
     "modules/shell/src/client/leftpanel/types.ts",
-    "packages/dsh-credentials-vaultwarden/client/client.js",
     "packages/dsh-harness/src/client/entry.tsx",
     "packages/dsh-harness/src/client/entry/apply.ts",
     "packages/dsh-harness/src/client/entry/labels.ts",

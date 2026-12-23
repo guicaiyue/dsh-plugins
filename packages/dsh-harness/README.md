@@ -69,15 +69,15 @@ pnpm -s nx run dsh-harness:verify           # manifest:check + build + typecheck
 
 - 内核只做「读行状态 + 快照」；数据目录、原子写、鉴权闸、文案、包内定位由后续 `libs/kernel`（K4）补。
 - 页面只登记到 `cockpit.page`；驾驶舱（`modules/shell`）在 SH5 起由本装配包提供，页面清单来自各模块
-  `module.json`（当前 9 页：设计系统 5、架构建模 16、memory 四页 Horon 记忆/图谱/配置/维护 20/22/25/30、
-  技能/技能预设 35/36、插件更新 40）；旧插件的页面仍走同一个槽、由驾驶舱双来源接住。
+  `module.json`（当前 10 页：设计系统 5、架构建模 16、memory 四页 Horon 记忆/图谱/配置/维护 20/22/25/30、
+  凭证库 30、技能/技能预设 35/36、插件更新 40）；旧插件的页面仍走同一个槽、由驾驶舱双来源接住。
 - `package.json` 目前没有 `dependencies`/`devDependencies`：新包加依赖需要动根 `pnpm-lock.yaml`，
   不在 K6 地界（见 `docs/plan/worklog/k6/BLOCKED.md`）。构建用的 `tsdown`/`typescript`/`react`
   目前靠仓库根 hoisted `node_modules` 解析。
 
 ## 验证
 
-隔离 DSH 验证（起隔离 DSH 只装 `dsh-harness`：`--dump-config` 7 行 / 行状态 / 驾驶舱 9 页（含四页 Horon
+隔离 DSH 验证（起隔离 DSH 只装 `dsh-harness`：`--dump-config` 8 行 / 行状态 / 驾驶舱 10 页（含四页 Horon
 与它们的按需块 `client.ConsolePage.js` 等）/ 配置页「还原」交互 / 关 `harness-shell` 行反向验证（设计系统页消失、
 四页 Horon 照常）/ K13 允许失败（graph 503、manual 404）放行 / 清理；期望值从模块清单与 K13 页面目录推导，
 脚本会先现构建 `lib/`、`dist/`）：

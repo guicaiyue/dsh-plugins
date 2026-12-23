@@ -1,17 +1,21 @@
 #!/usr/bin/env node
 /**
  * K13 · 启动脚本：用隔离的 DSH_HOME 起一个 DSH，并把外壳的现役装配装进这个隔离 profile：
- * 装配包 `dsh-harness`（驾驶舱、左侧面板、设计系统页、memory、架构建模、环境调控与分发模块的
- * 页面）+ 还没迁进模块的两个旧插件（horon、credentials-vaultwarden）。
+ * **只装装配包 `dsh-harness`**——驾驶舱、左侧面板、设计系统页，以及随模块清单装配的
+ * 架构建模、Memory 四页、凭证库页（`modules/credentials`）、技能 / 技能预设、插件更新。
+ * CR2 起旧包 `dsh-credentials-vaultwarden` 已删，`packages/` 下没有别的插件包要装。
  *
  * 流程（全部在 /home/xirizhi/work/tmp/2026-12-23/iso-k13/ 下）：
  *   1. 无条件把 DSH_HOME 钉到隔离目录，并用子进程证明它真的到了子进程；
  *   2. 清空隔离工作目录（home / home-user / stage / certs / artifacts），确认端口 13187 空闲；
  *   3. 在隔离目录里构建一份 dsh-harness 副本（dist/ 与 lib/ 是 .gitignore 产物）；
- *      模块的页面都在 harness 构建里，旧包只需 link 进 profile，没有单独构建副本；
- *   4. 逐个 `node <dsh>/lib/bin.js plugin --profile web add <包目录>` 装三个包（link 进 profile）；
- *   5. 起本地假 Vaultwarden（mock-vaultwarden.mjs），把它的 serverUrl/account/password 写进
- *      profile 用户层 cordis.patch.yml（否则 credentials-vaultwarden 未配置，DSH 不会发令牌）；
+ *      模块的页面与宿主都在 harness 构建里，profile 只 link 这一份，没有单独构建副本；
+ *   4. `node <dsh>/lib/bin.js plugin --profile web add <包目录>` 装 `dsh-harness`（link 进 profile）。
+ *      装配包自带的 bundle 补丁 `cordis.patch.yml` 先停用内置 `credentials` 行（`disableRows`），
+ *      再插入根行与七个模块行（含凭证门面行 `harness-credentials`）；
+ *   5. 起本地假 Vaultwarden（mock-vaultwarden.mjs，mock 模块是 `modules/credentials/test/mock-vault.mjs`），
+ *      把 `backend: vaultwarden` + serverUrl/account/password 写进 profile 用户层 cordis.patch.yml，
+ *      配给门面行 `harness-credentials`（默认后端是 `local`，不显式选就不会切后端）；
  *   6. 起 DSH：`web --no-open --host 127.0.0.1 --port 13187 --trusted-host 127.0.0.1:13187`，
  *      等它打印带 `?token=` 的地址，再核对 DSH 进程自己的 /proc/<pid>/environ 里 DSH_HOME。
  *
@@ -19,8 +23,8 @@
  *   node packages/dsh-harness/tests/pages/start-dsh.mjs            # 起好等着，Ctrl+C 清理
  *   node packages/dsh-harness/tests/pages/start-dsh.mjs --keep     # Ctrl+C 时保留隔离目录
  *
- * 反向验证用的包覆盖：K13_PACKAGE_OVERRIDE="dsh-harness=/abs/copy,dsh-horon=/abs/copy2"
- * （key 是 packages/ 下的目录名；绝对路径；只影响这一次运行）。
+ * 反向验证用的包覆盖：K13_PACKAGE_OVERRIDE="dsh-harness=/abs/copy"
+ * （key 是 PACKAGES 里的名字；绝对路径；只影响这一次运行）。
  */
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
@@ -72,14 +76,12 @@ export const PORT = (() => {
 export const PROFILE = 'web'
 
 /**
- * 现役装配：装配包 `dsh-harness` + 唯一还没迁进模块的旧插件 `dsh-credentials-vaultwarden`（key 是 packages/ 下的目录名）。
- * 顺序即安装顺序——harness 先装，旧插件的凭证库页随后通过 `cockpit.page` 槽登记；
- * archify / context-domains / distribution / memory（horon 四页）的页面已随 `dsh-harness` 的模块清单装配，不再单独装。
+ * 现役装配：**只有装配包 `dsh-harness`**（key 是 packages/ 下的目录名）。
+ * CR2 删掉最后一个旧包 `dsh-credentials-vaultwarden` 后，十个页面（设计系统、架构建模、
+ * Memory 四页、凭证库、技能 / 技能预设、插件更新）全是随 `dsh-harness` 模块清单装配的
+ * 模块页面；`packages/` 下没有别的插件包要装，也不再有旧插件槽页面。
  */
-export const PACKAGES = [
-  'dsh-harness',
-  'dsh-credentials-vaultwarden',
-]
+export const PACKAGES = ['dsh-harness']
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const tail = (text, lines = 20) => String(text ?? '').trimEnd().split('\n').slice(-lines).join('\n')
@@ -259,8 +261,9 @@ export async function installPackages(overrides = {}) {
 }
 
 /** 起本地假 Vaultwarden（HTTPS 包装），返回 { url, account, password, certPath, child }。 */
-export async function startMockVault(overrides = {}) {
-  const mockModule = path.join(packageDir('dsh-credentials-vaultwarden', overrides), 'test', 'mock-vault.mjs')
+export async function startMockVault() {
+  // 假 Vaultwarden 的 mock 模块随凭证模块走（旧包删掉后不再有 packages/ 下的实现）。
+  const mockModule = path.join(WORKTREE_ROOT, 'modules', 'credentials', 'test', 'mock-vault.mjs')
   if (!existsSync(mockModule)) throw new Error(`找不到 Vaultwarden mock：${mockModule}`)
   const child = spawn(
     process.execPath,
@@ -291,30 +294,42 @@ export async function startMockVault(overrides = {}) {
 }
 
 /**
- * 把假 Vaultwarden 的配置写进隔离 profile 的用户层补丁。
+ * 把假 Vaultwarden 的配置写进隔离 profile 的用户层补丁（配给凭证门面行 `harness-credentials`）。
  *
- * 装配口径（M2 起，ME2 之后）：页面分为**模块页面**（`dsh-harness` 的注册表驱动：design-system、
- * archify-projects、horon 四页、context-domains 两页、plugin-updater）与**旧插件槽页面**（只剩
- * credentials 的凭证库页，等 CR2 迁完就没了）。所以现役装配只装 `dsh-harness` +
- * `dsh-credentials-vaultwarden`：搬进模块的那些旧包（archify/context-domains/plugin-updater/horon）**不再装**，
- * 否则同前缀路由会让 DSH webserver 报 `duplicate prefix route` 直接起不来（CT2 检查在基线提交上复现过）。
- * 现在不需要关任何模块行——四页 horon 就是模块页面，基线里那一页也归 `dsh-harness`。
+ * 装配口径（CR2 起）：十个页面**全部是模块页面**（`dsh-harness` 的注册表驱动：design-system、
+ * archify-projects、horon 四页、credentials-vaultwarden、context-domains 两页、plugin-updater），
+ * 所以现役装配只装 `dsh-harness`。旧插件包都已删掉、不再装（否则同前缀路由会让 DSH webserver
+ * 报 `duplicate prefix route` 直接起不来，CT2 检查在基线提交上复现过）。
+ *
+ * 为什么仍然起假 Vaultwarden：
+ *   - 凭证库页要看「已连接」（`state: ready`），而不是「未配置」/「Vaultwarden 后端未启用」；
+ *   - DSH 启动早期的 `authentication-token` 行要靠 credentials 生成 browser-session 令牌，
+ *     没有可用凭证时 DSH **不会**打印带 `?token=` 的地址（实测如此）。
+ *
+ * 为什么要写 `backend: vaultwarden`：门面行 `harness-credentials` 的默认后端是 `local`
+ * （DSH 内置文件凭证）——只配 serverUrl/account/password 三项**不会**自动切到 Vaultwarden，
+ * 必须显式选 `vaultwarden`，这就是「Vaultwarden 默认关」的落地口径。
+ *
+ * 补丁里不写任何 `disabled: true`：内置 `credentials` 行（`@deepseek-ai/dsh-credentials-local`）
+ * 由装配包的 bundle 补丁 `disableRows` 停用（`packages/dsh-harness/cordis.patch.yml` 顶层
+ * `- id: credentials / disabled: true`），否则它会和门面行抢同一个 `credentials` 服务名；
+ * 门面行本身是常开行，不能关。
  */
 export async function writeProfileConfig(profileDir, mock) {
   const patch = [
-    '# K13 页面测试：给 credentials-vaultwarden 配上本地假 Vaultwarden（隔离 profile，假账号）。',
-    '# 不配这三项时 DSH 的 authentication-token 行拿不到 credentials，不会打印带 ?token= 的地址。',
-    '- id: credentials-vaultwarden',
-    "  name: '@xirizhi/dsh-credentials-vaultwarden'",
+    '# K13 页面测试：给凭证门面行 harness-credentials 配本地假 Vaultwarden（隔离 profile，假账号）。',
+    '# 门面行的默认后端是 local；只配三个连接字段不会切后端，必须显式写 backend: vaultwarden。',
+    '# 不配这些时 DSH 的 authentication-token 行拿不到 credentials，不会打印带 ?token= 的地址。',
+    '- id: harness-credentials',
+    '  name: dsh-harness/credentials',
     '  config:',
+    '    backend: vaultwarden',
     `    serverUrl: ${mock.url}`,
     `    account: ${mock.account}`,
     `    password: ${mock.password}`,
     '',
-    '# CR1 起装配包自带 credentials 门面行（harness-credentials，V6 方案）：它和旧包的 credentials-vaultwarden 行',
-    '# 抢同一个 credentials 服务名，同装会 fatal；凭证库页在 CR2 才搬进模块，这里先关掉门面行、由旧包顶上。',
-    '- id: harness-credentials',
-    '  disabled: true',
+    '# 内置 credentials 行（@deepseek-ai/dsh-credentials-local）由装配包 bundle 补丁的 disableRows 停用',
+    '# （顶层 - id: credentials / disabled: true）；这里不再关任何行，门面行 harness-credentials 常开。',
     '',
   ].join('\n')
   await writeFile(path.join(profileDir, 'cordis.patch.yml'), patch, 'utf8')
@@ -443,7 +458,7 @@ export async function startDshEnvironment({ overrides = parseOverrides(), cleanA
   try {
     const harnessStage = await buildHarnessStage(overrides)
     const { profileDir, installed } = await installPackages(overrides)
-    mock = await startMockVault(overrides)
+    mock = await startMockVault()
     await writeProfileConfig(profileDir, mock)
     dsh = await startDsh({ certPath: mock.certPath })
     return { tokenUrl: dsh.tokenUrl, dsh, mock, installed, harnessStage, profileDir, overrides, stop }

@@ -1,9 +1,10 @@
 # dsh-plugins —— 给接手这个仓库的 agent
 
-guicaiyue 的 DSH 插件 monorepo。M2 重构后的现状是「一个装配包 + 模块 + 共享库 + 两个仍独立可装的旧插件包」；
+guicaiyue 的 DSH 插件 monorepo。M2 重构后的现状是「一个装配包 + 模块 + 共享库 + 一个仍独立可装的旧插件包（`dsh-horon`）+ 手机宿主插件」；
 SH5 已删掉旧 `packages/dsh-cockpit`、`packages/dsh-leftpanel`、`packages/dsh-design-system` 三个外壳包；
 OLD3 又删掉已搬进模块的 `packages/dsh-context-domains`、`packages/dsh-archify-projects`、
-`packages/dsh-plugin-updater`（它们的测试随包删掉，行为测试在对应模块里）。
+`packages/dsh-plugin-updater`，CR2 删掉最后一个旧包 `packages/dsh-credentials-vaultwarden`
+（它们的测试随包删掉，行为测试在对应模块里）。
 
 **装配与模块（外壳的新家）**
 
@@ -24,6 +25,11 @@ OLD3 又删掉已搬进模块的 `packages/dsh-context-domains`、`packages/dsh-
   宿主行 `harness-distribution`（`/api/plugin-updater/state`、`/api/plugin-updater/update`、`plugin_updater` 工具）；
   只做自更新（受管清单只有 `dsh-harness`）。
 - `modules/memory`（`mod-memory`）：记忆模块（旧 `dsh-horon` 的宿主半边；四页待 ME2 换掉占位页）。
+- `modules/credentials`（`mod-credentials`）：凭证模块（旧 `dsh-credentials-vaultwarden` 的宿主与页面）——
+  常开门面行 `harness-credentials` 占住 `credentials` 服务名，按行配置切后端：默认 `local`（DSH 内置
+  `LocalCredentialProvider`，`$DSH_HOME/.credentials.yaml`），配了 `serverUrl`/`account`/`password` 才切
+  Vaultwarden（数据目录 `$DSH_HOME/state/credentials-vaultwarden/`）；驾驶舱「凭证库」页 key
+  `credentials-vaultwarden`（order 30），路由前缀 `/api/credentials-vaultwarden`。
 - `libs/ui`（`@dsh-harness/ui`）：设计系统共享件 —— cosyee 规范（`design/ui-spec.json` + 三套设计
   stone/mist/paper）、`.ds-*` kit（`spec/kit.css`）、作用域 token 与陈列页 HTML 的生成物、当前设计 id 的读写
   （唯一持久化键 `dsh-design-system:design`），以及作者侧脚本（`scripts/{spec,kit-types,syntax-check}.mjs`）。
@@ -31,10 +37,9 @@ OLD3 又删掉已搬进模块的 `packages/dsh-context-domains`、`packages/dsh-
 - `libs/kernel`（`@dsh-harness/kernel`）与 `libs/dsh-api`（`@dsh-harness/dsh-api`）：共享内核（数据目录、原子写、
   鉴权闸、文案）与 DSH 接口类型 / 接口清单。
 
-**两个仍独立可装的旧插件包 + 手机宿主插件**（页面走旧 `cockpit.page` 槽，被驾驶舱的双来源接住）
+**一个仍独立可装的旧插件包 + 手机宿主插件**（页面走旧 `cockpit.page` 槽，被驾驶舱的双来源接住）
 
 - `packages/dsh-horon`（`dsh-horon`；只提供无服务本地运行时，`horon.lock.json` 只锁定上游 commit，发 npm 用 `dsh-horon-v<version>` 标签）
-- `packages/dsh-credentials-vaultwarden`（`@xirizhi/dsh-credentials-vaultwarden`；用私有 Vaultwarden 账号替换 DSH 凭证 provider。配置只有 `serverUrl`/`account`/`password`，`password` 明文随 profile 配置且 `dsh --dump-config` 可见；回退必须停用/卸载整个 bundle，只停用 `credentials-vaultwarden` 行会没有 provider；首次启动要求 Vaultwarden 可达）
 - `packages/dsh-mobile-plugin`（`@xirizhi/dsh-mobile-plugin`；移动端宿主插件：`/api/mobile/v1/*` 路由、内置 Tailscale 节点、中继与面板；配套 `apps/mobile`（RN 客户端，`dsh-mobile-app`）、`apps/panel`（Vite 面板，产物进包内 `lib/panel/index.html`）、`tailcat-host/`（Go 模块，Tailscale 助手）与 `packages/{protocol,remote-engine,test-fixtures,devtools}` 共享包）
 
 对外标识契约（storage 键、路由、数据文件、页面 key、skill 名、侧栏 id）冻结在

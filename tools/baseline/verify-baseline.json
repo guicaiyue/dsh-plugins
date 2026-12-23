@@ -1,10 +1,10 @@
 {
-  "recordedAt": "2026-12-23T19:58:46.859Z",
+  "recordedAt": "2026-12-23T21:56:15.969Z",
   "worktree": "/home/xirizhi/work/worktrees/dsh-plugins/lead",
   "node": "v26.13.1",
   "commands": {
     "reset": "pnpm -s nx reset",
-    "verify": "pnpm -s nx run-many -t verify -p dsh-horon,dsh-credentials-vaultwarden,kernel,dsh-harness,ui,mod-shell,mod-context-domains,mod-archify,mod-distribution,mod-memory,mod-credentials --outputStyle=static"
+    "verify": "pnpm -s nx run-many -t verify -p dsh-horon,kernel,dsh-harness,ui,mod-shell,mod-context-domains,mod-archify,mod-distribution,mod-memory,mod-credentials --outputStyle=static"
   },
   "resetExitCode": 0,
   "verifyExitCode": 0,
@@ -18,13 +18,6 @@
       "skipped": 0
     },
     {
-      "name": "dsh-credentials-vaultwarden",
-      "tests": 110,
-      "passed": 110,
-      "failed": 0,
-      "skipped": 0
-    },
-    {
       "name": "kernel",
       "tests": 104,
       "passed": 104,
@@ -33,8 +26,8 @@
     },
     {
       "name": "dsh-harness",
-      "tests": 30,
-      "passed": 30,
+      "tests": 31,
+      "passed": 31,
       "failed": 0,
       "skipped": 0
     },
@@ -82,36 +75,35 @@
     },
     {
       "name": "mod-credentials",
-      "tests": 124,
-      "passed": 124,
+      "tests": 143,
+      "passed": 143,
       "failed": 0,
       "skipped": 0
     }
   ],
   "totals": {
-    "tests": 1629,
-    "passed": 1629,
+    "tests": 1539,
+    "passed": 1539,
     "failed": 0,
     "skipped": 0
   },
   "expectedBaseline": {
-    "tests": 1629,
-    "passed": 1629,
+    "tests": 1539,
+    "passed": 1539,
     "failed": 0,
     "skipped": 0
   },
   "expectedPerPackage": {
     "dsh-horon": 360,
-    "dsh-credentials-vaultwarden": 110,
     "kernel": 104,
-    "dsh-harness": 30,
+    "dsh-harness": 31,
     "ui": 13,
     "mod-shell": 84,
     "mod-context-domains": 134,
     "mod-archify": 238,
     "mod-distribution": 49,
     "mod-memory": 383,
-    "mod-credentials": 124
+    "mod-credentials": 143
   },
   "matchesBaseline": true,
   "mismatches": []

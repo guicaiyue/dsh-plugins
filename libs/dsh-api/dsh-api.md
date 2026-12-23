@@ -9,8 +9,8 @@
 
 - 扫描根：`packages/`、`modules/`、`libs/`
 - 不存在的根（跳过）：无
-- 使用处总数：**104**（service 32 · inject 28 · event 21 · slot 18 · page 5）
-- 去重后名字数：**44**（service 16 · inject 9 · event 9 · slot 5 · page 5；按 kind 分别去重，同名跨 kind 各算一次）
+- 使用处总数：**98**（service 32 · inject 25 · event 21 · slot 16 · page 4）
+- 去重后名字数：**43**（service 16 · inject 9 · event 9 · slot 5 · page 4；按 kind 分别去重，同名跨 kind 各算一次）
 
 ## 判定规则
 
@@ -61,16 +61,16 @@
 
 ## inject（`ctx.inject([...])` 与插件 `inject` 声明）
 
-共 9 个名字、28 处使用：
+共 9 个名字、25 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `connection` | `modules/credentials/src/host/lib/http.ts:326`<br>`modules/distribution/src/host/http.ts:126`<br>`modules/memory/src/host/index.ts:66`<br>`packages/dsh-credentials-vaultwarden/lib/http.js:324`<br>`packages/dsh-horon/index.js:1137` |
+| `connection` | `modules/credentials/src/host/lib/http.ts:326`<br>`modules/distribution/src/host/http.ts:126`<br>`modules/memory/src/host/index.ts:66`<br>`packages/dsh-horon/index.js:1137` |
 | `credentials` | `modules/memory/src/host/index.ts:135`<br>`packages/dsh-horon/index.js:1204` |
-| `locale` | `packages/dsh-credentials-vaultwarden/client/client.js:1734`<br>`packages/dsh-horon/client.js:3109` |
+| `locale` | `packages/dsh-horon/client.js:3109` |
 | `pluginManager` | `modules/distribution/src/host/index.ts:44` |
 | `skills` | `modules/memory/src/host/skills.ts:276`<br>`packages/dsh-horon/index.js:1008` |
-| `slots` | `packages/dsh-credentials-vaultwarden/client/client.js:1734`<br>`packages/dsh-horon/client.js:3109` |
+| `slots` | `packages/dsh-horon/client.js:3109` |
 | `systemPrompt` | `modules/memory/src/host/harness.ts:16`<br>`packages/dsh-horon/harness.js:595` |
 | `tools` | `modules/distribution/src/host/index.ts:76`<br>`modules/memory/src/host/harness.ts:15`<br>`packages/dsh-horon/harness.js:594` |
 | `webServer` | `modules/archify/src/host/index.ts:30`<br>`modules/archify/src/host/index.ts:77`<br>`modules/context-domains/src/host/index.ts:24`<br>`modules/memory/src/host/index.ts:31`<br>`modules/memory/src/host/index.ts:66`<br>`modules/shell/src/host/index.ts:21`<br>`modules/shell/src/host/leftpanel.ts:17`<br>`packages/dsh-harness/src/index.ts:19`<br>`packages/dsh-horon/index.js:1137` |
@@ -86,18 +86,18 @@
 | `agent/pre-step` | `modules/memory/src/host/hooks.ts:139`<br>`packages/dsh-horon/harness.js:467` |
 | `agent/turn-stopping` | `modules/memory/src/host/hooks.ts:240`<br>`packages/dsh-horon/harness.js:550` |
 | `credentials/reference-updated` | `modules/memory/src/host/index.ts:139`<br>`packages/dsh-horon/index.js:1206` |
-| `loader/volatile-update` | `modules/credentials/src/host/index.ts:73` |
+| `loader/volatile-update` | `modules/credentials/src/host/index.ts:75` |
 | `session/event` | `modules/memory/src/host/hooks.ts:116`<br>`packages/dsh-horon/harness.js:448` |
 | `tools/post-execute` | `modules/memory/src/host/hooks.ts:209`<br>`packages/dsh-horon/harness.js:526` |
 | `tools/pre-execute` | `modules/memory/src/host/hooks.ts:175`<br>`packages/dsh-horon/harness.js:499` |
 
 ## slot（`ctx.slots.inject|register|subscribe|entriesOfSlot('…')`）
 
-共 5 个名字、18 处使用：
+共 5 个名字、16 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `cockpit.page` | `packages/dsh-credentials-vaultwarden/client/client.js:1747`<br>`packages/dsh-credentials-vaultwarden/client/client.js:1750`<br>`packages/dsh-horon/client.js:3114`<br>`packages/dsh-horon/client.js:3117`<br>`packages/dsh-horon/client.js:3128`<br>`packages/dsh-horon/client.js:3131`<br>`packages/dsh-horon/client.js:3142`<br>`packages/dsh-horon/client.js:3145`<br>`packages/dsh-horon/client.js:3156`<br>`packages/dsh-horon/client.js:3159` |
+| `cockpit.page` | `packages/dsh-horon/client.js:3114`<br>`packages/dsh-horon/client.js:3117`<br>`packages/dsh-horon/client.js:3128`<br>`packages/dsh-horon/client.js:3131`<br>`packages/dsh-horon/client.js:3142`<br>`packages/dsh-horon/client.js:3145`<br>`packages/dsh-horon/client.js:3156`<br>`packages/dsh-horon/client.js:3159` |
 | `conversation.hero.options` | `modules/context-domains/src/client/install.ts:63`<br>`modules/context-domains/src/client/install.ts:65` |
 | `conversation.session.header.utilities` | `modules/context-domains/src/client/install.ts:76`<br>`modules/context-domains/src/client/install.ts:78` |
 | `main` | `modules/shell/src/client/cockpit/install.ts:132`<br>`modules/shell/src/client/cockpit/install.ts:135` |
@@ -105,11 +105,10 @@
 
 ## page（注册到 `cockpit.page` 的 key）
 
-共 5 个名字、5 处使用：
+共 4 个名字、4 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `credentials-vaultwarden` | `packages/dsh-credentials-vaultwarden/client/client.js:1751`（via `PANEL_ID`） |
 | `dsh-horon` | `packages/dsh-horon/client.js:3118`（via `PANEL_ID`） |
 | `horon-graph` | `packages/dsh-horon/client.js:3132` |
 | `horon-maintenance` | `packages/dsh-horon/client.js:3160` |

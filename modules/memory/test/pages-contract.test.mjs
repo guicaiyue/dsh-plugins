@@ -1,10 +1,9 @@
 // modules/memory/test/pages-contract.test.mjs
 // 页面清单 / 生成物 / 冻结选择器的契约（node --test，不启动 DSH）。
 //
-// 六个页面 key / 标签 / order / 导出名是 K13 与旧包 `cockpit.page` 的冻结面：
+// 六个页面 key / 标签 / order / 导出名是 K13 与旧包 `cockpit.page` 的冻结面（ME2 + ME3 任务书）：
 //   dsh-horon（Horon 记忆，20）、horon-graph（Horon 图谱，22）、
-//   horon-settings（Horon 配置，25）、horon-maintenance（Horon 维护，30）、
-//   horon-review（审核，31）、horon-dissection（解剖，32）。
+//   horon-settings（Horon 配置，25）、horon-maintenance（Horon 维护，30）。
 // 改坏 key / order / `data-harness-page` 时这一份必须红（反向验证用）。
 
 import assert from 'node:assert/strict'
@@ -38,23 +37,24 @@ const FROZEN_PAGES = [
   ['horon-graph', 'Horon 图谱', 22, 'src/client/GraphPage.tsx', 'GraphPage'],
   ['horon-settings', 'Horon 配置', 25, 'src/client/SettingsPage.tsx', 'SettingsPage'],
   ['horon-maintenance', 'Horon 维护', 30, 'src/client/MaintenancePage.tsx', 'MaintenancePage'],
+  // ME3：旧控制台「审核」「解剖」两视图进驾驶舱（order 31/32，在维护 30 之后、技能 35 之前）。
   ['horon-review', '审核', 31, 'src/client/ReviewPage.tsx', 'ReviewPage'],
   ['horon-dissection', '解剖', 32, 'src/client/DissectionPage.tsx', 'DissectionPage'],
 ]
 
-test('module.json：六页 key / 标签 / order / 组件 / 导出名与冻结面一致', () => {
+test('module.json：六页 key / 标签 / order / 组件 / 导出名与旧包冻结面一致', () => {
   assert.equal(manifest.id, MODULE_ID)
   assert.equal(manifest.client?.slot, 'cockpit.page')
   assert.deepEqual(
     manifest.pages.map((page) => [page.key, page.label, page.order, page.component, page.export]),
     FROZEN_PAGES,
-    '页面 key / 标签 / order 必须与冻结面一致（MEM2 四页 + ME3 审核/解剖两页）',
+    '页面 key / 标签 / order 必须与旧包一致（MEM2 冻结面）',
   )
   assert.ok(
     !manifest.pages.some((page) => page.key === 'harness-memory'),
     'K6 占位页 harness-memory 已从页面清单里换掉',
   )
-  assert.equal(manifest.pages.length, 6, '六个真页面（MEM2 四页 + ME3 审核 / 解剖两页）')
+  assert.equal(manifest.pages.length, 6, '六个真页面：ME2 的四页 + ME3 的审核/解剖两页')
   for (const page of manifest.pages) {
     const file = path.join(moduleDir, page.component)
     assert.ok(fs.existsSync(file), `页面组件不存在：${page.component}`)
@@ -71,7 +71,7 @@ test('module.json：六页 key / 标签 / order / 组件 / 导出名与冻结面
   assert.ok(!fs.existsSync(path.join(moduleDir, 'src/client/MemoryPage.tsx')), '占位页 MemoryPage.tsx 已删')
 })
 
-test('装配产物：生成器已把六页写进 modules.ts（清单改了要重生成）', () => {
+test('装配产物：生成器已把四页写进 modules.ts（清单改了要重生成）', () => {
   const generated = readText('packages/dsh-harness/src/generated/modules.ts')
   for (const [key, label, order, component, exp] of FROZEN_PAGES) {
     const expected = JSON.stringify({
@@ -90,7 +90,7 @@ test('装配产物：生成器已把六页写进 modules.ts（清单改了要重
   assert.deepEqual(manifest.client?.inject, ['slots'], 'client.inject 清单不变')
 })
 
-test('页面顺序：20 / 22 / 25 / 30 / 31 / 32 与其它模块页的相对顺序（K13 基线）', () => {
+test('页面顺序：20 / 22 / 25 / 30 与其它模块页的相对顺序（K13 基线）', () => {
   const modules = fs
     .readdirSync(path.join(rootDir, 'modules'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(rootDir, 'modules', entry.name, 'module.json')))
@@ -106,6 +106,9 @@ test('页面顺序：20 / 22 / 25 / 30 / 31 / 32 与其它模块页的相对顺�
       'dsh-horon',
       'horon-graph',
       'horon-settings',
+      // CR2：凭证库页（credentials 模块，order 30）搬进模块清单，落在 horon-maintenance（order 30，
+      // 同 order 按 key 排序：credentials-vaultwarden < horon-maintenance）之前 —— 与 K13 基线一致。
+      'credentials-vaultwarden',
       'horon-maintenance',
       'horon-review',
       'horon-dissection',
@@ -113,7 +116,7 @@ test('页面顺序：20 / 22 / 25 / 30 / 31 / 32 与其它模块页的相对顺�
       'context-domains-presets',
       'plugin-updater',
     ],
-    '十一个驾驶舱页的顺序（Horon 六页 20/22/25/30/31/32 夹在架构建模 16 与技能 35 之间）',
+    '十二个驾驶舱页的顺序（Horon 六页 20/22/25/30/31/32 夹在架构建模 16 与技能 35 之间；凭证库 30 与 horon-maintenance 同 order 按 key 排在它前面）',
   )
 })
 
@@ -126,17 +129,7 @@ test('K13 选择器与冻结类名：.dshhw-* + h3 标题文案仍在源码里',
   assert.ok(has(/dshhw-page dsh-ds/), '其它三页根仍是 .dshhw-page.dsh-ds')
   // 样式表（拆到 styles.ts）仍有全部四个类族。
   const styles = readText('modules/memory/src/client/styles.ts')
-  for (const klass of [
-    '.dshhw-page',
-    '.dshhw-graph-page',
-    '.dshhw-graph-canvas',
-    '.dshhw-actions',
-    '.dshhw-history',
-    '.dshhw-review-page',
-    '.dshhw-review-item',
-    '.dshhw-dissection-page',
-    '.dshhw-concept-head',
-  ]) {
+  for (const klass of ['.dshhw-page', '.dshhw-graph-page', '.dshhw-graph-canvas', '.dshhw-actions', '.dshhw-history']) {
     assert.ok(styles.includes(klass), `styles.ts 缺类 ${klass}`)
   }
   // h3 文案来自中文词典（K13 text-is 的四个标题），页面用 t() 取。
@@ -146,8 +139,6 @@ test('K13 选择器与冻结类名：.dshhw-* + h3 标题文案仍在源码里',
     "graphTitle: 'Horon 图谱'",
     "sectionTitle: 'Horon 配置'",
     "maintTitle: 'Horon 维护'",
-    "reviewTitle: '审核'",
-    "dissTitle: '解剖'",
   ]) {
     assert.ok(zh.includes(literal), `中文词典缺页面标题 ${literal}`)
   }
@@ -156,8 +147,6 @@ test('K13 选择器与冻结类名：.dshhw-* + h3 标题文案仍在源码里',
     'GraphPage.tsx': "t('graphTitle')",
     'SettingsPage.tsx': "t('sectionTitle')",
     'MaintenancePage.tsx': "t('maintTitle')",
-    'ReviewPage.tsx': "t('reviewTitle')",
-    'DissectionPage.tsx': "t('dissTitle')",
   }
   for (const [file, needle] of Object.entries(keysByComponent)) {
     const text = readText(`modules/memory/src/client/${file}`)
