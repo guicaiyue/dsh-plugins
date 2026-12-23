@@ -115,6 +115,75 @@ void test('匿名前缀：/api/public/* 覆盖整个子树，不误伤 /api/publ
   }
 })
 
+void test('匿名白名单大小写敏感：/api/PUBLIC/x 401、/api/public/x 200、/api/publicity 401', async () => {
+  const gate = createHttpGate({ anonymous: ['/api/public/*'] })
+  const wrapped = gate.wrapNode('/api/public', (_req, res) => writeNodeJson(res, 200, { ok: true }))
+
+  const lower = fakeRes()
+  await wrapped(req('/api/public/x'), lower)
+  assert.equal(lower.statusCode, 200)
+
+  for (const url of ['/api/PUBLIC/x', '/api/Public/x', '/api/publicity']) {
+    const res = fakeRes()
+    await wrapped(req(url), res)
+    assert.equal(res.statusCode, 401, url)
+    assert.equal(res.body, 'unauthorized', url)
+  }
+  assert.equal(gate.isAnonymous('/api/public/x'), true)
+  assert.equal(gate.isAnonymous('/api/PUBLIC/x'), false)
+  assert.equal(gate.isAnonymous('/api/publicity'), false)
+
+  // 精确匿名路径同样区分大小写
+  const exact = createHttpGate({ anonymous: ['/api/harness/modules'] })
+  assert.equal(exact.isAnonymous('/api/harness/modules'), true)
+  assert.equal(exact.isAnonymous('/api/HARNESS/modules'), false)
+  const exactWrapped = exact.wrapNode('/api/harness/modules', (_req, res) => writeNodeJson(res, 200, { ok: true }))
+  const exactUpper = fakeRes()
+  await exactWrapped(req('/api/HARNESS/modules'), exactUpper)
+  assert.equal(exactUpper.statusCode, 401)
+})
+
+void test('peer 约定：undefined 未准入（401），null / false / 0 / 空串按约定视为已准入（200）', async () => {
+  const gate = createHttpGate()
+  const wrapped = gate.wrapNode('/api/private', (_req, res) => writeNodeJson(res, 200, { ok: true }))
+
+  const missing = fakeRes()
+  await wrapped(req('/api/private'), missing, undefined)
+  assert.equal(missing.statusCode, 401)
+  assert.equal(missing.body, 'unauthorized')
+
+  for (const peer of [null, false, 0, ''] as const) {
+    const res = fakeRes()
+    await wrapped(req('/api/private'), res, peer)
+    assert.equal(res.statusCode, 200, `peer=${JSON.stringify(peer)}`)
+    assert.deepEqual(await gate.authorize({ url: '/api/private' }, { peer }), { allowed: true, reason: 'peer' })
+  }
+  const objectPeer = fakeRes()
+  await wrapped(req('/api/private'), objectPeer, { id: 'peer-1' })
+  assert.equal(objectPeer.statusCode, 200)
+  assert.deepEqual(await gate.authorize({ url: '/api/private' }, {}), {
+    allowed: false,
+    status: 401,
+    reason: 'missing-credential',
+  })
+})
+
+void test('requestRejection 优先于 verify（0.2 兼容）：恒放行时短路 verify', async () => {
+  let verifyCalls = 0
+  const gate = createHttpGate({
+    requestRejection: () => undefined,
+    verify: () => {
+      verifyCalls += 1
+      return false
+    },
+  })
+  const wrapped = gate.wrapNode('/api/private', (_req, res) => writeNodeJson(res, 200, { ok: true }))
+  const res = fakeRes()
+  await wrapped(req('/api/private'), res)
+  assert.equal(res.statusCode, 200)
+  assert.equal(verifyCalls, 0)
+})
+
 void test('显式凭据（Bearer）：无 / 错头 401，正确凭据 200', async () => {
   const gate = createHttpGate({ verify: createBearerVerifier('s3cret-token') })
   const wrapped = gate.wrapNode('/api/private', (_req, res) => writeNodeJson(res, 200, { ok: true }))

@@ -6,7 +6,8 @@
 
 - 包名：`@dsh-harness/kernel`（`private`，Nx 项目名 `kernel`，tag `type:shared`）
 - 源码：`src/*.ts`（TypeScript，Node 26 直接跑 `.ts`，无需构建）
-- 测试：`test/*.test.ts`（`node --test`，93 条）+ `test/e2e/`（真起 DSH 的端到端验证）
+- 测试：`test/*.test.ts`（`node --test`；条数以 `pnpm -s nx run kernel:verify` 输出为准）+
+  `test/e2e/`（真起 DSH 的端到端验证）
 - 依赖：只有 `@opentelemetry/api@1.9.1` 与 `@opentelemetry/sdk-trace@2.11.0`（与根 devDependencies 同版本，
   见「依赖为什么钉死」）；其余零依赖。
 
@@ -43,8 +44,13 @@ const snapshot = getActiveModules(ctx.get('loader'), registry)
 - 一个模块**至少一行** ACTIVE 就算活跃（子行单独关掉不影响模块存在，V1 已证）。
 - 视图带 `rows`（每行 `present / disabled / fiberState / active`）、`activeRows`、
   `rootRow` / `rootActive`：V1 证明**根行是浏览器侧的总开关**，浏览器可据此决定展示。
+  **M2 消费方必须看 `rootActive`**：模块只要有一行 ACTIVE 就仍在 `modules` 里，
+  根行关掉不会让模块从 `modules` 消失，只是 `rootActive: false`（`active: true`）。
 - 没有 loader（headless / 启动早期）或 `loader.entries()` 抛错 → `loaderAvailable: false`，
-  全部模块进 `inactive`，不抛错。
+  全部模块进 `inactive`，不抛错。**注意**：`loader.entries()` 抛错会被吞成
+  `loaderAvailable: false`，路由仍回 `200`（`{ ok: true, value: { loaderAvailable: false, … } }`）；
+  「不吞」只对 `getLoader`（→ `500 modules-failed`）与 `readJsonFile`（→ `JsonFileError`）成立。
+  消费方要区分「loader 不可用」与「没有模块」：看 `loaderAvailable`。
 
 **浏览器读列表的匿名路由**：`createModulesRoute({ registry, getLoader })` 返回
 `{ kind: 'exact', path: '/api/harness/modules', auth: 'anonymous', handler, fetch }`：
@@ -52,6 +58,7 @@ const snapshot = getActiveModules(ctx.get('loader'), registry)
 `getLoader` 抛错 → `500 { ok: false, error: { code: 'modules-failed', message } }`。
 `auth: 'anonymous'` 写死——V1 证明浏览器读列表必须显式匿名（默认 `required` 浏览器拿不到）；
 这条路由只暴露模块 id/name/pages 与行开关状态，是内核唯一明确标了匿名的路由。
+（`loader.entries()` 抛错不在这里的 500 里：它被吞成 `loaderAvailable: false` + `200`，见上。）
 
 ### 2. 数据目录（`data-dir.ts`）
 
@@ -107,7 +114,8 @@ for (const route of routes) ctx.effect(() => ctx.webServer.register(route))
 
 放行条件（按顺序，命中即止）：
 
-1. 路径在匿名白名单里（只有明确列出的才匿名；精确匹配，`/*` 表示前缀）；
+1. 路径在匿名白名单里（只有明确列出的才匿名；精确匹配，`/*` 表示前缀；**大小写敏感**，
+   `/api/PUBLIC/x` 不命中 `/api/public/*`）；
 2. DSH 0.3 的准入 peer 存在；
 3. `admission.rejection` 未设置、且 DSH 0.2 的 `requestRejection(req)` 返回 `undefined`；
 4. 显式 `verify(request)` 返回 `true`。
@@ -115,6 +123,17 @@ for (const route of routes) ctx.effect(() => ctx.webServer.register(route))
 其余一律 `401`（0.2 明确拒绝时回它给的状态码；`requestRejection` 抛错 → `503`）。
 既没有 peer、也没有 `requestRejection`、也没有 `verify` 时也是 `401`，不静默放行。
 响应体是 `unauthorized` / `forbidden` / `authentication unavailable`，带 `cache-control: no-store`。
+
+三条约定（不是闸在验凭据，但宿主必须知道）：
+
+- **peer 约定**：handler 第三参只要 `!== undefined` 就视为「DSH 已准入」，`null` / `false` / `0` /
+  `''` 也算已准入（只有 `undefined` 算未准入；测试钉住了 falsy 值的行为）。依据 DSH 0.3
+  `dsh-host-webserver`：`required` 策略在 peer 为 undefined 时自己就回 `503`，`anonymous`
+  给的是不带 peer 的 allow，所以 HTTP 侧伪造不出非 undefined 的 peer。
+- **`requestRejection` 只为 DSH 0.2 保留**：0.3 上 `connection.requestRejection` 已移除、
+  WebServer 已完成准入，传了是死代码；且它排在 `verify` 之前——0.3 上误传一个恒放行的实现
+  会短路 `verify`（有测试钉住这个顺序）。0.3 宿主不要传它。
+- 匿名白名单匹配**大小写敏感**（见放行条件 1）。
 
 `wrapNode(path, handler)` 包 node 风格 handler（`(req, res, peer)`）；
 `wrapFetch(path, handler, admission?)` 包 Fetch 风格 handler（`(request) => Response`）。

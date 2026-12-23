@@ -42,7 +42,7 @@ export const KERNEL_MESSAGES: MessageCatalog = Object.freeze({
   'common.yes': text('是', 'Yes'),
   'common.no': text('否', 'No'),
   'common.count': text('共 {count} 项', '{count} items'),
-  'page.archify-projects.title': text('架构建模', 'Archify Projects'),
+  'page.archify-projects.title': text('架构建模', 'Archify'),
   'page.context-domains.title': text('技能', 'Skills'),
   'page.context-domains-presets.title': text('技能预设', 'Skill presets'),
   'page.credentials-vaultwarden.title': text('凭证库', 'Credential vault'),

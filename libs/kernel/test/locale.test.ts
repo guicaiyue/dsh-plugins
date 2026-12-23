@@ -36,7 +36,7 @@ void test('createTranslator：默认 zh，中英可切换，未知 key 返回 ke
 
 void test('共享表覆盖现有 10 个 cockpit.page 页面的中英标题', () => {
   const expected = [
-    ['page.archify-projects.title', '架构建模', 'Archify Projects'],
+    ['page.archify-projects.title', '架构建模', 'Archify'],
     ['page.context-domains.title', '技能', 'Skills'],
     ['page.context-domains-presets.title', '技能预设', 'Skill presets'],
     ['page.credentials-vaultwarden.title', '凭证库', 'Credential vault'],
