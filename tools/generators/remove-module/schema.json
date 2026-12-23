@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema",
+  "title": "remove-module",
+  "description": "删掉一个模块目录（modules/<id>/）并重生成装配产物；既有模块（shell / memory）需要 --force。",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "要删掉的模块 id。",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "$default": { "$source": "argv", "index": 0 }
+    },
+    "force": {
+      "type": "boolean",
+      "description": "既有模块（shell / memory）默认拒绝删除，加这个是明确的「我知道自己在删什么」。",
+      "default": false
+    }
+  },
+  "required": ["id"]
+}

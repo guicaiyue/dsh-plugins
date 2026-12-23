@@ -1,0 +1,35 @@
+{
+  "name": "tools",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "tools/generators",
+  "tags": ["type:tool", "stack:javascript"],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test tools/generators/test",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": [
+        "default",
+        "{workspaceRoot}/tools/generators/**",
+        "{workspaceRoot}/modules/*/module.json"
+      ],
+      "cache": true
+    },
+    "verify": {
+      "executor": "nx:noop",
+      "dependsOn": ["test"],
+      "cache": false
+    },
+    "drill": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/generators/drill.mjs",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": false
+    }
+  }
+}

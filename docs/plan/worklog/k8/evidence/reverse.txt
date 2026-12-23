@@ -1,0 +1,33 @@
+$ node tools/generators/drill.mjs --reverse
+[drill] 仓库：/home/xirizhi/work/worktrees/dsh-plugins/k8
+[drill] 模式：反向验证（副本）
+
+[drill] 临时副本：/tmp/k8-reverse-2026-12-23T08-31-27-621Z
+✔ 导出工作树到副本 — /tmp/k8-reverse-2026-12-23T08-31-27-621Z（已跟踪 + 未跟踪，不含 node_modules/.git）
+✔ 副本 pnpm install — exit=0（期望 0）
+✔ 副本 add-module probe — exit=0（期望 0）
+✔ 数生成模块的测试 — exit=0（期望 0）
+✔ 数生成模块的测试 — 4 条
+✔ 副本里把 mod-probe 补进基线 — expectedPerPackage['mod-probe']=4，合计期望 906
+✔ agent:verify（生成测试还在 → 绿） — exit=0（期望 0）
+
+[drill] 已删掉 modules/probe/test/probe.host.test.mjs（2 条用例）
+✔ agent:verify（删掉生成的测试 → 必须红） — exit=1（期望 1）
+    摘要: 6/7 道门禁通过；9 个包 904 个测试（fail=0, skipped=0）；未通过：nx-verify
+    - [baseline-regression] (nx-verify) mod-probe: 测试数 2 < 基线期望 4（少了 2 个）
+✔ 红的原因对得上（baseline-regression / verify-empty） — 输出里有基线回归
+
+[drill] 已还原 modules/probe/test/probe.host.test.mjs
+✔ agent:verify（还原后 → 绿） — exit=0（期望 0）
+[drill] 已删除副本 /tmp/k8-reverse-2026-12-23T08-31-27-621Z
+
+[drill] 开工前 git status：
+    M tools/generators/drill.mjs
+    ?? docs/plan/worklog/k8/
+[drill] 现在 git status：
+    M tools/generators/drill.mjs
+    ?? docs/plan/worklog/k8/
+[drill] 用时 72.4s
+[drill] 结论：全部通过
+
+# exit=0
