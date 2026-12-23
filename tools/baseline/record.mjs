@@ -41,6 +41,7 @@ const PACKAGES = [
 // 2026-12-23 16:30 再把 kernel（94，K4+K5）与 dsh-harness（15，K6）纳入：总计 1011。
 // K4 返修补 3 条 http-auth 断言：kernel 97，总计 1014。
 // K5 返修补 7 条（租约清表/关闭闸/匿名裁剪/写盘失败/AST 门禁）：kernel 104，总计 1021。
+// K8 返修给 kernel.test 加 1 条（从生成表推导）：dsh-harness 16，总计 1022。
 const EXPECTED = {
   'dsh-cockpit': 15,
   'dsh-leftpanel': 69,
@@ -51,9 +52,9 @@ const EXPECTED = {
   'dsh-credentials-vaultwarden': 110,
   'dsh-archify-projects': 217,
   kernel: 104,
-  'dsh-harness': 15,
+  'dsh-harness': 16,
 }
-const EXPECTED_TOTALS = { tests: 1021, passed: 1021, failed: 0, skipped: 0 }
+const EXPECTED_TOTALS = { tests: 1022, passed: 1022, failed: 0, skipped: 0 }
 
 const RESET_COMMAND = 'pnpm -s nx reset'
 const VERIFY_COMMAND = `pnpm -s nx run-many -t verify -p ${PACKAGES.join(',')} --outputStyle=static`
