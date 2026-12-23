@@ -153,8 +153,8 @@ void test('getActiveModules：子行关掉不影响模块存在；根行状态�
   assert.deepEqual(childOff.modules[0]!.activeRows, ['harness-root'])
   assert.equal(childOff.modules[0]!.rootActive, true)
 
-  // 根行关、子行开 → 仍进 modules（至少一行 ACTIVE），但 rootActive=false，
-  // 浏览器据此知道根行这个「浏览器侧总开关」关了。
+  // 根行关、子行开 → 模块算不活跃（第一行是模块级开关：页面/浏览器端登记跟着它走），
+  // 所以不进出 getActiveModules 的结果；子行开着也不顶替根行。
   const rootOff = getActiveModules(
     loaderOf([
       { id: 'harness-root', disabled: true, fiber: { state: 2 } },
@@ -162,8 +162,8 @@ void test('getActiveModules：子行关掉不影响模块存在；根行状态�
     ]),
     registry,
   )
-  assert.equal(rootOff.modules.length, 1)
-  assert.equal(rootOff.modules[0]!.rootActive, false)
+  assert.equal(rootOff.modules.length, 0)
+  // 单靠 modules 路查看时，行级明细仍能从 modules 里读到（不在这里，走 createModulesRoute）
 })
 
 void test('getActiveModules：按 id / options.id / options.name / name 任一 token 匹配行', () => {

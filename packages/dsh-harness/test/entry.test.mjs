@@ -569,17 +569,22 @@ test('双来源：同 key 冲突时插槽/旧插件优先；入口跳过该模�
   )
 })
 
-test('单页登记抛错不中断其余页面（每页各自 try/catch）', async () => {
-  const shellPage = pagesOf('shell')[0]
-  assert.ok(shellPage, 'shell 模块有页面')
-  const run = loadEntry({ registerThrowsForKey: shellPage.key })
+test('单页登记抛错不中断其余页面（每页各自 try/catch；故意让**第一个**页面抛错，后面还有页面）', async () => {
+  // 抛错页必须是登记顺序里的前面那个（MODULES 顺序），否则「后面的页面照常登记」测不出来：
+  // 检查方实测把 try/catch 去掉后，抛错页是最后一页时这条仍然绿。
+  const firstId = ALL_MODULES[0]
+  const laterId = ALL_MODULES.find((id) => id !== firstId)
+  const firstPage = pagesOf(firstId)[0]
+  const laterPage = pagesOf(laterId)[0]
+  assert.ok(firstPage && laterPage, '至少两个模块各有一个页面')
+  const run = loadEntry({ registerThrowsForKey: firstPage.key })
   run.apply()
   await settle()
   const keys = run.pageEntries().map((entry) => entry.options.key)
-  assert.ok(!keys.includes(shellPage.key), '抛错的那一页没登记上')
-  assert.ok(keys.includes('harness-memory'), '其它页面照常登记（循环没被打断）')
+  assert.ok(!keys.includes(firstPage.key), '抛错的那一页没登记上')
+  assert.ok(keys.includes(laterPage.key), `后面登记的页面 ${laterPage.key} 照常登记（循环没被打断）`)
   assert.ok(
-    run.consoleWarns.some((args) => String(args[0]).includes('登记页面') && String(args[0]).includes(shellPage.key)),
+    run.consoleWarns.some((args) => String(args[0]).includes('登记页面') && String(args[0]).includes(firstPage.key)),
     '失败的单页记一条诊断',
   )
   assert.ok(
@@ -587,9 +592,9 @@ test('单页登记抛错不中断其余页面（每页各自 try/catch）', asyn
     '单页失败不能被误报成注册表读取失败',
   )
   // 其余页面仍然按需加载
-  run.renderPage('harness-memory')
+  run.renderPage(laterPage.key)
   await settle()
-  assert.ok(run.asyncChunks.some((file) => file.endsWith(pagesOf('memory')[0].chunk)), '剩下的页面按需块照常请求')
+  assert.ok(run.asyncChunks.some((file) => file.endsWith(laterPage.chunk)), '剩下的页面按需块照常请求')
 })
 
 test('页面标签走 locale（驾驶舱合并页面时本地化）：en 下是 Design system，内核表没有的退回 label', async () => {

@@ -263,7 +263,9 @@ export function getActiveModules(
     const activeRows = rows.filter((row) => row.active).map((row) => row.declared)
     const rootRow = descriptor.rows[0] ?? ''
     const rootActive = activeRows.includes(rootRow)
-    const active = activeRows.length > 0
+    // 模块的**第一行（根行）**是模块级开关：关掉它整个模块算不活跃（页面消失、浏览器端不登记页）；
+    // 其余行（如外壳模块的 leftpanel 行）只控制各自那部分功能，不影响模块是不是活跃。
+    const active = rootActive
     const view: ModuleView = {
       id: descriptor.id,
       name: descriptor.name,
