@@ -11,7 +11,7 @@
 - 工作树：`/home/xirizhi/work/worktrees/dsh-plugins/sh1b`，分支 `wp/sh1b`。
 - 基线：`refactor/harness` 的 `a0e1e2c`（先 `git merge refactor/harness` fast-forward 到它，再动手）。
 - 提交：`0240af0`（tools/design 扩容）· `cc257b1`（memory 占位页 / 生成器模板 / 三个项目加 lint:design）·
-  `382499b`（修 JSDoc 的 `*/`）· 本 worklog 提交（`docs(SH1b)`，`git log -1`）。
+  `382499b`（修 JSDoc 的 `*/`）· `61c7962`（worklog + evidence）· `1f09e01`（注释去 `§` 记号）· 本 worklog 回填提交（`git log -1`）。
 - 旧包 8 个的行为测试 **902 条** 全过（`agent:verify` 摘要：archify 217 / cockpit 15 / context-domains 83 /
   credentials-vaultwarden 110 / design-system 14 / horon 360 / leftpanel 69 / plugin-updater 34 = 902）；
   `agent:verify` 整体 **12 包 1050 条 / fail=0 / skipped=0**，与基线一致（没涨没降）。
@@ -308,10 +308,12 @@ $ git status --porcelain | wc -l                               → 0（无残留
 ```
 $ git status --porcelain | wc -l        → 0
 $ git log --oneline a0e1e2c..HEAD
-<HEAD> docs(SH1b): 设计门禁扫描面扩容的 worklog（PROGRESS/RESULT/BLOCKED + evidence）
+61c7962 docs(SH1b): 设计门禁扫描面扩容的 worklog（PROGRESS/RESULT/BLOCKED + evidence）
 382499b fix(memory): 占位页 JSDoc 里避开 `*/`，修 dsh-harness:typecheck
 cc257b1 feat(design): 新模块出生即过设计门禁（memory 占位页、生成器模板、三个新项目的 lint:design 目标）
 0240af0 feat(design): 设计门禁扫描面扩到 libs/ui、modules/*/src/client
+1f09e01 docs(design): 注释里去掉 § 记号，改用普通措辞
+<本提交> docs(SH1b): worklog 回填最终提交列表
 ```
 
 ---

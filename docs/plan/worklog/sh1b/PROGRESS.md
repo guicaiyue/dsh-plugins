@@ -12,7 +12,9 @@
 | `0240af0` | `tools/design`：把扫描面从 `packages/*` 扩成「项目」模型（`packages/*` / `libs/ui` / `modules/*/src/client`），`packageOf` 认三种项目目录，`--affected`/`--project` 同路径；`/generated/` 进生成物；顺手修掉过期的 discover 期望表 |
 | `cc257b1` | 新模块出生即过门禁：`modules/memory/src/client/MemoryPage.tsx` 去行内样式、生成器页面模板去行内样式、`libs/ui`/`modules/shell`/`modules/memory` 加 `lint:design` target、生成器 `project.json` 模板加同名 target + 同步生成器测试（含基线就红的撞名夹具） |
 | `382499b` | 修上一提交在 `MemoryPage` JSDoc 里写的 `*/`（提前结束注释 → `dsh-harness:typecheck` 红） |
-| 本 worklog 提交（`docs(SH1b)`，`git log -1` 即它） | `docs/plan/worklog/sh1b/{PROGRESS,RESULT,BLOCKED}.md` + `evidence/*.log` |
+| `61c7962` | `docs/plan/worklog/sh1b/{PROGRESS,RESULT,BLOCKED}.md` + `evidence/*.log` |
+| `1f09e01` | 注释里去掉 `§` 记号，改用普通措辞（纯文案，无行为变化） |
+| 本提交（`git log -1` 即它） | worklog 回填最终提交列表 |
 
 ## 做过什么
 
