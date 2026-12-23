@@ -80,7 +80,7 @@ G0：**已过（2026-12-23 10:45）**。五个包的开发脚本和检查脚本�
 
 | 包 | 内容 | 分支 | 状态 |
 |---|---|---|---|
-| K1 | 装工具、立根配置（tsconfig 预设 / 类型感知 ESLint / Vitest 工作区 / selftest / 基线 / GitNexus） | `wp/k1` | 开发中 |
+| K1 | 装工具、立根配置（tsconfig 预设 / 类型感知 ESLint / Vitest 工作区 / selftest / 基线 / GitNexus） | `wp/k1` `c787aa1` | 开发已交，主会话重跑通过（selftest 5/5、八包 438、archify 216、GitNexus 已索引）；检查中（11:25 派出 k1-check） |
 | K10 | 对外标识契约清单与防退化检查 | `wp/k10` `e7ae243` | 开发已交，主会话重跑通过；检查中（11:10 派出 k10-check）。返修过一次：扫描根补 `modules`、`libs` |
 | K11 | dsh-horon 宿主侧行为测试 | `wp/k11` | 开发中 |
 | K12a | 界面三件（cockpit / leftpanel / design-system）行为测试 | `wp/k12a` `a89c03e` | 开发已交，主会话重跑通过（15 / 69 / 14 个测试，0 失败 0 跳过；业务代码未改）；检查中（11:18 派出 k12a-check）。开发在 BLOCKED 里报了三条既有 bug 待核 |
