@@ -7,6 +7,12 @@
  *
  * M2/CR1 拆分：原 1254 行按职责拆成 session(-shared|-auth|-sync|-write|-legacy).ts，方法体逐字搬运，
  * 末尾用 Object.assign 装回原型；这里留下类核心（构造、生命周期、dispose）。
+ *
+ * CR2 拆分：CR1 检查指出本文件（423 行）仍超过「单文件 ≤ 400 行」的约定，于是把留在类体里的生命周期
+ * 那段（start / ensureReady / _startInit / _waitFor / _initialize / _recordFailure / _settle / refresh /
+ * _startPollTimer / _stopPollTimer / _pollSync / dispose）再拆到 session-lifecycle.ts，方法体逐字搬运、
+ * 同样由本文件末尾的 Object.assign 装回原型（原型链、运行时形状与 `this` 绑定不变）。
+ * 这里只留：实例字段声明、构造函数、state getter、断言助手、VaultSession 类型声明与原型装配。
  */
 
 import { CREDENTIAL_FOLDER_NAME, FOLDER_NAME, deviceFor } from './config.ts'
@@ -46,6 +52,7 @@ import { syncMethods } from './session-sync.ts'
 import { writeMethods } from './session-write.ts'
 import { stateMethods } from './session-state.ts'
 import { legacyMethods } from './session-legacy.ts'
+import { lifecycleMethods } from './session-lifecycle.ts'
 
 export {
   READY_TIMEOUT_MS, SYNC_INTERVAL_MS, TOKEN_REFRESH_SKEW_MS, MAX_CONFLICT_RETRIES,
@@ -155,172 +162,10 @@ export class VaultSession {
   }
 
   // ------------------------------------------------------------------ lifecycle
-
-  start() {
-    this.ensureReady().catch(() => {})
-  }
-
-  async ensureReady({ timeoutMs = this.readyTimeoutMs }: any = {}) {
-    if (!this.config.configured) throw new VaultwardenError(ERROR_CODES.UNCONFIGURED)
-    await this.policy.ready()
-    this._assertNotDisposed()
-    if (this._state === 'ready') return
-    if (this._inflight) return this._waitFor(this._inflight, timeoutMs)
-    if (this._lastFailure && this.now() < this._retryAfter) throw this._lastFailure
-    return this._waitFor(this._startInit(), timeoutMs)
-  }
-
-  _startInit() {
-    this._state = 'connecting'
-    this._lastFailure = null
-    this._lastError = null
-    const p = this._initialize()
-    this._inflight = p
-    const clear = () => { if (this._inflight === p) this._inflight = null }
-    p.then(clear, clear)
-    return p
-  }
-
-  _waitFor(promise: any, timeoutMs: any) {
-    return new Promise((resolve, reject) => {
-      let settled = false
-      const timer = setTimeout(() => {
-        if (settled) return
-        settled = true
-        reject(new VaultwardenError(ERROR_CODES.TIMEOUT, { transient: true, message: 'timed out waiting for Vaultwarden to become ready' }))
-      }, Math.max(0, timeoutMs))
-      // The wait timer is cleared on settlement; keeping it ref'ed ensures a
-      // process with no other handles still observes the timeout.
-      promise.then(
-        (value: any) => {
-          if (settled) return
-          settled = true
-          clearTimeout(timer)
-          resolve(value)
-        },
-        (error: any) => {
-          if (settled) return
-          settled = true
-          clearTimeout(timer)
-          reject(error)
-        },
-      )
-    })
-  }
-
-  async _initialize() {
-    this._assertNotDisposed()
-    try {
-      await this._login()
-      await this._syncOnce({ emitChanges: false })
-      await this._maybeImportLegacy()
-      await this._maybeMigrateOldRefs()
-      this._assertNotDisposed()
-      this._state = 'ready'
-      this._lastError = null
-      this._lastFailure = null
-      this._retryAfter = 0
-      this._attempts = 0
-      this._startPollTimer()
-    } catch (error) {
-      const err = asVaultwardenError(error)
-      this._recordFailure(err)
-      throw err
-    }
-  }
-
-  _recordFailure(error: any, { countAttempt = true }: any = {}) {
-    const err = asVaultwardenError(error)
-    if (countAttempt) this._attempts += 1
-    const exponent = Math.min(Math.max(this._attempts - 1, 0), 5)
-    const backoff = Math.min(BACKOFF_MAX_MS, BACKOFF_BASE_MS * 2 ** exponent)
-    this._lastFailure = err
-    this._retryAfter = this.now() + backoff
-    this._lastError = { code: err.code, message: err.message }
-    this._state = err.transient ? 'degraded' : 'error'
-  }
-
-  async _settle(promise: any) {
-    try { await promise } catch {}
-  }
-
-  async refresh() {
-    await this.policy.ready()
-    if (this._disposed) return this.status()
-    this._retryAfter = 0
-    this._lastFailure = null
-    try {
-      if (this._inflight) await this._settle(this._inflight)
-      this._retryAfter = 0
-      this._lastFailure = null
-      if (this._state !== 'ready') {
-        await this.ensureReady()
-      } else {
-        try {
-          await this._syncOnce({ emitChanges: true })
-          await this._maybeMigrateOldRefs()
-          this._state = 'ready'
-          this._lastError = null
-          this._lastFailure = null
-          this._retryAfter = 0
-          this._attempts = 0
-          this._startPollTimer()
-        } catch (error) {
-          this._recordFailure(asVaultwardenError(error))
-        }
-      }
-    } catch {
-      // _initialize already recorded the failure and state.
-    }
-    return this.status()
-  }
-
-  _startPollTimer() {
-    if (this._pollTimer !== null || this.syncIntervalMs <= 0) return
-    this._pollTimer = setInterval(() => {
-      if (this._disposed) return
-      this._pollSync().catch(() => {})
-    }, this.syncIntervalMs)
-    this._pollTimer.unref?.()
-  }
-
-  _stopPollTimer() {
-    if (this._pollTimer !== null) {
-      clearInterval(this._pollTimer)
-      this._pollTimer = null
-    }
-  }
-
-  async _pollSync() {
-    try {
-      await this._syncOnce({ emitChanges: true })
-      await this._maybeMigrateOldRefs()
-      this._state = 'ready'
-      this._lastError = null
-      this._lastFailure = null
-      this._retryAfter = 0
-      this._attempts = 0
-    } catch (error) {
-      this._recordFailure(asVaultwardenError(error))
-    }
-  }
-
-  async dispose() {
-    if (this._disposed) return
-    this._disposed = true
-    this._stopPollTimer()
-    const pending = [this._inflight, this._syncInflight, this._tokenInflight].filter(Boolean)
-    await Promise.allSettled(pending)
-    if (this._userKey) this._userKey.fill(0)
-    for (const key of this._retiredKeys) key.fill(0)
-    this._retiredKeys = []
-    this._userKey = null
-    this._accessToken = null
-    this._refreshToken = null
-    this._expiresAt = 0
-    this._snapshot.clear()
-    this._lastMutation.clear()
-  }
+  // CR2：原来这一段里的 start / ensureReady / _startInit / _waitFor / _initialize / _recordFailure /
+  // _settle / refresh / _startPollTimer / _stopPollTimer / _pollSync / dispose 已整体搬到
+  // session-lifecycle.ts（方法体逐字搬运，注释照旧），由下面 VaultSession 类型声明与文件末尾的
+  // Object.assign 装回原型；类体里不再留实现。
 
   // ------------------------------------------------------------------ auth
 
@@ -378,6 +223,18 @@ export class VaultSession {
 
 // 由 session-*.ts 装到原型上的方法（方法体在各自文件里逐字保留）。
 export interface VaultSession {
+  start: (this: any, ...args: any[]) => any
+  ensureReady: (this: any, ...args: any[]) => any
+  _startInit: (this: any, ...args: any[]) => any
+  _waitFor: (this: any, ...args: any[]) => any
+  _initialize: (this: any, ...args: any[]) => any
+  _recordFailure: (this: any, ...args: any[]) => any
+  _settle: (this: any, ...args: any[]) => any
+  refresh: (this: any, ...args: any[]) => any
+  _startPollTimer: (this: any, ...args: any[]) => any
+  _stopPollTimer: (this: any, ...args: any[]) => any
+  _pollSync: (this: any, ...args: any[]) => any
+  dispose: (this: any, ...args: any[]) => any
   _login: (this: any, ...args: any[]) => any
   _refreshOrRelogin: (this: any, ...args: any[]) => any
   _ensureTokenFresh: (this: any, ...args: any[]) => any
@@ -418,6 +275,6 @@ export interface VaultSession {
   status: (this: any, ...args: any[]) => any
 }
 
-Object.assign(VaultSession.prototype, authMethods, syncMethods, writeMethods, stateMethods, legacyMethods)
+Object.assign(VaultSession.prototype, lifecycleMethods, authMethods, syncMethods, writeMethods, stateMethods, legacyMethods)
 
 export { maskCredential, resolveEnvFallback, isCredentialRefName }

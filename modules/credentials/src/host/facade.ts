@@ -59,6 +59,12 @@ export interface CredentialFacade {
   readonly service: CredentialFacadeService
   /** 当前生效的后端 id（没有后端时为 null）。 */
   readonly backendId: () => string | null
+  /**
+   * 当前后端实例（CR2 页面 API 用；没有后端时为 null）。
+   * 页面方法（status/listCredentials/…）只有 vaultwarden 后端实现，`local` 后端的
+   * 内置 provider 没有；`page-api.ts` 按这里的 id 决定转发还是报「后端未启用」。
+   */
+  readonly pageDelegate: () => { readonly id: string; readonly backend: any } | null
   /** 等启动期那次后端初始化结束（失败也 resolve：服务仍在，调用时给明确错误）。 */
   readonly ready: () => Promise<void>
   /** 配置变了之后重建后端（串行、失败保留旧后端）。 */
@@ -268,6 +274,7 @@ export function createCredentialFacade(options: FacadeOptions): CredentialFacade
   return {
     service,
     backendId: () => state.delegateId,
+    pageDelegate: () => (state.delegate === null ? null : { id: state.delegateId ?? '', backend: state.delegate }),
     ready,
     switchBackend,
     dispose,

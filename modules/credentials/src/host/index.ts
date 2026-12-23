@@ -17,6 +17,8 @@
  */
 import z from '@deepseek-ai/schemastery'
 import { createCredentialFacade, touchesFacadeConfig, type CredentialFacade } from './facade.ts'
+import { registerStateRoute } from './lib/http.ts'
+import { createPageCore } from './page-api.ts'
 import type { LoggerLike } from './types.ts'
 
 /** Loader 行 id（`cordis.patch.yml` 的 `id:`；用户用它单行开关）。 */
@@ -76,6 +78,17 @@ export async function apply(ctx: any, config?: any): Promise<void> {
     })
     return typeof off === 'function' ? off : undefined
   }, 'harness-credentials: volatile backend switch')
+
+  // 凭证页的 8 条 owner-fenced 路由（`/api/credentials-vaultwarden/*`，冻结前缀）。
+  // `registerStateRoute` 自己管 `ctx.inject(['connection'])` 与逐条 `effect`；缺 connection 时静默跳过。
+  // 测试里的假 ctx 没有 inject，也一起跳过（不改变现有「两个 disposer」的断言）。
+  if (typeof ctx.inject === 'function') {
+    try {
+      registerStateRoute(ctx, createPageCore({ facade }), logger)
+    } catch (error) {
+      logger.warn?.(`credentials-vaultwarden page routes failed: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
 
   // 服务已经在上面 provide 了；这里只等启动期那次后端初始化（失败也不抛出）。
   await facade.ready()

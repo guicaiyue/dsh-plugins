@@ -15,14 +15,59 @@ import {
   missingCredentialMethods,
 } from '../src/host/self-check.ts'
 import { CREDENTIAL_METHODS, CREDENTIAL_WRITE_METHODS } from '../src/host/types.ts'
+import { resolveDshCredentialsDeclaration } from '../src/host/dsh-modules.ts'
 
 const require = createRequire(import.meta.url)
 
-/** DSH 的 `CredentialProvider` 类型声明文件路径。 */
+/**
+ * 本机 DSH 运行时的 `lib/bin.js`（与 K13 / `check-isolated.mjs` 同一约定，可用 `DSH_BIN` /
+ * `K13_DSH_BIN` 覆盖）。**自检必须读 DSH 运行时自带那份** `@deepseek-ai/dsh-credentials` 声明：
+ * 工作树 `node_modules` 顶层 hoist 的是 `dsh-mobile-plugin` 带进来的旧版（`0.1.1-rc.2`），
+ * DSH 运行时是 `0.3.0-rc.1`；读 hoist 的那份，DSH 升级长出新抽象方法时这里不会红。
+ */
+const DSH_BIN =
+  process.env.DSH_BIN ??
+  process.env.K13_DSH_BIN ??
+  '/home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js'
+
+// 显式指定 DSH 安装位置（`resolveRoots()` 让显式变量优先于 argv[1]，见 dsh-modules.ts）。
+process.env.DSH_MODULE_ROOT = DSH_BIN
+
+/** DSH 运行时自带那份 `CredentialProvider` 类型声明文件路径。 */
 function dshCredentialsTypes() {
-  const pkg = require.resolve('@deepseek-ai/dsh-credentials/package.json')
-  return path.join(path.dirname(pkg), 'lib/types/index.d.ts')
+  const declaration = resolveDshCredentialsDeclaration()
+  assert.ok(
+    declaration !== undefined,
+    `找不到 DSH 运行时的 @deepseek-ai/dsh-credentials 类型声明（DSH_BIN=${DSH_BIN}）；用 DSH_BIN / K13_DSH_BIN 指定本机 DSH 安装`,
+  )
+  return declaration
 }
+
+test('自检读的是 DSH 运行时自带那份声明（同版本、不是 node_modules 顶层 hoist）', () => {
+  const declaration = dshCredentialsTypes()
+  const dshNodeModules = path.resolve(path.dirname(DSH_BIN), '../../..')
+  assert.ok(
+    declaration.startsWith(dshNodeModules + path.sep),
+    `声明必须来自 DSH 安装目录（${dshNodeModules}），实际 ${declaration}`,
+  )
+  const credentialsPkg = JSON.parse(readFileSync(path.resolve(declaration, '../../..', 'package.json'), 'utf8'))
+  const dshPkg = JSON.parse(readFileSync(path.resolve(DSH_BIN, '../../package.json'), 'utf8'))
+  assert.equal(credentialsPkg.version, dshPkg.version, '声明与 DSH 运行时必须是同一个版本')
+
+  let hoisted = null
+  try {
+    hoisted = require.resolve('@deepseek-ai/dsh-credentials/package.json')
+  } catch {
+    hoisted = null
+  }
+  if (hoisted !== null) {
+    assert.notEqual(
+      path.resolve(declaration),
+      path.resolve(path.dirname(hoisted), 'lib', 'types', 'index.d.ts'),
+      '不能读工作树 hoist 的那一份（必须是 DSH 运行时自带的）',
+    )
+  }
+})
 
 test('DSH 抽象类的方法面与门面转发的 9 个方法一致（DSH 加第 10 个方法时这里会红）', () => {
   const source = readFileSync(dshCredentialsTypes(), 'utf8')

@@ -431,7 +431,7 @@
       "kind": "cockpit-page-key",
       "source": {
         "file": "modules/credentials/module.json",
-        "line": 16
+        "line": 22
       },
       "match": "['\"]credentials-vaultwarden['\"]",
       "immutable": true,

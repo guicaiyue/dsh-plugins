@@ -17,7 +17,7 @@ guicaiyue 的 DeepSeek Harness 插件 monorepo。M2 重构后的现状是**一�
 | [`modules/context-domains`](modules/context-domains) | `mod-context-domains` | 环境调控：技能目录/级别、插件启停、技能预设与会话选择、压缩阈值；页面 key `context-domains` / `context-domains-presets`，路由前缀 `/context-domains/api` |
 | [`modules/archify`](modules/archify) | `mod-archify` | 架构建模：代码库项目台账、Git 感知、archify agent 出图；页面 key `archify-projects`，路由前缀 `/dsh-archify-projects` |
 | [`modules/distribution`](modules/distribution) | `mod-distribution` | 分发：驾驶舱「插件更新」页（key `plugin-updater`）+ `harness-distribution` 宿主行；只做自更新（受管清单只有 `dsh-harness`） |
-| [`modules/credentials`](modules/credentials) | `mod-credentials` | 凭证：常开门面行 `harness-credentials` 按行配置切后端（默认 `local` 用 DSH 内置 provider；配了 `serverUrl`/`account`/`password` 才切 Vaultwarden）+ 驾驶舱「凭证库」页（key `credentials-vaultwarden`，order 30），路由前缀 `/api/credentials-vaultwarden` |
+| [`modules/credentials`](modules/credentials) | `mod-credentials` | 凭证：常开门面行 `harness-credentials` 按行配置切后端（默认 `local` 用 DSH 内置 provider；`backend: vaultwarden` 且配齐 `serverUrl`/`account`/`password` 才切 Vaultwarden；bundle 补丁用 `disableRows` 停用内置 `credentials` 行）+ 驾驶舱「凭证库」页（key `credentials-vaultwarden`，order 30），路由前缀 `/api/credentials-vaultwarden` |
 | [`modules/memory`](modules/memory) | `mod-memory` | 记忆模块（旧 `dsh-horon` 的宿主半边；四页待 ME2 换掉占位页） |
 | [`libs/ui`](libs/ui) | `@dsh-harness/ui` | 设计系统共享件：cosyee 规范、三套设计 stone/mist/paper、`.ds-*` kit、令牌与陈列页生成物、当前设计读写，以及作者侧规范脚本 |
 | [`libs/kernel`](libs/kernel)、[`libs/dsh-api`](libs/dsh-api) | `@dsh-harness/kernel`、`@dsh-harness/dsh-api` | 共享内核（数据目录、原子写、鉴权闸、文案）与 DSH 接口类型/接口清单 |
@@ -81,7 +81,7 @@ dsh plugin --profile web add link:/absolute/path/to/dsh-plugins/packages/<包目
 
 > 不推荐从 git 源码装带构建步骤的包（`dsh-harness` 的 `lib/`、`dist/` 不进仓库，先 `nx run dsh-harness:build`）。
 
-> **凭证（`modules/credentials`）注意**：Vaultwarden 后端**默认关**——装配包里的常开行 `harness-credentials` 默认 `backend: local`，用 DSH 内置 `LocalCredentialProvider`（`$DSH_HOME/.credentials.yaml`）；只有配了 `serverUrl`/`account`/`password` 才切到 Vaultwarden（状态目录 `$DSH_HOME/state/credentials-vaultwarden/`）。这行占住 `credentials` 服务名，停用它就等于没有凭证 provider；`password` 明文写在 profile `cordis.patch.yml` 中且 `dsh --dump-config` 可见。详见[模块 README](modules/credentials/README.md)。
+> **凭证（`modules/credentials`）注意**：Vaultwarden 后端**默认关**——装配包里的常开行 `harness-credentials` 默认 `backend: local`，用 DSH 内置 `LocalCredentialProvider`（`$DSH_HOME/.credentials.yaml`）；只有把 `backend` 配成 `vaultwarden` **并**配齐 `serverUrl`/`account`/`password` 才切到 Vaultwarden（状态目录 `$DSH_HOME/state/credentials-vaultwarden/`）。这行占住 `credentials` 服务名，而 bundle 补丁（模块清单 `disableRows`）已经停用了内置 `credentials` 行，所以停用这一行/整个 bundle 就等于没有凭证 provider——回退请改 `backend: local`；`password` 明文写在 profile `cordis.patch.yml` 中且 `dsh --dump-config` 可见。详见[模块 README](modules/credentials/README.md)。
 
 ### 自更新（GitHub Releases，不走 npm）
 

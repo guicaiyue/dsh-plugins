@@ -29,23 +29,23 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 104,
+    "total": 98,
     "counts": {
       "service": 32,
-      "inject": 28,
+      "inject": 25,
       "event": 21,
-      "slot": 18,
-      "page": 5
+      "slot": 16,
+      "page": 4
     }
   },
   "names": {
-    "total": 44,
+    "total": 43,
     "counts": {
       "service": 16,
       "inject": 9,
       "event": 9,
       "slot": 5,
-      "page": 5
+      "page": 4
     }
   },
   "entries": [
@@ -262,12 +262,6 @@
     {
       "kind": "inject",
       "name": "connection",
-      "file": "packages/dsh-credentials-vaultwarden/lib/http.js",
-      "line": 324
-    },
-    {
-      "kind": "inject",
-      "name": "connection",
       "file": "packages/dsh-horon/index.js",
       "line": 1137
     },
@@ -282,12 +276,6 @@
       "name": "credentials",
       "file": "packages/dsh-horon/index.js",
       "line": 1204
-    },
-    {
-      "kind": "inject",
-      "name": "locale",
-      "file": "packages/dsh-credentials-vaultwarden/client/client.js",
-      "line": 1734
     },
     {
       "kind": "inject",
@@ -312,12 +300,6 @@
       "name": "skills",
       "file": "packages/dsh-horon/index.js",
       "line": 1008
-    },
-    {
-      "kind": "inject",
-      "name": "slots",
-      "file": "packages/dsh-credentials-vaultwarden/client/client.js",
-      "line": 1734
     },
     {
       "kind": "inject",
@@ -497,7 +479,7 @@
       "kind": "event",
       "name": "loader/volatile-update",
       "file": "modules/credentials/src/host/index.ts",
-      "line": 73
+      "line": 75
     },
     {
       "kind": "event",
@@ -534,18 +516,6 @@
       "name": "tools/pre-execute",
       "file": "packages/dsh-horon/harness.js",
       "line": 499
-    },
-    {
-      "kind": "slot",
-      "name": "cockpit.page",
-      "file": "packages/dsh-credentials-vaultwarden/client/client.js",
-      "line": 1747
-    },
-    {
-      "kind": "slot",
-      "name": "cockpit.page",
-      "file": "packages/dsh-credentials-vaultwarden/client/client.js",
-      "line": 1750
     },
     {
       "kind": "slot",
@@ -642,13 +612,6 @@
       "name": "sidebar.panellist",
       "file": "modules/shell/src/client/cockpit/install.ts",
       "line": 118
-    },
-    {
-      "kind": "page",
-      "name": "credentials-vaultwarden",
-      "file": "packages/dsh-credentials-vaultwarden/client/client.js",
-      "line": 1751,
-      "via": "PANEL_ID"
     },
     {
       "kind": "page",
