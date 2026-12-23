@@ -24,6 +24,7 @@ M1 已经立好骨架：工具链、共享内核 `libs/kernel`、类型入口 `l
 - 不许 `git push`、不许打标签、不许全局安装、不许改 `~/.dsh`、不许碰 `dsh-dev` 容器、不许访问 `127.0.0.1:13080` 和 `:3080`。
 - 要起 DSH 时用任务书指定的隔离目录与端口，脚本开头无条件 `export DSH_HOME=<隔离目录>` 并拒绝非隔离目录；你的 shell 继承了 `DSH_HOME=/home/xirizhi/.dsh`。
 - 共享件（`libs/kernel`、`libs/dsh-api`、`libs/ui`、`packages/dsh-harness` 的清单文件、`tools/**`）归对应工作包所有；需要它们改动时写进 `BLOCKED.md` 或按任务书授权做最小改动并单独提交。
+- `tools/baseline/**` 与 `tools/agent/**` 归主会话维护：新模块（`mod-<id>`）合入后由主会话把它加进 `tools/baseline/record.mjs` 的 `PACKAGES` 并重录基线，模块工作包不要改这两处。
 - 发现别处的 bug：写进 `BLOCKED.md`，不顺手改（除非任务书明确让你修）。
 
 ## 每个包的身子

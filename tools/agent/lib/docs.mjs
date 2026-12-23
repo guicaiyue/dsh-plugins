@@ -82,6 +82,11 @@ export function docsForFile(relativePath, project) {
     }
   }
 
+  // 仓库级 skill（仓库根 `skills/<名字>/SKILL.md`，不隶属任何 Nx 项目，例如 skills/harness）
+  for (const file of listFiles(['skills'], (candidate) => candidate.endsWith('/SKILL.md'))) {
+    push(skills, file, 'repo-skill')
+  }
+
   // 仓库级文档里点到这个文件的（docs/ 与根 README/AGENTS）
   const repoMarkdown = [
     ...listFiles(['docs'], (file) => file.endsWith('.md')),
