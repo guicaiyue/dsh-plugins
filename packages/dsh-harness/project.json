@@ -3,7 +3,10 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
   "sourceRoot": "packages/dsh-harness",
-  "tags": ["type:app", "stack:typescript"],
+  "tags": [
+    "type:app",
+    "stack:typescript"
+  ],
   "targets": {
     "manifest:write": {
       "executor": "nx:run-commands",
@@ -36,7 +39,9 @@
         "cwd": "{workspaceRoot}"
       },
       "cache": true,
-      "dependsOn": ["manifest:check"],
+      "dependsOn": [
+        "manifest:check"
+      ],
       "inputs": [
         "production",
         "{workspaceRoot}/modules/*/module.json",
@@ -44,7 +49,10 @@
         "{workspaceRoot}/tools/harness-manifest/**",
         "{workspaceRoot}/tsconfig.harness.json"
       ],
-      "outputs": ["{projectRoot}/lib", "{projectRoot}/dist"]
+      "outputs": [
+        "{projectRoot}/lib",
+        "{projectRoot}/dist"
+      ]
     },
     "typecheck": {
       "executor": "nx:run-commands",
@@ -69,7 +77,9 @@
         "cwd": "{workspaceRoot}"
       },
       "cache": true,
-      "dependsOn": ["build"],
+      "dependsOn": [
+        "build"
+      ],
       "inputs": [
         "default",
         "{workspaceRoot}/modules/*/src/**",
@@ -87,7 +97,8 @@
         "workspace-tools:dsh-compat",
         "workspace-tools:deps",
         "workspace-tools:mobile-runtime",
-        "workspace-tools:selftest"
+        "workspace-tools:selftest",
+        "dsh-api:verify"
       ],
       "cache": false
     }

@@ -34,6 +34,7 @@ M1 已经立好骨架：工具链、共享内核 `libs/kernel`、类型入口 `l
 - 模块只依赖 `libs/*`（`type:shared`）与 `@dsh-harness/*`，**不许** import 任何旧插件包（`no-restricted-imports` 会拦）。
 - 浏览器入口必须可重入（M0 V1）：顶层只留注册调用，初始化放进工厂并清理。
 - 每个模块默认开还是默认关，按旧插件的实际行为；凭证模块默认关（CR2）。
+- 每加一个模块/页面，要同步 `packages/dsh-harness/test/kernel.test.mjs` 里写死的模块集合与 `tools/harness-manifest/test/bundle.test.mjs` 里「每个块必须 `require("react")`」的断言（K6 检查指出这两处会因新增模块变红；改它们不算放宽，但要在 RESULT 里写清改了什么）。
 
 ## 规矩
 

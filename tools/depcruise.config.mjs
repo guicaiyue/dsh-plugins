@@ -107,6 +107,7 @@ export default {
       path:
         '(^|/)(node_modules|dist|build|coverage|\\.nx|\\.git)/' +
         '|^lib/' +
+        '|^packages/dsh-harness/(lib|dist)/' +
         '|^packages/dsh-archify-projects/lib/' +
         '|^apps/mobile/(android|ios)/',
     },

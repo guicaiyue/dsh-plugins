@@ -31,6 +31,9 @@ export default [
       // 只有真正的构建产物才排除：archify 的 lib/ 是 tsdown 产物（包内 .gitignore 已忽略）。
       // 其它包的 lib/ 是手写的宿主源码，必须进边界检查，不能再用 `**/lib/**` 一刀切。
       'packages/dsh-archify-projects/lib/**',
+      // 装配包的构建产物（K6：tsdown 写 lib/ 与 dist/；源码在 src/ 与 modules/，照扫）
+      'packages/dsh-harness/lib/**',
+      'packages/dsh-harness/dist/**',
       '**/coverage/**',
       '**/.nx/**',
       '**/.open-design/**',
