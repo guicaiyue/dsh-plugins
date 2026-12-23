@@ -5,9 +5,9 @@ import { useState } from 'react'
  *
  * 页面内容只是最小 HTML；用宿主提供的 React 的 useState 验证第二份 React 没有被打进产物。
  *
- * 不写行内尺寸/颜色字面量：`tools/design` 的设计门禁把 `modules/*/src/client/**`
- * 也纳入了扫描面（`no-inline-style-literal`）。这个占位页的留白与字号留给 M2 记忆
- * 模块重写时用 class + 设计阶梯变量实现；测试只依赖 `data-harness-page` /
+ * 不写行内尺寸/颜色字面量：`tools/design` 的设计门禁把各模块的 `src/client`
+ * 目录也纳入了扫描面（`no-inline-style-literal`）。这个占位页的留白与字号留给
+ * M2 记忆模块重写时用 class + 设计阶梯变量实现；测试只依赖 `data-harness-page` /
  * `data-harness-mark` / `data-harness-counter` 三个标记。
  */
 export function MemoryPage() {
