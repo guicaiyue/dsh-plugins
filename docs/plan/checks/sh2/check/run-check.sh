@@ -29,12 +29,12 @@ pass() { echo "PASS $*"; }
 fail() { echo "FAIL $*"; FAILURES=$((FAILURES + 1)); }
 section() { printf '\n===== %s =====\n' "$*"; }
 
+rm -rf "$TMP"
+mkdir -p "$TMP/logs" "$TMP/evidence" "$TMP/backup"
+exec > >(tee "$TMP/run-check.log") 2>&1
 echo "仓库（只读）：$REPO_SRC"
 echo "临时目录：$TMP"
 echo "DSH_HOME：$DSH_HOME"
-
-rm -rf "$TMP"
-mkdir -p "$TMP/logs" "$TMP/evidence" "$TMP/backup"
 
 # ── 0. 复制源到临时目录（node_modules 也复制，避免符号链接影响 React 解析） ─────────
 section "0. 准备临时副本"
