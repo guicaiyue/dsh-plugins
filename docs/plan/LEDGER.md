@@ -212,6 +212,7 @@ K11 的检查发现：`node --test` 对「全部 skip」和「0 测试」都返�
 ## 决策记录
 
 - **2026-12-24 01:25 用户拍板**：① **语言服务不装**进用户正用的 DSH（V4 的 `@deepseek-ai/dsh-lsp*` 不安装、不进本仓依赖）；② **包名就用 `dsh-harness`**（终定，M3/R1 的发版、市场条目、标签都按这个）。
+- **2026-12-24 01:35 用户拍板**：**不做市场条目发布，插件更新直接按 GitHub Release 新版本**。影响：M3/R1–R3 改成「打标签 → GitHub Release 挂 `dsh-harness-<version>.tgz` 与 `dsh-harness.tgz` → 更新器按 GitHub Releases 检查/安装」；`release.yml` 里的 npm 发布与 market-submit 步骤、`market` 条目与相关文档在 R1 一并删；旧包里的 `scripts/market-submit.sh`、`docs/market/README.md` 随旧包删除。**用户没有明说要停 npm 发布，这里按「只走 GitHub Release」理解，若还要发 npm 再加回**。
 
 - 2026-12-23：隔离验证环境用 `DSH_HOME=<临时目录>` 起第二个 DSH（实测可行），不新建容器。
 - 2026-12-23：每个验证包在开发之后加一道独立检查（另一个子代理，任务书 `briefs/M0-CHECK.md`），专门补开发没测的条件：打成 tarball 再装、压缩后再打、页面开着切换、连续多次冷启动等。
