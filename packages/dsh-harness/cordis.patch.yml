@@ -7,6 +7,9 @@
     - id: harness-archify
       name: dsh-harness/archify
       config: {}
+    - id: harness-context
+      name: dsh-harness/context
+      config: {}
     - id: harness-memory
       name: dsh-harness/memory
       config: {}

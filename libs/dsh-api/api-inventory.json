@@ -30,11 +30,11 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 123,
+    "total": 138,
     "counts": {
-      "service": 45,
-      "inject": 30,
-      "event": 13,
+      "service": 55,
+      "inject": 31,
+      "event": 17,
       "slot": 26,
       "page": 9
     }
@@ -73,6 +73,12 @@
       "name": "agentPresets",
       "file": "modules/archify/src/host/runner.ts",
       "line": 1208
+    },
+    {
+      "kind": "service",
+      "name": "agentPresets",
+      "file": "modules/context-domains/src/host/catalog.ts",
+      "line": 123
     },
     {
       "kind": "service",
@@ -121,6 +127,18 @@
       "name": "agents",
       "file": "modules/archify/src/host/runner.ts",
       "line": 1207
+    },
+    {
+      "kind": "service",
+      "name": "agents",
+      "file": "modules/context-domains/src/host/preset-hide.ts",
+      "line": 270
+    },
+    {
+      "kind": "service",
+      "name": "agents",
+      "file": "modules/context-domains/src/host/projects.ts",
+      "line": 42
     },
     {
       "kind": "service",
@@ -179,6 +197,12 @@
     {
       "kind": "service",
       "name": "connection",
+      "file": "modules/context-domains/src/host/http/router.ts",
+      "line": 33
+    },
+    {
+      "kind": "service",
+      "name": "connection",
       "file": "packages/dsh-archify-projects/src/host/http.ts",
       "line": 146
     },
@@ -197,6 +221,12 @@
     {
       "kind": "service",
       "name": "llm",
+      "file": "modules/context-domains/src/host/compaction.ts",
+      "line": 144
+    },
+    {
+      "kind": "service",
+      "name": "llm",
       "file": "packages/dsh-context-domains/lib/compaction.js",
       "line": 64
     },
@@ -211,6 +241,18 @@
       "name": "locale",
       "file": "modules/shell/src/client/leftpanel/mount.ts",
       "line": 77
+    },
+    {
+      "kind": "service",
+      "name": "pluginManager",
+      "file": "modules/context-domains/src/host/plugins.ts",
+      "line": 86
+    },
+    {
+      "kind": "service",
+      "name": "pluginManager",
+      "file": "modules/context-domains/src/host/plugins.ts",
+      "line": 106
     },
     {
       "kind": "service",
@@ -283,6 +325,24 @@
       "name": "sessionProjections",
       "file": "packages/dsh-archify-projects/src/host/runner.ts",
       "line": 1006
+    },
+    {
+      "kind": "service",
+      "name": "skills",
+      "file": "modules/context-domains/src/host/catalog.ts",
+      "line": 74
+    },
+    {
+      "kind": "service",
+      "name": "skills",
+      "file": "modules/context-domains/src/host/http/skills.ts",
+      "line": 59
+    },
+    {
+      "kind": "service",
+      "name": "skills",
+      "file": "modules/context-domains/src/host/preset-hide.ts",
+      "line": 200
     },
     {
       "kind": "service",
@@ -461,6 +521,12 @@
     {
       "kind": "inject",
       "name": "webServer",
+      "file": "modules/context-domains/src/host/index.ts",
+      "line": 24
+    },
+    {
+      "kind": "inject",
+      "name": "webServer",
       "file": "modules/memory/src/host/index.ts",
       "line": 10
     },
@@ -503,6 +569,18 @@
     {
       "kind": "event",
       "name": "agent/created",
+      "file": "modules/context-domains/src/host/projects.ts",
+      "line": 37
+    },
+    {
+      "kind": "event",
+      "name": "agent/created",
+      "file": "modules/context-domains/src/host/runtime.ts",
+      "line": 36
+    },
+    {
+      "kind": "event",
+      "name": "agent/created",
       "file": "packages/dsh-context-domains/lib/projects.js",
       "line": 32
     },
@@ -517,6 +595,18 @@
       "name": "agent/created",
       "file": "packages/dsh-horon/harness.js",
       "line": 441
+    },
+    {
+      "kind": "event",
+      "name": "agent/disposed",
+      "file": "modules/context-domains/src/host/projects.ts",
+      "line": 38
+    },
+    {
+      "kind": "event",
+      "name": "agent/disposed",
+      "file": "modules/context-domains/src/host/runtime.ts",
+      "line": 40
     },
     {
       "kind": "event",

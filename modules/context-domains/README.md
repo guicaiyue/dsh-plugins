@@ -1,0 +1,63 @@
+# modules/context-domains（环境调控 · 宿主侧）
+
+旧包 `packages/dsh-context-domains` 的**宿主半边**搬进这里的 M2 模块：skill 目录与级别、
+用户 skill 目录搬运、插件启停、预设级 skill 软隐藏、技能预设 / 会话预设、压缩阈值计数器。
+
+- 单一真源：`module.json`（字段见 `tools/harness-manifest/module.schema.json`）
+- 宿主行：`harness-context`（行名 `dsh-harness/context`，入口 `src/host/index.ts`）
+- 路由：一条 **prefix** 路由 `auth: 'required'`，前缀 `/context-domains/api`
+- 数据目录：`$DSH_HOME/context-domains/`（`state.json`、`disabled/<root>/<name>/`）——**不是**
+  内核给新模块的默认目录 `$DSH_HOME/dsh-harness/modules/<id>/`：旧数据在这里，冻结不改
+- 页面（驾驶舱「技能」+「技能预设」两个 key）在 CT2 加；CT1 期间 `pages` 为空
+- 测试：`test/*.test.mjs`（`node --test`，不起 DSH）；`test/_http-harness.mjs` 是共用夹具
+
+## 目录（按职责拆，单文件 ≤ 400 行）
+
+| 文件 | 职责 |
+| --- | --- |
+| `src/host/index.ts` | Loader 行形状（`name` / `inject` / `apply`），只转发到 runtime |
+| `src/host/runtime.ts` | 组装：store ↔ 压缩预算 ↔ 遮罩 ↔ HTTP；唯一知道所有部件的地方 |
+| `src/host/paths.ts` | `$DSH_HOME/context-domains` 下的路径（冻结） |
+| `src/host/store.ts` | 单文档 JSON 状态（v7 归一、原子写、串行 mutate、坏文件留证） |
+| `src/host/compaction.ts` | 压缩阈值接管：给每个 (provider, model) 造精确 policy |
+| `src/host/catalog.ts` | skill 目录与级别判定（user / plugin / preset / project） |
+| `src/host/skills.ts` | 用户级 skill 目录搬运（关=搬进 disabled、开=搬回） |
+| `src/host/plugins.ts` | 插件级 skill 分组、provider↔插件行匹配、`setPluginEnabled` |
+| `src/host/preset-hide.ts` | 软隐藏：agent scope 同名 `modelInvocable:false` stub |
+| `src/host/projects.ts` | 会话 → cwd（项目级 skill 按 cwd 读） |
+| `src/host/http/*.ts` | 路由表、鉴权闸、catalog 与各个 POST 处理器 |
+
+## 接口（冻结，一个字都不能改）
+
+| 端点 | 说明 |
+| --- | --- |
+| `GET /context-domains/api/catalog` | `skills`、`skillsByLevel`、`hiddenProject`、`hiddenPresetSkills`、`presetMask`、`compaction`、`discoverComplete` … |
+| `GET /context-domains/api/health` | 版本、状态文件、压缩预算状态 |
+| `POST /context-domains/api/compaction` | `{ tokens }`（单位 10 万）或 `{ budgetTokens }` |
+| `POST /context-domains/api/skills/toggle` | `{ root, name, enabled }`，目录搬进 / 搬出 disabled 目录 |
+| `POST /context-domains/api/plugins/toggle` | `{ provider, entryId, moduleName?, enabled }` |
+| `POST /context-domains/api/plugins/link` | `{ provider, entryId }`，provider↔插件行手工绑定 |
+| `POST /context-domains/api/preset-skills/toggle` | `{ name, enabled }`，预设级 skill 软隐藏 / 恢复 |
+| `GET /context-domains/api/presets` | `{ sessionId? }` → 技能预设列表；带 sessionId 附 `selected` |
+| `POST /context-domains/api/presets/save` | `{ id?, name, description?, keep: string[] }`（旧 `hidden` 兼容读作 `keep`） |
+| `POST /context-domains/api/presets/delete` | `{ id }` |
+| `POST /context-domains/api/session-preset` | `{ sessionId, presetId }` |
+| `POST /context-domains/api/skill/read` | `{ name, cwd? }` → skill 正文（file / provider / disabled） |
+
+响应一律 `{ ok: true, value }` / `{ ok: false, error: { code, message } }`；
+错误码：`bad-request`、`not-found`、`preset-not-found`、`skill-not-found`、`skill-unreadable`、
+`plugin-toggle-failed`、`plugin-toggle-overridden`、`internal`。
+
+## 怎么改
+
+```bash
+pnpm -s nx run dsh-harness:manifest:write           # 改 module.json 后重生成装配产物
+pnpm -s nx run mod-context-domains:verify           # 类型检查 + 本模块测试
+pnpm -s nx run dsh-harness:build                    # 清单 check → tsdown → 产物检查
+pnpm agent:verify                                   # 全仓门禁
+```
+
+## 依赖方向
+
+只依赖 node 内置、`@dsh-harness/kernel`（共享件）与模块自己；不 import 任何旧插件包、
+别的模块或应用。浏览器代码（CT2）放 `src/client/`，不碰宿主文件。

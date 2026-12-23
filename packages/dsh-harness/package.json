@@ -16,6 +16,7 @@
     ".": "./lib/index.js",
     "./client": "./dist/client.js",
     "./archify": "./lib/modules/archify/archify.js",
+    "./context": "./lib/modules/context-domains/context.js",
     "./memory": "./lib/modules/memory/memory.js",
     "./shell": "./lib/modules/shell/shell.js",
     "./leftpanel": "./lib/modules/shell/leftpanel.js",

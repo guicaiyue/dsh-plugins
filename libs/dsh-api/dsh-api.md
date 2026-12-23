@@ -9,7 +9,7 @@
 
 - 扫描根：`packages/`、`modules/`、`libs/`
 - 不存在的根（跳过）：无
-- 使用处总数：**123**（service 45 · inject 30 · event 13 · slot 26 · page 9）
+- 使用处总数：**138**（service 55 · inject 31 · event 17 · slot 26 · page 9）
 - 去重后名字数：**50**（service 16 · inject 11 · event 9 · slot 5 · page 9；按 kind 分别去重，同名跨 kind 各算一次）
 
 ## 判定规则
@@ -39,30 +39,30 @@
 
 ## service（`ctx.get('…')` / `serviceOf(ctx, '…')`）
 
-共 16 个名字、45 处使用：
+共 16 个名字、55 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
 | `agentDefaultModel` | `modules/archify/src/host/runner.ts:1237`<br>`packages/dsh-archify-projects/src/host/runner.ts:1237` |
-| `agentPresets` | `modules/archify/src/host/runner.ts:383`<br>`modules/archify/src/host/runner.ts:1208`<br>`packages/dsh-archify-projects/src/host/runner.ts:383`<br>`packages/dsh-archify-projects/src/host/runner.ts:1208`<br>`packages/dsh-context-domains/lib/catalog.js:57` |
-| `agents` | `modules/archify/src/host/index.ts:53`<br>`modules/archify/src/host/runner.ts:342`<br>`modules/archify/src/host/runner.ts:382`<br>`modules/archify/src/host/runner.ts:818`<br>`modules/archify/src/host/runner.ts:1207`<br>`packages/dsh-archify-projects/src/host/index.ts:45`<br>`packages/dsh-archify-projects/src/host/runner.ts:342`<br>`packages/dsh-archify-projects/src/host/runner.ts:382`<br>`packages/dsh-archify-projects/src/host/runner.ts:818`<br>`packages/dsh-archify-projects/src/host/runner.ts:1207`<br>`packages/dsh-context-domains/lib/preset-hide.js:204`<br>`packages/dsh-context-domains/lib/projects.js:35` |
+| `agentPresets` | `modules/archify/src/host/runner.ts:383`<br>`modules/archify/src/host/runner.ts:1208`<br>`modules/context-domains/src/host/catalog.ts:123`<br>`packages/dsh-archify-projects/src/host/runner.ts:383`<br>`packages/dsh-archify-projects/src/host/runner.ts:1208`<br>`packages/dsh-context-domains/lib/catalog.js:57` |
+| `agents` | `modules/archify/src/host/index.ts:53`<br>`modules/archify/src/host/runner.ts:342`<br>`modules/archify/src/host/runner.ts:382`<br>`modules/archify/src/host/runner.ts:818`<br>`modules/archify/src/host/runner.ts:1207`<br>`modules/context-domains/src/host/preset-hide.ts:270`<br>`modules/context-domains/src/host/projects.ts:42`<br>`packages/dsh-archify-projects/src/host/index.ts:45`<br>`packages/dsh-archify-projects/src/host/runner.ts:342`<br>`packages/dsh-archify-projects/src/host/runner.ts:382`<br>`packages/dsh-archify-projects/src/host/runner.ts:818`<br>`packages/dsh-archify-projects/src/host/runner.ts:1207`<br>`packages/dsh-context-domains/lib/preset-hide.js:204`<br>`packages/dsh-context-domains/lib/projects.js:35` |
 | `configEditor` | `packages/dsh-horon/index.js:259` |
-| `connection` | `modules/archify/src/host/http.ts:146`<br>`packages/dsh-archify-projects/src/host/http.ts:146` |
+| `connection` | `modules/archify/src/host/http.ts:146`<br>`modules/context-domains/src/host/http/router.ts:33`<br>`packages/dsh-archify-projects/src/host/http.ts:146` |
 | `credentials` | `packages/dsh-horon/index.js:1210` |
 | `layout` | `modules/shell/src/client/leftpanel/mount.ts:78` |
-| `llm` | `packages/dsh-context-domains/lib/compaction.js:64` |
+| `llm` | `modules/context-domains/src/host/compaction.ts:144`<br>`packages/dsh-context-domains/lib/compaction.js:64` |
 | `loader` | `packages/dsh-harness/src/kernel.ts:107` |
 | `locale` | `modules/shell/src/client/leftpanel/mount.ts:77` |
-| `pluginManager` | `packages/dsh-context-domains/lib/plugins.js:57`<br>`packages/dsh-context-domains/lib/plugins.js:71` |
+| `pluginManager` | `modules/context-domains/src/host/plugins.ts:86`<br>`modules/context-domains/src/host/plugins.ts:106`<br>`packages/dsh-context-domains/lib/plugins.js:57`<br>`packages/dsh-context-domains/lib/plugins.js:71` |
 | `sessionController` | `modules/archify/src/host/index.ts:53`<br>`modules/archify/src/host/models.ts:34`<br>`modules/archify/src/host/runner.ts:314`<br>`packages/dsh-archify-projects/src/host/index.ts:45`<br>`packages/dsh-archify-projects/src/host/models.ts:34`<br>`packages/dsh-archify-projects/src/host/runner.ts:314` |
 | `sessionProjections` | `modules/archify/src/host/runner.ts:979`<br>`modules/archify/src/host/runner.ts:1006`<br>`packages/dsh-archify-projects/src/host/runner.ts:979`<br>`packages/dsh-archify-projects/src/host/runner.ts:1006` |
-| `skills` | `packages/dsh-context-domains/lib/catalog.js:12`<br>`packages/dsh-context-domains/lib/http.js:481`<br>`packages/dsh-context-domains/lib/preset-hide.js:134` |
+| `skills` | `modules/context-domains/src/host/catalog.ts:74`<br>`modules/context-domains/src/host/http/skills.ts:59`<br>`modules/context-domains/src/host/preset-hide.ts:200`<br>`packages/dsh-context-domains/lib/catalog.js:12`<br>`packages/dsh-context-domains/lib/http.js:481`<br>`packages/dsh-context-domains/lib/preset-hide.js:134` |
 | `slots` | `modules/shell/src/client/leftpanel/mount.ts:76` |
 | `workspaceRegistry` | `modules/archify/src/host/workspace.ts:34`<br>`packages/dsh-archify-projects/src/host/workspace.ts:34` |
 
 ## inject（`ctx.inject([...])` 与插件 `inject` 声明）
 
-共 11 个名字、30 处使用：
+共 11 个名字、31 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
@@ -76,16 +76,16 @@
 | `slots` | `packages/dsh-archify-projects/src/client/entry.tsx:20`<br>`packages/dsh-context-domains/client.js:1786`<br>`packages/dsh-credentials-vaultwarden/client/client.js:1734`<br>`packages/dsh-horon/client.js:3109`<br>`packages/dsh-plugin-updater/client/client.js:672` |
 | `systemPrompt` | `packages/dsh-horon/harness.js:595` |
 | `tools` | `packages/dsh-horon/harness.js:594`<br>`packages/dsh-plugin-updater/index.js:63` |
-| `webServer` | `modules/archify/src/host/index.ts:30`<br>`modules/archify/src/host/index.ts:77`<br>`modules/memory/src/host/index.ts:10`<br>`modules/shell/src/host/index.ts:21`<br>`modules/shell/src/host/leftpanel.ts:17`<br>`packages/dsh-archify-projects/src/host/index.ts:62`<br>`packages/dsh-context-domains/index.js:15`<br>`packages/dsh-harness/src/index.ts:19`<br>`packages/dsh-horon/index.js:1137` |
+| `webServer` | `modules/archify/src/host/index.ts:30`<br>`modules/archify/src/host/index.ts:77`<br>`modules/context-domains/src/host/index.ts:24`<br>`modules/memory/src/host/index.ts:10`<br>`modules/shell/src/host/index.ts:21`<br>`modules/shell/src/host/leftpanel.ts:17`<br>`packages/dsh-archify-projects/src/host/index.ts:62`<br>`packages/dsh-context-domains/index.js:15`<br>`packages/dsh-harness/src/index.ts:19`<br>`packages/dsh-horon/index.js:1137` |
 
 ## event（`ctx.on('…')` / 注入子 ctx 的 `.on('…')`）
 
-共 9 个名字、13 处使用：
+共 9 个名字、17 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `agent/created` | `packages/dsh-context-domains/lib/projects.js:32`<br>`packages/dsh-context-domains/lib/runtime.js:23`<br>`packages/dsh-horon/harness.js:441` |
-| `agent/disposed` | `packages/dsh-context-domains/lib/projects.js:33`<br>`packages/dsh-context-domains/lib/runtime.js:27`<br>`packages/dsh-horon/harness.js:461` |
+| `agent/created` | `modules/context-domains/src/host/projects.ts:37`<br>`modules/context-domains/src/host/runtime.ts:36`<br>`packages/dsh-context-domains/lib/projects.js:32`<br>`packages/dsh-context-domains/lib/runtime.js:23`<br>`packages/dsh-horon/harness.js:441` |
+| `agent/disposed` | `modules/context-domains/src/host/projects.ts:38`<br>`modules/context-domains/src/host/runtime.ts:40`<br>`packages/dsh-context-domains/lib/projects.js:33`<br>`packages/dsh-context-domains/lib/runtime.js:27`<br>`packages/dsh-horon/harness.js:461` |
 | `agent/pre-step` | `packages/dsh-horon/harness.js:467` |
 | `agent/turn-stopping` | `packages/dsh-horon/harness.js:550` |
 | `connection/reset` | `packages/dsh-plugin-updater/client/client.js:698` |

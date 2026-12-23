@@ -461,7 +461,7 @@ test('关掉模块行：它的页面不被登记、块不被请求；其它模�
       .flatMap((id) => pagesOf(id))
       .map((page) => page.key)
       .sort(),
-    '只剩其它模块的页面',
+    '只剩其它模块的页面（与模块数无关：所有非 shell 模块的并集）',
   )
 
   // 渲染所有已登记的页：只会请求还登记着的块，shell 的块一个都不请求
@@ -575,8 +575,9 @@ test('双来源：同 key 冲突时插槽/旧插件优先；入口跳过该模�
 test('单页登记抛错不中断其余页面（每页各自 try/catch；故意让**第一个**页面抛错，后面还有页面）', async () => {
   // 抛错页必须是登记顺序里的前面那个（MODULES 顺序），否则「后面的页面照常登记」测不出来：
   // 检查方实测把 try/catch 去掉后，抛错页是最后一页时这条仍然绿。
-  const firstId = ALL_MODULES[0]
-  const laterId = ALL_MODULES.find((id) => id !== firstId)
+  const withPages = ALL_MODULES.filter((id) => pagesOf(id).length > 0)
+  const firstId = withPages[0]
+  const laterId = withPages[1]
   const firstPage = pagesOf(firstId)[0]
   const laterPage = pagesOf(laterId)[0]
   assert.ok(firstPage && laterPage, '至少两个模块各有一个页面')

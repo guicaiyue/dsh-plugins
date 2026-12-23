@@ -1,0 +1,43 @@
+== 基线（未变异）：模块测试应全绿
+baseline: exit=0 tests=94 pass=94 fail=0
+
+== M1 存储键：$DSH_HOME/context-domains 目录名
+   改 modules/context-domains/src/host/paths.ts: return path.join(dshHome(env), 'context-domains') → return path.join(dshHome(env), 'context-domainz')
+   red  : exit=1 tests=94 pass=86 fail=8
+          ✖ 入口可重入：apply 注册路由与 effect，运行时数据落在 $DSH_HOME/context-domains/
+          ✖ 数据目录冻结：state.json 在 $DSH_HOME/context-domains/ 下（不是内核给新模块的默认数据目录）
+          ✖ 冻结面：路由前缀 /context-domains/api 与数据目录 $DSH_HOME/context-domains 仍在源码里
+          ✖ GET /catalog：按级别列出非项目级 skill，带出插件组、预设、关闭记录与项目根
+          ✖ POST /skills/toggle：关闭搬进 disabled 目录并记账，开启搬回并清记录
+          ✖ POST /skill/read：磁盘文件、项目级（带 cwd）、已关闭 skill、插件虚拟 skill
+          ✖ 关闭搬到 disabled 目录，开启搬回原处
+          ✖ state.json 位置跟 $DSH_HOME 走，空值回落到 ~/.dsh
+   green: exit=0 tests=94 pass=94 fail=0
+   PASS 反向验证：变异后红（命中 3 条预期用例），还原后绿，工作树干净=true
+
+== M2 响应字段：/health 的 plugin
+   改 modules/context-domains/src/host/http/catalog.ts: plugin: 'context-domains', → plugin: 'ctx-short',
+   red  : exit=1 tests=94 pass=91 fail=3
+          ✖ 鉴权：没有 peer 一律 401（fail-closed），有 peer 才拿到 JSON 响应
+          ✖ DSH 0.3：没有 requestRejection、有 peer，请求放行
+          ✖ GET /health：版本、状态文件与压缩状态
+   green: exit=0 tests=94 pass=94 fail=0
+   PASS 反向验证：变异后红（命中 1 条预期用例），还原后绿，工作树干净=true
+
+== M3 鉴权级别：路由 auth required → anonymous
+   改 modules/context-domains/src/host/http/router.ts: auth: 'required', handler: dispatch → auth: 'anonymous', handler: dispatch
+   red  : exit=1 tests=94 pass=88 fail=6
+          ✖ 路由冻结面：prefix /context-domains/api，鉴权级别 required，整棵子树在认证栅栏里
+          ✖ 鉴权：没有 peer 一律 401（fail-closed），有 peer 才拿到 JSON 响应
+          ✖ 入口可重入：apply 注册路由与 effect，运行时数据落在 $DSH_HOME/context-domains/
+          ✖ DSH 0.3：没有 requestRejection、没有 peer，fail-closed 401
+          ✖ DSH 0.2：requestRejection 返回状态码，拒绝请求
+          ✖ requestRejection 抛错时 fail-closed 503
+   green: exit=0 tests=94 pass=94 fail=0
+   PASS 反向验证：变异后红（命中 2 条预期用例），还原后绿，工作树干净=true
+
+== 汇总
+   PASS M1: 红=8 失败（命中 3 条）/ 绿=0 失败
+   PASS M2: 红=3 失败（命中 1 条）/ 绿=0 失败
+   PASS M3: 红=6 失败（命中 2 条）/ 绿=0 失败
+反向验证全部通过（红 → 绿）
