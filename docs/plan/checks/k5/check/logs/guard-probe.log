@@ -1,0 +1,51 @@
+===== 门禁：预期要红的三种写法 =====
+setglobal                    expect=red   exit=1  OK
+    check-no-global-tracer: 失败——发现 1 处「注册全局 tracer」的写法
+    （V5 实测：两份 @opentelemetry/api 副本共享同一个全局注册表，注册一次两边都看得见）
+      bad.ts:3  setGlobalTracerProvider
+        注册全局 tracer provider（会让 DSH 自带那份也看见）
+        trace.setGlobalTracerProvider(p)
+provider-register            expect=red   exit=1  OK
+    check-no-global-tracer: 失败——发现 1 处「注册全局 tracer」的写法
+    （V5 实测：两份 @opentelemetry/api 副本共享同一个全局注册表，注册一次两边都看得见）
+      bad.ts:2  provider.register(
+        SDK 的 provider.register() 等价于注册全局
+        provider.register()
+register-global              expect=red   exit=1  OK
+    check-no-global-tracer: 失败——发现 1 处「注册全局 tracer」的写法
+    （V5 实测：两份 @opentelemetry/api 副本共享同一个全局注册表，注册一次两边都看得见）
+      bad.ts:2  registerGlobal(
+        OTel 内部 registerGlobal() 会写全局注册表
+        registerGlobal('trace', p)
+mjs-register-global          expect=red   exit=1  OK
+    check-no-global-tracer: 失败——发现 1 处「注册全局 tracer」的写法
+    （V5 实测：两份 @opentelemetry/api 副本共享同一个全局注册表，注册一次两边都看得见）
+      bad.mjs:1  registerGlobal(
+        OTel 内部 registerGlobal() 会写全局注册表
+        registerGlobal('trace', p)
+
+===== 门禁：注释里提到禁词（应仍绿）=====
+comment-only                 expect=green exit=0  OK
+    check-no-global-tracer: OK（扫了 1 个源文件，0 处禁词：不注册全局 tracer）
+
+===== 门禁：等价但抓不到的写法（漏检 = 绿）=====
+alias-provider-register      expect=green exit=0  OK
+    check-no-global-tracer: OK（扫了 1 个源文件，0 处禁词：不注册全局 tracer）
+multiline-provider-register  expect=green exit=0  OK
+    check-no-global-tracer: OK（扫了 1 个源文件，0 处禁词：不注册全局 tracer）
+diag-setlogger               expect=green exit=0  OK
+    check-no-global-tracer: OK（扫了 1 个源文件，0 处禁词：不注册全局 tracer）
+global-context-manager       expect=green exit=0  OK
+    check-no-global-tracer: OK（扫了 1 个源文件，0 处禁词：不注册全局 tracer）
+string-literal               expect=red   exit=1  OK
+    check-no-global-tracer: 失败——发现 1 处「注册全局 tracer」的写法
+    （V5 实测：两份 @opentelemetry/api 副本共享同一个全局注册表，注册一次两边都看得见）
+      bad.ts:1  setGlobalTracerProvider
+        注册全局 tracer provider（会让 DSH 自带那份也看见）
+        export const msg = 'setGlobalTracerProvider'
+
+===== 本仓库默认扫描 =====
+check-no-global-tracer: OK（扫了 1525 个源文件，0 处禁词：不注册全局 tracer）
+exit=0
+===== 用法错误 =====
+--root 不存在 exit=2

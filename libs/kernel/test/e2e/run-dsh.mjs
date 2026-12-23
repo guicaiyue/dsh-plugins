@@ -30,16 +30,25 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const WORKTREE_ROOT = path.resolve(HERE, '../../../..')
 const PLUGIN_DIR = path.join(HERE, 'plugin')
 
-const ISO_ROOT = '/home/xirizhi/work/tmp/2026-12-23/iso-k5'
+// 三个都可以用环境变量覆盖（独立检查 F7）：CI 上没有本机 DSH，所以这个门禁只能手动跑。
+//   K5_DSH_BIN       本机 DSH 的 bin.js
+//   K5_E2E_PORT      监听端口（默认 13188，K5 任务书指定的那个）
+//   K5_E2E_ISO_ROOT  隔离根目录（DSH_HOME=<root>/home，HOME=<root>/home-user，日志在 <root>/out）
+const ISO_ROOT = process.env.K5_E2E_ISO_ROOT ?? '/home/xirizhi/work/tmp/2026-12-23/iso-k5'
 const ISO_DSH_HOME = path.join(ISO_ROOT, 'home')
 const ISO_USER_HOME = path.join(ISO_ROOT, 'home-user')
 const ISO_OUT = path.join(ISO_ROOT, 'out')
 const SPANS_FILE = path.join(ISO_DSH_HOME, 'dsh-harness', 'spans.jsonl')
 
-const DSH_BIN = '/home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js'
+const DSH_BIN =
+  process.env.K5_DSH_BIN ?? '/home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js'
 const HOST = '127.0.0.1'
-const PORT = 13188
+const PORT = Number(process.env.K5_E2E_PORT ?? 13188)
 const PROFILE = 'web'
+if (!Number.isInteger(PORT) || PORT <= 0 || PORT > 65535) {
+  process.stderr.write(`拒绝运行：K5_E2E_PORT=[${String(process.env.K5_E2E_PORT)}] 不是合法端口\n`)
+  process.exit(3)
+}
 const BASE = `http://${HOST}:${PORT}`
 
 const KEEP = process.argv.includes('--keep')
@@ -346,7 +355,17 @@ async function main() {
     const cookie = await login(state.tokenUrl)
     say(`  登录：拿到 cookie（${cookie.split(';').length} 项）`)
 
-    rule('1. 诊断入口：匿名可读（浏览器），埋点路由仍在 owner 闸后')
+    rule('1. 诊断入口：匿名可读但只报「有没有问题」，内容只给 owner 侧（F3）')
+    const noCookiePing = await api('/api/k5/ping')
+    await check('1b', '埋点路由不带 cookie 是 401（connection 通道本来就在 owner 闸后）', () => {
+      expect(noCookiePing.status === 401, `状态码 ${String(noCookiePing.status)}`)
+      return '401'
+    })
+
+    // 先制造一条带秘密串的 span（工具属性 `harness.tool.args` 里有 K5_SECRET），再看匿名口会不会带出去。
+    const secret = process.env.K5_SECRET ?? 'TOPSECRET-K5-9f3a'
+    const secretResponse = await api('/api/k5/secret', { cookie })
+    await api('/api/k5/mode', { cookie })
     const anonymous = await api('/api/harness/diagnostics')
     await check('1a', '不带 cookie 也能读到诊断入口（auth: anonymous，浏览器可读）', () => {
       expect(anonymous.status === 200, `状态码 ${String(anonymous.status)}，body=${anonymous.text.slice(0, 200)}`)
@@ -354,12 +373,35 @@ async function main() {
       const value = anonymous.body?.value
       expect(value?.tracing?.fileLabel === 'spans.jsonl', `tracing.fileLabel=${String(value?.tracing?.fileLabel)}`)
       expect(anonymous.text.includes(ISO_ROOT) === false, '匿名响应里出现了隔离目录的绝对路径')
-      return `200 · ok=${String(value?.ok)} · tracing.fileLabel=${String(value?.tracing?.fileLabel)} · 不含绝对路径`
+      expect(value?.spans?.lines >= 1, `spans.lines=${String(value?.spans?.lines)}`)
+      expect(value?.selfChecks?.modules?.some((module) => module.id === 'kernel' && module.ok === true), '匿名摘要里没有 kernel 模块或它不是 ok')
+      return `200 · ok=${String(value?.ok)} · fileLabel=${String(value?.tracing?.fileLabel)} · spans.lines=${String(value?.spans?.lines)} · 不含绝对路径`
     })
-    const noCookiePing = await api('/api/k5/ping')
-    await check('1b', '埋点路由不带 cookie 是 401（connection 通道本来就在 owner 闸后）', () => {
-      expect(noCookiePing.status === 401, `状态码 ${String(noCookiePing.status)}`)
-      return '401'
+    await check('1c', '匿名诊断不带 span 内容与 selfCheck detail：秘密串一个字都没出去（F3）', () => {
+      expect(secretResponse.status === 200, `秘密路由状态码 ${String(secretResponse.status)}`)
+      expect(anonymous.text.includes(secret) === false, `匿名响应里出现了秘密串 ${secret}`)
+      const value = anonymous.body?.value
+      expect(
+        !('spans' in (value?.spans ?? {})),
+        `匿名摘要里居然有 spans 记录数组；spans 键=${JSON.stringify(Object.keys(value?.spans ?? {}))}`,
+      )
+      expect(
+        !(value?.selfChecks?.modules ?? []).some((module) => 'items' in module || 'detail' in module),
+        '匿名摘要里居然有 selfCheck items/detail',
+      )
+      expect(String(value?.selfChecks?.modules?.[0]?.itemCount ?? '').length > 0, '匿名摘要连 itemCount 都没有')
+      return `匿名 body ${String(anonymous.text.length)} 字节，不含 ${secret}，没有 spans 记录 / detail`
+    })
+    const fullDiagnostics = await api('/api/k5/diagnostics-full', { cookie })
+    await check('1d', 'owner 侧完整诊断（工具同款）拿得到 selfCheck detail、span 记录与绝对路径（F3 的另一半）', () => {
+      expect(fullDiagnostics.status === 200, `状态码 ${String(fullDiagnostics.status)}`)
+      const value = fullDiagnostics.body?.value
+      expect(Array.isArray(value?.spans?.spans), '完整诊断里没有 span 记录数组')
+      expect(fullDiagnostics.text.includes(secret), '完整诊断里反而看不到秘密串（对照失败）')
+      expect(typeof value?.tracing?.absoluteFile === 'string', 'owner 侧应当带绝对路径')
+      const kernelModule = (value?.selfChecks?.modules ?? []).find((module) => module.id === 'kernel')
+      expect((kernelModule?.items ?? []).length > 0, '完整诊断里 kernel 自检没有条目')
+      return `spans.spans ${String(value?.spans?.spans?.length)} 条 · absoluteFile=${String(value?.tracing?.absoluteFile)} · 含秘密串（owner 侧）`
     })
 
     rule('2. 路由埋点：3 次请求 → 文件里 3 条 span')
@@ -451,16 +493,27 @@ async function main() {
       return `exporterKind=file · dropped=0 · exportErrors=0 · file=${SPANS_FILE}`
     })
 
-    rule('6. 自检：诊断入口里 kernel 模块的自检全绿')
-    const diagnostics = await api('/api/harness/diagnostics', { cookie })
-    await check('6a', '诊断快照 ok=true，kernel 自检里有 tracer-not-global 且通过', () => {
-      const value = diagnostics.body?.value
-      expect(value?.ok === true, `value.ok=${String(value?.ok)}；failures=${JSON.stringify(value?.selfChecks?.failures)}`)
+    rule('6. 自检：匿名摘要说「全绿」，owner 侧完整诊断里能看到每一条')
+    const anonymousNow = await api('/api/harness/diagnostics')
+    const fullNow = await api('/api/k5/diagnostics-full', { cookie })
+    await check('6a', '匿名摘要：ok=true，kernel / k5-e2e 两个模块都 ok，且只给条目数', () => {
+      const value = anonymousNow.body?.value
+      expect(value?.ok === true, `value.ok=${String(value?.ok)}；failureCount=${String(value?.selfChecks?.failureCount)}`)
+      const modules = value?.selfChecks?.modules ?? []
+      expect(modules.map((module) => module.id).sort().join(',') === 'k5-e2e,kernel', `modules=${JSON.stringify(modules.map((m) => m.id))}`)
+      expect(modules.every((module) => module.ok === true), `有模块不 ok：${JSON.stringify(modules)}`)
+      expect(modules.every((module) => module.itemCount > 0), '有模块一条自检都没跑')
+      return `ok=true · modules=${modules.map((module) => `${module.id}(${module.itemCount})`).join(',')}`
+    })
+    await check('6b', 'owner 侧完整诊断：kernel 的 tracer-not-global 通过（内容只在 owner 侧）', () => {
+      const value = fullNow.body?.value
       const kernelModule = (value?.selfChecks?.modules ?? []).find((module) => module.id === 'kernel')
-      expect(kernelModule !== undefined, '自检里没有 kernel 模块')
+      expect(kernelModule !== undefined, '完整诊断里没有 kernel 模块')
       const notGlobal = (kernelModule.items ?? []).find((entry) => entry.name === 'tracer-not-global')
       expect(notGlobal?.ok === true, `tracer-not-global=${JSON.stringify(notGlobal)}`)
-      return `ok=true · modules=${(value?.selfChecks?.modules ?? []).map((module) => module.id).join(',')} · spans.lines=${String(value?.spans?.lines)}`
+      const names = (kernelModule.items ?? []).map((entry) => entry.name)
+      expect(names.includes('tracer-no-write-failures'), `自检里没有 tracer-no-write-failures：${JSON.stringify(names)}`)
+      return `items=${names.length} · tracer-not-global ok · 含 tracer-no-write-failures`
     })
 
     rule('7. 没有对外网络连接（采样与请求重叠）')

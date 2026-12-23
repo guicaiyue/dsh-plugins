@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { spawnSync } from 'node:child_process'
 import {
   createSelfCheckRegistry,
   failItem,
@@ -123,6 +124,22 @@ void test('createSelfCheckRegistry：同一 id 重复登记会覆盖，且旧注
   assert.equal(report.modules[0]?.items[0]?.name, 'v2')
   assert.equal(report.ok, true)
   assert.ok(Date.now() - start < 1000)
+})
+
+void test('自检超时在纯脚本里也能拿到结果（不靠别的 handle 拖住事件循环，F10）', () => {
+  const moduleUrl = new URL('../src/self-check.ts', import.meta.url).href
+  const script = [
+    `import { createSelfCheckRegistry } from ${JSON.stringify(moduleUrl)}`,
+    `const registry = createSelfCheckRegistry([{ id: 'hang', check: () => new Promise(() => {}) }])`,
+    `const report = await registry.run({ timeoutMillis: 50 })`,
+    `process.stdout.write(JSON.stringify({ ok: report.modules[0].ok, error: report.modules[0].error }))`,
+  ].join('\n')
+  const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8', timeout: 20_000 })
+  assert.equal(result.error, undefined)
+  assert.equal(result.status, 0, `子进程退出码 ${String(result.status)}（13 = 超时定时器被 unref 掉、事件循环空转退出）：\n${result.stderr}`)
+  const parsed = JSON.parse(result.stdout) as { ok: boolean; error: string }
+  assert.equal(parsed.ok, false)
+  assert.match(parsed.error, /超过 50ms 没有返回/u)
 })
 
 void test('createSelfCheckRegistry：非法登记当场报错，不静默接受', () => {

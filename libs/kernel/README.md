@@ -196,16 +196,34 @@ await shutdownTracing()
 ```
 
 - 默认落盘 `$DSH_HOME/dsh-harness/spans.jsonl`（`resolvePackageDataDir()`）。
-- **不注册全局**：不调 `setGlobalTracerProvider` / `provider.register()` / `registerGlobal`。
+- **不注册全局**：不调 `setGlobalTracerProvider` / `provider.register()` / `registerGlobal` /
+  `context.setGlobalContextManager` / `context.setGlobalPropagator` / `diag.setLogger`。
   V5 实测两份 `@opentelemetry/api` 副本共享 `globalThis[Symbol.for('opentelemetry.js.api.1')]`，
-  注册一次两边都看得见。门禁：`scripts/check-no-global-tracer.mjs`（`kernel:verify` 里跑）。
+  注册一次两边都看得见。门禁：`scripts/check-no-global-tracer.mjs`（`kernel:verify` 里跑）——
+  **TypeScript AST 规则**，不是逐行字面匹配：别名 `p.register()`、跨行 `provider\n.register(`、
+  方括号 `provider['register']()`、`diag.setLogger(...)`（内部就是 `registerGlobal('diag', …)`）、
+  `context.setGlobalContextManager(...)` 都抓；注释与字符串里提到禁词**不报**。
+  它抓的是「调用点形状」，跨文件类型别名 / `provider[name]()` 这种动态属性访问抓不到（靠 review）。
+  `.register(` 只在**接收者像 provider** 时报（`provider` / `tracerProvider` / `this.provider` /
+  本文件里由 `new …Provider(...)` 赋值的别名）——仓库里 `.register(` 的合法用法很多
+  （`ctx.webServer.register`、`slots.register`、`conn.fetch.register`…），不能一刀切。
 - **容器级单例 + 租约**：`getTracerService()` 同一文件只有一个 provider；多行共用请用
   `acquireTracer()`，`release()` 引用计数到 0 才关（V5 检查侧探测戊+：一行自己的 cleanup
   调 `provider.shutdown()` 会让别的行 span **静默消失**）。
+  关闭时**会把单例从表里删掉**：全部租约释放之后再 `acquireTracer()` 拿到的是**新** provider
+  （否则会拿到已关闭实例，span 只记 `droppedAfterShutdown`、一条都不落盘——独立检查 F1）。
+- **关闭有闸**：`shutdownTracing()` / `service.shutdown()` 在有活跃租约时**拒绝关闭**并返回
+  `false` + 发 `shutdown-refused` 告警，provider 一动不动（独立检查 F4 之前这里是「注释约定」，
+  任意一行调一下就关掉共享 provider）。只有租约全释放（或从没被租用）才真的关。
 - **队列满不静默丢**：用自建的 `BoundedSpanProcessor`（不是 SDK 的 `BatchSpanProcessor`，
   它队列顶满只调 `diag.warn`，而 diag 默认 no-op；`diag.setLogger` 自己又会写全局注册表）。
   丢一条就 `droppedSpans + 1`，并往告警通道写一行（默认 stderr，可用 `onWarning` 替换）；
   关掉之后还来的 span 记 `droppedAfterShutdown` 并告警。
+- **写盘失败也不静默**：`RotatingFileWriter.appendLine` 不再吞异常，导出器把「有行没写出去」
+  算成**导出失败**（`exportErrors`/`failedLines` + `export-failed` 告警，`exportedSpans` 不加）——
+  独立检查 F2 之前是「`exportedSpans` 照常 +1、`exportErrors` 与告警都是 0」。
+- **`fileName` 只许单个安全路径段**：`..` / `.` / 绝对路径 / 斜杠 / 控制字符 / 首尾空白一律
+  `TypeError`（独立检查 F11 之前 `fileName: '..'` 会把 span 写到 `$DSH_HOME` 的父目录）。
 - 包装语义：路由 span 记 `http.route` / `http.request.method` /
   `http.response.status_code`（≥500 记 ERROR）、`harness.module`；工具 span 记
   `harness.tool.name` / `harness.tool.ok` / `harness.tool.error`。抛错一律
@@ -223,11 +241,11 @@ await shutdownTracing()
 | `scheduledDelayMillis` | 1000 | 定时导出间隔 |
 | `exportTimeoutMillis` | 5000 | 单批导出超时 |
 | `onWarning` | 写 stderr | 告警通道 |
-| `exporter` | 内置文件导出器 | **只给测试/验证用**：换掉内置导出器（例如造一个「导出很慢」的导出器来验证队列满的行为） |
+| `exporter` | 内置文件导出器 | **只给测试/验证用**：换掉内置导出器（例如造一个「导出很慢」的导出器来验证队列满的行为）；给了它就不再构造 `FileSpanExporter`，也不碰数据目录 |
 
 `service.stats()` 给出：`exportedSpans / droppedSpans / droppedAfterShutdown / exportErrors /
-pendingSpans / rotations / bytes / maxFileBytes / maxRotatedFiles / globalProvider /
-globalSpanRecording / warnings`——诊断与自检都读它。`exportedSpans` 由处理器自己数
+failedLines / pendingSpans / rotations / bytes / maxFileBytes / maxRotatedFiles / globalProvider /
+globalSpanRecording / warnings / refs / refusedShutdowns`——诊断与自检都读它。`exportedSpans` 由处理器自己数
 （`exportedSpans + droppedSpans + pendingSpans` 等于进来的 span 数），不依赖导出器的内部计数器。
 
 ### 9. 自检与诊断（`self-check.ts` + `diagnostics.ts`）
@@ -249,12 +267,20 @@ const report = await registry.run()                              // { ok, genera
   `tracer-not-global`、`tracer-not-closed`、`tracer-no-dropped-spans`、
   `tracer-no-dropped-after-shutdown`、`tracer-no-export-errors`、`tracer-queue-headroom`、
   `tracer-file-bounded`、`tracer-file-exporter-only`。
-- **诊断入口**（kernel 汇总）：`createDiagnosticsRoute({ selfChecks, tracing })` →
+- **匿名诊断入口**（kernel 汇总）：`createDiagnosticsRoute({ selfChecks, tracing })` →
   `GET /api/harness/diagnostics`，`auth: 'anonymous'`（浏览器可读，与模块列表路由同理），
-  返回 `{ ok: true, value: DiagnosticsSnapshot }`；快照里**只有计数与文件名，没有绝对路径**。
+  返回 `{ ok: true, value: AnonymousDiagnosticsSummary }`——**只给计数、文件名与每模块
+  `{ id, name, ok, itemCount, hasError }`**（`toAnonymousSummary()` 裁出来的）。
+  **不给** selfCheck 的 `detail` 原文、**不给** span 记录（attributes / status.message /
+  exception 文本）、不给告警原文、不给路由名、不给绝对路径。理由：匿名口不带凭据就能读，
+  而 span 属性与 detail 里可能是用户输入（工具参数、异常文本）——独立检查 F3 之前这里
+  返回的是完整快照（最后 20 条 span + detail 原文），和文档写的「只有计数与文件名」不符。
+  **匿名口只报「有没有问题」，不报「内容是什么」。**
 - **给模型的诊断工具**：`createDiagnosticsTool({ selfChecks, tracing })` →
   `{ name: 'harness_diagnostics', description, parameters, execute }`（宿主用
-  `ctx.tool(...)` 之类注册）；与匿名路由的差别只有一条——这里给 `absoluteFile`。
+  `ctx.tool(...)` 之类注册）；拿到的是**完整快照**：selfCheck 条目与 detail、最后 N 条 span
+  （含 attributes）、告警原文、`absoluteFile`。`spanTail` 负数按 0 处理（schema 写了 minimum 0，
+  运行时也兜住）。
 - `readSpanTail(file, maxLines)` 读 span 文件尾部，给出 `lines / malformed / spans / routes /
   statusCodes / lastError`，诊断与 e2e 都用它。
 
@@ -282,9 +308,17 @@ pnpm -s nx run workspace-tools:dsh-compat
 pnpm -s nx run workspace-tools:deps
 ```
 
-`kernel:e2e` 需要本机 DSH（`/home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js`）
-与端口 13188；隔离目录 `/home/xirizhi/work/tmp/2026-12-23/iso-k5/`。脚本自己无条件把
-`DSH_HOME` 钉到隔离目录、端口被占就拒绝运行、结束前杀进程并核对端口已释放。
+**`kernel:e2e` 是手动门禁，不在 `verify` / 根 `verify` / `agent:verify` 里**（独立检查 F7）：
+它要真起一个 DSH 进程，需要本机 DSH 安装（`/home/xirizhi/work/upstream/dsh/…/dsh/lib/bin.js`）
+与一个监听端口，CI 上没有这两样。所以验收 2（真起 DSH）的那 23 条断言只能手动跑——
+**改到 `tracing.ts` / `span-file.ts` / `diagnostics.ts` 的埋点与诊断路径时请手动跑一次**
+`pnpm -s nx run kernel:e2e`（约 20 秒），别只跑 `kernel:verify`。
+
+三个东西都可以用环境变量覆盖（默认值就是上面那个）：
+`K5_DSH_BIN`（DSH 的 `bin.js`）、`K5_E2E_PORT`（默认 `13188`）、
+`K5_E2E_ISO_ROOT`（默认 `/home/xirizhi/work/tmp/2026-12-23/iso-k5`）。
+脚本自己无条件把 `DSH_HOME` 钉到 `<ISO_ROOT>/home`（并让子进程回报它实际拿到的值）、
+端口被占就拒绝运行（exit 3）、结束前杀进程并核对端口已释放。
 
 ### 依赖为什么钉死 `@opentelemetry/api@1.9.1`
 

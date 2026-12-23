@@ -15,9 +15,9 @@
 | 5 | `libs/kernel/src/self-check.ts`：`selfCheck()` 形状、注册表（超时/抛错 fail-soft、空自检不算过） | 完成 |
 | 6 | `libs/kernel/src/diagnostics.ts`：`readSpanTail` + `createTracingSelfCheck`（9 条）+ 匿名诊断路由 + `harness_diagnostics` 工具 | 完成 |
 | 7 | 三个入口（`index.ts` / `host.ts` / `browser.ts`）导出；`libs/kernel/package.json` 加 `@opentelemetry/api@1.9.1` + `@opentelemetry/sdk-trace@2.11.0`；`pnpm install` 更新锁文件 | 完成 |
-| 8 | 单测：`test/span-file.test.ts`(9) / `tracing.test.ts`(12) / `self-check.test.ts`(9) / `diagnostics.test.ts`(7) / `no-global-tracer.test.ts`(5) → kernel 测试 51 → **93** | 完成 |
-| 9 | CI 门禁 `libs/kernel/scripts/check-no-global-tracer.mjs`（禁 `setGlobalTracerProvider` / `provider.register(` / `registerGlobal`；注释行不算；自带好/坏样例），挂进 `kernel:verify`，另开 `kernel:guard` target | 完成 |
-| 10 | 端到端：`libs/kernel/test/e2e/plugin/`（最小 DSH 插件，直接 import 工作树内核 `.ts`）+ `run-dsh.mjs`（隔离 `DSH_HOME`、端口 13188、20 条断言）→ `kernel:e2e` target | 完成（20/20） |
+| 8 | 单测：`test/span-file.test.ts`(9) / `tracing.test.ts`(13) / `self-check.test.ts`(9) / `diagnostics.test.ts`(7) / `no-global-tracer.test.ts`(5) → kernel 测试 51 → **94** | 完成 |
+| 9 | CI 门禁 `libs/kernel/scripts/check-no-global-tracer.mjs`（禁 `setGlobalTracerProvider` / `provider.register(` / `registerGlobal`；自带好/坏样例），挂进 `kernel:verify`，另开 `kernel:guard` target。**第二轮改成 TypeScript AST 规则**（见下） | 完成 |
+| 10 | 端到端：`libs/kernel/test/e2e/plugin/`（最小 DSH 插件，直接 import 工作树内核 `.ts`）+ `run-dsh.mjs`（隔离 `DSH_HOME`、端口 13188）→ `kernel:e2e` target。**第二轮补到 23 条断言**（含 F3 的匿名/owner 对照） | 完成（23/23） |
 | 11 | 反向验证：去掉 `wrapFetchRoute` 的 `span.end()` → `kernel:verify` 红（93 条里 5 条失败、退出码 1）；还原 → 绿 | 完成 |
 | 12 | 基线回归：八包 verify / selftest / dsh-compat / deps / agent:verify | 完成 |
 | 13 | 工作记录 + 提交 | 完成 |
@@ -41,3 +41,35 @@
 6. **匿名诊断路由泄漏绝对路径**：第一版 fixture 的 `selfCheck` detail 里写了 `span 文件 <绝对路径>`，
    被 `[1a]` 抓出来（匿名路由原样带出去）。内核侧没问题，但这条提醒要写进 README：
    **自检 detail 不要写绝对路径**。
+
+## 第二轮：独立检查退回后的返修（F1–F7）
+
+合并 `refactor/harness`（含 K4 返修与基线 1014）之后，按 `docs/plan/checks/k5/CHECK.md` 的问题清单逐条修：
+
+| 编号 | 改了什么 | 状态 |
+| --- | --- | --- |
+| F1 | `release()` 释放到 0 时**先从单例表删除**再关；`service.shutdown()` 关闭时也清表；`getTracerService()` 发现实例已 `closed` 就重建（三道保险）。补测试：acquire→release→acquire→写 span 必须落盘 | 修完 |
+| F4 | `shutdownTracing()` / `service.shutdown()` 加闸：有活跃租约时返回 `false` + `shutdown-refused` 告警、provider 一动不动；`TracerService.shutdown()` 返回值改成 `Promise<boolean>` | 修完 |
+| F3 | 匿名诊断路由改走 `toAnonymousSummary()`：**只给计数、文件名与每模块 `{id,name,ok,itemCount,hasError}`**；selfCheck detail、span 记录、告警原文、路由名一律不出去；完整内容只走 `harness_diagnostics` 工具（`collectDiagnostics()` 不变） | 修完 |
+| F2 | `RotatingFileWriter.appendLine` 的写失败不再被吞（返回 `ok/error`）；导出器把「有行没写出去」算成导出失败（`exportErrors`/`failedLines` + `export-failed` 告警，`exportedSpans` 不加）；自检加 `tracer-no-write-failures` | 修完 |
+| F5 | 门禁重写成 TypeScript AST 规则：覆盖 `setGlobalTracerProvider` / `registerGlobal` / `setGlobalContextManager` / `setGlobalPropagator` / `diag.setLogger` / provider 味接收者上的 `.register(`（别名、跨行、方括号都算），注释与字符串不报；坏样例补 5 个、好样例补「字符串里全是禁词」那个；`libs/kernel` 加 `typescript` devDependency | 修完 |
+| F7 | e2e 的 DSH 路径 / 端口 / 隔离目录改成 `K5_DSH_BIN` / `K5_E2E_PORT` / `K5_E2E_ISO_ROOT` 可覆盖（默认值不变）；README 写明它是**手动门禁**、为什么不在 verify | 修完 |
+| F9 | `readSpanTail()` 的负 `maxLines` 按 0 处理；工具输入的 `spanTail` 也 `Math.max(0, …)` | 修完 |
+| F10 | 自检超时的定时器不再 `unref()`（纯脚本里 Node 会以 13 退出、拿不到超时结果）；补一条子进程回归测试 | 修完 |
+| F11 | `fileName` 严格校验（`..` / `.` / 绝对路径 / 斜杠 / 控制字符 / 首尾空白一律 `TypeError`）；注入自定义导出器时不再构造 `FileSpanExporter`（不碰数据目录） | 修完 |
+| F6 | 本文件 / RESULT 里的测试数写错（12/93 → 13/94） | 已改 |
+| F8 | 真实 span 的 `startTime` 毫秒精度来自 SDK（`Date.now()`）——已在第一轮 RESULT 如实写，不改代码 | 保持 |
+| F12 | 共享 service 配置「第一次调用生效」已在 README 写明，不改代码 | 保持 |
+
+第二轮跑过的命令（全部退出码 0，红→绿演示除外）：
+
+```
+pnpm install --frozen-lockfile
+pnpm -s nx run kernel:verify --skip-nx-cache      → 104 tests / 0 fail / 0 skip，门禁 OK
+pnpm -s nx run kernel:e2e --skip-nx-cache         → PASS=23 FAIL=0
+pnpm exec eslint libs                             → 0
+pnpm -s nx run workspace-tools:boundaries          → 0 errors
+pnpm -s run agent:verify                          → 见 RESULT 第二轮
+pnpm -s nx run-many -t verify -p <八个旧包>         → 0
+pnpm -s nx run workspace-tools:{dsh-compat,deps,selftest} → 0 / 0 / 5-5
+```

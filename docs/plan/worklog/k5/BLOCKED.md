@@ -5,7 +5,7 @@
 任务书要求的一切都在 `libs/kernel/**`、`libs/kernel/package.json`、`pnpm-lock.yaml`、
 `tools/**` 之外的地界内做完了；没有动根 `package.json`、`nx.json`、`tsconfig.*`、`eslint.config.mjs`。
 
-## 两件需要知会的事（都不是阻塞）
+## 三件需要知会的事（都不是阻塞）
 
 ### 1. `pnpm-lock.yaml` 里除了 `libs/kernel` 的依赖，还多了一节 `packages/dsh-harness: {}`
 
@@ -23,3 +23,10 @@ DSH：`dsh web --no-open --host 127.0.0.1 --port 13188`、`DSH_HOME=/home/xirizh
 `libs/kernel/test/e2e/run-dsh.mjs` 在这种情况下会自己拒绝运行并说明原因；报给主会话后
 由主会话通知 K13 只用 13187，随后 e2e 一次通过（20/20）。
 以后若再撞端口：`ss -ltnp | grep 13188` 看 pid 的 `/proc/<pid>/cwd` 与 `/proc/<pid>/environ` 就知道是谁。
+
+### 3. 测试基线 JSON 的 kernel 数需要 K1 重录（`tools/baseline/` 不在 K5 地界）
+
+第二轮返修把 kernel 测试从 97 涨到 **104**（+7）。`pnpm -s run agent:verify` 现在是 exit 0，
+并明确提示「kernel — tests=104 · 基线 97，+7（基线可更新）」「数字只许长不许退：比基线多即通过，
+基线 JSON 可另行重录（`node tools/baseline/record.mjs`，归 K1 地界）」。所以**不需要我改**，
+但需要主会话/K1 重录一次 `tools/baseline/verify-baseline.json`（合计 1014 → 1021）。

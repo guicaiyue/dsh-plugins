@@ -1,0 +1,41 @@
+===== 1. 不注册全局 =====
+创建前 全局注册表: (未注册：undefined)
+全局 provider: ProxyTracerProvider
+我们 span isRecording=true；从全局拿的 span isRecording=false
+创建并使用 provider 之后 全局 provider: ProxyTracerProvider
+创建并使用 provider 之后 全局注册表: (未注册：undefined)
+stats.globalProvider=ProxyTracerProvider stats.globalSpanRecording=false
+SDK TracerProvider.prototype.register 存在？ undefined
+SDK TracerProvider.prototype 上的方法: constructor, getTracer, forceFlush, shutdown
+shutdown 后 全局 provider: ProxyTracerProvider / 注册表: (未注册：undefined)
+
+===== 2. 有界队列：丢包计数与告警 =====
+100 条 span / 队列 4 / 导出 40ms → dropped=96 pending=4 告警=[{"kind":"queue-full","count":1}]
+stats.warnings 可查：["queue-full"]
+shutdown() 返回 Promise：true；closed=true
+shutdown 幂等（同一 Promise）：true
+关闭后再来 2 条 → droppedAfterShutdown=2 告警 kinds=["queue-full","queue-full","after-shutdown"]
+exported=4 + dropped=96 = 100（进来的 100）
+
+===== 3. acquireTracer 引用计数租约 =====
+两个租约同一个 service：true；refs=2
+release(a) 之后 closed=false（应为 false）
+另一个租约还能写 span：文件行数=1（应为 1）
+release(b) 之后 closed=true（应为 true）；refs=0
+重复 release 幂等：refs=0
+全部释放后再 acquire：同一实例=true，closed=true（期望 false / 新实例）
+新租约写 span → droppedAfterShutdown=1，文件行数=1
+
+===== 4. 任意一行调用 shutdownTracing() =====
+shutdownTracing 后 lease.service.closed=true（租约还握着，但已被关）
+那一行继续写 span → droppedAfterShutdown=1，文件行数=0
+之后 getTracerService 拿到新实例：true（同一文件的单例被重建）
+
+===== 5. span 文件上限、轮转、完整 JSON、纳秒时间戳 =====
+写入 5000 行、单文件上限 4096、保留 3 个 → rotations=833 当前 bytes=1346 合计=13460 上界=17408
+总量有界：true；落盘行数=20；坏行=0
+.4 是否存在：false（应为 false）
+真实 span startTimeUnixNano 样本：1798013438402000000, 1798013438403000000, 1798013438403000000, 1798013438403000000, 1798013438403000000
+真实 span durationMicros：799, 52, 37, 42, 32（是否全为 0：false）
+
+===== 探测结束 =====

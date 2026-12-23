@@ -1,0 +1,27 @@
+===== 1. selfCheck fail-soft =====
+耗时 151ms；整体 ok=false（应为 false）
+  throws: ok=false error=自检抛错（check 侧注入） items=0
+  hangs: ok=false error=kernel: 自检 hangs 超过 150ms 没有返回 items=0
+  empty: ok=false error=- items=0
+  badshape: ok=false error=kernel: selfCheck() result must have an items array items=0
+  baditem: ok=false error=- items=2
+  good: ok=true error=- items=1
+failures=[{"module":"throws","name":"selfCheck","detail":"自检抛错（check 侧注入）"},{"module":"hangs","name":"selfCheck","detail":"kernel: 自检 hangs 超过 150ms 没有返回"},{"module":"empty","name":"selfCheck","detail":"自检没有给出任何条目（空自检不算通过）"},{"module":"badshape","name":"selfCheck","detail":"kernel: selfCheck() result must have an items array"},{"module":"baditem","name":"item-0","detail":"自检条目形状不合法：null"}]
+
+===== 2. 匿名诊断路由（auth: anonymous）到底返回什么 =====
+route.auth=anonymous；状态码=200；body 字节=3623
+body 里出现绝对路径 /tmp/chk-k5-diag-N07Gg0：false（开发者声称不暴露绝对路径）
+body 里出现 span 属性里的秘密串 TOPSECRET-USER-INPUT-9f3a：true
+value 的顶层键：ok, generatedAt, selfChecks, tracing, spans
+value.spans 的键：fileLabel, dirLabel, present, bytes, lines, malformed, spans, routes, statusCodes, lastError
+value.spans.spans 条数=2；第一条 name=tool search
+第一条 span 的 attributes={"harness.tool.name":"search","harness.tool.args":"query=TOPSECRET-USER-INPUT-9f3a","harness.tool.ok":true}
+value.spans.lastError={"name":"tool rename","message":"rename failed for TOPSECRET-USER-INPUT-9f3a"}
+自检 detail 是否原样带出（含绝对路径）：true
+工具路由差别：route 有 absoluteFile？false；tool 有 absoluteFile？true
+工具 body 里出现 TOPSECRET-USER-INPUT-9f3a：true；工具 body 里出现绝对路径：true
+工具 execute 的输入 schema properties=["spanTail"]；additionalProperties=false
+execute({spanTail:-5, extra:'x'}) → ok=false summary=自检有 1 条失败；span 文件 spans.jsonl（2 行、丢 0 条、轮转 0 次）
+execute({spanTail:NaN}) → spans 条数=2（NaN 被忽略 → 默认 20）
+
+===== 探测结束 =====

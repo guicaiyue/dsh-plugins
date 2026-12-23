@@ -13,7 +13,7 @@ import {
   readSpanTail,
 } from '../src/diagnostics.ts'
 import { createSelfCheckRegistry, okItem, selfCheckOf } from '../src/self-check.ts'
-import { getTracerService, shutdownTracing, wrapFetchRoute, type TracerService } from '../src/tracing.ts'
+import { getTracerService, shutdownTracing, wrapFetchRoute, wrapTool, type TracerService } from '../src/tracing.ts'
 
 async function withTempDir(run: (dir: string) => Promise<void>): Promise<void> {
   const dir = await mkdtemp(join(tmpdir(), 'kernel-diagnostics-'))
@@ -106,6 +106,7 @@ void test('createTracingSelfCheck：正常服务全绿；关掉/丢 span 之后�
       'tracer-no-dropped-spans',
       'tracer-no-dropped-after-shutdown',
       'tracer-no-export-errors',
+      'tracer-no-write-failures',
       'tracer-queue-headroom',
       'tracer-file-bounded',
       'tracer-file-exporter-only',
@@ -204,6 +205,74 @@ void test('createDiagnosticsRoute：匿名 GET 返回 {ok,value}，不含绝对�
   })
 })
 
+void test('匿名诊断路由不泄露内容：span 属性 / 异常文本 / 自检 detail 里的秘密串都不出去（F3）', async () => {
+  await withService(async (service) => {
+    const secret = 'TOPSECRET-K5-9f3a'
+    const tracer = service.tracer('kernel-test')
+    // 秘密串进 span 属性（工具参数）与异常文本（status.message / exception）
+    const tool = wrapTool(tracer, { route: 'search' }, async () => {
+      throw new Error(`search failed for ${secret}`)
+    })
+    const ok = wrapTool(tracer, { route: 'remember' }, async () => ({ found: secret }))
+    await ok()
+    await assert.rejects(async () => tool())
+    await service.forceFlush()
+
+    const registry = createSelfCheckRegistry([
+      {
+        id: 'secret-module',
+        name: '秘密模块',
+        check: () =>
+          selfCheckOf([
+            okItem('with-secret', `detail 里有 ${secret}`),
+            { name: 'bad', ok: false, detail: `失败原因里也有 ${secret}` },
+          ]),
+      },
+    ])
+    const route = createDiagnosticsRoute({ selfChecks: registry, tracing: service })
+    const response = await route.fetch(fetchRequest(DIAGNOSTICS_ROUTE_PATH))
+    assert.equal(response.status, 200)
+    const body = await response.text()
+    assert.equal(body.includes(secret), false, `匿名响应里出现了秘密串：${body.slice(0, 400)}`)
+
+    const payload = JSON.parse(body) as {
+      ok: boolean
+      value: {
+        selfChecks: { modules: { id: string; ok: boolean; itemCount: number; hasError: boolean; detail?: unknown; items?: unknown }[] }
+        spans: Record<string, unknown>
+        tracing: { exportedSpans: number; warningKinds: string[] }
+      }
+    }
+    const module = payload.value.selfChecks.modules.find((entry) => entry.id === 'secret-module')
+    assert.equal(module?.ok, false)
+    assert.equal(module?.itemCount, 2)
+    assert.equal('detail' in (module ?? {}), false, '匿名路由不给 selfCheck detail')
+    assert.equal('items' in (module ?? {}), false, '匿名路由不给 selfCheck 条目')
+    assert.equal('spans' in payload.value.spans, false, '匿名路由不给 span 记录')
+    assert.equal(payload.value.tracing.exportedSpans, 2)
+    // 匿名响应里连 `spans` 记录数组都没有（只有计数）
+    assert.deepEqual(Object.keys(payload.value.spans).sort(), ['bytes', 'dirLabel', 'fileLabel', 'lastErrorPresent', 'lines', 'malformed', 'present', 'statusCodes'])
+
+    // owner 侧的工具拿得到完整内容（含秘密串）——这就是「匿名只报有没有问题，工具才报内容」
+    const toolResult = await createDiagnosticsTool({ selfChecks: registry, tracing: service }).execute()
+    assert.equal(JSON.stringify(toolResult.snapshot).includes(secret), true)
+    assert.equal(toolResult.ok, false)
+  })
+})
+
+void test('readSpanTail：负的 maxLines 按 0 处理，不当成「读全部」（F9）', async () => {
+  await withTempDir(async (dir) => {
+    const file = join(dir, 'spans.jsonl')
+    const line = JSON.stringify({ name: 'x', attributes: {}, status: { code: 1 } })
+    await writeFile(file, `${line}\n${line}\n`, 'utf8')
+    const negative = await readSpanTail(file, -5)
+    assert.deepEqual(negative.spans, [])
+    assert.equal(negative.lines, 2, '总行数照旧统计')
+    assert.equal((await readSpanTail(file, 0)).spans.length, 0)
+    assert.equal((await readSpanTail(file, 2)).spans.length, 2)
+  })
+})
+
 function createSelfCheckTracing(service: TracerService): () => ReturnType<typeof selfCheckOf> {
   const check = createTracingSelfCheck(service)
   return () => check() as ReturnType<typeof selfCheckOf>
@@ -237,6 +306,11 @@ void test('createDiagnosticsTool：给模型的诊断工具，返回摘要 + 绝
     const limited = await tool.execute({ spanTail: 1 })
     assert.equal(limited.snapshot.spans?.spans.length, 1)
     assert.equal(limited.snapshot.spans?.lines, 3)
+
+    // 负数（schema 写着 minimum 0，但运行时也得兜住）：钳到 0，而不是「读全部」（F9）
+    const negative = await tool.execute({ spanTail: -5 })
+    assert.equal(negative.snapshot.spans?.spans.length, 0)
+    assert.equal(negative.snapshot.spans?.lines, 3)
   })
 })
 
