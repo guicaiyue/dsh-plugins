@@ -42,7 +42,7 @@ Nx 解析 `nx g <collection>:<generator>` 时，先把 `<collection>` 当包名�
 
 ```
 modules/<id>/module.json          清单（单一真源：宿主行 + 页面 + client.slot/inject）
-modules/<id>/project.json         Nx 项目 mod-<id>：targets typecheck / test / verify
+modules/<id>/project.json         Nx 项目 mod-<id>：targets lint:design / typecheck / test / verify
 modules/<id>/tsconfig.json        继承 tsconfig.harness.json
 modules/<id>/src/host/index.ts    宿主行入口（name=harness-<id>，inject=['webServer']，匿名信息路由）
 modules/<id>/src/client/<N>Page.tsx

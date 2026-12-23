@@ -23,8 +23,11 @@
 
 1. `Check module boundaries`（`workspace-tools:boundaries`）
 2. `Design system lint (affected)` —— `pnpm nx affected -t lint:design --base=… --head=HEAD`。
-   每个前端包的 `lint:design` target 跑 `node ../../tools/design/cli.mjs lint --project . --fail`，
+   每个前端项目的 `lint:design` target 跑 `node ../../tools/design/cli.mjs lint --project . --fail`，
    比较 `design/lint-baseline.json`：**只拦“比基线多”**，持平或下降通过。
+   有 `lint:design` target 的项目：7 个旧插件包 + `libs/ui`、`modules/shell`、`modules/memory`
+   （M2 的浏览器代码在 `modules/<id>/src/client/**` 与 `libs/ui/src/**`，扫描面见 `README.md`
+   的「发现范围」）。
 3. `Design baseline freshness` —— `node tools/design/cli.mjs baseline --check`。
    lint 只查“有没有新增”；这条查**基线本身是否过期**：修掉/豁免了违规却没把基线收下来，
    或 `design/lint-allow.json` 的条目过期/缺字段导致计数漂移，都会在这里失败。

@@ -1,7 +1,8 @@
 # tools/design 规则参考
 
 `tools/design` 是 monorepo 级设计检查器：AST/PostCSS 提取样式 → 八条程序规则 + 语义映射 → 修复/基线/报告。
-接口契约在 `lib/contracts.mjs`（`RULES`、`Violation`、`Baseline`、`GENERATED_PATHS`、`FRONTEND_GLOBS`、`CLI`），
+接口契约在 `lib/contracts.mjs`（`RULES`、`Violation`、`Baseline`、`GENERATED_PATHS`、`FRONTEND_GLOBS`、
+`LIB_FRONTEND_GLOBS`、`MODULE_FRONTEND_GLOBS`、`LIB_PROJECTS`、`CLI`），
 本文只解释"规则在查什么、怎么修、什么时候可信、例外怎么写"。
 
 分层与目录见 `tools/design/README.md`；现行违规量与收敛计划见
@@ -10,7 +11,7 @@
 ## 管线
 
 ```
-discover（找包/文件，排除生成物）
+discover（找项目/文件：packages/*、libs/ui、modules/*/src/client，排除生成物）
   → parse/extract（CSS 文件、模板字符串、数组 join、style.textContent、JSX 行内）
   → rules（本文件八条）＋ map（OKLCH 最近角色、px 最近阶梯、类名 → .ds-*）
   → fix（按绝对偏移生成 patch，默认 dry-run）

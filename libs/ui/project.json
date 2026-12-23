@@ -5,6 +5,13 @@
   "sourceRoot": "libs/ui/src",
   "tags": ["type:shared", "stack:typescript"],
   "targets": {
+    "lint:design": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node ../../tools/design/cli.mjs lint --project . --fail",
+        "cwd": "{projectRoot}"
+      }
+    },
     "typecheck": {
       "executor": "nx:run-commands",
       "options": {

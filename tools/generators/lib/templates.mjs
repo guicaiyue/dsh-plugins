@@ -97,7 +97,14 @@ export function apply(ctx: CtxLike): void {
 `
 }
 
-/** 页面组件：最小 HTML + 一个 useState（顺带验证没把第二份 React 打进产物）。 */
+/**
+ * 页面组件：最小 HTML + 一个 useState（顺带验证没把第二份 React 打进产物）。
+ *
+ * 不带行内样式字面量：`tools/design` 的设计门禁扫 `modules/<id>/src/client/**`
+ * （规则 `no-inline-style-literal`），行内写死尺寸/颜色会让新模块一出生就红。
+ * 需要留白或字号时用 class + 设计阶梯变量（`--sp-*` / `--fs-*`，见 libs/ui 的
+ * ui-spec），不要写 `style={{ padding: '24px 28px' }}` 这种字面量。
+ */
 export function renderPageComponent({ moduleId, pageKey, componentName, title }) {
   const marker = `${moduleId}:${pageKey}`
   return `import { useState } from 'react'
@@ -112,9 +119,9 @@ export function renderPageComponent({ moduleId, pageKey, componentName, title })
 export function ${componentName}() {
   const [count, setCount] = useState(0)
   return (
-    <section data-harness-page="${marker}" style={{ padding: '24px 28px', fontFamily: 'inherit' }}>
-      <h2 style={{ margin: '0 0 8px', fontSize: 18 }}>${title}</h2>
-      <p data-harness-mark="${marker}" style={{ margin: '0 0 12px' }}>
+    <section data-harness-page="${marker}">
+      <h2>${title}</h2>
+      <p data-harness-mark="${marker}">
         页面 key <code>${pageKey}</code> 已登记到 <code>cockpit.page</code>；真实内容在 M2 迁入。
       </p>
       <button type="button" data-harness-counter="${marker}" onClick={() => setCount((value) => value + 1)}>
@@ -139,7 +146,7 @@ export function renderTsconfig() {
   })
 }
 
-/** 模块的 Nx 项目：tags 写 type:module，targets 给 typecheck / test / verify。 */
+/** 模块的 Nx 项目：tags 写 type:module，targets 给 lint:design / typecheck / test / verify。 */
 export function renderProjectJson({ id }) {
   return json({
     name: `mod-${id}`,
@@ -148,6 +155,16 @@ export function renderProjectJson({ id }) {
     sourceRoot: `modules/${id}`,
     tags: ['type:module', 'stack:typescript'],
     targets: {
+      // 设计门禁：与 libs/ui、modules/shell 同形，只扫本项目的浏览器代码
+      // （modules/<id>/src/client/**）。放在项目上而不是只靠根 `lint:design`，
+      // 是为了让 CI 的 `nx affected -t lint:design` 能只跑改到的项目。
+      'lint:design': {
+        executor: 'nx:run-commands',
+        options: {
+          command: 'node ../../tools/design/cli.mjs lint --project . --fail',
+          cwd: '{projectRoot}',
+        },
+      },
       typecheck: {
         executor: 'nx:run-commands',
         options: {

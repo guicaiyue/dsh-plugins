@@ -109,14 +109,29 @@ test('add-page 追加页面并建组件 + 页面测试（组件基名用 Panel �
 test('add-page 拒绝不存在的模块、非法 page-id、与既有页面撞名', async () => {
   await assert.rejects(() => addPage(newTree(), { module: 'nope', pageId: 'x' }), /模块 nope 不存在/)
 
-  // 撞名要跟真实仓库里的模块比：拿 modules/shell 的清单当夹具（它的页面 key 是 harness-shell）
-  const shellManifest = fs.readFileSync(path.join(REPO_ROOT, 'modules/shell/module.json'), 'utf8')
-  const shellTree = new FakeTree({
+  // 撞名要跟真实仓库里的模块比。add-page 算出的页面 key 永远是 `harness-<page-id>`
+  // （naming.mjs 的 rowId），所以夹具得挑一个页面 key 仍是 `harness-*` 的模块：
+  // modules/memory 是 `harness-memory`；modules/shell 在 SH1 换成了 `design-system`，
+  // 用 shell 当夹具的话 pageId 怎么取都撞不上。碰撞 id 从清单里读，不写死。
+  const memoryManifest = fs.readFileSync(path.join(REPO_ROOT, 'modules/memory/module.json'), 'utf8')
+  const memoryPageKey = JSON.parse(memoryManifest).pages[0].key
+  assert.ok(
+    memoryPageKey.startsWith('harness-'),
+    `夹具模块 modules/memory 的页面 key 应是 harness-*（实际 ${memoryPageKey}）`,
+  )
+  const memoryTree = new FakeTree({
     'pnpm-workspace.yaml': WORKSPACE,
-    'modules/shell/module.json': shellManifest,
+    'modules/memory/module.json': memoryManifest,
   })
-  await assert.rejects(() => addPage(shellTree, { module: 'shell', pageId: 'Zzprobe' }), /kebab-case/)
-  await assert.rejects(() => addPage(shellTree, { module: 'shell', pageId: 'shell' }), /撞车/)
+  await assert.rejects(() => addPage(memoryTree, { module: 'memory', pageId: 'Zzprobe' }), /kebab-case/)
+  await assert.rejects(
+    () =>
+      addPage(memoryTree, {
+        module: 'memory',
+        pageId: memoryPageKey.slice('harness-'.length),
+      }),
+    /撞车/,
+  )
 })
 
 test('remove-module 删掉整个模块目录，并保护 shell / memory', async () => {
