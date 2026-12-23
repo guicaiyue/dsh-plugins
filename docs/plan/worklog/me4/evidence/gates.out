@@ -1,0 +1,524 @@
+=== manifest-check :: pnpm -s nx run dsh-harness:manifest:check --skip-nx-cache
+
+> nx run dsh-harness:"manifest:check"
+
+> node tools/harness-manifest/generate.mjs --check
+
+(node:2781399) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+harness-manifest:check ok（cordis.patch.yml / package.json exports+files / src/generated/modules.ts 均与模块清单一致）
+
+
+
+ NX   Successfully ran target manifest:check for project dsh-harness
+
+
+  Run duration:      212ms
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     188ms (1 task)
+  Recoverable time:  <1ms
+EXIT[manifest-check]=0
+=== build :: pnpm -s nx run dsh-harness:build --skip-nx-cache
+
+ NX   Running target build for project dsh-harness and 1 task it depends on:
+
+
+
+> nx run dsh-harness:"manifest:check"
+
+> node tools/harness-manifest/generate.mjs --check
+
+(node:2781589) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+harness-manifest:check ok（cordis.patch.yml / package.json exports+files / src/generated/modules.ts 均与模块清单一致）
+
+> nx run dsh-harness:build
+
+> node tools/harness-manifest/build.mjs
+
+(node:2781701) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2781752) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[34mℹ[39m [34mtsdown v0.23.10[39m powered by [33mrolldown v1.5.0[39m
+[34mℹ[39m config file: [4m/home/xirizhi/work/worktrees/dsh-plugins/me4/packages/dsh-harness/tsdown.host.config.mjs[24m 
+[34mℹ[39m entry: [34msrc/index.ts, ../../modules/archify/src/host/index.ts, ../../modules/context-domains/src/host/index.ts, ../../modules/credentials/src/host/index.ts, ../../modules/distribution/src/host/index.ts, ../../modules/memory/src/host/index.ts, ../../modules/shell/src/host/index.ts, ../../modules/shell/src/host/leftpanel.ts[39m
+[34mℹ[39m target: [34mes2022[39m
+[34mℹ[39m tsconfig: [34mtsconfig.json[39m
+[34mℹ[39m Build start
+[34mℹ[39m Hint: consider adding [34mdeps.onlyBundle[39m option to avoid unintended bundling of dependencies, or set [34mdeps.onlyBundle: false[39m to disable this hint.
+See more at [4mhttps://tsdown.dev/options/dependencies#deps-onlybundle[24m
+Detected dependencies in bundle:
+- [34m@deepseek-ai/cosmokit[39m
+- [34m@deepseek-ai/schemastery[39m
+- [34m@deepseek-ai/dsh-launch-environment[39m
+- [34myaml[39m
+[34mℹ[39m [2mlib/[22m[1mmodules/credentials/credentials.js[22m        [2m428.60 kB[22m [2m│ gzip: 101.63 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/archify/archify.js[22m                [2m131.67 kB[22m [2m│ gzip:  41.01 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/memory/memory.js[22m                  [2m109.23 kB[22m [2m│ gzip:  33.91 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/context-domains/context.js[22m        [2m 72.85 kB[22m [2m│ gzip:  23.32 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/distribution/distribution.js[22m      [2m 34.67 kB[22m [2m│ gzip:  11.00 kB[22m
+[34mℹ[39m [2mlib/[22m[1mindex.js[22m                                  [2m 13.59 kB[22m [2m│ gzip:   4.94 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/shell/leftpanel.js[22m                [2m 10.15 kB[22m [2m│ gzip:   4.62 kB[22m
+[34mℹ[39m [2mlib/[22m[1mmodules/shell/shell.js[22m                    [2m  6.25 kB[22m [2m│ gzip:   3.02 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/credentials/credentials.js.map    [2m816.12 kB[22m [2m│ gzip: 177.41 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/archify/archify.js.map            [2m271.57 kB[22m [2m│ gzip:  75.68 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/memory/memory.js.map              [2m218.26 kB[22m [2m│ gzip:  61.15 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/context-domains/context.js.map    [2m148.75 kB[22m [2m│ gzip:  42.53 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/distribution/distribution.js.map  [2m 66.45 kB[22m [2m│ gzip:  18.93 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/http-auth-432eb26d.js.map          [2m 30.51 kB[22m [2m│ gzip:   9.95 kB[22m
+[34mℹ[39m [2mlib/[22mindex.js.map                              [2m 22.59 kB[22m [2m│ gzip:   7.38 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/shell/leftpanel.js.map            [2m 18.17 kB[22m [2m│ gzip:   7.10 kB[22m
+[34mℹ[39m [2mlib/[22mmodules/shell/shell.js.map                [2m 10.83 kB[22m [2m│ gzip:   4.46 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/http-auth-432eb26d.js              [2m  9.17 kB[22m [2m│ gzip:   3.40 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/atomic-json-8bb7b0c1.js.map        [2m  7.73 kB[22m [2m│ gzip:   3.17 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/data-dir-c0483136.js.map           [2m  4.33 kB[22m [2m│ gzip:   1.84 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/atomic-json-8bb7b0c1.js            [2m  4.14 kB[22m [2m│ gzip:   1.95 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/data-dir-c0483136.js               [2m  1.37 kB[22m [2m│ gzip:   0.88 kB[22m
+[34mℹ[39m [2mlib/[22mchunks/src-3c1cef5f.js                    [2m  0.05 kB[22m [2m│ gzip:   0.06 kB[22m
+[34mℹ[39m 23 files, total: 2.44 MB
+[32m✔[39m Build complete in [32m170ms[39m
+(node:2781886) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[34mℹ[39m [34mtsdown v0.23.10[39m powered by [33mrolldown v1.5.0[39m
+[34mℹ[39m config file: [4m/home/xirizhi/work/worktrees/dsh-plugins/me4/packages/dsh-harness/tsdown.client.config.mjs[24m 
+[34mℹ[39m entry: [34msrc/client/entry.tsx[39m
+[34mℹ[39m target: [34mes2022[39m
+[34mℹ[39m tsconfig: [34mtsconfig.json[39m
+[34mℹ[39m Build start
+[34mℹ[39m [2mdist/[22m[1mclient.js[22m                             [2m278.65 kB[22m [2m│ gzip:  82.00 kB[22m
+[34mℹ[39m [2mdist/[22mclient.DesignSystemPage.js.map        [2m801.98 kB[22m [2m│ gzip:  51.70 kB[22m
+[34mℹ[39m [2mdist/[22mclient.js.map                         [2m701.72 kB[22m [2m│ gzip: 140.32 kB[22m
+[34mℹ[39m [2mdist/[22mclient.CredentialsPage.js.map         [2m290.76 kB[22m [2m│ gzip:  42.84 kB[22m
+[34mℹ[39m [2mdist/[22mclient.ArchifyPage.js.map             [2m259.03 kB[22m [2m│ gzip:  38.99 kB[22m
+[34mℹ[39m [2mdist/[22mclient.DesignSystemPage.js            [2m214.25 kB[22m [2m│ gzip:  29.31 kB[22m
+[34mℹ[39m [2mdist/[22mclient.MaintenancePage.js.map         [2m156.34 kB[22m [2m│ gzip:  23.20 kB[22m
+[34mℹ[39m [2mdist/[22mclient.GraphPage.js.map               [2m119.81 kB[22m [2m│ gzip:  20.49 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SkillsPage.js.map              [2m105.75 kB[22m [2m│ gzip:  17.13 kB[22m
+[34mℹ[39m [2mdist/[22mclient.CredentialsPage.js             [2m102.47 kB[22m [2m│ gzip:  23.86 kB[22m
+[34mℹ[39m [2mdist/[22mclient.PluginUpdaterPage.js.map       [2m 88.40 kB[22m [2m│ gzip:  18.13 kB[22m
+[34mℹ[39m [2mdist/[22mclient.ArchifyPage.js                 [2m 71.90 kB[22m [2m│ gzip:  15.58 kB[22m
+[34mℹ[39m [2mdist/[22mclient.DissectionPage.js.map          [2m 61.94 kB[22m [2m│ gzip:  11.71 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SkillPresetManagerPage.js.map  [2m 52.94 kB[22m [2m│ gzip:   8.92 kB[22m
+[34mℹ[39m [2mdist/[22mclient.MaintenancePage.js             [2m 51.92 kB[22m [2m│ gzip:  11.80 kB[22m
+[34mℹ[39m [2mdist/[22mclient.GraphPage.js                   [2m 34.78 kB[22m [2m│ gzip:   9.72 kB[22m
+[34mℹ[39m [2mdist/[22mclient.PluginUpdaterPage.js           [2m 32.30 kB[22m [2m│ gzip:   9.90 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SkillsPage.js                  [2m 32.01 kB[22m [2m│ gzip:   7.93 kB[22m
+[34mℹ[39m [2mdist/[22mclient.ReviewPage.js.map              [2m 27.99 kB[22m [2m│ gzip:   6.01 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SettingsPage.js.map            [2m 23.70 kB[22m [2m│ gzip:   4.40 kB[22m
+[34mℹ[39m [2mdist/[22mclient.DissectionPage.js              [2m 20.72 kB[22m [2m│ gzip:   6.15 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SkillPresetManagerPage.js      [2m 16.86 kB[22m [2m│ gzip:   4.59 kB[22m
+[34mℹ[39m [2mdist/[22mclient.ReviewPage.js                  [2m  9.74 kB[22m [2m│ gzip:   3.37 kB[22m
+[34mℹ[39m [2mdist/[22mclient.ConsolePage.js.map             [2m  8.20 kB[22m [2m│ gzip:   2.62 kB[22m
+[34mℹ[39m [2mdist/[22mclient.SettingsPage.js                [2m  7.82 kB[22m [2m│ gzip:   2.52 kB[22m
+[34mℹ[39m [2mdist/[22mclient.ConsolePage.js                 [2m  3.30 kB[22m [2m│ gzip:   1.69 kB[22m
+[34mℹ[39m 26 files, total: 3.58 MB
+[32m✔[39m Build complete in [32m127ms[39m
+harness build ok: lib/index.js + 7 个模块行入口；dist 入口 client.js + 块 client.ArchifyPage.js, client.ConsolePage.js, client.CredentialsPage.js, client.DesignSystemPage.js, client.DissectionPage.js, client.GraphPage.js, client.MaintenancePage.js, client.PluginUpdaterPage.js, client.ReviewPage.js, client.SettingsPage.js, client.SkillPresetManagerPage.js, client.SkillsPage.js；页面 12 个，require.async 12 处
+
+
+
+ NX   Successfully ran target build for project dsh-harness and 1 task it depends on
+
+
+  Run duration:      887ms
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     767ms (2 tasks)
+  Recoverable time:  <1ms
+EXIT[build]=0
+=== eslint :: pnpm exec eslint --no-error-on-unmatched-pattern modules
+EXIT[eslint]=0
+=== deps :: pnpm -s nx run workspace-tools:deps --skip-nx-cache
+
+> nx run workspace-tools:deps
+
+> dirs=''; for d in packages apps modules libs; do [ -d "$d" ] && dirs="$dirs $d"; done; pnpm exec depcruise -C --config tools/depcruise.config.mjs $dirs
+
+(node:2783203) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[32m✔[39m no dependency violations found (1662 modules, 6639 dependencies cruised)
+
+
+
+
+ NX   Successfully ran target deps for project workspace-tools
+
+
+  Run duration:      2.0s
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     1.9s (1 task)
+  Recoverable time:  <1ms
+EXIT[deps]=0
+=== design-lint :: node tools/design/cli.mjs lint --all --fail
+{"type":"baseline","status":"ok","baselineTotal":0,"currentTotal":0,"increased":[],"decreased":[]}
+EXIT[design-lint]=0
+=== design-baseline :: node tools/design/cli.mjs baseline --check
+基线检查：基线 0 条；当前 0 条；无变化
+EXIT[design-baseline]=0
+=== design-tokens :: node tools/design/tokens.mjs audit
+Token 审计：3 个设计，20 个角色，66 项对比
+✔ 主题/模式值齐全，阶梯名一致
+✔ 对比度 66/66 项达标
+✔ Token 审计通过
+EXIT[design-tokens]=0
+=== tools-test :: pnpm -s nx run tools:test --skip-nx-cache
+
+> nx run tools:test
+
+> node --test tools/generators/test
+
+(node:2783888) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2783896) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[生成器] pnpm-workspace.yaml 已包含 `- modules/*`，无需改动
+
+[生成器] 模块 zzprobe 的对外标识：
+  行 id      harness-zzprobe        （module.json hostRows[0].id，用户按它单行开关）
+  行名       dsh-harness/zzprobe
+  页面 key   harness-zzprobe        （cockpit.page 插槽 key）
+  信息路由   /api/harness/zzprobe/info
+  Nx 项目    mod-zzprobe
+  数据目录   $DSH_HOME/dsh-harness/modules/zzprobe/（用 @dsh-harness/kernel 的 resolveModuleDataDir('zzprobe')）
+
+[生成器] 落盘后会重写这些生成物（dry-run 下不执行）：
+  - packages/dsh-harness/cordis.patch.yml
+  - packages/dsh-harness/package.json（exports + files）
+  - packages/dsh-harness/src/generated/modules.ts
+  - libs/dsh-api/api-inventory.json（node libs/dsh-api/scripts/inventory.mjs --write）
+  - libs/dsh-api/dsh-api.md（node libs/dsh-api/scripts/inventory.mjs --write）
+[生成器] pnpm-workspace.yaml 里补上 `- modules/*`
+
+[生成器] 模块 zzprobe 的对外标识：
+  行 id      harness-zzprobe        （module.json hostRows[0].id，用户按它单行开关）
+  行名       dsh-harness/zzprobe
+  页面 key   harness-zzprobe        （cockpit.page 插槽 key）
+  信息路由   /api/harness/zzprobe/info
+  Nx 项目    mod-zzprobe
+  数据目录   $DSH_HOME/dsh-harness/modules/zzprobe/（用 @dsh-harness/kernel 的 resolveModuleDataDir('zzprobe')）
+
+[生成器] 落盘后会重写这些生成物（dry-run 下不执行）：
+  - packages/dsh-harness/cordis.patch.yml
+  - packages/dsh-harness/package.json（exports + files）
+  - packages/dsh-harness/src/generated/modules.ts
+  - libs/dsh-api/api-inventory.json（node libs/dsh-api/scripts/inventory.mjs --write）
+  - libs/dsh-api/dsh-api.md（node libs/dsh-api/scripts/inventory.mjs --write）
+[生成器] pnpm-workspace.yaml 已包含 `- modules/*`，无需改动
+
+[生成器] 模块 zzprobe 的对外标识：
+  行 id      harness-zzprobe        （module.json hostRows[0].id，用户按它单行开关）
+  行名       dsh-harness/zzprobe
+  页面 key   harness-zzprobe        （cockpit.page 插槽 key）
+  信息路由   /api/harness/zzprobe/info
+  Nx 项目    mod-zzprobe
+  数据目录   $DSH_HOME/dsh-harness/modules/zzprobe/（用 @dsh-harness/kernel 的 resolveModuleDataDir('zzprobe')）
+
+[生成器] 落盘后会重写这些生成物（dry-run 下不执行）：
+  - packages/dsh-harness/cordis.patch.yml
+  - packages/dsh-harness/package.json（exports + files）
+  - packages/dsh-harness/src/generated/modules.ts
+  - libs/dsh-api/api-inventory.json（node libs/dsh-api/scripts/inventory.mjs --write）
+  - libs/dsh-api/dsh-api.md（node libs/dsh-api/scripts/inventory.mjs --write）
+
+[生成器] 模块 zzprobe 加了页面：
+  页面 key   harness-zzprobe-page        （cockpit.page 插槽 key）
+  组件       modules/zzprobe/src/client/ZzprobePagePanel.tsx（导出 ZzprobePagePanel）
+  标签       Zzprobe Page（order 41）
+  测试       modules/zzprobe/test/zzprobe-page.page.test.mjs
+
+[生成器] 落盘后会重写这些生成物（dry-run 下不执行）：
+  - packages/dsh-harness/cordis.patch.yml
+  - packages/dsh-harness/package.json（exports + files）
+  - packages/dsh-harness/src/generated/modules.ts
+  - libs/dsh-api/api-inventory.json（node libs/dsh-api/scripts/inventory.mjs --write）
+  - libs/dsh-api/dsh-api.md（node libs/dsh-api/scripts/inventory.mjs --write）
+[生成器] pnpm-workspace.yaml 已包含 `- modules/*`，无需改动
+
+[生成器] 模块 zzprobe 的对外标识：
+  行 id      harness-zzprobe        （module.json hostRows[0].id，用户按它单行开关）
+  行名       dsh-harness/zzprobe
+  页面 key   harness-zzprobe        （cockpit.page 插槽 key）
+  信息路由   /api/harness/zzprobe/info
+  Nx 项目    mod-zzprobe
+  数据目录   $DSH_HOME/dsh-harness/modules/zzprobe/（用 @dsh-harness/kernel 的 resolveModuleDataDir('zzprobe')）
+
+[生成器] 落盘后会重写这些生成物（dry-run 下不执行）：
+  - packages/dsh-harness/cordis.patch.yml
+  - packages/dsh-harness/package.json（exports + files）
+  - packages/dsh-harness/src/generated/modules.ts
+  - libs/dsh-api/api-inventory.json（node libs/dsh-api/scripts/inventory.mjs --write）
+  - libs/dsh-api/dsh-api.md（node libs/dsh-api/scripts/inventory.mjs --write）
+
+[生成器] 删除 modules/zzprobe（含 module.json / 宿主行 / 页面 / 测试 / AGENTS.md）
+
+[生成器] 落盘后会恢复这些生成物（dry-run 下不执行）：
+  - packages/dsh-harness/cordis.patch.yml
+  - packages/dsh-harness/package.json（exports + files）
+  - packages/dsh-harness/src/generated/modules.ts
+  - libs/dsh-api/api-inventory.json（node libs/dsh-api/scripts/inventory.mjs --write）
+  - libs/dsh-api/dsh-api.md（node libs/dsh-api/scripts/inventory.mjs --write）
+[32m✔ 生成器集合与 schema 都能被读出来，factory 指向真实文件 [90m(1.892763ms)[39m[39m
+[32m✔ add-module 建出清单/入口/页面/测试/README/AGENTS，并留 callback 重生成装配产物 [90m(1.916611ms)[39m[39m
+[32m✔ add-module 拒绝非法 id、已存在的目录、与既有模块撞名 [90m(0.68334ms)[39m[39m
+[32m✔ add-module 在 pnpm-workspace.yaml 缺 `- modules/*` 时补上 [90m(0.572872ms)[39m[39m
+[32m✔ add-page 追加页面并建组件 + 页面测试（组件基名用 Panel 后缀避开模块首页） [90m(0.982ms)[39m[39m
+[31m✖ add-page 拒绝不存在的模块、非法 page-id、与既有页面撞名 [90m(0.518322ms)[39m[39m
+[32m✔ remove-module 删掉整个模块目录，并保护 shell / memory [90m(0.698967ms)[39m[39m
+(node:2783897) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ assertId 只认 kebab-case（小写字母开头） [90m(0.736783ms)[39m[39m
+[32m✔ pascal / titleCase 把 kebab 转成组件名与标签 [90m(0.192313ms)[39m[39m
+[32m✔ 行 id / 行名 / 信息路由的拼法与 module.schema.json 一致 [90m(0.13864ms)[39m[39m
+(node:2783898) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ listModuleIds 只认有 module.json 的目录（按名字排序） [90m(1.309565ms)[39m[39m
+[32m✔ collectUsage 收集行 id / subpath / 页面 key / 组件基名 / 最大 order [90m(0.468121ms)[39m[39m
+[32m✔ collectUsage 可以排除某个模块（给 add-page 用） [90m(0.250726ms)[39m[39m
+[32m✔ hasModulesWorkspacePattern 只认 `- modules/*` 这一行 [90m(0.166032ms)[39m[39m
+(node:2783899) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ module.json 模板与 module.schema.json 的字段对得上 [90m(0.884401ms)[39m[39m
+[32m✔ 宿主入口模板：行名、inject、匿名信息路由、apply 里注册 [90m(0.246934ms)[39m[39m
+[32m✔ 页面组件模板：导出名 + 根元素标记（模块 id:页面 key） [90m(0.107214ms)[39m[39m
+[32m✔ project.json 模板：项目名 / tag / 四个 target（含设计门禁）/ 缓存输入 [90m(0.242139ms)[39m[39m
+[32m✔ tsconfig 模板：继承 tsconfig.harness.json，开 JSX 与 DOM 类型 [90m(0.188106ms)[39m[39m
+[32m✔ 测试模板：都能被 node --test 认出语法（不含未转义模板串） [90m(0.310618ms)[39m[39m
+[32m✔ AGENTS.md 模板：边界、数据目录、对外标识、测试命令四段都在 [90m(0.143082ms)[39m[39m
+[32m✔ README 模板写明组件路径与页面 key [90m(0.120357ms)[39m[39m
+[34mℹ tests 22[39m
+[34mℹ suites 0[39m
+[34mℹ pass 21[39m
+[34mℹ fail 1[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 74.26373[39m
+
+[31m✖ failing tests:[39m
+
+test at tools/generators/test/generators.test.mjs:109:1
+[31m✖ add-page 拒绝不存在的模块、非法 page-id、与既有页面撞名 [90m(0.518322ms)[39m[39m
+  AssertionError [ERR_ASSERTION]: 夹具模块 modules/memory 的页面 key 应是 harness-*（实际 dsh-horon）
+      at TestContext.<anonymous> [90m(file:///home/xirizhi/work/worktrees/dsh-plugins/me4/[39mtools/generators/test/generators.test.mjs:118:10[90m)[39m
+  [90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+  [90m    at async Test.run (node:internal/test_runner/test:1409:7)[39m
+  [90m    at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)[39m {
+    generatedMessage: [33mfalse[39m,
+    code: [32m'ERR_ASSERTION'[39m,
+    actual: [33mfalse[39m,
+    expected: [33mtrue[39m,
+    operator: [32m'=='[39m,
+    diff: [32m'simple'[39m
+  }
+Warning: command "node --test tools/generators/test" exited with non-zero status code
+
+
+ NX   Running target test for project tools failed
+
+Failed tasks:
+
+- tools:test
+
+Hint: run the command with --verbose for more details.
+
+  Run duration:      155ms
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     125ms (1 task)
+  Recoverable time:  <1ms
+EXIT[tools-test]=1
+=== dsh-compat :: pnpm -s nx run workspace-tools:dsh-compat --skip-nx-cache
+
+> nx run workspace-tools:dsh-compat
+
+> node tools/check-dsh-compat.mjs
+
+(node:2784103) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+DSH compatibility check ok: 6 packages accept 0.3.0-rc.1, 0.3.0-rc.3, 0.3.0-rc.4; 732 source files scanned by ast-grep, 0 unguarded removed-API calls
+
+
+
+ NX   Successfully ran target dsh-compat for project workspace-tools
+
+
+  Run duration:      397ms
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     375ms (1 task)
+  Recoverable time:  <1ms
+EXIT[dsh-compat]=0
+=== mobile-runtime :: pnpm -s nx run workspace-tools:mobile-runtime --skip-nx-cache
+
+> nx run workspace-tools:mobile-runtime
+
+> node tools/mobile/check-mobile-runtime.mjs
+
+(node:2784387) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+mobile-runtime ok: engine=0.3.0-rc.1 (status=built) targets=[android-x86_64-dev:built, android-arm64:built] publishable=1 tiers=full:0,partial:0,desktop-only:1 managed=1 compatTargets=3 errors=0 warnings=0
+
+
+
+ NX   Successfully ran target mobile-runtime for project workspace-tools
+
+
+  Run duration:      154ms
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     134ms (1 task)
+  Recoverable time:  <1ms
+EXIT[mobile-runtime]=0
+=== contract-guard :: pnpm -s nx run contract-guard:verify --skip-nx-cache
+
+> nx run contract-guard:verify
+
+> node tools/contract-guard/check.mjs && node tools/contract-guard/report.mjs --check
+
+(node:2784563) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+contract-guard: 扫描根 packages, modules, libs；源码文件 926 个
+
+OK   route.left-panel.state  [http-route]  /api/left-panel/state  @ modules/shell/src/host/leftpanel-state.ts:34  (扫描命中 3 处)
+OK   route.context-domains.prefix  [http-route-prefix]  /context-domains/api  @ modules/context-domains/src/host/http/types.ts:15  (扫描命中 4 处)
+OK   route.horon.prefix  [http-route-prefix]  /dsh-horon  @ modules/memory/src/host/console.ts:15  (扫描命中 3 处)
+OK   route.archify.prefix  [http-route-prefix]  /dsh-archify-projects  @ modules/archify/src/shared/protocol.ts:19  (扫描命中 4 处)
+OK   route.credentials-vaultwarden.prefix  [http-route-prefix]  /api/credentials-vaultwarden  @ modules/credentials/src/host/lib/http.ts:24  (扫描命中 3 处)
+OK   route.plugin-updater.state  [http-route]  /api/plugin-updater/state  @ modules/distribution/src/shared/constants.ts:16  (扫描命中 2 处)
+OK   data.left-panel.file  [data-path]  $DSH_HOME/left-panel.json  @ modules/shell/src/host/leftpanel-state.ts:78  (扫描命中 1 处)
+OK   data.context-domains.dir  [data-dir]  $DSH_HOME/context-domains/  @ modules/context-domains/src/host/paths.ts:19  (扫描命中 1 处)
+OK   data.archify.dir  [data-dir]  $DSH_HOME/dsh-archify-projects/  @ modules/archify/src/host/config.ts:64  (扫描命中 1 处)
+OK   data.horon.dir  [data-dir]  ~/.horon/  @ modules/memory/src/host/paths.ts:50  (扫描命中 1 处)
+OK   data.credentials-vaultwarden.state-dir  [data-dir]  $DSH_HOME/state/credentials-vaultwarden/  @ modules/credentials/src/host/lib/config.ts:104  (扫描命中 1 处)
+OK   data.credentials-vaultwarden.legacy-yaml  [data-path]  $DSH_HOME/.credentials.yaml  @ modules/credentials/src/host/lib/config.ts:109  (扫描命中 1 处)
+OK   data.horon.project-dir  [data-dir]  docs/horon  @ modules/memory/src/host/project.ts:11  (扫描命中 3 处)
+OK   storage.cockpit.active  [localstorage-key]  dsh-cockpit:active  @ modules/shell/src/client/cockpit/constants.ts:20  (扫描命中 3 处)
+OK   storage.left-panel.hidden  [localstorage-key]  dsh-leftpanel:hidden  @ modules/shell/src/client/leftpanel/constants.ts:24  (扫描命中 1 处)
+OK   storage.left-panel.collection  [localstorage-key]  dsh-leftpanel:collection  @ modules/shell/src/client/leftpanel/constants.ts:27  (扫描命中 1 处)
+OK   storage.design-system.design  [localstorage-key]  dsh-design-system:design  @ libs/ui/src/store.ts:17  (扫描命中 ≥5 处)
+OK   storage.horon.theme  [localstorage-key]  horon:theme  @ modules/memory/web/theme.js:9  (扫描命中 1 处)
+OK   storage.archify.theme  [localstorage-key]  archify-theme  @ modules/archify/skills/archify/assets/template.html:26  (扫描命中 ≥5 处)
+OK   storage.archify.motion  [localstorage-key]  archify-motion  @ modules/archify/skills/archify/assets/template.html:7136  (扫描命中 ≥5 处)
+OK   storage.archify.rail-collapsed  [localstorage-key]  archify-rail-collapsed  @ modules/archify/skills/archify/assets/template.html:9386  (扫描命中 ≥5 处)
+OK   storage.archify.rail-placement  [localstorage-key]  archify-rail-placement  @ modules/archify/skills/archify/assets/template.html:9387  (扫描命中 ≥5 处)
+OK   cockpit.page.design-system  [cockpit-page-key]  design-system  @ modules/shell/module.json:22  (扫描命中 3 处)
+OK   cockpit.page.context-domains  [cockpit-page-key]  context-domains  @ modules/context-domains/module.json:16  (扫描命中 ≥5 处)
+OK   cockpit.page.context-domains-presets  [cockpit-page-key]  context-domains-presets  @ modules/context-domains/module.json:23  (扫描命中 3 处)
+OK   cockpit.page.horon  [cockpit-page-key]  dsh-horon  @ modules/memory/module.json:16  (扫描命中 ≥5 处)
+OK   cockpit.page.horon-graph  [cockpit-page-key]  horon-graph  @ modules/memory/module.json:23  (扫描命中 3 处)
+OK   cockpit.page.horon-settings  [cockpit-page-key]  horon-settings  @ modules/memory/module.json:30  (扫描命中 3 处)
+OK   cockpit.page.horon-maintenance  [cockpit-page-key]  horon-maintenance  @ modules/memory/module.json:37  (扫描命中 3 处)
+OK   cockpit.page.plugin-updater  [cockpit-page-key]  plugin-updater  @ modules/distribution/module.json:16  (扫描命中 ≥5 处)
+OK   cockpit.page.credentials-vaultwarden  [cockpit-page-key]  credentials-vaultwarden  @ modules/credentials/module.json:22  (扫描命中 ≥5 处)
+OK   cockpit.page.archify-projects  [cockpit-page-key]  archify-projects  @ modules/archify/module.json:16  (扫描命中 ≥5 处)
+OK   sidebar.panel.cockpit  [sidebar-panel-id]  cockpit  @ modules/shell/src/client/cockpit/constants.ts:14  (扫描命中 2 处)
+OK   skill.horon-cli  [skill-name]  horon-cli  @ modules/memory/src/host/skills.ts:238  (扫描命中 ≥5 处)
+OK   skill.horon-project  [skill-name]  horon-project  @ modules/memory/src/host/skills.ts:252  (扫描命中 4 处)
+OK   skill.dsh-design  [skill-name]  dsh-design  @ modules/shell/skills/dsh-design/SKILL.md:2  (扫描命中 1 处)
+OK   skill.archify  [skill-name]  archify  @ modules/archify/skills/archify/SKILL.md:2  (扫描命中 1 处)
+OK   tool.horon  [tool-name]  horon  @ modules/memory/src/host/tool.ts:73  (扫描命中 ≥5 处)
+OK   tool.plugin_updater  [tool-name]  plugin_updater  @ modules/distribution/src/shared/constants.ts:22  (扫描命中 2 处)
+OK   preset.archify-projects  [agent-preset-id]  archify-projects  @ modules/archify/src/host/presets.ts:46  (扫描命中 ≥5 处)
+OK   preset.archify-projects-ask  [agent-preset-id]  archify-projects-ask  @ modules/archify/src/host/presets.ts:48  (扫描命中 ≥5 处)
+
+MUTABLE package.dsh-leftpanel  [npm-package-name]  @xirizhi/dsh-leftpanel  @ packages/dsh-harness/package.json:2  (允许变更/来源已移动: 声明行 packages/dsh-harness/package.json:2 不含 /['"]@xirizhi/dsh-leftpanel['"]/（实际: "name": "dsh-harness",）)
+MUTABLE package.dsh-cockpit  [npm-package-name]  dsh-cockpit  @ packages/dsh-harness/package.json:2  (允许变更/来源已移动: 声明行 packages/dsh-harness/package.json:2 不含 /['"]dsh-cockpit['"]/（实际: "name": "dsh-harness",）)
+MUTABLE package.dsh-design-system  [npm-package-name]  dsh-design-system  @ packages/dsh-harness/package.json:2  (允许变更/来源已移动: 声明行 packages/dsh-harness/package.json:2 不含 /['"]dsh-design-system['"]/（实际: "name": "dsh-harness",）)
+MUTABLE package.dsh-horon  [npm-package-name]  dsh-horon  @ packages/dsh-harness/package.json:2  (允许变更/来源已移动: 声明行 packages/dsh-harness/package.json:2 不含 /['"]dsh-horon['"]/（实际: "name": "dsh-harness",）)
+MUTABLE package.dsh-credentials-vaultwarden  [npm-package-name]  @xirizhi/dsh-credentials-vaultwarden  @ packages/dsh-harness/package.json:2  (允许变更/来源已移动: 声明行 packages/dsh-harness/package.json:2 不含 /['"]@xirizhi/dsh-credentials-vaultwarden['"]/（实际: "name": "dsh-harness",）)
+MUTABLE dom.left-panel.hide-attr  [dom-attribute]  data-dsh-leftpanel-hidden  @ modules/shell/src/client/leftpanel/constants.ts:30  (来源已核对)
+MUTABLE dom.design-system.root-attr  [dom-attribute]  data-dsh-design-system  @ modules/shell/src/client/DesignSystemPage.tsx:51  (来源已核对)
+MUTABLE settings.left-panel.section  [settings-section-id]  left-panel  @ modules/shell/src/client/leftpanel/constants.ts:20  (来源已核对)
+MUTABLE settings.design-system.theme-item  [settings-item-id]  dsh-design-theme  @ modules/shell/src/client/DesignSystemPage.tsx:108  (允许变更/来源已移动: 声明行 modules/shell/src/client/DesignSystemPage.tsx:108 不含 /['"]dsh-design-theme['"]/（实际: <div className="dsg-switch">）)
+MUTABLE skill-provider.horon  [skill-provider-name]  dsh-horon  @ modules/memory/src/host/skills.ts:14  (允许变更/来源已移动: 声明行 modules/memory/src/host/skills.ts:14 不含 /['"]dsh-horon['"]/（实际: export const SKILL_PROVIDER = 'harness-memory'）)
+MUTABLE skill-provider.design-system  [skill-provider-name]  dsh-design-system  @ modules/shell/src/host/skill.ts:21  (允许变更/来源已移动: 声明行 modules/shell/src/host/skill.ts:21 不含 /['"]dsh-design-system['"]/（实际: export const SKILL_PROVIDER = 'harness-shell'）)
+
+M4-RELOCATE mobile.route.mobile-v1  [http-route-prefix]  /api/mobile/v1  @ packages/dsh-mobile-plugin/lib/routes/mobile-api.js:296  (来源已核对)
+M4-RELOCATE mobile.route.relay  [http-route-prefix]  /api/relay  @ packages/dsh-mobile-plugin/lib/routes/control-plane.js:461  (来源已核对)
+M4-RELOCATE mobile.data.relay-json  [data-path]  $DSH_HOME/relay.json  @ packages/dsh-mobile-plugin/lib/shared/paths.js:21  (来源已核对)
+M4-RELOCATE mobile.data.remote-computers-json  [data-path]  $DSH_HOME/storages/mobile-plugin/remote-computers.json  @ packages/dsh-mobile-plugin/lib/remote/store.cjs:22  (来源已核对)
+M4-RELOCATE mobile.storage.feedback-device-id  [localstorage-key]  dsh-mobile-plugin.feedback.deviceId  @ packages/dsh-mobile-plugin/lib/client.js:187  (来源已核对)
+M4-RELOCATE mobile.skill.dsh-mobile-kb  [skill-name]  dsh-mobile-kb  @ packages/dsh-mobile-plugin/config/agent-presets/standard/skills/dsh-mobile-kb/SKILL.md:2  (来源已核对)
+M4-RELOCATE mobile.skill.skill-authoring  [skill-name]  skill-authoring  @ packages/dsh-mobile-plugin/config/agent-presets/standard/skills/skill-authoring/SKILL.md:2  (来源已核对)
+M4-RELOCATE mobile.preset.standard  [agent-preset-id]  standard  @ packages/dsh-mobile-plugin/lib/host-preset-patches.cjs:11  (来源已核对)
+
+contract-guard: 不可变 41 条（失败 0 条），允许变更 11 条，随 M4 搬走 8 条（后两组不参与失败判定）。
+contract-guard: PASS
+(node:2784562) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+report.mjs: docs/contracts/external-identifiers.md 已同步（不可变 41 + 允许变更 11 + 随 M4 搬走 8 = 60 条）
+
+
+
+ NX   Successfully ran target verify for project contract-guard
+
+
+  Run duration:      570ms
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     519ms (1 task)
+  Recoverable time:  <1ms
+EXIT[contract-guard]=0
+=== inventory-check :: node libs/dsh-api/scripts/inventory.mjs --check
+dsh-api inventory: 68 uses / 35 names (uses: service 30, inject 17, event 13, slot 8, page 0; names: service 15, inject 7, event 9, slot 4, page 0); roots=packages,modules,libs
+inventory:check ok
+EXIT[inventory-check]=0
+=== agent-test :: pnpm -s nx run agent:test --skip-nx-cache
+
+> nx run agent:test
+
+> node --test test/*.test.mjs
+
+(node:2785176) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2785185) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ findSkillFiles：skills/ 与 .dsh/skills/ 都列出来 [90m(0.888014ms)[39m[39m
+[32m✔ findSkillFiles：.dsh 下非 skills 目录不扫（避免扫到用户数据） [90m(0.221558ms)[39m[39m
+(node:2785186) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 同一行上更具体的匹配会压掉通用正则（数据目录 vs 页面 key） [90m(1.657584ms)[39m[39m
+[32m✔ 只写数据目录那一行时，不再误报页面 key 的 usage [90m(0.44207ms)[39m[39m
+[32m✔ 声明文件本身只报 declaration，不重复报 usage [90m(0.132958ms)[39m[39m
+[32m✔ 真实清单可读：immutable/mutable/m4Relocate 都被加载 [90m(0.074322ms)[39m[39m
+(node:2785187) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 抽取 import / re-export / 动态 import / require [90m(1.380991ms)[39m[39m
+[32m✔ 不会把普通字符串当作 import [90m(0.113608ms)[39m[39m
+[32m✔ 相对路径解析：扩展名补全、.js → .ts、目录 index [90m(0.262574ms)[39m[39m
+[32m✔ bare 包名与内置模块：包内文件能解析，node: 与第三方记为 external [90m(0.192593ms)[39m[39m
+[32m✔ 解析不到的相对路径：不算 external，记为 unresolved [90m(0.100537ms)[39m[39m
+[32m✔ 真实仓库冒烟：图非空、反向边都指向图内文件、workspace 包名可解析 [90m(85.950474ms)[39m[39m
+(node:2785188) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 解析 node --test 与 vitest 的汇总行（ANSI 颜色不影响） [90m(1.889244ms)[39m[39m
+[32m✔ 解析 jest 的 Tests: N passed, M total [90m(0.265268ms)[39m[39m
+[32m✔ vitest 的 failed/skipped/todo 会被计入 [90m(0.12249ms)[39m[39m
+[32m✔ 缓存命中的输出照样能解析，并记录 cache 计数 [90m(0.151178ms)[39m[39m
+[32m✔ Failed tasks 列表会被解析 [90m(0.138046ms)[39m[39m
+[32m✔ 实际数少于基线期望：红，并指出掉了多少 [90m(0.328433ms)[39m[39m
+[32m✔ 实际数多于基线期望：绿，并提示基线可更新 [90m(0.124293ms)[39m[39m
+[32m✔ 被 skip 的测试：红（即使 nx 退出码是 0） [90m(0.145385ms)[39m[39m
+[32m✔ 范围内该跑却没解析到汇总：红 [90m(0.134331ms)[39m[39m
+[32m✔ 基线里没有的新包：只报计数，不做棘轮 [90m(0.197741ms)[39m[39m
+[32m✔ 基线期望 > 0 但一个测试都没解析到：报 verify-empty（区别于「少了几个」） [90m(0.143205ms)[39m[39m
+[32m✔ 基线期望 0 的包解析到 0 也要红：验收口径要求每包 tests>0 [90m(0.094756ms)[39m[39m
+[32m✔ 基线里没有的包解析到 0 也红（tests>0 是验收口径，不是棘轮） [90m(0.543567ms)[39m[39m
+[32m✔ checkTotals：整份基线范围都跑了才比合计，合计少了要红 [90m(0.111406ms)[39m[39m
+[34mℹ tests 26[39m
+[34mℹ suites 0[39m
+[34mℹ pass 26[39m
+[34mℹ fail 0[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 149.182263[39m
+
+
+
+ NX   Successfully ran target test for project agent
+
+
+  Run duration:      248ms
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     196ms (1 task)
+  Recoverable time:  <1ms
+EXIT[agent-test]=0
+ALLDONE
