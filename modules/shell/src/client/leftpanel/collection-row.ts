@@ -70,8 +70,8 @@ export function fillCollectionRow(
 ): void {
   const label = row.querySelector('.lp-coll-label')
   const badge = row.querySelector('.lp-coll-count')
-  const slash = row.querySelector<HTMLElement>('.lp-coll-slash')
-  const item = row.querySelector<HTMLElement>('.lp-coll-item')
+  const slash = row.querySelector('.lp-coll-slash')
+  const item = row.querySelector('.lp-coll-item')
   const itemGlyph = item === null ? null : item.querySelector('.lp-coll-glyph')
   const itemName = item === null ? null : item.querySelector('.lp-coll-item-name')
   if (label !== null) label.textContent = deps.translate('collectionNav')
@@ -79,8 +79,8 @@ export function fillCollectionRow(
   const selected = deps.selected()
   const source = selected === null ? null : items.find((entry) => entry.id === selected.id)
   const show = selected !== null
-  if (slash !== null) slash.hidden = !show
-  if (item !== null) item.hidden = !show
+  if (slash !== null) (slash as HTMLElement).hidden = !show
+  if (item !== null) (item as HTMLElement).hidden = !show
   if (show) {
     if (itemGlyph !== null) itemGlyph.innerHTML = source?.glyph ?? ''
     if (itemName !== null) itemName.textContent = selected.label

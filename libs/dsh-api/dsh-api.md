@@ -9,8 +9,8 @@
 
 - 扫描根：`packages/`、`modules/`、`libs/`
 - 不存在的根（跳过）：无
-- 使用处总数：**127**（service 27 · inject 37 · event 13 · slot 40 · page 10）
-- 去重后名字数：**51**（service 13 · inject 12 · event 9 · slot 7 · page 10；按 kind 分别去重，同名跨 kind 各算一次）
+- 使用处总数：**130**（service 30 · inject 37 · event 13 · slot 40 · page 10）
+- 去重后名字数：**54**（service 16 · inject 12 · event 9 · slot 7 · page 10；按 kind 分别去重，同名跨 kind 各算一次）
 
 ## 判定规则
 
@@ -40,7 +40,7 @@
 
 ## service（`ctx.get('…')` / `serviceOf(ctx, '…')`）
 
-共 13 个名字、27 处使用：
+共 16 个名字、30 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
@@ -50,12 +50,15 @@
 | `configEditor` | `packages/dsh-horon/index.js:259` |
 | `connection` | `packages/dsh-archify-projects/src/host/http.ts:146` |
 | `credentials` | `packages/dsh-horon/index.js:1210` |
+| `layout` | `modules/shell/src/client/leftpanel/mount.ts:78` |
 | `llm` | `packages/dsh-context-domains/lib/compaction.js:64` |
 | `loader` | `packages/dsh-harness/src/kernel.ts:107` |
+| `locale` | `modules/shell/src/client/leftpanel/mount.ts:77` |
 | `pluginManager` | `packages/dsh-context-domains/lib/plugins.js:57`<br>`packages/dsh-context-domains/lib/plugins.js:71` |
 | `sessionController` | `packages/dsh-archify-projects/src/host/index.ts:45`<br>`packages/dsh-archify-projects/src/host/models.ts:34`<br>`packages/dsh-archify-projects/src/host/runner.ts:314` |
 | `sessionProjections` | `packages/dsh-archify-projects/src/host/runner.ts:979`<br>`packages/dsh-archify-projects/src/host/runner.ts:1006` |
 | `skills` | `packages/dsh-context-domains/lib/catalog.js:12`<br>`packages/dsh-context-domains/lib/http.js:481`<br>`packages/dsh-context-domains/lib/preset-hide.js:134` |
+| `slots` | `modules/shell/src/client/leftpanel/mount.ts:76` |
 | `workspaceRegistry` | `packages/dsh-archify-projects/src/host/workspace.ts:34` |
 
 ## inject（`ctx.inject([...])` 与插件 `inject` 声明）

@@ -1,0 +1,59 @@
+SH3 隔离 DSH 实测 · 2026-12-23T11:32:56.178Z
+worktree=/home/xirizhi/work/worktrees/dsh-plugins/sh3
+iso=/home/xirizhi/work/tmp/2026-12-23/iso-sh3  port=13194
+DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/iso-sh3/home（本进程）
+
+===== 0. 准备：清隔离目录、只装 dsh-harness、起 DSH =====
+  装插件：/home/xirizhi/work/worktrees/dsh-plugins/sh3/packages/dsh-harness
+  
+  dependencies:
+  + dsh-harness <- ../../../../../../worktrees/dsh-plugins/sh3/packages/dsh-harness
+  
+  Done in 16ms using pnpm v12.16.1
+  dsh: initialized profile web at /home/xirizhi/work/tmp/2026-12-23/iso-sh3/home/profiles/web
+PASS [0a] profile 里只装了 dsh-harness，没有旧 dsh-leftpanel（同名路由/存储键会冲突）
+       {"dsh-harness":"link:/home/xirizhi/work/worktrees/dsh-plugins/sh3/packages/dsh-harness"}
+  DSH pid=3697419 入口 http://127.0.0.1:13194/?token=<redacted>
+PASS [0b] DSH 进程自己的 DSH_HOME 是隔离目录（读 /proc/<pid>/environ）
+       /home/xirizhi/work/tmp/2026-12-23/iso-sh3/home
+  登录：拿到 cookie
+
+===== 1. 装配与路由 =====
+PASS [1a] harness-leftpanel 行装上了且在注册表里 ACTIVE
+       harness-leftpanel dsh-harness/leftpanel fiber=ACTIVE active=true
+PASS [1b] 路由在认证栅栏里：无 cookie → 401
+       401
+PASS [1c] 带 cookie 的 GET 回默认文档，且不建文件
+       {"version":1,"hidden":[],"collection":{"enabled":true,"selectedId":null}}
+
+===== 2. 数据落在隔离 $DSH_HOME =====
+PASS [2a] POST 写进 $DSH_HOME/left-panel.json，响应就是存下来的文档
+       /home/xirizhi/work/tmp/2026-12-23/iso-sh3/home/left-panel.json = {"version":1,"hidden":["cockpit"],"collection":{"enabled":true,"selectedId":"插件"}}
+
+===== 3. 重启 DSH：状态还在 =====
+PASS [3a] 重启 DSH 后 GET 仍是刚才那份文档
+       {"version":1,"hidden":["cockpit"],"collection":{"enabled":true,"selectedId":"插件"}}
+
+===== 4. 浏览器半边（真 Chrome + 真 DSH 页面）=====
+PASS [4a] 真页面里有侧栏行列表（nav 下的具名行）
+       [["插件","自动化任务","更多"]]
+PASS [4b] 挂载后：集合行注入、面板行全折起、行列表钉住、卡片在 body 上
+       折叠 3 行；卡片条目 ["插件","自动化任务","浏览更多插件","创建你的插件"]（面板 2 + 溢出 2）；选中 ["插件"]
+PASS [4c] 排序：卡片按投影顺序逐行摊两列（左列偶数位、右列奇数位）
+       阅读序 ["插件","自动化任务","浏览更多插件","创建你的插件"]（面板 2 + 溢出 2）
+PASS [4d] 悬浮集合行展开卡片（卡片在第一项上落键盘高亮），Esc 关掉
+       悬浮展开/高亮 插件/Esc 关闭
+PASS [4e] 隐藏：设置页的开关改状态 → 写宿主 + 写首屏镜像（键名与格式不变）
+       hidden=["cockpit","插件"] mirror=["cockpit","插件"]
+PASS [4f] 收纳：关掉集合模式 → 注入的行/卡片/钉标记清掉、面板行按隐藏集显示（bug ① 在真页面不复现）
+       行=["插件:hidden","自动化任务:shown","更多:shown"]
+PASS [4i] 有选中项时点集合行直达该面板（没有 layout 服务 → 退回点真实行）
+       卡片关、aria-expanded=false、集合行 1 个
+PASS [4g] 控制台 0 error
+       0 error
+PASS [4h] 重启后再挂：宿主状态是权威（清掉镜像仍按宿主文件隐藏）
+       hidden=["cockpit","插件"] collection={"enabled":true,"selectedId":"插件"}
+
+DSH 已停；端口 13194 占用：空
+
+===== 汇总：PASS 16，FAIL 0 =====

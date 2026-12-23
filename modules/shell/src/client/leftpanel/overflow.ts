@@ -60,7 +60,7 @@ export function createOverflow(deps: OverflowDeps): OverflowController {
       if (launcher === null || doc === null || root === null || root === undefined) return false
       root.setAttribute(HARVEST_ATTR, '')
       try {
-        launcher.button.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+        ;(launcher.button as HTMLElement).click()
         await nextPaint(win)
         const rows = [...doc.querySelectorAll('[role="menuitem"]')]
         if (rows.length === 0) return false
@@ -93,14 +93,14 @@ export function createOverflow(deps: OverflowDeps): OverflowController {
       if (doc === null) return
       const launcher = deps.findLauncher()
       if (launcher === null) return
-      launcher.button.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      ;(launcher.button as HTMLElement).click()
       await nextPaint(deps.win)
       const rows = [...doc.querySelectorAll('[role="menuitem"]')]
       const row = rows.find(
         (candidate) => (candidate.getAttribute('aria-label') ?? candidate.textContent ?? '').trim() === label,
       )
       if (row !== undefined) {
-        row.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+        ;(row as HTMLElement).click()
       } else {
         doc.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
       }

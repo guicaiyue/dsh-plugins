@@ -9,7 +9,6 @@
  * 不会让页面渲染不出来。
  */
 import {
-  CARD_ATTR,
   COLLECTION_ATTR,
   HARVEST_ATTR,
   HIDE_ATTR,
@@ -29,6 +28,7 @@ const RULES: readonly string[] = [
 
   '.lp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}',
   '.lp-head-main{min-width:0}',
+  '.lp-ico{display:block}',
   '.lp-h1{margin:0;font-size:16px;line-height:24px;font-weight:500}',
   '.lp-lede{margin:4px 0 0;color:var(--dsw-alias-label-secondary);font-size:var(--fs-xs,12px);max-width:560px}',
   // 本地动作样式，不是第二个按钮组件：设计系统 kit（`.ds-btn`）是可选插件，这一页
@@ -103,8 +103,8 @@ const RULES: readonly string[] = [
   '.lp-coll-chev{flex:0 0 auto;margin-left:auto;color:var(--dsw-alias-label-tertiary);display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;transition:color .15s ease}',
   '.lp-coll:hover .lp-coll-chev,.lp-coll[aria-expanded="true"] .lp-coll-chev{color:var(--dsw-alias-label-secondary)}',
 
-  `[${CARD_ATTR}]{position:fixed;z-index:2147483000;box-sizing:border-box;padding:6px;border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-2);border:var(--dsh-hairline-width,.5px) solid var(--dsw-alias-border-l2);box-shadow:var(--dsw-elevation-prominent);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:14px;line-height:22px}`,
-  `[${CARD_ATTR}][hidden]{display:none}`,
+  '.lp-fly{position:fixed;z-index:2147483000;box-sizing:border-box;padding:6px;border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-2);border:var(--dsh-hairline-width,.5px) solid var(--dsw-alias-border-l2);box-shadow:var(--dsw-elevation-prominent);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:14px;line-height:22px}',
+  '.lp-fly[hidden]{display:none}',
   '.lp-fly-cols{display:grid;grid-template-columns:1fr 1fr;position:relative}',
   '.lp-fly-cols::before{content:"";position:absolute;left:50%;top:8px;bottom:8px;width:1px;background:var(--dsw-alias-border-l2);transform:translateX(-.5px)}',
   '.lp-fly-col{display:flex;flex-direction:column;gap:2px;min-width:0;padding:0 2px}',

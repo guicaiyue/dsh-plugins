@@ -31,9 +31,9 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 127,
+    "total": 130,
     "counts": {
-      "service": 27,
+      "service": 30,
       "inject": 37,
       "event": 13,
       "slot": 40,
@@ -41,9 +41,9 @@
     }
   },
   "names": {
-    "total": 51,
+    "total": 54,
     "counts": {
-      "service": 13,
+      "service": 16,
       "inject": 12,
       "event": 9,
       "slot": 7,
@@ -137,6 +137,12 @@
     },
     {
       "kind": "service",
+      "name": "layout",
+      "file": "modules/shell/src/client/leftpanel/mount.ts",
+      "line": 78
+    },
+    {
+      "kind": "service",
       "name": "llm",
       "file": "packages/dsh-context-domains/lib/compaction.js",
       "line": 64
@@ -146,6 +152,12 @@
       "name": "loader",
       "file": "packages/dsh-harness/src/kernel.ts",
       "line": 107
+    },
+    {
+      "kind": "service",
+      "name": "locale",
+      "file": "modules/shell/src/client/leftpanel/mount.ts",
+      "line": 77
     },
     {
       "kind": "service",
@@ -206,6 +218,12 @@
       "name": "skills",
       "file": "packages/dsh-context-domains/lib/preset-hide.js",
       "line": 134
+    },
+    {
+      "kind": "service",
+      "name": "slots",
+      "file": "modules/shell/src/client/leftpanel/mount.ts",
+      "line": 76
     },
     {
       "kind": "service",

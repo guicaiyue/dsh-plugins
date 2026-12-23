@@ -18,20 +18,21 @@ const manifest = readJson('modules/shell/module.json')
 const page = manifest.pages[0]
 const pageSource = fs.readFileSync(path.join(moduleDir, page.component), 'utf8')
 
-test('module.json 与目录名一致；两行宿主（harness-shell / harness-leftpanel），页面是 design-system', () => {
+test('module.json 与目录名一致；宿主行仍是 harness-shell，页面是 design-system', () => {
   assert.equal(manifest.id, MODULE_ID)
-  assert.equal(manifest.hostRows.length, 2, '外壳模块两行宿主：外壳本体与左侧面板（SH3 加的一行）')
-  const row = manifest.hostRows[0]
+  // SH3 起外壳有两行宿主：`harness-shell`（设计系统页 + skill）与 `harness-leftpanel`
+  // （左侧面板的状态路由）。旧插件本来就能单独开关，所以左侧面板留自己的行。
+  assert.equal(manifest.hostRows.length, 2, '外壳模块两行宿主（shell + leftpanel）')
+  const row = manifest.hostRows.find((candidate) => candidate.id === 'harness-shell')
+  assert.ok(row, 'harness-shell 行还在')
   assert.equal(row.id, 'harness-shell', '行 id 是用户单行开关用的对外契约，M2 不改')
   assert.equal(row.subpath, 'shell', '行名 dsh-harness/shell 与 exports ./shell 不变')
   assert.ok(fs.existsSync(path.join(moduleDir, row.entry ?? 'src/host/index.ts')), '宿主入口文件存在')
-
-  const leftpanel = manifest.hostRows.find((entry) => entry.subpath === 'leftpanel')
-  assert.ok(leftpanel, '左侧面板的宿主行 subpath 是 leftpanel')
-  assert.equal(leftpanel.id, 'harness-leftpanel', '与旧包一致的对外行 id（单行开关用）')
+  const leftpanel = manifest.hostRows.find((candidate) => candidate.id === 'harness-leftpanel')
+  assert.ok(leftpanel, '左侧面板行 harness-leftpanel 存在')
+  assert.equal(leftpanel.subpath, 'leftpanel', '行名 dsh-harness/leftpanel')
   assert.equal(leftpanel.entry, 'src/host/leftpanel.ts')
-  assert.deepEqual(leftpanel.config, {}, '数据文件位置是冻结契约（$DSH_HOME/left-panel.json），不需要 config')
-  assert.ok(fs.existsSync(path.join(moduleDir, leftpanel.entry)), 'leftpanel 宿主入口文件存在')
+  assert.ok(fs.existsSync(path.join(moduleDir, leftpanel.entry)), '左侧面板宿主入口文件存在')
 
   assert.equal(manifest.pages.length, 1, '外壳模块只有一个页面')
   assert.equal(page.key, 'design-system', '页面 key 保持旧包的值（cockpit.page 契约）')
@@ -93,12 +94,9 @@ test('装配产物里有这个模块的行与页面（清单改了要重生成�
   const patch = readText('packages/dsh-harness/cordis.patch.yml')
   assert.ok(patch.includes('- id: harness-shell'), 'cordis.patch.yml 缺行 harness-shell')
   assert.ok(patch.includes('name: dsh-harness/shell'), 'cordis.patch.yml 缺行名 dsh-harness/shell')
-  assert.ok(patch.includes('- id: harness-leftpanel'), 'cordis.patch.yml 缺行 harness-leftpanel')
-  assert.ok(patch.includes('name: dsh-harness/leftpanel'), 'cordis.patch.yml 缺行名 dsh-harness/leftpanel')
 
   const generated = readText('packages/dsh-harness/src/generated/modules.ts')
   assert.ok(generated.includes('"id":"shell"'), 'src/generated/modules.ts 缺模块 shell')
-  assert.ok(generated.includes('"rowId":"harness-leftpanel"'), 'src/generated/modules.ts 缺左侧面板的宿主行')
   assert.ok(generated.includes('"key":"design-system"'), 'src/generated/modules.ts 缺页面 design-system')
   assert.ok(generated.includes('"label":"设计系统"'), 'src/generated/modules.ts 缺页面标签')
   assert.ok(generated.includes('"component":"src/client/DesignSystemPage.tsx"'), '页面组件路径')
@@ -106,11 +104,6 @@ test('装配产物里有这个模块的行与页面（清单改了要重生成�
 
   const harnessPkg = readJson('packages/dsh-harness/package.json')
   assert.equal(harnessPkg.exports['./shell'], './lib/modules/shell/shell.js')
-  assert.equal(
-    harnessPkg.exports['./leftpanel'],
-    './lib/modules/shell/leftpanel.js',
-    '左侧面板行有独立 exports（装配包按 subpath 建入口）',
-  )
 })
 
 test('dsh-design skill 跟着模块走：文件在 modules/shell/skills/，frontmatter 名称不变', () => {

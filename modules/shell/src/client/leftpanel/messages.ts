@@ -9,9 +9,10 @@
  *     页面不会因为缺一条文案白屏。
  *
  * 旧表里 `lang` / `collectionTitle` / `collectionEmpty` 三条没人用，搬的时候去掉了
- * （见 docs/plan/worklog/sh3a/RESULT.md；浏览器侧由 SH3b 接手）。
+ * （见 docs/plan/worklog/sh3/RESULT.md）。
  */
-import { KERNEL_MESSAGES, createTranslator, mergeCatalogs, type MessageCatalog } from '@dsh-harness/kernel/browser'
+import { createTranslator, type MessageCatalog } from '@dsh-harness/kernel/browser'
+
 import type { Translate } from './types.ts'
 
 export const LEFTPANEL_MESSAGES: MessageCatalog = Object.freeze({
@@ -80,8 +81,7 @@ export function dictionaries(): { zh: Record<string, string>; en: Record<string,
 
 /** 兜底译者（kernel 的 createTranslator）：未知 key 返回 key 本身，不抛。 */
 export function createFallbackTranslator(locale: string | undefined): Translate {
-  // 兜底时把 kernel 的共享文案（common.* 等）也并进来：模块自己没有的 key 仍能翻。
-  const translator = createTranslator({ catalog: mergeCatalogs(KERNEL_MESSAGES, LEFTPANEL_MESSAGES), locale: locale ?? 'zh' })
+  const translator = createTranslator({ catalog: LEFTPANEL_MESSAGES, locale: locale ?? 'zh' })
   return (key: string, params?: Record<string, string | number>) =>
     translator.t(key, params === undefined ? undefined : { params })
 }
