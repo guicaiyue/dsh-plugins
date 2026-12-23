@@ -36,6 +36,7 @@ const PACKAGES = [
   'mod-archify',
   'mod-distribution',
   'mod-memory',
+  'mod-credentials',
 ]
 
 // 2026-12-23 10:45 在 main 63ba330 上实测的基线是 438（见 docs/plan/briefs/M1-RULES.md）。
@@ -70,8 +71,9 @@ const EXPECTED = {
   'mod-archify': 238,
   'mod-distribution': 49,
   'mod-memory': 374,
+  'mod-credentials': 124,
 }
-const EXPECTED_TOTALS = { tests: 1496, passed: 1496, failed: 0, skipped: 0 }
+const EXPECTED_TOTALS = { tests: 1620, passed: 1620, failed: 0, skipped: 0 }
 
 const RESET_COMMAND = 'pnpm -s nx reset'
 const VERIFY_COMMAND = `pnpm -s nx run-many -t verify -p ${PACKAGES.join(',')} --outputStyle=static`

@@ -311,6 +311,11 @@ export async function writeProfileConfig(profileDir, mock) {
     `    account: ${mock.account}`,
     `    password: ${mock.password}`,
     '',
+    '# CR1 起装配包自带 credentials 门面行（harness-credentials，V6 方案）：它和旧包的 credentials-vaultwarden 行',
+    '# 抢同一个 credentials 服务名，同装会 fatal；凭证库页在 CR2 才搬进模块，这里先关掉门面行、由旧包顶上。',
+    '- id: harness-credentials',
+    '  disabled: true',
+    '',
   ].join('\n')
   await writeFile(path.join(profileDir, 'cordis.patch.yml'), patch, 'utf8')
   return patch
