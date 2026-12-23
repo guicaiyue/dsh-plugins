@@ -11,6 +11,7 @@ import {
   loadManifestsStrict,
   renderPatch,
   syncOutputs,
+  yamlScalar,
 } from '../lib.mjs'
 
 /** 造一个最小的临时仓库：modules/<id>/... 与 packages/dsh-harness/package.json。 */
@@ -149,6 +150,36 @@ test('生成：patch 有根行 + 模块行（行名统一 dsh-harness/<subpath>�
     assert.ok(parsed.files.includes('cordis.patch.yml'))
     assert.equal(parsed.dsh.bundle.patch, './cordis.patch.yml')
     assert.equal(parsed.engines.dsh, '^0.3.0-rc.1')
+  } finally {
+    cleanup(root)
+  }
+})
+
+test('disableRows：停用行写进 patch 顶层（insert 之前），包名加引号；不能停用模块行/根行，重复停用要报', () => {
+  const root = makeFixture({
+    cave: { disableRows: [{ id: 'credentials', name: '@deepseek-ai/dsh-credentials-local' }] },
+  })
+  try {
+    const modules = loadManifestsStrict(root)
+    const patch = renderPatch(modules)
+    assert.match(
+      patch,
+      /^# 停用内置\/其它行[^\n]*\n- id: credentials\n  name: '@deepseek-ai\/dsh-credentials-local'\n  disabled: true\n\n- insert:/m,
+      '停用行必须在 insert 之前，且 name 是带引号的 YAML 标量',
+    )
+    assert.ok(patch.indexOf('- id: credentials') < patch.indexOf('- insert:'))
+    assert.equal(yamlScalar('dsh-harness/shell'), 'dsh-harness/shell')
+    assert.equal(yamlScalar('@deepseek-ai/dsh-credentials-local'), "'@deepseek-ai/dsh-credentials-local'")
+
+    const file = path.join(root, 'modules', 'cave', 'module.json')
+    const manifest = JSON.parse(fs.readFileSync(file, 'utf8'))
+    manifest.disableRows = [{ id: 'harness-cave' }, { id: 'dsh-harness' }, { id: 'credentials' }, { id: 'credentials' }]
+    fs.writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`)
+    const { issues } = loadManifests(root)
+    const text = issues.join('\n')
+    assert.match(text, /disableRows 里的 "harness-cave" 是 .* 声明的宿主行/)
+    assert.match(text, /不能停用根行/)
+    assert.match(text, /行 id "credentials" 已被 .* 停用/)
   } finally {
     cleanup(root)
   }

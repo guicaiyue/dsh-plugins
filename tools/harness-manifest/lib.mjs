@@ -83,6 +83,7 @@ export function loadManifests(root) {
   const seenRowIds = new Map()
   const seenPageKeys = new Map()
   const seenComponentNames = new Map()
+  const seenDisableIds = new Map()
 
   for (const { dir, file } of listModuleManifests(root)) {
     const relFile = path.relative(root, file).split(path.sep).join('/')
@@ -113,8 +114,8 @@ export function loadManifests(root) {
     seenModuleIds.add(raw.id)
 
     for (const key of Object.keys(raw)) {
-      if (!['$schema', 'id', 'name', 'description', 'hostRows', 'pages', 'client'].includes(key)) {
-        issues.push(`${where}: 未知识别字段 "${key}"（清单只认 $schema/id/name/description/hostRows/pages/client）`)
+      if (!['$schema', 'id', 'name', 'description', 'hostRows', 'pages', 'client', 'disableRows'].includes(key)) {
+        issues.push(`${where}: 未知识别字段 "${key}"（清单只认 $schema/id/name/description/hostRows/pages/client/disableRows）`)
       }
     }
 
@@ -199,6 +200,42 @@ export function loadManifests(root) {
       })
     }
 
+    // ── disableRows（停用内置/其它行；写进 cordis.patch.yml 的顶层条目） ──
+    // 为什么要这个能力：模块行和 DSH 内置行可能抢同一个服务名（凭证门面 vs 内置
+    // `@deepseek-ai/dsh-credentials-local` 都 provide `credentials`）。DSH 的 patch 按 id 覆盖
+    // 整行，`disabled: true` 就能把内置行停掉；把它做成清单字段，模块就不用硬编码补丁。
+    const disableRows = []
+    if (raw.disableRows !== undefined) {
+      if (!Array.isArray(raw.disableRows)) {
+        issues.push(`${where}: disableRows 必须是数组（每项 {id, name}）`)
+      }
+      for (const [index, entryRaw] of (Array.isArray(raw.disableRows) ? raw.disableRows : []).entries()) {
+        const rowWhere = `${where}.disableRows[${index}]`
+        if (!isPlainObject(entryRaw)) {
+          issues.push(`${rowWhere}: 必须是对象 {id, name}`)
+          continue
+        }
+        for (const key of Object.keys(entryRaw)) {
+          if (!['id', 'name'].includes(key)) issues.push(`${rowWhere}: 有未知字段 "${key}"`)
+        }
+        if (typeof entryRaw.id !== 'string' || !ID_RE.test(entryRaw.id)) {
+          issues.push(`${rowWhere}: id 必须是 kebab-case（实际 ${JSON.stringify(entryRaw.id)}）`)
+          continue
+        }
+        if (entryRaw.id === PACKAGE_NAME) {
+          issues.push(`${rowWhere}: 不能停用根行 "${PACKAGE_NAME}"`)
+        }
+        if (entryRaw.name !== undefined && !isNonEmptyString(entryRaw.name)) {
+          issues.push(`${rowWhere}: name 必须是非空字符串（可省略，省略时只按 id 覆盖）`)
+        }
+        if (seenDisableIds.has(entryRaw.id)) {
+          issues.push(`${rowWhere}: 行 id "${entryRaw.id}" 已被 ${seenDisableIds.get(entryRaw.id)} 停用`)
+        }
+        seenDisableIds.set(entryRaw.id, rowWhere)
+        disableRows.push({ id: entryRaw.id, name: typeof entryRaw.name === 'string' ? entryRaw.name : null })
+      }
+    }
+
     // ── pages（页面） ──────────────────────────────────────────────────────
     if (!Array.isArray(raw.pages)) {
       issues.push(`${where}: pages 必须是数组（可以为空）`)
@@ -269,7 +306,18 @@ export function loadManifests(root) {
       hostRows,
       pages,
       client,
+      disableRows,
     })
+  }
+
+  // 停用不了自己/别的模块声明的行：那会把自己的宿主行关掉（配置错误，不是能力）。
+  for (const module of modules) {
+    for (const row of module.disableRows) {
+      const owner = seenRowIds.get(row.id)
+      if (owner !== undefined) {
+        issues.push(`modules/${module.id}/module.json: disableRows 里的 "${row.id}" 是 ${owner} 声明的宿主行（不能停用模块行）`)
+      }
+    }
   }
 
   return { modules, issues }
@@ -309,16 +357,39 @@ export function buildFiles() {
   ]
 }
 
+/**
+ * YAML 标量：安全字符原样输出，其余加单引号。
+ * 为什么必须：被停用行的 `name` 是 npm 包名（`@deepseek-ai/dsh-credentials-local`），`@` 开头的
+ * 裸标量在 YAML 1.2 里是保留指示符 —— 不引号会解析失败（旧 bundle 补丁也是带引号的写法）。
+ */
+export function yamlScalar(value) {
+  return /^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(value) ? value : `'${String(value).replaceAll("'", "''")}'`
+}
+
 /** 生成 cordis.patch.yml 的内容。 */
 export function renderPatch(modules) {
   const lines = [
     '# 本文件由 tools/harness-manifest/generate.mjs 生成，不要手改。',
     '# 改 modules/<id>/module.json 后运行 `pnpm -s nx run dsh-harness:manifest:write`。',
     '# 根行（dsh-harness）带唯一的浏览器模块；模块行只有宿主入口（宿主、页面都挂在根行的浏览器模块里）。',
-    '- insert:',
-    `    - id: ${PACKAGE_NAME}`,
-    `      name: ${PACKAGE_NAME}`,
   ]
+  // 模块清单 disableRows 声明的「停用行」：DSH patch 按 id 覆盖整行（disabled: true），放在 insert 之前。
+  const disabled = []
+  for (const module of modules) {
+    for (const row of module.disableRows ?? []) disabled.push(row)
+  }
+  if (disabled.length > 0) {
+    lines.push('# 停用内置/其它行（模块清单 disableRows）：同名的内置行会和模块行抢服务名，先关掉。')
+    for (const row of disabled) {
+      lines.push(`- id: ${row.id}`)
+      if (row.name !== null && row.name !== undefined) lines.push(`  name: ${yamlScalar(row.name)}`)
+      lines.push('  disabled: true')
+      lines.push('')
+    }
+  }
+  lines.push('- insert:')
+  lines.push(`    - id: ${PACKAGE_NAME}`)
+  lines.push(`      name: ${PACKAGE_NAME}`)
   for (const module of modules) {
     for (const row of module.hostRows) {
       lines.push(`    - id: ${row.id}`)

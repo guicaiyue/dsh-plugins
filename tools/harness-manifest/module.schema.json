@@ -5,7 +5,12 @@
   "description": "每个业务模块的单一真源：宿主行、页面与浏览器贡献。cordis.patch.yml 与 package.json 的 exports/files 由它生成，见 tools/harness-manifest/generate.mjs。",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "name", "hostRows", "pages"],
+  "required": [
+    "id",
+    "name",
+    "hostRows",
+    "pages"
+  ],
   "properties": {
     "$schema": {
       "type": "string",
@@ -32,7 +37,10 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["subpath", "id"],
+        "required": [
+          "subpath",
+          "id"
+        ],
         "properties": {
           "subpath": {
             "type": "string",
@@ -63,7 +71,11 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["key", "label", "component"],
+        "required": [
+          "key",
+          "label",
+          "component"
+        ],
         "properties": {
           "key": {
             "type": "string",
@@ -105,9 +117,38 @@
         },
         "inject": {
           "type": "array",
-          "items": { "type": "string", "minLength": 1 },
-          "default": ["slots"],
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "default": [
+            "slots"
+          ],
           "description": "浏览器模块需要的 Cordis 服务（各模块取并集写进 src/generated/modules.ts 的 CLIENT_INJECT）。"
+        }
+      }
+    },
+    "disableRows": {
+      "type": "array",
+      "description": "停用内置/其它行的清单能力：每项写进 cordis.patch.yml 顶层作为 `- id / name / disabled: true`（在 insert 之前）。用于模块行与 DSH 内置行抢同一个服务名（如凭证门面 vs 内置 credentials 行）。只能停用未在模块清单里声明的行（不能停用模块行/根行）。",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "description": "被停用的行 id（DSH patch 按 id 覆盖整行）。"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "被停用行的包名/行名（可省略；写了就一起写进补丁，和旧 bundle 补丁的写法一致）。"
+          }
         }
       }
     }

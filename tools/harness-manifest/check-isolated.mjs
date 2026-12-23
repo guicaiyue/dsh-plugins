@@ -4,6 +4,9 @@
 //   - 八个行（根行 + archify / context / credentials / distribution / memory / shell / leftpanel）都加载，
 //     注册表路由可用；shell 行匿名信息路由 200；memory 行状态路由 /dsh-horon/_dsh/status 在认证栅栏后
 //     （匿名 401，带会话 cookie 200）；期望行从模块清单推导，不写死；
+//   - 启动日志干净：不得出现 `did not activate`（有行没激活）或 `has been registered`（同服务名被
+//     注册两次——典型是内置 credentials 行没被停用）；内置 `credentials` 行在 --dump-config 里
+//     `disabled: true`，凭证门面行 `harness-credentials` ACTIVE（由模块清单 `disableRows` 生成）；
 //   - 引导图里 dsh-harness 只有一个浏览器模块；驾驶舱十个页面按 order 显示（设计系统、架构建模、
 //     四页 Horon：Horon 记忆 / Horon 图谱 / Horon 配置 / Horon 维护、凭证库、技能 / 技能预设、插件更新），
 //     四页 Horon 各占一个按需块（client.ConsolePage.js / GraphPage.js / SettingsPage.js / MaintenancePage.js）；
@@ -356,6 +359,17 @@ try {
     JSON.stringify(rowLines) === JSON.stringify(EXPECTED_ROWS),
     JSON.stringify(rowLines),
   )
+  // 内置 credentials 行必须被 bundle 补丁（模块清单 disableRows）停用：否则它和常开门面行抢同一个
+  // `credentials` 服务名，DSH 启动时报 `service "credentials" has been registered` 并有一行不激活。
+  const dumpLines = dump.stdout.split('\n')
+  const credRowIndex = dumpLines.findIndex((line) => line.trim() === '- id: credentials')
+  const credRowBlock = credRowIndex === -1 ? [] : dumpLines.slice(credRowIndex, credRowIndex + 5)
+  check(
+    '内置 credentials 行在 --dump-config 里 disabled: true（模块清单 disableRows 生效）',
+    credRowBlock.some((line) => line.trim() === "name: '@deepseek-ai/dsh-credentials-local'") &&
+      credRowBlock.some((line) => line.trim() === 'disabled: true'),
+    JSON.stringify(credRowBlock),
+  )
   console.log('    --dump-config 相关片段：')
   const lines = dump.stdout.split('\n')
   const index = lines.findIndex((line) => line.trim() === '# == dsh-harness')
@@ -369,6 +383,16 @@ try {
   const token = new URL(url).searchParams.get('token')
   check('DSH 打印带令牌的地址', typeof token === 'string' && token.length > 0)
   await sleep(500)
+
+  // 启动日志干净：默认装配（只装 dsh-harness、无用户层补丁）不能有行激活失败或服务名重复注册。
+  // `does not inject`/`did not activate` 与 `has been registered` 是 CR1 检查在基线上实测到的两条症状。
+  const bootLogText = fs.readFileSync(bootLogAllOn, 'utf8')
+  check('启动日志没有 did not activate（所有行都激活）', !bootLogText.includes('did not activate'), bootLogText.split('\n').filter((line) => line.includes('did not activate')).join(' | '))
+  check(
+    '启动日志没有 has been registered（没有同服务名重复注册）',
+    !bootLogText.includes('has been registered'),
+    bootLogText.split('\n').filter((line) => line.includes('has been registered')).join(' | '),
+  )
 
   const cookieRes = await fetch(url, { redirect: 'manual' })
   const cookie = (typeof cookieRes.headers.getSetCookie === 'function' ? cookieRes.headers.getSetCookie() : [])
