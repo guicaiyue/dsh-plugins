@@ -1,0 +1,22 @@
+{
+  "name": "mod-memory",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "modules/memory",
+  "tags": ["type:module", "stack:typescript"],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc -p modules/memory/tsconfig.json",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/**/*",
+        "{workspaceRoot}/tsconfig.harness.json",
+        "{workspaceRoot}/tsconfig.base.json"
+      ]
+    }
+  }
+}

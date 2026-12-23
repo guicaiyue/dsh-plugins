@@ -1,0 +1,46 @@
+// 本文件由 tools/harness-manifest/generate.mjs 生成，不要手改。
+// 单一真源：modules/<id>/module.json。改完运行 `pnpm -s nx run dsh-harness:manifest:write`。
+
+export const PACKAGE_NAME = "dsh-harness"
+export const REGISTRY_PATH = "/api/harness/registry"
+export const ROOT_ROW = {"id":"dsh-harness","name":"dsh-harness"} as const
+
+export interface HarnessHostRow {
+  readonly moduleId: string
+  readonly rowId: string
+  readonly subpath: string
+  readonly rowName: string
+  readonly entry: string
+  readonly config: Readonly<Record<string, unknown>>
+}
+
+export const HOST_ROWS: readonly HarnessHostRow[] = [
+  {"moduleId":"memory","rowId":"harness-memory","subpath":"memory","rowName":"dsh-harness/memory","entry":"src/host/index.ts","config":{}},
+  {"moduleId":"shell","rowId":"harness-shell","subpath":"shell","rowName":"dsh-harness/shell","entry":"src/host/index.ts","config":{}},
+]
+
+export interface HarnessPage {
+  readonly slot: string
+  readonly key: string
+  readonly label: string
+  readonly order: number
+  readonly component: string
+  readonly export: string
+}
+
+export interface HarnessModule {
+  readonly id: string
+  readonly name: string
+  readonly description: string
+  readonly dir: string
+  readonly rows: readonly string[]
+  readonly rowNames: readonly string[]
+  readonly pages: readonly HarnessPage[]
+}
+
+export const MODULES: readonly HarnessModule[] = [
+  {"id":"memory","name":"Memory","description":"Memory 模块（M1 空壳）：一行宿主 + 一个示例页面，用来验证装配链；真实内容在 M2 迁入。","dir":"modules/memory","rows":["harness-memory"],"rowNames":["dsh-harness/memory"],"pages":[{"slot":"cockpit.page","key":"harness-memory","label":"Memory","order":91,"component":"src/client/MemoryPage.tsx","export":"MemoryPage"}]},
+  {"id":"shell","name":"Shell","description":"Shell 模块（M1 空壳）：一行宿主 + 一个示例页面，用来验证装配链；真实内容在 M2 迁入。","dir":"modules/shell","rows":["harness-shell"],"rowNames":["dsh-harness/shell"],"pages":[{"slot":"cockpit.page","key":"harness-shell","label":"Shell","order":90,"component":"src/client/ShellPage.tsx","export":"ShellPage"}]},
+]
+
+export const CLIENT_INJECT: readonly string[] = ["slots"]
