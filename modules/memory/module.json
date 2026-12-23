@@ -2,7 +2,7 @@
   "$schema": "../../tools/harness-manifest/module.schema.json",
   "id": "memory",
   "name": "Memory",
-  "description": "Memory 模块（M1 空壳）：一行宿主 + 一个示例页面，用来验证装配链；真实内容在 M2 迁入。",
+  "description": "记忆模块：旧包 dsh-horon 的宿主半边（本地无服务运行时：内置 Horon 源码 + uv 管理的 Python 3.12）。宿主行 harness-memory（行名 dsh-harness/memory）注册 `horon` 工具、记忆策略提示词与生命周期钩子、horon-cli / horon-project 两个 skill，以及 /dsh-horon/_dsh/* 配置/状态/图谱/维护接口与 /dsh-horon/ 控制台页面；数据目录 ~/.horon（horon.db、.env、runtime/local、tag_plugins、local/）。页面暂留 K6 占位页 harness-memory（ME2 换四页）。",
   "hostRows": [
     {
       "subpath": "memory",
@@ -22,6 +22,8 @@
   ],
   "client": {
     "slot": "cockpit.page",
-    "inject": ["slots"]
+    "inject": [
+      "slots"
+    ]
   }
 }

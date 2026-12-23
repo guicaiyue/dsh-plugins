@@ -30,11 +30,11 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 141,
+    "total": 156,
     "counts": {
-      "service": 55,
-      "inject": 34,
-      "event": 17,
+      "service": 56,
+      "inject": 40,
+      "event": 25,
       "slot": 26,
       "page": 9
     }
@@ -181,6 +181,12 @@
       "name": "agents",
       "file": "packages/dsh-context-domains/lib/projects.js",
       "line": 35
+    },
+    {
+      "kind": "service",
+      "name": "configEditor",
+      "file": "modules/memory/src/host/config.ts",
+      "line": 147
     },
     {
       "kind": "service",
@@ -389,6 +395,12 @@
     {
       "kind": "inject",
       "name": "connection",
+      "file": "modules/memory/src/host/index.ts",
+      "line": 66
+    },
+    {
+      "kind": "inject",
+      "name": "connection",
       "file": "packages/dsh-context-domains/index.js",
       "line": 15
     },
@@ -409,6 +421,12 @@
       "name": "connection",
       "file": "packages/dsh-plugin-updater/lib/http.js",
       "line": 56
+    },
+    {
+      "kind": "inject",
+      "name": "credentials",
+      "file": "modules/memory/src/host/index.ts",
+      "line": 135
     },
     {
       "kind": "inject",
@@ -467,6 +485,12 @@
     {
       "kind": "inject",
       "name": "skills",
+      "file": "modules/memory/src/host/skills.ts",
+      "line": 276
+    },
+    {
+      "kind": "inject",
+      "name": "skills",
       "file": "packages/dsh-horon/index.js",
       "line": 1008
     },
@@ -503,6 +527,12 @@
     {
       "kind": "inject",
       "name": "systemPrompt",
+      "file": "modules/memory/src/host/harness.ts",
+      "line": 16
+    },
+    {
+      "kind": "inject",
+      "name": "systemPrompt",
       "file": "packages/dsh-horon/harness.js",
       "line": 595
     },
@@ -511,6 +541,12 @@
       "name": "tools",
       "file": "modules/distribution/src/host/index.ts",
       "line": 76
+    },
+    {
+      "kind": "inject",
+      "name": "tools",
+      "file": "modules/memory/src/host/harness.ts",
+      "line": 15
     },
     {
       "kind": "inject",
@@ -546,7 +582,13 @@
       "kind": "inject",
       "name": "webServer",
       "file": "modules/memory/src/host/index.ts",
-      "line": 10
+      "line": 31
+    },
+    {
+      "kind": "inject",
+      "name": "webServer",
+      "file": "modules/memory/src/host/index.ts",
+      "line": 66
     },
     {
       "kind": "inject",
@@ -599,6 +641,12 @@
     {
       "kind": "event",
       "name": "agent/created",
+      "file": "modules/memory/src/host/hooks.ts",
+      "line": 109
+    },
+    {
+      "kind": "event",
+      "name": "agent/created",
       "file": "packages/dsh-context-domains/lib/projects.js",
       "line": 32
     },
@@ -629,6 +677,12 @@
     {
       "kind": "event",
       "name": "agent/disposed",
+      "file": "modules/memory/src/host/hooks.ts",
+      "line": 129
+    },
+    {
+      "kind": "event",
+      "name": "agent/disposed",
       "file": "packages/dsh-context-domains/lib/projects.js",
       "line": 33
     },
@@ -647,8 +701,20 @@
     {
       "kind": "event",
       "name": "agent/pre-step",
+      "file": "modules/memory/src/host/hooks.ts",
+      "line": 139
+    },
+    {
+      "kind": "event",
+      "name": "agent/pre-step",
       "file": "packages/dsh-horon/harness.js",
       "line": 467
+    },
+    {
+      "kind": "event",
+      "name": "agent/turn-stopping",
+      "file": "modules/memory/src/host/hooks.ts",
+      "line": 240
     },
     {
       "kind": "event",
@@ -665,8 +731,20 @@
     {
       "kind": "event",
       "name": "credentials/reference-updated",
+      "file": "modules/memory/src/host/index.ts",
+      "line": 139
+    },
+    {
+      "kind": "event",
+      "name": "credentials/reference-updated",
       "file": "packages/dsh-horon/index.js",
       "line": 1206
+    },
+    {
+      "kind": "event",
+      "name": "session/event",
+      "file": "modules/memory/src/host/hooks.ts",
+      "line": 116
     },
     {
       "kind": "event",
@@ -677,8 +755,20 @@
     {
       "kind": "event",
       "name": "tools/post-execute",
+      "file": "modules/memory/src/host/hooks.ts",
+      "line": 209
+    },
+    {
+      "kind": "event",
+      "name": "tools/post-execute",
       "file": "packages/dsh-horon/harness.js",
       "line": 526
+    },
+    {
+      "kind": "event",
+      "name": "tools/pre-execute",
+      "file": "modules/memory/src/host/hooks.ts",
+      "line": 175
     },
     {
       "kind": "event",

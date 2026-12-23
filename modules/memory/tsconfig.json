@@ -2,12 +2,15 @@
   "extends": "../../tsconfig.harness.json",
   "compilerOptions": {
     "jsx": "react-jsx",
-    "types": [],
+    "types": [
+      "node"
+    ],
     "lib": [
       "ES2022",
       "DOM",
       "DOM.Iterable"
-    ]
+    ],
+    "allowImportingTsExtensions": true
   },
   "include": [
     "src/**/*.ts",

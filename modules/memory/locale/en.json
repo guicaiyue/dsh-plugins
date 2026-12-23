@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Horon Memory",
+    "description": "Provides the Horon memory and Horon settings pages in the unified Cockpit (dsh-cockpit). Model environment variables use Horon's own HORON_* names directly, and API keys come from DSH's native credentials seam. The plugin no longer registers its own sidebar or main page."
+  },
+  "nav": "Horon Memory"
+}

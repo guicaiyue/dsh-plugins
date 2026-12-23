@@ -3,7 +3,10 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "library",
   "sourceRoot": "modules/memory",
-  "tags": ["type:module", "stack:typescript"],
+  "tags": [
+    "type:module",
+    "stack:typescript"
+  ],
   "targets": {
     "lint:design": {
       "executor": "nx:run-commands",
@@ -24,6 +27,27 @@
         "{workspaceRoot}/tsconfig.harness.json",
         "{workspaceRoot}/tsconfig.base.json"
       ]
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test modules/memory/test",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/**/*",
+        "{workspaceRoot}/tsconfig.harness.json",
+        "{workspaceRoot}/tsconfig.base.json"
+      ]
+    },
+    "verify": {
+      "executor": "nx:noop",
+      "dependsOn": [
+        "typecheck",
+        "test"
+      ],
+      "cache": false
     }
   }
 }

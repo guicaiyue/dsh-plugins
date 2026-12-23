@@ -1,0 +1,63 @@
+
+== 0. 准备隔离 home 与 Python 桩运行时（root 指向它，python=python3）
+    .. 解释器 —— python3
+   PASS 隔离目录在 os.tmpdir 之外、DSH_HOME 已钉住
+
+== 1. 在隔离 stage 构建 dsh-harness（packages/dsh-harness + modules + libs + 工具）
+   PASS stage 构建产物 lib/index.js + dist/client.js 存在
+   PASS stage 的 memory 宿主入口产物存在
+   PASS memory 模块资产（Python/锁/web）随 stage 存在
+
+== 2. 只装 dsh-harness（不装旧包 dsh-horon）
+   PASS plugin add dsh-harness 退出码 0
+   PASS profile 依赖里只有 dsh-harness（没有旧包 dsh-horon） —— ["dsh-harness"]
+
+== 3. 起隔离 DSH（端口 13212）
+   PASS DSH 打印带令牌的地址
+   PASS DSH 进程自己的 DSH_HOME 是隔离目录 —— /home/xirizhi/work/tmp/2026-12-23/iso-me1/home
+   PASS 令牌换到浏览器会话 cookie
+
+== A. 装配：行 harness-memory / dsh-harness/memory ACTIVE
+    .. 注册表行 —— {"id":"harness-memory","name":"dsh-harness/memory","moduleId":"memory","present":true,"disabled":false,"fiberState":"ACTIVE","active":true}
+   PASS 注册表有行 harness-memory
+   PASS 行名是 dsh-harness/memory —— dsh-harness/memory
+   PASS 行 fiberState=ACTIVE 且 active
+   PASS memory 在 activeModules 里
+
+== B. 鉴权：不带凭据 401，带 cookie 200
+    .. 匿名 —— 401 / 401 / 401
+   PASS 不带凭据 GET /_dsh/status → 401 —— status=401
+   PASS 不带凭据 GET /dsh-horon/ → 401 —— status=401
+   PASS 不带凭据 GET /dsh-horon/api/sessions → 401 —— status=401
+   PASS 带 cookie GET /_dsh/status → 200
+   PASS 带 cookie GET /dsh-horon/ → 200 html
+   PASS /_dsh/status 的 local.dataDir 指向隔离数据目录 —— /home/xirizhi/work/tmp/2026-12-23/iso-me1/horon-data
+   PASS /_dsh/status 带 hooks 计数结构
+
+== C. 本地运行时：POST /_dsh/prepare → ready，数据写在隔离目录
+    .. prepare —— {"mode":"local","available":true,"ready":true,"sourceReady":true,"pythonReady":true,"state":"ready","step":3,"label":"就绪","startedAt":1798044012007,"managed":false,"python":"python3","root":"/tmp/dsh-horon-src-TgkDwD","dataDir":"/home/xirizhi/work/tmp/2026-12-23/iso-me1/horon-data","dbFile":"/home/xirizhi/work/tmp/2026-12-23/iso-me1/horon-data/horon.db","envFile":"/home/xirizhi/work/tmp/2026-12-23/iso-me1/horon-data/.env","sourceDir":"/tmp/dsh-horon-src-TgkDwD","commit":"99ae275e37b17977368e70a02809823c1fa4ca0e"}
+   PASS POST /_dsh/prepare 202/200 且 ready=true
+   PASS 数据目录里有 horon.db 路径（dataDir 派生） —— /home/xirizhi/work/tmp/2026-12-23/iso-me1/horon-data/horon.db
+   PASS 数据目录里有 .env（从 env.example 播种）
+   PASS 数据目录里 seed 了内置 tag 插件
+   PASS 没有写到 ~/.horon（只在隔离 dataDir 下）
+
+== D. 维护接口：maintenance/run 经本地 Python 真跑（工具面同一套 spawn）
+    .. maintenance —— {"ok":true,"code":0,"stdout":"TAG: alpha\nplugin 记忆入库\n    ↳ When: plugin hint\n","stderr":""}
+   PASS maintenance/run list_tags → ok:true 且 stdout 有 TAG
+   PASS 非法维护参数被拒（400） —— status=400
+
+== E. 图谱：GET /_dsh/graph 由 graph.py 返回 nodes/links
+    .. graph —— {"nodes":[{"id":1,"name":"alpha","role":"plain","is_active":0,"lifespan":"permanent","activation_type":null,"when_to_read":"when alpha","degree":1,"tags":["boot
+   PASS GET /_dsh/graph 200 且有 nodes/links
+   PASS 非法 session 400 —— status=400
+
+== F. 控制台页面：headless chromium 打开 /dsh-horon/，0 error / 0 未捕获异常
+   PASS 控制台页面 HTTP 200 —— status=200
+   PASS 控制台页面 0 error / 0 未捕获异常
+
+== G. 收尾：端口与进程
+   PASS 端口 13212 已释放（ss -ltn 无 13212）
+   PASS DSH 进程已退出 —— exit=0 signal=null
+
+结果：PASS 33，FAIL 0
