@@ -35,6 +35,7 @@ const PACKAGES = [
   // M2 各模块：合入一个加一个
   'mod-context-domains',
   'mod-archify',
+  'mod-distribution',
 ]
 
 // 2026-12-23 10:45 在 main 63ba330 上实测的基线是 438（见 docs/plan/briefs/M1-RULES.md）。
@@ -67,8 +68,9 @@ const EXPECTED = {
   'mod-shell': 84,
   'mod-context-domains': 94,
   'mod-archify': 233,
+  'mod-distribution': 47,
 }
-const EXPECTED_TOTALS = { tests: 1362, passed: 1362, failed: 0, skipped: 0 }
+const EXPECTED_TOTALS = { tests: 1409, passed: 1409, failed: 0, skipped: 0 }
 
 const RESET_COMMAND = 'pnpm -s nx reset'
 const VERIFY_COMMAND = `pnpm -s nx run-many -t verify -p ${PACKAGES.join(',')} --outputStyle=static`
