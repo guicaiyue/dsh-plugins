@@ -1,0 +1,21 @@
+exit=0
+agent:verify → OK
+摘要: 7/7 道门禁通过；9 个包 1186 个测试（fail=0, skipped=0）
+
+  gate         agent:selftest  — exit=0 · tests=26 fail=0 skipped=0 · 0.2s
+  gate         workspace-tools:boundaries  — exit=0 · 0.7s
+  gate         workspace-tools:dsh-compat  — exit=0 · 0.3s
+  gate         workspace-tools:selftest  — exit=0 · 0.4s
+  gate         workspace-tools:mobile-runtime  — exit=0 · 0.3s
+  gate         contract-guard:verify  — exit=0 · 1.0s
+  gate         nx-verify  — exit=0 · 9 个包 · 1186 tests / 0 fail / 0 skip / 0 todo / 0 cancelled · 0.4s
+  package      dsh-harness  — tests=34 · 基线 31，+3（基线可更新）
+  package      kernel  — tests=104 · 基线 104
+  package      mod-archify  — tests=240 · 基线 238，+2（基线可更新）
+  package      mod-context-domains  — tests=134 · 基线 134
+  package      mod-credentials  — tests=143 · 基线 143
+  package      mod-distribution  — tests=49 · 基线 49
+  package      mod-memory  — tests=385 · 基线 383，+2（基线可更新）
+  package      mod-shell  — tests=84 · 基线 84
+  package      ui  — tests=13 · 基线 13
+  baseline     [info] tools/baseline/verify-baseline.json  — 当前实际合计 1186 · 基线文件记的是 1179 · 3 个包实际数大于基线（dsh-harness 31→34、mod-archify 238→240、mod-memory 383→385） · 数字只许长不许退：比基线多即通过，基线 JSON 可另行重录（node tools/baseline/record.mjs，归 K1 地界）

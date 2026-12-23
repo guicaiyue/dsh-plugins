@@ -1,0 +1,90 @@
+{
+  "bootEntries": [
+    {
+      "id": "dsh-harness",
+      "url": "plugins/??dsh-harness/client.js&rev=9a889bca0398",
+      "rev": "9a889bca0398",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ],
+      "immediately": true
+    }
+  ],
+  "tabs": [
+    "设计系统",
+    "架构建模",
+    "Horon 记忆",
+    "Horon 图谱",
+    "Horon 配置",
+    "凭证库",
+    "Horon 维护",
+    "审核",
+    "解剖",
+    "技能",
+    "技能预设",
+    "插件更新"
+  ],
+  "designText": "设计系统\n\n规范定「有什么」，设计定「长什么样」。页面根元素加 .dsh-ds 就继承当前设计；这里陈列颜色角色、阶梯、组件与三套设计。\n\n外观主题\n直接选择一套主题；选择写入 dsh-design-system:design\n冷雾\n冷灰蓝、直角利落\n纸本\n暖纸色、大圆角\n暖石墨\n暖中性、磨砂\n✓\n当前主题：暖石墨 · 浅色 · 深浅色跟随 DSH 主题\n颜色角色\n\n只用这些角色上色；括号里是用途。\n\n--bg\n会话画布 / 页面底色\n--bg-sidebar\n两侧栏（下沉）\n--bg-elev\n浮起的卡片\n--bg-input\n输入框底色\n--bg-menu\n菜单、气泡、对话框\n--bg-hover\n悬停底色\n--bg-active\n按下 / 当前项底色\n--border\n常规分隔线、描边\n--border-strong\n强调描边、输入框边框\n--text\n正文\n--text-2\n次要文字\n--text-3\n说明、占位\n--accent\n强调、主要按钮\n--on-accent\n强调色上的文字\n--dot-running\n运行中 / 成功\n--dot-attention\n需要关注\n--ok\n成功、已就绪（小圆点、勾选、成功提示）\n--danger\n危险、错误\n--warn\n警告\n--new-chat\n新建会话强调色\n字号\n--fs-3xs\nAa 示例\n--fs-2xs\nAa 示例\n--fs-xs\nAa 示例\n--fs-sm\nAa 示例\n--fs-md\nAa 示例\n--fs-lg\nAa 示例\n--fs-xl\nAa 示例\n圆角\n--r-xs\n--r-sm\n--r-md\n--r-lg\n--r-xl\n--r-pill\n间距\n--sp-1\n--sp-2\n--sp-3\n--sp-4\n--sp-5\n--sp-6\n控件高度\n--ctl-xs\n--ctl-sm\n--ctl-md\n--ctl-lg\n--ctl-xl\n组件\n\n每个组件按 变体 × 状态 × 尺寸 平铺；点一下可看按下与焦点手感。\n\nbutton\n.ds-btn\n触发一个动作；一个视图最多一个 primary\nneutral\n保存更改\nneutral · hover\n保存更改\nneutral · press\n保存更改\nneutral · focus\n保存更改\nneutral · disabled\n保存更改\nneutral · loading\n保存更改\nghost\n保存更改\nghost · hover\n保存更改\nghost · press\n保存更改\nghost · focus\n保存更改\nghost · disabled\n保存更改\nghost · loading\n保存更改\nprimary\n保存更改\nprimary · hover\n保存更改\nprimary · press\n保存更改\nprimary · focus\n保存更改\nprimary · disabled\n保存更改\nprimary · loading\n保存更改\ndanger\n保存更改\ndanger · hover\n保存更改\ndanger · press\n保存更改\ndanger · focus\n保存更改\ndanger · disabled\n保存更改\ndanger · loading\n保存更改\nsize sm\n保存更改\nsize md\n保存更改\nicon-button\n.ds-icon-btn\n只有图标的按钮，必须带 aria-label 与悬停提示\nghost\n↻\nghost · hover\n↻\nghost · press\n↻\nghost · focus\n↻\nghost · disabled\n↻\nneutral\n↻\nneutral · hover\n↻\nneutral · press\n↻\nneutral · focus\n↻\nneutral · disabled\n↻\nsize sm\n↻\nsize md\n↻\ntoggle-group\n.ds-toggle-group\n一组可多选或单选的切换按钮（格式、筛选）\ndefault\n左对齐\n居中\n右对齐\nhover\n左对齐\n居中\n右对齐\npress\n左对齐\n居中\n右对齐\nfocus\n左对齐\n居中\n右对齐\ndisabled\n左对齐\n居中\n右对齐\non\n左对齐\n居中\n右对齐\nsize sm\n左对齐\n居中\n右对齐\nsize md\n左对齐\n居中\n右对齐\nlink\n.ds-link\n行内跳转；不要用来触发破坏性动作\ninline\n查看文档\ninline · hover\n查看文档\ninline · focus\n查看文档\ninline · visited\n查看文档\nsubtle\n查看文档\nsubtle · hover\n查看文档\nsubtle · focus\n查看文档\nsubtle · visited\n查看文档\ntext-field\n.ds-input\n单行输入\ndefault\nhover\nfocus\ndisabled\ninvalid\nreadonly\nsize sm\nsize md\ntextarea\n.ds-textarea\n多行输入，可自动增高\ndefault\nhover\nfocus\ndisabled\ninvalid\nselect\n.ds-select\n从固定选项里选一个（选项 ≤ 7 优先用分段控件）\ndefault\n自动跟随\n深色模式\n浅色模式\nhover\n自动跟随\n深色模式\n浅色模式\nfocus\n自动跟随\n深色模式\n浅色模式\ndisabled\n自动跟随\n深色模式\n浅色模式\ninvalid\n自动跟随\n深色模式\n浅色模式\nopen\n自动跟随\n深色模式\n浅色模式\nsize sm\n自动跟随\n深色模式\n浅色模式\nsize md\n自动跟随\n深色模式\n浅色模式\ncheckbox\n.ds-checkbox\n独立的勾选项，或列表多选\ndefault\n记住偏好\nhover\n记住偏好\nfocus\n记住偏好\ndisabled\n记住偏好\nchecked\n记住偏好\nindeterminate\n记住偏好\nradio\n.ds-radio\n一组互斥选项（选项多于 5 个改用 select）\ndefault\n标准模式\nhover\n标准模式\nfocus\n标准模式\ndisabled\n标准模式\nchecked\n标准模式\nswitch\n.ds-switch\n即时生效的开关；需要提交才生效的用 checkbox\ndefault\nhover\nfocus\ndisabled\nchecked\nsize sm\nsize md\nslider\n.ds-slider\n连续数值\ndefault\nhover\nfocus\ndisabled\nactive\nsegmented-control\n.ds-seg\n2–5 个互斥视图或模式的切换，选中项是滑动胶囊\ndefault\n概览\n配置\n日志\nhover\n概览\n配置\n日志\nfocus\n概览\n配置\n日志\ndisabled\n概览\n配置\n日志\nselected\n概览\n配置\n日志\nsize sm\n概览\n配置\n日志\nsize md\n概览\n配置\n日志\nform-field\n.ds-field\n标签 + 控件 + 说明 / 错误文字的组合\ndefault\n项目名称\n用于展示和检索\ninvalid\n项目名称\n名称不能为空\ndisabled\n项目名称\n用于展示和检索\nbadge\n.ds-badge\n只读的状态或计数标记，不可点\nneutral\n运行中\naccent\n运行中\nok\n运行中\nwarn\n运行中\ndanger\n运行中\nchip\n.ds-chip\n可点、可选或可移除的小标签\nneutral\n前端开发\nneutral · hover\n前端开发\nneutral · press\n前端开发\nneutral · focus\n前端开发\nneutral · disabled\n前端开发\nneutral · selected\n前端开发\naccent\n前端开发\naccent · hover\n前端开发\naccent · press\n前端开发\naccent · focus\n前端开发\naccent · disabled\n前端开发\naccent · selected\n前端开发\nsize sm\n前端开发\nsize md\n前端开发\ncard\n.ds-card\n把一组相关内容装在一个浮起的面里\nplain\n工作区概览\n\n当前有 3 项待处理任务，均在正常进度内。\n\nplain · hover\n工作区概览\n\n当前有 3 项待处理任务，均在正常进度内。\n\nplain · focus\n工作区概览\n\n当前有 3 项待处理任务，均在正常进度内。\n\nplain · selected\n工作区概览\n\n当前有 3 项待处理任务，均在正常进度内。\n\nraised\n工作区概览\n\n当前有 3 项待处理任务，均在正常进度内。\n\nraised · hover\n工作区概览\n\n当前有 3 项待处理任务，均在正常进度内。\n\nraised · focus\n工作区概览\n\n当前有 3 项待处理任务，均在正常进度内。\n\nraised · selected\n工作区概览\n\n当前有 3 项待处理任务，均在正常进度内。\n\nglass\n工作区概览\n\n当前有 3 项待处理任务，均在正常进度内。\n\nglass · hover\n工作区概览\n\n当前有 3 项待处理任务，均在正常进度内。\n\nglass · focus\n工作区概览\n\n当前有 3 项待处理任务，均在正常进度内。\n\nglass · selected\n工作区概览\n\n当前有 3 项待处理任务，均在正常进度内。\n\nlist\n.ds-list\n同构条目的纵向列表，条目可选中\ndefault\n常规设置\n已启用\n通知偏好\n3 项\n快捷键映射\n默认\nhover\n常规设置\n已启用\n通知偏好\n3 项\n快捷键映射\n默认\nfocus\n常规设置\n已启用\n通知偏好\n3 项\n快捷键映射\n默认\nselected\n常规设置\n已启用\n通知偏好\n3 项\n快捷键映射\n默认\ndisabled\n常规设置\n已启用\n通知偏好\n3 项\n快捷键映射\n默认\ndivider\n.ds-divider\n分隔线\nhorizontal\nvertical\ntooltip\n.ds-tooltip\n悬停 / 聚焦时的简短说明，不放交互元素\ndefault\n按 Ctrl+S 立即保存当前修改\ntoast\n.ds-toast\n短暂的结果反馈，可带一个撤销动作\nneutral\n已保存本次更改\n撤销\nok\n已保存本次更改\n撤销\nwarn\n已保存本次更改\n撤销\ndanger\n已保存本次更改\n撤销\nprogress\n.ds-progress\n确定或不确定进度条\ndeterminate\nindeterminate\nskeleton\n.ds-skeleton\n加载中占位，形状与真实内容一致\ntext\nblock\ncircle\npopover\n.ds-popover\n锚定在触发器上的浮层，可放交互内容\ndefault\n\n筛选条件\n\n可按状态或更新时间快速定位条目。\n\nopen\n\n筛选条件\n\n可按状态或更新时间快速定位条目。\n\ndropdown-menu\n.ds-menu\n触发器展开的动作菜单\ndefault\n重命名\n复制副本\n删除条目\nopen\n重命名\n复制副本\n删除条目\nitem-hover\n重命名\n复制副本\n删除条目\nitem-focus\n重命名\n复制副本\n删除条目\nitem-disabled\n重命名\n复制副本\n删除条目\nitem-checked\n重命名\n复制副本\n删除条目\ndialog\n.ds-dialog\n打断当前流程的模态对话框（sm 320 / md 400 / lg 520 / xl 820；支持关闭前底栏询问与滚动分隔线）\ndefault\n确认发布版本\n\n发布后所有成员将立即看到最新配置，确定继续吗？\n\n取消\n确认发布\nopen\n确认发布版本\n\n发布后所有成员将立即看到最新配置，确定继续吗？\n\n取消\n确认发布\nsize sm\n确认发布版本\n\n发布后所有成员将立即看到最新配置，确定继续吗？\n\n取消\n确认发布\nsize md\n确认发布版本\n\n发布后所有成员将立即看到最新配置，确定继续吗？\n\n取消\n确认发布\nsize lg\n确认发布版本\n\n发布后所有成员将立即看到最新配置，确定继续吗？\n\n取消\n确认发布\nsize xl\n确认发布版本\n\n发布后所有成员将立即看到最新配置，确定继续吗？\n\n取消\n确认发布\ntabs\n.ds-tabs\n同一区域内的平级内容切换\nline\n全部\n进行中\n已完成\nline · hover\n全部\n进行中\n已完成\nline · focus\n全部\n进行中\n已完成\nline · selected\n全部\n进行中\n已完成\nline · disabled\n全部\n进行中\n已完成\npill\n全部\n进行中\n已完成\npill · hover\n全部\n进行中\n已完成\npill · focus\n全部\n进行中\n已完成\npill · selected\n全部\n进行中\n已完成\npill · disabled\n全部\n进行中\n已完成\ncollapsible\n.ds-collapsible\n可折叠的区块（单个折叠段）\ndefault\n高级设置\nopen\n高级设置\n包含缓存策略与网络超时等可调参数。\nhover\n高级设置\nfocus\n高级设置\ntext\n.ds-text\n标题与正文文字\nbody\n界面排版示例文字\ntitle\n界面排版示例文字\nheading\n界面排版示例文字\ncaption\n界面排版示例文字\nstack\n.ds-stack\n纵向排列子项\ndefault\n条目一\n条目二\n条目三\nrow\n.ds-row\n横向排列子项，默认允许换行，紧凑档自动改纵向\ndefault\n模块 A\n模块 B\n模块 C\ngrid\n.ds-grid\n按最小宽度自动排列列数的网格\ndefault\n网格 1\n网格 2\n网格 3\nsplit\n.ds-split\n两栏（侧栏 + 主区），紧凑档侧栏收成抽屉\ndefault\n侧栏导航\n主内容区域\nsurface\n.ds-surface\n承载内容的底面（普通 / 浮起 / 磨砂）\nplain\n\n承载内容的底面容器\n\nraised\n\n承载内容的底面容器\n\nglass\n\n承载内容的底面容器\n\nscroll-area\n.ds-scroll\n带滚动的区域，滚动条按需显示\ndefault\n滚动项 1\n滚动项 2\n滚动项 3\n滚动项 4\nspacer\n.ds-spacer\n把后续子项推到另一端\ndefault\n左侧\n右侧\n设计\n\n同一套规范换取值；点上方「设计」切换，页面立即换装。\n\n冷雾\n冷灰蓝、直角利落\n主要动作\n次要动作\n正常\n卡片标题\n\n正文说明，用来观察底色、边框与层级。\n\n纸本\n暖纸色、大圆角\n主要动作\n次要动作\n正常\n卡片标题\n\n正文说明，用来观察底色、边框与层级。\n\n暖石墨\n暖中性、磨砂\n主要动作\n次要动作\n正常\n卡片标题\n\n正文说明，用来观察底色、边框与层级。",
+  "horonTexts": {
+    "dsh-horon": "Horon 记忆 | `horon` 工具与生命周期 hooks 直接运行本地 Horon 运行时，不启动常驻服务。 | 找不到内置 Horon 源码（horon-src）；请安装发布包，或把 root 指向 Horon 仓库。 | 准备 / 重试运行时",
+    "horon-graph": "Horon 图谱 | 加载图谱失败：Horon 运行时源码不存在（/home/xirizhi/work/worktrees/dsh-plugins/r1/packages/dsh-harness/lib/horon-src）；请安装带 horon-src 的发布包，或在配置里把 root 指向 Horon 仓库。 | ",
+    "horon-settings": "Horon 配置 | 找不到内置 Horon 源码（horon-src）；请安装发布包，或把 root 指向 Horon 仓库。 | 数据与运行环境 | 所有数据（数据库、.env、运行时、tag 插件）都在这一个目录下。留空用默认值，可以写 ~。 | 数据目录 | 默认：/home/xirizhi/work/tmp/",
+    "horon-maintenance": "Horon 维护 | 维护工具只在驾驶舱里可用，不会注册为对话模型的工具或 skill。 | 找不到内置 Horon 源码（horon-src）；请安装发布包，或把 root 指向 Horon 仓库。 | 运行时未就绪，维护命令暂不可用；请先到「Horon 记忆」页准备运行时。 | 说明书 | 读取当前运行时源码里的 ",
+    "horon-review": "审核 | 待审修改（0） | 刷新 | 审计 | 读取失败：Horon runtime is not ready",
+    "horon-dissection": "解剖 | 读取会话列表失败：Horon runtime is not ready | 搜索概念 | 会话 | 离线（devonly） | 概念 ID（按 ID 解剖） | 解剖 | 搜索并选择概念，或输入概念 ID 后点「解剖」。"
+  },
+  "settingsErrors": 0,
+  "chunkRequests": [
+    "/plugins/dsh-harness/client.DesignSystemPage.js",
+    "/plugins/dsh-harness/client.ConsolePage.js",
+    "/plugins/dsh-harness/client.GraphPage.js",
+    "/plugins/dsh-harness/client.SettingsPage.js",
+    "/plugins/dsh-harness/client.MaintenancePage.js",
+    "/plugins/dsh-harness/client.ReviewPage.js",
+    "/plugins/dsh-harness/client.DissectionPage.js"
+  ],
+  "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "badResponses": [
+    {
+      "status": 503,
+      "path": "/dsh-horon/_dsh/graph"
+    },
+    {
+      "status": 404,
+      "path": "/dsh-horon/_dsh/maintenance/manual"
+    },
+    {
+      "status": 503,
+      "path": "/dsh-horon/api/reviews"
+    },
+    {
+      "status": 503,
+      "path": "/dsh-horon/api/sessions"
+    }
+  ],
+  "allowedBad": [
+    {
+      "status": 503,
+      "path": "/dsh-horon/_dsh/graph"
+    },
+    {
+      "status": 404,
+      "path": "/dsh-horon/_dsh/maintenance/manual"
+    },
+    {
+      "status": 503,
+      "path": "/dsh-horon/api/reviews"
+    },
+    {
+      "status": 503,
+      "path": "/dsh-horon/api/sessions"
+    }
+  ]
+}

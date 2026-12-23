@@ -1,0 +1,4 @@
+[dsh-horon] local runtime source not found at /home/xirizhi/work/worktrees/dsh-plugins/r1/packages/dsh-harness/lib/horon-src; install a package with horon-src or set root
+dsh web: http://127.0.0.1:13235/?token=tVV6KyP49tssos34YHo5vNy_s66NUGL4ZBOdngVJDiU
+[dsh-horon] settings api graph failed: Horon 运行时源码不存在（/home/xirizhi/work/worktrees/dsh-plugins/r1/packages/dsh-harness/lib/horon-src）；请安装带 horon-src 的发布包，或在配置里把 root 指向 Horon 仓库。
+[dsh-horon] settings api maintenance/manual failed: manual not found: .agents/skills/horon-cli/SKILL.md (Horon runtime source is not prepared yet)
