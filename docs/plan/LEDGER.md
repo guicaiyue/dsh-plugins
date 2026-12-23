@@ -85,7 +85,7 @@ G0：**已过（2026-12-23 10:45）**。五个包的开发脚本和检查脚本�
 | K11 | dsh-horon 宿主侧行为测试 | `wp/k11` `c3894c1` | **已合入**（12:18）。检查后返修：隔离测试不再依赖宿主 `~/.horon` 状态；verify 解析汇总行（tests>0、fail/skip/todo/cancelled 全 0）；补路由元数据、鉴权 21 条、managed-uv 分支。主会话自己复验：把 4 个测试改 skip 后 verify 变红、还原变绿 |
 | K12a | 界面三件（cockpit / leftpanel / design-system）行为测试 | `wp/k12a` `7196888` | **已合入**（11:50）。检查结论：站得住。三条既有 bug 独立复现（leftpanel 关集合模式不清理 DOM、并发 POST 丢更新、cockpit pageLabel 没兜错）→ M2 搬外壳时必修前两条 |
 | K12b | 环境调控与分发（context-domains / plugin-updater）行为测试 | `wp/k12b` `8852e67` | **已合入**（11:44）。检查结论：站得住。旧测试未被改松（39/14 单独跑仍绿），新增 44+20 条都是行为测试；strace 显示测试没碰 `~/.dsh`、`~/.horon` |
-| V6 | 凭证门面方案验证（V2 的替代设计） | `wp/v6` `43e2b85` | 开发已交，结论**成立**，主会话从干净目录重跑退出码 0；检查中（11:38 派出 v6-check） |
+| V6 | 凭证门面方案验证（V2 的替代设计） | `wp/v6` `6271be8` | **检查通过，结论定稿：成立，带更正后的限定条件**（分支保留，不进主干；证据在 `wp/v6` 的 `spikes/v6/`） |
 
 K1 独占根 `package.json`、锁文件、`nx.json`、`tsconfig.base.json`、`eslint.config.mjs`。其余包不得改这些文件，要加依赖写进 `BLOCKED.md`。
 
@@ -96,7 +96,15 @@ K1 独占根 `package.json`、锁文件、`nx.json`、`tsconfig.base.json`、`es
 
 ### 我定的设计判断（记录在此，后面按这个走）
 
-1. **凭证改用门面方案**（V6 已验证成立）：本包一个常开的行占据 `credentials` 服务名，按配置把调用转给后端（本地凭证 / Vaultwarden），开关只换委托对象。V2 那套做法的四个问题（二次开失效、关依赖常开行、空窗、读 Loader 内部字段）在门面方案里都不存在。合包实现时要守的：选择字段必须 `.volatile()`（否则改配置会重启门面行）；后端初始化失败不要拦住启动；切换时把进行中的写串行化；启动期别 await 后端首建（否则有 0.4–0.5 秒窗口读到启动环境值）。
+1. **凭证改用门面方案**（V6 已验证成立，检查子代理更正了三处）：本包一个常开的行占据 `credentials` 服务名，配置里选后端（本地凭证 / Vaultwarden），切换只换委托对象。V2 那套做法的四个问题（二次开失效、关依赖常开行、空窗、读 Loader 内部字段）在门面方案里都不存在。合包实现必须守：
+   - 选择字段声明 `.volatile()`。去掉后每次改配置门面行会重启，实测抓到 4 次静默回退到启动环境值。
+   - 内置 local 后端必须挂在 `ctx.isolate('credentials')` 子 fiber 上。不 isolate 就会撞服务名重复注册，三个启动条目 `did not activate`，DSH 起不来。
+   - **要 await 后端初始化**（更正：开发说的「不 await」实测有害——窗口消失但三个启动条目立刻撞「没有后端」，web 起不来）。代价是启动期约 0.49 秒里读凭证会静默拿到启动环境的值；本地后端启动快，Vaultwarden 是网络后端，这个窗口要实测后再决定是否预热。
+   - 冷启动配错后端会打不开 DSH。对照测过：原装 DSH 配坏 `.credentials.yaml` 也是同样结果（7 个条目 `did not activate`）。所以这算原有行为，但 Vaultwarden 的网络失败概率更高，设置页要能提示。
+   - 切换瞬间排队中的 `set`/`modifyRecord` 会抛 `credentials-local was disposed before the queued … ran`（实测 28 次，没有静默丢写）。门面要串行化写、切换前排空。
+   - **切后端会整体换掉 record 空间**：Vaultwarden 期间，DSH 自己写在 local 的 3 条 record 全部不可见。设置页必须写明这个后果（切回去才恢复）。
+   - `loader/volatile-update` 事件只发给该 fiber 自己的监听器，别的行收不到；别指望用它做全局通知。
+   - DSH 目前只有 9 个 credentials 抽象方法；将来 DSH 加第 10 个时门面没有兜底，要加一条「接口方法数变化就报警」的自检。
 2. **语言服务放在合包的根行**（始终开启的基础设施行），不归某个业务模块；配置里的语言服务器路径由包自己解析依赖位置。三个 lsp 包钉 `0.3.0-rc.1`。
 3. **给每个项目配 tsconfig**（含 `tests`），还没改成 TypeScript 的包先放 `jsconfig.json`，`allowJs`。理由：V4 检查发现「找引用」只覆盖 tsconfig/jsconfig 包含的文件且静默漏。
 4. **浏览器入口必须可重入**：顶层只留注册调用，初始化和副作用放进工厂函数并清理。
