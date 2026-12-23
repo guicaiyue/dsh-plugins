@@ -1,0 +1,296 @@
+CT1 检查：repo=/home/xirizhi/work/worktrees/dsh-plugins/ct1  tmp=/home/xirizhi/work/tmp/2026-12-23/chk-ct1  base=8637895  时间=2026-12-23T23:49:07+08:00
+node=v26.13.1  dsh_bin=/home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js
+
+==================== 1 地界 / 未动旧包 / 生成物 / 测试数 ====================
+---- 工作树干净（除本检查目录）
+$ bash -c git status --porcelain | grep -vE "^.. docs/plan/checks/ct1/" | wc -l | grep -qx 0
+==> 工作树干净（除本检查目录）: exit 0
+---- 旧包 packages/dsh-context-domains 一行未改（base..HEAD）
+$ bash -c test "$(git diff --name-only "$CHK_BASE"...HEAD -- packages/dsh-context-domains | wc -l)" = 0
+==> 旧包 packages/dsh-context-domains 一行未改（base..HEAD）: exit 0
+---- 改动路径都在 CT1 允许范围（除本检查目录）
+$ bash -c 
+  bad=$(git diff --name-only "$CHK_BASE"...HEAD \
+    | grep -vE "^(modules/context-domains/|docs/plan/worklog/ct1/|docs/plan/checks/ct1/)" \
+    | grep -vE "^(packages/dsh-harness/(cordis\.patch\.yml|package\.json|src/generated/modules\.ts)|libs/dsh-api/(api-inventory\.json|dsh-api\.md)|packages/dsh-harness/test/entry\.test\.mjs)$" || true)
+  if [ -n "$bad" ]; then echo "$bad"; exit 1; fi; echo "(all in scope)"
+(all in scope)
+==> 改动路径都在 CT1 允许范围（除本检查目录）: exit 0
+---- manifest:check
+$ node tools/harness-manifest/generate.mjs --check
+harness-manifest:check ok（cordis.patch.yml / package.json exports+files / src/generated/modules.ts 均与模块清单一致）
+==> manifest:check: exit 0
+---- inventory:check
+$ node libs/dsh-api/scripts/inventory.mjs --check
+dsh-api inventory: 121 uses / 50 names (uses: service 40, inject 29, event 17, slot 26, page 9; names: service 16, inject 11, event 9, slot 5, page 9); roots=packages,modules,libs
+inventory:check ok
+==> inventory:check: exit 0
+---- contract-guard
+
+contract-guard: 不可变 41 条（失败 0 条），允许变更 14 条，随 M4 搬走 8 条（后两组不参与失败判定）。
+contract-guard: PASS
+PASS contract-guard 不可变 41 条 0 失败 (1)
+---- 旧包测试 83/0/0
+$ bash -c out=$(node --test packages/dsh-context-domains/test 2>&1); echo "$out" | grep -E "^ℹ (tests|pass|fail|skipped|todo)"; echo "$out" | grep -q "^ℹ pass 83$"
+ℹ tests 83
+ℹ pass 83
+ℹ fail 0
+ℹ skipped 0
+ℹ todo 0
+==> 旧包测试 83/0/0: exit 0
+---- 新模块测试 94/0/0
+$ bash -c out=$(node --test modules/context-domains/test 2>&1); echo "$out" | grep -E "^ℹ (tests|pass|fail|skipped|todo)"; echo "$out" | grep -q "^ℹ pass 94$"
+ℹ tests 94
+ℹ pass 94
+ℹ fail 0
+ℹ skipped 0
+ℹ todo 0
+==> 新模块测试 94/0/0: exit 0
+---- 装配包测试 30/0/0
+$ bash -c out=$(node --test tools/harness-manifest/test packages/dsh-harness/test 2>&1); echo "$out" | grep -E "^ℹ (tests|pass|fail|skipped|todo)"; echo "$out" | grep -q "^ℹ pass 30$"
+ℹ tests 30
+ℹ pass 30
+ℹ fail 0
+ℹ skipped 0
+ℹ todo 0
+==> 装配包测试 30/0/0: exit 0
+---- 94 条里没有 skip/todo/only 与 || true
+$ bash -c 
+  if grep -rnE "\.(skip|todo|only)\(|skip:|todo:|\|\| true|set \+e" modules/context-domains/test; then exit 1; fi; echo "(none)"
+(none)
+==> 94 条里没有 skip/todo/only 与 || true: exit 0
+---- 模块源码单文件 ≤ 400 行
+$ bash -c export LC_ALL=C; wc -l $(find modules/context-domains/src -name "*.ts") | grep -v " total$" | sort -n | tail -3; test "$(wc -l $(find modules/context-domains/src -name "*.ts") | grep -v " total$" | sort -n | tail -1 | awk "{print \$1}")" -le 400
+   283 modules/context-domains/src/host/store.ts
+   303 modules/context-domains/src/host/preset-hide.ts
+   361 modules/context-domains/src/host/compaction.ts
+==> 模块源码单文件 ≤ 400 行: exit 0
+
+==================== 1b 入口测试与合入态（只读 git 核对） ====================
+---- entry.test.mjs 与合入提交 9b39161 里的一致（合并取了 CT1 版）
+$ bash -c test -z "$(git diff 9b39161 HEAD -- packages/dsh-harness/test/entry.test.mjs)"
+==> entry.test.mjs 与合入提交 9b39161 里的一致（合并取了 CT1 版）: exit 0
+---- 合入态 entry.test.mjs 两处改动仍在（:454 并集 / :572 筛有页面模块）
+$ bash -c 
+  git show 9b39161:packages/dsh-harness/test/entry.test.mjs | grep -q "flatMap((id) => pagesOf(id))" &&
+  git show 9b39161:packages/dsh-harness/test/entry.test.mjs | grep -q "const withPages = ALL_MODULES.filter((id) => pagesOf(id).length > 0)"
+==> 合入态 entry.test.mjs 两处改动仍在（:454 并集 / :572 筛有页面模块）: exit 0
+---- 合入态基线含 mod-context-domains 94、合计 1362（11 包）
+$ bash -c 
+  git show d3530c3:tools/baseline/record.mjs | grep -qE "mod-context-domains.{0,2}: 94" &&
+  git show d3530c3:tools/baseline/record.mjs | grep -q "tests: 1362" &&
+  git show d3530c3:tools/baseline/verify-baseline.json | grep -q "\"tests\": 1362"
+==> 合入态基线含 mod-context-domains 94、合计 1362（11 包）: exit 0
+---- 合入态 modules 含 archify 页（withPages 仍 ≥2：archify/memory）
+$ bash -c 
+  git show d3530c3:modules/archify/module.json | grep -q "\"key\": \"archify-projects\""
+==> 合入态 modules 含 archify 页（withPages 仍 ≥2：archify/memory）: exit 0
+
+==================== 2 行为对拍：28 条 HTTP + 11 条鉴权 + 边角 + 落盘 ====================
+---- HTTP/鉴权/落盘对拍（old vs new）
+$ node /home/xirizhi/work/worktrees/dsh-plugins/ct1/docs/plan/checks/ct1/check/diff/run-diff.mjs
+probe old: 29 requests, 11 auth cases, state 1111 bytes, warnings 10
+probe new: 29 requests, 11 auth cases, state 1111 bytes, warnings 6
+(node:936639) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ct1/modules/context-domains/src/host/http/router.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ct1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+===== old vs new 差异（按类别判定）=====
+  KNOWN route 注册对象 —— 新路由对象显式写 auth:"required"（DSH 0.3 webserver 的默认值同样是 required）
+  KNOWN warnings —— kernel 鉴权闸不再为 401/503 逐条打 warn（旧包会）；其余 warn 逐条相同
+  KNOWN AUTH[no creds (no peer, no rejection)] headers —— 鉴权拒绝响应头：旧包空体无头 → 新闸 text/plain + no-store
+  KNOWN AUTH[no creds (no peer, no rejection)] body —— 鉴权拒绝响应体：旧包空体 → 新闸写 "unauthorized"（真 DSH 0.3 上由 WebServer 先拒，到不了这里）
+  KNOWN AUTH[0.2 rejection 403] headers —— 鉴权拒绝响应头：旧包空体无头 → 新闸 text/plain + no-store
+  KNOWN AUTH[0.2 rejection 403] body —— 鉴权拒绝响应体：旧包空体 → 新闸写 "forbidden"（真 DSH 0.3 上由 WebServer 先拒，到不了这里）
+  KNOWN AUTH[0.2 rejection 401] headers —— 鉴权拒绝响应头：旧包空体无头 → 新闸 text/plain + no-store
+  KNOWN AUTH[0.2 rejection 401] body —— 鉴权拒绝响应体：旧包空体 → 新闸写 "unauthorized"（真 DSH 0.3 上由 WebServer 先拒，到不了这里）
+  KNOWN AUTH[0.2 rejection 429 (arbitrary status)] status —— requestRejection 语义差异（见 CHECK.md 限定条件）
+  KNOWN AUTH[0.2 rejection 429 (arbitrary status)] headers —— 鉴权拒绝响应头：旧包空体无头 → 新闸 text/plain + no-store
+  KNOWN AUTH[0.2 rejection 429 (arbitrary status)] body —— 鉴权拒绝响应体：旧包空体 → 新闸写 "unauthorized"（真 DSH 0.3 上由 WebServer 先拒，到不了这里）
+  KNOWN AUTH[0.2 rejection throws] headers —— 鉴权拒绝响应头：旧包空体无头 → 新闸 text/plain + no-store
+  KNOWN AUTH[0.2 rejection throws] body —— 鉴权拒绝响应体：旧包空体 → 新闸写 "authentication unavailable"（真 DSH 0.3 上由 WebServer 先拒，到不了这里）
+  KNOWN AUTH[0.2 rejection 403 + peer present] status —— requestRejection 语义差异（见 CHECK.md 限定条件）
+  KNOWN AUTH[0.2 rejection 403 + peer present] headers —— peer 优先于 requestRejection（旧包 requestRejection 优先）：403+peer 时旧拒绝、新放行，见 CHECK.md L3
+  KNOWN AUTH[0.2 rejection 403 + peer present] body —— peer 优先于 requestRejection（旧包 requestRejection 优先）：403+peer 时旧拒绝、新放行，见 CHECK.md L3
+  KNOWN AUTH[rejection wired late (after register)] status —— requestRejection 语义差异（见 CHECK.md 限定条件）
+  KNOWN AUTH[rejection wired late (after register)] headers —— 鉴权拒绝响应头：旧包空体无头 → 新闸 text/plain + no-store
+  KNOWN AUTH[rejection wired late (after register)] body —— 鉴权拒绝响应体：旧包空体 → 新闸写 "unauthorized"（真 DSH 0.3 上由 WebServer 先拒，到不了这里）
+  KNOWN AUTH[connection undefined no peer] headers —— 鉴权拒绝响应头：旧包空体无头 → 新闸 text/plain + no-store
+  KNOWN AUTH[connection undefined no peer] body —— 鉴权拒绝响应体：旧包空体 → 新闸写 "unauthorized"（真 DSH 0.3 上由 WebServer 先拒，到不了这里）
+  KNOWN EDGE[catalogMinimalSkill] —— /catalog 条目：快照缺字段时新实现补空串（旧实现省略 key）；真 DSH 的 skill 都带这些字段
+  KNOWN EDGE[catalogEmptyProvider] —— 空字符串 provider 的插件组键：旧 "" → 新 "未知来源"（真 DSH 没有空 provider）
+  KNOWN EDGE[nonIterableBody] —— 假请求没有 asyncIterator：旧 500 → 新按空体 400（node IncomingMessage 总是可迭代，真 HTTP 到不了）
+
+差异总数 24；已解释 24；未解释 0
+==> HTTP/鉴权/落盘对拍（old vs new）: exit 0
+---- 落盘格式对拍（normalizeDocument / load / 坏文件留证 / >v7 只读 / v1）
+$ node /home/xirizhi/work/worktrees/dsh-plugins/ct1/docs/plan/checks/ct1/check/diff/compare-store.mjs
+emptyDocument 一致: true
+OK   normalizeDocument(null)
+OK   normalizeDocument(number)
+OK   normalizeDocument(array)
+OK   normalizeDocument(emptyObj)
+OK   normalizeDocument(v1)
+OK   normalizeDocument(v6_hidden)
+OK   normalizeDocument(v7_full)
+OK   normalizeDocument(v8_future)
+(node:936738) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/ct1/modules/context-domains/src/host/store.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/ct1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+load 场景一致: true
+
+落盘格式对拍：全部一致 → PASS
+==> 落盘格式对拍（normalizeDocument / load / 坏文件留证 / >v7 只读 / v1）: exit 0
+
+==================== 3 反向验证：改坏新模块逻辑 → 测试必须红 → 还原必须绿 ====================
+---- 模块测试反向验证（5 个独立变异）
+$ node /home/xirizhi/work/worktrees/dsh-plugins/ct1/docs/plan/checks/ct1/check/reverse/reverse-modules.mjs
+baseline: exit=0 tests=94 pass=94 fail=0
+R1 去掉了 hidden→keep 兼容读: red exit=1 pass=92 fail=2 | green exit=0 pass=94 fail=0 -> PASS
+    红掉的用例: 旧版本字段（v3–v6）读入后都能识别，hidden 一律读作 keep / 技能预设：字段不完整的行丢掉，保留名单去重；旧 hidden（任意 mode）读作保留名单；会话选择只留非空对 / failing tests: / 旧版本字段（v3–v6）读入后都能识别，hidden 一律读作 keep / 技能预设：字段不完整的行丢掉，保留名单去重；旧 hidden（任意 mode）读作保留名单；会话选择只留非空对
+R2 去掉了 >v7 只读标记: red exit=1 pass=92 fail=2 | green exit=0 pass=94 fail=0 -> PASS
+    红掉的用例: 高于当前版本的文档只读：标记 readOnly，mutate 拒绝且不写盘 / 空文档与坏值回落 / failing tests: / 高于当前版本的文档只读：标记 readOnly，mutate 拒绝且不写盘 / 空文档与坏值回落
+R3 断开了 connection.requestRejection（0.2 兼容路径）: red exit=1 pass=91 fail=3 | green exit=0 pass=94 fail=0 -> PASS
+    红掉的用例: DSH 0.2：requestRejection 返回状态码，拒绝请求 / DSH 0.2：requestRejection 返回 undefined，放行 / requestRejection 抛错时 fail-closed 503 / failing tests: / DSH 0.2：requestRejection 返回状态码，拒绝请求 / DSH 0.2：requestRejection 返回 undefined，放行 / requestRejection 抛错时 fail-closed 503
+R4 disabled 目录改成 disabled2（落盘格式冻结面）: red exit=1 pass=90 fail=4 | green exit=0 pass=94 fail=0 -> PASS
+    红掉的用例: GET /catalog：按级别列出非项目级 skill，带出插件组、预设、关闭记录与项目根 / POST /skills/toggle：关闭搬进 disabled 目录并记账，开启搬回并清记录 / POST /skill/read：磁盘文件、项目级（带 cwd）、已关闭 skill、插件虚拟 skill / 关闭搬到 disabled 目录，开启搬回原处 / failing tests: / GET /catalog：按级别列出非项目级 skill，带出插件组、预设、关闭记录与项目根 / POST /skills/toggle：关闭搬进 disabled 目录并记账，开启搬回并清记录 / POST /skill/read：磁盘文件、项目级（带 cwd）、已关闭 skill、插件虚拟 skill / 关闭搬到 disabled 目录，开启搬回原处
+R5 路由 auth required→anonymous（自己重做一次鉴权红线）: red exit=1 pass=88 fail=6 | green exit=0 pass=94 fail=0 -> PASS
+    红掉的用例: 路由冻结面：prefix /context-domains/api，鉴权级别 required，整棵子树在认证栅栏里 / 鉴权：没有 peer 一律 401（fail-closed），有 peer 才拿到 JSON 响应 / 入口可重入：apply 注册路由与 effect，运行时数据落在 $DSH_HOME/context-domains/ / DSH 0.3：没有 requestRejection、没有 peer，fail-closed 401 / DSH 0.2：requestRejection 返回状态码，拒绝请求 / requestRejection 抛错时 fail-closed 503 / failing tests: / 路由冻结面：prefix /context-domains/api，鉴权级别 required，整棵子树在认证栅栏里 / 鉴权：没有 peer 一律 401（fail-closed），有 peer 才拿到 JSON 响应 / 入口可重入：apply 注册路由与 effect，运行时数据落在 $DSH_HOME/context-domains/ / DSH 0.3：没有 requestRejection、没有 peer，fail-closed 401 / DSH 0.2：requestRejection 返回状态码，拒绝请求 / requestRejection 抛错时 fail-closed 503
+
+反向验证：全部红→绿 → PASS
+==> 模块测试反向验证（5 个独立变异）: exit 0
+
+==================== 4 反向验证：入口测试（镜像里改源码 → 重建） ====================
+---- 入口测试反向验证（E1 内层 catch / E2 全部 catch / E3 关行过滤）
+$ node /home/xirizhi/work/worktrees/dsh-plugins/ct1/docs/plan/checks/ct1/check/reverse/reverse-entry.mjs
+baseline: exit=0 tests=13 pass=13 fail=0
+E1 只去掉内层 per-page try/catch: 变异后 exit=0 pass=13 fail=0 | 还原后 exit=0 pass=13 fail=0 -> PASS(按预期仍绿：单层兜底)
+    红掉的用例: （无）
+E2 去掉全部 per-page try/catch（内层 + 外层）: 变异后 exit=1 pass=12 fail=1 | 还原后 exit=0 pass=13 fail=0 -> PASS(红)
+    红掉的用例: 单页登记抛错不中断其余页面（每页各自 try/catch；故意让**第一个**页面抛错，后面还有页面）
+E3 关行过滤失效（selectPages 忽略 activeModules）: 变异后 exit=1 pass=10 fail=3 | 还原后 exit=0 pass=13 fail=0 -> PASS(红)
+    红掉的用例: 纯逻辑：selectPages 只留活跃模块的页面，按 key 去重，键是「模块 id:页面 key」 / 关掉模块行：它的页面不被登记、块不被请求；其它模块照常 / 双来源：模块页与旧插件槽页同时进标签栏（按 order 排）；关模块行只掉模块页
+
+入口测试反向验证：E2/E3 红、E1 按预期仍绿（单层 try/catch 兜底，见 CHECK.md L5）、还原全绿 → PASS
+==> 入口测试反向验证（E1 内层 catch / E2 全部 catch / E3 关行过滤）: exit 0
+（E1 只去掉一层 try/catch 仍绿：另一层 per-page catch 还在兜底，行为未变；E2 全去掉才红 —— 见 CHECK.md 限定条件）
+
+==================== 5 隔离 DSH 实测（端口 13208，隔离 home /home/xirizhi/work/tmp/2026-12-23/chk-ct1/iso/home，只装 dsh-harness） ====================
+---- 隔离 DSH 实测
+$ env CHK_HARNESS_DIR=/home/xirizhi/work/tmp/2026-12-23/chk-ct1/reverse/entry/repo/packages/dsh-harness node /home/xirizhi/work/worktrees/dsh-plugins/ct1/docs/plan/checks/ct1/check/iso/run-iso.mjs
+
+== 0 准备隔离 home（端口 13208）
+
+== 1 只装 packages/dsh-harness（不装旧包 dsh-context-domains）
+    .. 安装的 bundle 目录 —— /home/xirizhi/work/tmp/2026-12-23/chk-ct1/reverse/entry/repo/packages/dsh-harness
+   PASS plugin add packages/dsh-harness 退出码 0 —— exit=0 dsh: initialized profile web at /home/xirizhi/work/tmp/2026-12-23/chk-ct1/iso/home/profiles/web
+
+   PASS profile 依赖只有 dsh-harness（无旧包 dsh-context-domains） —— ["dsh-harness"]
+   PASS profile bundles 有 dsh-harness
+
+== 2 起隔离 DSH（13208）
+    .. 地址 —— http://127.0.0.1:13208/?token=<redacted>
+   PASS DSH 打印带令牌地址
+   PASS 令牌换到会话 cookie
+
+== A 装配：harness-context 行 ACTIVE、context-domains 在 activeModules
+    .. 注册表行 —— {"id":"harness-context","name":"dsh-harness/context","moduleId":"context-domains","present":true,"disabled":false,"fiberState":"ACTIVE","active":true}
+   PASS 注册表有行 harness-context
+   PASS 行名 dsh-harness/context —— dsh-harness/context
+   PASS fiberState=ACTIVE 且 active —— {"fiberState":"ACTIVE","active":true}
+   PASS activeModules 含 context-domains
+
+== B 鉴权：无凭据 401、带 cookie 200、响应头
+    .. 匿名请求 —— 401 body="unauthorized" content-type=null
+   PASS 无凭据 GET /health → 401 —— status=401
+    .. /health —— {"plugin":"context-domains","version":"0.0.0","stateFile":"/home/xirizhi/work/tmp/2026-12-23/chk-ct1/iso/home/context-domains/state.json","compaction":{"budgetTokens":300000,"tokens":3,"stepTokens":100000,"minTokens":200000,"maxTokens":10000000,"engines":5,"targets":[],"degraded":[]}}
+   PASS 带 cookie GET /health → 200 ok:true
+   PASS cache-control: no-store
+   PASS content-type application/json
+   PASS health.plugin=context-domains
+   PASS health.stateFile 在隔离目录下 —— /home/xirizhi/work/tmp/2026-12-23/chk-ct1/iso/home/context-domains/state.json
+    .. health.version（新模块读包版本） —— 0.0.0
+   PASS health.compaction 认出老预算 300000
+
+== C 老数据可读：v7 + hidden 读作 keep
+   PASS GET /catalog 200
+   PASS 老预设 hidden 读作 keep —— [{"id":"p-old","name":"老预设","keep":["imgurl"],"at":2}]
+   PASS 老隐藏名单在
+   PASS 真 DSH 的 skill 条目都带 description/whenToUse/path/provider —— n=10
+   PASS compaction 预算 300000
+
+== D 压缩阈值：POST /compaction
+   PASS tokens=4 → budgetTokens=400000 —— 400000
+   PASS 落盘 state.json 预算 400000
+   PASS 低于下限夹到 200000 —— 200000
+   PASS 缺字段 → 400 bad-request
+
+== E skill 目录搬运：关 → disabled/dsh/，开 → 搬回
+   PASS 关 200
+   PASS 搬到 $DSH_HOME/context-domains/disabled/dsh/demo-skill
+   PASS 原位置没了
+   PASS state.disabledSkills 记账
+   PASS 开 200 且搬回
+   PASS state.disabledSkills 清掉
+   PASS 越界名被拒（400/404）且无残留 —— status=400
+
+== F 技能预设 + 会话预设
+   PASS 新建预设 200 有 id
+   PASS state.skillPresets 多一条
+   PASS 会话选择 200 且落盘
+   PASS GET /presets?sessionId 返回 selected
+   PASS 同名预设 409 —— status=409 code=bad-request
+   PASS 选不存在预设 404 preset-not-found
+
+== G 预设级软隐藏
+   PASS 隐藏 200 且带 mask
+   PASS state.hiddenPresetSkills 记下
+   PASS 恢复 200 且清掉
+   PASS 非 kebab 名 400
+
+== H 插件启停（pluginManager.setPluginEnabled）
+    .. 候选行 —— {"entryId":"include:harness-memory","moduleName":"dsh-harness/memory","enabled":true}
+   PASS /catalog plugins 非空 —— count=237
+    .. 关响应 —— {"provider":"dsh-harness/memory","enabled":false,"pending":false,"application":"applied","result":{"stage":"enable","target":"include:harness-memory","enabled":false,"changed":true,"application":"applied","warnings":[]}}
+   PASS 关插件 200 application 有值
+   PASS state.disabledPlugins 记下
+   PASS 开插件 200 且清掉
+   PASS 手工解绑 200
+
+== I 控制台 0 error
+   PASS 控制台 0 error —— []
+
+== J 落盘位置与 state.json 形状
+   PASS state.json 版本 7
+   PASS state.json 权限 0600 —— 600
+   PASS 没有 $DSH_HOME/dsh-harness/modules/context-domains/
+   PASS disabled 目录无残留
+    .. state.json key 顺序 —— ["version","compaction","disabledSkills","disabledPlugins","providerPlugins","hiddenPresetSkills","skillPresets","sessionPresets","updatedAt"]
+
+== 收尾
+   PASS 端口 13208 已释放 —— listening=false
+    .. 启动日志里和 context-domains/connection/warn/error 相关的行 —— []
+    .. ss -ltnp | grep 13208 → ""
+
+== 结果：53 PASS / 0 FAIL
+==> 隔离 DSH 实测: exit 0
+---- Cordis inject 语义探针（connection 不加 inject 会不会抛/挂不上）
+$ node /home/xirizhi/work/worktrees/dsh-plugins/ct1/docs/plan/checks/ct1/check/iso/cordis-probe.mjs
+{"case":"A inject=[webServer,connection] 只给 webServer","applied":false}
+{"case":"A 后来补上 connection","applied":true}
+{"case":"B inject=[webServer] 只给 webServer：apply","applied":true,"propThrew":"cannot get property \"connection\" without inject","getBefore":"undefined"}
+{"case":"C 先 provide connection 再 plugin：ctx.connection 抛错 / ctx.get().requestRejection","propThrew":null,"getRejection":"function"}
+==> Cordis inject 语义探针（connection 不加 inject 会不会抛/挂不上）: exit 0
+
+==================== 6 收尾：端口与进程 ====================
+---- ss -ltnp | grep -E ':1320[48]'
+PASS 13204/13208 无监听
+---- pgrep -af（本次检查起的进程）
+PASS 无残留的检查进程
+
+==================== 结果 ====================
+ALL PASS（0 FAIL）
+完整输出：/home/xirizhi/work/worktrees/dsh-plugins/ct1/docs/plan/checks/ct1/check/last-run.txt
