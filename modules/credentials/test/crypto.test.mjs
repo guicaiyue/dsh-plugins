@@ -1,14 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { hkdfSync, pbkdf2Sync } from 'node:crypto'
-import { hkdfExpand } from '../src/host/lib/crypto/hkdf.mjs'
+import { hkdfExpand } from '../src/host/lib/crypto/hkdf.ts'
 import {
   deriveMasterKey,
   deriveMasterKeySync,
   deriveMasterPasswordHash,
   parsePreloginKdf,
   validateLoginKdf,
-} from '../src/host/lib/crypto/kdf.mjs'
+} from '../src/host/lib/crypto/kdf.ts'
 import {
   decryptUserKey,
   encryptUserKey,
@@ -17,8 +17,8 @@ import {
   stretchMasterKey,
   unwrapItemKey,
   wrapItemKey,
-} from '../src/host/lib/crypto/keys.mjs'
-import { VaultwardenError } from '../src/host/lib/errors.mjs'
+} from '../src/host/lib/crypto/keys.ts'
+import { VaultwardenError } from '../src/host/lib/errors.ts'
 
 test('HKDF-Expand matches RFC 5869 test case 1 output', () => {
   const prk = Buffer.from('077709362c2e32df0ddc3f0dc47bba6390b6c73bb50f9c3122ec844ad7c2b3e5', 'hex')

@@ -6,8 +6,8 @@ import {
   decryptToBytes,
   encryptBytes,
   encryptString,
-} from '../src/host/lib/crypto/enc-string.mjs'
-import { VaultwardenError } from '../src/host/lib/errors.mjs'
+} from '../src/host/lib/crypto/enc-string.ts'
+import { VaultwardenError } from '../src/host/lib/errors.ts'
 
 const key = Buffer.alloc(64)
 for (let i = 0; i < 64; i += 1) key[i] = i

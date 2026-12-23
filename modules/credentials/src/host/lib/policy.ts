@@ -15,37 +15,37 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { chmod, mkdir, open, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { statePaths } from './config.mjs'
-import { ERROR_CODES, VaultwardenError } from './errors.mjs'
+import { statePaths } from './config.ts'
+import { ERROR_CODES, VaultwardenError } from './errors.ts'
 
 export const LOCK_WAIT_MS = 30_000
 export const LOCK_POLL_MS = 25
 export const LOCK_STALE_MS = 30_000
-const DEFAULT_STATE = Object.freeze({
+const DEFAULT_STATE: { readOnly: boolean; legacyImported: boolean; legacyImportAt: string | null; credentialFormatVersion: number } = Object.freeze({
   readOnly: false,
   legacyImported: false,
   legacyImportAt: null,
   credentialFormatVersion: 0,
 })
 
-function delay(ms) {
+function delay(ms: any) {
   // Deliberately ref'ed: a lock waiter is real pending work, and unref'ing
   // this timer would let a process with no other handles exit while it waits.
   return new Promise(resolve => setTimeout(resolve, ms))
 }
 
-function defaultIsAlive(pid) {
+function defaultIsAlive(pid: any) {
   if (!Number.isInteger(pid) || pid <= 0) return false
   if (pid === process.pid) return true
   try {
     process.kill(pid, 0)
     return true
-  } catch (error) {
-    return error && error.code === 'EPERM'
+  } catch (error: any) {
+    return error && (error as any).code === 'EPERM'
   }
 }
 
-function stateError(message) {
+function stateError(message: any) {
   return new VaultwardenError(ERROR_CODES.INTERNAL, { message })
 }
 
@@ -53,7 +53,7 @@ function lockTimeout() {
   return new VaultwardenError(ERROR_CODES.LOCK_TIMEOUT, { transient: true })
 }
 
-function sanitizeLoaded(value) {
+function sanitizeLoaded(value: any) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return { ...DEFAULT_STATE }
   return {
     readOnly: value.readOnly === true,
@@ -77,11 +77,11 @@ export function createPolicy({
   now = () => Date.now(),
   sleep = delay,
   logger,
-}) {
+}: any) {
   if (typeof stateDir !== 'string' || stateDir.length === 0) throw stateError('state directory is required')
   const paths = statePaths(stateDir)
   let current = { ...DEFAULT_STATE }
-  let loaded
+  let loaded: any
   let stateQueue = Promise.resolve()
   const queues = new Map()
 
@@ -96,7 +96,7 @@ export function createPolicy({
       let text
       try {
         text = await readFile(paths.stateFile, 'utf8')
-      } catch (error) {
+      } catch (error: any) {
         if (error && error.code === 'ENOENT') return { ...DEFAULT_STATE }
         throw error
       }
@@ -125,7 +125,7 @@ export function createPolicy({
     return copy()
   }
 
-  async function persist(next) {
+  async function persist(next: any) {
     await ensureStateDir()
     const temp = path.join(paths.stateDir, `.state.${pid}.${randomBytes(6).toString('hex')}.tmp`)
     const text = `${JSON.stringify(next, null, 2)}\n`
@@ -139,13 +139,13 @@ export function createPolicy({
     }
   }
 
-  function withStateQueue(fn) {
+  function withStateQueue(fn: any) {
     const run = stateQueue.catch(() => {}).then(fn)
     stateQueue = run.catch(() => {})
     return run
   }
 
-  async function setReadOnly(value) {
+  async function setReadOnly(value: any) {
     if (typeof value !== 'boolean') {
       throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, { message: 'readOnly must be a boolean' })
     }
@@ -158,7 +158,7 @@ export function createPolicy({
     })
   }
 
-  async function setLegacyImported(imported, at = null) {
+  async function setLegacyImported(imported: any, at = null) {
     if (typeof imported !== 'boolean') {
       throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, { message: 'legacyImported must be a boolean' })
     }
@@ -177,7 +177,7 @@ export function createPolicy({
     })
   }
 
-  async function setCredentialFormatVersion(version) {
+  async function setCredentialFormatVersion(version: any) {
     if (!Number.isInteger(version) || version < 0) {
       throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, { message: 'credentialFormatVersion must be a non-negative integer' })
     }
@@ -190,12 +190,12 @@ export function createPolicy({
     })
   }
 
-  function lockPath(identity) {
+  function lockPath(identity: any) {
     const name = createHash('sha256').update(identity).digest('hex')
     return path.join(paths.lockDir, `${name}.lock`)
   }
 
-  async function tryReadLock(file) {
+  async function tryReadLock(file: any) {
     try {
       const text = await readFile(file, 'utf8')
       try {
@@ -203,13 +203,13 @@ export function createPolicy({
       } catch {
         return null
       }
-    } catch (error) {
+    } catch (error: any) {
       if (error && error.code === 'ENOENT') return undefined
       return null
     }
   }
 
-  async function acquire(identity) {
+  async function acquire(identity: any) {
     await ensureStateDir()
     const file = lockPath(identity)
     const token = randomBytes(12).toString('hex')
@@ -223,7 +223,7 @@ export function createPolicy({
           await handle.close()
         }
         return { file, token }
-      } catch (error) {
+      } catch (error: any) {
         if (!error || error.code !== 'EEXIST') {
           throw stateError('could not create credential write lock')
         }
@@ -256,7 +256,7 @@ export function createPolicy({
     }
   }
 
-  async function release(handle) {
+  async function release(handle: any) {
     try {
       const holder = await tryReadLock(handle.file)
       if (holder === undefined) return
@@ -269,14 +269,14 @@ export function createPolicy({
    * cross-process lock file. The lock covers only the operation's own
    * read/reconcile/write work; callers run ensureReady before entering.
    */
-  async function withIdentityLock(identity, fn) {
+  async function withIdentityLock(identity: any, fn: any) {
     const previous = queues.get(identity) ?? Promise.resolve()
-    let openGate
+    let openGate: any
     const gate = new Promise(resolve => { openGate = resolve })
     const tail = previous.catch(() => {}).then(() => gate)
     queues.set(identity, tail)
     await previous.catch(() => {})
-    let handle
+    let handle: any
     try {
       handle = await acquire(identity)
       return await fn()

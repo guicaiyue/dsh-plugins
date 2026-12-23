@@ -10,15 +10,15 @@ import {
   removeTempDir,
   testConfig,
 } from './helpers.mjs'
-import { createProvider } from '../src/host/lib/provider.mjs'
-import { normalizeConfig } from '../src/host/lib/config.mjs'
-import { maskCredential } from '../src/host/lib/mask.mjs'
-import { handleStateRequest, registerStateRoute, STATE_PATH } from '../src/host/lib/http.mjs'
+import { createProvider } from '../src/host/lib/provider.ts'
+import { normalizeConfig } from '../src/host/lib/config.ts'
+import { maskCredential } from '../src/host/lib/mask.ts'
+import { handleStateRequest, registerStateRoute, STATE_PATH } from '../src/host/lib/http.ts'
 import {
   encodeFolderName,
   encodeRefItem,
-} from '../src/host/lib/item-codec.mjs'
-import { VaultwardenError } from '../src/host/lib/errors.mjs'
+} from '../src/host/lib/item-codec.ts'
+import { VaultwardenError } from '../src/host/lib/errors.ts'
 
 function codeOf(fn) {
   try {

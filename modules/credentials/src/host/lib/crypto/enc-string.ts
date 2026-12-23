@@ -5,14 +5,14 @@
  */
 
 import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
-import { ERROR_CODES, VaultwardenError } from '../errors.mjs'
+import { ERROR_CODES, VaultwardenError } from '../errors.ts'
 
 const IV_BYTES = 16
 const MAC_BYTES = 32
 const KEY_BYTES = 64
 const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/
 
-function cryptoError(message) {
+function cryptoError(message: any) {
   return new VaultwardenError(ERROR_CODES.CRYPTO, { message })
 }
 
@@ -20,25 +20,25 @@ function corruptError() {
   return new VaultwardenError(ERROR_CODES.CORRUPT_ITEM)
 }
 
-function assertKey(key64) {
+function assertKey(key64: any) {
   if (!Buffer.isBuffer(key64) || key64.length !== KEY_BYTES) {
     throw cryptoError('encryption key must be a 64-byte Buffer')
   }
 }
 
-function splitKey(key64) {
+function splitKey(key64: any) {
   assertKey(key64)
   return { encKey: key64.subarray(0, 32), macKey: key64.subarray(32, 64) }
 }
 
-function decodeBase64(value) {
+function decodeBase64(value: any) {
   if (typeof value !== 'string' || value.length === 0 || value.length % 4 !== 0 || !BASE64_PATTERN.test(value)) {
     throw corruptError()
   }
   return Buffer.from(value, 'base64')
 }
 
-function macFor(macKey, iv, ciphertext) {
+function macFor(macKey: any, iv: any, ciphertext: any) {
   return createHmac('sha256', macKey).update(iv).update(ciphertext).digest()
 }
 
@@ -49,7 +49,7 @@ function macFor(macKey, iv, ciphertext) {
  * @param {Buffer} [iv] - 16-byte IV; omitted for a fresh random one.
  * @returns {string}
  */
-export function encryptBytes(bytes, key64, iv = randomBytes(IV_BYTES)) {
+export function encryptBytes(bytes: any, key64: any, iv = randomBytes(IV_BYTES)) {
   if (!Buffer.isBuffer(bytes) && !(bytes instanceof Uint8Array)) {
     throw cryptoError('plaintext must be bytes')
   }
@@ -70,7 +70,7 @@ export function encryptBytes(bytes, key64, iv = randomBytes(IV_BYTES)) {
  * @param {Buffer} key64
  * @returns {Buffer}
  */
-export function decryptToBytes(enc, key64) {
+export function decryptToBytes(enc: any, key64: any) {
   const { encKey, macKey } = splitKey(key64)
   if (typeof enc !== 'string' || enc.length === 0) throw corruptError()
   const dot = enc.indexOf('.')
@@ -100,12 +100,12 @@ export function decryptToBytes(enc, key64) {
 }
 
 /** Encrypt a UTF-8 string as an EncString type 2 value. */
-export function encryptString(plaintext, key64, iv) {
+export function encryptString(plaintext: any, key64: any, iv: any = undefined) {
   if (typeof plaintext !== 'string') throw cryptoError('plaintext must be a string')
   return encryptBytes(Buffer.from(plaintext, 'utf8'), key64, iv)
 }
 
 /** Decrypt an EncString type 2 value to a UTF-8 string. */
-export function decryptString(enc, key64) {
+export function decryptString(enc: any, key64: any) {
   return decryptToBytes(enc, key64).toString('utf8')
 }

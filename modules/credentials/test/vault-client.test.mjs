@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { createMockVault } from './mock-vault.mjs'
-import { VaultwardenClient } from '../src/host/lib/vault-client.mjs'
-import { deviceFor } from '../src/host/lib/config.mjs'
-import { VaultwardenError } from '../src/host/lib/errors.mjs'
+import { VaultwardenClient } from '../src/host/lib/vault-client.ts'
+import { deviceFor } from '../src/host/lib/config.ts'
+import { VaultwardenError } from '../src/host/lib/errors.ts'
 
 function makeClient(mock, options = {}) {
   return new VaultwardenClient({

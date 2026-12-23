@@ -9,7 +9,7 @@ import {
   makeTempDir,
   removeTempDir,
 } from './helpers.mjs'
-import { decodeCredentialCipher, decodeDshCipher } from '../src/host/lib/item-codec.mjs'
+import { decodeCredentialCipher, decodeDshCipher } from '../src/host/lib/item-codec.ts'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const WRITER = path.join(HERE, 'concurrent-writer.mjs')

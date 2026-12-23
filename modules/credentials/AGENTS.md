@@ -50,3 +50,26 @@ pnpm agent:verify                          # 全仓库 7 道门禁 + 基线 10 �
   它只装八个旧插件包（`start-dsh.mjs` 的 PACKAGES）、且 `page-catalog.mjs` 要手写条目，
   所以**新加的页面不在那套基线里**，现在也录不到；等 M2 把模块真正装进驾驶舱再一起改。
 - 删掉这个模块：`pnpm nx g tools:remove-module credentials`（会一并重生成装配产物）。
+
+## 这个模块的硬约束（从旧包 `packages/dsh-credentials-vaultwarden/AGENTS.md` 继承）
+
+宿主逻辑是旧包 `lib/**` 的 1:1 搬迁（数据映射、错误码、加密约束都没变），下面这些不许在搬迁/改造里松动：
+
+1. **不得把密码写进代码、测试、日志、错误、状态文件或文档。** 测试只用固定假密码/哨兵值。
+2. **只支持 PBKDF2-SHA256（KDF 0）**；`VAULTWARDEN_KDF_UNSUPPORTED` 是预期行为，不许为兼容 Argon2id 静默降级。
+3. **EncString 必须是 type 2**（AES-256-CBC + HMAC-SHA256，先验 MAC 再解密）；不许用 `crypto.hkdfSync`，
+   必须保留手写 `hkdfExpand`（`lib/crypto/`）。
+4. **软删除只能 `PUT /api/ciphers/{id}/delete`**；`lib/vault-client.ts` 不提供永久删除方法。
+5. **冲突升级策略固定**：冲突时重新 GET 最新 revision、重跑 `mutate`，最多 3 次，耗尽抛 `VAULTWARDEN_CONFLICT`；
+   不许改成 last-write-wins。
+6. **旧 `.credentials.yaml` 只读，且 `legacyImported=true` 之后永不读取**（离线/重启/外部删除都不复活）；
+   不写、不删旧文件，不提供「重新导入」。
+7. **只读判定先于 `ensureReady`/网络**：`set`/`unset`/`modifyRecord`/`deleteRecord` 在 readOnly 时一律
+   `VAULTWARDEN_READ_ONLY`。
+8. **sync 单飞 + revision/epoch 守卫**：晚到的 sync 响应不得覆盖已提交写入或复活已删除项。
+9. 门面的行配置只有 `backend`/`serverUrl`/`account`/`password` 四个字段，**四个都必须 `.volatile()`**；
+   `password` 的 schema 必须 `.role('secret')`（它只保护设置页/客户端投影，磁盘仍是明文 —— 文档要诚实写）。
+10. **不要再加「停用内置 credentials 行」的补丁**：门面行自己占住 `credentials` 服务名，
+    内置 provider 只在 `ctx.isolate('credentials')` 子作用域里被实例化（`local` 后端）。
+11. 页面与客户端的一半在 CR2：页面只登记到 `cockpit.page`，Client 只 `require('react')`、只走 Host 路由；
+    列表/状态/describe/错误/日志/URL/localStorage/sessionStorage 永不包含 value、record payload、密码或 token。

@@ -6,22 +6,22 @@
 
 import { access, readFile } from 'node:fs/promises'
 import { parseDocument } from 'yaml'
-import { ERROR_CODES, VaultwardenError } from './errors.mjs'
-import { isCredentialKey, isCredentialRefName, normalizeRecord } from './records.mjs'
+import { ERROR_CODES, VaultwardenError } from './errors.ts'
+import { isCredentialKey, isCredentialRefName, normalizeRecord } from './records.ts'
 
 export const LEGACY_DOCUMENT_VERSION = 1
 
-function legacyError(message) {
+function legacyError(message: any) {
   return new VaultwardenError(ERROR_CODES.LEGACY_INVALID, { message })
 }
 
-function describeYamlError(error) {
+function describeYamlError(error: any) {
   const at = error.linePos?.[0]
   const where = at === undefined ? '' : ` at line ${at.line}, column ${at.col}`
   return `${error.code}${where}`
 }
 
-function parseSection(section, name) {
+function parseSection(section: any, name: any) {
   if (section === undefined || section === null) return {}
   if (typeof section !== 'object' || Array.isArray(section)) {
     throw legacyError(`legacy "${name}" section must be a mapping`)
@@ -33,7 +33,7 @@ function parseSection(section, name) {
  * Parse one legacy credentials document. Unknown top-level keys are ignored
  * (their names are returned); malformed `refs`/`records` entries are rejected.
  */
-export function parseLegacyDocument(text, filename = '.credentials.yaml') {
+export function parseLegacyDocument(text: any, filename = '.credentials.yaml') {
   const document = parseDocument(text, { prettyErrors: true, uniqueKeys: true })
   if (document.errors.length > 0) {
     throw legacyError(`invalid legacy credentials file (${filename}): ${document.errors.map(describeYamlError).join('; ')}`)
@@ -63,7 +63,7 @@ export function parseLegacyDocument(text, filename = '.credentials.yaml') {
     if (!isCredentialKey(key)) throw legacyError(`legacy credentials file (${filename}) has an invalid record key`)
     try {
       records.set(key, normalizeRecord(key, value))
-    } catch (error) {
+    } catch (error: any) {
       if (error instanceof VaultwardenError && error.code === ERROR_CODES.INVALID_VALUE) {
         throw legacyError(`legacy record "${key}" in ${filename} is invalid`)
       }
@@ -74,7 +74,7 @@ export function parseLegacyDocument(text, filename = '.credentials.yaml') {
   return { refs, records, ignoredKeys }
 }
 
-export function createLegacyStore({ file }) {
+export function createLegacyStore({ file }: any) {
   return {
     file,
     async exists() {
@@ -89,7 +89,7 @@ export function createLegacyStore({ file }) {
       let text
       try {
         text = await readFile(file, 'utf8')
-      } catch (error) {
+      } catch (error: any) {
         if (error && error.code === 'ENOENT') {
           return { exists: false, refs: new Map(), records: new Map(), ignoredKeys: [] }
         }

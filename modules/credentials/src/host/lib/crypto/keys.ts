@@ -7,13 +7,13 @@
  */
 
 import { randomBytes } from 'node:crypto'
-import { ERROR_CODES, VaultwardenError } from '../errors.mjs'
-import { decryptToBytes, encryptBytes } from './enc-string.mjs'
-import { hkdfExpand } from './hkdf.mjs'
+import { ERROR_CODES, VaultwardenError } from '../errors.ts'
+import { decryptToBytes, encryptBytes } from './enc-string.ts'
+import { hkdfExpand } from './hkdf.ts'
 
 export const KEY_BYTES = 64
 
-export function stretchMasterKey(masterKey) {
+export function stretchMasterKey(masterKey: any) {
   if (!Buffer.isBuffer(masterKey) || masterKey.length === 0) {
     throw new VaultwardenError(ERROR_CODES.CRYPTO, { message: 'invalid master key' })
   }
@@ -24,7 +24,7 @@ export function stretchMasterKey(masterKey) {
 }
 
 /** Decrypt the login response `Key` field with the stretched master key. */
-export function decryptUserKey(masterKey, encryptedUserKey) {
+export function decryptUserKey(masterKey: any, encryptedUserKey: any) {
   if (typeof encryptedUserKey !== 'string' || encryptedUserKey.length === 0) {
     throw new VaultwardenError(ERROR_CODES.RESPONSE_INVALID, { message: 'Vaultwarden login response has no user key' })
   }
@@ -41,7 +41,7 @@ export function decryptUserKey(masterKey, encryptedUserKey) {
 }
 
 /** Encrypt a user key with a master key (used by tests and fixtures). */
-export function encryptUserKey(masterKey, userKey) {
+export function encryptUserKey(masterKey: any, userKey: any) {
   if (!Buffer.isBuffer(userKey) || userKey.length !== KEY_BYTES) {
     throw new VaultwardenError(ERROR_CODES.CRYPTO, { message: 'user key must be 64 bytes' })
   }
@@ -61,14 +61,14 @@ export function generateItemKey() {
   return randomBytes(KEY_BYTES)
 }
 
-export function wrapItemKey(itemKey, userKey) {
+export function wrapItemKey(itemKey: any, userKey: any) {
   if (!Buffer.isBuffer(itemKey) || itemKey.length !== KEY_BYTES) {
     throw new VaultwardenError(ERROR_CODES.CRYPTO, { message: 'item key must be 64 bytes' })
   }
   return encryptBytes(itemKey, userKey)
 }
 
-export function unwrapItemKey(encryptedItemKey, userKey) {
+export function unwrapItemKey(encryptedItemKey: any, userKey: any) {
   try {
     const itemKey = decryptToBytes(encryptedItemKey, userKey)
     if (itemKey.length !== KEY_BYTES) throw new VaultwardenError(ERROR_CODES.CORRUPT_ITEM)
@@ -79,6 +79,6 @@ export function unwrapItemKey(encryptedItemKey, userKey) {
   }
 }
 
-export function zeroBuffer(buffer) {
+export function zeroBuffer(buffer: any) {
   if (Buffer.isBuffer(buffer)) buffer.fill(0)
 }

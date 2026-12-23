@@ -7,7 +7,7 @@
 
 import { pbkdf2, pbkdf2Sync } from 'node:crypto'
 import { promisify } from 'node:util'
-import { ERROR_CODES, VaultwardenError } from '../errors.mjs'
+import { ERROR_CODES, VaultwardenError } from '../errors.ts'
 
 const pbkdf2Async = promisify(pbkdf2)
 
@@ -21,7 +21,7 @@ function invalid(message = 'invalid KDF settings in Vaultwarden response') {
  * @param {unknown} data
  * @returns {{ kdfType: 0, iterations: number }}
  */
-export function parsePreloginKdf(data) {
+export function parsePreloginKdf(data: any) {
   if (data === null || typeof data !== 'object' || Array.isArray(data)) throw invalid()
   const record = data
   const settings = record.kdfSettings
@@ -45,7 +45,7 @@ export function parsePreloginKdf(data) {
  * @param {number} iterations
  * @returns {Promise<Buffer>}
  */
-export async function deriveMasterKey(password, account, iterations) {
+export async function deriveMasterKey(password: any, account: any, iterations: any) {
   if (typeof password !== 'string') throw invalid('invalid Vaultwarden password configuration')
   if (typeof account !== 'string') throw invalid('invalid Vaultwarden account configuration')
   if (!Number.isInteger(iterations) || iterations <= 0) throw invalid()
@@ -56,7 +56,7 @@ export async function deriveMasterKey(password, account, iterations) {
 }
 
 /** Synchronous counterpart used by tests and self-checks. */
-export function deriveMasterKeySync(password, account, iterations) {
+export function deriveMasterKeySync(password: any, account: any, iterations: any) {
   const salt = account.trim().toLowerCase()
   return Buffer.from(pbkdf2Sync(password, salt, iterations, 32, 'sha256'))
 }
@@ -68,7 +68,7 @@ export function deriveMasterKeySync(password, account, iterations) {
  * @param {string} password
  * @returns {string}
  */
-export function deriveMasterPasswordHash(masterKey, password) {
+export function deriveMasterPasswordHash(masterKey: any, password: any) {
   if (!Buffer.isBuffer(masterKey) || masterKey.length === 0) {
     throw new VaultwardenError(ERROR_CODES.CRYPTO, { message: 'invalid master key for password hash' })
   }
@@ -81,7 +81,7 @@ export function deriveMasterPasswordHash(masterKey, password) {
  * @param {unknown} response - token response.
  * @param {{ kdfType: 0, iterations: number }} prelogin
  */
-export function validateLoginKdf(response, prelogin) {
+export function validateLoginKdf(response: any, prelogin: any) {
   if (response === null || typeof response !== 'object' || Array.isArray(response)) {
     throw invalid('invalid Vaultwarden token response')
   }

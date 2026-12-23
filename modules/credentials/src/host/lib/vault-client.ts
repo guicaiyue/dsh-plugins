@@ -18,8 +18,8 @@ import {
   DEVICE_NAME,
   DEVICE_TYPE,
   FOLDER_NAME,
-} from './config.mjs'
-import { ERROR_CODES, VaultwardenError } from './errors.mjs'
+} from './config.ts'
+import { ERROR_CODES, VaultwardenError } from './errors.ts'
 
 export const DEFAULT_TIMEOUT_MS = 15_000
 export const TOKEN_SCOPE = 'api offline_access'
@@ -27,16 +27,16 @@ const TOKEN_ENDPOINT = '/identity/connect/token'
 const JSON_CONTENT_TYPE = 'application/json'
 const RETRYABLE_STATUS = 429
 
-function sleepDefault(ms) {
+function sleepDefault(ms: any) {
   // Ref'ed while a retry wait is in progress; a retry is pending work.
   return new Promise(resolve => setTimeout(resolve, ms))
 }
 
-function asRecord(value) {
+function asRecord(value: any) {
   return value !== null && typeof value === 'object' && !Array.isArray(value) ? value : undefined
 }
 
-function bodyMentionsTwoFactor(data) {
+function bodyMentionsTwoFactor(data: any) {
   const record = asRecord(data)
   if (record === undefined) return false
   if (record.TwoFactorProviders !== undefined || record.twoFactorProviders !== undefined) return true
@@ -47,7 +47,7 @@ function bodyMentionsTwoFactor(data) {
   return text.includes('two factor') || text.includes('two-factor')
 }
 
-function bodyMentionsConflict(data) {
+function bodyMentionsConflict(data: any) {
   const record = asRecord(data)
   if (record === undefined) return false
   const text = [record.error, record.error_description, record.message]
@@ -57,7 +57,12 @@ function bodyMentionsConflict(data) {
   return text.includes('client copy of this cipher is out of date')
 }
 
-export class VaultwardenClient {
+export class VaultwardenClient {  declare baseUrl: any
+  declare device: any
+  declare fetchImpl: any
+  declare sleep: any
+  declare timeoutMs: any
+
   /**
    * @param {object} options
    * @param {string} options.baseUrl - normalized https base URL.
@@ -66,7 +71,7 @@ export class VaultwardenClient {
    * @param {{ identifier: string, name: string, type: number }} [options.device]
    * @param {(ms: number) => Promise<void>} [options.sleep]
    */
-  constructor({ baseUrl, timeoutMs = DEFAULT_TIMEOUT_MS, fetchImpl = globalThis.fetch, device, sleep = sleepDefault }) {
+  constructor({ baseUrl, timeoutMs = DEFAULT_TIMEOUT_MS, fetchImpl = globalThis.fetch, device, sleep = sleepDefault }: any) {
     if (typeof baseUrl !== 'string' || baseUrl.length === 0) {
       throw new VaultwardenError(ERROR_CODES.CONFIG_INVALID, { message: 'serverUrl is required for Vaultwarden' })
     }
@@ -80,12 +85,12 @@ export class VaultwardenClient {
     this.device = device ?? { identifier: 'dsh-credentials-vaultwarden', name: DEVICE_NAME, type: DEVICE_TYPE }
   }
 
-  _url(path) {
+  _url(path: any) {
     return `${this.baseUrl}${path}`
   }
 
-  _headers(token, hasJsonBody) {
-    const headers = {
+  _headers(token: any, hasJsonBody: any) {
+    const headers: any = {
       accept: JSON_CONTENT_TYPE,
       'bitwarden-client-version': CLIENT_VERSION,
       'device-type': String(this.device.type ?? DEVICE_TYPE),
@@ -95,7 +100,7 @@ export class VaultwardenClient {
     return headers
   }
 
-  async _request(path, { method = 'GET', token, json, form, retryable = false } = {}) {
+  async _request(path: any, { method = 'GET', token, json, form, retryable = false }: any = {}) {
     const attempts = retryable ? 2 : 1
     let lastRateLimit
     for (let attempt = 0; attempt < attempts; attempt += 1) {
@@ -121,7 +126,7 @@ export class VaultwardenClient {
     })
   }
 
-  async _requestOnce(path, { method, token, json, form }) {
+  async _requestOnce(path: any, { method, token, json, form }: any) {
     const headers = this._headers(token, json !== undefined)
     let body
     if (json !== undefined) body = JSON.stringify(json)
@@ -145,7 +150,7 @@ export class VaultwardenClient {
         redirect: 'error',
         signal: controller.signal,
       })
-    } catch (error) {
+    } catch (error: any) {
       if (timedOut || error?.name === 'AbortError' || error?.name === 'TimeoutError') {
         throw new VaultwardenError(ERROR_CODES.TIMEOUT, { transient: true })
       }
@@ -205,11 +210,11 @@ export class VaultwardenClient {
     return { body: parsedBody }
   }
 
-  async prelogin(account) {
+  async prelogin(account: any) {
     const body = { email: account }
     try {
       return await this._request('/identity/accounts/prelogin', { method: 'POST', json: body, retryable: true })
-    } catch (error) {
+    } catch (error: any) {
       if (error instanceof VaultwardenError && (error.status === 404 || error.status === 405)) {
         return this._request('/identity/accounts/prelogin/password', { method: 'POST', json: body, retryable: true })
       }
@@ -217,7 +222,7 @@ export class VaultwardenClient {
     }
   }
 
-  async tokenPassword({ account, passwordHash }) {
+  async tokenPassword({ account, passwordHash }: any) {
     return this._request(TOKEN_ENDPOINT, {
       method: 'POST',
       form: {
@@ -234,7 +239,7 @@ export class VaultwardenClient {
     })
   }
 
-  async tokenRefresh({ refreshToken }) {
+  async tokenRefresh({ refreshToken }: any) {
     return this._request(TOKEN_ENDPOINT, {
       method: 'POST',
       form: {
@@ -246,39 +251,39 @@ export class VaultwardenClient {
     })
   }
 
-  async sync({ token }) {
+  async sync({ token }: any) {
     return this._request('/api/sync?excludeDomains=true', { token, retryable: true })
   }
 
-  async profile({ token }) {
+  async profile({ token }: any) {
     return this._request('/api/accounts/profile', { token, retryable: true })
   }
 
-  async getCipher({ token, id }) {
+  async getCipher({ token, id }: any) {
     return this._request(`/api/ciphers/${encodeURIComponent(id)}`, { token, retryable: true })
   }
 
-  async createCipher({ token, cipher }) {
+  async createCipher({ token, cipher }: any) {
     return this._request('/api/ciphers', { method: 'POST', token, json: cipher })
   }
 
-  async updateCipher({ token, id, cipher }) {
+  async updateCipher({ token, id, cipher }: any) {
     return this._request(`/api/ciphers/${encodeURIComponent(id)}`, { method: 'PUT', token, json: cipher })
   }
 
   /** Soft delete: the only delete endpoint this provider calls. */
-  async trashCipher({ token, id }) {
+  async trashCipher({ token, id }: any) {
     return this._request(`/api/ciphers/${encodeURIComponent(id)}/delete`, { method: 'PUT', token })
   }
 
-  async createFolder({ token, folder }) {
+  async createFolder({ token, folder }: any) {
     return this._request('/api/folders', { method: 'POST', token, json: folder })
   }
 }
 
 export { FOLDER_NAME }
 
-function parseRetryAfter(value) {
+function parseRetryAfter(value: any) {
   if (typeof value !== 'string' || value.trim().length === 0) return 1000
   const seconds = Number(value)
   if (Number.isFinite(seconds) && seconds >= 0) return Math.round(seconds * 1000)

@@ -6,8 +6,8 @@
 
 import { createServer } from 'node:http'
 import { randomBytes } from 'node:crypto'
-import { deriveMasterKeySync, deriveMasterPasswordHash } from '../src/host/lib/crypto/kdf.mjs'
-import { encryptUserKey, generateUserKey } from '../src/host/lib/crypto/keys.mjs'
+import { deriveMasterKeySync, deriveMasterPasswordHash } from '../src/host/lib/crypto/kdf.ts'
+import { encryptUserKey, generateUserKey } from '../src/host/lib/crypto/keys.ts'
 
 function sendJson(res, status, body, headers = {}) {
   const text = body === undefined ? '' : JSON.stringify(body)

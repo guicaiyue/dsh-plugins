@@ -7,9 +7,9 @@ import {
   makeTempDir,
   removeTempDir,
 } from './helpers.mjs'
-import { createPolicy } from '../src/host/lib/policy.mjs'
-import { encodeRecordItem } from '../src/host/lib/item-codec.mjs'
-import { VaultwardenError } from '../src/host/lib/errors.mjs'
+import { createPolicy } from '../src/host/lib/policy.ts'
+import { encodeRecordItem } from '../src/host/lib/item-codec.ts'
+import { VaultwardenError } from '../src/host/lib/errors.ts'
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
 

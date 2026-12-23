@@ -8,12 +8,12 @@
  */
 
 import { createHmac } from 'node:crypto'
-import { ERROR_CODES, VaultwardenError } from '../errors.mjs'
+import { ERROR_CODES, VaultwardenError } from '../errors.ts'
 
 const HASH_LEN = 32
 const MAX_LENGTH = HASH_LEN * 255
 
-function cryptoError(message) {
+function cryptoError(message: any) {
   return new VaultwardenError(ERROR_CODES.CRYPTO, { message })
 }
 
@@ -23,7 +23,7 @@ function cryptoError(message) {
  * @param {number} length - output byte length.
  * @returns {Buffer}
  */
-export function hkdfExpand(prk, info, length) {
+export function hkdfExpand(prk: any, info: any, length: any) {
   if (!Buffer.isBuffer(prk) || prk.length === 0) throw cryptoError('HKDF PRK must be a non-empty Buffer')
   if (!Number.isInteger(length) || length <= 0 || length > MAX_LENGTH) {
     throw cryptoError('invalid HKDF output length')

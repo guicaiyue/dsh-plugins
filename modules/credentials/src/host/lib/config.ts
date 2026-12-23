@@ -8,7 +8,7 @@
 import { createHash } from 'node:crypto'
 import { homedir } from 'node:os'
 import path from 'node:path'
-import { ERROR_CODES, VaultwardenError } from './errors.mjs'
+import { ERROR_CODES, VaultwardenError } from './errors.ts'
 
 export const CONFIG_KEYS = Object.freeze(['serverUrl', 'account', 'password'])
 export const FOLDER_NAME = 'DSH'
@@ -19,7 +19,7 @@ export const DEVICE_TYPE = 25
 export const DEVICE_NAME = 'dsh-credentials-vaultwarden'
 export const DEVICE_ID_NAMESPACE = 'dsh-credentials-vaultwarden'
 
-export function configError(message) {
+export function configError(message: any) {
   return new VaultwardenError(ERROR_CODES.CONFIG_INVALID, { message })
 }
 
@@ -28,7 +28,7 @@ export function configError(message) {
  * strings. No defaults enable a server by themselves.
  * @param {unknown} raw
  */
-export function normalizeConfig(raw) {
+export function normalizeConfig(raw: any) {
   const input = raw === undefined || raw === null ? {} : raw
   if (typeof input !== 'object' || Array.isArray(input)) {
     throw configError('credentials-vaultwarden config must be a mapping')
@@ -38,7 +38,7 @@ export function normalizeConfig(raw) {
   if (extra.length > 0) {
     throw configError(`unsupported config keys: ${extra.map(key => JSON.stringify(String(key))).join(', ')}`)
   }
-  const value = (key) => input[key] === undefined ? '' : input[key]
+  const value = (key: any) => input[key] === undefined ? '' : input[key]
   const rawServerUrl = value('serverUrl')
   const rawAccount = value('account')
   const rawPassword = value('password')
@@ -59,7 +59,7 @@ export function normalizeConfig(raw) {
 }
 
 /** Validate the Vaultwarden base URL: HTTPS only, no userinfo, query or hash. */
-export function normalizeServerUrl(raw) {
+export function normalizeServerUrl(raw: any) {
   const trimmed = raw.trim()
   if (trimmed.length === 0) return ''
   let url
@@ -75,7 +75,7 @@ export function normalizeServerUrl(raw) {
 }
 
 /** Deterministic, non-secret device identifier for this account/server pair. */
-export function deriveDeviceIdentifier(serverUrl, account) {
+export function deriveDeviceIdentifier(serverUrl: any, account: any) {
   const hex = createHash('sha256')
     .update(`${DEVICE_ID_NAMESPACE}:${serverUrl}:${account.trim().toLowerCase()}`)
     .digest('hex')
@@ -83,7 +83,7 @@ export function deriveDeviceIdentifier(serverUrl, account) {
 }
 
 /** Build the DSH login device descriptor used by the Vaultwarden token endpoint. */
-export function deviceFor(serverUrl, account) {
+export function deviceFor(serverUrl: any, account: any) {
   return {
     identifier: deriveDeviceIdentifier(serverUrl, account),
     name: DEVICE_NAME,
@@ -99,18 +99,18 @@ export function defaultDshHome() {
 }
 
 /** Resolve `$DSH_HOME/state/credentials-vaultwarden` using DSH home-paths when available. */
-export function resolveStateDir({ home, dshPath } = {}) {
+export function resolveStateDir({ home, dshPath }: any = {}) {
   if (typeof dshPath === 'function') return dshPath('state', 'credentials-vaultwarden')
   return path.join(home ?? defaultDshHome(), 'state', 'credentials-vaultwarden')
 }
 
 /** Resolve the legacy credentials file path (`$DSH_HOME/.credentials.yaml`). */
-export function resolveLegacyPath({ home } = {}) {
+export function resolveLegacyPath({ home }: any = {}) {
   return path.join(home ?? defaultDshHome(), '.credentials.yaml')
 }
 
 /** Default state file and lock paths inside the resolved state directory. */
-export function statePaths(stateDir) {
+export function statePaths(stateDir: any) {
   return {
     stateDir,
     stateFile: path.join(stateDir, 'state.json'),

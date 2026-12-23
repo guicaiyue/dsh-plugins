@@ -13,13 +13,13 @@
  *   (`hasKey` / `hasEnv` / `envNames`), never payload or env values.
  */
 
-import { VaultwardenError, ERROR_CODES, safeErrorView } from './errors.mjs'
+import { VaultwardenError, ERROR_CODES, safeErrorView } from './errors.ts'
 import {
   isCredentialKey,
   isCredentialName,
   MAX_CREDENTIAL_DESCRIPTION_LENGTH,
   MAX_CREDENTIAL_VALUE_BYTES,
-} from './records.mjs'
+} from './records.ts'
 
 export const STATE_PATH = '/api/credentials-vaultwarden/state'
 export const CREDENTIALS_PATH = '/api/credentials-vaultwarden/credentials'
@@ -30,8 +30,10 @@ export const CREDENTIAL_DELETE_PATH = '/api/credentials-vaultwarden/credentials/
 export const PRIVATE_RECORDS_PATH = '/api/credentials-vaultwarden/private-records'
 export const PRIVATE_RECORD_GET_PATH = '/api/credentials-vaultwarden/private-records/get'
 
-class PageError extends Error {
-  constructor(code, message, status = 400) {
+class PageError extends Error {  declare code: any
+  declare status: any
+
+  constructor(code: any, message: any, status = 400) {
     super(message)
     this.name = 'PageError'
     this.code = code
@@ -39,11 +41,11 @@ class PageError extends Error {
   }
 }
 
-function pageError(code, message, status = 400) {
+function pageError(code: any, message: any, status = 400) {
   return new PageError(code, message, status)
 }
 
-function json(payload, status = 200, headers = {}) {
+function json(payload: any, status = 200, headers: any = {}) {
   return new Response(JSON.stringify(payload), {
     status,
     headers: {
@@ -54,11 +56,11 @@ function json(payload, status = 200, headers = {}) {
   })
 }
 
-function ok(value) {
+function ok(value: any) {
   return json({ ok: true, value })
 }
 
-function methodNotAllowed(allow) {
+function methodNotAllowed(allow: any) {
   return json(
     { ok: false, error: { code: 'method-not-allowed', message: 'method not allowed' } },
     405,
@@ -66,14 +68,14 @@ function methodNotAllowed(allow) {
   )
 }
 
-function failure(error, status = 500) {
+function failure(error: any, status = 500) {
   const view = error instanceof VaultwardenError
     ? safeErrorView(error)
     : { code: 'internal', message: 'unexpected credentials-vaultwarden error' }
   return json({ ok: false, error: view }, status)
 }
 
-function pageFailure(error) {
+function pageFailure(error: any) {
   if (error instanceof PageError) {
     return json({ ok: false, error: { code: error.code, message: error.message } }, error.status)
   }
@@ -84,7 +86,7 @@ function pageFailure(error) {
   return json({ ok: false, error: { code: 'vaultwarden-unavailable', message: 'Vaultwarden is unavailable' } }, 503)
 }
 
-function mapPageError(error) {
+function mapPageError(error: any) {
   switch (error.code) {
     case ERROR_CODES.CREDENTIAL_EXISTS:
       return { status: 409, error: { code: 'credential-exists', message: 'a credential with this key already exists' } }
@@ -123,7 +125,7 @@ function mapPageError(error) {
   }
 }
 
-async function readJsonObject(request) {
+async function readJsonObject(request: any) {
   let body
   try {
     body = await request.json()
@@ -136,17 +138,17 @@ async function readJsonObject(request) {
   return body
 }
 
-function hasOwn(object, key) {
+function hasOwn(object: any, key: any) {
   return Object.prototype.hasOwnProperty.call(object, key)
 }
 
-function allowKeys(body, allowed) {
+function allowKeys(body: any, allowed: any) {
   for (const key of Object.keys(body)) {
     if (!allowed.includes(key)) throw pageError('invalid-request', 'unexpected field')
   }
 }
 
-function parseCredentialKeyField(body) {
+function parseCredentialKeyField(body: any) {
   if (!hasOwn(body, 'key')) throw pageError('invalid-request', 'key is required')
   if (typeof body.key !== 'string') throw pageError('invalid-key', 'key must be a string')
   const key = body.key.trim()
@@ -156,7 +158,7 @@ function parseCredentialKeyField(body) {
   return key
 }
 
-function parseValueField(body) {
+function parseValueField(body: any) {
   if (!hasOwn(body, 'value')) throw pageError('invalid-request', 'value is required')
   const value = body.value
   if (typeof value !== 'string') throw pageError('invalid-value', 'value must be a string')
@@ -167,7 +169,7 @@ function parseValueField(body) {
   return value
 }
 
-function parseDescriptionField(body) {
+function parseDescriptionField(body: any) {
   if (!hasOwn(body, 'description')) return undefined
   const description = body.description
   if (typeof description !== 'string') throw pageError('invalid-description', 'description must be a string')
@@ -178,7 +180,7 @@ function parseDescriptionField(body) {
   return description
 }
 
-function parseRecordKeyField(body) {
+function parseRecordKeyField(body: any) {
   if (!hasOwn(body, 'key')) throw pageError('invalid-request', 'key is required')
   if (typeof body.key !== 'string' || !isCredentialKey(body.key)) {
     throw pageError('invalid-request', 'invalid private record key')
@@ -186,12 +188,12 @@ function parseRecordKeyField(body) {
   return body.key
 }
 
-export async function handleStateRequest(request, core) {
+export async function handleStateRequest(request: any, core: any) {
   const method = request.method
   if (method === 'GET') {
     try {
       return ok(await core.status())
-    } catch (error) {
+    } catch (error: any) {
       return failure(error)
     }
   }
@@ -216,33 +218,33 @@ export async function handleStateRequest(request, core) {
       return ok(await core.setReadOnly(body.readOnly))
     }
     return json({ ok: false, error: { code: 'invalid-request', message: 'unknown action' } }, 400)
-  } catch (error) {
+  } catch (error: any) {
     return failure(error)
   }
 }
 
-export async function handleCredentialsListRequest(request, core) {
+export async function handleCredentialsListRequest(request: any, core: any) {
   if (request.method !== 'GET') return methodNotAllowed('GET')
   try {
     return ok(await core.listCredentials())
-  } catch (error) {
+  } catch (error: any) {
     return pageFailure(error)
   }
 }
 
-export async function handleCredentialRevealRequest(request, core) {
+export async function handleCredentialRevealRequest(request: any, core: any) {
   if (request.method !== 'POST') return methodNotAllowed('POST')
   try {
     const body = await readJsonObject(request)
     allowKeys(body, ['key'])
     const key = parseCredentialKeyField(body)
     return ok(await core.revealCredential(key))
-  } catch (error) {
+  } catch (error: any) {
     return pageFailure(error)
   }
 }
 
-export async function handleCredentialCreateRequest(request, core) {
+export async function handleCredentialCreateRequest(request: any, core: any) {
   if (request.method !== 'POST') return methodNotAllowed('POST')
   try {
     const body = await readJsonObject(request)
@@ -251,12 +253,12 @@ export async function handleCredentialCreateRequest(request, core) {
     const value = parseValueField(body)
     const description = parseDescriptionField(body)
     return ok(await core.createCredential({ key, value, description: description === undefined ? '' : description }))
-  } catch (error) {
+  } catch (error: any) {
     return pageFailure(error)
   }
 }
 
-export async function handleCredentialUpdateRequest(request, core) {
+export async function handleCredentialUpdateRequest(request: any, core: any) {
   if (request.method !== 'POST') return methodNotAllowed('POST')
   try {
     const body = await readJsonObject(request)
@@ -267,44 +269,44 @@ export async function handleCredentialUpdateRequest(request, core) {
     if (!hasValue && !hasDescription) {
       throw pageError('invalid-request', 'at least one of value or description is required')
     }
-    const input = { key }
+    const input: any = { key }
     if (hasValue) input.value = parseValueField(body)
     if (hasDescription) input.description = parseDescriptionField(body)
     return ok(await core.updateCredential(input))
-  } catch (error) {
+  } catch (error: any) {
     return pageFailure(error)
   }
 }
 
-export async function handleCredentialDeleteRequest(request, core) {
+export async function handleCredentialDeleteRequest(request: any, core: any) {
   if (request.method !== 'POST') return methodNotAllowed('POST')
   try {
     const body = await readJsonObject(request)
     allowKeys(body, ['key'])
     const key = parseCredentialKeyField(body)
     return ok(await core.deleteCredential(key))
-  } catch (error) {
+  } catch (error: any) {
     return pageFailure(error)
   }
 }
 
-export async function handlePrivateRecordsListRequest(request, core) {
+export async function handlePrivateRecordsListRequest(request: any, core: any) {
   if (request.method !== 'GET') return methodNotAllowed('GET')
   try {
     return ok(await core.listPrivateRecords())
-  } catch (error) {
+  } catch (error: any) {
     return pageFailure(error)
   }
 }
 
-export async function handlePrivateRecordGetRequest(request, core) {
+export async function handlePrivateRecordGetRequest(request: any, core: any) {
   if (request.method !== 'POST') return methodNotAllowed('POST')
   try {
     const body = await readJsonObject(request)
     allowKeys(body, ['key'])
     const key = parseRecordKeyField(body)
     return ok(await core.getPrivateRecord(key))
-  } catch (error) {
+  } catch (error: any) {
     return pageFailure(error)
   }
 }
@@ -320,8 +322,8 @@ const ROUTES = [
   { path: PRIVATE_RECORD_GET_PATH, methods: ['POST'], handler: handlePrivateRecordGetRequest, label: 'private record get' },
 ]
 
-export function registerStateRoute(ctx, core, logger) {
-  ctx.inject(['connection'], (scoped) => {
+export function registerStateRoute(ctx: any, core: any, logger: any) {
+  ctx.inject(['connection'], (scoped: any) => {
     const conn = scoped.connection
     if (conn === undefined || conn === null || conn.fetch === undefined) return
     const effect = typeof scoped.effect === 'function' ? scoped.effect.bind(scoped) : ctx.effect.bind(ctx)
@@ -332,7 +334,7 @@ export function registerStateRoute(ctx, core, logger) {
             path: route.path,
             methods: route.methods,
             requestBody: 'buffered',
-            fetch: request => route.handler(request, core),
+            fetch: (request: any) => route.handler(request, core),
           }),
           `credentials-vaultwarden: ${route.label} route`,
         )

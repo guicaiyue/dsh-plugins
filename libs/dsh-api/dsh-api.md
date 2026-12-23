@@ -9,8 +9,8 @@
 
 - 扫描根：`packages/`、`modules/`、`libs/`
 - 不存在的根（跳过）：无
-- 使用处总数：**103**（service 32 · inject 28 · event 20 · slot 18 · page 5）
-- 去重后名字数：**43**（service 16 · inject 9 · event 8 · slot 5 · page 5；按 kind 分别去重，同名跨 kind 各算一次）
+- 使用处总数：**104**（service 32 · inject 28 · event 21 · slot 18 · page 5）
+- 去重后名字数：**44**（service 16 · inject 9 · event 9 · slot 5 · page 5；按 kind 分别去重，同名跨 kind 各算一次）
 
 ## 判定规则
 
@@ -65,7 +65,7 @@
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `connection` | `modules/distribution/src/host/http.ts:126`<br>`modules/memory/src/host/index.ts:66`<br>`packages/dsh-credentials-vaultwarden/lib/http.js:324`<br>`packages/dsh-horon/index.js:1137` |
+| `connection` | `modules/credentials/src/host/lib/http.ts:326`<br>`modules/distribution/src/host/http.ts:126`<br>`modules/memory/src/host/index.ts:66`<br>`packages/dsh-credentials-vaultwarden/lib/http.js:324`<br>`packages/dsh-horon/index.js:1137` |
 | `credentials` | `modules/memory/src/host/index.ts:135`<br>`packages/dsh-horon/index.js:1204` |
 | `locale` | `packages/dsh-credentials-vaultwarden/client/client.js:1734`<br>`packages/dsh-horon/client.js:3109` |
 | `pluginManager` | `modules/distribution/src/host/index.ts:44` |
@@ -73,11 +73,11 @@
 | `slots` | `packages/dsh-credentials-vaultwarden/client/client.js:1734`<br>`packages/dsh-horon/client.js:3109` |
 | `systemPrompt` | `modules/memory/src/host/harness.ts:16`<br>`packages/dsh-horon/harness.js:595` |
 | `tools` | `modules/distribution/src/host/index.ts:76`<br>`modules/memory/src/host/harness.ts:15`<br>`packages/dsh-horon/harness.js:594` |
-| `webServer` | `modules/archify/src/host/index.ts:30`<br>`modules/archify/src/host/index.ts:77`<br>`modules/context-domains/src/host/index.ts:24`<br>`modules/credentials/src/host/index.ts:11`<br>`modules/memory/src/host/index.ts:31`<br>`modules/memory/src/host/index.ts:66`<br>`modules/shell/src/host/index.ts:21`<br>`modules/shell/src/host/leftpanel.ts:17`<br>`packages/dsh-harness/src/index.ts:19`<br>`packages/dsh-horon/index.js:1137` |
+| `webServer` | `modules/archify/src/host/index.ts:30`<br>`modules/archify/src/host/index.ts:77`<br>`modules/context-domains/src/host/index.ts:24`<br>`modules/memory/src/host/index.ts:31`<br>`modules/memory/src/host/index.ts:66`<br>`modules/shell/src/host/index.ts:21`<br>`modules/shell/src/host/leftpanel.ts:17`<br>`packages/dsh-harness/src/index.ts:19`<br>`packages/dsh-horon/index.js:1137` |
 
 ## event（`ctx.on('…')` / 注入子 ctx 的 `.on('…')`）
 
-共 8 个名字、20 处使用：
+共 9 个名字、21 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
@@ -86,6 +86,7 @@
 | `agent/pre-step` | `modules/memory/src/host/hooks.ts:139`<br>`packages/dsh-horon/harness.js:467` |
 | `agent/turn-stopping` | `modules/memory/src/host/hooks.ts:240`<br>`packages/dsh-horon/harness.js:550` |
 | `credentials/reference-updated` | `modules/memory/src/host/index.ts:139`<br>`packages/dsh-horon/index.js:1206` |
+| `loader/volatile-update` | `modules/credentials/src/host/index.ts:73` |
 | `session/event` | `modules/memory/src/host/hooks.ts:116`<br>`packages/dsh-horon/harness.js:448` |
 | `tools/post-execute` | `modules/memory/src/host/hooks.ts:209`<br>`packages/dsh-horon/harness.js:526` |
 | `tools/pre-execute` | `modules/memory/src/host/hooks.ts:175`<br>`packages/dsh-horon/harness.js:499` |

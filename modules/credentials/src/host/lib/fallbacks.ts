@@ -5,7 +5,7 @@
  * Empty values count as unset.
  */
 
-const SOURCE_LABEL = {
+const SOURCE_LABEL: Record<string, string> = {
   process: 'env',
   'project-env': 'project-env',
   'user-env': 'user-env',
@@ -17,7 +17,7 @@ const SOURCE_LABEL = {
  * @param {string} ref
  * @returns {{ value: string, source: string } | undefined}
  */
-export function resolveEnvFallback(env, ref) {
+export function resolveEnvFallback(env: any, ref: any) {
   if (env === undefined || env === null || typeof env.getFrom !== 'function') return undefined
   const processEntry = env.getFrom(ref, ['process'])
   if (processEntry !== undefined && typeof processEntry.value === 'string' && processEntry.value.length > 0) {

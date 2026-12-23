@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createMockVault } from './mock-vault.mjs'
 import { createTestCore } from './helpers.mjs'
-import { encodeCredentialItem, encodeRefItem } from '../src/host/lib/item-codec.mjs'
-import { VaultwardenError } from '../src/host/lib/errors.mjs'
+import { encodeCredentialItem, encodeRefItem } from '../src/host/lib/item-codec.ts'
+import { VaultwardenError } from '../src/host/lib/errors.ts'
 
 async function rejectsCode(promise, code) {
   await assert.rejects(promise, error => {

@@ -13,15 +13,15 @@ import {
   identityForRecord,
   identityForRef,
   parseIdentity,
-} from '../src/host/lib/item-codec.mjs'
-import { decryptString, encryptString } from '../src/host/lib/crypto/enc-string.mjs'
+} from '../src/host/lib/item-codec.ts'
+import { decryptString, encryptString } from '../src/host/lib/crypto/enc-string.ts'
 import {
   generateItemKey,
   generateUserKey,
   unwrapItemKey,
   wrapItemKey,
-} from '../src/host/lib/crypto/keys.mjs'
-import { VaultwardenError } from '../src/host/lib/errors.mjs'
+} from '../src/host/lib/crypto/keys.ts'
+import { VaultwardenError } from '../src/host/lib/errors.ts'
 
 const userKey = Buffer.alloc(64)
 for (let i = 0; i < 64; i += 1) userKey[i] = (i * 3) & 0xff

@@ -12,9 +12,9 @@ import {
 import {
   createLegacyStore,
   parseLegacyDocument,
-} from '../src/host/lib/legacy.mjs'
-import { VaultwardenError } from '../src/host/lib/errors.mjs'
-import { encodeFolderName, encodeRefItem } from '../src/host/lib/item-codec.mjs'
+} from '../src/host/lib/legacy.ts'
+import { VaultwardenError } from '../src/host/lib/errors.ts'
+import { encodeFolderName, encodeRefItem } from '../src/host/lib/item-codec.ts'
 
 const SESSION_KEY = 'client-connection/browser-session'
 

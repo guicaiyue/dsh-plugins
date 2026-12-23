@@ -5,7 +5,7 @@
  * printed except coordination lines and a safe error code.
  */
 import path from 'node:path'
-import { createProvider } from '../src/host/lib/provider.mjs'
+import { createProvider } from '../src/host/lib/provider.ts'
 
 const [mode, ...args] = process.argv.slice(2)
 const stateDir = process.env.DSH_CV_STATE_DIR

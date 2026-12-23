@@ -6,10 +6,10 @@ import {
   NAMESPACE,
   encodeFolderName,
   encodeRefItem,
-} from '../src/host/lib/item-codec.mjs'
-import { encryptString } from '../src/host/lib/crypto/enc-string.mjs'
-import { generateItemKey, wrapItemKey } from '../src/host/lib/crypto/keys.mjs'
-import { VaultwardenError } from '../src/host/lib/errors.mjs'
+} from '../src/host/lib/item-codec.ts'
+import { encryptString } from '../src/host/lib/crypto/enc-string.ts'
+import { generateItemKey, wrapItemKey } from '../src/host/lib/crypto/keys.ts'
+import { VaultwardenError } from '../src/host/lib/errors.ts'
 
 async function rejectsCode(promise, code) {
   await assert.rejects(promise, error => {

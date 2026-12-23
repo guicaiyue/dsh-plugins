@@ -16,10 +16,10 @@ import {
   encodeFolderName,
   encodeRecordItem,
   encodeRefItem,
-} from '../src/host/lib/item-codec.mjs'
-import { decryptString } from '../src/host/lib/crypto/enc-string.mjs'
-import { unwrapItemKey } from '../src/host/lib/crypto/keys.mjs'
-import { VaultwardenError } from '../src/host/lib/errors.mjs'
+} from '../src/host/lib/item-codec.ts'
+import { decryptString } from '../src/host/lib/crypto/enc-string.ts'
+import { unwrapItemKey } from '../src/host/lib/crypto/keys.ts'
+import { VaultwardenError } from '../src/host/lib/errors.ts'
 
 const CREDENTIAL_FOLDER = 'Agent Credentials'
 const DSH_FOLDER = 'DSH'

@@ -9,15 +9,15 @@ import {
   removeTempDir,
   writeLegacyFile,
 } from './helpers.mjs'
-import { createProvider } from '../src/host/lib/provider.mjs'
-import { normalizeConfig } from '../src/host/lib/config.mjs'
-import { VaultwardenError } from '../src/host/lib/errors.mjs'
+import { createProvider } from '../src/host/lib/provider.ts'
+import { normalizeConfig } from '../src/host/lib/config.ts'
+import { VaultwardenError } from '../src/host/lib/errors.ts'
 import {
   handleCredentialCreateRequest,
   handleCredentialRevealRequest,
   handleCredentialsListRequest,
   handlePrivateRecordGetRequest,
-} from '../src/host/lib/http.mjs'
+} from '../src/host/lib/http.ts'
 
 test('sentinel passwords, ref values, and record payloads never appear in logs, errors, state, or status', async () => {
   const passwordSentinel = 'LEAK-MASTER-PASSWORD-SENTINEL-123'

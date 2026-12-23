@@ -3,7 +3,7 @@
  * credential seam's record shapes.
  */
 
-import { ERROR_CODES, VaultwardenError } from './errors.mjs'
+import { ERROR_CODES, VaultwardenError } from './errors.ts'
 
 const REF_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/
 const KEY_SEGMENT_PATTERN = /^[a-z][a-z0-9-]*$/
@@ -13,7 +13,7 @@ export const MAX_CREDENTIAL_KEY_LENGTH = 128
 export const MAX_CREDENTIAL_VALUE_BYTES = 64 * 1024
 export const MAX_CREDENTIAL_DESCRIPTION_LENGTH = 500
 
-export function isCredentialRefName(value) {
+export function isCredentialRefName(value: any) {
   return typeof value === 'string' && REF_PATTERN.test(value)
 }
 
@@ -23,7 +23,7 @@ export function isCredentialRefName(value) {
  * `openai.api-key` can live in the vault; only the POSIX subset is exposed
  * through the DSH CredentialProvider seam.
  */
-export function isCredentialName(value) {
+export function isCredentialName(value: any) {
   return typeof value === 'string'
     && value.length >= 1
     && value.length <= MAX_CREDENTIAL_KEY_LENGTH
@@ -31,13 +31,13 @@ export function isCredentialName(value) {
 }
 
 /** Trim and validate a page credential key; undefined when invalid. */
-export function normalizeCredentialKey(value) {
+export function normalizeCredentialKey(value: any) {
   if (typeof value !== 'string') return undefined
   const trimmed = value.trim()
   return isCredentialName(trimmed) ? trimmed : undefined
 }
 
-export function assertCredentialName(key) {
+export function assertCredentialName(key: any) {
   if (!isCredentialName(key)) {
     throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, {
       message: `invalid credential key "${String(key).slice(0, 120)}"`,
@@ -45,7 +45,7 @@ export function assertCredentialName(key) {
   }
 }
 
-export function assertCredentialValue(value, { allowEmpty = false } = {}) {
+export function assertCredentialValue(value: any, { allowEmpty = false }: any = {}) {
   if (typeof value !== 'string') {
     throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, { message: 'credential value must be a string' })
   }
@@ -58,7 +58,7 @@ export function assertCredentialValue(value, { allowEmpty = false } = {}) {
   return value
 }
 
-export function normalizeCredentialDescription(value) {
+export function normalizeCredentialDescription(value: any) {
   if (value === undefined || value === null) return ''
   if (typeof value !== 'string') {
     throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, { message: 'credential description must be a string' })
@@ -72,18 +72,18 @@ export function normalizeCredentialDescription(value) {
   return value
 }
 
-export function isCredentialKeySegment(value) {
+export function isCredentialKeySegment(value: any) {
   return typeof value === 'string' && KEY_SEGMENT_PATTERN.test(value)
 }
 
-export function isCredentialKey(value) {
+export function isCredentialKey(value: any) {
   if (typeof value !== 'string') return false
   const slash = value.indexOf('/')
   if (slash <= 0 || slash !== value.lastIndexOf('/')) return false
   return isCredentialKeySegment(value.slice(0, slash)) && isCredentialKeySegment(value.slice(slash + 1))
 }
 
-export function assertRefName(ref) {
+export function assertRefName(ref: any) {
   if (!isCredentialRefName(ref)) {
     throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, {
       message: `invalid credential reference "${String(ref).slice(0, 80)}"`,
@@ -91,7 +91,7 @@ export function assertRefName(ref) {
   }
 }
 
-export function assertCredentialKey(key) {
+export function assertCredentialKey(key: any) {
   if (!isCredentialKey(key)) {
     throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, {
       message: `invalid credential record key "${String(key).slice(0, 120)}"`,
@@ -99,14 +99,14 @@ export function assertCredentialKey(key) {
   }
 }
 
-export function isPlainObject(value) {
+export function isPlainObject(value: any) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
   const proto = Object.getPrototypeOf(value)
   return proto === Object.prototype || proto === null
 }
 
 /** Reject values JSON cannot represent faithfully; diagnostics never quote values. */
-export function assertJsonValue(where, value, seen = new Set()) {
+export function assertJsonValue(where: any, value: any, seen = new Set()) {
   if (value === null || typeof value === 'string' || typeof value === 'boolean') return
   if (typeof value === 'number') {
     if (Number.isFinite(value)) return
@@ -134,7 +134,7 @@ export function assertJsonValue(where, value, seen = new Set()) {
   })
 }
 
-function assertFields(key, fields, allowed) {
+function assertFields(key: any, fields: any, allowed: any) {
   for (const field of Object.keys(fields)) {
     if (!allowed.includes(field)) {
       throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, {
@@ -144,14 +144,14 @@ function assertFields(key, fields, allowed) {
   }
 }
 
-function normalizeEnv(key, env) {
+function normalizeEnv(key: any, env: any) {
   if (env === undefined) return undefined
   if (!isPlainObject(env)) {
     throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, {
       message: `record "${key}" has a non-mapping env`,
     })
   }
-  const parsed = {}
+  const parsed: any = {}
   for (const [name, value] of Object.entries(env)) {
     if (!isCredentialRefName(name)) {
       throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, {
@@ -172,7 +172,7 @@ function normalizeEnv(key, env) {
  * Validate and normalize one DSH credential record. Returns a fresh object with
  * exactly the fields the record kind admits, so callers can persist it as JSON.
  */
-export function normalizeRecord(key, value) {
+export function normalizeRecord(key: any, value: any) {
   if (!isCredentialKey(key)) {
     throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, { message: `invalid credential record key "${String(key).slice(0, 120)}"` })
   }
@@ -207,12 +207,12 @@ export function normalizeRecord(key, value) {
   throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, { message: `record "${key}" has an unknown kind` })
 }
 
-export function cloneRecord(record) {
+export function cloneRecord(record: any) {
   return structuredClone(record)
 }
 
 /** Structural JSON equality, independent of object key order. */
-export function sameJsonValue(left, right) {
+export function sameJsonValue(left: any, right: any): boolean {
   if (left === right) return true
   if (typeof left !== 'object' || typeof right !== 'object' || left === null || right === null) return false
   if (Array.isArray(left) !== Array.isArray(right)) return false

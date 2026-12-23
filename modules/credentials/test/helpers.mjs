@@ -2,8 +2,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { stringify } from 'yaml'
-import { createProvider } from '../src/host/lib/provider.mjs'
-import { createPolicy } from '../src/host/lib/policy.mjs'
+import { createProvider } from '../src/host/lib/provider.ts'
+import { createPolicy } from '../src/host/lib/policy.ts'
 
 export async function makeTempDir(prefix = 'dsh-cv-') {
   return mkdtemp(path.join(tmpdir(), prefix))

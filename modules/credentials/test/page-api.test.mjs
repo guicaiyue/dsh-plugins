@@ -11,11 +11,11 @@ import {
   handlePrivateRecordGetRequest,
   handlePrivateRecordsListRequest,
   CREDENTIALS_PATH,
-} from '../src/host/lib/http.mjs'
-import { decryptString } from '../src/host/lib/crypto/enc-string.mjs'
-import { unwrapItemKey } from '../src/host/lib/crypto/keys.mjs'
-import { VaultwardenError } from '../src/host/lib/errors.mjs'
-import { encodeFolderName, encodeRefItem } from '../src/host/lib/item-codec.mjs'
+} from '../src/host/lib/http.ts'
+import { decryptString } from '../src/host/lib/crypto/enc-string.ts'
+import { unwrapItemKey } from '../src/host/lib/crypto/keys.ts'
+import { VaultwardenError } from '../src/host/lib/errors.ts'
+import { encodeFolderName, encodeRefItem } from '../src/host/lib/item-codec.ts'
 
 function jsonRequest(method, path, body) {
   const init = { method, headers: {} }

@@ -12,16 +12,16 @@ import {
   normalizeConfig,
   resolveLegacyPath,
   resolveStateDir,
-} from './config.mjs'
+} from './config.ts'
 import {
   ERROR_CODES,
   VaultwardenError,
   asVaultwardenError,
   isTransientError,
-} from './errors.mjs'
-import { maskCredential } from './mask.mjs'
-import { resolveEnvFallback } from './fallbacks.mjs'
-import { createLegacyStore } from './legacy.mjs'
+} from './errors.ts'
+import { maskCredential } from './mask.ts'
+import { resolveEnvFallback } from './fallbacks.ts'
+import { createLegacyStore } from './legacy.ts'
 import {
   assertCredentialName,
   assertCredentialKey,
@@ -31,12 +31,12 @@ import {
   isCredentialKey,
   isCredentialRefName,
   normalizeCredentialDescription,
-} from './records.mjs'
-import { createPolicy } from './policy.mjs'
-import { VaultSession, READY_TIMEOUT_MS, SYNC_INTERVAL_MS } from './session.mjs'
-import { VaultwardenClient, DEFAULT_TIMEOUT_MS } from './vault-client.mjs'
+} from './records.ts'
+import { createPolicy } from './policy.ts'
+import { VaultSession, READY_TIMEOUT_MS, SYNC_INTERVAL_MS } from './session.ts'
+import { VaultwardenClient, DEFAULT_TIMEOUT_MS } from './vault-client.ts'
 
-function legacyReadable(policyState, transientFailure) {
+function legacyReadable(policyState: any, transientFailure: any) {
   if (policyState.legacyImported === true) return false
   if (policyState.readOnly === true) return true
   return transientFailure === true
@@ -46,7 +46,7 @@ function unavailable() {
   return new VaultwardenError(ERROR_CODES.UNAVAILABLE)
 }
 
-export function createProvider(options = {}) {
+export function createProvider(options: any = {}) {
   const rawConfig = options.config
   const config = rawConfig && typeof rawConfig.configured === 'boolean' && typeof rawConfig.serverUrl === 'string'
     ? rawConfig
@@ -83,7 +83,7 @@ export function createProvider(options = {}) {
     })
   }
 
-  function warn(message) {
+  function warn(message: any) {
     try { logger?.warn?.(`credentials-vaultwarden: ${message}`) } catch {}
   }
 
@@ -91,7 +91,7 @@ export function createProvider(options = {}) {
     try {
       const document = await legacy.read()
       return document.exists ? document : undefined
-    } catch (error) {
+    } catch (error: any) {
       warn(`legacy fallback skipped: ${asVaultwardenError(error).code}`)
       return undefined
     }
@@ -105,7 +105,7 @@ export function createProvider(options = {}) {
   async function readyForWrite() {
     try {
       await session.ensureReady()
-    } catch (error) {
+    } catch (error: any) {
       const err = asVaultwardenError(error)
       if (isTransientError(err) || err.code === ERROR_CODES.UNAVAILABLE) throw unavailable()
       throw err
@@ -116,8 +116,8 @@ export function createProvider(options = {}) {
     return session.state === 'ready' && policy.getState().readOnly !== true
   }
 
-  function credentialMetadata(entry) {
-    const metadata = {
+  function credentialMetadata(entry: any) {
+    const metadata: any = {
       key: entry.key,
       description: typeof entry.description === 'string' ? entry.description : '',
       hasValue: typeof entry.value === 'string' && entry.value.length > 0,
@@ -128,12 +128,12 @@ export function createProvider(options = {}) {
     return metadata
   }
 
-  function emitRefIfValid(key) {
+  function emitRefIfValid(key: any) {
     if (!isCredentialRefName(key)) return
     try { emitRef(key) } catch {}
   }
 
-  function recordSummary(record) {
+  function recordSummary(record: any) {
     if (record.kind === 'api-key') {
       const envNames = record.env !== undefined && record.env !== null
         ? Object.keys(record.env).sort()
@@ -150,7 +150,7 @@ export function createProvider(options = {}) {
   async function pageEnsureReady() {
     try {
       await session.ensureReady()
-    } catch (error) {
+    } catch (error: any) {
       const err = asVaultwardenError(error)
       if (isTransientError(err) || err.code === ERROR_CODES.UNAVAILABLE) throw unavailable()
       throw err
@@ -161,14 +161,14 @@ export function createProvider(options = {}) {
     try {
       await session.ensureReady()
       return false
-    } catch (error) {
+    } catch (error: any) {
       const err = asVaultwardenError(error)
       if (!isTransientError(err) && err.code !== ERROR_CODES.UNAVAILABLE) throw err
       return true
     }
   }
 
-  async function resolveInternal(ref) {
+  async function resolveInternal(ref: any) {
     if (!config.configured) {
       const envHit = resolveEnvFallback(env, ref)
       return envHit === undefined ? undefined : { value: envHit.value, source: envHit.source }
@@ -176,7 +176,7 @@ export function createProvider(options = {}) {
     let transient = false
     try {
       await session.ensureReady()
-    } catch (error) {
+    } catch (error: any) {
       const err = asVaultwardenError(error)
       if (!isTransientError(err)) throw err
       transient = true
@@ -193,12 +193,12 @@ export function createProvider(options = {}) {
     return undefined
   }
 
-  async function readRecordInternal(key) {
+  async function readRecordInternal(key: any) {
     if (!config.configured) return undefined
     let transient = false
     try {
       await session.ensureReady()
-    } catch (error) {
+    } catch (error: any) {
       const err = asVaultwardenError(error)
       if (!isTransientError(err)) throw err
       transient = true
@@ -218,7 +218,7 @@ export function createProvider(options = {}) {
     let transient = false
     try {
       await session.ensureReady()
-    } catch (error) {
+    } catch (error: any) {
       const err = asVaultwardenError(error)
       if (!isTransientError(err)) throw err
       transient = true
@@ -238,7 +238,7 @@ export function createProvider(options = {}) {
       .map(([key, kind]) => ({ key, kind }))
   }
 
-  async function fallbackRecordForMutation(key) {
+  async function fallbackRecordForMutation(key: any) {
     const snapshot = session.getRecord(key)
     if (snapshot !== undefined) return snapshot
     const policyState = policy.getState()
@@ -261,7 +261,7 @@ export function createProvider(options = {}) {
     async dispose() {
       await session.dispose?.()
     },
-    async ensureReady(opts) {
+    async ensureReady(opts: any) {
       return session.ensureReady(opts)
     },
     async refresh() {
@@ -271,7 +271,7 @@ export function createProvider(options = {}) {
       await policy.ready()
       return session.status()
     },
-    async setReadOnly(value) {
+    async setReadOnly(value: any) {
       if (typeof value !== 'boolean') {
         throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, { message: 'readOnly must be a boolean' })
       }
@@ -284,12 +284,12 @@ export function createProvider(options = {}) {
       return session.status()
     },
 
-    async resolve(ref) {
+    async resolve(ref: any) {
       assertRefName(ref)
       return resolveInternal(ref)
     },
 
-    async describe(ref) {
+    async describe(ref: any) {
       assertRefName(ref)
       const resolved = await resolveInternal(ref)
       const writable = writableView()
@@ -302,7 +302,7 @@ export function createProvider(options = {}) {
       }
     },
 
-    async set(ref, value) {
+    async set(ref: any, value: any) {
       await writablePrecheck()
       assertRefName(ref)
       if (typeof value !== 'string' || value.length === 0) {
@@ -311,7 +311,7 @@ export function createProvider(options = {}) {
       await readyForWrite()
       try {
         await session.setRef(ref, value)
-      } catch (error) {
+      } catch (error: any) {
         const err = asVaultwardenError(error)
         if (isTransientError(err)) throw unavailable()
         throw err
@@ -319,14 +319,14 @@ export function createProvider(options = {}) {
       try { emitRef(ref) } catch {}
     },
 
-    async unset(ref) {
+    async unset(ref: any) {
       await writablePrecheck()
       assertRefName(ref)
       await readyForWrite()
       let changed = false
       try {
         changed = await session.unsetRef(ref)
-      } catch (error) {
+      } catch (error: any) {
         const err = asVaultwardenError(error)
         if (isTransientError(err)) throw unavailable()
         throw err
@@ -334,12 +334,12 @@ export function createProvider(options = {}) {
       if (changed) { try { emitRef(ref) } catch {} }
     },
 
-    async readRecord(key) {
+    async readRecord(key: any) {
       assertCredentialKey(key)
       return readRecordInternal(key)
     },
 
-    async describeRecord(key) {
+    async describeRecord(key: any) {
       assertCredentialKey(key)
       const record = await readRecordInternal(key)
       const writable = writableView()
@@ -351,7 +351,7 @@ export function createProvider(options = {}) {
       return listRecordsInternal()
     },
 
-    async modifyRecord(key, mutate) {
+    async modifyRecord(key: any, mutate: any) {
       await writablePrecheck()
       assertCredentialKey(key)
       if (typeof mutate !== 'function') {
@@ -359,7 +359,7 @@ export function createProvider(options = {}) {
       }
       try {
         await session.ensureReady()
-      } catch (error) {
+      } catch (error: any) {
         const err = asVaultwardenError(error)
         if (!isTransientError(err)) throw err
         const current = await fallbackRecordForMutation(key)
@@ -371,7 +371,7 @@ export function createProvider(options = {}) {
       let result
       try {
         result = await session.modifyRecord(key, mutate)
-      } catch (error) {
+      } catch (error: any) {
         const err = asVaultwardenError(error)
         if (isTransientError(err)) throw unavailable()
         throw err
@@ -380,14 +380,14 @@ export function createProvider(options = {}) {
       return result.record
     },
 
-    async deleteRecord(key) {
+    async deleteRecord(key: any) {
       await writablePrecheck()
       assertCredentialKey(key)
       await readyForWrite()
       let changed = false
       try {
         changed = await session.deleteRecord(key)
-      } catch (error) {
+      } catch (error: any) {
         const err = asVaultwardenError(error)
         if (isTransientError(err)) throw unavailable()
         throw err
@@ -411,7 +411,7 @@ export function createProvider(options = {}) {
         if (!rows.has(entry.key)) rows.set(entry.key, entry)
       }
       return [...rows.values()].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)).map(entry => {
-        const row = {
+        const row: any = {
           key: entry.key,
           description: typeof entry.description === 'string' ? entry.description : '',
           hasValue: typeof entry.value === 'string' && entry.value.length > 0,
@@ -421,7 +421,7 @@ export function createProvider(options = {}) {
       })
     },
 
-    async revealCredential(key) {
+    async revealCredential(key: any) {
       assertCredentialName(key)
       if (!config.configured) throw new VaultwardenError(ERROR_CODES.UNCONFIGURED)
       await ensureReadyForRead()
@@ -436,7 +436,7 @@ export function createProvider(options = {}) {
       return { key: entry.key, value: entry.value }
     },
 
-    async createCredential(input = {}) {
+    async createCredential(input: any = {}) {
       await writablePrecheck()
       const { key, value } = input
       assertCredentialName(key)
@@ -449,7 +449,7 @@ export function createProvider(options = {}) {
       let entry
       try {
         entry = await session.createCredential({ key, value, description })
-      } catch (error) {
+      } catch (error: any) {
         const err = asVaultwardenError(error)
         if (isTransientError(err)) throw unavailable()
         throw err
@@ -458,11 +458,11 @@ export function createProvider(options = {}) {
       return credentialMetadata(entry)
     },
 
-    async updateCredential(input = {}) {
+    async updateCredential(input: any = {}) {
       await writablePrecheck()
       const { key } = input
       assertCredentialName(key)
-      const patch = {}
+      const patch: any = {}
       if (input.value !== undefined) {
         assertCredentialValue(input.value)
         patch.value = input.value
@@ -477,7 +477,7 @@ export function createProvider(options = {}) {
       let result
       try {
         result = await session.updateCredential(key, patch)
-      } catch (error) {
+      } catch (error: any) {
         const err = asVaultwardenError(error)
         if (isTransientError(err)) throw unavailable()
         throw err
@@ -486,12 +486,12 @@ export function createProvider(options = {}) {
       return credentialMetadata(result.entry)
     },
 
-    async deleteCredential(key) {
+    async deleteCredential(key: any) {
       await writablePrecheck()
       assertCredentialName(key)
       try {
         await session.deleteCredential(key)
-      } catch (error) {
+      } catch (error: any) {
         const err = asVaultwardenError(error)
         if (isTransientError(err)) throw unavailable()
         throw err
@@ -505,7 +505,7 @@ export function createProvider(options = {}) {
       const transient = await ensureReadyForRead()
       const seen = new Map()
       for (const entry of session.listRecordEntries()) {
-        const row = { key: entry.key, kind: entry.kind }
+        const row: any = { key: entry.key, kind: entry.kind }
         if (typeof entry.updatedAt === 'string' && entry.updatedAt.length > 0) row.updatedAt = entry.updatedAt
         seen.set(entry.key, row)
       }
@@ -520,13 +520,13 @@ export function createProvider(options = {}) {
       return [...seen.values()].sort((left, right) => (left.key < right.key ? -1 : left.key > right.key ? 1 : 0))
     },
 
-    async getPrivateRecord(key) {
+    async getPrivateRecord(key: any) {
       assertCredentialKey(key)
       if (!config.configured) throw new VaultwardenError(ERROR_CODES.UNCONFIGURED)
       const transient = await ensureReadyForRead()
       const entry = session.getRecordEntry(key)
       if (entry !== undefined) {
-        const row = { key: entry.key, kind: entry.kind, summary: recordSummary(entry.record) }
+        const row: any = { key: entry.key, kind: entry.kind, summary: recordSummary(entry.record) }
         if (typeof entry.updatedAt === 'string' && entry.updatedAt.length > 0) row.updatedAt = entry.updatedAt
         return row
       }

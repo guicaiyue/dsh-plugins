@@ -8,17 +8,17 @@ import {
   resolveLegacyPath,
   resolveStateDir,
   statePaths,
-} from '../src/host/lib/config.mjs'
-import { maskCredential } from '../src/host/lib/mask.mjs'
+} from '../src/host/lib/config.ts'
+import { maskCredential } from '../src/host/lib/mask.ts'
 import {
   cloneRecord,
   isCredentialKey,
   isCredentialRefName,
   normalizeRecord,
   sameJsonValue,
-} from '../src/host/lib/records.mjs'
-import { resolveEnvFallback } from '../src/host/lib/fallbacks.mjs'
-import { VaultwardenError } from '../src/host/lib/errors.mjs'
+} from '../src/host/lib/records.ts'
+import { resolveEnvFallback } from '../src/host/lib/fallbacks.ts'
+import { VaultwardenError } from '../src/host/lib/errors.ts'
 
 function codeOf(fn) {
   try {

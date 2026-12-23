@@ -16,14 +16,14 @@
  *   without a `key` field by falling back to the user key (legacy item shape)
  */
 
-import { ERROR_CODES, VaultwardenError } from './errors.mjs'
-import { CREDENTIAL_FOLDER_NAME, FOLDER_NAME } from './config.mjs'
+import { ERROR_CODES, VaultwardenError } from './errors.ts'
+import { CREDENTIAL_FOLDER_NAME, FOLDER_NAME } from './config.ts'
 import {
   decryptString,
   encryptBytes,
   encryptString,
-} from './crypto/enc-string.mjs'
-import { generateItemKey, unwrapItemKey } from './crypto/keys.mjs'
+} from './crypto/enc-string.ts'
+import { generateItemKey, unwrapItemKey } from './crypto/keys.ts'
 import {
   assertCredentialName,
   assertCredentialKey,
@@ -35,7 +35,7 @@ import {
   isCredentialRefName,
   normalizeCredentialDescription,
   normalizeRecord,
-} from './records.mjs'
+} from './records.ts'
 
 export const NAMESPACE = 'dsh-credentials-vaultwarden'
 export { CREDENTIAL_FOLDER_NAME, FOLDER_NAME }
@@ -52,23 +52,23 @@ function corrupt() {
   return new VaultwardenError(ERROR_CODES.CORRUPT_ITEM)
 }
 
-function invalidValue(message) {
+function invalidValue(message: any) {
   return new VaultwardenError(ERROR_CODES.INVALID_VALUE, { message })
 }
 
-export function identityForRef(ref) {
+export function identityForRef(ref: any) {
   return `${REF_PREFIX}${ref}`
 }
 
-export function identityForRecord(key) {
+export function identityForRecord(key: any) {
   return `${RECORD_PREFIX}${key}`
 }
 
-export function identityForCredential(key) {
+export function identityForCredential(key: any) {
   return `${CREDENTIAL_PREFIX}${key}`
 }
 
-export function parseIdentity(identity) {
+export function parseIdentity(identity: any) {
   if (typeof identity !== 'string') return undefined
   if (identity.startsWith(REF_PREFIX)) {
     const ref = identity.slice(REF_PREFIX.length)
@@ -85,24 +85,24 @@ export function parseIdentity(identity) {
   return undefined
 }
 
-export function encodeFolderName(name, userKey) {
+export function encodeFolderName(name: any, userKey: any) {
   if (typeof name !== 'string' || name.length === 0) throw invalidValue('folder name must be a non-empty string')
   return encryptString(name, userKey)
 }
 
-export function decodeFolderName(folder, userKey) {
+export function decodeFolderName(folder: any, userKey: any) {
   if (folder === null || typeof folder !== 'object' || typeof folder.name !== 'string') throw corrupt()
   return decryptString(folder.name, userKey)
 }
 
-function itemKeyFor(cipher, userKey) {
+function itemKeyFor(cipher: any, userKey: any) {
   if (typeof cipher.key === 'string' && cipher.key.length > 0) {
     return { key: unwrapItemKey(cipher.key, userKey), wrapped: true }
   }
   return { key: userKey, wrapped: false }
 }
 
-function fieldNameMap(cipher, itemKey) {
+function fieldNameMap(cipher: any, itemKey: any) {
   const fields = Array.isArray(cipher.fields) ? cipher.fields : []
   const map = new Map()
   for (const field of fields) {
@@ -120,7 +120,7 @@ function fieldNameMap(cipher, itemKey) {
   return map
 }
 
-function readMarker(map, fieldName, itemKey) {
+function readMarker(map: any, fieldName: any, itemKey: any) {
   const field = map.get(fieldName)
   if (field === undefined) return undefined
   if (typeof field.value !== 'string') throw corrupt()
@@ -132,7 +132,7 @@ function readMarker(map, fieldName, itemKey) {
  * do not carry this provider's namespace marker. Marked-but-malformed items
  * throw CORRUPT_ITEM / UNSUPPORTED_ENCRYPTION.
  */
-export function decodeDshCipher(cipher, userKey) {
+export function decodeDshCipher(cipher: any, userKey: any) {
   if (cipher === null || typeof cipher !== 'object') return null
   const item = itemKeyFor(cipher, userKey)
   try {
@@ -199,7 +199,7 @@ export function decodeDshCipher(cipher, userKey) {
  * item that looks like a credential (wrong field type, undecryptable field,
  * invalid key name) throws CORRUPT_ITEM instead of being guessed.
  */
-export function decodeCredentialCipher(cipher, userKey) {
+export function decodeCredentialCipher(cipher: any, userKey: any) {
   if (cipher === null || typeof cipher !== 'object') return null
   if (cipher.type !== 2) return null
   const item = itemKeyFor(cipher, userKey)
@@ -234,7 +234,7 @@ export function decodeCredentialCipher(cipher, userKey) {
   }
 }
 
-function hiddenField(name, value, itemKey) {
+function hiddenField(name: any, value: any, itemKey: any) {
   return {
     name: encryptString(name, itemKey),
     value: encryptString(value, itemKey),
@@ -242,7 +242,7 @@ function hiddenField(name, value, itemKey) {
   }
 }
 
-function textField(name, value, itemKey) {
+function textField(name: any, value: any, itemKey: any) {
   return {
     name: encryptString(name, itemKey),
     value: encryptString(value, itemKey),
@@ -250,7 +250,7 @@ function textField(name, value, itemKey) {
   }
 }
 
-function buildCommon({ type, name, fields, extra, folderId, encryptedFor, itemKey, userKey }) {
+function buildCommon({ type, name, fields, extra, folderId, encryptedFor, itemKey, userKey }: any) {
   const body = {
     type,
     name: encryptString(name, itemKey),
@@ -271,7 +271,7 @@ function buildCommon({ type, name, fields, extra, folderId, encryptedFor, itemKe
  * The item name is the key; `value` and `description` are plain text fields
  * (still encrypted client-side). No `dsh-*` marker is added.
  */
-export function encodeCredentialItem({ key, value, description = '', userKey, folderId, encryptedFor }) {
+export function encodeCredentialItem({ key, value, description = '', userKey, folderId, encryptedFor }: any) {
   assertCredentialName(key)
   assertCredentialValue(value)
   const normalizedDescription = normalizeCredentialDescription(description)
@@ -296,7 +296,7 @@ export function encodeCredentialItem({ key, value, description = '', userKey, fo
 }
 
 /** Build the legacy Vaultwarden Login cipher for a DSH reference (migration source). */
-export function encodeRefItem({ ref, value, userKey, folderId, encryptedFor }) {
+export function encodeRefItem({ ref, value, userKey, folderId, encryptedFor }: any) {
   assertRefName(ref)
   if (typeof value !== 'string' || value.length === 0) {
     throw invalidValue(`empty value cannot be stored for ${ref}`)
@@ -330,7 +330,7 @@ export function encodeRefItem({ ref, value, userKey, folderId, encryptedFor }) {
 }
 
 /** Build a Vaultwarden Secure Note cipher for a DSH record. */
-export function encodeRecordItem({ key, record, userKey, folderId, encryptedFor }) {
+export function encodeRecordItem({ key, record, userKey, folderId, encryptedFor }: any) {
   assertCredentialKey(key)
   const normalized = normalizeRecord(key, record)
   const payload = JSON.stringify(normalized)
@@ -359,7 +359,7 @@ export function encodeRecordItem({ key, record, userKey, folderId, encryptedFor 
   }
 }
 
-export function cloneDecodedEntry(entry) {
+export function cloneDecodedEntry(entry: any) {
   if (entry.type === 'record') return { ...entry, record: cloneRecord(entry.record) }
   return { ...entry }
 }
