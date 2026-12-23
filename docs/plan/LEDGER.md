@@ -127,6 +127,18 @@ K11 的检查发现：`node --test` 对「全部 skip」和「0 测试」都返�
 1. 凭证互补用 `!!js` 表达式那套，还是改成常开门面。后者没测过，要选它就得补一个验证包。
 2. 语言服务要装进用户正在用的 DSH 才对 agent 有用。这要动用户的 profile，必须先问用户。
 
+## G1 验收（M1 收尾，2026-12-23 17:50；K8 返修后定稿）
+
+全部在集成分支 `refactor/harness` 上实跑：
+
+- `pnpm agent:verify`：7/7，10 个包 **1021** 个测试（八旧包 902 + kernel 104 + dsh-harness 15），与 `tools/baseline/verify-baseline.json` 一致（已重录到 1021）。
+- 八旧包 verify：15/69/14/83/360/34/110/217 = 902/0/0（K10–K13 冻结的基线继续通过）。
+- 契约守卫：`contract-guard:verify` 41 条 OK + 8 条 M4-RELOCATE。
+- 门禁：`boundaries` 0 errors（11 存量 warning）、`dsh-compat` 600 文件 0 未守卫、`deps` 1496 模块 0 违规、`selftest` 5/5、`mobile-runtime` ok、`dsh-api:verify`（typecheck + 清单 122 处使用 / 51 名字）、`kernel:verify` 104/0/0、`dsh-harness:verify` 15/0/0、`tools:test` 22/0/0。
+- K13 页面基线：`cd packages/dsh-harness && pnpm exec playwright test` 13 passed（约 1.7 分钟，最终 HEAD 重跑）。
+- 全仓 `pnpm -s nx run-many -t verify`：除 `devtools` 的「仓库根目录名以 dsh-plugins 结尾」在 worktree（目录名 lead）必红外其余全过（在目录名为 `dsh-plugins` 的检出上那条会过）；mobile-plugin 自己的测试在修掉 lockfile importer 与 cordis 约束测试后全过。
+- 清掉的集成坑：空壳 dsh-harness 缺 engines 让 dsh-compat 红；接口清单扫到 harness 构建产物；npmmirror 缺 `@ast-grep/cli` 三个平台包 manifest 让 `pnpm install` 供应链策略失败（`.npmrc` 只把 `@ast-grep` 指回 npmjs）；`tools/generators` 缺 lockfile importer（mobile 的 lockfile-sync 测试要求）；`skills/harness` 不在 Nx 项目内扫不到（agent:context 补 repo-level skill）；mobile 的 cordis 约束测试豁免纯类型包 `libs/dsh-api`（4.2.0）。
+
 ## 事故与教训
 
 - **2026-12-23 16:35 供应链策略核对失败**：`pnpm install --frozen-lockfile` 在 lock 的 policy 缓存过期后报 `ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`——npmmirror 缺 `@ast-grep/cli-{darwin-x64,win32-ia32-msvc,win32-x64-msvc}@0.51.4` 的 manifest（K1 加 `@ast-grep/cli` 时锁文件带进来的 optional 平台包）。加根 `.npmrc` 只把 `@ast-grep` scope 指回 npmjs，装 0 失败、锁文件不变。
@@ -145,6 +157,7 @@ K11 的检查发现：`node --test` 对「全部 skip」和「0 测试」都返�
 
 ## 集成分支的验证（每合入一个包跑一次）
 
+- 2026-12-23 17:05，合入 K5 返修后：`kernel:verify` 104/0/0，基线重录 1021，`agent:verify` 7/7、10 包 1021 与基线一致；最终 HEAD 上页面测试 13 passed。
 - 2026-12-23 16:52，合入 K8 后：`agent:verify` 7/7、10 包 1014 与基线一致；`dsh-harness:manifest:check` 0；`tools:test` 22/0/0。
 - 2026-12-23 16:22，合入 K5 后：`kernel:verify` 94/0/0；`pnpm agent:verify` 7/7、八包 902 与基线一致；集成分支页面测试 13 passed。
 - 2026-12-23 16:00，合入 K6 后：`dsh-harness:verify` 15/0/0；`pnpm agent:verify` 7/7、八包 902 与基线一致。
