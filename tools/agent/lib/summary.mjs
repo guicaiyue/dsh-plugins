@@ -152,10 +152,12 @@ export function parseVerifyOutput(rawOutput) {
  * 把解析结果与 tools/baseline/verify-baseline.json 的期望值比对。
  *
  * 规矩（M1-RULES：已有测试数只许 ≥ 基线）：
- *   - 实际 < 期望 → fail（测试数掉了）
+ *   - 期望 > 0 且实际 0 → fail（verify-empty：整包没跑出汇总）
+ *   - 实际 < 期望 → fail（baseline-regression：测试数掉了）
  *   - 实际 > 期望 → ok，但记一条「基线可更新」提示（基线 JSON 落后于当前实际值时是常态）
  *   - 实际 = 期望 → ok
  *   - 期望里没有这个包 → 只报计数，不做棘轮（新增项目还没录基线）
+ *   - options.checkTotals（整份基线范围都跑了）时再比一次合计：合计 < 基线合计 → fail
  */
 export function compareWithBaseline(parsed, baseline, options = {}) {
   const expectedPerPackage = baseline?.expectedPerPackage ?? {}
@@ -201,7 +203,16 @@ export function compareWithBaseline(parsed, baseline, options = {}) {
       errors.push({ code: 'tests-cancelled', gate: 'nx-verify', message: `${name}: ${counts.cancelled} 个测试被取消（tests=${counts.tests}）` })
     }
     if (expected === null) continue
-    if (counts.tests < expected) {
+    if (expected > 0 && counts.tests === 0) {
+      // 基线期望 > 0 却一个测试都没解析到：verify 脚本被改成空操作、或不再打印汇总。
+      // 与「少了几个」分开报，避免只看到 0 < N 却看不出是整包没跑。
+      errors.push({
+        code: 'verify-empty',
+        gate: 'nx-verify',
+        message: `${name}: 基线期望 ${expected} 个测试，实际一个都没跑出来（tests=0；verify 脚本可能被改成空操作或不再打印汇总）`,
+      })
+      entry.status = 'fail'
+    } else if (counts.tests < expected) {
       errors.push({
         code: 'baseline-regression',
         gate: 'nx-verify',
@@ -236,6 +247,19 @@ export function compareWithBaseline(parsed, baseline, options = {}) {
     }),
     { tests: 0, passed: 0, failed: 0, skipped: 0, todo: 0, cancelled: 0 },
   )
+
+  // 合计兜底：逐包比对之外再比一次合计，防「某个包整体消失但逐包判据被绕过」。
+  // 只在整份基线范围都跑了时才比（affected 模式只跑子集，合计天然变小）。
+  if (options.checkTotals && baseline?.expectedTotals?.tests != null) {
+    const expectedTotal = baseline.expectedTotals.tests
+    if (totals.tests < expectedTotal) {
+      errors.push({
+        code: 'baseline-total-regression',
+        gate: 'nx-verify',
+        message: `基线合计 ${expectedTotal}，实际只解析到 ${totals.tests}（少了 ${expectedTotal - totals.tests} 个）`,
+      })
+    }
+  }
 
   return { packages, totals, errors, baselineUpdateable }
 }

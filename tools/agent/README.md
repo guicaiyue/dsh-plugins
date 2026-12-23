@@ -44,9 +44,9 @@ pnpm agent:verify --json            # 只打印 JSON，可接 jq
 | `test` | context / impact | 相关 / 受影响的测试文件，`detail` 说明依据（`via import`、`via reference`、`via basename`、`via same-dir`） |
 | `importer` | context | 能解析到该文件的 import / require 边（谁 → 用哪个说明符） |
 | `reference` | context | 正文里提到该文件的源码文件（`matchedOn=path/relative/basename`） |
-| `identifier` | context | 命中的对外标识（`tools/contract-guard/identifiers.json`）：`declaration` = 清单里的声明位置，`usage` = 用到契约值 |
+| `identifier` | context | 命中的对外标识（`tools/contract-guard/identifiers.json`）：`declaration` = 清单里的声明位置，`usage` = 用到契约值；同一行只认匹配最长的那个标识（通用正则会被更具体的匹配压掉，例如数据目录 `path.join(dshHome(env), 'context-domains')` 不会误报成页面 key） |
 | `dependency` | context | 它自己 import 了谁（最多 20 条） |
-| `doc` / `skill` | context | 该读的说明文档与 `SKILL.md` |
+| `doc` / `skill` | context | 该读的说明文档与 `SKILL.md`（skill 认 `skills/<名字>/SKILL.md` 与 `.dsh/skills/<名字>/SKILL.md`；`.dsh` 下其它目录不扫，避免扫到用户数据） |
 | `gitnexus` | context / impact | GitNexus 的符号 / 流程 / 影响面；不可用时 `status=unavailable` 且 `data=null` |
 | `impacted` | impact | 影响面内的文件与深度（`depth=N`，`via` 说明它 import 了影响面里的哪个文件） |
 | `boundary` | impact | 影响链上的跨项目依赖边，按 `tools/eslint.boundaries.config.mjs` 的 `depConstraints` 判 `allowed` / `violation` / `no-rule` |
@@ -105,29 +105,47 @@ pnpm agent:verify --json            # 只打印 JSON，可接 jq
 
 | 情况 | 结论 |
 | --- | --- |
-| 实际测试数 **<** 基线期望 | **红**：`baseline-regression`，写明「少了几个」 |
-| 实际测试数 **=** 基线期望 | 绿 |
-| 实际测试数 **>** 基线期望 | 绿，并提示「基线可更新」，列出 `包 旧→新` |
+| 期望 > 0，实际 **0** | **红**：`verify-empty`（整包没跑出汇总：verify 脚本被改成空操作 / 不再打印汇总） |
+| 实际 **<** 期望 | **红**：`baseline-regression`，写明「少了几个」 |
+| 实际 **=** 期望 | 绿 |
+| 实际 **>** 期望 | 绿，并提示「基线可更新」，列出 `包 旧→新` |
 | 基线里没有这个包 | 只报计数，不做棘轮（新项目还没录基线） |
-| 范围内该跑却没解析到汇总 | **红**：`package-missing` |
+| 范围里有、但 Nx 找不到它的 `verify` 目标 | **红**：`verify-target-missing`（删掉 `scripts.verify` 不能变成「跳过」） |
+| 范围里该跑却没解析到汇总 | **红**：`package-missing` |
+| 整份基线范围都跑了，但合计 < 基线合计 | **红**：`baseline-total-regression`（`--affected` 只跑子集时不比合计） |
 
-> 当前仓库的实际情况：`verify-baseline.json` 里记的是 **439**（K1 录的八包旧口径），
-> 而 M1 集成后八包实际是 **902**（cockpit 15、leftpanel 69、design-system 14、
-> context-domains 83、updater 34、vaultwarden 110、horon 360、archify 217）。
-> 按上面的规则，**实际比基线上多就通过**，所以现在会绿并在 `baseline` item 里提示基线可更新。
-> 想让棘轮咬得更紧，就重录基线：`node tools/baseline/record.mjs`（会先 `nx reset` 再真跑，
-> 约 1–2 分钟；那个脚本和它的 README 属 K1 地界，改它要说明原因）。
+**先重录基线，再跑 `agent:verify`。** 本工具不写死任何期望数字——期望值只从
+`tools/baseline/verify-baseline.json` 读（`rg -n '\b902\b|\b439\b' tools/agent -g '*.mjs'` 无匹配）：
+
+```bash
+node tools/baseline/record.mjs      # 清 Nx 缓存后真跑八包，把基线更新到当前实际值（约 1–2 分钟，属 K1 地界）
+pnpm agent:verify                   # 此后棘轮才咬得住：删一个测试文件就会红
+```
+
+> 现状（2026-12-23 检查报告发现）：`verify-baseline.json` 记的还是 **439**，集成后八包实际是
+> **902**（cockpit 15、leftpanel 69、design-system 14、context-domains 83、updater 34、
+> vaultwarden 110、horon 360、archify 217）。按「实际比期望多就通过」的口径，现在整体绿并在
+> `baseline` item 里提示可更新，但只有 archify（217）和 vaultwarden（110）两个包的棘轮真正咬得住。
+> 主会话在 M1 收尾时会把基线重录到 902，之后八个包全部咬得住；在那之前别把「删测试必红」当通用结论。
 
 ### 跑哪些包
 
-- 默认：`verify-baseline.json` 里的包（八个旧包）——这就是「每包测试数」的比对范围。
-- `--all-projects`：仓库里所有带 `verify` target 的项目（`nx show projects --with-target verify`）。
-  注意 `packages/devtools` 的用例断言「仓库根目录名以 `dsh-plugins` 结尾」，
-  在 `~/work/worktrees/dsh-plugins/k<N>` 这类 git worktree 里会红（既有问题，已记进
-  `docs/plan/worklog/k7/BLOCKED.md`），所以默认不把它算进门禁。
+- 默认：`verify-baseline.json` 里的包（八个旧包）——「每包测试数」的比对范围。范围里的包如果
+  **没有 `verify` 目标**（`scripts.verify` 被删或改名），直接红 `verify-target-missing`，
+  不会退化成一条 `[info] 已跳过`。
 - `--affected --base=<sha> --head=<sha>`：只跑 `nx show projects --affected` 命中的包（CI 的 PR 用）。
-  受影响范围为空时跳过 `nx-verify`（其余门禁照跑），并在 items 里留一条 `skip`。
-- `contract-guard` 不在这里重复跑（它有专门的第 6 道门禁）。
+  受影响范围为空时跳过 `nx-verify`（其余门禁照跑），items 里留一条 `skip`；子集运行时不比合计，
+  也不对没命中的包报 `package-missing`。
+- `--all-projects`：仓库里所有带 `verify` 目标的项目。**它在当前仓库的任何 checkout 里都会红**，
+  不是 worktree 特有：
+  - `packages/remote-engine` 有 8 条用例需要仓库根 `lib/shared`（本仓没有），恒 `skipped=8`；
+  - `packages/devtools/test/devtools.test.mjs` 断言仓库根**目录名**以 `dsh-plugins` 结尾，worktree 里必失败；
+  - `packages/dsh-mobile-plugin` 在本机还会因环境（IPv6 环回 / 私网网卡）skip 若干条，并级联跑 devtools。
+
+  所以它只用于手动全量体检，不进默认门禁；明细见 `docs/plan/worklog/k7/BLOCKED.md`。
+- `contract-guard` 不在这里重复跑（它有专门的第 6 道门禁）。`agent` 自己也不在范围里：
+  `tools/agent/package.json` 故意不写 `scripts`，否则 Nx 会把 `"verify"` 脚本推断成 `agent:verify` 目标，
+  让根 `pnpm verify` / CI 的全仓 `nx run-many -t verify` 把工具自己再跑一遍。
 
 ## GitNexus 降级
 
@@ -135,42 +153,58 @@ pnpm agent:verify --json            # 只打印 JSON，可接 jq
 以下情况一律 `status=unavailable` + `data=null`，**不报错**：
 
 - 机器上没装 `gitnexus`
-- 当前工作树没索引（`gitnexus status` 输出「仓库尚未索引」；退出码仍是 0，只能看文本）
+- 当前工作树没索引（`gitnexus status` 输出「仓库尚未索引」）
+- 当前目录不是 git 仓库（输出「当前目录不是 git 仓库」，例如从 tar 拷出来的副本）
 - 查询无命中 / 符号有歧义
 
-影响面在 GitNexus 不可用时退回 import 图，照样给结论。要启用 GitNexus：在该工作树
-`gitnexus analyze`（索引落 `.gitnexus/`，已 gitignore）。
+`gitnexus status` 在以上三种情况下退出码都是 0，只能看文本，所以 `lib/gitnexus.mjs` 同时认这三种文案。
+影响面在 GitNexus 不可用时退回 import 图，照样给结论。要启用：在该工作树 `gitnexus analyze`
+（索引落 `.gitnexus/`，已 gitignore）。
 
 ## Nx 项目与目标
 
-`tools/agent` 是一个 Nx 项目（`name: agent`），targets 都 `cache: false`：
+`tools/agent` 是一个 Nx 项目（`name: agent`），`project.json` 里显式声明 4 个 target，全部 `cache: false`：
 
 ```bash
 pnpm -s nx run agent:agent-verify            # 等价于 pnpm agent:verify
-pnpm -s nx run agent:test                    # 只跑本工具自测
+pnpm -s nx run agent:test                    # 只跑本工具自测（25 条）
 pnpm -s nx run agent:context -- packages/dsh-cockpit/client.js   # 参数用 -- 转发
 ```
 
-注意 target 名 **不能** 叫 `verify`：`nx run-many -t verify` 会把它一起跑起来，造成自己调自己。
+`tools/agent/package.json` **不写 `scripts`**：Nx 会把 package.json 的脚本推断成同名 target
+（`"verify"` → `agent:verify`、`cache: true`），那样根 `pnpm verify`、CI 的
+`nx run-many -t verify`、`--all-projects` 都会把工具自己再跑一遍，默认范围一旦改大就会成环。
+`nx show project agent --json` 的 targets 应只有 `test, context, impact, agent-verify`；
+`nx show projects --with-target verify` 里不应出现 `agent`。
+
 根 `package.json` 的三个脚本（`agent:context` / `agent:impact` / `agent:verify`）直接调 `cli.mjs`，
 不经过 nx（省 1–2 秒 daemon 开销）。
 
 ## 自己做反向验证（改完这套工具后必做）
 
-在仓库副本里做，不动本工作树：
+在仓库副本里做，不动本工作树。副本**用自己的一份 `node_modules`**（`pnpm install --offline`），
+不要软链本工作树的——软链会让副本里的 pnpm 把本工作树的重链一遍：
 
 ```bash
 TMP=/tmp/k7-reverse && rm -rf "$TMP" && mkdir -p "$TMP"
-git ls-files -z | tar --null -T - -cf - | (cd "$TMP" && tar xf -)   # 只搬已跟踪文件
-ln -s "$PWD/node_modules" "$TMP/node_modules"
-cd "$TMP"
+git ls-files -z | tar --null -T - -cf - | (cd "$TMP" && tar xf -)   # 只搬已跟踪文件（含 tools/agent）
+cd "$TMP" && pnpm install --frozen-lockfile --offline
 
-node ../../home/…/tools/agent/cli.mjs verify; echo "exit=$?"        # 绿
-rm packages/dsh-archify-projects/tests/unit/git.test.ts              # 删一个测试文件
-node tools/agent/cli.mjs verify; echo "exit=$?"                      # 红：baseline-regression
+node tools/agent/cli.mjs verify; echo "exit=$?"                      # 绿
+
+# A. 删一个测试文件 → baseline-regression（前提：该包实际数等于基线期望）
+rm packages/dsh-archify-projects/tests/unit/git.test.ts
+node tools/agent/cli.mjs verify; echo "exit=$?"                      # 红
+
+# B. 某个包的 verify 目标消失 → verify-target-missing
+node -e "const f='packages/dsh-leftpanel/package.json';const p=require('./'+f);delete p.scripts.verify;require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
+node tools/agent/cli.mjs verify; echo "exit=$?"                      # 红
+
+# C. 把某个包 verify 换成空操作 → verify-empty（基线期望 > 0 时）
+node -e "const f='packages/dsh-cockpit/package.json';const p=require('./'+f);p.scripts.verify='node -e \"process.exit(0)\"';require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
+node tools/agent/cli.mjs verify; echo "exit=$?"                      # 红
+
+# D. 把某个测试文件的 test( 全改 test.skip( → tests-skipped（nx 退出码 0，这里仍红）
 ```
 
-两条关键反向用例（`docs/plan/worklog/k7/RESULT.md` 里有实际输出）：
-
-1. 删掉一个测试文件 → `baseline-regression`（测试数掉了）
-2. 把某个测试文件的 `test(` 全改成 `test.skip(` → `tests-skipped`（nx 退出码 0，这里仍红）
+`docs/plan/worklog/k7/RESULT.md` 里有 A/B/C/D 的实际输出。

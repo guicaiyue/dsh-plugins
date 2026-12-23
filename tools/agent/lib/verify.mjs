@@ -44,11 +44,12 @@ function tail(text, maxLines = 25) {
   return lines.slice(Math.max(0, lines.length - maxLines)).join('\n')
 }
 
+/** Nx 里所有带 verify 目标的项目；查询失败返回 null（调用方自己决定怎么红，不要静默当成空集） */
 export function projectsWithVerifyTarget() {
   const result = run('pnpm', ['-s', 'nx', 'show', 'projects', '--with-target', 'verify'], {
     timeout: 180_000,
   })
-  if (result.status !== 0) return []
+  if (result.status !== 0) return null
   return result.stdout
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -143,19 +144,39 @@ const SIMPLE_GATES = [
 function runNxVerifyGate(result, options) {
   const baseline = loadVerifyBaseline()
   const allVerifyProjects = projectsWithVerifyTarget()
-  let scope = baseline?.packageOrder?.length ? [...baseline.packageOrder] : [...allVerifyProjects]
-  if (options.allProjects) scope = [...allVerifyProjects]
+  const baselinePackages = baseline?.packageOrder ?? []
+  let scope = baselinePackages.length
+    ? [...baselinePackages]
+    : [...(allVerifyProjects ?? [])]
+  if (options.allProjects) scope = [...(allVerifyProjects ?? [])]
   // contract-guard 有自己的门禁，不在这里重复跑
   scope = scope.filter((name) => name !== 'contract-guard')
-  if (allVerifyProjects.length > 0) {
-    const missing = scope.filter((name) => !allVerifyProjects.includes(name))
-    if (missing.length > 0) {
-      item(result, 'gate', 'nx-verify', {
-        status: 'info',
-        detail: `这些包没有 verify target，已跳过：${missing.join(', ')}`,
+
+  // 验证范围内的包必须真的有 verify 目标：缺 target 不能悄悄跳过（删掉 scripts.verify
+  // 就能让门禁空转 = 「测试数只许长不许退」失效）。这里硬失败，而不是过滤掉。
+  if (allVerifyProjects === null) {
+    addError(
+      result,
+      'nx-projects-unavailable',
+      'nx show projects --with-target verify 失败：无法确认验证范围内的包都有 verify target（仍会尝试跑 nx）',
+      { gate: 'nx-verify' },
+    )
+  } else {
+    const missingTargets = scope.filter((name) => !allVerifyProjects.includes(name))
+    for (const name of missingTargets) {
+      item(result, 'package', name, {
+        status: 'fail',
+        detail: '没有 verify target（package.json 的 scripts.verify 被删或改名）：跑不出汇总，视为测试数掉了',
+        data: { name, missingVerifyTarget: true },
       })
+      addError(
+        result,
+        'verify-target-missing',
+        `${name}: 在验证范围内，但 Nx 找不到它的 verify target（scripts.verify 被删或改名），无法证明测试没掉`,
+        { gate: 'nx-verify' },
+      )
     }
-    scope = scope.filter((name) => allVerifyProjects.includes(name))
+    scope = scope.filter((name) => !missingTargets.includes(name))
   }
 
   if (options.affected) {
@@ -203,7 +224,9 @@ function runNxVerifyGate(result, options) {
   const runResult = run('pnpm', args)
   const durationMs = Date.now() - startedAt
   const parsed = parseVerifyOutput(`${runResult.stdout}\n${runResult.stderr}`)
-  const comparison = compareWithBaseline(parsed, baseline, { scope })
+  // 合计兜底只在「整份基线范围都跑了」时才有意义：affected 模式只跑子集，合计天然变小。
+  const fullScope = baselinePackages.length > 0 && baselinePackages.every((name) => scope.includes(name))
+  const comparison = compareWithBaseline(parsed, baseline, { scope, checkTotals: fullScope })
 
   const gateOk = runResult.status === 0 && comparison.errors.length === 0
   item(result, 'gate', 'nx-verify', {
@@ -235,6 +258,16 @@ function runNxVerifyGate(result, options) {
       detail: detailParts.join(' · '),
       data: pkg,
     })
+    if (pkg.tests === 0) {
+      item(result, 'note', `${pkg.name}: 没解析到任何测试汇总`, {
+        status: 'info',
+        detail:
+          pkg.expected && pkg.expected > 0
+            ? `基线期望 ${pkg.expected}（见上面的 verify-empty / baseline-regression 错误）`
+            : '基线期望 0：该包 verify 本来就不跑测试时属正常；重录基线后期望值会把它钉住',
+        data: { name: pkg.name, expected: pkg.expected },
+      })
+    }
   }
 
   for (const error of comparison.errors) {
