@@ -7,7 +7,7 @@
  * tools/check-dsh-compat.mjs) and runs the exported checkMobileRuntime against it.
  * The verify-runtime CLI tests write a real (tiny) artifact directory — rootfs +
  * the Termux bionic proot libs + NDK bionic zstd — and run the script with
- * --engine/--plugins/--dir so nothing in the repository is touched.
+ * --engine/--dir so nothing in the repository is touched.
  *
  * Run with: node --test tools/mobile/test/check-mobile-runtime.test.mjs
  */
@@ -180,13 +180,6 @@ function baseState() {
         engines: { node: '>=20.19', dsh: '^0.2.2-rc.1 || ^0.3.0-rc.1' },
       },
     },
-    plugins: {
-      schemaVersion: 1,
-      profile: 'web',
-      source: { kind: 'github-release', repo: 'guicaiyue/dsh-plugins' },
-      install: ['dsh-cockpit', 'dsh-horon', '@xirizhi/dsh-plugin-updater'],
-      exclude: ['@xirizhi/dsh-mobile-plugin'],
-    },
     engine: {
       schemaVersion: 2,
       status: 'planned',
@@ -264,7 +257,6 @@ async function runFixture(mutate = () => {}) {
   if (!state.skipEngine) {
     writeJson(path.join(root, 'apps', 'mobile', 'runtime', 'engine.json'), state.engine)
   }
-  writeJson(path.join(root, 'apps', 'mobile', 'runtime', 'plugins.json'), state.plugins)
   fs.mkdirSync(path.join(root, 'tools'), { recursive: true })
   fs.writeFileSync(
     path.join(root, 'tools', 'check-dsh-compat.mjs'),
@@ -300,7 +292,7 @@ function markAllBuilt(state) {
 const sha256 = (buffer) => createHash('sha256').update(buffer).digest('hex')
 
 /**
- * Write a minimal engine + plugins manifest and a real artifact directory:
+ * Write a minimal engine manifest and a real artifact directory:
  * rootfs.tar.zst + the five jniLibs binaries + runtime.json + index.json.
  */
 function writeVerifyFixture(state, targetId, { overrides = {} } = {}) {
@@ -369,9 +361,7 @@ function writeVerifyFixture(state, targetId, { overrides = {} } = {}) {
   writeJson(path.join(dir, 'runtime.json'), runtime)
 
   const enginePath = path.join(root, 'engine.json')
-  const pluginsPath = path.join(root, 'plugins.json')
   writeJson(enginePath, state.engine)
-  writeJson(pluginsPath, state.plugins)
   const indexPath = path.join(root, 'index.json')
   writeJson(
     indexPath,
@@ -381,7 +371,6 @@ function writeVerifyFixture(state, targetId, { overrides = {} } = {}) {
     root,
     dir,
     enginePath,
-    pluginsPath,
     indexPath,
     libShas,
     libBytes,
@@ -398,8 +387,6 @@ function strictArgsFor(fixture, targetId, extra = []) {
   return [
     '--engine',
     fixture.enginePath,
-    '--plugins',
-    fixture.pluginsPath,
     '--strict',
     '--target',
     targetId,
@@ -419,8 +406,6 @@ test('happy path: a coherent planned workspace has no errors', async (t) => {
 
   assert.deepEqual(result.errors, [])
   assert.equal(result.summary.publishable, 4)
-  assert.equal(result.summary.install, 3)
-  assert.equal(result.summary.exclude, 1)
   assert.deepEqual(result.summary.tiers, { full: 2, partial: 1, 'desktop-only': 1 })
   assert.equal(result.summary.managed, 3)
   assert.equal(result.summary.engineVersion, ENGINE_VERSION)
@@ -458,40 +443,6 @@ test('an unknown tier and a partial tier without requires are errors', async (t)
 
   assert.equal(matching(result.errors, /tier must be one of/).length, 1)
   assert.equal(matching(result.errors, /requires must be an array for tier "partial"/).length, 1)
-})
-
-test('install/exclude must split the publishable set exactly', async (t) => {
-  const { result, cleanup } = await runFixture((state) => {
-    state.plugins.install = ['dsh-cockpit', 'dsh-cockpit', 'dsh-ghost']
-  })
-  t.after(cleanup)
-
-  assert.equal(matching(result.errors, /install contains "dsh-cockpit" twice/).length, 1)
-  assert.equal(
-    matching(result.errors, /install lists "dsh-ghost", which is not a publishable/).length,
-    1,
-  )
-  assert.equal(
-    matching(result.errors, /"dsh-horon" is in neither install nor exclude/).length,
-    1,
-  )
-  assert.equal(
-    matching(result.errors, /"@xirizhi\/dsh-plugin-updater" is in neither install nor exclude/)
-      .length,
-    1,
-  )
-})
-
-test('a desktop-only plugin in the install list is an error', async (t) => {
-  const { result, cleanup } = await runFixture((state) => {
-    state.plugins.install.push('@xirizhi/dsh-mobile-plugin')
-  })
-  t.after(cleanup)
-
-  assert.equal(
-    matching(result.errors, /"@xirizhi\/dsh-mobile-plugin" is in both install and exclude/).length,
-    1,
-  )
 })
 
 test('engine version must satisfy every publishable engines.dsh range', async (t) => {
@@ -881,7 +832,7 @@ test('verify-runtime: a planned manifest is valid without --strict', (t) => {
   const fixture = writeVerifyFixture(state, 'android-x86_64-dev')
   t.after(fixture.cleanup)
 
-  const result = runVerify(['--engine', fixture.enginePath, '--plugins', fixture.pluginsPath])
+  const result = runVerify(['--engine', fixture.enginePath])
   assert.equal(result.status, 0, result.stderr)
   assert.match(result.stdout, /status=planned/)
   assert.match(result.stdout, /android-arm64/)
@@ -947,8 +898,6 @@ test('verify-runtime: an unknown --target is a usage error', (t) => {
   const result = runVerify([
     '--engine',
     fixture.enginePath,
-    '--plugins',
-    fixture.pluginsPath,
     '--strict',
     '--target',
     'android-riscv64',

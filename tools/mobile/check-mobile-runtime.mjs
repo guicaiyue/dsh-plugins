@@ -17,16 +17,16 @@
  *   2. every publishable plugin carrier (dsh.bundle && !private) declares
  *      dsh.mobile.tier in full|partial|desktop-only, and full/partial declare a
  *      `requires` array;
- *   3. apps/mobile/runtime/plugins.json install/exclude splits the publishable set
- *      exactly: full/partial in install, desktop-only in exclude, no duplicates,
- *      no unknown names, nothing missing;
- *   4. every publishable plugin's engines.dsh accepts engine.engine.version
+ *   3. every publishable plugin's engines.dsh accepts engine.engine.version
  *      (includePrerelease), because that is the engine the runtime ships;
- *   5. apps/mobile/package.json depends on no individual plugin package and not on
+ *   4. apps/mobile/package.json depends on no individual plugin package and not on
  *      @deepseek-ai/dsh — the engine is a runtime asset, not an app dependency;
- *   6. dsh-plugin-updater's DEFAULT_MANAGED covers every publishable plugin but the
+ *   5. dsh-plugin-updater's DEFAULT_MANAGED covers every publishable plugin but the
  *      updater itself (read from the ESM module, never a hardcoded count);
- *   7. tools/check-dsh-compat.mjs DEFAULT_TARGETS includes engine.engine.version.
+ *   6. tools/check-dsh-compat.mjs DEFAULT_TARGETS includes engine.engine.version.
+ *
+ * The mobile profile no longer has a plugin install policy manifest (K2 removed
+ * the runtime plugin list), so there is no install/exclude list to validate here.
  *
  * Read-only: no network, no writes. Errors are printed as `ERROR: ...` and exit 1.
  *
@@ -47,7 +47,6 @@ const ENGINE_PACKAGE = '@deepseek-ai/dsh'
 const UPDATER_DIR = 'dsh-plugin-updater'
 const SHA256_RE = /^[0-9a-f]{64}$/i
 const APP_DEP_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies']
-const REPO_SLUG_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/
 const TARGET_ID_RE = /^[a-z0-9][a-z0-9._-]*$/
 const STATUS_VALUES = ['planned', 'partial', 'built']
 const REQUIRED_DISTRIBUTION = 'ubuntu-24.04'
@@ -590,114 +589,6 @@ function checkPluginEngines(engineVersion, packages, errors) {
   }
 }
 
-function checkPluginsManifest(plugins, packages, errors) {
-  if (!isObject(plugins)) {
-    errors.push('apps/mobile/runtime/plugins.json: root must be an object')
-    return { install: 0, exclude: 0 }
-  }
-  if (plugins.schemaVersion !== 1) {
-    errors.push(
-      `apps/mobile/runtime/plugins.json: schemaVersion must be 1 (got ${JSON.stringify(plugins.schemaVersion)})`,
-    )
-  }
-  if (plugins.profile !== 'web') {
-    errors.push(
-      `apps/mobile/runtime/plugins.json: profile must be "web" (got ${JSON.stringify(plugins.profile)})`,
-    )
-  }
-  const source = isObject(plugins.source) ? plugins.source : null
-  if (source === null) {
-    errors.push('apps/mobile/runtime/plugins.json: source must be an object')
-  } else {
-    if (source.kind !== 'github-release') {
-      errors.push(
-        `apps/mobile/runtime/plugins.json: source.kind must be "github-release" (got ${JSON.stringify(source.kind)})`,
-      )
-    }
-    if (!isNonEmptyString(source.repo) || !REPO_SLUG_RE.test(source.repo)) {
-      errors.push(
-        `apps/mobile/runtime/plugins.json: source.repo must be an "owner/name" slug (got ${JSON.stringify(source.repo)})`,
-      )
-    }
-  }
-
-  const lists = {}
-  for (const field of ['install', 'exclude']) {
-    const value = plugins[field]
-    if (!Array.isArray(value)) {
-      errors.push(`apps/mobile/runtime/plugins.json: ${field} must be an array`)
-      lists[field] = null
-      continue
-    }
-    if (!isStringArray(value)) {
-      errors.push(
-        `apps/mobile/runtime/plugins.json: ${field} must contain only non-empty strings`,
-      )
-    }
-    const seen = new Set()
-    for (const name of value) {
-      if (typeof name !== 'string') continue
-      if (seen.has(name)) {
-        errors.push(`apps/mobile/runtime/plugins.json: ${field} contains "${name}" twice`)
-      }
-      seen.add(name)
-    }
-    lists[field] = seen
-  }
-
-  const publishableByName = new Map(
-    packages.filter((pkg) => pkg.publishable).map((pkg) => [pkg.name, pkg]),
-  )
-  if (lists.install !== null && lists.exclude !== null) {
-    for (const name of lists.install) {
-      if (!publishableByName.has(name)) {
-        errors.push(
-          `apps/mobile/runtime/plugins.json: install lists "${name}", which is not a publishable plugin package`,
-        )
-      }
-    }
-    for (const name of lists.exclude) {
-      if (!publishableByName.has(name)) {
-        errors.push(
-          `apps/mobile/runtime/plugins.json: exclude lists "${name}", which is not a publishable plugin package`,
-        )
-      }
-    }
-    for (const name of lists.install) {
-      if (lists.exclude.has(name)) {
-        errors.push(
-          `apps/mobile/runtime/plugins.json: "${name}" is in both install and exclude`,
-        )
-      }
-    }
-    for (const name of publishableByName.keys()) {
-      if (!lists.install.has(name) && !lists.exclude.has(name)) {
-        errors.push(
-          `apps/mobile/runtime/plugins.json: publishable plugin "${name}" is in neither install nor exclude`,
-        )
-      }
-    }
-    for (const pkg of publishableByName.values()) {
-      if (pkg.tier === null) continue
-      if (INSTALL_TIERS.has(pkg.tier) && !lists.install.has(pkg.name)) {
-        errors.push(
-          `apps/mobile/runtime/plugins.json: "${pkg.name}" has tier "${pkg.tier}" but is not in install`,
-        )
-      }
-      if (pkg.tier === 'desktop-only' && !lists.exclude.has(pkg.name)) {
-        errors.push(
-          `apps/mobile/runtime/plugins.json: "${pkg.name}" is desktop-only but is not in exclude`,
-        )
-      }
-    }
-  }
-
-  return {
-    install: lists.install === null ? 0 : lists.install.size,
-    exclude: lists.exclude === null ? 0 : lists.exclude.size,
-  }
-}
-
 function checkAppManifest(root, packages, errors) {
   const label = 'apps/mobile/package.json'
   const file = path.join(root, label)
@@ -859,13 +750,6 @@ export async function checkMobileRuntime(options = {}) {
   const tierCounts = checkTiers(packages, errors)
   checkPluginEngines(engineVersion, packages, errors)
 
-  const plugins = readJson(
-    path.join(root, 'apps/mobile/runtime/plugins.json'),
-    errors,
-    'apps/mobile/runtime/plugins.json',
-  )
-  const lists = checkPluginsManifest(plugins, packages, errors)
-
   checkAppManifest(root, packages, errors)
 
   const managedCount = await checkUpdaterCoverage(root, packages, errors, warnings)
@@ -878,8 +762,6 @@ export async function checkMobileRuntime(options = {}) {
     root,
     publishable: publishable.length,
     packages: packages.length,
-    install: lists.install,
-    exclude: lists.exclude,
     tiers: tierCounts,
     engineVersion,
     status: engineInfo?.status ?? null,
@@ -903,7 +785,7 @@ function printResult(result) {
   console.log(
     `mobile-runtime ${label}: engine=${s.engineVersion ?? '?'} (status=${s.status ?? '?'}) ` +
       `targets=[${targetSummary}] ` +
-      `publishable=${s.publishable} install=${s.install} exclude=${s.exclude} ` +
+      `publishable=${s.publishable} ` +
       `tiers=full:${s.tiers.full},partial:${s.tiers.partial},desktop-only:${s.tiers['desktop-only']} ` +
       `managed=${s.managed ?? '?'} compatTargets=${s.compatTargets ? s.compatTargets.length : '?'} ` +
       `errors=${s.errors} warnings=${s.warnings}`,

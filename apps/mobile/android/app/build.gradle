@@ -208,35 +208,6 @@ android {
     }
 }
 
-/**
- * Phase 5 插件清单：`apps/mobile/runtime/plugins.json` 是唯一真源（Kotlin 侧不重复这份列表）。
- *
- * 构建时把它复制到 `build/generated/runtimeAssets/runtime/plugins.json`，再把这个生成目录
- * 追加为 assets 源目录 —— 既不会写入 `src/main/assets`（生成物不入库、也不和
- * build-runtime.sh 产出的 `assets/runtime/<target-id>/` 互相覆盖），又保证
- * `assets.open("runtime/plugins.json")` 在 APK 里一定拿得到。
- */
-def runtimePluginsSource = file("../../runtime/plugins.json")
-def generatedRuntimeAssetsDir = layout.buildDirectory.dir("generated/runtimeAssets")
-
-def stageRuntimePlugins = tasks.register("stageRuntimePluginsAsset", Copy) {
-    description = "把 apps/mobile/runtime/plugins.json 复制进 APK assets（runtime/plugins.json）"
-    group = "runtime"
-    // 单测/无资产的裁剪构建里清单可能不存在：不阻塞构建，运行期由 ProfileBootstrap 记警告。
-    onlyIf { runtimePluginsSource.isFile() }
-    from(runtimePluginsSource)
-    into(new File(generatedRuntimeAssetsDir.get().asFile, "runtime"))
-    rename { "plugins.json" }
-}
-
-android.sourceSets.main.assets.srcDirs += generatedRuntimeAssetsDir.get().asFile
-
-// 变体的 assets 合并与 preBuild 都必须先跑复制，否则首次构建会漏掉清单。
-tasks.named("preBuild").configure { dependsOn(stageRuntimePlugins) }
-tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
-    dependsOn(stageRuntimePlugins)
-}
-
 gradle.taskGraph.whenReady { taskGraph ->
     def needsReleaseSigning = taskGraph.allTasks.any { task ->
         task.project.path == project.path && task.name.toLowerCase().contains("release")

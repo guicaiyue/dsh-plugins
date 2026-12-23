@@ -13,9 +13,9 @@
  * binary. Both are installed as jniLibs/<abi>/*.so and mirrored in the artifact
  * dir for verification.
  *
- * Default mode (no --strict): validates engine.json + plugins.json shape,
- * cross-target invariants and the derived aggregate status. Never reads
- * artifacts, never touches the network, never writes files.
+ * Default mode (no --strict): validates engine.json shape, cross-target
+ * invariants and the derived aggregate status. Never reads artifacts, never
+ * touches the network, never writes files.
  *
  * --strict mode: verifies the built artifact of each selected target —
  * runtime.json field-for-field against engine.json, the real sha256/size of
@@ -36,7 +36,7 @@
  * Usage:
  *   node runtime/verify-runtime.mjs [--strict] [--target <id>]... [--all-targets]
  *                                   [--dir <dir>] [--jni-libs <dir>] [--index <file>]
- *                                   [--engine <path>] [--plugins <path>]
+ *                                   [--engine <path>]
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -57,7 +57,6 @@ try {
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ENGINE_PATH = join(HERE, 'engine.json');
-const DEFAULT_PLUGINS_PATH = join(HERE, 'plugins.json');
 const ASSETS_DIR = resolve(HERE, '..', 'android', 'app', 'src', 'main', 'assets', 'runtime');
 const SHA256_RE = /^[0-9a-f]{64}$/i;
 const TARGET_ID_RE = /^[a-z0-9][a-z0-9._-]*$/;
@@ -85,7 +84,6 @@ function parseArgs(argv) {
     jniLibs: null,
     index: null,
     engine: DEFAULT_ENGINE_PATH,
-    plugins: null,
     help: false,
   };
   for (let i = 0; i < argv.length; i += 1) {
@@ -100,7 +98,7 @@ function parseArgs(argv) {
       }
       args.targets.push(value);
       i += 1;
-    } else if (arg === '--dir' || arg === '--jni-libs' || arg === '--engine' || arg === '--plugins' || arg === '--index') {
+    } else if (arg === '--dir' || arg === '--jni-libs' || arg === '--engine' || arg === '--index') {
       if (!value || value.startsWith('--')) {
         console.error(`runtime: error: ${arg} requires a path`);
         process.exit(2);
@@ -108,7 +106,6 @@ function parseArgs(argv) {
       if (arg === '--dir') args.dir = value;
       else if (arg === '--jni-libs') args.jniLibs = value;
       else if (arg === '--engine') args.engine = value;
-      else if (arg === '--plugins') args.plugins = value;
       else args.index = value;
       i += 1;
     } else if (arg === '--help' || arg === '-h') args.help = true;
@@ -116,13 +113,6 @@ function parseArgs(argv) {
       console.error(`runtime: error: unknown argument: ${arg}`);
       process.exit(2);
     }
-  }
-  if (args.plugins === null) {
-    // A custom engine manifest keeps its sibling plugins.json unless overridden.
-    args.plugins =
-      args.engine === DEFAULT_ENGINE_PATH
-        ? DEFAULT_PLUGINS_PATH
-        : join(dirname(resolve(args.engine)), 'plugins.json');
   }
   return args;
 }
@@ -518,48 +508,6 @@ function validateEngine(engine, errors) {
   }
 }
 
-function validatePlugins(plugins, errors) {
-  if (!isObject(plugins)) {
-    errors.push('plugins.json: root must be an object');
-    return;
-  }
-  if (plugins.schemaVersion !== 1) {
-    errors.push(`plugins.json: schemaVersion must be 1 (got ${JSON.stringify(plugins.schemaVersion)})`);
-  }
-  if (!isNonEmptyString(plugins.profile)) {
-    errors.push('plugins.json: profile must be a non-empty string');
-  }
-  if (!isObject(plugins.source)) {
-    errors.push('plugins.json: source must be an object');
-  } else {
-    if (!isNonEmptyString(plugins.source.kind)) {
-      errors.push('plugins.json: source.kind must be a non-empty string');
-    }
-    if (!isNonEmptyString(plugins.source.repo)) {
-      errors.push('plugins.json: source.repo must be a non-empty string');
-    }
-  }
-  for (const field of ['install', 'exclude']) {
-    if (!isPlainArray(plugins[field]) || plugins[field].some((name) => !isNonEmptyString(name))) {
-      errors.push(`plugins.json: ${field} must be an array of package names`);
-    }
-  }
-  if (isPlainArray(plugins.install) && isPlainArray(plugins.exclude)) {
-    const install = new Set(plugins.install);
-    const exclude = new Set(plugins.exclude);
-    if (install.size !== plugins.install.length) {
-      errors.push('plugins.json: install contains duplicate package names');
-    }
-    if (exclude.size !== plugins.exclude.length) {
-      errors.push('plugins.json: exclude contains duplicate package names');
-    }
-    const overlap = [...install].filter((name) => exclude.has(name));
-    if (overlap.length > 0) {
-      errors.push(`plugins.json: package names appear in both install and exclude: ${overlap.join(', ')}`);
-    }
-  }
-}
-
 function sha256File(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex');
 }
@@ -750,7 +698,7 @@ function main() {
   if (args.help) {
     console.log('Usage: node runtime/verify-runtime.mjs [--strict] [--target <id>]... [--all-targets]');
     console.log('                                        [--dir <dir>] [--jni-libs <dir>] [--index <file>]');
-    console.log('                                        [--engine <path>] [--plugins <path>]');
+    console.log('                                        [--engine <path>]');
     console.log('  --strict        verify built artifacts (runtime.json + real sha256/size)');
     console.log('  --target <id>   target to verify when --strict (repeatable)');
     console.log('  --all-targets   with --strict: require every target to be built');
@@ -758,16 +706,13 @@ function main() {
     console.log('  --jni-libs <dir> jniLibs root to verify (default: <artifact-dir>/../../../jniLibs when present)');
     console.log('  --index <file>  assets/runtime/index.json to verify (default: next to --dir)');
     console.log('  --engine <path> engine.json to validate (default: next to this script)');
-    console.log('  --plugins <path> plugins.json to validate (default: sibling of engine.json)');
     process.exit(0);
   }
 
   const errors = [];
   const engine = readJson(args.engine, errors, 'engine.json');
-  const plugins = readJson(args.plugins, errors, 'plugins.json');
 
   if (engine) validateEngine(engine, errors);
-  if (plugins) validatePlugins(plugins, errors);
 
   if (errors.length > 0) {
     for (const err of errors) console.error(`runtime: error: ${err}`);
@@ -797,9 +742,6 @@ function main() {
     );
   }
   console.log(`  patches: ${engine.patches.length}`);
-  console.log(
-    `  plugins: profile=${plugins.profile}, install=${plugins.install.length}, exclude=${plugins.exclude.length}`,
-  );
 
   if (!args.strict) {
     if (engine.status === 'planned') {
