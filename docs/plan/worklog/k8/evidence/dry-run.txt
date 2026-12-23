@@ -1,0 +1,31 @@
+$ pnpm -s nx g tools:add-module probe --dry-run
+
+ NX  Generating tools:add-module
+
+[生成器] pnpm-workspace.yaml 已包含 `- modules/*`，无需改动
+
+[生成器] 模块 probe 的对外标识：
+  行 id      harness-probe        （module.json hostRows[0].id，用户按它单行开关）
+  行名       dsh-harness/probe
+  页面 key   harness-probe        （cockpit.page 插槽 key）
+  信息路由   /api/harness/probe/info
+  Nx 项目    mod-probe
+  数据目录   $DSH_HOME/dsh-harness/modules/probe/（用 @dsh-harness/kernel 的 resolveModuleDataDir('probe')）
+
+[生成器] 落盘后会重写这三份装配产物（dry-run 下不执行）：
+  - packages/dsh-harness/cordis.patch.yml
+  - packages/dsh-harness/package.json（exports + files）
+  - packages/dsh-harness/src/generated/modules.ts
+CREATE modules/probe/module.json
+CREATE modules/probe/project.json
+CREATE modules/probe/tsconfig.json
+CREATE modules/probe/src/host/index.ts
+CREATE modules/probe/src/client/ProbePage.tsx
+CREATE modules/probe/test/probe.module.test.mjs
+CREATE modules/probe/test/probe.host.test.mjs
+CREATE modules/probe/README.md
+CREATE modules/probe/AGENTS.md
+
+NOTE: The "dryRun" flag means no changes were made.
+
+# exit=0

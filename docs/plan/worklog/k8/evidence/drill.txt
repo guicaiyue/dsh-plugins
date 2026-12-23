@@ -1,0 +1,27 @@
+$ node tools/generators/drill.mjs
+[drill] 仓库：/home/xirizhi/work/worktrees/dsh-plugins/k8
+[drill] 模式：生成→过闸→删除（本工作树）
+✔ add-module --dry-run — exit=0（期望 0）
+✔ dry-run 不落盘 — modules/probe 仍不存在
+✔ add-module — exit=0（期望 0）
+✔ manifest:check — exit=0（期望 0）
+✔ mod-probe:verify — exit=0（期望 0）
+✔ dsh-harness:build — exit=0（期望 0）
+✔ agent:verify（模块后） — exit=0（期望 0）
+✔ add-page probe-page — exit=0（期望 0）
+✔ manifest:check（加页面后） — exit=0（期望 0）
+✔ dsh-harness:build（加页面后） — exit=0（期望 0）
+✔ agent:verify（加页面后） — exit=0（期望 0）
+✔ remove-module — exit=0（期望 0）
+✔ manifest:check（删除后） — exit=0（期望 0）
+✔ agent:verify（删除后） — exit=0（期望 0）
+✔ 演练后仓库回到干净状态 — modules/probe 已删除，装配产物已恢复
+
+[drill] 开工前 git status：
+    ?? docs/plan/worklog/k8/
+[drill] 现在 git status：
+    ?? docs/plan/worklog/k8/
+[drill] 用时 40.0s
+[drill] 结论：全部通过
+
+# exit=0

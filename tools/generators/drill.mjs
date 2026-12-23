@@ -230,6 +230,11 @@ function drillReverse() {
       quiet: true,
       env: copyEnv,
     })
+    const redLines = stripAnsi(red.output)
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => /baseline-regression|verify-empty|未通过|✖|^FAIL/.test(line))
+    if (redLines.length > 0) console.log(indent(redLines.slice(0, 6).join('\n')))
     const mentionsBaseline = /baseline-regression|verify-empty/.test(stripAnsi(red.output))
     record(
       '红的原因对得上（baseline-regression / verify-empty）',
