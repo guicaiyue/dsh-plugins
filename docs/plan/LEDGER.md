@@ -96,6 +96,9 @@ G0：**已过（2026-12-23 10:45）**。五个包的开发脚本和检查脚本�
 | K8 | 生成器与规矩 | `wp/k8` `b6ce75c` | **已合入**（16:50）。`tools/generators` 三个 Nx 本地生成器（add-module / add-page / remove-module）+ 演练脚本 + 22 条自测；`skills/harness/SKILL.md` 项目 skill；`pnpm-workspace.yaml` 加 `tools/generators`（零依赖）。主会话给 `agent:context` 补了仓库级 skill 发现（`skills/*/SKILL.md` → repo-skill）；锁文件补 `tools/generators` importer（mobile 的 lockfile-sync 测试要求每个 workspace 包有 importer）。检查结论：**要加限定条件**，已修（`4e5cc6e`）：kernel.test 期望改从生成表 `HOST_ROWS`/`MODULES` 推导（+1 条，dsh-harness 15→16）、生成器在 add/remove 后代跑 `inventory --write`、bundle React 断言放宽到 `react` 或 `react/jsx-runtime`、SKILL/README 口径改正；集成分支上 add-module probe 全绿（agent:verify 7/7、10 包 1022）。18:30 合入，基线重录 1022。`mod-*` 仍不在棘轮（M2 每模块合入后主会话加进基线） |
 | SH1 | 外壳 · 设计系统 | `wp/sh1` `69536a8` | **已合入**（18:50）。三套设计数据/令牌/组件样式搬进 `libs/ui`（Nx `ui`、`@dsh-harness/ui`，13 条测试）；`modules/shell` 换成设计系统页（页面 key `design-system`）+ `dsh-design` skill + `verify`（15 条，含 node:vm 里跑真实浏览器块）；旧包保留到 SH5。主会话合入后修补：去掉 K6 在 `entry.tsx` 留的两处行内样式（设计门禁回绿）、`bundle.test` 页面断言改从清单推导（不再写死 ShellPage）、清单重生成、基线纳入 `ui`/`mod-shell` → 12 包 1050。检查中 |
 | SH3a | 外壳 · 左侧面板宿主 | `wp/sh3a` `8dd9ec6` | **已合入**（19:25）。行 `harness-leftpanel`（`dsh-harness/leftpanel`）；`GET|POST /api/left-panel/state`（required、no-store）；`$DSH_HOME/left-panel.json` 0600 原子写；POST 缺省才不改；坏文件回落默认；并发写串行化（bug② 修）；17 条宿主测试（mod-shell 15→32）。SH3 原包 dev 上下文耗尽 → 拆 SH3a 宿主 / SH3b 浏览器。基线重录 1067。检查中 |
+| SH1b | 设计门禁扫描面扩容 | `wp/sh1b` `2953b2d` | **已合入**（19:40）。`tools/design` 的「项目」模型扩到 `packages|libs|modules`：`libs/ui/src/**`、`modules/*/src/client/**`、`packages/dsh-harness/src/client/**` 都进扫描；基线仍 0 条（未放松）；生成器模板去掉行内样式并给新模块加 `lint:design` 目标；`modules/memory` 占位页两处行内样式删掉；`tools:test` 22/22（修了 SH1 改页面 key 后的夹具漂移）。 |
+| SH2 | 外壳 · 驾驶舱 | `wp/sh2` `5b2609a` | **已合入**（19:45）。驾驶舱界面搬进 `modules/shell/src/client/`（拆 10 文件），页面清单改由注册表（`/api/harness/registry` 的 `modules` + `activeModules` + 根行状态）驱动；`mod-shell` 15→33；隔离 DSH 30 PASS（标签=模块清单、关行消失、块按需）。新增约定：`modules/<id>/src/client/install.ts` 导出 `install(ctx)`，tsdown 虚拟模块 `virtual:harness-client-modules` 静态收进入口，`entry.tsx` 按 `MODULES` 顺序调用（SH4 收口）。 |
+| SH3 | 外壳 · 左侧面板 | `wp/sh3` `e9da69b` | **已合入**（19:50）。宿主行 `harness-leftpanel` + 浏览器 14 文件（拆到单文件 ≤ 400 行）；`left-panel.json`/两个存储键/路由/属性冻结；修 K12a 两条既有 bug（关集合模式不清理、并发 POST 丢更新）；`mod-shell` 33→101（宿主 14 + 浏览器 28 + 契约 7 等）；隔离 DSH 16 PASS、数据兼容对拍 6 项。SH3a（先前的宿主分包）与 SH3b（浏览器分包，已取消）都被本包取代。 |
 | V6 | 凭证门面方案验证（V2 的替代设计） | `wp/v6` `6271be8` | **检查通过，结论定稿：成立，带更正后的限定条件**（分支保留，不进主干；证据在 `wp/v6` 的 `spikes/v6/`） |
 
 K1 独占根 `package.json`、锁文件、`nx.json`、`tsconfig.base.json`、`eslint.config.mjs`。其余包不得改这些文件，要加依赖写进 `BLOCKED.md`。
@@ -159,6 +162,7 @@ K11 的检查发现：`node --test` 对「全部 skip」和「0 测试」都返�
 
 ## 集成分支的验证（每合入一个包跑一次）
 
+- 2026-12-23 20:00，合入 SH1b + SH2 + SH3 后：`mod-shell:verify` 101/0/0；设计三件全绿（扩容后仍 0 违规）；`dsh-harness:verify` 16/0/0；`deps` 1553 模块 0 违规；`eslint modules libs` 0；基线重录 12 包 1136；`agent:verify` 7/7。
 - 2026-12-23 19:30，合入 SH3a 后：`mod-shell:verify` 32/0/0；基线 12 包 1067；`agent:verify` 7/7。
 - 2026-12-23 17:05，合入 K5 返修后：`kernel:verify` 104/0/0，基线重录 1021，`agent:verify` 7/7、10 包 1021 与基线一致；最终 HEAD 上页面测试 13 passed。
 - 2026-12-23 16:52，合入 K8 后：`agent:verify` 7/7、10 包 1014 与基线一致；`dsh-harness:manifest:check` 0；`tools:test` 22/0/0。
