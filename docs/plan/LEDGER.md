@@ -101,6 +101,10 @@ K1 独占根 `package.json`、锁文件、`nx.json`、`tsconfig.base.json`、`es
 3. **给每个项目配 tsconfig**（含 `tests`），还没改成 TypeScript 的包先放 `jsconfig.json`，`allowJs`。理由：V4 检查发现「找引用」只覆盖 tsconfig/jsconfig 包含的文件且静默漏。
 4. **浏览器入口必须可重入**：顶层只留注册调用，初始化和副作用放进工厂函数并清理。
 
+### K7（agent:verify）必须带的一条
+
+K11 的检查发现：`node --test` 对「全部 skip」和「0 测试」都返回 0，各包 verify 只看退出码就拦不住。所以 K7 做 `pnpm agent:verify` 时必须解析每个包的测试汇总（tests > 0、skipped == 0、fail == 0），并与 `tools/baseline/verify-baseline.json` 比，数字只许长不许退。这条要写进 K7 的任务书。
+
 ### 待定（检查回来后由主会话定）
 
 1. 凭证互补用 `!!js` 表达式那套，还是改成常开门面。后者没测过，要选它就得补一个验证包。
