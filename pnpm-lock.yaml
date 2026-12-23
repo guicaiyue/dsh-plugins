@@ -425,6 +425,8 @@ importers:
         specifier: 6.0.3
         version: 6.0.3
 
+  libs/ui: {}
+
   packages/devtools: {}
 
   packages/dsh-archify-projects:
@@ -484,8 +486,6 @@ importers:
         specifier: ^5.1.0
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@30.1.3(@noble/hashes@2.5.1))(vite@8.3.3(@types/node@26.6.12)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.0))
 
-  packages/dsh-cockpit: {}
-
   packages/dsh-context-domains: {}
 
   packages/dsh-credentials-vaultwarden:
@@ -510,13 +510,9 @@ importers:
         specifier: 3.20.1
         version: 3.20.1
 
-  packages/dsh-design-system: {}
-
   packages/dsh-harness: {}
 
   packages/dsh-horon: {}
-
-  packages/dsh-leftpanel: {}
 
   packages/dsh-mobile-plugin:
     dependencies:
