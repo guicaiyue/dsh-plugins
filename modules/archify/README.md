@@ -1,20 +1,89 @@
-# modules/archify（Archify）
+# modules/archify（架构建模）
 
-Archify 模块（生成器骨架）：一行宿主 + 一个页面；真实内容在后续工作包迁入。
+旧包 `packages/dsh-archify-projects` 的 M2 模块：代码库项目台账、Git 感知、受限 archify agent
+出图与「架构建模」整页工作台。源码、测试、内嵌 skill 与文案从旧包原样搬入，行为与对外标识保持不变。
 
-- 清单：`module.json`（单一真源，字段见 `tools/harness-manifest/module.schema.json`）
-- 宿主入口：`src/host/index.ts`（行 id `harness-archify` / 行名 `dsh-harness/archify`，匿名信息路由 `/api/harness/archify/info`）
-- 页面组件：`src/client/ArchifyPage.tsx`（导出 `ArchifyPage`，标签「架构建模」，`cockpit.page` key `harness-archify`）
-- 测试：`test/*.test.mjs`（`node --test`，不需要启动 DSH）
-- Nx：`project.json`（项目名 `mod-archify`，`type:module`，只能依赖 `type:shared`）
+- 单一真源：`module.json`（字段见 `tools/harness-manifest/module.schema.json`）
+- 宿主行：`harness-archify`（行名 `dsh-harness/archify`，入口 `src/host/index.ts`）
+- 路由：一条 **prefix** 路由，前缀 `/dsh-archify-projects`（`src/shared/protocol.ts` 的 `ROUTE_PREFIX`，冻结）；
+  分发器在 `src/host/routes.ts`，客户端路由表同文件 `ROUTES`
+- 数据目录：`$DSH_HOME/dsh-archify-projects/`（`projects.json` 台账、`settings.json` 设置、
+  `workspace/<projectId>/` 产物工作区）——**不是** 内核给新模块的默认目录
+  `$DSH_HOME/dsh-harness/modules/<id>/`：旧数据在那里，冻结不改（`src/host/config.ts`）
+- 页面：`cockpit.page` key `archify-projects`，标签「架构建模」，order **16**
+  （组件 `src/client/ArchifyPage.tsx`，导出 `ArchifyPage`，按需块 `client.ArchifyPage.js`）
+- 测试：`tests/**`（**vitest**，225 条：217 搬来的 + 8 preset 单测）+ `test/*.test.mjs`
+  （`node --test`，8 条清单/接口契约）
 
-## 怎么改
+## 目录
+
+| 文件 | 职责 |
+| --- | --- |
+| `src/host/index.ts` | 宿主行入口：`name` / `inject: ['webServer']` / `VERSION`；解析配置、建台账与 Runner、注册 prefix 路由与两个 preset |
+| `src/host/config.ts` | 配置解析（`dataDir` / `presetId` / `askPresetId` / skill 目录 / 超时 / `keepRuns` / `pricing`）与路径；`dshHome()` 走 kernel `resolveDshHome` 再 `path.resolve` |
+| `src/host/routes.ts` | 路由分发：`/health`、项目增删改查、git 探测/更新、图/子图、问答、run、设置、产物读取 |
+| `src/host/runner.ts` | 出图/提问运行编排：子代理会话（`agents.create` + `agentPresets.mount`）、工具面收口（`policy.ts`）、产物回收 |
+| `src/host/policy.ts` | 受限工具白名单 `tools.restrict` + 执行层 `tools.guard`（只允许 `archify` skill 与白名单工具） |
+| `src/host/store.ts` | `projects.json` 台账：串行 mutate、原子写、坏文件备份（kernel `readJsonFile`/`writeJsonFile`） |
+| `src/host/settings.ts` | `settings.json`（分析模型）：形状校验 + kernel 原子写，坏文件回落默认 |
+| `src/host/git.ts` | 只读 git 探测（`rev-parse`/`log`/`status`）与快进更新（`merge --ff-only`，dirty 跳过） |
+| `src/host/archify-skill.ts` | 定位 archify skill（显式配置 → `@tt-a1i/archify-dsh` → 模块自带 `skills/archify`）；`resolveBundledSkillRoot()` 找模块 `skills/` 根 |
+| `src/host/presets.ts` | 两个受限 preset 的声明与注册：`archify-projects`（出图，order 20）与 `archify-projects-ask`（只读问答，order 21），用 `agentPresets.register` 声明 |
+| `src/host/workspace.ts` | 工作区目录 + DSH workspace 登记；`confineToRoot` 防路径穿越 |
+| `src/host/http.ts` | 请求体解析、统一响应、跨站/Origin 信任栅栏 `makeFence`、路径匹配 |
+| `src/host/models.ts` | 宿主模型目录读取与模型引用校验 |
+| `src/host/context.ts` | 宿主 ctx 的窄化类型（服务接口）+ `serviceOf` |
+| `src/shared/` | 两侧共用契约：`protocol.ts`（`ROUTE_PREFIX`/`ROUTES`/错误码）、`types.ts`、`format.ts`、`model-key.ts`、`prompt.ts` |
+| `src/client/install.ts` | 模块浏览器贡献入口 `install(ctx)`：注册 `DICT`（命名空间 `dsh-archify-projects`）+ 注入样式（可清理） |
+| `src/client/i18n.ts` / `messages-zh.ts` / `messages-en.ts` / `locale.ts` | 页面文案（中英键集合相同）与「入口块发布 `t` → 页面块读取」的桥（`globalThis.__dshArchifyTranslate`） |
+| `src/client/ArchifyPage.tsx` | 页面入口组件（取当前翻译函数 → 渲染 `StudioPage`） |
+| `src/client/page.tsx` | 页面本体：图册（总览）+ 工作台（图 / 检查器 / 提问）；根元素 `.dap-page` 带 `data-harness-page="archify:archify-projects"` |
+| `src/client/components.tsx` / `api.ts` / `panel.tsx` / `styles.ts` | 对话框与小部件、同源 fetch 封装、侧栏图标、`PAGE_CSS` + `installStyles()` |
+| `skills/archify/` | 内嵌的 vendored archify skill（约 7.2 MB，逐字节搬自旧包，不手改） |
+| `locale/{zh,en}.json` | 包级 meta（旧包文件名与键原样保留；`tests/contract/locale.test.ts` 校验） |
+| `tests/` | vitest：`unit` / `integration` / `component`（jsdom+RTL）/ `contract`；`vitest.config.ts` 带覆盖率门槛 |
+| `test/` | `node --test` 结构契约：`archify.module.test.mjs`（清单/生成物/K13 baseline/冻结标识/skills）、`archify.host.test.mjs`（宿主行与安装器源码契约） |
+
+## 数据与标识（冻结）
+
+| 位置 / 标识 | 值 |
+| --- | --- |
+| 路由前缀 | `/dsh-archify-projects` |
+| 数据目录 | `$DSH_HOME/dsh-archify-projects/`（台账 `projects.json`、设置 `settings.json`、`workspace/<projectId>/`） |
+| 页面 key / 标签 / order | `archify-projects` / 「架构建模」 / 16 |
+| preset id | `archify-projects`、`archify-projects-ask` |
+| skill 名 | `archify`（`skills/archify/SKILL.md`） |
+| 浏览器存储键 | 生成物模板里的 4 个 `archify-*` 键（`archify-theme` / `archify-motion` / `archify-rail-collapsed` / `archify-rail-placement`）与驾驶舱 `dsh-cockpit:active` |
+| locale 命名空间 | `dsh-archify-projects` |
+| 样式作用域标记 | `<style data-plugin="dsh-archify-projects">`（`installStyles()`） |
+
+`tools/contract-guard/identifiers.json` 里 archify 共 **10 条**不可变标识；旧包还在时 `source` 仍指旧包，
+收尾删旧包时要一起改到 `modules/archify/**`（迁移清单见 `docs/plan/worklog/ar1/BLOCKED.md`）。
+
+## 测试与命令
 
 ```bash
-# 改 module.json 后重生成装配产物（cordis.patch.yml / exports+files / src/generated/modules.ts）
-pnpm -s nx run dsh-harness:manifest:write
-# 只跑这个模块：类型检查 + 测试
-pnpm -s nx run mod-archify:verify
-# 加页面
-pnpm nx g tools:add-page archify <page-id>
+pnpm -s nx run mod-archify:verify            # typecheck + node --test test + vitest run --coverage（默认）
+pnpm -s nx run mod-archify:test              # 只跑测试（NODE_ENV=test）
+pnpm -s nx run dsh-harness:manifest:write    # 改 module.json 后重生成装配产物
+pnpm -s nx run dsh-harness:manifest:check    # 生成物与模块清单一致
+pnpm -s nx run dsh-harness:build             # 清单 check → tsdown 宿主/浏览器 → 产物检查
+pnpm agent:verify                            # 全仓库门禁 + 测试数基线（模块加入基线由主会话录）
+```
+
+- `tests/**` 用 vitest（`tests/support/setup.ts` 做 RTL cleanup 与 jsdom 兜底；component 文件头
+  `// @vitest-environment jsdom`）；覆盖率门槛 lines 70 / branches 60 / functions 70，`git.ts`、
+  `store.ts`、`prompt.ts` 单独收紧（见 `vitest.config.ts`）。模块 `package.json` 的 devDependencies
+  显式声明这 225 条测试需要的工具链（删旧包后仍能独立解析）。
+- `test/*.test.mjs` 是 `node --test`，不启动 DSH、不连网络、不读真实 `~/.dsh`；
+  行为测试（路由/台账/运行编排/组件）都在 `tests/**`。
+- 隔离 DSH 实测脚本：`docs/plan/worklog/ar1/iso-smoke.mjs`（端口 13207，隔离 `$DSH_HOME`，只装 `dsh-harness`）。
+- 改 module.json / 宿主代码后要重启 DSH 才生效；只改 `src/client/**` 走客户端热更。
+
+## 改动流程
+
+```bash
+pnpm -s nx run mod-archify:verify --skip-nx-cache
+pnpm -s nx run dsh-harness:build --skip-nx-cache
+pnpm agent:verify
 ```

@@ -166,3 +166,92 @@ $ pnpm -s nx run mod-archify:verify --skip-nx-cache            # exit=0
 - 没 push、没打标签、没全局安装、没碰 `~/.dsh` / dsh-dev / :13080 / :3080；没动 `tools/baseline/**` /
   `tools/agent/**` / `libs/kernel/**` / `libs/ui/**`；旧包 `packages/dsh-archify-projects/**` 未改。
 - 本轮没改的文件：`packages/dsh-harness/test/entry.test.mjs` 仅按 lead 授权改 1 行（见 BLOCKED #1）。
+
+---
+
+# 复核轮（L1–L3 补修，2026-12-23 晚）
+
+合并：`9277e1a`（`git merge refactor/harness`，主线 12 包 1409 基线、`mod-archify` 233 已入基线）。
+提交：`5b126db`（L1–L3）→ 本轮文档/tsdown 提交（HEAD）。复核轮后工作树干净。
+
+## 复核轮验收（命令 + 输出）
+
+### 1) `mod-archify:verify`（exit=0）：230 vitest + 8 node = 238
+
+```
+$ pnpm -s nx run mod-archify:verify --skip-nx-cache       # exit=0
+ℹ pass 8  ℹ fail 0
+ Test Files  18 passed (18)
+      Tests  230 passed (230)        # 217 搬来的 + 8 preset + 5 数据目录行为（L3）
+```
+证据：`evidence/mod-archify-round2.log`。
+
+### 2) 锁文件
+
+```
+$ pnpm install --frozen-lockfile --offline                # exit=0（Lockfile is up to date）
+```
+`pnpm-lock.yaml` 新增 `modules/archify` importer（7 个 devDeps）与 `packages/dsh-harness` importer（`tsdown ^0.23.5`）。
+
+### 3) M4 预演（删旧包后不再依赖它）
+
+临时 worktree `/home/xirizhi/work/tmp/2026-12-23/ar1-m4`（detached HEAD = 本轮提交），
+`rm -rf packages/dsh-archify-projects` → `pnpm install --offline`（exit 0）→：
+
+```
+$ pnpm -s nx run mod-archify:verify --skip-nx-cache       # exit=0
+ℹ pass 8  ℹ fail 0
+ Test Files  18 passed (18)
+      Tests  230 passed (230)
+$ pnpm -s nx run dsh-harness:build --skip-nx-cache        # exit=0（修 tsdown 归属后）
+```
+证据：`evidence/m4-rehearsal-mod-archify-verify.log`（230 + 8，exit 0）、`evidence/m4-rehearsal-harness-build.log`（exit 0）、`evidence/m4-rehearsal-dsh-harness-verify.log`（只在 `workspace-tools:selftest` 失败）。
+- M4 副本里 `dsh-harness:verify` 仍会在 `workspace-tools:selftest` 失败：`tools/selftest/run.mjs` 第 5 组读旧包
+  `packages/dsh-archify-projects/src/shared/model-key.ts`（tools/** 地界，记 BLOCKED #5）；`dsh-harness:build` 本身已过。
+- 旧包里 `@testing-library/dom` 作为 RTL peer 被 pnpm `autoInstallPeers` 自动解析，M4 预演里 230 条全过（无需显式声明）。
+
+### 4) L3 行为测试红→绿
+
+```
+# 把 config.ts 的 dshHome() 改成 return path.resolve('/tmp/ar1-WRONG-dsh-home')（保留 path.join(dshHome(), 'dsh-archify-projects') 字面量）
+$ pnpm -s nx run mod-archify:verify --skip-nx-cache       # exit=1
+ ❯ tests/unit/config.test.ts (5 tests | 4 failed)
+ FAIL … 假 DSH_HOME 下 dataDir / ledger / workspace / project 路径逐项等于冻结目录
+   AssertionError: expected '/tmp/ar1-WRONG-dsh-home' to be '/tmp/ar1-fake-home/isolated-dsh'
+ FAIL … DSH_HOME 空 / 空白回落 ~/.dsh（只算字符串，不读盘）
+ FAIL … DSH_HOME 的 `~` 展开与相对路径按 cwd 解析后仍落同一数据目录
+ FAIL … DSH_HOME 带尾部斜杠 / 多余分段时规范化…
+# 还原 config.ts
+$ pnpm -s nx run mod-archify:verify --skip-nx-cache       # exit=0（230 + 8）
+```
+证据：`evidence/reverse-red-config-behavior.log`。旧版 233 条全绿、现在这 5 条能拦住 `dshHome()` 解析被改坏（L3 闭合）。
+
+### 5) `pnpm agent:verify`（12 包 1414，exit 0）
+
+```
+agent:verify → OK
+摘要: 7/7 道门禁通过；12 个包 1414 个测试（fail=0, skipped=0）
+  …
+  package      mod-archify          — tests=238 · 基线 233，+5（基线可更新）
+  package      mod-context-domains  — tests=94 · 基线 94
+  package      mod-distribution     — tests=47 · 基线 47
+  baseline     [info] … 实际合计 1414 · 基线文件记的是 1409 · mod-archify 233→238 · 数字只许长不许退：比基线多即通过，
+               基线 JSON 可另行重录（node tools/baseline/record.mjs，归 K1 地界）
+```
+证据：`evidence/agent-verify-round2.log`。`mod-archify` 从 233 → 238（新增 5 条 L3 行为测试），
+`agent:verify` 按「只许长不许退」通过；基线 JSON 重录归主会话（tools/baseline 不在 AR1 地界）。
+
+### 6) 其余门禁（复核轮复跑）
+
+`dsh-harness:manifest:check` / `dsh-harness:verify`（30/30）/ `inventory:check` / `eslint modules` / `deps`（1698 模块 0 违规）/
+设计三件 / `contract-guard:verify` / `dsh-archify-projects:verify`（217/217）/ `pnpm install --frozen-lockfile --offline`
+全部 exit 0（`evidence/*-round2.log`、`evidence/frozen-install.log`）。
+
+## 复核轮改了什么（与首轮的差异）
+
+- **L1**：`modules/archify/README.md`、`AGENTS.md` 重写为真实实现（冻结值、目录职责、preset/skill 位置、测试命令）。
+- **L2**：`modules/archify/package.json` 7 个 devDependencies；`pnpm-lock.yaml`；
+  `packages/dsh-harness/package.json` 加 `tsdown ^0.23.5`（M4 发现它也只由旧包声明，删旧包后 `dsh-harness:build` 会挂）。
+- **L3**：`tests/unit/config.test.ts`（5 条行为测试，假 `DSH_HOME`，不读真 `~/.dsh`）。
+- **文档**：BLOCKED #3 后果改写（两个 preset 整组不注册）、#4 改为 **10 条**迁移表（逐条模块 `file:line`）、
+  #2 注明旧包两行 devDeps 留删旧包时删、#5 记录 M4 发现的 tsdown 与 `tools/selftest` 旧包引用。

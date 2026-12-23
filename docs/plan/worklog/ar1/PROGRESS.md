@@ -49,3 +49,25 @@
 - `mod-archify:verify` 225 vitest + 8 node（exit 0）；`dsh-harness:verify` 30/30；`dsh-archify-projects:verify` 217/217；
   `pnpm agent:verify` 7/7（9 包 1035）；manifest/inventory/eslint modules/deps/设计三件/contract-guard 全绿。
 - 隔离实测：13207 已释放，进程已清、隔离目录已删（证据 `evidence/iso-smoke.json`、`evidence/dsh-web.log`）。
+
+## 复核轮（AR1 检查 → 要加限定条件，L1–L3 补修）
+
+1. `git merge refactor/harness` → `9277e1a`（合入 CT1/DS1/SH5 与 AR1 检查报告；主线 12 包 1409 基线，`mod-archify` 已入基线 233）。
+   `entry.test.mjs` 的模块数断言由 CT1 版覆盖，不再有本分支的独立改动。
+2. **L1**：重写 `modules/archify/README.md` 与 `AGENTS.md`：页面 key `archify-projects` / 标签「架构建模」/ order 16、
+   数据目录 `$DSH_HOME/dsh-archify-projects/`（不是 `resolveModuleDataDir`）、路由前缀 `/dsh-archify-projects`、
+   真实 preset 注册与 skill 位置、真实测试命令（225 → 230 vitest + 8 node）、真实文件职责表；删掉不存在的
+   `/api/harness/archify/info` 与「骨架不落盘」。
+3. **L2**：`modules/archify/package.json` 加 devDependencies（`jsdom ^30.1.3`、`@testing-library/react ^16.3.3`、
+   `@vitest/coverage-v8 ^5.1.0`、`@types/node ^26.6.6`、`@types/react ^19.3.0`、`react 19.3.0`、`react-dom 19.3.0`）；
+   `pnpm install --offline` 更新锁（新增 `modules/archify` importer）；`pnpm install --frozen-lockfile --offline` exit 0。
+   M4 预演（临时 worktree 删 `packages/dsh-archify-projects` + `pnpm install --offline`）：`mod-archify:verify` exit 0
+   （230 vitest + 8 node）。顺带发现 `tsdown` 只在旧包声明（删旧包后 `dsh-harness:build` 挂）→ 加进
+   `packages/dsh-harness/package.json` devDependencies（`^0.23.5`）并更新锁；M4 副本里 `dsh-harness:build` 通过。
+   `tools/selftest` 仍读旧包 `model-key.ts`（tools 地界，记 BLOCKED）。
+4. **L3**：新增 `tests/unit/config.test.ts` 5 条行为测试（假 `DSH_HOME` 驱动 `dshHome()`/`resolveConfig()`/
+   `ledgerPath()`/`workspaceRoot()`/`projectDir()`/`settingsPath()`，不读真 `~/.dsh`）。反向：把 `dshHome()` 改成
+   固定错路径而保留源码字面量 → 4/5 红；还原后 230+8 绿（`evidence/reverse-red-config-behavior.log`）。
+5. **文档更正**：BLOCKED #4 改为 **10 条** contract-guard 迁移表（逐条模块 `file:line`）；skills 缺失后果改写成
+   「`resolveBundledSkillRoot()=null` → 两个 preset 整组不注册」；旧包两行 devDeps 说明删旧包时一并删。
+6. `pnpm agent:verify`：12 包 **1414** 全绿（`mod-archify` 238 = 233 + 5 行为测试，基线「可更新」由主会话重录）。
