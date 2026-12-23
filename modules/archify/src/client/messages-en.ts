@@ -1,0 +1,213 @@
+/**
+ * 页面文案：英文。搬自旧包 `src/client/locale.ts` 的 `en` 表，键与值一字未改。
+ * 键集合与 `messages-zh.ts` 必须完全相同（`tests/contract/locale.test.ts` 守着）。
+ */
+
+export const enMessages: Record<string, string> = {
+  'panel.title': 'Archify',
+  'panel.desc': 'Concepts and diagram atlas',
+
+  'page.title': 'Architecture Studio',
+  'page.subtitle': 'Codebase → concepts → atlas · per branch, working tree included',
+
+  'stat.repos': 'Repositories',
+  'stat.concepts': 'Concepts',
+  'stat.diagrams': 'Diagrams & sets',
+  'stat.running': 'Generating',
+  'tab.info': 'Info',
+  'tab.qa': 'Ask',
+
+  'action.add': 'New project',
+  'action.refresh': 'Refresh',
+  'action.update': 'Update atlas',
+  'action.updateAll': 'Update all',
+  'action.check': 'Re-check Git',
+  'action.openTab': 'Open',
+  'action.fullscreen': 'Fullscreen',
+  'action.regenerate': 'Redraw',
+  'action.delete': 'Delete',
+  'action.openSession': 'Open session',
+  'action.cancel': 'Cancel',
+  'action.settings': 'Settings',
+
+  'dialog.settings': 'Settings',
+  'dialog.settingsSub':
+    "Only affects this plugin's analysis sessions; your own default model in DSH stays untouched.",
+  'field.model': 'Analysis model',
+  'field.modelHint': 'Options are the models already configured in DSH and currently routable.',
+  'field.sessionMode': 'Session',
+  'model.followDefault': 'Follow the host default',
+  'model.followDefaultNamed': 'Follow the host default ({model})',
+  'settings.noModels':
+    'The host catalog is empty. Configure a model in DSH settings to pick one here.',
+  'settings.unavailable': 'This host version exposes no model catalog; the host default is used.',
+  'settings.providerFailed': 'Could not list models for {list} (network or credentials).',
+  'settings.sessionSubagent': 'Subagent session (kept out of the sidebar list)',
+  'settings.sessionPlain': 'Plain session (this host lacks subagent sessions)',
+  'settings.scopeHint': 'Applies to the next run',
+  'action.submit': 'Create and analyse',
+  'action.close': 'Close',
+  'action.back': 'Back to atlas',
+  'action.newDiagram': 'New diagram',
+  'action.ask': 'Ask',
+  'action.send': 'Send',
+  'action.merge': 'Merge into diagram',
+  'action.child': 'Create child diagram',
+  'action.save': 'Save',
+
+  'empty.title': 'No projects yet',
+  'empty.body':
+    'Add a project with a local repository path. Concepts are extracted first, then the two default diagrams are generated.',
+  'empty.action': 'Add your first project',
+
+  'dialog.addTitle': 'New project',
+  'field.name': 'Project name',
+  'field.namePlaceholder': 'Defaults to the folder name',
+  'field.path': 'Repository path',
+  'field.pathPlaceholder': '/home/me/projects/your-repo',
+  'field.pathRequired': 'Repository path is required',
+
+  'dialog.newDiagram': 'New diagram',
+  'dialog.newDiagramSub':
+    'Describe the diagram you want. The agent reads the code and draws from this prompt.',
+  'field.title': 'Title',
+  'field.titlePlaceholder': 'e.g. Update call chain',
+  'field.prompt': 'Prompt',
+  'field.promptPlaceholder':
+    'e.g. Draw the full call chain of an update, from the button to artifact collection, including failure modes.',
+  'field.persistence': 'Lifetime',
+  'field.parent': 'Placement',
+  'field.concepts': 'Concept scope',
+  'field.branch': 'Branch',
+  'field.status': 'Status',
+  'field.generatedAt': 'Generated',
+  'field.owner': 'Owner',
+  'field.tree': 'Working tree',
+
+  'field.renderer': 'Diagram type',
+  'field.pathScope': 'Directories',
+  'field.rendererHint': 'Click one to see what it shows and what you get',
+  'renderer.auto': 'Any',
+  'renderer.autoHint':
+    'Optional: Archify picks a type from your prompt on its own. Choosing one just saves the agent a guess.',
+  'renderer.fit': 'Best for',
+  'renderer.show': 'Shows',
+  'renderer.grasp': 'You learn',
+  'renderer.architecture': 'Architecture',
+  'renderer.architecture.fit': 'What the system is made of and who depends on whom',
+  'renderer.architecture.show':
+    'Components and services, process/network/trust boundaries, external deps',
+  'renderer.architecture.grasp':
+    'Layers and responsibilities, key dependencies, outside-boundary risks',
+  'renderer.workflow': 'Workflow',
+  'renderer.workflow.fit': 'How a process runs, which branches and approvals exist',
+  'renderer.workflow.show': 'Steps, branch conditions, failures and fallbacks',
+  'renderer.workflow.grasp': 'Main and exception paths, who does what under which condition',
+  'renderer.sequence': 'Sequence',
+  'renderer.sequence.fit': 'How one request round-trips between modules',
+  'renderer.sequence.show': 'Participants, message order, returns and async',
+  'renderer.sequence.grasp': 'Call chains, ordering dependencies, retry points',
+  'renderer.dataflow': 'Dataflow',
+  'renderer.dataflow.fit': 'Where data comes from, passes through, and ends up',
+  'renderer.dataflow.show': 'Sources, transforms, storage, consumers',
+  'renderer.dataflow.grasp': 'Lineage and definitions, sensitive-data movement',
+  'renderer.lifecycle': 'Lifecycle',
+  'renderer.lifecycle.fit': 'Which states an object has and how it transitions',
+  'renderer.lifecycle.show': 'States, transition conditions, terminal states',
+  'renderer.lifecycle.grasp': 'The state machine, waits and retries, illegal transitions',
+  'scope.conceptHint':
+    'Selected concepts narrow the evidence: the agent reads only around them, so the diagram stays focused. Optional.',
+  'scope.pathHint':
+    'Only let the agent read these directories; leave empty to scan the whole repository.',
+
+  'persistence.permanent': 'Permanent · reuse next update',
+  'persistence.temporary': 'Temporary · this run only',
+  'persistence.temporaryShort': 'TEMP',
+  'persistence.permanentHint':
+    'The prompt is kept; the next atlas update redraws it with the same prompt.',
+  'persistence.temporaryHint': 'Runs once, skipped on future updates; artifacts stay available.',
+  'parent.none': 'Own set',
+  'parent.current': 'Under selected diagram',
+
+  'git.noRepo': 'Not a Git repository',
+  'git.noRepoHint': 'No branch switching; analysis runs on the current directory',
+  'git.branch': 'Branch',
+  'git.dirty': 'Uncommitted changes',
+  'git.clean': 'Clean',
+  'git.detached': 'Detached HEAD',
+  'git.checkedAt': 'Checked {time}',
+  'git.behind': '{n} behind',
+  'git.ahead': '{n} ahead',
+  'git.inSync': 'Up to date',
+  'git.tree': '{staged} staged · {unstaged} unstaged · {untracked} untracked',
+  'git.treeShort': '{staged} staged · {unstaged} unstaged',
+
+  'status.idle': 'Not generated',
+  'status.queued': 'Queued',
+  'status.running': 'Generating',
+  'status.ready': 'Ready',
+  'status.failed': 'Failed',
+  'status.stale': 'Working tree changed',
+  'status.none': '—',
+
+  'runbar.running': 'Generating',
+  'runbar.step': 'Now: {step}',
+  'runbar.tokens': '{n} tokens this run',
+  'runbar.unknown': 'Preparing…',
+  'progress.title': 'Progress (agent todos)',
+  'progress.none': 'The agent has not written todos yet',
+  'usage.title': 'Usage',
+  'usage.current': 'This run',
+  'usage.total': 'Total',
+  'usage.detail': '{input} input · {cacheRead} cache read · {output} output',
+  'usage.estimated': '≈ {cost}',
+  'usage.estimateNote': 'Estimated from configured unit prices, not a bill',
+  'usage.tokens': '{n} tokens',
+  'qa.running': 'The agent is reading code…',
+
+  'qa.title': 'Ask',
+  'qa.empty': 'Ask about this diagram; the agent answers from the code and this diagram only.',
+  'qa.placeholder': 'e.g. What happens when route registration fails?',
+  'qa.answer': 'agent',
+  'qa.me': 'me',
+  'qa.applied': 'Merged into diagram',
+  'qa.working': 'The agent is reading code…',
+  'qa.mergeHint':
+    'Merge folds the answer into this diagram and redraws it; Create child attaches a new diagram.',
+
+  'concept.title': 'Concepts',
+
+  'run.history': 'Runs',
+  'run.none': 'No runs yet',
+  'run.kind.create': 'Initial',
+  'run.kind.update': 'Update',
+  'run.kind.regenerate': 'Regenerate',
+  'run.status.running': 'Running',
+  'run.status.succeeded': 'Succeeded',
+  'run.status.failed': 'Failed',
+
+  'meta.repoPath': 'Repository',
+  'meta.createdAt': 'Created {time}',
+  'meta.generatedAt': 'Generated {time}',
+  'meta.branchLevel': 'Maintained per branch {branch}',
+
+  'confirm.update':
+    'Update fast-forwards to the latest upstream commit, then redraws every permanent diagram with its own prompt. Continue?',
+  'confirm.delete':
+    'Deleting removes the ledger entry and artifact folder only; your repository is untouched. Continue?',
+  'confirm.updateOk': 'Update',
+  'error.generic': 'Error: {message}',
+  'notice.dirty':
+    'Working tree has uncommitted changes; automatic sync was skipped and this run uses the current content.',
+  'notice.noGit': 'This directory is not a Git repository; branch switching is skipped.',
+  'notice.running': 'The agent is generating diagrams. This refreshes automatically.',
+  'notice.merged': 'Answer merged into the diagram; redrawing.',
+  'notice.child': 'Child diagram created; generating.',
+  'notice.temporary': 'Temporary diagram: runs once and is skipped on future updates.',
+
+  'time.now': 'just now',
+  'time.minutes': '{n} min ago',
+  'time.hours': '{n} h ago',
+  'time.days': '{n} d ago',
+}
+

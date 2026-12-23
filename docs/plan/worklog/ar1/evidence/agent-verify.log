@@ -1,0 +1,21 @@
+$ node tools/agent/cli.mjs verify
+agent:verify → OK
+摘要: 7/7 道门禁通过；9 个包 1035 个测试（fail=0, skipped=0）
+
+  gate         agent:selftest  — exit=0 · tests=26 fail=0 skipped=0 · 0.3s
+  gate         workspace-tools:boundaries  — exit=0 · 16.0s
+  gate         workspace-tools:dsh-compat  — exit=0 · 0.3s
+  gate         workspace-tools:selftest  — exit=0 · 0.4s
+  gate         workspace-tools:mobile-runtime  — exit=0 · 0.3s
+  gate         contract-guard:verify  — exit=0 · 0.9s
+  gate         nx-verify  — exit=0 · 9 个包 · 1035 tests / 0 fail / 0 skip / 0 todo / 0 cancelled · 7.8s
+  package      dsh-archify-projects  — tests=217 · 基线 217
+  package      dsh-context-domains  — tests=83 · 基线 83
+  package      dsh-credentials-vaultwarden  — tests=110 · 基线 110
+  package      dsh-harness  — tests=30 · 基线 30
+  package      dsh-horon  — tests=360 · 基线 360
+  package      dsh-plugin-updater  — tests=34 · 基线 34
+  package      kernel  — tests=104 · 基线 104
+  package      mod-shell  — tests=84 · 基线 84
+  package      ui  — tests=13 · 基线 13
+  baseline     tools/baseline/verify-baseline.json  — 每个包的测试数都与基线一致（录制于 2026-12-23T13:54:30.021Z）

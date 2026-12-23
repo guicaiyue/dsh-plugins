@@ -30,10 +30,10 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 106,
+    "total": 123,
     "counts": {
-      "service": 30,
-      "inject": 28,
+      "service": 45,
+      "inject": 30,
       "event": 13,
       "slot": 26,
       "page": 9
@@ -53,8 +53,26 @@
     {
       "kind": "service",
       "name": "agentDefaultModel",
+      "file": "modules/archify/src/host/runner.ts",
+      "line": 1237
+    },
+    {
+      "kind": "service",
+      "name": "agentDefaultModel",
       "file": "packages/dsh-archify-projects/src/host/runner.ts",
       "line": 1237
+    },
+    {
+      "kind": "service",
+      "name": "agentPresets",
+      "file": "modules/archify/src/host/runner.ts",
+      "line": 383
+    },
+    {
+      "kind": "service",
+      "name": "agentPresets",
+      "file": "modules/archify/src/host/runner.ts",
+      "line": 1208
     },
     {
       "kind": "service",
@@ -73,6 +91,36 @@
       "name": "agentPresets",
       "file": "packages/dsh-context-domains/lib/catalog.js",
       "line": 57
+    },
+    {
+      "kind": "service",
+      "name": "agents",
+      "file": "modules/archify/src/host/index.ts",
+      "line": 53
+    },
+    {
+      "kind": "service",
+      "name": "agents",
+      "file": "modules/archify/src/host/runner.ts",
+      "line": 342
+    },
+    {
+      "kind": "service",
+      "name": "agents",
+      "file": "modules/archify/src/host/runner.ts",
+      "line": 382
+    },
+    {
+      "kind": "service",
+      "name": "agents",
+      "file": "modules/archify/src/host/runner.ts",
+      "line": 818
+    },
+    {
+      "kind": "service",
+      "name": "agents",
+      "file": "modules/archify/src/host/runner.ts",
+      "line": 1207
     },
     {
       "kind": "service",
@@ -125,6 +173,12 @@
     {
       "kind": "service",
       "name": "connection",
+      "file": "modules/archify/src/host/http.ts",
+      "line": 146
+    },
+    {
+      "kind": "service",
+      "name": "connection",
       "file": "packages/dsh-archify-projects/src/host/http.ts",
       "line": 146
     },
@@ -173,6 +227,24 @@
     {
       "kind": "service",
       "name": "sessionController",
+      "file": "modules/archify/src/host/index.ts",
+      "line": 53
+    },
+    {
+      "kind": "service",
+      "name": "sessionController",
+      "file": "modules/archify/src/host/models.ts",
+      "line": 34
+    },
+    {
+      "kind": "service",
+      "name": "sessionController",
+      "file": "modules/archify/src/host/runner.ts",
+      "line": 314
+    },
+    {
+      "kind": "service",
+      "name": "sessionController",
       "file": "packages/dsh-archify-projects/src/host/index.ts",
       "line": 45
     },
@@ -187,6 +259,18 @@
       "name": "sessionController",
       "file": "packages/dsh-archify-projects/src/host/runner.ts",
       "line": 314
+    },
+    {
+      "kind": "service",
+      "name": "sessionProjections",
+      "file": "modules/archify/src/host/runner.ts",
+      "line": 979
+    },
+    {
+      "kind": "service",
+      "name": "sessionProjections",
+      "file": "modules/archify/src/host/runner.ts",
+      "line": 1006
     },
     {
       "kind": "service",
@@ -223,6 +307,12 @@
       "name": "slots",
       "file": "modules/shell/src/client/leftpanel/mount.ts",
       "line": 76
+    },
+    {
+      "kind": "service",
+      "name": "workspaceRegistry",
+      "file": "modules/archify/src/host/workspace.ts",
+      "line": 34
     },
     {
       "kind": "service",
@@ -355,6 +445,18 @@
       "name": "tools",
       "file": "packages/dsh-plugin-updater/index.js",
       "line": 63
+    },
+    {
+      "kind": "inject",
+      "name": "webServer",
+      "file": "modules/archify/src/host/index.ts",
+      "line": 30
+    },
+    {
+      "kind": "inject",
+      "name": "webServer",
+      "file": "modules/archify/src/host/index.ts",
+      "line": 77
     },
     {
       "kind": "inject",

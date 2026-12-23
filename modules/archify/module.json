@@ -1,0 +1,30 @@
+{
+  "$schema": "../../tools/harness-manifest/module.schema.json",
+  "id": "archify",
+  "name": "Archify",
+  "description": "架构建模模块（搬自旧包 dsh-archify-projects）：代码库项目台账、Git 感知、受限 archify agent 出图；页面 key archify-projects（标签「架构建模」，order 16），路由前缀 /dsh-archify-projects，数据目录 $DSH_HOME/dsh-archify-projects/，两个 agent preset（archify-projects / archify-projects-ask）由宿主行注册。",
+  "hostRows": [
+    {
+      "subpath": "archify",
+      "id": "harness-archify",
+      "entry": "src/host/index.ts",
+      "config": {}
+    }
+  ],
+  "pages": [
+    {
+      "key": "archify-projects",
+      "label": "架构建模",
+      "order": 16,
+      "component": "src/client/ArchifyPage.tsx",
+      "export": "ArchifyPage"
+    }
+  ],
+  "client": {
+    "slot": "cockpit.page",
+    "inject": [
+      "slots",
+      "locale"
+    ]
+  }
+}

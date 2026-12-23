@@ -1,0 +1,62 @@
+{
+  "name": "mod-archify",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "modules/archify",
+  "tags": [
+    "type:module",
+    "stack:typescript"
+  ],
+  "targets": {
+    "lint:design": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node ../../tools/design/cli.mjs lint --project . --fail",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc -p modules/archify/tsconfig.json",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/**/*",
+        "{workspaceRoot}/tsconfig.harness.json",
+        "{workspaceRoot}/tsconfig.base.json"
+      ]
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test test && pnpm exec vitest run --coverage",
+        "cwd": "{projectRoot}",
+        "env": {
+          "NODE_ENV": "test"
+        }
+      },
+      "cache": true,
+      "outputs": [
+        "{projectRoot}/coverage"
+      ],
+      "inputs": [
+        "{projectRoot}/**/*",
+        "{workspaceRoot}/packages/dsh-harness/cordis.patch.yml",
+        "{workspaceRoot}/packages/dsh-harness/package.json",
+        "{workspaceRoot}/packages/dsh-harness/src/generated/modules.ts",
+        "{workspaceRoot}/packages/dsh-harness/tests/pages/baseline.json",
+        "{workspaceRoot}/tools/contract-guard/identifiers.json"
+      ]
+    },
+    "verify": {
+      "executor": "nx:noop",
+      "dependsOn": [
+        "typecheck",
+        "test"
+      ],
+      "cache": false
+    }
+  }
+}
