@@ -93,6 +93,7 @@ G0：**已过（2026-12-23 10:45）**。五个包的开发脚本和检查脚本�
 | K4 | libs/kernel 共享内核 | `wp/k4` `499b2dd` | **已合入**（15:28）。注册表 `getActiveModules` + 匿名 `/api/harness/modules`；数据目录 `$DSH_HOME/dsh-harness/modules/<id>/`；原子 JSON 写（0600、fsync、rename）；鉴权闸默认拒绝（匿名白名单/peer/requestRejection/Bearer）；文案 zh/en；包内文件定位。51 条测试。零依赖、未改锁文件。检查结论：**要加限定条件**，无功能缺陷 已修（`1a53ba9`）：补大小写/falsy peer/requestRejection 三条测试（kernel 94→97）；peer 约定与 `entries()` 吞错写进注释与 README；archify 英文标签对齐 Archify；文档数字改不写死。16:55 合入；基线重录到 1014 |
 | K6 | 装配包与模块清单 | `wp/k6` `42df404` | **已合入**（15:55）。`packages/dsh-harness` 根行 + 唯一浏览器入口 + 两个示例模块（shell/memory）；清单单源生成 `cordis.patch.yml`、`exports`/`files`、`src/generated/modules.ts`；tsdown 自带 `__ModuleLoader__.load` 壳（2 个动态块、React 外置）；隔离 DSH 三行 ACTIVE、页面能开、关行后页面消失且块不被请求；15 条测试。合并时 `package.json` 取 K6 超集并保留 K13 的 `test:pages`；接口清单排除 harness 构建产物后重生成 122 处使用 / 51 名字。检查结论：**站得住**，3 条限定已处理：`dsh-harness:verify` 加 `dsh-api:verify`；boundaries/types/depcruise 忽略 harness 的 lib/dist；M2 加模块要同步 harness 的两处测试期望（写进 M2 规则）。可重入性实测通过 |
 | K5 | 埋点与自检（OpenTelemetry） | `wp/k5` `d26951d` | **已合入**（16:20）。kernel 加 span 文件（纳秒时间戳、单文件上限轮转）、容器级单例 tracer（自建有界队列+丢包计数，不用 SDK BatchSpanProcessor）、租约引用计数、自检注册表、匿名诊断路由与 `harness_diagnostics` 工具、`check-no-global-tracer` 门禁；kernel 测试 51→94；隔离 DSH e2e 20 PASS（3 条 span、ERROR span、工具成功/失败、全局 provider 仍是空实现、51 条连接采样 0 非回环、停用后 57 条无坏行）。检查结论：**要加限定条件** → 16:30 退回 k5-dev：租约释放到 0 后单例未清（再取到已关闭实例、span 静默不落盘）、`shutdownTracing()` 无闸可被任意行误关、匿名诊断路由泄露完整 span 与 detail、导出失败无告警且 `fileName:".."` 可越界、门禁只逐行字面匹配（漏 `diag.setLogger`/别名/跨行、字符串误报）、e2e 未接线且硬编码 |
+| K8 | 生成器与规矩 | `wp/k8` `b6ce75c` | **已合入**（16:50）。`tools/generators` 三个 Nx 本地生成器（add-module / add-page / remove-module）+ 演练脚本 + 22 条自测；`skills/harness/SKILL.md` 项目 skill；`pnpm-workspace.yaml` 加 `tools/generators`（零依赖，锁文件不变）。主会话给 `agent:context` 补了仓库级 skill 发现（`skills/*/SKILL.md` → repo-skill）。检查中 |
 | V6 | 凭证门面方案验证（V2 的替代设计） | `wp/v6` `6271be8` | **检查通过，结论定稿：成立，带更正后的限定条件**（分支保留，不进主干；证据在 `wp/v6` 的 `spikes/v6/`） |
 
 K1 独占根 `package.json`、锁文件、`nx.json`、`tsconfig.base.json`、`eslint.config.mjs`。其余包不得改这些文件，要加依赖写进 `BLOCKED.md`。
@@ -144,6 +145,7 @@ K11 的检查发现：`node --test` 对「全部 skip」和「0 测试」都返�
 
 ## 集成分支的验证（每合入一个包跑一次）
 
+- 2026-12-23 16:52，合入 K8 后：`agent:verify` 7/7、10 包 1014 与基线一致；`dsh-harness:manifest:check` 0；`tools:test` 22/0/0。
 - 2026-12-23 16:22，合入 K5 后：`kernel:verify` 94/0/0；`pnpm agent:verify` 7/7、八包 902 与基线一致；集成分支页面测试 13 passed。
 - 2026-12-23 16:00，合入 K6 后：`dsh-harness:verify` 15/0/0；`pnpm agent:verify` 7/7、八包 902 与基线一致。
 - 2026-12-23 15:30，合入 K9 返修与 K4 后：`agent:verify` 7/7 退出码 0，kernel:verify 51/0/0，dsh-compat 566 文件 0，deps 1441 模块 0，selftest 5/5。
