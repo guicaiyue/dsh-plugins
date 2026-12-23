@@ -1,0 +1,75 @@
+{
+  "name": "dsh-api",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/dsh-api",
+  "tags": [
+    "type:shared",
+    "stack:typescript"
+  ],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc -p libs/dsh-api/tsconfig.json",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": true,
+      "inputs": [
+        "default",
+        "{workspaceRoot}/tsconfig.harness.json",
+        "{workspaceRoot}/tsconfig.base.json"
+      ],
+      "outputs": []
+    },
+    "inventory:check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node libs/dsh-api/scripts/inventory.mjs --check",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/api-inventory.json",
+        "{projectRoot}/dsh-api.md",
+        "{projectRoot}/scripts/**",
+        "{projectRoot}/package.json",
+        "{workspaceRoot}/packages/**/*.{js,mjs,cjs,jsx,ts,tsx}",
+        "!{workspaceRoot}/packages/**/node_modules/**",
+        "!{workspaceRoot}/packages/dsh-mobile-plugin/**",
+        "!{workspaceRoot}/packages/dsh-archify-projects/lib/**",
+        "{workspaceRoot}/modules/**/*.{js,mjs,cjs,jsx,ts,tsx}",
+        "{workspaceRoot}/libs/**/*.{js,mjs,cjs,jsx,ts,tsx}",
+        "!{workspaceRoot}/libs/**/node_modules/**"
+      ]
+    },
+    "inventory:write": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node libs/dsh-api/scripts/inventory.mjs --write",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": false
+    },
+    "verify": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node libs/dsh-api/scripts/inventory.mjs --check && tsc -p libs/dsh-api/tsconfig.json",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": true,
+      "inputs": [
+        "default",
+        "{workspaceRoot}/tsconfig.harness.json",
+        "{workspaceRoot}/tsconfig.base.json",
+        "{workspaceRoot}/packages/**/*.{js,mjs,cjs,jsx,ts,tsx}",
+        "!{workspaceRoot}/packages/**/node_modules/**",
+        "!{workspaceRoot}/packages/dsh-mobile-plugin/**",
+        "!{workspaceRoot}/packages/dsh-archify-projects/lib/**",
+        "{workspaceRoot}/modules/**/*.{js,mjs,cjs,jsx,ts,tsx}",
+        "{workspaceRoot}/libs/**/*.{js,mjs,cjs,jsx,ts,tsx}",
+        "!{workspaceRoot}/libs/**/node_modules/**"
+      ]
+    }
+  }
+}

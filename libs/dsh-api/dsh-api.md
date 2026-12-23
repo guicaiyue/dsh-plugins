@@ -1,0 +1,136 @@
+# DSH 接口清单
+
+> 本文件由 `libs/dsh-api/scripts/inventory.mjs` 生成，**不要手改**。
+> 生成：`node libs/dsh-api/scripts/inventory.mjs --write`；
+> 校验：`node libs/dsh-api/scripts/inventory.mjs --check`。
+> 机器可读版本是同目录 `api-inventory.json`（每条 `kind` / `name` / `file` / `line`）。
+
+## 概览
+
+- 扫描根：`packages/`、`modules/`、`libs/`
+- 不存在的根（跳过）：无
+- 条目总数：**102**（service 11 · inject 33 · event 12 · slot 36 · page 10）
+
+## 判定规则
+
+| kind | 来源 | 说明 |
+| --- | --- | --- |
+| `service` | service（`ctx.get('…')`） | 按名读取一个 DSH 服务：`ctx.get('…')`，以及本仓库也在用的可选调用写法 `ctx.get?.('…')` / `ctx?.get?.('…')`。 |
+| `inject` | inject（`ctx.inject([...])` 与插件 `inject` 声明） | 声明依赖的 DSH 服务：`ctx.inject(['…'], …)`、`inject: ['…']`、`export const inject = ['…']`。 |
+| `event` | event（`ctx.on('…')`） | 监听的 DSH 事件：`ctx.on('…', …)`（含可选调用 `ctx.on?.('…', …)`）。 |
+| `slot` | slot（`ctx.slots.inject\|register\|subscribe\|entriesOfSlot('…')`） | 用到的插槽名：`ctx.slots.inject('…')`、`ctx.slots.register({ name: '…' })`、`ctx.slots.subscribe('…')`、`ctx.slots.entriesOfSlot('…')`。参数是简单常量时按同文件 `const` 解析。 |
+| `page` | page（注册到 `cockpit.page` 的 key） | `ctx.slots.register({ name: 'cockpit.page', key: '…' })` 的 `key`；常量按同文件 `const` 解析。 |
+
+同一个接口可能在多处出现；每处都单独记 `file:line`，不合并。
+实参是同文件常量时（如 `const SLOT = 'sidebar.panellist'`、`PANEL_ID`），`name` 记解析后的值，`via` 记常量名；表里用「（via `常量名`）」标出，对应那一行显示的是常量名而不是字面量。
+
+## 范围
+
+- 排除的路径：`packages/dsh-mobile-plugin`、`packages/dsh-archify-projects/lib`、`packages/dsh-design-system/client`、`**/.git`、`**/.nx`、`**/__tests__`、`**/coverage`、`**/design`、`**/dist`、`**/docs`、`**/locale`、`**/node_modules`、`**/scripts`、`**/skills`、`**/test`、`**/tests`、`**/*.test.*`、`**/*.spec.*`、`**/*.d.ts`
+- `packages/dsh-mobile-plugin`：不在八个合包目标里（M4 搬走），不进主清单。
+- `packages/dsh-archify-projects/lib`：tsdown 构建产物（其它包的 `lib/` 是手写宿主源码，照扫）。
+- `packages/dsh-design-system/client`：`scripts/build.mjs` 从 `src/client.js` 生成的单文件产物。
+- 测试、脚本、技能、文案、设计数据、文档里的接口调用不算插件运行时使用，不扫。
+
+## service（`ctx.get('…')`）
+
+共 7 个名字、11 处：
+
+| 名字 | 出现位置 |
+| --- | --- |
+| `agentPresets` | `packages/dsh-context-domains/lib/catalog.js:57` |
+| `agents` | `packages/dsh-context-domains/lib/preset-hide.js:204`<br>`packages/dsh-context-domains/lib/projects.js:35` |
+| `configEditor` | `packages/dsh-horon/index.js:259` |
+| `credentials` | `packages/dsh-horon/index.js:1210` |
+| `llm` | `packages/dsh-context-domains/lib/compaction.js:64` |
+| `pluginManager` | `packages/dsh-context-domains/lib/plugins.js:57`<br>`packages/dsh-context-domains/lib/plugins.js:71` |
+| `skills` | `packages/dsh-context-domains/lib/catalog.js:12`<br>`packages/dsh-context-domains/lib/http.js:481`<br>`packages/dsh-context-domains/lib/preset-hide.js:134` |
+
+## inject（`ctx.inject([...])` 与插件 `inject` 声明）
+
+共 12 个名字、33 处：
+
+| 名字 | 出现位置 |
+| --- | --- |
+| `connection` | `packages/dsh-context-domains/index.js:15`<br>`packages/dsh-credentials-vaultwarden/lib/http.js:324`<br>`packages/dsh-horon/index.js:1137`<br>`packages/dsh-leftpanel/index.js:57`<br>`packages/dsh-plugin-updater/lib/http.js:56` |
+| `credentials` | `packages/dsh-horon/index.js:1204` |
+| `locale` | `packages/dsh-archify-projects/src/client/entry.tsx:20`<br>`packages/dsh-cockpit/client.js:230`<br>`packages/dsh-credentials-vaultwarden/client/client.js:1734`<br>`packages/dsh-design-system/src/client.js:265`<br>`packages/dsh-horon/client.js:3109`<br>`packages/dsh-leftpanel/client/client.js:365`<br>`packages/dsh-plugin-updater/client/client.js:672` |
+| `pluginManager` | `packages/dsh-plugin-updater/index.js:41` |
+| `remote` | `packages/dsh-plugin-updater/client/client.js:672` |
+| `remote.pluginManager` | `packages/dsh-plugin-updater/client/client.js:721` |
+| `skills` | `packages/dsh-design-system/index.js:67`<br>`packages/dsh-horon/index.js:1008` |
+| `slots` | `packages/dsh-archify-projects/src/client/entry.tsx:20`<br>`packages/dsh-cockpit/client.js:230`<br>`packages/dsh-context-domains/client.js:1786`<br>`packages/dsh-credentials-vaultwarden/client/client.js:1734`<br>`packages/dsh-design-system/src/client.js:265`<br>`packages/dsh-horon/client.js:3109`<br>`packages/dsh-leftpanel/client/client.js:365`<br>`packages/dsh-plugin-updater/client/client.js:672` |
+| `systemPrompt` | `packages/dsh-horon/harness.js:595` |
+| `theme` | `packages/dsh-design-system/src/client.js:273` |
+| `tools` | `packages/dsh-horon/harness.js:594`<br>`packages/dsh-plugin-updater/index.js:63` |
+| `webServer` | `packages/dsh-archify-projects/src/host/index.ts:62`<br>`packages/dsh-context-domains/index.js:15`<br>`packages/dsh-horon/index.js:1137` |
+
+## event（`ctx.on('…')`）
+
+共 8 个名字、12 处：
+
+| 名字 | 出现位置 |
+| --- | --- |
+| `agent/created` | `packages/dsh-context-domains/lib/projects.js:32`<br>`packages/dsh-context-domains/lib/runtime.js:23`<br>`packages/dsh-horon/harness.js:441` |
+| `agent/disposed` | `packages/dsh-context-domains/lib/projects.js:33`<br>`packages/dsh-context-domains/lib/runtime.js:27`<br>`packages/dsh-horon/harness.js:461` |
+| `agent/pre-step` | `packages/dsh-horon/harness.js:467` |
+| `agent/turn-stopping` | `packages/dsh-horon/harness.js:550` |
+| `connection/reset` | `packages/dsh-plugin-updater/client/client.js:698` |
+| `session/event` | `packages/dsh-horon/harness.js:448` |
+| `tools/post-execute` | `packages/dsh-horon/harness.js:526` |
+| `tools/pre-execute` | `packages/dsh-horon/harness.js:499` |
+
+## slot（`ctx.slots.inject|register|subscribe|entriesOfSlot('…')`）
+
+共 7 个名字、36 处：
+
+| 名字 | 出现位置 |
+| --- | --- |
+| `cockpit.page` | `packages/dsh-archify-projects/src/client/entry.tsx:50`<br>`packages/dsh-archify-projects/src/client/entry.tsx:53`<br>`packages/dsh-cockpit/client.js:111`（via `PAGE_SLOT`）<br>`packages/dsh-cockpit/client.js:264`（via `PAGE_SLOT`）<br>`packages/dsh-context-domains/client.js:1813`<br>`packages/dsh-context-domains/client.js:1816`<br>`packages/dsh-context-domains/client.js:1825`<br>`packages/dsh-context-domains/client.js:1828`<br>`packages/dsh-credentials-vaultwarden/client/client.js:1747`<br>`packages/dsh-credentials-vaultwarden/client/client.js:1750`<br>`packages/dsh-design-system/src/client.js:303`<br>`packages/dsh-design-system/src/client.js:305`<br>`packages/dsh-horon/client.js:3114`<br>`packages/dsh-horon/client.js:3117`<br>`packages/dsh-horon/client.js:3128`<br>`packages/dsh-horon/client.js:3131`<br>`packages/dsh-horon/client.js:3142`<br>`packages/dsh-horon/client.js:3145`<br>`packages/dsh-horon/client.js:3156`<br>`packages/dsh-horon/client.js:3159`<br>`packages/dsh-plugin-updater/client/client.js:731`<br>`packages/dsh-plugin-updater/client/client.js:734` |
+| `conversation.hero.options` | `packages/dsh-context-domains/client.js:1790`<br>`packages/dsh-context-domains/client.js:1793` |
+| `conversation.session.header.utilities` | `packages/dsh-context-domains/client.js:1801`<br>`packages/dsh-context-domains/client.js:1804` |
+| `main` | `packages/dsh-cockpit/client.js:251`<br>`packages/dsh-cockpit/client.js:254` |
+| `settings.general.item` | `packages/dsh-design-system/src/client.js:296`<br>`packages/dsh-design-system/src/client.js:298` |
+| `settings.section` | `packages/dsh-leftpanel/client/client.js:1559`<br>`packages/dsh-leftpanel/client/client.js:1560` |
+| `sidebar.panellist` | `packages/dsh-cockpit/client.js:244`<br>`packages/dsh-cockpit/client.js:246`<br>`packages/dsh-leftpanel/client/client.js:1294`（via `SLOT`）<br>`packages/dsh-leftpanel/client/client.js:1569`（via `SLOT`） |
+
+## page（注册到 `cockpit.page` 的 key）
+
+共 10 个名字、10 处：
+
+| 名字 | 出现位置 |
+| --- | --- |
+| `archify-projects` | `packages/dsh-archify-projects/src/client/entry.tsx:54`（via `PANEL_ID`） |
+| `context-domains` | `packages/dsh-context-domains/client.js:1817` |
+| `context-domains-presets` | `packages/dsh-context-domains/client.js:1829` |
+| `credentials-vaultwarden` | `packages/dsh-credentials-vaultwarden/client/client.js:1751`（via `PANEL_ID`） |
+| `design-system` | `packages/dsh-design-system/src/client.js:305` |
+| `dsh-horon` | `packages/dsh-horon/client.js:3118`（via `PANEL_ID`） |
+| `horon-graph` | `packages/dsh-horon/client.js:3132` |
+| `horon-maintenance` | `packages/dsh-horon/client.js:3160` |
+| `horon-settings` | `packages/dsh-horon/client.js:3146` |
+| `plugin-updater` | `packages/dsh-plugin-updater/client/client.js:735` |
+
+## DSH 包版本钉（`libs/dsh-api/package.json` 的 `devDependencies`）
+
+| 包 | 版本 |
+| --- | --- |
+| `@deepseek-ai/cordis` | `4.2.0` |
+| `@deepseek-ai/dsh-api-remotes` | `0.3.0-rc.1` |
+| `@deepseek-ai/dsh-client-locale` | `0.3.0-rc.1` |
+| `@deepseek-ai/dsh-client-store` | `0.3.0-rc.1` |
+| `@deepseek-ai/dsh-client-ui-dockkit` | `0.3.0-rc.1` |
+| `@deepseek-ai/dsh-client-ui-layout` | `0.3.0-rc.1` |
+| `@deepseek-ai/dsh-client-ui-plugin-manager` | `0.3.0-rc.1` |
+| `@deepseek-ai/dsh-client-ui-primitives` | `0.3.0-rc.1` |
+| `@deepseek-ai/dsh-client-ui-settings` | `0.3.0-rc.1` |
+| `@deepseek-ai/dsh-client-ui-sidebar` | `0.3.0-rc.1` |
+| `@deepseek-ai/dsh-client-ui-slots` | `0.3.0-rc.1` |
+| `@deepseek-ai/dsh-client-ui-theme` | `0.3.0-rc.1` |
+| `@deepseek-ai/dsh-credentials` | `0.3.0-rc.1` |
+| `@deepseek-ai/dsh-home-paths` | `0.3.0-rc.1` |
+| `@deepseek-ai/dsh-launch-environment` | `0.3.0-rc.1` |
+| `@deepseek-ai/dsh-tools` | `0.3.0-rc.1` |
+| `@deepseek-ai/schemastery` | `3.20.0` |
+
+`@deepseek-ai/dsh-invariants` 未钉：registry 上没有 `0.3.0-rc.1`（最高 `0.2.0-rc.2`），DSH 0.3.0-rc.1 的依赖闭包里也没有它；证据见 `docs/plan/worklog/k3/BLOCKED.md`。

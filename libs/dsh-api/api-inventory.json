@@ -1,0 +1,660 @@
+{
+  "schemaVersion": 1,
+  "generator": "libs/dsh-api/scripts/inventory.mjs",
+  "roots": [
+    "packages",
+    "modules",
+    "libs"
+  ],
+  "skippedRoots": [],
+  "excluded": [
+    "packages/dsh-mobile-plugin",
+    "packages/dsh-archify-projects/lib",
+    "packages/dsh-design-system/client",
+    "**/.git",
+    "**/.nx",
+    "**/__tests__",
+    "**/coverage",
+    "**/design",
+    "**/dist",
+    "**/docs",
+    "**/locale",
+    "**/node_modules",
+    "**/scripts",
+    "**/skills",
+    "**/test",
+    "**/tests",
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/*.d.ts"
+  ],
+  "total": 102,
+  "counts": {
+    "service": 11,
+    "inject": 33,
+    "event": 12,
+    "slot": 36,
+    "page": 10
+  },
+  "entries": [
+    {
+      "kind": "service",
+      "name": "agentPresets",
+      "file": "packages/dsh-context-domains/lib/catalog.js",
+      "line": 57
+    },
+    {
+      "kind": "service",
+      "name": "agents",
+      "file": "packages/dsh-context-domains/lib/preset-hide.js",
+      "line": 204
+    },
+    {
+      "kind": "service",
+      "name": "agents",
+      "file": "packages/dsh-context-domains/lib/projects.js",
+      "line": 35
+    },
+    {
+      "kind": "service",
+      "name": "configEditor",
+      "file": "packages/dsh-horon/index.js",
+      "line": 259
+    },
+    {
+      "kind": "service",
+      "name": "credentials",
+      "file": "packages/dsh-horon/index.js",
+      "line": 1210
+    },
+    {
+      "kind": "service",
+      "name": "llm",
+      "file": "packages/dsh-context-domains/lib/compaction.js",
+      "line": 64
+    },
+    {
+      "kind": "service",
+      "name": "pluginManager",
+      "file": "packages/dsh-context-domains/lib/plugins.js",
+      "line": 57
+    },
+    {
+      "kind": "service",
+      "name": "pluginManager",
+      "file": "packages/dsh-context-domains/lib/plugins.js",
+      "line": 71
+    },
+    {
+      "kind": "service",
+      "name": "skills",
+      "file": "packages/dsh-context-domains/lib/catalog.js",
+      "line": 12
+    },
+    {
+      "kind": "service",
+      "name": "skills",
+      "file": "packages/dsh-context-domains/lib/http.js",
+      "line": 481
+    },
+    {
+      "kind": "service",
+      "name": "skills",
+      "file": "packages/dsh-context-domains/lib/preset-hide.js",
+      "line": 134
+    },
+    {
+      "kind": "inject",
+      "name": "connection",
+      "file": "packages/dsh-context-domains/index.js",
+      "line": 15
+    },
+    {
+      "kind": "inject",
+      "name": "connection",
+      "file": "packages/dsh-credentials-vaultwarden/lib/http.js",
+      "line": 324
+    },
+    {
+      "kind": "inject",
+      "name": "connection",
+      "file": "packages/dsh-horon/index.js",
+      "line": 1137
+    },
+    {
+      "kind": "inject",
+      "name": "connection",
+      "file": "packages/dsh-leftpanel/index.js",
+      "line": 57
+    },
+    {
+      "kind": "inject",
+      "name": "connection",
+      "file": "packages/dsh-plugin-updater/lib/http.js",
+      "line": 56
+    },
+    {
+      "kind": "inject",
+      "name": "credentials",
+      "file": "packages/dsh-horon/index.js",
+      "line": 1204
+    },
+    {
+      "kind": "inject",
+      "name": "locale",
+      "file": "packages/dsh-archify-projects/src/client/entry.tsx",
+      "line": 20
+    },
+    {
+      "kind": "inject",
+      "name": "locale",
+      "file": "packages/dsh-cockpit/client.js",
+      "line": 230
+    },
+    {
+      "kind": "inject",
+      "name": "locale",
+      "file": "packages/dsh-credentials-vaultwarden/client/client.js",
+      "line": 1734
+    },
+    {
+      "kind": "inject",
+      "name": "locale",
+      "file": "packages/dsh-design-system/src/client.js",
+      "line": 265
+    },
+    {
+      "kind": "inject",
+      "name": "locale",
+      "file": "packages/dsh-horon/client.js",
+      "line": 3109
+    },
+    {
+      "kind": "inject",
+      "name": "locale",
+      "file": "packages/dsh-leftpanel/client/client.js",
+      "line": 365
+    },
+    {
+      "kind": "inject",
+      "name": "locale",
+      "file": "packages/dsh-plugin-updater/client/client.js",
+      "line": 672
+    },
+    {
+      "kind": "inject",
+      "name": "pluginManager",
+      "file": "packages/dsh-plugin-updater/index.js",
+      "line": 41
+    },
+    {
+      "kind": "inject",
+      "name": "remote",
+      "file": "packages/dsh-plugin-updater/client/client.js",
+      "line": 672
+    },
+    {
+      "kind": "inject",
+      "name": "remote.pluginManager",
+      "file": "packages/dsh-plugin-updater/client/client.js",
+      "line": 721
+    },
+    {
+      "kind": "inject",
+      "name": "skills",
+      "file": "packages/dsh-design-system/index.js",
+      "line": 67
+    },
+    {
+      "kind": "inject",
+      "name": "skills",
+      "file": "packages/dsh-horon/index.js",
+      "line": 1008
+    },
+    {
+      "kind": "inject",
+      "name": "slots",
+      "file": "packages/dsh-archify-projects/src/client/entry.tsx",
+      "line": 20
+    },
+    {
+      "kind": "inject",
+      "name": "slots",
+      "file": "packages/dsh-cockpit/client.js",
+      "line": 230
+    },
+    {
+      "kind": "inject",
+      "name": "slots",
+      "file": "packages/dsh-context-domains/client.js",
+      "line": 1786
+    },
+    {
+      "kind": "inject",
+      "name": "slots",
+      "file": "packages/dsh-credentials-vaultwarden/client/client.js",
+      "line": 1734
+    },
+    {
+      "kind": "inject",
+      "name": "slots",
+      "file": "packages/dsh-design-system/src/client.js",
+      "line": 265
+    },
+    {
+      "kind": "inject",
+      "name": "slots",
+      "file": "packages/dsh-horon/client.js",
+      "line": 3109
+    },
+    {
+      "kind": "inject",
+      "name": "slots",
+      "file": "packages/dsh-leftpanel/client/client.js",
+      "line": 365
+    },
+    {
+      "kind": "inject",
+      "name": "slots",
+      "file": "packages/dsh-plugin-updater/client/client.js",
+      "line": 672
+    },
+    {
+      "kind": "inject",
+      "name": "systemPrompt",
+      "file": "packages/dsh-horon/harness.js",
+      "line": 595
+    },
+    {
+      "kind": "inject",
+      "name": "theme",
+      "file": "packages/dsh-design-system/src/client.js",
+      "line": 273
+    },
+    {
+      "kind": "inject",
+      "name": "tools",
+      "file": "packages/dsh-horon/harness.js",
+      "line": 594
+    },
+    {
+      "kind": "inject",
+      "name": "tools",
+      "file": "packages/dsh-plugin-updater/index.js",
+      "line": 63
+    },
+    {
+      "kind": "inject",
+      "name": "webServer",
+      "file": "packages/dsh-archify-projects/src/host/index.ts",
+      "line": 62
+    },
+    {
+      "kind": "inject",
+      "name": "webServer",
+      "file": "packages/dsh-context-domains/index.js",
+      "line": 15
+    },
+    {
+      "kind": "inject",
+      "name": "webServer",
+      "file": "packages/dsh-horon/index.js",
+      "line": 1137
+    },
+    {
+      "kind": "event",
+      "name": "agent/created",
+      "file": "packages/dsh-context-domains/lib/projects.js",
+      "line": 32
+    },
+    {
+      "kind": "event",
+      "name": "agent/created",
+      "file": "packages/dsh-context-domains/lib/runtime.js",
+      "line": 23
+    },
+    {
+      "kind": "event",
+      "name": "agent/created",
+      "file": "packages/dsh-horon/harness.js",
+      "line": 441
+    },
+    {
+      "kind": "event",
+      "name": "agent/disposed",
+      "file": "packages/dsh-context-domains/lib/projects.js",
+      "line": 33
+    },
+    {
+      "kind": "event",
+      "name": "agent/disposed",
+      "file": "packages/dsh-context-domains/lib/runtime.js",
+      "line": 27
+    },
+    {
+      "kind": "event",
+      "name": "agent/disposed",
+      "file": "packages/dsh-horon/harness.js",
+      "line": 461
+    },
+    {
+      "kind": "event",
+      "name": "agent/pre-step",
+      "file": "packages/dsh-horon/harness.js",
+      "line": 467
+    },
+    {
+      "kind": "event",
+      "name": "agent/turn-stopping",
+      "file": "packages/dsh-horon/harness.js",
+      "line": 550
+    },
+    {
+      "kind": "event",
+      "name": "connection/reset",
+      "file": "packages/dsh-plugin-updater/client/client.js",
+      "line": 698
+    },
+    {
+      "kind": "event",
+      "name": "session/event",
+      "file": "packages/dsh-horon/harness.js",
+      "line": 448
+    },
+    {
+      "kind": "event",
+      "name": "tools/post-execute",
+      "file": "packages/dsh-horon/harness.js",
+      "line": 526
+    },
+    {
+      "kind": "event",
+      "name": "tools/pre-execute",
+      "file": "packages/dsh-horon/harness.js",
+      "line": 499
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "packages/dsh-archify-projects/src/client/entry.tsx",
+      "line": 50
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "packages/dsh-archify-projects/src/client/entry.tsx",
+      "line": 53
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "packages/dsh-cockpit/client.js",
+      "line": 111,
+      "via": "PAGE_SLOT"
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "packages/dsh-cockpit/client.js",
+      "line": 264,
+      "via": "PAGE_SLOT"
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "packages/dsh-context-domains/client.js",
+      "line": 1813
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "packages/dsh-context-domains/client.js",
+      "line": 1816
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "packages/dsh-context-domains/client.js",
+      "line": 1825
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "packages/dsh-context-domains/client.js",
+      "line": 1828
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "packages/dsh-credentials-vaultwarden/client/client.js",
+      "line": 1747
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "packages/dsh-credentials-vaultwarden/client/client.js",
+      "line": 1750
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "packages/dsh-design-system/src/client.js",
+      "line": 303
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "packages/dsh-design-system/src/client.js",
+      "line": 305
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "packages/dsh-horon/client.js",
+      "line": 3114
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "packages/dsh-horon/client.js",
+      "line": 3117
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "packages/dsh-horon/client.js",
+      "line": 3128
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "packages/dsh-horon/client.js",
+      "line": 3131
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "packages/dsh-horon/client.js",
+      "line": 3142
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "packages/dsh-horon/client.js",
+      "line": 3145
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "packages/dsh-horon/client.js",
+      "line": 3156
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "packages/dsh-horon/client.js",
+      "line": 3159
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "packages/dsh-plugin-updater/client/client.js",
+      "line": 731
+    },
+    {
+      "kind": "slot",
+      "name": "cockpit.page",
+      "file": "packages/dsh-plugin-updater/client/client.js",
+      "line": 734
+    },
+    {
+      "kind": "slot",
+      "name": "conversation.hero.options",
+      "file": "packages/dsh-context-domains/client.js",
+      "line": 1790
+    },
+    {
+      "kind": "slot",
+      "name": "conversation.hero.options",
+      "file": "packages/dsh-context-domains/client.js",
+      "line": 1793
+    },
+    {
+      "kind": "slot",
+      "name": "conversation.session.header.utilities",
+      "file": "packages/dsh-context-domains/client.js",
+      "line": 1801
+    },
+    {
+      "kind": "slot",
+      "name": "conversation.session.header.utilities",
+      "file": "packages/dsh-context-domains/client.js",
+      "line": 1804
+    },
+    {
+      "kind": "slot",
+      "name": "main",
+      "file": "packages/dsh-cockpit/client.js",
+      "line": 251
+    },
+    {
+      "kind": "slot",
+      "name": "main",
+      "file": "packages/dsh-cockpit/client.js",
+      "line": 254
+    },
+    {
+      "kind": "slot",
+      "name": "settings.general.item",
+      "file": "packages/dsh-design-system/src/client.js",
+      "line": 296
+    },
+    {
+      "kind": "slot",
+      "name": "settings.general.item",
+      "file": "packages/dsh-design-system/src/client.js",
+      "line": 298
+    },
+    {
+      "kind": "slot",
+      "name": "settings.section",
+      "file": "packages/dsh-leftpanel/client/client.js",
+      "line": 1559
+    },
+    {
+      "kind": "slot",
+      "name": "settings.section",
+      "file": "packages/dsh-leftpanel/client/client.js",
+      "line": 1560
+    },
+    {
+      "kind": "slot",
+      "name": "sidebar.panellist",
+      "file": "packages/dsh-cockpit/client.js",
+      "line": 244
+    },
+    {
+      "kind": "slot",
+      "name": "sidebar.panellist",
+      "file": "packages/dsh-cockpit/client.js",
+      "line": 246
+    },
+    {
+      "kind": "slot",
+      "name": "sidebar.panellist",
+      "file": "packages/dsh-leftpanel/client/client.js",
+      "line": 1294,
+      "via": "SLOT"
+    },
+    {
+      "kind": "slot",
+      "name": "sidebar.panellist",
+      "file": "packages/dsh-leftpanel/client/client.js",
+      "line": 1569,
+      "via": "SLOT"
+    },
+    {
+      "kind": "page",
+      "name": "archify-projects",
+      "file": "packages/dsh-archify-projects/src/client/entry.tsx",
+      "line": 54,
+      "via": "PANEL_ID"
+    },
+    {
+      "kind": "page",
+      "name": "context-domains",
+      "file": "packages/dsh-context-domains/client.js",
+      "line": 1817
+    },
+    {
+      "kind": "page",
+      "name": "context-domains-presets",
+      "file": "packages/dsh-context-domains/client.js",
+      "line": 1829
+    },
+    {
+      "kind": "page",
+      "name": "credentials-vaultwarden",
+      "file": "packages/dsh-credentials-vaultwarden/client/client.js",
+      "line": 1751,
+      "via": "PANEL_ID"
+    },
+    {
+      "kind": "page",
+      "name": "design-system",
+      "file": "packages/dsh-design-system/src/client.js",
+      "line": 305
+    },
+    {
+      "kind": "page",
+      "name": "dsh-horon",
+      "file": "packages/dsh-horon/client.js",
+      "line": 3118,
+      "via": "PANEL_ID"
+    },
+    {
+      "kind": "page",
+      "name": "horon-graph",
+      "file": "packages/dsh-horon/client.js",
+      "line": 3132
+    },
+    {
+      "kind": "page",
+      "name": "horon-maintenance",
+      "file": "packages/dsh-horon/client.js",
+      "line": 3160
+    },
+    {
+      "kind": "page",
+      "name": "horon-settings",
+      "file": "packages/dsh-horon/client.js",
+      "line": 3146
+    },
+    {
+      "kind": "page",
+      "name": "plugin-updater",
+      "file": "packages/dsh-plugin-updater/client/client.js",
+      "line": 735
+    }
+  ]
+}
