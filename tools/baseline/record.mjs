@@ -40,6 +40,7 @@ const PACKAGES = [
 // horon 0→360、updater 14→34、vaultwarden 110、archify 217，总计 902。
 // 2026-12-23 16:30 再把 kernel（94，K4+K5）与 dsh-harness（15，K6）纳入：总计 1011。
 // K4 返修补 3 条 http-auth 断言：kernel 97，总计 1014。
+// K5 返修补 7 条（租约清表/关闭闸/匿名裁剪/写盘失败/AST 门禁）：kernel 104，总计 1021。
 const EXPECTED = {
   'dsh-cockpit': 15,
   'dsh-leftpanel': 69,
@@ -49,10 +50,10 @@ const EXPECTED = {
   'dsh-plugin-updater': 34,
   'dsh-credentials-vaultwarden': 110,
   'dsh-archify-projects': 217,
-  kernel: 97,
+  kernel: 104,
   'dsh-harness': 15,
 }
-const EXPECTED_TOTALS = { tests: 1014, passed: 1014, failed: 0, skipped: 0 }
+const EXPECTED_TOTALS = { tests: 1021, passed: 1021, failed: 0, skipped: 0 }
 
 const RESET_COMMAND = 'pnpm -s nx reset'
 const VERIFY_COMMAND = `pnpm -s nx run-many -t verify -p ${PACKAGES.join(',')} --outputStyle=static`
