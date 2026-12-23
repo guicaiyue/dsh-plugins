@@ -49,6 +49,7 @@ export function validateManifest(manifest) {
   const groups = [
     ['immutable', true],
     ['mutable', false],
+    ['m4Relocate', false],
   ]
   const ids = new Set()
   for (const [group, immutable] of groups) {

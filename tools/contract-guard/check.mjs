@@ -129,11 +129,22 @@ for (const entry of manifest.mutable) {
   )
 }
 
+console.log('')
+for (const entry of manifest.m4Relocate) {
+  const regex = new RegExp(entry.match)
+  const declared = checkDeclaredSource(entry, regex)
+  const state = declared.ok ? '来源已核对' : `仅记录/来源未命中: ${declared.reason}`
+  console.log(
+    `M4-RELOCATE ${entry.id}  [${entry.kind}]  ${entry.value}  @ ${entry.source.file}:${entry.source.line}  (${state})`,
+  )
+}
+
 const totalImmutable = manifest.immutable.length
 const totalMutable = manifest.mutable.length
+const totalM4Relocate = manifest.m4Relocate.length
 console.log('')
 console.log(
-  `contract-guard: 不可变 ${totalImmutable} 条（失败 ${failures.length} 条），允许变更 ${totalMutable} 条（不参与失败判定）。`,
+  `contract-guard: 不可变 ${totalImmutable} 条（失败 ${failures.length} 条），允许变更 ${totalMutable} 条，随 M4 搬走 ${totalM4Relocate} 条（后两组不参与失败判定）。`,
 )
 
 if (failures.length > 0) {

@@ -13,7 +13,8 @@ const manifest = loadManifest()
 function render() {
   const immutable = manifest.immutable
   const mutable = manifest.mutable
-  const total = immutable.length + mutable.length
+  const m4Relocate = manifest.m4Relocate
+  const total = immutable.length + mutable.length + m4Relocate.length
   const lines = []
 
   lines.push('# 对外标识契约清单')
@@ -24,6 +25,7 @@ function render() {
   lines.push('')
   lines.push(`- 不可变标识：**${immutable.length}** 条`)
   lines.push(`- 允许变更标识：**${mutable.length}** 条`)
+  lines.push(`- 随 M4 搬走（仅记录）：**${m4Relocate.length}** 条`)
   lines.push(`- 合计：**${total}** 条`)
   lines.push('')
   lines.push('## 不可变标识')
@@ -54,9 +56,23 @@ function render() {
     )
   })
   lines.push('')
+  lines.push('## 随 M4 搬走（仅记录）')
+  lines.push('')
+  lines.push('这些是移动端标识，随 M4 搬走；`check.mjs` 只报告来源位置，扫描不到也不参与失败判定。')
+  lines.push('')
+  lines.push('| # | 标识 | 种类 | 来源 | 为什么随 M4 搬走 | 验证方式 |')
+  lines.push('| --- | --- | --- | --- | --- | --- |')
+  m4Relocate.forEach((entry, index) => {
+    const source = `${entry.source.file}:${entry.source.line}`
+    lines.push(
+      `| ${index + 1} | \`${escapeCell(entry.value)}\` | ${escapeCell(entry.kind)} | \`${source}\` | ${escapeCell(entry.why)} | ${escapeCell(entry.verification)} |`,
+    )
+  })
+  lines.push('')
   lines.push('## 维护规则')
   lines.push('')
   lines.push('- 不可变标识只有在确认用户数据/页面书签/skill 名/工具名可以断开并写明迁移方式时才能移除。')
+  lines.push('- 随 M4 搬走的条目只作记录；M4 搬完后按结果转为不可变或更新来源，不要在本轮当成不可变拦截。')
   lines.push('- 源码搬移或行号变化后，更新 `identifiers.json` 的 `source.file` / `source.line`，再运行 `node tools/contract-guard/report.mjs` 重新生成本文件。')
   lines.push('- 新增对外标识时先加到 `identifiers.json`，再重新生成报告；不要直接手改本文件。')
   lines.push('')
@@ -66,7 +82,8 @@ function render() {
 const content = render()
 const immutableCount = manifest.immutable.length
 const mutableCount = manifest.mutable.length
-const total = immutableCount + mutableCount
+const m4RelocateCount = manifest.m4Relocate.length
+const total = immutableCount + mutableCount + m4RelocateCount
 const reportRel = path.relative(ROOT, REPORT_PATH).split(path.sep).join('/')
 
 if (args.has('--stdout')) {
@@ -84,10 +101,14 @@ if (args.has('--check')) {
     console.error(`report.mjs: ${reportRel} 与 identifiers.json 不一致，请重新运行 node tools/contract-guard/report.mjs`)
     process.exit(1)
   }
-  console.log(`report.mjs: ${reportRel} 已同步（不可变 ${immutableCount} + 允许变更 ${mutableCount} = ${total} 条）`)
+  console.log(
+    `report.mjs: ${reportRel} 已同步（不可变 ${immutableCount} + 允许变更 ${mutableCount} + 随 M4 搬走 ${m4RelocateCount} = ${total} 条）`,
+  )
   process.exit(0)
 }
 
 fs.mkdirSync(path.dirname(REPORT_PATH), { recursive: true })
 fs.writeFileSync(REPORT_PATH, content)
-console.log(`report.mjs: wrote ${reportRel}（不可变 ${immutableCount} + 允许变更 ${mutableCount} = ${total} 条）`)
+console.log(
+  `report.mjs: wrote ${reportRel}（不可变 ${immutableCount} + 允许变更 ${mutableCount} + 随 M4 搬走 ${m4RelocateCount} = ${total} 条）`,
+)

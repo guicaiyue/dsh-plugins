@@ -8,6 +8,8 @@ K10 工作包。把「合包后不能变的对外标识」做成可自动检查�
 - 验证目标：`pnpm -s nx run contract-guard:verify`
 - 依赖：只用 Node 内置模块（`node:fs` / `node:path` / `node:url`），不在 pnpm workspace 里，不安装第三方依赖。
 
+当前清单规模：**不可变 41 条**（31 条非页面 + 10 个驾驶舱页面 key）、**允许变更 14 条**、**随 M4 搬走 8 条（仅记录）**，共 **63 条**。
+
 ## 命令
 
 ```bash
@@ -43,13 +45,14 @@ pnpm -s nx run contract-guard:verify
       "value": "/api/left-panel/state",
       "kind": "http-route",
       "source": { "file": "packages/dsh-leftpanel/index.js", "line": 36 },
-      "match": "(?<![A-Za-z0-9_-])/api/left-panel/state(?![A-Za-z0-9_-])",
+      "match": "['\"]/api/left-panel/state['\"]",
       "immutable": true,
       "why": "为什么不能变",
       "verification": "怎么验证"
     }
   ],
-  "mutable": []
+  "mutable": [],
+  "m4Relocate": []
 }
 ```
 
@@ -61,14 +64,16 @@ pnpm -s nx run contract-guard:verify
 | `value` | 对外标识的值（人读的规范写法，例如 `$DSH_HOME/left-panel.json`） |
 | `kind` | 种类：`http-route` / `data-path` / `localstorage-key` / `cockpit-page-key` / `sidebar-panel-id` / `skill-name` / `tool-name` / `agent-preset-id` 等 |
 | `source` | 定义该标识的源码位置，`file` 相对仓库根，`line` 从 1 开始 |
-| `match` | JS 正则（逐行匹配，不带 flags）；声明行必须匹配，且全仓源码扫描至少命中一处 |
-| `immutable` | 与所在组一致；`immutable` 组为 `true`，`mutable` 组为 `false` |
+| `match` | JS 正则（逐行匹配，不带 flags）；声明行必须匹配，且全仓源码扫描至少命中一处。路由/前缀用完整带引号字面量，数据路径钉住完整路径构造（基址 + 各段） |
+| `immutable` | 与所在组一致；`immutable` 组为 `true`，`mutable` 与 `m4Relocate` 组为 `false` |
 | `why` | 为什么不可变 / 为什么允许变 |
 | `verification` | 验证方式（静态检查 + 运行时/测试证据） |
 
 `immutable` 组里的条目缺一不可：声明源码行不匹配，或全仓源码扫描 0 处命中，都会让 `check.mjs` 以非 0 退出，并在 stderr 打印 `MISSING <id> (<value>) @ file:line`。
 
 `mutable` 组单独列出，`check.mjs` 只报告来源位置，**不参与失败判定**。
+
+`m4Relocate` 组是随 M4 搬走的移动端标识（`/api/mobile/v1`、`/api/relay`、`relay.json`、`remote-computers.json`、`dsh-mobile-plugin.feedback.deviceId`、移动端 skill 名、preset `standard`），本轮只作记录，`check.mjs` 扫描不到也不失败。
 
 ## 扫描范围
 
