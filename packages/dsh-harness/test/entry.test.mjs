@@ -540,7 +540,11 @@ test('双来源：模块页与旧插件槽页同时进标签栏（按 order 排�
   const shellPageKeys = pagesOf('shell').map((page) => page.key)
   for (const key of shellPageKeys) assert.ok(!offPages.includes(key), `关 shell 行后模块页 ${key} 消失`)
   assert.ok(offPages.includes(legacy.key), '旧插件页面不受模块行影响')
-  assert.ok(offPages.includes('harness-memory'), '其它模块页面照常')
+  // K6 占位页 `harness-memory` 已被四个 Horon 页面替换（ME2）：这里改为按生成表逐个断言
+  // 「所有非 shell 模块页面都还在」（不写死任何一页的 key）。
+  const otherModulePages = ALL_PAGES.filter((page) => page.moduleId !== 'shell').map((page) => page.key)
+  assert.ok(otherModulePages.length >= 2, '至少还有两个非 shell 模块页面')
+  for (const key of otherModulePages) assert.ok(offPages.includes(key), `其它模块页面 ${key} 照常`)
 })
 
 test('双来源：同 key 冲突时插槽/旧插件优先；入口跳过该模块页并 warn，其余页面照常登记', async () => {
@@ -559,7 +563,9 @@ test('双来源：同 key 冲突时插槽/旧插件优先；入口跳过该模�
 
   // 入口没有因为一个同 key 冲突中断登记：其它模块页面照常登记；这个 key 的模块页被跳过并 warn
   const keys = run.pageEntries().map((entry) => entry.options.key)
-  assert.ok(keys.includes('harness-memory'), '其它页面照常登记')
+  const other = ALL_PAGES.find((page) => page.moduleId !== 'shell' && page.key !== shellPage.key)
+  assert.ok(other, '至少还有一个别的模块页面用来验证继续登记')
+  assert.ok(keys.includes(other.key), `其它页面 ${other.key} 照常登记`)
   assert.equal(
     keys.filter((key) => key === shellPage.key).length,
     1,
@@ -625,10 +631,27 @@ test('页面标签走 locale（驾驶舱合并页面时本地化）：en 下是 
     'en 下标签不写死中文（驾驶舱合并时走 locale / 内核文案表）',
   )
   assert.ok(en.dictionaries.has('dsh-harness:pages'), '页面标题字典注册进 DSH locale 的独立命名空间')
+  // K6 占位页 `harness-memory` 已被四个 Horon 页面替换（ME2），而四个 Horon 页现在都在内核
+  // 文案表里（`page.<key>.title`）：en 下取内核 en 标题；内核表没有的页退回 module.json 的 label。
+  // 期望值按内核表推导，不写死。
+  const { KERNEL_MESSAGES } = await import('@dsh-harness/kernel/browser')
+  const other = ALL_PAGES.find((page) => page.moduleId !== 'shell' && page.key !== shellPage.key)
+  assert.ok(other, '至少还有一个别的模块页面用来验证标签')
+  const otherTitle = KERNEL_MESSAGES[`page.${other.key}.title`]
+  const expectedOtherLabel = otherTitle?.en ?? other.label
   assert.equal(
-    plain(cockpitSnapshot(en).pages.find((page) => page.key === 'harness-memory').label),
-    'Memory',
-    '内核表没有的页退回 module.json 的 label',
+    plain(cockpitSnapshot(en).pages.find((page) => page.key === other.key).label),
+    expectedOtherLabel,
+    '内核文案表有词条的页取 en 标题；没有的退回 module.json 的 label',
+  )
+  // 「内核表没有的页退回清单 label」这条原意用入口同一个 labeler 对一个不在内核表里的
+  // 页面 key 直接验（当前所有真实模块页都在内核文案表里，没有现成的真实缺词条页）。
+  const { createPageLabeler } = await import('../src/client/entry/labels.ts')
+  const labelFor = createPageLabeler(en.ctx)
+  assert.equal(
+    labelFor({ key: 'not-in-kernel-table', label: 'Fallback Label' }),
+    'Fallback Label',
+    '内核表没有的页退回清单 label',
   )
   // 入口登记进插槽的 label thunk 也走同一个 locale 命名空间（`dsh-harness:pages`，由驾驶舱注册）；
   // 命名空间对不上时会退回清单 label，这条断言同时守住两边常量一致。
