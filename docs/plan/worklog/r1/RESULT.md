@@ -1,6 +1,6 @@
 # R1 · RESULT（发版 · 打包与 GitHub Release 通道）
 
-分支 `wp/r1`，基线 `7d4b3e1`（`refactor/harness`）。提交：实现+文档（见 `git log -1` 之前的提交）→ 工作记录提交（HEAD）。
+分支 `wp/r1`，基线 `7d4b3e1`（`refactor/harness`）。提交：`aa0e74b`（实现+文档）→ `8bfd715`（工作记录：PROGRESS/RESULT/BLOCKED + evidence）→ 本行哈希补记（HEAD）。
 一句话：`dsh-harness` 版本 bump 到 `0.1.0`；构建把 memory/archify/shell 的 129 个模块资产拷进
 `lib/modules/<id>/assets/`，`npm pack` 的 tarball 共 181 个文件；宿主资产定位加「安装包内 assets」候选；
 `pnpm -s release:pack` 产出 `dsh-harness-0.1.0.tgz` + 稳定别名 `dsh-harness.tgz`；npm 布局探针 23 PASS；
@@ -204,7 +204,7 @@ grep `npm publish|NPM_TOKEN|market|市场` 只剩说明性文字，**没有 npm 
 
 ## 3. 收尾状态
 
-- 提交：`wp/r1`（实现+文档）→ 工作记录提交（HEAD）；`git status --porcelain | wc -l` = 0。
+- 提交：`aa0e74b`（实现+文档）→ `8bfd715`（工作记录）→ 哈希补记（HEAD）；`git status --porcelain | wc -l` = 0。
 - 端口：`ss -ltnp | grep -E '13233|13234|13235'` 空；`pgrep -af "dsh/lib/bin.js web"` 无 13233/13234/13235 残留；
   隔离目录 `iso-r1` / `iso-r1-k13` / `iso-r1-check` 已删除；`build/release/tarball-evidence` 留档证据。
 - 未 push、未打标签、未发版、未连真 GitHub、未访问 13080/3080、未读写 `~/.dsh` / `~/.horon`、未全局安装，
