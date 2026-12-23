@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-23T16:45:35.344Z",
+  "recordedAt": "2026-12-23T17:00:24.089Z",
   "worktree": "/home/xirizhi/work/worktrees/dsh-plugins/lead",
   "node": "v26.13.1",
   "commands": {
@@ -75,8 +75,8 @@
     },
     {
       "name": "mod-context-domains",
-      "tests": 94,
-      "passed": 94,
+      "tests": 134,
+      "passed": 134,
       "failed": 0,
       "skipped": 0
     },
@@ -103,14 +103,14 @@
     }
   ],
   "totals": {
-    "tests": 1776,
-    "passed": 1776,
+    "tests": 1816,
+    "passed": 1816,
     "failed": 0,
     "skipped": 0
   },
   "expectedBaseline": {
-    "tests": 1776,
-    "passed": 1776,
+    "tests": 1816,
+    "passed": 1816,
     "failed": 0,
     "skipped": 0
   },
@@ -124,7 +124,7 @@
     "dsh-harness": 30,
     "ui": 13,
     "mod-shell": 84,
-    "mod-context-domains": 94,
+    "mod-context-domains": 134,
     "mod-archify": 238,
     "mod-distribution": 49,
     "mod-memory": 360

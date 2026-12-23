@@ -78,11 +78,8 @@ export const PROFILE = 'web'
  */
 export const PACKAGES = [
   'dsh-harness',
-  'dsh-context-domains',
   'dsh-horon',
-  'dsh-plugin-updater',
   'dsh-credentials-vaultwarden',
-  'dsh-archify-projects',
 ]
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -322,14 +319,14 @@ export async function startMockVault(overrides = {}) {
 /**
  * 把假 Vaultwarden 的配置写进隔离 profile 的用户层补丁，并关掉**已在模块里重做、但旧包仍装着**的行。
  *
- * 为什么关这些行（`harness-archify` / `harness-context` / `harness-distribution` / `harness-memory`）：
- * M2 把分发、环境调控、记忆、架构建模的宿主逐个搬进了 `modules/*`，这些行与旧包注册的是**同一套
- * 路由前缀**（`/dsh-archify-projects`、`/context-domains/api`、`/api/plugin-updater/*`、`/dsh-horon`），
- * 两套同时装会让 DSH webserver 报 `duplicate prefix route` 直接起不来（CT2 的检查在基线提交上复现过）。
- * K13 的 10 页基线仍由**旧包**提供，所以这里用用户层配置（与 SH4 的 `harness-shell: disabled` 同法，
- * 不改代码、不改模块清单）把这些「已搬家但还没删旧包」的行关掉；对应的模块页面/路由由旧包顶上。
- * `harness-shell` 与 `harness-leftpanel` 不关：驾驶舱与左侧面板只有新实现（旧包已删）。
- * CT3/ME4/AR2 等删旧包的那一轮要做的是：删旧包 → 重录基线 → 从这里删掉对应的一条。
+ * 为什么关 memory 行：`modules/memory` 的页面 key 是 `harness-memory`（order 91，占位「Memory」页），
+ * 不属于 K13 冻结的 10 页基线（key/顺序/标签不许变）；MEM2 出真页面、基线重录后再去掉这条。
+ *
+ * 装配口径（M2 起）：页面分为**模块页面**（`dsh-harness` 的注册表驱动，archify / context-domains /
+ * context-domains-presets / plugin-updater / design-system）与**旧插件槽页面**（horon 四页、credentials
+ * 一页，等 ME2/CR2 迁完就没了）。所以现役装配只装 `dsh-harness` + `dsh-horon` +
+ * `dsh-credentials-vaultwarden`：搬进模块的那三个旧包（archify/context-domains/plugin-updater）**不再装**，
+ * 否则同前缀路由会让 DSH webserver 报 `duplicate prefix route` 直接起不来（CT2 检查在基线提交上复现过）。
  */
 export async function writeProfileConfig(profileDir, mock) {
   const patch = [
@@ -342,14 +339,8 @@ export async function writeProfileConfig(profileDir, mock) {
     `    account: ${mock.account}`,
     `    password: ${mock.password}`,
     '',
-    '# 四个模块行已搬家但旧包仍在（同前缀路由会 duplicate prefix route，见函数头注释）。',
+    '# memory 模块的页面（`harness-memory`）不在 K13 的 10 页基线里，关掉这一行（见函数头注释）。',
     '- id: harness-memory',
-    '  disabled: true',
-    '- id: harness-archify',
-    '  disabled: true',
-    '- id: harness-context',
-    '  disabled: true',
-    '- id: harness-distribution',
     '  disabled: true',
     '',
   ].join('\n')

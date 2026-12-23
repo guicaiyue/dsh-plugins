@@ -67,12 +67,12 @@ const EXPECTED = {
   'dsh-harness': 30,
   ui: 13,
   'mod-shell': 84,
-  'mod-context-domains': 94,
+  'mod-context-domains': 134,
   'mod-archify': 238,
   'mod-distribution': 49,
   'mod-memory': 360,
 }
-const EXPECTED_TOTALS = { tests: 1776, passed: 1776, failed: 0, skipped: 0 }
+const EXPECTED_TOTALS = { tests: 1816, passed: 1816, failed: 0, skipped: 0 }
 
 const RESET_COMMAND = 'pnpm -s nx reset'
 const VERIFY_COMMAND = `pnpm -s nx run-many -t verify -p ${PACKAGES.join(',')} --outputStyle=static`
