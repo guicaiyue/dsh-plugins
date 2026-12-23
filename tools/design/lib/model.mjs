@@ -181,7 +181,7 @@ function buildComponents(spec, kitClasses) {
 /**
  * Build the model from a design-system package directory.
  *
- * @param {string} designSystemDir e.g. `packages/dsh-design-system`
+ * @param {string} designSystemDir e.g. `libs/ui`
  * @returns {import('./contracts.mjs').Model}
  */
 export function buildModel(designSystemDir) {
@@ -227,7 +227,7 @@ if (invokedDirectly) {
     process.argv[2] ??
       path.resolve(
         path.dirname(fileURLToPath(import.meta.url)),
-        '../../../packages/dsh-design-system',
+        '../../../libs/ui',
       ),
   )
   const { outPath, model } = writeModel(root, process.argv[3])

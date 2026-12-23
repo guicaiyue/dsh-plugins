@@ -5,8 +5,8 @@
 `LIB_FRONTEND_GLOBS`、`MODULE_FRONTEND_GLOBS`、`LIB_PROJECTS`、`CLI`），
 本文只解释"规则在查什么、怎么修、什么时候可信、例外怎么写"。
 
-分层与目录见 `tools/design/README.md`；现行违规量与收敛计划见
-`packages/dsh-design-system/docs/AUDIT.md`。
+分层与目录见 `tools/design/README.md`；现行违规量与收敛口径见 `design/lint-baseline.json`
+与 `tools/design/README.md`。
 
 ## 管线
 
@@ -39,8 +39,8 @@ discover（找项目/文件：packages/*、libs/ui、modules/*/src/client，排�
 
 补充约定：
 
-- 生成物与已打包产物不扫也不修（`packages/dsh-design-system/client/client.js`、`lib/**`、`dist/**`、`panel/index.html`）；`dsh-leftpanel` / `dsh-plugin-updater` / `dsh-credentials-vaultwarden` 的 `client/client.js` 是手写源，参与检查与修复；
-  `dsh-design-system` 自身整包排除（它含 kit 的合法字面量）。
+- 生成物与已打包产物不扫也不修（`lib/**`、`dist/**`、`generated/**`、`panel/index.html`）；`dsh-plugin-updater` / `dsh-credentials-vaultwarden` 的 `client/client.js` 是手写源，参与检查与修复；
+  旧 `dsh-design-system` 包在 SH5 已删除，`EXCLUDED_PROJECTS` 现在是空表；设计数据与 kit 在 `libs/ui`（`libs/ui/src/**` 照常检查，`design/**` 与 `spec/**` 不扫）。
 - 只判"样式声明与行内样式"，不判 JS 逻辑里传给别处的颜色常量；要把那种也管住，先把它抽成 CSS 自定义属性。
 - 一条 finding 里 `edit`（绝对偏移 + 替换文本）只在能精确定位到一处声明时才有。
 
@@ -107,12 +107,12 @@ discover（找项目/文件：packages/*、libs/ui、modules/*/src/client，排�
 - `baseline --check` 是 CI 的“基线新鲜度”门：**新增**或**下降未收紧**都退 1；它只读，不写。
 - `--force` 只用于确实要放宽基线的 PR，必须写清理由并经 CODEOWNER 复核；CI 永不跑 `--update`。
 - `lint --fail` 在"存在未被基线覆盖、也未被有效例外覆盖的违规"时退 1；`--format=agent` 给的是给 agent 读的短清单。
-- 存量违规量、逐包收敛顺序与基线 ratchet 的操作规程见 `packages/dsh-design-system/docs/AUDIT.md`。
+- 存量违规量、逐包收敛顺序与基线 ratchet 的操作规程见 `tools/design/README.md` 与 `design/lint-baseline.json`。
 
 ## 维护
 
 - 加/改规则：改 `lib/rules/` 与 `lib/contracts.mjs` 的 `RULES`，同步更新本文件的表格，
-  并跑 `node --test tools/design/test/*.mjs`；规则集合变了要一起更新 `packages/dsh-design-system/design/ui-spec.json` 的 `rules`。
+  并跑 `node --test tools/design/test/*.mjs`；规则集合变了要一起更新 `libs/ui/design/ui-spec.json` 的 `rules`。
 - 加/改修复：只允许"静态、高置信度、语义不变"的替换；新增可修项时在 `fixtures/` 里放正反例。
 - 颜色修复分级：`exact`（ΔE-ok2 ≤1 JND）可自动；`near`（≤2.5 JND 且 alpha≥0.95、单字面量）可自动；`unsafe`、`color-mix`、`light-dark`、相对色、alpha/渐变只建议。`--changed-lines` 只改 diff 新增/修改行。
 - 视觉意图规则（`no-fixed-width`、`no-custom-component`、`no-inline-style-literal`）默认 suggestion-only；要自动写需显式 policy。

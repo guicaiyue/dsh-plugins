@@ -1,7 +1,0 @@
-{
-  "meta": {
-    "title": "Cockpit",
-    "description": "Collects plugin pages into one sidebar entry with tabs (Horon, Archify, credential vault, plugin updates, and more); plugins register their pages into the cockpit.page slot.",
-    "detail": "docs/DETAIL.md"
-  }
-}

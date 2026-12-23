@@ -19,7 +19,7 @@ import { buildModel } from './lib/model.mjs'
 import { DTCG_EXTENSION_KEY, auditTokens, toDtcg } from './lib/tokens.mjs'
 import { adoptionReport } from './lib/adoption.mjs'
 
-const DESIGN_SYSTEM_DIR = path.join(REPO_ROOT, 'packages', 'dsh-design-system')
+const DESIGN_SYSTEM_DIR = path.join(REPO_ROOT, 'libs', 'ui')
 const DEFAULT_DTCG_OUT = path.join(DESIGN_SYSTEM_DIR, 'design', 'tokens.dtcg.json')
 
 const USAGE = `tools/design tokens —— token 审计 / DTCG 导出 / 采用度
@@ -31,7 +31,7 @@ const USAGE = `tools/design tokens —— token 审计 / DTCG 导出 / 采用度
   node tools/design/tokens.mjs --help
 
 audit     检查主题/模式值、阶梯名一致性与 WCAG 2.2 对比度；有错误退 1
-dtcg      导出 DTCG-like JSON，默认 packages/dsh-design-system/design/tokens.dtcg.json
+dtcg      导出 DTCG-like JSON，默认 libs/ui/design/tokens.dtcg.json
 adoption  统计各包 token / 原生颜色 / .ds-* / 自造组件类使用量
 退出码：0 通过 / 1 审计失败 / 2 用法或内部错误`
 

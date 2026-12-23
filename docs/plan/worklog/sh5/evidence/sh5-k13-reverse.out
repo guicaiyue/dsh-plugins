@@ -1,0 +1,219 @@
+✔ 纯逻辑：readActiveModules / readRootActive 容错（缺字段按活跃、根行不活跃可识别） (1.133933ms)
+✔ 纯逻辑：selectPages 只留活跃模块的页面，按 key 去重，键是「模块 id:页面 key」 (0.246919ms)
+
+Running 13 tests using 1 worker
+
+✔ 首屏只引入口：入口块只取 react；apply 之后一个页面块都没请求 (84.999632ms)
+✔ 页面块按需：只有渲染某页时才知道它自己的块（一次一页） (18.123136ms)
+✔ 登记组件只渲染 PageHost：块没回来前显示加载占位，不出现页面 DOM (6.589266ms)
+✔ 关掉模块行：它的页面不被登记、块不被请求；其它模块照常 (12.217751ms)
+✔ 根行不活跃：一页都不登记、一个页面块都不请求 (6.716597ms)
+✔ 注册表读不到：不抛错、不登记页面，只 warn (6.800405ms)
+✔ 双来源：模块页与旧插件槽页同时进标签栏（按 order 排）；关模块行只掉模块页 (13.172864ms)
+✔ 双来源：同 key 冲突时插槽/旧插件优先；入口跳过该模块页并 warn，其余页面照常登记 (5.984807ms)
+✔ 单页登记抛错不中断其余页面（每页各自 try/catch） (12.639312ms)
+✔ 页面标签走 locale（驾驶舱合并页面时本地化）：en 下是 Design system，内核表没有的退回 label (19.474501ms)
+✔ 可重入：dispose 后登记清空；再次 apply 不重复注入、状态重建、左侧面板只挂一次 (13.195896ms)
+✔ 根行导出与注册：提供 harness kernel，注册匿名只读注册表路由 (0.284812ms)
+✔ 行状态：全部活跃 → 生成表里的行与模块都在；路由响应是 no-store JSON (0.403569ms)
+✔ 关掉 shell 行（左侧面板那行仍活跃）：shell 模块仍算活跃；根行与其它行照常 (0.155045ms)
+✔ 关掉 shell 模块的两行：模块才从 activeModules 消失（单行模块同理） (0.141266ms)
+✔ 关掉根行：模块行的 activeModules 照常，但 kernel 自检报根行不在活跃行里 (0.167605ms)
+✔ 行缺失 / 服务缺失 / 非 ACTIVE 状态：adopt 正确的判定 (0.182944ms)
+✔ 生成表里每一行都进 activeRowNames（加一行模块后自动覆盖，不写死清单） (0.173421ms)
+✔ 模块宿主行各自注册匿名信息路由（证明补丁行真的装上了宿主入口） (0.272899ms)
+(node:141185) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[k13] 隔离 DSH 已启动：http://127.0.0.1:13201/?token=fpkbkLXb9grXabl0y8kZ5GhYzJa17_LVYhER3SHpGP0
+[k13] DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/iso-sh5/home（DSH 进程 /proc environ 已核对）
+[k13] 已装现役装配：dsh-harness, dsh-context-domains, dsh-horon, @xirizhi/dsh-plugin-updater, @xirizhi/dsh-credentials-vaultwarden, dsh-archify-projects
+[k13] 已清掉 Playwright 默认输出目录：/home/xirizhi/work/worktrees/dsh-plugins/sh5/packages/dsh-harness/test-results
+[k13] 清理：DSH 与假 Vaultwarden 已停止；端口 13201 空闲（ss -ltnp | grep 13201 为空）；失败，保留 artifacts（截图 / trace / DSH 日志）：/home/xirizhi/work/tmp/2026-12-23/iso-sh5/artifacts
+  ✘   1 tests/pages/pages.spec.mjs:421:1 › 页面目录 page-catalog 与 baseline 一致（key / 顺序 / 标签 / 选择器 / 白名单） (6ms)
+(node:142047) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[k13] 隔离 DSH 已启动：http://127.0.0.1:13201/?token=bmP_7sdy2WyrOwoykcDyJ--ij6tl6AJnxocacn_M5QY
+[k13] DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/iso-sh5/home（DSH 进程 /proc environ 已核对）
+[k13] 已装现役装配：dsh-harness, dsh-context-domains, dsh-horon, @xirizhi/dsh-plugin-updater, @xirizhi/dsh-credentials-vaultwarden, dsh-archify-projects
+[k13] 已清掉 Playwright 默认输出目录：/home/xirizhi/work/worktrees/dsh-plugins/sh5/packages/dsh-harness/test-results
+[k13] 清理：DSH 与假 Vaultwarden 已停止；端口 13201 空闲（ss -ltnp | grep 13201 为空）；失败，保留 artifacts（截图 / trace / DSH 日志）：/home/xirizhi/work/tmp/2026-12-23/iso-sh5/artifacts
+  ✘   2 tests/pages/pages.spec.mjs:447:1 › 驾驶舱标签与 baseline 一致（顺序 / key / 标签） (4.2s)
+(node:144036) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[k13] 隔离 DSH 已启动：http://127.0.0.1:13201/?token=lUC48bjTlkxPez6gR_4R8UCGMjVVPGSmV7z94wvyYL8
+[k13] DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/iso-sh5/home（DSH 进程 /proc environ 已核对）
+[k13] 已装现役装配：dsh-harness, dsh-context-domains, dsh-horon, @xirizhi/dsh-plugin-updater, @xirizhi/dsh-credentials-vaultwarden, dsh-archify-projects
+[k13] 已清掉 Playwright 默认输出目录：/home/xirizhi/work/worktrees/dsh-plugins/sh5/packages/dsh-harness/test-results
+[k13] 清理：DSH 与假 Vaultwarden 已停止；端口 13201 空闲（ss -ltnp | grep 13201 为空）；失败，保留 artifacts（截图 / trace / DSH 日志）：/home/xirizhi/work/tmp/2026-12-23/iso-sh5/artifacts
+  ✘   3 tests/pages/pages.spec.mjs:499:3 › 页面可打开：设计系统（design-system-renamed） (3.3s)
+(node:145235) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[k13] 隔离 DSH 已启动：http://127.0.0.1:13201/?token=0nLGGs0xUK7qmw-TkCyguk3ACFJFWZLHrKzOlGgB-lE
+[k13] DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/iso-sh5/home（DSH 进程 /proc environ 已核对）
+[k13] 已装现役装配：dsh-harness, dsh-context-domains, dsh-horon, @xirizhi/dsh-plugin-updater, @xirizhi/dsh-credentials-vaultwarden, dsh-archify-projects
+[k13] 页面「架构建模」（archify-projects）已打开：点开到渲染完成 80ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   4 tests/pages/pages.spec.mjs:499:3 › 页面可打开：架构建模（archify-projects） (4.1s)
+[k13] 页面「Horon 记忆」（dsh-horon）已打开：点开到渲染完成 80ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   5 tests/pages/pages.spec.mjs:499:3 › 页面可打开：Horon 记忆（dsh-horon） (9.0s)
+[k13] 页面「Horon 图谱」（horon-graph）已打开：点开到渲染完成 79ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 2 条）
+  ✓   6 tests/pages/pages.spec.mjs:499:3 › 页面可打开：Horon 图谱（horon-graph） (9.3s)
+[k13] 页面「Horon 配置」（horon-settings）已打开：点开到渲染完成 85ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   7 tests/pages/pages.spec.mjs:499:3 › 页面可打开：Horon 配置（horon-settings） (9.1s)
+[k13] 页面「凭证库」（credentials-vaultwarden）已打开：点开到渲染完成 71ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   8 tests/pages/pages.spec.mjs:499:3 › 页面可打开：凭证库（credentials-vaultwarden） (9.1s)
+[k13] 页面「Horon 维护」（horon-maintenance）已打开：点开到渲染完成 95ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 2 条）
+  ✓   9 tests/pages/pages.spec.mjs:499:3 › 页面可打开：Horon 维护（horon-maintenance） (9.2s)
+[k13] 页面「技能」（context-domains）已打开：点开到渲染完成 64ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓  10 tests/pages/pages.spec.mjs:499:3 › 页面可打开：技能（context-domains） (9.1s)
+[k13] 页面「技能预设」（context-domains-presets）已打开：点开到渲染完成 107ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓  11 tests/pages/pages.spec.mjs:499:3 › 页面可打开：技能预设（context-domains-presets） (9.2s)
+[k13] 页面「插件更新」（plugin-updater）已打开：点开到渲染完成 75ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓  12 tests/pages/pages.spec.mjs:499:3 › 页面可打开：插件更新（plugin-updater） (9.1s)
+[k13] 已清掉 Playwright 默认输出目录：/home/xirizhi/work/worktrees/dsh-plugins/sh5/packages/dsh-harness/test-results
+[k13] 清理：DSH 与假 Vaultwarden 已停止；端口 13201 空闲（ss -ltnp | grep 13201 为空）；失败，保留 artifacts（截图 / trace / DSH 日志）：/home/xirizhi/work/tmp/2026-12-23/iso-sh5/artifacts
+  ✘  13 tests/pages/pages.spec.mjs:610:1 › 汇总：所有页面均已打开，控制台 0 error / 0 未捕获异常 / 0 失败请求（白名单除外） (5ms)
+
+
+  1) tests/pages/pages.spec.mjs:421:1 › 页面目录 page-catalog 与 baseline 一致（key / 顺序 / 标签 / 选择器 / 白名单） ─
+
+    Error: page-catalog.mjs 与 baseline.json 的页面目录不一致（key / 顺序 / 标签 / 选择器）：两处必须同步；改了页面目录就重录 baseline（K13_UPDATE_BASELINE=1）。
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+    @@ -1,8 +1,8 @@
+      Array [
+        Object {
+    -     "key": "design-system-renamed",
+    +     "key": "design-system",
+          "label": "设计系统",
+          "plugin": "dsh-harness",
+          "selector": ".dsg-root[data-dsh-design-system]",
+        },
+        Object {
+
+      431 |     'page-catalog.mjs 与 baseline.json 的页面目录不一致（key / 顺序 / 标签 / 选择器）：' +
+      432 |       '两处必须同步；改了页面目录就重录 baseline（K13_UPDATE_BASELINE=1）。',
+    > 433 |   ).toEqual(baselinePages)
+          |     ^
+      434 |
+      435 |   const normalizeAllowed = (list) =>
+      436 |     (list ?? []).map(({ method, path: rulePath, status, why }) => ({ method, path: rulePath, status, why }))
+        at /home/xirizhi/work/worktrees/dsh-plugins/sh5/packages/dsh-harness/tests/pages/pages.spec.mjs:433:5
+
+    Error Context: test-results/tests-pages-pages-页面目录-pag-5adb3-eline-一致（key-顺序-标签-选择器-白名单）/error-context.md
+
+    Error Context: test-results/tests-pages-pages-页面目录-pag-5adb3-eline-一致（key-顺序-标签-选择器-白名单）/error-context.md
+
+  2) tests/pages/pages.spec.mjs:447:1 › 驾驶舱标签与 baseline 一致（顺序 / key / 标签） ──────────────────────────
+
+    Error: 驾驶舱页面的运行期 key 与 baseline 不一致（cockpit.page 登记 key 被改，或标签与页面串位）。
+      第一个不一致在第 1 个页面「设计系统」：baseline="design-system-renamed"，运行期="design-system"
+      逐条对照：
+      [0] 设计系统：baseline="design-system-renamed" 运行期="design-system"
+      [1] 架构建模：baseline="archify-projects" 运行期="archify-projects"
+      [2] Horon 记忆：baseline="dsh-horon" 运行期="dsh-horon"
+      [3] Horon 图谱：baseline="horon-graph" 运行期="horon-graph"
+      [4] Horon 配置：baseline="horon-settings" 运行期="horon-settings"
+      [5] 凭证库：baseline="credentials-vaultwarden" 运行期="credentials-vaultwarden"
+      [6] Horon 维护：baseline="horon-maintenance" 运行期="horon-maintenance"
+      [7] 技能：baseline="context-domains" 运行期="context-domains"
+      [8] 技能预设：baseline="context-domains-presets" 运行期="context-domains-presets"
+      [9] 插件更新：baseline="plugin-updater" 运行期="plugin-updater"
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+    @@ -1,7 +1,7 @@
+      Array [
+    -   "design-system-renamed",
+    +   "design-system",
+        "archify-projects",
+        "dsh-horon",
+        "horon-graph",
+        "horon-settings",
+        "credentials-vaultwarden",
+
+      489 |             `baseline=${JSON.stringify(expectedKeys[keyMismatch])}，运行期=${JSON.stringify(runtimeKeys[keyMismatch] ?? null)}\n`) +
+      490 |         `  逐条对照：\n${describeKeys()}`,
+    > 491 |     ).toEqual(expectedKeys)
+          |       ^
+      492 |   } finally {
+      493 |     await context.close().catch(() => {})
+      494 |   }
+        at /home/xirizhi/work/worktrees/dsh-plugins/sh5/packages/dsh-harness/tests/pages/pages.spec.mjs:491:7
+
+    Error Context: test-results/tests-pages-pages-驾驶舱标签与-baseline-一致（顺序-key-标签）/error-context.md
+
+    Error Context: test-results/tests-pages-pages-驾驶舱标签与-baseline-一致（顺序-key-标签）/error-context.md
+
+  3) tests/pages/pages.spec.mjs:499:3 › 页面可打开：设计系统（design-system-renamed） ──────────────────────────
+
+    Error: 页面「设计系统」（design-system-renamed）检查失败：页面「设计系统」的运行期 key 是 "design-system"，与 baseline 的 "design-system-renamed" 不一致（cockpit.page 登记 key 被改了或页面串位）
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "design-system-renamed"
+    Received: "design-system"
+      已记录：console errors=[]
+      page errors=[]
+      failed responses=[]
+      request failures=[]
+
+      598 |         `\n  failed responses=${JSON.stringify(rec.failedResponses)}` +
+      599 |         `\n  request failures=${JSON.stringify(rec.requestFailures)}`
+    > 600 |       throw new Error(`页面「${entry.label}」（${entry.key}）检查失败：${error.message}${dump}`, { cause: error })
+          |             ^
+      601 |     } finally {
+      602 |       if (tracing) await context.tracing.stop().catch(() => {})
+      603 |       await context.close().catch(() => {})
+        at /home/xirizhi/work/worktrees/dsh-plugins/sh5/packages/dsh-harness/tests/pages/pages.spec.mjs:600:13
+    [cause]: Error: 页面「设计系统」的运行期 key 是 "design-system"，与 baseline 的 "design-system-renamed" 不一致（cockpit.page 登记 key 被改了或页面串位）
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "design-system-renamed"
+    Received: "design-system"
+        at /home/xirizhi/work/worktrees/dsh-plugins/sh5/packages/dsh-harness/tests/pages/pages.spec.mjs:534:9
+
+    Error Context: test-results/tests-pages-pages-页面可打开：设计系统（design-system-renamed）/error-context.md
+
+    Error Context: test-results/tests-pages-pages-页面可打开：设计系统（design-system-renamed）/error-context.md
+
+  4) tests/pages/pages.spec.mjs:610:1 › 汇总：所有页面均已打开，控制台 0 error / 0 未捕获异常 / 0 失败请求（白名单除外） ──────────
+
+    Error: 以下页面没有跑出结果（测试失败或未执行）：设计系统（design-system-renamed）
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "设计系统（design-system-renamed）",
+    + ]
+
+      612 |   const results = loadResults()
+      613 |   const missing = pages.filter((entry) => !results.has(entry.key)).map((entry) => `${entry.label}（${entry.key}）`)
+    > 614 |   expect(missing, `以下页面没有跑出结果（测试失败或未执行）：${missing.join('、')}`).toEqual([])
+          |                                                                ^
+      615 |
+      616 |   const rows = pages.map((entry) => results.get(entry.key))
+      617 |   const totalConsole = rows.reduce((sum, row) => sum + row.consoleErrors, 0)
+        at /home/xirizhi/work/worktrees/dsh-plugins/sh5/packages/dsh-harness/tests/pages/pages.spec.mjs:614:64
+
+    Error Context: test-results/tests-pages-pages-汇总：所有页面均-4fb59-error-0-未捕获异常-0-失败请求（白名单除外）/error-context.md
+
+    Error Context: test-results/tests-pages-pages-汇总：所有页面均-4fb59-error-0-未捕获异常-0-失败请求（白名单除外）/error-context.md
+
+  4 failed
+    tests/pages/pages.spec.mjs:421:1 › 页面目录 page-catalog 与 baseline 一致（key / 顺序 / 标签 / 选择器 / 白名单） ──
+    tests/pages/pages.spec.mjs:447:1 › 驾驶舱标签与 baseline 一致（顺序 / key / 标签） ───────────────────────────
+    tests/pages/pages.spec.mjs:499:3 › 页面可打开：设计系统（design-system-renamed） ───────────────────────────
+    tests/pages/pages.spec.mjs:610:1 › 汇总：所有页面均已打开，控制台 0 error / 0 未捕获异常 / 0 失败请求（白名单除外） ───────────
+  9 passed (1.8m)

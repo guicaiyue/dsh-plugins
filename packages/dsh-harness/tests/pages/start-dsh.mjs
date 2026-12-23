@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 /**
- * K13 · 启动脚本：用隔离的 DSH_HOME 起一个 DSH，并把仓库里现有的八个插件装进这个隔离 profile。
+ * K13 · 启动脚本：用隔离的 DSH_HOME 起一个 DSH，并把外壳的现役装配装进这个隔离 profile：
+ * 装配包 `dsh-harness`（驾驶舱、左侧面板、设计系统页与 memory 页）+ 五个旧插件
+ * （horon、context-domains、plugin-updater、credentials-vaultwarden、archify）。
  *
  * 流程（全部在 /home/xirizhi/work/tmp/2026-12-23/iso-k13/ 下）：
  *   1. 无条件把 DSH_HOME 钉到隔离目录，并用子进程证明它真的到了子进程；
  *   2. 清空隔离工作目录（home / home-user / stage / certs / artifacts），确认端口 13187 空闲；
  *   3. 给 dsh-archify-projects 在隔离目录里准备一份**构建副本**（工作树里没有 dist/ 与 lib/，
  *      它们是 .gitignore 的产物；这里把副本构建出来再 link 进 profile，工作树本身不写一个字节）；
- *   4. 用 `node <dsh>/lib/bin.js plugin --profile web add <包目录>` 逐个装八个包（link 进 profile）；
+ *   4. 在隔离目录里构建一份 dsh-harness 副本（dist/ 与 lib/ 是 .gitignore 产物），
+ *      再逐个 `node <dsh>/lib/bin.js plugin --profile web add <包目录>` 装六个包（link 进 profile）；
  *   5. 起本地假 Vaultwarden（mock-vaultwarden.mjs），把它的 serverUrl/account/password 写进
  *      profile 用户层 cordis.patch.yml（否则 credentials-vaultwarden 未配置，DSH 不会发令牌）；
  *   6. 起 DSH：`web --no-open --host 127.0.0.1 --port 13187 --trusted-host 127.0.0.1:13187`，
@@ -17,7 +20,7 @@
  *   node packages/dsh-harness/tests/pages/start-dsh.mjs            # 起好等着，Ctrl+C 清理
  *   node packages/dsh-harness/tests/pages/start-dsh.mjs --keep     # Ctrl+C 时保留隔离目录
  *
- * 反向验证用的包覆盖：K13_PACKAGE_OVERRIDE="dsh-design-system=/abs/copy,dsh-plugin-updater=/abs/copy2"
+ * 反向验证用的包覆盖：K13_PACKAGE_OVERRIDE="dsh-harness=/abs/copy,dsh-plugin-updater=/abs/copy2"
  * （key 是 packages/ 下的目录名；绝对路径；只影响这一次运行）。
  */
 import { spawn, spawnSync } from 'node:child_process'
@@ -69,11 +72,12 @@ export const PORT = (() => {
 })()
 export const PROFILE = 'web'
 
-/** 仓库里现有的八个插件：key 是 packages/ 下的目录名。顺序即安装顺序。 */
+/**
+ * 现役装配：装配包 `dsh-harness` + 五个旧插件（key 是 packages/ 下的目录名）。
+ * 顺序即安装顺序——harness 先装，五个旧插件的页面随后通过 `cockpit.page` 槽登记。
+ */
 export const PACKAGES = [
-  'dsh-cockpit',
-  'dsh-leftpanel',
-  'dsh-design-system',
+  'dsh-harness',
   'dsh-context-domains',
   'dsh-horon',
   'dsh-plugin-updater',
@@ -113,7 +117,7 @@ export function parseOverrides(env = process.env) {
     if (index <= 0) throw new Error(`K13_PACKAGE_OVERRIDE 格式应为 <包目录名>=<绝对路径>，实际 [${part}]`)
     const name = part.slice(0, index)
     const dir = part.slice(index + 1)
-    if (!PACKAGES.includes(name)) throw new Error(`K13_PACKAGE_OVERRIDE 里的包目录名不在八个插件里：[${name}]`)
+    if (!PACKAGES.includes(name)) throw new Error(`K13_PACKAGE_OVERRIDE 里的包目录名不在现役装配里：[${name}]`)
     if (!path.isAbsolute(dir)) throw new Error(`K13_PACKAGE_OVERRIDE 的路径必须是绝对路径：[${dir}]`)
     if (!existsSync(path.join(dir, 'package.json'))) throw new Error(`K13_PACKAGE_OVERRIDE 指向的目录没有 package.json：[${dir}]`)
     overrides[name] = dir
@@ -200,11 +204,61 @@ export async function buildArchifyStage(overrides = {}) {
   return target
 }
 
-/** 把八个包逐个装进隔离 profile（dsh plugin --profile web add <包目录>）。 */
+/**
+ * 在隔离目录里构建一份 dsh-harness 副本。
+ *
+ * `lib/` 与 `dist/` 是 `.gitignore` 的构建产物，checkout 里没有；这里不写工作树：
+ * 把构建需要的树（`packages/dsh-harness` + `modules/` + `libs/` + `tools/harness-manifest/`
+ * + 根 `tsconfig*.json`）拷到 `iso-k13/stage/harness-root/`，`node_modules` 链回工作树，
+ * 再在那个副本里跑 `tools/harness-manifest/build.mjs`（tsdown 两份配置 + 产物检查）。
+ */
+export async function buildHarnessStage(overrides = {}) {
+  if (overrides['dsh-harness'] !== undefined) {
+    // 覆盖（反向验证/调试用）：调用方给的目录必须已经自己构建好。
+    const dir = packageDir('dsh-harness', overrides)
+    for (const file of ['lib/index.js', 'dist/client.js']) {
+      if (!existsSync(path.join(dir, file))) throw new Error(`K13_PACKAGE_OVERRIDE 的 dsh-harness 副本缺少 ${file}：${dir}`)
+    }
+    return dir
+  }
+
+  const root = path.join(ISO_STAGE, 'harness-root')
+  await rm(root, { recursive: true, force: true })
+  await mkdir(root, { recursive: true })
+  for (const dir of ['modules', 'libs', path.join('tools', 'harness-manifest')]) {
+    await cp(path.join(WORKTREE_ROOT, dir), path.join(root, dir), { recursive: true })
+  }
+  for (const file of ['tsconfig.base.json', 'tsconfig.harness.json']) {
+    await cp(path.join(WORKTREE_ROOT, file), path.join(root, file))
+  }
+  const pkgTarget = path.join(root, 'packages', 'dsh-harness')
+  await cp(path.join(WORKTREE_ROOT, 'packages', 'dsh-harness'), pkgTarget, { recursive: true })
+  for (const dir of ['node_modules', 'lib', 'dist', 'test-results']) {
+    await rm(path.join(pkgTarget, dir), { recursive: true, force: true })
+  }
+  await symlink(path.join(WORKTREE_ROOT, 'node_modules'), path.join(root, 'node_modules'), 'dir')
+
+  run(process.execPath, [path.join(root, 'tools', 'harness-manifest', 'build.mjs')], {
+    cwd: root,
+    env: childEnv(),
+    label: '构建 dsh-harness 副本（tsdown 宿主 + 浏览器）',
+    timeout: 300_000,
+  })
+  for (const file of ['lib/index.js', 'dist/client.js']) {
+    if (!existsSync(path.join(pkgTarget, file))) throw new Error(`dsh-harness 构建副本缺少 ${file}：${pkgTarget}`)
+  }
+  return pkgTarget
+}
+
+/** 把现役装配逐个装进隔离 profile（dsh plugin --profile web add <包目录>）。 */
 export async function installPackages(overrides = {}) {
   const dirs = new Map()
   for (const name of PACKAGES) {
-    dirs.set(name, name === 'dsh-archify-projects' ? path.join(ISO_STAGE, 'dsh-archify-projects') : packageDir(name, overrides))
+    if (name === 'dsh-archify-projects') dirs.set(name, path.join(ISO_STAGE, 'dsh-archify-projects'))
+    else if (name === 'dsh-harness') {
+      dirs.set(name, overrides['dsh-harness'] ?? path.join(ISO_STAGE, 'harness-root', 'packages', 'dsh-harness'))
+    }
+    else dirs.set(name, packageDir(name, overrides))
   }
   const env = childEnv()
   for (const name of PACKAGES) {
@@ -265,7 +319,15 @@ export async function startMockVault(overrides = {}) {
   return { ...ready, child }
 }
 
-/** 把假 Vaultwarden 的配置写进隔离 profile 的用户层补丁。 */
+/**
+ * 把假 Vaultwarden 的配置写进隔离 profile 的用户层补丁，并关掉 `harness-memory` 行。
+ *
+ * 为什么关 memory 行：`modules/memory` 是 M1 的装配空壳，它的页面（`harness-memory`，
+ * order 91，标签「Memory」）不属于 K13 冻结的 10 页基线（key 顺序标签不许变）。
+ * 这里用**用户层配置**（与 SH4 的 `harness-shell: disabled` 同法，不改代码、不改模块清单）
+ * 把它在隔离 profile 里关掉，驾驶舱就只显示基线那 10 个页面；等记忆模块真迁入、基线
+ * 由主会话重录时再去掉这一条。
+ */
 export async function writeProfileConfig(profileDir, mock) {
   const patch = [
     '# K13 页面测试：给 credentials-vaultwarden 配上本地假 Vaultwarden（隔离 profile，假账号）。',
@@ -276,6 +338,10 @@ export async function writeProfileConfig(profileDir, mock) {
     `    serverUrl: ${mock.url}`,
     `    account: ${mock.account}`,
     `    password: ${mock.password}`,
+    '',
+    '# memory 模块是 M1 空壳，它的页面不在 K13 的 10 页基线里（见函数头注释）。',
+    '- id: harness-memory',
+    '  disabled: true',
     '',
   ].join('\n')
   await writeFile(path.join(profileDir, 'cordis.patch.yml'), patch, 'utf8')
@@ -372,8 +438,8 @@ async function stopGroup(child, label) {
 }
 
 /**
- * 完整启动：隔离检查 → 工作区 → archify 构建副本 → 装八包 → 假 Vaultwarden →
- * profile 配置 → 起 DSH。返回 { tokenUrl, dsh, mock, installed, stop }。
+ * 完整启动：隔离检查 → 工作区 → harness 构建副本 → archify 构建副本 → 装现役装配 →
+ * 假 Vaultwarden → profile 配置 → 起 DSH。返回 { tokenUrl, dsh, mock, installed, stop }。
  */
 export async function startDshEnvironment({ overrides = parseOverrides(), cleanArtifacts = true } = {}) {
   assertIsolatedHome()
@@ -402,12 +468,13 @@ export async function startDshEnvironment({ overrides = parseOverrides(), cleanA
   }
 
   try {
+    const harnessStage = await buildHarnessStage(overrides)
     const archifyStage = await buildArchifyStage(overrides)
     const { profileDir, installed } = await installPackages(overrides)
     mock = await startMockVault(overrides)
     await writeProfileConfig(profileDir, mock)
     dsh = await startDsh({ certPath: mock.certPath })
-    return { tokenUrl: dsh.tokenUrl, dsh, mock, installed, archifyStage, profileDir, overrides, stop }
+    return { tokenUrl: dsh.tokenUrl, dsh, mock, installed, harnessStage, archifyStage, profileDir, overrides, stop }
   } catch (error) {
     // 启动失败也要把已经起的进程清掉。
     if (dsh) await stopGroup(dsh.child, 'DSH').catch(() => {})

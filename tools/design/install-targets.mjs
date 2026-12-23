@@ -25,13 +25,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
 /** Packages that render plugin UI and must pass the design checks. */
 export const PROJECTS = [
-  'dsh-cockpit',
   'dsh-context-domains',
   'dsh-archify-projects',
   'dsh-horon',
   'dsh-plugin-updater',
   'dsh-credentials-vaultwarden',
-  'dsh-leftpanel',
 ]
 
 /** The target every project gets. Keep in sync with nx.json targetDefaults. */

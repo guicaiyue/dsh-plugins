@@ -81,7 +81,6 @@ export const RULES = [
  * finding about the generator's input, never about the generated file.
  */
 export const GENERATED_PATHS = [
-  /packages\/dsh-design-system\/client\//,
   /\/generated\//,
   /\/lib\//,
   /\/dist\//,
@@ -147,8 +146,8 @@ export const MODULE_FRONTEND_GLOBS = [
   'src/client/**/*.jsx',
 ]
 
-/** Package directories excluded from the design lint (generated gallery bundle). */
-export const EXCLUDED_PROJECTS = ['dsh-design-system']
+/** Project directories excluded from the design lint (none since SH5 deleted `dsh-design-system`). */
+export const EXCLUDED_PROJECTS = []
 
 /** Where the allowlist and baseline live (relative to the repo root). */
 export const BASELINE_PATH = 'design/lint-baseline.json'

@@ -19,10 +19,10 @@
         "position": 0,
         "key": "design-system",
         "label": "设计系统",
-        "plugin": "dsh-design-system",
+        "plugin": "dsh-harness",
         "selector": ".dsg-root[data-dsh-design-system]",
         "declaredOrder": 5,
-        "source": "packages/dsh-design-system/src/client.js:305"
+        "source": "modules/shell/module.json:22"
       },
       {
         "position": 1,

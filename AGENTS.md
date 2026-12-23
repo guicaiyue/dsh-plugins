@@ -1,16 +1,37 @@
 # dsh-plugins —— 给接手这个仓库的 agent
 
-guicaiyue 的 DSH 插件 monorepo，包在 `packages/*` 下：
+guicaiyue 的 DSH 插件 monorepo。M2 重构后的现状是「一个装配包 + 模块 + 共享库 + 五个仍独立可装的旧插件包」；
+SH5 已删掉旧 `packages/dsh-cockpit`、`packages/dsh-leftpanel`、`packages/dsh-design-system` 三个包。
 
-- `packages/dsh-leftpanel`（`@xirizhi/dsh-leftpanel`）
+**装配与模块（外壳的新家）**
+
+- `packages/dsh-harness`（`dsh-harness`，装配包）：一个 `dsh.bundle.patch` 把所有业务模块的宿主行插进去，
+  一个浏览器入口（`dsh-harness/client`）把模块页面登记进驾驶舱；补丁、exports 与 `src/generated/modules.ts`
+  都由 `modules/*/module.json` 生成（`pnpm -s nx run dsh-harness:manifest:write`）。页面/行状态从根行的
+  `GET /api/harness/registry` 读。
+- `modules/shell`（Nx 项目 `mod-shell`）：外壳 —— 驾驶舱（左侧入口 id `cockpit` + 标签页，页面来自各模块
+  `module.json` 的 `pages` 与旧插件 `cockpit.page` 槽，双来源、同 key 插槽优先）、左侧面板（宿主行
+  `harness-leftpanel`，路由 `/api/left-panel/state`，数据 `$DSH_HOME/left-panel.json`、两个浏览器镜像键）、
+  「设计系统」陈列页（`cockpit.page` key `design-system`，order 5）与 `dsh-design` skill。
+- `modules/memory`（`mod-memory`）：记忆模块（M1 装配空壳，M2 迁入）。
+- `libs/ui`（`@dsh-harness/ui`）：设计系统共享件 —— cosyee 规范（`design/ui-spec.json` + 三套设计
+  stone/mist/paper）、`.ds-*` kit（`spec/kit.css`）、作用域 token 与陈列页 HTML 的生成物、当前设计 id 的读写
+  （唯一持久化键 `dsh-design-system:design`），以及作者侧脚本（`scripts/{spec,kit-types,syntax-check}.mjs`）。
+  `tools/design` 的 `DESIGN_SYSTEM_DIR` 指它。
+- `libs/kernel`（`@dsh-harness/kernel`）与 `libs/dsh-api`（`@dsh-harness/dsh-api`）：共享内核（数据目录、原子写、
+  鉴权闸、文案）与 DSH 接口类型 / 接口清单。
+
+**五个仍独立可装的旧插件包**（页面走旧 `cockpit.page` 槽，被驾驶舱的双来源接住）
+
 - `packages/dsh-context-domains`（`dsh-context-domains`）
 - `packages/dsh-archify-projects`（`dsh-archify-projects`）
 - `packages/dsh-horon`（`dsh-horon`；只提供无服务本地运行时，`horon.lock.json` 只锁定上游 commit，发 npm 用 `dsh-horon-v<version>` 标签）
-- `packages/dsh-cockpit`（`dsh-cockpit`；统一驾驶舱：一个左侧入口 + 标签页，收集其它插件通过 `cockpit.page` 插槽登记的页面；无 Host 服务）
 - `packages/dsh-credentials-vaultwarden`（`@xirizhi/dsh-credentials-vaultwarden`；用私有 Vaultwarden 账号替换 DSH 凭证 provider。配置只有 `serverUrl`/`account`/`password`，`password` 明文随 profile 配置且 `dsh --dump-config` 可见；回退必须停用/卸载整个 bundle，只停用 `credentials-vaultwarden` 行会没有 provider；首次启动要求 Vaultwarden 可达）
-- `packages/dsh-design-system`（`dsh-design-system`；把 cosyee 的设计系统搬进 DSH 插件页面：`.dsh-ds` 作用域、三套设计 stone/mist/paper、`.ds-*` 组件、驾驶舱「设计系统」陈列页与 `dsh-design` skill）
-- `packages/dsh-plugin-updater`（`@xirizhi/dsh-plugin-updater`；驾驶舱「插件更新」页 + `plugin_updater` 工具：检查/更新其它八个插件，更新走 GitHub Release 版本化 tarball，不走 npm；仅支持 DSH 0.3）
+- `packages/dsh-plugin-updater`（`@xirizhi/dsh-plugin-updater`；驾驶舱「插件更新」页 + `plugin_updater` 工具：检查/更新其它旧插件，更新走 GitHub Release 版本化 tarball，不走 npm；仅支持 DSH 0.3）
 - `packages/dsh-mobile-plugin`（`@xirizhi/dsh-mobile-plugin`；移动端宿主插件：`/api/mobile/v1/*` 路由、内置 Tailscale 节点、中继与面板；配套 `apps/mobile`（RN 客户端，`dsh-mobile-app`）、`apps/panel`（Vite 面板，产物进包内 `lib/panel/index.html`）、`tailcat-host/`（Go 模块，Tailscale 助手）与 `packages/{protocol,remote-engine,test-fixtures,devtools}` 共享包）
+
+对外标识契约（storage 键、路由、数据文件、页面 key、skill 名、侧栏 id）冻结在
+`tools/contract-guard/identifiers.json`，改完跑 `pnpm -s nx run contract-guard:verify`。
 
 ## apps/ 与 tailcat-host/
 

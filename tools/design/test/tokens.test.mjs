@@ -22,7 +22,7 @@ import {
 import { adoptionReport } from '../lib/adoption.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-const MODEL_PATH = path.join(REPO_ROOT, 'packages', 'dsh-design-system', 'design', 'model.json')
+const MODEL_PATH = path.join(REPO_ROOT, 'libs', 'ui', 'design', 'model.json')
 const MODEL = JSON.parse(fs.readFileSync(MODEL_PATH, 'utf8'))
 
 const LIGHT = {

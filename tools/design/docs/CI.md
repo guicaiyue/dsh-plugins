@@ -2,7 +2,7 @@
 
 `tools/design` 的检查怎么在 CI 里变成门禁：哪些步骤是**必过**的，哪些只是**报告**，
 以及仓库外（GitHub 设置）还差什么。规则语义见 `RULES.md`，收敛现状见
-`packages/dsh-design-system/docs/AUDIT.md`。
+`tools/design/README.md`（现状与收敛口径）。
 
 ## 工作流与触发
 
@@ -25,13 +25,13 @@
 2. `Design system lint (affected)` —— `pnpm nx affected -t lint:design --base=… --head=HEAD`。
    每个前端项目的 `lint:design` target 跑 `node ../../tools/design/cli.mjs lint --project . --fail`，
    比较 `design/lint-baseline.json`：**只拦“比基线多”**，持平或下降通过。
-   有 `lint:design` target 的项目：7 个旧插件包 + `libs/ui`、`modules/shell`、`modules/memory`
+   有 `lint:design` target 的项目：五个旧插件包 + `libs/ui`、`modules/shell`、`modules/memory`（SH5 删掉了旧外壳三包）
    （M2 的浏览器代码在 `modules/<id>/src/client/**` 与 `libs/ui/src/**`，扫描面见 `README.md`
    的「发现范围」）。
 3. `Design baseline freshness` —— `node tools/design/cli.mjs baseline --check`。
    lint 只查“有没有新增”；这条查**基线本身是否过期**：修掉/豁免了违规却没把基线收下来，
    或 `design/lint-allow.json` 的条目过期/缺字段导致计数漂移，都会在这里失败。
-   修法：按 `AUDIT.md` 跑 `pnpm baseline:design`（或 `node tools/design/cli.mjs baseline --update`）
+   修法：按 `tools/design/README.md` 跑 `pnpm baseline:design`（或 `node tools/design/cli.mjs baseline --update`）
    把基线收紧到当前计数，再提交。
 4. `Design token audit` —— `node tools/design/tokens.mjs audit`：主题/模式值齐全、跨设计阶梯一致、WCAG 2.2 对比度（当前 66 项）全部达标才放行。
 5. `Check DSH compatibility` 以及移动侧、Go、面板产物检查（与设计检查无关，保持原样）。
@@ -66,7 +66,7 @@
 
 - `/design/lint-baseline.json`、`/design/lint-allow.json` —— 门禁松紧的两个旋钮；
 - `/tools/design/` —— 检查器、规则、基线/报告实现；
-- `/packages/dsh-design-system/design/` —— 设计规范与 kit 的唯一来源。
+- `/libs/ui/design/`、`/libs/ui/spec/` —— 设计规范、三套设计与 kit 的唯一来源（SH5 起从旧 `dsh-design-system` 包搬来）。
 
 ## 本地等价命令
 

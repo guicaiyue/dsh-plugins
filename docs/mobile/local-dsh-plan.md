@@ -21,8 +21,8 @@
 
 | 事实 | 实测 |
 | --- | --- |
-| 可发布插件 | **9 个**：archify / cockpit / context-domains / credentials-vaultwarden / design-system / horon / leftpanel / mobile-plugin / plugin-updater |
-| App 与插件依赖 | `apps/mobile` 唯一的 workspace 依赖是 `@dsh-mobile/protocol`；对 9 个插件零 import、零依赖边 |
+| 可发布插件 | **6 个**：archify / context-domains / credentials-vaultwarden / horon / mobile-plugin / plugin-updater（SH5 删掉旧 `dsh-cockpit` / `dsh-leftpanel` / `dsh-design-system` 三个外壳包；外壳改由私有装配包 `dsh-harness` + `modules/shell` + `libs/ui` 提供，不进 Release 分发） |
+| App 与插件依赖 | `apps/mobile` 唯一的 workspace 依赖是 `@dsh-mobile/protocol`；对插件包零 import、零依赖边 |
 | 移动 API 面 | `packages/protocol/src/routes.js` 由 bridge 的 `lib/routes/mobile-api.js` 生成，**215 条**；App 有 30+ 个手写 `*Screen` 对着它 |
 | 引擎 pin | 没有。只有各包 `engines.dsh` 区间与 `tools/check-dsh-compat.mjs` 的 `0.3.0-rc.3/rc.4`；没有 `dsh.lock.json` / `pins.json` / 精确 DSH 版本 |
 | Android 打包位 | `apps/mobile/android/app/src/main/assets` 当前不存在；`build.gradle` 没有 runtime / libnode / 插件目录引用 |
@@ -334,10 +334,8 @@ files/dsh-home/
 
 | 插件 | tier | 依赖 / 卡点 | 是否进首次安装 |
 | --- | --- | --- | --- |
-| `dsh-cockpit` | full | 纯 JS + web client | 是 |
-| `@xirizhi/dsh-leftpanel` | full | 纯 JS + web client | 是 |
 | `dsh-context-domains` | full | 纯 JS + web client | 是 |
-| `dsh-design-system` | full | 纯 JS + web client | 是 |
+| （外壳：驾驶舱 / 左侧面板 / 设计系统页已并入私有装配包 `dsh-harness`，SH5 删掉旧 `dsh-cockpit` / `@xirizhi/dsh-leftpanel` / `dsh-design-system`，不再单独发版） | — | — | — |
 | `@xirizhi/dsh-credentials-vaultwarden` | full | 纯 HTTP，需要网络 | 是 |
 | `@xirizhi/dsh-plugin-updater` | full | 需要 pnpm + GitHub 网络；rootfs 已带 pnpm | 是 |
 | `dsh-archify-projects` | partial | git / chromium / xdg-open；页面渲染可用，git 探测与 visual-check 受限 | 是（标注 partial） |
@@ -354,10 +352,7 @@ files/dsh-home/
   "profile": "web",
   "source": { "kind": "github-release", "repo": "guicaiyue/dsh-plugins" },
   "install": [
-    "dsh-cockpit",
-    "@xirizhi/dsh-leftpanel",
     "dsh-context-domains",
-    "dsh-design-system",
     "@xirizhi/dsh-credentials-vaultwarden",
     "@xirizhi/dsh-plugin-updater",
     "dsh-archify-projects",
@@ -480,7 +475,7 @@ depConstraints: [
 3. `plugins.json.install` 与包分级一致：`full`/`partial` 全部在 install；`desktop-only` 全部在 exclude；无重复、无未知包。
 4. `apps/mobile/package.json` 不依赖任何插件包；`apps/mobile/src` 不 import 插件包（边界 lint 也会拦）。
 5. `engine.json.rootfs.sha256` 与产物（若存在）一致；`runtime:build` 产物含 `runtime.json`、`rootfs.tar.zst`、`libproot.so`。
-6. `dsh-plugin-updater` 的 `DEFAULT_MANAGED` 覆盖所有可发布插件（除自身）；当前 7 条 vs 9 个可发布插件，**design-system 未纳管**，这条现在就会红，需要一起修。
+6. `dsh-plugin-updater` 的 `DEFAULT_MANAGED` 覆盖所有可发布插件（除自身）；SH5 后它仍列着已删的 `dsh-leftpanel` / `dsh-cockpit` / `dsh-design-system`（`packages/dsh-plugin-updater/lib/config.js`，不在 SH5 地界），待 plugin-updater 侧清掉。
 7. `release-app.yml` 的 manifest 生成片段必须含 `engine` 字段（静态 grep 或生成脚本测试）。
 8. `tools/check-dsh-compat.mjs` 的 `DEFAULT_TARGETS` 与 `engine.json.engine.version` 对齐（现在硬编码 `0.3.0-rc.3/rc.4`；引擎真源建立后，改为读 engine.json 或把引擎版本加进 targets）。
 

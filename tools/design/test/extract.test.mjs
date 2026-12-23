@@ -175,6 +175,34 @@ test('discover: the workspace frontend set', () => {
     'libs/ui/src/types.ts',
     'modules/memory/src/client/MemoryPage.tsx',
     'modules/shell/src/client/DesignSystemPage.tsx',
+    'modules/shell/src/client/cockpit/CockpitPanel.tsx',
+    'modules/shell/src/client/cockpit/PanelIcon.tsx',
+    'modules/shell/src/client/cockpit/constants.ts',
+    'modules/shell/src/client/cockpit/index.ts',
+    'modules/shell/src/client/cockpit/install.ts',
+    'modules/shell/src/client/cockpit/messages.ts',
+    'modules/shell/src/client/cockpit/pages.ts',
+    'modules/shell/src/client/cockpit/registry.ts',
+    'modules/shell/src/client/cockpit/store.ts',
+    'modules/shell/src/client/cockpit/styles.ts',
+    'modules/shell/src/client/install.ts',
+    'modules/shell/src/client/leftpanel/collection-card.ts',
+    'modules/shell/src/client/leftpanel/collection-row.ts',
+    'modules/shell/src/client/leftpanel/collection.ts',
+    'modules/shell/src/client/leftpanel/constants.ts',
+    'modules/shell/src/client/leftpanel/dom.ts',
+    'modules/shell/src/client/leftpanel/glyphs.ts',
+    'modules/shell/src/client/leftpanel/host-bridge.ts',
+    'modules/shell/src/client/leftpanel/index.ts',
+    'modules/shell/src/client/leftpanel/messages.ts',
+    'modules/shell/src/client/leftpanel/mirror.ts',
+    'modules/shell/src/client/leftpanel/mount.ts',
+    'modules/shell/src/client/leftpanel/overflow.ts',
+    'modules/shell/src/client/leftpanel/services.ts',
+    'modules/shell/src/client/leftpanel/settings.ts',
+    'modules/shell/src/client/leftpanel/state.ts',
+    'modules/shell/src/client/leftpanel/styles.ts',
+    'modules/shell/src/client/leftpanel/types.ts',
     'packages/dsh-archify-projects/src/client/api.ts',
     'packages/dsh-archify-projects/src/client/components.tsx',
     'packages/dsh-archify-projects/src/client/entry.tsx',
@@ -182,10 +210,15 @@ test('discover: the workspace frontend set', () => {
     'packages/dsh-archify-projects/src/client/page.tsx',
     'packages/dsh-archify-projects/src/client/panel.tsx',
     'packages/dsh-archify-projects/src/client/styles.ts',
-    'packages/dsh-cockpit/client.js',
     'packages/dsh-context-domains/client.js',
     'packages/dsh-credentials-vaultwarden/client/client.js',
     'packages/dsh-harness/src/client/entry.tsx',
+    'packages/dsh-harness/src/client/entry/apply.ts',
+    'packages/dsh-harness/src/client/entry/labels.ts',
+    'packages/dsh-harness/src/client/entry/page-host.tsx',
+    'packages/dsh-harness/src/client/entry/pages.ts',
+    'packages/dsh-harness/src/client/entry/types.ts',
+    'packages/dsh-harness/src/client/virtual-harness-client-modules.d.ts',
     'packages/dsh-harness/src/client/virtual-harness-pages.d.ts',
     'packages/dsh-horon/client.js',
     'packages/dsh-horon/web/api.js',
@@ -196,7 +229,6 @@ test('discover: the workspace frontend set', () => {
     'packages/dsh-horon/web/graph-view.js',
     'packages/dsh-horon/web/review-view.js',
     'packages/dsh-horon/web/theme.js',
-    'packages/dsh-leftpanel/client/client.js',
     'packages/dsh-plugin-updater/client/client.js',
   ])
   for (const entry of entries)
@@ -234,13 +266,13 @@ test('real clients: every frontend file yields CSS blocks', (t) => {
   )
 
   const leftpanelText = fs.readFileSync(
-    path.join(REPO_ROOT, 'packages/dsh-leftpanel/client/client.js'),
+    path.join(REPO_ROOT, 'modules/shell/src/client/leftpanel/styles.ts'),
     'utf8',
   )
-  const leftpanel = extractFile('packages/dsh-leftpanel/client/client.js', leftpanelText)
+  const leftpanel = extractFile('modules/shell/src/client/leftpanel/styles.ts', leftpanelText)
   assert.ok(
     leftpanel.some((block) => block.kind === 'array'),
-    'leftpanel carries array-joined CSS',
+    'leftpanel styles carry array-joined CSS',
   )
   assert.ok(leftpanel.length > 20, 'every array section is its own block')
   for (const block of leftpanel) assert.equal(rawOf(leftpanelText, block), block.text)

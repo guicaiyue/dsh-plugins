@@ -21,7 +21,7 @@ import { lastSegment, nearestComponent } from '../lib/map/class.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const FIXTURES = path.join(HERE, 'fixtures', 'rules')
-const MODEL_PATH = path.join(REPO_ROOT, 'packages', 'dsh-design-system', 'design', 'model.json')
+const MODEL_PATH = path.join(REPO_ROOT, 'libs', 'ui', 'design', 'model.json')
 const MODEL = JSON.parse(fs.readFileSync(MODEL_PATH, 'utf8'))
 
 function fixture(name) {
@@ -527,7 +527,7 @@ test('real repo: counts by rule / file / package over every frontend file', (t) 
   // Rule coverage lives in the fixtures above; this test only guards that the
   // real workspace stays clean and that discovery still sees every package.
   assert.ok(entries.some((entry) => entry.file.endsWith('dsh-archify-projects/src/client/styles.ts')))
-  assert.ok(entries.some((entry) => entry.file.endsWith('dsh-leftpanel/client/client.js')))
+  assert.ok(entries.some((entry) => entry.file.endsWith('modules/shell/src/client/leftpanel/styles.ts')))
 
   // Every auto-fixable finding must be a clean token → var replacement.
   const fixable = all.filter((finding) => finding.fixable)

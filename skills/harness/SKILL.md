@@ -99,14 +99,17 @@ pnpm agent:verify                                  # 7 道门禁：agent:selftes
 - `dsh-harness:test` 的期望值从 `packages/dsh-harness/src/generated/modules.ts` 的 `HOST_ROWS` / `MODULES`
   推导，所以「加一行模块」不会假红；浏览器产物检查要求每个块 `require("react")` **或**
   `require("react/jsx-runtime")`（只用 JSX、不用 hook 的页面只有后者）。
-- `pnpm agent:verify` 只跑基线里的那 10 个包（`tools/baseline/verify-baseline.json`），新模块不在其中（见下节）。
+- `pnpm agent:verify` 只跑基线里登记的包（`tools/baseline/verify-baseline.json`；SH5 后应为 9 个，见下节），新模块不在其中。
 
 ## 棘轮只咬基线里登记的包（重要）
 
 `pnpm agent:verify` 的「每包测试数只许长不许退」**只覆盖** `tools/baseline/verify-baseline.json` 里登记的包。
-现在登记 **10 个、基线合计 1021**：八个旧插件包 902（cockpit 15 / leftpanel 69 / design-system 14 /
-context-domains 83 / horon 360 / updater 34 / vaultwarden 110 / archify 217）+ `kernel` 104 + `dsh-harness` 15。
+SH5（外壳收尾删掉旧 `dsh-cockpit` / `dsh-leftpanel` / `dsh-design-system` 三包）之后，
+`tools/baseline/record.mjs` 的 `PACKAGES` 是 **9 个、基线合计 1035**：五个旧插件包 804
+（context-domains 83 / horon 360 / updater 34 / vaultwarden 110 / archify 217）+ `kernel` 104 +
+`dsh-harness` 30 + `ui` 13 + `mod-shell` 84。
 `tools/baseline/` 归 K1 / 主会话；比基线多即通过（会提示「基线可更新」），比基线少才红。
+`verify-baseline.json` 由主会话用 `node tools/baseline/record.mjs` 重录到 1035（SH5 不重录）。
 
 新模块 `mod-<id>` **不在**这份名单里：删掉它的测试，`pnpm agent:verify` 仍然绿，
 只有 `pnpm -s nx run mod-<id>:verify` 的用例数会变小。而 `dsh-harness` / `kernel` 在名单里，
@@ -122,14 +125,17 @@ node tools/generators/drill.mjs --reverse   # 在 /tmp 副本里模拟「mod-pro
 ## 页面基线（K13 整包页面测试）——生成的新页面**不在**里面
 
 `packages/dsh-harness/tests/pages/` 是 K13 的 Playwright 整包页面测试，跑起来要起隔离 DSH（端口 13187、隔离 `DSH_HOME`），
-而且它的口径是「**装的还是八个旧插件包**」：
+SH5 之后它的口径是「**装现役装配**」：
 
-- `start-dsh.mjs` 的 `PACKAGES` 只装 `packages/dsh-*` 那八个；`packages/dsh-harness` 本身不在安装列表里；
-- `pages.spec.mjs` 要求 `page-catalog.mjs` 里**手动**列一条（key / 标签 / 插件 / 根元素选择器），
-  加页面时生成器**不会**代你加，那份 `baseline.json` 也不会自动变。
+- `start-dsh.mjs` 的 `PACKAGES` 装 `dsh-harness` + 五个旧插件（horon、context-domains、plugin-updater、
+  credentials-vaultwarden、archify）；旧 `dsh-cockpit` / `dsh-leftpanel` / `dsh-design-system` 已删除；
+- 驾驶舱、左侧面板、设计系统页由 `dsh-harness` / `modules/shell` 提供；五个旧包的页面走旧 `cockpit.page` 槽，
+  由 SH4 的双来源（注册表 + 槽）接进新驾驶舱；
+- `pages.spec.mjs` 的 10 页基线（key / 顺序 / 标签）冻结；加页面时生成器**不会**代你改
+  `page-catalog.mjs` 与 `baseline.json`，模块清单里的新页面**不在**这份基线里。
 
-所以：**生成器加出来的页面不在 K13 页面基线里**，`K13_UPDATE_BASELINE=1` 现在也录不到它们
-（要等 M2 把模块真正装进驾驶舱、并把 `page-catalog.mjs` 与安装列表一起改）。在那之前：
+所以：**生成器加出来的页面不在 K13 页面基线里**，`K13_UPDATE_BASELINE=1` 也只会录进
+`page-catalog.mjs` 里手写过的选择器。在那之前：
 
 - 改模块/加页面只需要跑上面那五条 + `pnpm agent:verify`；K13 页面测试不在 `pnpm agent:verify` 里；
 - 不要在没有隔离环境时硬跑它，也不要为了「让它绿」去改 `baseline.json`。

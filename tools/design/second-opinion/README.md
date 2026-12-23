@@ -57,8 +57,8 @@ pnpm run second-opinion:design
 
 它做三件事：
 
-1. `discoverProjects()` 拿到与 design lint 完全相同的前端文件（当前 13 个；排除生成物与
-   `dsh-design-system`）；按扩展名分成 JavaScript / TypeScript / Tsx 三组。
+1. `discoverProjects()` 拿到与 design lint 完全相同的前端文件（不含生成物；`EXCLUDED_PROJECTS`
+   SH5 起为空表）；按扩展名分成 JavaScript / TypeScript / Tsx 三组。
 2. 把 `rules/*.yml` 复制到临时目录、按组改写 `language:`，生成最小 `sgconfig.yml`，
    逐组跑 `ast-grep scan --config … --json`，收集 `file` / `range.start.line` / `ruleId`。
 3. 跑 `node tools/design/cli.mjs lint --all --json`，只取这三条规则的 findings，按
@@ -81,10 +81,10 @@ ast-grep: 0 条 / design-lint: 0 条 / 匹配: 0 条
 ✖ 发现分歧（只作证据，不阻塞）：
 
 仅 ast-grep（1）：
-  packages/dsh-cockpit/client.js:10  no-raw-color  ...
+  modules/shell/src/client/DesignSystemPage.tsx:10  no-raw-color  ...
 
 计数差：
-  packages/dsh-cockpit/client.js  no-raw-color  ast-grep=1 design-lint=0 (+1)
+  modules/shell/src/client/DesignSystemPage.tsx  no-raw-color  ast-grep=1 design-lint=0 (+1)
 ```
 
 JSON 里对应字段：

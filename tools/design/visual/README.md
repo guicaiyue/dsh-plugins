@@ -75,17 +75,17 @@ node tools/design/visual/check.mjs --routes /,/settings
 
 ## 3. targets.json（路由是占位，需要按你的环境调）
 
-`targets.json` 里有 7 个条目，对应 7 个前端插件包：
+`targets.json` 里有 7 个条目，对应 7 个前端页面（SH5 起外壳在装配包 `dsh-harness` 下）：
 
 | package | 页面 |
 |---|---|
-| `dsh-cockpit` | 驾驶舱 |
+| `dsh-harness` | 驾驶舱（`modules/shell`） |
 | `dsh-horon` | Horon 记忆（另有图谱/配置/维护标签） |
 | `dsh-archify-projects` | 架构建模 |
 | `dsh-credentials-vaultwarden` | 凭证库 |
 | `dsh-plugin-updater` | 插件更新 |
 | `dsh-context-domains` | 上下文领域 |
-| `dsh-leftpanel` | 设置 → 左栏菜单 |
+| `dsh-harness` | 设置 → 左栏菜单（`modules/shell`） |
 
 **DSH Web 是单页应用**：这些页面大多没有独立 URL，而是挂在 `/` 的驾驶舱标签（`cockpit.page`）
 或设置弹窗（`settings.section`）里。所以 `route` 现在统一写成 `/` 占位，直接跑会得到 7 张
@@ -150,11 +150,11 @@ tools/design/visual/
   },
   "results": [
     {
-      "package": "dsh-cockpit",
+      "package": "dsh-harness",
       "label": "驾驶舱",
       "route": "/",
       "url": "http://127.0.0.1:3080/",
-      "slug": "dsh-cockpit",
+      "slug": "dsh-harness",
       "screenshots": [
         { "theme": "stone", "viewport": "1440x900", "status": "new", "file": "…", "baseline": "…" }
       ],

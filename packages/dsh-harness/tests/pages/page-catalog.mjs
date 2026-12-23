@@ -11,15 +11,18 @@
  * 标签是 zh 文案，随 DSH 默认语言；语言变了 baseline 对比会红（这是有意的）。
  */
 
-/** 驾驶舱入口与骨架选择器（dsh-cockpit/client.js + dsh-leftpanel/client/client.js）。 */
+/**
+ * 驾驶舱入口与骨架选择器（现役实现：`modules/shell` 的驾驶舱 + 左侧面板，装进 profile 的
+ * 那一份挂在 `dsh-harness` 这个浏览器模块下；SH5 起旧 `dsh-cockpit`/`dsh-leftpanel` 已删除）。
+ */
 export const COCKPIT_ENTRY = {
   // 左栏「集合 / 驾驶舱」按钮：hover / focus 打开浮层；无选中项时 click 也打开浮层。
   collectionRow: '[data-dsh-leftpanel-collection]',
-  // 浮层里的驾驶舱条目（data-id 是 dsh-cockpit 注册的 sidebar.panellist id）。
+  // 浮层里的驾驶舱条目（data-id 是驾驶舱注册的 sidebar.panellist id）。
   flyItem: '.lp-fly-item[data-id="cockpit"]',
   // 浮层容器（打开时 hidden=false）。
   fly: '.lp-fly',
-  // 驾驶舱主页面根元素（dsh-cockpit/client.js 的 ConsolePage）。
+  // 驾驶舱主页面根元素（modules/shell 驾驶舱的 ConsolePage）。
   root: '.dwc-root',
   // 标签按钮（role=tab）与内容区（role=tabpanel）。
   tab: '.dwc-tab',
@@ -38,9 +41,9 @@ export const PAGE_CATALOG = [
     key: 'design-system',
     label: '设计系统',
     declaredOrder: 5,
-    plugin: 'dsh-design-system',
+    plugin: 'dsh-harness',
     selector: '.dsg-root[data-dsh-design-system]',
-    source: 'packages/dsh-design-system/src/client.js:305',
+    source: 'modules/shell/module.json:22',
   },
   {
     key: 'archify-projects',
