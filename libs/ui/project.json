@@ -1,0 +1,61 @@
+{
+  "name": "ui",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/ui/src",
+  "tags": ["type:shared", "stack:typescript"],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc -p libs/ui/tsconfig.json",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": true,
+      "inputs": [
+        "default",
+        "{workspaceRoot}/tsconfig.harness.json",
+        "{workspaceRoot}/tsconfig.base.json"
+      ],
+      "outputs": []
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test libs/ui/test/*.test.ts",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": true,
+      "outputs": []
+    },
+    "styles:check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node libs/ui/scripts/build.mjs --check",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/design/**",
+        "{projectRoot}/spec/**",
+        "{projectRoot}/scripts/**",
+        "{projectRoot}/src/generated/**"
+      ],
+      "outputs": []
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node libs/ui/scripts/build.mjs",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": false,
+      "outputs": []
+    },
+    "verify": {
+      "executor": "nx:noop",
+      "dependsOn": ["typecheck", "test", "styles:check"],
+      "cache": false
+    }
+  }
+}

@@ -15,8 +15,35 @@
       "inputs": [
         "{projectRoot}/**/*",
         "{workspaceRoot}/tsconfig.harness.json",
-        "{workspaceRoot}/tsconfig.base.json"
+        "{workspaceRoot}/tsconfig.base.json",
+        "{workspaceRoot}/libs/ui/src/**/*.ts",
+        "{workspaceRoot}/libs/ui/tsconfig.json"
       ]
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test modules/shell/test",
+        "cwd": "{workspaceRoot}"
+      },
+      "cache": true,
+      "dependsOn": ["dsh-harness:build"],
+      "inputs": [
+        "{projectRoot}/**/*",
+        "{workspaceRoot}/libs/ui/src/**/*.ts",
+        "{workspaceRoot}/libs/ui/package.json",
+        "{workspaceRoot}/packages/dsh-harness/cordis.patch.yml",
+        "{workspaceRoot}/packages/dsh-harness/package.json",
+        "{workspaceRoot}/packages/dsh-harness/src/generated/modules.ts",
+        "{workspaceRoot}/packages/dsh-harness/dist/client.DesignSystemPage.js",
+        "{workspaceRoot}/packages/dsh-harness/tests/pages/baseline.json",
+        "{workspaceRoot}/tools/contract-guard/identifiers.json"
+      ]
+    },
+    "verify": {
+      "executor": "nx:noop",
+      "dependsOn": ["typecheck", "test"],
+      "cache": false
     }
   }
 }
