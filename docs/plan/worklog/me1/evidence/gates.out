@@ -1,0 +1,28 @@
+== dsh-harness:manifest:check
+harness-manifest:check ok（cordis.patch.yml / package.json exports+files / src/generated/modules.ts 均与模块清单一致）
+ NX   Successfully ran target manifest:check for project dsh-harness
+== inventory:check
+dsh-api inventory: 156 uses / 50 names (uses: service 56, inject 40, event 25, slot 26, page 9; names: service 16, inject 11, event 9, slot 5, page 9); roots=packages,modules,libs
+inventory:check ok
+== eslint modules libs packages/dsh-harness
+eslint exit=0
+== workspace-tools:deps
+> nx run workspace-tools:deps
+[32m✔[39m no dependency violations found (1744 modules, 6966 dependencies cruised)
+ NX   Successfully ran target deps for project workspace-tools
+== workspace-tools:dsh-compat
+> node tools/check-dsh-compat.mjs
+DSH compatibility check ok: 11 packages accept 0.3.0-rc.1, 0.3.0-rc.3, 0.3.0-rc.4; 739 source files scanned by ast-grep, 0 unguarded removed-API calls
+ NX   Successfully ran target dsh-compat for project workspace-tools
+== contract-guard:verify
+contract-guard: 不可变 41 条（失败 0 条），允许变更 14 条，随 M4 搬走 8 条（后两组不参与失败判定）。
+contract-guard: PASS
+ NX   Successfully ran target verify for project contract-guard
+== design lint
+{"type":"baseline","status":"ok","baselineTotal":0,"currentTotal":0,"increased":[],"decreased":[]}
+== design baseline
+基线检查：基线 0 条；当前 0 条；无变化
+== design tokens
+✔ 主题/模式值齐全，阶梯名一致
+✔ 对比度 66/66 项达标
+✔ Token 审计通过

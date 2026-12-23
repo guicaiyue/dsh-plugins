@@ -1,0 +1,1390 @@
+[dsh-horon] 同步 Horon 环境
+[dsh-horon] created /tmp/dsh-horon-routes-status-BWdxyV/.env from env.example
+[dsh-horon] seeded app/.env from /tmp/dsh-horon-routes-status-BWdxyV/.env
+(node:1233364) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/src/host/index.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/me1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-horon] tag plugin installed: 记忆入库.py
+[dsh-horon] tag registered: concept 记忆入库
+[dsh-horon] tag registered: tag 记忆入库
+[dsh-horon] tag plugins: mirrored 1 file(s)
+✖ GET status reports the local runtime and hook counters (2.054518ms)
+▶ status only answers GET; other verbs fall through to 404
+  ✖ POST (1.45364ms)
+  ✖ PUT (1.080916ms)
+  ✖ DELETE (0.798454ms)
+  ✖ PATCH (0.480904ms)
+✖ status only answers GET; other verbs fall through to 404 (4.637292ms)
+▶ unknown or method-mismatched API endpoints return 404
+  ✖ GET /dsh-horon/_dsh/nope (0.648569ms)
+  ✖ GET /dsh-horon/_dsh/prepare (0.423063ms)
+  ✖ POST /dsh-horon/_dsh/graph (0.34712ms)
+  ✖ GET /dsh-horon/_dsh/maintenance/run (0.355112ms)
+  ✖ POST /dsh-horon/_dsh/maintenance/manual (0.323895ms)
+  ✖ DELETE /dsh-horon/_dsh/config (0.314624ms)
+  ✖ GET /dsh-horon/_dsh/ (0.337881ms)
+✖ unknown or method-mismatched API endpoints return 404 (3.404302ms)
+✖ GET config describes the runtime and never leaks secret keys (0.63675ms)
+✖ POST config without a config editor returns 503 (0.47659ms)
+▶ POST config rejects malformed bodies with 400 (or 413 for oversize)
+  ✖ invalid JSON (0.439114ms)
+  ✖ config is an array (0.360649ms)
+  ✖ config is a string (0.401476ms)
+  ✖ non-string value (0.324507ms)
+  ✖ non-numeric dimensions (0.41643ms)
+  ✖ zero dimensions (0.388947ms)
+  ✖ fractional dimensions (0.319819ms)
+  ✖ oversize body (1.893202ms)
+✖ POST config rejects malformed bodies with 400 (or 413 for oversize) (5.280832ms)
+✖ POST config with an empty body is a no-op even without an editor (1.004034ms)
+✖ POST prepare reports the local runtime status (0.863758ms)
+✖ POST prepare applies config overrides only to the returned status (0.86135ms)
+▶ POST prepare rejects malformed config bodies
+  ✖ invalid JSON (2.280872ms)
+  ✖ config is an array (0.725631ms)
+  ✖ non-string root (0.561578ms)
+✖ POST prepare rejects malformed config bodies (4.280505ms)
+[dsh-horon] 同步 Horon 环境
+[dsh-horon] created /tmp/dsh-horon-tool-wh1kiK/.env from env.example
+(node:1233365) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/src/host/index.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/me1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-horon] seeded app/.env from /tmp/dsh-horon-tool-wh1kiK/.env
+[dsh-horon] tag plugin installed: 记忆入库.py
+[dsh-horon] tag registered: concept 记忆入库
+[dsh-horon] tag registered: tag 记忆入库
+[dsh-horon] tag plugins: mirrored 1 file(s)
+✖ the tool schema exposes the normal-model command surface only (0.922133ms)
+✖ login sanitises rule metadata, strips suggestion prose and injects credentials (0.220434ms)
+✖ login does not duplicate --without-manual when the caller passes it (0.100686ms)
+✖ read_concept and list_tags hide rule metadata and plugin rows (0.10653ms)
+✖ search_keyword hides maintenance hints from the CLI output (0.091152ms)
+✖ the session id is optional and forwarded when present (0.096059ms)
+▶ every whitelisted normal command is accepted
+  ✖ recent (0.104748ms)
+  ✖ search_keyword x (0.112787ms)
+  ✖ search_semantic scene (0.17215ms)
+  ✖ read_concept 1 (0.192778ms)
+  ✖ list_tags (0.10739ms)
+  ✖ create_concept node (0.093714ms)
+  ✖ update node content --append more (0.063727ms)
+  ✖ add node name alias (0.070279ms)
+  ✖ add node tag Tag (0.065411ms)
+  ✖ set node name new (0.093577ms)
+  ✖ set node when_to_read when (0.063264ms)
+  ✖ delete node (0.056375ms)
+  ✖ delete node name alias (0.044178ms)
+  ✖ delete node tag Tag (0.057755ms)
+  ✖ delete node when_to_read (0.068573ms)
+✖ every whitelisted normal command is accepted (2.421255ms)
+▶ the tool rejects the maintenance surface and malformed argument shapes
+  ✖ [] (0.141687ms)
+  ✖ (missing args) (0.048845ms)
+  ✖ "login" (0.039646ms)
+  ✖ ["compile","--target","x"] (0.035738ms)
+  ✖ ["audit"] (0.055729ms)
+  ✖ ["suggest_name","x"] (0.047999ms)
+  ✖ ["read_hook","1"] (0.499599ms)
+  ✖ ["batch"] (0.066001ms)
+  ✖ ["place","a","--in","b"] (0.063751ms)
+  ✖ ["cut","a","--from","b"] (0.068074ms)
+  ✖ ["list_concepts"] (0.062324ms)
+  ✖ ["kb","root"] (0.062775ms)
+  ✖ ["add","x"] (0.044186ms)
+  ✖ ["add","x","inhibition","y"] (0.037967ms)
+  ✖ ["set","x"] (0.042615ms)
+  ✖ ["set","x","role","guard"] (0.062203ms)
+  ✖ ["delete"] (0.050058ms)
+  ✖ ["delete","x","tool_guard"] (0.050334ms)
+  ✖ ["delete","x","activation-rule"] (0.032078ms)
+  ✖ ["delete","x","sensor_hook"] (0.029145ms)
+  ✖ ["delete","x","inhibition","y"] (0.031626ms)
+  ✖ ["delete","x","name"] (0.038244ms)
+  ✖ ["delete","x","tag"] (0.032111ms)
+  ✖ ["delete","x","when_to_read","v"] (0.032226ms)
+  ✖ ["delete","x","badkind"] (0.047841ms)
+  ✖ ["delete","","name","v"] (0.037718ms)
+✖ the tool rejects the maintenance surface and malformed argument shapes (2.761902ms)
+✖ CLI failures reject with the sanitised output (0.135048ms)
+✖ arguments are spawned without shell interpretation (16.957786ms)
+✖ project root, open, read, check read the repo knowledge base (0.212751ms)
+✖ project root reports an uninitialised repository (1.316331ms)
+✖ project miss records the miss locally (0.220971ms)
+▶ project rejects missing cwd and malformed invocations
+  ✖ missing cwd (0.096479ms)
+  ✖ missing agent (0.048393ms)
+  ✖ no subcommand (0.045366ms)
+  ✖ unknown subcommand (0.034427ms)
+  ✖ open without a domain (0.039025ms)
+  ✖ open too many domains (0.033993ms)
+  ✖ read without a leaf (0.032542ms)
+  ✖ read too many leaves (0.032284ms)
+  ✖ read --path without a value (0.031175ms)
+  ✖ read --path traversal (0.032816ms)
+  ✖ read --path absolute (0.040401ms)
+  ✖ miss without a query (0.03821ms)
+✖ project rejects missing cwd and malformed invocations (0.972764ms)
+✖ project open and read report unsafe segments as text instead of escaping the repo (0.066799ms)
+ℹ tests 100
+ℹ suites 0
+ℹ pass 0
+ℹ fail 100
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 205.079134
+
+✖ failing tests:
+
+test at modules/memory/test/routes-status-config.test.mjs:45:1
+✖ GET status reports the local runtime and hook counters (2.054518ms)
+  AssertionError [ERR_ASSERTION]: 404 == 200
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:47:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at modules/memory/test/routes-status-config.test.mjs:81:13
+✖ POST (1.45364ms)
+  SyntaxError [Error]: Unexpected token 'o', "not found" is not valid JSON
+      at JSON.parse (<anonymous>)
+      at jsonBody (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/support.mjs:377:15)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:84:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:81:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/routes-status-config.test.mjs:81:13
+✖ PUT (1.080916ms)
+  SyntaxError [Error]: Unexpected token 'o', "not found" is not valid JSON
+      at JSON.parse (<anonymous>)
+      at jsonBody (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/support.mjs:377:15)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:84:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:81:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/routes-status-config.test.mjs:81:13
+✖ DELETE (0.798454ms)
+  SyntaxError [Error]: Unexpected token 'o', "not found" is not valid JSON
+      at JSON.parse (<anonymous>)
+      at jsonBody (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/support.mjs:377:15)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:84:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:81:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/routes-status-config.test.mjs:81:13
+✖ PATCH (0.480904ms)
+  SyntaxError [Error]: Unexpected token 'o', "not found" is not valid JSON
+      at JSON.parse (<anonymous>)
+      at jsonBody (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/support.mjs:377:15)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:84:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:81:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/routes-status-config.test.mjs:99:13
+✖ GET /dsh-horon/_dsh/nope (0.648569ms)
+  SyntaxError [Error]: Unexpected token 'o', "not found" is not valid JSON
+      at JSON.parse (<anonymous>)
+      at jsonBody (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/support.mjs:377:15)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:102:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:99:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/routes-status-config.test.mjs:99:13
+✖ GET /dsh-horon/_dsh/prepare (0.423063ms)
+  SyntaxError [Error]: Unexpected token 'o', "not found" is not valid JSON
+      at JSON.parse (<anonymous>)
+      at jsonBody (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/support.mjs:377:15)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:102:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:99:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/routes-status-config.test.mjs:99:13
+✖ POST /dsh-horon/_dsh/graph (0.34712ms)
+  SyntaxError [Error]: Unexpected token 'o', "not found" is not valid JSON
+      at JSON.parse (<anonymous>)
+      at jsonBody (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/support.mjs:377:15)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:102:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:99:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/routes-status-config.test.mjs:99:13
+✖ GET /dsh-horon/_dsh/maintenance/run (0.355112ms)
+  SyntaxError [Error]: Unexpected token 'o', "not found" is not valid JSON
+      at JSON.parse (<anonymous>)
+      at jsonBody (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/support.mjs:377:15)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:102:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:99:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/routes-status-config.test.mjs:99:13
+✖ POST /dsh-horon/_dsh/maintenance/manual (0.323895ms)
+  SyntaxError [Error]: Unexpected token 'o', "not found" is not valid JSON
+      at JSON.parse (<anonymous>)
+      at jsonBody (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/support.mjs:377:15)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:102:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:99:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/routes-status-config.test.mjs:99:13
+✖ DELETE /dsh-horon/_dsh/config (0.314624ms)
+  SyntaxError [Error]: Unexpected token 'o', "not found" is not valid JSON
+      at JSON.parse (<anonymous>)
+      at jsonBody (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/support.mjs:377:15)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:102:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:99:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/routes-status-config.test.mjs:99:13
+✖ GET /dsh-horon/_dsh/ (0.337881ms)
+  SyntaxError [Error]: Unexpected token 'o', "not found" is not valid JSON
+      at JSON.parse (<anonymous>)
+      at jsonBody (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/support.mjs:377:15)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:102:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:99:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/routes-status-config.test.mjs:107:1
+✖ GET config describes the runtime and never leaks secret keys (0.63675ms)
+  AssertionError [ERR_ASSERTION]: 404 == 200
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:109:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at modules/memory/test/routes-status-config.test.mjs:141:1
+✖ POST config without a config editor returns 503 (0.47659ms)
+  AssertionError [ERR_ASSERTION]: 404 == 503
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:143:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 503,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at modules/memory/test/routes-status-config.test.mjs:184:13
+✖ invalid JSON (0.439114ms)
+  AssertionError [ERR_ASSERTION]: 404 == 400
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:186:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:184:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at modules/memory/test/routes-status-config.test.mjs:184:13
+✖ config is an array (0.360649ms)
+  AssertionError [ERR_ASSERTION]: 404 == 400
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:186:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:184:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at modules/memory/test/routes-status-config.test.mjs:184:13
+✖ config is a string (0.401476ms)
+  AssertionError [ERR_ASSERTION]: 404 == 400
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:186:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:184:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at modules/memory/test/routes-status-config.test.mjs:184:13
+✖ non-string value (0.324507ms)
+  AssertionError [ERR_ASSERTION]: 404 == 400
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:186:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:184:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at modules/memory/test/routes-status-config.test.mjs:184:13
+✖ non-numeric dimensions (0.41643ms)
+  AssertionError [ERR_ASSERTION]: 404 == 400
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:186:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:184:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at modules/memory/test/routes-status-config.test.mjs:184:13
+✖ zero dimensions (0.388947ms)
+  AssertionError [ERR_ASSERTION]: 404 == 400
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:186:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:184:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at modules/memory/test/routes-status-config.test.mjs:184:13
+✖ fractional dimensions (0.319819ms)
+  AssertionError [ERR_ASSERTION]: 404 == 400
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:186:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:184:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at modules/memory/test/routes-status-config.test.mjs:184:13
+✖ oversize body (1.893202ms)
+  AssertionError [ERR_ASSERTION]: 404 == 413
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:186:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:184:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 413,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at modules/memory/test/routes-status-config.test.mjs:192:1
+✖ POST config with an empty body is a no-op even without an editor (1.004034ms)
+  AssertionError [ERR_ASSERTION]: 404 == 200
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:194:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at modules/memory/test/routes-status-config.test.mjs:198:1
+✖ POST prepare reports the local runtime status (0.863758ms)
+  AssertionError [ERR_ASSERTION]: 404 == 200
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:200:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at modules/memory/test/routes-status-config.test.mjs:218:1
+✖ POST prepare applies config overrides only to the returned status (0.86135ms)
+  AssertionError [ERR_ASSERTION]: 404 == 200
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:222:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at modules/memory/test/routes-status-config.test.mjs:236:13
+✖ invalid JSON (2.280872ms)
+  AssertionError [ERR_ASSERTION]: 404 == 400
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:238:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:236:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at modules/memory/test/routes-status-config.test.mjs:236:13
+✖ config is an array (0.725631ms)
+  AssertionError [ERR_ASSERTION]: 404 == 400
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:238:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:236:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at modules/memory/test/routes-status-config.test.mjs:236:13
+✖ non-string root (0.561578ms)
+  AssertionError [ERR_ASSERTION]: 404 == 400
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:238:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/routes-status-config.test.mjs:236:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at modules/memory/test/tool.test.mjs:65:1
+✖ the tool schema exposes the normal-model command surface only (0.922133ms)
+  AssertionError [ERR_ASSERTION]: the horon tool is registered
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:66:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at modules/memory/test/tool.test.mjs:94:1
+✖ login sanitises rule metadata, strips suggestion prose and injects credentials (0.220434ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:95:21)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at modules/memory/test/tool.test.mjs:111:1
+✖ login does not duplicate --without-manual when the caller passes it (0.100686ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:112:21)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/tool.test.mjs:117:1
+✖ read_concept and list_tags hide rule metadata and plugin rows (0.10653ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:118:22)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/tool.test.mjs:131:1
+✖ search_keyword hides maintenance hints from the CLI output (0.091152ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:132:21)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/tool.test.mjs:137:1
+✖ the session id is optional and forwarded when present (0.096059ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:138:23)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/tool.test.mjs:165:13
+✖ recent (0.104748ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:166:25)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:165:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+
+test at modules/memory/test/tool.test.mjs:165:13
+✖ search_keyword x (0.112787ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:166:25)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:165:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/tool.test.mjs:165:13
+✖ search_semantic scene (0.17215ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:166:25)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:165:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/tool.test.mjs:165:13
+✖ read_concept 1 (0.192778ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:166:25)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:165:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/tool.test.mjs:165:13
+✖ list_tags (0.10739ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:166:25)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:165:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/tool.test.mjs:165:13
+✖ create_concept node (0.093714ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:166:25)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:165:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/tool.test.mjs:165:13
+✖ update node content --append more (0.063727ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:166:25)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:165:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/tool.test.mjs:165:13
+✖ add node name alias (0.070279ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:166:25)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:165:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/tool.test.mjs:165:13
+✖ add node tag Tag (0.065411ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:166:25)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:165:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/tool.test.mjs:165:13
+✖ set node name new (0.093577ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:166:25)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:165:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/tool.test.mjs:165:13
+✖ set node when_to_read when (0.063264ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:166:25)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:165:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/tool.test.mjs:165:13
+✖ delete node (0.056375ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:166:25)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:165:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/tool.test.mjs:165:13
+✖ delete node name alias (0.044178ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:166:25)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:165:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/tool.test.mjs:165:13
+✖ delete node tag Tag (0.057755ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:166:25)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:165:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/tool.test.mjs:165:13
+✖ delete node when_to_read (0.068573ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:166:25)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:165:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ [] (0.141687ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ (missing args) (0.048845ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ "login" (0.039646ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["compile","--target","x"] (0.035738ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["audit"] (0.055729ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["suggest_name","x"] (0.047999ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["read_hook","1"] (0.499599ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["batch"] (0.066001ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["place","a","--in","b"] (0.063751ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["cut","a","--from","b"] (0.068074ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["list_concepts"] (0.062324ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["kb","root"] (0.062775ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["add","x"] (0.044186ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["add","x","inhibition","y"] (0.037967ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["set","x"] (0.042615ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["set","x","role","guard"] (0.062203ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["delete"] (0.050058ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["delete","x","tool_guard"] (0.050334ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["delete","x","activation-rule"] (0.032078ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["delete","x","sensor_hook"] (0.029145ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["delete","x","inhibition","y"] (0.031626ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["delete","x","name"] (0.038244ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["delete","x","tag"] (0.032111ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["delete","x","when_to_read","v"] (0.032226ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["delete","x","badkind"] (0.047841ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:203:13
+✖ ["delete","","name","v"] (0.037718ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:205:20
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:204:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:203:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:212:1
+✖ CLI failures reject with the sanitised output (0.135048ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:213:30
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:213:16)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+
+test at modules/memory/test/tool.test.mjs:220:1
+✖ arguments are spawned without shell interpretation (16.957786ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:222:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/tool.test.mjs:227:1
+✖ project root, open, read, check read the repo knowledge base (0.212751ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:228:22)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/tool.test.mjs:250:1
+✖ project root reports an uninitialised repository (1.316331ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:252:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/tool.test.mjs:258:1
+✖ project miss records the miss locally (0.220971ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:259:21)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at modules/memory/test/tool.test.mjs:309:13
+✖ missing cwd (0.096479ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:39
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:309:13)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+
+test at modules/memory/test/tool.test.mjs:309:13
+✖ missing agent (0.048393ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:39
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:309:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:309:13
+✖ no subcommand (0.045366ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:39
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:309:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:309:13
+✖ unknown subcommand (0.034427ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:39
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:309:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:309:13
+✖ open without a domain (0.039025ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:39
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:309:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:309:13
+✖ open too many domains (0.033993ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:39
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:309:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:309:13
+✖ read without a leaf (0.032542ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:39
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:309:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:309:13
+✖ read too many leaves (0.032284ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:39
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:309:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:309:13
+✖ read --path without a value (0.031175ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:39
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:309:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:309:13
+✖ read --path traversal (0.032816ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:39
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:309:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:309:13
+✖ read --path absolute (0.040401ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:39
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:309:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:309:13
+✖ miss without a query (0.03821ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:39
+      at waitForActual (node:assert:601:21)
+      at assert.rejects (node:assert:738:31)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:310:20)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:309:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+
+test at modules/memory/test/tool.test.mjs:315:1
+✖ project open and read report unsafe segments as text instead of escaping the repo (0.066799ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'execute')
+      at runTool (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:63:43)
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/me1/modules/memory/test/tool.test.mjs:316:22)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
