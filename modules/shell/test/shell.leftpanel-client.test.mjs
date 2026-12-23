@@ -222,6 +222,55 @@ test('集合模式关着：不注入行/卡片，面板行照常可见；用户�
   )
 })
 
+test('bug ① 回归：运行时关掉集合模式，注入的行/卡片/钉标记/折起的「更多」都清掉，行恢复可见', async () => {
+  const host = fakeHost()
+  await withLeftpanel(
+    {
+      entries: panels('plugins', 'schedules'),
+      rows: rowsOf('plugins', 'schedules'),
+      launcher: true,
+      wrapped: true,
+      fetchImpl: host.fetchImpl,
+    },
+    async (run) => {
+      await run.flush()
+      assert.ok(run.collectionRow(), '开着一行')
+      assert.ok(run.card(), '卡片挂着')
+      assert.equal(run.nav.hasAttribute(PIN_ATTR), true, '行列表钉着')
+      assert.equal(run.nav.lastElementChild.getAttribute(MORE_HIDE_ATTR), '', '「更多」折着')
+      assert.equal(run.docListeners.get('pointerdown')?.size ?? 0, 1, '文档级点外面监听在')
+      for (const item of reportRows(run.nav)) assert.equal(item.hidden, true)
+
+      // 用户在设置页把「集合模式」关掉。
+      run.handle.actions.toggleCollection()
+      await run.flush()
+
+      assert.equal(run.collectionRow(), null, '注入的行必须被摘掉（旧实现在这里漏了）')
+      assert.equal(run.card(), null, '浮层卡片必须被摘掉')
+      assert.equal(run.nav.hasAttribute(PIN_ATTR), false, '行列表不能还钉着')
+      assert.equal(run.nav.lastElementChild.hasAttribute(MORE_HIDE_ATTR), false, '「更多」必须放回来')
+      assert.equal(run.docListeners.get('pointerdown')?.size ?? 0, 0, '文档级监听器必须摘掉，开关不能越堆越多')
+      for (const item of reportRows(run.nav)) assert.equal(item.hidden, false, `${item.label} 恢复可见`)
+      assert.deepEqual(
+        run.fetchCalls.filter((call) => call.init?.method === 'POST').map((call) => JSON.parse(call.init.body)),
+        [{ collection: { enabled: false, selectedId: null } }],
+        '只写集合那一半',
+      )
+
+      // 再打开：重新注入一份（不是旧的残留），而且只此一份。
+      run.handle.actions.toggleCollection()
+      await run.flush()
+      assert.equal(run.nav.children.filter((node) => node.getAttribute(COLLECTION_ATTR) !== null).length, 1)
+      assert.ok(run.collectionRow())
+      assert.ok(run.card())
+      assert.equal(run.nav.hasAttribute(PIN_ATTR), true)
+      assert.equal(run.nav.lastElementChild.getAttribute(MORE_HIDE_ATTR), '')
+      assert.equal(run.docListeners.get('pointerdown')?.size ?? 0, 1, '监听器只有一个')
+      for (const item of reportRows(run.nav)) assert.equal(item.hidden, true)
+    },
+  )
+})
+
 test('卡片逐行铺两列（不是列优先），溢出的动作条目排在面板后面', async () => {
   for (const count of [1, 2, 3, 4]) {
     const ids = Array.from({ length: count }, (_, index) => `p${index}`)
@@ -270,6 +319,10 @@ test('外壳「更多」的条目进卡片第二层（接在面板后面），�
         ['Plugins', 'Schedules', 'Archify', 'Browse more', 'Create plugin'],
       )
       assert.equal(run.nav.lastElementChild.getAttribute(MORE_HIDE_ATTR), '')
+
+      run.handle.actions.toggleCollection()
+      await run.flush()
+      assert.equal(run.nav.lastElementChild.hasAttribute(MORE_HIDE_ATTR), false, '关掉后「更多」放回来')
     },
   )
 })

@@ -356,12 +356,12 @@ export function createCollection(deps: CollectionDeps): CollectionController {
       } catch {
         folded = false
       }
-      if (!folded) {
-        try {
-          unmount()
-        } catch {
-          // 行从来没挂上就没有要清的。
-        }
+    }
+    if (!folded) {
+      try {
+        unmount()
+      } catch {
+        // 行从来没挂上就没有要清的。
       }
     }
     try {

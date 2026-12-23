@@ -281,6 +281,49 @@ test('数据兼容：旧包写的那一份文档读进来原样一致，再写�
   })
 })
 
+test('bug ② 回归：并发 POST hidden 与 collection 都落地，不丢更新', async () => {
+  await withHome('sh3-concurrent-', async (dir) => {
+    await withRoute(dir, async ({ send }) => {
+      // 两个请求同时到：一个只改隐藏集、一个只改集合设置。旧实现两个都先读快照再整份写，
+      // 后写的那个会把前一个改的那一半盖回旧值（K12a 独立复现的丢更新）。
+      const [first, second] = await Promise.all([
+        send('POST', JSON.stringify({ hidden: ['plugins'] })),
+        send('POST', JSON.stringify({ collection: { enabled: false, selectedId: 'cockpit' } })),
+      ])
+      assert.equal(first.status, 200)
+      assert.equal(second.status, 200)
+
+      const onDisk = JSON.parse(await readFile(join(dir, 'left-panel.json'), 'utf8'))
+      assert.deepEqual(
+        onDisk,
+        { version: 1, hidden: ['plugins'], collection: { enabled: false, selectedId: 'cockpit' } },
+        '两个半区都在盘上',
+      )
+      // 响应是各自提交那一刻的文档：两个请求串行落地，所以后提交的那个响应就是盘上的
+      // 最终文档（谁在后取决于微任务顺序，只断言「有一个等于最终文档」）。
+      const responses = [jsonOf(first), jsonOf(second)]
+      assert.ok(
+        responses.some((doc) => JSON.stringify(doc) === JSON.stringify(onDisk)),
+        '至少一个响应就是最终文档（串行提交，不是各写各的旧快照）',
+      )
+      assert.ok(
+        responses.some((doc) => doc.hidden[0] === 'plugins' && doc.collection.enabled === false),
+        '后提交的响应同时带着两个半区',
+      )
+
+      // 再来一轮：多个 hidden-only 写并发，最后一次赢，且集合设置不丢。
+      await Promise.all([
+        send('POST', JSON.stringify({ hidden: ['a'] })),
+        send('POST', JSON.stringify({ hidden: ['b'] })),
+        send('POST', JSON.stringify({ collection: { enabled: true, selectedId: 'horon' } })),
+      ])
+      const finalDoc = JSON.parse(await readFile(join(dir, 'left-panel.json'), 'utf8'))
+      assert.deepEqual(finalDoc.hidden, ['b'], '同一半区的并发写串行，最后一个赢')
+      assert.deepEqual(finalDoc.collection, { enabled: true, selectedId: 'horon' }, '另一外一半没被盖掉')
+    })
+  })
+})
+
 test('store 直接并发 patch 也不丢：两个半区各改各的', async () => {
   await withHome('sh3-store-concurrent-', async (dir) => {
     const store = createLeftpanelStore({ homeDir: dir, logger: { warn: () => {} } })

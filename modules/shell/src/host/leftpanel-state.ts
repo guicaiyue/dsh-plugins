@@ -261,14 +261,13 @@ export function createStateHandler(
         return
       }
 
-      // 旧算法：先读当前文档，再把两个半区一起写回去（省略的那一半用读到的值补上）。
+      // 只把真的带了的半区放进补丁：`undefined` = 别动它。
       const source = payload !== null && typeof payload === 'object' ? (payload as Record<string, unknown>) : {}
-      const current = await store.read()
-      const document = await store.write(
-        source.hidden === undefined ? current.hidden : normalizeHidden(source.hidden),
-        source.collection === undefined ? current.collection : normalizeCollection(source.collection),
-      )
-      writeNodeJson(response, 200, document)
+      const patch: LeftpanelPatch = {
+        ...(source.hidden === undefined ? {} : { hidden: source.hidden }),
+        ...(source.collection === undefined ? {} : { collection: source.collection }),
+      }
+      writeNodeJson(response, 200, await store.patch(patch))
     } catch (error) {
       logger.warn?.(`state request failed: ${messageOf(error)}`)
       writeNodeJson(response, 200, { error: 'state-failed', hidden: [] })
