@@ -6,8 +6,8 @@
 //
 // 用法：
 //   node libs/dsh-api/scripts/inventory.mjs --write   # 重新生成 api-inventory.json 与 dsh-api.md
-//   node libs/dsh-api/scripts/inventory.mjs --check   # 校验磁盘上的清单与源码一致（不一致退出 1）
-//   node libs/dsh-api/scripts/inventory.mjs --roots packages,modules,libs
+//   node libs/dsh-api/scripts/inventory.mjs --check   # 校验磁盘上的清单与源码一致（不一致退出 1；只支持默认扫描根）
+//   node libs/dsh-api/scripts/inventory.mjs --roots packages,modules,libs   # 自定义扫描根（配 --json / --write 用）
 //   node libs/dsh-api/scripts/inventory.mjs --json    # 只把机器可读清单打到 stdout
 //
 // 扫描根默认 packages / modules / libs（不存在的根跳过），见 M1/K3 任务书与
@@ -58,10 +58,10 @@ const KINDS = ['service', 'inject', 'event', 'slot', 'page']
 
 const KIND_DOCS = {
   service: {
-    title: "service（`ctx.get('…')`）",
+    title: "service（`ctx.get('…')` / `serviceOf(ctx, '…')`）",
     rule:
-      "按名读取一个 DSH 服务：`ctx.get('…')`，以及本仓库也在用的可选调用写法 `ctx.get?.('…')` / " +
-      '`ctx?.get?.(\'…\')`。',
+      "按名读取一个 DSH 服务：`ctx.get('…')`（含可选调用 `ctx.get?.('…')` / `ctx?.get?.('…')`），" +
+      "以及本仓库的服务 helper `serviceOf(ctx, '…')`——函数体里用参数查 `ctx.get(param)` 的函数会被识别为 helper，按调用处的字面量记。",
   },
   inject: {
     title: "inject（`ctx.inject([...])` 与插件 `inject` 声明）",
@@ -69,8 +69,11 @@ const KIND_DOCS = {
       '声明依赖的 DSH 服务：`ctx.inject([\'…\'], …)`、`inject: [\'…\']`、`export const inject = [\'…\']`。',
   },
   event: {
-    title: "event（`ctx.on('…')`）",
-    rule: "监听的 DSH 事件：`ctx.on('…', …)`（含可选调用 `ctx.on?.('…', …)`）。",
+    title: "event（`ctx.on('…')` / 注入子 ctx 的 `.on('…')`）",
+    rule:
+      "监听的 DSH 事件：`ctx.on('…')`（含 `ctx.on?.('…')`），以及注入回调里子 ctx 上的 `.on` / `.once`" +
+      "（如 `ctx.inject([...], (scope) => scope.on('…')`）。子进程/流/进程等非 ctx 接收者" +
+      "（`child.on('data')`、`process.on('SIGTERM')`）不算。",
   },
   slot: {
     title: "slot（`ctx.slots.inject|register|subscribe|entriesOfSlot('…')`）",
@@ -119,7 +122,8 @@ function parseArgs(argv) {
         .filter(Boolean)
     } else if (arg === '--help' || arg === '-h') {
       console.log(
-        'Usage: node libs/dsh-api/scripts/inventory.mjs [--write|--check] [--roots <a,b>] [--json]',
+        'Usage: node libs/dsh-api/scripts/inventory.mjs [--write|--check] [--roots <a,b>] [--json]\n' +
+          '  --check 只支持默认扫描根 packages,modules,libs；自定义 --roots 配 --json 或 --write 用。',
       )
       process.exit(0)
     } else {
@@ -211,6 +215,21 @@ function isCtxReceiver(expr) {
   return false
 }
 
+// 上下文接收者的名字约定：`ctx`、cordis 注入回调里的 `scope`/`scoped`、`xxCtx` 等。
+const CONTEXT_LIKE_NAMES = new Set(['ctx', 'scope', 'scoped', 'context'])
+
+function isContextLike(expr, injectParams) {
+  const name = ts.isIdentifier(expr)
+    ? expr.text
+    : ts.isPropertyAccessExpression(expr)
+      ? expr.name.text
+      : undefined
+  if (name === undefined) return false
+  return (
+    CONTEXT_LIKE_NAMES.has(name) || /Ctx$/.test(name) || /ctx$/.test(name) || injectParams.has(name)
+  )
+}
+
 function isSlotsReceiver(expr) {
   return ts.isPropertyAccessExpression(expr) && expr.name.text === 'slots'
 }
@@ -219,11 +238,93 @@ function lineOf(sourceFile, node) {
   return sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1
 }
 
+/**
+ * 识别仓库里的「服务 helper」：函数体里用参数查 `ctx.get(param)` 的函数（如
+ * `dsh-archify-projects/src/host/context.ts` 的 `serviceOf`）。它们内部是动态参数，
+ * 扫描器在定义处看不到字面量，必须在调用处按参数位识别。
+ *
+ * 返回 helper 函数名集合；`serviceOf` 作为约定名兜底（helper 定义在扫描范围外时也能识别）。
+ */
+function collectServiceHelpers(files) {
+  const helpers = new Set(['serviceOf'])
+
+  for (const file of files) {
+    const sourceFile = ts.createSourceFile(
+      file.rel,
+      fs.readFileSync(file.abs, 'utf8'),
+      ts.ScriptTarget.Latest,
+      true,
+    )
+
+    const checkFunction = (name, parameters, body) => {
+      const parameterNames = new Set(
+        parameters.filter((parameter) => ts.isIdentifier(parameter.name)).map((parameter) => parameter.name.text),
+      )
+      if (parameterNames.size === 0 || body === undefined) return
+      let found = false
+      const scan = (node) => {
+        if (found) return
+        if (
+          ts.isCallExpression(node) &&
+          ts.isPropertyAccessExpression(node.expression) &&
+          node.expression.name.text === 'get' &&
+          isCtxReceiver(node.expression.expression) &&
+          node.arguments.length > 0 &&
+          ts.isIdentifier(node.arguments[0]) &&
+          parameterNames.has(node.arguments[0].text)
+        ) {
+          found = true
+          return
+        }
+        ts.forEachChild(node, scan)
+      }
+      scan(body)
+      if (found) helpers.add(name)
+    }
+
+    const visit = (node) => {
+      if (ts.isFunctionDeclaration(node) && node.name !== undefined && node.body !== undefined) {
+        checkFunction(node.name.text, node.parameters, node.body)
+      } else if (
+        ts.isVariableDeclaration(node) &&
+        ts.isIdentifier(node.name) &&
+        node.initializer !== undefined &&
+        (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer))
+      ) {
+        checkFunction(node.name.text, node.initializer.parameters, node.initializer.body)
+      }
+      ts.forEachChild(node, visit)
+    }
+    visit(sourceFile)
+  }
+
+  return helpers
+}
+
 /** 扫一个文件，把命中的接口使用追加到 entries。 */
-function scanFile({ rel, abs }, entries) {
+function scanFile({ rel, abs }, entries, serviceHelpers) {
   const text = fs.readFileSync(abs, 'utf8')
   const sourceFile = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true)
   const { resolveRef } = collectStringConsts(sourceFile)
+
+  // ctx.inject([...], (scope) => …) 的回调参数也是子 ctx：`scope.on('…')` 要算 DSH 事件。
+  const injectParams = new Set()
+  const collectInjectParams = (node) => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === 'inject' &&
+      isCtxReceiver(node.expression.expression)
+    ) {
+      const callback = node.arguments[1]
+      if (callback && (ts.isArrowFunction(callback) || ts.isFunctionExpression(callback))) {
+        const first = callback.parameters[0]
+        if (first && ts.isIdentifier(first.name)) injectParams.add(first.name.text)
+      }
+    }
+    ts.forEachChild(node, collectInjectParams)
+  }
+  collectInjectParams(sourceFile)
 
   const add = (kind, ref, node) => {
     if (ref === null || typeof ref.value !== 'string' || ref.value.length === 0) return
@@ -260,31 +361,55 @@ function scanFile({ rel, abs }, entries) {
     }
   }
 
-  const collectCall = (node) => {
-    const callee = node.expression
-    if (!ts.isPropertyAccessExpression(callee)) return
-    const method = callee.name.text
-    const receiver = callee.expression
-
-    if (isCtxReceiver(receiver)) {
-      if (method === 'get' || method === 'on') {
-        const arg = node.arguments[0]
-        add(method === 'get' ? 'service' : 'event', resolveRef(arg), arg ?? node)
-      } else if (method === 'inject') {
-        const arg0 = node.arguments[0]
-        if (arg0 && ts.isArrayLiteralExpression(arg0)) collectInjectArray(arg0)
-      }
+  // 服务 helper（如 serviceOf<T>(ctx, 'name')）：ctx 位 + 字面量位，按字面量记 service。
+  const collectServiceHelperCall = (node) => {
+    const ctxArg = node.arguments.find((argument) => isContextLike(argument, injectParams))
+    if (ctxArg === undefined) return
+    for (const argument of node.arguments) {
+      if (argument === ctxArg) continue
+      const ref = resolveRef(argument)
+      if (ref === null) continue
+      add('service', ref, argument)
       return
     }
+  }
 
-    if (isSlotsReceiver(receiver)) {
-      if (method === 'inject' || method === 'subscribe' || method === 'entriesOfSlot') {
-        const arg = node.arguments[0]
-        add('slot', resolveRef(arg), arg ?? node)
-      } else if (method === 'register') {
-        const arg0 = node.arguments[0]
-        if (arg0 && ts.isObjectLiteralExpression(arg0)) collectRegister(arg0)
+  const collectCall = (node) => {
+    const callee = node.expression
+    const method = ts.isPropertyAccessExpression(callee) ? callee.name.text : undefined
+    const receiver = ts.isPropertyAccessExpression(callee) ? callee.expression : undefined
+
+    if (receiver !== undefined) {
+      if (isCtxReceiver(receiver)) {
+        if (method === 'get') {
+          const arg = node.arguments[0]
+          add('service', resolveRef(arg), arg ?? node)
+        } else if (method === 'inject') {
+          const arg0 = node.arguments[0]
+          if (arg0 && ts.isArrayLiteralExpression(arg0)) collectInjectArray(arg0)
+        }
       }
+
+      // `.on` / `.once` 的接收者只要是上下文（ctx / 注入回调的 scope / xxCtx），就算 DSH 事件。
+      if ((method === 'on' || method === 'once') && isContextLike(receiver, injectParams)) {
+        const arg = node.arguments[0]
+        add('event', resolveRef(arg), arg ?? node)
+      }
+
+      if (isSlotsReceiver(receiver)) {
+        if (method === 'inject' || method === 'subscribe' || method === 'entriesOfSlot') {
+          const arg = node.arguments[0]
+          add('slot', resolveRef(arg), arg ?? node)
+        } else if (method === 'register') {
+          const arg0 = node.arguments[0]
+          if (arg0 && ts.isObjectLiteralExpression(arg0)) collectRegister(arg0)
+        }
+      }
+    }
+
+    const helperName = ts.isIdentifier(callee) ? callee.text : method
+    if (helperName !== undefined && serviceHelpers.has(helperName)) {
+      collectServiceHelperCall(node)
     }
   }
 
@@ -318,7 +443,8 @@ function buildInventory(options) {
     const found = collectSourceFiles(root, files)
     if (!found) skippedRoots.push(root)
   }
-  for (const file of files) scanFile(file, entries)
+  const serviceHelpers = collectServiceHelpers(files)
+  for (const file of files) scanFile(file, entries, serviceHelpers)
 
   // 排序：kind → name → file → line；同一位置同一接口只留一条。
   const seen = new Set()
@@ -338,11 +464,18 @@ function buildInventory(options) {
       return true
     })
 
-  const counts = Object.fromEntries(KINDS.map((kind) => [kind, 0]))
-  for (const entry of sorted) counts[entry.kind] += 1
+  // 使用处数（uses）与去重名字数（names）分开：同一个接口在多处出现时 uses 加一、names 不变。
+  const useCounts = Object.fromEntries(KINDS.map((kind) => [kind, 0]))
+  const namesByKind = Object.fromEntries(KINDS.map((kind) => [kind, new Set()]))
+  for (const entry of sorted) {
+    useCounts[entry.kind] += 1
+    namesByKind[entry.kind].add(entry.name)
+  }
+  const nameCounts = Object.fromEntries(KINDS.map((kind) => [kind, namesByKind[kind].size]))
+  const nameTotal = KINDS.reduce((sum, kind) => sum + nameCounts[kind], 0)
 
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     generator: 'libs/dsh-api/scripts/inventory.mjs',
     roots: options.roots,
     skippedRoots,
@@ -353,8 +486,8 @@ function buildInventory(options) {
       '**/*.spec.*',
       '**/*.d.ts',
     ],
-    total: sorted.length,
-    counts,
+    uses: { total: sorted.length, counts: useCounts },
+    names: { total: nameTotal, counts: nameCounts },
     entries: sorted,
   }
 }
@@ -379,7 +512,10 @@ function renderMarkdown(inventory) {
     `- 不存在的根（跳过）：${inventory.skippedRoots.length === 0 ? '无' : inventory.skippedRoots.map((root) => `\`${root}/\``).join('、')}`,
   )
   lines.push(
-    `- 条目总数：**${inventory.total}**（${KINDS.map((kind) => `${kind} ${inventory.counts[kind]}`).join(' · ')}）`,
+    `- 使用处总数：**${inventory.uses.total}**（${KINDS.map((kind) => `${kind} ${inventory.uses.counts[kind]}`).join(' · ')}）`,
+  )
+  lines.push(
+    `- 去重后名字数：**${inventory.names.total}**（${KINDS.map((kind) => `${kind} ${inventory.names.counts[kind]}`).join(' · ')}；按 kind 分别去重，同名跨 kind 各算一次）`,
   )
   lines.push('')
   lines.push('## 判定规则')
@@ -393,6 +529,14 @@ function renderMarkdown(inventory) {
   }
   lines.push('')
   lines.push('同一个接口可能在多处出现；每处都单独记 `file:line`，不合并。')
+  lines.push('')
+  lines.push(
+    '**口径**：上面的数字是「使用处」不是「接口数」。同一个名字出现多次就记多条（如 `agents` 在 ' +
+      '`serviceOf` 里出现 5 处、`skills` 出现 3 处）；**一次 `cockpit.page` 页面注册会产生 3 条使用**' +
+      '（`slots.inject(\'cockpit.page\')` + `slots.register({ name: \'cockpit.page\', key })` 的 2 条 slot + ' +
+      '1 条 page），所以 10 个页面 key 对应 30 条使用。要回答「我们依赖多少个 DSH 接口」看「去重后名字数」。',
+  )
+  lines.push('')
   lines.push(
     '实参是同文件常量时（如 `const SLOT = \'sidebar.panellist\'`、`PANEL_ID`），`name` 记解析后的值，' +
       '`via` 记常量名；表里用「（via `常量名`）」标出，对应那一行显示的是常量名而不是字面量。',
@@ -423,7 +567,7 @@ function renderMarkdown(inventory) {
       lines.push('')
       continue
     }
-    lines.push(`共 ${grouped.size} 个名字、${inventory.counts[kind]} 处：`)
+    lines.push(`共 ${grouped.size} 个名字、${inventory.uses.counts[kind]} 处使用：`)
     lines.push('')
     lines.push('| 名字 | 出现位置 |')
     lines.push('| --- | --- |')
@@ -449,6 +593,10 @@ function renderMarkdown(inventory) {
     '`@deepseek-ai/dsh-invariants` 未钉：registry 上没有 `0.3.0-rc.1`（最高 `0.2.0-rc.2`），' +
       'DSH 0.3.0-rc.1 的依赖闭包里也没有它；证据见 `docs/plan/worklog/k3/BLOCKED.md`。',
   )
+  lines.push(
+    '`@deepseek-ai/dsh-attachment` 是 `dsh-llm` 的 `.d.ts` 间接 import 的包；根 `node_modules` 里 ' +
+      'mobile 旧线占着 `0.1.1-rc.2`，所以这里直接钉 `0.3.0-rc.1` 让类型解析落到 0.3 线。',
+  )
   lines.push('')
   return `${lines.join('\n')}`
 }
@@ -469,10 +617,14 @@ function firstDifference(expected, actual) {
 }
 
 function describe(inventory) {
-  const counts = KINDS.map((kind) => `${kind} ${inventory.counts[kind]}`).join(', ')
+  const uses = KINDS.map((kind) => `${kind} ${inventory.uses.counts[kind]}`).join(', ')
+  const names = KINDS.map((kind) => `${kind} ${inventory.names.counts[kind]}`).join(', ')
   const skipped =
     inventory.skippedRoots.length === 0 ? '' : ` skippedRoots=${inventory.skippedRoots.join(',')}`
-  return `dsh-api inventory: ${inventory.total} entries (${counts}); roots=${inventory.roots.join(',')}${skipped}`
+  return (
+    `dsh-api inventory: ${inventory.uses.total} uses / ${inventory.names.total} names ` +
+    `(uses: ${uses}; names: ${names}); roots=${inventory.roots.join(',')}${skipped}`
+  )
 }
 
 function writeOutputs(inventory, jsonText, mdText) {
@@ -513,6 +665,17 @@ function checkOutputs(inventory, jsonText, mdText) {
 }
 
 const options = parseArgs(process.argv.slice(2))
+if (
+  !options.json &&
+  options.mode === 'check' &&
+  (options.roots.length !== DEFAULT_ROOTS.length ||
+    options.roots.some((root, index) => root !== DEFAULT_ROOTS[index]))
+) {
+  fail(
+    '--check 只支持默认扫描根（packages,modules,libs）：清单里的 roots / skippedRoots 随清单固化，' +
+      '换根重算不是「校验」而是「另一份清单」。看其它根请用 --json；确实要换根请 --write 后单独提交新清单。',
+  )
+}
 let inventory
 try {
   inventory = buildInventory(options)

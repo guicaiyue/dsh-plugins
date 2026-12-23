@@ -50,13 +50,24 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
 
 ## 版本钉（与体测的 DSH 0.3.0-rc.1 对齐）
 
-`libs/dsh-api/package.json` 的 `devDependencies` 钉死：`@deepseek-ai/cordis` 用 `4.2.0`
-（DSH 0.3.0-rc.1 依赖闭包里的 `~4.2.0`），`@deepseek-ai/schemastery` 用 `3.20.0`
-（`~3.20.0`），其余 `@deepseek-ai/dsh-*` 用 `0.3.0-rc.1`。完整清单见 `dsh-api.md` 最后一节。
+`libs/dsh-api/package.json` 的 `devDependencies` 共 **18 个，全部以 `@deepseek-ai/` 开头、
+全部钉死无 `^`/`~`**：`@deepseek-ai/cordis` 用 `4.2.0`（DSH 0.3.0-rc.1 依赖闭包里的 `~4.2.0`），
+`@deepseek-ai/schemastery` 用 `3.20.0`（`~3.20.0`），其余 `@deepseek-ai/dsh-*` 用 `0.3.0-rc.1`。
+完整清单见 `dsh-api.md` 最后一节。
 
 升级 DSH 时：改这里的钉版 → `pnpm install` → `pnpm -s nx run dsh-api:typecheck`。
 被删或改名的接口会在 `src/host.ts` / `src/browser.ts` 的再导出上直接编译失败，然后才轮到
 引用它的模块失败——这就是这一包存在的意义。
+
+### 为什么钉了 `@deepseek-ai/dsh-attachment`
+
+它不是八个包直接 import 的包，而是 `@deepseek-ai/dsh-llm@0.3.0-rc.1` 的 `.d.ts` 里间接 import
+的类型依赖（`dsh-llm` 没把它声明成 dependency，靠 hoist 兜底）。根 `node_modules` 里有
+mobile 旧线占着 `@deepseek-ai/dsh-attachment@0.1.1-rc.2`，`tsc --traceResolution` 原本就解析到那里。
+所以在 `devDependencies` 里直接钉 `0.3.0-rc.1`，让类型解析落到 0.3 线（`libs/dsh-api/node_modules`
+优先于根 hoist）。实测 `tsc --traceResolution` 解析结果为
+`libs/dsh-api/node_modules/@deepseek-ai/dsh-attachment/lib/types/index.d.ts ... @0.3.0-rc.1`；
+证据见 `docs/plan/worklog/k3/BLOCKED.md`。
 
 ### 为什么没有 `@deepseek-ai/dsh-invariants`
 
@@ -76,13 +87,17 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
 
 ```sh
 node libs/dsh-api/scripts/inventory.mjs --write   # 重新生成 api-inventory.json + dsh-api.md
-node libs/dsh-api/scripts/inventory.mjs --check   # 校验磁盘上的清单与源码一致（不一致退出 1）
-node libs/dsh-api/scripts/inventory.mjs --json     # 只把机器可读清单打到 stdout
-node libs/dsh-api/scripts/inventory.mjs --roots packages,modules,libs
+node libs/dsh-api/scripts/inventory.mjs --check   # 校验磁盘上的清单与源码一致（不一致退出 1；只支持默认扫描根）
+node libs/dsh-api/scripts/inventory.mjs --json    # 只把机器可读清单打到 stdout（可配 --roots）
+node libs/dsh-api/scripts/inventory.mjs --roots packages,modules,libs   # 自定义扫描根（配 --json / --write）
 ```
 
 Nx 目标：`pnpm -s nx run dsh-api:inventory:check`、`pnpm -s nx run dsh-api:inventory:write`、
 `pnpm -s nx run dsh-api:typecheck`、`pnpm -s nx run dsh-api:verify`（清单校验 + typecheck）。
+
+`--check` **只支持默认扫描根**（`packages,modules,libs`）：清单里的 `roots` / `skippedRoots` 随清单
+固化，换根重算不是「校验」而是「另一份清单」，所以会明确报错退出 1（不是静默漂移）。要看其它根用
+`--json`；确实要换根请 `--write` 后把新清单单独提交。
 
 ### 扫描范围
 
@@ -101,26 +116,47 @@ Nx 目标：`pnpm -s nx run dsh-api:inventory:check`、`pnpm -s nx run dsh-api:i
 
 | kind | 来源 | 例子 |
 | --- | --- | --- |
-| `service` | `ctx.get('…')` | `ctx.get('llm')` |
+| `service` | `ctx.get('…')`（含 `ctx.get?.('…')`）与服务 helper `serviceOf(ctx, '…')` | `ctx.get('llm')`、`serviceOf(ctx, 'workspaceRegistry')` |
 | `inject` | `ctx.inject(['…'])`、`inject: ['…']`、`export const inject = ['…']` | `ctx.inject(['webServer', 'connection'], …)` |
-| `event` | `ctx.on('…')` | `ctx.on('agent/created', …)` |
+| `event` | `ctx.on('…')`，以及注入回调里子 ctx 的 `.on` / `.once` | `ctx.on('agent/created', …)`、`scope.on('credentials/reference-updated', …)` |
 | `slot` | `ctx.slots.inject / register / subscribe / entriesOfSlot` | `ctx.slots.inject('cockpit.page', …)` |
 | `page` | 注册进 `cockpit.page` 的 `key` | `{ name: 'cockpit.page', key: 'design-system' }` |
 
 每条记 `kind`、`name`、`file`（相对仓库根）、`line`（1 起）；实参是同文件常量时再记 `via`
 （常量名，如 `SLOT` / `PAGE_SLOT` / `PANEL_ID`，此时 `name` 是解析后的值、`line` 那行显示的是常量名）。
-同一接口多处出现分别记，不合并；合计就是 `api-inventory.json` 的 `total`，也是 `dsh-api.md`
-概览里的「条目总数」。
+同一接口多处出现分别记，不合并。
+
+**口径**：`api-inventory.json` 把两种计数分开——
+
+- `uses`：使用处数（`uses.total` = `entries.length`），同一个名字出现多次就记多条；
+- `names`：去重后名字数（按 kind 分别去重，`names.total` 是各 kind 之和；同名跨 kind 各算一次）。
+
+一次 `cockpit.page` 页面注册会产生 3 条使用（`slots.inject('cockpit.page')` +
+`slots.register({ name: 'cockpit.page', key })` 的 2 条 slot + 1 条 page），所以 10 个页面 key
+对应 30 条使用。要回答「我们依赖多少个 DSH 接口」看 `names`，不要拿 `uses` 当接口数。
+
+### 服务 helper 与注入子 ctx 的识别
+
+- **服务 helper**：扫描器会找出「函数体里用参数查 `ctx.get(param)`」的函数（当前是
+  `dsh-archify-projects/src/host/context.ts` 的 `serviceOf`），在调用处按字面量记 `service`。
+  `serviceOf` 同时作为约定名兜底（helper 定义在扫描范围外也能识别）。
+- **注入子 ctx**：`ctx.inject([...], (scope) => …)` 的回调参数名会被收集，`scope.on('…')` /
+  `scope.once('…')` 算 DSH 事件；`ctx` / `scope` / `scoped` / `context` / `*Ctx` 也是上下文接收者。
+  子进程、流、`process` 等非 ctx 接收者（`child.on('data')`、`process.on('SIGTERM')`）不算。
+  注释和字符串里的伪调用仍然不算（AST 证据）。
 
 ### 怎么手工核实一条 `service`
 
-源码里读服务有两种写法：`ctx.get('…')` 和带可选调用的 `ctx.get?.('…')` / `ctx?.get?.('…')`。
-当前 11 处 service 里 3 处是前者（`configEditor`、`credentials`、`llm`）、8 处是后者
-（`agentPresets`、`agents`、`pluginManager`、`skills`）。所以只 grep `ctx.get('…')` 会漏掉后一种，
-核实一条 service 请用：
+源码里读服务有三种写法：`ctx.get('…')`、可选调用 `ctx.get?.('…')` / `ctx?.get?.('…')`、以及
+helper `serviceOf(ctx, '…')`。当前 26 处 service 里 3 处是字面 `ctx.get('…')`
+（`configEditor`、`credentials`、`llm`）、8 处是可选调用（`agentPresets`、`agents`、
+`pluginManager`、`skills`）、15 处是 `serviceOf`（`workspaceRegistry`、`sessionController`、
+`sessionProjections`、`agentDefaultModel`、`agents`、`agentPresets`、`connection`）。
+所以只 grep `ctx.get('…')` 会漏掉另两种，核实一条 service 请用：
 
 ```sh
-grep -rnE "ctx\??\.get\??\.?\('agentPresets'\)" packages   # 三种写法都命中
+grep -rnE "ctx\??\.get\??\.?\('agentPresets'\)" packages   # ctx.get / ctx.get?. / ctx?.get?.
+grep -rnE "serviceOf(<[^>]*>)?\([^)]*'workspaceRegistry'" packages   # helper 调用（含泛型实参）
 grep -n "agentPresets" packages/dsh-context-domains/lib/catalog.js  # 或按清单里的 file:line 直接看
 ```
 

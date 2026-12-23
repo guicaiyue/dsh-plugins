@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "generator": "libs/dsh-api/scripts/inventory.mjs",
   "roots": [
     "packages",
@@ -28,20 +28,80 @@
     "**/*.spec.*",
     "**/*.d.ts"
   ],
-  "total": 102,
-  "counts": {
-    "service": 11,
-    "inject": 33,
-    "event": 12,
-    "slot": 36,
-    "page": 10
+  "uses": {
+    "total": 118,
+    "counts": {
+      "service": 26,
+      "inject": 33,
+      "event": 13,
+      "slot": 36,
+      "page": 10
+    }
+  },
+  "names": {
+    "total": 50,
+    "counts": {
+      "service": 12,
+      "inject": 12,
+      "event": 9,
+      "slot": 7,
+      "page": 10
+    }
   },
   "entries": [
+    {
+      "kind": "service",
+      "name": "agentDefaultModel",
+      "file": "packages/dsh-archify-projects/src/host/runner.ts",
+      "line": 1237
+    },
+    {
+      "kind": "service",
+      "name": "agentPresets",
+      "file": "packages/dsh-archify-projects/src/host/runner.ts",
+      "line": 383
+    },
+    {
+      "kind": "service",
+      "name": "agentPresets",
+      "file": "packages/dsh-archify-projects/src/host/runner.ts",
+      "line": 1208
+    },
     {
       "kind": "service",
       "name": "agentPresets",
       "file": "packages/dsh-context-domains/lib/catalog.js",
       "line": 57
+    },
+    {
+      "kind": "service",
+      "name": "agents",
+      "file": "packages/dsh-archify-projects/src/host/index.ts",
+      "line": 45
+    },
+    {
+      "kind": "service",
+      "name": "agents",
+      "file": "packages/dsh-archify-projects/src/host/runner.ts",
+      "line": 342
+    },
+    {
+      "kind": "service",
+      "name": "agents",
+      "file": "packages/dsh-archify-projects/src/host/runner.ts",
+      "line": 382
+    },
+    {
+      "kind": "service",
+      "name": "agents",
+      "file": "packages/dsh-archify-projects/src/host/runner.ts",
+      "line": 818
+    },
+    {
+      "kind": "service",
+      "name": "agents",
+      "file": "packages/dsh-archify-projects/src/host/runner.ts",
+      "line": 1207
     },
     {
       "kind": "service",
@@ -60,6 +120,12 @@
       "name": "configEditor",
       "file": "packages/dsh-horon/index.js",
       "line": 259
+    },
+    {
+      "kind": "service",
+      "name": "connection",
+      "file": "packages/dsh-archify-projects/src/host/http.ts",
+      "line": 146
     },
     {
       "kind": "service",
@@ -87,6 +153,36 @@
     },
     {
       "kind": "service",
+      "name": "sessionController",
+      "file": "packages/dsh-archify-projects/src/host/index.ts",
+      "line": 45
+    },
+    {
+      "kind": "service",
+      "name": "sessionController",
+      "file": "packages/dsh-archify-projects/src/host/models.ts",
+      "line": 34
+    },
+    {
+      "kind": "service",
+      "name": "sessionController",
+      "file": "packages/dsh-archify-projects/src/host/runner.ts",
+      "line": 314
+    },
+    {
+      "kind": "service",
+      "name": "sessionProjections",
+      "file": "packages/dsh-archify-projects/src/host/runner.ts",
+      "line": 979
+    },
+    {
+      "kind": "service",
+      "name": "sessionProjections",
+      "file": "packages/dsh-archify-projects/src/host/runner.ts",
+      "line": 1006
+    },
+    {
+      "kind": "service",
       "name": "skills",
       "file": "packages/dsh-context-domains/lib/catalog.js",
       "line": 12
@@ -102,6 +198,12 @@
       "name": "skills",
       "file": "packages/dsh-context-domains/lib/preset-hide.js",
       "line": 134
+    },
+    {
+      "kind": "service",
+      "name": "workspaceRegistry",
+      "file": "packages/dsh-archify-projects/src/host/workspace.ts",
+      "line": 34
     },
     {
       "kind": "inject",
@@ -354,6 +456,12 @@
       "name": "connection/reset",
       "file": "packages/dsh-plugin-updater/client/client.js",
       "line": 698
+    },
+    {
+      "kind": "event",
+      "name": "credentials/reference-updated",
+      "file": "packages/dsh-horon/index.js",
+      "line": 1206
     },
     {
       "kind": "event",
