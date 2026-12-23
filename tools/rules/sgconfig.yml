@@ -1,0 +1,6 @@
+# DSH 兼容检查（ast-grep）的根配置。
+# 运行：pnpm exec ast-grep scan -c tools/rules/sgconfig.yml packages
+# `ruleDirs` 相对本文件所在目录；`dsh-compat/` 下是 4 条旧 API 违规规则（error）
+# 与 2 条特性探测守卫（info，供 tools/check-dsh-compat.mjs 做文件级放行）。
+ruleDirs:
+  - dsh-compat

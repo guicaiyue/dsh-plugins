@@ -1,0 +1,30 @@
+# DSH 兼容检查（ast-grep）· 特性探测守卫 · request-rejection · JavaScript
+# info 级别：不是违规，只用来告诉 check-dsh-compat.mjs「这个文件已经 feature-detect」，
+# 该文件里对应的旧 API 调用因此放行（等价于旧脚本的 guarded() 判定，按文件生效）。
+id: dsh-compat/guard-request-rejection-js
+language: JavaScript
+severity: info
+message: "feature-detection guard present for request-rejection; its calls in this file are allowed"
+metadata:
+  kind: guard
+  guard: request-rejection
+ignores:
+  - "**/node_modules/**"
+  - "**/dist/**"
+  - "**/build/**"
+  - "**/.build/**"
+  - "**/coverage/**"
+  - "**/.git/**"
+  - "**/.nx/**"
+  - "**/test/**"
+  - "**/tests/**"
+  - "**/docs/**"
+  - "**/mock/**"
+  - "**/skills/**"
+  - "**/locale/**"
+rule:
+  any:
+    - pattern: "typeof $X.requestRejection === 'function'"
+    - pattern: "typeof $X.requestRejection === \"function\""
+    - pattern: "typeof $X?.requestRejection === 'function'"
+    - pattern: "typeof $X?.requestRejection === \"function\""

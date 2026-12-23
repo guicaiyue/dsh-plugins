@@ -12,6 +12,10 @@
       },
       "inputs": [
         "workspaceBoundaries",
+        "{workspaceRoot}/modules/*/project.json",
+        "{workspaceRoot}/modules/*/package.json",
+        "{workspaceRoot}/libs/*/project.json",
+        "{workspaceRoot}/libs/*/package.json",
         "{workspaceRoot}/modules/**/*.{js,mjs,cjs,jsx,ts,tsx}",
         "{workspaceRoot}/libs/**/*.{js,mjs,cjs,jsx,ts,tsx}"
       ],
@@ -42,7 +46,24 @@
       "inputs": [
         "workspaceBoundaries",
         "{workspaceRoot}/tools/check-dsh-compat.mjs",
+        "{workspaceRoot}/tools/rules/sgconfig.yml",
+        "{workspaceRoot}/tools/rules/dsh-compat/**",
         "{workspaceRoot}/package.json"
+      ],
+      "cache": true
+    },
+    "deps": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "dirs=''; for d in packages apps modules libs; do [ -d \"$d\" ] && dirs=\"$dirs $d\"; done; pnpm exec depcruise -C --config tools/depcruise.config.mjs $dirs",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": [
+        "workspaceBoundaries",
+        "{workspaceRoot}/tools/depcruise.config.mjs",
+        "{workspaceRoot}/apps/**/*.{js,mjs,cjs,jsx,ts,tsx}",
+        "!{workspaceRoot}/apps/mobile/android/**",
+        "!{workspaceRoot}/apps/mobile/ios/**"
       ],
       "cache": true
     },
@@ -60,6 +81,7 @@
         "{workspaceRoot}/tsconfig.harness.json",
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/pnpm-lock.yaml",
+        "{workspaceRoot}/tools/rules/**",
         "{workspaceRoot}/packages/dsh-archify-projects/src/shared/model-key.ts"
       ],
       "cache": true

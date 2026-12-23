@@ -1,0 +1,27 @@
+# DSH 兼容检查（ast-grep）· tools-definitions · Tsx
+# 由 tools/check-dsh-compat.mjs 调用；注释和字符串字面量不会被匹配。
+id: dsh-compat/tools-definitions-tsx
+language: Tsx
+severity: error
+message: "DSH 0.3 removed tools.definitions(); use tools.getAll(scope) with a 0.2 fallback"
+metadata:
+  api: tools-definitions
+  guard: tools-definitions
+ignores:
+  - "**/node_modules/**"
+  - "**/dist/**"
+  - "**/build/**"
+  - "**/.build/**"
+  - "**/coverage/**"
+  - "**/.git/**"
+  - "**/.nx/**"
+  - "**/test/**"
+  - "**/tests/**"
+  - "**/docs/**"
+  - "**/mock/**"
+  - "**/skills/**"
+  - "**/locale/**"
+rule:
+  any:
+    - pattern: "$OBJ.definitions($$$ARGS)"
+    - pattern: "$OBJ.definitions?.($$$ARGS)"

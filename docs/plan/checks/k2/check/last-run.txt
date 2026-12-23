@@ -1,0 +1,294 @@
+
+=== 0. 环境 ===
+worktree=<WT> branch=wp/k2 head=b97dfd6
+node=v26.13.1 pnpm=12.16.1
+git status --porcelain 行数: 1
+
+=== 1. K2 提交改了什么 ===
+b97dfd6 feat(K2): 立 modules/libs 与边界规则，删手机插件清单
+ apps/mobile/android/app/build.gradle               |  29 -
+ .../com/dsh/mobile/runtime/DshRuntimeManager.kt    |  45 --
+ 16 files changed, 451 insertions(+), 1155 deletions(-)
+（上面为空 = 根配置与锁文件未动）
+
+=== 2. 删干净没有（grep 全仓，排除 node_modules/.nx/.git/docs） ===
+--- 2.1 apps/mobile/runtime/plugins.json 是否存在 ---
+ABSENT（合格）
+--- 2.2 plugins.json 在代码/配置里的命中 ---
+./packages/dsh-mobile-plugin/lib/mobile/plugin-catalog.js:32:    url: 'https://awesome-dsh-plugin.com/plugins.json',
+./packages/dsh-mobile-plugin/lib/mobile/plugin-catalog.js:58:  // 清单条目按「主源」形状输出（name 是显示名、npm 是安装包名），跟社区 plugins.json 同源同解析。
+./packages/dsh-mobile-plugin/test/plugin-catalog.test.cjs:9: *  1. **两个源都能收窄**：社区主源（plugins.json）与 jsDelivr 镜像（index.json，format 1）
+./packages/dsh-mobile-plugin/test/plugin-catalog.test.cjs:38:const AWESOME_URL = 'https://awesome-dsh-plugin.com/plugins.json';
+./packages/dsh-mobile-plugin/test/plugin-catalog.test.cjs:199:// 源 1（plugins.json）
+--- 2.3 已删符号（应为空） ---
+ProfileBootstrap           (无命中)
+runPluginBootstrap         (无命中)
+bootstrapLog               (无命中)
+checkPluginsManifest       (无命中)
+validatePlugins            (无命中)
+DEFAULT_PLUGINS_PATH       (无命中)
+REPO_SLUG_RE               (无命中)
+stageRuntimePluginsAsset   (无命中)
+generatedRuntimeAssetsDir  (无命中)
+plugins-bootstrap          (无命中)
+--- 2.4 --plugins 参数在代码里的命中（应为空） ---
+(无命中)
+--- 2.5 runtime/plugins.json 路径（含 docs，预期只剩文档） ---
+./AGENTS.md:24:- 引擎真源是 `apps/mobile/runtime/engine.json`（DSH/Node/pnpm/rootfs/proot 版本与哈希）；插件安装策略是 `apps/mobile/runtime/plugins.json`（只列包名，不含插件代码）。
+./docs/mobile/local-dsh-plan.md:379:| `apps/mobile/runtime/plugins.json` | 移动 profile 的安装策略（不含插件代码） |
+./docs/mobile/local-dsh-plan.md:731:- **Phase 5（已接入）**：`ProfileBootstrap.kt` 从 APK 的 `assets/runtime/plugins.json` 逐包安装 GitHub Release tarball；`installed` 终态、`skipped`/`failed` 带指数退避可重试；marker 在 `files/dsh-home/.dsh-mobile/plugins-bootstrap.json`。缺 Release 的 `dsh-cockpit`、`dsh-design-system`、`@xirizhi/dsh-credentials-vaultwarden` 只标记 `skipped/release-missing`，不阻塞 `dsh web`。
+./docs/plan/briefs/K2.md:13:3. **删手机插件清单**：删 `apps/mobile/runtime/plugins.json` 以及所有引用它的代码与校验。已知引用点（自己再 grep 一遍 `plugins.json`）：
+./docs/plan/briefs/K2.md:31:4. `grep -rn "plugins.json" --include=*.{js,mjs,cjs,kt,gradle,kts,json} .` 在 node_modules、`.nx`、docs 之外无结果；`apps/mobile/runtime/plugins.json` 不存在。
+./docs/plan/checks/k2/check/run-check.sh:57:echo "--- 2.1 apps/mobile/runtime/plugins.json 是否存在 ---"
+./docs/plan/checks/k2/check/run-check.sh:58:test -e apps/mobile/runtime/plugins.json && echo "PRESENT（不合格）" || echo "ABSENT（合格）"
+./docs/plan/checks/k2/check/run-check.sh:78:echo "--- 2.5 runtime/plugins.json 路径（含 docs，预期只剩文档） ---"
+./docs/plan/checks/k2/CHECK.md:40:| 4. `plugins.json` 在 node_modules/.nx/docs 之外无结果；`apps/mobile/runtime/plugins.json` 不存在 | 只剩社区目录 URL；文件 absent | 一致：`plugins.json` 在代码/配置里只剩 `packages/dsh-mobile-plugin/lib/mobile/plugin-catalog.js:32,58` 与它的测试，全部是外部社区目录 `awesome-dsh-plugin.com/plugins.json`。`runtime/plugins.json` 只剩文档（AGENTS.md、docs、worklog）。 |
+./docs/plan/checks/k2/CHECK.md:104:- `apps/mobile/runtime/plugins.json`：**不存在**。
+--- 2.6 DshRuntimeManager 仍被谁引用（应只剩正常调用点） ---
+18
+--- 2.7 DshRuntimeManager.kt 未用导入（预存，非 K2 引入） ---
+11:import java.io.InputStreamReader
+  3803a3f 版本:
+11:import java.io.InputStreamReader
+
+=== 3. workspace-tools:boundaries（工作树） ===
+EXIT=0
+workspace protocol check ok: 13 packages
+  93:11  warning  Unused eslint-disable directive (no problems were reported from 'no-sparse-arrays')
+  243:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  2518:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  187:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  325:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  182:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  56:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  234:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  510:5  warning  Unused eslint-disable directive (no problems were reported from 'no-await-in-loop')
+  40:5  warning  Unused eslint-disable directive (no problems were reported from 'no-await-in-loop')
+  103:3  warning  Unused eslint-disable directive (no problems were reported from 'no-new-func')
+✖ 11 problems (0 errors, 11 warnings)
+--- warning 明细（文件:行） ---
+(Use `node --trace-warnings ...` to show where the warning was created)
+(Use `node --trace-warnings ...` to show where the warning was created)
+apps/mobile/__tests__/promptTemplates.test.ts
+  93:11  warning  Unused eslint-disable directive (no problems were reported from 'no-sparse-arrays')
+apps/mobile/src/screens/BrowserScreen.tsx
+  243:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+apps/mobile/src/screens/ChatScreen.tsx
+  2518:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+apps/mobile/src/screens/OnboardingScreen.tsx
+  187:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+apps/mobile/src/screens/SessionsScreen.tsx
+  325:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+apps/panel/src/Onboarding.tsx
+  182:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+apps/panel/src/components/PortDialog.tsx
+  56:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+apps/panel/src/components/RelayConfigDialog.tsx
+  234:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+packages/dsh-mobile-plugin/lib/mobile/git.js
+  510:5  warning  Unused eslint-disable directive (no problems were reported from 'no-await-in-loop')
+packages/dsh-mobile-plugin/test/client-factory.test.cjs
+  40:5  warning  Unused eslint-disable directive (no problems were reported from 'no-await-in-loop')
+packages/dsh-mobile-plugin/test/directory-browse-parity.test.cjs
+  103:3  warning  Unused eslint-disable directive (no problems were reported from 'no-new-func')
+✖ 11 problems (0 errors, 11 warnings)
+  0 errors and 11 warnings potentially fixable with the `--fix` option.
+
+=== 4. 基线对比（副本里换回 3803a3f 的 boundaries/types/project.json） ===
+EXIT=0
+  93:11  warning  Unused eslint-disable directive (no problems were reported from 'no-sparse-arrays')
+  243:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  2518:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  187:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  325:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  182:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  56:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  234:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  40:5  warning  Unused eslint-disable directive (no problems were reported from 'no-await-in-loop')
+  103:3  warning  Unused eslint-disable directive (no problems were reported from 'no-new-func')
+✖ 10 problems (0 errors, 10 warnings)
+（基线 10 warnings / 现在 11 warnings → 新增 1 条，来源见第 3 节 warning 明细里的 lib/mobile/git.js）
+
+=== 5. 探测副本 ===
+
+=== 6. 违例矩阵（副本；每条造一个违例 → 跑 boundaries → 删） ===
+### 6.1 type:module --相对路径--> type:module（K2 验收 2 的形态，应红）
+  1:1  error  Projects cannot be imported by a relative or absolute path, and must begin with a npm scope  @nx/enforce-module-boundaries
+✖ 12 problems (1 error, 11 warnings)
+Failed tasks:
+EXIT=1
+### 6.2 type:module --包名--> type:module（可解析，应红）
+  1:1  error  A project tagged with "type:module" can only depend on libs tagged with "type:shared"  @nx/enforce-module-boundaries
+✖ 12 problems (1 error, 11 warnings)
+Failed tasks:
+EXIT=1
+### 6.3 type:shared --包名--> type:module（应红）
+  1:1  error  A project tagged with "type:shared" can only depend on libs tagged with "type:shared"  @nx/enforce-module-boundaries
+✖ 12 problems (1 error, 11 warnings)
+Failed tasks:
+EXIT=1
+### 6.4 type:app --包名--> type:module（应红）
+  1:1  error  A project tagged with "type:app" can only depend on libs tagged with "type:shared"  @nx/enforce-module-boundaries
+✖ 12 problems (1 error, 11 warnings)
+Failed tasks:
+EXIT=1
+（清掉 Nx 为临时夹具建的悬空软链 node_modules/dsh-harness）
+### 6.5 type:module --包名--> type:shared（应绿）
+✖ 11 problems (0 errors, 11 warnings)
+ NX   Successfully ran target boundaries for project workspace-tools
+EXIT=0
+### 6.6 type:module --包名--> 旧插件包 dsh-cockpit（不报错：见 CHECK 限定条件 2）
+✖ 11 problems (0 errors, 11 warnings)
+ NX   Successfully ran target boundaries for project workspace-tools
+EXIT=0
+### 6.7 type:module --相对路径--> 旧插件包（应红）
+  1:1  error  Projects cannot be imported by a relative or absolute path, and must begin with a npm scope  @nx/enforce-module-boundaries
+✖ 12 problems (1 error, 11 warnings)
+Failed tasks:
+EXIT=1
+### 6.8 旧宿主代码 lib/ 进检查（K2 验收 3：packages/dsh-leftpanel/lib/ 相对路径跨包 import 应红）
+（注意：必须用相对路径。写 import 'dsh-cockpit' 包名不报错——见 6.6 与 CHECK 限定条件 2）
+  1:1  error  Projects cannot be imported by a relative or absolute path, and must begin with a npm scope  @nx/enforce-module-boundaries
+✖ 12 problems (1 error, 11 warnings)
+Failed tasks:
+EXIT=1
+### 6.9 干净副本（应绿）
+✖ 11 problems (0 errors, 11 warnings)
+ NX   Successfully ran target boundaries for project workspace-tools
+EXIT=0
+
+=== 7. allow 两条放行是否必要且精确（副本） ===
+--- allow 清空后（预期恰好 2 个 error，指向 scripts/lib 两个兼容入口） ---
+  5:1  error  Projects cannot be imported by a relative or absolute path, and must begin with a npm scope  @nx/enforce-module-boundaries
+  6:1  error  Projects cannot be imported by a relative or absolute path, and must begin with a npm scope  @nx/enforce-module-boundaries
+✖ 13 problems (2 errors, 11 warnings)
+Failed tasks:
+EXIT=1
+--- allow 是按 import 串放行的（新文件写同一串也被放行） ---
+✖ 11 problems (0 errors, 11 warnings)
+ NX   Successfully ran target boundaries for project workspace-tools
+EXIT=0
+--- 新文件写另一个 devtools 文件（应红） ---
+  1:1  error  Projects cannot be imported by a relative or absolute path, and must begin with a npm scope  @nx/enforce-module-boundaries
+✖ 12 problems (1 error, 11 warnings)
+Failed tasks:
+EXIT=1
+
+=== 8. nx 缓存：只改 libs/*/project.json 的 tag 会不会让 boundaries 失效 ===
+--- 8.1 shared->shared（应绿，写入缓存） ---
+  93:11  warning  Unused eslint-disable directive (no problems were reported from 'no-sparse-arrays')
+  243:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  2518:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  187:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  325:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  182:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  56:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  234:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  510:5  warning  Unused eslint-disable directive (no problems were reported from 'no-await-in-loop')
+  40:5  warning  Unused eslint-disable directive (no problems were reported from 'no-await-in-loop')
+  103:3  warning  Unused eslint-disable directive (no problems were reported from 'no-new-func')
+✖ 11 problems (0 errors, 11 warnings)
+ NX   Successfully ran target boundaries for project workspace-tools
+--- 8.2 再跑一次（应命中缓存） ---
+  93:11  warning  Unused eslint-disable directive (no problems were reported from 'no-sparse-arrays')
+  243:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  2518:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  187:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  325:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  182:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  56:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  234:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  510:5  warning  Unused eslint-disable directive (no problems were reported from 'no-await-in-loop')
+  40:5  warning  Unused eslint-disable directive (no problems were reported from 'no-await-in-loop')
+  103:3  warning  Unused eslint-disable directive (no problems were reported from 'no-new-func')
+✖ 11 problems (0 errors, 11 warnings)
+ NX   Successfully ran target boundaries for project workspace-tools
+--- 8.3 只把 libs/b 的 tag 改成 type:plugin（应红，但看是否命中旧缓存） ---
+  93:11  warning  Unused eslint-disable directive (no problems were reported from 'no-sparse-arrays')
+  243:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  2518:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  187:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  325:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  182:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  56:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  234:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  510:5  warning  Unused eslint-disable directive (no problems were reported from 'no-await-in-loop')
+  40:5  warning  Unused eslint-disable directive (no problems were reported from 'no-await-in-loop')
+  103:3  warning  Unused eslint-disable directive (no problems were reported from 'no-new-func')
+✖ 11 problems (0 errors, 11 warnings)
+ NX   Successfully ran target boundaries for project workspace-tools
+Nx read the output from the cache instead of running the command for 1 out of 1 tasks.
+--- 8.4 同一棵树 --skip-nx-cache（真实结果） ---
+  93:11  warning  Unused eslint-disable directive (no problems were reported from 'no-sparse-arrays')
+  243:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  2518:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  187:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  325:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  182:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  56:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  234:5  warning  Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps')
+  1:1  error  A project tagged with "type:shared" can only depend on libs tagged with "type:shared"  @nx/enforce-module-boundaries
+  510:5  warning  Unused eslint-disable directive (no problems were reported from 'no-await-in-loop')
+  40:5  warning  Unused eslint-disable directive (no problems were reported from 'no-await-in-loop')
+  103:3  warning  Unused eslint-disable directive (no problems were reported from 'no-new-func')
+✖ 12 problems (1 error, 11 warnings)
+Failed tasks:
+
+=== 9. mobile 测试 / mobile-runtime / verify-runtime --help ===
+--- 9.1 测试数：3803a3f vs 现在 ---
+test() 个数 3803a3f=34
+test() 个数 现在   =32
+--- 9.2 删掉的两条用例 ---
+-test('install/exclude must split the publishable set exactly', async (t) => {
+-test('a desktop-only plugin in the install list is an error', async (t) => {
+--- 9.3 实跑 ---
+ℹ tests 32
+ℹ pass 32
+ℹ fail 0
+ℹ skipped 0
+--- 9.4 mobile-runtime ---
+mobile-runtime ok: engine=0.3.0-rc.1 (status=built) targets=[android-x86_64-dev:built, android-arm64:built] publishable=9 tiers=full:6,partial:2,desktop-only:1 managed=8 compatTargets=3 errors=0 warnings=0
+--- 9.5 verify-runtime --help（不应出现 --plugins） ---
+0
+Usage: node runtime/verify-runtime.mjs [--strict] [--target <id>]... [--all-targets]
+                                        [--dir <dir>] [--jni-libs <dir>] [--index <file>]
+                                        [--engine <path>]
+
+=== 10. 八包 verify（902/0/0 基线复核） ===
+EXIT=0
+      Tests  217 passed (217)
+ℹ tests 83
+ℹ tests 360
+behaviour tests ok: tests 360, fail 0, skipped 0
+ℹ tests 34
+ℹ tests 14
+ℹ tests 15
+ℹ tests 69
+ℹ tests 110
+ NX   Successfully ran target verify for 8 projects and 11 tasks they depend on
+
+=== 11. pnpm-workspace / 锁文件稳定性 ===
+packages:
+  - packages/*
+  - apps/*
+  - modules/*
+  - libs/*
+allowBuilds:
+--- 锁文件是否被 K2 改过 ---
+（空 = 未改）
+--- 锁文件里有没有 modules/libs 的 importer ---
+（空 = 没有）
+--- pnpm install --frozen-lockfile --offline ---
+Scope: all 16 workspace projects
+✓ Lockfile passes supply-chain policies (verified 3h ago)
+Lockfile is up to date, resolution step is skipped
+Done in 55ms using pnpm v12.16.1
+LOCKFILE UNCHANGED
+git status --porcelain 行数: 1
+
+=== 12. 残留检查 ===
+node_modules 里 K2 反向验证可能留下的悬空软链（gitignored，不在提交里）:
+  （无残留）
+本次检查起的进程: 无（全部是前台同步命令，未启动常驻进程）
+临时目录: <TMP>（可整体删除）
+DONE

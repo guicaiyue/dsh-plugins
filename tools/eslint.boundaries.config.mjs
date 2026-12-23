@@ -4,6 +4,25 @@ import nx from '@nx/eslint-plugin'
 import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
 
+// 旧八个插件包 + 手机宿主插件（packages/dsh-*，tag type:plugin）。模块不许依赖它们。
+// 为什么不用 Nx depConstraints 就够了：`@nx/enforce-module-boundaries` 只有先把 import
+// 解析成工作区项目才走 depConstraints；旧插件包没被别的包声明成依赖、也没有 tsconfig
+// paths，按包名 import 会落到「未知外部包」分支被静默放过（K2 独立检查 6.6 实测 exit 0）。
+// 所以这里用显式包名清单 + `packages/dsh-*` 相对路径补上「模块不许依赖旧插件」这条边界。
+const OLD_PLUGIN_PACKAGES = [
+  'dsh-cockpit',
+  '@xirizhi/dsh-leftpanel',
+  'dsh-design-system',
+  'dsh-context-domains',
+  'dsh-horon',
+  '@xirizhi/dsh-plugin-updater',
+  '@xirizhi/dsh-credentials-vaultwarden',
+  'dsh-archify-projects',
+  '@xirizhi/dsh-mobile-plugin',
+]
+const OLD_PLUGIN_MESSAGE =
+  'modules 不能依赖旧插件包（type:plugin）；模块只许依赖 type:shared 的共享件（libs/* 或 @dsh-harness/*）。'
+
 export default [
   {
     ignores: [
@@ -80,6 +99,32 @@ export default [
             {
               sourceTag: 'type:shared',
               onlyDependOnLibsWithTags: ['type:shared'],
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // 模块层面的「不许依赖旧插件包」：包名（含子路径）与相对/绝对路径指向 packages/dsh-* 都拦。
+    // 共享库（libs/*，如 @dsh-harness/lib-b、@dsh-mobile/devtools）不在禁列，仍可按包名引用。
+    files: ['modules/**/*.{js,mjs,cjs,jsx,ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: OLD_PLUGIN_PACKAGES.map((name) => ({
+            name,
+            message: OLD_PLUGIN_MESSAGE,
+          })),
+          patterns: [
+            {
+              group: OLD_PLUGIN_PACKAGES.map((name) => `${name}/**`),
+              message: OLD_PLUGIN_MESSAGE,
+            },
+            {
+              group: ['**/packages/dsh-*', '**/packages/dsh-*/**'],
+              message: OLD_PLUGIN_MESSAGE,
             },
           ],
         },

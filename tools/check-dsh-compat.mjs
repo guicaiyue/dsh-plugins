@@ -4,8 +4,16 @@
 //   2. engines.node must accept the Node versions DSH 0.3 supports (24.22.3 / 26.13.1);
 //   3. known removed/renamed DSH 0.3 APIs must not be called without a runtime guard.
 //
+// 第 3 项走 ast-grep 语法树规则（tools/rules/dsh-compat/*.yml），不是正则：
+//   - 注释、字符串里的旧 API 名不再误报；
+//   - 规则按调用/属性访问匹配，别名包一层也能命中；
+//   - 旧脚本的 guarded() 判定保留为文件级 feature-detect 守卫（同一套规则目录里的
+//     info 级 guard-*.yml）：文件里出现 `typeof x.requestRejection === 'function'`
+//     或 `tools.getAll` 时，该文件对应的旧 API 调用放行。
+//
 // Usage: node tools/check-dsh-compat.mjs [--target 0.3.0-rc.3] [--target 0.3.0-rc.4]
 //        DSH_COMPAT_TARGETS=0.3.0-rc.3,0.3.0-rc.4 node tools/check-dsh-compat.mjs
+import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -31,6 +39,8 @@ const SKIP_DIRS = new Set([
   'skills',
   'locale',
 ])
+const RULES_CONFIG = path.join(ROOT, 'tools', 'rules', 'sgconfig.yml')
+const AST_GREP_BIN = path.join(ROOT, 'node_modules', '.bin', 'ast-grep')
 
 function parseTargets() {
   const cli = []
@@ -73,6 +83,65 @@ function walkSourceFiles(dir, out) {
     if (!entry.isFile() || !SOURCE_EXTENSIONS.has(path.extname(entry.name))) continue
     out.push(path.join(dir, entry.name))
   }
+}
+
+/**
+ * 跑 ast-grep 规则，返回「未放行的旧 API 调用」错误列表。
+ * 守卫规则（severity: info，metadata.kind=guard）只用来标记文件已 feature-detect，
+ * 不当作违规；放行粒度与旧脚本一致：按文件 + 守卫种类生效。
+ */
+function scanRemovedApis(files) {
+  if (files.length === 0) return []
+  if (!fs.existsSync(AST_GREP_BIN)) {
+    fail(`ast-grep not found at ${AST_GREP_BIN}; run pnpm install first`)
+  }
+  if (!fs.existsSync(RULES_CONFIG)) fail(`ast-grep rules config missing: ${RULES_CONFIG}`)
+
+  const result = spawnSync(
+    AST_GREP_BIN,
+    [
+      'scan',
+      '--config',
+      RULES_CONFIG,
+      '--json=compact',
+      '--include-metadata',
+      ...files,
+    ],
+    { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+  )
+  if (result.error) fail(`ast-grep failed to start: ${result.error.message}`)
+  // ast-grep 发现 error 级命中时退出码为 1；其余非 0 都是规则/配置错误。
+  if (result.status !== 0 && result.status !== 1) {
+    fail(`ast-grep exited ${result.status}\n${result.stderr ?? ''}`)
+  }
+  const stdout = (result.stdout ?? '').trim()
+  if (stdout === '') {
+    if (result.status !== 0) fail(`ast-grep produced no output\n${result.stderr ?? ''}`)
+    return []
+  }
+  let matches
+  try {
+    matches = JSON.parse(stdout)
+  } catch (error) {
+    fail(`ast-grep output is not JSON: ${error.message}\n${stdout.slice(0, 500)}`)
+  }
+  if (!Array.isArray(matches)) fail('ast-grep output is not a JSON array')
+
+  const guards = new Set()
+  for (const match of matches) {
+    if (match.metadata?.kind !== 'guard') continue
+    guards.add(`${match.file}\u0000${match.metadata.guard}`)
+  }
+
+  const errors = []
+  for (const match of matches) {
+    if (match.severity !== 'error') continue
+    const guard = match.metadata?.guard
+    if (guard !== undefined && guards.has(`${match.file}\u0000${guard}`)) continue
+    const line = (match.range?.start?.line ?? 0) + 1
+    errors.push(`${path.relative(ROOT, match.file)}:${line}: ${match.message}`)
+  }
+  return errors
 }
 
 const targets = parseTargets()
@@ -127,52 +196,11 @@ for (const dir of packageDirs) {
   }
 }
 
-const removedApiRules = [
-  {
-    id: 'connection.requestRejection',
-    // Direct call or optional call. Allowed only when the file feature-detects the method.
-    regex: /\.requestRejection\s*(?:\?\.)?\s*\(/g,
-    guarded: (text) => /typeof\s+[^\n]*requestRejection\s*===\s*['"]function['"]/.test(text),
-    message:
-      'DSH 0.3 removed connection.requestRejection; feature-detect it and fail closed when neither it nor peer exists',
-  },
-  {
-    id: 'tools.definitions',
-    regex: /\.definitions\s*\(/g,
-    guarded: (text) => /tools\.getAll|typeof\s+[^\n]*getAll\s*===\s*['"]function['"]/.test(text),
-    message: 'DSH 0.3 removed tools.definitions(); use tools.getAll(scope) with a 0.2 fallback',
-  },
-  {
-    id: 'ReactDOM.render',
-    regex: /\bReactDOM\.render\s*\(/g,
-    guarded: () => false,
-    message: 'DSH 0.3 clients use React 19 createRoot/hydrateRoot; ReactDOM.render is gone',
-  },
-  {
-    id: 'findDOMNode',
-    regex: /\bfindDOMNode\s*\(/g,
-    guarded: () => false,
-    message: 'findDOMNode is removed in React 19',
-  },
-]
-
 const files = []
 walkSourceFiles(PACKAGES, files)
-let flagged = 0
-for (const file of files.sort()) {
-  const text = fs.readFileSync(file, 'utf8')
-  for (const rule of removedApiRules) {
-    rule.regex.lastIndex = 0
-    if (!rule.regex.test(text)) continue
-    if (rule.guarded(text)) continue
-    rule.regex.lastIndex = 0
-    for (const match of text.matchAll(rule.regex)) {
-      const line = text.slice(0, match.index).split('\n').length
-      errors.push(`${path.relative(ROOT, file)}:${line}: ${rule.message}`)
-      flagged += 1
-    }
-  }
-}
+files.sort()
+const apiErrors = scanRemovedApis(files)
+errors.push(...apiErrors)
 
 if (errors.length > 0) {
   console.error('DSH compatibility check failed:')
@@ -182,5 +210,5 @@ if (errors.length > 0) {
 
 console.log(
   `DSH compatibility check ok: ${packageDirs.length} packages accept ${targets.join(', ')}; ` +
-    `${files.length} source files scanned, ${flagged} unguarded removed-API calls`,
+    `${files.length} source files scanned by ast-grep, ${apiErrors.length} unguarded removed-API calls`,
 )
