@@ -1,15 +1,16 @@
 # modules/memory（记忆 · 宿主侧）
 
-旧包 `packages/dsh-horon` 的**宿主半边**搬进这里的 M2 模块（ME1）：本地无服务运行时
-（内置 Horon 源码 + uv 管理的 Python 3.12）、`horon` 工具、生命周期钩子、两个 skill、
-`/dsh-horon/_dsh/*` 接口与 `/dsh-horon/` 控制台页面。浏览器四页（驾驶舱）留 ME2；
-旧包与旧控制台的删除留 ME4。
+旧包 `packages/dsh-horon` 搬进这里的 M2 模块（宿主半边 ME1、浏览器四页 ME2）：
+本地无服务运行时（内置 Horon 源码 + uv 管理的 Python 3.12）、`horon` 工具、生命周期钩子、
+两个 skill、`/dsh-horon/_dsh/*` 接口与 `/dsh-horon/` 控制台页面，以及驾驶舱四页
+（Horon 记忆 / Horon 图谱 / Horon 配置 / Horon 维护，`src/client/**`）。旧包与旧控制台的
+删除留 ME4。
 
 ## 结构
 
 | 路径 | 职责 |
 | --- | --- |
-| `module.json` | 单一真源：宿主行 `harness-memory`（行名 `dsh-harness/memory`）、页面 `harness-memory`（K6 占位页，ME2 换四页） |
+| `module.json` | 单一真源：宿主行 `harness-memory`（行名 `dsh-harness/memory`）与驾驶舱四页（key `dsh-horon` / `horon-graph` / `horon-settings` / `horon-maintenance`，order 20/22/25/30） |
 | `src/host/index.ts` | Loader 行：`/dsh-horon` prefix 路由装配、凭证刷新、运行时预热；最小夹具（无 `inject`）只注册 K6 匿名信息路由 |
 | `src/host/config.ts` | 配置读法（`settings` / 可编辑字段 / 配置描述 / 凭证解析） |
 | `src/host/harness.ts` | Harness 半边装配（工具 / 提示词 / 钩子） |
@@ -20,6 +21,12 @@
 | `src/host/local*.ts` | 本地运行时：路径 / 状态机 / uv + venv / 子进程 |
 | `src/host/api.ts` `graph.ts` `console.ts` `maintenance.ts` | `/dsh-horon/_dsh/*` 与 `/dsh-horon/` 控制台 |
 | `src/host/skills.ts` | `horon-cli` / `horon-project` 两个 skill provider（`harness-memory`） |
+| `src/client/install.ts` `styles.ts` | 浏览器入口：样式注入（`installStyles`，可清理）、`dsh-horon` 文案字典注册、共享套件发布（`__dshMemoryKit`） |
+| `src/client/kit/**` | 文案表（zh/en，逐字搬旧包 `client.js`）、请求层 `/dsh-horon/_dsh`、共享原子（Field/TextField/TextArea/SelectField/LocalStatus）、维护命令口径与维护结果块 |
+| `src/client/ConsolePage.tsx` | 「Horon 记忆」页（key `dsh-horon`，order 20）：运行时状态轮询与准备/重试 |
+| `src/client/GraphPage.tsx` + `graph/**` | 「Horon 图谱」页（key `horon-graph`，order 22）：数据归一 / 确定性布局 / 过滤条 / SVG 画布 / 节点详情与读取正文 |
+| `src/client/SettingsPage.tsx` | 「Horon 配置」页（key `horon-settings`，order 25）：数据目录 / 代理 / `HORON_*` 非密钥环境变量草稿，保存与准备 |
+| `src/client/MaintenancePage.tsx` + `maintenance/**` | 「Horon 维护」页（key `horon-maintenance`，order 30）：说明书、只读命令、节点浏览、内容编辑、删除、Tag 管理、推荐边、电路属性、最近维护操作（写操作二次确认） |
 | `console_api.py` `graph.py` | 控制台/图谱的 Python 入口（原样搬，路径按模块资产解析） |
 | `horon.lock.json` `requirements.lock.txt` `env.example` | 运行时锁定与示例（冻结） |
 | `tag_plugins/` `horon-project/` `locale/` `web/` | 内置 tag 插件、skill 模板、locale 元数据、控制台页面 |
@@ -32,12 +39,12 @@
 - 本地运行时与控制台端口协议：没有常驻 HTTP 服务，一律 spawn `frontend/cli.py` / `run_gateway.py` 数组参数。
 - 数据目录 `~/.horon`（`horon.db`、`.env`、`runtime/local/{src,venv}`、`tag_plugins`、`local/`）。
 - `horon.lock.json` 只锁上游 commit；`horon-project/SKILL.md` 的 `{{HORON_INDEX}}` / `{{HORON_PROJECT_DIR}}` 占位；skill 名 `horon-cli` / `horon-project`。
-- 页面 key `harness-memory`（ME2 换四页时由主会话一起裁决）。
+- 驾驶舱四页 key / 标签 / order：`dsh-horon`（Horon 记忆，20）、`horon-graph`（Horon 图谱，22）、`horon-settings`（Horon 配置，25）、`horon-maintenance`（Horon 维护，30）；DOM 类名 `.dshhw-*`、K13 选择器与 `data-harness-page="memory:<key>"` 形状（ME2 冻结）。
 
 ## 怎么跑
 
 ```bash
-pnpm -s nx run mod-memory:verify            # 类型检查 + 360 条宿主行为测试（不起 DSH）
+pnpm -s nx run mod-memory:verify            # 类型检查 + 360 条宿主行为测试 + 14 条页面测试（不起 DSH）
 pnpm -s nx run mod-memory:test              # 只跑测试
 pnpm -s nx run dsh-harness:manifest:write    # 改 module.json 后重生成装配产物
 pnpm -s nx run dsh-harness:verify            # 清单 → 构建 → 类型 → 30 条装配测试

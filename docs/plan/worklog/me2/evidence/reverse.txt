@@ -1,0 +1,43 @@
+### R1 改坏 ConsolePage 的 data-harness-page（源码）
+✖ module.json：四页 key / 标签 / order / 组件 / 导出名与旧包冻结面一致 (1.766382ms)
+ℹ pass 4
+ℹ fail 1
+✖ failing tests:
+✖ module.json：四页 key / 标签 / order / 组件 / 导出名与旧包冻结面一致 (1.766382ms)
+  AssertionError [ERR_ASSERTION]: src/client/ConsolePage.tsx 根元素缺 data-harness-page="memory:dsh-horon"
+    actual: '/**\n * 驾驶舱「Horon 记忆」页（`cockpit.page` key `dsh-horon`，order 20，标签「Horon 记忆」）。\n *\n * 搬自旧包 `packages/dsh-horon/client.js` 的 `Console` 组件（旧包导出名不同的只有这一处：\n * 新页面组件导出 `ConsolePage`，对应块 `client.ConsolePage.js`）。\n *\n * 行为逐条保留：首屏拉 `GET /dsh-horon/_dsh/status` 并每 2 秒轮询；「准备 / 重试运行时」按钮\n * `POST /prepare`；状态条用共享 `LocalStatus`（就绪 / 准备中 / 失败 / 找不到 horon-src）；\n * 请求失败显示「操作失败：{message}」。K13 基线按\n * `.dshhw-page:has(h3:text-is("Horon 记忆"))` 找它 —— 根类名与 `h3` 标题是冻结面。\n * 样式由入口 `install(ctx)` 注入（旧包的 `Styles` 组件已删），本页没有模块级副作用。\n */\nimport { createElement as h, useEffect, useState } from \'react\'\nimport type { ReactElement } from \'react\'\nimport type { HoronKit, LocalState, StatusPayload } from \'./kit/types.ts\'\n\n/** 本页面块自己的套件桥（字面量键，不 import 入口的值，避免拆出无 React 的公共块）。 */\nfunction kit(): HoronKit {\n  const candidate = (globalThis as unknown as Record<string, unknown>).__dshMemoryKit\n  if (candidate === undefined || candidate === null) {\n    throw new Error(\'[memory] 页面块拿到套件之前入口还没装好（__dshMemoryKit 缺失）\')\n  }\n  return candidate as HoronKit\n}\n\n/** 驾驶舱「Horon 记忆」页。 */\nexport function ConsolePage(): ReactElement {\n  const { t, api, LocalStatus } = kit()\n  const [status, setStatus] = useState<StatusPayload | undefined>(undefined)\n  const [error, setError] = useState<string | undefined>(undefined)\n  const [busy, setBusy] = useState(false)\n\n  useEffect(() => {\n    let cancelled = false\n    const tick = (): void => {\n      api<StatusPayload>(\'/status\')\n        .then((payload) => {\n          if (!cancelled) {\n            setStatus(payload)\n            setError(undefined)\n          }\n        })\n        .catch((caught: Error) => {\n          if (!cancelled) setError(caught.message)\n        })\n    }\n    tick()\n    const timer = setInterval(tick, 2000)\n    return () => {\n      cancelled = true\n      clearInterval(timer)\n    }\n  }, [])\n\n  const prepare = async (): Promise<void> => {\n    setBusy(true)\n    setError(undefined)\n    try {\n      const local = await api<LocalState>(\'/prepare\', { method: \'POST\', body: {} })\n      setStatus((current) => ({ ...(current ?? {}), local }))\n    } catch (caught) {\n      setError((caught as Error).message)\n    } finally {\n      setBusy(false)\n    }\n  }\n\n  const local = status?.local\n  return h(\n    \'div\',\n    { className: \'dshhw-page dsh-ds\', \'data-harness-page\': \'memory:broken\' },\n    h(\'h3\', null, t(\'title\')),\n    h(\'div\', { className: \'dshhw-note\' }, t(\'localPanelNote\')),\n    h(LocalStatus, { local, t }),\n    error === undefined ? null : h(\'div\', { className: \'dshhw-error\' }, t(\'error\', { message: error })),\n    h(\n      \'div\',\n      { className: \'dshhw-actions\' },\n      h(\n        \'button\',\n        {\n          type: \'button\',\n          className: \'ds-btn\',\n          disabled: busy,\n          onClick: () => {\n            void prepare()\n          },\n        },\n        busy ? t(\'saving\') : t(\'localPrepare\'),\n      ),\n    ),\n  )\n}\n',
+    expected: /['"]data-harness-page['"]\s*:\s*['"]memory:dsh-horon['"]/,
+--- R1b 重构建后跑 pages.test（真实产物）
+✖ 记忆页：挂载渲染（K13 类名 + 页面标记）、状态条、准备/重试交互与错误态 (32.102643ms)
+ℹ pass 8
+ℹ fail 1
+✖ 记忆页：挂载渲染（K13 类名 + 页面标记）、状态条、准备/重试交互与错误态 (32.102643ms)
+  AssertionError [ERR_ASSERTION]: 页面标记是「模块 id:页面 key」
+--- R1 还原
+ℹ pass 14
+ℹ fail 0
+### R2 改 module.json 的 order 20→21（不重生成）
+-- manifest:check
+harness-manifest:check failed —— 以下生成物与模块清单不一致，请运行 `pnpm -s nx run dsh-harness:manifest:write`：
+  - packages/dsh-harness/src/generated/modules.ts: 内容与模块清单不一致（未重新生成）
+-- pages-contract.test
+✖ module.json：四页 key / 标签 / order / 组件 / 导出名与旧包冻结面一致 (1.520602ms)
+✔ 页面顺序：20 / 22 / 25 / 30 与其它模块页的相对顺序（K13 基线） (0.333568ms)
+ℹ pass 4
+ℹ fail 1
+✖ failing tests:
+✖ module.json：四页 key / 标签 / order / 组件 / 导出名与旧包冻结面一致 (1.520602ms)
+  AssertionError [ERR_ASSERTION]: 页面 key / 标签 / order 必须与旧包一致（MEM2 冻结面）
+--- R2 还原并重生成检查绿
+harness-manifest:check ok（cordis.patch.yml / package.json exports+files / src/generated/modules.ts 均与模块清单一致）
+ℹ pass 5
+ℹ fail 0
+### R3 去掉样式注入的卸载清理（style.remove 删掉）
+✖ 入口：注入一份 dsh-horon 样式、注册 zh/en 字典并发布套件；卸载时样式与套件一起摘掉 (33.726344ms)
+ℹ pass 8
+ℹ fail 1
+✖ 入口：注入一份 dsh-horon 样式、注册 zh/en 字典并发布套件；卸载时样式与套件一起摘掉 (33.726344ms)
+  AssertionError [ERR_ASSERTION]: 卸载时把样式整块移除
+--- R3 还原并重构建绿
+ℹ pass 9
+ℹ fail 0
