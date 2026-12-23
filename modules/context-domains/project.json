@@ -30,6 +30,7 @@
     },
     "test": {
       "executor": "nx:run-commands",
+      "dependsOn": ["dsh-harness:build"],
       "options": {
         "command": "node --test modules/context-domains/test",
         "cwd": "{workspaceRoot}"
