@@ -1,10 +1,10 @@
 {
-  "recordedAt": "2026-12-23T16:16:45.268Z",
+  "recordedAt": "2026-12-23T16:45:35.344Z",
   "worktree": "/home/xirizhi/work/worktrees/dsh-plugins/lead",
   "node": "v26.13.1",
   "commands": {
     "reset": "pnpm -s nx reset",
-    "verify": "pnpm -s nx run-many -t verify -p dsh-context-domains,dsh-horon,dsh-plugin-updater,dsh-credentials-vaultwarden,dsh-archify-projects,kernel,dsh-harness,ui,mod-shell,mod-context-domains,mod-archify,mod-distribution --outputStyle=static"
+    "verify": "pnpm -s nx run-many -t verify -p dsh-context-domains,dsh-horon,dsh-plugin-updater,dsh-credentials-vaultwarden,dsh-archify-projects,kernel,dsh-harness,ui,mod-shell,mod-context-domains,mod-archify,mod-distribution,mod-memory --outputStyle=static"
   },
   "resetExitCode": 0,
   "verifyExitCode": 0,
@@ -93,17 +93,24 @@
       "passed": 49,
       "failed": 0,
       "skipped": 0
+    },
+    {
+      "name": "mod-memory",
+      "tests": 360,
+      "passed": 360,
+      "failed": 0,
+      "skipped": 0
     }
   ],
   "totals": {
-    "tests": 1416,
-    "passed": 1416,
+    "tests": 1776,
+    "passed": 1776,
     "failed": 0,
     "skipped": 0
   },
   "expectedBaseline": {
-    "tests": 1416,
-    "passed": 1416,
+    "tests": 1776,
+    "passed": 1776,
     "failed": 0,
     "skipped": 0
   },
@@ -119,7 +126,8 @@
     "mod-shell": 84,
     "mod-context-domains": 94,
     "mod-archify": 238,
-    "mod-distribution": 49
+    "mod-distribution": 49,
+    "mod-memory": 360
   },
   "matchesBaseline": true,
   "mismatches": []
