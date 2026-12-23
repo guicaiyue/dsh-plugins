@@ -4,19 +4,19 @@
 
 > node tools/contract-guard/check.mjs && node tools/contract-guard/report.mjs --check
 
-(node:641182) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:1111929) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-contract-guard: 扫描根 packages, modules, libs；源码文件 866 个
+contract-guard: 扫描根 packages, modules, libs；源码文件 1017 个
 
 OK   route.left-panel.state  [http-route]  /api/left-panel/state  @ modules/shell/src/host/leftpanel-state.ts:34  (扫描命中 3 处)
-OK   route.context-domains.prefix  [http-route-prefix]  /context-domains/api  @ packages/dsh-context-domains/lib/http.js:15  (扫描命中 2 处)
+OK   route.context-domains.prefix  [http-route-prefix]  /context-domains/api  @ packages/dsh-context-domains/lib/http.js:15  (扫描命中 ≥5 处)
 OK   route.horon.prefix  [http-route-prefix]  /dsh-horon  @ packages/dsh-horon/index.js:34  (扫描命中 1 处)
-OK   route.archify.prefix  [http-route-prefix]  /dsh-archify-projects  @ packages/dsh-archify-projects/src/shared/protocol.ts:19  (扫描命中 2 处)
+OK   route.archify.prefix  [http-route-prefix]  /dsh-archify-projects  @ packages/dsh-archify-projects/src/shared/protocol.ts:19  (扫描命中 ≥5 处)
 OK   route.credentials-vaultwarden.prefix  [http-route-prefix]  /api/credentials-vaultwarden  @ packages/dsh-credentials-vaultwarden/lib/http.js:24  (扫描命中 2 处)
 OK   route.plugin-updater.state  [http-route]  /api/plugin-updater/state  @ packages/dsh-plugin-updater/lib/http.js:3  (扫描命中 4 处)
 OK   data.left-panel.file  [data-path]  $DSH_HOME/left-panel.json  @ modules/shell/src/host/leftpanel-state.ts:78  (扫描命中 1 处)
-OK   data.context-domains.dir  [data-dir]  $DSH_HOME/context-domains/  @ packages/dsh-context-domains/lib/paths.js:13  (扫描命中 1 处)
-OK   data.archify.dir  [data-dir]  $DSH_HOME/dsh-archify-projects/  @ packages/dsh-archify-projects/src/host/config.ts:61  (扫描命中 2 处)
+OK   data.context-domains.dir  [data-dir]  $DSH_HOME/context-domains/  @ packages/dsh-context-domains/lib/paths.js:13  (扫描命中 2 处)
+OK   data.archify.dir  [data-dir]  $DSH_HOME/dsh-archify-projects/  @ packages/dsh-archify-projects/src/host/config.ts:61  (扫描命中 3 处)
 OK   data.horon.dir  [data-dir]  ~/.horon/  @ packages/dsh-horon/paths.js:18  (扫描命中 1 处)
 OK   data.credentials-vaultwarden.state-dir  [data-dir]  $DSH_HOME/state/credentials-vaultwarden/  @ packages/dsh-credentials-vaultwarden/lib/config.js:104  (扫描命中 1 处)
 OK   data.credentials-vaultwarden.legacy-yaml  [data-path]  $DSH_HOME/.credentials.yaml  @ packages/dsh-credentials-vaultwarden/lib/config.js:109  (扫描命中 1 处)
@@ -39,16 +39,16 @@ OK   cockpit.page.horon-settings  [cockpit-page-key]  horon-settings  @ packages
 OK   cockpit.page.horon-maintenance  [cockpit-page-key]  horon-maintenance  @ packages/dsh-horon/client.js:3160  (扫描命中 2 处)
 OK   cockpit.page.plugin-updater  [cockpit-page-key]  plugin-updater  @ packages/dsh-plugin-updater/client/client.js:735  (扫描命中 ≥5 处)
 OK   cockpit.page.credentials-vaultwarden  [cockpit-page-key]  credentials-vaultwarden  @ packages/dsh-credentials-vaultwarden/client/client.js:22  (扫描命中 4 处)
-OK   cockpit.page.archify-projects  [cockpit-page-key]  archify-projects  @ packages/dsh-archify-projects/src/client/entry.tsx:17  (扫描命中 4 处)
+OK   cockpit.page.archify-projects  [cockpit-page-key]  archify-projects  @ packages/dsh-archify-projects/src/client/entry.tsx:17  (扫描命中 ≥5 处)
 OK   sidebar.panel.cockpit  [sidebar-panel-id]  cockpit  @ modules/shell/src/client/cockpit/constants.ts:14  (扫描命中 2 处)
 OK   skill.horon-cli  [skill-name]  horon-cli  @ packages/dsh-horon/index.js:970  (扫描命中 ≥5 处)
 OK   skill.horon-project  [skill-name]  horon-project  @ packages/dsh-horon/index.js:984  (扫描命中 ≥5 处)
 OK   skill.dsh-design  [skill-name]  dsh-design  @ modules/shell/skills/dsh-design/SKILL.md:2  (扫描命中 1 处)
-OK   skill.archify  [skill-name]  archify  @ packages/dsh-archify-projects/skills/archify/SKILL.md:2  (扫描命中 1 处)
+OK   skill.archify  [skill-name]  archify  @ packages/dsh-archify-projects/skills/archify/SKILL.md:2  (扫描命中 2 处)
 OK   tool.horon  [tool-name]  horon  @ packages/dsh-horon/harness.js:306  (扫描命中 ≥5 处)
 OK   tool.plugin_updater  [tool-name]  plugin_updater  @ packages/dsh-plugin-updater/lib/tool.js:5  (扫描命中 3 处)
-OK   preset.archify-projects  [agent-preset-id]  archify-projects  @ packages/dsh-archify-projects/src/host/config.ts:64  (扫描命中 4 处)
-OK   preset.archify-projects-ask  [agent-preset-id]  archify-projects-ask  @ packages/dsh-archify-projects/src/host/config.ts:65  (扫描命中 2 处)
+OK   preset.archify-projects  [agent-preset-id]  archify-projects  @ packages/dsh-archify-projects/src/host/config.ts:64  (扫描命中 ≥5 处)
+OK   preset.archify-projects-ask  [agent-preset-id]  archify-projects-ask  @ packages/dsh-archify-projects/src/host/config.ts:65  (扫描命中 ≥5 处)
 
 MUTABLE package.dsh-leftpanel  [npm-package-name]  @xirizhi/dsh-leftpanel  @ packages/dsh-harness/package.json:2  (允许变更/来源已移动: 声明行 packages/dsh-harness/package.json:2 不含 /['"]@xirizhi/dsh-leftpanel['"]/（实际: "name": "dsh-harness",）)
 MUTABLE package.dsh-cockpit  [npm-package-name]  dsh-cockpit  @ packages/dsh-harness/package.json:2  (允许变更/来源已移动: 声明行 packages/dsh-harness/package.json:2 不含 /['"]dsh-cockpit['"]/（实际: "name": "dsh-harness",）)
@@ -76,7 +76,7 @@ M4-RELOCATE mobile.preset.standard  [agent-preset-id]  standard  @ packages/dsh-
 
 contract-guard: 不可变 41 条（失败 0 条），允许变更 14 条，随 M4 搬走 8 条（后两组不参与失败判定）。
 contract-guard: PASS
-(node:641181) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:1111928) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
 report.mjs: docs/contracts/external-identifiers.md 已同步（不可变 41 + 允许变更 14 + 随 M4 搬走 8 = 63 条）
 
@@ -85,8 +85,8 @@ report.mjs: docs/contracts/external-identifiers.md 已同步（不可变 41 + �
  NX   Successfully ran target verify for project contract-guard
 
 
-  Run duration:      492ms
+  Run duration:      626ms
   Cache:             Skipped (--skip-nx-cache)
-  Critical path:     470ms (1 task)
+  Critical path:     577ms (1 task)
   Recoverable time:  <1ms
 exit=0

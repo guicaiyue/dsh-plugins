@@ -5,7 +5,8 @@
  * - 状态路由 `/api/plugin-updater/state`（`route.plugin-updater.state`）；
  * - 工具名 `plugin_updater`（`tool.plugin_updater`）；
  * - 页面 key `plugin-updater`（`cockpit.page.plugin-updater`，登记在 module.json）。
- * 值一个字符都不能改；搬家只改了实现所在文件。
+ * 值一个字符都不能改；搬家只改了实现所在文件。各条在 `modules/distribution/**` 的迁移后行号见
+ * `docs/plan/worklog/ds1/BLOCKED.md`（契约清单的 `source.file:line` 仍指旧包，删旧包那轮由 DS2 改）。
  */
 
 /** 模块版本（与旧包 `version.js` 对齐；Host 的 user-agent 沿用旧前缀）。 */
@@ -19,9 +20,6 @@ export const UPDATE_PATH = '/api/plugin-updater/update'
 
 /** Host 工具名（冻结）。 */
 export const TOOL_NAME = 'plugin_updater'
-
-/** 浏览器 locale 命名空间（与旧包 client 注册的一致）。 */
-export const LOCALE_NAMESPACE = 'pluginUpdater'
 
 /** 状态结构版本（`state.schemaVersion`）。 */
 export const STATE_VERSION = 1

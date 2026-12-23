@@ -1,11 +1,15 @@
 /**
  * 页面译者：按当前界面语言从 `src/shared/messages.ts` 的文案表取词。
  *
- * 为什么不引 `@dsh-harness/kernel/browser`：模块页面拆在按需块里，而 `dsh-harness` 的
- * 浏览器入口（`install.ts` 那一半）也引 kernel 的浏览器入口；两边共用一个模块会让
- * rolldown 抽出共享块 `client.browser.js`，而 DSH 的浏览器模块表与 K6 的产物测试只认
- * 「入口块 + 页面块」两件套（入口不要求、页面块不能 require 额外的共享块）。所以页面这边
- * 用同一形状的极简译者（与 kernel `createTranslator` 的取词/插值/未知 key 规则一致）。
+ * 为什么不引 `@dsh-harness/kernel/browser`（事实口径，检查方实测过）：
+ * - DSH 的浏览器模块表**支持共享块**（产物带 `deps`，共享块在隔离 DSH 里照常加载、页面 PASS）；
+ * - 真正不允许共享块的是**我们自己的 harness 测试**：`tools/harness-manifest/test/bundle.test.mjs`
+ *   要求每个产物（含共享块）都必须 `require("react"|"react/jsx-runtime")`，
+ *   `packages/dsh-harness/test/entry.test.mjs` 的假加载器只认 `react` / `react/jsx-runtime`，
+ *   遇到 `require('./client.messages.js')` 直接抛 `unexpected require`；而这两处本轮不在 DS1 地界。
+ * 所以页面这边不引 kernel、用同一形状的极简译者（取词/插值/未知 key 规则与 kernel
+ * `createTranslator` 一致），产物只 require react。共享块这件事已记进
+ * `docs/plan/worklog/ds1/BLOCKED.md` 交 M3/R1 决定（是否放开那两个测试）。
  *
  * 与外壳页面的区别：模块页面组件拿不到 `ctx.locale`（`cockpit.page` 的页面宿主不传 props），
  * 所以语言从 `<html lang>` / `navigator.language` 读，缺省中文。DSH 的语言切换会改

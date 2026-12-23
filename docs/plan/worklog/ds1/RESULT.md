@@ -15,7 +15,7 @@ TypeScript；受管清单只剩本合包 `dsh-harness`，「不更新自己」�
 | `modules/distribution/src/shared/{constants,versions,releases,sources,messages,types}.ts` | 纯逻辑：冻结常量、SemVer、GitHub Releases 解析、来源归类、中英文案（旧 locale 键保留，文案只写 dsh-harness） |
 | `modules/distribution/src/host/{index,config,updater,http,tool,types}.ts` | 宿主行：`name='harness-distribution'`、`inject=[]`；`DEFAULT_MANAGED=[{dir:'dsh-harness',name:'dsh-harness',pack:'dsh-harness'}]`；状态/缓存/安装编排；认证 Fetch 路由；工具 `plugin_updater` |
 | `modules/distribution/src/client/{PluginUpdaterPage.tsx,UpdaterItem.tsx,api.ts,view.ts,translate.ts,styles.ts}` | 页面与样式（单文件 ≤ 400 行；`.dsh-ds` + `.ds-card`/`.ds-btn`；无 props、无模块级副作用） |
-| `modules/distribution/test/*` | 筹 31 条旧行为重测 + 3 条替换断言 + 新 `release-e2e.test.mjs` + 模块/宿主/产物断言（47 条） |
+| `modules/distribution/test/*` | 31 条旧行为重测 + 3 条替换断言 + 新 `release-e2e.test.mjs` + 模块/宿主/产物断言 + 2 条 node:vm 运行时断言（**49 条**） |
 | `modules/distribution/{README.md,AGENTS.md,project.json,tsconfig.json}` | 模块文档、Nx 配置（`test` dependsOn `dsh-harness:build`）、tsconfig 开 `node` types + `allowImportingTsExtensions` |
 | 生成物 | `packages/dsh-harness/{cordis.patch.yml,package.json,src/generated/modules.ts}`、`libs/dsh-api/{api-inventory.json,dsh-api.md}`（均由生成器/`inventory --write` 重写） |
 | `packages/dsh-harness/test/entry.test.mjs` | 按 M2-RULES 同步 2 处写死的模块集合/排序（见 `BLOCKED.md` 第 1 节，非放宽） |
@@ -32,7 +32,8 @@ TypeScript；受管清单只剩本合包 `dsh-harness`，「不更新自己」�
   现在 dsh-harness 自己就是受管对象，可检查、可更新。
 - **页面文案**：`lede`/`empty`/`updatesAvailable`/`allCurrent`/`nothingInstalled`/`localNote`/`noReleaseNote`
   改成只写 dsh-harness；旧兄弟插件的 6 组 `pkg*`/`desc*` 文案键删除，新增 `pkgHarness`/`descHarness`；
-  其余 48 个旧 locale 键一个不少（测试断言键与中英值）。
+  其余 48 个旧键名保留（共 50 键 = 旧 48 + 新 2，测试把键集合钉成恰好 50；旧 60 = 48 保留 + 12 删除）。
+  文案键是**页面内部键**：`pluginUpdater` 不再是 locale 命名空间（旧包注册过，新页面不注册，见 BLOCKED）。
 - **冻结面**（未改值）：状态路由 `/api/plugin-updater/state`（GET/POST，`?refresh=1`/`{refresh:true}`，响应
   `{ok, value}` 与 state 字段）、工具名 `plugin_updater` 与参数（`action`/`name`/`all`/`refresh`）、页面 key
   `plugin-updater`/标签「插件更新」/order 40、locale 键名、Release 资产命名。
@@ -50,7 +51,7 @@ TypeScript；受管清单只剩本合包 `dsh-harness`，「不更新自己」�
 ✔ 假 Release：检查更新解析最新版，安装更新下载 dsh-harness-<version>.tgz 并校验后写回安装目录
 ✔ 假 Release：没有版本化标签时从稳定别名标签的 dsh-harness-<version>.tgz 资产解析并仍能安装
 ✔ 假 Release 反向：资产 404 与内容被篡改都原样报错，安装目录不落文件
-ℹ tests 47 / pass 47 / fail 0 / skipped 0
+ℹ tests 49 / pass 49 / fail 0 / skipped 0
 ```
 
 要点：检查动作跳过草稿 `0.3.0`、预发布 `0.2.1-rc.1` 与 `dsh-leftpanel` 的 Release，解析出 `0.2.0` 的
@@ -61,19 +62,19 @@ TypeScript；受管清单只剩本合包 `dsh-harness`，「不更新自己」�
 
 ## 隔离 DSH 实测（端口 13206，隔离目录 `/home/xirizhi/work/tmp/2026-12-23/iso-ds1/home`）
 
-`node docs/plan/worklog/ds1/start-dsh.mjs`（脚本开头无条件 `export`/钉住 `DSH_HOME` 并拒绝非隔离目录；
+`node docs/plan/worklog/ds1/start-dsh.mjs`（合并主线 12 包后复跑；脚本开头无条件 `export`/钉住 `DSH_HOME` 并拒绝非隔离目录；
 只装 `dsh-harness` + 一个只读探针行，不装旧 `dsh-plugin-updater`；假 Release 服务当 `apiBase`，
 `--dump-config` 先确认 `apiBase` 生效才启动；不读 `~/.dsh`、不访问真 GitHub）。输出（`evidence/isolated-dsh.txt`）：
 
 ```
 profile bundles=["@deepseek-ai/dsh-base","@deepseek-ai/dsh-web-app","dsh-harness","ds1-probe"]
-dump-config 里 apiBase=http://127.0.0.1:38049：有
+dump-config 里 apiBase=http://127.0.0.1:35693：有
 DSH 已启动：http://127.0.0.1:13206/?token=<redacted>
 探针 tools.names=["plugin_updater","team_task_create","team_task_get","team_task_list","team_task_update"]
 tools 名单包含 plugin_updater：是
 未认证 GET /api/plugin-updater/state → HTTP 401
-注册表 distribution=[{"slot":"cockpit.page","key":"plugin-updater","label":"插件更新","order":40,"component":"src/client/PluginUpdaterPage.tsx","export":"PluginUpdaterPage"}] activeModules=["distribution","memory","shell"]
-驾驶舱标签=["设计系统","插件更新","Memory"]
+注册表 distribution=[{"slot":"cockpit.page","key":"plugin-updater","label":"插件更新","order":40,"component":"src/client/PluginUpdaterPage.tsx","export":"PluginUpdaterPage"}] activeModules=["archify","context-domains","distribution","memory","shell"]
+驾驶舱标签=["设计系统","架构建模","插件更新","Memory"]
 页面标题="插件更新"
 受管行 data-status="local"
 受管行文本="DSH Harness 合包 本地安装 dsh-harness … 已安装 0.0.0 Release 0.2.0 来源：本地路径 …"
@@ -95,7 +96,7 @@ console error 数=0
 
 | 验收项 | 命令 | 结果 |
 | --- | --- | --- |
-| 新模块 verify | `pnpm -s nx run mod-distribution:verify --skip-nx-cache` | exit 0 · 47 tests / 47 pass / 0 fail / 0 skip |
+| 新模块 verify | `pnpm -s nx run mod-distribution:verify --skip-nx-cache` | exit 0 · **49 tests / 49 pass / 0 fail / 0 skip** |
 | 旧包（未改） | `pnpm -s nx run dsh-plugin-updater:verify --skip-nx-cache` | exit 0 · 34 pass / 0 fail |
 | 装配包 | `pnpm -s nx run dsh-harness:verify --skip-nx-cache` | exit 0 · 30 pass / 0 fail |
 | 旧四包 | `dsh-context-domains` / `dsh-archify-projects` / `dsh-horon` / `dsh-credentials-vaultwarden` | 83 / 217 / 360 / 110，全 exit 0 |
@@ -107,19 +108,45 @@ console error 数=0
 | 边界 | `pnpm -s nx run workspace-tools:boundaries` | exit 0 |
 | 设计三件 | `node tools/design/cli.mjs lint --all --fail` / `baseline --check` / `tokens.mjs audit` | 0 违规 / 无变化 / 通过 |
 | 契约守卫 | `pnpm -s nx run contract-guard:verify --skip-nx-cache` | exit 0 |
-| agent 门禁 | `pnpm agent:verify` | 7/7 道门禁，9 个包 1035 测试（fail=0, skipped=0）；`mod-distribution` 不在棘轮里（主会话合并后加进基线） |
+| agent 门禁 | `pnpm agent:verify` | 7/7 道门禁，**12 个包 1416 测试**（fail=0, skipped=0）；基线文件记 1409，`mod-distribution` 47→49、`mod-archify` 233→238 都是「基线可更新」（数字只许长不许退；基线 JSON 由 K1 重录） |
 
 ## 反向验证（红 → 绿，证据在 `evidence/reverse-*.txt`）
 
 | 改动 | 红 | 还原绿 |
 | --- | --- | --- |
-| A 资产命名：`releases.ts` 的 `exact` 资产名改成 `<pack>-v<version>.tgz` | `tests 47 / pass 30 / fail 17`（含 `release-e2e` 的检查/安装、`release-parse`、`state-http`、`updater` 等） | 47/47 |
-| B 版本解析：`compareVersions` 忽略 prerelease 比较（直接 `return 0`） | `tests 47 / pass 46 / fail 1`（`versions: parse, prerelease ordering`） | 47/47 |
-| C 受管清单改回多包：`DEFAULT_MANAGED` 加回 `dsh-leftpanel` | `tests 47 / pass 42 / fail 5`（config 缺省、只做自更新、检查解析、假 Release e2e、宿主行 state） | 47/47 |
+| A 资产命名：`releases.ts` 的 `exact` 资产名改成 `<pack>-v<version>.tgz` | `tests 49 / pass 32 / fail 17`（含 `release-e2e` 的检查/安装、`release-parse`、`state-http`、`updater` 等） | 49/49 |
+| B 版本解析：`compareVersions` 忽略 prerelease 比较（直接 `return 0`） | `tests 49 / pass 48 / fail 1`（`versions: parse, prerelease ordering`） | 49/49 |
+| C 受管清单改回多包：`DEFAULT_MANAGED` 加回 `dsh-leftpanel` | `tests 49 / pass 44 / fail 5`（config 缺省、只做自更新、检查解析、假 Release e2e、宿主行 state） | 49/49 |
+
+## 检查轮小修（commit 3，检查结论「要加限定条件」之后）
+
+合并主线 `git merge refactor/harness`（AR1 复核轮，12 包 1409 基线）后：
+
+1. **注释/文档与代码对齐**：`messages.ts` 头改成事实（旧 60 键 → 这里 50 = 保留 48 + 新 2；删的 12 键逐个列出；
+   不再注册 locale；不再引用不存在的 `install.ts`）；`translate.ts` 头改成事实口径——**DSH 浏览器模块表支持
+   共享块 `deps`**（检查方隔离 DSH 实测 PASS），真正红的是我们自己的 harness 测试（`bundle.test.mjs:85-86`
+   要求每个产物都 require react、`entry.test.mjs:297-306` 假加载器遇 `require('./client.messages.js')` 抛错）；
+   README/AGENTS 去掉 `pluginUpdater` 的冻结面、把「kernel `createTranslator`」改成实际的自实现、指向 BLOCKED。
+2. **死代码**：删 `constants.ts` 的 `LOCALE_NAMESPACE`（无人用）与 `messages.ts` 的 `flatDictionaries`
+   （原只被测试用；测试改直接断言文案表，连键集合一起钉死）。
+3. **测试口子**：被删文案键断言从 9/12 补到 **12/12**（含 `descContextDomains`/`descArchify`/
+   `descCredentialsVaultwarden`）；键集合钉成**恰好 50 = 48 + 2**（`legacyKeys.length + removedKeys.length = 60`）；
+   `client-selfcheck` 补 **2 条 node:vm 真跑产物**断言（加载壳与 id/chunk、只 require react、首屏 loading、
+   `data-harness-page`、GET `?refresh=1`/cache/credentials、样式 `data-dsh-plugin-updater` 注入与清理、
+   5 分钟 `setInterval`、`visibilitychange` 隐藏不发/可见静默刷新、状态写入 `setState`、503 错误消息与相位），
+   不再只 grep 源码；`client-selfcheck` 由 5 条变 7 条。
+4. **BLOCKED 第 5 节**：4 条 contract-guard 条目的 DS2 迁移表（`route.plugin-updater.state` →
+   `modules/distribution/src/shared/constants.ts:16`、`cockpit.page.plugin-updater` → `module.json:16`、
+   `tool.plugin_updater` → `constants.ts:22`、`package.dsh-plugin-updater`（mutable）→ 删条目或改为
+   `distribution` @ `module.json:3`）。
+5. 共享块差异（DSH 能加载、harness 测试不允许）已写进 BLOCKED 交 M3/R1 决定。
+6. 合并后重跑：`mod-distribution:verify` **49/49**、`agent:verify` 7/7（**12 包 1416**，基线 1409，+7 为
+   `mod-distribution 47→49` 与另一个工作包 `mod-archify 233→238`，均「基线可更新」）；反向 A/B/C 与隔离 DSH
+   全部用最终代码重录（隔离 DSH 在合并后的 12 包主线上再次 PASS）。
 
 ## 交付与清理
 
-- 提交：见 `git log --oneline -2`（`ff55431` 搬入；随后一个提交为「改 TypeScript + 削范围 + 假 Release/反向/隔离实测」）。
+- 提交：`ff55431`（搬入）→ `a1eed24`（TypeScript 化 + 削范围 + 假 Release/反向/隔离实测）→ 本轮小修提交（commit 3）。
 - `git status --porcelain | wc -l` = 0（提交后）。
 - `ss -ltnp | grep 13206` 为空；`pgrep -af "bin.js web .*13206"` 无 DSH 进程；`iso-ds1` 留在
   `/home/xirizhi/work/tmp/2026-12-23/iso-ds1`（隔离目录，未进仓库）；假 Release 服务已随 DSH 一起关闭。
@@ -132,5 +159,6 @@ console error 数=0
 2. `ctx.locale.register('pluginUpdater', …)` 未保留（页面改自带译者，locale 键保留；原因与替代见 `BLOCKED.md` 第 3 节）。
 3. 新增 `POST /api/plugin-updater/update`（`BLOCKED.md` 第 4 节）。
 4. 旧包 3 条被新设计取代的断言（`BLOCKED.md` 第 2 节），以及文案键删除/新增清单。
-5. `mod-distribution` 还没进 `tools/baseline/verify-baseline.json`（按规矩归主会话合并后重录）；
-   现在 `mod-distribution:verify` 的 47 条不在 1035 里，合并后请重录。
+5. `tools/baseline/verify-baseline.json` 已含 `mod-distribution` 47 条；本轮 +2 后为 49，`agent:verify` 报
+   「基线可更新」（数字只许长），基线 JSON 由 K1 主会话重录。
+6. `contract-guard` 4 条 plugin-updater 条目的 DS2 迁移行号见 `BLOCKED.md` 第 5 节。

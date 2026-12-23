@@ -23,7 +23,11 @@
   client 不依赖 host，shared 不依赖两侧（`distribution.module.test.mjs` 也断言了这一点）。
 - 浏览器端没有自己的模块入口：页面由 `dsh-harness` 的浏览器入口按需拆成
   `client.PluginUpdaterPage.js` 块；模块没有 `install.ts`（不贡献非页面浏览器代码）。
-- 页面组件拿不到 props（页面宿主不传）：文案用 `translate.ts`（kernel `createTranslator`），
+  DSH 模块表支持共享块（`deps`），但 harness 自己的 `bundle.test`（每个产物都须 require react）与
+  `entry.test`（假加载器不认 `require('./client.messages.js')`）不放行——所以页面不引 kernel，
+  详见 `translate.ts` 头注释与 `docs/plan/worklog/ds1/BLOCKED.md`。
+- 页面组件拿不到 props（页面宿主不传）：文案用 `translate.ts`（自实现的极简译者：读同一张
+  `src/shared/messages.ts`，取词/插值/未知 key 规则同 kernel `createTranslator`；**不引 kernel**），
   安装走 Host 路由 `/api/plugin-updater/update`，没有旧包的 `remote.pluginManager`。
 - 可重入：宿主 `apply` 与页面 effect 都可清理；页面不写模块级副作用。
 
@@ -37,11 +41,12 @@
 | 更新路由 | `/api/plugin-updater/update`（POST，本轮新增） | `src/shared/constants.ts` 的 `UPDATE_PATH` |
 | 工具名与参数 | `plugin_updater` / `action`,`name`,`all`,`refresh` | `src/host/tool.ts` |
 | 页面 key / 标签 / order | `plugin-updater` / 「插件更新」 / 40 | `module.json` `pages[0]` |
-| locale | 命名空间 `pluginUpdater`，键见 `src/shared/messages.ts` | 页面译者 `translate.ts`（旧 `ctx.locale.register` 不再可及，见 worklog RESULT） |
+| 页面文案键 | `src/shared/messages.ts` 的 50 键（旧 48 + 新 2） | 页面内部键（不注册 locale；旧 `pluginUpdater` 命名空间不再存在，见 BLOCKED） |
 | Release 资产命名 | `dsh-harness-<version>.tgz`、`dsh-harness.tgz`；标签 `dsh-harness-v<version>`、`dsh-harness-latest` | `config.ts` / `releases.ts` |
 
 `pnpm -s nx run contract-guard:verify` 扫 `modules/**`；契约清单 `tools/contract-guard/identifiers.json`
-的 `source.file:line` 仍指向旧包（旧包本轮不删），不要为了它改那个文件。
+的 `source.file:line` 仍指向旧包（旧包本轮不删），不要为了它改那个文件。删旧包那轮（DS2）要改的 4 条
+迁移目标（含 `modules/distribution/**` 的行号）写在 `docs/plan/worklog/ds1/BLOCKED.md` 第 4 节。
 
 ## 测试与验证
 
@@ -57,7 +62,8 @@ pnpm -s nx run contract-guard:verify
   旧包 34 条行为里 31 条逐条重测（受管清单改成只有 `dsh-harness`）。
 - `test/release-e2e.test.mjs`：本地 HTTP 假 Release 把「检查」与「安装」走通（下载、sha256 校验、
   写回临时安装目录），含 404 / 篡改的反向用例。
-- `test/client-selfcheck.test.mjs`：客户端模块约束、文案键、视图/API/安装器行为。
+- `test/client-selfcheck.test.mjs`：客户端模块约束、文案键（恰好 50 = 48 + 2、旧 12 键已删）、
+  视图/API 行为，以及 **node:vm 里真跑页面产物**（加载壳、首屏、样式注入与清理、5 分钟定时、可见性刷新）。
 - `test/pack.test.mjs`：构建产物（宿主行入口、页面块、exports、冻结标识）。
 - 不启动 DSH、不连网络、不写 `~/.dsh`；假 Release 只绑 `127.0.0.1` 的随机端口。
 - 驾驶舱整包页面测试（K13）只装旧包、`page-catalog.mjs` 手写条目，本模块页面不在那套基线里；

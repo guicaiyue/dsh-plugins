@@ -1,15 +1,21 @@
 /**
  * 「插件更新」页的中英文案（搬自旧包 `packages/dsh-plugin-updater/client/client.js` 的
- * `zh` / `en` 两张表）。
+ * `zh` / `en` 两张表：旧包各 60 键，这里 **50 键 = 保留 48 + 新增 2**）。
  *
- * 键名与旧包完全一致（locale key 是冻结面）；文案从「管理其它插件」改成「只更新本合包
- * dsh-harness」，并删掉六个旧兄弟插件的标题/描述条目（它们不再受管）——随之新增
- * `pkgHarness` / `descHarness` 两条。
+ * 与旧包的差异（以这里为准）：
+ * - **删掉 12 键**：六个旧兄弟插件的标题/描述（`pkgLeftpanel`、`pkgContextDomains`、
+ *   `pkgArchify`、`pkgHoron`、`pkgCredentialsVaultwarden`、`pkgCockpit`，
+ *   `descLeftpanel`、`descContextDomains`、`descArchify`、`descHoron`、
+ *   `descCredentialsVaultwarden`、`descCockpit`）——它们不再受管；
+ * - **新增 2 键**：`pkgHarness` / `descHarness`（本合包自己的标题与描述）；
+ * - 其余 48 键的**键名保留**（旧包页面内部文案键；`test/client-selfcheck.test.mjs` 把键集合钉成恰好 50），
+ *   但文案从「管理其它插件」改成「只更新本合包 dsh-harness」。
+ * - **不再向 DSH 的 locale 服务注册**：旧包在 client `apply` 里
+ *   `ctx.locale.register('pluginUpdater', { zh, en })`；新架构的模块页面组件拿不到 ctx，
+ *   页面用 `src/client/translate.ts` 的译者直接消费这张表（原因见 `docs/plan/worklog/ds1/BLOCKED.md`）。
  *
- * 文案表用共享内核 `@dsh-harness/kernel/browser` 的 `MessageCatalog` 形状：
- * 1. 浏览器页用 `createTranslator`（按当前界面语言取词，缺 locale 服务也能跑）；
- * 2. `src/client/install.ts` 把它注册到 DSH 的 locale 服务（命名空间 `pluginUpdater`），
- *    与旧包 `ctx.locale.register('pluginUpdater', { zh, en })` 行为一致。
+ * 表的形状沿用共享内核 `@dsh-harness/kernel/browser` 的 `MessageCatalog`（`{ zh, en }`），
+ * 只是**类型**引用，不产生运行时依赖。
  */
 
 import type { MessageCatalog } from '@dsh-harness/kernel/browser'
@@ -109,20 +115,3 @@ export const SOURCE_KEYS: Readonly<Record<string, string>> = Object.freeze({
   url: 'sourceUrl',
   unknown: 'sourceUnknown',
 })
-
-/** 扁平字典（DSH `ctx.locale.register(ns, { zh, en })` 的形状）。 */
-export interface FlatDictionaries {
-  readonly zh: Record<string, string>
-  readonly en: Record<string, string>
-}
-
-/** 文案表 → 宿主 locale 服务要的扁平字典。 */
-export function flatDictionaries(catalog: MessageCatalog = UPDATER_MESSAGES): FlatDictionaries {
-  const zh: Record<string, string> = {}
-  const en: Record<string, string> = {}
-  for (const [key, entry] of Object.entries(catalog)) {
-    zh[key] = entry.zh
-    en[key] = entry.en
-  }
-  return { zh, en }
-}
