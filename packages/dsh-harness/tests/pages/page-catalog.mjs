@@ -138,8 +138,8 @@ export const PAGE_CATALOG = [
 /**
  * 允许的失败请求（白名单）。
  *
- * 两条都来自 dsh-horon 的宿主路由，根因是**工作树里没有 `horon-src/`**：
- * horon 的上游源码是发布生成物（`packages/dsh-horon/README.md`、LEDGER「没装」一节），
+ * 四条都来自记忆模块（原 dsh-horon）的宿主路由，根因是**工作树里没有 `horon-src/`**：
+ * horon 的上游源码是发布生成物（`modules/memory/README.md`、LEDGER「没装」一节），
  * 仓库 checkout 里只有 `horon.lock.json`。所以：
  *   - Horon 图谱页挂载时 GET /dsh-horon/_dsh/graph → 503（运行时未就绪）；
  *   - Horon 维护页挂载时 GET /dsh-horon/_dsh/maintenance/manual?name=horon-cli → 404。

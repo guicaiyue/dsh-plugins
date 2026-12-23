@@ -1,19 +1,20 @@
 name: release
 
 # 推一个包级标签就发该包的一版：
-#   <package-dir>-v<version>，例如 dsh-horon-v1.8.0（或装配包 dsh-harness-v0.1.0）
+#   <package-dir>-v<version>，例如 dsh-harness-v0.1.0 或 dsh-mobile-plugin-v1.2.3
 # 只发标签指向的那个包；其它包不受影响。
 #
 # 例：
-#   cd packages/dsh-horon
+#   cd packages/dsh-harness
 #   npm version patch --no-git-tag-version
-#   git commit -am "chore: release dsh-horon v1.8.0"
-#   git tag dsh-horon-v1.8.0 && git push origin main --tags
+#   git commit -am "chore: release dsh-harness v0.1.0"
+#   git tag dsh-harness-v0.1.0 && git push origin main --tags
 #
 # 版本号以该包 package.json 为准：标签与它不一致时任务直接失败，不发版。
 #
-# 发完后如果这一版改了能力描述或截图，再手动跑该包目录下的 scripts/market-submit.sh
-# 更新插件市场条目（幂等）。
+# 发行只走 GitHub Release（`<package-dir>-v<version>` 版本化资产 + `<package-dir>-latest` 稳定别名）；
+# 不做插件市场条目、不再有 scripts/market-submit.sh（2026-12 决定）。旧包 `dsh-horon` 已于 ME4 删除，
+# 它的 `skills/` + `horon-src/` 组装步骤随之移除，见下面 TODO。
 
 on:
   push:
@@ -21,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: '要发布的标签（格式 <package-dir>-v<version>，例如 dsh-horon-v1.8.0）'
+        description: '要发布的标签（格式 <package-dir>-v<version>，例如 dsh-harness-v0.1.0）'
         required: true
       dry_run:
         description: '只演练 verify / pack，不创建 Release、不发布 npm、不检查下载地址'
@@ -76,24 +77,11 @@ jobs:
           fi
           node tools/release-meta.mjs "$REF_TAG" | tee -a "$GITHUB_OUTPUT"
 
-      # dsh-horon 的发布物还要一份从锁定 commit 复制来的 skills/（不进 git）。
-      - name: Read pinned Horon source (dsh-horon)
-        id: dep
-        if: steps.meta.outputs.dir == 'dsh-horon'
-        run: |
-          set -euo pipefail
-          REPO="$(jq -r .horon.repo packages/dsh-horon/horon.lock.json | sed -E 's#^https://github.com/##; s#\.git$##')"
-          SHA="$(jq -r .horon.commit packages/dsh-horon/horon.lock.json)"
-          echo "repo=${REPO}" >> "$GITHUB_OUTPUT"
-          echo "sha=${SHA}" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/checkout@v4
-        if: steps.meta.outputs.dir == 'dsh-horon'
-        with:
-          repository: ${{ steps.dep.outputs.repo }}
-          ref: ${{ steps.dep.outputs.sha }}
-          path: .horon-src
-          persist-credentials: false
+      # TODO(ME4): 旧 `dsh-horon` 的发布物有一份从锁定 commit 复制来的 `skills/` 与 `horon-src/`
+      # （源码 `horon.lock.json` 现居 `modules/memory/`；组装脚本 `scripts/assemble.mjs` 随旧包删除）。
+      # 目前 `dsh-harness` 的 `files` 只有 `lib` / `dist` / `cordis.patch.yml` / `README.md`，
+      # 发布包里没有 `horon-src/` → 记忆各页按降级状态渲染。要把运行时打进发布包，需在
+      # `tools/harness-manifest` 的地界里补这一步组装，见 docs/plan/worklog/me4/BLOCKED.md。
 
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -110,20 +98,6 @@ jobs:
           set -euo pipefail
           pnpm nx run "${{ steps.meta.outputs.dir }}:verify"
           pnpm nx run "${{ steps.meta.outputs.dir }}:pack-check"
-
-      # dsh-horon：pack 前从锁定 commit 生成 skills/（手册）与 horon-src/（免服务运行时源码）
-      - name: Generate package inputs (dsh-horon skills + source)
-        if: steps.meta.outputs.dir == 'dsh-horon'
-        run: |
-          set -euo pipefail
-          cd packages/dsh-horon
-          node scripts/assemble.mjs --repo "$GITHUB_WORKSPACE/.horon-src" --out .build/ctx --skills --source
-          for manual in skills/horon-cli/SKILL.md skills/horon-circuit/SKILL.md skills/horon-plugin/SKILL.md; do
-            grep -q " $manual\$" <<< "$(npm pack --dry-run 2>&1)" || { echo "missing from the package: $manual"; exit 1; }
-          done
-          for file in horon-src/frontend/cli.py horon-src/run_gateway.py horon-src/requirements.lock.txt horon-src/backend/llm.py; do
-            grep -q " $file\$" <<< "$(npm pack --dry-run 2>&1)" || { echo "missing from the package: $file"; exit 1; }
-          done
 
       - name: Build bundled tailcat helpers
         if: steps.meta.outputs.dir == 'dsh-mobile-plugin'
@@ -201,7 +175,7 @@ jobs:
             --clobber
 
       # 稳定别名 Release：tag = <package-dir>-latest。
-      # 因为多包共用仓库时 releases/latest 只指向最近一次发布，市场条目改用
+      # 因为多包共用仓库时 releases/latest 只指向最近一次发布，安装地址统一用
       # releases/download/<package-dir>-latest/<pack>.tgz 这个按包固定的地址。
       - name: Update stable alias release
         if: github.event_name != 'workflow_dispatch' || !inputs.dry_run
@@ -226,6 +200,8 @@ jobs:
             "$RUNNER_TEMP/out/SHA256SUMS.txt" \
             --clobber
 
+      # TODO(ME4): 用户已定「不做市场条目、只走 GitHub Release」；npm 这一步先保留为可选（没配
+      # NPM_TOKEN 就整步跳过、不发红），是否彻底删掉待主会话确认。安装路径以稳定别名 Release 为准。
       # 可选：仓库里配了 NPM_TOKEN secret 才发 npm；没配就跳过，不发红。
       # 幂等：该版本 tarball 已经 200 就跳过，重跑不会撞 EPUBLISHCONFLICT。
       - name: Publish to npm (optional)

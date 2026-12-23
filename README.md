@@ -1,10 +1,10 @@
 # dsh-plugins
 
-guicaiyue 的 DeepSeek Harness 插件 monorepo。M2 重构后的现状是**一个装配包 + 模块 + 共享库 +
-一个仍独立可装的旧插件包（`dsh-horon`）+ 手机宿主插件**（旧 `dsh-cockpit` / `dsh-leftpanel` /
-`dsh-design-system` 在 SH5 删除、外壳由装配包与 `modules/shell` 提供；`dsh-context-domains` /
-`dsh-archify-projects` / `dsh-plugin-updater` 在 OLD3 删除、`dsh-credentials-vaultwarden` 在 CR2 删除，
-能力并入 `dsh-harness` 的 `context-domains` / `archify` / `distribution` / `credentials` 模块）。
+guicaiyue 的 DeepSeek Harness 插件 monorepo。M2 重构后的现状是**一个装配包 + 模块 + 共享库 + 手机宿主插件**：
+八个旧插件包全部删除、能力并入 `dsh-harness` 的模块 —— `dsh-cockpit` / `dsh-leftpanel` /
+`dsh-design-system` 在 SH5 删除（外壳由装配包与 `modules/shell` 提供）；`dsh-context-domains` /
+`dsh-archify-projects` / `dsh-plugin-updater` 在 OLD3 删除；`dsh-credentials-vaultwarden` 在 CR2 删除；
+最后一个旧包 `dsh-horon` 在 ME4 删除（宿主与六页在 `modules/memory`）。
 
 ## 目录与包
 
@@ -18,15 +18,14 @@ guicaiyue 的 DeepSeek Harness 插件 monorepo。M2 重构后的现状是**一�
 | [`modules/archify`](modules/archify) | `mod-archify` | 架构建模：代码库项目台账、Git 感知、archify agent 出图；页面 key `archify-projects`，路由前缀 `/dsh-archify-projects` |
 | [`modules/distribution`](modules/distribution) | `mod-distribution` | 分发：驾驶舱「插件更新」页（key `plugin-updater`）+ `harness-distribution` 宿主行；只做自更新（受管清单只有 `dsh-harness`） |
 | [`modules/credentials`](modules/credentials) | `mod-credentials` | 凭证：常开门面行 `harness-credentials` 按行配置切后端（默认 `local` 用 DSH 内置 provider；`backend: vaultwarden` 且配齐 `serverUrl`/`account`/`password` 才切 Vaultwarden；bundle 补丁用 `disableRows` 停用内置 `credentials` 行）+ 驾驶舱「凭证库」页（key `credentials-vaultwarden`，order 30），路由前缀 `/api/credentials-vaultwarden` |
-| [`modules/memory`](modules/memory) | `mod-memory` | 记忆模块（旧 `dsh-horon` 的宿主半边；四页待 ME2 换掉占位页） |
+| [`modules/memory`](modules/memory) | `mod-memory` | 记忆模块（原 `dsh-horon` 的宿主与全部页面）：`horon` 工具、生命周期钩子与记忆策略、`horon-cli` / `horon-project` 两个 skill、本地无服务运行时（uv + Python 3.12 + 内置 Horon 源码）、路由前缀 `/dsh-horon`、数据目录 `~/.horon`；六页 `dsh-horon`（20）/ `horon-graph`（22）/ `horon-settings`（25）/ `horon-maintenance`（30）/ `horon-review`（31）/ `horon-dissection`（32） |
 | [`libs/ui`](libs/ui) | `@dsh-harness/ui` | 设计系统共享件：cosyee 规范、三套设计 stone/mist/paper、`.ds-*` kit、令牌与陈列页生成物、当前设计读写，以及作者侧规范脚本 |
 | [`libs/kernel`](libs/kernel)、[`libs/dsh-api`](libs/dsh-api) | `@dsh-harness/kernel`、`@dsh-harness/dsh-api` | 共享内核（数据目录、原子写、鉴权闸、文案）与 DSH 接口类型/接口清单 |
 
-**一个仍独立可装的旧插件包 + 手机宿主插件**（页面走旧 `cockpit.page` 槽，被驾驶舱的双来源接住）
+**手机宿主插件**（独立可装；页面走旧 `cockpit.page` 槽，被驾驶舱的双来源接住）
 
 | 目录 | npm 包 | 说明 |
 | --- | --- | --- |
-| [`packages/dsh-horon`](packages/dsh-horon) | `dsh-horon` | Horon 记忆图谱插件：`horon` 工具、生命周期钩子、驾驶舱页面与一键运行时 |
 | [`packages/dsh-mobile-plugin`](packages/dsh-mobile-plugin) | `@xirizhi/dsh-mobile-plugin` | 移动端宿主插件（`/api/mobile/v1`、Tailscale 节点、中继）+ `apps/mobile` RN 客户端与 `apps/panel` 面板 |
 
 每个包/模块自己的约束、开发与验证细节以包内 `AGENTS.md` / `README.md` 为准。对外标识契约
@@ -51,11 +50,11 @@ pnpm -s nx run dsh-harness:manifest:write         # 手改 module.json 后重生
 ## 安装
 
 每个包单独装（profile 默认 `web`）。外壳（驾驶舱 / 左侧面板 / 设计系统页）与架构建模、技能、
-插件更新、凭证库四页现在都来自装配包 `dsh-harness`，旧 `dsh-leftpanel`、`dsh-cockpit`、`dsh-design-system`、
-`dsh-context-domains`、`dsh-archify-projects`、`dsh-plugin-updater`、`dsh-credentials-vaultwarden` 都已删除，不用再装：
+插件更新、凭证库、记忆（Horon）各页现在都来自装配包 `dsh-harness`；旧 `dsh-leftpanel`、`dsh-cockpit`、
+`dsh-design-system`、`dsh-context-domains`、`dsh-archify-projects`、`dsh-plugin-updater`、
+`dsh-credentials-vaultwarden`、`dsh-horon` 都已删除，不用再装：
 
 ```bash
-dsh plugin --profile web add dsh-horon
 dsh plugin --profile web add @xirizhi/dsh-mobile-plugin
 ```
 
@@ -70,7 +69,7 @@ dsh plugin --profile web add link:/absolute/path/to/dsh-plugins/packages/dsh-har
 
 ```bash
 dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/<包目录>-latest/<alias>.tgz
-# 例：https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-horon-latest/dsh-horon.tgz
+# 例：https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-harness-latest/dsh-harness.tgz
 ```
 
 从本仓库源码装（本地开发，link 到单个包）：
@@ -113,7 +112,7 @@ pnpm run lint:boundaries                              # 模块边界（type:plug
 pnpm run check:dsh-compat                             # engines.dsh/node 范围 + DSH 0.3 移除 API 静态扫描
 pnpm nx show projects                                 # 看 Nx 认到的项目
 pnpm nx graph                                         # 项目图
-pnpm nx run dsh-horon:verify                          # 只跑一个包
+pnpm nx run dsh-harness:verify                        # 只跑一个包
 pnpm nx reset                                         # 清 .nx/cache
 ```
 
@@ -135,10 +134,10 @@ git tag <包目录>-vX.Y.Z && git push origin main --tags
 仓库根目录的 `.github/workflows/release.yml` 只发标签对应的那个包：
 `verify`（不绿不发）→ 校验标签与包内 version 一致 → `pnpm pack` →
 建版本化 Release `<包目录>-vX.Y.Z`（`<pack>-<version>.tgz` + `<pack>.tgz` + `SHA256SUMS.txt`）→
-更新固定标签 `<包目录>-latest` 的 Release（供市场条目的稳定别名地址使用）→
-有 `NPM_TOKEN` secret 就 `npm publish`（幂等）→ 自检稳定别名 200。
+更新固定标签 `<包目录>-latest` 的 Release（安装器用的稳定别名地址）→
+有 `NPM_TOKEN` secret 才 `npm publish`（幂等；没配就跳过）→ 自检稳定别名 200。
 
-> 多包共仓时 `releases/latest/download/...` 会指向最近发布的那个包，市场条目不要再用它；
+> 多包共仓时 `releases/latest/download/...` 会指向最近发布的那个包，不要用它；
 > 统一用 `releases/download/<包目录>-latest/<alias>.tgz`。
 
 演练发布（不建 Release、不发布 npm、不检查下载地址，只跑 Install / Verify / Pack）：
@@ -147,12 +146,18 @@ git tag <包目录>-vX.Y.Z && git push origin main --tags
 gh workflow run release.yml -f tag=<包目录>-v<version> -f dry_run=true
 ```
 
-市场条目：`packages/<包目录>/docs/market/guicaiyue__dsh-plugins--packages-<包目录>.yml`。
-改了能力描述/截图后，在包目录里跑 `scripts/market-submit.sh` 更新 awesome-dsh-plugin 的 PR。
+市场条目**停更**（2026-12 决定「不做市场条目、只走 GitHub Release」）：旧的
+`guicaiyue__dsh-plugins--packages-<包目录>.yml` 与 `scripts/market-submit.sh` 随旧包删除，不再同步
+awesome-dsh-plugin。
 
-### dsh-horon 的发布
+### 记忆模块（原 `dsh-horon`）的发布 TODO
 
-`packages/dsh-horon` 只提供无服务本地运行时，不再构建服务镜像或预构建产物。`horon.lock.json` 只锁定上游 Horon commit；发 npm 插件推 `dsh-horon-v<version>` 标签，根 `release.yml` 会额外 checkout 锁定 commit 生成 `skills/` 与 `horon-src/`，并给 `dsh-horon` 的 `npm publish` 带上 `--provenance`。
+`horon.lock.json`（现居 `modules/memory/`）只锁定上游 Horon commit。旧 `dsh-horon` 的 `scripts/assemble.mjs`
+（从锁定 commit 生成 `skills/` 与 `horon-src/`）随旧包删除，**还没搬进 `dsh-harness` 的发布流程**：
+`dsh-harness` 的 `files` 目前只有 `lib` / `dist` / `cordis.patch.yml` / `README.md`，所以发布包里没有
+`horon-src/`（工作树里也没有，记忆各页按降级状态渲染）。要做「带运行时的发布包」，需在
+`tools/harness-manifest` 的地界里补组装步骤（见 `docs/plan/worklog/me1/BLOCKED.md` 第 2/3 条与
+`docs/plan/worklog/me4/BLOCKED.md`）。
 
 ## DSH 升级清单
 

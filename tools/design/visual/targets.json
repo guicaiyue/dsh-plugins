@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "7 个 DSH 前端页面检查目标（SH5 起外壳由装配包 dsh-harness 提供：驾驶舱 / 设计系统页 / 左栏菜单；OLD3 起架构建模、技能、插件更新三页也随 dsh-harness 的模块装配，不再有独立包）。DSH Web 是单页应用，这些页面目前挂在 / 的驾驶舱标签或设置弹窗里，没有独立 URL；route 只是占位，实际运行前请按你的 DSH 版本调整，或给条目加可选的 click / waitFor 选择器（见 README）。",
+  "note": "7 个 DSH 前端页面检查目标，全部来自装配包 dsh-harness（SH5 起外壳：驾驶舱 / 设计系统页 / 左栏菜单；OLD3 起架构建模、技能、插件更新三页随 harness 模块装配；ME4 起 Horon 记忆页也在 modules/memory，旧包 dsh-horon 已删）。DSH Web 是单页应用，这些页面目前挂在 / 的驾驶舱标签或设置弹窗里，没有独立 URL；route 只是占位，实际运行前请按你的 DSH 版本调整，或给条目加可选的 click / waitFor 选择器（见 README）。",
   "targets": [
     {
       "package": "dsh-harness",
@@ -8,7 +8,7 @@
       "label": "驾驶舱"
     },
     {
-      "package": "dsh-horon",
+      "package": "dsh-harness",
       "route": "/",
       "label": "Horon 记忆"
     },

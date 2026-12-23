@@ -10,7 +10,7 @@
 | `generate.mjs` | CLI：默认重写生成物；`--check` 只比对，不一致退出 1 并逐条指出文件；`--root <dir>` 供测试 |
 | `build.mjs` | 清单 check → 清 `lib`/`dist` → tsdown 宿主构建 → tsdown 浏览器构建 → 产物检查 |
 | `typecheck.mjs` | `tsc -p` 跑 harness 与所有模块的 `tsconfig.json` |
-| `check-isolated.mjs` | 隔离 DSH 装配验证（默认 13189）：只装 `dsh-harness`（旧插件包全部已删；CR2 删掉最后一个 `dsh-credentials-vaultwarden`）；期望的行 / 页面 / 标签 / 块名从 `modules/*/module.json`（`loadManifestsStrict`）与 K13 页面目录（`page-catalog.mjs`）推导 —— 当前 8 行、10 页（设计系统、架构建模、四页 Horon、凭证库、技能/技能预设、插件更新）；核对 `--dump-config` 行名与「内置 `credentials` 行 `disabled: true`」、启动日志（无 `did not activate` / `has been registered`）、行状态 ACTIVE、shell 匿名信息路由与 memory 鉴权状态路由（匿名 401 / cookie 200）、驾驶舱 10 页与四页 Horon 的渲染和按需块（`client.ConsolePage.js` 等）、配置页「还原」交互；关 `harness-shell` 行反向验证（设计系统页消失、四页 Horon 与其它页照常）；K13 允许失败（graph 503 / maintenance manual 404）放行；清理 |
+| `check-isolated.mjs` | 隔离 DSH 装配验证（默认 13189）：只装 `dsh-harness`（旧插件包全部已删：CR2 删 `dsh-credentials-vaultwarden`，ME4 删最后一个 `dsh-horon`）；期望的行 / 页面 / 标签 / 块名从 `modules/*/module.json`（`loadManifestsStrict`）与 K13 页面目录（`page-catalog.mjs`）推导 —— 当前 8 行、12 页（设计系统、架构建模、六页 Horon、凭证库、技能/技能预设、插件更新）；核对 `--dump-config` 行名与「内置 `credentials` 行 `disabled: true`」、启动日志（无 `did not activate` / `has been registered`）、行状态 ACTIVE、shell 匿名信息路由与 memory 鉴权状态路由（匿名 401 / cookie 200）、驾驶舱 12 页与六页 Horon 的渲染和按需块（`client.ConsolePage.js` 等）、配置页「还原」交互；关 `harness-shell` 行反向验证（设计系统页消失、六页 Horon 与其它页照常）；K13 允许失败（graph / reviews / sessions 503、maintenance manual 404）放行；清理 |
 | `test/` | 生成器校验 / `--check` 红绿 / 浏览器产物检查（`node --test`） |
 
 ```bash
@@ -54,8 +54,8 @@ SH5 起只装 `packages/dsh-harness` 一个包（旧 `dsh-cockpit` / `dsh-leftpa
 打不开时退回 `[data-plugin="dsh-harness"][data-slot-item]`）。
 
 期望值不写死：行名来自 `module.json` 的 `hostRows`（当前根行 + archify/context/credentials/distribution/memory/shell/leftpanel
-共 8 行），页面顺序/标签/块名来自 `pages`（当前 10 页，含凭证模块的 `credentials-vaultwarden`；memory 四页 `dsh-horon` / `horon-graph` /
-`horon-settings` / `horon-maintenance` 各占一个按需块），根选择器来自 K13 `page-catalog.mjs`。
+共 8 行），页面顺序/标签/块名来自 `pages`（当前 12 页，含凭证模块的 `credentials-vaultwarden`；memory 六页 `dsh-horon` / `horon-graph` /
+`horon-settings` / `horon-maintenance` / `horon-review` / `horon-dissection` 各占一个按需块），根选择器来自 K13 `page-catalog.mjs`。
 
 **「同服务名别打架」的断言（CR2）**：门面行 `harness-credentials` 自己 provide `credentials`，DSH 内置的
 `@deepseek-ai/dsh-credentials-local` 行必须在 bundle 补丁里停掉（见下面 `disableRows`）——否则启动日志会出现
@@ -65,9 +65,10 @@ SH5 起只装 `packages/dsh-harness` 一个包（旧 `dsh-cockpit` / `dsh-leftpa
 `harness-credentials` 行的 `fiberState === 'ACTIVE'`。
 `harness-memory` 行在真实 cordis ctx 里走 `/dsh-horon/_dsh/*` 鉴权路由（`/api/harness/memory/info`
 匿名信息路由只留给 K6 的最小夹具），所以脚本核对 `/dsh-horon/_dsh/status` 的匿名 401 与带令牌 cookie 的 200。
-工作树没有 `horon-src`（发布生成物）：图谱页 `GET /_dsh/graph` 503 与维护页 `GET maintenance/manual` 404
-是 K13 `baseline.json` 的 allowedFailures，脚本只放行这两条资源加载 console error 与这两条 ≥400 响应，
-其余 ≥400 / 未捕获异常仍算失败。
+工作树没有 `horon-src`（发布生成物）：图谱 / 审核 / 解剖页的 503 与维护页的 404（四条，
+`GET /dsh-horon/_dsh/graph`、`GET /dsh-horon/_dsh/maintenance/manual`、`GET /dsh-horon/api/reviews`、
+`GET /dsh-horon/api/sessions`）是 K13 `baseline.json` 的 allowedFailures，脚本只放行这四条资源加载
+console error 与这四条 ≥400 响应，其余 ≥400 / 未捕获异常仍算失败。
 
 ```bash
 # 默认坐标（13189 + iso-k6）

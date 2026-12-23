@@ -1,11 +1,11 @@
 # tools/baseline —— 现役 verify 基线
 
-M1/K1 录下的「尺子」：合包重构期间，现役 **10 个**带测试的 Nx 项目的验证必须保持
-**1539 通过 / 0 失败 / 0 跳过** 的测试口径（CR2 起；旧包全部删完，只剩 `dsh-horon` 一个旧插件包）：
+M1/K1 录下的「尺子」：合包重构期间，现役 **9 个**带测试的 Nx 项目的验证必须保持
+**1179 通过 / 0 失败 / 0 跳过** 的测试口径（ME4 起；八个旧插件包全部删完，`packages/` 下只剩
+`dsh-harness` 与移动端相关包）：
 
 | 项目 | 测试数 | 说明 |
 | --- | --- | --- |
-| `dsh-horon` | 360 | 旧插件包（只剩这一个旧包） |
 | `kernel` | 104 | 共享内核 `libs/kernel` |
 | `dsh-harness` | 31 | 装配包 `packages/dsh-harness`（30 → 31：`tools/harness-manifest/test` 加 1 条 disableRows 用例，它随 dsh-harness:test 一起跑） |
 | `ui` | 13 | 设计系统共享件 `libs/ui` |
@@ -13,10 +13,10 @@ M1/K1 录下的「尺子」：合包重构期间，现役 **10 个**带测试的
 | `mod-context-domains` | 134 | 环境调控模块 `modules/context-domains` |
 | `mod-archify` | 238 | 架构建模模块 `modules/archify` |
 | `mod-distribution` | 49 | 分发模块 `modules/distribution` |
-| `mod-memory` | 374 | 记忆模块 `modules/memory` |
+| `mod-memory` | 383 | 记忆模块 `modules/memory`（ME1 搬入 360，ME2 四页 +14，ME3 审核/解剖两页 +9） |
 | `mod-credentials` | 143 | 凭证模块 `modules/credentials`（CR1 124 → CR2 143：旧 `ui-selfcheck` 10 条行为搬入 + 页面新测试 + page-api 测试 + 门面自检 +1） |
 
-360 + 104 + 31 + 13 + 84 + 134 + 238 + 49 + 374 + 143 = **1539**。
+104 + 31 + 13 + 84 + 134 + 238 + 49 + 383 + 143 = **1179**。
 
 > 历史：原基线 438（archify 216）；K1 补 1 条回归 → 439；M1 收尾 → 八旧包 902；
 > K4/K5 的 kernel 104、K6/K8/SH4 的 dsh-harness 30、SH1 的 ui 13、SH5 的 mod-shell 84
@@ -28,7 +28,9 @@ M1/K1 录下的「尺子」：合包重构期间，现役 **10 个**带测试的
 > ME1 收尾把 `mod-memory` 记到 374、`mod-credentials` 记到 124（CR1）→ 11 项 **1620**。
 > **CR2 删掉最后一个旧包 `dsh-credentials-vaultwarden`**（110 条），`mod-credentials` 124 → 143
 > （+19）、`dsh-harness` 30 → 31（manifest 测试加 disableRows 用例）+1，其余不变：1620 − 110 − 124 + 143 + 1 = **1539**（`record.mjs` 已改；
-> `verify-baseline.json` 由主会话重录）。已有测试只增不减。
+> `verify-baseline.json` 由主会话重录）。ME3 加审核/解剖两页：`mod-memory` 374 → 383（`record.mjs` 已改）。
+> **ME4 删掉最后一个旧包 `dsh-horon`**（360 条，行为测试 ME1 已搬进 `modules/memory/test/`、算在
+> `mod-memory` 383 里）：1539 − 360 = **1179**，现役 9 项。已有测试只增不减。
 
 ## 怎么用
 
@@ -39,7 +41,7 @@ node tools/baseline/record.mjs
 ```
 
 - 脚本先跑 `pnpm -s nx reset`，再跑
-  `pnpm -s nx run-many -t verify -p dsh-horon,kernel,dsh-harness,ui,mod-shell,mod-context-domains,mod-archify,mod-distribution,mod-memory,mod-credentials --outputStyle=static`
+  `pnpm -s nx run-many -t verify -p kernel,dsh-harness,ui,mod-shell,mod-context-domains,mod-archify,mod-distribution,mod-memory,mod-credentials --outputStyle=static`
   （`PACKAGES` 的真源是 `record.mjs` 的同名常量）。
 - **`nx reset` 的退出码会被检查**：非 0 就写日志并以退出码 1 中止，不运行 verify、不更新基线 JSON
   （避免「缓存没清干净却假装重录」）。
@@ -53,7 +55,7 @@ node tools/baseline/record.mjs
 
 ```bash
 pnpm -s nx reset
-pnpm -s nx run-many -t verify -p dsh-horon,kernel,dsh-harness,ui,mod-shell,mod-context-domains,mod-archify,mod-distribution,mod-memory,mod-credentials --outputStyle=static
+pnpm -s nx run-many -t verify -p kernel,dsh-harness,ui,mod-shell,mod-context-domains,mod-archify,mod-distribution,mod-memory,mod-credentials --outputStyle=static
 ```
 
 ## verify-baseline.json 字段
@@ -68,9 +70,9 @@ pnpm -s nx run-many -t verify -p dsh-horon,kernel,dsh-harness,ui,mod-shell,mod-c
 | `verifyExitCode` | verify 命令退出码（基线要求 0） |
 | `logFile` | 原始日志路径（`tools/baseline/verify-run.log`，不入库） |
 | `packages[]` | 每包 `{ name, tests, passed, failed, skipped }` |
-| `totals` | 十项合计 |
-| `expectedBaseline` | 期望总计 `{ tests: 1539, passed: 1539, failed: 0, skipped: 0 }` |
-| `expectedPerPackage` | 期望每包测试数（上表 10 项） |
+| `totals` | 九项合计 |
+| `expectedBaseline` | 期望总计 `{ tests: 1179, passed: 1179, failed: 0, skipped: 0 }` |
+| `expectedPerPackage` | 期望每包测试数（上表 9 项） |
 | `matchesBaseline` | 是否与期望基线一致（含退出码） |
 | `mismatches` | 不一致明细；一致时为空数组 |
 
@@ -78,14 +80,15 @@ pnpm -s nx run-many -t verify -p dsh-horon,kernel,dsh-harness,ui,mod-shell,mod-c
 
 - `node --test` 的 `ℹ tests / pass / fail / skipped` 摘要直接累加。
 - `vitest` 的 `Tests  N passed (N)` 摘要按 passed / failed / skipped / todo 解析，总数取括号里的总计。
-- `dsh-horon:verify` 现在会跑 360 个测试（此前不跑测试、计 0；M1 的 K11 之后已恢复）。
+- `dsh-horon` 的 360 个测试（M1 的 K11 之后恢复）已随 ME4 删包移出基线；它们的行为测试都在
+  `modules/memory/test/` 里，计入 `mod-memory` 的 383。
 
 ## 规矩
 
-已有测试数只许 ≥ 1539（原 438 + K1 的 1 条回归 + M1 的 K11/K12a/K12b/K13 行为测试 + K4/K5 的
+已有测试数只许 ≥ 1179（原 438 + K1 的 1 条回归 + M1 的 K11/K12a/K12b/K13 行为测试 + K4/K5 的
 kernel 104 + K6/SH4 的 dsh-harness 30 + SH1 的 ui 13 + SH5 的 mod-shell 84 + CT/AR/DS/ME 模块的
-781，减去 SH5 删包的 98 与 OLD3 删包的 334）；要改测试口径先改 `record.mjs` 的 `EXPECTED` 并在这里
-说清原因。不要为了让基线好看去删测试、skip/todo 或减少断言。
+781，减去 SH5 删包的 98、OLD3 删包的 334 与 ME4 删包的 360）；要改测试口径先改 `record.mjs` 的
+`EXPECTED` 并在这里说清原因。不要为了让基线好看去删测试、skip/todo 或减少断言。
 
 `tools/baseline/` 归主会话维护；新模块合入或旧包删除后由主会话把它加进/移出 `record.mjs` 的
 `PACKAGES` 并重录 `verify-baseline.json`（OLD3 只改 `record.mjs` 与 README，没动 JSON）。

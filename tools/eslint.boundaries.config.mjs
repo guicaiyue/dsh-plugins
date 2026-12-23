@@ -4,13 +4,13 @@ import nx from '@nx/eslint-plugin'
 import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
 
-// 剩下的独立插件包（dsh-horon）+ 手机宿主插件（packages/dsh-*，tag type:plugin）。模块不许依赖它们。
+// 剩下的独立插件包只有手机宿主插件（packages/dsh-*，tag type:plugin；ME4 删掉最后一个旧包 dsh-horon）。
+// 模块不许依赖它们。
 // 为什么不用 Nx depConstraints 就够了：`@nx/enforce-module-boundaries` 只有先把 import
 // 解析成工作区项目才走 depConstraints；旧插件包没被别的包声明成依赖、也没有 tsconfig
 // paths，按包名 import 会落到「未知外部包」分支被静默放过（K2 独立检查 6.6 实测 exit 0）。
 // 所以这里用显式包名清单 + `packages/dsh-*` 相对路径补上「模块不许依赖旧插件」这条边界。
 const OLD_PLUGIN_PACKAGES = [
-  'dsh-horon',
   '@xirizhi/dsh-mobile-plugin',
 ]
 const OLD_PLUGIN_MESSAGE =

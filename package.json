@@ -2,7 +2,7 @@
   "name": "dsh-plugins",
   "version": "0.0.0",
   "private": true,
-  "description": "Monorepo for guicaiyue's DeepSeek Harness plugins: the dsh-harness assembly package (modules/shell, modules/memory, modules/context-domains, modules/archify, modules/distribution, modules/credentials), shared libs (libs/ui, libs/kernel, libs/dsh-api), and the standalone plugins dsh-horon, dsh-mobile-plugin",
+  "description": "Monorepo for guicaiyue's DeepSeek Harness plugins: the dsh-harness assembly package (modules/shell, modules/memory, modules/context-domains, modules/archify, modules/distribution, modules/credentials), shared libs (libs/ui, libs/kernel, libs/dsh-api), and the standalone plugin dsh-mobile-plugin",
   "license": "MIT",
   "packageManager": "pnpm@12.16.1",
   "scripts": {

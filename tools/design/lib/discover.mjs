@@ -21,7 +21,7 @@
  * `GENERATED_PATHS` names build outputs, and `client/client.js` is an output in
  * packages that keep a template (`src/client.js` → generated `client/client.js`;
  * the old `dsh-design-system` was the last one and was deleted in SH5).
- * Several projects — modules/context-domains, dsh-horon, modules/distribution —
+ * Several projects — modules/context-domains, modules/memory, modules/distribution —
  * hand-maintain `client.js` / `client/client.js` as their only source and have
  * no template, so excluding it by path alone would silently skip real
  * stylesheets. A candidate is therefore treated as generated when it matches

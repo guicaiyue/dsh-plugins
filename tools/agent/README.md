@@ -125,12 +125,12 @@ node tools/baseline/record.mjs      # 清 Nx 缓存后真跑 PACKAGES 里的包�
 pnpm agent:verify                   # 此后棘轮才咬得住：删一个测试文件就会红
 ```
 
-> 现状（SH5，2026-12-23）：`tools/baseline/record.mjs` 的 `PACKAGES` 已改成现役 9 个包、
-> `EXPECTED` 合计 **1035**（五个旧包 804：context-domains 83 / horon 360 / updater 34 /
-> vaultwarden 110 / archify 217；`kernel` 104、`dsh-harness` 30、`ui` 13、`mod-shell` 84）——
-> 旧 `dsh-cockpit` 15 / `dsh-leftpanel` 69 / `dsh-design-system` 14 三个包已删除。
-> `verify-baseline.json` 仍是上一轮的 **1133**（含已删的三个项目），由主会话重录；
-> 重录前 `agent:verify` 会因基线里那几个项目在 Nx 里找不到而报缺项/不一致（如实报告，不静默跳过）。
+> 现状（ME4，2026-12-24）：八个旧插件包全部删除（最后一个是 `dsh-horon`），`tools/baseline/record.mjs`
+> 的 `PACKAGES` 是现役 9 个包、`EXPECTED` 合计 **1179**：`kernel` 104、`dsh-harness` 31、`ui` 13、
+> `mod-shell` 84、`mod-context-domains` 134、`mod-archify` 238、`mod-distribution` 49、
+> `mod-memory` 383、`mod-credentials` 143。
+> `verify-baseline.json` 仍由主会话重录；重录前 `agent:verify` 会因基线里已删的项目在 Nx 里找不到
+> 而报 `verify-target-missing`（如实报告，不静默跳过）。
 
 ### 跑哪些包
 
@@ -202,11 +202,11 @@ rm modules/archify/tests/unit/git.test.ts
 node tools/agent/cli.mjs verify; echo "exit=$?"                      # 红
 
 # B. 某个包的 verify 目标消失 → verify-target-missing
-node -e "const f='packages/dsh-horon/package.json';const p=require('./'+f);delete p.scripts.verify;require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
+node -e "const f='packages/dsh-harness/project.json';const p=require('./'+f);delete p.targets.verify;require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
 node tools/agent/cli.mjs verify; echo "exit=$?"                      # 红
 
 # C. 把某个包 verify 换成空操作（0 个测试）→ verify-empty（不看期望值）
-node -e "const f='packages/dsh-credentials-vaultwarden/package.json';const p=require('./'+f);p.scripts.verify='node -e \"process.exit(0)\"';require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
+node -e "const f='modules/shell/project.json';const p=require('./'+f);p.targets.test.options.command='node -e \"process.exit(0)\"';require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
 node tools/agent/cli.mjs verify; echo "exit=$?"                      # 红
 
 # D. 把某个测试文件的 test( 全改 test.skip( → tests-skipped（nx 退出码 0，这里仍红）

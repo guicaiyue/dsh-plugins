@@ -1,0 +1,105 @@
+
+== 0. 预检
+   隔离根：/home/xirizhi/work/tmp/2026-12-23/iso-me4（端口 13230）
+   PASS DSH 0.3.0-rc.1 的 bin.js 存在 —— /home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js
+   PASS dsh-harness 包存在且有 package.json
+   PASS 端口 13230 空闲
+   PASS 模块清单里 memory 是六页（Horon 记忆 / 图谱 / 配置 / 维护 / 审核 / 解剖） —— ["client.ConsolePage.js","client.GraphPage.js","client.SettingsPage.js","client.MaintenancePage.js","client.ReviewPage.js","client.DissectionPage.js"]
+   PASS 每个模块页面在 K13 页面目录里都有根选择器 —— []
+   PASS 构建 dsh-harness（tools/harness-manifest/build.mjs）退出码 0 —— ℹ 26 files, total: 3.58 MB
+✔ Build complete in 209ms
+harness build ok: lib/index.js + 7 个模块行入口；dist 入口 client.js + 块 client.ArchifyPage.js, client.ConsolePage.js, client.CredentialsPage.js, client.DesignSystemPage.js, client.DissectionPage.js, client.GraphPage.js, client.MaintenancePage.js, client.PluginUpdaterPage.js, client.ReviewPage.js, client.SettingsPage.js, client.SkillPresetManagerPage.js, client.SkillsPage.js；页面 12 个，require.async 12 处
+   PASS 构建产物存在：packages/dsh-harness/lib/index.js
+   PASS 构建产物存在：packages/dsh-harness/dist/client.js
+   隔离 DSH_HOME：/home/xirizhi/work/tmp/2026-12-23/iso-me4/home
+
+== 1. 装进隔离 profile（只装 dsh-harness；外壳三旧包 SH5 已删）
+   PASS plugin add dsh-harness 退出码 0 —— exit=0
+    Already up to date
+    
+    dependencies:
+    + dsh-harness <- ../../../../../../worktrees/dsh-plugins/me4/packages/dsh-harness
+    
+    Done in 23ms using pnpm v12.16.1
+   PASS profile bundles 含 dsh-harness —— ["@deepseek-ai/dsh-base","@deepseek-ai/dsh-web-app","dsh-harness"]
+   PASS --dump-config 退出码 0 —— exit=0
+    --dump-config 里的 dsh-harness 行：["dsh-harness","dsh-harness/archify","dsh-harness/context","dsh-harness/credentials","dsh-harness/distribution","dsh-harness/memory","dsh-harness/shell","dsh-harness/leftpanel"]
+   PASS 8 个行都在，行名统一为 包名 / 包名+子路径 —— ["dsh-harness","dsh-harness/archify","dsh-harness/context","dsh-harness/credentials","dsh-harness/distribution","dsh-harness/memory","dsh-harness/shell","dsh-harness/leftpanel"]
+   PASS 内置 credentials 行在 --dump-config 里 disabled: true（模块清单 disableRows 生效） —— ["- id: credentials","  name: '@deepseek-ai/dsh-credentials-local'","  disabled: true","# == @deepseek-ai/dsh-base","- id: llm-pi-ai"]
+    --dump-config 相关片段：
+      # == dsh-harness
+      - id: dsh-harness
+        name: dsh-harness
+      - id: harness-archify
+        name: dsh-harness/archify
+        config: {}
+      - id: harness-context
+        name: dsh-harness/context
+        config: {}
+      - id: harness-credentials
+        name: dsh-harness/credentials
+        config: {}
+      - id: harness-distribution
+        name: dsh-harness/distribution
+        config: {}
+      - id: harness-memory
+
+== 2. 启动隔离 DSH（全开）
+    http://127.0.0.1:13230/?token=<redacted>
+   PASS DSH 打印带令牌的地址
+   PASS 启动日志没有 did not activate（所有行都激活）
+   PASS 启动日志没有 has been registered（没有同服务名重复注册）
+   PASS 令牌换到浏览器会话 cookie
+   PASS GET /api/harness/registry 200 —— status=200
+   PASS 注册表响应带 no-store
+   PASS 8 个行都 present 且 ACTIVE —— ["dsh-harness:ACTIVE","dsh-harness/archify:ACTIVE","dsh-harness/context:ACTIVE","dsh-harness/credentials:ACTIVE","dsh-harness/distribution:ACTIVE","dsh-harness/memory:ACTIVE","dsh-harness/shell:ACTIVE","dsh-harness/leftpanel:ACTIVE"]
+   PASS activeModules = archify, context-domains, credentials, distribution, memory, shell —— ["archify","context-domains","credentials","distribution","memory","shell"]
+   PASS shell 行匿名信息路由 200 —— {"ok":true,"module":"shell","rowId":"harness-shell","rowName":"dsh-harness/shell"}
+   PASS memory 行状态路由在认证栅栏后面（匿名 401） —— status=401
+   PASS memory 行状态路由带会话 cookie 200（且返回 local 状态） —— {"mode":"local","base":null,"serving":false,"deploying":false,"provisioning":false,"local":{"mode":"local","available":f
+   PASS leftpanel 行的状态路由在认证栅栏后面（匿名 401） —— status=401
+
+== 3. 浏览器端（全开）：引导图里只有一个 dsh-harness 模块，驾驶舱 12 页能打开，六页 Horon 块按需加载
+    引导图里 id 含 dsh-harness 的条目：["dsh-harness"]
+   PASS 引导图里 dsh-harness 只出现一个 client 模块 —— [{"id":"dsh-harness","url":"plugins/??dsh-harness/client.js&rev=909b85c4191e","rev":"909b85c4191e","inject":["@deepseek-ai/dsh-client-locale","@deepseek-ai/dsh-client-ui-layout","@deepseek-ai/dsh-client-ui-sidebar"],"immediately":true}]
+   PASS 该模块 URL 是 plugins/??dsh-harness/client.js —— plugins/??dsh-harness/client.js&rev=909b85c4191e
+    打开驾驶舱后已请求的页面块：["/plugins/dsh-harness/client.DesignSystemPage.js"]
+    驾驶舱标签页：["设计系统","架构建模","Horon 记忆","Horon 图谱","Horon 配置","凭证库","Horon 维护","审核","解剖","技能","技能预设","插件更新"]
+   PASS 驾驶舱出现 12 个页面且按 order 顺序（设计系统 / 架构建模 / Horon 记忆 / Horon 图谱 / Horon 配置 / 凭证库 / Horon 维护 / 审核 / 解剖 / 技能 / 技能预设 / 插件更新） —— ["设计系统","架构建模","Horon 记忆","Horon 图谱","Horon 配置","凭证库","Horon 维护","审核","解剖","技能","技能预设","插件更新"]
+   PASS 设计系统页渲染（根带 .dsh-ds 作用域 + K13 选择器属性） —— count=1
+   PASS 设计系统页内容来自 libs/ui（含标题与颜色角色） —— 设计系统 |  | 规范定「有什么」，设计定「长什么样」。页面根元素加 .dsh-ds 就继承当前设计；这里陈列颜色角色、阶梯、组件与三套设计。 |  | 外观主题 | 直接选择一套主题；选择写入 dsh-design-system:des
+    点开设计系统后已请求的页面块：["/plugins/dsh-harness/client.DesignSystemPage.js"]
+   PASS 「Horon 记忆」页渲染（K13 选择器 .dshhw-page:has(h3:text-is("Horon 记忆")) + 页面标记 memory:dsh-horon） —— marker=1 selector=1 :: Horon 记忆 | `horon` 工具与生命周期 hooks 直接运行本地 Horon 运行时，不启动常驻服务。 | 找不到内置 Horon 源码（horon-src）；请安装发布包，或把 roo
+   PASS 「Horon 图谱」页渲染（K13 选择器 .dshhw-graph-page + 页面标记 memory:horon-graph） —— marker=1 selector=1 :: Horon 图谱 | 加载图谱失败：Horon 运行时源码不存在（/home/xirizhi/work/worktrees/dsh-plugins/me4/packages/dsh-harness/l
+   PASS 「Horon 配置」页渲染（K13 选择器 .dshhw-page:has(h3:text-is("Horon 配置")) + 页面标记 memory:horon-settings） —— marker=1 selector=1 :: Horon 配置 | 找不到内置 Horon 源码（horon-src）；请安装发布包，或把 root 指向 Horon 仓库。 | 数据与运行环境 | 所有数据（数据库、.env、运行时、tag 插
+   PASS 「Horon 维护」页渲染（K13 选择器 .dshhw-page:has(h3:text-is("Horon 维护")) + 页面标记 memory:horon-maintenance） —— marker=1 selector=1 :: Horon 维护 | 维护工具只在驾驶舱里可用，不会注册为对话模型的工具或 skill。 | 找不到内置 Horon 源码（horon-src）；请安装发布包，或把 root 指向 Horon 仓库。
+   PASS 「审核」页渲染（K13 选择器 .dshhw-page:has(h3:text-is("审核")) + 页面标记 memory:horon-review） —— marker=1 selector=1 :: 审核 | 待审修改（0） | 刷新 | 审计 | 读取失败：Horon runtime is not ready
+   PASS 「解剖」页渲染（K13 选择器 .dshhw-page:has(h3:text-is("解剖")) + 页面标记 memory:horon-dissection） —— marker=1 selector=1 :: 解剖 | 读取会话列表失败：Horon runtime is not ready | 搜索概念 | 会话 | 离线（devonly） | 概念 ID（按 ID 解剖） | 解剖 | 搜索并选择概念，或
+    六页 Horon 文本：{"dsh-horon":"Horon 记忆 | `horon` 工具与生命周期 hooks 直接运行本地 Horon 运行时，不启动常驻服务。 | 找不到内置 Horon 源码（horon-src）；请安装发布包，或把 root 指向 Horon 仓库。 | 准备 / 重试运行时","horon-graph":"Horon 图谱 | 加载图谱失败：Horon 运行时源码不存在（/home/xirizhi/work/worktrees/dsh-plugins/me4/packages/dsh-harness/lib/horon-src）；请安装带 horon-src 的发布包，或在配置里把 root 指向 Horon 仓库。 |","horon-settings":"Horon 配置 | 找不到内置 Horon 源码（horon-src）；请安装发布包，或把 root 指向 Horon 仓库。 | 数据与运行环境 | 所有数据（数据库、.env、运行时、tag 插件）都在这一个目录下。留空用默认值，可以写 ~。 | 数据目录 | 默认：/home/xirizhi/work/tmp/","horon-maintenance":"Horon 维护 | 维护工具只在驾驶舱里可用，不会注册为对话模型的工具或 skill。 | 找不到内置 Horon 源码（horon-src）；请安装发布包，或把 root 指向 Horon 仓库。 | 运行时未就绪，维护命令暂不可用；请先到「Horon 记忆」页准备运行时。 | 说明书 | 读取当前运行时源码里的 ","horon-review":"审核 | 待审修改（0） | 刷新 | 审计 | 读取失败：Horon runtime is not ready","horon-dissection":"解剖 | 读取会话列表失败：Horon runtime is not ready | 搜索概念 | 会话 | 离线（devonly） | 概念 ID（按 ID 解剖） | 解剖 | 搜索并选择概念，或输入概念 ID 后点「解剖」。"}
+   PASS 配置页点「还原」不报错（页面 useState/useEffect 在宿主 React 上工作） —— errors=0
+    点开设计系统 + 六页 Horon 后已请求的页面块：["/plugins/dsh-harness/client.DesignSystemPage.js","/plugins/dsh-harness/client.ConsolePage.js","/plugins/dsh-harness/client.GraphPage.js","/plugins/dsh-harness/client.SettingsPage.js","/plugins/dsh-harness/client.MaintenancePage.js","/plugins/dsh-harness/client.ReviewPage.js","/plugins/dsh-harness/client.DissectionPage.js"]
+   PASS 每个页面块按需加载（设计系统 + 六页 Horon 的块都请求了，没有别的块） —— ["/plugins/dsh-harness/client.DesignSystemPage.js","/plugins/dsh-harness/client.ConsolePage.js","/plugins/dsh-harness/client.GraphPage.js","/plugins/dsh-harness/client.SettingsPage.js","/plugins/dsh-harness/client.MaintenancePage.js","/plugins/dsh-harness/client.ReviewPage.js","/plugins/dsh-harness/client.DissectionPage.js"]
+   PASS 浏览器无未捕获异常；console error 只有 K13 允许失败的资源加载（graph 503 / manual 404） —— {"errors":["console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)","console: Failed to load resource: the server responded with a status of 404 (Not Found)","console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)","console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"],"badResponses":[{"status":503,"path":"/dsh-horon/_dsh/graph"},{"status":404,"path":"/dsh-horon/_dsh/maintenance/manual"},{"status":503,"path":"/dsh-horon/api/reviews"},{"status":503,"path":"/dsh-horon/api/sessions"}],"allowedBad":[{"status":503,"path":"/dsh-horon/_dsh/graph"},{"status":404,"path":"/dsh-horon/_dsh/maintenance/manual"},{"status":503,"path":"/dsh-horon/api/reviews"},{"status":503,"path":"/dsh-horon/api/sessions"}],"unexpectedBad":[]}
+
+== 4. 反向验证：关掉 harness-shell 行 → 设计系统页消失，六页 Horon 与其它模块页照常
+   PASS 关行后 activeModules 只剩非 shell 模块（archify, context-domains, credentials, distribution, memory） —— ["archify","context-domains","credentials","distribution","memory"]
+   PASS 根行与 memory 行仍活跃；shell 行 present 但 disabled/non-active（左面板行仍 ACTIVE，但模块级开关是第一行） —— ["dsh-harness","dsh-harness/archify","dsh-harness/context","dsh-harness/credentials","dsh-harness/distribution","dsh-harness/memory","dsh-harness/leftpanel"]
+   PASS 关行后 shell 信息路由不再是 200 —— status=401
+   PASS 关行后 memory 行状态路由仍匿名 401 —— status=401
+   PASS 关行后 memory 行状态路由带会话 cookie 仍 200 —— status=200
+    -- 关 shell 行后：标签页 ["架构建模","Horon 记忆","Horon 图谱","Horon 配置","凭证库","Horon 维护","审核","解剖","技能","技能预设","插件更新"]；dsh-harness boot 条目 ["dsh-harness"]
+   PASS 设计系统页消失（标签页 = 11 个非 shell 模块页，含六页 Horon） —— ["架构建模","Horon 记忆","Horon 图谱","Horon 配置","凭证库","Horon 维护","审核","解剖","技能","技能预设","插件更新"]
+    关 shell 行后已请求的页面块：["/plugins/dsh-harness/client.ArchifyPage.js","/plugins/dsh-harness/client.ConsolePage.js"]
+   PASS Horon 记忆页照常渲染（关 shell 行不影响 memory 模块页面） —— Horon 记忆 | `horon` 工具与生命周期 hooks 直接运行本地 Horon 运行时，不启动常驻服务。 | 找不到内置 Horon 源码（horon-src）；请安装发布包，或把 roo
+   PASS 关 shell 行后六页 Horon 的块仍按需加载（ConsolePage 请求了） —— ["/plugins/dsh-harness/client.ArchifyPage.js","/plugins/dsh-harness/client.ConsolePage.js"]
+   PASS 设计系统页的按需块没有被请求 —— ["/plugins/dsh-harness/client.ArchifyPage.js","/plugins/dsh-harness/client.ConsolePage.js"]
+   PASS 根行浏览器模块照常（引导图里仍只有一个 dsh-harness） —— ["dsh-harness"]
+   PASS 关行后浏览器无报错、无 ≥400 响应 —— {"errors":[],"badResponses":[]}
+
+== 收尾
+   13230 端口已释放：true
+   残留进程（13230）：无
+
+结果：50 PASS / 0 FAIL
+隔离 DSH 验证通过
+EXIT=0
