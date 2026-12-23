@@ -44,7 +44,8 @@
     "web"
   ],
   "scripts": {
-    "test": "node test/host-smoke.mjs",
+    "test": "node test/host-smoke.mjs && node --test --test-reporter=spec tests",
+    "test:behavior": "node --test --test-reporter=spec tests",
     "assemble": "node scripts/assemble.mjs",
     "verify": "node scripts/verify.mjs"
   },

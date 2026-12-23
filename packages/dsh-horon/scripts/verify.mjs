@@ -136,6 +136,10 @@ try {
 
 run(process.execPath, ['test/host-smoke.mjs'])
 
+// Host behaviour suite (node:test): HTTP routes, the horon tool, runtime boundaries and
+// data-directory isolation. Its summary (tests/pass/fail/skipped) is printed on success.
+process.stdout.write(run(process.execPath, ['--test', '--test-reporter=spec', 'tests']))
+
 const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 const packOut = run(npmCommand, ['pack', '--dry-run', '--json'])
 let packInfo
