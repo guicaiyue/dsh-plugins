@@ -18,7 +18,7 @@ verify 也会顺带跑这五组。
 | --- | --- | --- | --- | --- |
 | 1 | `tsconfig.harness.json` 预设 | `tsc -p` | `fixtures/tsconfig-good/` 退出 0 | `fixtures/tsconfig-bad/` 退出非 0，且报出 `TS1484`（verbatimModuleSyntax）、`TS2322`/`TS2375`（noUncheckedIndexedAccess / exactOptionalPropertyTypes）、`TS1205`（isolatedModules/verbatimModuleSyntax）；两个 fixture 目录都不产出 `.js` 等编译物（noEmit） |
 | 2 | 类型感知 ESLint（经根配置） | `eslint <file>`（**不传 `--config` / `--no-ignore`**，走根 `eslint.config.mjs`） | `fixtures/eslint/clean.ts` 退出 0 | `fixtures/eslint/floating.ts` 退出非 0，报出 `no-floating-promises`、`await-thenable`、`no-misused-promises` |
-| 3 | ast-grep | `ast-grep scan --rule` | `fixtures/ast-grep/good.ts` 0 命中 | `fixtures/ast-grep/bad.ts` 命中 1 处（`ruleId: no-console-log`） |
+| 3 | ast-grep（真实 DSH 兼容规则） | `ast-grep scan -c tools/rules/sgconfig.yml` | `fixtures/dsh-compat/comment-string.ts`（旧 API 名只在注释/字符串里）0 命中；`fixtures/dsh-compat/guarded.ts` 命中 1 条 `info` 守卫 | `fixtures/dsh-compat/bad.ts` 四条真实规则各命中 1 处（`dsh-compat/request-rejection-ts`、`tools-definitions-ts`、`react-dom-render-ts`、`find-dom-node-ts`，均为 `error`） |
 | 4 | Playwright | 无头 Chrome（`channel: 'chrome'`）打开 `fixtures/playwright/page.html` | 标题 `selftest-ok`、`#heading` 文本正确 | 标题/文本不符即失败 |
 | 5 | ts-morph | 打开仓库真实文件 `packages/dsh-archify-projects/src/shared/model-key.ts` 取函数符号 | 能读出 `modelKey` 且非空 | 读不出函数名即失败 |
 
@@ -26,6 +26,10 @@ verify 也会顺带跑这五组。
 
 把任意一组的坏样例改成好样例（例如把 `fixtures/tsconfig-bad/bad.ts` 改成类型正确），
 `workspace-tools:selftest` 必须失败；改回来（或 `git checkout` / 恢复备份）再绿。
+
+第 3 组还守「规则真的按语法树匹配」：把 `fixtures/dsh-compat/comment-string.ts` 里任意一行
+改成真实调用，本组必须失败（0 命中不成立）；把 `bad.ts` 的调用删掉，本组必须失败（命中不再
+是四类规则）。
 
 第 2 组还会守「根配置接线」：临时删掉根 `eslint.config.mjs` 里的 types 组合（只留 boundaries），
 `workspace-tools:selftest` 必须失败（第 2 组 `坏样例应当报错，实际通过`）；还原后变绿。
