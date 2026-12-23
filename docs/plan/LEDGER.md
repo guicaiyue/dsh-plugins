@@ -91,6 +91,7 @@ G0：**已过（2026-12-23 10:45）**。五个包的开发脚本和检查脚本�
 | K3 | libs/dsh-api 类型入口与接口清单 | `wp/k3` `1aece59` | **已合入**（13:40）。`@dsh-harness/dsh-api` 再导出 cordis/credentials/home-paths/tools/launch-environment/ui-slots/locale/theme/store 类型；清单 102 条（service 11 / inject 33 / event 12 / slot 36 / page 10），`--check` 可校验；扫描根 packages/modules/libs，排除 mobile、archify 产物、design-system 生成物。检查结论：**要加限定条件**，已修（`08bb9e1`）：清单补 `serviceOf(ctx,x)` 与注入子 ctx 事件（118 处使用 / 50 个名字，uses/names 分开）；`--check` 只认默认 roots；`dsh-attachment` 钉到 0.3 线；devDeps 18 个全 @deepseek-ai/。16:05 合入 |
 | K13 | 整包页面测试（Playwright） | `wp/k13` `b8a761b` | **已合入**（14:30）。隔离 DSH 起 + 装八包 + 10 个驾驶舱页面逐个打开，控制台 0 error / 0 未捕获 / 0 失败请求（2 条白名单）；主会话重跑 12 passed、exit 0（1.7 分钟）。发现：装 vaultwarden 后默认不打印令牌地址（要配假 Vaultwarden 才能开凭证库页）；Playwright 默认 en-US 要固定 zh-CN。检查结论：**要加限定条件** → 15:30 退回 k13-dev：运行期 key 未与 baseline 对照；白名单不比 method；page-catalog 与 baseline 双源漂移不报警；跑完残留 test-results；路径硬编码 |
 | K4 | libs/kernel 共享内核 | `wp/k4` `499b2dd` | **已合入**（15:28）。注册表 `getActiveModules` + 匿名 `/api/harness/modules`；数据目录 `$DSH_HOME/dsh-harness/modules/<id>/`；原子 JSON 写（0600、fsync、rename）；鉴权闸默认拒绝（匿名白名单/peer/requestRejection/Bearer）；文案 zh/en；包内文件定位。51 条测试。零依赖、未改锁文件。检查中 |
+| K6 | 装配包与模块清单 | `wp/k6` `42df404` | **已合入**（15:55）。`packages/dsh-harness` 根行 + 唯一浏览器入口 + 两个示例模块（shell/memory）；清单单源生成 `cordis.patch.yml`、`exports`/`files`、`src/generated/modules.ts`；tsdown 自带 `__ModuleLoader__.load` 壳（2 个动态块、React 外置）；隔离 DSH 三行 ACTIVE、页面能开、关行后页面消失且块不被请求；15 条测试。合并时 `package.json` 取 K6 超集并保留 K13 的 `test:pages`；接口清单排除 harness 构建产物后重生成 122 处使用 / 51 名字。检查中 |
 | V6 | 凭证门面方案验证（V2 的替代设计） | `wp/v6` `6271be8` | **检查通过，结论定稿：成立，带更正后的限定条件**（分支保留，不进主干；证据在 `wp/v6` 的 `spikes/v6/`） |
 
 K1 独占根 `package.json`、锁文件、`nx.json`、`tsconfig.base.json`、`eslint.config.mjs`。其余包不得改这些文件，要加依赖写进 `BLOCKED.md`。
@@ -139,6 +140,7 @@ K11 的检查发现：`node --test` 对「全部 skip」和「0 测试」都返�
 
 ## 集成分支的验证（每合入一个包跑一次）
 
+- 2026-12-23 16:00，合入 K6 后：`dsh-harness:verify` 15/0/0；`pnpm agent:verify` 7/7、八包 902 与基线一致。
 - 2026-12-23 15:30，合入 K9 返修与 K4 后：`agent:verify` 7/7 退出码 0，kernel:verify 51/0/0，dsh-compat 566 文件 0，deps 1441 模块 0，selftest 5/5。
 - 2026-12-23 14:35，合入 K13 后：`packages/dsh-harness/tests/pages` 的 Playwright 12 条通过（约 1.7 分钟）。
 - 2026-12-23 13:45，合入 K3 后：`dsh-api:verify`（typecheck + inventory:check）退出码 0，八包 verify 退出码 0（902/0/0）。
