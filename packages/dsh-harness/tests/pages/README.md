@@ -1,13 +1,12 @@
 # K13 · 整包页面测试（Playwright）
 
-装上外壳的现役装配——装配包 `dsh-harness`（驾驶舱、左侧面板与模块页面：设计系统、架构建模、
-技能 / 技能预设、插件更新、Memory）+ 两个还没迁进模块的旧插件（horon、credentials-vaultwarden）
-——打开 DSH 的驾驶舱、逐个点开每个页面，断言它没崩。这是合包后界面搬运的第一把尺子：装配出错、
-页面白屏、控制台报错、请求 4xx/5xx，都会在这里红。
+**只装**外壳的现役装配——装配包 `dsh-harness`（驾驶舱、左侧面板与十个模块页面：设计系统、架构建模、
+Memory 四页、凭证库、技能 / 技能预设、插件更新）——打开 DSH 的驾驶舱、逐个点开每个页面，断言它没崩。
+这是合包后界面搬运的第一把尺子：装配出错、页面白屏、控制台报错、请求 4xx/5xx，都会在这里红。
 
 历史：SH5 删掉旧 `dsh-cockpit` / `dsh-leftpanel` / `dsh-design-system` 三包；OLD3 又删掉已搬进模块的
-`dsh-context-domains` / `dsh-archify-projects` / `dsh-plugin-updater`，它们的页面现在随 `dsh-harness`
-的模块清单装配。
+`dsh-context-domains` / `dsh-archify-projects` / `dsh-plugin-updater`；CR2 搬完凭证库页并删掉最后一个旧包
+`dsh-credentials-vaultwarden`——`packages/` 下再也没有别的插件包，十个页面全部随 `dsh-harness` 的模块清单装配。
 
 ## 怎么跑
 
@@ -16,7 +15,7 @@ cd packages/dsh-harness
 pnpm exec playwright test
 ```
 
-- 不需要先起 DSH：`beforeAll` 会用 `start-dsh.mjs` 起一个隔离实例并装好现役装配（约 5 秒 + 两份构建副本），结束自己杀干净。
+- 不需要先起 DSH：`beforeAll` 会用 `start-dsh.mjs` 起一个隔离实例并装好现役装配（约 5 秒 + 一次 harness 构建副本），结束自己杀干净。
 - 不开 `--config`：验收命令就是上面这一句，所以没有 `playwright.config.*`；浏览器路径、超时、
   视口、locale 都在 `pages.spec.mjs` 里用 `test.use(...)` / `test.setTimeout(...)` 指定。
 - 浏览器用本机 `google-chrome-stable`（`/usr/bin/google-chrome-stable`，可用 `K13_CHROME` 覆盖），
@@ -31,19 +30,22 @@ pnpm exec playwright test
 | 隔离检查 | `start-dsh.mjs` `assertIsolatedHome()` | 无条件 `export DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/iso-k13/home`，再让子进程回报它读到的值；不等于就 `拒绝运行`。每次调 DSH 都在同一命令里显式带 `DSH_HOME`，并核对 `/proc/<pid>/environ`。 |
 | 清工作区 + 端口检查 | `start-dsh.mjs` `prepareWorkspace()` | 清 `iso-k13/{home,home-user,stage,certs,artifacts}`；`ss -ltnp | grep 13187` 有人就拒绝运行（不杀未知进程）。 |
 | harness 构建副本 | `start-dsh.mjs` `buildHarnessStage()` | `dsh-harness` 的 `lib/` 与 `dist/` 是 `.gitignore` 产物，checkout 里没有。把 `packages/dsh-harness` + `modules/` + `libs/` + `tools/harness-manifest/` + 根 `tsconfig*.json` 拷到 `iso-k13/stage/harness-root/`、`node_modules` 链回工作树，在副本里跑 `tools/harness-manifest/build.mjs`，再把**副本** link 进 profile。**工作树一个字节都不写。** |
-| 装现役装配 | `start-dsh.mjs` `installPackages()` | 逐个 `node <dsh>/lib/bin.js plugin --profile web add <包目录>`（`dsh-harness` 先装）；装完核对 `profiles/web/package.json` 的 `dsh.profile.bundles` 包含全部三个包名、`link:` 目标都存在。 |
-| 假 Vaultwarden | `mock-vaultwarden.mjs` + `writeProfileConfig()` | `credentials-vaultwarden` 这个 bundle 会停用内置 `credentials` 并换成 Vaultwarden provider；不配 `serverUrl/account/password` 时 DSH 的 `authentication-token` 行拿不到凭证，**不会打印带 `?token=` 的地址**（实测如此）。所以起一个本机假 Vaultwarden（复用该包 `test/mock-vault.mjs`，前面套一层自签 HTTPS 反向代理），把配置写进隔离 profile 的用户层 `cordis.patch.yml`；DSH 用 `NODE_EXTRA_CA_CERTS` 信任自签证书（不开 `NODE_TLS_REJECT_UNAUTHORIZED`）。 |
-| 关掉 memory 空壳行 | `writeProfileConfig()` | `modules/memory` 是 M1 装配空壳，它登记页面 `harness-memory`（order 91，标签「Memory」）。K13 的 10 页基线冻结（key 顺序标签不许变），所以同一份用户层补丁里写 `- id: harness-memory` / `disabled: true` 把它在隔离 profile 里关掉（用户层配置，不改代码与模块清单；记忆模块真迁入、主会话重录基线时再去掉）。 |
+| 装现役装配 | `start-dsh.mjs` `installPackages()` | **只装 `dsh-harness`**：`node <dsh>/lib/bin.js plugin --profile web add <包目录>`（本地 link）；装完核对 `profiles/web/package.json` 的 `dsh.profile.bundles` 包含 `dsh-harness`、`link:` 目标存在。`PACKAGES` 里只有 `dsh-harness` 一项——旧插件包都已删掉，不再装别的包。 |
+| 停用内置 credentials 行 | `packages/dsh-harness/cordis.patch.yml`（bundle 补丁，生成物） | 模块清单 `modules/credentials/module.json` 的 `disableRows` 生成了顶层 `- id: credentials` / `name: '@deepseek-ai/dsh-credentials-local'` / `disabled: true`，位置在 `- insert:` 之前。不关它，内置行和门面行 `harness-credentials` 会抢同一个 `credentials` 服务名（Cordis 抛 `service "credentials" has been registered`）。用户层补丁**不**写任何 `disabled: true`。 |
+| 假 Vaultwarden | `mock-vaultwarden.mjs` + `writeProfileConfig()` | 凭证门面行 `harness-credentials`（`dsh-harness/credentials`，模块 `modules/credentials`）可切到 vaultwarden 后端：`serverUrl/account/password` 三项缺一不可。「Vaultwarden 默认关」的口径是——门面行默认后端 `local`，只配三个连接字段不会切后端，用户层补丁必须显式写 `backend: vaultwarden`（配在 `- id: harness-credentials` / `name: dsh-harness/credentials` 的 `config:` 下）。假 Vaultwarden 复用 `modules/credentials/test/mock-vault.mjs`（前面套一层自签 HTTPS 反向代理），因为后端的 `normalizeServerUrl` 只接受 `https://`；DSH 用 `NODE_EXTRA_CA_CERTS` 信任自签证书（不开 `NODE_TLS_REJECT_UNAUTHORIZED`）。不配时 DSH 的 `authentication-token` 行拿不到凭证，**不会打印带 `?token=` 的地址**（实测如此），凭证库页也只会显示「未配置 / Vaultwarden 后端未启用」。 |
 | 起 DSH | `start-dsh.mjs` `startDsh()` | `node <dsh>/lib/bin.js web --no-open --host 127.0.0.1 --port 13187 --trusted-host 127.0.0.1:13187`，等它打印 `dsh web: http://127.0.0.1:13187/?token=...`，再确认带令牌请求得到 303。 |
 | 进驾驶舱 | `pages.spec.mjs` `openCockpit()` | 带令牌 `goto` → 关掉 DSH 自带的两层开屏弹窗（预览版说明「继续」、登录提示「关闭」）→ hover 左栏「集合」按钮打开 leftpanel 浮层 → 点 `.lp-fly-item[data-id="cockpit"]` → 等 `.dwc-root`。 |
 | 逐页检查 | `pages.spec.mjs` 每个页面一条测试 | 点该页标签 → 等页面根元素可见并量耗时 → 断言宿主包装 `data-plugin` 对得上 → 断言：无未捕获异常、无不在白名单的控制台 error、无不在白名单的失败请求、无网络层失败请求。 |
 
 ## 文件
 
-- `pages.spec.mjs` — 13 条测试：1 条「page-catalog 与 baseline 一致」（双源防漂移）+ 1 条「驾驶舱标签与
-  baseline 一致（顺序 / key / 标签）」+ 10 条「页面可打开：<标签>（<key>）」+ 1 条汇总。
+- `pages.spec.mjs` — 15 条测试：1 条「page-catalog 与 baseline 一致」（双源防漂移）+ 1 条「驾驶舱标签与
+  baseline 一致（顺序 / key / 标签）」+ 10 条「页面可打开：<标签>（<key>）」+ 1 条「默认装配自洽」
+  （只装 `dsh-harness`、内置 `credentials` 行被 bundle 补丁停用、启动日志无 `did not activate` /
+  `has been registered`、`GET /api/harness/registry` 里 `harness-credentials` 行 ACTIVE）+ 1 条「凭证库页
+  （默认装配 + 假 Vaultwarden）」（状态徽章「已连接」、连接设置对话框有假账号与地址）+ 1 条汇总。
 - `start-dsh.mjs` — 启动脚本（也被 spec import）。可单独跑：`node packages/dsh-harness/tests/pages/start-dsh.mjs`（起好后 Ctrl+C 清理；`--keep` 保留隔离目录）。
-- `mock-vaultwarden.mjs` — 本机假 Vaultwarden（HTTPS 包装）。
+- `mock-vaultwarden.mjs` — 本机假 Vaultwarden（HTTPS 包装），mock 模块是 `modules/credentials/test/mock-vault.mjs`。
 - `page-catalog.mjs` — 10 个页面的 key / 标签 / 选择器（首次录 baseline 时用来把标签对上 key）与允许失败白名单。
 - `baseline.json` — 录好的基线：页面 key、顺序、标签、宿主插件、关键选择器，以及允许的 404/500 白名单。
 
@@ -77,7 +79,7 @@ pnpm exec playwright test
 | 2 | dsh-horon | Horon 记忆 | dsh-horon | `.dshhw-page:has(h3:text-is("Horon 记忆"))` |
 | 3 | horon-graph | Horon 图谱 | dsh-horon | `.dshhw-graph-page` |
 | 4 | horon-settings | Horon 配置 | dsh-horon | `.dshhw-page:has(h3:text-is("Horon 配置"))` |
-| 5 | credentials-vaultwarden | 凭证库 | @xirizhi/dsh-credentials-vaultwarden | `.dsh-cv-page` |
+| 5 | credentials-vaultwarden | 凭证库 | dsh-harness（模块 `credentials`） | `.dsh-cv-page` |
 | 6 | horon-maintenance | Horon 维护 | dsh-horon | `.dshhw-page:has(h3:text-is("Horon 维护"))` |
 | 7 | context-domains | 技能 | dsh-harness（模块 `context-domains`） | `.cdx-page:has(.cdx-list)` |
 | 8 | context-domains-presets | 技能预设 | dsh-harness（模块 `context-domains`） | `.cdx-page:has(button:has-text("新建预设"))` |
@@ -130,8 +132,9 @@ pnpm exec playwright test
 
 ## 已知限制 / 给 K6 的交接
 
-1. **假 Vaultwarden 复用 `packages/dsh-credentials-vaultwarden/test/mock-vault.mjs`**（相对路径 import）。
-   合包后那个包可能不带 test 目录；K6 要么把 mock 搬进 `tests/pages/fixtures/`，要么保留跨包引用。
+1. **假 Vaultwarden 复用 `modules/credentials/test/mock-vault.mjs`**（CR2 起 mock 随凭证模块走，旧包
+   `dsh-credentials-vaultwarden` 已删）。`start-dsh.mjs` 从工作树 `modules/credentials/test/` 读它，
+   用 `buildHarnessStage()` 复制出来的 `modules/` 不参与（mock 是测试替身，不进构建产物）。
 2. ~~archify 需要构建副本~~：OLD3 删掉旧 archify 包后不再需要（模块页面随 `dsh-harness` 构建，
    `buildArchifyStage()` 已删）。
 3. **Playwright 默认输出目录**：验收命令不带 `--config`，所以 Playwright 的 `outputDir` 是

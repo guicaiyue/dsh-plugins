@@ -2,23 +2,27 @@
 /**
  * K13 · 本地假 Vaultwarden（外部服务的测试替身，只在隔离环境里用）。
  *
- * 为什么需要它：`@xirizhi/dsh-credentials-vaultwarden` 这个 bundle 的补丁会停用内置
- * `credentials` 行并换成 Vaultwarden provider；`serverUrl/account/password` 三项缺一不可，
- * 而 DSH 启动早期就要用 credentials 生成 browser-session 令牌（authentication-token 行），
- * 没有可达的 Vaultwarden 时 DSH 不会打印带 `?token=` 的地址。要让「凭证库」页面真的出现并
- * 可打开，隔离 profile 里必须有一个能登录、能同步的 Vaultwarden。
+ * 为什么需要它：凭证门面行 `harness-credentials`（`dsh-harness/credentials`，模块
+ * `modules/credentials`）可以切到 **vaultwarden 后端**——私有 Vaultwarden 账号，凭据三字段
+ * `serverUrl/account/password` 缺一不可；门面行的默认后端是 `local`，隔离 profile 的用户层
+ * 补丁里要显式写 `backend: vaultwarden` 才会切过去（这就是「Vaultwarden 默认关」的口径）。
+ * 另外 DSH 启动早期就要用 credentials 生成 browser-session 令牌（authentication-token 行），
+ * 没有可达的 Vaultwarden 时 DSH 不会打印带 `?token=` 的地址。要让「凭证库」页面真的出现、
+ * 并显示「已连接」，隔离 profile 里必须有一个能登录、能同步的 Vaultwarden。
  *
  * 做法（不碰真实账号、不联网）：
- *   - 直接复用该包自带的 `test/mock-vault.mjs`（纯 HTTP，随机 loopback 端口，假账号）；
+ *   - 直接复用模块自带的 `modules/credentials/test/mock-vault.mjs`（纯 HTTP，随机 loopback 端口，
+ *     假账号 tester@example.com / test-master-password）；
  *   - 前面套一层本机 HTTPS 反向代理（自签证书，openssl 现场生成，放在隔离目录），
- *     因为插件的 `normalizeServerUrl` 只接受 `https://`；
+ *     因为后端的 `normalizeServerUrl` 只接受 `https://`；
  *   - DSH 进程用 `NODE_EXTRA_CA_CERTS=<自签证书>` 信任它（不开 NODE_TLS_REJECT_UNAUTHORIZED）。
  *
  * 这是 M1-RULES 允许替换的「外部进程」：被换掉的只有 Vaultwarden 服务本身，
- * 插件的 Host/Client 代码、DSH、浏览器全部是真的。详见 docs/plan/worklog/k13/RESULT.md。
+ * 模块的 Host/Client 代码、DSH、浏览器全部是真的。详见 docs/plan/worklog/cr2/k13.md。
  *
  * 用法（由 start-dsh.mjs 调起，也可手工跑）：
- *   node mock-vaultwarden.mjs --mock-module <包>/test/mock-vault.mjs --cert-dir <隔离目录>/certs
+ *   node mock-vaultwarden.mjs --mock-module <工作树>/modules/credentials/test/mock-vault.mjs \
+ *     --cert-dir <隔离目录>/certs
  * 就绪后 stdout 打一行：MOCK_READY {"url":"https://127.0.0.1:<port>","account":...,"password":...,"certPath":...}
  */
 import { spawnSync } from 'node:child_process'

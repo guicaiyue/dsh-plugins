@@ -81,9 +81,9 @@ export const PAGE_CATALOG = [
     key: 'credentials-vaultwarden',
     label: '凭证库',
     declaredOrder: 30,
-    plugin: '@xirizhi/dsh-credentials-vaultwarden',
+    plugin: 'dsh-harness',
     selector: '.dsh-cv-page',
-    source: 'packages/dsh-credentials-vaultwarden/client/client.js:1747',
+    source: 'modules/credentials/module.json:22',
   },
   {
     key: 'horon-maintenance',
