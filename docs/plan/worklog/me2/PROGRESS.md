@@ -12,3 +12,4 @@
 - [x] 反向验证红→绿三段：改坏 `data-harness-page`、改 `order` 不重生成、去掉样式卸载清理（`evidence/reverse.txt`）
 - [x] 全量验收：`agent:verify` 7/7（10 包 1496，mod-memory 374）/ manifest:check / eslint modules / deps / design 三件 / contract-guard / inventory:check 全 exit 0
 - [x] 工作记录：`PROGRESS.md` / `BLOCKED.md` / `RESULT.md` / `evidence/**`
+- [x] 合入 `refactor/harness`（基线 1496 / K13 只装 dsh-harness+credentials / 四页 horon 归模块）；`check-isolated.mjs` 改现役装配（7 行 / 9 页 / 四页 Horon 块 / auth 状态路由 / 允许失败白名单），13219+iso-me2-chk 实跑 45 PASS 0 FAIL；README 同步；临时目录清理、端口释放
