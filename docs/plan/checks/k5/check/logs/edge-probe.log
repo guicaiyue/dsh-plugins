@@ -1,0 +1,23 @@
+===== 1. 写盘失败（EACCES）是不是静默的？ =====
+export 回调 code=[{"code":0}]（0=成功）
+导出器 stats：exportedSpans=1 failedExports=0
+导出器自己的 writer.failed=1（第一个 writer 的 failed=0）；文件内容="{\"warmup\":true}"
+service.stats()：exportedSpans=1 exportErrors=0 warnings=0
+→ 写盘失败时 exported 仍然 +1、告警 0 条（TracingStats 里看不到 writer.failed）
+
+===== 2. fileName 单段校验的边界 =====
+fileName=".." → file=/home/xirizhi/work/tmp/2026-12-23/chk-k5/iso/home（未抛错）
+fileName="." → file=/home/xirizhi/work/tmp/2026-12-23/chk-k5/iso/home/probe-file-name（未抛错）
+fileName="a/b" → 抛错：kernel: span file name must be a single path segment, got "a/b"
+fileName="a\\b" → 抛错：kernel: span file name must be a single path segment, got "a\b"
+fileName="" → 抛错：kernel: span file name must be a single path segment, got ""
+fileName="spans.jsonl" → file=/home/xirizhi/work/tmp/2026-12-23/chk-k5/iso/home/probe-file-name/spans.jsonl（未抛错）
+
+===== 3. 注入 exporter 时还会不会建真实数据目录 =====
+注入自定义导出器后 file=/home/xirizhi/work/tmp/2026-12-23/chk-k5/iso/home/inject-probe/dsh-harness/spans.jsonl；目录是否被创建：true
+
+===== 4. 磁盘上真有 4 MiB 上限时的总量（真实 provider 路径）=====
+3000 条真实 span：exported=3000 dropped=0 rotations=999
+磁盘总量=5157 字节；上界=8192；有界=true
+
+===== 探测结束 =====

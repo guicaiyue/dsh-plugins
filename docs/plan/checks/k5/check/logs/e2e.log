@@ -1,0 +1,76 @@
+K5 e2e · 2026-12-23T08:12:29.985Z
+worktree=/home/xirizhi/work/worktrees/dsh-plugins/k5
+iso=/home/xirizhi/work/tmp/2026-12-23/chk-k5/iso  port=13200
+DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/chk-k5/iso/home（子进程回报：/home/xirizhi/work/tmp/2026-12-23/chk-k5/iso/home）
+
+===== 0. 准备：清隔离目录、装插件、起 DSH =====
+  装插件：/home/xirizhi/work/worktrees/dsh-plugins/k5/libs/kernel/test/e2e/plugin
+  
+  dependencies:
+  + k5-tracer-fixture <- ../../../../../../../worktrees/dsh-plugins/k5/libs/kernel/test/e2e/plugin
+  
+  Done in 46ms using pnpm v12.16.1
+  dsh: initialized profile web at /home/xirizhi/work/tmp/2026-12-23/chk-k5/iso/home/profiles/web
+  DSH pid=2346728 入口 http://127.0.0.1:13200/?token=<redacted>
+PASS [0a] DSH 进程自己的 DSH_HOME 是隔离目录（读 /proc/<pid>/environ）
+       /home/xirizhi/work/tmp/2026-12-23/chk-k5/iso/home
+  登录：拿到 cookie（1 项）
+
+===== 1. 诊断入口：匿名可读（浏览器），埋点路由仍在 owner 闸后 =====
+PASS [1a] 不带 cookie 也能读到诊断入口（auth: anonymous，浏览器可读）
+       200 · ok=true · tracing.fileLabel=spans.jsonl · 不含绝对路径
+PASS [1b] 埋点路由不带 cookie 是 401（connection 通道本来就在 owner 闸后）
+       401
+
+===== 2. 路由埋点：3 次请求 → 文件里 3 条 span =====
+PASS [2a] ping ×3 都是 200
+       [200,200,200]
+PASS [2b] span 文件里有 3 条 http /api/k5/ping，路由名/方法/状态码/耗时都在
+       3 条 · 状态码 200 · durationMicros=324 · startNs=1798013551594000000
+
+===== 3. 抛错路由：span 记 ERROR + exception，进程还活着 =====
+PASS [3a] boom 路由回 500（异常被路由层 catch 住，没穿透框架）
+       500 · k5: injected failure (boom route)
+PASS [3b] boom 之后 DSH 还活着（再打 ping 得 200）
+       200
+PASS [3c] boom 的 span 状态是 ERROR(2) 且带 exception 事件与 500 属性
+       status={"code":2,"message":"k5: injected failure (boom route)"} · exception 事件 1 条
+
+===== 4. 工具埋点：成功一次 + 失败一次都记了 span =====
+PASS [4a] 工具调用成功与失败都被包住（返回值 42 / failed=true）
+       {"ok":true,"doubled":42,"failed":true}
+PASS [4b] span 文件里 tool double（ok=true）与 tool explode（ok=false）各一条
+       double.ok=true · explode.ok=false · explode.status=ERROR
+
+===== 5. 不注册全局：全局 provider 还是 ProxyTracerProvider，span 不录制 =====
+PASS [5a] mode 报表里全局 provider 是 ProxyTracerProvider、全局 span 不录制
+       globalProvider=ProxyTracerProvider · globalSpanRecording=false
+PASS [5b] 导出器只有文件一种，没有丢 span、没有导出失败、还没轮转过
+       exporterKind=file · dropped=0 · exportErrors=0 · file=/home/xirizhi/work/tmp/2026-12-23/chk-k5/iso/home/dsh-harness/spans.jsonl
+
+===== 6. 自检：诊断入口里 kernel 模块的自检全绿 =====
+PASS [6a] 诊断快照 ok=true，kernel 自检里有 tracer-not-global 且通过
+       ok=true · modules=kernel,k5-e2e · spans.lines=7
+
+===== 7. 没有对外网络连接（采样与请求重叠） =====
+PASS [7a] 采样窗口与请求真的重叠（抓到了 ESTAB 连接，证明采样器没失灵）
+       采样 51 条，ESTAB 34 条
+PASS [7b] 请求期间 DSH 进程没有任何非回环 TCP/UDP 对端
+       非回环对端 0 个
+PASS [7c] 依赖树里只有 api/sdk-trace 这一类，没有任何 otlp / exporter 导出器包
+       @opentelemetry 包：api core resources sdk-trace semantic-conventions · 带 otlp/exporter 的 0 个
+PASS [7d] 内核与插件源码都不引用网络模块（node:http/https/net/tls/dgram）
+       检查 3 个文件，0 处网络模块引用
+
+===== 8. 停 DSH：span 全部落盘、端口释放 =====
+PASS [8a] 停 DSH 后 span 条数不减少（shutdown 把队列刷干净了）
+       7 → 57 条，无坏行
+PASS [8b] 插件停用日志里有 shutdownTracing 的结果行（导出器已关）
+       [k5] shutdownTracing done: exported=57 dropped=0
+PASS [8c] 端口 13188 已释放（ss -ltnp 里没有它）
+       ss 与 connect 都为空
+
+===== 汇总 =====
+PASS=20  FAIL=0
+ss -ltnp | grep 13200：(空)
+结论：全部通过（真实 DSH 进程里 kernel 埋点按预期工作，且没有注册全局、没有对外连接）
