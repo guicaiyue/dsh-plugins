@@ -78,8 +78,8 @@
       "cache": true,
       "inputs": [
         "{projectRoot}/**/*.{js,ts,tsx,css}",
-        "{workspaceRoot}/packages/dsh-design-system/design/**",
-        "{workspaceRoot}/packages/dsh-design-system/spec/kit.css",
+        "{workspaceRoot}/libs/ui/design/**",
+        "{workspaceRoot}/libs/ui/spec/kit.css",
         "{workspaceRoot}/design/lint-baseline.json",
         "{workspaceRoot}/design/lint-allow.json",
         "{workspaceRoot}/tools/design/**"
