@@ -77,9 +77,21 @@ export interface RouteState {
   readonly subagentSessions: () => boolean
 }
 
-/** 生成项目 id。 */
+/**
+ * 同一进程内递增的序号。
+ *
+ * 之前 id 只拼「毫秒时间戳 + 4 位随机 base36」，同一毫秒内批量生成时
+ * 200 个 id 约有 1% 概率相撞（tests/unit/routes.test.ts 的 newProjectId 用例因此偶发红）。
+ * 序号保证同一毫秒内连续调用不重复，随机尾巴继续负责跨进程/跨毫秒的区分。
+ */
+let projectIdSequence = 0
+
+/** 生成项目 id：时间 + 单调序号 + 随机尾巴。 */
 export function newProjectId(now: Date = new Date()): string {
-  return `prj_${now.getTime().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+  projectIdSequence = (projectIdSequence + 1) % 36 ** 4
+  const sequence = projectIdSequence.toString(36).padStart(4, '0')
+  const random = Math.random().toString(36).slice(2, 6).padEnd(4, '0')
+  return `prj_${now.getTime().toString(36)}${sequence}${random}`
 }
 
 /** 生成自定义图 id。 */

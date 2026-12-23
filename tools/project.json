@@ -41,6 +41,24 @@
         "{workspaceRoot}/package.json"
       ],
       "cache": true
+    },
+    "selftest": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/selftest/run.mjs",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": [
+        "{workspaceRoot}/tools/selftest/**",
+        "{workspaceRoot}/eslint.config.mjs",
+        "{workspaceRoot}/tools/eslint.types.config.mjs",
+        "{workspaceRoot}/tsconfig.base.json",
+        "{workspaceRoot}/tsconfig.harness.json",
+        "{workspaceRoot}/package.json",
+        "{workspaceRoot}/pnpm-lock.yaml",
+        "{workspaceRoot}/packages/dsh-archify-projects/src/shared/model-key.ts"
+      ],
+      "cache": true
     }
   }
 }

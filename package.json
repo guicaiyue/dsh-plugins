@@ -30,11 +30,19 @@
     "pnpm": ">=12.0.0"
   },
   "devDependencies": {
+    "@ast-grep/cli": "0.51.4",
     "@nx/eslint-plugin": "24.1.1",
+    "@opentelemetry/api": "1.9.1",
+    "@opentelemetry/sdk-trace": "2.11.0",
+    "dependency-cruiser": "18.9.1",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "nx": "24.1.1",
+    "playwright": "1.66.1",
     "semver": "^7.8.6",
-    "typescript-eslint": "^8.76.0"
+    "ts-morph": "28.0.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "5.1.2"
   }
 }

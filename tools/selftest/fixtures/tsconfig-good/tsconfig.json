@@ -1,0 +1,7 @@
+{
+  "extends": "../../../../tsconfig.harness.json",
+  "compilerOptions": {
+    "types": []
+  },
+  "include": ["good.ts"]
+}

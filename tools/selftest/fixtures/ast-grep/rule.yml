@@ -1,0 +1,6 @@
+id: no-console-log
+language: TypeScript
+severity: error
+message: 自检规则：不要直接调用 console.log
+rule:
+  pattern: console.log($$$ARGS)

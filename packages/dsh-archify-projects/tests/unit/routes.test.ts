@@ -423,6 +423,13 @@ describe('newProjectId', () => {
     expect(ids.size).toBe(200)
     expect([...ids][0]?.startsWith('prj_')).toBe(true)
   })
+
+  test('同一毫秒内连续生成也不撞（回归：4 位随机尾巴曾偶发相撞）', () => {
+    const fixed = new Date('2026-12-23T03:00:00.000Z')
+    const ids = new Set(Array.from({ length: 500 }, () => newProjectId(fixed)))
+    expect(ids.size).toBe(500)
+    expect([...ids].every((id) => id.startsWith('prj_'))).toBe(true)
+  })
 })
 
 describe('设置（分析模型）', () => {
