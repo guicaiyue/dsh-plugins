@@ -84,7 +84,7 @@ G0：**已过（2026-12-23 10:45）**。五个包的开发脚本和检查脚本�
 | K10 | 对外标识契约清单与防退化检查 | `wp/k10` `e7ae243` | 开发已交，主会话重跑通过；检查中（11:10 派出 k10-check）。返修过一次：扫描根补 `modules`、`libs` |
 | K11 | dsh-horon 宿主侧行为测试 | `wp/k11` | 开发中 |
 | K12a | 界面三件（cockpit / leftpanel / design-system）行为测试 | `wp/k12a` | 开发中 |
-| K12b | 环境调控与分发（context-domains / plugin-updater）行为测试 | `wp/k12b` | 开发中 |
+| K12b | 环境调控与分发（context-domains / plugin-updater）行为测试 | `wp/k12b` `98396c2` | 开发已交，主会话重跑通过（83 / 34 个测试，0 失败 0 跳过）；检查中（11:15 派出 k12b-check） |
 | V6 | 凭证门面方案验证（V2 的替代设计） | `wp/v6` | 开发中 |
 
 K1 独占根 `package.json`、锁文件、`nx.json`、`tsconfig.base.json`、`eslint.config.mjs`。其余包不得改这些文件，要加依赖写进 `BLOCKED.md`。
