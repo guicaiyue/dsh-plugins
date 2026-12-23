@@ -17,6 +17,17 @@
  *   4. 调用方显式提供的凭据校验 `verify(request)` 返回 `true`
  * 才放行；其余一律 401（0.2 明确拒绝时回它给的状态码；校验器抛错 → 401 或 503）。
  * 既没有 peer、也没有 `requestRejection`、也没有 `verify` 时一律 401，不静默放行。
+ *
+ * 三条约定（不是本闸能校验的东西，但宿主必须知道）：
+ * - **peer 约定**：handler 第三参只要 `!== undefined` 就视为「DSH 已准入」，`null` / `false` /
+ *   `0` / `''` 也算已准入（只有 `undefined` 算未准入）。这不是本闸在验凭据：DSH 0.3 的
+ *   `dsh-host-webserver` 在 `required` 策略下 peer 为 undefined 时自己就回 503，
+ *   `anonymous` 给的是不带 peer 的 allow，所以 HTTP 侧伪造不出非 undefined 的 peer。
+ * - **路径大小写敏感**：匿名白名单按原样比较 pathname，不做大小写折叠；
+ *   `/api/PUBLIC/x` 不会命中 `/api/public/*`。
+ * - **`requestRejection` 只为 DSH 0.2 保留**：0.3 上 WebServer 已完成准入、handler 拿 peer，
+ *   `connection.requestRejection` 已移除，传了也是死代码；若在 0.3 上误传一个恒放行的
+ *   `requestRejection`，它会短路后面的 `verify`。所以 0.3 宿主不要传它。
  */
 import { timingSafeEqual } from 'node:crypto'
 import {
@@ -48,7 +59,10 @@ export interface GateRequestLike {
   readonly headers?: Headers | Readonly<Record<string, string | readonly string[] | undefined>> | undefined
 }
 
-/** DSH 准入结果：0.3 的 peer、或明确的拒绝状态码。 */
+/**
+ * DSH 准入结果：0.3 的 peer、或明确的拒绝状态码。
+ * `peer` 按文件头的「peer 约定」判断：`!== undefined` 即已准入（`null` / `false` / `0` / `''` 也算）。
+ */
 export interface GateAdmission {
   readonly peer?: unknown
   readonly rejection?: number | undefined
@@ -58,11 +72,15 @@ export interface AuthGateOptions {
   /**
    * 匿名白名单（只有明确列出的才匿名）。默认精确匹配 pathname；
    * 以 `/*` 结尾表示该前缀下的全部路径（`*` 单独用表示全部）。
+   * 匹配**大小写敏感**（不折叠大小写）。
    */
   readonly anonymous?: readonly string[] | undefined
   /** 显式凭据校验器（例如 `createBearerVerifier` 返回的 Bearer 校验）。 */
   readonly verify?: ((request: GateRequestLike) => boolean | Promise<boolean>) | undefined
-  /** DSH 0.2 的 `ctx.connection.requestRejection(req)`。 */
+  /**
+   * DSH 0.2 的 `ctx.connection.requestRejection(req)`（0.3 已移除该 API）。
+   * 只为 0.2 兼容保留；0.3 宿主不要传——传了会排在 `verify` 之前，恒放行时会短路 `verify`。
+   */
   readonly requestRejection?: ((request: GateRequestLike) => number | undefined) | undefined
 }
 
@@ -226,10 +244,14 @@ export function createHttpGate(options: AuthGateOptions = {}): HttpAuthGate {
     if (matchesAnonymous(anonymousRules, requestPathname(request))) {
       return { allowed: true, reason: 'anonymous' }
     }
+    // peer 约定：`!== undefined` 即已准入（null / false / 0 / '' 也算）。DSH 0.3 的 required
+    // 策略在 peer 为 undefined 时自己就 503，HTTP 侧伪造不出非 undefined 的 peer，所以这是约定不是校验。
     if (admission.peer !== undefined) return { allowed: true, reason: 'peer' }
     if (admission.rejection !== undefined) {
       return { allowed: false, status: toDenialStatus(admission.rejection), reason: 'rejected' }
     }
+    // requestRejection 只用于 DSH 0.2（0.3 已移除该 API、由 WebServer 完成准入）。
+    // 0.3 上误传一个恒放行的实现会短路后面的 verify；0.3 宿主不要传。
     if (requestRejection !== undefined) {
       let status: number | undefined
       try {
@@ -256,6 +278,7 @@ export function createHttpGate(options: AuthGateOptions = {}): HttpAuthGate {
   function wrapNode(path: string, handler: NodeRouteHandler): NodeRouteHandler {
     const routePath = normalizePathname(path)
     return async (req: NodeRequestLike, res: NodeResponseLike, peer?: unknown): Promise<void> => {
+      // 第三参按 peer 约定：undefined = 未准入；其它任何值（含 null / false / 0 / ''）= 已准入。
       const admission: GateAdmission = peer === undefined ? {} : { peer }
       const request: GateRequestLike = {
         method: req.method,
