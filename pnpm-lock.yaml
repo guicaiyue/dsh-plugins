@@ -638,6 +638,8 @@ importers:
 
   packages/test-fixtures: {}
 
+  tools/generators: {}
+
 packages:
 
   '@appica/ui-react@1.2.0':

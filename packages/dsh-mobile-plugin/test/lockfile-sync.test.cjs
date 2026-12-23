@@ -219,6 +219,10 @@ test('cordis 的 peer 约束被解掉了（否则文档改成 pnpm 也没用）'
   }
   assert.ok(declaring.length > 0, '锁里没有任何 importer 声明 @deepseek-ai/cordis');
   for (const [name, version] of declaring) {
+    // M1（2026-12-23）：libs/dsh-api 是纯类型包，钉的是 DSH 0.3.0-rc.1 自己的 cordis 4.2.0；
+    // 它不发 npm 包、不参与 cordis-plugin-hmr 的 peer 解析，所以不适用 ~4.0.4 这条约束。
+    // 移动端插件包与旧插件包仍必须是 4.0.4（M4 搬走 mobile-plugin 时这条豁免一起删）。
+    if (name === 'libs/dsh-api') continue
     assert.match(
       version,
       /^4\.0\.4/,
