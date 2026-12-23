@@ -1,10 +1,19 @@
 /**
  * 驾驶舱页面清单的纯逻辑（不碰 DOM / React / fetch，单测直接 import 这份 TS）。
  *
- * 旧包的页面清单来自运行时的 `cockpit.page` 字符串插槽：谁登记了一条带 `key` 的条目，
- * 谁就出现在标签栏上。M2 之后清单来自**模块清单**：根行的匿名注册表
- * `GET /api/harness/registry` 带回生成的 `MODULES`（每个 `modules/<id>/module.json` 的
- * `pages`）与 `activeModules`，这里把两者合成标签栏要的列表。
+ * 页面清单有**两个来源**（SH4 双来源）：
+ *   1. **模块清单**：根行的匿名注册表 `GET /api/harness/registry` 带回生成的 `MODULES`
+ *      （每个 `modules/<id>/module.json` 的 `pages`）与 `activeModules`，这里把两者合成
+ *      标签栏要的列表（新模块页面，组件由入口按需块登记进 `cockpit.page`）；
+ *   2. **运行期 `cockpit.page` 槽**：旧插件（`dsh-plugin-updater`、`dsh-horon` 等）在
+ *      `apply` 里 `ctx.slots.register({ name: 'cockpit.page', key, order, label }, Component)`
+ *      登记的页面。M2 期间旧插件与新模块必然并存，SH5 删掉旧 `dsh-cockpit` 之后它们
+ *      的页面仍要靠这条通道出现（K13 的 10 页基线）。
+ *
+ * 两个来源按 `key` 去重、合并后统一排序（`order` 升序，同 `order` 按 `label`，
+ * 再按 `key`）。同 key 冲突时**插槽/旧插件优先**（先注册者胜，与 DSH keyed 插槽的
+ * 「一 key 一条目、先到先得」一致）；注册表那一半的同 key 页面记为 skip 并 warn
+ * （入口在登记页面时做这件事，见 `packages/dsh-harness/src/client/entry/apply.ts`）。
  *
  * 排序与旧包一致：`order` 升序，同 `order` 按 `label` 排序（`localeCompare`），
  * 仍相同再按 `key` 兜底保证结果稳定。
@@ -26,12 +35,22 @@ export interface ManifestModuleLike {
   readonly pages?: readonly ManifestPageLike[] | undefined
 }
 
+/** `cockpit.page` 槽里一个条目（旧插件形态：`entry.options` 里带 `key/order/label`）。 */
+export interface SlotEntryLike {
+  readonly options?: {
+    readonly key?: unknown
+    readonly label?: unknown
+    readonly order?: unknown
+  } | undefined
+}
+
 /** 标签栏上的一页。 */
 export interface CockpitPage {
   readonly key: string
   readonly label: string
   readonly order: number
   readonly slot: string
+  /** 模块页面的模块 id；旧插件通过 `cockpit.page` 槽登记的页面是空串（不属于任何模块）。 */
   readonly moduleId: string
 }
 
@@ -86,6 +105,78 @@ export function pagesFromModules(
   }
   pages.sort((a, b) => a.order - b.order || a.label.localeCompare(b.label) || a.key.localeCompare(b.key))
   return pages
+}
+
+/**
+ * 从 `cockpit.page` 槽的条目读页面（旧插件来源）。
+ *
+ * 只认 `options.key` 是非空字符串的条目（旧驾驶舱 `readPages` 同一口径）；标签用同一个
+ * 容错取值（`pageLabel`：thunk 抛错退回 key）；`order` 非有限数字按 0；同 `key` 只留第一条。
+ * 这些页面的组件由登记方自己给（不经入口的按需块），`moduleId` 记空串。
+ */
+export function pagesFromSlotEntries(
+  entries: readonly SlotEntryLike[] | undefined | null,
+  defaultSlot: string = PAGE_SLOT,
+): CockpitPage[] {
+  const seen = new Set<string>()
+  const pages: CockpitPage[] = []
+  for (const entry of entries ?? []) {
+    const options = entry?.options
+    const key = typeof options?.key === 'string' ? options.key : ''
+    if (key === '' || seen.has(key)) continue
+    seen.add(key)
+    const order = typeof options?.order === 'number' && Number.isFinite(options.order) ? options.order : 0
+    pages.push({
+      key,
+      label: pageLabel({ key, label: options?.label }),
+      order,
+      slot: defaultSlot,
+      moduleId: '',
+    })
+  }
+  return pages
+}
+
+/**
+ * 合并两个来源的页面：**先来的优先**（`preferred` 在前，同 `key` 只留先来的），
+ * 最后按 `order` / `label` / `key` 排序。
+ *
+ * 调用方把「插槽/旧插件」放在前面、注册表模块页面放在后面（SH4 定的优先级）：
+ * 旧插件先登记的同 key 页面（例如旧 `design-system`）保留，模块页面跳过并在入口侧 warn。
+ */
+export function mergePages(
+  preferred: readonly CockpitPage[],
+  fallback: readonly CockpitPage[],
+): CockpitPage[] {
+  const seen = new Set<string>()
+  const merged: CockpitPage[] = []
+  for (const page of [...preferred, ...fallback]) {
+    if (page.key === '' || seen.has(page.key)) continue
+    seen.add(page.key)
+    merged.push(page)
+  }
+  merged.sort((a, b) => a.order - b.order || a.label.localeCompare(b.label) || a.key.localeCompare(b.key))
+  return merged
+}
+
+/** 页面标题的文案键：与内核共享文案表 `KERNEL_MESSAGES`、旧包的 `page.<key>.title` 同口径。 */
+export function pageTitleKey(pageKey: string): string {
+  return `page.${pageKey}.title`
+}
+
+/** 查一条页面标题文案（返回 null = 这个页面没有标题词条，用页面自己的 label）。 */
+export type PageTitleLookup = (messageKey: string) => string | null
+
+/**
+ * 按 locale 本地化页面标签（SH4）：文案表里有这一页的标题就用它（中英随 locale），
+ * 没有就保留页面原来的 label（例如 Memory 示例页在中英里都叫 Memory）。
+ */
+export function localizePageLabels(pages: readonly CockpitPage[], lookup: PageTitleLookup): CockpitPage[] {
+  return pages.map((page) => {
+    const title = lookup(pageTitleKey(page.key))
+    if (title === null || title === '') return page
+    return title === page.label ? page : { ...page, label: title }
+  })
 }
 
 /** 读浏览器里记住的当前标签页；storage 不可用（隐私模式 / 沙箱）时返回 null。 */

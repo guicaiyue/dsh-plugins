@@ -15,6 +15,7 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
+import { KERNEL_MESSAGES } from '@dsh-harness/kernel/browser'
 
 import {
   ACTIVE_KEY,
@@ -551,10 +552,14 @@ test('构建产物：驾驶舱装进入口，登记侧栏入口 cockpit（order 
   assert.equal(main.options.children[PAGE_SLOT].scope, 'root')
   assert.equal(typeof main.component, 'function')
 
-  assert.equal(bundle.styles.length, 1, '只注入一个 style 元素')
-  assert.equal(bundle.styles[0].tag, 'style')
-  assert.equal(bundle.styles[0]['data-dsh-harness-cockpit'], '')
-  assert.match(bundle.styles[0].textContent, /\.dwc-root/)
+  // SH4 起入口同时挂左侧面板（SH3），所以入口注入两个 <style>：驾驶舱一个、左侧面板一个。
+  // 这里按注入标记各断言恰好一个（不是「合计 1 个」）。
+  const cockpitStyles = bundle.styles.filter((style) => style['data-dsh-harness-cockpit'] === '')
+  assert.equal(cockpitStyles.length, 1, '驾驶舱只注入一个 style 元素')
+  assert.equal(cockpitStyles[0].tag, 'style')
+  assert.match(cockpitStyles[0].textContent, /\.dwc-root/)
+  const leftpanelStyles = bundle.styles.filter((style) => style['data-plugin'] === 'dsh-leftpanel')
+  assert.equal(leftpanelStyles.length, 1, '左侧面板也各自只注入一个 style（由入口挂载）')
 
   assert.ok(bundle.dictionaries.has(LOCALE_NAMESPACE), '注册了驾驶舱文案命名空间')
   assert.deepEqual(plain(bundle.dictionaries.get(LOCALE_NAMESPACE).zh), flatDictionaries(COCKPIT_MESSAGES).zh)
@@ -640,7 +645,10 @@ test('构建产物：点标签把 key 写进 dsh-cockpit:active（唯一的存�
   const tabs = tabsOf(bundle.render(() => null))
   tabs[1].props.onClick()
   assert.equal(bundle.storage.get(ACTIVE_KEY), tabs[1].props.key)
-  assert.deepEqual([...bundle.storage.keys()], [ACTIVE_KEY], '不写别的存储键')
+  // 驾驶舱只写自己的键；左侧面板（SH3，由入口挂载）的两个镜像键是另一个贡献写的，显式允许。
+  const leftpanelKeys = ['dsh-leftpanel:hidden', 'dsh-leftpanel:collection']
+  const cockpitKeys = [...bundle.storage.keys()].filter((key) => !leftpanelKeys.includes(key))
+  assert.deepEqual(cockpitKeys, [ACTIVE_KEY], '驾驶舱只写 dsh-cockpit:active（不写别的键）')
 
   tabs[0].props.onClick()
   assert.equal(bundle.storage.get(ACTIVE_KEY), tabs[0].props.key)
@@ -709,7 +717,7 @@ test('构建产物：清单说页面在、但入口还没登记组件时给可�
   assert.equal(missing[0].children.join(''), COCKPIT_MESSAGES.pageMissing.zh.replace('{key}', key))
 })
 
-test('构建产物：locale 生效（中文 / 英文），页标签仍是清单里的文案', async () => {
+test('构建产物：locale 生效（中文 / 英文）；模块页标签走 locale（内核文案表），没有的退回清单 label', async () => {
   const zh = loadBundle()
   await settle()
   const zhTree = zh.render(() => null)
@@ -722,7 +730,13 @@ test('构建产物：locale 生效（中文 / 英文），页标签仍是清单�
   assert.equal(findAll(enTree, (node) => node.props?.className === 'dwc-title')[0].children.join(''), COCKPIT_MESSAGES.title.en)
   const enSidebar = en.entries.find((entry) => entry.options.name === 'sidebar.panellist' && entry.options.id === PANEL_ID)
   assert.equal(enSidebar.options.label(), COCKPIT_MESSAGES.nav.en)
-  assert.ok(tabsOf(enTree).some((tab) => tab.children.join('') === '设计系统'), '页标签来自模块清单，不随驾驶舱文案语言变')
+  // SH4：模块页面的标签由入口按 locale 取（内核文案表 `page.<key>.title`），en 下是
+  // 「Design system」；内核表里没有的页面（Memory 示例页）退回 module.json 的 label。
+  const zhTabs = tabsOf(zhTree).map((tab) => tab.children.join(''))
+  const enTabs = tabsOf(enTree).map((tab) => tab.children.join(''))
+  assert.ok(zhTabs.includes(KERNEL_MESSAGES['page.design-system.title'].zh), 'zh 下是内核文案表的中文标签')
+  assert.ok(enTabs.includes(KERNEL_MESSAGES['page.design-system.title'].en), 'en 下标签走 locale（不写死中文）')
+  assert.ok(enTabs.includes('Memory'), '内核表没有的页退回 module.json 的 label')
 })
 
 test('构建产物：storage 不可用时照常渲染、点标签不抛（隐私模式）', async () => {

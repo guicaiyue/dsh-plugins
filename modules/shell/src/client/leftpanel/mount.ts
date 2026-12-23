@@ -45,8 +45,8 @@ import type {
 /** 浏览器入口登记这一份贡献时用的 id（SH4 的入口按它认出左栏半边）。 */
 export const LEFTPANEL_CLIENT_ID = 'dsh-harness/leftpanel'
 
-/** 这一份贡献需要的 Cordis 服务：`slots` 必需，`locale` 只用来注册文案（缺了用兜底译者）。 */
-export const LEFTPANEL_CLIENT_INJECT: readonly string[] = ['slots', 'locale']
+/** 这一份贡献需要的 Cordis 服务：`slots` 必需、`locale` 文案、`layout` 切面板（未声明 inject 时 `ctx.layout` 会让 Cordis 抛）。 */
+export const LEFTPANEL_CLIENT_INJECT: readonly string[] = ['slots', 'locale', 'layout']
 
 
 /** 挂载句柄：视图/动作之外还暴露 `paint()` 与注入的 DOM（测试与出口用）。 */

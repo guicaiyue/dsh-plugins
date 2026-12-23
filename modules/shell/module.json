@@ -30,7 +30,8 @@
     "slot": "cockpit.page",
     "inject": [
       "slots",
-      "locale"
+      "locale",
+      "layout"
     ]
   }
 }

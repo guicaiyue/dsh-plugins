@@ -20,7 +20,7 @@ import type { FlatDictionaries } from './messages.ts'
 import { pagesFromModules } from './pages.ts'
 import type { ManifestModuleLike } from './pages.ts'
 import { COCKPIT_LOADING, createCockpitStore } from './store.ts'
-import { fetchRegistry, readActiveModules, readModules, readRootActive } from './registry.ts'
+import { createCockpitSources, fetchRegistry, readActiveModules, readModules, readRootActive } from './registry.ts'
 import { COCKPIT_CSS } from './styles.ts'
 import { CockpitPanel } from './CockpitPanel.tsx'
 import type { Translate } from './CockpitPanel.tsx'
@@ -86,25 +86,25 @@ export function installCockpit(ctx: CockpitCtx): void {
 
   const t = bindCockpitTranslator(ctx)
   const store = createCockpitStore(COCKPIT_LOADING)
-
+  const sources = createCockpitSources(ctx, store)
   ctx.effect(() => {
     const abort = new AbortController()
     fetchRegistry({ path: REGISTRY_PATH, signal: abort.signal })
       .then((payload) => {
         if (abort.signal.aborted) return
+        // 双来源：这里只交注册表那一半（模块页面 + 根行状态）；`cockpit.page` 槽里的
+        // 旧插件页面由 sources 订阅槽变化合并进同一份 store（同 key 注册表优先）。
         const rootActive = readRootActive(payload)
-        const active = readActiveModules(payload)
         const modules = readModules(payload) as readonly ManifestModuleLike[]
-        store.set({
-          pages: rootActive ? pagesFromModules(modules, active) : [],
-          status: 'ready',
-          detail: rootActive ? '' : 'root-row-inactive',
+        sources.setRegistry({
+          rootActive,
+          pages: pagesFromModules(modules, readActiveModules(payload)),
         })
       })
       .catch((error: unknown) => {
         if (abort.signal.aborted) return
         const detail = error instanceof Error ? error.message : String(error)
-        store.set({ pages: [], status: 'error', detail })
+        sources.setError(detail)
         console.warn(`[dsh-harness] 驾驶舱读取模块注册表失败：${detail}`)
       })
     return () => abort.abort()
