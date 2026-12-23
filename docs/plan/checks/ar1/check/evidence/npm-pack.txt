@@ -1,0 +1,46 @@
+npm notice
+npm notice 📦  dsh-harness@0.0.0
+npm notice Tarball Contents
+npm notice 5.4kB README.md
+npm notice 821B cordis.patch.yml
+npm notice 71.9kB dist/client.ArchifyPage.js
+npm notice 259.0kB dist/client.ArchifyPage.js.map
+npm notice 214.2kB dist/client.DesignSystemPage.js
+npm notice 802.0kB dist/client.DesignSystemPage.js.map
+npm notice 167.4kB dist/client.js
+npm notice 448.6kB dist/client.js.map
+npm notice 1.8kB dist/client.MemoryPage.js
+npm notice 3.1kB dist/client.MemoryPage.js.map
+npm notice 31.9kB dist/client.PluginUpdaterPage.js
+npm notice 88.0kB dist/client.PluginUpdaterPage.js.map
+npm notice 5.4kB lib/chunks/atomic-json-5d23428e.js
+npm notice 12.0kB lib/chunks/atomic-json-5d23428e.js.map
+npm notice 9.1kB lib/chunks/http-auth-7e034932.js
+npm notice 30.3kB lib/chunks/http-auth-7e034932.js.map
+npm notice 47B lib/chunks/src-39cc784c.js
+npm notice 9.8kB lib/index.js
+npm notice 18.2kB lib/index.js.map
+npm notice 131.6kB lib/modules/archify/archify.js
+npm notice 271.6kB lib/modules/archify/archify.js.map
+npm notice 72.8kB lib/modules/context-domains/context.js
+npm notice 148.7kB lib/modules/context-domains/context.js.map
+npm notice 34.5kB lib/modules/distribution/distribution.js
+npm notice 66.4kB lib/modules/distribution/distribution.js.map
+npm notice 1.1kB lib/modules/memory/memory.js
+npm notice 2.1kB lib/modules/memory/memory.js.map
+npm notice 10.1kB lib/modules/shell/leftpanel.js
+npm notice 18.2kB lib/modules/shell/leftpanel.js.map
+npm notice 6.3kB lib/modules/shell/shell.js
+npm notice 10.8kB lib/modules/shell/shell.js.map
+npm notice 1.8kB package.json
+npm notice Tarball Details
+npm notice name: dsh-harness
+npm notice version: 0.0.0
+npm notice filename: dsh-harness-0.0.0.tgz
+npm notice package size: 553.2 kB
+npm notice unpacked size: 3.0 MB
+npm notice shasum: fd8c78c7c1ae3494bb446e672507ba4b012e7b17
+npm notice integrity: sha512-GoKeagi3vg1u9[...]6kwHTNMQaWDmg==
+npm notice total files: 32
+npm notice
+dsh-harness-0.0.0.tgz

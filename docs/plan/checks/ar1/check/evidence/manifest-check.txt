@@ -1,0 +1,18 @@
+
+> nx run dsh-harness:"manifest:check"
+
+> node tools/harness-manifest/generate.mjs --check
+
+(node:857421) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+harness-manifest:check ok（cordis.patch.yml / package.json exports+files / src/generated/modules.ts 均与模块清单一致）
+
+
+
+ NX   Successfully ran target manifest:check for project dsh-harness
+
+
+  Run duration:      64ms
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     51ms (1 task)
+  Recoverable time:  <1ms

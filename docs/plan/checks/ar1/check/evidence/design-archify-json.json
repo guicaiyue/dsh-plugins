@@ -1,0 +1,31 @@
+{
+  "tool": "dsh-design-lint",
+  "version": "0.1.0",
+  "total": 0,
+  "files": [
+    "modules/archify/src/client/ArchifyPage.tsx",
+    "modules/archify/src/client/api.ts",
+    "modules/archify/src/client/components.tsx",
+    "modules/archify/src/client/i18n.ts",
+    "modules/archify/src/client/install.ts",
+    "modules/archify/src/client/locale.ts",
+    "modules/archify/src/client/messages-en.ts",
+    "modules/archify/src/client/messages-zh.ts",
+    "modules/archify/src/client/page.tsx",
+    "modules/archify/src/client/panel.tsx",
+    "modules/archify/src/client/styles.ts"
+  ],
+  "byRule": {},
+  "byFile": {},
+  "fixable": 0,
+  "baseline": {
+    "increased": [],
+    "decreased": [],
+    "increasedTotal": 0,
+    "decreasedTotal": 0,
+    "currentTotal": 0,
+    "baselineTotal": 0,
+    "equal": 0
+  },
+  "issues": []
+}

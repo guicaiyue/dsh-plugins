@@ -1,0 +1,105 @@
+# AR1 检查轮的 git 事实（2026-12-23T23:38:08+08:00）
+
+## wp/ar1 最近提交
+369ed83 docs(plan): AR1 工作记录（PROGRESS / BLOCKED / RESULT + 证据 + 隔离实测脚本）
+56a91d5 chore(archify): 忽略 coverage 产物（vitest 生成）并移除误提交的 coverage-summary.json
+5b34e17 refactor(archify): 接入 libs/kernel 并拆文案字典（AR1 改）
+c38c3cb feat(archify): 搬进 modules/archify（AR1 搬）
+858f5a2 docs(plan): DS1（分发模块只做自更新）与 AR1（架构建模搬进模块）任务书
+30ed8c5 docs(plan): SH5 合入记录，基线 1035
+
+## wp/ar1 status --porcelain
+?? docs/plan/checks/ar1/
+(以上为空即工作树干净；本次检查会新增 docs/plan/checks/ar1/**)
+
+## 858f5a2..369ed83 改动文件
+docs/plan/worklog/ar1/BLOCKED.md
+docs/plan/worklog/ar1/PROGRESS.md
+docs/plan/worklog/ar1/RESULT.md
+docs/plan/worklog/ar1/evidence/agent-verify.log
+docs/plan/worklog/ar1/evidence/contract-guard.log
+docs/plan/worklog/ar1/evidence/deps.log
+docs/plan/worklog/ar1/evidence/design-baseline.log
+docs/plan/worklog/ar1/evidence/design-mod.log
+docs/plan/worklog/ar1/evidence/design-tokens.log
+docs/plan/worklog/ar1/evidence/dsh-harness-verify.log
+docs/plan/worklog/ar1/evidence/dsh-web.log
+docs/plan/worklog/ar1/evidence/eslint-modules.log
+docs/plan/worklog/ar1/evidence/harness-build.log
+docs/plan/worklog/ar1/evidence/inventory-check.log
+docs/plan/worklog/ar1/evidence/iso-smoke.json
+docs/plan/worklog/ar1/evidence/manifest-check.log
+docs/plan/worklog/ar1/evidence/mod-archify-verify.log
+docs/plan/worklog/ar1/evidence/old-archify-verify.log
+docs/plan/worklog/ar1/evidence/reverse-green.log
+docs/plan/worklog/ar1/evidence/reverse-red-data-dir.log
+docs/plan/worklog/ar1/evidence/reverse-red-route.log
+docs/plan/worklog/ar1/iso-smoke.mjs
+libs/dsh-api/api-inventory.json
+libs/dsh-api/dsh-api.md
+modules/archify/.gitignore
+modules/archify/AGENTS.md
+modules/archify/README.md
+modules/archify/locale/en.json
+modules/archify/locale/zh.json
+modules/archify/module.json
+modules/archify/package.json
+modules/archify/project.json
+modules/archify/src/client/ArchifyPage.tsx
+modules/archify/src/client/api.ts
+modules/archify/src/client/components.tsx
+modules/archify/src/client/i18n.ts
+modules/archify/src/client/install.ts
+modules/archify/src/client/locale.ts
+modules/archify/src/client/messages-en.ts
+modules/archify/src/client/messages-zh.ts
+modules/archify/src/client/page.tsx
+modules/archify/src/client/panel.tsx
+modules/archify/src/client/styles.ts
+modules/archify/src/host/archify-skill.ts
+modules/archify/src/host/config.ts
+modules/archify/src/host/context.ts
+modules/archify/src/host/git.ts
+modules/archify/src/host/http.ts
+modules/archify/src/host/index.ts
+modules/archify/src/host/models.ts
+modules/archify/src/host/policy.ts
+modules/archify/src/host/presets.ts
+modules/archify/src/host/routes.ts
+modules/archify/src/host/runner.ts
+modules/archify/src/host/settings.ts
+modules/archify/src/host/store.ts
+modules/archify/src/host/workspace.ts
+modules/archify/src/shared/format.ts
+modules/archify/src/shared/model-key.ts
+modules/archify/src/shared/prompt.ts
+modules/archify/src/shared/protocol.ts
+modules/archify/src/shared/types.ts
+modules/archify/test/archify.host.test.mjs
+modules/archify/test/archify.module.test.mjs
+modules/archify/tests/component/page.test.tsx
+modules/archify/tests/contract/locale.test.ts
+modules/archify/tests/integration/runner.test.ts
+modules/archify/tests/integration/subagent.test.ts
+modules/archify/tests/support/http.ts
+modules/archify/tests/support/setup.ts
+modules/archify/tests/unit/components.test.ts
+modules/archify/tests/unit/git.test.ts
+modules/archify/tests/unit/http.test.ts
+modules/archify/tests/unit/models.test.ts
+modules/archify/tests/unit/policy.test.ts
+modules/archify/tests/unit/presets.test.ts
+modules/archify/tests/unit/routes.test.ts
+modules/archify/tests/unit/runner.test.ts
+modules/archify/tests/unit/settings.test.ts
+modules/archify/tests/unit/shared.test.ts
+
+## 旧包改动（应为空）
+
+## 被测合入态（refactor/harness）
+ea01921 docs(plan): CT2 任务书（环境调控页面拆组件 + 两页面两插槽）
+00fc823 docs(plan): DS1 与 SH5 第二轮合入记录，基线 1409
+11d6d82 chore: 基线纳入 mod-distribution 47 → 12 包 1409
+5fdd027 merge SH5 第二轮：model:design/nx 缓存输入/check-isolated/baseline README/CODEOWNERS/compat 对齐；ui:verify 挂上 kit-types/spec validate/syntax-check/model-check
+13697e0 merge DS1: 分发模块搬进 modules/distribution（47 条测试：只做自更新、删不更新自己规则、假 Release 检查+更新走通、新增 POST /api/plugin-updater/update）
+2ab6080 docs(plan): SH5 第二轮记录（检查退回 6 条）+ check-isolated 证据

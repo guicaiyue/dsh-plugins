@@ -1,0 +1,172 @@
+
+ NX   Running target verify for project mod-archify and 2 tasks it depends on:
+
+
+
+> nx run mod-archify:typecheck
+
+> tsc -p modules/archify/tsconfig.json
+
+
+> nx run mod-archify:test
+
+> node --test test && pnpm exec vitest run --coverage
+
+(node:870370) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:870390) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ 宿主行导出 name / inject / VERSION，并在 apply 里注册两个 preset [90m(0.496071ms)[39m[39m
+[32m✔ preset 定义与旧包 cordis.patch.yml 同值（id / 名称 / order / 工具面 / skill 根） [90m(0.173767ms)[39m[39m
+[32m✔ 浏览器贡献安装器：注册文案、记住 t、装样式（可清理） [90m(0.106583ms)[39m[39m
+(node:870391) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[32m✔ module.json：模块 id / 宿主行 / 页面 key、标签、order 与冻结面一致 [90m(1.031997ms)[39m[39m
+[32m✔ 装配产物里有这个模块的行与页面（清单改了要重生成） [90m(0.230843ms)[39m[39m
+[32m✔ K13 页面 baseline 里 archify 那一页保持 key / 标签 / order [90m(0.150442ms)[39m[39m
+[32m✔ 冻结标识（contract-guard）值不变：路由前缀 / 数据目录 / 页面 key / preset id [90m(0.405816ms)[39m[39m
+[32m✔ 模块自带的 skills/archify 与 package.json 版本都在（preset 与 /health 依赖它们） [90m(0.126293ms)[39m[39m
+[34mℹ tests 8[39m
+[34mℹ suites 0[39m
+[34mℹ pass 8[39m
+[34mℹ fail 0[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 63.409135[39m
+(node:870495) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ RUN  v5.1.2 /home/xirizhi/work/tmp/2026-12-23/chk-ar1/m4-probe/modules/archify
+      Coverage enabled with v8
+
+(node:870593) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:870590) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:870588) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:870596) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:870595) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:870594) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:870648) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:870649) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:870592) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:870653) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:870597) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:870654) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:870650) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:870651) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:870661) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ tests/unit/shared.test.ts (0 test)
+ ❯ tests/unit/skill-workspace.test.ts (0 test)
+ ❯ tests/unit/runner.test.ts (0 test)
+ ❯ tests/integration/subagent.test.ts (0 test)
+ ❯ tests/unit/routes.test.ts (0 test)
+ ❯ tests/unit/models.test.ts (0 test)
+(node:870591) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ tests/unit/git.test.ts (0 test)
+ ❯ tests/unit/presets.test.ts (0 test)
+(node:870652) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ tests/integration/runner.test.ts (0 test)
+ ❯ tests/unit/components.test.ts (0 test)
+ ❯ tests/contract/locale.test.ts (0 test)
+ ❯ tests/unit/store.test.ts (0 test)
+ ❯ tests/unit/policy.test.ts (0 test)
+ ❯ tests/unit/http.test.ts (0 test)
+ ❯ tests/unit/version.test.ts (0 test)
+ ❯ tests/unit/settings.test.ts (0 test)
+ ❯ tests/component/page.test.tsx (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 17 ⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/component/page.test.tsx [ tests/component/page.test.tsx ]
+Error: Failed to resolve import "@testing-library/react" from "tests/support/setup.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/xirizhi/work/tmp/2026-12-23/chk-ar1/m4-probe/modules/archify/tests/support/setup.ts:8:24
+  5  |  * 这里显式接上；顺带补 jsdom 缺的两个浏览器 API。
+  6  |  */
+  7  |  import { cleanup } from "@testing-library/react";
+     |                           ^
+  8  |  import { afterEach, vi } from "vitest";
+  9  |  afterEach(() => {
+ ❯ TransformPluginContext._formatLog ../../node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error ../../node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl ../../node_modules/vite/dist/node/chunks/node.js:26593:18
+ ❯ ../../node_modules/vite/dist/node/chunks/node.js:26663:30
+ ❯ TransformPluginContext.transform ../../node_modules/vite/dist/node/chunks/node.js:26629:4
+ ❯ EnvironmentPluginContainer.transform ../../node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform ../../node_modules/vite/dist/node/chunks/node.js:20157:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/contract/locale.test.ts [ tests/contract/locale.test.ts ]
+ FAIL  tests/integration/runner.test.ts [ tests/integration/runner.test.ts ]
+ FAIL  tests/integration/subagent.test.ts [ tests/integration/subagent.test.ts ]
+ FAIL  tests/unit/components.test.ts [ tests/unit/components.test.ts ]
+ FAIL  tests/unit/git.test.ts [ tests/unit/git.test.ts ]
+ FAIL  tests/unit/http.test.ts [ tests/unit/http.test.ts ]
+ FAIL  tests/unit/models.test.ts [ tests/unit/models.test.ts ]
+ FAIL  tests/unit/policy.test.ts [ tests/unit/policy.test.ts ]
+ FAIL  tests/unit/presets.test.ts [ tests/unit/presets.test.ts ]
+ FAIL  tests/unit/routes.test.ts [ tests/unit/routes.test.ts ]
+ FAIL  tests/unit/runner.test.ts [ tests/unit/runner.test.ts ]
+ FAIL  tests/unit/settings.test.ts [ tests/unit/settings.test.ts ]
+ FAIL  tests/unit/shared.test.ts [ tests/unit/shared.test.ts ]
+ FAIL  tests/unit/skill-workspace.test.ts [ tests/unit/skill-workspace.test.ts ]
+ FAIL  tests/unit/store.test.ts [ tests/unit/store.test.ts ]
+ FAIL  tests/unit/version.test.ts [ tests/unit/version.test.ts ]
+Error: Cannot find package '@testing-library/react' imported from /home/xirizhi/work/tmp/2026-12-23/chk-ar1/m4-probe/modules/archify/tests/support/setup.ts
+ ❯ tests/support/setup.ts:8:1
+      6|  */
+      7|
+      8| import { cleanup } from '@testing-library/react'
+       | ^
+      9| import { afterEach, vi } from 'vitest'
+     10|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  17 failed (17)
+      Tests  no tests
+   Start at  23:37:34
+   Duration  704ms (environment 51%, worker 49%)
+
+Warning: command "node --test test && pnpm exec vitest run --coverage" exited with non-zero status codemodules/archify/tests/component/page.test.tsx(9,52): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+modules/archify/tests/component/page.test.tsx(269,22): error TS7006: Parameter 'tab' implicitly has an 'any' type.
+modules/archify/tests/support/setup.ts(8,25): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+Warning: command "tsc -p modules/archify/tsconfig.json" exited with non-zero status code
+
+
+ NX   Running target verify for project mod-archify and 2 tasks it depends on failed
+
+Tasks not run because their dependencies failed, --nx-bail=true, or their batch ended before reaching them:
+
+- mod-archify:verify
+
+Failed tasks:
+
+- mod-archify:test
+- mod-archify:typecheck
+
+Hint: run the command with --verbose for more details.
+
+  Run duration:      1.6s
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     1.5s (1 task)
+  Recoverable time:  <1ms

@@ -1,0 +1,10 @@
+
+ RUN  v5.1.2 /home/xirizhi/work/tmp/2026-12-23/chk-ar1/merged/modules/archify
+
+ ✓ tests/unit/zz-check-dshhome-probe.test.ts (1 test) 2ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  23:37:43
+   Duration  176ms (setup 42%, import 27%, transform 26%, worker 3%, tests 2%)
+
