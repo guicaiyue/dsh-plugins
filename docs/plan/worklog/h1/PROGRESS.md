@@ -51,7 +51,12 @@
    `modules/memory/README.md` 增「运行时随包与首次准备」节、资产表与旧控制台说明；根 `README.md` 的
    `modules/memory` 行本来就是「内置 Horon 源码」，无需改（已核）。
 
-## 待办
+## 收尾（已完成）
 
-- 全量 verify / manifest:check / contract-guard / eslint / deps / 设计三件复跑（见 RESULT）。
-- 两次提交（组装+契约+删控制台；验收脚本+K13/check-isolated+文档）与 RESULT/BLOCKED 收尾。
+- 全仓门禁：`pnpm agent:verify` exit 0（9 包 1203 tests / 0 fail；contract-guard 41/0）；
+  eslint（modules libs packages/dsh-harness 与 tools/release tools/harness-manifest）、deps、设计三件、
+  inventory:check、manifest:check、build 全 exit 0。`pnpm run verify` 的两处红与本包无关（devtools
+  worktree 目录名断言、mobile-plugin 并发计时 flake），记在 RESULT/BLOCKED。
+- 验收：check-runtime 41 PASS / 0 FAIL；check-tarball-install 75 PASS / 0 FAIL；K13 默认 17 passed、
+  tarball 17 passed，白名单 0 条。
+- 提交：21cfe4b / d4461f5 / d3f048a / cd886b6（+ 本收尾提交）；RESULT.md / BLOCKED.md 已写。
