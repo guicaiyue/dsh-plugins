@@ -17,7 +17,7 @@
 | 8 | 演练 B：mock GitHub API 升 0.2.0，含 500 降级 / 资产版本坏 / 404 | **34 PASS / 0 FAIL（B only）/ 最终全量见 RESULT** |
 | 9 | 修 `modules/distribution` 更新链路真 bug：`installBundle` 把拒绝折成结果时误报 updated | 已修 + 1 条回归测试（49 → 50） |
 | 10 | 门禁全跑（agent:verify / manifest:check / build / inventory / contract-guard / eslint / deps / 设计三件 / tools:test / K13 默认 / check-isolated） | 见 RESULT |
-| 11 | 工作记录 + 提交 | 见 RESULT |
+| 11 | 工作记录 + 提交 | `9d790ad`（实现+文档+演练+工作记录）→ 哈希补记提交 |
 
 ## 关键坐标（隔离，不碰 `~/.dsh` / 主工作区）
 

@@ -240,7 +240,7 @@ $ HARNESS_CHECK_PORT=13249 HARNESS_CHECK_ISO_ROOT=.../iso-r2/iso-check node tool
 
 ## 4. 提交
 
-- 实现 + 文档 + 演练脚本：`<见下一条提交/补记>`
-- 工作记录（本文件）：`<补记提交>`
+- 实现 + 文档 + 演练脚本 + 工作记录：`9d790ad`（`feat(release): R2/R3 迁移文档 + 迁移演练 + 发布演练…`）
+- 本文件哈希补记：下一条提交（`docs(plan): R2/R3 哈希补记`）
 
-`git status --porcelain | wc -l`：见提交后补记（工作树干净由提交本身保证）。
+`git status --porcelain | wc -l`：`0`（`9d790ad` 之后；补记提交之后同样为 0）。
