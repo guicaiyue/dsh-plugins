@@ -3,6 +3,11 @@
  *
  * 行为与旧包一致（状态字段、缓存、错误降级、安装只经 `pluginManager.installBundle`
  * 且用版本化 URL）；范围改成只更新本合包 `dsh-harness`（见 `config.ts` 的说明）。
+ *
+ * **单包收敛**：旧包按「八包受管清单」遍历（`managed.map`/`find`、每条一个 bundle、每条一个
+ * 候选）；现在 `config.ts` 的归一化保证 `managed` 恒为 `[SELF_ENTRY]`，所以这里只取那一条，
+ * 不再留多包遍历/分支。对外形状不变：`state.packages` 仍是数组（长度 1），选择器仍认
+ * `dsh-harness` 的 `name`/`dir`/`pack` 三种写法，`update` 仍返回 `results` 数组。
  */
 
 import { VERSION } from '../shared/constants.ts'
@@ -17,7 +22,7 @@ import type {
   UpdaterState,
 } from '../shared/types.ts'
 import { compareVersions } from '../shared/versions.ts'
-import { normalizeConfig } from './config.ts'
+import { SELF_ENTRY, normalizeConfig } from './config.ts'
 import type { UpdaterConfig } from './config.ts'
 import type { BundleLike, LoggerLike, PluginManagerLike } from './types.ts'
 
@@ -301,12 +306,20 @@ export function createUpdater(deps: UpdaterDeps = {}) {
     }
   }
 
+  /** 唯一的受管条目（归一化后 `managed` 恒为 `[SELF_ENTRY]`；收敛多包遍历见文件头）。 */
+  function selfEntry(): ManagedEntry {
+    return config.managed[0] ?? SELF_ENTRY
+  }
+
   async function state(options: { force?: boolean } = {}): Promise<UpdaterState> {
     const releaseInfo = await fetchReleases({ force: options.force === true })
-    const latest = collectLatestReleases(releaseInfo.releases, config.managed, {
-      repo: config.repo,
-      allowPrerelease: config.allowPrerelease,
-    })
+    const self = selfEntry()
+    // 单包：只挑本合包那一个候选（`collectLatestReleases` 仍是通用的，传一条进来）。
+    const latest =
+      collectLatestReleases(releaseInfo.releases, [self], {
+        repo: config.repo,
+        allowPrerelease: config.allowPrerelease,
+      }).get(self.name) ?? null
     const errors: { scope: string; message: string; stale: boolean }[] = []
     if (releaseInfo.error !== null) {
       errors.push({
@@ -323,9 +336,7 @@ export function createUpdater(deps: UpdaterDeps = {}) {
       managerError = 'pluginManager service unavailable'
     } else {
       try {
-        const listed: unknown = await manager.listBundles({
-          names: config.managed.map((entry) => entry.name),
-        })
+        const listed: unknown = await manager.listBundles({ names: [self.name] })
         if (Array.isArray(listed)) {
           bundles = listed.filter(
             (item): item is BundleLike => item !== null && typeof item === 'object',
@@ -339,10 +350,9 @@ export function createUpdater(deps: UpdaterDeps = {}) {
     const managerAvailable =
       typeof manager?.installBundle === 'function' && managerError === null
 
-    const packages = config.managed.map((entry) => {
-      const bundle = bundles.find((item) => item.name === entry.name)
-      return packageState(entry, bundle, latest.get(entry.name) ?? null, managerAvailable)
-    })
+    // 单包：状态里只有一条（`packages` 仍是数组，对外形状不变）。
+    const bundle = bundles.find((item) => item.name === self.name)
+    const packages = [packageState(self, bundle, latest, managerAvailable)]
 
     return {
       schemaVersion: 1,
@@ -359,12 +369,15 @@ export function createUpdater(deps: UpdaterDeps = {}) {
     }
   }
 
+  /**
+   * 选择器 → 受管条目。单包：只认本合包的 `name`/`dir`/`pack` 三个等价写法，
+   * 别的包名一律 `unknown managed plugin`（没有「显式加进 managed 就能管别的包」的逃生口）。
+   */
   function resolveEntry(selector: string): ManagedEntry | undefined {
     if (typeof selector !== 'string' || selector.trim() === '') return undefined
     const key = selector.trim()
-    return config.managed.find(
-      (entry) => entry.name === key || entry.dir === key || entry.pack === key,
-    )
+    const self = selfEntry()
+    return key === self.name || key === self.dir || key === self.pack ? self : undefined
   }
 
   /**
@@ -380,8 +393,10 @@ export function createUpdater(deps: UpdaterDeps = {}) {
     const entry = resolveEntry(selector)
     if (entry === undefined) throw new Error(`unknown managed plugin: ${selector}`)
     const current = await state({ force: options.force === true })
-    const pkg = current.packages.find((item) => item.name === entry.name)
-    if (pkg === undefined) throw new Error(`managed plugin missing from state: ${entry.name}`)
+    const pkg = current.packages[0]
+    if (pkg === undefined || pkg.name !== entry.name) {
+      throw new Error(`managed plugin missing from state: ${entry.name}`)
+    }
     if (!current.manager.available) {
       throw new Error(current.manager.error ?? 'pluginManager unavailable')
     }

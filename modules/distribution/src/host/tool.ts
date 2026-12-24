@@ -7,6 +7,7 @@
  */
 
 import { TOOL_NAME } from '../shared/constants.ts'
+import { SELF_ENTRY } from './config.ts'
 import type { HostScope, LoggerLike, ToolDefinitionLike, ToolsLike } from './types.ts'
 import type { Updater } from './updater.ts'
 
@@ -82,14 +83,13 @@ export function registerTool(ctx: ToolCtx | HostScope, updater: Updater, logger:
           const all = record.all === true
           const name = typeof record.name === 'string' ? record.name.trim() : ''
           if (!all && name === '') throw new Error('action "update" needs name, or all=true')
-          const selectors = all ? updater.config.managed.map((entry) => entry.name) : [name]
+          // 单包：`all=true` 与点名本合包是同一件事（受管清单恒为一条），不再遍历清单。
+          const selector = all ? SELF_ENTRY.name : name
           const results: unknown[] = []
-          for (const selector of selectors) {
-            try {
-              results.push(await updater.updatePackage(selector, { force: refresh }))
-            } catch (error) {
-              results.push({ status: 'failed', name: selector, error: messageOf(error) })
-            }
+          try {
+            results.push(await updater.updatePackage(selector, { force: refresh }))
+          } catch (error) {
+            results.push({ status: 'failed', name: selector, error: messageOf(error) })
           }
           return JSON.stringify(
             {
