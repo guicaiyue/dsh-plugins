@@ -23,7 +23,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { authenticate, prepareHoronRuntime, runtimeEnv, seedDatabase } from './lib/horon-runtime.mjs'
+import { authenticate, prepareHoronRuntime, runtimeEnv, seedDatabase } from '../../packages/dsh-harness/tests/pages/horon-runtime.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const DEFAULT_ISO_ROOT = '/home/xirizhi/work/tmp/2026-12-23/iso-h1/runtime'

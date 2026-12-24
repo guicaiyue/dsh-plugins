@@ -48,7 +48,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { loadManifestsStrict } from './lib.mjs'
 import { listAssetFiles } from './assets.mjs'
-import { prepareHoronRuntime, runtimeEnv, seedDatabase } from '../release/lib/horon-runtime.mjs'
+import { prepareHoronRuntime, runtimeEnv, seedDatabase } from '../../packages/dsh-harness/tests/pages/horon-runtime.mjs'
 import { PAGE_CATALOG } from '../../packages/dsh-harness/tests/pages/page-catalog.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')

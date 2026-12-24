@@ -36,7 +36,7 @@ import { cp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import net from 'node:net'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { authenticate, prepareHoronRuntime, runtimeEnv, seedDatabase } from '../../../../tools/release/lib/horon-runtime.mjs'
+import { authenticate, prepareHoronRuntime, runtimeEnv, seedDatabase } from './horon-runtime.mjs'
 
 export const HERE = path.dirname(fileURLToPath(import.meta.url))
 /** 工作树根：packages/dsh-harness/tests/pages → 上四级。 */

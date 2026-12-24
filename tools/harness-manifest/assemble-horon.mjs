@@ -123,8 +123,14 @@ reset(SOURCE_OUT)
 const backendSrc = path.join(REPO, 'backend')
 const legacyPlugin = path.join(backendSrc, 'harness', 'dsh-plugin')
 const tagPluginsSrc = path.join(backendSrc, 'tag_plugins')
+// `backend/` 是 Python 运行时；`backend/harness/` 里给别的 harness 用的 JS/TS 入口（opencode-plugin.js、
+// pi-extension.ts）不是本地运行时的输入，而且会被仓库的 eslint / 类型检查扫到（`modules/**` 是扫描范围），
+// 所以按扩展名剔掉，只带 Python 与数据文件。
+const NON_RUNTIME_EXT = /\.(?:js|mjs|cjs|jsx|ts|tsx)$/
 const backendFilter = (source) =>
-  keep(source) && ![legacyPlugin, tagPluginsSrc].some((dir) => source === dir || source.startsWith(dir + path.sep))
+  keep(source) &&
+  !NON_RUNTIME_EXT.test(source) &&
+  ![legacyPlugin, tagPluginsSrc].some((dir) => source === dir || source.startsWith(dir + path.sep))
 copyDir(backendSrc, path.join(SOURCE_OUT, 'backend'), backendFilter)
 // 系统 tag 插件（tag_sandbox 从 backend/tag_plugins/<tag>.py 加载）；用户自带的那些不进包。
 fs.mkdirSync(path.join(SOURCE_OUT, 'backend', 'tag_plugins'), { recursive: true })
