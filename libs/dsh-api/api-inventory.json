@@ -119,7 +119,7 @@
       "kind": "service",
       "name": "configEditor",
       "file": "modules/memory/src/host/config.ts",
-      "line": 147
+      "line": 169
     },
     {
       "kind": "service",
@@ -251,13 +251,13 @@
       "kind": "inject",
       "name": "connection",
       "file": "modules/memory/src/host/index.ts",
-      "line": 88
+      "line": 89
     },
     {
       "kind": "inject",
       "name": "credentials",
       "file": "modules/memory/src/host/index.ts",
-      "line": 167
+      "line": 173
     },
     {
       "kind": "inject",
@@ -323,13 +323,13 @@
       "kind": "inject",
       "name": "webServer",
       "file": "modules/memory/src/host/index.ts",
-      "line": 33
+      "line": 34
     },
     {
       "kind": "inject",
       "name": "webServer",
       "file": "modules/memory/src/host/index.ts",
-      "line": 88
+      "line": 89
     },
     {
       "kind": "inject",
@@ -401,7 +401,7 @@
       "kind": "event",
       "name": "credentials/reference-updated",
       "file": "modules/memory/src/host/index.ts",
-      "line": 171
+      "line": 177
     },
     {
       "kind": "event",
