@@ -5,10 +5,10 @@
  *   1. **模块清单**：根行的匿名注册表 `GET /api/harness/registry` 带回生成的 `MODULES`
  *      （每个 `modules/<id>/module.json` 的 `pages`）与 `activeModules`，这里把两者合成
  *      标签栏要的列表（新模块页面，组件由入口按需块登记进 `cockpit.page`）；
- *   2. **运行期 `cockpit.page` 槽**：还没搬进模块的旧插件（现役只剩 `dsh-horon`；凭证库页
- *      CR2 起改由模块清单提供）在 `apply` 里 `ctx.slots.register({ name: 'cockpit.page', key,
- *      order, label }, Component)` 登记的页面。M2 期间旧插件与新模块必然并存，它们
- *      的页面仍要靠这条通道出现（K13 的 10 页基线）。
+ *   2. **运行期 `cockpit.page` 槽**：独立插件在 `apply` 里 `ctx.slots.register({ name:
+ *      'cockpit.page', key, order, label }, Component)` 登记的页面。M2 期间旧插件与新模块
+ *      并存，这条通道是那时接住旧页面的；ME4 删掉最后一个旧包后现役没有旧插件包，
+ *      12 页全部来自模块清单（K13 的 12 页基线），通道留着给独立插件用。
  *
  * 两个来源按 `key` 去重、合并后统一排序（`order` 升序，同 `order` 按 `label`，
  * 再按 `key`）。同 key 冲突时**插槽/旧插件优先**（先注册者胜，与 DSH keyed 插槽的

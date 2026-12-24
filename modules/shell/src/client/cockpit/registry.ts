@@ -77,8 +77,9 @@ export async function fetchRegistry(options: FetchRegistryOptions = {}): Promise
 
 /**
  * 双来源（SH4）：驾驶舱的页面清单 = 注册表里的模块页面 **加上** 运行期 `cockpit.page` 槽里
- * 旧插件登记的页面（`{ name, key, order, label }`）。M2 期间旧插件与新模块并存；SH5 删掉
- * 旧 `dsh-cockpit` 后旧插件仍靠这条槽通道出现在新驾驶舱里（K13 的 10 页基线）。
+ * 独立插件登记的页面（`{ name, key, order, label }`）。M2 期间旧插件与新模块并存；ME4
+ * 删掉最后一个旧包后现役没有旧插件包，12 页全部来自模块清单（K13 的 12 页基线），
+ * 槽通道留着给独立插件用。
  *
  * 合并规则见 `pages.ts` 的 `mergePages`：同 `key` **插槽/旧插件优先**（先注册者胜），
  * 统一按 `order` / `label` / `key` 排序。`slots.subscribe(PAGE_SLOT)` 一有人登记/撤销就重算；`locale.subscribe` 负责

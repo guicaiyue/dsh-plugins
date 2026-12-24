@@ -547,7 +547,7 @@ try {
     `status=${leftPanel.status}`,
   )
 
-  // 3. 浏览器：一个 client 模块 + 十个页面（设计系统 + 六页 Horon + 凭证库 + 其它模块页），六页 Horon 各一个按需块
+  // 3. 浏览器：一个 client 模块 + 十二个页面（设计系统 + 六页 Horon + 凭证库 + 其它模块页），六页 Horon 各一个按需块
   section(`3. 浏览器端（全开）：引导图里只有一个 dsh-harness 模块，驾驶舱 ${EXPECTED_TABS.length} 页能打开，六页 Horon 块按需加载`)
   browser = await chromium.launch({ channel: 'chrome', headless: true })
   const allOn = await openCockpit(browser, `http://127.0.0.1:${PORT}/?token=${token}`)

@@ -681,7 +681,7 @@ test('构建产物：关掉模块行后它的标签消失（含根行关掉 → 
   const keys = tabsOf(bundle.render(() => null)).map((tab) => tab.props.key)
   assert.deepEqual(keys, expectedKeys(withoutShell))
   assert.ok(!keys.includes('design-system'), 'shell 行的设计系统页随行消失')
-  // 入口按 MODULES 顺序登记页面；驾驶舱显示时才按 order 排。多页模块（memory 四页 20/22/25/30）
+  // 入口按 MODULES 顺序登记页面；驾驶舱显示时才按 order 排。多页模块（memory 六页 20/22/25/30/31/32）
   // 让「入口登记顺序」不再等于「标签栏显示顺序」（单页占位时代只是巧合），所以这里比集合：
   // 上方 `keys` 已断言标签栏显示顺序按 order；这里断言入口登记的 key 集合与期望一致。
   const entryKeys = plain(

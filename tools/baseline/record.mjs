@@ -62,9 +62,12 @@ const PACKAGES = [
 // 门面自检读 DSH 运行时那份声明 +1）。现役 10 项 = 1620 - 110 - 124 + 143 + 1 = 1530（+1：manifest 测试新增 disableRows 用例）：
 // dsh-horon 360、kernel 104、dsh-harness 31、ui 13、mod-shell 84、mod-context-domains 134、
 // mod-archify 238、mod-distribution 49、mod-memory 383（ME3 加审核/解剖两页 +9）、mod-credentials 143。总计 1539。
-// ME4（删最后一个旧包 dsh-horon）：去掉 dsh-horon 360 条，现役 9 项 = 1539 - 360 = 1179：
-// kernel 104、dsh-harness 31、ui 13、mod-shell 84、mod-context-domains 134、mod-archify 238、
-// mod-distribution 49、mod-memory 383、mod-credentials 143。
+// ME4（删最后一个旧包 dsh-horon）：去掉 dsh-horon 360 条，1539 - 360 = 1179（9 项）。
+// 其后主线 CR2 返修 + R1 加了测试：dsh-harness 31→35（harness-manifest 的 assets 测试）、
+// mod-archify 238→240（archify-skill）、mod-memory 383→385（paths）、mod-credentials 143→146，
+// 合计 1179 + 11 = 1190（主会话重录）。
+// 本轮（ME4 第二轮）补 skills provider 测试：mod-memory 385 → 393（+8，skills-provider.test.mjs），
+// 合计 1190 + 8 = 1198（verify-baseline.json 仍留主会话重录）。
 // verify-baseline.json 留给主会话重录（本工作包不跑 record.mjs）。
 const EXPECTED = {
   kernel: 104,
@@ -74,10 +77,10 @@ const EXPECTED = {
   'mod-context-domains': 134,
   'mod-archify': 240,
   'mod-distribution': 49,
-  'mod-memory': 385,
+  'mod-memory': 393,
   'mod-credentials': 146,
 }
-const EXPECTED_TOTALS = { tests: 1190, passed: 1190, failed: 0, skipped: 0 }
+const EXPECTED_TOTALS = { tests: 1198, passed: 1198, failed: 0, skipped: 0 }
 
 const RESET_COMMAND = 'pnpm -s nx reset'
 const VERIFY_COMMAND = `pnpm -s nx run-many -t verify -p ${PACKAGES.join(',')} --outputStyle=static`

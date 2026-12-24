@@ -67,6 +67,6 @@ pnpm -s nx run contract-guard:verify
   视图/API 行为，以及 **node:vm 里真跑页面产物**（加载壳、首屏、样式注入与清理、5 分钟定时、可见性刷新）。
 - `test/pack.test.mjs`：构建产物（宿主行入口、页面块、exports、冻结标识）。
 - 不启动 DSH、不连网络、不写 `~/.dsh`；假 Release 只绑 `127.0.0.1` 的随机端口。
-- 驾驶舱整包页面测试（K13）装的是 `dsh-harness` + horon + credentials，本模块页面随 harness 装配并已在
-  10 页基线里（`page-catalog.mjs` 的 `plugin` 是 `dsh-harness`、`source` 是 `modules/distribution/module.json`）；
+- 驾驶舱整包页面测试（K13）只装 `dsh-harness`（旧插件包全删了），本模块页面随 harness 装配并已在
+  12 页基线里（`page-catalog.mjs` 的 `plugin` 是 `dsh-harness`、`source` 是 `modules/distribution/module.json`）；
   隔离 DSH 实测见 `docs/plan/worklog/ds1/RESULT.md`。

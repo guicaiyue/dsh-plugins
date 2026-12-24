@@ -130,9 +130,12 @@ Nx 目标：`pnpm -s nx run dsh-api:inventory:check`、`pnpm -s nx run dsh-api:i
 - `uses`：使用处数（`uses.total` = `entries.length`），同一个名字出现多次就记多条；
 - `names`：去重后名字数（按 kind 分别去重，`names.total` 是各 kind 之和；同名跨 kind 各算一次）。
 
-一次 `cockpit.page` 页面注册会产生 3 条使用（`slots.inject('cockpit.page')` +
-`slots.register({ name: 'cockpit.page', key })` 的 2 条 slot + 1 条 page），所以 10 个页面 key
-对应 30 条使用。要回答「我们依赖多少个 DSH 接口」看 `names`，不要拿 `uses` 当接口数。
+一次**显式的** `cockpit.page` 页面注册会产生 3 条使用（`slots.inject('cockpit.page')` +
+`slots.register({ name: 'cockpit.page', key })` 的 2 条 slot + 1 条 page）。ME2 起页面登记在装配包
+入口按 `module.json` 清单遍历（`packages/dsh-harness/src/client/entry/`，没有字面量 key 的注册），
+所以本仓库的 `page` 计数是 0；页面 key 的真源在各模块 `module.json` 的 `pages`（对外契约见
+`tools/contract-guard/identifiers.json` 的 `cockpit.page.*`）。要回答「我们依赖多少个 DSH 接口」看 `names`，
+不要拿 `uses` 当接口数。
 
 ### 服务 helper 与注入子 ctx 的识别
 

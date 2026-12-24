@@ -4,7 +4,7 @@
 本地无服务运行时（内置 Horon 源码 + uv 管理的 Python 3.12）、`horon` 工具、生命周期钩子、
 两个 skill、`/dsh-horon/_dsh/*` 接口与 `/dsh-horon/` 控制台页面，以及驾驶舱六页
 （Horon 记忆 / Horon 图谱 / Horon 配置 / Horon 维护 / 审核 / 解剖，`src/client/**`）。旧包与旧控制台的
-删除留 ME4。
+删除已在 ME4 完成：`packages/dsh-horon` 不存在了，这里就是唯一来源。
 
 ## 结构
 

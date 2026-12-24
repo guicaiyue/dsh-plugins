@@ -55,6 +55,12 @@ modules/<id>/README.md / AGENTS.md
 页面 key `harness-<id>`；页面组件 `<Pascal>Page.tsx`（`add-page` 用 `<Pascal(PageId)>Panel.tsx`，
 避免与模块首页组件重名——浏览器块名 `client.<组件文件名>.js` 全仓唯一）。
 
+`add-page` 会拦「页面 key 已被占用」「组件文件已存在」两种撞车。新页 key 恒为 `harness-<page-id>`，
+现役 12 个页面 key 都是冻结的旧 key（`dsh-horon` / `design-system` / …，没有以 `harness-` 开头的），
+所以页面 key 撞车在真实清单上构造不出来——自测用 `addPage(tree, { …, usage })` 注入一份
+带 `harness-<page-id>` 的 usage 把它钉住（`options.usage` 是测试口，Nx schema 不暴露；
+见 `test/generators.test.mjs` 的「名字撞车」用例）。
+
 ## 落盘之后做什么
 
 生成器返回的 `callback` 会**依次**跑两件事（都在落盘之后）：
@@ -82,13 +88,14 @@ pnpm agent:verify
 ## 生成器不代写的东西（故意的）
 
 - **测试数基线** `tools/baseline/verify-baseline.json`：归 K1 / 主会话，用
-  `node tools/baseline/record.mjs` 重录。SH5 删掉旧外壳三包后，`record.mjs` 的 `PACKAGES`
-  是 9 个包（五个旧包 804 + `kernel` 104 + `dsh-harness` 30 + `ui` 13 + `mod-shell` 84 =
-  1035），新模块 `mod-<id>` 不在这个棘轮里；`verify-baseline.json` 由主会话重录到 1035。
+  `node tools/baseline/record.mjs` 重录。ME4 删掉最后一个旧包 `dsh-horon` 后，`record.mjs` 的
+  `PACKAGES` 是 9 个包（`kernel` 104 + `dsh-harness` 35 + `ui` 13 + `mod-shell` 84 +
+  `mod-context-domains` 134 + `mod-archify` 240 + `mod-distribution` 49 + `mod-memory` 393 +
+  `mod-credentials` 146 = 1198），新模块 `mod-<id>` 不在这个棘轮里；`verify-baseline.json` 由主会话重录到 1198。
   详见 `skills/harness/SKILL.md` 的「棘轮只咬基线里登记的包」。
 - **整包页面基线** `packages/dsh-harness/tests/pages/baseline.json`：K13 的 Playwright 测试
-  SH5 起装的是**现役装配**（`start-dsh.mjs` 的 `PACKAGES` = `dsh-harness` + 五个旧插件；
-  旧 `dsh-cockpit` / `dsh-leftpanel` / `dsh-design-system` 已删除），10 页基线冻结，且
+  ME4 起装的是**现役装配**（`start-dsh.mjs` 的 `PACKAGES` = `dsh-harness`，旧插件包全删了），
+  12 页基线冻结，且
   `pages.spec.mjs` 要求 `page-catalog.mjs` 里有手写条目——生成器加出来的页面**不在**这份
   基线里。生成器只在收尾提示里点名，不猜数字。
 - **接口清单** 不由人写：生成器已经代跑 `--write`（见上）。手工改过模块源码后自己跑一次

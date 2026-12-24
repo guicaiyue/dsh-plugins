@@ -143,6 +143,11 @@
   console 外壳，不在 `dissection-view.js` 里，未搬。`session_id` 语义（默认 `devonly`、切会话重载）保持不变。
 - `console-api.ts` 保留了旧 `api.js` 的 `graph` / `concept` 两个方法（旧 web 视图也没调用），便于以后页面复用；
   两页实际只调用 reviews / approve / rollback / audit / sessions / search / neighborhood。
+  **勘误（ME4 第二轮，2026-12-24）**：上面「旧 web 视图也没调用」说错了 —— 旧 `web/graph-view.js:412`
+  调过 `api.graph`（`const graph = await api.graph(session ?? getSession())`）；只有 `concept` 是从未
+  调用过的。驾驶舱「图谱」页改用宿主 `/dsh-horon/_dsh/graph`（`src/host/graph.ts`），旧控制台
+  `/dsh-horon/api/*` 的这两个方法在新页面里没有调用方，已从 `console-api.ts` / `ConsoleApi` 删掉
+  （见 `docs/plan/worklog/me4/RESULT.md` 第二轮第 4 条）。
 - 提交：**`39112ef`** `feat(memory): 驾驶舱新增「审核」「解剖」两页（ME3，旧控制台 review/dissection 视图搬进 modules/memory）`；
   工作记录与本目录证据另有一次文档提交。
 - 结束时 `ss -ltnp | grep 13220` 无输出；没有留下 DSH / 浏览器进程；工作树 `git status --porcelain` 只剩本目录未跟踪文件。

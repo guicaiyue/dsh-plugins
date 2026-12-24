@@ -44,7 +44,7 @@
 
 - 只显示活跃模块的页面（行被 `disabled` 或 fiber 非 ACTIVE 就不在 `activeModules` 里）；
 - 根行不活跃（`rootActive:false`，`libs/kernel` 的语义）时一页都不显示；
-- 页面 key / 标签 / 顺序仍来自 `module.json`（对旧十个页面保持不变：K10 / K13 冻结）；
+- 页面 key / 标签 / 顺序仍来自 `module.json`（对现役十二个页面保持不变：K10 / K13 冻结）；
 - 组件仍由 `dsh-harness` 的浏览器入口登记进 `cockpit.page`（按需块），驾驶舱按当前页的
   `key` 让宿主 `renderSlot` 渲染；清单说页面在、组件还没到时显示一条可读占位。
 
