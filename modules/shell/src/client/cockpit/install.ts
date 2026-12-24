@@ -17,7 +17,7 @@ import type { ComponentType } from 'react'
 import { LOCALE_NAMESPACE, PANEL_ID, PANEL_ORDER, PAGE_SLOT, REGISTRY_PATH } from './constants.ts'
 import { COCKPIT_MESSAGES, flatDictionaries } from './messages.ts'
 import type { FlatDictionaries } from './messages.ts'
-import { pagesFromModules } from './pages.ts'
+import { declaredPageKeys, pagesFromModules } from './pages.ts'
 import type { ManifestModuleLike } from './pages.ts'
 import { COCKPIT_LOADING, createCockpitStore } from './store.ts'
 import { createCockpitSources, fetchRegistry, readActiveModules, readModules, readRootActive } from './registry.ts'
@@ -92,13 +92,15 @@ export function installCockpit(ctx: CockpitCtx): void {
     fetchRegistry({ path: REGISTRY_PATH, signal: abort.signal })
       .then((payload) => {
         if (abort.signal.aborted) return
-        // 双来源：这里只交注册表那一半（模块页面 + 根行状态）；`cockpit.page` 槽里的
-        // 旧插件页面由 sources 订阅槽变化合并进同一份 store（同 key 注册表优先）。
+        // 注册表是唯一真源：这里交「活跃模块页面 + 根行状态 + 已声明页面 key」；
+        // `cockpit.page` 槽里的扩展页由 sources 订阅槽变化合并进同一份 store，
+        // 注册表已声明的 key 一律以注册表为准（槽页不抢占、停用模块后不残留）。
         const rootActive = readRootActive(payload)
         const modules = readModules(payload) as readonly ManifestModuleLike[]
         sources.setRegistry({
           rootActive,
           pages: pagesFromModules(modules, readActiveModules(payload)),
+          declaredKeys: declaredPageKeys(modules),
         })
       })
       .catch((error: unknown) => {

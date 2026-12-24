@@ -8,6 +8,10 @@
  * `rootRow` / `rootActive`：V1 证明根行是浏览器侧的总开关，浏览器可以据此
  * 决定要不要展示该模块的页面。
  *
+ * 行状态判定（`disabled` getter / `options.disabled` / fiber 状态 0–5 与字符串）
+ * **只在 `loader-state.ts` 实现一份**，根行内核 `packages/dsh-harness/src/kernel.ts`
+ * 也 import 同一套函数——两条入口读同一行必须给出同样的活跃结论。
+ *
  * 本文件不引 node 内置模块，浏览器侧同样可用。loader 由调用方传入
  * （宿主写 `ctx.get('loader')`），这样内核不直接碰 DSH 服务名，单测也能注入
  * 假 loader。
@@ -19,36 +23,29 @@ import {
   type NodeRequestLike,
   type NodeResponseLike,
 } from './http-types.ts'
+import {
+  fiberStateLabel,
+  isRowActive,
+  isRowDisabled,
+  rowMatchesToken,
+  type LoaderLike,
+  type LoaderRow,
+} from './loader-state.ts'
 
-/** Cordis `FiberState` 的数值 → 名字（与 `@deepseek-ai/cordis` 的枚举一致：ACTIVE = 2）。 */
-export const FIBER_STATE_NAMES = [
-  'PENDING',
-  'LOADING',
-  'ACTIVE',
-  'FAILED',
-  'DISPOSED',
-  'UNLOADING',
-] as const
-
-/** Cordis Loader 一条行的结构子集（`Entry` 的实测形状）。 */
-export interface LoaderRow {
-  readonly id?: string | undefined
-  readonly name?: string | undefined
-  readonly options?:
-    | {
-        readonly id?: string | undefined
-        readonly name?: string | undefined
-        readonly disabled?: boolean | null | undefined
-      }
-    | undefined
-  readonly disabled?: boolean | null | undefined
-  readonly fiber?: { readonly state?: number | string | undefined } | null | undefined
-}
-
-/** `ctx.get('loader')` 的结构子集：只需要 `entries()`。 */
-export interface LoaderLike {
-  entries(): Iterable<LoaderRow>
-}
+// 行状态判定只有 `loader-state.ts` 一份实现；这里原样转出，保持 `@dsh-harness/kernel`
+// 既有的导出面（注册表 / 根行内核 / 浏览器侧都从同一个符号取）。
+export {
+  FIBER_STATE_NAMES,
+  NO_FIBER_STATE,
+  fiberStateLabel,
+  isFiberStateActive,
+  isRowActive,
+  isRowDisabled,
+  normalizeFiberState,
+  rowMatchesToken,
+  rowTokens,
+} from './loader-state.ts'
+export type { FiberStateLabel, LoaderLike, LoaderRow } from './loader-state.ts'
 
 /** 模块声明。`rows` 是它拥有的 Loader 行（id 或 name 都匹配），`rows[0]` 约定为根行。 */
 export interface ModuleDescriptor {
@@ -182,29 +179,6 @@ export function createModuleRegistry(modules: readonly ModuleDescriptor[]): Modu
   }
 }
 
-function rowTokens(row: LoaderRow): readonly string[] {
-  const tokens: string[] = []
-  for (const value of [row.id, row.options?.id, row.name, row.options?.name]) {
-    if (isNonEmptyString(value) && !tokens.includes(value)) tokens.push(value)
-  }
-  return tokens
-}
-
-/** 行是否被关：`entry.disabled` 是带 getter 的布尔；没有时退回 `options.disabled`。 */
-export function isRowDisabled(row: LoaderRow): boolean {
-  if (typeof row.disabled === 'boolean') return row.disabled
-  if (typeof row.options?.disabled === 'boolean') return row.options.disabled
-  return false
-}
-
-/** 行的 fiber 状态名；没有 fiber 是 `NO_FIBER`，数字按 Cordis 枚举翻译。 */
-export function fiberStateLabel(row: LoaderRow): string {
-  const state = row.fiber?.state
-  if (typeof state === 'number') return FIBER_STATE_NAMES[state] ?? `STATE_${String(state)}`
-  if (typeof state === 'string' && state.trim() !== '') return state.trim().toUpperCase()
-  return 'NO_FIBER'
-}
-
 function rowStatus(declared: string, row: LoaderRow | undefined): ModuleRowStatus {
   if (row === undefined) {
     return {
@@ -217,16 +191,15 @@ function rowStatus(declared: string, row: LoaderRow | undefined): ModuleRowStatu
       active: false,
     }
   }
-  const disabled = isRowDisabled(row)
-  const fiberState = fiberStateLabel(row)
   return {
     declared,
     rowId: row.id ?? row.options?.id,
     rowName: row.name ?? row.options?.name,
     present: true,
-    disabled,
-    fiberState,
-    active: !disabled && fiberState === 'ACTIVE',
+    disabled: isRowDisabled(row),
+    fiberState: fiberStateLabel(row),
+    // 活跃判定走 `loader-state.ts` 的唯一实现（与根行内核同一个函数）。
+    active: isRowActive(row),
   }
 }
 
@@ -257,7 +230,7 @@ export function getActiveModules(
     const rows = descriptor.rows.map((declared) =>
       rowStatus(
         declared,
-        entries.find((entry) => rowTokens(entry).includes(declared)),
+        entries.find((entry) => rowMatchesToken(entry, declared)),
       ),
     )
     const activeRows = rows.filter((row) => row.active).map((row) => row.declared)

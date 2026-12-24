@@ -17,6 +17,7 @@ import { apply, inject, name } from '../lib/index.js'
 import * as shellHost from '../lib/modules/shell/shell.js'
 import * as memoryHost from '../lib/modules/memory/memory.js'
 import { HOST_ROWS, MODULES, ROOT_ROW } from '../src/generated/modules.ts'
+import { isRowActive, isRowDisabled, normalizeFiberState } from '@dsh-harness/kernel'
 
 // 根行 apply 会租一份 tracer 把 span 写进 `$DSH_HOME/harness-spans/spans.jsonl`；
 // 这里把 DSH_HOME 钉到临时目录，**绝不让测试往用户真实的 ~/.dsh 里写**。
@@ -245,4 +246,46 @@ test('模块宿主行各自注册匿名信息路由（证明补丁行真的装�
     assert.equal(body.rowId, expected.rowId)
     assert.equal(body.rowName, expected.rowName)
   }
+})
+
+/**
+ * 根行内核的行状态判定与 `libs/kernel` 的**唯一实现**（`loader-state.ts`）一致：
+ * `Entry.disabled` getter / `options.disabled` / 数字 0–5 / 字符串 'ACTIVE'·'active' /
+ * 没有 fiber / 行缺失，同一行从两条入口读出的 `disabled`·`fiberState`·`active` 不许有分歧。
+ */
+test('行状态判定与 libs/kernel 唯一实现一致（getter/options.disabled、0–5、字符串、无 fiber、行缺失）', () => {
+  const base = { id: SHELL_ROW.rowId, name: SHELL_ROW.rowName }
+  const variant = (over) => ({ options: base, disabled: false, fiber: { state: 2 }, ...over })
+  const cases = [
+    ['fiber.state=2', variant({})],
+    ['disabled getter=true', { options: base, get disabled() { return true } , fiber: { state: 2 } }],
+    ['getter=false 压过 options.disabled', { options: { ...base, disabled: true }, get disabled() { return false }, fiber: { state: 2 } }],
+    ['options.disabled=true', variant({ options: { ...base, disabled: true }, disabled: undefined })],
+    ["字符串 'ACTIVE'", variant({ fiber: { state: 'ACTIVE' } })],
+    ["字符串 'active'", variant({ fiber: { state: 'active' } })],
+    ['fiber.state=0', variant({ fiber: { state: 0 } })],
+    ['fiber.state=1', variant({ fiber: { state: 1 } })],
+    ['fiber.state=5', variant({ fiber: { state: 5 } })],
+    ['没有 fiber', variant({ fiber: undefined })],
+    ['fiber=null', variant({ fiber: null })],
+  ]
+  for (const [label, row] of cases) {
+    const entries = [
+      ROOT,
+      ...HOST_ROWS.filter((r) => r.rowId !== SHELL_ROW.rowId).map((r) => rowEntry(r)),
+      row,
+    ]
+    const { registry } = readRegistry(entries)
+    const shellRow = registry.rows.find((r) => r.id === SHELL_ROW.rowId)
+    assert.equal(shellRow.disabled, isRowDisabled(row), `${label}：disabled 一致`)
+    assert.equal(shellRow.fiberState, normalizeFiberState(row.fiber?.state), `${label}：fiberState 一致`)
+    assert.equal(shellRow.active, isRowActive(row), `${label}：active 一致`)
+    assert.equal(registry.activeModules.includes('shell'), isRowActive(row), `${label}：模块活跃一致`)
+  }
+  // 行缺失：根行内核给 present=false / active=false，与 isRowActive(undefined) 一致
+  const { registry } = readRegistry([ROOT])
+  const missing = registry.rows.find((r) => r.id === SHELL_ROW.rowId)
+  assert.equal(missing.present, false)
+  assert.equal(missing.active, isRowActive(undefined))
+  assert.equal(registry.activeModules.includes('shell'), false)
 })

@@ -21,9 +21,13 @@ import {
 import {
   createTracingSelfCheck,
   failItem,
+  isRowActive,
+  isRowDisabled,
+  normalizeFiberState,
   okItem,
   selfCheckOf,
   skipItem,
+  type LoaderRow,
   type SelfCheckContributor,
   type SelfCheckRegistry,
   type SelfCheckResult,
@@ -31,12 +35,11 @@ import {
 } from '@dsh-harness/kernel'
 import { createHarnessSelfChecks } from './self-checks'
 
-/** 读 Loader 行状态所需的最小形状（与 M0 V1 实测字段一致）。 */
-export interface LoaderEntryLike {
-  readonly options?: { readonly id?: unknown; readonly name?: unknown }
-  readonly disabled?: unknown
-  readonly fiber?: { readonly state?: unknown }
-}
+/**
+ * 读 Loader 行状态所需的最小形状：直接用共享内核 `@dsh-harness/kernel` 的 `LoaderRow`
+ * （`loader-state.ts` 是唯一判定实现，见那里的 DSH 契约说明）。
+ */
+export type LoaderEntryLike = LoaderRow
 
 export interface LoaderLike {
   entries: () => Iterable<LoaderEntryLike>
@@ -105,14 +108,6 @@ export interface CreateKernelOptions {
   readonly tracer?: TracerService | undefined
 }
 
-/** Cordis FiberState 的数值 → 名字（@deepseek-ai/cordis：ACTIVE = 2）。 */
-const FIBER_STATE_NAMES = ['PENDING', 'LOADING', 'ACTIVE', 'FAILED', 'DISPOSED', 'UNLOADING'] as const
-
-function fiberStateLabel(state: unknown): string {
-  if (typeof state !== 'number' || !Number.isInteger(state)) return 'NO_FIBER'
-  return FIBER_STATE_NAMES[state] ?? `STATE_${String(state)}`
-}
-
 function readLoaderEntries(loader: unknown): LoaderEntryLike[] | null {
   if (loader === null || loader === undefined) return null
   if (typeof (loader as LoaderLike).entries !== 'function') return null
@@ -143,8 +138,10 @@ export function createKernel(ctx: KernelCtxLike, options: CreateKernelOptions = 
     const rows: HarnessRowState[] = ROWS.map((row) => {
       const entry = byName.get(row.name)
       const present = entry !== undefined
-      const disabled = entry?.disabled === true
-      const fiberState = fiberStateLabel(entry?.fiber?.state)
+      // 判定与 `libs/kernel` 的 `getActiveModules` 共用同一套函数（`loader-state.ts`）：
+      // `disabled` getter / 布尔、`options.disabled`、fiber 状态数字 0–5 与字符串 `'ACTIVE'`。
+      const disabled = isRowDisabled(entry)
+      const fiberState = normalizeFiberState(entry?.fiber?.state)
       return {
         id: row.id,
         name: row.name,
@@ -152,7 +149,7 @@ export function createKernel(ctx: KernelCtxLike, options: CreateKernelOptions = 
         present,
         disabled,
         fiberState,
-        active: present && !disabled && fiberState === 'ACTIVE',
+        active: present && isRowActive(entry),
       }
     })
 
