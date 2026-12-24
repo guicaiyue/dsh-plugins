@@ -25,7 +25,7 @@ export const EN_MESSAGES: Record<HoronMessageKey, string> = {
       models: 'Model environment variables',
       modelsHint: "These are Horon's own environment variable names; empty uses Horon's defaults. API keys are not config: they come from DSH's native credentials seam.",
       embeddingMode: 'Embedding (vector) egress',
-      embeddingModeHint: 'Off by default: when a when_to_read is written, the plugin pins the child process embedding base URL to the unreachable loopback address 127.0.0.1:1 and clears the key, so the request never leaves this machine (local reads and writes keep working). Only selecting Remote hands the configured URL and key to upstream and really calls OpenRouter.',
+      embeddingModeHint: 'Off by default: when a when_to_read is written, the plugin pins the child process embedding base URL to a non-network scheme (off://embedding.invalid), clears the key and keeps loopback out of host proxies, so no connection is opened and nothing leaves this machine (local reads and writes keep working). Only selecting Remote hands the configured URL and key to upstream and really calls OpenRouter.',
       embeddingOff: 'Off (default: no egress)',
       embeddingRemote: 'Remote (opt-in)',
       embeddingStateOff: 'Now: off (no embedding requests)',

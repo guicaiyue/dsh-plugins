@@ -40,8 +40,14 @@ after(async () => {
   await cleanupTempDirs()
 })
 
-/** off 模式钉住的地址（与 `src/host/embedding.ts` 的 `OFF_BASE_URL` 同值，故意重复钉住）。 */
-const OFF_BASE_URL = 'http://127.0.0.1:1'
+/**
+ * off 模式钉住的地址（与 `src/host/embedding.ts` 的 `OFF_BASE_URL` 同值，故意重复钉住）。
+ * F1a 起不是回环 HTTP 地址，而是**非网络 scheme**：`urllib.request.urlopen` 在 `unknown url type`
+ * 处立刻抛错、不建 socket、不读代理环境变量，所以 off 不是「连了本机端口被拒」而是「根本没建连接」。
+ */
+const OFF_BASE_URL = 'off://embedding.invalid'
+/** remote 失败用例专用的不可达回环（真 HTTP + 被拒端口），与 off 的钉子分开。 */
+const UNREACHABLE_URL = 'http://127.0.0.1:1'
 
 /* ───────────────────────── 受控局部端点（OpenAI 兼容 /embeddings）───────────────────────── */
 
@@ -341,6 +347,80 @@ function counts(dbFile) {
   return JSON.parse(result.stdout)
 }
 
+/* ───────────── 代理监听与代理变量夹具（F1a：off 不得经代理外发）──────────────── */
+
+/** 普通 HTTP 代理（同时记录 CONNECT）：记下每条请求的绝对 URL 与正文，回 502 让调用立刻失败。 */
+async function startProxy() {
+  const requests = []
+  const server = http.createServer((req, res) => {
+    const chunks = []
+    req.on('data', (chunk) => chunks.push(chunk))
+    req.on('end', () => {
+      requests.push({ method: req.method, url: req.url, body: Buffer.concat(chunks).toString('utf8') })
+      res.writeHead(502, { 'content-type': 'text/plain' })
+      res.end('captured-by-test-proxy')
+    })
+  })
+  server.on('connect', (req, socket) => {
+    requests.push({ method: 'CONNECT', url: req.url, body: '' })
+    socket.destroy()
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  return {
+    url: `http://127.0.0.1:${server.address().port}`,
+    requests,
+    count: () => requests.length,
+    reset: () => {
+      requests.length = 0
+    },
+    close: () =>
+      new Promise((resolve) => {
+        server.closeAllConnections?.()
+        server.close(resolve)
+      }),
+  }
+}
+
+/** 宿主可能设置的代理变量（大小写两种写法都算）。 */
+const PROXY_ENV_KEYS = [
+  'http_proxy',
+  'HTTP_PROXY',
+  'https_proxy',
+  'HTTPS_PROXY',
+  'all_proxy',
+  'ALL_PROXY',
+  'no_proxy',
+  'NO_PROXY',
+]
+
+/**
+ * 在「只有这些代理变量」的宿主 env 下跑 fn：先清空继承来的全部代理变量（本机 shell 就带着
+ * `http_proxy` 和含 127.0.0.1 的 `no_proxy`，不清掉就测不到「无 no_proxy」这一组），跑完原样还回去。
+ */
+async function withProxyEnv(overrides, fn) {
+  const saved = new Map(PROXY_ENV_KEYS.map((key) => [key, process.env[key]]))
+  for (const key of PROXY_ENV_KEYS) delete process.env[key]
+  for (const [key, value] of Object.entries(overrides)) {
+    if (value !== undefined) process.env[key] = value
+  }
+  try {
+    return await fn()
+  } finally {
+    for (const [key, value] of saved) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+  }
+}
+
+/** 用插件的真实 `embeddingSettings` + `applyEmbeddingPolicy` 造出子进程 env 的来源 `models`。 */
+async function policyModels(config) {
+  const { applyEmbeddingPolicy, embeddingSettings } = await import('../src/host/embedding.ts')
+  const models = {}
+  applyEmbeddingPolicy(models, embeddingSettings(config))
+  return models
+}
+
 /** 一个 isolated 插件实例：独立 dataDir + env 日志 + 假上游。 */
 async function setupPlugin(t, { config = {}, dotenv = '', hostKey } = {}) {
   const source = await makeFakeUpstream()
@@ -405,7 +485,7 @@ test('off（默认）：写 when_to_read 零外发、零等待，本地读写照
 
   const row = readEnvLog(envLog)
   const last = row[row.length - 1]
-  assert.equal(last.base, OFF_BASE_URL, '子进程的嵌入地址被钉到本机不可达回环')
+  assert.equal(last.base, OFF_BASE_URL, '子进程的嵌入地址被钉到非网络 scheme（off://embedding.invalid）')
   assert.equal(last.embedding_key, '', 'HORON_EMBEDDING_API_KEY 被清成空串（挡住 .env 复活）')
   assert.equal(last.openrouter_key, '', 'OPENROUTER_API_KEY 也被清成空串')
   assert.equal(endpoint.count(), 0, '受控端点（就是配置里的地址）一条请求都没收到：零外发')
@@ -489,7 +569,7 @@ test('remote（显式）：受控本地端点返回向量 → 真的写进 conce
 
 test('remote 模式钩子失败：写操作仍成功，但输出报「向量未写入 + 原因」，状态 degraded', async (t) => {
   const { call, plugin } = await setupPlugin(t, {
-    config: { embeddingMode: 'remote', embeddingApiKey: 'test-key', HORON_EMBEDDING_BASE_URL: OFF_BASE_URL },
+    config: { embeddingMode: 'remote', embeddingApiKey: 'test-key', HORON_EMBEDDING_BASE_URL: UNREACHABLE_URL },
   })
   const created = await call([
     'create_concept',
@@ -511,7 +591,7 @@ test('remote 模式钩子失败：写操作仍成功，但输出报「向量未�
 
 test('remote 但没 key：configured=false，钩子失败照样现形', async (t) => {
   const { call, plugin } = await setupPlugin(t, {
-    config: { embeddingMode: 'remote', HORON_EMBEDDING_BASE_URL: OFF_BASE_URL },
+    config: { embeddingMode: 'remote', HORON_EMBEDDING_BASE_URL: UNREACHABLE_URL },
   })
   const created = await call(['create_concept', '无 key 节点', '--when-to-read', '当要验证 remote 没 key 时'])
   assert.match(String(created), /Success\./)
@@ -558,6 +638,223 @@ test('自检：off 时 embedding-mode 是 ok「已关闭」；remote 没 key 才
   assert.equal(remoteKey.ok, true)
   assert.match(remoteKey.detail, /已开启/)
 })
+/* ───────────── 代理外发回归（F1a）：off 不建 socket、不经代理 ───────────── */
+
+test('反向对照（F1a）：不钉住时请求真的经代理把完整 when_to_read 带出去（证明监听能抓到外发）', async (t) => {
+  const proxy = await startProxy()
+  t.after(() => proxy.close())
+  const source = await makeFakeUpstream()
+  const dataDir = await tempDir('dsh-horon-proxy-reverse-')
+  const { localSettings, runLocalCli } = await import('../src/host/local.ts')
+  const s = localSettings({ root: source, python, dataDir })
+  const secret = '反向对照：完整 when_to_read 会进代理'
+  // 不施加 off 策略：models 直接给一个外部（非回环）地址，宿主是「有代理、没有 no_proxy」。
+  // 用 TEST-NET 哨兵地址（192.0.2.1）而不是回环：修好之后回环地址也会被补 no_proxy，见下一条断言。
+  const result = await withProxyEnv({ http_proxy: proxy.url, HTTP_PROXY: proxy.url }, () =>
+    runLocalCli(
+      s,
+      { HORON_EMBEDDING_BASE_URL: 'http://192.0.2.1:9/v1' },
+      ['create_concept', '反向代理节点', '--when-to-read', secret, '--content', '正文只用于测试。'],
+    ),
+  )
+  assert.equal(result.code, 0, result.err)
+  assert.equal(proxy.count(), 1, '代理收到 1 条（请求行是绝对 URL）')
+  assert.equal(proxy.requests[0]?.url, 'http://192.0.2.1:9/v1/embeddings', '代理看到的是绝对 URL')
+  assert.equal(JSON.parse(proxy.requests[0]?.body ?? '{}').input?.[0], secret, '请求正文里是完整 when_to_read 文本（这就是被修掉的缺陷）')
+})
+
+test('off（默认）：宿主代理变量矩阵一律 0 条，且没有任何指向 127.0.0.1:1 的连接尝试', async (t) => {
+  const proxy = await startProxy()
+  t.after(() => proxy.close())
+  const source = await makeFakeUpstream()
+  const dataDir = await tempDir('dsh-horon-proxy-off-')
+  const envLog = path.join(dataDir, 'env-log.jsonl')
+  const all = {
+    http_proxy: proxy.url,
+    HTTP_PROXY: proxy.url,
+    https_proxy: proxy.url,
+    HTTPS_PROXY: proxy.url,
+    all_proxy: proxy.url,
+    ALL_PROXY: proxy.url,
+  }
+  const cases = [
+    { label: 'http_proxy，无 no_proxy', env: { http_proxy: proxy.url } },
+    { label: 'HTTP_PROXY，无 no_proxy', env: { HTTP_PROXY: proxy.url } },
+    { label: 'https_proxy + HTTPS_PROXY，无 no_proxy', env: { https_proxy: proxy.url, HTTPS_PROXY: proxy.url } },
+    { label: 'all_proxy，无 no_proxy', env: { all_proxy: proxy.url } },
+    { label: 'ALL_PROXY，无 no_proxy', env: { ALL_PROXY: proxy.url } },
+    { label: '六个代理变量，无 no_proxy', env: all },
+    { label: '六个代理变量 + no_proxy 不含 127.0.0.1', env: { ...all, no_proxy: 'corp.example' } },
+    { label: '六个代理变量 + NO_PROXY 不含 127.0.0.1', env: { ...all, NO_PROXY: 'corp.example' } },
+    { label: '六个代理变量 + 大小写混写 No_Proxy', env: { ...all, No_Proxy: 'corp.example' } },
+    { label: '六个代理变量 + no_proxy 含 /', env: { ...all, no_proxy: '127.0.0.1/8' } },
+    { label: '六个代理变量 + NO_PROXY 含 /', env: { ...all, NO_PROXY: 'corp.example,127.0.0.1/8' } },
+    { label: '六个代理变量 + no_proxy=*', env: { ...all, no_proxy: '*' } },
+    { label: '六个代理变量 + no_proxy 已排除回环', env: { ...all, no_proxy: 'corp.example,127.0.0.1,localhost,::1' } },
+  ]
+  const { localSettings, runLocalCli } = await import('../src/host/local.ts')
+  const s = localSettings({ root: source, python, dataDir })
+  const models = await policyModels({ HORON_EMBEDDING_MODEL: 'qwen/qwen3-embedding-8b' })
+  let index = 0
+  for (const item of cases) {
+    index += 1
+    proxy.reset()
+    const name = `off 代理节点 ${index}`
+    const secret = `off 不得外发的 when_to_read 文本 #${index}`
+    const result = await withProxyEnv(item.env, () =>
+      runLocalCli(s, models, ['create_concept', name, '--when-to-read', secret, '--content', '正文只用于测试。'], {
+        env: { HORON_TEST_ENV_LOG: envLog },
+      }),
+    )
+    assert.equal(result.code, 0, `[${item.label}] 写操作仍成功：${result.err}`)
+    assert.equal(
+      proxy.count(),
+      0,
+      `[${item.label}] 代理必须 0 条（实际 ${JSON.stringify(proxy.requests).slice(0, 400)}）`,
+    )
+    assert.match(result.err, /unknown url type: off/, `[${item.label}] 失败发生在 urlopen 解析 scheme 处，没建 socket`)
+    assert.doesNotMatch(
+      result.err,
+      /Errno 111|Connection refused|127\.0\.0\.1:1/,
+      `[${item.label}] 不能出现指向 127.0.0.1:1 的连接尝试（不靠端口拒绝）`,
+    )
+    const row = readEnvLog(envLog).filter((entry) => entry.argv?.[1] === name)
+    assert.equal(row.length, 1, `[${item.label}] 子进程确实跑了一次`)
+    assert.equal(row[0].base, OFF_BASE_URL, `[${item.label}] 嵌入地址被钉成非网络 scheme`)
+    assert.equal(row[0].embedding_key, '', `[${item.label}] HORON_EMBEDDING_API_KEY 清空`)
+    assert.equal(row[0].openrouter_key, '', `[${item.label}] OPENROUTER_API_KEY 清空`)
+  }
+  assert.equal(counts(path.join(dataDir, 'horon.db')).concepts, cases.length, '每一组都本地落库（写不被挡住）')
+})
+
+test('no_proxy/NO_PROXY 只合并回环：保留用户外部代理设置、不改 process.env、remote 外部端点不加', async () => {
+  const { applyEmbeddingPolicy, embeddingEnvOf, embeddingSettings } = await import('../src/host/embedding.ts')
+  const { localEnv, localSettings } = await import('../src/host/local.ts')
+  const { modelEnv } = await import('../src/host/model-env.ts')
+  const source = await makeFakeUpstream()
+  const dataDir = await tempDir('dsh-horon-noproxy-')
+  const s = localSettings({ root: source, python, dataDir })
+  const modelsFor = (config) => {
+    const models = {}
+    applyEmbeddingPolicy(models, embeddingSettings(config))
+    return models
+  }
+  const off = modelsFor({})
+  const remoteLoop = modelsFor({
+    embeddingMode: 'remote',
+    embeddingApiKey: 'k',
+    HORON_EMBEDDING_BASE_URL: 'http://127.0.0.1:11434/v1',
+  })
+  const remoteExternal = modelsFor({
+    embeddingMode: 'remote',
+    embeddingApiKey: 'k',
+    HORON_EMBEDDING_BASE_URL: 'https://openrouter.ai/api/v1',
+  })
+  const tokens = (value) => String(value ?? '').split(',').map((part) => part.trim()).filter(Boolean)
+  const has = (value, name) => tokens(value).includes(name)
+  const loopbackNames = ['127.0.0.1', 'localhost', '::1', '[::1]']
+  const envOf = async (overrides, models) =>
+    await withProxyEnv(overrides, () => ({
+      env: localEnv(s, models),
+      lower: process.env.no_proxy,
+      upper: process.env.NO_PROXY,
+    }))
+
+  assert.equal(localEnv(s, off).HORON_EMBEDDING_BASE_URL, OFF_BASE_URL, 'off 的钉子进子进程 env')
+
+  // 1) 用户已有 no_proxy + NO_PROXY（外部代理用法）：两个都只追加回环，并保持两键一致。
+  const both = await envOf({ http_proxy: 'http://proxy.example:3128', no_proxy: 'corp.example', NO_PROXY: 'Corp.Example' }, off)
+  for (const name of loopbackNames) {
+    assert.ok(has(both.env.no_proxy, name), `off：no_proxy 合并进回环 ${name}`)
+    assert.ok(has(both.env.NO_PROXY, name), `off：NO_PROXY 合并进回环 ${name}`)
+  }
+  assert.ok(has(both.env.no_proxy, 'corp.example'), '保留用户 no_proxy 里的外部域名')
+  assert.ok(
+    tokens(both.env.NO_PROXY).some((token) => token.toLowerCase() === 'corp.example'),
+    '保留用户 NO_PROXY 里的外部域名（大小写不敏感，urllib 也按小写匹配）',
+  )
+  assert.equal(both.env.NO_PROXY, both.env.no_proxy, '两个写法给同一份合并结果（Python 只按小写键读 no_proxy）')
+  assert.equal(both.env.http_proxy, undefined, '不把用户的代理地址复制/改写进子进程 env（仍由 process.env 继承）')
+  assert.equal(both.lower, 'corp.example', '不改用户 process.env.no_proxy')
+  assert.equal(both.upper, 'Corp.Example', '不改用户 process.env.NO_PROXY')
+
+  // 2) 用户什么代理变量都没设：只补回环。
+  const bare = await envOf({}, off)
+  assert.deepEqual(tokens(bare.env.no_proxy).sort(), [...loopbackNames].sort(), '没有用户值时只有回环')
+  assert.equal(bare.lower, undefined, 'process.env 没被写入 no_proxy')
+  assert.equal(bare.upper, undefined, 'process.env 没被写入 NO_PROXY')
+
+  // 3) 用户 no_proxy 写了 urllib 不认的 `/` 或 `*`：原样保留，并把回环单独补上（`127.0.0.1/8` 不会匹配 127.0.0.1）。
+  const slash = await envOf({ no_proxy: '127.0.0.1/8' }, off)
+  assert.ok(has(slash.env.no_proxy, '127.0.0.1/8'), '用户的条目原样保留')
+  for (const name of loopbackNames) assert.ok(has(slash.env.no_proxy, name), `补上回环 ${name}`)
+  const star = await envOf({ no_proxy: '*' }, off)
+  assert.ok(has(star.env.no_proxy, '*'), '用户写的 * 保留')
+  for (const name of loopbackNames) assert.ok(has(star.env.no_proxy, name), `* 之外仍补回环 ${name}`)
+
+  // 4) remote + 本地回环端点：同样排除回环（避免本地端点被宿主代理劫持）。
+  const loop = await envOf({ http_proxy: 'http://proxy.example:3128', no_proxy: 'corp.example' }, remoteLoop)
+  for (const name of loopbackNames) assert.ok(has(loop.env.no_proxy, name), `remote 回环：no_proxy 含 ${name}`)
+  assert.ok(has(loop.env.no_proxy, 'corp.example'), 'remote 回环：保留用户外部条目')
+  assert.ok(has(embeddingEnvOf(remoteLoop).no_proxy, '127.0.0.1'), 'embeddingEnvOf 对 remote 回环也给 no_proxy')
+  assert.ok(has(modelEnv(remoteLoop).no_proxy, '127.0.0.1'), 'modelEnv 透传 no_proxy')
+
+  // 6) credential 刷新后再钉一次（applyEmbeddingGuard）：no_proxy 只进子进程 env，不写进 models 记录。
+  const guard = await withProxyEnv({ http_proxy: 'http://proxy.example:3128' }, async () => {
+    const { applyEmbeddingGuard, embeddingSettings } = await import('../src/host/embedding.ts')
+    const models = {}
+    const env = {}
+    applyEmbeddingGuard(models, env, embeddingSettings({}))
+    return { models, env }
+  })
+  assert.ok(has(guard.env.no_proxy, '127.0.0.1'), 'applyEmbeddingGuard 把 no_proxy 写进子进程 env')
+  assert.equal(guard.models.no_proxy, undefined, 'no_proxy 不写进 models 记录')
+  assert.equal(guard.models.HORON_EMBEDDING_BASE_URL, OFF_BASE_URL, '钉子照旧写进 models')
+
+  // 5) remote 指向外部端点（openrouter）：不塞 no_proxy，用户代理怎么用还怎么用。
+  const external = await envOf({ http_proxy: 'http://proxy.example:3128' }, remoteExternal)
+  assert.equal(external.env.no_proxy, undefined, 'remote 外部端点：不注入 no_proxy')
+  assert.equal(external.env.NO_PROXY, undefined, 'remote 外部端点：不注入 NO_PROXY')
+  assert.deepEqual(embeddingEnvOf(remoteExternal), {}, 'embeddingEnvOf 对 remote 外部端点返回空')
+})
+
+test('remote + 本地回环端点：请求直连受控端点，不被宿主代理劫持', async (t) => {
+  const endpoint = await startEmbeddings()
+  t.after(() => endpoint.close())
+  const proxy = await startProxy()
+  t.after(() => proxy.close())
+  const source = await makeFakeUpstream()
+  const dataDir = await tempDir('dsh-horon-remote-proxy-')
+  const { localSettings, runLocalCli } = await import('../src/host/local.ts')
+  const s = localSettings({ root: source, python, dataDir })
+  const models = await policyModels({
+    embeddingMode: 'remote',
+    embeddingApiKey: 'test-key',
+    HORON_EMBEDDING_BASE_URL: endpoint.url,
+    HORON_EMBEDDING_MODEL: 'qwen/qwen3-embedding-8b',
+  })
+  const result = await withProxyEnv(
+    {
+      http_proxy: proxy.url,
+      HTTP_PROXY: proxy.url,
+      https_proxy: proxy.url,
+      HTTPS_PROXY: proxy.url,
+      all_proxy: proxy.url,
+      ALL_PROXY: proxy.url,
+    },
+    () =>
+      runLocalCli(
+        s,
+        models,
+        ['create_concept', 'remote 回环节点', '--when-to-read', '当要验证 remote 本地端点不被代理劫持时', '--content', '正文只用于测试。'],
+      ),
+  )
+  assert.equal(result.code, 0, result.err)
+  assert.equal(endpoint.count(), 1, '受控端点直连收到 1 条请求')
+  assert.equal(endpoint.requests[0]?.authorization, 'Bearer test-key', '显式 key 照常带上')
+  assert.equal(proxy.count(), 0, `代理 0 条（实际 ${JSON.stringify(proxy.requests).slice(0, 400)}）`)
+})
+
 /** 异步 spawn：受控端点在同一个进程里跑，`spawnSync` 会堵住事件循环、端点回不了包。 */
 function runProcess(command, args, options = {}) {
   return new Promise((resolve) => {

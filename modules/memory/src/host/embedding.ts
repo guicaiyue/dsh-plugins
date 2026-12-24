@@ -16,22 +16,75 @@
  *
  * 策略（只动集成层，不改上游源码）：
  *   - `off`（默认/未配置）：spawn 前把子进程环境钉死——`HORON_EMBEDDING_BASE_URL` 指向
- *     本机不可达回环 `http://127.0.0.1:1`（连接立刻 ECONNREFUSED，**不出本机、不等待**），
- *     `HORON_EMBEDDING_API_KEY` / `OPENROUTER_API_KEY` 清成空串（空串也算「已有变量」，
- *     挡住 `.env` 里的旧 key 复活）。本地读写、检索、审核/回退全都不受影响。
+ *     **非网络 scheme** `off://embedding.invalid`（`urllib.request.urlopen` 在 `unknown url type`
+ *     处立刻抛错：**不建 socket、不读代理、不等待**），`HORON_EMBEDDING_API_KEY` /
+ *     `OPENROUTER_API_KEY` 清成空串（空串也算「已有变量」，挡住 `.env` 里的旧 key 复活）。
+ *     本地读写、检索、审核/回退全都不受影响。
+ *   - 为什么不再用「本机不可达回环 `http://127.0.0.1:1`」（F1a 修掉的缺陷）：urllib 会读
+ *     `http_proxy`/`HTTP_PROXY`/`all_proxy`/`ALL_PROXY` 等宿主代理变量；宿主设了代理而
+ *     `no_proxy` 没排除 127.0.0.1 时，请求以绝对 URL 发给代理，**完整 `when_to_read` 文本就出
+ *     本机了**（用户实测：无代理 0 条 / 有代理且无 no_proxy 1 条带全文 / no_proxy 排除回环 0 条）。
+ *     off 现在根本不建连接，代理与 `no_proxy` 怎么配都发不出去；同时再补一层 `no_proxy`/
+ *     `NO_PROXY` 合并回环做双保险（只追加回环，不改用户外部代理用法、不改用户 env）。
  *   - `remote`（必须显式配置才开）：把配置的 base URL / key / model 原样透传，行为与上游一致。
+ *     若 base URL 的主机是回环（本地 llama.cpp / 自建网关），同样合并 `no_proxy`/`NO_PROXY`
+ *     排除回环，免得本地端点被宿主代理劫持；外部端点不注入，用户代理怎么用还怎么用。
  *   - 上游 stderr 里的 `Post-commit hook failed` 行由 `takeEmbeddingFailures` 收走：
  *     remote 模式记 `lastError` + `degraded`，并在工具输出补一句「向量未写入 + 原因」；
- *     off 模式是预期内的（请求已在本地被拒），只计数，不污染工具输出、不标 degraded。
+ *     off 模式是预期内的（`unknown url type: off`，请求没离开进程），只计数，不污染工具输出、
+ *     不标 degraded。
  *
  * 未实现/未验（如实写）：上游只有「按服务配置 base URL」，没有单独给嵌入用的「禁用嵌入」
- * 开关；插件不动上游源码，所以 off 模式仍会有一次指向 127.0.0.1:1 的本地连接尝试（见测试
- * `embedding.test.mjs`：外部计数端点收到 0 条）。
+ * 开关；插件不动上游源码，所以 off 靠的是一个上游解析不了的 scheme（而不是上游的开关）。
+ * 回归见 `embedding.test.mjs` 的「代理外发回归（F1a）」：off 在 13 组代理变量下代理收到 0 条、
+ * 且失败原因是 `unknown url type: off`（没有任何指向 127.0.0.1:1 的连接尝试）。
  */
 import type { EmbeddingMode, EmbeddingSettings, EmbeddingStatus, MemoryConfig } from './types.ts'
 
-/** off 模式钉住的嵌入地址：本机回环 + 不可达端口（连接立刻 ECONNREFUSED，出不了本机）。 */
-export const OFF_BASE_URL = 'http://127.0.0.1:1'
+/**
+ * off 模式钉住的嵌入地址：非网络 scheme。上游 `_post_json` 的 `urllib.request.urlopen` 在
+ * `unknown url type` 处立刻抛错（实测 ~3ms），不建 socket、不读代理环境变量，所以「不发送」
+ * 不依赖端口拒绝，也不受宿主 `http_proxy`/`no_proxy` 影响。
+ */
+export const OFF_BASE_URL = 'off://embedding.invalid'
+
+/** 回环排除项（no_proxy 合并用）：IPv4 回环、`localhost`、IPv6 回环两种写法。 */
+export const LOOPBACK_NO_PROXY = ['127.0.0.1', 'localhost', '::1', '[::1]'] as const
+
+/** base URL 的主机是不是回环（remote 模式下本地端点被宿主代理劫持的防线）。 */
+export function isLoopbackBaseUrl(baseUrl: unknown): boolean {
+  const raw = typeof baseUrl === 'string' ? baseUrl.trim() : ''
+  if (raw === '') return false
+  let host = ''
+  try {
+    host = new URL(raw).hostname.toLowerCase()
+  } catch {
+    return false
+  }
+  if (host === 'localhost' || host === '::1' || host === '[::1]' || host === '0.0.0.0') return true
+  return /^127(?:\.\d{1,3}){3}$/.test(host)
+}
+
+/**
+ * 把回环并入用户的 `no_proxy` / `NO_PROXY`：只追加，不删用户的条目、不写 `process.env`。
+ * 两个写法给同一份合并结果：urllib 只按小写 `no_proxy` 键读，用户可能只写了其中一种。
+ */
+export function loopbackNoProxyEnv(base: Readonly<Record<string, string | undefined>> = process.env): Record<string, string> {
+  const tokens: string[] = []
+  const seen = new Set<string>()
+  const add = (raw: string): void => {
+    const token = raw.trim()
+    if (token === '' || seen.has(token.toLowerCase())) return
+    seen.add(token.toLowerCase())
+    tokens.push(token)
+  }
+  for (const key of ['no_proxy', 'NO_PROXY']) {
+    for (const token of (base[key] ?? '').split(',')) add(token)
+  }
+  for (const token of LOOPBACK_NO_PROXY) add(token)
+  const merged = tokens.join(',')
+  return { no_proxy: merged, NO_PROXY: merged }
+}
 
 /** 模式在 models 记录里的内部标记（不进子进程 env；`modelEnv` 只透传上游认识的那几个名字）。 */
 export const EMBEDDING_MODE_MARKER = 'dsh.embedding.mode'
@@ -140,18 +193,25 @@ export function embeddingModeOf(models?: Readonly<Record<string, unknown>> | und
 /**
  * 子进程嵌入环境（`modelEnv` 调用）：off 模式在这里最后再钉一次——credential 刷新可能刚把
  * key 写回 models，钉子必须是「最后一步」才不会漏。
+ * 同时补 `no_proxy`/`NO_PROXY`（双保险）：off 一律补回环；remote 只在 base URL 是回环时补。
+ * 没有 marker（调用方直接给原始 models 映射）时，只对指向回环的显式 base URL 补 no_proxy。
  */
 export function embeddingEnvOf(models?: Readonly<Record<string, unknown>> | undefined): Record<string, string> {
   const mode = embeddingModeOf(models)
-  if (mode === undefined) return {}
+  const baseUrl = text(models?.HORON_EMBEDDING_BASE_URL) || text(process.env.HORON_EMBEDDING_BASE_URL)
+  if (mode === undefined) {
+    return isLoopbackBaseUrl(baseUrl) ? loopbackNoProxyEnv() : {}
+  }
   if (mode === 'off') {
     return {
       HORON_EMBEDDING_BASE_URL: OFF_BASE_URL,
       HORON_EMBEDDING_API_KEY: '',
       OPENROUTER_API_KEY: '',
+      ...loopbackNoProxyEnv(),
     }
   }
-  return {}
+  // remote：外部端点（openrouter 等）不注入 no_proxy，用户代理用法原样保留。
+  return isLoopbackBaseUrl(baseUrl) ? loopbackNoProxyEnv() : {}
 }
 
 /**
@@ -174,8 +234,10 @@ export function applyEmbeddingGuard(
     configured: e.mode === 'remote' && apiKey.trim() !== '',
   }
   applyEmbeddingPolicy(models, next)
+  const pinned = new Set<string>(['HORON_EMBEDDING_BASE_URL', 'HORON_EMBEDDING_API_KEY', 'OPENROUTER_API_KEY'])
   for (const [key, value] of Object.entries(embeddingEnvOf(models)) as [string, string][]) {
-    models[key] = value
+    // 钉子只写进 models（下一条 spawn 的来源）；no_proxy/NO_PROXY 只进子进程 env，不进 models 记录。
+    if (pinned.has(key)) models[key] = value
     if (env !== undefined) env[key] = value
   }
   if (next.mode === 'remote' && next.apiKey !== '') {
@@ -200,7 +262,7 @@ function shortReason(raw: string): string {
  * 收走上游 stderr 里的 `Post-commit hook failed` 行，返回清理后的文本。
  *
  * remote 模式：记 `lastError`、`degraded = true`（写操作不再算「干净成功」）；
- * off 模式：预期内的失败（请求已被本机回环拒绝），只累加 `suppressed`，不标 degraded。
+ * off 模式：预期内的失败（`unknown url type: off`，没建连接），只累加 `suppressed`，不标 degraded。
  * 同时把「向量未写入 + 原因」暴露给调用方（工具输出用），方便用户看见降级。
  */
 export function takeEmbeddingFailures(text: string, mode: EmbeddingMode = embeddingStatus().mode): {
