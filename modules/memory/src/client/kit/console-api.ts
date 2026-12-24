@@ -41,11 +41,15 @@ async function request(path: string, options: { method?: string } = {}): Promise
 
 const sessionQuery = (session?: string): string => `session_id=${encodeURIComponent(session ?? '')}`
 
-/** 旧 `web/api.js` 的九个方法（审核 / 解剖页只用 reviews、approve、rollback、audit、sessions、search、neighborhood）。 */
+/**
+ * 旧 `web/api.js` 的七个方法（审核 / 解剖页只用 reviews、approve、rollback、audit、sessions、search、neighborhood）。
+ * 旧 `web/api.js` 的 `graph` / `concept` 两个方法没有搬：驾驶舱「图谱」页走的是宿主
+ * `/dsh-horon/_dsh/graph`（`src/host/graph.ts`），不是旧控制台的 `/dsh-horon/api/graph`；
+ * `concept` 连旧控制台视图都没调用过（旧 `graph-view.js:412` 调的是 `api.graph`，别的是
+ * `sessions` / `search` / `neighborhood` / `reviews`）。
+ */
 export const consoleApi: ConsoleApi = {
   sessions: () => request('sessions'),
-  graph: (session) => request(`graph?${sessionQuery(session)}`),
-  concept: (id, session) => request(`concepts/${encodeURIComponent(String(id))}?${sessionQuery(session)}`),
   neighborhood: (id, session) => request(`neighborhood/${encodeURIComponent(String(id))}?${sessionQuery(session)}`),
   search: (q) => request(`concepts/search?q=${encodeURIComponent(q)}`),
   reviews: () => request('reviews'),

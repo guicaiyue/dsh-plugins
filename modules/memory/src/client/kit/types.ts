@@ -190,8 +190,6 @@ export interface Neighborhood {
  */
 export interface ConsoleApi {
   readonly sessions: () => Promise<SessionItem[]>
-  readonly graph: (session?: string) => Promise<unknown>
-  readonly concept: (id: number | string, session?: string) => Promise<unknown>
   readonly neighborhood: (id: number | string | undefined, session?: string) => Promise<Neighborhood>
   readonly search: (q: string) => Promise<SearchItem[]>
   readonly reviews: () => Promise<ReviewItem[]>
