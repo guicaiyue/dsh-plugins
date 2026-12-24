@@ -28,6 +28,8 @@ M1（旧开关与手工绑定的迁移、冲突、恢复/重启/回退、固定�
    落记录（O13）；迁移后 `N1`–`N3`（等价记录 / 冲突 / 写回）、重启 `N4`、恢复 `N5`、留旧记录 `N6`；
    回退 `R1`–`R6`（卸新装旧、旧数据可读、旧开关仍是原记录、旧开关可恢复、`harness-*` 记录被忽略）；
    `--reverse legacy` 反向用例；迁移前后打印 `state.json` 对比。
+   旧基线的两道校验：`--old-ref deadbeef` → `exit=1` + 一行说明（`evidence/old-ref-validation.txt`）；
+   `--help` 里列出 `--old-ref` 与 `--reverse …|legacy`。
 5. **文档** `docs/migration-from-eight-plugins.md`：新增「旧开关与手工绑定」一节（映射表、冲突语义表、
    恢复/重启/回退、profile `disabled` 与 `state.json` 的优先级），并更正「演练证据」里旧基线口径。
 

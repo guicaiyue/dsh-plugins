@@ -123,9 +123,18 @@ if (!Number.isInteger(PORT) || PORT < 1024 || PORT > 65535) throw new Error(`MIG
 // 旧基线必须是一个能解出旧八包目录的提交：main 在合并后早就没有 packages/dsh-* 了。
 {
   const probe = spawnSync('git', ['-C', ROOT, 'cat-file', '-e', `${OLD_REF}^{commit}`], { encoding: 'utf8' })
-  if (probe.status !== 0) throw new Error(`--old-ref ${OLD_REF} 不是一个可解析的提交：${tail(probe.stderr || probe.stdout, 3)}`)
-  const tree = spawnSync('git', ['-C', ROOT, 'cat-file', '-e', `${OLD_REF}:packages/dsh-cockpit`], { encoding: 'utf8' })
-  if (tree.status !== 0) throw new Error(`--old-ref ${OLD_REF} 里没有 packages/dsh-cockpit（不是旧八包时期的提交）`)
+  const tree =
+    probe.status === 0
+      ? spawnSync('git', ['-C', ROOT, 'cat-file', '-e', `${OLD_REF}:packages/dsh-cockpit`], { encoding: 'utf8' })
+      : probe
+  if (tree.status !== 0) {
+    console.error(
+      probe.status !== 0
+        ? `check-migration failed: --old-ref ${OLD_REF} 不是一个可解析的提交（${tail(probe.stderr || probe.stdout, 2)}）`
+        : `check-migration failed: --old-ref ${OLD_REF} 里没有 packages/dsh-cockpit（不是旧八包时期的提交）`,
+    )
+    process.exit(1)
+  }
 }
 
 const checks = []

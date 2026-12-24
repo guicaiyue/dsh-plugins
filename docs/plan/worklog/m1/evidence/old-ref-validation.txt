@@ -1,0 +1,2 @@
+check-migration failed: --old-ref deadbeef 不是一个可解析的提交（致命错误：Not a valid object name deadbeef^{commit}）
+exit=1
