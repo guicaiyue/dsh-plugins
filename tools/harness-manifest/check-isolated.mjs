@@ -10,7 +10,7 @@
 //   - 引导图里 dsh-harness 只有一个浏览器模块；驾驶舱 12 个页面按 order **逐个打开**（设计系统、架构建模、
 //     六页 Horon：Horon 记忆 / 图谱 / 配置 / 维护 / 审核 / 解剖、凭证库、技能 / 技能预设、插件更新）：
 //     每页断言 `data-harness-page` 标记唯一、K13 页面目录选择器命中、文本含标签、该页按需块请求到、
-//     本页新增的未捕获异常 / 意外 ≥400 为 0（K13 白名单：graph/reviews/sessions 503、maintenance manual 404）；
+//     本页新增的未捕获异常 / 意外 ≥400 为 0（H1 起运行时真准备好，允许失败白名单为空）；
 //   - 默认装配下点开「凭证库」页：显示正确的「Vaultwarden 后端未启用」口径（不再有旧的 `unconfiguredHint`）、
 //     `/api/credentials-vaultwarden/state` 是 `backend: 'local'` / `state: 'unconfigured'` / `writable: false`、
 //     匿名 401、0 console error —— 默认 local 后端由本脚本覆盖；带 `backend: vaultwarden` 用户层补丁的
@@ -338,6 +338,13 @@ try {
   console.log(`   隔离根：${ISO_ROOT}（端口 ${PORT}）`)
   check('DSH 0.3.0-rc.1 的 bin.js 存在', fs.existsSync(DSH_BIN), DSH_BIN)
   check('dsh-harness 包存在且有 package.json', fs.existsSync(path.join(HARNESS_DIR, 'package.json')))
+  if (!TARBALL_MODE) {
+    check(
+      'Horon 运行时源码已组装（modules/memory/horon-src/frontend/cli.py）',
+      fs.existsSync(path.join(ROOT, 'modules', 'memory', 'horon-src', 'frontend', 'cli.py')),
+      '干净 checkout 先跑：node tools/harness-manifest/assemble-horon.mjs --repo <Horon clone>',
+    )
+  }
   if (TARBALL_MODE) {
     check(`安装源 tarball 存在：${TARBALL_PATH}`, fs.existsSync(TARBALL_PATH), `HARNESS_CHECK_TARBALL=${TARBALL}`)
     check('tarball 模式跳过现构建（验的就是 tarball 里的产物）', true, `版本 ${HARNESS_VERSION}`)
@@ -717,7 +724,7 @@ try {
 
   // 3. 浏览器：一个 client 模块 + 驾驶舱 12 页逐个打开（设计系统 / 架构建模 / 六页 Horon / 凭证库 /
   //    技能 / 技能预设 / 插件更新）。每页断言：data-harness-page 标记唯一、K13 页面目录选择器命中、
-  //    文本含标签、该页按需块已请求、本页新增的未捕获异常 / 意外 ≥400 为 0（K13 白名单口径放行）。
+  //    文本含标签、该页按需块已请求、本页新增的未捕获异常 / 意外 ≥400 为 0（允许失败白名单为空）。
   section(`3. 浏览器端（全开）：引导图里只有一个 dsh-harness 模块，驾驶舱 ${EXPECTED_TABS.length} 页逐个打开`)
   browser = await chromium.launch({ channel: 'chrome', headless: true })
   const allOn = await openCockpit(browser, `http://127.0.0.1:${PORT}/?token=${token}`)
@@ -750,7 +757,7 @@ try {
     const badStart = allOn.badResponses.length
     await clickTab(page.label)
     await allOn.page.waitForSelector(`[data-harness-page="${page.marker}"]`, { timeout: 15000 })
-    // 给按需块与页面数据请求一点落地时间；允许失败的资源按 K13 白名单单独放行。
+    // 给按需块与页面数据请求一点落地时间；允许失败的资源按同一份空白名单放行。
     await allOn.page.waitForTimeout(350)
     const markerCount = await allOn.page.locator(`[data-harness-page="${page.marker}"]`).count()
     const selectorCount = page.selector === null ? 0 : await allOn.page.locator(page.selector).count()
@@ -813,7 +820,7 @@ try {
   if (firstDesign !== undefined) console.log(`    设计系统页文本：${firstDesign.text.slice(0, 120)}`)
 
   // 交互（宿主那份 React 的 hooks 真在跑）：配置页点「还原」不报错。
-  // 这里不点「准备运行时」/写操作（隔离脚本没有 horon-src 运行时，也不该访问真实 ~/.horon）。
+  // 这里不点「准备运行时」/写操作（运行时已由 prepareHoronRuntime 准备好；也不该访问真实 ~/.horon）。
   await clickTab('Horon 配置')
   await allOn.page.waitForSelector('[data-harness-page="memory:horon-settings"]', { timeout: 15000 })
   await allOn.page.waitForFunction(

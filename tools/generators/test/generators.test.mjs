@@ -5,10 +5,12 @@
 // （真实链路由 tools/generators/drill.mjs 演练）。
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import addModule from '../add-module/index.mjs'
+import { baselineNote, baselineSummary, renderNextSteps } from '../lib/next-steps.mjs'
 import { collectUsage, nextPageOrder } from '../lib/repo.mjs'
 import addPage from '../add-page/index.mjs'
 import removeModule from '../remove-module/index.mjs'
@@ -166,4 +168,63 @@ test('remove-module 删掉整个模块目录，并保护 shell / memory', async 
   })
   await assert.rejects(() => removeModule(protectedTree, { id: 'shell' }), /--force/)
   await assert.rejects(() => removeModule(newTree(), { id: 'zzprobe' }), /不存在/)
+})
+
+test('生成器收尾文案：测试数从 verify-baseline.json 现算，待改文件由 pages:check 点名（不再写死 10 包/902/等 M2）', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'generators-next-steps-'))
+  fs.mkdirSync(path.join(root, 'tools', 'baseline'), { recursive: true })
+  fs.writeFileSync(
+    path.join(root, 'tools', 'baseline', 'verify-baseline.json'),
+    `${JSON.stringify(
+      {
+        recordedAt: '2026-12-25T00:00:00.000Z',
+        expectedPerPackage: { kernel: 3, 'mod-x': 2 },
+        expectedBaseline: { tests: 5, passed: 5, failed: 0, skipped: 0 },
+      },
+      null,
+      2,
+    )}\n`,
+  )
+  const summary = baselineSummary(root)
+  assert.deepEqual(summary.names, ['kernel', 'mod-x'])
+  assert.equal(summary.packages, 2)
+  assert.equal(summary.tests, 5)
+  const note = baselineNote(root)
+  assert.match(note, /2 个包 \/ 5 个测试（kernel、mod-x）/)
+  assert.doesNotMatch(note, /902|10 个包|八旧包|等 M2/)
+
+  const red = renderNextSteps({
+    moduleId: 'x',
+    pageKey: 'harness-x',
+    baseline: note,
+    check: {
+      ok: false,
+      count: 13,
+      issues: ['page-catalog.mjs 缺页: harness-x（X，order 41；来源 modules/x/module.json）'],
+      files: ['modules/x/module.json（页面清单真源）', 'packages/dsh-harness/tests/pages/baseline.json（K13 实测录制）'],
+      commands: ['node tools/harness-manifest/assemble-horon.mjs --repo <Horon clone>'],
+    },
+  })
+  assert.match(red, /页面 harness-x 就绪。接着跑/)
+  assert.match(red, /pnpm -s nx run workspace-tools:pages/)
+  assert.match(red, /pages:check 未通过/)
+  assert.match(red, /page-catalog\.mjs 缺页: harness-x/)
+  assert.match(red, /modules\/x\/module\.json/)
+  assert.match(red, /assemble-horon\.mjs --repo <Horon clone>/)
+  assert.match(red, /生成器不代写 tools\/baseline\/verify-baseline\.json 与 K13 baseline\.json/)
+  assert.doesNotMatch(red, /等 M2|八旧包|10 个包/)
+
+  const green = renderNextSteps({
+    moduleId: 'x',
+    pageKey: 'harness-x',
+    baseline: note,
+    check: { ok: true, count: 12, issues: [], files: [], commands: [] },
+  })
+  assert.match(green, /pages:check ok：12 页与 page-catalog\.mjs \/ baseline\.json 一致/)
+
+  // 真实仓库：数字确实来自 verify-baseline.json，而不是代码里写死的常量。
+  const realBaseline = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'tools/baseline/verify-baseline.json'), 'utf8'))
+  const realSummary = baselineSummary(REPO_ROOT)
+  assert.equal(realSummary.tests, realBaseline.expectedBaseline.tests)
+  assert.equal(realSummary.packages, Object.keys(realBaseline.expectedPerPackage).length)
 })

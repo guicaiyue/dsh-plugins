@@ -11,10 +11,23 @@ Memory 六页、凭证库、技能 / 技能预设、插件更新）——打开 
 
 ## 怎么跑
 
+**干净 checkout 先准备 Horon 运行时源码**（`modules/memory/horon-src` 与 `modules/memory/skills` 是
+`.gitignore` 的发布生成物；缺了它 `beforeAll` 会在准备运行时时失败、六页 Horon 拿不到真数据）：
+
+```bash
+node tools/harness-manifest/assemble-horon.mjs --repo <Horon clone>   # HEAD 必须等于 modules/memory/horon.lock.json
+```
+
+然后在 `packages/dsh-harness` 下跑：
+
 ```bash
 cd packages/dsh-harness
 pnpm exec playwright test
 ```
+
+录/重录页面基线：`K13_UPDATE_BASELINE=1 pnpm exec playwright test`（只改 `baseline.json`，
+`page-catalog.mjs` 的选择器仍要手写；加页后先跑 `node tools/harness-manifest/pages-check.mjs`
+看还要改哪些文件）。
 
 - 不需要先起 DSH：`beforeAll` 会用 `start-dsh.mjs` 起一个隔离实例并装好现役装配（约 5 秒 + 一次 harness 构建副本），结束自己杀干净。
 - 不开 `--config`：验收命令就是上面这一句，所以没有 `playwright.config.*`；浏览器路径、超时、
@@ -48,7 +61,7 @@ pnpm exec playwright test
 - `start-dsh.mjs` — 启动脚本（也被 spec import）。可单独跑：`node packages/dsh-harness/tests/pages/start-dsh.mjs`（起好后 Ctrl+C 清理；`--keep` 保留隔离目录）。
 - `mock-vaultwarden.mjs` — 本机假 Vaultwarden（HTTPS 包装），mock 模块是 `modules/credentials/test/mock-vault.mjs`。
 - `page-catalog.mjs` — 12 个页面的 key / 标签 / 选择器（首次录 baseline 时用来把标签对上 key）与允许失败白名单。
-- `baseline.json` — 录好的基线：页面 key、顺序、标签、宿主插件、关键选择器，以及允许的 404/500 白名单。
+- `baseline.json` — 录好的基线：页面 key、顺序、标签、宿主插件、关键选择器，以及允许的失败白名单（当前为空）。
 
 ## baseline.json
 
@@ -93,14 +106,10 @@ pnpm exec playwright test
 
 ## 白名单（allowedFailures）
 
-只有四条，都是因为**工作树里没有 `horon-src/`**（它是发布生成物，见 `modules/memory/README.md`）：
-
-| 方法 | 请求 | 状态 | 来源 |
-| --- | --- | --- | --- |
-| GET | `/dsh-horon/_dsh/graph` | 503 | Horon 图谱页挂载时的状态探测（页面显示「找不到内置 Horon 源码」） |
-| GET | `/dsh-horon/_dsh/maintenance/manual?name=horon-cli` | 404 | Horon 维护页读 horon-cli 说明文档（页面显示运行时未就绪） |
-| GET | `/dsh-horon/api/reviews` | 503 | Horon 审核页挂载时读待审列表（页面显示「读取失败」） |
-| GET | `/dsh-horon/api/sessions` | 503 | Horon 解剖页读会话下拉（页面显示「读取会话列表失败」） |
+**空（`DEFAULT_ALLOWED_FAILURES = []`，`baseline.json` 的 `allowedFailures` 也是 `[]`）**。
+H1 起 Horon 运行时源码与手册随包（`modules/memory/horon-src`、`skills/`，干净 checkout 先
+`assemble-horon` 组装，见上）；`beforeAll` 会真准备运行时（`uv` + Python 3.12 +
+`requirements.lock.txt`），六页 Horon 的请求都该是 200，所以没有可放行的失败。
 
 匹配是 **method + URL 路径（含 query）+ 状态码** 三者一起比：同路径的 `POST 404` 不会被 `GET 404`
 放行。浏览器给失败请求打的 `Failed to load resource: ... 503/404` console error 不带 method，
@@ -160,7 +169,7 @@ pnpm exec playwright test
 4. **worker 重启**：Playwright 在测试失败后会重启 worker 并重跑 `beforeAll`。本测试为此把失败标记
    （`iso-k13/failed.flag`）和逐页结果（`iso-k13/artifacts/results/`）放在隔离目录，跨 worker 保留；
    失败后 DSH 会重新起一遍（多数 ~10 秒）。
-5. **horon 页面在无 `horon-src/` 的 checkout 里只显示降级状态**：测试验证的是「页面照常渲染 + 只有
-   那四条白名单失败」。带 `horon-src` 的发布形态没有在这里测。
+5. **horon 六页需要先 `assemble-horon`**：干净 checkout 没有 `horon-src/` 时 `beforeAll` 会失败并提示
+   组装命令；组装后运行时真准备好，六页请求都是 200（白名单 0 条）。
 6. **只测驾驶舱页面**：DSH Settings 里的设置页、会话面板等不在本测试范围（K10 的 10 个
    `cockpit.page.*` key 全部覆盖）。

@@ -63,16 +63,23 @@ modules/<id>/README.md / AGENTS.md
 
 ## 落盘之后做什么
 
-生成器返回的 `callback` 会**依次**跑两件事（都在落盘之后）：
+生成器返回的 `callback` 会**依次**跑三件事（都在落盘之后）：
 
 1. `node tools/harness-manifest/generate.mjs`（等价 `pnpm -s nx run dsh-harness:manifest:write`）——
    按新清单重写三份装配产物；
 2. `node libs/dsh-api/scripts/inventory.mjs --write`——重生成接口清单
    （`libs/dsh-api/api-inventory.json` + `dsh-api.md`）。
+3. `node tools/harness-manifest/pages-check.mjs`（静态页面接线，0.1s）——比对
+   `modules/*/module.json` 的 pages 与 K13 `page-catalog.mjs` / `baseline.json` 的 key/label/order，
+   把**还要手改的文件**（模块 pin 测试 / 跨模块顺序 pin / 页面目录 / K13 基线 / 文案表）和命令
+   一次性点名打印出来。
 
 第 2 步是必须的：生成的模块带 `export const inject = ['webServer']` 这类使用处，
-`dsh-api:inventory:check` 的 `inject` 使用处会从 36 变 37，不跟着重写的话
+`dsh-api:inventory:check` 的 `inject` 使用处会变，不跟着重写的话
 `dsh-api:verify` 与根 `pnpm verify` 都会红。`remove-module` 同样重生成（清单会回到原样）。
+
+收尾打印的「测试数基线」数字**从 `tools/baseline/verify-baseline.json` 现算**（包数 / 测试数 /
+录制时间），不再写死在生成器里；当前值以该文件与 `node tools/baseline/record.mjs` 为准。
 
 之后自己再跑：
 
@@ -82,34 +89,39 @@ pnpm -s nx run mod-<id>:verify
 pnpm -s nx run dsh-harness:build
 pnpm -s nx run dsh-harness:test        # kernel 行状态 + 浏览器产物检查（加行/加页后最容易红）
 pnpm -s nx run dsh-api:verify          # 接口清单 --check + tsc
+pnpm -s nx run workspace-tools:pages   # 静态页面接线（缺页/多页/顺序错直接点名）
 pnpm agent:verify
 ```
 
 ## 生成器不代写的东西（故意的）
 
 - **测试数基线** `tools/baseline/verify-baseline.json`：归 K1 / 主会话，用
-  `node tools/baseline/record.mjs` 重录。ME4 删掉最后一个旧包 `dsh-horon` 后，`record.mjs` 的
-  `PACKAGES` 是 9 个包（`kernel` 104 + `dsh-harness` 35 + `ui` 13 + `mod-shell` 84 +
-  `mod-context-domains` 134 + `mod-archify` 240 + `mod-distribution` 49 + `mod-memory` 393 +
-  `mod-credentials` 146 = 1198），新模块 `mod-<id>` 不在这个棘轮里；`verify-baseline.json` 由主会话重录到 1198。
+  `node tools/baseline/record.mjs` 重录。包清单与测试数看 `tools/baseline/verify-baseline.json`
+  （`expectedPerPackage` / `expectedBaseline`），生成器收尾会现算；新模块 `mod-<id>` 不在这个棘轮里。
   详见 `skills/harness/SKILL.md` 的「棘轮只咬基线里登记的包」。
 - **整包页面基线** `packages/dsh-harness/tests/pages/baseline.json`：K13 的 Playwright 测试
-  ME4 起装的是**现役装配**（`start-dsh.mjs` 的 `PACKAGES` = `dsh-harness`，旧插件包全删了），
-  12 页基线冻结，且
-  `pages.spec.mjs` 要求 `page-catalog.mjs` 里有手写条目——生成器加出来的页面**不在**这份
-  基线里。生成器只在收尾提示里点名，不猜数字。
+  装的是**现役装配**（`start-dsh.mjs` 的 `PACKAGES` = `dsh-harness`，旧插件包全删了），
+  `pages.spec.mjs` 要求 `page-catalog.mjs` 里有手写条目（选择器必须来自真实 DOM，不能猜）——
+  生成器加出来的页面**不在**这份基线里。`pages-check` 会点名缺页与要改的文件/命令，
+  但**不自动写** `baseline.json`（只能真跑隔离 DSH 用 `K13_UPDATE_BASELINE=1` 录）。
+  干净 checkout 没有 `modules/memory/horon-src`（发布生成物），录之前先
+  `node tools/harness-manifest/assemble-horon.mjs --repo <Horon clone>`。
 - **接口清单** 不由人写：生成器已经代跑 `--write`（见上）。手工改过模块源码后自己跑一次
   `node libs/dsh-api/scripts/inventory.mjs --write`，用 `--check` 验。
 
 ## 自测与演练
 
 ```bash
-pnpm -s nx run tools:verify                  # 生成器自测（node --test，22 条）
+pnpm -s nx run tools:verify                  # 生成器自测（node --test tools/generators/test）
 node tools/generators/drill.mjs              # 演练：add-module → manifest:check / mod-probe:verify / build / dsh-harness:test /
                                              #   dsh-api:verify / agent:verify → add-page → 再来一遍 → remove-module → 再来一遍
                                              #   → 三份装配产物 + 接口清单 sha256 逐字节回到演练前
 node tools/generators/drill.mjs --reverse    # 反向验证：在 /tmp 副本里把 mod-probe 补进基线，删掉生成的测试 → agent:verify 必红 → 还原 → 绿
 ```
+
+> 演练的 `agent:verify` 步骤：加模块/加页面后 `workspace-tools:pages` 会红（新页面不在
+> `page-catalog.mjs` / `baseline.json` 里，这是设计意图），`modules/memory` 的跨模块顺序 pin 也会红；
+> 要只验生成物本身用 `node tools/generators/drill.mjs --skip-verify`。页面基线由主会话真跑 K13 重录。
 
 自测用内存 tree（`test/fake-tree.mjs`）驱动三个生成器，断言「会建哪些文件、内容对不对、
 撞车会不会被拦住」，**不碰真实工作树**；真链路由 `drill.mjs` 负责（它会真的建 `modules/probe`
