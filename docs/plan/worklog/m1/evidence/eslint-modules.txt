@@ -1,0 +1,2 @@
+===== pnpm exec eslint modules --ext .ts,.tsx
+exit=0

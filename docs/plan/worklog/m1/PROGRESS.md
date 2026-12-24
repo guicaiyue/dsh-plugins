@@ -25,3 +25,11 @@
    旧开关可恢复、`harness-*` 记录被忽略）；`--reverse legacy` 反向。
 8. 文档 `docs/migration-from-eight-plugins.md` 新增「旧开关与手工绑定」一节（映射表/冲突语义/
    恢复重启回退/profile 与 state 优先级）。
+
+9. 门禁与反向：`docs/plan/worklog/m1/run-acceptance.sh` → `ALL_EXIT=0`（verify 154/0、
+   manifest/inventory/contract-guard/eslint/deps/设计三件 exit 0）；`pnpm agent:verify` OK
+   （7/7、9 包 1219 tests，mod-context-domains 154 vs 基线 134，基线归主会话重录）。
+   反向 A：清空别名表 → 模块测试 18/8 pass 10 fail（还原后 154/0）；
+   反向 B：带「映射删掉」跑整轮迁移演练 → 41 PASS / 5 FAIL（N1–N5 红，N5 复现 `toggle=409`），
+   跑完还原源码；`--reverse legacy` 演练 → exit 0（N1 预期红已命中）。
+10. `libs/dsh-api` 两件生成物按 `inventory.mjs --write` 重生成（skills 引用行号 60→59），单独提交。
