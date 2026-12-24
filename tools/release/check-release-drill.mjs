@@ -365,20 +365,7 @@ async function horonAfterUpgrade(installed, cookie, bRoot) {
   const tag = `e2-drill-${Date.now()}`
 
   // 1) 运行时与审核接口：真 HTTP。
-  // 运行时是升级后第一次真正拉起（uv 建 venv + 装源码），给它最多 120 秒准备时间。
-  let status = await httpJson(PORT_B, cookie, '/dsh-horon/_dsh/status')
-  const deadline = Date.now() + 120_000
-  const waitedFrom = Date.now()
-  while (status.json?.local?.ready !== true && Date.now() < deadline) {
-    await sleep(2000)
-    status = await httpJson(PORT_B, cookie, '/dsh-horon/_dsh/status')
-  }
-  const local = status.json?.local ?? {}
-  check(
-    'B25 升级后 Horon 运行时 ready（/dsh-horon/_dsh/status 200 + local.ready）',
-    status.status === 200 && local.ready === true && typeof local.dbFile === 'string',
-    `status=${status.status} ready=${String(local.ready)} db=${String(local.dbFile)} 等待 ${Math.round((Date.now() - waitedFrom) / 1000)}s`,
-  )
+  // 运行时由「第一次真正使用」拉起（工具调用会 wait）；B25 的参数就绪断言放到工具跑过之后。
   const reviewsBefore = await httpJson(PORT_B, cookie, '/dsh-horon/api/reviews')
   check(
     'B26 /dsh-horon/api/reviews 200 且返回待审快照数组',
@@ -434,6 +421,20 @@ async function horonAfterUpgrade(installed, cookie, bRoot) {
     'B31 `horon` 工具 create_concept → read_concept 真写读（读回的正文含刚写的哨兵）',
     createText.includes(tag) && readText.includes(contentText),
     `create=${createText.length} chars read=${readText.length} chars`,
+  )
+  // B25：工具调用触发了首次准备之后，状态路由必须报 ready。
+  let status = await httpJson(PORT_B, cookie, '/dsh-horon/_dsh/status')
+  const deadline = Date.now() + 180_000
+  const waitedFrom = Date.now()
+  while (status.json?.local?.ready !== true && Date.now() < deadline) {
+    await sleep(2000)
+    status = await httpJson(PORT_B, cookie, '/dsh-horon/_dsh/status')
+  }
+  const local = status.json?.local ?? {}
+  check(
+    'B25 升级后 Horon 运行时 ready（/dsh-horon/_dsh/status 200 + local.ready）',
+    status.status === 200 && local.ready === true && typeof local.dbFile === 'string',
+    `status=${status.status} ready=${String(local.ready)} db=${String(local.dbFile)} 等待 ${Math.round((Date.now() - waitedFrom) / 1000)}s`,
   )
   const skillNames = (report.skills ?? []).map((item) => item.name)
   const cliBody = String(report.skillContents?.['horon-cli'] ?? '')
