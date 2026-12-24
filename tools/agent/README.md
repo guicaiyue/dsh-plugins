@@ -181,7 +181,7 @@ pnpm agent:verify                   # 此后棘轮才咬得住：删一个测试
 
 ```bash
 pnpm -s nx run agent:agent-verify            # 等价于 pnpm agent:verify
-pnpm -s nx run agent:test                    # 只跑本工具自测（25 条）
+pnpm -s nx run agent:test                    # 只跑本工具自测（node --test tools/agent/test）
 pnpm -s nx run agent:context -- modules/shell/src/client/DesignSystemPage.tsx   # 参数用 -- 转发
 ```
 
