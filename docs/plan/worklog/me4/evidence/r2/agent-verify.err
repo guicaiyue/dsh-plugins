@@ -1,0 +1,2 @@
+$ node tools/agent/cli.mjs verify --json
+EXIT=0

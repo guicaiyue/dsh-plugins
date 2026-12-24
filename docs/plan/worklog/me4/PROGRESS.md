@@ -56,3 +56,35 @@
 - `add-page` 页面 key 撞名分支不可测（ME2 遗留，非 ME4 地界）。
 - `modules/shell` 一句过期注释。
 - `dsh-harness` 发布包仍不带 `horon-src/` / `skills/`（ME1 BLOCKED 2/3 的延续，已在 release.yml 标 TODO）。
+
+---
+
+# 第二轮（检查退回项，起点 `57c4fa3` = `refactor/harness` 合入后）
+
+- 先 `git merge refactor/harness`（含 CR2 返修与 R1）：基线变 9 项 1190、R1 重写 `release.yml`（只发
+  `dsh-harness`、无 npm/市场）；合入后 `tools/baseline/{record.mjs,README.md}` 数字有半边不一致（HEAD 侧
+  改过注释/总量，README 表仍是旧数），已按实际对齐成 9 项 **1198**。
+- 证据在 `docs/plan/worklog/me4/evidence/r2/`。
+
+| 步骤 | 状态 | 证据 / 备注 |
+| --- | --- | --- |
+| R1 合入（`git merge refactor/harness`） | 完成 | 无冲突；起点 `57c4fa3` |
+| R2-1 skills provider 覆盖（检查第 1 条） | 完成 | 新增 `modules/memory/test/skills-provider.test.mjs`（8 条）；`mod-memory` 385 → **393**；`mod-memory:verify` 393/0/0 exit 0 |
+| R2-2 旧页面数/口径文字（检查第 4、7 条） | 完成 | pages README/page-catalog/pages.spec、docs/dsh-0.3-compat、modules/memory README、modules/shell（pages.ts/registry.ts/README/test 注释）、modules/distribution/AGENTS、skills/harness/SKILL.md、tools/generators/README、tools/design/docs/CI.md、check-isolated 注释；`libs/dsh-api` 口径句改模板 + 重生成（只重生成改不掉硬编码） |
+| R2-3 npm/市场（检查第 5 条） | 完成（合入 R1 后已满足） | `release.yml` YAML ok、**12 steps**、无 `npm publish`/`HAS_NPM_TOKEN`/市场 step；根 README/AGENTS 已由 R1 改成只走 GitHub Release；移动端市场条目 → BLOCKED R2-2；「latest 别名 Release」R1 已改成版本化 Release 里的 `dsh-harness.tgz` 资产（记录不改） |
+| R2-4 `consoleApi.graph()/concept()` 死代码（检查第 8 条） | 完成 | 删两个方法 + `ConsoleApi` 两条签名；`me3/RESULT.md` 加勘误（旧 `graph-view.js:412` 调过 `api.graph`，`concept` 从未调用） |
+| R2-5 worklog 哈希勘误（检查第 9 条） | 完成 | `RESULT.md` 里 `09a9a52` → `c6cebd9` |
+| R2-6 page-key 撞名分支覆盖（检查第 2 条） | 完成 | `add-page` 加 `options.usage` 测试口 + `generators.test.mjs` 注入 usage 覆盖页面 key 撞车；变异证明：删分支 → `ℹ fail 1`（expected `/页面 key harness-zzprobe 已被占用/`）、还原 → 22/22 |
+| R2-7 本轮验收 | 完成 | `mod-memory:verify` 393、`tools:test` 22、`dsh-harness:test`（harness-manifest:test）35、`manifest:check` ok、九项 verify 1198、`agent:verify` **7/7 exit 0**（mod-memory 报「基线可更新」）、K13 17 passed、check-isolated **54 PASS / 0 FAIL** |
+| R2-8 提交 + worklog | 完成 | 见 RESULT 第二轮提交段 |
+
+## 第二轮取舍
+
+- `libs/dsh-api/dsh-api.md:27` 的旧口径句在 `inventory.mjs` 模板里是硬编码，重生成不会变；本轮改了
+  模板一处与 `libs/dsh-api/README.md` 同一句，再重生成（`--check` ok）。这是 `libs/dsh-api` 的最小改动，
+  原因写进 RESULT R2-2。
+- `release.yml` 在 R1 合入后已经没有 npm/市场步骤，本轮**没有改它**；按主线实际形态记录（12 steps、
+  版本化 Release 内带稳定别名资产，没有单独的 `-latest` Release）。
+- 移动端市场条目 / `verify.yml` 市场 guard 没动（M4 地界），写进 BLOCKED R2-2。
+- `modules/memory/module.json` 的 description 仍写「旧包 dsh-horon 的宿主半边…」—— 出处说明，不动
+  （改了会连带重生成 harness 清单与多个断言，收益只是措辞）。
