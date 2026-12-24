@@ -36,6 +36,7 @@ import { cp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import net from 'node:net'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { authenticate, prepareHoronRuntime, runtimeEnv, seedDatabase } from './horon-runtime.mjs'
 
 export const HERE = path.dirname(fileURLToPath(import.meta.url))
 /** 工作树根：packages/dsh-harness/tests/pages → 上四级。 */
@@ -178,7 +179,9 @@ function run(cmd, args, { env, cwd, timeout = 180_000, label } = {}) {
 }
 
 function childEnv(extra = {}) {
-  return { ...process.env, DSH_HOME: ISO_DSH_HOME, HOME: ISO_USER_HOME, ...extra }
+  // 运行时准备要真跑 uv + Python 3.12：把本机 uv（HORON_UV）、已有的 uv Python 与缓存传给子进程，
+  // 默认行为不变（都没给时宿主仍走「运行时 bin → PATH → 下载 pinned uv」）。
+  return { ...process.env, ...runtimeEnv(), DSH_HOME: ISO_DSH_HOME, HOME: ISO_USER_HOME, ...extra }
 }
 
 async function prepareWorkspace({ cleanArtifacts = true } = {}) {
@@ -483,7 +486,12 @@ async function stopGroup(child, label) {
  * 完整启动：隔离检查 → 工作区 → harness 构建副本（含模块页面）→ 装现役装配 →
  * 假 Vaultwarden → profile 配置 → 起 DSH。返回 { tokenUrl, dsh, mock, installed, stop }。
  */
-export async function startDshEnvironment({ overrides = parseOverrides(), cleanArtifacts = true } = {}) {
+/**
+ * @param options.prepareRuntime 起来后是否真的准备 Horon 本地运行时（uv + Python 3.12 + 依赖）。
+ *   默认 true：K13 要验发布态的真实行为（页面请求 200，白名单 0 条），所以必须真准备好；
+ *   传 false 只给「只想起个 DSH 看看」的调试用。
+ */
+export async function startDshEnvironment({ overrides = parseOverrides(), cleanArtifacts = true, prepareRuntime = true } = {}) {
   assertIsolatedHome()
   await prepareWorkspace({ cleanArtifacts })
   let mock = null
@@ -519,7 +527,22 @@ export async function startDshEnvironment({ overrides = parseOverrides(), cleanA
     mock = await startMockVault()
     await writeProfileConfig(profileDir, mock)
     dsh = await startDsh({ certPath: mock.certPath })
-    return { tokenUrl: dsh.tokenUrl, dsh, mock, installed, harnessStage, profileDir, overrides, stop }
+    let runtime = null
+    if (prepareRuntime) {
+      const cookie = await authenticate(dsh.tokenUrl)
+      const base = `http://127.0.0.1:${PORT}`
+      runtime = await prepareHoronRuntime(base, cookie, { log: (line) => console.log(`[k13] ${line.trim()}`) })
+      if (runtime.ready) {
+        // 全新 profile 还没有 horon.db：没有 agent 会话时 hook_gateway 不会建库，图谱 / 会话 / 审核接口
+        // 就会报「database not found」。验收脚本按它的建库入口建一个空库，让六页拿到真数据（空图谱）。
+        seedDatabase(runtime.status, { log: (line) => console.log(`[k13] ${line.trim()}`) })
+      }
+      console.log(
+        `[k13] Horon 本地运行时准备${runtime.ready ? '完成' : '失败'}（${runtime.seconds}s）` +
+          (runtime.ready ? '' : `：${runtime.error ?? 'unknown'}`),
+      )
+    }
+    return { tokenUrl: dsh.tokenUrl, dsh, mock, installed, harnessStage, profileDir, overrides, runtime, stop }
   } catch (error) {
     // 启动失败也要把已经起的进程清掉。
     if (dsh) await stopGroup(dsh.child, 'DSH').catch(() => {})

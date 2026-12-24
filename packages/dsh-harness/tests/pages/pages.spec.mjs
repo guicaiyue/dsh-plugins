@@ -384,6 +384,13 @@ test.beforeAll(async () => {
     }
     state.env = await startDshEnvironment({ overrides, cleanArtifacts: firstWorker })
     console.log(`[k13] 隔离 DSH 已启动：${state.env.tokenUrl}`)
+    // 发布态验收：运行时必须真的准备好（uv + Python 3.12 + 依赖），否则六页 Horon 的请求会退化成
+    // 503/404，而白名单已经是 0 条——所以这里先失败，不把「没准备好」记成页面问题。
+    if (state.env.runtime === null || state.env.runtime.ready !== true) {
+      throw new Error(
+        `Horon 本地运行时没有准备好（白名单 0 条，页面需要真数据）：${state.env.runtime?.error ?? 'runtime is null'}`,
+      )
+    }
     console.log(`[k13] DSH_HOME=${ISO_DSH_HOME}（DSH 进程 /proc environ 已核对）`)
     console.log(`[k13] 已装现役装配：${state.env.installed.map((entry) => entry.packageName).join(', ')}`)
 

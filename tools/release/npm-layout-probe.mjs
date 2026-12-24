@@ -21,7 +21,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { listAssetFiles, MODULE_ASSETS } from '../harness-manifest/assets.mjs'
+import { HORON_REQUIRED_ASSETS, listAssetFiles, MODULE_ASSETS } from '../harness-manifest/assets.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const args = process.argv.slice(2)
@@ -75,7 +75,7 @@ try {
   check('解包目录有 lib/index.js 与 dist/client.js', fs.existsSync(path.join(installed, 'lib/index.js')) && fs.existsSync(path.join(installed, 'dist/client.js')))
 
   // 1) tarball 资产清单（解出来的树里逐项核对）+ 不含源码树
-  const assetFiles = listAssetFiles(ROOT)
+  const assetFiles = listAssetFiles(ROOT, undefined, { requireReleaseOnly: true })
   const missingAssets = assetFiles
     .map((file) => `lib/modules/${file.moduleId}/assets/${file.rel}`)
     .filter((rel) => !fs.existsSync(path.join(installed, ...rel.split('/'))))
@@ -91,6 +91,7 @@ try {
 
   // 2) 从安装包 import 宿主入口，核对解析结果（子进程：清环境、cwd 在临时目录）
   const memoryRels = MODULE_ASSETS.memory
+  const horonRequired = HORON_REQUIRED_ASSETS
   const child = path.join(tmp, 'probe-imports.mjs')
   fs.writeFileSync(
     child,
@@ -100,6 +101,7 @@ import { pathToFileURL } from 'node:url'
 
 const pkg = process.argv[2]
 const memoryRels = JSON.parse(process.argv[3])
+const horonRequired = JSON.parse(process.argv[4])
 const results = []
 const record = (name, ok, detail) => results.push({ name, ok: Boolean(ok), detail: String(detail ?? '') })
 const importEntry = (rel) => import(pathToFileURL(path.join(pkg, ...rel.split('/'))).href)
@@ -115,6 +117,12 @@ try {
   }
   const dirs = memory.moduleDirCandidates()
   record('memory 安装包候选（第 3 个）', dirs.length === 3 && dirs[2] === memoryRoot, JSON.stringify(dirs))
+  record('memory bundledSourceAvailable() 为真', memory.bundledSourceAvailable() === true, String(memory.bundledSourceAvailable()))
+  for (const rel of horonRequired) {
+    const resolved = memory.moduleFile(rel)
+    const expected = path.join(memoryRoot, ...rel.split('/'))
+    record('horon 关键文件 ' + rel, resolved === expected && inside(resolved) && existsSync(resolved), resolved)
+  }
 
   const archify = await importEntry('lib/modules/archify/archify.js')
   const skillRoot = archify.resolveBundledSkillRoot()
@@ -149,7 +157,7 @@ process.stdout.write(JSON.stringify(results))
   delete env.DSH_MODULE_ROOT
   delete env.DSH_ENTRY
   delete env.DSH_BIN
-  const probe = spawnSync(process.execPath, [child, installed, JSON.stringify(memoryRels)], {
+  const probe = spawnSync(process.execPath, [child, installed, JSON.stringify(memoryRels), JSON.stringify(horonRequired)], {
     cwd: tmp,
     env,
     encoding: 'utf8',

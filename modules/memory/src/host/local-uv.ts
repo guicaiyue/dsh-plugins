@@ -45,7 +45,18 @@ function uvAsset(): string {
   return `uv-${target}.${IS_WIN ? 'zip' : 'tar.gz'}`
 }
 
+/** 显式指定的 uv（`HORON_UV=/path/to/uv`）：给本机已有 uv、或离线复用同一个 uv 的场景用。 */
+function explicitUv(): string | undefined {
+  const given = process.env.HORON_UV?.trim()
+  if (!given) return undefined
+  const abs = path.resolve(given.replace(/^~(?=$|[\\/])/, process.env.HOME ?? ''))
+  return existsSync(abs) ? abs : undefined
+}
+
 function findUv(s: LocalSettings): string | undefined {
+  // 显式入口优先（默认行为不变：没有 HORON_UV 时还是「运行时 bin → PATH → 下载 pinned 版本」）。
+  const explicit = explicitUv()
+  if (explicit !== undefined) return explicit
   const own = path.join(s.runtimeDir, 'bin', uvName())
   if (existsSync(own)) return own
   for (const dir of (process.env.PATH ?? '').split(path.delimiter)) {
@@ -188,8 +199,10 @@ async function prepareManagedPython(s: LocalSettings, log: (message: string) => 
   const release = await acquireLock(s, log)
   try {
     if (managedReady(s)) return
+    // 缓存目录默认落在数据目录里；显式给了 UV_CACHE_DIR（例如本机已有的 uv 缓存）就复用它，
+    // 这样第二次准备同一份 lock 不用重新下载 wheel。
     const uvEnv: Record<string, string> = {
-      UV_CACHE_DIR: path.join(s.runtimeDir, 'uv-cache'),
+      UV_CACHE_DIR: process.env.UV_CACHE_DIR?.trim() || path.join(s.runtimeDir, 'uv-cache'),
       UV_NO_CONFIG: '1',
     }
     // Reuse uv's own managed-Python directory (~/.local/share/uv/python by default) when 3.12 is

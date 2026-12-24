@@ -2,7 +2,8 @@
 
 旧包 `packages/dsh-horon` 搬进这里的 M2 模块（宿主半边 ME1、浏览器四页 ME2、审核/解剖两页 ME3）：
 本地无服务运行时（内置 Horon 源码 + uv 管理的 Python 3.12）、`horon` 工具、生命周期钩子、
-两个 skill、`/dsh-horon/_dsh/*` 接口与 `/dsh-horon/` 控制台页面，以及驾驶舱六页
+两个 skill、`/dsh-horon/_dsh/*` 与 `/dsh-horon/api/*` 接口，以及驾驶舱六页（旧静态控制台
+`/dsh-horon/` 已删，现在返回 404）
 （Horon 记忆 / Horon 图谱 / Horon 配置 / Horon 维护 / 审核 / 解剖，`src/client/**`）。旧包与旧控制台的
 删除已在 ME4 完成：`packages/dsh-horon` 不存在了，这里就是唯一来源。
 
@@ -19,7 +20,7 @@
 | `src/host/policy.ts` `messages.ts` `python.ts` | 记忆策略段落、消息清洗、Python spawn |
 | `src/host/project*.ts` | `horon project` 项目知识库（默认 `docs/horon`，冻结）；模板 `horon-project/SKILL.md` 带归属判定 |
 | `src/host/local*.ts` | 本地运行时：路径 / 状态机 / uv + venv / 子进程 |
-| `src/host/api.ts` `graph.ts` `console.ts` `maintenance.ts` | `/dsh-horon/_dsh/*` 与 `/dsh-horon/` 控制台 |
+| `src/host/api.ts` `graph.ts` `console.ts` `maintenance.ts` | `/dsh-horon/_dsh/*`；`console.ts` 只剩 `/dsh-horon/api/*`（旧静态控制台已删，`/dsh-horon/` 404） |
 | `src/host/skills.ts` | `horon-cli` / `horon-project` 两个 skill provider（`harness-memory`） |
 | `src/client/install.ts` `styles.ts` | 浏览器入口：样式注入（`installStyles`，可清理）、`dsh-horon` 文案字典注册、共享套件发布（`__dshMemoryKit`） |
 | `src/client/kit/**` | 文案表（zh/en，逐字搬旧包 `client.js` + 审核/解剖两页）、请求层 `/dsh-horon/_dsh`、旧控制台 `/dsh-horon/api/*` 客户端（`console-api.ts`，逐字搬旧 `web/api.js`）、共享原子（Field/TextField/TextArea/SelectField/LocalStatus）、维护命令口径与维护结果块 |
@@ -31,8 +32,26 @@
 | `src/client/DissectionPage.tsx` + `dissection/**` | 「解剖」页（key `horon-dissection`，order 32）：会话下拉（`/dsh-horon/api/sessions`）、搜索防抖（`/dsh-horon/api/concepts/search`）、按 ID 或搜索结果解剖（`/dsh-horon/api/neighborhood/{id}`）、概念详情 / 电路邻居 / 抑制 / 建议阅读路径 |
 | `console_api.py` `graph.py` | 控制台/图谱的 Python 入口（原样搬，路径按模块资产解析） |
 | `horon.lock.json` `requirements.lock.txt` `env.example` | 运行时锁定与示例（冻结） |
-| `tag_plugins/` `horon-project/` `web/` | 内置 tag 插件、skill 模板、控制台页面（`locale/` 只在源树保留：安装形态按包 `exports` 读不到，运行文案走构建内联字典，不进发布包） |
+| `tag_plugins/` `horon-project/` | 内置 tag 插件、skill 模板（`locale/` 只在源树保留：安装形态按包 `exports` 读不到，运行文案走构建内联字典，不进发布包） |
+| `horon-src/` `skills/` | **发布生成物**（`.gitignore`）：上游 Horon 运行时源码与三份手册的模块内兜底副本，由 `tools/harness-manifest/assemble-horon.mjs` 按 `horon.lock.json` 的锁定 commit 组装；`release:pack` / `release:probe` / `check-isolated` 强制要求它们在包里 |
+| `src/shared/theme.ts` | 旧控制台暗色主题键 `horon:theme`（契约 `storage.horon.theme`；旧静态控制台已删，键名作为旧浏览器 profile 的兼容面保留） |
 | `test/` | 旧包 `tests/` 的 360 条宿主行为测试（逐条搬入，断言未放宽） |
+
+## 运行时随包与首次准备（H1）
+
+- 发布包 `lib/modules/memory/assets/` 里带 `horon-src/`（上游 `frontend/`、`backend/`（不含
+  `backend/harness/dsh-plugin`）、`run_gateway.py`、`requirements.lock.txt`、`LICENSE`/`NOTICE`、
+  `.agents/skills/*`）与 `skills/`；仓库里的 `modules/memory/{horon-src,skills}` 是同一份生成物，
+  `.gitignore` 不入库。
+- 组装：`node tools/harness-manifest/assemble-horon.mjs --repo <Horon clone>`（校验 HEAD 等于
+  `horon.lock.json` 的 commit，脏工作区拒绝打包）。发布流水线在 pack 前把锁定 commit checkout 到
+  `.horon-src` 再跑它；`release:pack` / `release:probe` / `check-isolated` 缺这些文件就红。
+- 首次准备需要网络：`uv` 拉 Python 3.12，再按 `requirements.lock.txt` 装依赖（之后一律直接 spawn
+  本地 Python，没有常驻服务）。本机已有 uv / Python 时用 `HORON_UV=<uv 路径>` /
+  `HORON_PYTHON=<解释器>` 跳过下载；`UV_PYTHON_INSTALL_DIR` / `UV_CACHE_DIR` 会透传给 uv，复用已有
+  Python 与 wheel 缓存。
+- 验收：`pnpm -s release:runtime-check`（装 tarball 进隔离 DSH → 真准备运行时 → 工具 / 技能 / HTTP
+  接口 / 审核回退 → K13 发布态 17 条，白名单 0 条）。
 
 ## 冻结面（一个字都不能改）
 
@@ -48,7 +67,7 @@
 ## 怎么跑
 
 ```bash
-pnpm -s nx run mod-memory:verify            # 类型检查 + 360 条宿主行为测试 + 23 条页面测试（不起 DSH）
+pnpm -s nx run mod-memory:verify            # 类型检查 + 397 条宿主行为测试 + 页面测试（不起 DSH）
 pnpm -s nx run mod-memory:test              # 只跑测试
 pnpm -s nx run dsh-harness:manifest:write    # 改 module.json 后重生成装配产物
 pnpm -s nx run dsh-harness:verify            # 清单 → 构建 → 类型 → 30 条装配测试

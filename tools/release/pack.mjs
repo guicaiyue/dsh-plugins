@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { listAssetFiles } from '../harness-manifest/assets.mjs'
+import { HORON_REQUIRED_ASSETS, listAssetFiles } from '../harness-manifest/assets.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const PKG_DIR = path.join(ROOT, 'packages', 'dsh-harness')
@@ -55,7 +55,15 @@ if (build.status !== 0) fail(`dsh-harness:build 退出码 ${String(build.status)
 for (const rel of ['lib/index.js', 'dist/client.js', 'cordis.patch.yml']) {
   if (!fs.existsSync(path.join(PKG_DIR, rel))) fail(`构建产物缺失 packages/dsh-harness/${rel}`)
 }
-const assetFiles = listAssetFiles(ROOT)
+// 发布链路强制要求发布生成物（horon-src / skills）已在源码树里组装好；缺了这里就抛。
+let assetFiles
+try {
+  assetFiles = listAssetFiles(ROOT, undefined, { requireReleaseOnly: true })
+} catch (error) {
+  fail(
+    `${error instanceof Error ? error.message : String(error)}；先跑 node tools/harness-manifest/assemble-horon.mjs`,
+  )
+}
 for (const file of assetFiles) {
   if (!fs.existsSync(file.target)) {
     fail(`构建产物缺模块资产 ${path.relative(ROOT, file.target)}（跑 node tools/harness-manifest/build.mjs）`)
@@ -120,6 +128,14 @@ if (missing.length > 0) {
 }
 if (unexpected.length > 0) fail(`tarball 夹带未预期文件：${JSON.stringify(unexpected.slice(0, 10))}`)
 if (forbidden.length > 0) fail(`tarball 夹带源码目录：${JSON.stringify(forbidden.slice(0, 10))}`)
+
+// 4b) Horon 运行时关键文件必须在 tarball 里（缺一个就等于「装完不能跑 Horon」）。
+const missingHoron = HORON_REQUIRED_ASSETS.filter(
+  (rel) => !entries.includes(`package/lib/modules/memory/assets/${rel}`),
+)
+if (missingHoron.length > 0) {
+  fail(`tarball 缺 Horon 运行时关键文件：${JSON.stringify(missingHoron)}（先跑 assemble-horon.mjs）`)
+}
 
 // 5) 稳定别名（同一文件复制）
 const aliasPath = path.join(outDir, `${pkg.name}.tgz`)

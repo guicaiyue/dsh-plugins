@@ -31,7 +31,7 @@ test('模块根候选顺序：源码树 → 仓库构建产物回退 → npm 安
   )
 })
 
-test('源码树里 8 项发布资产全部解析到 modules/memory（不依赖仓库外路径）', () => {
+test('源码树里 7 项仓库内资产全部解析到 modules/memory（不依赖仓库外路径）', () => {
   const rels = [
     'console_api.py',
     'graph.py',
@@ -40,11 +40,23 @@ test('源码树里 8 项发布资产全部解析到 modules/memory（不依赖�
     'env.example',
     'tag_plugins/记忆入库.py',
     'horon-project/SKILL.md',
-    'web/index.html',
   ]
   for (const rel of rels) {
     const resolved = moduleFile(rel)
     assert.ok(resolved.startsWith(`${moduleDir}${path.sep}`), `${rel} 应落在模块目录内，实际 ${resolved}`)
     assert.ok(fs.existsSync(resolved), `${rel} 不存在：${resolved}`)
+  }
+  // 旧静态控制台已删（H1）：`web/` 不在清单里，也不该被解析到存在的文件。
+  assert.equal(fs.existsSync(path.join(moduleDir, 'web')), false, 'modules/memory/web/ 应已删除')
+  assert.equal(fs.existsSync(moduleFile('web/index.html')), false)
+})
+
+// 发布生成物（`assemble-horon.mjs` 组装的 `horon-src/` 与 `skills/`，.gitignore）：有就必须落在模块内。
+// 源码 checkout 里可能没有（CI 不 checkout 上游 Horon），所以只做条件断言，不把「没有」当失败。
+test('发布生成物在时解析到 modules/memory（horon-src / skills）', () => {
+  for (const rel of ['horon-src/frontend/cli.py', 'horon-src/run_gateway.py', 'skills/horon-cli/SKILL.md']) {
+    const resolved = moduleFile(rel)
+    if (!fs.existsSync(resolved)) continue
+    assert.ok(resolved.startsWith(`${moduleDir}${path.sep}`), `${rel} 应落在模块目录内，实际 ${resolved}`)
   }
 })

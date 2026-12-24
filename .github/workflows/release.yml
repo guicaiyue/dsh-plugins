@@ -93,6 +93,29 @@ jobs:
           npm ls -g --depth=0 @deepseek-ai/dsh
           echo "DSH_BIN=$DSH_BIN" >> "$GITHUB_ENV"
 
+      # Horon 运行时源码与手册（发布生成物，不入库）：按 modules/memory/horon.lock.json 的锁定 commit
+      # 把上游检到 .horon-src，再组装成 modules/memory/{horon-src,skills}。
+      # 少了这一步，tarball 里就没有 Horon 源码/手册，用户装完得自己装 dsh-horon —— 正是这次要修掉的。
+      - name: Read pinned Horon commit
+        id: horon
+        run: |
+          set -euo pipefail
+          REPO="$(jq -r .horon.repo modules/memory/horon.lock.json | sed -E 's#^https://github.com/##; s#\.git$##')"
+          SHA="$(jq -r .horon.commit modules/memory/horon.lock.json)"
+          echo "repo=${REPO}" >> "$GITHUB_OUTPUT"
+          echo "sha=${SHA}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.horon.outputs.repo }}
+          ref: ${{ steps.horon.outputs.sha }}
+          path: .horon-src
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Assemble Horon runtime + manuals
+        run: node tools/harness-manifest/assemble-horon.mjs --repo "$GITHUB_WORKSPACE/.horon-src"
+
       # 发布前必须绿；不绿就不发版，避免把坏包挂到 Release 上
       - name: Verify
         run: pnpm run verify
@@ -104,6 +127,24 @@ jobs:
       # 把 tarball 解到临时 node_modules/dsh-harness/ 跑 npm 安装布局探针（资产 / skill 解析）
       - name: Probe npm layout
         run: pnpm -s release:probe
+
+      # tarball 里必须有 Horon 运行时关键文件（release:pack 已断言一遍，这里再核资产清单入口）
+      - name: Verify Horon assets are packed
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.meta.outputs.version }}"
+          TGZ="build/release/dsh-harness-${VERSION}.tgz"
+          LIST="$(tar -tzf "$TGZ")"
+          for rel in \
+            horon-src/frontend/cli.py \
+            horon-src/run_gateway.py \
+            horon-src/backend/llm.py \
+            horon-src/requirements.lock.txt \
+            horon-src/.agents/skills/horon-cli/SKILL.md \
+            skills/horon-cli/SKILL.md; do
+            printf '%s\n' "$LIST" | grep -qx "package/lib/modules/memory/assets/$rel" \
+              || { echo "::error::tarball 缺 package/lib/modules/memory/assets/$rel"; exit 1; }
+          done
 
       - name: Checksums
         run: |

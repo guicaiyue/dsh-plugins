@@ -67,7 +67,7 @@
       "kind": "http-route-prefix",
       "source": {
         "file": "modules/memory/src/host/console.ts",
-        "line": 15
+        "line": 17
       },
       "match": "['\"]/dsh-horon['\"]",
       "immutable": true,
@@ -261,13 +261,13 @@
       "value": "horon:theme",
       "kind": "localstorage-key",
       "source": {
-        "file": "modules/memory/web/theme.js",
+        "file": "modules/memory/src/shared/theme.ts",
         "line": 9
       },
       "match": "['\"]horon:theme['\"]",
       "immutable": true,
       "why": "Horon 控制台暗色主题的 localStorage 键；改名会让用户已选暗色主题重置。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；DARK_KEY 见 modules/memory/web/theme.js:9（ME4 起旧包已删）。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；HORON_THEME_KEY 见 modules/memory/src/shared/theme.ts:9（H1 起旧静态控制台 web/ 已删，键名作为旧浏览器 profile 的兼容面保留）。"
     },
     {
       "id": "storage.archify.theme",
