@@ -230,6 +230,14 @@ profile 的用户层补丁（`$DSH_HOME/profiles/web/cordis.patch.yml`）按**�
   或 `HORON_PYTHON=<解释器>` 指定，跳过下载（见 `modules/memory/README.md`）。
 - **旧静态控制台已删**：`/dsh-horon/` 现在返回 **404**；控制台里的审核/解剖/图谱/维护都进了驾驶舱
   （六个 Horon 页面），它们走 `/dsh-horon/_dsh/*` 与 `/dsh-horon/api/*`，接口语义不变。
+- **嵌入（向量）外发默认关闭（E1）**：旧行为是写 `when_to_read` 时上游 Post-commit hook 直接往
+  OpenRouter 发嵌入请求（没配 key 也发，失败只被吞成 warning、写入还会卡一下）。现在 profile 行
+  默认 `embeddingMode: off`：插件把子进程的嵌入地址钉到本机不可达回环 `127.0.0.1:1`、清空
+  `HORON_EMBEDDING_API_KEY` / `OPENROUTER_API_KEY`，请求出不了本机，本地读写照常。
+  要真的写向量就显式配 `embeddingMode: remote`（key 走 DSH credentials 的
+  `HORON_EMBEDDING_API_KEY` 或 `embeddingApiKey`）；`GET /dsh-horon/_dsh/status` 的
+  `embedding: { mode, configured, degraded, lastError }` 会如实显示状态，钩子失败时不再算「干净成功」。
+  地址仍可用上游自己的 `HORON_EMBEDDING_BASE_URL` 覆盖（本地 OpenAI 兼容 `/v1/embeddings` 也支持）。
 - **发行方式**：只走 GitHub Release（标签 `dsh-harness-v<version>`；资产
   `dsh-harness-<version>.tgz` + 稳定别名 `dsh-harness.tgz` + `SHA256SUMS.txt`）；旧包的市场条目停更、
   不发 npm，`dsh plugin … add npm:...` 的旧安装方式不再适用。

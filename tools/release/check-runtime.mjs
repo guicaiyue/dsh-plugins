@@ -20,7 +20,9 @@
 // 用法：
 //   node tools/release/check-runtime.mjs [--tgz <tarball>] [--port 13264] [--skip-pack] [--skip-k13] [--keep-iso]
 import { spawn, spawnSync } from 'node:child_process'
+import crypto from 'node:crypto'
 import fs from 'node:fs'
+import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { authenticate, prepareHoronRuntime, runtimeEnv, seedDatabase } from '../../packages/dsh-harness/tests/pages/horon-runtime.mjs'
@@ -63,8 +65,10 @@ function fail(message) {
 }
 
 const args = parseArgs(process.argv.slice(2))
-if (![13264, 13265, 13266, 13267].includes(args.port)) fail(`端口必须在 13264–13267（实际 ${args.port}）`)
-if (![13264, 13265, 13266, 13267].includes(args.k13Port)) fail(`K13 端口必须在 13264–13267（实际 ${args.k13Port}）`)
+// 13264–13267 是 H1 的历史坐标；E1 起并行检查用 13310–13313（仍然只允许隔离端口）。
+const ALLOWED_PORTS = [13264, 13265, 13266, 13267, 13310, 13311, 13312, 13313]
+if (!ALLOWED_PORTS.includes(args.port)) fail(`端口必须在 13264–13267 或 13310–13313（实际 ${args.port}）`)
+if (!ALLOWED_PORTS.includes(args.k13Port)) fail(`K13 端口必须在 13264–13267 或 13310–13313（实际 ${args.k13Port}）`)
 if (args.port === args.k13Port) fail('两个端口不能相同')
 if (!/^\/home\/xirizhi\/work\/tmp\//.test(DEFAULT_ISO_ROOT)) fail(`隔离根必须在 /home/xirizhi/work/tmp/ 下（实际 ${DEFAULT_ISO_ROOT}）`)
 if (!fs.existsSync(DSH_BIN)) fail(`找不到 DSH：${DSH_BIN}`)
@@ -79,6 +83,8 @@ const childEnv = () => ({ ...process.env, ...runtimeEnv(), DSH_HOME, HOME: USER_
 
 const failures = []
 let passCount = 0
+/** 本次运行打印过的全部文本：用于「off 模式日志里没有 Post-commit hook failed」这条断言。 */
+let transcript = ''
 function check(label, condition, detail = '') {
   if (condition) {
     passCount += 1
@@ -148,7 +154,111 @@ function run(label, command, commandArgs, { env = childEnv(), cwd = ROOT, timeou
   const result = spawnSync(command, commandArgs, { cwd, env, encoding: 'utf8', timeout, maxBuffer: 64 * 1024 * 1024 })
   if (result.stdout) process.stdout.write(result.stdout)
   if (result.stderr) process.stderr.write(result.stderr)
+  transcript += `${label}\n${result.stdout ?? ''}${result.stderr ?? ''}\n`
   return result
+}
+
+/**
+ * 异步 spawn：受控嵌入端点在**同一个进程**里跑，`spawnSync` 会把事件循环堵死、端点发不出回复。
+ * （插件自己的工具路径是异步的；只有「正向对照」那条直接调用上游 CLI 需要这个。）
+ */
+function runAsync(label, command, commandArgs, { env = childEnv(), cwd = ROOT, timeout = 300_000 } = {}) {
+  console.log(`== ${label}`)
+  const startedAt = Date.now()
+  return new Promise((resolve) => {
+    const child = spawn(command, commandArgs, { cwd, env })
+    const out = []
+    const err = []
+    const timer = setTimeout(() => child.kill('SIGTERM'), timeout)
+    child.stdout.on('data', (chunk) => out.push(chunk))
+    child.stderr.on('data', (chunk) => err.push(chunk))
+    child.on('error', () => {})
+    child.on('close', (status) => {
+      clearTimeout(timer)
+      const result = { status, elapsedMs: Date.now() - startedAt, stdout: Buffer.concat(out).toString('utf8'), stderr: Buffer.concat(err).toString('utf8') }
+      if (result.stdout) process.stdout.write(result.stdout)
+      if (result.stderr) process.stderr.write(result.stderr)
+      transcript += `${label}\n${result.stdout}${result.stderr}\n`
+      resolve(result)
+    })
+  })
+}
+
+/** 受控嵌入端点：OpenAI 形状的 `/v1/embeddings`，返回确定性 1024 维单位向量 + usage。 */
+async function startEmbeddings() {
+  const requests = []
+  const server = http.createServer((req, res) => {
+    const chunks = []
+    req.on('data', (chunk) => chunks.push(chunk))
+    req.on('end', () => {
+      let body = undefined
+      try {
+        body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+      } catch {
+        body = undefined
+      }
+      requests.push({ url: req.url, authorization: req.headers.authorization ?? null, body })
+      const inputs = Array.isArray(body?.input) ? body.input : []
+      const reply = {
+        object: 'list',
+        data: inputs.map((text, index) => ({ object: 'embedding', index, embedding: embeddingVector(text) })),
+        model: body?.model ?? 'qwen/qwen3-embedding-8b',
+        usage: { prompt_tokens: Math.max(1, inputs.length), total_tokens: Math.max(1, inputs.length), cost: 0 },
+      }
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(JSON.stringify(reply))
+    })
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const port = server.address().port
+  return {
+    url: `http://127.0.0.1:${port}/v1`,
+    requests,
+    count: () => requests.length,
+    reset: () => {
+      requests.length = 0
+    },
+    close: () => new Promise((resolve) => server.close(resolve)),
+  }
+}
+
+function embeddingVector(text) {
+  const digest = crypto.createHash('sha256').update(String(text)).digest()
+  const out = []
+  for (let i = 0; i < 1024; i += 1) out.push(((digest[i % digest.length] * (i + 1)) % 251) / 251 - 0.5)
+  return out
+}
+
+/** 用准备好的 venv Python 直接查 sqlite（真实数据库，不是插件的内存态）。 */
+function sqliteCounts(python, dbFile) {
+  const script = [
+    'import json, sqlite3, sys',
+    'conn = sqlite3.connect(sys.argv[1])',
+    'out = {}',
+    'for name in ("concepts", "concept_embeddings"):',
+    '    try:',
+    '        out[name] = conn.execute("select count(*) from " + name).fetchone()[0]',
+    '    except sqlite3.OperationalError:',
+    '        out[name] = 0',
+    'print(json.dumps(out))',
+  ].join('\n')
+  const result = spawnSync(python, ['-c', script, dbFile], { encoding: 'utf8' })
+  if (result.status !== 0) return { concepts: -1, concept_embeddings: -1, error: (result.stderr ?? '').slice(-200) }
+  try {
+    return JSON.parse(result.stdout)
+  } catch {
+    return { concepts: -1, concept_embeddings: -1, error: result.stdout }
+  }
+}
+
+/** 读驱动脚本写出的结果文件，把所有工具输出的 `out` 拼起来（断言用）。 */
+function driverText(file) {
+  try {
+    const payload = JSON.parse(fs.readFileSync(file, 'utf8'))
+    return (payload.results ?? []).map((row) => String(row?.out ?? '')).join('\n')
+  } catch {
+    return ''
+  }
 }
 
 async function httpJson(base, cookie, pathname, { method = 'GET', body } = {}) {
@@ -271,7 +381,8 @@ const ctx = {
   on: (event, fn) => handlers.set(event, [...(handlers.get(event) ?? []), fn]),
   fiber: { entry: { options: { id: 'harness-memory' } } },
 }
-memory.apply(ctx, { skills: true, project: true, hooks: false })
+const overlay = process.argv[5] ? JSON.parse(process.argv[5]) : {}
+memory.apply(ctx, { skills: true, project: true, hooks: false, ...overlay })
 
 const skills = []
 for (const provider of providers) {
@@ -288,7 +399,7 @@ for (const args of JSON.parse(process.argv[3])) {
   const out = await tool.execute({ args }, { agent: { id: 'check-runtime', session: { header: { cwd: process.cwd() } } } })
   results.push({ args, out: String(out).slice(0, 600) })
 }
-fs.writeFileSync(process.argv[4], JSON.stringify({ skills, results }))
+fs.writeFileSync(process.argv[4], JSON.stringify({ skills, results, config: overlay }))
 `,
   )
   const driver = run(
@@ -403,6 +514,199 @@ fs.writeFileSync(process.argv[4], JSON.stringify({ skills, results }))
       `status=${afterRollback.status} when_to_read=${whenToRead.slice(0, 80)}`,
     )
   }
+
+  // ── 6b. 嵌入（向量）策略（E1）：off 零外发 / remote 受控端点真落库 ─────────────────
+  // 真实上游（装好的包里未改动的 99ae275e）+ 真实 venv + 真实 sqlite。受控端点是 OpenAI 形状的
+  // `/v1/embeddings`，用**上游自己支持的** `HORON_EMBEDDING_BASE_URL` 指过来（不需要 MITM 代理）；
+  // 上游 `backend/llm.py::_post_json` 在 key 为空时只是不发 Authorization、照样发请求，所以
+  // 「零外发」只能靠插件把地址钉到本机不可达回环（off）来证明，不能靠清 key。
+  const embeddings = await startEmbeddings()
+  const liveStatus = (await httpJson(base, cookie, '/dsh-horon/_dsh/status')).json ?? {}
+  check(
+    'off（默认）：/status 的 embedding 是 mode=off / configured=false / degraded=false / lastError=null',
+    liveStatus.embedding?.mode === 'off' &&
+      liveStatus.embedding?.configured === false &&
+      liveStatus.embedding?.degraded === false &&
+      liveStatus.embedding?.lastError === null,
+    JSON.stringify(liveStatus.embedding),
+  )
+  check(
+    'off（默认）：/status 的 embedding.suppressed 是数字（本进程没有工具调用时为 0；工具路径的累加在 embedding.test.mjs 断言）',
+    typeof liveStatus.embedding?.suppressed === 'number',
+    `suppressed=${String(liveStatus.embedding?.suppressed)}`,
+  )
+
+  const offOut = path.join(ISO_ROOT, 'tool-driver-off.json')
+  embeddings.reset()
+  const offDriver = await runAsync(
+    '装好的包：off 模式写 when_to_read（宿主环境强行塞 key，地址指向受控端点）',
+    process.execPath,
+    [
+      driverFile,
+      installedDir,
+      JSON.stringify([
+        [
+          'create_concept',
+          'E1 off 节点',
+          '--when-to-read',
+          '当要验证 off 模式零外发时',
+          '--content',
+          'off 模式不写向量。',
+        ],
+      ]),
+      offOut,
+      JSON.stringify({ embeddingMode: 'off', HORON_EMBEDDING_BASE_URL: embeddings.url }),
+    ],
+    { env: { ...childEnv(), HORON_EMBEDDING_API_KEY: 'leaked-key' }, timeout: 300_000 },
+  )
+  const offText = driverText(offOut)
+  check(
+    'off：写操作成功（本地读写不被向量同步拖住）',
+    offDriver.status === 0 && offText.includes("Success. Created concept 'E1 off 节点'"),
+    offText.slice(0, 160),
+  )
+  check(
+    'off：零外发 —— 受控端点一条请求都没收到（off 下强行塞 key 也发不出去）',
+    embeddings.count() === 0,
+    `requests=${embeddings.count()}`,
+  )
+  check(
+    'off：零等待 —— 写 when_to_read 的进程 < 15s（钉在本机回环，不会等一次真实网络请求）',
+    Number(offDriver.elapsedMs ?? 0) > 0 && Number(offDriver.elapsedMs) < 15_000,
+    `elapsed=${String(offDriver.elapsedMs)}ms`,
+  )
+  const offRequests = embeddings.count()
+  check('off：工具输出里没有上游的 Post-commit hook failed', !/Post-commit hook failed/.test(offText), '')
+  check('off：工具输出里没有「向量未写入」（预期内的本地拒绝，不报降级）', !/向量未写入/.test(offText), '')
+
+  // 正向对照：同一份未改动上游、不经过插件时，端点**真的**会收到请求——说明上一条的 0 条是策略挡的。
+  embeddings.reset()
+  const upstreamRoot = String(localStatus.root ?? localStatus.sourceDir ?? '')
+  const upstreamEnv = {
+    ...childEnv(),
+    HORON_DB: String(localStatus.dbFile),
+    HORON_ROOT: upstreamRoot,
+    HORON_LOCAL_DIR: path.join(String(localStatus.dataDir), 'local'),
+    PYTHONPATH: [upstreamRoot, path.join(upstreamRoot, 'vendor')].join(path.delimiter),
+    HORON_EMBEDDING_BASE_URL: embeddings.url,
+    HORON_EMBEDDING_API_KEY: 'control-key',
+  }
+  const control = await runAsync(
+    '反向对照：直接调用未改动的上游 CLI（不经过插件）',
+    String(localStatus.python),
+    [
+      path.join(upstreamRoot, 'frontend', 'cli.py'),
+      'create_concept',
+      'E1 正向对照节点',
+      '--when-to-read',
+      '当要确认未改动的上游会真的外发时',
+      '--content',
+      '正向对照：不经过插件时请求会真的发出去。',
+    ],
+    { env: upstreamEnv, cwd: upstreamRoot },
+  )
+  check(
+    '反向对照：同一份未改动上游，不经过插件时受控端点真的收到请求',
+    embeddings.count() >= 1 && (control.stdout ?? '').includes('Success'),
+    `requests=${embeddings.count()} exit=${String(control.status)} err=${(control.stderr ?? '').trim().slice(-300)}`,
+  )
+  check(
+    '反向对照：请求带上了上游读的 HORON_EMBEDDING_API_KEY',
+    embeddings.requests.some((request) => request.authorization === 'Bearer control-key'),
+    JSON.stringify(embeddings.requests.map((request) => request.authorization)),
+  )
+  const controlRequests = embeddings.count()
+
+  // remote（显式开启）：把配置的地址/key 交给上游，向量真的写进 concept_embeddings。
+  const remoteOut = path.join(ISO_ROOT, 'tool-driver-remote.json')
+  embeddings.reset()
+  const remoteDriver = await runAsync(
+    '装好的包：remote 模式（受控端点）写 when_to_read',
+    process.execPath,
+    [
+      driverFile,
+      installedDir,
+      JSON.stringify([
+        [
+          'create_concept',
+          'E1 remote 节点',
+          '--when-to-read',
+          '当要验证 remote 模式向量真落库时',
+          '--content',
+          'remote 模式会写向量。',
+        ],
+        ['search_semantic', '当要验证 remote 模式向量真落库时'],
+      ]),
+      remoteOut,
+      JSON.stringify({
+        embeddingMode: 'remote',
+        embeddingApiKey: 'check-runtime-key',
+        HORON_EMBEDDING_BASE_URL: embeddings.url,
+        HORON_EMBEDDING_MODEL: 'qwen/qwen3-embedding-8b',
+      }),
+    ],
+    { env: { ...childEnv(), HORON_EMBEDDING_API_KEY: 'check-runtime-key' }, timeout: 300_000 },
+  )
+  const remoteText = driverText(remoteOut)
+  check(
+    'remote：受控端点收到请求（未改动的上游真的发出去）',
+    embeddings.count() >= 1,
+    `requests=${embeddings.count()}`,
+  )
+  check(
+    'remote：请求带上了显式配置的 key',
+    embeddings.requests.some((request) => request.authorization === 'Bearer check-runtime-key'),
+    JSON.stringify(embeddings.requests.map((request) => request.authorization)),
+  )
+  const remoteRequests = embeddings.count()
+  const countsAfterRemote = sqliteCounts(String(localStatus.python), String(localStatus.dbFile))
+  check(
+    'remote：向量真落库（concept_embeddings 计数 > 0，真实 sqlite）',
+    Number(countsAfterRemote.concept_embeddings ?? 0) > 0,
+    JSON.stringify(countsAfterRemote),
+  )
+  check(
+    'remote：语义检索命中刚写的节点（向量可用，不是只写不读）',
+    remoteDriver.status === 0 && /SEMANTIC|E1 remote 节点/.test(remoteText) && remoteText.includes('E1 remote 节点'),
+    remoteText.slice(0, 240),
+  )
+  check('remote：工具输出里没有「向量未写入」（成功路径不报降级）', !/向量未写入/.test(remoteText), '')
+
+  // remote 失败：端点不可达 → 写操作仍成功，但必须报「向量未写入 + 原因」。
+  const failOut = path.join(ISO_ROOT, 'tool-driver-remote-fail.json')
+  const failDriver = await runAsync(
+    '装好的包：remote 模式但端点不可达（验降级呈现）',
+    process.execPath,
+    [
+      driverFile,
+      installedDir,
+      JSON.stringify([
+        ['create_concept', 'E1 remote 失败节点', '--when-to-read', '当要验证 remote 失败呈现时', '--content', '写操作仍然成功。'],
+      ]),
+      failOut,
+      JSON.stringify({ embeddingMode: 'remote', embeddingApiKey: 'check-runtime-key', HORON_EMBEDDING_BASE_URL: 'http://127.0.0.1:1' }),
+    ],
+    { env: { ...childEnv(), HORON_EMBEDDING_API_KEY: 'check-runtime-key' }, timeout: 300_000 },
+  )
+  const failText = driverText(failOut)
+  check(
+    'remote 失败：写操作仍成功（本地读写不被阻塞）',
+    failDriver.status === 0 && failText.includes("Success. Created concept 'E1 remote 失败节点'"),
+    failText.slice(0, 160),
+  )
+  check('remote 失败：输出报「向量未写入 + 原因」', /向量未写入：/.test(failText), failText.slice(0, 240))
+  check('remote 失败：原始上游 warning 行被收走（不直接吐给模型）', !/Post-commit hook failed/.test(failText), '')
+
+  await embeddings.close()
+  fs.writeFileSync(
+    path.join(EVIDENCE, 'embedding-requests.json'),
+    JSON.stringify({ offModeRequests: offRequests, upstreamControlRequests: controlRequests, remoteModeRequests: remoteRequests }, null, 2),
+  )
+  check(
+    '整轮日志里没有 Post-commit hook failed（off 模式的钩子失败被收走；remote 成功路径也不该有）',
+    !/Post-commit hook failed/.test(`${transcript}\n${serverLog}`),
+    '',
+  )
 
   await stopDsh()
   check(`端口 ${args.port} 已释放`, portFree(args.port))

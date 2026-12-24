@@ -8,7 +8,9 @@
       "subpath": "memory",
       "id": "harness-memory",
       "entry": "src/host/index.ts",
-      "config": {}
+      "config": {
+        "embeddingMode": "off"
+      }
     }
   ],
   "pages": [

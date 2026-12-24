@@ -194,6 +194,12 @@ awesome-dsh-plugin；也不再需要 `NPM_TOKEN`。
 维护页按降级态渲染，与工作树一致。要做「带运行时的发布包」，需补组装步骤（见
 `docs/plan/worklog/r1/BLOCKED.md`、`docs/plan/worklog/me1/BLOCKED.md`）。
 
+嵌入（向量）外发默认关闭（E1）：`harness-memory` 行默认 `embeddingMode: off`，插件把子进程的嵌入
+地址钉到本机不可达回环 `127.0.0.1:1`、清空 `HORON_EMBEDDING_API_KEY` / `OPENROUTER_API_KEY`，
+写 `when_to_read` 不再往 OpenRouter 发请求；要真写向量就显式配 `embeddingMode: remote`（key 走
+DSH credentials 的 `HORON_EMBEDDING_API_KEY` 或 `embeddingApiKey`），`GET /dsh-horon/_dsh/status`
+的 `embedding: { mode, configured, degraded, lastError }` 会显示状态与钩子失败原因。
+
 ## DSH 升级清单
 
 1. 在单仓库内一次改完受影响的包：`engines.dsh` 与 DSH API 适配。

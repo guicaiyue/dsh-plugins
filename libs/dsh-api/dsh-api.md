@@ -45,7 +45,7 @@
 | `agentDefaultModel` | `modules/archify/src/host/runner.ts:1237` |
 | `agentPresets` | `modules/archify/src/host/runner.ts:383`<br>`modules/archify/src/host/runner.ts:1208`<br>`modules/context-domains/src/host/catalog.ts:123` |
 | `agents` | `modules/archify/src/host/index.ts:65`<br>`modules/archify/src/host/runner.ts:342`<br>`modules/archify/src/host/runner.ts:382`<br>`modules/archify/src/host/runner.ts:818`<br>`modules/archify/src/host/runner.ts:1207`<br>`modules/context-domains/src/host/preset-hide.ts:270`<br>`modules/context-domains/src/host/projects.ts:42` |
-| `configEditor` | `modules/memory/src/host/config.ts:147` |
+| `configEditor` | `modules/memory/src/host/config.ts:169` |
 | `connection` | `modules/archify/src/host/http.ts:146`<br>`modules/context-domains/src/host/http/router.ts:39` |
 | `harness` | `modules/shell/src/host/harness-self-check.ts:55` |
 | `layout` | `modules/shell/src/client/leftpanel/mount.ts:78` |
@@ -65,14 +65,14 @@
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `connection` | `modules/credentials/src/host/lib/http.ts:326`<br>`modules/distribution/src/host/http.ts:126`<br>`modules/memory/src/host/index.ts:88` |
-| `credentials` | `modules/memory/src/host/index.ts:167` |
+| `connection` | `modules/credentials/src/host/lib/http.ts:326`<br>`modules/distribution/src/host/http.ts:126`<br>`modules/memory/src/host/index.ts:89` |
+| `credentials` | `modules/memory/src/host/index.ts:173` |
 | `harness` | `libs/kernel/src/self-check.ts:283` |
 | `pluginManager` | `modules/distribution/src/host/index.ts:46` |
 | `skills` | `modules/memory/src/host/skills.ts:276` |
 | `systemPrompt` | `modules/memory/src/host/harness.ts:16` |
 | `tools` | `modules/distribution/src/host/index.ts:91`<br>`modules/memory/src/host/harness.ts:15`<br>`packages/dsh-harness/src/index.ts:138` |
-| `webServer` | `modules/archify/src/host/index.ts:32`<br>`modules/archify/src/host/index.ts:89`<br>`modules/context-domains/src/host/index.ts:26`<br>`modules/memory/src/host/index.ts:33`<br>`modules/memory/src/host/index.ts:88`<br>`modules/shell/src/host/index.ts:23`<br>`modules/shell/src/host/leftpanel.ts:17`<br>`packages/dsh-harness/src/index.ts:36` |
+| `webServer` | `modules/archify/src/host/index.ts:32`<br>`modules/archify/src/host/index.ts:89`<br>`modules/context-domains/src/host/index.ts:26`<br>`modules/memory/src/host/index.ts:34`<br>`modules/memory/src/host/index.ts:89`<br>`modules/shell/src/host/index.ts:23`<br>`modules/shell/src/host/leftpanel.ts:17`<br>`packages/dsh-harness/src/index.ts:36` |
 
 ## event（`ctx.on('…')` / 注入子 ctx 的 `.on('…')`）
 
@@ -84,7 +84,7 @@
 | `agent/disposed` | `modules/context-domains/src/host/projects.ts:38`<br>`modules/context-domains/src/host/runtime.ts:40`<br>`modules/memory/src/host/hooks.ts:129` |
 | `agent/pre-step` | `modules/memory/src/host/hooks.ts:139` |
 | `agent/turn-stopping` | `modules/memory/src/host/hooks.ts:240` |
-| `credentials/reference-updated` | `modules/memory/src/host/index.ts:171` |
+| `credentials/reference-updated` | `modules/memory/src/host/index.ts:177` |
 | `loader/volatile-update` | `modules/credentials/src/host/index.ts:77` |
 | `session/event` | `modules/memory/src/host/hooks.ts:116` |
 | `tools/post-execute` | `modules/memory/src/host/hooks.ts:209` |

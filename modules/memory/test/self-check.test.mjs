@@ -52,7 +52,7 @@ function makeDb(dataDir) {
   return putFile(path.join(dataDir, 'horon.db'), `SQLite format 3\u0000${'x'.repeat(32)}`)
 }
 
-const ITEM_NAMES = ['bundled-source', 'local-runtime', 'local-db']
+const ITEM_NAMES = ['bundled-source', 'local-runtime', 'local-db', 'embedding-mode']
 
 /** kernel 形状：`{ ok, items: [{ name, ok, detail, skipped? }] }`。 */
 function assertShape(result) {

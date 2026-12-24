@@ -20,6 +20,7 @@
 | `src/host/policy.ts` `messages.ts` `python.ts` | 记忆策略段落、消息清洗、Python spawn |
 | `src/host/project*.ts` | `horon project` 项目知识库（默认 `docs/horon`，冻结）；模板 `horon-project/SKILL.md` 带归属判定 |
 | `src/host/local*.ts` | 本地运行时：路径 / 状态机 / uv + venv / 子进程 |
+| `src/host/embedding.ts` | 嵌入（向量）外发策略：`off`（默认，零外发）/ `remote`（显式开启），子进程 env 钉子、`/status` 的 `embedding` 段、上游 `Post-commit hook failed` 的收走与降级 |
 | `src/host/api.ts` `graph.ts` `console.ts` `maintenance.ts` | `/dsh-horon/_dsh/*`；`console.ts` 只剩 `/dsh-horon/api/*`（旧静态控制台已删，`/dsh-horon/` 404） |
 | `src/host/skills.ts` | `horon-cli` / `horon-project` 两个 skill provider（`harness-memory`） |
 | `src/client/install.ts` `styles.ts` | 浏览器入口：样式注入（`installStyles`，可清理）、`dsh-horon` 文案字典注册、共享套件发布（`__dshMemoryKit`） |
@@ -35,7 +36,36 @@
 | `tag_plugins/` `horon-project/` | 内置 tag 插件、skill 模板（`locale/` 只在源树保留：安装形态按包 `exports` 读不到，运行文案走构建内联字典，不进发布包） |
 | `horon-src/` `skills/` | **发布生成物**（`.gitignore`）：上游 Horon 运行时源码与三份手册的模块内兜底副本，由 `tools/harness-manifest/assemble-horon.mjs` 按 `horon.lock.json` 的锁定 commit 组装；`release:pack` / `release:probe` / `check-isolated` 强制要求它们在包里 |
 | `src/shared/theme.ts` | 旧控制台暗色主题键 `horon:theme`（契约 `storage.horon.theme`；旧静态控制台已删，键名作为旧浏览器 profile 的兼容面保留） |
-| `test/` | 旧包 `tests/` 搬入的宿主与页面行为测试（`node --test modules/memory/test` 共 410 条，断言未放宽） |
+| `test/` | 旧包 `tests/` 搬入的宿主与页面行为测试（`node --test modules/memory/test` 共 418 条，断言未放宽；E1 新增 `embedding.test.mjs` 7 条与 `tool.test.mjs` 1 条 remote 透传） |
+
+## 嵌入（向量）外发策略（E1）
+
+默认 **`off`**：写 `when_to_read` 时插件把子进程的 `HORON_EMBEDDING_BASE_URL` 钉到本机不可达
+回环 `http://127.0.0.1:1`、把 `HORON_EMBEDDING_API_KEY` / `OPENROUTER_API_KEY` 清成空串
+（空串也算「env 里已有」，上游 `load_dotenv(override=False)` 不会再拿 `~/.horon/.env` 里的旧 key
+覆盖）。请求出不了本机、不等待，本地读写 / 检索 / 审核 / 回退照常。**不改上游源码，也不改写用户的
+`.env`**（只靠子进程 env 覆盖）。
+
+- 显式开启：profile 里把 `embeddingMode` 写成 `remote`（配置页「嵌入（向量）外发」下拉，或
+  `POST /dsh-horon/_dsh/config { config: { embeddingMode: "remote" } }`），key 由 DSH 原生
+  credentials（`HORON_EMBEDDING_API_KEY`）或 profile 里的 `embeddingApiKey` 提供。之后行为与上游一致。
+- 地址：**显式 `HORON_EMBEDDING_BASE_URL` 是被锁定上游支持的**（`backend/llm.py:84-88` 的
+  `_endpoint`：`env("BASE_URL") or default_base_url`），所以可以把它指到任何 OpenAI 兼容的
+  `/v1/embeddings`（本地 llama.cpp / 自建网关都行）。off 模式下这个地址不生效（被钉子覆盖）。
+- `GET /dsh-horon/_dsh/status` 的 `embedding` 段：`{ mode, configured, degraded, lastError, suppressed }`
+  —— `configured` 只在 remote 且拿到 key 时为真；`suppressed` 是 off 模式收走的上游钩子失败行数
+  （证明钩子确实跑过、但请求被钉在本机）。
+- `GET /dsh-horon/_dsh/config` 的 `config.embeddingMode` 与 `embedding` 段同形（默认 `off`）。
+- 钩子失败不再算成功：上游 `backend/_db_common.py:210-220` 把嵌入钩子的异常吞成
+  `Post-commit hook failed: …` warning，写操作照样 `Success.`。插件在工具输出里收走这一行：
+  **remote** 模式记 `degraded=true` + `lastError`，并在输出末尾补「向量未写入：<原因>」；
+  **off** 模式是预期内的本地拒绝（只计数 `suppressed`，不报降级、不污染输出）。
+- 六模块自检里 `memory` 多一条 `embedding-mode`：off 判 ok「已关闭」，remote 但没 key 判失败。
+
+上游三条关键事实（锁定 commit `99ae275e`，改设计前先核对）：`backend/llm.py:199-219`
+`_post_json` 在 key 为空时**只是不发 Authorization、照样发请求**（不是「没 key 就先抛错」）；
+`backend/env_file.py:32-33,62-72` 会在读 `.env` 前把旧名 `OPENROUTER_API_KEY` 改写成
+`HORON_*_API_KEY`；`load_dotenv(override=False)` 让进程 env 里已有的变量（空串也算）不被文件覆盖。
 
 ## 运行时随包与首次准备（H1）
 

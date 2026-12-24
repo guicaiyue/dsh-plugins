@@ -7,11 +7,19 @@
 import os from 'node:os'
 import path from 'node:path'
 import { MODEL_ENV_KEYS, MODEL_SECRET_KEYS } from './model-env.ts'
+import { applyEmbeddingPolicy, embeddingSettings, embeddingStatus, resolveEmbeddingMode } from './embedding.ts'
 import { DEFAULT_PROJECT_DIR, validateProjectDir } from './project.ts'
 import { defaultDataDir, proxyOf } from './paths.ts'
 import { localSettings, localStatus, type LocalSettings } from './local.ts'
 import { httpError } from './http.ts'
-import type { ConfigEditorLike, CredentialsLike, HostCtx, MemoryConfig } from './types.ts'
+import type {
+  ConfigEditorLike,
+  CredentialsLike,
+  EmbeddingSettings,
+  EmbeddingStatus,
+  HostCtx,
+  MemoryConfig,
+} from './types.ts'
 
 const EDITABLE = new Set<string>([
   'dataDir',
@@ -22,6 +30,7 @@ const EDITABLE = new Set<string>([
   'skills',
   'project',
   'projectDir',
+  'embeddingMode',
   ...MODEL_ENV_KEYS,
 ])
 
@@ -42,6 +51,7 @@ export interface Settings {
   readonly projectDir: string
   readonly projectMissLog: string
   readonly models: Record<string, string>
+  readonly embedding: EmbeddingSettings
 }
 
 export function modelSettings(c?: MemoryConfig | undefined): Record<string, string> {
@@ -58,6 +68,10 @@ export function settings(config?: MemoryConfig | undefined): Settings {
   const c = config ?? {}
   const local = localSettings(c)
   const models = modelSettings(c)
+  // 嵌入策略在 settings 这一层就落定：`s.models` 是所有 spawn 路径的 env 来源，off 模式在这里
+  // 钉住地址、清空 key（credential 刷新后再由 `applyEmbeddingGuard` 钉第二次）。
+  const embedding = embeddingSettings(c, models)
+  applyEmbeddingPolicy(models, embedding)
 
   let project = c.project !== false
   let projectDir = DEFAULT_PROJECT_DIR
@@ -88,6 +102,7 @@ export function settings(config?: MemoryConfig | undefined): Settings {
     projectDir,
     projectMissLog: path.join(local.localDir, 'project-miss.jsonl'),
     models,
+    embedding,
   }
 }
 
@@ -125,6 +140,13 @@ export function cleanInput(input: unknown): Record<string, string | null> {
       if (!Number.isInteger(dimensions) || dimensions <= 0)
         throw httpError(400, 'HORON_EMBEDDING_DIMENSIONS must be a positive integer')
       out[key] = String(dimensions)
+      continue
+    }
+    if (key === 'embeddingMode') {
+      const mode = value.trim()
+      if (mode !== 'off' && mode !== 'remote')
+        throw httpError(400, "embeddingMode must be 'off' or 'remote'")
+      out[key] = mode
       continue
     }
     out[key] = value.trim()
@@ -180,11 +202,13 @@ export async function saveConfig(ctx: HostCtx, input: unknown): Promise<Record<s
 
 export function readableConfig(config?: MemoryConfig | undefined): Record<string, unknown> {
   const c = config ?? {}
+  const { mode } = resolveEmbeddingMode(c)
   return {
     dataDir: c.dataDir,
     proxy: c.proxy,
     project: c.project !== false,
     projectDir: c.projectDir,
+    embeddingMode: mode,
     HORON_EMBEDDING_BASE_URL: c.HORON_EMBEDDING_BASE_URL,
     HORON_EMBEDDING_MODEL: c.HORON_EMBEDDING_MODEL,
     HORON_EMBEDDING_DIMENSIONS: c.HORON_EMBEDDING_DIMENSIONS,
@@ -233,5 +257,13 @@ export async function describeConfig(ctx: HostCtx, config?: MemoryConfig | undef
     local: localStatus(s.local),
     localDir: s.localDir,
     models: modelSettings(config),
+    embedding: embeddingStatusOf(s.embedding),
   }
+}
+
+/** `/status` 与 `/config` 共用的 `embedding` 段：进程级实测状态 + 当前生效设置。 */
+export function embeddingStatusOf(e: EmbeddingSettings | undefined): EmbeddingStatus {
+  const live = embeddingStatus()
+  if (e === undefined) return live
+  return { ...live, mode: e.mode, configured: e.configured }
 }

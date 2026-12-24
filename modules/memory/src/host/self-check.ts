@@ -25,6 +25,7 @@ import {
 } from '@dsh-harness/kernel'
 import { localSettings, managedReady } from './local-files.ts'
 import { bundledSourceAvailable } from './local.ts'
+import { embeddingSettings } from './embedding.ts'
 import { dbFileFor, resolveDataDir } from './paths.ts'
 import type { LocalSettings } from './local-types.ts'
 import type { HostCtx, MemoryConfig } from './types.ts'
@@ -137,6 +138,21 @@ function databaseItem(s: LocalSettings, config: MemoryConfig | undefined): SelfC
   }
 }
 
+/** ④ 嵌入（向量）外发模式：默认 off 是正常态；remote 没 key 才是问题。 */
+function embeddingItem(config: MemoryConfig | undefined): SelfCheckItem {
+  const e = embeddingSettings(config)
+  if (e.mode === 'off') {
+    return okItem('embedding-mode', e.explicit ? '已关闭（向量不外发）' : '已关闭（默认：向量不外发）')
+  }
+  if (!e.configured) {
+    return failItem(
+      'embedding-mode',
+      'remote 已开启但没拿到嵌入 key（HORON_EMBEDDING_API_KEY）；本地读写照常，向量不会写入，钩子失败会记 degraded',
+    )
+  }
+  return okItem('embedding-mode', `已开启（显式 remote，${e.baseUrl || '默认地址'}）`)
+}
+
 export interface MemorySelfCheckOptions {
   /** 行的配置（`MemoryConfig`）：数据目录 / 源码目录 / Python 都从它推导。 */
   readonly config?: MemoryConfig | undefined
@@ -161,12 +177,14 @@ export function createMemorySelfCheck(options: MemorySelfCheckOptions = {}): Sel
           failItem('bundled-source', reason),
           failItem('local-runtime', reason),
           failItem('local-db', reason),
+          failItem('embedding-mode', reason),
         ])
       }
       return selfCheckOf([
         safeItem('bundled-source', () => sourceItem(s)),
         safeItem('local-runtime', () => runtimeItem(s)),
         safeItem('local-db', () => databaseItem(s, config)),
+        safeItem('embedding-mode', () => embeddingItem(config)),
       ])
     },
   }

@@ -27,9 +27,19 @@ export interface LocalState {
   readonly dataDir?: string
 }
 
+/** `GET /status` 的 `embedding` 段（策略层实测状态）。 */
+export interface EmbeddingState {
+  readonly mode?: 'off' | 'remote' | string
+  readonly configured?: boolean
+  readonly degraded?: boolean
+  readonly lastError?: string | null
+  readonly suppressed?: number
+}
+
 /** `GET /status` 载荷（页面只读 `local`；其它字段原样保留）。 */
 export interface StatusPayload {
   readonly local?: LocalState | undefined
+  readonly embedding?: EmbeddingState | undefined
   readonly hooks?: Record<string, unknown>
   readonly [key: string]: unknown
 }

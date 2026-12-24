@@ -366,7 +366,7 @@
       "kind": "cockpit-page-key",
       "source": {
         "file": "modules/memory/module.json",
-        "line": 16
+        "line": 18
       },
       "match": "['\"]dsh-horon['\"]",
       "immutable": true,
@@ -379,7 +379,7 @@
       "kind": "cockpit-page-key",
       "source": {
         "file": "modules/memory/module.json",
-        "line": 23
+        "line": 25
       },
       "match": "['\"]horon-graph['\"]",
       "immutable": true,
@@ -392,7 +392,7 @@
       "kind": "cockpit-page-key",
       "source": {
         "file": "modules/memory/module.json",
-        "line": 30
+        "line": 32
       },
       "match": "['\"]horon-settings['\"]",
       "immutable": true,
@@ -405,7 +405,7 @@
       "kind": "cockpit-page-key",
       "source": {
         "file": "modules/memory/module.json",
-        "line": 37
+        "line": 39
       },
       "match": "['\"]horon-maintenance['\"]",
       "immutable": true,
@@ -522,7 +522,7 @@
       "kind": "tool-name",
       "source": {
         "file": "modules/memory/src/host/tool.ts",
-        "line": 73
+        "line": 74
       },
       "match": "['\"]horon['\"]",
       "immutable": true,
