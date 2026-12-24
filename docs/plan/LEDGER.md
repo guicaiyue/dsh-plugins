@@ -313,3 +313,29 @@ K11 的检查发现：`node --test` 对「全部 skip」和「0 测试」都返�
 - 修正项：drill B25 就绪断言移到首次工具调用之后（`status` 不触发准备，运行时由首次使用拉起），lead 复跑 57/0。
 - 未验/遗留：真 GitHub Actions、真实 Release 下载；off 仍有一次指向 `127.0.0.1:1` 的本机连接尝试；起名/Jev 外发未纳入 E1；模块共享件（archify/context-domains/memory/entry 的 env 读取、`FIBER_ACTIVE=2`、readActiveModules 重复）列为遗留；`dsh-mobile-plugin` 计时 flake 与基线一致。
 - G3 仍**未批准**：不合 main、不 push、不打标签、不发版、不启动 M4；`~/.dsh` 旧测试记录未清理（按用户要求）。
+
+## F 轮（2026-12-25 02:15 起，用户批准按 pstack 方法做 F0–F3；G3 仍未批准）
+
+pstack 方法落点（playbook + 七原则）：F0 审计＝refactoring 第 1–3 步＋architect；F1a/F1b＝model-the-domain＋subtract＋migrate-callers＋prove-it-works；F2＝type-system-discipline＋refactoring；F3＝build-the-lever＋prove-it-works。未安装插件、未改全局配置、未照搬 Cursor 调度。
+
+### F0 审计（只读，`docs/plan/worklog/f0/F0-AUDIT.md`，实测）
+
+- 单模块 `verify --skip-nx-cache`：mod-shell 1.8s / mod-context 1.9s / mod-archify 1.7s / mod-memory 2.8s / mod-distribution 1.0s / mod-credentials 24.6s / dsh-harness 16.5s / kernel 19.8s / dsh-api 15.4s；缓存命中 0.31s；`agent:verify` 冷 50.7s / 暖 7.6s；全仓 verify 85.6s（18 项目 / 29 任务，唯一红为既有 mobile 计时 flake）。
+- 加页（`nx g tools:add-page context-domains settings`）：生成器只改 module.json/组件/页面测试/generated/modules.ts，漏改后红 6 处（模内 4 条 pin、memory 页面顺序 1 条、K13 多标签、check-isolated catalog 选择器）；加模块 `add-module probe` 9 文件 + 3 生成物 + inventory，memory pin 红。
+- `agent:impact` 0.7s：能召回 `readActiveModules` 两份定义，找不到 mixin 方法/页面 key；worktree 无 GitNexus 退回 import 图。
+- inventory `--check` 0.59s：插一行注释即红（2 文件各 1 行 diff）；新增 service → 72/38 语义变化；`page-catalog` 6/12 行号已过期；contract-guard 插空行 2 条 MISSING。
+- 按收益排序清单与不建议项见报告第 8–9 节。
+
+### 已合并
+
+| 包 | 提交 | 结果 |
+|---|---|---|
+| F1a | `0a61904`（合并 `ff66446`） | off 改为非网络 scheme `off://embedding.invalid`（urllib 在 unknown url type 处立刻抛错、不建 socket 不经代理）＋ `no_proxy`/`NO_PROXY` 合并回环（off 一律、remote 回环端点）；上游源码原样；复现旧缺陷：代理收到 1 条带完整文本 → 修复后 0 条；`mod-memory` 418→**422**；`check-runtime` **65 PASS**（代理计数证据 offModeProxyRequests 0 / legacyLoopbackControl 1 / offSchemeControl 0 / remote 0）；起名/Jev 外发边界审计列出需新产品决策 5 项（namer/Jev 是否默认 off、开关形态、带 Jev 传感器默认、维护页发送前确认、remote 本地回环 no_proxy），未擅自实现 |
+| F1b | `9d00da6`/`677c3df`（合并 `aa060f1`） | 新增 `libs/kernel/src/registry-payload.ts`（`readActiveModules`/`readModules`/`readRowActive`/`readRootActive`/`activePagesOf`/`fetchRegistryPayload`；活跃判定复用 `loader-state.ts`），entry 与 shell 删旧实现（唯一实现 2→1），并发共用一次 fetch（2→1）；reader-load 982→888（-94）＋共享 188 行；kernel 114→**121**、harness 43→**44**、shell 94→**95**；K13 17、check-isolated 81 |
+| F2 | `3d9544b`/`a8b03cb`/`58a6463`（合并 `548d6f1`） | 去 `Object.assign(VaultSession.prototype, …)`：显式类 `VaultSession`（状态唯一 owner）+ 操作函数显式 `session` 参数（auth/snapshot/sync/write/legacy/lifecycle）；删 `session-state.ts`（175 行）；`session*.ts` any 177→**0**、`modules/credentials/src` 432→**243**；新增 8 条契约测试（`session-contract` 7 + `session-shape` 1），`mod-credentials` 163→**171**；depcruise 环 13→0；契约 41/0 |
+
+### 合并态主会话复跑（`19d4997`，基线 1337）
+
+`agent:verify` 7/7、1337；`check-runtime` **65 PASS**（K13 含在内）；K13 **17 passed**；`check-isolated` **81 PASS**；`check-tarball-install` **90 PASS**；迁移 **46 PASS**；发布演练 **57 PASS**；`release:probe` **30 PASS**；设计基线 0 变化/66-66；契约 41/0。
+
+待做：F3（inventory 行号/语义分离、静态 pages-check、agent:verify 补设计门、生成器/文档口径、kernel 输入瘦身）、独立复核（f-check）、更新检查报告、G3 前汇报。
