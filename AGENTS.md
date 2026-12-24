@@ -13,7 +13,7 @@ OLD3 删掉已搬进模块的 `packages/dsh-context-domains`、`packages/dsh-arc
   都由 `modules/*/module.json` 生成（`pnpm -s nx run dsh-harness:manifest:write`）。页面/行状态从根行的
   `GET /api/harness/registry` 读。
 - `modules/shell`（Nx 项目 `mod-shell`）：外壳 —— 驾驶舱（左侧入口 id `cockpit` + 标签页，页面来自各模块
-  `module.json` 的 `pages` 与旧插件 `cockpit.page` 槽，双来源、同 key 插槽优先）、左侧面板（宿主行
+  `module.json` 的 `pages` 是唯一真源；旧插件 `cockpit.page` 槽只作显式兼容扩展，同 key 时注册表页优先、槽页被忽略并 warn，模块停用后槽页不残留）、左侧面板（宿主行
   `harness-leftpanel`，路由 `/api/left-panel/state`，数据 `$DSH_HOME/left-panel.json`、两个浏览器镜像键）、
   「设计系统」陈列页（`cockpit.page` key `design-system`，order 5）与 `dsh-design` skill。
 - `modules/context-domains`（`mod-context-domains`）：环境调控模块 —— 技能目录与级别、插件启停、技能预设与会话
@@ -43,7 +43,7 @@ OLD3 删掉已搬进模块的 `packages/dsh-context-domains`、`packages/dsh-arc
 - `libs/kernel`（`@dsh-harness/kernel`）与 `libs/dsh-api`（`@dsh-harness/dsh-api`）：共享内核（数据目录、原子写、
   鉴权闸、文案）与 DSH 接口类型 / 接口清单。
 
-**手机宿主插件**（独立可装；页面走旧 `cockpit.page` 槽，被驾驶舱的双来源接住）
+**手机宿主插件**（独立可装；页面走旧 `cockpit.page` 槽，被驾驶舱的兼容扩展接住，与注册表页同 key 时注册表优先）
 
 - `packages/dsh-mobile-plugin`（`@xirizhi/dsh-mobile-plugin`；移动端宿主插件：`/api/mobile/v1/*` 路由、内置 Tailscale 节点、中继与面板；配套 `apps/mobile`（RN 客户端，`dsh-mobile-app`）、`apps/panel`（Vite 面板，产物进包内 `lib/panel/index.html`）、`tailcat-host/`（Go 模块，Tailscale 助手）与 `packages/{protocol,remote-engine,test-fixtures,devtools}` 共享包）
 

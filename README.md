@@ -16,7 +16,7 @@ guicaiyue 的 DeepSeek Harness 插件 monorepo。M2 重构后的现状是**一�
 | 目录 | 名称 | 说明 |
 | --- | --- | --- |
 | [`packages/dsh-harness`](packages/dsh-harness) | `dsh-harness` | 装配包：一个 `dsh.bundle.patch` 插入所有模块宿主行，一个浏览器入口（`dsh-harness/client`）把模块页面登记进驾驶舱；补丁/exports/`src/generated/modules.ts` 由 `modules/*/module.json` 生成 |
-| [`modules/shell`](modules/shell) | Nx 项目 `mod-shell` | 外壳：驾驶舱（左侧入口 `cockpit` + 标签页，双来源：模块 `pages` + 旧插件 `cockpit.page` 槽）、左侧面板（路由 `/api/left-panel/state`、数据 `$DSH_HOME/left-panel.json`）、「设计系统」陈列页（key `design-system`，order 5）与 `dsh-design` skill |
+| [`modules/shell`](modules/shell) | Nx 项目 `mod-shell` | 外壳：驾驶舱（左侧入口 `cockpit` + 标签页；模块 `pages` 是唯一真源，旧插件 `cockpit.page` 槽只作兼容扩展，同 key 注册表优先）、左侧面板（路由 `/api/left-panel/state`、数据 `$DSH_HOME/left-panel.json`）、「设计系统」陈列页（key `design-system`，order 5）与 `dsh-design` skill |
 | [`modules/context-domains`](modules/context-domains) | `mod-context-domains` | 环境调控：技能目录/级别、插件启停、技能预设与会话选择、压缩阈值；页面 key `context-domains` / `context-domains-presets`，路由前缀 `/context-domains/api` |
 | [`modules/archify`](modules/archify) | `mod-archify` | 架构建模：代码库项目台账、Git 感知、archify agent 出图；页面 key `archify-projects`，路由前缀 `/dsh-archify-projects` |
 | [`modules/distribution`](modules/distribution) | `mod-distribution` | 分发：驾驶舱「插件更新」页（key `plugin-updater`）+ `harness-distribution` 宿主行；只做自更新（受管清单只有 `dsh-harness`） |
@@ -25,7 +25,7 @@ guicaiyue 的 DeepSeek Harness 插件 monorepo。M2 重构后的现状是**一�
 | [`libs/ui`](libs/ui) | `@dsh-harness/ui` | 设计系统共享件：cosyee 规范、三套设计 stone/mist/paper、`.ds-*` kit、令牌与陈列页生成物、当前设计读写，以及作者侧规范脚本 |
 | [`libs/kernel`](libs/kernel)、[`libs/dsh-api`](libs/dsh-api) | `@dsh-harness/kernel`、`@dsh-harness/dsh-api` | 共享内核（数据目录、原子写、鉴权闸、文案）与 DSH 接口类型/接口清单 |
 
-**手机宿主插件**（独立可装；页面走旧 `cockpit.page` 槽，被驾驶舱的双来源接住）
+**手机宿主插件**（独立可装；页面走旧 `cockpit.page` 槽，被驾驶舱的兼容扩展接住，与注册表页同 key 时注册表优先）
 
 | 目录 | npm 包 | 说明 |
 | --- | --- | --- |

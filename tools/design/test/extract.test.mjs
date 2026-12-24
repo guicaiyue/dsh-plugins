@@ -197,6 +197,7 @@ test('discover: the workspace frontend set', () => {
     "modules/context-domains/src/client/kit/markdown.ts",
     "modules/context-domains/src/client/kit/request.ts",
     "modules/context-domains/src/client/kit/types.ts",
+    "modules/context-domains/src/client/legacy-copy.ts",
     "modules/context-domains/src/client/preset-kit.ts",
     "modules/context-domains/src/client/skills-controls.tsx",
     "modules/context-domains/src/client/skills-kit.ts",
