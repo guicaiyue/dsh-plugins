@@ -1,55 +1,55 @@
-# ME4 · BLOCKED / 交接
+# ME4 · BLOCKED / 交接（含第二轮检查退回项）
 
-## 1. `pnpm agent:verify` 仍红一条：`verify-target-missing: dsh-horon`（预期，留给主会话）
+结论先说：**ME4 两轮的验收项在 `wp/me4` 上全绿**；下面只剩「按规矩不归本包做」与「已如实记录、不算失败」
+的条目。
 
-`tools/baseline/verify-baseline.json` 还是合并态的 10 包 1539（含 `dsh-horon` 360），任务书要求本轮
-**不跑 `record.mjs`**、由主会话重录。`record.mjs` 的 `PACKAGES`/`EXPECTED` 与 `tools/baseline/README.md`
-已改成现役 9 项 **1179**；主会话重录后这一条自然消失。
+## 第一轮遗留 → 第二轮现状
 
-```text
-$ pnpm agent:verify
-agent:verify → FAIL · 6/7 道门禁通过；10 个包 1179 个测试（fail=0, skipped=0）；未通过：nx-verify
-错误: [verify-target-missing] (nx-verify) dsh-horon: 在验证范围内，但 Nx 找不到它的 verify target
-（其余 9 个现役包逐个与基线一致：dsh-harness 31 / kernel 104 / mod-archify 238 / mod-context-domains 134 /
-  mod-credentials 143 / mod-distribution 49 / mod-memory 383 / mod-shell 84 / ui 13）
-```
+| 第一轮条目 | 现在 |
+| --- | --- |
+| 1. `verify-target-missing: dsh-horon`（`verify-baseline.json` 未重录） | 合并 `refactor/harness`（含 R1）后基线文件已是 9 项 **1190**（无 `dsh-horon`），`pnpm agent:verify` **exit 0 / 7/7**。本轮 `mod-memory` +8 → 393，工具报「基线可更新」，仍由主会话重录到 **1198**（本轮不动 JSON）。 |
+| 2. `add-page` 页面 key 撞名无覆盖 | 已补：`add-page` 加 `options.usage` 测试口，`generators.test.mjs` 用注入 usage 钉住「页面 key 已被占用」，并做变异证明（删分支 → 红；还原 → 22/22）。 |
+| 3. 发布包不带 `horon-src`/`skills` | 合并 R1 后模块资产（`console_api.py`/`graph.py`/`web/`/`horon.lock.json`/…）已随 tarball 进 `lib/modules/memory/assets/`；**仍缺 `horon-src/`**（工作树里也没有），归 `docs/plan/worklog/r1/BLOCKED.md` 与 `tools/harness-manifest` 地界。 |
+| 4. 可写地界外的过期措辞 | 第二轮按检查清单清掉（`tools/harness-manifest/check-isolated.mjs` 注释、`modules/shell` 注释/README、`modules/distribution/AGENTS.md`、`skills/harness/SKILL.md`、`tools/generators/README.md`、`tools/design/docs/CI.md` 等）。 |
+| 5. `tools:test` 与 `tools/design/test` 两处既有红 | 都在第二轮保持绿（22/22、104/104）。 |
 
-证据：`docs/plan/worklog/me4/evidence/agent-verify.json`。
+## 仍需主会话 / 别的工作包处理
 
-## 2. `add-page` 的「页面 key 撞名」分支已经不可测（ME2 遗留，不在 ME4 地界）
+### R2-1. `tools/baseline/verify-baseline.json` 要重录到 **1198**
 
-`tools/generators/add-page/index.mjs` 生成的页面 key 是 `harness-<page-id>`（`naming.mjs` 的 `rowId`），
-而 ME2 把 `modules/memory` 的占位页 `harness-memory` 换成六个冻结 key（`dsh-horon` 等）之后，**全仓已经没有
-任何 `harness-*` 页面 key**；`collectUsage` 只读真实仓库清单，所以「撞到既有页面 key」这一支构造不出来。
-原来 `tools/generators/test/generators.test.mjs:109` 的夹具断言 `modules/memory` 页面 key 以 `harness-` 开头，
-在合并态（`c41dd25`）就是红的 —— 而 `tools:test` 是 ME4 验收项。
+`record.mjs` 的 `PACKAGES`/`EXPECTED` 与 `tools/baseline/README.md` 已改成 9 项 **1198**（`mod-memory`
+393 = 385 + 本轮 8），但 JSON 仍是主线上次录的 1190（`mod-memory` 385）。`pnpm agent:verify` 现在 exit 0，
+`mod-memory` 报「基线 385，+8（基线可更新）」；主会话跑 `node tools/baseline/record.mjs` 后这项消失。
+本轮按任务书没有跑 `record.mjs`。
 
-处置：**不改生成器的页面 key 规则**（那是 M1 生成器的设计余留，改了会让新页面与现役冻结 key 撞车）；
-把该用例的撞车夹具换成同一 fail 分支里仍可构造的「组件文件已存在」：仍然 `assert.rejects(/撞车/)`、
-仍然断言非法 page-id 与不存在的模块被拒，并**新增**两条更严的断言（撞车时不改清单、不写任何文件）。
-断言强度不降，但「页面 key 撞名」这一支的覆盖确实丢了 —— 要恢复覆盖，需要主会话决定：是让生成器读
-假 tree / 允许注入已有 key，还是改新页面的 key 规则。
+### R2-2. 移动端市场条目与 `verify.yml` 的市场 guard（属 M4）
 
-## 3. `dsh-harness` 发布包仍不带 `horon-src/` 与 `skills/`（ME1 BLOCKED 2/3 的延续）
+`packages/dsh-mobile-plugin/docs/market/guicaiyue__dsh-plugins--packages-dsh-mobile-plugin.yml` 与
+`.github/workflows/verify.yml` 的 `Extension market manifest guard`（`extension-registry/scripts/{test-registry,build}.mjs`）
+仍按「有市场条目」的形态存在。根口径已经改成「不做市场条目、只走 GitHub Release」，但这块是移动端宿主
+插件（M4 搬回旧仓）的地界，ME4 不改，登记在这里。另：根 `README.md` / `AGENTS.md` 的相关句子是 R1 写的
+「为什么不发 npm / 不做市场条目」说明，不是旧教学。
 
-旧包 `scripts/assemble.mjs`（从 `horon.lock.json` 锁定的上游 commit 生成 `skills/` 与 `horon-src/`）随旧包
-删除，没有搬。`dsh-harness` 的 `files` 只有 `lib` / `dist` / `cordis.patch.yml` / `README.md`，工作树里也没有
-`horon-src/`，所以记忆六页在无 `horon-src/` 的形态下按降级状态渲染（K13 的四条 allowedFailures 仍是它们）。
-`release.yml` 原位置留了 `TODO(ME4)` 注释；真正补组装属于 `tools/harness-manifest` 的地界，本轮未做。
+### R2-3. 「`latest` 别名 Release」已不存在（R1 的设计，不是缺口）
 
-## 4. 可写地界之外的过期措辞（没改，也不必改）
+第一轮 RESULT 里写的「版本化 Release → `<dir>-latest` 稳定别名」已被主线 R1 改成：稳定别名
+`dsh-harness.tgz` 直接挂在**版本化** Release `dsh-harness-v<version>` 下，安装地址
+`releases/download/dsh-harness-v<version>/dsh-harness.tgz`。本轮只核对、不回改（`release.yml` 12 步、
+无 npm/市场 step、无 `HAS_NPM_TOKEN`）。
 
-- `modules/shell/src/client/cockpit/pages.ts:8` 注释「还没搬进模块的旧插件（现役只剩 `dsh-horon`…）」——
-  ME4 后没有旧插件包了；`modules/shell` 不在 ME4 可写清单。
-- 页面数在几处文档里还是 ME2/ME3 之前的 10 页 / 四页 Horon（现役 12 页 / 六页 Horon）：
-  `modules/distribution/AGENTS.md:71`、`modules/shell/src/client/cockpit/{pages,registry}.ts` 注释、
-  `modules/shell/test/shell.cockpit.test.mjs:684`、`skills/harness/SKILL.md:134`、`tools/generators/README.md:91`。
-  都不在 ME4 可写清单（`tools/generators/**` 非任务书列举项），只报不改。
-- `modules/memory/**` 的「搬自旧包 `packages/dsh-horon/...`」是**出处注释**（不是可执行引用），按任务书
-  「`modules/memory` 只读优先」保留；`module.json` 的 description 同理。
+### R2-4. `horon-src/` 组装仍缺（延续 ME1/R1）
 
-## 5. 不需要 BLOCKED 但值得知道的两处既有红（已修，见 RESULT）
+见上表第 3 条；`release.yml` 里没有 horon 专属步骤了（R1 重写），要做「带运行时的发布包」需在
+`tools/harness-manifest` 补组装。K13 的四条 allowedFailures（graph/reviews/sessions 503、maintenance
+manual 404）就是这条缺口的可见表现。
 
-- `tools:test`（`generators.test.mjs`）与 `node --test tools/design/test`（discover 快照）在合并态 `c41dd25`
-  就是红的，原因分别是 ME2 改掉 memory 页面 key 与 ME2/CR2 加了页面但没更新快照；ME4 验收要求两者绿，
-  已按上面第 2 条与 RESULT 第 7 条修好（都不放宽断言）。
+### R2-5. 故意保留的旧包字面量
+
+- 冻结标识值：路由 `/dsh-horon`、页面 key `dsh-horon`、`horon:theme`、`docs/horon`、`horon-cli`…
+- `modules/memory/**` 的「搬自旧包 `packages/dsh-horon/...`」出处注释与 `module.json` 的 description
+  （出处说明，不是可执行引用；`modules/memory` 按任务书「只读优先」）。
+- `docs/plan/**`、`docs/mobile/architecture-review.md` 等历史文档；测试夹具里的旧包名
+  （`tools/agent/test/summary.test.mjs`、`tools/mobile/test/check-mobile-runtime.test.mjs`、
+  `libs/kernel/test/data-dir.test.ts`、`modules/context-domains/test/*`）。
+- `packages/dsh-harness/tests/pages/README.md:165` 的「K10 的 10 个 `cockpit.page.*` key」是**准确**的：
+  契约里就是 10 条（12 个页面里的 `horon-review`/`horon-dissection` 还没进契约，见 R2-2 的说明）。

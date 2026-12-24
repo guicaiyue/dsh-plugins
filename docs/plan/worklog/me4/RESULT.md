@@ -9,8 +9,11 @@
 3ca7bfb chore(release): 删掉 dsh-horon 专属发版步骤，npm/市场残留标 TODO（ME4）
 1f51bac chore(memory): 删除最后一个旧包 packages/dsh-horon；契约守卫 horon 条目 source 迁 modules/memory（ME4）
 de5ce2e docs(gates): 现役引用改到模块；基线改 9 项 1179；修两处既有红（ME4）
-09a9a52 docs(plan): ME4 worklog（PROGRESS / BLOCKED / RESULT + evidence）（ME4）
+c6cebd9 docs(plan): ME4 worklog（PROGRESS / BLOCKED / RESULT + evidence）（ME4）
 ```
+
+> 第二轮（检查退回项）从 `refactor/harness` 的 `57c4fa3` 合入（`git merge refactor/harness`，含 CR2 返修与 R1）
+> 后继续，提交与证据见文末「第二轮」一节。
 
 ## 1. 删包与安装
 
@@ -219,3 +222,171 @@ $ ps -eo pid,args | grep -E "iso-me4|playwright|check-isolated" | grep -v grep
 本包起的 DSH / Playwright / 假 Vaultwarden 进程都随脚本收尾杀干净（K13 自己核对 13229 空闲并删临时目录；
 check-isolated 输出「13230 端口已释放：true / 残留进程（13230）：无」），隔离目录 `iso-me4` 已删。
 唯一还活着的那条 `check-isolated` 是别的检查会话（`chk-cr2/merged`，端口 13231）的，没动它。
+
+---
+
+# 第二轮（检查退回项，起点 `57c4fa3` = `refactor/harness` 合入后）
+
+先 `git merge refactor/harness`（含 CR2 返修与 R1），主线基线变成 9 项 **1190**（`dsh-harness` 35、
+`mod-archify` 240、`mod-memory` 385、`mod-credentials` 146）；R1 同时把 `release.yml` 收成「只发
+`dsh-harness`、只走 GitHub Release」。本轮证据在 `evidence/r2/`。
+
+## R2-1. 补 skills provider 覆盖（检查第 1 条，最实的一条）
+
+新增 `modules/memory/test/skills-provider.test.mjs`（8 条），断言逐条对照现模块实现，内容对齐旧包
+`test/host-smoke.mjs` 的 skills 段（`git show c41dd25:packages/dsh-horon/test/host-smoke.mjs`）：
+
+| 测试 | 覆盖 |
+| --- | --- |
+| `renderHoronSkill：正常模型手册的改写` | 旧 host-smoke 的 47 条 needle 里 skills 相关的全部（登录句 / 启动清单 / 四种角色 / 自省 / 起名编号 / Tag 行 / `list_concepts`→`list_tags` / Tag 成员列表 / 电路段 / 守卫尾句 / 推荐段落 / delete 说明 / 19 个 banned 串），再加模块自己的登录句与「python → `horon` 工具」入口改写 |
+| `parseSkill` | frontmatter 缺失报错、name/description/content 切分 |
+| `horonSkillFile` | 源码 `.agents/skills/horon-cli/SKILL.md` 优先；源码与模块都没有 → `null`（不抛） |
+| `registerSkills：两个 skill 经 provider 可列可读` | `list` 恰好 `['horon-cli','horon-project']`；每个候选的 `provider/source/invocation/resourceBase/locator/rank`；`get(horon-cli)` 正文 === `renderHoronSkill(手册)`；`get(horon-project)` 正文的 3 轮读取流程 / 不符格式 / 叶子约 1500 字 / 未初始化提示 / 无 cwd 提示 / 无遗留占位 |
+| `registerSkills：skills:false 不注册；project:false 只列 horon-cli` | 关开关与「源码没有手册时只留项目 skill」 |
+| `renderProjectSkill` | `{{HORON_PROJECT_DIR}}` / `{{HORON_INDEX}}` 替换、未初始化与无 cwd 两种提示、非法 projectDir 被拒 |
+| `生产默认` | `settings({}).skills === true`（生产默认开启；旧 360 条测试都传 `skills:false` 的空白就在这里） |
+| `装配接线` | `apply()` 在默认 `skills` 下注册一个 provider、两个 skill 可列可读且正文等于 rend 结果；`skills:false` 时 0 个 provider（真跑 local runtime fixture） |
+
+```console
+$ node --test modules/memory/test/skills-provider.test.mjs
+ℹ tests 8 / pass 8 / fail 0                       # exit 0
+$ NODE_ENV=test pnpm -s nx run mod-memory:verify --skip-nx-cache --outputStyle=static
+ℹ tests 393 / pass 393 / fail 0 / skipped 0        # exit 0（385 → 393，+8）
+ NX   Successfully ran target verify for project mod-memory and 4 tasks it depends on
+```
+
+## R2-2. 旧页面数 / 旧口径文字收尾（检查第 4、7 条）
+
+- `packages/dsh-harness/tests/pages/README.md`：「10 条『页面可打开』」→ 12 条（R1 合入时其余
+  「十个页面 / 15 条 / 10 个页面」已改，本轮补齐最后一条；表里凭证库在册、白名单已四条）。
+- `packages/dsh-harness/tests/pages/{page-catalog.mjs,pages.spec.mjs}`：`12 条 cockpit.page.*` 改成
+  「12 个页面 / 其中 10 个 key 在契约里（`horon-review`、`horon-dissection` 还没进契约）」；`horon 四页` →
+  六页；spec 头注释「十个页面」→ 十二个。
+- `docs/dsh-0.3-compat.md:19`：「10 页基线」→「12 页基线（ME3 加审核/解剖两页后）」。
+- `modules/memory/README.md:5-6`：「删除留 ME4」→「删除已在 ME4 完成：`packages/dsh-horon` 不存在了」。
+- `modules/shell/src/client/cockpit/{pages,registry}.ts`、`modules/shell/README.md`、
+  `modules/shell/test/shell.cockpit.test.mjs:684`：双来源说明改成「ME4 后没有旧插件包，12 页全来自模块清单，
+  槽通道留给独立插件」；memory 四页 → 六页 20/22/25/30/31/32。
+- `modules/distribution/AGENTS.md`：「K13 装 dsh-harness + horon + credentials / 10 页基线」→「只装 dsh-harness / 12 页基线」。
+- `skills/harness/SKILL.md`、`tools/generators/README.md`：棘轮口径改成 9 项 **1198** 与逐包数字；K13 口径改成
+  「只装 dsh-harness / 12 页基线」。
+- `tools/design/docs/CI.md`：`lint:design` 项目清单从「五个旧插件包 + …」改成现役 7 个模块/lib。
+- `tools/harness-manifest/check-isolated.mjs:550` 注释「十个页面」→ 十二个。
+- `libs/dsh-api`：`dsh-api.md:27` 的「10 个页面 key 对应 30 条使用」是 `inventory.mjs` 模板里的硬编码，
+  只重生成不会变（现役 `page` 计数是 0：页面在装配包入口按清单遍历登记，没有字面量 key）。所以改了模板
+  一处（`libs/dsh-api/scripts/inventory.mjs` 的口径句）与 `libs/dsh-api/README.md` 的同一句话，再
+  `inventory.mjs --write` 重生成；`--check` 通过（68 uses / 35 names）。
+- `tools/baseline/{record.mjs,README.md}` 数字对齐主线并加上本轮：9 项 **1198**（README 表逐包更新）。
+
+## R2-3. npm / 市场残留（检查第 5 条）
+
+合入 R1 后 `.github/workflows/release.yml` 已由 R1 收成「只发 `dsh-harness`、只走 GitHub Release」；
+本轮核对并记录，不再重复改：
+
+```console
+$ node -e "…js-yaml.load(release.yml)…"
+yaml ok; steps = 12
+ - actions/checkout@v4 / pnpm/action-setup@v4 / actions/setup-node@v4
+ - Resolve and validate release tag → Install → Verify → Pack → Probe npm layout → Checksums
+ - Create versioned GitHub Release → Verify the download URLs → Summary
+env keys: [ 'NODE_ENV' ]                    # 没有 HAS_NPM_TOKEN
+$ grep -n "npm publish\|HAS_NPM_TOKEN\|NPM_TOKEN\|market" .github/workflows/release.yml
+（无输出）
+```
+
+- 结论：**没有** `Publish to npm (optional)` 步骤、没有 `NPM_TOKEN`、没有市场步骤；`NODE_ENV` 之外没有 env。
+  发布链 = `verify` → `pack:release`（构建 + 模块资产校验 + `npm pack`）→ `release:probe`（npm 布局探针）→
+  校验和 → 版本化 Release `dsh-harness-v<version>`（`dsh-harness-<version>.tgz` + 稳定别名 `dsh-harness.tgz`
+  + `SHA256SUMS.txt`）→ 两个下载地址 200。
+- 「`latest` 别名 Release」在 R1 的设计里**已不存在**（R1 把稳定别名做成每个版本化 Release 里的
+  `dsh-harness.tgz` 资产；安装地址 `releases/download/dsh-harness-v<version>/dsh-harness.tgz`）。这是主线
+  决定，本轮不改；RESULT 按实际形态记录。
+- 根 `README.md` / `AGENTS.md` 的 npm/市场文字在 R1 合入时已经改成「不发 npm、不做市场条目、不需要
+  `NPM_TOKEN`、只走 GitHub Release」（`README.md:123-159`、`AGENTS.md:80-86`），只剩「说明为什么没有」
+  的句子，不是旧教学。
+- 移动端市场条目（`packages/dsh-mobile-plugin/docs/market/*.yml`、`extension-registry` 与 `verify.yml`
+  的 `Extension market manifest guard`）不在 ME4 地界，归 M4 搬回旧仓时处理 → `BLOCKED.md` R2-3。
+
+## R2-4. `consoleApi.graph()/concept()` 死代码（检查第 8 条 / ME3 建议 2）
+
+`modules/memory/src/client/kit/console-api.ts` 删掉 `graph` / `concept` 两个方法，`kit/types.ts` 的
+`ConsoleApi` 同步删掉两条签名（注释改成「七个方法」）。两个方法在新页面里零调用（审核/解剖只调用
+reviews / approve / rollback / audit / sessions / search / neighborhood）。`mod-memory:verify` 的 typecheck
+与 393 条测试都过。
+
+**ME3 勘误**（`docs/plan/worklog/me3/RESULT.md` 原位加勘误段）：旧 `web/graph-view.js:412` 调过
+`api.graph`（`const graph = await api.graph(session ?? getSession())`），只有 `concept` 是从未调用过的；
+「旧 web 视图也没调用」说错。驾驶舱「图谱」页改用宿主 `/dsh-horon/_dsh/graph`，所以这两个方法在新页面里
+才是真死代码。
+
+## R2-5. 记录勘误（检查第 9 条）
+
+`docs/plan/worklog/me4/RESULT.md` 的 worklog 提交哈希 `09a9a52`（悬挂，已不存在）→ `c6cebd9`（第一轮
+实际提交）。本轮提交见文末。
+
+## R2-6. 生成器 page-key 撞名分支（检查第 2 条 / BLOCKED R1-1）
+
+不再只留 BLOCKED：给 `add-page` 加了 `options.usage` 测试口（`const usage = options.usage ?? collectUsage({ root: ROOT })`，
+只给自测注入，Nx schema 不暴露），`tools/generators/test/generators.test.mjs` 现在把两文撞车都钉住：
+
+- 真实清单事实：`[...collectUsage().pageKeys].every(k => !k.startsWith('harness-'))` 为真（12 个页面 key 都是
+  冻结旧 key），所以页面 key 撞名在真实仓库不可达 —— 测试注入一份真实 usage + `harness-zzprobe`；
+- A. 组件文件已存在（假 tree 预置 `ZzprobePanel.tsx`）→ `/撞车/`；
+- B. 页面 key 已被占用（注入 `harness-zzprobe`）→ `/页面 key harness-zzprobe 已被占用/`；
+- 两支都断言「撞车时不改清单、不写任何文件」。
+
+**变异证明（真跑，改坏→还原）**：
+
+```console
+# 删掉 add-page 的 `if (usage.pageKeys.has(pageKey)) …` 分支
+$ node --test tools/generators/test
+ℹ fail 1   expected: /页面 key harness-zzprobe 已被占用/      # MUTATION_EXIT=1
+# 从 /tmp 备份还原
+$ node --test tools/generators/test
+ℹ tests 22 / pass 22 / fail 0                                 # 绿
+```
+
+## R2-7. 本轮验收命令与输出
+
+```console
+$ pnpm -s nx run mod-memory:verify --skip-nx-cache --outputStyle=static
+ℹ tests 393 / pass 393 / fail 0 / skipped 0        # exit 0
+$ pnpm -s nx run tools:test --skip-nx-cache --outputStyle=static
+ℹ tests 22 / pass 22 / fail 0                      # exit 0（含上面两支撞车与变异证明）
+$ pnpm -s nx run dsh-harness:test --skip-nx-cache --outputStyle=static
+ℹ tests 35 / pass 35 / fail 0                      # exit 0（harness-manifest:test 在 dsh-harness:test 里）
+$ pnpm -s nx run dsh-harness:manifest:check --skip-nx-cache
+harness-manifest:check ok（cordis.patch.yml / package.json exports+files / src/generated/modules.ts 均与模块清单一致）  # exit 0
+$ NODE_ENV=test pnpm -s nx run-many -t verify -p kernel,dsh-harness,ui,mod-shell,mod-context-domains,mod-archify,mod-distribution,mod-memory,mod-credentials --skip-nx-cache
+ NX   Successfully ran target verify for 9 projects and 29 tasks they depend on   # exit 0
+ 104 + 35 + 13 + 84 + 134 + (10+230) + 49 + 393 + 146 = 1198
+$ pnpm agent:verify --json
+ok=true · 7/7 道门禁通过 · 9 个包 1198 个测试（fail=0, skipped=0）· errors=[]      # exit 0
+ pkg mod-memory ok tests=393 · 基线 385，+8（基线可更新）   # verify-baseline.json 未改（主会话重录）
+其余 8 包与基线逐项一致
+```
+
+其它门禁：`eslint`（modules/libs/dsh-harness/tools）exit 0、`dsh-api:verify` exit 0、`inventory --check` ok、
+`contract-guard:verify` PASS（41/0）、`dsh-harness:build` ok（12 页 / require.async 12 处）。
+
+隔离 DSH（改完页面代码后复跑）：
+
+```console
+$ cd packages/dsh-harness && K13_PORT=13229 K13_ISO_ROOT=…/iso-me4 pnpm exec playwright test
+  ✓ 17 passed (2.1m)            # EXIT=0；[k13] 清理：端口 13229 空闲、临时目录已删除
+$ HARNESS_CHECK_PORT=13230 HARNESS_CHECK_ISO_ROOT=…/iso-me4 node tools/harness-manifest/check-isolated.mjs
+结果：54 PASS / 0 FAIL            # EXIT=0；13230 端口已释放：true / 残留进程（13230）：无
+```
+
+（50 → 54 是合入主线后 check-isolated 自己的断言变多，不是本轮新增要求。）
+
+## 第二轮提交
+
+```
+c59e178 feat(memory): 补 skills provider 覆盖（旧 host-smoke 的 skills 段，+8）；删 consoleApi 的 graph/concept 死方法（ME4 R2）
+6dad4ae docs(gates): 旧页面数/旧口径收尾（12 页、六页 Horon、9 项 1198）；libs/dsh-api 口径句改成现状（ME4 R2）
+bf1d35d test(generators): add-page 撞名两支都覆盖（options.usage 测试口）（ME4 R2）
+dfe2a61 docs(plan): ME4 第二轮 worklog（PROGRESS / BLOCKED / RESULT + evidence/r2）（ME4 R2）
+```
+
+（`dfe2a61` 是第二轮 worklog 提交；上面三个是它的父提交。补记这条哈希的提交是分支 HEAD。）

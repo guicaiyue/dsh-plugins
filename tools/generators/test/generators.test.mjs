@@ -9,7 +9,7 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import addModule from '../add-module/index.mjs'
-import { nextPageOrder } from '../lib/repo.mjs'
+import { collectUsage, nextPageOrder } from '../lib/repo.mjs'
 import addPage from '../add-page/index.mjs'
 import removeModule from '../remove-module/index.mjs'
 import { FakeTree } from './fake-tree.mjs'
@@ -109,24 +109,48 @@ test('add-page 追加页面并建组件 + 页面测试（组件基名用 Panel �
 test('add-page 拒绝不存在的模块、非法 page-id、名字撞车', async () => {
   await assert.rejects(() => addPage(newTree(), { module: 'nope', pageId: 'x' }), /模块 nope 不存在/)
 
-  // 撞车拦截（add-page 的 /撞车/ fail 分支）：`harness-<page-id>` 形的新页面 key 与现役各模块
-  // 那些**冻结的旧页面 key**（`dsh-horon` / `design-system` / `archify-projects` …）撞不上，
-  // 所以「页面 key 撞车」这一支已经没法用真实清单构造了（ME2 换掉占位页 `harness-memory` 起，
-  // 见 docs/plan/worklog/me4/BLOCKED.md）。这里用同一个 fail 分支里仍能构造的「组件文件已存在」
-  // 钉住撞车拦截：仍然断言以 /撞车/ 报错、且一个字节都不落盘。
+  // 撞车拦截（add-page 的 /撞车/ fail 分支）有两支：页面 key 已被占用、组件文件已存在。
+  // 新页 key 恒为 `harness-<page-id>`，而现役 12 个页面 key 都是冻结的旧 key
+  // （`dsh-horon` / `design-system` / `archify-projects` …，没有一个以 `harness-` 开头），所以
+  // **页面 key 撞车在真实清单上构造不出来**——这里用 `options.usage` 注入一份真实 usage 加一条
+  // `harness-zzprobe` 把它钉住（`add-page/index.mjs` 的 `usage` 测试口）；组件文件撞车用假 tree 造。
+  const realUsage = collectUsage({ root: REPO_ROOT })
+  assert.ok(
+    [...realUsage.pageKeys].every((key) => !key.startsWith('harness-')),
+    '现役页面 key 都不以 harness- 开头（所以要注入 usage 才能造页面 key 撞车）',
+  )
+  assert.ok(realUsage.pageKeys.has('dsh-horon'), '注入的 usage 基于真实清单（能看到冻结页面 key）')
   const memoryManifest = fs.readFileSync(path.join(REPO_ROOT, 'modules/memory/module.json'), 'utf8')
-  const memoryTree = new FakeTree({
+  // A. 组件文件已存在
+  const componentTree = new FakeTree({
     'pnpm-workspace.yaml': WORKSPACE,
     'modules/memory/module.json': memoryManifest,
     'modules/memory/src/client/ZzprobePanel.tsx': '// 夹具：已存在的页面组件\n',
   })
-  await assert.rejects(() => addPage(memoryTree, { module: 'memory', pageId: 'Zzprobe' }), /kebab-case/)
+  await assert.rejects(() => addPage(componentTree, { module: 'memory', pageId: 'Zzprobe' }), /kebab-case/)
   await assert.rejects(
-    () => addPage(memoryTree, { module: 'memory', pageId: 'zzprobe' }),
+    () => addPage(componentTree, { module: 'memory', pageId: 'zzprobe', usage: realUsage }),
     /撞车/,
   )
-  assert.equal(memoryTree.readText('modules/memory/module.json'), memoryManifest, '撞车时不改清单')
-  assert.deepEqual(memoryTree.log, [], '撞车时不写任何文件')
+  assert.equal(componentTree.readText('modules/memory/module.json'), memoryManifest, '撞车时不改清单')
+  assert.deepEqual(componentTree.log, [], '撞车时不写任何文件')
+
+  // B. 页面 key 已被占用（注入一条真实 usage + `harness-zzprobe`）
+  const keyTree = new FakeTree({
+    'pnpm-workspace.yaml': WORKSPACE,
+    'modules/memory/module.json': memoryManifest,
+  })
+  await assert.rejects(
+    () =>
+      addPage(keyTree, {
+        module: 'memory',
+        pageId: 'zzprobe',
+        usage: { ...realUsage, pageKeys: new Set([...realUsage.pageKeys, 'harness-zzprobe']) },
+      }),
+    /页面 key harness-zzprobe 已被占用/,
+  )
+  assert.equal(keyTree.readText('modules/memory/module.json'), memoryManifest, '页面 key 撞车时不改清单')
+  assert.deepEqual(keyTree.log, [], '页面 key 撞车时不写任何文件')
 })
 
 test('remove-module 删掉整个模块目录，并保护 shell / memory', async () => {

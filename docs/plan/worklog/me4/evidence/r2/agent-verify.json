@@ -1,0 +1,345 @@
+{
+  "ok": true,
+  "command": "verify",
+  "target": null,
+  "summary": "7/7 道门禁通过；9 个包 1198 个测试（fail=0, skipped=0）",
+  "items": [
+    {
+      "kind": "gate",
+      "name": "agent:selftest",
+      "status": "ok",
+      "detail": "exit=0 · tests=26 fail=0 skipped=0 · 0.2s",
+      "data": {
+        "command": "node --test（cwd=tools/agent）",
+        "exitCode": 0,
+        "durationMs": 203,
+        "counts": {
+          "tests": 26,
+          "passed": 26,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0,
+          "cancelled": 0,
+          "tasks": [
+            "selftest"
+          ],
+          "summaries": 1
+        }
+      }
+    },
+    {
+      "kind": "gate",
+      "name": "workspace-tools:boundaries",
+      "status": "ok",
+      "detail": "exit=0 · 14.3s",
+      "data": {
+        "command": "pnpm -s nx run workspace-tools:boundaries",
+        "exitCode": 0,
+        "durationMs": 14261,
+        "outputTail": null
+      }
+    },
+    {
+      "kind": "gate",
+      "name": "workspace-tools:dsh-compat",
+      "status": "ok",
+      "detail": "exit=0 · 0.5s",
+      "data": {
+        "command": "pnpm -s nx run workspace-tools:dsh-compat",
+        "exitCode": 0,
+        "durationMs": 455,
+        "outputTail": null
+      }
+    },
+    {
+      "kind": "gate",
+      "name": "workspace-tools:selftest",
+      "status": "ok",
+      "detail": "exit=0 · 3.2s",
+      "data": {
+        "command": "pnpm -s nx run workspace-tools:selftest",
+        "exitCode": 0,
+        "durationMs": 3157,
+        "outputTail": null
+      }
+    },
+    {
+      "kind": "gate",
+      "name": "workspace-tools:mobile-runtime",
+      "status": "ok",
+      "detail": "exit=0 · 0.3s",
+      "data": {
+        "command": "pnpm -s nx run workspace-tools:mobile-runtime",
+        "exitCode": 0,
+        "durationMs": 343,
+        "outputTail": null
+      }
+    },
+    {
+      "kind": "gate",
+      "name": "contract-guard:verify",
+      "status": "ok",
+      "detail": "exit=0 · 0.9s",
+      "data": {
+        "command": "pnpm -s nx run contract-guard:verify",
+        "exitCode": 0,
+        "durationMs": 940,
+        "outputTail": null
+      }
+    },
+    {
+      "kind": "gate",
+      "name": "nx-verify",
+      "status": "ok",
+      "detail": "exit=0 · 9 个包 · 1198 tests / 0 fail / 0 skip / 0 todo / 0 cancelled · 22.0s",
+      "data": {
+        "command": "pnpm -s nx run-many -t verify -p kernel,dsh-harness,ui,mod-shell,mod-context-domains,mod-archify,mod-distribution,mod-memory,mod-credentials --outputStyle=static",
+        "exitCode": 0,
+        "durationMs": 21975,
+        "scope": [
+          "kernel",
+          "dsh-harness",
+          "ui",
+          "mod-shell",
+          "mod-context-domains",
+          "mod-archify",
+          "mod-distribution",
+          "mod-memory",
+          "mod-credentials"
+        ],
+        "totals": {
+          "tests": 1198,
+          "passed": 1198,
+          "failed": 0,
+          "skipped": 0,
+          "todo": 0,
+          "cancelled": 0
+        },
+        "cache": {
+          "hit": 9,
+          "total": 38
+        },
+        "cacheReplay": true,
+        "successLine": true,
+        "failedTasks": []
+      }
+    },
+    {
+      "kind": "package",
+      "name": "dsh-harness",
+      "status": "ok",
+      "detail": "tests=35 · 基线 35",
+      "data": {
+        "name": "dsh-harness",
+        "tests": 35,
+        "passed": 35,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0,
+        "tasks": [
+          "\"manifest:check\"",
+          "build",
+          "typecheck",
+          "test"
+        ],
+        "expected": 35,
+        "delta": 0,
+        "status": "ok"
+      }
+    },
+    {
+      "kind": "package",
+      "name": "kernel",
+      "status": "ok",
+      "detail": "tests=104 · 基线 104",
+      "data": {
+        "name": "kernel",
+        "tests": 104,
+        "passed": 104,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0,
+        "tasks": [
+          "verify"
+        ],
+        "expected": 104,
+        "delta": 0,
+        "status": "ok"
+      }
+    },
+    {
+      "kind": "package",
+      "name": "mod-archify",
+      "status": "ok",
+      "detail": "tests=240 · 基线 240",
+      "data": {
+        "name": "mod-archify",
+        "tests": 240,
+        "passed": 240,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0,
+        "tasks": [
+          "test",
+          "typecheck"
+        ],
+        "expected": 240,
+        "delta": 0,
+        "status": "ok"
+      }
+    },
+    {
+      "kind": "package",
+      "name": "mod-context-domains",
+      "status": "ok",
+      "detail": "tests=134 · 基线 134",
+      "data": {
+        "name": "mod-context-domains",
+        "tests": 134,
+        "passed": 134,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0,
+        "tasks": [
+          "typecheck",
+          "test"
+        ],
+        "expected": 134,
+        "delta": 0,
+        "status": "ok"
+      }
+    },
+    {
+      "kind": "package",
+      "name": "mod-credentials",
+      "status": "ok",
+      "detail": "tests=146 · 基线 146",
+      "data": {
+        "name": "mod-credentials",
+        "tests": 146,
+        "passed": 146,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0,
+        "tasks": [
+          "typecheck",
+          "test"
+        ],
+        "expected": 146,
+        "delta": 0,
+        "status": "ok"
+      }
+    },
+    {
+      "kind": "package",
+      "name": "mod-distribution",
+      "status": "ok",
+      "detail": "tests=49 · 基线 49",
+      "data": {
+        "name": "mod-distribution",
+        "tests": 49,
+        "passed": 49,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0,
+        "tasks": [
+          "typecheck",
+          "test"
+        ],
+        "expected": 49,
+        "delta": 0,
+        "status": "ok"
+      }
+    },
+    {
+      "kind": "package",
+      "name": "mod-memory",
+      "status": "ok",
+      "detail": "tests=393 · 基线 385，+8（基线可更新）",
+      "data": {
+        "name": "mod-memory",
+        "tests": 393,
+        "passed": 393,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0,
+        "tasks": [
+          "test",
+          "typecheck"
+        ],
+        "expected": 385,
+        "delta": 8,
+        "status": "ok"
+      }
+    },
+    {
+      "kind": "package",
+      "name": "mod-shell",
+      "status": "ok",
+      "detail": "tests=84 · 基线 84",
+      "data": {
+        "name": "mod-shell",
+        "tests": 84,
+        "passed": 84,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0,
+        "tasks": [
+          "typecheck",
+          "test"
+        ],
+        "expected": 84,
+        "delta": 0,
+        "status": "ok"
+      }
+    },
+    {
+      "kind": "package",
+      "name": "ui",
+      "status": "ok",
+      "detail": "tests=13 · 基线 13",
+      "data": {
+        "name": "ui",
+        "tests": 13,
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0,
+        "todo": 0,
+        "cancelled": 0,
+        "tasks": [
+          "\"syntax:check\"",
+          "\"styles:check\"",
+          "\"kit-types:check\"",
+          "\"spec:validate\"",
+          "typecheck",
+          "\"model:check\"",
+          "test"
+        ],
+        "expected": 13,
+        "delta": 0,
+        "status": "ok"
+      }
+    },
+    {
+      "kind": "baseline",
+      "name": "tools/baseline/verify-baseline.json",
+      "status": "info",
+      "detail": "当前实际合计 1198 · 基线文件记的是 1190 · 1 个包实际数大于基线（mod-memory 385→393） · 数字只许长不许退：比基线多即通过，基线 JSON 可另行重录（node tools/baseline/record.mjs，归 K1 地界）",
+      "data": null
+    }
+  ],
+  "errors": [],
+  "meta": {
+    "root": "/home/xirizhi/work/worktrees/dsh-plugins/me4",
+    "generatedAt": "2026-12-24T01:02:42.453Z",
+    "node": "v26.13.1"
+  }
+}

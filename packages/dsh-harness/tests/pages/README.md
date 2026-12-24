@@ -41,7 +41,7 @@ pnpm exec playwright test
 ## 文件
 
 - `pages.spec.mjs` — 17 条测试：1 条「page-catalog 与 baseline 一致」（双源防漂移）+ 1 条「驾驶舱标签与
-  baseline 一致（顺序 / key / 标签）」+ 10 条「页面可打开：<标签>（<key>）」+ 1 条「默认装配自洽」
+  baseline 一致（顺序 / key / 标签）」+ 12 条「页面可打开：<标签>（<key>）」+ 1 条「默认装配自洽」
   （只装 `dsh-harness`、内置 `credentials` 行被 bundle 补丁停用、启动日志无 `did not activate` /
   `has been registered`、`GET /api/harness/registry` 里 `harness-credentials` 行 ACTIVE）+ 1 条「凭证库页
   （默认装配 + 假 Vaultwarden）」（状态徽章「已连接」、连接设置对话框有假账号与地址）+ 1 条汇总。

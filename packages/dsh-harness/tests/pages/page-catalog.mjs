@@ -6,8 +6,9 @@
  *      再把运行期实测到的顺序 / 标签 / key / 选择器写进 baseline.json；
  *   2. 记录允许的失败请求白名单（见 DEFAULT_ALLOWED_FAILURES）。
  *
- * 页面 key 与 K10 的对外标识契约（tools/contract-guard/identifiers.json，
- * 12 条 `cockpit.page.*`）一致；顺序来自各登记里的 `order` 选项。
+ * 下面是 12 个页面；其中 10 个 key 已进 K10 的对外标识契约（tools/contract-guard/identifiers.json
+ * 的 10 条 `cockpit.page.*`），ME3 新加的 `horon-review` / `horon-dissection` 两个 key 还没进契约。
+ * 顺序来自各登记里的 `order` 选项。
  * 标签是 zh 文案，随 DSH 默认语言；语言变了 baseline 对比会红（这是有意的）。
  */
 
@@ -34,7 +35,7 @@ export const COCKPIT_ENTRY = {
 /**
  * 12 个页面，按 `order` 升序（同 order 时按标签 localeCompare，实测见 baseline）。
  * selector 是「页面根元素」的 Playwright 选择器：每次切换后它必须唯一可见。
- * 共享同一个 client 的页面（horon 四页、context-domains 两页）用标题或结构区分。
+ * 共享同一个 client 的页面（horon 六页、context-domains 两页）用标题或结构区分。
  */
 export const PAGE_CATALOG = [
   {

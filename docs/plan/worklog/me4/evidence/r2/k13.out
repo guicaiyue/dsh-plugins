@@ -1,0 +1,76 @@
+✔ 纯逻辑：readActiveModules / readRootActive 容错（缺字段按活跃、根行不活跃可识别） (0.956868ms)
+✔ 纯逻辑：selectPages 只留活跃模块的页面，按 key 去重，键是「模块 id:页面 key」 (0.281137ms)
+
+Running 17 tests using 1 worker
+
+✔ 首屏只引入口：入口块只取 react；apply 之后一个页面块都没请求 (216.176008ms)
+✔ 页面块按需：只有渲染某页时才知道它自己的块（一次一页） (18.916907ms)
+✔ 登记组件只渲染 PageHost：块没回来前显示加载占位，不出现页面 DOM (7.447513ms)
+✔ 关掉模块行：它的页面不被登记、块不被请求；其它模块照常 (12.22219ms)
+✔ 根行不活跃：一页都不登记、一个页面块都不请求 (7.111363ms)
+✔ 注册表读不到：不抛错、不登记页面，只 warn (7.08418ms)
+✔ 双来源：模块页与旧插件槽页同时进标签栏（按 order 排）；关模块行只掉模块页 (15.375571ms)
+✔ 双来源：同 key 冲突时插槽/旧插件优先；入口跳过该模块页并 warn，其余页面照常登记 (6.426723ms)
+✔ 单页登记抛错不中断其余页面（每页各自 try/catch；故意让**第一个**页面抛错，后面还有页面） (12.834559ms)
+✔ 页面标签走 locale（驾驶舱合并页面时本地化）：en 下是 Design system，内核表没有的退回 label (22.91231ms)
+✔ 可重入：dispose 后登记清空；再次 apply 不重复注入、状态重建、左侧面板只挂一次 (15.595707ms)
+✔ 根行导出与注册：提供 harness kernel，注册匿名只读注册表路由 (0.304473ms)
+✔ 行状态：全部活跃 → 生成表里的行与模块都在；路由响应是 no-store JSON (0.419432ms)
+✔ 关掉 shell 行（模块根行）：shell 模块不活跃，左侧面板那行开着也不顶替 (0.214146ms)
+✔ 关掉 harness-leftpanel（子行）不影响 shell 模块活跃；只关它不关 shell 行 (0.144916ms)
+✔ 关掉根行：模块行的 activeModules 照常，但 kernel 自检报根行不在活跃行里 (0.209799ms)
+✔ 行缺失 / 服务缺失 / 非 ACTIVE 状态：adopt 正确的判定 (0.194995ms)
+✔ 生成表里每一行都进 activeRowNames（加一行模块后自动覆盖，不写死清单） (0.218939ms)
+✔ 模块宿主行各自注册匿名信息路由（证明补丁行真的装上了宿主入口） (0.386354ms)
+(node:3431563) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[k13] 隔离 DSH 已启动：http://127.0.0.1:13229/?token=ffjsXIOf_YPCM7IpOiVUmsFmyyKcRUF3GP_5n1NjNkE
+[k13] DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/iso-me4/home（DSH 进程 /proc environ 已核对）
+[k13] 已装现役装配：dsh-harness
+  ✓   1 tests/pages/pages.spec.mjs:425:1 › 页面目录 page-catalog 与 baseline 一致（key / 顺序 / 标签 / 选择器 / 白名单） (3ms)
+  ✓   2 tests/pages/pages.spec.mjs:451:1 › 驾驶舱标签与 baseline 一致（顺序 / key / 标签） (4.2s)
+[k13] 页面「设计系统」（design-system）已打开：点开到渲染完成 112ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   3 tests/pages/pages.spec.mjs:503:3 › 页面可打开：设计系统（design-system） (9.6s)
+[k13] 页面「架构建模」（archify-projects）已打开：点开到渲染完成 74ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   4 tests/pages/pages.spec.mjs:503:3 › 页面可打开：架构建模（archify-projects） (9.1s)
+[k13] 页面「Horon 记忆」（dsh-horon）已打开：点开到渲染完成 73ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   5 tests/pages/pages.spec.mjs:503:3 › 页面可打开：Horon 记忆（dsh-horon） (9.1s)
+[k13] 页面「Horon 图谱」（horon-graph）已打开：点开到渲染完成 85ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 2 条）
+  ✓   6 tests/pages/pages.spec.mjs:503:3 › 页面可打开：Horon 图谱（horon-graph） (9.1s)
+[k13] 页面「Horon 配置」（horon-settings）已打开：点开到渲染完成 60ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   7 tests/pages/pages.spec.mjs:503:3 › 页面可打开：Horon 配置（horon-settings） (9.2s)
+[k13] 页面「凭证库」（credentials-vaultwarden）已打开：点开到渲染完成 73ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓   8 tests/pages/pages.spec.mjs:503:3 › 页面可打开：凭证库（credentials-vaultwarden） (9.1s)
+[k13] 页面「Horon 维护」（horon-maintenance）已打开：点开到渲染完成 93ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 2 条）
+  ✓   9 tests/pages/pages.spec.mjs:503:3 › 页面可打开：Horon 维护（horon-maintenance） (9.3s)
+[k13] 页面「审核」（horon-review）已打开：点开到渲染完成 71ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 2 条）
+  ✓  10 tests/pages/pages.spec.mjs:503:3 › 页面可打开：审核（horon-review） (9.0s)
+[k13] 页面「解剖」（horon-dissection）已打开：点开到渲染完成 77ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 2 条）
+  ✓  11 tests/pages/pages.spec.mjs:503:3 › 页面可打开：解剖（horon-dissection） (9.0s)
+[k13] 页面「技能」（context-domains）已打开：点开到渲染完成 123ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓  12 tests/pages/pages.spec.mjs:503:3 › 页面可打开：技能（context-domains） (9.2s)
+[k13] 页面「技能预设」（context-domains-presets）已打开：点开到渲染完成 69ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓  13 tests/pages/pages.spec.mjs:503:3 › 页面可打开：技能预设（context-domains-presets） (9.1s)
+[k13] 页面「插件更新」（plugin-updater）已打开：点开到渲染完成 94ms；控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 0 条）
+  ✓  14 tests/pages/pages.spec.mjs:503:3 › 页面可打开：插件更新（plugin-updater） (9.0s)
+  ✓  15 tests/pages/pages.spec.mjs:618:1 › 默认装配自洽：只装 dsh-harness，凭证门面行 harness-credentials ACTIVE，日志无未激活/重复注册 (16ms)
+  ✓  16 tests/pages/pages.spec.mjs:658:1 › 凭证库页（默认装配 + 假 Vaultwarden）：状态已连接，连接设置显示假账号与地址 (8.0s)
+[k13] 驾驶舱 12 个页面全部打开过；每页耗时（点开标签 → 页面根元素可见）：
+  - 设计系统（design-system）：112 ms；控制台 error 0；未捕获异常 0；失败请求 0
+  - 架构建模（archify-projects）：74 ms；控制台 error 0；未捕获异常 0；失败请求 0
+  - Horon 记忆（dsh-horon）：73 ms；控制台 error 0；未捕获异常 0；失败请求 0
+  - Horon 图谱（horon-graph）：85 ms；控制台 error 0；未捕获异常 0；失败请求 0；白名单命中 2 条
+  - Horon 配置（horon-settings）：60 ms；控制台 error 0；未捕获异常 0；失败请求 0
+  - 凭证库（credentials-vaultwarden）：73 ms；控制台 error 0；未捕获异常 0；失败请求 0
+  - Horon 维护（horon-maintenance）：93 ms；控制台 error 0；未捕获异常 0；失败请求 0；白名单命中 2 条
+  - 审核（horon-review）：71 ms；控制台 error 0；未捕获异常 0；失败请求 0；白名单命中 2 条
+  - 解剖（horon-dissection）：77 ms；控制台 error 0；未捕获异常 0；失败请求 0；白名单命中 2 条
+  - 技能（context-domains）：123 ms；控制台 error 0；未捕获异常 0；失败请求 0
+  - 技能预设（context-domains-presets）：69 ms；控制台 error 0；未捕获异常 0；失败请求 0
+  - 插件更新（plugin-updater）：94 ms；控制台 error 0；未捕获异常 0；失败请求 0
+[k13] 合计：控制台 error 0；未捕获异常 0；失败请求 0（白名单命中 8 条）
+[k13] 清理：DSH 与假 Vaultwarden 已停止；端口 13229 空闲（ss -ltnp | grep 13229 为空）；临时目录已删除（home / home-user / stage / certs / artifacts）
+  ✓  17 tests/pages/pages.spec.mjs:703:1 › 汇总：所有页面均已打开，控制台 0 error / 0 未捕获异常 / 0 失败请求（白名单除外） (2ms)
+
+  17 passed (2.1m)
+EXIT=0

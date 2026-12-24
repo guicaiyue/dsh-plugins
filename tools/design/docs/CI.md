@@ -25,7 +25,8 @@
 2. `Design system lint (affected)` —— `pnpm nx affected -t lint:design --base=… --head=HEAD`。
    每个前端项目的 `lint:design` target 跑 `node ../../tools/design/cli.mjs lint --project . --fail`，
    比较 `design/lint-baseline.json`：**只拦“比基线多”**，持平或下降通过。
-   有 `lint:design` target 的项目：五个旧插件包 + `libs/ui`、`modules/shell`、`modules/memory`（SH5 删掉了旧外壳三包）
+   有 `lint:design` target 的项目（7 个，ME4 删掉最后一个旧包后全是模块/共享库）：`libs/ui` +
+   `modules/{archify,context-domains,credentials,distribution,memory,shell}`（`tools/design/install-targets.mjs` 的 `PROJECTS`）
    （M2 的浏览器代码在 `modules/<id>/src/client/**` 与 `libs/ui/src/**`，扫描面见 `README.md`
    的「发现范围」）。
 3. `Design baseline freshness` —— `node tools/design/cli.mjs baseline --check`。

@@ -104,12 +104,12 @@ pnpm agent:verify                                  # 7 道门禁：agent:selftes
 ## 棘轮只咬基线里登记的包（重要）
 
 `pnpm agent:verify` 的「每包测试数只许长不许退」**只覆盖** `tools/baseline/verify-baseline.json` 里登记的包。
-SH5（外壳收尾删掉旧 `dsh-cockpit` / `dsh-leftpanel` / `dsh-design-system` 三包）之后，
-`tools/baseline/record.mjs` 的 `PACKAGES` 是 **9 个、基线合计 1035**：五个旧插件包 804
-（context-domains 83 / horon 360 / updater 34 / vaultwarden 110 / archify 217）+ `kernel` 104 +
-`dsh-harness` 30 + `ui` 13 + `mod-shell` 84。
+ME4 删掉最后一个旧包 `dsh-horon` 后，八个旧插件包全部删完，`tools/baseline/record.mjs` 的
+`PACKAGES` 是 **9 个、基线合计 1198**：`kernel` 104 + `dsh-harness` 35 + `ui` 13 +
+`mod-shell` 84 + `mod-context-domains` 134 + `mod-archify` 240 + `mod-distribution` 49 +
+`mod-memory` 393 + `mod-credentials` 146（含 CR2 返修、R1 与 ME4 第二轮新增的测试）。
 `tools/baseline/` 归 K1 / 主会话；比基线多即通过（会提示「基线可更新」），比基线少才红。
-`verify-baseline.json` 由主会话用 `node tools/baseline/record.mjs` 重录到 1035（SH5 不重录）。
+`verify-baseline.json` 由主会话用 `node tools/baseline/record.mjs` 重录到 1198（ME4 两轮都不重录）。
 
 新模块 `mod-<id>` **不在**这份名单里：删掉它的测试，`pnpm agent:verify` 仍然绿，
 只有 `pnpm -s nx run mod-<id>:verify` 的用例数会变小。而 `dsh-harness` / `kernel` 在名单里，
@@ -127,11 +127,10 @@ node tools/generators/drill.mjs --reverse   # 在 /tmp 副本里模拟「mod-pro
 `packages/dsh-harness/tests/pages/` 是 K13 的 Playwright 整包页面测试，跑起来要起隔离 DSH（端口 13187、隔离 `DSH_HOME`），
 SH5 之后它的口径是「**装现役装配**」：
 
-- `start-dsh.mjs` 的 `PACKAGES` 装 `dsh-harness` + 五个旧插件（horon、context-domains、plugin-updater、
-  credentials-vaultwarden、archify）；旧 `dsh-cockpit` / `dsh-leftpanel` / `dsh-design-system` 已删除；
-- 驾驶舱、左侧面板、设计系统页由 `dsh-harness` / `modules/shell` 提供；五个旧包的页面走旧 `cockpit.page` 槽，
-  由 SH4 的双来源（注册表 + 槽）接进新驾驶舱；
-- `pages.spec.mjs` 的 10 页基线（key / 顺序 / 标签）冻结；加页面时生成器**不会**代你改
+- `start-dsh.mjs` 的 `PACKAGES` **只装 `dsh-harness`**（八个旧插件包全部已删，最后一个是 ME4 删的 `dsh-horon`）；
+- 驾驶舱、左侧面板、设计系统页由 `dsh-harness` / `modules/shell` 提供；12 个页面全部来自各模块
+  `module.json` 的 `pages`（现役没有旧插件包，`cockpit.page` 槽通道只留给独立插件）；
+- `pages.spec.mjs` 的 12 页基线（key / 顺序 / 标签）冻结；加页面时生成器**不会**代你改
   `page-catalog.mjs` 与 `baseline.json`，模块清单里的新页面**不在**这份基线里。
 
 所以：**生成器加出来的页面不在 K13 页面基线里**，`K13_UPDATE_BASELINE=1` 也只会录进

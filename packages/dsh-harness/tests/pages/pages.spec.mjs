@@ -6,7 +6,7 @@
  *
  * 这一份 spec 做六件事：
  *   1. beforeAll 用 start-dsh.mjs 起隔离 DSH（DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/iso-k13/home，
- *      端口 13187），把现役装配（**只装 `dsh-harness`**；十个页面全是它的模块页面，旧包已删）
+ *      端口 13187），把现役装配（**只装 `dsh-harness`**；十二个页面全是它的模块页面，旧包已删）
  *      用 `dsh plugin --profile web add` 装进隔离 profile，并给凭证门面行 `harness-credentials`
  *      配本地假 Vaultwarden（`backend: vaultwarden` + 三字段）；
  *   2. 带令牌打开 DSH 页面，从左栏「集合 / 驾驶舱」进驾驶舱；
