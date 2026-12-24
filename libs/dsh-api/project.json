@@ -50,10 +50,22 @@
       },
       "cache": false
     },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test test/*.test.mjs",
+        "cwd": "{projectRoot}"
+      },
+      "cache": true,
+      "inputs": [
+        "default",
+        "{workspaceRoot}/libs/dsh-api/scripts/**"
+      ]
+    },
     "verify": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "node libs/dsh-api/scripts/inventory.mjs --check && tsc -p libs/dsh-api/tsconfig.json",
+        "command": "node libs/dsh-api/scripts/inventory.mjs --check && node --test libs/dsh-api/test/*.test.mjs && tsc -p libs/dsh-api/tsconfig.json",
         "cwd": "{workspaceRoot}"
       },
       "cache": true,

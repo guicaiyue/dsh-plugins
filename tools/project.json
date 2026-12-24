@@ -52,6 +52,36 @@
       ],
       "cache": true
     },
+    "pages": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/harness-manifest/pages-check.mjs",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": [
+        "{workspaceRoot}/modules/*/module.json",
+        "{workspaceRoot}/packages/dsh-harness/tests/pages/page-catalog.mjs",
+        "{workspaceRoot}/packages/dsh-harness/tests/pages/baseline.json",
+        "{workspaceRoot}/tools/harness-manifest/pages-check.mjs"
+      ],
+      "cache": true
+    },
+    "tracer": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node libs/kernel/scripts/check-no-global-tracer.mjs",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": [
+        "{workspaceRoot}/libs/kernel/scripts/check-no-global-tracer.mjs",
+        "{workspaceRoot}/libs/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
+        "{workspaceRoot}/modules/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
+        "{workspaceRoot}/packages/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
+        "{workspaceRoot}/apps/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
+        "{workspaceRoot}/tools/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}"
+      ],
+      "cache": true
+    },
     "deps": {
       "executor": "nx:run-commands",
       "options": {

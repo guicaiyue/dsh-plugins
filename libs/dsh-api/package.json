@@ -26,8 +26,9 @@
   "scripts": {
     "inventory": "node scripts/inventory.mjs --write",
     "inventory:check": "node scripts/inventory.mjs --check",
+    "test": "node --test test/*.test.mjs",
     "typecheck": "tsc -p tsconfig.json",
-    "verify": "pnpm run inventory:check && pnpm run typecheck"
+    "verify": "pnpm run inventory:check && pnpm run test && pnpm run typecheck"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.2.0",

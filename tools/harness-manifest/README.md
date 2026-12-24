@@ -11,7 +11,8 @@
 | `assets.mjs` | 模块资产清单（不进 TS 构建、但要随包走）：memory 8 项（`console_api.py`/`graph.py`/`horon.lock.json`/`requirements.lock.txt`/`env.example`/`tag_plugins`/`horon-project`/`web`）、archify（`skills/archify`）、shell（`skills/dsh-design`）；展开 125 个文件（memory 18 / archify skills 106 / shell 1），目标 `lib/modules/<id>/assets/...`。**不收 `locale/{en,zh}.json`**：安装形态按包 `exports` 读不到（`ERR_PACKAGE_PATH_NOT_EXPORTED`），运行文案在构建内联字典里，是死资产；`validateAssetManifest` / `listAssetFiles` / `copyModuleAssets` / `missingBuiltAssets` |
 | `build.mjs` | 清单 check → 清 `lib`/`dist` → tsdown 宿主构建 → tsdown 浏览器构建 → **模块资产拷到 `lib/modules/<id>/assets/`** → 产物检查（入口/块/资产齐全） |
 | `typecheck.mjs` | `tsc -p` 跑 harness 与所有模块的 `tsconfig.json` |
-| `check-isolated.mjs` | 隔离 DSH 装配验证（默认 13189）：只装 `dsh-harness`（旧插件包全部已删：CR2 删 `dsh-credentials-vaultwarden`，ME4 删最后一个 `dsh-horon`）；期望的行 / 页面 / 标签 / 块名从 `modules/*/module.json`（`loadManifestsStrict`）与 K13 页面目录（`page-catalog.mjs`）推导 —— 当前 8 行、12 页（设计系统、架构建模、六页 Horon、凭证库、技能/技能预设、插件更新）；核对 `--dump-config` 行名与「内置 `credentials` 行 `disabled: true`」、启动日志（无 `did not activate` / `has been registered`）、行状态 ACTIVE、shell 匿名信息路由与 memory 鉴权状态路由（匿名 401 / cookie 200）、**驾驶舱 12 页逐个打开**（每页断言 `data-harness-page` 标记 / K13 目录选择器 / 文本含标签 / 按需块请求到 / 本页 0 未捕获异常）、凭证库页默认 local 口径与 `/state`、配置页「还原」交互；关 `harness-shell` 行反向验证（设计系统页消失、六页 Horon 与其它页照常）；K13 允许失败（graph / reviews / sessions 503、maintenance manual 404）放行；清理。**`HARNESS_CHECK_TARBALL=<tgz>` 切到发布态**：`plugin add <tarball>` 安装（不现构建），额外核对 profile 依赖指向 tarball、安装后的版本与 125 个资产、`/context-domains/api/health` 的 `version`、`/api/plugin-updater/state` 的 `installed: true` + `installedVersion`（updater 的 `apiBase` 在隔离 profile 补丁里钉到 `http://127.0.0.1:9`，不连真 GitHub） |
+| `pages-check.mjs` | **静态页面接线（F3，0.1s、纯 Node、不启动 DSH）**：比对 `modules/*/module.json` 的 pages 与 K13 `page-catalog.mjs` / `baseline.json` 的 key / label / order（**不看 `source` 行号**），逐条点名缺页 / 多页 / 顺序 / 标签 / order，并打印要改的文件 + 命令（含 `assemble-horon` 与 `K13_UPDATE_BASELINE=1` 录基线）；`workspace-tools:pages` 与 `agent:verify` 都跑它。不自动写 `baseline.json` |
+| `check-isolated.mjs` | 隔离 DSH 装配验证（默认 13189）：只装 `dsh-harness`（旧插件包全部已删：CR2 删 `dsh-credentials-vaultwarden`，ME4 删最后一个 `dsh-horon`）；期望的行 / 页面 / 标签 / 块名从 `modules/*/module.json`（`loadManifestsStrict`）与 K13 页面目录（`page-catalog.mjs`）推导 —— 当前 8 行、12 页（设计系统、架构建模、六页 Horon、凭证库、技能/技能预设、插件更新）；核对 `--dump-config` 行名与「内置 `credentials` 行 `disabled: true`」、启动日志（无 `did not activate` / `has been registered`）、行状态 ACTIVE、shell 匿名信息路由与 memory 鉴权状态路由（匿名 401 / cookie 200）、**驾驶舱 12 页逐个打开**（每页断言 `data-harness-page` 标记 / K13 目录选择器 / 文本含标签 / 按需块请求到 / 本页 0 未捕获异常）、凭证库页默认 local 口径与 `/state`、配置页「还原」交互；关 `harness-shell` 行反向验证（设计系统页消失、六页 Horon 与其它页照常）；**H1 起运行时真准备好（`allowedFailures` 空），任何 ≥400 / 未捕获异常都算失败**；清理。**`HARNESS_CHECK_TARBALL=<tgz>` 切到发布态**：`plugin add <tarball>` 安装（不现构建），额外核对 profile 依赖指向 tarball、安装后的版本与 125 个资产、`/context-domains/api/health` 的 `version`、`/api/plugin-updater/state` 的 `installed: true` + `installedVersion`（updater 的 `apiBase` 在隔离 profile 补丁里钉到 `http://127.0.0.1:9`，不连真 GitHub） |
 | `test/` | 生成器校验 / `--check` 红绿 / 浏览器产物检查（`node --test`） |
 
 ```bash
@@ -65,6 +66,11 @@ SH5 起只装 `packages/dsh-harness` 一个包（旧 `dsh-cockpit` / `dsh-leftpa
 因为 checkout 里没有这两份构建物。驾驶舱用现役选择器（左侧面板「集合」行 `.lp-fly-item[data-id="cockpit"]`，
 打不开时退回 `[data-plugin="dsh-harness"][data-slot-item]`）。
 
+**干净 checkout 的前置**：`modules/memory/horon-src` 与 `skills/` 是发布生成物（`.gitignore`），
+缺了它们构建产物里就没有 Horon 运行时，六页 Horon 会 503/404、运行时准备会失败。先跑
+`node tools/harness-manifest/assemble-horon.mjs --repo <Horon clone>`（或
+`HARNESS_CHECK_TARBALL=<带 horon-src 的发布 tarball>` 走发布态安装）。
+
 期望值不写死：行名来自 `module.json` 的 `hostRows`（当前根行 + archify/context/credentials/distribution/memory/shell/leftpanel
 共 8 行），页面顺序/标签/块名来自 `pages`（当前 12 页，含凭证模块的 `credentials-vaultwarden`；memory 六页 `dsh-horon` / `horon-graph` /
 `horon-settings` / `horon-maintenance` / `horon-review` / `horon-dissection` 各占一个按需块），根选择器来自 K13 `page-catalog.mjs`。
@@ -77,10 +83,11 @@ SH5 起只装 `packages/dsh-harness` 一个包（旧 `dsh-cockpit` / `dsh-leftpa
 `harness-credentials` 行的 `fiberState === 'ACTIVE'`。
 `harness-memory` 行在真实 cordis ctx 里走 `/dsh-horon/_dsh/*` 鉴权路由（`/api/harness/memory/info`
 匿名信息路由只留给 K6 的最小夹具），所以脚本核对 `/dsh-horon/_dsh/status` 的匿名 401 与带令牌 cookie 的 200。
-工作树没有 `horon-src`（发布生成物）：图谱 / 审核 / 解剖页的 503 与维护页的 404（四条，
-`GET /dsh-horon/_dsh/graph`、`GET /dsh-horon/_dsh/maintenance/manual`、`GET /dsh-horon/api/reviews`、
-`GET /dsh-horon/api/sessions`）是 K13 `baseline.json` 的 allowedFailures，脚本只放行这四条资源加载
-console error 与这四条 ≥400 响应，其余 ≥400 / 未捕获异常仍算失败。
+H1 起 Horon 运行时源码与手册随包（`modules/memory/horon-src`、`skills/` 是 `.gitignore` 生成物）：
+**干净 checkout 先跑** `node tools/harness-manifest/assemble-horon.mjs --repo <Horon clone>`
+（锁定 commit 见 `modules/memory/horon.lock.json`），否则 K13 / 本脚本会在准备运行时（或构建产物缺
+`horon-src`）时失败。运行时真准备好后六页 Horon 的请求都是 200，`allowedFailures` 是**空**
+（与 K13 `DEFAULT_ALLOWED_FAILURES` 同口径）；任何 ≥400 / 未捕获异常仍算失败。
 
 **诊断面断言（K5b，「2b. 诊断面」段）**：匿名 `GET /api/harness/diagnostics` 200 且只给脱敏摘要——
 含生成时间 / 模块计数 / 六个模块名 + 内核与埋点自检；每模块的检查项只有 `name + ok`（无 `detail`）；

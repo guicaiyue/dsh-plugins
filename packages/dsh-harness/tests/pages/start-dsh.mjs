@@ -493,6 +493,15 @@ async function stopGroup(child, label) {
  */
 export async function startDshEnvironment({ overrides = parseOverrides(), cleanArtifacts = true, prepareRuntime = true } = {}) {
   assertIsolatedHome()
+  // 干净 checkout 的预检：horon-src 是 .gitignore 的发布生成物，缺了它六页 Horon 只会降级、
+  // 运行时准备会失败。在起 DSH（约 10 秒）之前就给精确命令，别等 beforeAll 报错。
+  if (packageSource() === null && !existsSync(path.join(WORKTREE_ROOT, 'modules', 'memory', 'horon-src', 'frontend', 'cli.py'))) {
+    throw new Error(
+      '[k13] 干净 checkout 没有 modules/memory/horon-src（发布生成物）：先跑\n' +
+        '  node tools/harness-manifest/assemble-horon.mjs --repo <Horon clone>\n' +
+        '（或设 K13_PACKAGE_SOURCE=<带 horon-src 的发布 tarball/URL> 走发布态安装）',
+    )
+  }
   await prepareWorkspace({ cleanArtifacts })
   let mock = null
   let dsh = null

@@ -6,9 +6,9 @@
   "license": "MIT",
   "packageManager": "pnpm@12.16.1",
   "scripts": {
-    "verify": "NODE_ENV=test nx run-many -t verify lint:design && node tools/design/cli.mjs baseline --check && node tools/design/tokens.mjs audit",
-    "verify:all": "NODE_ENV=test nx run-many -t verify pack-check",
-    "verify:affected": "NODE_ENV=test nx affected -t verify lint:design pack-check && node tools/design/cli.mjs baseline --check && node tools/design/tokens.mjs audit",
+    "verify": "NODE_ENV=test nx run-many -t verify lint:design && node tools/design/cli.mjs baseline --check && node tools/design/tokens.mjs audit && pnpm -s nx run workspace-tools:tracer",
+    "verify:all": "NODE_ENV=test nx run-many -t verify pack-check && pnpm -s nx run workspace-tools:tracer",
+    "verify:affected": "NODE_ENV=test nx affected -t verify lint:design pack-check && node tools/design/cli.mjs baseline --check && node tools/design/tokens.mjs audit && pnpm -s nx run workspace-tools:tracer",
     "agent:context": "node tools/agent/cli.mjs context",
     "agent:impact": "node tools/agent/cli.mjs impact",
     "agent:verify": "node tools/agent/cli.mjs verify",

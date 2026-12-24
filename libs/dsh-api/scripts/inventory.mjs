@@ -6,9 +6,17 @@
 //
 // 用法：
 //   node libs/dsh-api/scripts/inventory.mjs --write   # 重新生成 api-inventory.json 与 dsh-api.md
-//   node libs/dsh-api/scripts/inventory.mjs --check   # 校验磁盘上的清单与源码一致（不一致退出 1；只支持默认扫描根）
+//   node libs/dsh-api/scripts/inventory.mjs --check   # 校验磁盘上的清单与源码一致（语义变化退出 1；只支持默认扫描根）
+//   node libs/dsh-api/scripts/inventory.mjs --check --strict-lines  # 行号漂移也算红（发布/锁行号用）
 //   node libs/dsh-api/scripts/inventory.mjs --roots packages,modules,libs   # 自定义扫描根（配 --json / --write 用）
 //   node libs/dsh-api/scripts/inventory.mjs --json    # 只把机器可读清单打到 stdout
+//   node libs/dsh-api/scripts/inventory.mjs --root <dir>  # 对另一个 checkout 根校验/写入（自测用）
+//
+// `--check` 的判定分两层：
+//   - 语义投影（忽略 `line` 字段与 md 里由它渲染的 `:line`）：新增 / 删除 / 改名 / 换文件 / 计数变化
+//     → 退出 1 并逐条点名差异；
+//   - 仅行号漂移（插入注释/空行，接口本身没变）→ 打印一行 `line-drift: N 处，--write 可刷新` 并退出 0；
+//     加 `--strict-lines` 时行号漂移也退出 1。
 //
 // 扫描根默认 packages / modules / libs（不存在的根跳过），见 M1/K3 任务书与
 // docs/plan/worklog/k3/BLOCKED.md。
@@ -19,9 +27,15 @@ import ts from 'typescript'
 
 const LIB_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const ROOT = path.resolve(LIB_DIR, '../..')
-const JSON_FILE = path.join(LIB_DIR, 'api-inventory.json')
-const MD_FILE = path.join(LIB_DIR, 'dsh-api.md')
-const PKG_FILE = path.join(LIB_DIR, 'package.json')
+
+/** 清单产物路径（`--root` 时落在那个 checkout 的 `libs/dsh-api/` 下）。 */
+function outputFiles(root) {
+  const dir = path.join(root, 'libs', 'dsh-api')
+  return {
+    jsonFile: path.join(dir, 'api-inventory.json'),
+    mdFile: path.join(dir, 'dsh-api.md'),
+  }
+}
 
 const DEFAULT_ROOTS = ['packages', 'modules', 'libs']
 const SOURCE_EXTENSIONS = new Set(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx'])
@@ -98,13 +112,21 @@ function toPosix(value) {
 }
 
 function parseArgs(argv) {
-  const options = { mode: null, roots: [...DEFAULT_ROOTS], json: false }
+  const options = { mode: null, roots: [...DEFAULT_ROOTS], json: false, strictLines: false, root: ROOT }
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
     if (arg === '--write') options.mode = 'write'
     else if (arg === '--check') options.mode = 'check'
     else if (arg === '--json') options.json = true
-    else if (arg === '--roots') {
+    else if (arg === '--strict-lines') options.strictLines = true
+    else if (arg === '--root') {
+      const value = argv[i + 1]
+      if (value === undefined) fail('--root requires a directory')
+      options.root = path.resolve(value)
+      i += 1
+    } else if (arg.startsWith('--root=')) {
+      options.root = path.resolve(arg.slice('--root='.length))
+    } else if (arg === '--roots') {
       const value = argv[i + 1]
       if (value === undefined) fail('--roots requires a comma-separated list')
       options.roots = value
@@ -120,8 +142,9 @@ function parseArgs(argv) {
         .filter(Boolean)
     } else if (arg === '--help' || arg === '-h') {
       console.log(
-        'Usage: node libs/dsh-api/scripts/inventory.mjs [--write|--check] [--roots <a,b>] [--json]\n' +
-          '  --check 只支持默认扫描根 packages,modules,libs；自定义 --roots 配 --json 或 --write 用。',
+        'Usage: node libs/dsh-api/scripts/inventory.mjs [--write|--check] [--strict-lines] [--roots <a,b>] [--json] [--root <dir>]\n' +
+          '  --check 只支持默认扫描根 packages,modules,libs；自定义 --roots 配 --json 或 --write 用。\n' +
+          '  --check 默认忽略纯行号漂移（打印 line-drift 提示并 exit 0）；--strict-lines 让行号漂移也红。',
       )
       process.exit(0)
     } else {
@@ -138,8 +161,8 @@ function isExcludedPath(rel) {
 }
 
 /** 递归收集要扫描的源码文件（按路径排序，结果确定）。 */
-function collectSourceFiles(relRoot, out) {
-  const absRoot = path.join(ROOT, relRoot)
+function collectSourceFiles(relRoot, out, root = ROOT) {
+  const absRoot = path.join(root, relRoot)
   if (!fs.existsSync(absRoot) || !fs.statSync(absRoot).isDirectory()) return false
 
   const walk = (absDir) => {
@@ -148,7 +171,7 @@ function collectSourceFiles(relRoot, out) {
       .sort((a, b) => a.name.localeCompare(b.name))
     for (const entry of entries) {
       const abs = path.join(absDir, entry.name)
-      const rel = toPosix(path.relative(ROOT, abs))
+      const rel = toPosix(path.relative(root, abs))
       if (entry.isDirectory()) {
         if (EXCLUDED_DIR_NAMES.has(entry.name)) continue
         if (isExcludedPath(rel)) continue
@@ -438,7 +461,7 @@ function buildInventory(options) {
   const files = []
   const skippedRoots = []
   for (const root of options.roots) {
-    const found = collectSourceFiles(root, files)
+    const found = collectSourceFiles(root, files, options.root)
     if (!found) skippedRoots.push(root)
   }
   const serviceHelpers = collectServiceHelpers(files)
@@ -494,13 +517,17 @@ function escapeCell(value) {
   return String(value).replace(/\|/g, '\\|')
 }
 
-function renderMarkdown(inventory) {
+function renderMarkdown(inventory, root = ROOT) {
   const lines = []
   lines.push('# DSH 接口清单')
   lines.push('')
   lines.push('> 本文件由 `libs/dsh-api/scripts/inventory.mjs` 生成，**不要手改**。')
   lines.push('> 生成：`node libs/dsh-api/scripts/inventory.mjs --write`；')
   lines.push('> 校验：`node libs/dsh-api/scripts/inventory.mjs --check`。')
+  lines.push(
+    '> 校验先比语义投影（忽略行号）：只插了注释/空行导致的行号漂移打印 `line-drift` 提示并放行，' +
+      '加 `--strict-lines` 才把行号漂移判红；新增/删除/改名/换文件仍退出 1 并点名。',
+  )
   lines.push('> 机器可读版本是同目录 `api-inventory.json`（每条 `kind` / `name` / `file` / `line`）。')
   lines.push('')
   lines.push('## 概览')
@@ -581,7 +608,7 @@ function renderMarkdown(inventory) {
   lines.push('')
   lines.push('| 包 | 版本 |')
   lines.push('| --- | --- |')
-  const pkg = JSON.parse(fs.readFileSync(PKG_FILE, 'utf8'))
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'libs', 'dsh-api', 'package.json'), 'utf8'))
   const pinned = Object.entries(pkg.devDependencies ?? {})
     .filter(([name]) => name.startsWith('@deepseek-ai/'))
     .sort((a, b) => a[0].localeCompare(b[0]))
@@ -627,40 +654,241 @@ function describe(inventory) {
   )
 }
 
-function writeOutputs(inventory, jsonText, mdText) {
-  fs.writeFileSync(JSON_FILE, jsonText)
-  fs.writeFileSync(MD_FILE, mdText)
+function writeOutputs(inventory, jsonText, mdText, root) {
+  const { jsonFile, mdFile } = outputFiles(root)
+  fs.mkdirSync(path.dirname(jsonFile), { recursive: true })
+  fs.writeFileSync(jsonFile, jsonText)
+  fs.writeFileSync(mdFile, mdText)
 }
 
-function checkOutputs(inventory, jsonText, mdText) {
-  const problems = []
-  for (const [file, expected] of [
-    [JSON_FILE, jsonText],
-    [MD_FILE, mdText],
-  ]) {
-    const rel = toPosix(path.relative(ROOT, file))
-    if (!fs.existsSync(file)) {
-      problems.push(`${rel}: 文件不存在，先跑 --write`)
-      continue
-    }
-    const actual = fs.readFileSync(file, 'utf8')
-    if (actual === expected) continue
-    const diff = firstDifference(expected, actual)
-    if (diff === null) {
-      problems.push(`${rel}: 与生成结果不一致（内容相同但结尾换行不同）`)
-      continue
-    }
-    problems.push(
-      `${rel}: 与源码生成结果不一致，第 ${diff.line} 行\n` +
-        `    - 期望: ${diff.expected}\n` +
-        `    + 实际: ${diff.actual}\n` +
-        '    源码变了就重跑 `node libs/dsh-api/scripts/inventory.mjs --write`。',
-    )
+// ── 行号 / 语义分离（F3）───────────────────────────────────────────────────────
+//
+// 语义投影 = 去掉行号后的清单：
+//   - JSON：每条 entry 去掉 `line` 字段（`kind`/`name`/`file`/`via` 与计数都保留）；
+//   - Markdown：把 `file:line` 里的 `:line` 去掉（行号由 JSON 与生成器同源渲染）。
+// 投影一致、原文不一致 = 仅行号漂移（插入注释/空行造成），默认放行并打印一行提示；
+// 投影不一致 = 语义漂移（新增/删除/改名/换文件/计数或元数据变化），退出 1 并逐条点名。
+
+const LINE_SUFFIX = /(\.[A-Za-z0-9]+):\d+/g
+
+function semanticProjection(inventory) {
+  return {
+    ...inventory,
+    entries: inventory.entries.map(({ line, ...rest }) => rest),
   }
+}
+
+function semanticMarkdown(text) {
+  return text.replace(LINE_SUFFIX, '$1')
+}
+
+function entryKey(entry) {
+  return `${entry.kind}\u0000${entry.name}\u0000${entry.file}`
+}
+
+function multisetDiff(source, other) {
+  const remaining = new Map()
+  for (const entry of other) {
+    const key = entryKey(entry)
+    remaining.set(key, (remaining.get(key) ?? 0) + 1)
+  }
+  const out = []
+  for (const entry of source) {
+    const key = entryKey(entry)
+    const count = remaining.get(key) ?? 0
+    if (count > 0) {
+      remaining.set(key, count - 1)
+      continue
+    }
+    out.push(entry)
+  }
+  return out
+}
+
+/** 把「语义投影不同」翻译成人能照着改的条目差异（新增/删除/改名/换文件/计数/元数据）。 */
+function describeSemanticDiff(disk, generated) {
+  const lines = []
+  const removed = multisetDiff(disk.entries, generated.entries)
+  const added = multisetDiff(generated.entries, disk.entries)
+  const addedLeft = [...added]
+  const removedLeft = []
+
+  // 同名同文件但名字变了 → 改名；同 kind 同名但文件变了 → 换文件。
+  for (const entry of removed) {
+    const index = addedLeft.findIndex(
+      (candidate) =>
+        candidate.kind === entry.kind && candidate.file === entry.file && candidate.name !== entry.name,
+    )
+    if (index >= 0) {
+      const candidate = addedLeft.splice(index, 1)[0]
+      lines.push(
+        `改名: ${entry.kind} "${entry.name}" → "${candidate.name}"（${entry.file}:${entry.line} → ${candidate.file}:${candidate.line}）`,
+      )
+    } else {
+      removedLeft.push(entry)
+    }
+  }
+  const movedLeft = []
+  for (const entry of removedLeft) {
+    const index = addedLeft.findIndex(
+      (candidate) =>
+        candidate.kind === entry.kind && candidate.name === entry.name && candidate.file !== entry.file,
+    )
+    if (index >= 0) {
+      const candidate = addedLeft.splice(index, 1)[0]
+      lines.push(
+        `换文件: ${entry.kind} "${entry.name}"（${entry.file}:${entry.line} → ${candidate.file}:${candidate.line}）`,
+      )
+    } else {
+      movedLeft.push(entry)
+    }
+  }
+  for (const entry of movedLeft) {
+    lines.push(`删除: ${entry.kind} "${entry.name}"（${entry.file}:${entry.line}）`)
+  }
+  for (const entry of addedLeft) {
+    lines.push(`新增: ${entry.kind} "${entry.name}"（${entry.file}:${entry.line}）`)
+  }
+
+  const countChanges = []
+  if (disk.uses?.total !== generated.uses.total) {
+    countChanges.push(`uses ${disk.uses?.total ?? '?'} → ${generated.uses.total}`)
+  }
+  if (disk.names?.total !== generated.names.total) {
+    countChanges.push(`names ${disk.names?.total ?? '?'} → ${generated.names.total}`)
+  }
+  for (const kind of KINDS) {
+    const before = disk.uses?.counts?.[kind]
+    const after = generated.uses.counts[kind]
+    if (before !== after) countChanges.push(`${kind} uses ${before ?? '?'} → ${after}`)
+  }
+  if (countChanges.length > 0) lines.push(`计数: ${countChanges.join('、')}`)
+
+  for (const field of ['schemaVersion', 'generator', 'roots', 'skippedRoots', 'excluded']) {
+    if (JSON.stringify(disk[field]) !== JSON.stringify(generated[field])) {
+      lines.push(`元数据 ${field} 变化: ${JSON.stringify(disk[field])} → ${JSON.stringify(generated[field])}`)
+    }
+  }
+
+  if (lines.length === 0) {
+    lines.push('（差异不在条目/计数/元数据上，可能是键顺序或格式；重跑 --write 即可）')
+  }
+  const MAX = 24
+  if (lines.length > MAX) {
+    return `    ${lines.slice(0, MAX).join('\n    ')}\n    …还有 ${lines.length - MAX} 条`
+  }
+  return `    ${lines.join('\n    ')}`
+}
+
+function countLineDrift(diskEntries, generatedEntries) {
+  if (!Array.isArray(diskEntries) || diskEntries.length !== generatedEntries.length) return null
+  let count = 0
+  for (let i = 0; i < generatedEntries.length; i += 1) {
+    if (diskEntries[i]?.line !== generatedEntries[i].line) count += 1
+  }
+  return count
+}
+
+function countLineDriftText(diskText, generatedText) {
+  const before = diskText.split('\n')
+  const after = generatedText.split('\n')
+  if (before.length !== after.length) return null
+  let count = 0
+  for (let i = 0; i < after.length; i += 1) {
+    if (before[i] !== after[i]) count += 1
+  }
+  return count
+}
+
+function checkOutputs(inventory, jsonText, mdText, options) {
+  const { jsonFile, mdFile } = outputFiles(options.root)
+  const relOf = (file) => toPosix(path.relative(options.root, file))
+  const problems = []
+  let jsonDrift = 0
+  let mdDrift = 0
+  let jsonSemanticOk = false
+
+  // ── JSON：先比语义投影，再数行号 ──────────────────────────────────────────
+  if (!fs.existsSync(jsonFile)) {
+    problems.push(`${relOf(jsonFile)}: 文件不存在，先跑 --write`)
+  } else {
+    const diskJsonText = fs.readFileSync(jsonFile, 'utf8')
+    if (diskJsonText === jsonText) {
+      jsonSemanticOk = true
+    } else {
+      let disk = null
+      try {
+        disk = JSON.parse(diskJsonText)
+      } catch (error) {
+        problems.push(`${relOf(jsonFile)}: 不是合法 JSON（${error.message}），先跑 --write`)
+      }
+      if (disk !== null && (!disk || typeof disk !== 'object' || !Array.isArray(disk.entries))) {
+        problems.push(`${relOf(jsonFile)}: 结构不对（entries 不是数组），先跑 --write`)
+      } else if (disk !== null) {
+        if (JSON.stringify(semanticProjection(disk)) === JSON.stringify(semanticProjection(inventory))) {
+          jsonSemanticOk = true
+          const drift = countLineDrift(disk.entries, inventory.entries)
+          if (drift === null) {
+            problems.push(`${relOf(jsonFile)}: 条目数对不上但语义投影相同（不应发生），先跑 --write`)
+          } else {
+            jsonDrift = drift
+          }
+        } else {
+          problems.push(
+            `${relOf(jsonFile)}: 语义变化（不是行号漂移）\n` +
+              `${describeSemanticDiff(disk, inventory)}\n` +
+              '    接口真的增删改了，就重跑 `node libs/dsh-api/scripts/inventory.mjs --write` 并提交清单。',
+          )
+        }
+      }
+    }
+  }
+
+  // ── Markdown：同样去行号后比较 ─────────────────────────────────────────────
+  if (!fs.existsSync(mdFile)) {
+    problems.push(`${relOf(mdFile)}: 文件不存在，先跑 --write`)
+  } else {
+    const diskMdText = fs.readFileSync(mdFile, 'utf8')
+    if (diskMdText !== mdText) {
+      if (semanticMarkdown(diskMdText) === semanticMarkdown(mdText)) {
+        const drift = countLineDriftText(diskMdText, mdText)
+        if (drift === null) {
+          problems.push(`${relOf(mdFile)}: 行数对不上但语义投影相同（不应发生），先跑 --write`)
+        } else {
+          mdDrift = drift
+        }
+      } else if (jsonSemanticOk) {
+        const diff = firstDifference(semanticMarkdown(mdText), semanticMarkdown(diskMdText))
+        problems.push(
+          `${relOf(mdFile)}: 语义不一致（去掉行号后仍不同）` +
+            (diff === null
+              ? '（内容相同但结尾换行不同）'
+              : `，第 ${diff.line} 行\n    - 期望: ${diff.expected}\n    + 实际: ${diff.actual}`) +
+            '\n    重跑 `node libs/dsh-api/scripts/inventory.mjs --write`。',
+        )
+      }
+      // JSON 已报语义差异时不再重复报 md：--write 会一起刷新两份产物。
+    }
+  }
+
   if (problems.length > 0) {
     for (const problem of problems) console.error(`inventory:check: ${problem}`)
     console.error('inventory:check FAILED')
     process.exit(1)
+  }
+
+  const totalDrift = jsonDrift + mdDrift
+  if (totalDrift > 0) {
+    const message =
+      `inventory:check: line-drift: ${totalDrift} 处` +
+      `（api-inventory.json ${jsonDrift} 处、dsh-api.md ${mdDrift} 处），--write 可刷新` +
+      '（--strict-lines 可把行号漂移判红）'
+    if (options.strictLines) {
+      console.error(message)
+      console.error('inventory:check FAILED（--strict-lines：行号漂移也算红）')
+      process.exit(1)
+    }
+    console.log(message)
   }
 }
 
@@ -684,7 +912,7 @@ try {
   throw error
 }
 const jsonText = `${JSON.stringify(inventory, null, 2)}\n`
-const mdText = renderMarkdown(inventory)
+const mdText = renderMarkdown(inventory, options.root)
 
 if (options.json) {
   process.stdout.write(jsonText)
@@ -692,11 +920,11 @@ if (options.json) {
 }
 
 if (options.mode === 'write') {
-  writeOutputs(inventory, jsonText, mdText)
+  writeOutputs(inventory, jsonText, mdText, options.root)
   console.log(`${describe(inventory)}`)
   console.log('inventory:write ok: libs/dsh-api/api-inventory.json, libs/dsh-api/dsh-api.md')
 } else {
-  checkOutputs(inventory, jsonText, mdText)
+  checkOutputs(inventory, jsonText, mdText, options)
   console.log(`${describe(inventory)}`)
-  console.log('inventory:check ok')
+  console.log(options.strictLines ? 'inventory:check ok（--strict-lines：行号也锁定）' : 'inventory:check ok')
 }

@@ -87,13 +87,31 @@ mobile 旧线占着 `@deepseek-ai/dsh-attachment@0.1.1-rc.2`，`tsc --traceResol
 
 ```sh
 node libs/dsh-api/scripts/inventory.mjs --write   # 重新生成 api-inventory.json + dsh-api.md
-node libs/dsh-api/scripts/inventory.mjs --check   # 校验磁盘上的清单与源码一致（不一致退出 1；只支持默认扫描根）
+node libs/dsh-api/scripts/inventory.mjs --check   # 校验：语义变化退出 1；纯行号漂移放行并提示（只支持默认扫描根）
+node libs/dsh-api/scripts/inventory.mjs --check --strict-lines  # 行号漂移也算红（发布 / 锁行号用）
 node libs/dsh-api/scripts/inventory.mjs --json    # 只把机器可读清单打到 stdout（可配 --roots）
 node libs/dsh-api/scripts/inventory.mjs --roots packages,modules,libs   # 自定义扫描根（配 --json / --write）
+node libs/dsh-api/scripts/inventory.mjs --root <dir>   # 对另一个 checkout 根校验/写入（自测用）
 ```
 
 Nx 目标：`pnpm -s nx run dsh-api:inventory:check`、`pnpm -s nx run dsh-api:inventory:write`、
-`pnpm -s nx run dsh-api:typecheck`、`pnpm -s nx run dsh-api:verify`（清单校验 + typecheck）。
+`pnpm -s nx run dsh-api:typecheck`、`pnpm -s nx run dsh-api:test`、
+`pnpm -s nx run dsh-api:verify`（清单校验 + 自测 + typecheck）。
+
+### 行号漂移 vs 语义漂移（`--check` 的判定）
+
+`--check` 先比**语义投影**（去掉行号后的清单），再决定是「仅行号漂移」还是「语义变化」：
+
+| 情况 | 判据 | 结果 |
+| --- | --- | --- |
+| 仅行号漂移 | 忽略 `line` 字段与 `dsh-api.md` 里的 `:line` 后完全一致（插注释 / 空行） | **exit 0**，打印一行 `inventory:check: line-drift: N 处（api-inventory.json X 处、dsh-api.md Y 处），--write 可刷新`；`--write` 刷新行号 |
+| 行号漂移 + `--strict-lines` | 同上，但显式要求锁行号 | **exit 1**（发布 / 锁行号模式） |
+| 语义变化 | 语义投影不同：新增 / 删除 / 改名 / 换文件 / 计数或元数据变化 | **exit 1**，逐条点名（`新增: service "x"（file:line）`、`改名: … → …`、`换文件: …`、`删除: …`、`计数: uses 71 → 72 …`） |
+| 行号以外的 md 手改 | JSON 语义一致，但 md 去掉行号后仍不同 | **exit 1**，指出 md 第几行语义不一致 |
+
+行号仍然保留在清单里（静态跳转有用）；`--write` 对同一输入幂等。自测在
+`libs/dsh-api/test/inventory.test.mjs`（临时根跑真 CLI：行号漂移绿 + 提示、`--strict-lines` 红、
+新增/改名/换文件/删除红、`--write` 幂等、md 手改红）。
 
 `--check` **只支持默认扫描根**（`packages,modules,libs`）：清单里的 `roots` / `skippedRoots` 随清单
 固化，换根重算不是「校验」而是「另一份清单」，所以会明确报错退出 1（不是静默漂移）。要看其它根用
@@ -166,7 +184,7 @@ grep -n "agentPresets" modules/context-domains/src/host/catalog.ts  # 或按清�
 
 ```sh
 pnpm -s nx run dsh-api:typecheck        # tsc -p libs/dsh-api/tsconfig.json（tsconfig.harness.json 的严格设置）
-pnpm -s nx run dsh-api:verify           # inventory:check + typecheck
+pnpm -s nx run dsh-api:verify           # inventory:check + 自测 + typecheck
 ```
 
 `tsconfig.json` 继承根 `tsconfig.harness.json`（`strict` + `noUncheckedIndexedAccess` +

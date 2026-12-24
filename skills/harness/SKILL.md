@@ -14,7 +14,7 @@ pnpm nx g tools:add-module <id> --dry-run      # 先看会建哪些文件（不�
 pnpm nx g tools:add-module <id>                # 建 modules/<id>/ 并重生成装配产物
 pnpm nx g tools:add-page <module> <page-id>    # 给已有模块加页面
 pnpm nx g tools:remove-module <id>             # 删模块并恢复装配产物（add-module 的逆操作）
-pnpm agent:verify                              # 全仓 7 道门禁 + 基线 9 包的测试数
+pnpm agent:verify                              # 12 道门禁 + 基线里登记包的测试数
 ```
 
 生成器是 **Nx 本地生成器**，在 `tools/generators/`（Nx 项目名 `tools`，集合名就是 `tools`）。
@@ -87,7 +87,8 @@ pnpm -s nx run mod-<id>:verify                     # tsc -p 模块 tsconfig + no
 pnpm -s nx run dsh-harness:build                   # 清单 check → tsdown 宿主/浏览器构建 → 产物检查（块名、require.async、没打进第二份 React）
 pnpm -s nx run dsh-harness:test                    # kernel 行状态测试 + 浏览器产物检查（加了一行/一页之后最容易红的就是它）
 pnpm -s nx run dsh-api:verify                      # 接口清单 --check + 类型检查
-pnpm agent:verify                                  # 7 道门禁：agent:selftest / workspace-tools:boundaries / workspace-tools:dsh-compat / workspace-tools:selftest / workspace-tools:mobile-runtime / contract-guard:verify / nx-verify
+pnpm -s nx run workspace-tools:pages               # 静态页面接线：清单 pages ↔ K13 page-catalog / baseline（0.1s，点名要改的文件）
+pnpm agent:verify                                  # 12 道门禁：agent:selftest / boundaries / dsh-compat / selftest / mobile-runtime / pages / tracer / contract-guard / design:lint / design:baseline / design:tokens / nx-verify
 ```
 
 - 模块测试不需要 DSH、不连网络、不写 `~/.dsh`；`node --test modules/<id>/test` 单独跑也行。
@@ -99,17 +100,17 @@ pnpm agent:verify                                  # 7 道门禁：agent:selftes
 - `dsh-harness:test` 的期望值从 `packages/dsh-harness/src/generated/modules.ts` 的 `HOST_ROWS` / `MODULES`
   推导，所以「加一行模块」不会假红；浏览器产物检查要求每个块 `require("react")` **或**
   `require("react/jsx-runtime")`（只用 JSX、不用 hook 的页面只有后者）。
-- `pnpm agent:verify` 只跑基线里登记的包（`tools/baseline/verify-baseline.json`；SH5 后应为 9 个，见下节），新模块不在其中。
+- `pnpm agent:verify` 只跑基线里登记的包（`tools/baseline/verify-baseline.json`；见下节），新模块不在其中。
+- 加页面/加模块后 `workspace-tools:pages` 会红：新页面不在 `page-catalog.mjs` / `baseline.json` 里。
+  它会把**还要手改的文件**（模块 pin 测试 / 跨模块顺序 pin / 页面目录 / K13 基线 / 文案表）和命令
+  一次性打印出来；生成器收尾也会自动跑它。
 
 ## 棘轮只咬基线里登记的包（重要）
 
 `pnpm agent:verify` 的「每包测试数只许长不许退」**只覆盖** `tools/baseline/verify-baseline.json` 里登记的包。
-ME4 删掉最后一个旧包 `dsh-horon` 后，八个旧插件包全部删完，`tools/baseline/record.mjs` 的
-`PACKAGES` 是 **9 个、基线合计 1198**：`kernel` 104 + `dsh-harness` 35 + `ui` 13 +
-`mod-shell` 84 + `mod-context-domains` 134 + `mod-archify` 240 + `mod-distribution` 49 +
-`mod-memory` 393 + `mod-credentials` 146（含 CR2 返修、R1 与 ME4 第二轮新增的测试）。
-`tools/baseline/` 归 K1 / 主会话；比基线多即通过（会提示「基线可更新」），比基线少才红。
-`verify-baseline.json` 由主会话用 `node tools/baseline/record.mjs` 重录到 1198（ME4 两轮都不重录）。
+包清单与期望测试数以 `tools/baseline/verify-baseline.json` 为准（`expectedPerPackage` / `expectedBaseline`；
+生成器收尾会现算，不写死在文档里）。`tools/baseline/` 归 K1 / 主会话；比基线多即通过（会提示
+「基线可更新」），比基线少才红。重录：`node tools/baseline/record.mjs`。
 
 新模块 `mod-<id>` **不在**这份名单里：删掉它的测试，`pnpm agent:verify` 仍然绿，
 只有 `pnpm -s nx run mod-<id>:verify` 的用例数会变小。而 `dsh-harness` / `kernel` 在名单里，
@@ -131,12 +132,19 @@ SH5 之后它的口径是「**装现役装配**」：
 - 驾驶舱、左侧面板、设计系统页由 `dsh-harness` / `modules/shell` 提供；12 个页面全部来自各模块
   `module.json` 的 `pages`（现役没有旧插件包，`cockpit.page` 槽通道只留给独立插件）；
 - `pages.spec.mjs` 的 12 页基线（key / 顺序 / 标签）冻结；加页面时生成器**不会**代你改
-  `page-catalog.mjs` 与 `baseline.json`，模块清单里的新页面**不在**这份基线里。
+  `page-catalog.mjs` 与 `baseline.json`，模块清单里的新页面**不在**这份基线里；
+  `workspace-tools:pages`（`agent:verify` 的第 6 道门禁）会静态点名缺页/多页/顺序错。
 
 所以：**生成器加出来的页面不在 K13 页面基线里**，`K13_UPDATE_BASELINE=1` 也只会录进
 `page-catalog.mjs` 里手写过的选择器。在那之前：
 
-- 改模块/加页面只需要跑上面那五条 + `pnpm agent:verify`；K13 页面测试不在 `pnpm agent:verify` 里；
+- 加页面要手改：模块 pin 测试、`modules/memory/test/pages-contract.test.mjs`（跨模块顺序）、
+  `page-catalog.mjs`（选择器必须来自真实 DOM）、K13 `baseline.json`（真跑录，不自动写）、
+  可选 `libs/kernel/src/locale.ts` 与 `tools/contract-guard/identifiers.json`；
+- 干净 checkout 没有 `modules/memory/horon-src`（发布生成物）：先跑
+  `node tools/harness-manifest/assemble-horon.mjs --repo <Horon clone>`，再
+  `cd packages/dsh-harness && K13_UPDATE_BASELINE=1 pnpm exec playwright test` 录基线；
+- 改模块/加页面跑上面那六条 + `pnpm agent:verify`；K13 页面测试本身不在 `pnpm agent:verify` 里；
 - 不要在没有隔离环境时硬跑它，也不要为了「让它绿」去改 `baseline.json`。
 
 ## 演练与自测
@@ -148,6 +156,9 @@ node tools/generators/drill.mjs        # 本工作树：add-module → manifest:
 node tools/generators/drill.mjs --reverse   # 反向验证（副本）：删掉生成的测试，基线棘轮必须红
 pnpm -s nx run tools:test              # 生成器自己的自测（模板、命名、查重、清单生成器接线）
 ```
+
+> 演练里加模块/加页面后 `agent:verify` 会因 `workspace-tools:pages`（新页不在页面目录/基线）
+> 与 `mod-memory` 的跨模块顺序 pin 而红——这是设计意图；只验生成物本身用 `--skip-verify`。
 
 ## 迁移与发布演练（R2/R3）
 

@@ -6,8 +6,13 @@
 //   3. workspace-tools:dsh-compat —— 插件引擎版本与已移除 API
 //   4. workspace-tools:selftest   —— M1 工具链自检（tsc / eslint / ast-grep / playwright / ts-morph）
 //   5. workspace-tools:mobile-runtime —— 移动端 runtime 清单
-//   6. contract-guard:verify      —— 对外标识契约
-//   7. nx-verify                  —— `nx run-many -t verify`，真解析每包测试计数并与基线比
+//   6. workspace-tools:pages      —— 静态页面接线：modules/*/module.json ↔ K13 page-catalog / baseline
+//   7. workspace-tools:tracer     —— 全仓「不许注册全局 tracer」扫描（F3 从 kernel:verify 拆出）
+//   8. contract-guard:verify      —— 对外标识契约
+//   9. design:lint                —— 设计系统 lint（nx run-many -t lint:design）
+//  10. design:baseline            —— 设计基线 `baseline --check`（0 变化）
+//  11. design:tokens              —— 设计 token 审计（`tokens audit`）
+//  12. nx-verify                  —— `nx run-many -t verify`，真解析每包测试计数并与基线比
 //
 // 基线规矩（写进 README）：实际 < 基线期望 → 失败；实际 > 期望 → 通过并提示「基线可更新」。
 import { spawnSync } from 'node:child_process'
@@ -159,12 +164,21 @@ function runAgentSelftestGate(result) {
   return ok
 }
 
-const SIMPLE_GATES = [
+export const SIMPLE_GATES = [
   { name: 'workspace-tools:boundaries', target: 'workspace-tools:boundaries' },
   { name: 'workspace-tools:dsh-compat', target: 'workspace-tools:dsh-compat' },
   { name: 'workspace-tools:selftest', target: 'workspace-tools:selftest' },
   { name: 'workspace-tools:mobile-runtime', target: 'workspace-tools:mobile-runtime' },
+  { name: 'workspace-tools:pages', target: 'workspace-tools:pages' },
+  { name: 'workspace-tools:tracer', target: 'workspace-tools:tracer' },
   { name: 'contract-guard:verify', target: 'contract-guard:verify' },
+  {
+    name: 'design:lint',
+    command: 'pnpm',
+    args: ['-s', 'nx', 'run-many', '-t', 'lint:design', '--outputStyle=static'],
+  },
+  { name: 'design:baseline', command: 'node', args: ['tools/design/cli.mjs', 'baseline', '--check'] },
+  { name: 'design:tokens', command: 'node', args: ['tools/design/tokens.mjs', 'audit'] },
 ]
 
 function runNxVerifyGate(result, options) {
