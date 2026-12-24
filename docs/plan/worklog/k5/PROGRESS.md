@@ -1,7 +1,8 @@
-# K5b 进度（2026-12-24 17:5x，/tmp 满暂停）
+# K5b 进度（已完成）
 
-> 状态：**代码已落盘、未提交**（`git` 也要 shell，而 shell 起不来）。恢复后按「恢复后要做的」逐条收尾，
-> 再写 `RESULT.md` 并提交。阻塞细节见同目录 `BLOCKED.md`。
+> **状态：已完成并提交**（commit `60be2b0`，`git status --porcelain` = 0）。
+> 全部验收实跑数字与命令见同目录 `RESULT.md`；/tmp ENOSPC 那段经过见 `BLOCKED.md`。
+> 下面「已落盘的改动」保留为当时记录，最终以 `RESULT.md` 为准。
 
 ## 已落盘的改动
 
@@ -34,7 +35,7 @@
 - `tools/harness-manifest/check-isolated.mjs`：新增「2b. 诊断面」段（匿名 200 / 脱敏 / 六模块真自检 / 每项只有 name+ok / 无绝对路径 / span 文件非空且字段正确 / memory 与 context-domains 路由 span / 安装包含 `harness_diagnostics`）。
 - `tools/harness-manifest/README.md`：补诊断面断言说明 + K5b 坐标示例（13273 + iso-k5b）。
 
-## 恢复后要做的（按顺序）
+## 恢复后要做的（按顺序）——**已全部做完，见 RESULT.md**
 
 1. `pnpm install --frozen-lockfile --offline`（已装过，可跳）
 2. `NX_DAEMON=false pnpm -s nx run kernel:verify`（应为 109 条）
