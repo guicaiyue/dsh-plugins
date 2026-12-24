@@ -1,0 +1,108 @@
+ME4 检查 · 工作树 /home/xirizhi/work/worktrees/dsh-plugins/me4 · HEAD c6cebd9 · 端口 13232 · 隔离根 /home/xirizhi/work/tmp/2026-12-23/chk-me4
+HOME=/home/xirizhi/work/tmp/2026-12-23/chk-me4/shell-home  DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/chk-me4/iso/home
+
+== 1. 删包残留与现役引用
+PASS  磁盘上不存在 packages/dsh-horon
+PASS  ls packages/ = [devtools dsh-harness dsh-mobile-plugin protocol remote-engine test-fixtures]
+PASS  git ls-files 的 dsh-horon 残留只在 docs/plan/**（3 个 worklog evidence 文件）
+      docs/plan/worklog/ds1/evidence/acceptance/dsh-horon-verify.txt
+      docs/plan/worklog/me3/evidence/dsh-horon-verify.txt
+      docs/plan/worklog/old3/evidence/old3-dsh-horon.out
+PASS  packages/dsh-horon 字面路径仅剩历史文档/出处注释/移动端测试夹具
+PASS  modules/memory 没有可执行代码引用 packages/dsh-horon（只剩注释/README 出处）
+PASS  tools/**（除测试夹具）没有 packages/dsh-horon 路径
+PASS  .github/workflows 里的 dsh-horon 只剩注释（非注释命中 0）
+PASS  pnpm-lock.yaml 无 dsh-horon importer
+PASS  modules/memory 自带旧包运行期资产逐字节相同（20/20）
+  [refs] 非 docs/plan 且含 dsh-horon 的文件数：90（冻结值/历史/出处/夹具）
+PASS  pnpm install --frozen-lockfile --offline exit 0（Done in 44ms using pnpm v12.16.1）
+
+== 2. 契约守卫（horon 条目 source 迁 modules/memory）
+PASS  contract-guard:verify exit 0：不可变 41 条（失败 0 条）；report.mjs --check 与 identifiers.json 同步（41+11+8=60）
+IMMUTABLE route.horon.prefix modules/memory/src/host/console.ts:15 lineMatchesMatch=true inModulesMemory=true line="const ROUTE = '/dsh-horon'"
+IMMUTABLE data.horon.dir modules/memory/src/host/paths.ts:50 lineMatchesMatch=true inModulesMemory=true line="return path.join(os.homedir(), '.horon')"
+IMMUTABLE data.horon.project-dir modules/memory/src/host/project.ts:11 lineMatchesMatch=true inModulesMemory=true line="export const DEFAULT_PROJECT_DIR = 'docs/horon'"
+IMMUTABLE storage.horon.theme modules/memory/web/theme.js:9 lineMatchesMatch=true inModulesMemory=true line="const DARK_KEY = 'horon:theme'"
+IMMUTABLE cockpit.page.horon modules/memory/module.json:16 lineMatchesMatch=true inModulesMemory=true line="\"key\": \"dsh-horon\","
+IMMUTABLE cockpit.page.horon-graph modules/memory/module.json:23 lineMatchesMatch=true inModulesMemory=true line="\"key\": \"horon-graph\","
+IMMUTABLE cockpit.page.horon-settings modules/memory/module.json:30 lineMatchesMatch=true inModulesMemory=true line="\"key\": \"horon-settings\","
+IMMUTABLE cockpit.page.horon-maintenance modules/memory/module.json:37 lineMatchesMatch=true inModulesMemory=true line="\"key\": \"horon-maintenance\","
+IMMUTABLE skill.horon-cli modules/memory/src/host/skills.ts:238 lineMatchesMatch=true inModulesMemory=true line="name: 'horon-cli',"
+IMMUTABLE skill.horon-project modules/memory/src/host/skills.ts:252 lineMatchesMatch=true inModulesMemory=true line="name: 'horon-project',"
+IMMUTABLE tool.horon modules/memory/src/host/tool.ts:73 lineMatchesMatch=true inModulesMemory=true line="name: 'horon',"
+MUTABLE package.dsh-horon packages/dsh-harness/package.json:2 lineMatchesMatch=false inModulesMemory=false line="\"name\": \"dsh-harness\","
+MUTABLE skill-provider.horon modules/memory/src/host/skills.ts:14 lineMatchesMatch=false inModulesMemory=true line="export const SKILL_PROVIDER = 'harness-memory'"
+SUMMARY sourceMoved=13 value/match/kindChanged=0 immutableHoron=11 immutableProblems=0
+PASS  13 条 horon source 都迁了（行号逐条核到声明行）；value/match/kind 相对 c41dd25 一字未变；11 条 immutable 全在 modules/memory
+NOTE  mutable package.dsh-horon 的 source 在 packages/dsh-harness/package.json:2（其它已删包同口径），不在 modules/memory；声明行不含 dsh-horon（mutable 只报告、不判失败）
+PASS  反向红：改坏 route.horon.prefix 的 match → check.mjs exit 1（不可变 41 条、失败 1 条）
+PASS  反向绿：还原 identifiers.json 后 check.mjs exit 0
+PASS  report.mjs --check 能发现 md 被手改（exit 非 0）
+PASS  还原后 report.mjs --check exit 0
+
+== 3. 两处既有红修复（tools:test 22 / tools/design/test 104）
+PASS  pnpm -s nx run tools:test → tests 22 / fail 0 / exit 0
+PASS  node --test tools/design/test → tests 104 / fail 0 / exit 0
+PASS  旧版 generators 测试在当前仓库上红（exit 1，夹具前提不成立）
+PASS  旧版 discover 快照在当前仓库上红（exit 1）
+PASS  生成器变异 A：删掉「组件文件已存在」撞车分支 → 测试红（exit 1），新断言确实在钉该分支
+NOTE  生成器变异 B：删掉「页面 key 撞车」分支后测试仍绿 → 页面 key 撞名这一支已无覆盖（BLOCKED 1 已披露；要恢复需主会话定生成器读假 tree 或改 key 规则）
+PASS  现役 12 个页面 key 没有 harness-*（新页面 key=harness-<page-id>，故页面 key 撞名分支确实构造不出来）
+PASS  design discover 快照：127 项精确 deepEqual、不含 packages/dsh-horon（files=127 oldPackage=0）
+PASS  设计快照变异：加一条假文件 → extract 测试红（exit 1），快照不是宽松断言
+NOTE  覆盖空白：旧包 test/host-smoke.mjs（88 条 assert；旧 scripts/verify.mjs 里 1 处调用会跑它）随 ME4 删包消失；其中 skills provider / skill 正文渲染在 modules/memory/test 无任何覆盖（skills: true / provider.list/get / renderHoronSkill / registerSkills / horonSkillFile 全 0 命中；测试统一传 skills:false，生产默认 config.ts:86 skills=true）。ME1 CHECK §1.4 已指出；ME4 BLOCKED 未登记
+NOTE  ME3 CHECK 建议 2 未收尾：consoleApi.graph()/concept() 仍是模块内零调用死代码；worklog/me3/RESULT.md:144「旧 web 视图也没调用」与旧 graph-view.js:412 的 api.graph(...) 不符（建议原文写「删旧包（ME4）前」处理）
+NOTE  旧包非测试文件未搬清单：icon.svg（./icon 导出）、docs/deployment.md、market/dsh-horon.json、scripts/{verify,market-entry,sync-design-system}.mjs；现役 grep 只命中注释/README；assemble.mjs 的发布组装缺口见 BLOCKED 3
+
+== 4. 基线、九项 verify、agent:verify、其它门禁与 release.yml
+PASS  九项 verify 一条命令 exit 0
+dsh-harness tests=31 pass=31 fail=0 skip=0
+mod-memory tests=383 pass=383 fail=0 skip=0
+mod-archify tests=238 pass=238 fail=0 skip=0
+mod-credentials tests=143 pass=143 fail=0 skip=0
+mod-context-domains tests=134 pass=134 fail=0 skip=0
+mod-shell tests=84 pass=84 fail=0 skip=0
+mod-distribution tests=49 pass=49 fail=0 skip=0
+ui tests=13 pass=13 fail=0 skip=0
+kernel tests=104 pass=104 fail=0 skip=0
+PASS  九项计数逐包对齐 record.mjs，合计 1179（perPackage=true total=1179 expected=1179 mismatches=0）
+PASS  record.mjs 9 项 1179 与 ME4 合入态 2471548 的 verify-baseline.json 逐项一致（problems=none）
+NOTE  wp/me4 工作树里 verify-baseline.json 仍是 10 包 1539（未动，任务书要求留主会话重录）；ME4 合入态 2471548 已重录为 9 项 1179
+NOTE  refactor/harness 已前进到 c301670（不再是 ME4 合入态；当前基线 totals "tests":1190，是之后 CR2 返修/R1 的）。本脚本按 ME4 合入态 2471548（9 项 1179）复现
+PASS  ME4 合入态 2471548 副本 pnpm agent:verify → 7/7 道门禁 ok、9 包 1179 全部与基线一致（ok=true summary=7/7 道门禁通过；9 个包 1179 个测试（fail=0, skipped=0））
+PASS  门禁通过：dsh-harness:manifest:check
+PASS  门禁通过：eslint modules
+PASS  门禁通过：workspace-tools:deps
+PASS  门禁通过：design lint --all --fail
+PASS  门禁通过：design baseline --check
+PASS  门禁通过：design tokens audit
+PASS  门禁通过：design install-targets --check
+PASS  门禁通过：workspace-tools:dsh-compat
+PASS  门禁通过：workspace-tools:mobile-runtime
+PASS  门禁通过：dsh-api inventory --check
+PASS  门禁通过：agent:test
+PASS  release.yml YAML 可解析；19 → 16 个 step；dsh-horon 专属两步已删；dsh-harness 的 verify→pack→版本化 Release→latest 别名→URL 自检路径齐全；无 steps.dep 悬挂引用
+PASS  release-meta 仍能解析 dsh-harness 标签（dir=dsh-harness version=0.0.0 name=dsh-harness pack=dsh-harness tag=dsh-harness-v0.0.0 ）
+PASS  release-meta 拒绝旧包标签 dsh-horon-v1.8.0（packages/dsh-horon 不存在）
+NOTE  发版缺口：release.yml 仍保留可选 npm 发布（Publish to npm (optional)，HAS_NPM_TOKEN 条件；TODO(ME4) 待主会话确认是否彻底删掉）
+NOTE  发版缺口：release.yml 有 2 处 TODO(ME4)——horon-src/ + skills/ 组装未搬（dsh-harness files 仅 lib/dist/cordis.patch.yml/README.md；assemble.mjs 随旧包删除）
+NOTE  文档残留：README.md 仍有 NPM_TOKEN / npm publish 旧说法（含 :172「需配 NPM_TOKEN 才能自动 npm publish；dsh-plugin topic 供插件市场校验」与 :45-48 仍教写 docs/market/*.yml），与「不做市场条目、只走 GitHub Release」相左
+
+== 5. 隔离 DSH 复现（端口 13232，K13 17 条 / check-isolated 50 PASS）
+PASS  K13：17 passed，且清理后端口 13232 空闲、iso 临时目录已删（  17 passed (2.1m)）
+PASS  check-isolated：50 PASS / 0 FAIL，端口 13232 释放、无残留进程
+
+== 6. 地界、工作树与报告一致性
+PASS  工作树干净（git status --porcelain 除本检查的 docs/plan/checks/me4/ 外为空）
+PASS  modules/memory 在本轮零改动（任务书「只读优先」）
+NOTE  越界小改（不在 ME4 地界清单，但改动本身很小）：package.json tools/eslint.boundaries.config.mjs tools/generators/drill.mjs tools/generators/test/generators.test.mjs
+NOTE  生成物重生成（report.mjs / inventory --write 的产物，属任务书动作的隐含范围）：docs/contracts/external-identifiers.md libs/dsh-api/api-inventory.json libs/dsh-api/dsh-api.md
+NOTE  旧口径文字残留（ME4 可写/已改文件）： packages/dsh-harness/tests/pages/README.md(十个模块页面|Memory 四页|十个页面|15 条测试|10 个页面) packages/dsh-harness/tests/pages/page-catalog.mjs(horon 四页) docs/dsh-0.3-compat.md(10 页基线) libs/dsh-api/dsh-api.md(10 个页面 key) modules/memory/README.md(删除留 ME4)
+NOTE  RESULT.md「提交」段把 worklog 提交写成 09a9a52（悬挂提交、不在 HEAD 祖先链上）；分支上实际是 c6cebd9（PROGRESS 写的是 git log -1，正确）
+PASS  端口 13232 空闲
+PASS  没有本检查起的残留进程（pgrep chk-me4 为空；DSH/Playwright 已由脚本清理）
+
+== 总结
+  NOTE=14 FAIL=0 PASS=48
+run-check: ALL PROBE CHECKS PASSED（14 条 NOTE 是限定条件/待决，不判失败）；临时根 /home/xirizhi/work/tmp/2026-12-23/chk-me4 已删
+EXIT=0
