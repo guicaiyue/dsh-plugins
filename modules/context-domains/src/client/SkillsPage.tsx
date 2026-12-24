@@ -16,6 +16,7 @@ import type { ReactElement } from 'react'
 import type { Catalog, CompactionStatus, LevelFilter, ReaderState } from './kit/types.ts'
 import { skillsKit } from './skills-kit.ts'
 import { CompactionCounter, LevelChips } from './skills-controls.tsx'
+import { legacyLangOf, legacyNoteText } from './legacy-copy.ts'
 import { PluginSection, PresetSection, ProjectSection, UserSection } from './skills-sections.tsx'
 import type { PluginTarget, SectionActions } from './skills-sections.tsx'
 import { deriveSkillsView } from './skills-view.ts'
@@ -183,6 +184,9 @@ export function SkillsPage(): ReactElement {
   }
   const hiddenProject = data.hiddenProject ?? 0
   const degraded = data.presetMask?.degraded ?? []
+  const lang = legacyLangOf()
+  const conflicts = data.conflicts ?? []
+  const warnings = data.warnings ?? []
 
   const body = (() => {
     if (loading && catalog === null) {
@@ -263,6 +267,21 @@ export function SkillsPage(): ReactElement {
         </div>
         <LevelChips view={view} level={level} onLevel={setLevel} />
       </div>
+      {conflicts.length > 0 ? (
+        <div className="cdx-warn" role="status">
+          <strong className="cdx-warn-title">{lang === 'en' ? 'Legacy switch notice' : '旧开关提示'}</strong>
+          {conflicts.map((note) => (
+            <p key={`w:${String(note.code ?? '')}:${note.provider}`} className="cdx-warn-text">
+              {legacyNoteText(note, lang)}
+            </p>
+          ))}
+        </div>
+      ) : null}
+      {warnings.map((note) => (
+        <p key={`nw:${String(note.code ?? '')}:${note.provider}`} className="cdx-note">
+          {legacyNoteText(note, lang)}
+        </p>
+      ))}
       {error !== null && catalog !== null ? (
         <div className="cdx-error" role="alert">
           <span>{error}</span>

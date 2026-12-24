@@ -9,7 +9,8 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { presetScopes, readSkillCatalog, readSkills } from '../catalog.ts'
 import type { CatalogSkill } from '../catalog.ts'
-import { setPluginEnabled } from '../plugins.ts'
+import { migrateLegacyState, resolveToggleTarget } from '../legacy.ts'
+import { listPluginInfos, setPluginEnabled } from '../plugins.ts'
 import { disableUserSkill, disabledDir, enableUserSkill } from '../skills.ts'
 import type { HostCtx } from '../types.ts'
 import { fail, ok, type HandlerMap, type HttpDeps, type HttpRequest, type HttpResponse } from './types.ts'
@@ -113,7 +114,20 @@ export function createSkillHandlers(ctx: HostCtx, deps: HttpDeps): HandlerMap {
         return
       }
       const moduleName = typeof body.moduleName === 'string' ? body.moduleName : undefined
-      const result = await setPluginEnabled(ctx, entryId, enabled)
+      // 旧八包的开关先按别名解析到新行（解析成功顺手写回）：旧 provider 与新行都能启停。
+      const listed = await listPluginInfos(ctx)
+      await migrateLegacyState(store, { infos: listed.infos, pluginsAvailable: listed.available })
+      const target = resolveToggleTarget({ provider, entryId, moduleName, enabled, infos: listed.infos })
+      if (target.refusal !== undefined) {
+        fail(res, 409, 'legacy-shell-conflict', target.refusal)
+        return
+      }
+      // 记录里尽量带上模块名：页面要它显示「哪一行」，解析出的行信息比入参更准。
+      const rowModuleName =
+        target.moduleName ??
+        listed.infos.find((info) => info.entryId === target.entryId)?.moduleName ??
+        moduleName
+      const result = await setPluginEnabled(ctx, target.entryId, enabled)
       const application = result?.application
       if (application === 'failed' || application === 'cancelled') {
         fail(res, 409, 'plugin-toggle-failed', result?.error?.message ?? '插件管理器拒绝了这次变更')
@@ -126,18 +140,20 @@ export function createSkillHandlers(ctx: HostCtx, deps: HttpDeps): HandlerMap {
       const pending = application === 'restart-required'
       await store.mutate((doc) => {
         const rows = doc.disabledPlugins ?? []
-        const index = rows.findIndex((row) => row.provider === provider)
+        // 旧 provider 与解析后的新行是同一个开关：两边都算「同一条记录」。
+        const same = new Set([provider, target.provider])
+        const index = rows.findIndex((row) => same.has(row.provider))
         const current = rows[index]
         if (enabled) {
           if (index >= 0) rows.splice(index, 1)
         } else if (index < 0) {
           const row: { provider: string; entryId: string; at: number; pending: boolean; moduleName?: string } = {
-            provider,
-            entryId,
+            provider: target.provider,
+            entryId: target.entryId,
             at: Date.now(),
             pending,
           }
-          if (moduleName !== undefined) row.moduleName = moduleName
+          if (rowModuleName !== undefined) row.moduleName = rowModuleName
           rows.push(row)
         } else if (current !== undefined && pending !== (current.pending === true)) {
           rows[index] = { ...current, pending }
@@ -151,6 +167,8 @@ export function createSkillHandlers(ctx: HostCtx, deps: HttpDeps): HandlerMap {
         application,
         restartReason: result?.restartReason,
         result,
+        migrated: target.migrated,
+        resolved: { provider: target.provider, entryId: target.entryId },
       })
     },
 
@@ -165,13 +183,19 @@ export function createSkillHandlers(ctx: HostCtx, deps: HttpDeps): HandlerMap {
         fail(res, 400, 'bad-request', 'provider is required')
         return
       }
+      // 手工绑定同理解析：旧 provider / 旧 entryId 换成新行，已有新绑定优先。
+      const listed = await listPluginInfos(ctx)
+      await migrateLegacyState(store, { infos: listed.infos, pluginsAvailable: listed.available })
+      const target = resolveToggleTarget({ provider, entryId, enabled: true, infos: listed.infos })
       await store.mutate((doc) => {
         const map = doc.providerPlugins ?? {}
-        if (entryId === '') delete map[provider]
-        else map[provider] = entryId
+        if (target.entryId === '') {
+          delete map[provider]
+          delete map[target.provider]
+        } else map[target.provider] = target.entryId
         doc.providerPlugins = map
       }, 'plugins')
-      ok(res, { provider, entryId })
+      ok(res, { provider: target.provider, entryId: target.entryId })
     },
 
     /**

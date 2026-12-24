@@ -256,8 +256,40 @@ test('技能页降级：目录没读完 / 插件管理器不可见 / skill 服�
   assert.match(text, /预设级遮罩降级：preset-a 读不到；preset-b 超时/)
 })
 
-/* ------------------------------------------------------------ 技能页交互 */
+test('技能页：旧开关迁移的冲突与警告都摆在列表上方（不静默吞掉）', async () => {
+  const conflict = {
+    provider: 'dsh-design-system',
+    code: 'legacy-design-system-without-row',
+    reason: '旧「设计系统」开关在新装配里没有独立行',
+    target: 'harness-shell',
+  }
+  const warning = { provider: 'dsh-horon', code: 'legacy-unresolved', reason: '找不到对应的新行', target: 'harness-memory' }
+  const runtime = await mountSkills({
+    'GET /catalog': ok(catalog({ conflicts: [conflict], warnings: [warning] })),
+  })
+  const warn = findAll(tree(runtime), (node) => node.props?.className === 'cdx-warn')[0]
+  assert.ok(warn, '冲突提示有独立容器 .cdx-warn')
+  assert.equal(warn.props.role, 'status')
+  assert.ok(
+    findAll(tree(runtime), (node) => node.props?.className === 'cdx-warn-title').length === 1,
+    '冲突提示有标题',
+  )
+  const text = textOf(warn)
+  assert.match(text, /旧开关提示/)
+  assert.match(text, /驾驶舱不会被自动关闭/)
+  const notes = findAll(tree(runtime), (node) => node.props?.className === 'cdx-note').map((node) => textOf(node))
+  assert.ok(
+    notes.some((note) => note.includes('harness-memory') && note.includes('没有静默丢弃')),
+    `警告按 catalog 的 warnings 如实显示：${JSON.stringify(notes)}`,
+  )
+})
 
+test('技能页：没有 conflicts/warnings 时不渲染提示（旧目录照旧）', async () => {
+  const runtime = await mountSkills({})
+  assert.equal(findAll(tree(runtime), (node) => node.props?.className === 'cdx-warn').length, 0)
+})
+
+/* ------------------------------------------------------------ 技能页交互 */
 test('压缩阈值：点 + 写 POST /compaction {tokens}，到边界时按钮禁用', async () => {
   const runtime = await mountSkills({
     'POST /compaction': (init) => {

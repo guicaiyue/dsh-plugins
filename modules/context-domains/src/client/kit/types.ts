@@ -61,6 +61,14 @@ export interface DisabledPluginRow {
   readonly pending?: boolean | undefined
 }
 
+/** 旧八包开关迁移的提示（`/catalog` 的 `warnings` / `conflicts`；`code` 选文案，`reason` 兜底）。 */
+export interface LegacyNote {
+  readonly provider: string
+  readonly code?: string | undefined
+  readonly reason: string
+  readonly target?: string | undefined
+}
+
 /** 预设级软隐藏名单里、已经不在目录里的一条（孤儿）。 */
 export interface PresetSkillRow {
   readonly name: string
@@ -113,6 +121,10 @@ export interface Catalog {
   readonly projects?: readonly ProjectGroup[] | undefined
   readonly hiddenProject?: number | undefined
   readonly compaction?: CompactionStatus | null | undefined
+  /** 旧八包开关/手工绑定的迁移提示（信息）。 */
+  readonly warnings?: readonly LegacyNote[] | undefined
+  /** 旧八包开关在新装配里没有独立行的语义冲突（页面必须明说）。 */
+  readonly conflicts?: readonly LegacyNote[] | undefined
 }
 
 /** 一个技能预设（`GET /presets` 与 `/catalog` 里的同形）。 */

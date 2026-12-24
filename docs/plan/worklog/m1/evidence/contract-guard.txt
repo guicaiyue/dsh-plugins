@@ -1,0 +1,87 @@
+===== pnpm -s nx run contract-guard:verify --skip-nx-cache
+
+> nx run contract-guard:verify
+
+> node tools/contract-guard/check.mjs && node tools/contract-guard/report.mjs --check
+
+contract-guard: 扫描根 packages, modules, libs；源码文件 1033 个
+
+OK   route.left-panel.state  [http-route]  /api/left-panel/state  @ modules/shell/src/host/leftpanel-state.ts:34  (扫描命中 3 处)
+OK   route.context-domains.prefix  [http-route-prefix]  /context-domains/api  @ modules/context-domains/src/host/http/types.ts:15  (扫描命中 4 处)
+OK   route.horon.prefix  [http-route-prefix]  /dsh-horon  @ modules/memory/src/host/console.ts:15  (扫描命中 3 处)
+OK   route.archify.prefix  [http-route-prefix]  /dsh-archify-projects  @ modules/archify/src/shared/protocol.ts:19  (扫描命中 4 处)
+OK   route.credentials-vaultwarden.prefix  [http-route-prefix]  /api/credentials-vaultwarden  @ modules/credentials/src/host/lib/http.ts:24  (扫描命中 3 处)
+OK   route.plugin-updater.state  [http-route]  /api/plugin-updater/state  @ modules/distribution/src/shared/constants.ts:16  (扫描命中 2 处)
+OK   data.left-panel.file  [data-path]  $DSH_HOME/left-panel.json  @ modules/shell/src/host/leftpanel-state.ts:78  (扫描命中 1 处)
+OK   data.context-domains.dir  [data-dir]  $DSH_HOME/context-domains/  @ modules/context-domains/src/host/paths.ts:19  (扫描命中 1 处)
+OK   data.archify.dir  [data-dir]  $DSH_HOME/dsh-archify-projects/  @ modules/archify/src/host/config.ts:64  (扫描命中 1 处)
+OK   data.horon.dir  [data-dir]  ~/.horon/  @ modules/memory/src/host/paths.ts:50  (扫描命中 1 处)
+OK   data.credentials-vaultwarden.state-dir  [data-dir]  $DSH_HOME/state/credentials-vaultwarden/  @ modules/credentials/src/host/lib/config.ts:104  (扫描命中 1 处)
+OK   data.credentials-vaultwarden.legacy-yaml  [data-path]  $DSH_HOME/.credentials.yaml  @ modules/credentials/src/host/lib/config.ts:109  (扫描命中 1 处)
+OK   data.horon.project-dir  [data-dir]  docs/horon  @ modules/memory/src/host/project.ts:11  (扫描命中 3 处)
+OK   storage.cockpit.active  [localstorage-key]  dsh-cockpit:active  @ modules/shell/src/client/cockpit/constants.ts:20  (扫描命中 3 处)
+OK   storage.left-panel.hidden  [localstorage-key]  dsh-leftpanel:hidden  @ modules/shell/src/client/leftpanel/constants.ts:24  (扫描命中 1 处)
+OK   storage.left-panel.collection  [localstorage-key]  dsh-leftpanel:collection  @ modules/shell/src/client/leftpanel/constants.ts:27  (扫描命中 1 处)
+OK   storage.design-system.design  [localstorage-key]  dsh-design-system:design  @ libs/ui/src/store.ts:17  (扫描命中 ≥5 处)
+OK   storage.horon.theme  [localstorage-key]  horon:theme  @ modules/memory/web/theme.js:9  (扫描命中 2 处)
+OK   storage.archify.theme  [localstorage-key]  archify-theme  @ modules/archify/skills/archify/assets/template.html:26  (扫描命中 ≥5 处)
+OK   storage.archify.motion  [localstorage-key]  archify-motion  @ modules/archify/skills/archify/assets/template.html:7136  (扫描命中 ≥5 处)
+OK   storage.archify.rail-collapsed  [localstorage-key]  archify-rail-collapsed  @ modules/archify/skills/archify/assets/template.html:9386  (扫描命中 ≥5 处)
+OK   storage.archify.rail-placement  [localstorage-key]  archify-rail-placement  @ modules/archify/skills/archify/assets/template.html:9387  (扫描命中 ≥5 处)
+OK   cockpit.page.design-system  [cockpit-page-key]  design-system  @ modules/shell/module.json:22  (扫描命中 3 处)
+OK   cockpit.page.context-domains  [cockpit-page-key]  context-domains  @ modules/context-domains/module.json:16  (扫描命中 ≥5 处)
+OK   cockpit.page.context-domains-presets  [cockpit-page-key]  context-domains-presets  @ modules/context-domains/module.json:23  (扫描命中 3 处)
+OK   cockpit.page.horon  [cockpit-page-key]  dsh-horon  @ modules/memory/module.json:16  (扫描命中 ≥5 处)
+OK   cockpit.page.horon-graph  [cockpit-page-key]  horon-graph  @ modules/memory/module.json:23  (扫描命中 3 处)
+OK   cockpit.page.horon-settings  [cockpit-page-key]  horon-settings  @ modules/memory/module.json:30  (扫描命中 3 处)
+OK   cockpit.page.horon-maintenance  [cockpit-page-key]  horon-maintenance  @ modules/memory/module.json:37  (扫描命中 3 处)
+OK   cockpit.page.plugin-updater  [cockpit-page-key]  plugin-updater  @ modules/distribution/module.json:16  (扫描命中 ≥5 处)
+OK   cockpit.page.credentials-vaultwarden  [cockpit-page-key]  credentials-vaultwarden  @ modules/credentials/module.json:22  (扫描命中 ≥5 处)
+OK   cockpit.page.archify-projects  [cockpit-page-key]  archify-projects  @ modules/archify/module.json:16  (扫描命中 ≥5 处)
+OK   sidebar.panel.cockpit  [sidebar-panel-id]  cockpit  @ modules/shell/src/client/cockpit/constants.ts:14  (扫描命中 2 处)
+OK   skill.horon-cli  [skill-name]  horon-cli  @ modules/memory/src/host/skills.ts:238  (扫描命中 ≥5 处)
+OK   skill.horon-project  [skill-name]  horon-project  @ modules/memory/src/host/skills.ts:252  (扫描命中 4 处)
+OK   skill.dsh-design  [skill-name]  dsh-design  @ modules/shell/skills/dsh-design/SKILL.md:2  (扫描命中 2 处)
+OK   skill.archify  [skill-name]  archify  @ modules/archify/skills/archify/SKILL.md:2  (扫描命中 2 处)
+OK   tool.horon  [tool-name]  horon  @ modules/memory/src/host/tool.ts:73  (扫描命中 ≥5 处)
+OK   tool.plugin_updater  [tool-name]  plugin_updater  @ modules/distribution/src/shared/constants.ts:22  (扫描命中 2 处)
+OK   preset.archify-projects  [agent-preset-id]  archify-projects  @ modules/archify/src/host/presets.ts:46  (扫描命中 ≥5 处)
+OK   preset.archify-projects-ask  [agent-preset-id]  archify-projects-ask  @ modules/archify/src/host/presets.ts:48  (扫描命中 ≥5 处)
+
+MUTABLE package.dsh-leftpanel  [npm-package-name]  @xirizhi/dsh-leftpanel  @ packages/dsh-harness/package.json:2  (允许变更/来源已移动: 声明行 packages/dsh-harness/package.json:2 不含 /['"]@xirizhi/dsh-leftpanel['"]/（实际: "name": "dsh-harness",）)
+MUTABLE package.dsh-cockpit  [npm-package-name]  dsh-cockpit  @ packages/dsh-harness/package.json:2  (允许变更/来源已移动: 声明行 packages/dsh-harness/package.json:2 不含 /['"]dsh-cockpit['"]/（实际: "name": "dsh-harness",）)
+MUTABLE package.dsh-design-system  [npm-package-name]  dsh-design-system  @ packages/dsh-harness/package.json:2  (允许变更/来源已移动: 声明行 packages/dsh-harness/package.json:2 不含 /['"]dsh-design-system['"]/（实际: "name": "dsh-harness",）)
+MUTABLE package.dsh-horon  [npm-package-name]  dsh-horon  @ packages/dsh-harness/package.json:2  (允许变更/来源已移动: 声明行 packages/dsh-harness/package.json:2 不含 /['"]dsh-horon['"]/（实际: "name": "dsh-harness",）)
+MUTABLE package.dsh-credentials-vaultwarden  [npm-package-name]  @xirizhi/dsh-credentials-vaultwarden  @ packages/dsh-harness/package.json:2  (允许变更/来源已移动: 声明行 packages/dsh-harness/package.json:2 不含 /['"]@xirizhi/dsh-credentials-vaultwarden['"]/（实际: "name": "dsh-harness",）)
+MUTABLE dom.left-panel.hide-attr  [dom-attribute]  data-dsh-leftpanel-hidden  @ modules/shell/src/client/leftpanel/constants.ts:30  (来源已核对)
+MUTABLE dom.design-system.root-attr  [dom-attribute]  data-dsh-design-system  @ modules/shell/src/client/DesignSystemPage.tsx:51  (来源已核对)
+MUTABLE settings.left-panel.section  [settings-section-id]  left-panel  @ modules/shell/src/client/leftpanel/constants.ts:20  (来源已核对)
+MUTABLE settings.design-system.theme-item  [settings-item-id]  dsh-design-theme  @ modules/shell/src/client/DesignSystemPage.tsx:108  (允许变更/来源已移动: 声明行 modules/shell/src/client/DesignSystemPage.tsx:108 不含 /['"]dsh-design-theme['"]/（实际: <div className="dsg-switch">）)
+MUTABLE skill-provider.horon  [skill-provider-name]  dsh-horon  @ modules/memory/src/host/skills.ts:14  (允许变更/来源已移动: 声明行 modules/memory/src/host/skills.ts:14 不含 /['"]dsh-horon['"]/（实际: export const SKILL_PROVIDER = 'harness-memory'）)
+MUTABLE skill-provider.design-system  [skill-provider-name]  dsh-design-system  @ modules/shell/src/host/skill.ts:21  (允许变更/来源已移动: 声明行 modules/shell/src/host/skill.ts:21 不含 /['"]dsh-design-system['"]/（实际: /** 与旧包一致的排序位（越小越靠前）。 */）)
+
+M4-RELOCATE mobile.route.mobile-v1  [http-route-prefix]  /api/mobile/v1  @ packages/dsh-mobile-plugin/lib/routes/mobile-api.js:296  (来源已核对)
+M4-RELOCATE mobile.route.relay  [http-route-prefix]  /api/relay  @ packages/dsh-mobile-plugin/lib/routes/control-plane.js:461  (来源已核对)
+M4-RELOCATE mobile.data.relay-json  [data-path]  $DSH_HOME/relay.json  @ packages/dsh-mobile-plugin/lib/shared/paths.js:21  (来源已核对)
+M4-RELOCATE mobile.data.remote-computers-json  [data-path]  $DSH_HOME/storages/mobile-plugin/remote-computers.json  @ packages/dsh-mobile-plugin/lib/remote/store.cjs:22  (来源已核对)
+M4-RELOCATE mobile.storage.feedback-device-id  [localstorage-key]  dsh-mobile-plugin.feedback.deviceId  @ packages/dsh-mobile-plugin/lib/client.js:187  (来源已核对)
+M4-RELOCATE mobile.skill.dsh-mobile-kb  [skill-name]  dsh-mobile-kb  @ packages/dsh-mobile-plugin/config/agent-presets/standard/skills/dsh-mobile-kb/SKILL.md:2  (来源已核对)
+M4-RELOCATE mobile.skill.skill-authoring  [skill-name]  skill-authoring  @ packages/dsh-mobile-plugin/config/agent-presets/standard/skills/skill-authoring/SKILL.md:2  (来源已核对)
+M4-RELOCATE mobile.preset.standard  [agent-preset-id]  standard  @ packages/dsh-mobile-plugin/lib/host-preset-patches.cjs:11  (来源已核对)
+
+contract-guard: 不可变 41 条（失败 0 条），允许变更 11 条，随 M4 搬走 8 条（后两组不参与失败判定）。
+contract-guard: PASS
+(node:1086101) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+report.mjs: docs/contracts/external-identifiers.md 已同步（不可变 41 + 允许变更 11 + 随 M4 搬走 8 = 60 条）
+
+
+
+ NX   Successfully ran target verify for project contract-guard
+
+
+  Run duration:      794ms
+  Cache:             Skipped (--skip-nx-cache)
+  Critical path:     765ms (1 task)
+  Recoverable time:  <1ms
+exit=0

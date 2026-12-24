@@ -1,0 +1,21 @@
+===== pnpm -s nx run dsh-api:inventory:check
+
+> nx run dsh-api:"inventory:check"
+
+> node libs/dsh-api/scripts/inventory.mjs --check
+
+dsh-api inventory: 68 uses / 35 names (uses: service 30, inject 17, event 13, slot 8, page 0; names: service 15, inject 7, event 9, slot 4, page 0); roots=packages,modules,libs
+inventory:check ok
+(node:1085652) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+
+ NX   Successfully ran target inventory:check for project dsh-api
+
+
+  Run duration:      785ms
+  Cache:             0/1 hit (0%)
+  Critical path:     737ms (1 task)
+  Recoverable time:  <1ms
+exit=0
