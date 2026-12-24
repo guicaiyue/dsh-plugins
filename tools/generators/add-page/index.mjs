@@ -45,7 +45,11 @@ export default async function addPage(tree, options) {
   const label = (options.label ?? titleCase(pageId)).trim()
   if (label === '') fail(GENERATOR, 'label 不能为空')
 
-  const usage = collectUsage({ root: ROOT })
+  // 撞名对照的真实清单来自仓库（`collectUsage` 只读真实 `modules/*/module.json`）。
+  // 现役 12 个页面 key 都是冻结的旧 key（`dsh-horon` / `design-system` / …），新页 key 恒为
+  // `harness-<page-id>`，所以「页面 key 撞车」这一支在真实清单上构造不出来；自测可用
+  // `options.usage` 注入一份同形状的 usage 把它钉住（见 add-page/index.mjs 的测试与 README）。
+  const usage = options.usage ?? collectUsage({ root: ROOT })
   const clashes = []
   if (usage.pageKeys.has(pageKey)) clashes.push(`页面 key ${pageKey} 已被占用`)
   if (usage.componentBases.has(componentBase)) {
@@ -113,4 +117,3 @@ export default async function addPage(tree, options) {
     },
   }
 }
-
