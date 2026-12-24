@@ -52,6 +52,20 @@
       ],
       "cache": true
     },
+    "pages": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/harness-manifest/pages-check.mjs",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": [
+        "{workspaceRoot}/modules/*/module.json",
+        "{workspaceRoot}/packages/dsh-harness/tests/pages/page-catalog.mjs",
+        "{workspaceRoot}/packages/dsh-harness/tests/pages/baseline.json",
+        "{workspaceRoot}/tools/harness-manifest/pages-check.mjs"
+      ],
+      "cache": true
+    },
     "deps": {
       "executor": "nx:run-commands",
       "options": {
