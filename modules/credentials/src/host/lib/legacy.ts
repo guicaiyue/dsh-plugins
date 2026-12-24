@@ -8,8 +8,28 @@ import { access, readFile } from 'node:fs/promises'
 import { parseDocument } from 'yaml'
 import { ERROR_CODES, VaultwardenError } from './errors.ts'
 import { isCredentialKey, isCredentialRefName, normalizeRecord } from './records.ts'
+import type { CredentialRecord } from './records.ts'
 
 export const LEGACY_DOCUMENT_VERSION = 1
+
+/** One parsed legacy document (read-only view of `.credentials.yaml`). */
+export interface ParsedLegacyDocument {
+  readonly refs: Map<string, string>
+  readonly records: Map<string, CredentialRecord>
+  readonly ignoredKeys: string[]
+}
+
+/** `read()` result: whether the file exists plus what it parsed to. */
+export interface LegacyDocument extends ParsedLegacyDocument {
+  readonly exists: boolean
+}
+
+/** Read-only access to the legacy credentials file. */
+export interface LegacyStore {
+  readonly file: string
+  exists(): Promise<boolean>
+  read(): Promise<LegacyDocument>
+}
 
 function legacyError(message: any) {
   return new VaultwardenError(ERROR_CODES.LEGACY_INVALID, { message })
@@ -33,7 +53,7 @@ function parseSection(section: any, name: any) {
  * Parse one legacy credentials document. Unknown top-level keys are ignored
  * (their names are returned); malformed `refs`/`records` entries are rejected.
  */
-export function parseLegacyDocument(text: any, filename = '.credentials.yaml') {
+export function parseLegacyDocument(text: any, filename = '.credentials.yaml'): ParsedLegacyDocument {
   const document = parseDocument(text, { prettyErrors: true, uniqueKeys: true })
   if (document.errors.length > 0) {
     throw legacyError(`invalid legacy credentials file (${filename}): ${document.errors.map(describeYamlError).join('; ')}`)
@@ -74,7 +94,7 @@ export function parseLegacyDocument(text: any, filename = '.credentials.yaml') {
   return { refs, records, ignoredKeys }
 }
 
-export function createLegacyStore({ file }: any) {
+export function createLegacyStore({ file }: any): LegacyStore {
   return {
     file,
     async exists() {

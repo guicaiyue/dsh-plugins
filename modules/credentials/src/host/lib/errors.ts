@@ -59,16 +59,21 @@ const DEFAULT_MESSAGES = Object.freeze({
   [ERROR_CODES.INTERNAL]: 'unexpected credentials-vaultwarden error',
 })
 
-export class VaultwardenError extends Error {  declare code: any
-  declare retryAfterMs: any
-  declare status: any
-  declare transient: any
+export interface VaultwardenErrorOptions {
+  message?: string | undefined
+  transient?: boolean | undefined
+  status?: number | undefined
+  retryAfterMs?: number | undefined
+}
 
-  /**
-   * @param {string} code - one of ERROR_CODES.
-   * @param {{ message?: string, transient?: boolean, status?: number, retryAfterMs?: number }} [options]
-   */
-  constructor(code: any, options: any = {}) {
+export class VaultwardenError extends Error {
+  /** One of ERROR_CODES. */
+  code: string
+  retryAfterMs?: number
+  status?: number
+  transient: boolean
+
+  constructor(code: string, options: VaultwardenErrorOptions = {}) {
     const message = typeof options.message === 'string' && options.message.length > 0
       ? options.message
       : (DEFAULT_MESSAGES as Record<string, string>)[code] ?? DEFAULT_MESSAGES[ERROR_CODES.INTERNAL]
@@ -82,25 +87,25 @@ export class VaultwardenError extends Error {  declare code: any
 }
 
 /** Normalize any thrown value to a safe, stable error without copying its message. */
-export function asVaultwardenError(error: any) {
+export function asVaultwardenError(error: unknown): VaultwardenError {
   if (error instanceof VaultwardenError) return error
   return new VaultwardenError(ERROR_CODES.INTERNAL)
 }
 
-export function isVaultwardenError(error: any, code: any) {
+export function isVaultwardenError(error: unknown, code?: string) {
   return error instanceof VaultwardenError && (code === undefined || error.code === code)
 }
 
-export function isTransientError(error: any) {
+export function isTransientError(error: unknown) {
   return error instanceof VaultwardenError && error.transient === true
 }
 
-export function isReadOnlyError(error: any) {
+export function isReadOnlyError(error: unknown) {
   return error instanceof VaultwardenError && error.code === ERROR_CODES.READ_ONLY
 }
 
 /** Only these codes may be shown to the status page or returned over HTTP. */
-export function safeErrorView(error: any) {
+export function safeErrorView(error: unknown) {
   const safe = asVaultwardenError(error)
   return { code: safe.code, message: safe.message }
 }

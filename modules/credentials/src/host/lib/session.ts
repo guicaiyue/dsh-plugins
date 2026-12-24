@@ -5,54 +5,35 @@
  * `ensureReady()` 是单飞 promise：一个调用者的等待超时不会取消共享的登录/同步，失败退避后按需重试；
  * 同步结果用 revision + epoch 守卫合并，迟到的响应不会回滚已提交的写。
  *
- * M2/CR1 拆分：原 1254 行按职责拆成 session(-shared|-auth|-sync|-write|-legacy).ts，方法体逐字搬运，
- * 末尾用 Object.assign 装回原型；这里留下类核心（构造、生命周期、dispose）。
- *
- * CR2 拆分：CR1 检查指出本文件（423 行）仍超过「单文件 ≤ 400 行」的约定，于是把留在类体里的生命周期
- * 那段（start / ensureReady / _startInit / _waitFor / _initialize / _recordFailure / _settle / refresh /
- * _startPollTimer / _stopPollTimer / _pollSync / dispose）再拆到 session-lifecycle.ts，方法体逐字搬运、
- * 同样由本文件末尾的 Object.assign 装回原型（原型链、运行时形状与 `this` 绑定不变）。
- * 这里只留：实例字段声明、构造函数、state getter、断言助手、VaultSession 类型声明与原型装配。
+ * F2 结构：状态（token / user key / 快照 / epoch / 单飞 promise / 退避 / 轮询定时器）只由本类的
+ * 字段持有；操作实现拆在 session-{auth,snapshot,sync,write,legacy,lifecycle}.ts 里，都是显式接收
+ * `session` 参数的普通函数（`this` 绑定不再存在，也不再由 Object.assign 往原型上拼方法）。
+ * 类体只留依赖、状态、构造与对外方法面（provider / page / 测试只认这一面）。
  */
 
-import { CREDENTIAL_FOLDER_NAME, FOLDER_NAME, deviceFor } from './config.ts'
-import {
-  ERROR_CODES,
-  VaultwardenError,
-  asVaultwardenError,
-} from './errors.ts'
-import {
-  deriveMasterKey,
-  deriveMasterPasswordHash,
-  parsePreloginKdf,
-  validateLoginKdf,
-} from './crypto/kdf.ts'
-import { decryptUserKey } from './crypto/keys.ts'
 import * as codecModule from './item-codec.ts'
-import {
-  assertCredentialName,
-  assertCredentialKey,
-  assertCredentialValue,
-  assertRefName,
-  cloneRecord,
-  isCredentialKey,
-  isCredentialRefName,
-  normalizeCredentialDescription,
-  normalizeRecord,
-  sameJsonValue,
-} from './records.ts'
+import type { Entry } from './item-codec.ts'
+import { ERROR_CODES, VaultwardenError } from './errors.ts'
 import { maskCredential } from './mask.ts'
 import { resolveEnvFallback } from './fallbacks.ts'
+import { isCredentialRefName } from './records.ts'
+import type { CredentialRecord } from './records.ts'
 import {
-  READY_TIMEOUT_MS, SYNC_INTERVAL_MS, TOKEN_REFRESH_SKEW_MS, MAX_CONFLICT_RETRIES,
-  BACKOFF_BASE_MS, BACKOFF_MAX_MS, revisionMs, sameEntry, internal, invalidValue,
+  READY_TIMEOUT_MS, SYNC_INTERVAL_MS,
 } from './session-shared.ts'
-import { authMethods } from './session-auth.ts'
-import { syncMethods } from './session-sync.ts'
-import { writeMethods } from './session-write.ts'
-import { stateMethods } from './session-state.ts'
-import { legacyMethods } from './session-legacy.ts'
-import { lifecycleMethods } from './session-lifecycle.ts'
+import type {
+  SessionCodec, SessionErrorView, SessionPhase, SessionStatus, SessionVaultClient, VaultSessionDeps,
+} from './session-shared.ts'
+import type { VaultwardenConfig } from './config.ts'
+import type { CredentialPolicy } from './policy.ts'
+import type { LegacyStore } from './legacy.ts'
+import type { LoggerLike } from '../types.ts'
+import * as legacyOps from './session-legacy.ts'
+import * as lifecycle from './session-lifecycle.ts'
+import * as sync from './session-sync.ts'
+import * as write from './session-write.ts'
+import type { CredentialInput, CredentialPatch, WriteOutcome } from './session-write.ts'
+import type { CredentialSummary, RecordEntryView, RecordSummary } from './session-sync.ts'
 
 export {
   READY_TIMEOUT_MS, SYNC_INTERVAL_MS, TOKEN_REFRESH_SKEW_MS, MAX_CONFLICT_RETRIES,
@@ -60,66 +41,55 @@ export {
 } from './session-shared.ts'
 
 export class VaultSession {
-  // 构造函数里赋值的实例字段（TS 6 在 useDefineForClassFields 下不再从赋值推断，declare 不产生运行时代码）。
-  declare _state: any
-  declare _disposed: any
-  declare emitRecord: any
-  declare _accessToken: any
-  declare _attempts: any
-  declare _expiresAt: any
-  declare _folderIds: any
-  declare _inflight: any
-  declare _lastError: any
-  declare _lastFailure: any
-  declare _lastMutation: any
-  declare _lastSyncAtMs: any
-  declare _mutationEpoch: any
-  declare _pollTimer: any
-  declare _refreshToken: any
-  declare _retiredKeys: any
-  declare _retryAfter: any
-  declare _snapshot: any
-  declare _syncInflight: any
-  declare _tokenInflight: any
-  declare _userId: any
-  declare _userKey: any
-  declare client: any
-  declare codec: any
-  declare config: any
-  declare emitRef: any
-  declare legacy: any
-  declare logger: any
-  declare now: any
-  declare policy: any
-  declare readyTimeoutMs: any
-  declare syncIntervalMs: any
+  readonly config: VaultwardenConfig
+  readonly client: SessionVaultClient
+  readonly policy: CredentialPolicy
+  readonly legacy: LegacyStore
+  readonly codec: SessionCodec
+  readonly logger: LoggerLike
+  readonly now: () => number
+  readonly emitRef: (ref: string) => void
+  readonly emitRecord: (key: string) => void
+  readonly readyTimeoutMs: number
+  readonly syncIntervalMs: number
 
-  constructor({
-    config,
-    client,
-    policy,
-    legacy,
-    logger,
-    now = () => Date.now(),
-    emitRef = () => {},
-    emitRecord = () => {},
-    codec = codecModule,
-    readyTimeoutMs = READY_TIMEOUT_MS,
-    syncIntervalMs = SYNC_INTERVAL_MS,
-  }: any) {
-    this.config = config
-    this.client = client
-    this.policy = policy
-    this.legacy = legacy
-    this.codec = codec
-    this.logger = logger ?? { warn() {} }
-    this.now = now
-    this.emitRef = emitRef
-    this.emitRecord = emitRecord
-    this.readyTimeoutMs = readyTimeoutMs
-    this.syncIntervalMs = syncIntervalMs
+  // ---- 状态（唯一 owner；测试直接读 _snapshot/_userKey/_accessToken/_refreshToken/_pollTimer）----
+  _state: SessionPhase
+  _disposed: boolean
+  _accessToken: string | null
+  _refreshToken: string | null
+  _expiresAt: number
+  _userKey: Buffer | null
+  _retiredKeys: Buffer[]
+  _userId: string | null
+  _folderIds: Map<string, string>
+  _snapshot: Map<string, Entry>
+  _lastSyncAtMs: number | null
+  _mutationEpoch: number
+  _lastMutation: Map<string, number>
+  _pollTimer: ReturnType<typeof setInterval> | null
+  _inflight: Promise<void> | null
+  _syncInflight: Promise<void> | null
+  _tokenInflight: Promise<void> | null
+  _lastFailure: VaultwardenError | null
+  _retryAfter: number
+  _attempts: number
+  _lastError: SessionErrorView | null
 
-    this._state = config.configured ? 'connecting' : 'unconfigured'
+  constructor(deps: VaultSessionDeps) {
+    this.config = deps.config
+    this.client = deps.client
+    this.policy = deps.policy
+    this.legacy = deps.legacy
+    this.codec = deps.codec ?? codecModule
+    this.logger = deps.logger ?? { warn() {} }
+    this.now = deps.now ?? (() => Date.now())
+    this.emitRef = deps.emitRef ?? (() => {})
+    this.emitRecord = deps.emitRecord ?? (() => {})
+    this.readyTimeoutMs = deps.readyTimeoutMs ?? READY_TIMEOUT_MS
+    this.syncIntervalMs = deps.syncIntervalMs ?? SYNC_INTERVAL_MS
+
+    this._state = this.config.configured ? 'connecting' : 'unconfigured'
     this._inflight = null
     this._syncInflight = null
     this._tokenInflight = null
@@ -143,138 +113,115 @@ export class VaultSession {
     this._disposed = false
   }
 
-  get state() {
+  get state(): SessionPhase {
     return this.config.configured ? this._state : 'unconfigured'
   }
 
-  _warn(message: any) {
+  _warn(message: string): void {
     try {
       this.logger?.warn?.(`credentials-vaultwarden: ${message}`)
     } catch {}
   }
 
-  _assertNotDisposed() {
-    if (this._disposed) throw internal('credentials-vaultwarden provider is disposed')
+  _assertNotDisposed(): void {
+    if (this._disposed) throw new VaultwardenError(ERROR_CODES.INTERNAL, { message: 'credentials-vaultwarden provider is disposed' })
   }
 
-  _assertWritable() {
+  _assertWritable(): void {
     if (this.policy.getState().readOnly) throw new VaultwardenError(ERROR_CODES.READ_ONLY)
   }
 
   // ------------------------------------------------------------------ lifecycle
-  // CR2：原来这一段里的 start / ensureReady / _startInit / _waitFor / _initialize / _recordFailure /
-  // _settle / refresh / _startPollTimer / _stopPollTimer / _pollSync / dispose 已整体搬到
-  // session-lifecycle.ts（方法体逐字搬运，注释照旧），由下面 VaultSession 类型声明与文件末尾的
-  // Object.assign 装回原型；类体里不再留实现。
+  start(): void {
+    lifecycle.start(this)
+  }
 
-  // ------------------------------------------------------------------ auth
+  ensureReady(options?: { timeoutMs?: number }): Promise<void> {
+    return lifecycle.ensureReady(this, options)
+  }
 
+  refresh(): Promise<SessionStatus> {
+    return lifecycle.refresh(this)
+  }
 
+  dispose(): Promise<void> {
+    return lifecycle.dispose(this)
+  }
 
+  // ------------------------------------------------------------------ snapshot reads
+  getRef(ref: string): string | undefined {
+    return sync.getRef(this, ref)
+  }
 
+  getCredentialEntry(key: string): CredentialSummary | undefined {
+    return sync.getCredentialEntry(this, key)
+  }
 
-  // ------------------------------------------------------------------ sync
+  listCredentialEntries(): CredentialSummary[] {
+    return sync.listCredentialEntries(this)
+  }
 
+  listLegacyRefEntries(): CredentialSummary[] {
+    return sync.listLegacyRefEntries(this)
+  }
 
+  getRecord(key: string): CredentialRecord | undefined {
+    return sync.getRecord(this, key)
+  }
 
+  getRecordEntry(key: string): RecordEntryView | undefined {
+    return sync.getRecordEntry(this, key)
+  }
 
+  listRecordEntries(): RecordSummary[] {
+    return sync.listRecordEntries(this)
+  }
 
-
-  // ------------------------------------------------------------------ snapshot helpers
-
-
-
-
-
-
-
-
+  hasIdentity(identity: string): boolean {
+    return sync.hasIdentity(this, identity)
+  }
 
   // ------------------------------------------------------------------ writes
+  setRef(ref: string, value: string): Promise<WriteOutcome> {
+    return write.setRef(this, ref, value)
+  }
 
+  unsetRef(ref: string): Promise<boolean> {
+    return write.unsetRef(this, ref)
+  }
 
+  createCredential(input: CredentialInput): Promise<Entry | undefined> {
+    return write.createCredential(this, input)
+  }
 
+  updateCredential(key: string, patch?: CredentialPatch): Promise<{ entry: Entry | undefined; changed: boolean }> {
+    return write.updateCredential(this, key, patch)
+  }
 
+  deleteCredential(key: string): Promise<boolean> {
+    return write.deleteCredential(this, key)
+  }
 
+  modifyRecord(key: string, mutate: (current: CredentialRecord | undefined) => unknown): Promise<{ record: CredentialRecord | undefined; changed: boolean }> {
+    return write.modifyRecord(this, key, mutate)
+  }
 
+  deleteRecord(key: string): Promise<boolean> {
+    return write.deleteRecord(this, key)
+  }
 
+  // ------------------------------------------------------------------ legacy / migration / status
+  tryImportLegacy(): Promise<void> {
+    return legacyOps.tryImportLegacy(this)
+  }
 
+  tryMigrateOldRefs(): Promise<void> {
+    return legacyOps.tryMigrateOldRefs(this)
+  }
 
-
-
-
-
-
-
-
-  // ------------------------------------------------------------------ legacy
-
-
-
-  // ------------------------------------------------------------------ format migration
-
-
-
-
-  // ------------------------------------------------------------------ status
-
+  status(): Promise<SessionStatus> {
+    return legacyOps.status(this)
+  }
 }
-
-
-// 由 session-*.ts 装到原型上的方法（方法体在各自文件里逐字保留）。
-export interface VaultSession {
-  start: (this: any, ...args: any[]) => any
-  ensureReady: (this: any, ...args: any[]) => any
-  _startInit: (this: any, ...args: any[]) => any
-  _waitFor: (this: any, ...args: any[]) => any
-  _initialize: (this: any, ...args: any[]) => any
-  _recordFailure: (this: any, ...args: any[]) => any
-  _settle: (this: any, ...args: any[]) => any
-  refresh: (this: any, ...args: any[]) => any
-  _startPollTimer: (this: any, ...args: any[]) => any
-  _stopPollTimer: (this: any, ...args: any[]) => any
-  _pollSync: (this: any, ...args: any[]) => any
-  dispose: (this: any, ...args: any[]) => any
-  _login: (this: any, ...args: any[]) => any
-  _refreshOrRelogin: (this: any, ...args: any[]) => any
-  _ensureTokenFresh: (this: any, ...args: any[]) => any
-  _withAuth: (this: any, ...args: any[]) => any
-  _syncOnce: (this: any, ...args: any[]) => any
-  _syncFresh: (this: any, ...args: any[]) => any
-  _fetchRemote: (this: any, ...args: any[]) => any
-  _applyRemote: (this: any, ...args: any[]) => any
-  _markChanged: (this: any, ...args: any[]) => any
-  getRef: (this: any, ...args: any[]) => any
-  getCredentialEntry: (this: any, ...args: any[]) => any
-  listCredentialEntries: (this: any, ...args: any[]) => any
-  listLegacyRefEntries: (this: any, ...args: any[]) => any
-  getRecord: (this: any, ...args: any[]) => any
-  getRecordEntry: (this: any, ...args: any[]) => any
-  listRecordEntries: (this: any, ...args: any[]) => any
-  hasIdentity: (this: any, ...args: any[]) => any
-  _folderNameForIdentity: (this: any, ...args: any[]) => any
-  _entryFromCipher: (this: any, ...args: any[]) => any
-  _commitEntry: (this: any, ...args: any[]) => any
-  _commitDeleted: (this: any, ...args: any[]) => any
-  _updateSnapshotEntry: (this: any, ...args: any[]) => any
-  _reconcileIdentityFresh: (this: any, ...args: any[]) => any
-  _ensureFolder: (this: any, ...args: any[]) => any
-  _writeWithConflictRetries: (this: any, ...args: any[]) => any
-  setRef: (this: any, ...args: any[]) => any
-  unsetRef: (this: any, ...args: any[]) => any
-  createCredential: (this: any, ...args: any[]) => any
-  updateCredential: (this: any, ...args: any[]) => any
-  deleteCredential: (this: any, ...args: any[]) => any
-  modifyRecord: (this: any, ...args: any[]) => any
-  deleteRecord: (this: any, ...args: any[]) => any
-  _maybeImportLegacy: (this: any, ...args: any[]) => any
-  tryImportLegacy: (this: any, ...args: any[]) => any
-  _migrateOneOldRef: (this: any, ...args: any[]) => any
-  _maybeMigrateOldRefs: (this: any, ...args: any[]) => any
-  tryMigrateOldRefs: (this: any, ...args: any[]) => any
-  status: (this: any, ...args: any[]) => any
-}
-
-Object.assign(VaultSession.prototype, lifecycleMethods, authMethods, syncMethods, writeMethods, stateMethods, legacyMethods)
 
 export { maskCredential, resolveEnvFallback, isCredentialRefName }
