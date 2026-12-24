@@ -33,7 +33,7 @@ export const COCKPIT_ENTRY = {
 }
 
 /**
- * 12 个页面，按 `order` 升序（同 order 时按标签 localeCompare，实测见 baseline）。
+ * 12 个页面，按 `order` 升序（同 order 时按 key 升序；排序跨语言环境稳定，与 `modules/shell` 的 `comparePages` 同口径，实测见 baseline）。
  * selector 是「页面根元素」的 Playwright 选择器：每次切换后它必须唯一可见。
  * 共享同一个 client 的页面（horon 六页、context-domains 两页）用标题或结构区分。
  */

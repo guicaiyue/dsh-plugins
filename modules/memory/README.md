@@ -35,7 +35,7 @@
 | `tag_plugins/` `horon-project/` | 内置 tag 插件、skill 模板（`locale/` 只在源树保留：安装形态按包 `exports` 读不到，运行文案走构建内联字典，不进发布包） |
 | `horon-src/` `skills/` | **发布生成物**（`.gitignore`）：上游 Horon 运行时源码与三份手册的模块内兜底副本，由 `tools/harness-manifest/assemble-horon.mjs` 按 `horon.lock.json` 的锁定 commit 组装；`release:pack` / `release:probe` / `check-isolated` 强制要求它们在包里 |
 | `src/shared/theme.ts` | 旧控制台暗色主题键 `horon:theme`（契约 `storage.horon.theme`；旧静态控制台已删，键名作为旧浏览器 profile 的兼容面保留） |
-| `test/` | 旧包 `tests/` 的 360 条宿主行为测试（逐条搬入，断言未放宽） |
+| `test/` | 旧包 `tests/` 搬入的宿主与页面行为测试（`node --test modules/memory/test` 共 410 条，断言未放宽） |
 
 ## 运行时随包与首次准备（H1）
 
