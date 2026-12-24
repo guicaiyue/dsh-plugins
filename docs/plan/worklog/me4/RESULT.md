@@ -386,7 +386,7 @@ $ HARNESS_CHECK_PORT=13230 HARNESS_CHECK_ISO_ROOT=…/iso-me4 node tools/harness
 c59e178 feat(memory): 补 skills provider 覆盖（旧 host-smoke 的 skills 段，+8）；删 consoleApi 的 graph/concept 死方法（ME4 R2）
 6dad4ae docs(gates): 旧页面数/旧口径收尾（12 页、六页 Horon、9 项 1198）；libs/dsh-api 口径句改成现状（ME4 R2）
 bf1d35d test(generators): add-page 撞名两支都覆盖（options.usage 测试口）（ME4 R2）
-<本次 worklog 提交> docs(plan): ME4 第二轮 worklog（PROGRESS / BLOCKED / RESULT + evidence/r2）（ME4）
+dfe2a61 docs(plan): ME4 第二轮 worklog（PROGRESS / BLOCKED / RESULT + evidence/r2）（ME4 R2）
 ```
 
-（worklog 提交就是本分支的 HEAD，用 `git log -1 --format=%h` 取；上面三个是它的父提交。）
+（`dfe2a61` 是第二轮 worklog 提交；上面三个是它的父提交。补记这条哈希的提交是分支 HEAD。）
