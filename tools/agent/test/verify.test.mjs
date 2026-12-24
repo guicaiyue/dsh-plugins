@@ -43,7 +43,7 @@ test('认不出来返回 null（红灯），不静默当成空集', () => {
   assert.equal(parseProjectList('kernel\n{"json":true}'), null, '逐行输出里混了 JSON 片段')
 })
 
-test('门禁计划包含静态页面接线与设计三件（7 → 11 道门禁）', () => {
+test('门禁计划包含静态页面接线、全仓 tracer 扫描与设计三件（7 → 12 道门禁）', () => {
   const names = SIMPLE_GATES.map((gate) => gate.name)
   assert.deepEqual(
     names,
@@ -53,12 +53,13 @@ test('门禁计划包含静态页面接线与设计三件（7 → 11 道门禁�
       'workspace-tools:selftest',
       'workspace-tools:mobile-runtime',
       'workspace-tools:pages',
+      'workspace-tools:tracer',
       'contract-guard:verify',
       'design:lint',
       'design:baseline',
       'design:tokens',
     ],
-    '简单门禁的顺序与集合（再加 nx-verify 与 agent:selftest = 11 道）',
+    '简单门禁的顺序与集合（再加 nx-verify 与 agent:selftest = 12 道）',
   )
   assert.equal(new Set(names).size, names.length, '门禁名不能重复')
   // 设计三件：lint 走 nx run-many -t lint:design，另外两件直接跑脚本。
@@ -75,4 +76,6 @@ test('门禁计划包含静态页面接线与设计三件（7 → 11 道门禁�
   ])
   // 页面接线门禁必须显式在计划里（不是只靠 nx 依赖）。
   assert.ok(names.includes('workspace-tools:pages'))
+  // 全仓 tracer 扫描从 kernel:verify 拆出来后必须仍有人跑（根 verify + agent:verify）。
+  assert.ok(names.includes('workspace-tools:tracer'))
 })

@@ -99,6 +99,7 @@
         "workspace-tools:mobile-runtime",
         "workspace-tools:pages",
         "workspace-tools:selftest",
+        "workspace-tools:tracer",
         "dsh-api:verify"
       ],
       "cache": false

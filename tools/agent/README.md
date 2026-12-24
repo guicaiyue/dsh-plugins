@@ -91,11 +91,12 @@ pnpm agent:verify --json            # 只打印 JSON，可接 jq
 | 4 | `workspace-tools:selftest` | M1 工具链自检（tsc / eslint / ast-grep / playwright / ts-morph，5 组） |
 | 5 | `workspace-tools:mobile-runtime` | 移动端 runtime 清单与包元数据一致 |
 | 6 | `workspace-tools:pages` | 静态页面接线（F3）：`modules/*/module.json` 的 pages ↔ K13 `page-catalog.mjs` / `baseline.json` 的 key/label/order；缺页/多页/顺序错直接点名要改的文件与命令（0.1s，不启动 DSH） |
-| 7 | `contract-guard:verify` | 对外标识契约（`check.mjs` + `report.mjs --check`） |
-| 8 | `design:lint` | `pnpm -s nx run-many -t lint:design --outputStyle=static`（设计系统 lint） |
-| 9 | `design:baseline` | `node tools/design/cli.mjs baseline --check`（设计基线 0 变化） |
-| 10 | `design:tokens` | `node tools/design/tokens.mjs audit`（设计 token 审计） |
-| 11 | `nx-verify` | `pnpm -s nx run-many -t verify -p <范围> --outputStyle=static`，**真解析**每包测试汇总 |
+| 7 | `workspace-tools:tracer` | 全仓「不许注册全局 tracer」扫描（`libs/kernel/scripts/check-no-global-tracer.mjs`；F3 从 `kernel:verify` 拆出，输入仍是全仓） |
+| 8 | `contract-guard:verify` | 对外标识契约（`check.mjs` + `report.mjs --check`） |
+| 9 | `design:lint` | `pnpm -s nx run-many -t lint:design --outputStyle=static`（设计系统 lint） |
+| 10 | `design:baseline` | `node tools/design/cli.mjs baseline --check`（设计基线 0 变化） |
+| 11 | `design:tokens` | `node tools/design/tokens.mjs audit`（设计 token 审计） |
+| 12 | `nx-verify` | `pnpm -s nx run-many -t verify -p <范围> --outputStyle=static`，**真解析**每包测试汇总 |
 
 **口径**：`agent:verify` 只跑「基线 9 包 + 工作区工具 + 设计三件」；**不跑** mobile / devtools
 （`packages/dsh-mobile-plugin`、`packages/devtools`、`apps/mobile` 等，见下文 `--all-projects` 的已知红）。
@@ -155,7 +156,7 @@ pnpm agent:verify                   # 此后棘轮才咬得住：删一个测试
   - `packages/dsh-mobile-plugin` 在本机还会因环境（IPv6 环回 / 私网网卡）skip 若干条，并级联跑 devtools。
 
   所以它只用于手动全量体检，不进默认门禁；明细见 `docs/plan/worklog/k7/BLOCKED.md`。
-- `contract-guard` 不在这里重复跑（它有专门的第 7 道门禁）。`agent` 自己也不在范围里：
+- `contract-guard` 不在这里重复跑（它有专门的第 8 道门禁）。`agent` 自己也不在范围里：
   `tools/agent/package.json` 故意不写 `scripts`，否则 Nx 会把 `"verify"` 脚本推断成 `agent:verify` 目标，
   让根 `pnpm verify` / CI 的全仓 `nx run-many -t verify` 把工具自己再跑一遍。
 

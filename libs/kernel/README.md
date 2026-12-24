@@ -199,7 +199,8 @@ await shutdownTracing()
 - **不注册全局**：不调 `setGlobalTracerProvider` / `provider.register()` / `registerGlobal` /
   `context.setGlobalContextManager` / `context.setGlobalPropagator` / `diag.setLogger`。
   V5 实测两份 `@opentelemetry/api` 副本共享 `globalThis[Symbol.for('opentelemetry.js.api.1')]`，
-  注册一次两边都看得见。门禁：`scripts/check-no-global-tracer.mjs`（`kernel:verify` 里跑）——
+  注册一次两边都看得见。门禁：`scripts/check-no-global-tracer.mjs`（F3 起在 `workspace-tools:tracer`
+  里跑，根 `pnpm verify` 与 `agent:verify` 都调它；输入仍是全仓，`kernel:verify` 只留本包 tsc+测试）——
   **TypeScript AST 规则**，不是逐行字面匹配：别名 `p.register()`、跨行 `provider\n.register(`、
   方括号 `provider['register']()`、`diag.setLogger(...)`（内部就是 `registerGlobal('diag', …)`）、
   `context.setGlobalContextManager(...)` 都抓；注释与字符串里提到禁词**不报**。
@@ -317,10 +318,10 @@ const report = await registry.run()                              // { ok, genera
 ## 验证
 
 ```sh
-pnpm -s nx run kernel:verify          # tsc && 全局注册门禁 && node --test libs/kernel/test/*.test.ts
+pnpm -s nx run kernel:verify          # 只跑本包：tsc && node --test libs/kernel/test/*.test.ts（inputs = 本包 + tsconfig）
 pnpm -s nx run kernel:typecheck
 pnpm -s nx run kernel:test
-pnpm -s nx run kernel:guard           # 单独跑「不许注册全局 tracer」门禁（verify 里已经跑）
+pnpm -s nx run workspace-tools:tracer # 全仓「不许注册全局 tracer」门禁（根 verify / agent:verify 里跑；输入仍是全仓）
 pnpm -s nx run kernel:e2e             # 真起隔离 DSH（端口 13188）跑端到端验证，约 20 秒
 pnpm exec eslint libs                 # 类型感知规则（no-floating-promises 等）
 pnpm -s nx run workspace-tools:boundaries

@@ -66,6 +66,22 @@
       ],
       "cache": true
     },
+    "tracer": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node libs/kernel/scripts/check-no-global-tracer.mjs",
+        "cwd": "{workspaceRoot}"
+      },
+      "inputs": [
+        "{workspaceRoot}/libs/kernel/scripts/check-no-global-tracer.mjs",
+        "{workspaceRoot}/libs/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
+        "{workspaceRoot}/modules/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
+        "{workspaceRoot}/packages/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
+        "{workspaceRoot}/apps/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
+        "{workspaceRoot}/tools/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}"
+      ],
+      "cache": true
+    },
     "deps": {
       "executor": "nx:run-commands",
       "options": {
