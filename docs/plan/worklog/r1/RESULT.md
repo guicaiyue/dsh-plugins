@@ -1,7 +1,7 @@
 # R1 · RESULT（发版 · 打包与 GitHub Release 通道）
 
 分支 `wp/r1`，基于 `refactor/harness`（已 ff 合入 `cccf60f`，主线含 CR2 返修与 ME4，基线 **9 包 1190**）。
-提交：`aa0e74b`（实现+文档）→ `8bfd715`（工作记录）→ `d749580`（哈希补记）→ 本轮收尾提交（见最终消息）。
+提交：`aa0e74b`（实现+文档）→ `8bfd715`（工作记录）→ `d749580`（哈希补记）→ `21a1429`（检查退回项：12 页循环 / locale / 口径）→ `0d3db1d`（本轮工作记录与证据）→ 哈希补记（HEAD）。
 一句话：`dsh-harness` 版本 `0.1.0`；构建把 memory/archify/shell 的 **125 个模块资产**拷进
 `lib/modules/<id>/assets/`，`npm pack` 的 tarball **177 个文件**；宿主资产定位加「安装包内 assets」候选；
 `release:pack` 产出 `dsh-harness-0.1.0.tgz` + 稳定别名 `dsh-harness.tgz`；npm 布局探针 **22 PASS/0 FAIL**；
