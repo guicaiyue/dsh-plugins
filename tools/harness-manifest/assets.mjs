@@ -10,8 +10,12 @@
  *   - `memory`：Horon 本地运行时与页面 —— `console_api.py` / `graph.py`（Python 侧入口与渲染）、
  *     `horon.lock.json` / `requirements.lock.txt`（运行时版本锁）、`env.example`（`.env` 模板）、
  *     `tag_plugins/`（随包装的标签插件种子）、`horon-project/`（`horon-project` skill 模板）、
- *     `web/`（控制台静态页面）。
- *     `horon-src/` 是发布 TODO（本轮不打进包，见 docs/plan/worklog/r1/BLOCKED.md）。
+ *     `horon-src/`（上游 Horon 运行时源码）与 `skills/`（三份手册的模块内兜底副本）。
+ *     **`horon-src/` 与 `skills/` 是发布生成物**：由 `tools/harness-manifest/assemble-horon.mjs`
+ *     从锁定 commit 组装（`.gitignore`），所以源码 checkout 里可能没有。构建（`build.mjs`）有就拷、
+ *     没有就跳过并在产物里留缺口；`release:pack` / `release:probe` / `check-isolated` 用
+ *     `{ requireReleaseOnly: true }` 强制要求它们存在（缺了就红）。
+ *     旧静态控制台 `web/` 已删（`/dsh-horon/` 现在 404，页面在浏览器模块里）。
  *   - `archify`：`skills/archify/`（archify skill 与渲染器，7 个 preset 共用）。
  *   - `shell`：`skills/dsh-design/`（`dsh-design` skill）。
  *   - **不收 `locale/{en,zh}.json`**：它们是旧包形态的包级元数据，DSH 按包的 `exports` 读，安装形态下
@@ -23,6 +27,14 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
+/**
+ * 发布生成物资产：只有跑过 `assemble-horon.mjs` 才存在（`.gitignore`），源码 checkout 里没有。
+ * 构建允许缺（CI 的 verify 不 checkout Horon），发布链路（pack / probe / check-isolated）强制要求。
+ */
+export const RELEASE_ONLY_ASSETS = {
+  memory: ['horon-src', 'skills'],
+}
+
 /** 模块 id → 模块根下的相对路径（文件或目录），按原样拷进 `lib/modules/<id>/assets/`。 */
 export const MODULE_ASSETS = {
   memory: [
@@ -33,7 +45,7 @@ export const MODULE_ASSETS = {
     'env.example',
     'tag_plugins',
     'horon-project',
-    'web',
+    ...RELEASE_ONLY_ASSETS.memory,
   ],
   archify: ['skills/archify'],
   shell: ['skills/dsh-design'],
@@ -41,6 +53,20 @@ export const MODULE_ASSETS = {
 
 /** 资产在构建产物里的挂载目录名（`<pkg>/lib/modules/<id>/assets/...`）。 */
 export const ASSETS_DIRNAME = 'assets'
+
+/**
+ * 发布包（tarball）里必须有的 Horon 运行时关键文件（相对 `lib/modules/memory/assets/`）。
+ * `release:pack` / `release:probe` / `check-tarball-install` 都按这份表逐条断言：
+ * 少了任何一条就等于「装完不能跑 Horon」。
+ */
+export const HORON_REQUIRED_ASSETS = [
+  'horon-src/frontend/cli.py',
+  'horon-src/run_gateway.py',
+  'horon-src/backend/llm.py',
+  'horon-src/requirements.lock.txt',
+  'horon-src/.agents/skills/horon-cli/SKILL.md',
+  'skills/horon-cli/SKILL.md',
+]
 
 /** 构建产物里的模块根：`<root>/packages/dsh-harness/lib/modules/<id>`。 */
 export function builtModuleDir(root, id) {
@@ -57,16 +83,25 @@ export function sourceAssetPath(root, id, rel) {
   return path.join(root, 'modules', id, ...rel.split('/'))
 }
 
+/** 这个相对路径是不是发布生成物（`RELEASE_ONLY_ASSETS` 里列的文件/目录及其子文件）。 */
+export function isReleaseOnlyAsset(id, rel) {
+  return (RELEASE_ONLY_ASSETS[id] ?? []).some((entry) => rel === entry || rel.startsWith(`${entry}/`))
+}
+
 /**
  * 展开清单成具体文件：目录递归展开（保持相对路径，POSIX 分隔），文件原样。
+ * @param options.requireReleaseOnly `false`（默认）= 源码 checkout 里缺发布生成物就跳过（构建/测试用）；
+ *   `true` = 发布生成物缺了就抛（`release:pack` / `release:probe` / `check-isolated` 用）。
+ *   其余条目缺失两种情况都抛。
  * @returns {Array<{ moduleId: string, rel: string, source: string, target: string }>}
  */
-export function listAssetFiles(root, manifest = MODULE_ASSETS) {
+export function listAssetFiles(root, manifest = MODULE_ASSETS, { requireReleaseOnly = false } = {}) {
   const out = []
   for (const [id, entries] of Object.entries(manifest)) {
     for (const entry of entries) {
       const source = sourceAssetPath(root, id, entry)
       if (!fs.existsSync(source)) {
+        if (!requireReleaseOnly && isReleaseOnlyAsset(id, entry)) continue
         throw new Error(
           `module assets: modules/${id}/${entry} 不存在（清单见 tools/harness-manifest/assets.mjs）`,
         )
@@ -100,7 +135,7 @@ export function listAssetFiles(root, manifest = MODULE_ASSETS) {
  * @param modules `loadManifestsStrict(root)` 的结果
  * @returns {string[]} 问题列表（空 = 一致）
  */
-export function validateAssetManifest(root, modules) {
+export function validateAssetManifest(root, modules, { requireReleaseOnly = false } = {}) {
   const problems = []
   const known = new Set(modules.map((module) => module.id))
   for (const id of Object.keys(MODULE_ASSETS)) {
@@ -111,7 +146,7 @@ export function validateAssetManifest(root, modules) {
     const entries = MODULE_ASSETS[id] ?? []
     if (entries.length === 0) continue
     try {
-      listAssetFiles(root, { [id]: entries })
+      listAssetFiles(root, { [id]: entries }, { requireReleaseOnly })
     } catch (error) {
       problems.push(error instanceof Error ? error.message : String(error))
     }
@@ -120,11 +155,11 @@ export function validateAssetManifest(root, modules) {
 }
 
 /** 把资产拷进 `packages/dsh-harness/lib/modules/<id>/assets/`（目标目录先清掉旧的）。 */
-export function copyModuleAssets(root, manifest = MODULE_ASSETS) {
+export function copyModuleAssets(root, manifest = MODULE_ASSETS, { requireReleaseOnly = false } = {}) {
   for (const id of Object.keys(manifest)) {
     fs.rmSync(builtAssetsDir(root, id), { recursive: true, force: true })
   }
-  const files = listAssetFiles(root, manifest)
+  const files = listAssetFiles(root, manifest, { requireReleaseOnly })
   for (const file of files) {
     fs.mkdirSync(path.dirname(file.target), { recursive: true })
     fs.copyFileSync(file.source, file.target)
@@ -133,11 +168,11 @@ export function copyModuleAssets(root, manifest = MODULE_ASSETS) {
 }
 
 /** 构建产物里的资产是否齐全（缺哪个列哪个）。 */
-export function missingBuiltAssets(root, manifest = MODULE_ASSETS) {
+export function missingBuiltAssets(root, manifest = MODULE_ASSETS, { requireReleaseOnly = false } = {}) {
   const missing = []
   let files = []
   try {
-    files = listAssetFiles(root, manifest)
+    files = listAssetFiles(root, manifest, { requireReleaseOnly })
   } catch (error) {
     return [error instanceof Error ? error.message : String(error)]
   }

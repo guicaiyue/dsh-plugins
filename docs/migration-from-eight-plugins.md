@@ -150,9 +150,14 @@ profile 的用户层补丁（`$DSH_HOME/profiles/web/cordis.patch.yml`）按**�
   `credentials-vaultwarden` 行配置必须迁到 `harness-credentials` 才继续用 Vaultwarden。
 - **更新器只更新自己**：旧 `dsh-plugin-updater` 管理八个兄弟插件；新 `harness-distribution` 受管清单
   只有 `dsh-harness` 一个条目，`apiBase` 默认仍是真 GitHub（`https://api.github.com`）。
-- **Horon 运行时**：数据目录 `~/.horon` 不动。`horon-src/` **不进发布包**：装上的 tarball 里没有
-  Horon 源码，图谱 / 审核 / 解剖 / 维护页按降级态渲染，首次打开记忆页会提示「找不到内置 Horon 源码，
-  准备运行时」（这是已知限制，见 `modules/memory/README.md`）。
+- **Horon 运行时随包**：数据目录 `~/.horon` 不动。上游 Horon 的 Python 源码与手册**随 `dsh-harness`
+  的 tarball 一起发**（`lib/modules/memory/assets/horon-src/` 与 `assets/skills/`，发布流水线按
+  `modules/memory/horon.lock.json` 的锁定 commit 组装），所以**不需要另装 `dsh-horon`，也不需要克隆
+  Horon**。首次使用只需一次网络准备：`uv` 拉 Python 3.12 + 按 `requirements.lock.txt` 装依赖（之后直
+  spawn 本地 `frontend/cli.py`，没有常驻服务）。本机已有 uv / Python 时可以用 `HORON_UV=<uv 路径>`
+  或 `HORON_PYTHON=<解释器>` 指定，跳过下载（见 `modules/memory/README.md`）。
+- **旧静态控制台已删**：`/dsh-horon/` 现在返回 **404**；控制台里的审核/解剖/图谱/维护都进了驾驶舱
+  （六个 Horon 页面），它们走 `/dsh-horon/_dsh/*` 与 `/dsh-horon/api/*`，接口语义不变。
 - **发行方式**：只走 GitHub Release（标签 `dsh-harness-v<version>`；资产
   `dsh-harness-<version>.tgz` + 稳定别名 `dsh-harness.tgz` + `SHA256SUMS.txt`）；旧包的市场条目停更、
   不发 npm，`dsh plugin … add npm:...` 的旧安装方式不再适用。

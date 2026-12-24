@@ -92,9 +92,10 @@ test('anonymous requests follow the status from connection.requestRejection', as
     const status = await callRoute(plugin, { method: 'GET', url: `${API}/status`, anonymous: true })
     assert.equal(status.status, 200)
     assert.equal(jsonBody(status).mode, 'local')
+    // 旧静态控制台已删（H1）：认证栅栏放行后，`/dsh-horon/` 由路由自己回 404（不再提供页面）。
     const page = await callRoute(plugin, { method: 'GET', url: `${CONSOLE}/`, anonymous: true })
-    assert.equal(page.status, 200)
-    assert.match(page.text, /<title>Horon 记忆<\/title>/)
+    assert.equal(page.status, 404)
+    assert.deepEqual(jsonBody(page), { detail: 'not found' })
   } finally {
     delete plugin.ctx.connection.requestRejection
   }
@@ -116,7 +117,7 @@ test('an explicit peer skips requestRejection', async () => {
     assert.equal(jsonBody(maintenance).ok, true)
 
     const page = await callRoute(plugin, { method: 'GET', url: `${CONSOLE}/` })
-    assert.equal(page.status, 200)
+    assert.equal(page.status, 404)
   } finally {
     delete plugin.ctx.connection.requestRejection
   }

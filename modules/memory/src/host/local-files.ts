@@ -68,7 +68,8 @@ export function localSettings(config?: MemoryConfig | undefined): LocalSettings 
   const venvPython = IS_WIN
     ? path.join(venvDir, 'Scripts', 'python.exe')
     : path.join(venvDir, 'bin', 'python')
-  const configuredPython = text(c.python)
+  // 配置里的 `python` 优先；其次 `HORON_PYTHON`（临时指定本机解释器，不用 uv 管 Python）。
+  const configuredPython = text(c.python) ?? text(process.env.HORON_PYTHON)
   const lockFile = path.join(source.dir, LOCK_FILE)
   const lockPath = existsSync(lockFile) ? lockFile : moduleFile(LOCK_FILE)
   const lock = readJson(moduleFile('horon.lock.json')) ?? {}

@@ -16,6 +16,8 @@ import {
   tempDir,
 } from './support.mjs'
 
+/** 模块根：`modules/memory`（发布组装的内置源码 `horon-src/` 就落在这里）。 */
+const moduleDir = path.resolve(import.meta.dirname, '..')
 const env = await isolateHome()
 const python = findPython()
 assert.ok(python, 'python is required for the local runtime fixture')
@@ -92,12 +94,24 @@ test('ensureLocalRuntime prepares the fixture runtime inside the temp dataDir', 
   assert.ok(!fs.existsSync(path.join(env.home, '.horon', 'horon.db')), 'nothing leaked into the default data dir')
 })
 
+// 注意：`modules/memory/horon-src/` 是发布组装（assemble-horon.mjs）的生成物，`.gitignore`。
+// 发布树（跑过组装）里「源码缺失」这个状态不存在——内置源码就是兜底；源码 checkout 里才有。
+// 所以下面两条降级测试先按 `bundledSourceAvailable()` 分支：有内置源码时断言内置源码接管，
+// 没有时跑原来的降级断言（两条路径都断言，不是跳过）。
 test('ensureLocalRuntime reports a missing runtime source without throwing', async () => {
-  const { ensureLocalRuntime, localSettings, localStatus } = await loadLocal()
+  const { ensureLocalRuntime, bundledSourceAvailable, localSettings, localStatus } = await loadLocal()
   const base = await tempDir('dsh-horon-missing-src-')
   const missingRoot = path.join(base, 'no-horon-checkout')
   const dataDir = path.join(await tempDir('dsh-horon-missing-data-'), 'data')
   const s = localSettings({ root: missingRoot, python, dataDir })
+  if (bundledSourceAvailable()) {
+    // 发布组装过的树：配置的 root 不存在时退回随包源码（这就是「只装一个包」的运行时来源）。
+    assert.equal(s.sourceAvailable, true)
+    assert.equal(s.sourceBundled, true)
+    assert.ok(fs.existsSync(path.join(s.sourceDir, 'frontend', 'cli.py')), '内置源码有 frontend/cli.py')
+    assert.ok(s.sourceDir.startsWith(path.join(moduleDir, 'horon-src')), `内置源码路径：${s.sourceDir}`)
+    return
+  }
   assert.equal(s.sourceAvailable, false)
   const state = await ensureLocalRuntime(s, {}, () => {})
   assert.equal(state.ready, false)
@@ -130,6 +144,15 @@ test('a missing runtime source degrades status, routes, the tool and the hooks',
   assert.equal(status.status, 200)
   const statusBody = JSON.parse(status.text)
   assert.equal(statusBody.mode, 'local')
+  if (statusBody.local.available === true) {
+    // 发布组装过的树：内置源码接管（sourceBundled），不再是降级态。
+    assert.equal(statusBody.local.sourceDir.startsWith(path.join(moduleDir, 'horon-src')), true, statusBody.local.sourceDir)
+    // 内置源码会真的走一遍准备（复制 + .env + tag 插件播种）：等它落定再结束，别把后台准备留给下一条用例。
+    const { ensureLocalRuntime } = await loadLocal()
+    const settled = await ensureLocalRuntime(plugin.settings, {}, () => {}, { wait: true })
+    assert.equal(settled.ready, true, '内置源码（或配置的 python）能准备好')
+    return
+  }
   assert.equal(statusBody.local.available, false)
   assert.equal(statusBody.local.ready, false)
 
@@ -254,13 +277,12 @@ test('a managed runtime with a failing uv reports the failure and degrades witho
     skills: false,
   })
   assert.equal(plugin.settings.managed, true)
-  const { localStatus } = await loadLocal()
-  const deadline = Date.now() + 10_000
-  let status = localStatus(plugin.settings)
-  while (status.state !== 'failed' && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 50))
-    status = localStatus(plugin.settings)
-  }
+  // `apply` 在后台启动了准备；这里 await 同一个 promise（wait:true）再读状态，避免用轮询和
+  // 其它用例留下的全局准备状态抢时序（同进程里 local-state 是模块级单例）。
+  const { ensureLocalRuntime, localStatus } = await loadLocal()
+  const state = await ensureLocalRuntime(plugin.settings, {}, () => {}, { wait: true })
+  assert.equal(state.ready, false, 'the uv failure does not leave the runtime ready')
+  const status = localStatus(plugin.settings)
   assert.equal(status.state, 'failed', `expected the uv failure to settle, got ${JSON.stringify(status)}`)
   assert.equal(status.available, true)
   assert.equal(status.managed, true)

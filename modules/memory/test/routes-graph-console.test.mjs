@@ -116,41 +116,35 @@ test('GET graph rejects malformed session ids with 400', async (t) => {
   }
 })
 
-test('the bare console route redirects to the trailing-slash page', async () => {
-  const res = await get(CONSOLE)
-  assert.equal(res.status, 302)
-  assert.equal(res.headers.location, `${CONSOLE}/`)
-  assert.equal(res.text, undefined)
-
-  const withQuery = await get(`${CONSOLE}?x=1`)
-  assert.equal(withQuery.status, 302)
-  assert.equal(withQuery.headers.location, `${CONSOLE}/?x=1`)
+// H1 起旧静态控制台（`modules/memory/web/`）已删：`/dsh-horon/` 不再提供页面，只剩 `api/*` 与
+// `/_dsh/*`。下面三条把原来的「302 跳转 + 静态文件 200 + 400 拒绝」改成「一律 404」——同一条
+// 路由前缀，断言换成新设计的对外行为（旧包行为测试的替代断言，见 docs/plan/worklog/h1/BLOCKED.md）。
+test('the bare console route no longer redirects: /dsh-horon returns 404', async () => {
+  for (const url of [CONSOLE, `${CONSOLE}/`, `${CONSOLE}?x=1`]) {
+    const res = await get(url)
+    assert.equal(res.status, 404)
+    assert.equal(res.headers.location, undefined)
+    assert.deepEqual(jsonBody(res), { detail: 'not found' })
+  }
 })
 
-test('the console page serves the first-party web/ assets', async (t) => {
-  for (const [path, type, needle] of [
-    ['/', 'text/html', /<title>Horon 记忆<\/title>/],
-    ['/app.js', 'text/javascript', /createGraphView|import \{/],
-    ['/app.css', 'text/css', /\.app|:root/],
-    ['/favicon.svg', 'image/svg+xml', /svg/],
-  ]) {
+test('the legacy static console assets are not served any more (404)', async (t) => {
+  for (const path of ['/', '/index.html', '/app.js', '/app.css', '/design-system.css', '/favicon.svg']) {
     await t.test(path, async () => {
       const res = await get(`${CONSOLE}${path}`)
-      assert.equal(res.status, 200)
-      assert.ok(res.headers['content-type'].startsWith(type), `content-type ${res.headers['content-type']}`)
-      assert.match(res.text, needle)
-      assert.equal(res.headers['cache-control'], 'no-cache')
+      assert.equal(res.status, 404)
+      assert.deepEqual(jsonBody(res), { detail: 'not found' })
     })
   }
 })
 
-test('the console page returns 404 for a missing asset', async () => {
+test('the console route returns 404 for a missing asset', async () => {
   const res = await get(`${CONSOLE}/missing.js`)
   assert.equal(res.status, 404)
-  assert.equal(res.text, 'not found')
+  assert.deepEqual(jsonBody(res), { detail: 'not found' })
 })
 
-test('the console page rejects traversal and malformed paths', async (t) => {
+test('the console route never serves files for traversal or malformed paths', async (t) => {
   for (const url of [
     `${CONSOLE}/%2e%2e%2fsecret`,
     `${CONSOLE}/..%2fsecret`,
@@ -158,18 +152,14 @@ test('the console page rejects traversal and malformed paths', async (t) => {
     `${CONSOLE}/%5csecret`,
     `${CONSOLE}/a%00b`,
     `${CONSOLE}/%E0%A4%A`,
+    `${CONSOLE}/../secret`,
+    `${CONSOLE}/%2e%2e/secret`,
   ]) {
     await t.test(url, async () => {
       const res = await get(url)
-      assert.equal(res.status, 400)
-      assert.equal(res.text, 'bad request')
-    })
-  }
-  for (const url of [`${CONSOLE}/../secret`, `${CONSOLE}/%2e%2e/secret`]) {
-    await t.test(url, async () => {
-      const res = await get(url)
-      assert.notEqual(res.status, 200, 'a normalized traversal never serves a file')
-      assert.ok(!(res.text ?? '').includes('secret'))
+      assert.equal(res.status, 404)
+      assert.equal(res.headers.location, undefined)
+      assert.ok(!(res.text ?? '').includes('secret'), 'traversal never serves a file')
     })
   }
 })
@@ -221,7 +211,7 @@ test('console api unknown routes and wrong methods return 404', async (t) => {
   }
   const bare = await get(`${CONSOLE}/api`)
   assert.equal(bare.status, 404)
-  assert.equal(bare.text, 'not found')
+  assert.deepEqual(jsonBody(bare), { detail: 'not found' })
 })
 
 test('console api rejects bad arguments with the forwarded status', async (t) => {

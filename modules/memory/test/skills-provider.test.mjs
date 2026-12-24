@@ -11,6 +11,7 @@
 //      `skills:false` 时不注册，`project:false` 时只有 horon-cli；
 //   5. `renderProjectSkill` 的占位替换与「没有 cwd / 未初始化」两种提示。
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -24,6 +25,7 @@ import {
   tempDir,
 } from './support.mjs'
 import { settings } from '../src/host/config.ts'
+import { moduleFile } from '../src/host/paths.ts'
 import { renderProjectSkill } from '../src/host/project-run.ts'
 import {
   SKILL_PROVIDER,
@@ -236,10 +238,15 @@ test('parseSkill：frontmatter 缺失即报错，字段与正文按 YAML 头切�
   assert.equal(renderHoronSkill('---\nname: horon-cli\ndescription: X\n---\n\n正文\n'), '正文')
 })
 
-test('horonSkillFile：源码 `.agents/skills/horon-cli/SKILL.md` 优先，缺了退回模块（当前没有 → null）', async () => {
+test('horonSkillFile：源码 `.agents/skills/horon-cli/SKILL.md` 优先，缺了退回模块 skills/', async () => {
   const source = await fixtureSource()
   assert.equal(horonSkillFile(source), path.join(source, '.agents', 'skills', 'horon-cli', 'SKILL.md'))
-  assert.equal(horonSkillFile(os.tmpdir()), null, '源码与模块都没有手册时返回 null（不是抛错）')
+  // 模块内兜底手册 `modules/memory/skills/horon-cli/SKILL.md` 是发布组装（assemble-horon.mjs）的生成物：
+  // 有就必须被选中（这就是「随插件打包、不用另装」的那条路径），没有才返回 null（不是抛错）。
+  const moduleManual = moduleFile('skills/horon-cli/SKILL.md')
+  const fallback = horonSkillFile(os.tmpdir())
+  if (fs.existsSync(moduleManual)) assert.equal(fallback, moduleManual, '源码没有手册时退回模块内兜底手册')
+  else assert.equal(fallback, null, '源码与模块都没有手册时返回 null（不是抛错）')
 })
 
 test('registerSkills：两个 skill 经 provider 可列可读（正文 = 改写后的手册 / 渲染后的项目模板）', async () => {
@@ -304,13 +311,13 @@ test('registerSkills：skills:false 不注册；project:false 只列 horon-cli',
     ['horon-cli'],
   )
 
-  // 源码里没有手册、模块也没有 → 跳过记忆 skill，只留项目 skill（不是抛错）。
+  // 源码里没有手册：模块内兜底手册（发布生成物）在时仍然列出记忆 skill；两者都没有才只留项目 skill。
   const noManual = makeCtx()
   registerSkills(noManual.ctx, { skills: true, project: true, projectDir: 'docs/horon', sourceDir: os.tmpdir() })
   const fallback = await noManual.providers[0].list({})
   assert.deepEqual(
     fallback.map((candidate) => candidate.name),
-    ['horon-project'],
+    fs.existsSync(moduleFile('skills/horon-cli/SKILL.md')) ? ['horon-cli', 'horon-project'] : ['horon-project'],
   )
 })
 

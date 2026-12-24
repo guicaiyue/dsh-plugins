@@ -1,11 +1,13 @@
 /**
- * Horon 控制台页面（`web/`，随模块提交的无构建源码）与它的 `api/*`。
+ * Horon 控制台路由（`/dsh-horon/api/*`）。
  *
- * 页面由插件 webServer 路由直接提供；`api/*` 由 `console_api.py`（宿主 Python 通过本地运行时
- * spawn）调用上游 `backend/web_api.py` 的端点函数，返回 `{status, body}`。没有 Horon HTTP 服务。
+ * 旧静态控制台（`modules/memory/web/`）已删：页面现在都在浏览器模块里（驾驶舱六个 Horon 页），
+ * 所以 `/dsh-horon/` 返回 **404**。留下的只有 `/dsh-horon/api/*`——`console_api.py`（宿主 Python
+ * 通过本地运行时 spawn）调用上游 `backend/web_api.py` 的端点函数，返回 `{status, body}`。
+ * 没有 Horon HTTP 服务。
+ *
+ * `/dsh-horon/_dsh/*` 不在这里：那是 `api.ts` 的配置 / 状态 / 图谱 / 维护接口。
  */
-import fs from 'node:fs/promises'
-import path from 'node:path'
 import { moduleFile } from './paths.ts'
 import { sendJson } from './http.ts'
 import { log, type Settings } from './config.ts'
@@ -14,60 +16,9 @@ import type { RequestLike, ResponseLike } from './types.ts'
 
 const ROUTE = '/dsh-horon'
 const CONSOLE_TIMEOUT_MS = 120000
-const CONSOLE_TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.ico': 'image/x-icon',
-  '.json': 'application/json; charset=utf-8',
-  '.woff2': 'font/woff2',
-  '.map': 'application/json; charset=utf-8',
-}
-
-function consoleWebDir(): string {
-  return moduleFile('web')
-}
 
 function consoleApiScript(): string {
   return moduleFile('console_api.py')
-}
-
-async function serveConsoleFile(res: ResponseLike, rel: string): Promise<void> {
-  let decoded: string
-  try {
-    decoded = decodeURIComponent(rel)
-  } catch {
-    res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' })
-    res.end('bad request')
-    return
-  }
-  if (decoded.includes('\0') || decoded.includes('\\')) {
-    res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' })
-    res.end('bad request')
-    return
-  }
-  const webDir = consoleWebDir()
-  const file = path.resolve(webDir, decoded)
-  if (file !== webDir && !file.startsWith(webDir + path.sep)) {
-    res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' })
-    res.end('bad request')
-    return
-  }
-  let data: Buffer
-  try {
-    data = await fs.readFile(file)
-  } catch {
-    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
-    res.end('not found')
-    return
-  }
-  res.writeHead(200, {
-    'content-type': CONSOLE_TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream',
-    'cache-control': 'no-cache',
-  })
-  res.end(data)
 }
 
 async function handleConsoleApi(
@@ -137,16 +88,11 @@ async function handleConsoleApi(
 
 export async function handleConsole(s: Settings, req: RequestLike, res: ResponseLike, incoming: URL): Promise<void> {
   const rest = incoming.pathname.slice(ROUTE.length)
-  if (rest === '') {
-    res.writeHead(302, { location: `${ROUTE}/${incoming.search}`, 'cache-control': 'no-store' })
-    res.end()
-    return
-  }
   if (rest.startsWith('/api/')) {
     return handleConsoleApi(s, req, res, incoming, rest.slice('/api/'.length))
   }
-  const rel = rest === '/' ? 'index.html' : rest.replace(/^\/+/, '')
-  return serveConsoleFile(res, rel)
+  // 旧静态控制台已删：`/dsh-horon/`、`/dsh-horon/index.html`、`/dsh-horon/*.js|css|svg` 一律 404。
+  sendJson(res, 404, { detail: 'not found' })
 }
 
 export { ROUTE }

@@ -43,3 +43,7 @@ apps/mobile/android/app/src/main/assets/runtime/
 apps/mobile/android/app/src/main/jniLibs/
 # runtime 构建缓存（docker context、解压后的 rootfs、probe 日志）
 apps/mobile/runtime/build/.cache/
+
+# Horon 运行时源码与手册（发布生成物，由 tools/harness-manifest/assemble-horon.mjs 组装，不入库）
+modules/memory/horon-src/
+modules/memory/skills/

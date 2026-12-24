@@ -164,3 +164,5 @@ export function apply(ctx: HostCtx, config?: MemoryConfig | undefined): void {
 
 /** 模块资产定位的公开出口（发布态 npm 布局探针 `tools/release/npm-layout-probe.mjs` 用）。 */
 export { moduleDirCandidates, moduleFile, moduleFileCandidates } from './paths.ts'
+/** 发布包里带没带 Horon 运行时源码（`horon-src/frontend/cli.py`）：同样的探针断言它为真。 */
+export { bundledSourceAvailable } from './local.ts'
