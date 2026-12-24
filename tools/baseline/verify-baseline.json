@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-24T19:11:12.095Z",
+  "recordedAt": "2026-12-24T19:40:05.329Z",
   "worktree": "/home/xirizhi/work/worktrees/dsh-plugins/lead",
   "node": "v26.15.1",
   "commands": {
@@ -19,8 +19,8 @@
     },
     {
       "name": "dsh-harness",
-      "tests": 44,
-      "passed": 44,
+      "tests": 51,
+      "passed": 51,
       "failed": 0,
       "skipped": 0
     },
@@ -75,20 +75,20 @@
     }
   ],
   "totals": {
-    "tests": 1337,
-    "passed": 1337,
+    "tests": 1344,
+    "passed": 1344,
     "failed": 0,
     "skipped": 0
   },
   "expectedBaseline": {
-    "tests": 1337,
-    "passed": 1337,
+    "tests": 1344,
+    "passed": 1344,
     "failed": 0,
     "skipped": 0
   },
   "expectedPerPackage": {
     "kernel": 121,
-    "dsh-harness": 44,
+    "dsh-harness": 51,
     "ui": 13,
     "mod-shell": 95,
     "mod-context-domains": 164,
