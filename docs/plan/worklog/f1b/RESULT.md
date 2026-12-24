@@ -1,6 +1,7 @@
 # F1b · RESULT
 
 分支 `wp/f1b`（基于 `99e287f`），工作树 `/home/xirizhi/work/worktrees/dsh-plugins/f1b`。
+提交：`9d00da6`（kernel 共享层）、`677c3df`（entry/shell 迁移 + 测试 + 文档 + inventory + worklog）。
 任务书：`docs/plan/briefs/F1b.md`。端口 13334（K13）/ 13336（check-isolated）；隔离
 `/home/xirizhi/work/tmp/2026-12-23/iso-f1b/…`。`modules/memory`、`modules/credentials`、
 `modules/distribution` 未改（只读）。

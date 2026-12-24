@@ -35,9 +35,18 @@
   `deps`；设计三件（lint / baseline / tokens）；`dsh-harness:build`。
 - 隔离素材：`assemble-horon --repo /home/xirizhi/work/tmp/2026-12-23/iso-h1/horon-repo` 已就位。
 
-## 进行中 / 待跑
+## 已跑（隔离实测 / 反向 / 收尾）
 
-- K13（`K13_ISO_ROOT=/home/xirizhi/work/tmp/2026-12-23/iso-f1b/k13 K13_PORT=13334`）17 条。
-- `check-isolated`（`HARNESS_CHECK_PORT=13336 HARNESS_CHECK_ISO_ROOT=/home/xirizhi/work/tmp/2026-12-23/iso-f1b/isolated`）81。
-- 反向红→绿（见 RESULT）。
-- `RESULT.md` 与提交。
+- K13（`K13_ISO_ROOT=/home/xirizhi/work/tmp/2026-12-23/iso-f1b/k13 K13_PORT=13334`）**17 passed (2.1m)**；
+  12 页 0 console error / 0 未捕获 / 0 失败请求；端口 13334 收尾空闲。
+- `check-isolated`（`HARNESS_CHECK_PORT=13336 HARNESS_CHECK_ISO_ROOT=/home/xirizhi/work/tmp/2026-12-23/iso-f1b/isolated`）
+  **81 PASS / 0 FAIL**；`残留进程（13336）：无`。
+- 反向红→绿两组：活跃判定（kernel 5/2 红、shell 94/1 红 → 还原 7/7、95/95 绿）；
+  `PAGE_REPLACES_SLOT_PRIORITY` -1→0（entry 12/2 红、shell 20/1 红 → 还原 14/14、21/21 绿）。
+- 提交：`9d00da6`（kernel 共享层）、`677c3df`（entry/shell 迁移 + 测试 + 文档 + inventory + worklog）。
+- 端口 13334–13337 空闲；无遗留 DSH/playwright 进程；`git status --porcelain` = 0。
+
+## 交付
+
+- `RESULT.md`（结构变化 / pin / 等价证明 / reader-load 前后行数 / 命令与数字 / 遗留）；
+  `BLOCKED.md`（无阻塞；记 3 条非本包观察）。
