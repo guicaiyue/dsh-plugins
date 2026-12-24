@@ -19,7 +19,7 @@
   页面容器（自己声明 `cockpit.page` 子插槽），必须随入口加载。
 - `src/client/cockpit/`：驾驶舱（搬自旧包 `packages/dsh-cockpit/client.js`，按职责拆开）
   - `constants.ts`：对外标识（`cockpit` / `cockpit.page` / `dsh-cockpit:active`，K10 冻结）；
-  - `pages.ts`：页面清单的纯逻辑 —— 模块清单 + 活跃模块 → 标签栏页面（order 升序、同 order 按标签）；
+  - `pages.ts`：页面清单的纯逻辑 —— 模块清单 + 活跃模块 → 标签栏页面（order 升序、同 order 按 key 升序；排序跨语言环境稳定，不依赖 `localeCompare` 对中文标签的排序）；
   - `registry.ts`：读根行的匿名模块注册表 `GET /api/harness/registry`；
   - `store.ts`：可订阅快照（`loading` / `ready` / `error`，内容去重）；
   - `CockpitPanel.tsx` / `PanelIcon.tsx`：面板与侧栏图标（DOM 与旧包一致：`.dwc-root` /
