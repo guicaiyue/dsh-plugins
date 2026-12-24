@@ -85,9 +85,11 @@ test('宿主行：导出名与 inject 不变，匿名信息路由 /api/harness/s
   assert.equal(route.kind, 'exact')
   assert.equal(route.path, INFO_PATH)
   assert.equal(route.auth, 'anonymous')
-  assert.equal(effects.length, 1)
+  assert.equal(effects.length, 2, '信息路由 + 宿主自检登记各一条 effect')
   assert.equal(effects[0].label, 'harness-shell: info route')
   assert.equal(typeof effects[0].dispose, 'function', '路由注册可被 effect 清理')
+  assert.equal(effects[1].label, 'harness-shell: self-check', '宿主自检登记挂在 effect 上')
+  assert.equal(typeof effects[1].dispose, 'function')
 
   const { res, captured } = captureResponse()
   route.handler({ method: 'GET' }, res)
@@ -106,7 +108,11 @@ test('宿主行：apply 时把 dsh-design 注册进 skills 服务（provider 供
   const { ctx, injectCalls, providers } = makeCtx({ withInject: true })
   apply(ctx)
 
-  assert.deepEqual(injectCalls, [['skills']], '只动态注入 skills 一次')
+  assert.deepEqual(
+    injectCalls,
+    [['skills'], ['harness']],
+    'skills 动态注入一次；自检登记等根行 harness 服务就绪',
+  )
   assert.equal(providers.length, 1, '注册了一个 provider')
   const provider = providers[0]
   assert.equal(provider.name, SKILL_PROVIDER)

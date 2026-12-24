@@ -194,13 +194,21 @@ test('入口可重入：apply 注册路由与 effect，运行时数据落在 $DS
     assert.equal(routes[0].path, '/context-domains/api')
     assert.equal(routes[0].auth, 'required')
     const labels = effects.map((effect) => effect.label)
-    assert.deepEqual(labels, ['context-domains: api routes', 'context-domains: compaction budget', 'context-domains: preset mask'])
+    // 自检 effect 在 `apply` 里同步挂（`createRuntime` 的 effect 排在它之后）：
+    // 若把自检挂到 `await createRuntime(...)` 之后，cordis 会记「Invalid effect」整行 FAILED（K5b 实测）。
+    assert.deepEqual(labels, [
+      'harness-context: self-check',
+      'context-domains: api routes',
+      'context-domains: compaction budget',
+      'context-domains: preset mask',
+    ])
     assert.equal(typeof effects[0].dispose, 'function')
-    assert.equal(typeof effects[1].dispose, 'function', '压缩预算的定时器返回 disposer')
-    assert.equal(typeof effects[2].dispose, 'function', '遮罩有 disposeAll')
+    assert.equal(typeof effects[1].dispose, 'function')
+    assert.equal(typeof effects[2].dispose, 'function', '压缩预算的定时器返回 disposer')
+    assert.equal(typeof effects[3].dispose, 'function', '遮罩有 disposeAll')
     assert.equal(handle.store.file, path.join(home, 'context-domains', 'state.json'))
-    // 第一条 effect 就是路由：撤销回调来自假 webServer.register
-    assert.equal(typeof effects[0].dispose, 'function')
+    // 路由 effect 的撤销回调来自假 webServer.register
+    assert.equal(typeof effects[1].dispose, 'function')
     // 销毁：还回原生 config、清定时器都不抛
     for (const effect of effects) {
       if (typeof effect.dispose === 'function') effect.dispose()

@@ -91,7 +91,7 @@ test('宿主行：name/inject/VERSION 不变；接上 pluginManager、两条路�
   const { ctx, calls: wired } = makeCtx({ pluginManager, connection, tools })
   apply(ctx, { repo: 'guicaiyue/dsh-plugins' })
 
-  assert.deepEqual(wired.inject, [['pluginManager'], ['connection'], ['tools']])
+  assert.deepEqual(wired.inject, [['pluginManager'], ['harness'], ['connection'], ['tools']])
   assert.equal(shared.routes.length, 2)
   assert.deepEqual(shared.routes.map((route) => route.path), [STATE_PATH, UPDATE_PATH])
   assert.deepEqual(shared.routes.map((route) => route.methods), [
@@ -122,7 +122,7 @@ test('宿主行：name/inject/VERSION 不变；接上 pluginManager、两条路�
 test('宿主行：缺 connection/tools/pluginManager 时 apply 不抛错、不注册任何东西', () => {
   const { ctx, calls } = makeCtx({ connection: undefined, tools: undefined, pluginManager: undefined })
   assert.doesNotThrow(() => apply(ctx))
-  assert.deepEqual(calls.inject, [['pluginManager'], ['connection'], ['tools']])
+  assert.deepEqual(calls.inject, [['pluginManager'], ['harness'], ['connection'], ['tools']])
   assert.equal(calls.routes.length, 0)
   assert.equal(calls.tools.length, 0)
   assert.equal(calls.warnings.length, 0)

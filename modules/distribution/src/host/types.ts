@@ -70,5 +70,7 @@ export interface HostScope {
 export interface HostCtx {
   inject(services: readonly string[], callback: (scoped: HostScope) => void): unknown
   effect?(fn: () => (() => void) | void, label?: string): unknown
+  /** 读根行 kernel 服务（自检登记用 `get('harness')`）；测试桩可以没有。 */
+  get?(name: string): unknown
   readonly logger?: LoggerLike | undefined
 }

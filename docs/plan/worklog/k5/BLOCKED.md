@@ -1,32 +1,38 @@
-# K5 · BLOCKED
+# K5b BLOCKED
 
-## 结论：无阻塞（按 M1-RULES 的写法）
+## 1. `/tmp` 满（ENOSPC）导致所有子进程起不来（2026-12-24 17:45 起）
 
-任务书要求的一切都在 `libs/kernel/**`、`libs/kernel/package.json`、`pnpm-lock.yaml`、
-`tools/**` 之外的地界内做完了；没有动根 `package.json`、`nx.json`、`tsconfig.*`、`eslint.config.mjs`。
+**现象**：`bash` / `glob` / `grep` 工具全部无法启动：
 
-## 三件需要知会的事（都不是阻塞）
+```
+Error: cannot start "bash": ENOSPC: no space left on device, mkdtemp '/tmp/dsh-subprocess-launch-XXXXXX'
+```
 
-### 1. `pnpm-lock.yaml` 里除了 `libs/kernel` 的依赖，还多了一节 `packages/dsh-harness: {}`
+`read` / `write` / `apply_patch` 对 worktree（`/home/...`）仍正常，所以是 tmpfs `/tmp` 被占满，
+不是根分区。三个子代理（`mod-memory-selfcheck` / `mod-cred-ctx-selfcheck` / `mod-ads-selfcheck`）同时被卡住。
 
-`libs/kernel/package.json` 加 `@opentelemetry/api` / `@opentelemetry/sdk-trace` 必须改锁文件
-（K5 任务书明确允许），跑 `pnpm install` 时 pnpm 顺手把**已经存在但没有 importer 的**
-`packages/dsh-harness`（K13 的包）补了一节空 importer。不是我加的包，也没改它的
-`package.json`；保留它是为了让锁文件与工作区一致（否则每次 `pnpm install` 都会再写一次）。
-如果 K1 想自己接管锁文件，删掉那一节即可，与本包无关。
+**影响**：`nx run <proj>:verify`、`node --test`、构建、`check-isolated`、`agent:verify`、
+`inventory --write`、`git commit` 全部跑不了；反向红→绿也做不了。
 
-### 2. 端口 13188 一度被 K13 的返修试验占用（已由主会话协调）
+**已做**：17:47 用 `send_message` 告知 lead，请能跑命令的会话看一眼并清理（`df -h /tmp; du -sh /tmp/* | sort -h | tail`）。
+可疑来源：并行的 `h1-check` / `n1-check` / `m1-check`（tarball 安装 / Playwright Chromium profile / 隔离 DSH）或
+三个子代理并发跑 `node --test` 的临时目录。
 
-2026-12-23 15:48 K13 的返修试验在 `/home/xirizhi/work/worktrees/dsh-plugins/k13` 里起了一个
-DSH：`dsh web --no-open --host 127.0.0.1 --port 13188`、`DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/iso-k13-alt/home`。
-13188 是 K5 任务书写死的端口。按地界（不碰别人的工作树、不杀别人的进程）我没有去动它，
-`libs/kernel/test/e2e/run-dsh.mjs` 在这种情况下会自己拒绝运行并说明原因；报给主会话后
-由主会话通知 K13 只用 13187，随后 e2e 一次通过（20/20）。
-以后若再撞端口：`ss -ltnp | grep 13188` 看 pid 的 `/proc/<pid>/cwd` 与 `/proc/<pid>/environ` 就知道是谁。
+**恢复后要立刻做的**（按顺序）：
 
-### 3. 测试基线 JSON 的 kernel 数需要 K1 重录（`tools/baseline/` 不在 K5 地界）
+1. `NX_DAEMON=false pnpm -s nx run kernel:verify`、`dsh-harness:build`、`dsh-harness:typecheck`、`dsh-harness:test`、六个 `mod-*:verify`；
+2. `node libs/dsh-api/scripts/inventory.mjs --write`（根行新增 `ctx.inject?.(['tools'], …)` 与 kernel 的 `harness` 读取可能进清单），`inventory:check`；
+3. `pnpm -s nx run manifest:check`、`eslint`、`deps`、`contract-guard:verify`、设计三件；
+4. `HARNESS_CHECK_ISO_ROOT=/home/xirizhi/work/tmp/2026-12-23/iso-k5b HARNESS_CHECK_PORT=13273 node tools/harness-manifest/check-isolated.mjs`（源码 link 与 `HARNESS_CHECK_TARBALL=<tgz>` 两种都跑）；
+5. 反向红→绿（见 RESULT 的「反向验证」节）；
+6. `pnpm run agent:verify`（数字如实报，基线待主会话重录）；
+7. 提交 + `git status --porcelain | wc -l` + `ss -ltnp` 端口检查 + 清理进程。
 
-第二轮返修把 kernel 测试从 97 涨到 **104**（+7）。`pnpm -s run agent:verify` 现在是 exit 0，
-并明确提示「kernel — tests=104 · 基线 97，+7（基线可更新）」「数字只许长不许退：比基线多即通过，
-基线 JSON 可另行重录（`node tools/baseline/record.mjs`，归 K1 地界）」。所以**不需要我改**，
-但需要主会话/K1 重录一次 `tools/baseline/verify-baseline.json`（合计 1014 → 1021）。
+**已完成的代码**（不依赖 shell 的写文件都落盘了，见 `PROGRESS.md` 与 `git status`）。
+
+## 2. 不是问题但要知道的两处越界最小改动
+
+- `packages/dsh-harness/tsconfig.json`：`types: ["node"]` + `allowImportingTsExtensions: true`。
+  不在任务书列的地界（地界写的是 `src/**`），但不加的话根行一 import `@dsh-harness/kernel`，
+  `dsh-harness:typecheck` 就红（kernel 的 `tracing.ts` 用 `process` / 定时器 `unref`、且相对 import 带 `.ts`）。
+  与 `modules/*/tsconfig.json` 同一配置，属必要的最小改动，已在 RESULT 里写明。

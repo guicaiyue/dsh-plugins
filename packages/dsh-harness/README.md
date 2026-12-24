@@ -129,6 +129,34 @@ pnpm -s release:drill             # 发布演练 A+B（桩只在 127.0.0.1；132
   的 version）；DSH 自身没有 `/health`。更新器的 `installedVersion` 从 pluginManager 的 bundle 行读，
   安装形态实测同为 `0.1.0`。
 
+## 诊断面：自检、匿名路由、owner 工具、本地 span
+
+根行 `apply()`（`src/index.ts`）把 `libs/kernel` 的 self-check / diagnostics / tracing 接进真实装配：
+
+| 面 | 位置 | 给谁 | 内容 |
+| --- | --- | --- | --- |
+| 匿名诊断路由 | `GET /api/harness/diagnostics`（`auth: 'anonymous'`） | 浏览器 / 任何本机客户端 | **脱敏摘要**：`ok`、生成时间、模块数、每模块 `{ id, name, ok }` + **检查项名与 ok**（+ `skipped`）、tracer 计数与文件名、span 文件行数。**没有**绝对路径、环境变量、堆栈、`detail` 原文、span 记录、数据内容 |
+| 诊断工具 | `harness_diagnostics`（`ctx.tools.register`，owner 侧） | 模型 | 完整快照：每项 `detail`、失败原因、最后 N 条 span（含 attributes）、**span 文件绝对路径**、告警原文。参数只有 `spanTail`（默认 20，0 = 全部） |
+| 自检 | 六模块各 1～3 条 + 根行 `kernel` / `tracing` | 上面两处 | 见下表；行没启用时该模块报一条 `skipped` 占位（**不冒充查过、也不算失败**） |
+| 本地 span | `$DSH_HOME/harness-spans/spans.jsonl` | 本机文件 | 根行两条路由、`harness_diagnostics` 工具、`/dsh-horon/api/*`、`/context-domains/api/*`；字段 `http.route` / `http.request.method` / `http.response.status_code` / `harness.tool.name` / `harness.tool.ok` / `harness.module`。**不记参数值**；单文件 4 MiB 上限 + 保留 3 个轮转文件（`libs/kernel` 的 `span-file.ts`） |
+
+模块自检（`modules/<id>/src/host/` 里的自检文件，行 `apply()` 用
+`registerHarnessSelfCheck(ctx, { id, name, check })` 登记）：
+
+| 模块 | 检查项 |
+| --- | --- |
+| `memory` | Horon 源码可解析、本地运行时/venv 状态、`~/.horon/horon.db` 可读 |
+| `credentials` | 门面行 ACTIVE、`backend` 值、后端 ready / 不可用原因（脱敏，不含 serverUrl / account / password） |
+| `context-domains` | state 文件可读写（临时写探针写完即删）、catalog 可读 |
+| `archify` | 数据目录可写（探针写删）、项目清单可读 |
+| `distribution` | 受管条目 = 本包（`dsh-harness`）、`apiBase` 主机名（不含 token / 完整 URL） |
+| `shell` | 根行 ACTIVE、驾驶舱页面注册数 |
+
+规矩：自检**只读或可回滚**（写探针写完立刻删）、**永不抛错**（失败给中文原因字符串）、
+不适用时用 `skipItem`（`skipped: true`）而不是 `ok: true`。行为测试在
+`packages/dsh-harness/test/{kernel,diagnostics}.test.mjs`（假 ctx）与各模块 `test/*.self-check.test.mjs`；
+隔离装配断言在 `tools/harness-manifest/check-isolated.mjs` 的「2b. 诊断面」段。
+
 ## 已知限制（M1 范围）
 
 - 内核只做「读行状态 + 快照」；数据目录、原子写、鉴权闸、文案、包内定位由后续 `libs/kernel`（K4）补。

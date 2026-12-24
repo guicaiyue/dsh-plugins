@@ -16,7 +16,9 @@
  * 页面（凭证库）在 CR2；本行进 CR1 只做宿主侧。
  */
 import z from '@deepseek-ai/schemastery'
+import { registerHarnessSelfCheck } from '@dsh-harness/kernel'
 import { createCredentialFacade, touchesFacadeConfig, type CredentialFacade } from './facade.ts'
+import { credentialsSelfCheck } from './harness-self-check.ts'
 import { registerStateRoute } from './lib/http.ts'
 import { createPageCore } from './page-api.ts'
 import type { LoggerLike } from './types.ts'
@@ -89,6 +91,21 @@ export async function apply(ctx: any, config?: any): Promise<void> {
       logger.warn?.(`credentials-vaultwarden page routes failed: ${error instanceof Error ? error.message : String(error)}`)
     }
   }
+
+  // 宿主自检：登记进根行 `harness` 服务（诊断入口 / `harness_diagnostics` 读它）。
+  // 拿不到 harness 服务时 `registerHarnessSelfCheck` 自己等 `inject(['harness'])` 或静默跳过，
+  // 绝不影响本行（自检登记失败不许把凭证服务带崩）。`ctx` 没有 `effect` 就直接调用。
+  const registerSelfCheck = (): (() => void) =>
+    registerHarnessSelfCheck(
+      ctx,
+      credentialsSelfCheck(ctx, {
+        row: name,
+        config,
+        status: () => facade.service.harnessStatus(),
+      }),
+    )
+  if (typeof ctx.effect === 'function') ctx.effect(registerSelfCheck, 'harness-credentials: self-check')
+  else registerSelfCheck()
 
   // 服务已经在上面 provide 了；这里只等启动期那次后端初始化（失败也不抛出）。
   await facade.ready()

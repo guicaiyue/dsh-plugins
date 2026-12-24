@@ -66,8 +66,18 @@ const SKIP_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage', '.nx', '
 /**
  * 豁免路径（相对被扫根目录的前缀）：
  * 门禁脚本自己 + 门禁用例的坏样例（那些文件里必须出现违规写法，否则测不出门禁会不会红）。
+ *
+ * 另外豁免**构建产物** `packages/dsh-harness/lib/`（K5b）：那是 tsdown 打包出来的
+ * `.gitignore` 产物，宿主要用的 `@opentelemetry/sdk-trace` 被内联进 `lib/chunks/esm-*.js`，
+ * 里面的 `registerGlobal()` 是**第三方 SDK 的代码**，不是我们的调用点；本门禁要守的是
+ * 各包的源码目录（`packages` / `modules` / `libs` 下的 `src`）照扫，不受影响。同一份构建产物
+ * 在 `libs/dsh-api/scripts/inventory.mjs` 里也是按「K6 的 tsdown 构建产物，源码照扫」排除的。
  */
-const ALLOWED_PREFIXES = ['libs/kernel/scripts/check-no-global-tracer.mjs', 'libs/kernel/test/fixtures/no-global-tracer/']
+const ALLOWED_PREFIXES = [
+  'libs/kernel/scripts/check-no-global-tracer.mjs',
+  'libs/kernel/test/fixtures/no-global-tracer/',
+  'packages/dsh-harness/lib/',
+]
 
 /** 粗筛：文件里连这几个词都没有就不必解析（省时间，不影响判定）。 */
 const PREFILTER = ['register', 'setGlobal', 'setLogger']

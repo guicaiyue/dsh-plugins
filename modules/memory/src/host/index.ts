@@ -10,6 +10,7 @@
  * 浏览器半边（驾驶舱四页）不在本轮（ME2）；本模块只保留 K6 的 `harness-memory` 占位页。
  */
 import { applyHarness } from './harness.ts'
+import { lazyNodeRoute, moduleTracer, registerHarnessSelfCheck } from '@dsh-harness/kernel'
 import {
   log,
   resolveModelCredentials,
@@ -20,6 +21,7 @@ import { harnessStats, resetHarnessStats } from './stats.ts'
 import { applyHarnessConfigEnv } from './runtime-env.ts'
 import { ensureLocalRuntime, localEnv } from './local.ts'
 import { registerSkills } from './skills.ts'
+import { memorySelfCheck } from './self-check.ts'
 import { API_PREFIX, handleApi } from './api.ts'
 import { handleConsole, ROUTE } from './console.ts'
 import type { HarnessConfig, HostCtx, MemoryConfig } from './types.ts'
@@ -63,6 +65,26 @@ function registerInfoRoute(ctx: HostCtx): void {
 }
 
 function registerApiRoute(ctx: HostCtx, config: MemoryConfig | undefined, s: Settings): void {
+  // 本地 span：`/dsh-horon/_dsh/*` 与 `/dsh-horon/api/*` 每次请求各记一条（路由名 / 方法 /
+  // 状态码，**不记参数值**）。tracer 在请求时才解析——根行的 `harness` 服务可能晚于本行 apply；
+  // 拿不到就裸跑 handler（埋点只记账，不许影响功能）。span 落 `$DSH_HOME/harness-spans/spans.jsonl`。
+  const tracedApi = lazyNodeRoute(
+    () => moduleTracer(ctx, 'memory'),
+    { route: `${API_PREFIX}*`, module: 'memory' },
+    (req, res) => {
+      const incoming = new URL((req as { url?: string | undefined }).url ?? '/', 'http://dsh.invalid')
+      return handleApi(ctx, config, s, req as never, res as never, incoming)
+    },
+  )
+  // `/dsh-horon/api/*`（审核 / 解剖 / 图谱页的数据接口）走的是 console 分支，单独包一条 span。
+  const tracedConsoleApi = lazyNodeRoute(
+    () => moduleTracer(ctx, 'memory'),
+    { route: `${ROUTE}/api/*`, module: 'memory' },
+    (req, res) => {
+      const incoming = new URL((req as { url?: string | undefined }).url ?? '/', 'http://dsh.invalid')
+      return handleConsole(s, req as never, res as never, incoming)
+    },
+  )
   ctx.inject?.(['webServer', 'connection'], (web: HostCtx) => {
     web.effect?.(
       () =>
@@ -83,7 +105,10 @@ function registerApiRoute(ctx: HostCtx, config: MemoryConfig | undefined, s: Set
             }
             const incoming = new URL(req.url ?? '/', 'http://dsh.invalid')
             if (incoming.pathname.startsWith(API_PREFIX)) {
-              return handleApi(ctx, config, s, req, res, incoming)
+              return tracedApi(req, res, peer)
+            }
+            if (incoming.pathname.startsWith(`${ROUTE}/api/`)) {
+              return tracedConsoleApi(req, res, peer)
             }
             return handleConsole(s, req, res, incoming)
           },
@@ -101,6 +126,13 @@ export function apply(ctx: HostCtx, config?: MemoryConfig | undefined): void {
     registerInfoRoute(ctx)
     return
   }
+
+  // 宿主自检（`GET /api/harness/diagnostics` 的 `memory` 贡献者）：只读三条检查。
+  // 拿不到根行 `harness` 服务时 `registerHarnessSelfCheck` 自己静默跳过，不拖累本行。
+  const selfCheck = memorySelfCheck(ctx, config)
+  if (typeof ctx.effect === 'function')
+    ctx.effect(() => registerHarnessSelfCheck(ctx, selfCheck), 'harness-memory: self-check')
+  else registerHarnessSelfCheck(ctx, selfCheck)
 
   const s = settings(config)
   resetHarnessStats()

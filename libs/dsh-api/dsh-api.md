@@ -9,8 +9,8 @@
 
 - 扫描根：`packages/`、`modules/`、`libs/`
 - 不存在的根（跳过）：无
-- 使用处总数：**68**（service 30 · inject 17 · event 13 · slot 8 · page 0）
-- 去重后名字数：**35**（service 15 · inject 7 · event 9 · slot 4 · page 0；按 kind 分别去重，同名跨 kind 各算一次）
+- 使用处总数：**71**（service 31 · inject 19 · event 13 · slot 8 · page 0）
+- 去重后名字数：**37**（service 16 · inject 8 · event 9 · slot 4 · page 0；按 kind 分别去重，同名跨 kind 各算一次）
 
 ## 判定规则
 
@@ -38,21 +38,22 @@
 
 ## service（`ctx.get('…')` / `serviceOf(ctx, '…')`）
 
-共 15 个名字、30 处使用：
+共 16 个名字、31 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
 | `agentDefaultModel` | `modules/archify/src/host/runner.ts:1237` |
 | `agentPresets` | `modules/archify/src/host/runner.ts:383`<br>`modules/archify/src/host/runner.ts:1208`<br>`modules/context-domains/src/host/catalog.ts:123` |
-| `agents` | `modules/archify/src/host/index.ts:53`<br>`modules/archify/src/host/runner.ts:342`<br>`modules/archify/src/host/runner.ts:382`<br>`modules/archify/src/host/runner.ts:818`<br>`modules/archify/src/host/runner.ts:1207`<br>`modules/context-domains/src/host/preset-hide.ts:270`<br>`modules/context-domains/src/host/projects.ts:42` |
+| `agents` | `modules/archify/src/host/index.ts:65`<br>`modules/archify/src/host/runner.ts:342`<br>`modules/archify/src/host/runner.ts:382`<br>`modules/archify/src/host/runner.ts:818`<br>`modules/archify/src/host/runner.ts:1207`<br>`modules/context-domains/src/host/preset-hide.ts:270`<br>`modules/context-domains/src/host/projects.ts:42` |
 | `configEditor` | `modules/memory/src/host/config.ts:147` |
-| `connection` | `modules/archify/src/host/http.ts:146`<br>`modules/context-domains/src/host/http/router.ts:33` |
+| `connection` | `modules/archify/src/host/http.ts:146`<br>`modules/context-domains/src/host/http/router.ts:39` |
+| `harness` | `modules/shell/src/host/harness-self-check.ts:55` |
 | `layout` | `modules/shell/src/client/leftpanel/mount.ts:78` |
 | `llm` | `modules/context-domains/src/host/compaction.ts:144` |
-| `loader` | `packages/dsh-harness/src/kernel.ts:107` |
+| `loader` | `packages/dsh-harness/src/kernel.ts:135` |
 | `locale` | `modules/shell/src/client/leftpanel/mount.ts:77` |
 | `pluginManager` | `modules/context-domains/src/host/plugins.ts:86`<br>`modules/context-domains/src/host/plugins.ts:106` |
-| `sessionController` | `modules/archify/src/host/index.ts:53`<br>`modules/archify/src/host/models.ts:34`<br>`modules/archify/src/host/runner.ts:314` |
+| `sessionController` | `modules/archify/src/host/index.ts:65`<br>`modules/archify/src/host/models.ts:34`<br>`modules/archify/src/host/runner.ts:314` |
 | `sessionProjections` | `modules/archify/src/host/runner.ts:979`<br>`modules/archify/src/host/runner.ts:1006` |
 | `skills` | `modules/context-domains/src/host/catalog.ts:74`<br>`modules/context-domains/src/host/http/skills.ts:60`<br>`modules/context-domains/src/host/preset-hide.ts:200` |
 | `slots` | `modules/shell/src/client/leftpanel/mount.ts:76` |
@@ -60,17 +61,18 @@
 
 ## inject（`ctx.inject([...])` 与插件 `inject` 声明）
 
-共 7 个名字、17 处使用：
+共 8 个名字、19 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `connection` | `modules/credentials/src/host/lib/http.ts:326`<br>`modules/distribution/src/host/http.ts:126`<br>`modules/memory/src/host/index.ts:66` |
-| `credentials` | `modules/memory/src/host/index.ts:135` |
-| `pluginManager` | `modules/distribution/src/host/index.ts:44` |
+| `connection` | `modules/credentials/src/host/lib/http.ts:326`<br>`modules/distribution/src/host/http.ts:126`<br>`modules/memory/src/host/index.ts:88` |
+| `credentials` | `modules/memory/src/host/index.ts:167` |
+| `harness` | `libs/kernel/src/self-check.ts:283` |
+| `pluginManager` | `modules/distribution/src/host/index.ts:46` |
 | `skills` | `modules/memory/src/host/skills.ts:276` |
 | `systemPrompt` | `modules/memory/src/host/harness.ts:16` |
-| `tools` | `modules/distribution/src/host/index.ts:76`<br>`modules/memory/src/host/harness.ts:15` |
-| `webServer` | `modules/archify/src/host/index.ts:30`<br>`modules/archify/src/host/index.ts:77`<br>`modules/context-domains/src/host/index.ts:24`<br>`modules/memory/src/host/index.ts:31`<br>`modules/memory/src/host/index.ts:66`<br>`modules/shell/src/host/index.ts:21`<br>`modules/shell/src/host/leftpanel.ts:17`<br>`packages/dsh-harness/src/index.ts:19` |
+| `tools` | `modules/distribution/src/host/index.ts:91`<br>`modules/memory/src/host/harness.ts:15`<br>`packages/dsh-harness/src/index.ts:138` |
+| `webServer` | `modules/archify/src/host/index.ts:32`<br>`modules/archify/src/host/index.ts:89`<br>`modules/context-domains/src/host/index.ts:26`<br>`modules/memory/src/host/index.ts:33`<br>`modules/memory/src/host/index.ts:88`<br>`modules/shell/src/host/index.ts:23`<br>`modules/shell/src/host/leftpanel.ts:17`<br>`packages/dsh-harness/src/index.ts:36` |
 
 ## event（`ctx.on('…')` / 注入子 ctx 的 `.on('…')`）
 
@@ -82,8 +84,8 @@
 | `agent/disposed` | `modules/context-domains/src/host/projects.ts:38`<br>`modules/context-domains/src/host/runtime.ts:40`<br>`modules/memory/src/host/hooks.ts:129` |
 | `agent/pre-step` | `modules/memory/src/host/hooks.ts:139` |
 | `agent/turn-stopping` | `modules/memory/src/host/hooks.ts:240` |
-| `credentials/reference-updated` | `modules/memory/src/host/index.ts:139` |
-| `loader/volatile-update` | `modules/credentials/src/host/index.ts:75` |
+| `credentials/reference-updated` | `modules/memory/src/host/index.ts:171` |
+| `loader/volatile-update` | `modules/credentials/src/host/index.ts:77` |
 | `session/event` | `modules/memory/src/host/hooks.ts:116` |
 | `tools/post-execute` | `modules/memory/src/host/hooks.ts:209` |
 | `tools/pre-execute` | `modules/memory/src/host/hooks.ts:175` |
