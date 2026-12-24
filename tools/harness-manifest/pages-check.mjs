@@ -260,5 +260,10 @@ async function main() {
 const invokedDirectly =
   process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 if (invokedDirectly) {
-  process.exitCode = await main()
+  // 不用顶层 await：生成器通过 next-steps.mjs 静态 import 本模块，而 Nx 用 require() 加载
+  // 生成器工厂；ESM 图里有顶层 await 会直接报 "require() cannot be used on an ESM graph with
+  // top-level await"。所以入口改成 then 回调。
+  void main().then((code) => {
+    process.exitCode = code
+  })
 }
