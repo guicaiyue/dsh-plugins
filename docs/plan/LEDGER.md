@@ -339,3 +339,10 @@ pstack 方法落点（playbook + 七原则）：F0 审计＝refactoring 第 1–
 `agent:verify` 7/7、1337；`check-runtime` **65 PASS**（K13 含在内）；K13 **17 passed**；`check-isolated` **81 PASS**；`check-tarball-install` **90 PASS**；迁移 **46 PASS**；发布演练 **57 PASS**；`release:probe` **30 PASS**；设计基线 0 变化/66-66；契约 41/0。
 
 待做：F3（inventory 行号/语义分离、静态 pages-check、agent:verify 补设计门、生成器/文档口径、kernel 输入瘦身）、独立复核（f-check）、更新检查报告、G3 前汇报。
+
+### F3 与独立复核（2026-12-25 03:4x）
+
+- F3 合并 `11efe34`（提交 `43dae58`…`0990fee`）：inventory `--check` 区分行号漂移（exit 0 + 提示；`--strict-lines` 可锁）与语义漂移（exit 1 点名新增/改名/换文件）；静态 `pages-check.mjs`（0.05s）与 `tools:pages` target；`agent:verify` 7→**12 道**（+pages、+tracer、+design 三件）；`kernel:verify` 输入瘦身（冷 17.4s，全仓 tracer 移 `workspace-tools:tracer` 0.6s）；生成器收尾现算基线 + 列出待改文件；K13/check-isolated 预检 `horon-src`。基线重录 **1344**（dsh-harness 44→51）。
+- 独立复核 `docs/plan/checks/f/CHECK.md`：**带限定通过**。自起代理复现旧缺陷（旧 `127.0.0.1:1` + 代理 → 1 条带全文）；off 矩阵 12 组（六代理变量/无 no_proxy/不含回环/NO_PROXY 混写/含 `/`/`*`）代理全 0、无 `127.0.0.1:1`/`ECONNREFUSED`、写成功（155–437ms）；remote 回环直连 + 落库；off 失败 suppressed、remote 失败 degraded+lastError；F1b 唯一实现与并发单次 fetch 已验；F2 无原型拼装/无 `this:any`、171 绿、外部标识集合与 99e287f 一致、隔离 DSH 503 降级 6 PASS；契约 41/0；agent:verify 7/7（复核时 HEAD 3955928）。限定：① check-runtime 端口白名单不含 13350（任务书坐标问题，已用 13330/13331 复跑 65 PASS）；② 全仓 verify 仅 mobile 计时 flake 红；③ `dsh-harness`/`mod-shell` 的 Nx test inputs 未含 `libs/kernel/src/**`（既有，新 clone 无污染）；④ 真实 Vaultwarden/公网 remote/namer·Jev 外发/浏览器网络计数未验。
+- 最终 HEAD `f6c0866` 主会话复跑：`agent:verify` 12/12、1344；K13 17；check-isolated 82；tarball-install 90；check-runtime 65；drill 57；probe 30；迁移 46（与 drill 并行时 45/1，单跑 46/0，记为资源干扰）；设计 0 变化/66-66；契约 41/0。
+- 观察/遗留：`install.sh` 的 mobile 测试 `isolatedEnv()` 未钉 DSH_HOME，单跑 `update-install.test.cjs` 会写 `~/.dsh/logs/mobile-plugin-update-*.log`（既有，不属本轮地界；已记为待修）；`page-catalog` 6 条 source 行号过期；`dsh-harness`/`mod-shell` Nx inputs 缺 kernel 源（可作后续小修）；namer/Jev 产品决策 5 项待用户定。
