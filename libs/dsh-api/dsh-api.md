@@ -50,7 +50,7 @@
 | `harness` | `modules/shell/src/host/harness-self-check.ts:55` |
 | `layout` | `modules/shell/src/client/leftpanel/mount.ts:78` |
 | `llm` | `modules/context-domains/src/host/compaction.ts:144` |
-| `loader` | `packages/dsh-harness/src/kernel.ts:135` |
+| `loader` | `packages/dsh-harness/src/kernel.ts:130` |
 | `locale` | `modules/shell/src/client/leftpanel/mount.ts:77` |
 | `pluginManager` | `modules/context-domains/src/host/plugins.ts:86`<br>`modules/context-domains/src/host/plugins.ts:106` |
 | `sessionController` | `modules/archify/src/host/index.ts:65`<br>`modules/archify/src/host/models.ts:34`<br>`modules/archify/src/host/runner.ts:314` |
@@ -98,8 +98,8 @@
 | --- | --- |
 | `conversation.hero.options` | `modules/context-domains/src/client/install.ts:63`<br>`modules/context-domains/src/client/install.ts:65` |
 | `conversation.session.header.utilities` | `modules/context-domains/src/client/install.ts:76`<br>`modules/context-domains/src/client/install.ts:78` |
-| `main` | `modules/shell/src/client/cockpit/install.ts:132`<br>`modules/shell/src/client/cockpit/install.ts:135` |
-| `sidebar.panellist` | `modules/shell/src/client/cockpit/install.ts:115`<br>`modules/shell/src/client/cockpit/install.ts:118` |
+| `main` | `modules/shell/src/client/cockpit/install.ts:134`<br>`modules/shell/src/client/cockpit/install.ts:137` |
+| `sidebar.panellist` | `modules/shell/src/client/cockpit/install.ts:117`<br>`modules/shell/src/client/cockpit/install.ts:120` |
 
 ## page（注册到 `cockpit.page` 的 key）
 

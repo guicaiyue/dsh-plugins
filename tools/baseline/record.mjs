@@ -70,17 +70,17 @@ const PACKAGES = [
 // 合计 9 包 1295（P0 修复轮后：kernel 109 / dsh-harness 42 / ui 13 / mod-shell 93 / mod-context-domains 164 / mod-archify 248 / mod-distribution 58 / mod-memory 410 / mod-credentials 158）。
 // verify-baseline.json 留给主会话重录（本工作包不跑 record.mjs）。
 const EXPECTED = {
-  kernel: 109,
-  'dsh-harness': 42,
+  kernel: 114,
+  'dsh-harness': 43,
   ui: 13,
-  'mod-shell': 93,
+  'mod-shell': 94,
   'mod-context-domains': 164,
   'mod-archify': 248,
-  'mod-distribution': 58,
-  'mod-memory': 410,
-  'mod-credentials': 158,
+  'mod-distribution': 59,
+  'mod-memory': 418,
+  'mod-credentials': 163,
 }
-const EXPECTED_TOTALS = { tests: 1295, passed: 1295, failed: 0, skipped: 0 }
+const EXPECTED_TOTALS = { tests: 1316, passed: 1316, failed: 0, skipped: 0 }
 
 const RESET_COMMAND = 'pnpm -s nx reset'
 const VERIFY_COMMAND = `pnpm -s nx run-many -t verify -p ${PACKAGES.join(',')} --outputStyle=static`

@@ -155,7 +155,7 @@
       "kind": "service",
       "name": "loader",
       "file": "packages/dsh-harness/src/kernel.ts",
-      "line": 135
+      "line": 130
     },
     {
       "kind": "service",
@@ -455,25 +455,25 @@
       "kind": "slot",
       "name": "main",
       "file": "modules/shell/src/client/cockpit/install.ts",
-      "line": 132
+      "line": 134
     },
     {
       "kind": "slot",
       "name": "main",
       "file": "modules/shell/src/client/cockpit/install.ts",
-      "line": 135
+      "line": 137
     },
     {
       "kind": "slot",
       "name": "sidebar.panellist",
       "file": "modules/shell/src/client/cockpit/install.ts",
-      "line": 115
+      "line": 117
     },
     {
       "kind": "slot",
       "name": "sidebar.panellist",
       "file": "modules/shell/src/client/cockpit/install.ts",
-      "line": 118
+      "line": 120
     }
   ]
 }
