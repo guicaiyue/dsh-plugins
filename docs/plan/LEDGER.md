@@ -251,3 +251,19 @@ K11 的检查发现：`node --test` 对「全部 skip」和「0 测试」都返�
 用户点头后才会做的后续：M4 移动端整块搬回 `~/Projects/dsh-mobile-plugin`（宿主插件、apps/mobile、apps/panel、tailcat-host、四个共享包、tools/mobile、相关 workflow 与文档、APK、四个 `ANDROID_RELEASE_*` secret 说明）。
 
 用户点头前保持不动：不 push、不打标签、不发版、不动 main、不往别的仓库开 PR、不动 `~/.dsh` 与 dsh-dev 容器。
+
+## P0 修复轮（2026-12-24 16:10 起；复核报告 `/home/xirizhi/work/tmp/harness-audit.6HLq2sU1/G3-review.md` 之后）
+
+复核结论：G2 五条判据 3 条达成、1 条带保留、1 条未达成（无外部 Horon 仓库时 4 页降级 + horon 工具/horon-cli 技能不可用）；另 CI（Node 24 目录参数、缺 DSH、locale 排序、Nx JSON 解析）、旧开关迁移、旧控制台未删、K5 未接线。`refactor/harness` `efbfd7e` 已推 origin（用户 2026-12-24 15:4x 批准推送，不合并 main、不打标签）。
+
+用户已定（2026-12-24 16:10）：Node 只用最新正式版 **26.15.1**（去掉 Node 24 双跑/兼容目标）；只装一个 dsh-harness，Horon 源码/手册/许可随包（uv/Python 首次按需准备，不预置 venv）；删旧静态控制台保留 API；成品包实测工具/技能/六页真实行为（含审核、回退、解剖；fake uv 仅辅助，真实 Python 与依赖验证，联网受阻标未验，不许白名单放过 503/404）；旧开关/手工绑定迁移与冲突语义（cockpit+design-system 共用 harness-shell：同状态合并、冲突保留原记录并提示，不静默禁驾驶舱）；K5 六模块自检/诊断路由/工具/本地 span，匿名只给脱敏摘要；Horon 归属规则仅移植有效部分；仍不装语言服务、不做市场条目、GitHub Release 更新。
+
+| 包 | 状态 | 分支 | 内容 |
+|---|---|---|---|
+| N1 | 开发中 | `wp/n1` | Node 26.15.1 统一（.nvmrc/engines/workflows/dsh-compat 目标）、CI 装锁定 DSH（`@deepseek-ai/dsh@0.3.0-rc.1`）、凭证自检 DSH 默认值改 PATH、排序改 key 次键、`tools/agent` Nx `--json` 解析 |
+| H1 | 开发中 | `wp/h1` | `assemble-horon` 从锁定 commit 99ae275e 生成 `horon-src/` + `skills/`（gitignore）→ assets/build/probe/pack/release.yml；删 `/dsh-horon/` 静态控制台与 `web/`（`storage.horon.theme` source 迁新常量）；`check-runtime.mjs` 真实 Python+依赖验收（工具/技能/六页/审核/回退/解剖），K13 白名单 4→0 |
+| M1 | 开发中 | `wp/m1` | context-domains 旧 provider→新行别名解析、冲突 warning、恢复/重启/回退；`check-migration` 固定 `--old-ref`（默认 63ba330）并种旧开关/绑定、补冲突/回退用例；迁移文档 |
+| T1 | 开发中 | `wp/t1` | 主工作区未提交的 `horon-project/SKILL.md` 有效规则并入 `modules/memory/horon-project/SKILL.md`；`docs/horon/` 新知识库按现状核实后移植（旧 4 文件删）；不移植 function-map / plan HTML |
+| K5 | 待派（round 1 合入后） | `wp/k5` | 六模块自检注册、`/api/harness/diagnostics` 匿名脱敏路由、`harness_diagnostics` 工具、宿主路由/工具 span 落 `$DSH_HOME/harness-spans/`；check-isolated 加诊断断言 |
+
+之后：逐包独立检查 → 合并 → A–E 复验（干净克隆 × LANG 两值、打包、隔离装 tarball 真实行为、迁移、发布演练）→ G2 重新评估 → 报告；**不推送、不开 PR、不合 main、不打标签、不发版、不启动 M4**。
