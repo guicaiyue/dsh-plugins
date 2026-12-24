@@ -28,6 +28,36 @@ const DEFAULT_STATE: { readOnly: boolean; legacyImported: boolean; legacyImportA
   credentialFormatVersion: 0,
 })
 
+/** Non-secret provider state persisted in `state.json`. */
+export interface PolicyState {
+  readOnly: boolean
+  legacyImported: boolean
+  legacyImportAt: string | null
+  credentialFormatVersion: number
+}
+
+/** One acquired on-disk write lock. */
+export interface LockHandle {
+  file: string
+  token: string
+}
+
+/** The state + write-coordination surface a session depends on. */
+export interface CredentialPolicy {
+  readonly stateDir: string
+  readonly stateFile: string
+  readonly lockDir: string
+  ready(): Promise<PolicyState>
+  getState(): PolicyState
+  setReadOnly(value: boolean): Promise<PolicyState>
+  setLegacyImported(imported: boolean, at?: string | null): Promise<PolicyState>
+  setCredentialFormatVersion(version: number): Promise<PolicyState>
+  withIdentityLock<T>(identity: string, fn: () => Promise<T>): Promise<T>
+  _acquire(identity: string): Promise<LockHandle>
+  _release(handle: LockHandle): Promise<void>
+  _lockPath(identity: string): string
+}
+
 function delay(ms: any) {
   // Deliberately ref'ed: a lock waiter is real pending work, and unref'ing
   // this timer would let a process with no other handles exit while it waits.
@@ -77,12 +107,12 @@ export function createPolicy({
   now = () => Date.now(),
   sleep = delay,
   logger,
-}: any) {
+}: any): CredentialPolicy {
   if (typeof stateDir !== 'string' || stateDir.length === 0) throw stateError('state directory is required')
   const paths = statePaths(stateDir)
   let current = { ...DEFAULT_STATE }
   let loaded: any
-  let stateQueue = Promise.resolve()
+  let stateQueue: Promise<unknown> = Promise.resolve()
   const queues = new Map()
 
   async function ensureStateDir() {
@@ -139,7 +169,7 @@ export function createPolicy({
     }
   }
 
-  function withStateQueue(fn: any) {
+  function withStateQueue<T>(fn: () => Promise<T>): Promise<T> {
     const run = stateQueue.catch(() => {}).then(fn)
     stateQueue = run.catch(() => {})
     return run

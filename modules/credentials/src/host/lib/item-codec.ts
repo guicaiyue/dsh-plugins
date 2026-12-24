@@ -36,9 +36,51 @@ import {
   normalizeCredentialDescription,
   normalizeRecord,
 } from './records.ts'
+import type { CredentialRecord } from './records.ts'
 
 export const NAMESPACE = 'dsh-credentials-vaultwarden'
 export { CREDENTIAL_FOLDER_NAME, FOLDER_NAME }
+
+/** A decoded legacy reference (Login item) held in the snapshot. */
+export interface RefEntry {
+  identity: string
+  type: 'ref'
+  ref: string
+  value: string
+  itemId?: string
+  revisionDate?: string
+}
+
+/** A decoded user credential (Secure Note in `Agent Credentials`). */
+export interface CredentialEntry {
+  identity: string
+  type: 'credential'
+  key: string
+  value: string
+  description: string
+  itemId?: string
+  revisionDate?: string
+}
+
+/** A decoded DSH private record. */
+export interface RecordEntry {
+  identity: string
+  type: 'record'
+  key: string
+  kind: string
+  record: CredentialRecord
+  itemId?: string
+  revisionDate?: string
+}
+
+/** One decrypted DSH item, keyed by its identity in the snapshot. */
+export type Entry = RefEntry | CredentialEntry | RecordEntry
+
+/** What `parseIdentity` yields: the kind and key a snapshot identity encodes. */
+export type ParsedIdentity =
+  | { type: 'ref'; ref: string }
+  | { type: 'credential'; key: string }
+  | { type: 'record'; key: string }
 
 const FIELD_NS = 'dsh-ns'
 const FIELD_ID = 'dsh-id'
@@ -68,7 +110,7 @@ export function identityForCredential(key: any) {
   return `${CREDENTIAL_PREFIX}${key}`
 }
 
-export function parseIdentity(identity: any) {
+export function parseIdentity(identity: any): ParsedIdentity | undefined {
   if (typeof identity !== 'string') return undefined
   if (identity.startsWith(REF_PREFIX)) {
     const ref = identity.slice(REF_PREFIX.length)
@@ -132,7 +174,7 @@ function readMarker(map: any, fieldName: any, itemKey: any) {
  * do not carry this provider's namespace marker. Marked-but-malformed items
  * throw CORRUPT_ITEM / UNSUPPORTED_ENCRYPTION.
  */
-export function decodeDshCipher(cipher: any, userKey: any) {
+export function decodeDshCipher(cipher: any, userKey: any): RefEntry | RecordEntry | null {
   if (cipher === null || typeof cipher !== 'object') return null
   const item = itemKeyFor(cipher, userKey)
   try {
@@ -199,7 +241,7 @@ export function decodeDshCipher(cipher: any, userKey: any) {
  * item that looks like a credential (wrong field type, undecryptable field,
  * invalid key name) throws CORRUPT_ITEM instead of being guessed.
  */
-export function decodeCredentialCipher(cipher: any, userKey: any) {
+export function decodeCredentialCipher(cipher: any, userKey: any): CredentialEntry | null {
   if (cipher === null || typeof cipher !== 'object') return null
   if (cipher.type !== 2) return null
   const item = itemKeyFor(cipher, userKey)

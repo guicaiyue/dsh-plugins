@@ -28,7 +28,15 @@ export function configError(message: any) {
  * strings. No defaults enable a server by themselves.
  * @param {unknown} raw
  */
-export function normalizeConfig(raw: any) {
+export interface VaultwardenConfig {
+  readonly serverUrl: string
+  readonly account: string
+  readonly normalizedAccount: string
+  readonly password: string
+  readonly configured: boolean
+}
+
+export function normalizeConfig(raw: any): VaultwardenConfig {
   const input = raw === undefined || raw === null ? {} : raw
   if (typeof input !== 'object' || Array.isArray(input)) {
     throw configError('credentials-vaultwarden config must be a mapping')
@@ -110,7 +118,13 @@ export function resolveLegacyPath({ home }: any = {}) {
 }
 
 /** Default state file and lock paths inside the resolved state directory. */
-export function statePaths(stateDir: any) {
+export interface StatePaths {
+  stateDir: string
+  stateFile: string
+  lockDir: string
+}
+
+export function statePaths(stateDir: string): StatePaths {
   return {
     stateDir,
     stateFile: path.join(stateDir, 'state.json'),

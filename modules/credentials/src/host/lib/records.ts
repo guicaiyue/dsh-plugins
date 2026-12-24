@@ -13,6 +13,23 @@ export const MAX_CREDENTIAL_KEY_LENGTH = 128
 export const MAX_CREDENTIAL_VALUE_BYTES = 64 * 1024
 export const MAX_CREDENTIAL_DESCRIPTION_LENGTH = 500
 
+/** JSON value accepted inside a `grant` record payload. */
+export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
+
+export interface ApiKeyRecord {
+  kind: 'api-key'
+  key?: string
+  env?: Record<string, string>
+}
+
+export interface GrantRecord {
+  kind: 'grant'
+  payload: JsonValue
+}
+
+/** The two durable record kinds the DSH credential seam admits. */
+export type CredentialRecord = ApiKeyRecord | GrantRecord
+
 export function isCredentialRefName(value: any) {
   return typeof value === 'string' && REF_PATTERN.test(value)
 }
@@ -172,7 +189,7 @@ function normalizeEnv(key: any, env: any) {
  * Validate and normalize one DSH credential record. Returns a fresh object with
  * exactly the fields the record kind admits, so callers can persist it as JSON.
  */
-export function normalizeRecord(key: any, value: any) {
+export function normalizeRecord(key: any, value: any): CredentialRecord {
   if (!isCredentialKey(key)) {
     throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, { message: `invalid credential record key "${String(key).slice(0, 120)}"` })
   }
@@ -207,7 +224,7 @@ export function normalizeRecord(key: any, value: any) {
   throw new VaultwardenError(ERROR_CODES.INVALID_VALUE, { message: `record "${key}" has an unknown kind` })
 }
 
-export function cloneRecord(record: any) {
+export function cloneRecord<T>(record: T): T {
   return structuredClone(record)
 }
 
