@@ -7,6 +7,7 @@ import { test } from 'node:test'
 import { name as pluginName } from '../src/host/index.ts'
 import { normalizeConfig } from '../src/host/config.ts'
 import { createUpdater } from '../src/host/updater.ts'
+import { handleUpdateRequest } from '../src/host/http.ts'
 import { registerTool } from '../src/host/tool.ts'
 
 const REPO = 'guicaiyue/dsh-plugins'
@@ -474,4 +475,33 @@ test('updatePackage：installBundle 把拒绝折成结果（application: failed�
     () => updater.updatePackage('dsh-harness'),
     /install failed \(unexpected-package\): .*was expected/,
   )
+})
+
+test('单包收敛：外部塞进来的多包受管清单也不会被遍历，all=true 只更新 dsh-harness 一次', async () => {
+  // 归一化后的 managed 恒为一条；这里故意绕过归一化，直接给 handler 一个「旧八包形状」的 updater，
+  // 验证收敛点在宿主分支上也成立（旧实现会按清单遍历，产生两条结果、两次安装）。
+  const calls = []
+  const updater = {
+    config: { managed: [ENTRY, { dir: 'dsh-horon', name: 'dsh-horon', pack: 'dsh-horon' }] },
+    async state() {
+      throw new Error('state should not be used here')
+    },
+    async updatePackage(selector, options) {
+      calls.push({ selector, options })
+      return { status: 'updated', name: selector, from: '0.1.0', to: '0.2.0' }
+    },
+  }
+  const response = await handleUpdateRequest(
+    new Request('http://localhost/api/plugin-updater/update', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ all: true, refresh: true }),
+    }),
+    updater,
+  )
+  const payload = await response.json()
+  assert.equal(response.status, 200)
+  assert.equal(payload.ok, true)
+  assert.deepEqual(calls, [{ selector: 'dsh-harness', options: { force: true } }], '只更新一次、目标只有本合包')
+  assert.deepEqual(payload.value.results.map((item) => [item.name, item.status]), [['dsh-harness', 'updated']])
 })

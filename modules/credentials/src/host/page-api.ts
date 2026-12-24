@@ -109,7 +109,7 @@ function withBackend(value: unknown, backend: PageBackendId): unknown {
 function delegateMethod(facade: CredentialFacade, name: string): ((...args: unknown[]) => unknown) | undefined {
   const current = facade.pageDelegate()
   if (current === null || current.id !== 'vaultwarden') return undefined
-  const fn = (current.backend as Record<string, unknown> | null | undefined)?.[name]
+  const fn = (current.backend as unknown as Record<string, unknown> | null | undefined)?.[name]
   return typeof fn === 'function' ? (fn as (...args: unknown[]) => unknown).bind(current.backend) : undefined
 }
 

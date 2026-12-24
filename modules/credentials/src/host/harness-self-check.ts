@@ -23,7 +23,7 @@ import {
   type SelfCheckResult,
 } from '@dsh-harness/kernel'
 import { BACKEND_IDS } from './backends.ts'
-import { configFieldValue } from './facade.ts'
+import { configFieldValue, type CredentialConfig } from './facade.ts'
 
 /** 贡献者 id（与 `module.json` 的模块 id 一致）。 */
 export const CREDENTIALS_SELF_CHECK_ID = 'credentials'
@@ -44,7 +44,7 @@ export interface CredentialsSelfCheckOptions {
   /** 门面行 id；默认 `harness-credentials`。 */
   readonly row?: string | undefined
   /** 行配置（volatile 字段用 `configFieldValue` 解引用）。 */
-  readonly config?: unknown
+  readonly config?: CredentialConfig | null | undefined
   /** 门面自述状态（`facade.service.harnessStatus`）；没传时 `backend-ready` 记 skipped。 */
   readonly status?: (() => CredentialsSelfCheckStatus | undefined) | undefined
 }
@@ -177,7 +177,7 @@ function backendAllowed(value: string): boolean {
 }
 
 /** 当前 backend 值：行配置优先，其次门面当前生效的后端。 */
-function resolveBackend(config: unknown, status: CredentialsSelfCheckStatus | undefined): string {
+function resolveBackend(config: CredentialConfig | null | undefined, status: CredentialsSelfCheckStatus | undefined): string {
   const configured = configFieldValue(config, 'backend').trim()
   if (configured !== '') return configured
   const active = status?.backend

@@ -43,6 +43,34 @@ function homeOf(deps: BackendDeps): string {
   return deps.dshHome ?? resolveDshHome()
 }
 
+/** `ctx.isolate(name)` 返回的隔离子作用域（只声明本地后端用到的那两个方法）。 */
+interface IsolateScopeLike {
+  plugin(provider: unknown, config?: unknown): FiberLike
+  get(name: string, strict?: boolean): unknown
+}
+
+/** 隔离子作用域里的插件 fiber：可 await（启动完成），也能单独 dispose。 */
+interface FiberLike extends PromiseLike<unknown> {
+  dispose?: (() => PromiseLike<unknown> | void) | undefined
+}
+
+/**
+ * 取 `credentials` 隔离子作用域。
+ *
+ * 假 `ctx`（单测里的普通对象）没有 `isolate()`：**在导入模块之后**才检查，这样「依赖缺失」
+ * 仍然先报模名，而不是被这条能力检查盖掉（门面把消息记进 `backendError`，用例按模名断言）。
+ * 检查本身是为了把 `TypeError: deps.ctx.isolate is not a function` 换成一句能读懂的话。
+ */
+function requireIsolate(ctx: unknown, moduleName: string): IsolateScopeLike {
+  const isolate = (ctx as { isolate?: unknown } | null | undefined)?.isolate
+  if (typeof isolate !== 'function') {
+    throw new Error(
+      `${moduleName}: ctx.isolate('credentials') is unavailable — the local backend must run on the real Cordis context (a plain object ctx cannot host the built-in provider)`,
+    )
+  }
+  return (isolate as (name: string) => IsolateScopeLike).call(ctx, 'credentials')
+}
+
 /** 本地后端：DSH 内置 provider 的实例，注册在 `credentials` 隔离子作用域里。 */
 export async function createLocalBackend(deps: BackendDeps): Promise<BackendHandle> {
   const dshHome = homeOf(deps)
@@ -52,13 +80,13 @@ export async function createLocalBackend(deps: BackendDeps): Promise<BackendHand
   if (typeof LocalCredentialProvider !== 'function') {
     throw new Error(`${moduleName} does not export LocalCredentialProvider`)
   }
-  const iso = deps.ctx.isolate('credentials')
+  const iso = requireIsolate(deps.ctx, moduleName)
   const fiber = iso.plugin(LocalCredentialProvider, { dshHome })
   try {
     await fiber
   } catch (error) {
     try {
-      await fiber.dispose()
+      await fiber.dispose?.()
     } catch {
       // 初始化失败时的清理失败不该盖掉真正的原因。
     }
@@ -67,7 +95,7 @@ export async function createLocalBackend(deps: BackendDeps): Promise<BackendHand
   const instance = iso.get('credentials', false)
   if (instance === undefined || instance === null) {
     try {
-      await fiber.dispose()
+      await fiber.dispose?.()
     } catch {
       // 同上：清理失败不改变结论。
     }
@@ -77,7 +105,7 @@ export async function createLocalBackend(deps: BackendDeps): Promise<BackendHand
     id: 'local',
     backend: instance as CredentialBackend,
     dispose: async () => {
-      await fiber.dispose()
+      await fiber.dispose?.()
     },
   }
 }

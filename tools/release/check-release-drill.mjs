@@ -9,7 +9,10 @@
 //   B. 更新链路：隔离 DSH 的 `harness-distribution` 用户层配置把 `apiBase` 指向本地 mock GitHub API；
 //      依次验证：mock 返回 500（stale/错误态不崩）→ 资产版本号对不上（更新失败、仍是 0.1.0）→
 //      资产 404（更新失败）→ 资产是真正的 0.2.0 tarball（`POST /api/plugin-updater/update` 装成 0.2.0）；
-//      重启后 installedVersion 0.2.0、`/context-domains/api/health` 版本 0.2.0、12 页仍全开。
+//      重启后 installedVersion 0.2.0、`/context-domains/api/health` 版本 0.2.0、12 页仍全开；
+//      **升级后 Horon 复验**：`horon` 工具 login/create_concept/read_concept 真跑、技能 `horon-cli`+
+//      `horon-project` 真注册且正文来自运行时手册、`/dsh-horon/api/reviews` 真列表、approve / rollback
+//      按库里的真快照核对效果、旧静态控制台 `/dsh-horon/` 必须 404。
 //
 // 坐标（默认值固定，可用环境变量覆盖）：
 //   RELEASE_DRILL_ISO_ROOT=/home/xirizhi/work/tmp/2026-12-23/iso-r2/release-drill
@@ -33,6 +36,7 @@ import {
   run,
   startDsh,
   startStub,
+  sleep,
   tail,
   tokenCookie,
   walkPages,
@@ -291,6 +295,214 @@ async function drillA(stub, releaseUrl01) {
   await fsp.writeFile(path.join(aRoot, 'k13-summary.txt'), `exit=${k13.code} passed=${passed}\n`, 'utf8')
 }
 
+// ── 升级后 Horon 复验（B25–B35）：工具 / 技能 / 审核接口 / approve / rollback / 404 ────────────
+//
+// 全部对着**升级后的那一份 0.2.0 DSH** 真断言：
+//   - HTTP 真打 `/dsh-horon/_dsh/status`、`/dsh-horon/api/reviews`、`/dsh-horon/api/reviews/<id>/{approve,rollback}`、
+//     `/dsh-horon/`（旧静态控制台已删，必须 404）；
+//   - `horon` 工具与两个 skill 跑**安装包/仓库里的真实模块代码**（子进程只替身 Cordis ctx 的
+//     `tools.register` / `skills.registerProvider` 接缝），Horon CLI 与本地运行时、数据库都是真的；
+//   - 审核快照用 `node:sqlite` 直接种进隔离库里（Horon 上游只在 remote 模式写快照，这个终端是
+//     local 模式），approve / rollback 的效果按库里的真实数据核对。
+const HORON_PROBE = `
+// 升级后 Horon 复验探针（drill 生成，跑真实模块代码 + 真实 Horon CLI）
+import path from 'node:path'
+import fsp from 'node:fs/promises'
+const ROOT = process.argv[2]
+const OUT = process.argv[3]
+const NAME = process.argv[4]
+const CONTENT = process.argv[5]
+const { settings } = await import(path.join(ROOT, 'modules/memory/src/host/config.ts'))
+const { localEnv } = await import(path.join(ROOT, 'modules/memory/src/host/local-exec.ts'))
+const { registerTool } = await import(path.join(ROOT, 'modules/memory/src/host/tool.ts'))
+const { registerSkills } = await import(path.join(ROOT, 'modules/memory/src/host/skills.ts'))
+const s = settings({})
+const out = {
+  runtime: { root: s.root, python: s.python, srcDir: s.local.srcDir, dbFile: s.local.dbFile },
+  tools: [],
+  toolCalls: {},
+  skills: [],
+  skillContents: {},
+}
+const defs = []
+registerTool(
+  { tools: { register(definition) { defs.push(definition); return () => {} } }, effect: (fn) => fn() },
+  { root: s.root, python: s.python, env: localEnv(s.local, {}), project: true, projectDir: s.projectDir, projectMissLog: s.projectMissLog },
+)
+out.tools = defs.map((definition) => ({
+  name: definition.name,
+  description: definition.description,
+  parameters: definition.parameters,
+  output: { schema: definition.output?.schema, render: typeof definition.output?.render },
+}))
+const definition = defs.find((item) => item.name === 'horon')
+const call = async (args) => {
+  try { return { ok: true, text: await definition.execute({ args }, undefined) } }
+  catch (error) { return { ok: false, error: String(error?.message ?? error) } }
+}
+out.toolCalls.rejected = await call(['compile'])
+out.toolCalls.login = await call(['login'])
+out.toolCalls.create = await call(['create_concept', NAME, '--content', CONTENT])
+out.toolCalls.read = await call(['read_concept', NAME])
+let captured = null
+registerSkills(
+  { inject: (deps, fn) => { if (deps.includes('skills')) fn({ skills: { registerProvider(get) { captured = get() } } }) } },
+  { skills: true, project: true, projectDir: s.projectDir, sourceDir: s.local.srcDir },
+)
+if (captured !== null) {
+  out.skills = (await captured.list({})).map((item) => ({ name: item.name, description: item.description }))
+  for (const item of await captured.list({})) {
+    out.skillContents[item.name] = String((await captured.get(item, { cwd: ROOT })).content ?? '')
+  }
+}
+await fsp.writeFile(OUT, JSON.stringify(out, null, 2), 'utf8')
+`
+
+async function horonAfterUpgrade(installed, cookie, bRoot) {
+  console.log('\n== B25–B35：升级到 0.2.0 之后的 Horon 复验（工具 / 技能 / 审核 / 回退 / 404）')
+  const probeScript = path.join(bRoot, 'horon-probe.mjs')
+  await fsp.writeFile(probeScript, HORON_PROBE, 'utf8')
+  const tag = `e2-drill-${Date.now()}`
+
+  // 1) 运行时与审核接口：真 HTTP。
+  // 运行时是升级后第一次真正拉起（uv 建 venv + 装源码），给它最多 120 秒准备时间。
+  let status = await httpJson(PORT_B, cookie, '/dsh-horon/_dsh/status')
+  const deadline = Date.now() + 120_000
+  const waitedFrom = Date.now()
+  while (status.json?.local?.ready !== true && Date.now() < deadline) {
+    await sleep(2000)
+    status = await httpJson(PORT_B, cookie, '/dsh-horon/_dsh/status')
+  }
+  const local = status.json?.local ?? {}
+  check(
+    'B25 升级后 Horon 运行时 ready（/dsh-horon/_dsh/status 200 + local.ready）',
+    status.status === 200 && local.ready === true && typeof local.dbFile === 'string',
+    `status=${status.status} ready=${String(local.ready)} db=${String(local.dbFile)} 等待 ${Math.round((Date.now() - waitedFrom) / 1000)}s`,
+  )
+  const reviewsBefore = await httpJson(PORT_B, cookie, '/dsh-horon/api/reviews')
+  check(
+    'B26 /dsh-horon/api/reviews 200 且返回待审快照数组',
+    reviewsBefore.status === 200 && Array.isArray(reviewsBefore.json),
+    `status=${reviewsBefore.status} items=${Array.isArray(reviewsBefore.json) ? reviewsBefore.json.length : 'not-array'}`,
+  )
+  const consolePage = await httpJson(PORT_B, cookie, '/dsh-horon/')
+  check(
+    'B27 旧静态控制台 /dsh-horon/ 已删（404，不是 200 的 HTML）',
+    consolePage.status === 404 && !consolePage.text.includes('<html'),
+    `status=${consolePage.status}`,
+  )
+
+  // 2) 工具与技能：跑真实模块代码（子进程只替身 ctx 接缝）。
+  const probeOut = path.join(bRoot, 'horon-probe.json')
+  const contentText = `e2 drill concept ${tag}`
+  const probe = await run(process.execPath, [probeScript, ROOT, probeOut, tag, contentText], {
+    env: childEnv({ dshHome: installed.dshHome, userHome: installed.userHome }),
+    cwd: ROOT,
+    timeout: 300_000,
+    label: 'horon 工具/技能探针',
+  })
+  if (probe.code !== 0) {
+    fail(`horon 工具/技能探针失败（退出码 ${probe.code}）：\n${tail(probe.stdout, 15)}\n${tail(probe.stderr, 25)}`)
+  }
+  const report = await readJson(probeOut)
+  const tool = (report.tools ?? []).find((item) => item.name === 'horon')
+  check(
+    'B28 `horon` 工具定义：名称 / args 必填 / output.schema=string / render 是函数',
+    tool !== undefined &&
+      JSON.stringify(tool.parameters?.required) === JSON.stringify(['args']) &&
+      tool.output.schema?.type === 'string' &&
+      tool.output.render === 'function',
+    tool === undefined ? 'tool missing' : JSON.stringify(tool.parameters?.required),
+  )
+  check(
+    'B29 工具命令面收敛：维护命令（compile）被拒，正名命令（login/create_concept/read_concept）被接受',
+    String(report.toolCalls?.rejected?.error ?? '').includes('Unknown command') &&
+      report.toolCalls?.login?.ok === true &&
+      report.toolCalls?.create?.ok === true &&
+      report.toolCalls?.read?.ok === true,
+    `rejected=${String(report.toolCalls?.rejected?.error).slice(0, 80)}`,
+  )
+  const loginText = String(report.toolCalls?.login?.text ?? '')
+  check(
+    'B30 `horon` 工具 login 真跑通（有输出、无 Traceback、没把手册正文塞回）',
+    loginText.trim().length > 0 && !loginText.includes('Traceback') && !loginText.includes('仅限维护'),
+    `${loginText.split('\n')[0].slice(0, 120)}（${loginText.length} chars）`,
+  )
+  const createText = String(report.toolCalls?.create?.text ?? '')
+  const readText = String(report.toolCalls?.read?.text ?? '')
+  check(
+    'B31 `horon` 工具 create_concept → read_concept 真写读（读回的正文含刚写的哨兵）',
+    createText.includes(tag) && readText.includes(contentText),
+    `create=${createText.length} chars read=${readText.length} chars`,
+  )
+  const skillNames = (report.skills ?? []).map((item) => item.name)
+  const cliBody = String(report.skillContents?.['horon-cli'] ?? '')
+  const projectBody = String(report.skillContents?.['horon-project'] ?? '')
+  check(
+    'B32 技能 horon-cli + horon-project：两个都注册、正文来自运行时手册（login / project 段在）',
+    skillNames.includes('horon-cli') && skillNames.includes('horon-project') && cliBody.includes('login') && projectBody.length > 0,
+    `skills=${JSON.stringify(skillNames)} cli=${cliBody.length} chars project=${projectBody.length} chars`,
+  )
+
+  // 3) approve / rollback：真快照 → 真接口 → 真库效果（node:sqlite 直读）。
+  const { DatabaseSync } = await import('node:sqlite')
+  const dbFile = local.dbFile
+  const conceptRow = () => {
+    const db = new DatabaseSync(dbFile)
+    try {
+      return db.prepare('SELECT id, name, content FROM concepts WHERE name = ?').get(tag) ?? null
+    } finally {
+      db.close()
+    }
+  }
+  const seedSnapshot = (concept, originalValue) => {
+    const db = new DatabaseSync(dbFile)
+    try {
+      // 上游只在 remote 模式写快照；这里直接种一条「字段被改过」的快照，等价于审核页看到的待审项。
+      db.prepare('DELETE FROM snapshots WHERE concept_id = ?').run(concept.id)
+      db.prepare(
+        'INSERT INTO snapshots (concept_id, concept_name, field, original_value, is_creation, created_at) VALUES (?, ?, ?, ?, 0, ?)',
+      ).run(concept.id, concept.name, 'content', originalValue, new Date().toISOString())
+    } finally {
+      db.close()
+    }
+  }
+  const reviewsFor = async (conceptId) => {
+    const list = await httpJson(PORT_B, cookie, '/dsh-horon/api/reviews')
+    const items = Array.isArray(list.json) ? list.json : []
+    return { status: list.status, items, hit: items.filter((item) => Number(item?.concept_id ?? item?.conceptId) === conceptId) }
+  }
+
+  const concept = conceptRow()
+  if (concept === null) fail(`工具 create_concept 之后库里找不到概念 ${tag}（${dbFile}）`)
+  seedSnapshot(concept, `seeded-original-${tag}`)
+  const seeded = await reviewsFor(concept.id)
+  check(
+    'B33 种一条待审快照后 /dsh-horon/api/reviews 里出现该概念（真快照 → 真列表）',
+    seeded.status === 200 && seeded.hit.length > 0,
+    `concept=${concept.id} hits=${seeded.hit.length} total=${seeded.items.length}`,
+  )
+  const approved = await httpJson(PORT_B, cookie, `/dsh-horon/api/reviews/${concept.id}/approve`, { method: 'POST' })
+  const afterApprove = await reviewsFor(concept.id)
+  check(
+    'B34 approve：POST /reviews/<id>/approve 200 + 消息点名概念 + 该概念从待审列表消失',
+    approved.status === 200 &&
+      String(approved.json?.message ?? '').includes(tag) &&
+      afterApprove.hit.length === 0,
+    `status=${approved.status} msg=${String(approved.json?.message ?? '').slice(0, 90)} left=${afterApprove.hit.length}`,
+  )
+  seedSnapshot(concept, `seeded-original-${tag}`)
+  const rolled = await httpJson(PORT_B, cookie, `/dsh-horon/api/reviews/${concept.id}/rollback`, { method: 'POST' })
+  const restored = conceptRow()
+  check(
+    'B35 rollback：POST /reviews/<id>/rollback 200 + 概念正文回到快照 original_value（真回退）',
+    rolled.status === 200 &&
+      String(restored?.content ?? '') === `seeded-original-${tag}` &&
+      afterApprove.hit.length === 0,
+    `status=${rolled.status} content=${String(restored?.content ?? '').slice(0, 60)}`,
+  )
+}
+
 // ── 演练 B：更新器走 mock GitHub API 升到 0.2.0 + 降级态 ─────────────────────────────
 
 async function drillB(stub, releaseUrl01, releaseUrl02) {
@@ -464,6 +676,7 @@ async function drillB(stub, releaseUrl01, releaseUrl02) {
     check('B23 8 行 ACTIVE + 6 个模块（升级后装配完整）', activeRows.length === 8 && activeModules.length === 6, `rows=${activeRows.length} modules=${activeModules.length}`)
     const log = dsh.log()
     check('B24 升级后启动日志无 did not activate / has been registered', !log.includes('did not activate') && !log.includes('has been registered'))
+    await horonAfterUpgrade(installed, cookie, bRoot)
 
     const browser = await openBrowser()
     try {
@@ -472,12 +685,12 @@ async function drillB(stub, releaseUrl01, releaseUrl02) {
       const result = await walkPages(page, PAGE_CATALOG, { allowed: DEFAULT_ALLOWED_FAILURES })
       const expectedLabels = PAGE_CATALOG.map((entry) => entry.label)
       check(
-        'B25 驾驶舱 12 个标签与页面目录一致（顺序 / 标签）',
+        'B36 驾驶舱 12 个标签与页面目录一致（顺序 / 标签）',
         JSON.stringify(result.tabs) === JSON.stringify(expectedLabels),
         `tabs=${JSON.stringify(result.tabs)}`,
       )
       check(
-        'B26 12 页逐个打开，运行期 key 逐条对得上',
+        'B37 12 页逐个打开，运行期 key 逐条对得上',
         result.opened.length === 12 && result.opened.every((entry, index) => entry.activeKey === PAGE_CATALOG[index].key),
         result.opened.map((entry) => `${entry.key}:${String(entry.activeKey)}`).join(' '),
       )
@@ -489,7 +702,7 @@ async function drillB(stub, releaseUrl01, releaseUrl02) {
           entry.unexpectedRequestFailures.length > 0,
       )
       check(
-        'B27 12 页 0 未预期 console error / 4xx/5xx / 网络失败（只放行 4 条 horon 503/404）',
+        'B38 12 页 0 未预期 console error / 4xx/5xx / 网络失败（只放行 4 条 horon 503/404）',
         bad.length === 0,
         bad.length === 0 ? '' : JSON.stringify(bad).slice(0, 600),
       )
@@ -501,17 +714,17 @@ async function drillB(stub, releaseUrl01, releaseUrl02) {
   } finally {
     await dsh.stop()
   }
-  check('B28 演练 B 重启后的 DSH 已停、端口释放', await waitPortFree(PORT_B), `port ${PORT_B}`)
+  check('B39 演练 B 重启后的 DSH 已停、端口释放', await waitPortFree(PORT_B), `port ${PORT_B}`)
 
   // 更新链路真的走了本地桩（没有别的来源）。
   const paths = stub.state.requests
   check(
-    'B29 更新链路走本地 mock GitHub API：请求里有 /repos/guicaiyue/dsh-plugins/releases',
+    'B40 更新链路走本地 mock GitHub API：请求里有 /repos/guicaiyue/dsh-plugins/releases',
     paths.some((entry) => entry.includes('GET /repos/guicaiyue/dsh-plugins/releases')),
     `requests=${paths.length}`,
   )
   check(
-    'B30 下载走桩的 0.2.0 资产地址',
+    'B41 下载走桩的 0.2.0 资产地址',
     paths.some((entry) => entry.includes('/releases/download/dsh-harness-v0.2.0/dsh-harness-0.2.0.tgz')),
     paths.filter((entry) => entry.includes('dsh-harness-0.2.0.tgz')).slice(0, 3).join(' | '),
   )
@@ -595,7 +808,7 @@ const busyPorts = []
 for (const port of [PORT_A1, PORT_A2, PORT_B]) {
   if (await portInUse(port)) busyPorts.push(port)
 }
-check('收尾：演练端口全部释放（13245–13247）', busyPorts.length === 0, busyPorts.length ? `仍占用：${busyPorts.join(', ')}` : '')
+check(`收尾：演练端口全部释放（${PORT_A1}/${PORT_A2}/${PORT_B}）`, busyPorts.length === 0, busyPorts.length ? `仍占用：${busyPorts.join(', ')}` : '')
 check('收尾：本地桩已关闭', stub === null || !(await portInUse(stub.port)), '')
 
 const failed = checks.filter((entry) => !entry.ok)

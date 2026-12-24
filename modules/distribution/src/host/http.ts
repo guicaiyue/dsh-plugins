@@ -14,6 +14,7 @@
 
 import { jsonResponse, messageOf } from '@dsh-harness/kernel'
 import { STATE_PATH, UPDATE_PATH } from '../shared/constants.ts'
+import { SELF_ENTRY } from './config.ts'
 import type { FetchRouteHandler } from '@dsh-harness/kernel'
 import type { ConnectionLike, HostCtx, LoggerLike } from './types.ts'
 import type { UpdatePackageResult, Updater } from './updater.ts'
@@ -99,14 +100,13 @@ export async function handleUpdateRequest(request: Request, updater: Updater): P
       400,
     )
   }
-  const selectors = all ? updater.config.managed.map((entry) => entry.name) : [name]
+  // 单包：`all=true` 与点名本合包是同一件事（受管清单恒为一条），不再遍历清单。
+  const selector = all ? SELF_ENTRY.name : name
   const results: UpdateOutcome[] = []
-  for (const selector of selectors) {
-    try {
-      results.push(await updater.updatePackage(selector, { force: record?.refresh === true }))
-    } catch (error) {
-      results.push({ status: 'failed', name: selector, error: messageOf(error) })
-    }
+  try {
+    results.push(await updater.updatePackage(selector, { force: record?.refresh === true }))
+  } catch (error) {
+    results.push({ status: 'failed', name: selector, error: messageOf(error) })
   }
   return jsonResponse({ ok: results.every((item) => item.status !== 'failed'), value: { results } })
 }
