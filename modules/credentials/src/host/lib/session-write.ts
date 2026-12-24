@@ -1,5 +1,5 @@
 /**
- * VaultSession 的「write」操作：冲突重试、文件夹与写入计划（旧包 lib/session.js 原样拆出）。
+ * SessionCore 的「write」操作：冲突重试、文件夹与写入计划（旧包 lib/session.js 原样拆出）。
  *
  * F2：`this` 换成显式的 `session` 参数；写计划/写结果是可判别类型（noop/delete/upsert），
  * 不再靠 `any` 传递 plan 与 result。
@@ -20,7 +20,7 @@ import {
 import { MAX_CONFLICT_RETRIES, invalidValue, requireRecord } from './session-shared.ts'
 import type { Entry } from './item-codec.ts'
 import type { CredentialRecord } from './records.ts'
-import type { VaultSession } from './session.ts'
+import type { SessionCore } from './session-shared.ts'
 import { withAuth } from './session-auth.ts'
 import {
   commitDeleted,
@@ -59,7 +59,7 @@ export interface CredentialPatch {
 }
 
 /** Re-read one identity from the vault before deciding what to write. */
-export async function reconcileIdentityFresh(session: VaultSession, identity: string): Promise<Entry | undefined> {
+export async function reconcileIdentityFresh(session: SessionCore, identity: string): Promise<Entry | undefined> {
   const folderName = folderNameForIdentity(session, identity)
   const cur = session._snapshot.get(identity)
   if (cur && typeof cur.itemId === 'string' && cur.itemId.length > 0) {
@@ -89,7 +89,7 @@ export async function reconcileIdentityFresh(session: VaultSession, identity: st
 }
 
 /** Return the vault folder id for a folder name, creating it under a cross-process lock. */
-export async function ensureFolder(session: VaultSession, folderName = FOLDER_NAME): Promise<string> {
+export async function ensureFolder(session: SessionCore, folderName = FOLDER_NAME): Promise<string> {
   const known = session._folderIds.get(folderName)
   if (typeof known === 'string' && known.length > 0) return known
   // Serialize first-folder creation across identities and processes: a
@@ -115,7 +115,7 @@ export async function ensureFolder(session: VaultSession, folderName = FOLDER_NA
 
 /** Run a prepare/write cycle, retrying bounded CONFLICTs against a fresh reconcile. */
 export async function writeWithConflictRetries(
-  session: VaultSession,
+  session: SessionCore,
   identity: string,
   prepare: (existing: Entry | undefined) => Promise<WritePlan>,
   { folderName = FOLDER_NAME }: { folderName?: string } = {},
@@ -182,7 +182,7 @@ export async function writeWithConflictRetries(
   }
 }
 
-export async function setRef(session: VaultSession, ref: string, value: string): Promise<WriteOutcome> {
+export async function setRef(session: SessionCore, ref: string, value: string): Promise<WriteOutcome> {
   assertRefName(ref)
   assertCredentialValue(value)
   await session.policy.ready()
@@ -205,7 +205,7 @@ export async function setRef(session: VaultSession, ref: string, value: string):
   )
 }
 
-export async function unsetRef(session: VaultSession, ref: string): Promise<boolean> {
+export async function unsetRef(session: SessionCore, ref: string): Promise<boolean> {
   assertRefName(ref)
   await session.policy.ready()
   session._assertWritable()
@@ -228,7 +228,7 @@ export async function unsetRef(session: VaultSession, ref: string): Promise<bool
   return changed
 }
 
-export async function createCredential(session: VaultSession, { key, value, description = '' }: CredentialInput): Promise<Entry | undefined> {
+export async function createCredential(session: SessionCore, { key, value, description = '' }: CredentialInput): Promise<Entry | undefined> {
   assertCredentialName(key)
   assertCredentialValue(value)
   if (typeof description !== 'string') throw invalidValue('credential description must be a string')
@@ -266,7 +266,7 @@ export async function createCredential(session: VaultSession, { key, value, desc
 }
 
 export async function updateCredential(
-  session: VaultSession,
+  session: SessionCore,
   key: string,
   patch: CredentialPatch = {},
 ): Promise<{ entry: Entry | undefined; changed: boolean }> {
@@ -319,7 +319,7 @@ export async function updateCredential(
   return { entry: result.entry ?? result.existing, changed: result.changed }
 }
 
-export async function deleteCredential(session: VaultSession, key: string): Promise<boolean> {
+export async function deleteCredential(session: SessionCore, key: string): Promise<boolean> {
   assertCredentialName(key)
   await session.policy.ready()
   session._assertWritable()
@@ -348,7 +348,7 @@ export async function deleteCredential(session: VaultSession, key: string): Prom
 }
 
 export async function modifyRecord(
-  session: VaultSession,
+  session: SessionCore,
   key: string,
   mutate: (current: CredentialRecord | undefined) => unknown,
 ): Promise<{ record: CredentialRecord | undefined; changed: boolean }> {
@@ -383,7 +383,7 @@ export async function modifyRecord(
   return { record: result.result, changed: result.changed }
 }
 
-export async function deleteRecord(session: VaultSession, key: string): Promise<boolean> {
+export async function deleteRecord(session: SessionCore, key: string): Promise<boolean> {
   assertCredentialKey(key)
   await session.policy.ready()
   session._assertWritable()

@@ -171,7 +171,7 @@
       "kind": "data-dir",
       "source": {
         "file": "modules/credentials/src/host/lib/config.ts",
-        "line": 104
+        "line": 112
       },
       "match": "path\\.join\\(home \\?\\? defaultDshHome\\(\\),\\s*'state',\\s*'credentials-vaultwarden'\\)",
       "immutable": true,
@@ -184,7 +184,7 @@
       "kind": "data-path",
       "source": {
         "file": "modules/credentials/src/host/lib/config.ts",
-        "line": 109
+        "line": 117
       },
       "match": "path\\.join\\(home \\?\\? defaultDshHome\\(\\),\\s*'\\.credentials\\.yaml'\\)",
       "immutable": true,

@@ -89,6 +89,53 @@ export interface VaultSessionDeps {
   readonly syncIntervalMs?: number | undefined
 }
 
+
+/**
+ * 会话状态与依赖的契约：操作模块只依赖这个结构化接口（不再 import session.ts，
+ * 避免「类 ↔ 操作」互相 import 成环）；VaultSession 是它唯一的实现者与状态 owner。
+ */
+export interface SessionCore {
+  readonly config: VaultwardenConfig
+  readonly client: SessionVaultClient
+  readonly policy: CredentialPolicy
+  readonly legacy: LegacyStore
+  readonly codec: SessionCodec
+  readonly logger: LoggerLike
+  readonly now: () => number
+  readonly emitRef: (ref: string) => void
+  readonly emitRecord: (key: string) => void
+  readonly readyTimeoutMs: number
+  readonly syncIntervalMs: number
+
+  _state: SessionPhase
+  _disposed: boolean
+  _accessToken: string | null
+  _refreshToken: string | null
+  _expiresAt: number
+  _userKey: Buffer | null
+  _retiredKeys: Buffer[]
+  _userId: string | null
+  _folderIds: Map<string, string>
+  _snapshot: Map<string, Entry>
+  _lastSyncAtMs: number | null
+  _mutationEpoch: number
+  _lastMutation: Map<string, number>
+  _pollTimer: ReturnType<typeof setInterval> | null
+  _inflight: Promise<void> | null
+  _syncInflight: Promise<void> | null
+  _tokenInflight: Promise<void> | null
+  _lastFailure: VaultwardenError | null
+  _retryAfter: number
+  _attempts: number
+  _lastError: SessionErrorView | null
+
+  readonly state: SessionPhase
+  ensureReady(options?: { timeoutMs?: number }): Promise<void>
+  _warn(message: string): void
+  _assertNotDisposed(): void
+  _assertWritable(): void
+}
+
 /** One sync response, parsed: the vault's DSH entries plus folder/user identity. */
 export interface RemoteView {
   userId: string

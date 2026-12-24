@@ -1,5 +1,5 @@
 /**
- * VaultSession 的「legacy」操作：旧 `.credentials.yaml` 自动导入、旧 Login ref 迁移、status()
+ * SessionCore 的「legacy」操作：旧 `.credentials.yaml` 自动导入、旧 Login ref 迁移、status()
  * （旧包 lib/session.js 原样拆出）。
  *
  * F2：`this` 换成显式的 `session` 参数；legacy 文档与快照条目都是类型化模型。
@@ -9,11 +9,11 @@ import { ERROR_CODES, asVaultwardenError } from './errors.ts'
 import { isCredentialRefName } from './records.ts'
 import type { RefEntry } from './item-codec.ts'
 import type { SessionStatus } from './session-shared.ts'
-import type { VaultSession } from './session.ts'
+import type { SessionCore } from './session-shared.ts'
 import { reconcileIdentityFresh, writeWithConflictRetries } from './session-write.ts'
 
 /** Import legacy `.credentials.yaml` values once; a present vault value always wins. */
-export async function maybeImportLegacy(session: VaultSession): Promise<void> {
+export async function maybeImportLegacy(session: SessionCore): Promise<void> {
   await session.policy.ready()
   const state = session.policy.getState()
   if (state.legacyImported === true || state.readOnly === true) return
@@ -122,7 +122,7 @@ export async function maybeImportLegacy(session: VaultSession): Promise<void> {
   }
 }
 
-export async function tryImportLegacy(session: VaultSession): Promise<void> {
+export async function tryImportLegacy(session: SessionCore): Promise<void> {
   await session.policy.ready()
   const state = session.policy.getState()
   if (state.readOnly === true || session._state !== 'ready' || session._disposed) return
@@ -134,7 +134,7 @@ export async function tryImportLegacy(session: VaultSession): Promise<void> {
 }
 
 /** Move one legacy Login ref into an `Agent Credentials` Secure Note, then soft-delete the Login. */
-export async function migrateOneOldRef(session: VaultSession, entry: RefEntry): Promise<boolean> {
+export async function migrateOneOldRef(session: SessionCore, entry: RefEntry): Promise<boolean> {
   const ref = entry.ref
   const credentialIdentity = session.codec.identityForCredential(ref)
   const refIdentity = session.codec.identityForRef(ref)
@@ -173,7 +173,7 @@ export async function migrateOneOldRef(session: VaultSession, entry: RefEntry): 
   )
 }
 
-export async function maybeMigrateOldRefs(session: VaultSession): Promise<void> {
+export async function maybeMigrateOldRefs(session: SessionCore): Promise<void> {
   await session.policy.ready()
   const state = session.policy.getState()
   if (state.readOnly === true) return
@@ -211,7 +211,7 @@ export async function maybeMigrateOldRefs(session: VaultSession): Promise<void> 
   }
 }
 
-export async function tryMigrateOldRefs(session: VaultSession): Promise<void> {
+export async function tryMigrateOldRefs(session: SessionCore): Promise<void> {
   await session.policy.ready()
   const state = session.policy.getState()
   if (state.readOnly === true || session._state !== 'ready' || session._disposed) return
@@ -222,7 +222,7 @@ export async function tryMigrateOldRefs(session: VaultSession): Promise<void> {
   }
 }
 
-export async function status(session: VaultSession): Promise<SessionStatus> {
+export async function status(session: SessionCore): Promise<SessionStatus> {
   await session.policy.ready()
   const policyState = session.policy.getState()
   let legacyAvailable = false

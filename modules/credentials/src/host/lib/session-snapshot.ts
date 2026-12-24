@@ -1,5 +1,5 @@
 /**
- * VaultSession 的「snapshot」操作：远端视图合并进快照、变更归属与提交标记
+ * SessionCore 的「snapshot」操作：远端视图合并进快照、变更归属与提交标记
  * （旧包 lib/session.js 的 _applyRemote / _markChanged / _entryFromCipher / _commit* 原样拆出）。
  *
  * F2：`this` 换成显式的 `session` 参数；vault 响应按 unknown 进入，在边界收成 Entry。
@@ -10,7 +10,7 @@ import { isCredentialRefName } from './records.ts'
 import { asRecord, revisionMs, sameEntry } from './session-shared.ts'
 import type { Entry } from './item-codec.ts'
 import type { RemoteView } from './session-shared.ts'
-import type { VaultSession } from './session.ts'
+import type { SessionCore } from './session-shared.ts'
 
 export interface ApplyRemoteOptions {
   startEpoch: number
@@ -18,7 +18,7 @@ export interface ApplyRemoteOptions {
 }
 
 /** Merge one sync response into the snapshot; late responses never roll back local writes. */
-export function applyRemote(session: VaultSession, remote: RemoteView, { startEpoch, emitChanges }: ApplyRemoteOptions): void {
+export function applyRemote(session: SessionCore, remote: RemoteView, { startEpoch, emitChanges }: ApplyRemoteOptions): void {
   const current = session._snapshot
   const remoteEntries = remote.entries
   const next = new Map<string, Entry>()
@@ -75,7 +75,7 @@ export function applyRemote(session: VaultSession, remote: RemoteView, { startEp
 }
 
 /** Classify a changed identity into the ref/record event buckets. */
-export function markChanged(session: VaultSession, identity: string, refs: Set<string>, records: Set<string>): void {
+export function markChanged(session: SessionCore, identity: string, refs: Set<string>, records: Set<string>): void {
   const parsed = session.codec.parseIdentity(identity)
   if (parsed === undefined) return
   if (parsed.type === 'ref') refs.add(parsed.ref)
@@ -85,13 +85,13 @@ export function markChanged(session: VaultSession, identity: string, refs: Set<s
   else records.add(parsed.key)
 }
 
-export function folderNameForIdentity(session: VaultSession, identity: string): string {
+export function folderNameForIdentity(session: SessionCore, identity: string): string {
   const parsed = session.codec.parseIdentity(identity)
   return parsed !== undefined && parsed.type === 'credential' ? CREDENTIAL_FOLDER_NAME : FOLDER_NAME
 }
 
 /** Decode one vault cipher into an Entry (or null when it is not a DSH item in this folder). */
-export function entryFromCipher(session: VaultSession, cipher: unknown, folderName = FOLDER_NAME): Entry | null {
+export function entryFromCipher(session: SessionCore, cipher: unknown, folderName = FOLDER_NAME): Entry | null {
   const record = asRecord(cipher)
   if (record === undefined) {
     throw new VaultwardenError(ERROR_CODES.RESPONSE_INVALID)
@@ -111,18 +111,18 @@ export function entryFromCipher(session: VaultSession, cipher: unknown, folderNa
 }
 
 /** Commit a locally written entry and mark the identity as locally mutated at this epoch. */
-export function commitEntry(session: VaultSession, identity: string, entry: Entry): void {
+export function commitEntry(session: SessionCore, identity: string, entry: Entry): void {
   session._snapshot.set(identity, entry)
   session._mutationEpoch += 1
   session._lastMutation.set(identity, session._mutationEpoch)
 }
 
-export function commitDeleted(session: VaultSession, identity: string): void {
+export function commitDeleted(session: SessionCore, identity: string): void {
   session._snapshot.delete(identity)
   session._mutationEpoch += 1
   session._lastMutation.set(identity, session._mutationEpoch)
 }
 
-export function updateSnapshotEntry(session: VaultSession, entry: Entry): void {
+export function updateSnapshotEntry(session: SessionCore, entry: Entry): void {
   session._snapshot.set(entry.identity, entry)
 }

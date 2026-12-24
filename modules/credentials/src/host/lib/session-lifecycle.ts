@@ -1,22 +1,22 @@
 /**
- * VaultSession 的「lifecycle」操作：start / ensureReady / initialize / 失败退避 / refresh / 轮询 / dispose
+ * SessionCore 的「lifecycle」操作：start / ensureReady / initialize / 失败退避 / refresh / 轮询 / dispose
  * （旧包 lib/session.js 原样拆出）。
  *
- * F2：`this` 换成显式的 `session` 参数；单飞 promise 与失败状态字段都在 VaultSession 上（状态唯一 owner）。
+ * F2：`this` 换成显式的 `session` 参数；单飞 promise 与失败状态字段都在 SessionCore 上（状态唯一 owner）。
  */
 import { ERROR_CODES, VaultwardenError, asVaultwardenError } from './errors.ts'
 import { BACKOFF_BASE_MS, BACKOFF_MAX_MS } from './session-shared.ts'
 import type { SessionStatus } from './session-shared.ts'
-import type { VaultSession } from './session.ts'
+import type { SessionCore } from './session-shared.ts'
 import { login } from './session-auth.ts'
 import { maybeImportLegacy, maybeMigrateOldRefs, status } from './session-legacy.ts'
 import { syncOnce } from './session-sync.ts'
 
-export function start(session: VaultSession): void {
+export function start(session: SessionCore): void {
   ensureReady(session).catch(() => {})
 }
 
-export async function ensureReady(session: VaultSession, { timeoutMs = session.readyTimeoutMs }: { timeoutMs?: number } = {}): Promise<void> {
+export async function ensureReady(session: SessionCore, { timeoutMs = session.readyTimeoutMs }: { timeoutMs?: number } = {}): Promise<void> {
   if (!session.config.configured) throw new VaultwardenError(ERROR_CODES.UNCONFIGURED)
   await session.policy.ready()
   session._assertNotDisposed()
@@ -26,7 +26,7 @@ export async function ensureReady(session: VaultSession, { timeoutMs = session.r
   return waitFor(session, startInit(session), timeoutMs)
 }
 
-export function startInit(session: VaultSession): Promise<void> {
+export function startInit(session: SessionCore): Promise<void> {
   session._state = 'connecting'
   session._lastFailure = null
   session._lastError = null
@@ -37,7 +37,7 @@ export function startInit(session: VaultSession): Promise<void> {
   return p
 }
 
-export function waitFor<T>(session: VaultSession, promise: Promise<T>, timeoutMs: number): Promise<T> {
+export function waitFor<T>(session: SessionCore, promise: Promise<T>, timeoutMs: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     let settled = false
     const timer = setTimeout(() => {
@@ -64,7 +64,7 @@ export function waitFor<T>(session: VaultSession, promise: Promise<T>, timeoutMs
   })
 }
 
-export async function initialize(session: VaultSession): Promise<void> {
+export async function initialize(session: SessionCore): Promise<void> {
   session._assertNotDisposed()
   try {
     await login(session)
@@ -85,7 +85,7 @@ export async function initialize(session: VaultSession): Promise<void> {
   }
 }
 
-export function recordFailure(session: VaultSession, error: unknown, { countAttempt = true }: { countAttempt?: boolean } = {}): void {
+export function recordFailure(session: SessionCore, error: unknown, { countAttempt = true }: { countAttempt?: boolean } = {}): void {
   const err = asVaultwardenError(error)
   if (countAttempt) session._attempts += 1
   const exponent = Math.min(Math.max(session._attempts - 1, 0), 5)
@@ -96,11 +96,11 @@ export function recordFailure(session: VaultSession, error: unknown, { countAtte
   session._state = err.transient ? 'degraded' : 'error'
 }
 
-export async function settle(session: VaultSession, promise: Promise<unknown>): Promise<void> {
+export async function settle(session: SessionCore, promise: Promise<unknown>): Promise<void> {
   try { await promise } catch {}
 }
 
-export async function refresh(session: VaultSession): Promise<SessionStatus> {
+export async function refresh(session: SessionCore): Promise<SessionStatus> {
   await session.policy.ready()
   if (session._disposed) return status(session)
   session._retryAfter = 0
@@ -131,7 +131,7 @@ export async function refresh(session: VaultSession): Promise<SessionStatus> {
   return status(session)
 }
 
-export function startPollTimer(session: VaultSession): void {
+export function startPollTimer(session: SessionCore): void {
   if (session._pollTimer !== null || session.syncIntervalMs <= 0) return
   session._pollTimer = setInterval(() => {
     if (session._disposed) return
@@ -140,14 +140,14 @@ export function startPollTimer(session: VaultSession): void {
   session._pollTimer.unref?.()
 }
 
-export function stopPollTimer(session: VaultSession): void {
+export function stopPollTimer(session: SessionCore): void {
   if (session._pollTimer !== null) {
     clearInterval(session._pollTimer)
     session._pollTimer = null
   }
 }
 
-export async function pollSync(session: VaultSession): Promise<void> {
+export async function pollSync(session: SessionCore): Promise<void> {
   try {
     await syncOnce(session, { emitChanges: true })
     await maybeMigrateOldRefs(session)
@@ -161,7 +161,7 @@ export async function pollSync(session: VaultSession): Promise<void> {
   }
 }
 
-export async function dispose(session: VaultSession): Promise<void> {
+export async function dispose(session: SessionCore): Promise<void> {
   if (session._disposed) return
   session._disposed = true
   stopPollTimer(session)

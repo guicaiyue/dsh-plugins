@@ -22,7 +22,7 @@ import {
   READY_TIMEOUT_MS, SYNC_INTERVAL_MS,
 } from './session-shared.ts'
 import type {
-  SessionCodec, SessionErrorView, SessionPhase, SessionStatus, SessionVaultClient, VaultSessionDeps,
+  SessionCodec, SessionCore, SessionErrorView, SessionPhase, SessionStatus, SessionVaultClient, VaultSessionDeps,
 } from './session-shared.ts'
 import type { VaultwardenConfig } from './config.ts'
 import type { CredentialPolicy } from './policy.ts'
@@ -40,7 +40,7 @@ export {
   BACKOFF_BASE_MS, BACKOFF_MAX_MS,
 } from './session-shared.ts'
 
-export class VaultSession {
+export class VaultSession implements SessionCore {
   readonly config: VaultwardenConfig
   readonly client: SessionVaultClient
   readonly policy: CredentialPolicy

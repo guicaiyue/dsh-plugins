@@ -1,5 +1,5 @@
 /**
- * VaultSession 的「auth」操作（旧包 lib/session.js 原样拆出）。
+ * SessionCore 的「auth」操作（旧包 lib/session.js 原样拆出）。
  *
  * F2：方法体逐字保留，`this` 换成显式的 `session` 参数；不再由 Object.assign 装回原型。
  */
@@ -12,10 +12,10 @@ import {
 } from './crypto/kdf.ts'
 import { decryptUserKey } from './crypto/keys.ts'
 import { TOKEN_REFRESH_SKEW_MS, requireRecord } from './session-shared.ts'
-import type { VaultSession } from './session.ts'
+import type { SessionCore } from './session-shared.ts'
 
 /** Password login: prelogin KDF → password hash → decrypt the user key. */
-export async function login(session: VaultSession): Promise<void> {
+export async function login(session: SessionCore): Promise<void> {
   const prelogin = await session.client.prelogin(session.config.account)
   const kdf = parsePreloginKdf(prelogin)
   const masterKey = await deriveMasterKey(session.config.password, session.config.account, kdf.iterations)
@@ -53,7 +53,7 @@ export async function login(session: VaultSession): Promise<void> {
 }
 
 /** Refresh the access token (single-flight); an auth-ish refresh failure falls back to login. */
-export function refreshOrRelogin(session: VaultSession): Promise<void> {
+export function refreshOrRelogin(session: SessionCore): Promise<void> {
   if (session._tokenInflight) return session._tokenInflight
   const p = (async () => {
     if (session._refreshToken) {
@@ -85,7 +85,7 @@ export function refreshOrRelogin(session: VaultSession): Promise<void> {
 }
 
 /** Refresh when there is no token or it is about to expire. */
-export async function ensureTokenFresh(session: VaultSession): Promise<void> {
+export async function ensureTokenFresh(session: SessionCore): Promise<void> {
   if (typeof session._accessToken !== 'string' || session._accessToken.length === 0) {
     await refreshOrRelogin(session)
     return
@@ -96,7 +96,7 @@ export async function ensureTokenFresh(session: VaultSession): Promise<void> {
 }
 
 /** Run one authenticated request; a 401 refreshes once and retries the request. */
-export async function withAuth<T>(session: VaultSession, fn: (token: string | null) => Promise<T>): Promise<T> {
+export async function withAuth<T>(session: SessionCore, fn: (token: string | null) => Promise<T>): Promise<T> {
   await ensureTokenFresh(session)
   const token = session._accessToken
   try {

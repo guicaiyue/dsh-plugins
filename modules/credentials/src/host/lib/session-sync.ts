@@ -1,5 +1,5 @@
 /**
- * VaultSession 的「sync」操作与快照读取（旧包 lib/session.js 原样拆出）。
+ * SessionCore 的「sync」操作与快照读取（旧包 lib/session.js 原样拆出）。
  *
  * F2：`this` 换成显式的 `session` 参数；vault 响应按 unknown 进入，在边界收成类型化 Entry。
  */
@@ -10,9 +10,8 @@ import { asRecord, requireRecord } from './session-shared.ts'
 import type { Entry } from './item-codec.ts'
 import type { CredentialRecord } from './records.ts'
 import type { RemoteView } from './session-shared.ts'
-import type { VaultSession } from './session.ts'
+import type { SessionCore } from './session-shared.ts'
 import { withAuth } from './session-auth.ts'
-import { settle } from './session-lifecycle.ts'
 import { applyRemote } from './session-snapshot.ts'
 
 /** One credential row for the page list (metadata + masked-by-caller value). */
@@ -39,7 +38,7 @@ export interface RecordEntryView {
 }
 
 /** Run one sync; concurrent callers share the in-flight promise. */
-export async function syncOnce(session: VaultSession, { emitChanges = false }: { emitChanges?: boolean } = {}): Promise<void> {
+export async function syncOnce(session: SessionCore, { emitChanges = false }: { emitChanges?: boolean } = {}): Promise<void> {
   if (session._syncInflight) return session._syncInflight
   const startEpoch = session._mutationEpoch
   const p = (async () => {
@@ -53,13 +52,15 @@ export async function syncOnce(session: VaultSession, { emitChanges = false }: {
   return p
 }
 
-export async function syncFresh(session: VaultSession): Promise<void> {
-  if (session._syncInflight) await settle(session, session._syncInflight)
+export async function syncFresh(session: SessionCore): Promise<void> {
+  if (session._syncInflight) {
+    try { await session._syncInflight } catch {}
+  }
   return syncOnce(session, { emitChanges: session._state === 'ready' })
 }
 
 /** Fetch and decode the vault's DSH folders/ciphers into a typed remote view. */
-export async function fetchRemote(session: VaultSession): Promise<RemoteView> {
+export async function fetchRemote(session: SessionCore): Promise<RemoteView> {
   const data = requireRecord(await withAuth(session, token => session.client.sync({ token })))
   let userId: string | null = null
   const profile = asRecord(data.profile)
@@ -130,7 +131,7 @@ export async function fetchRemote(session: VaultSession): Promise<RemoteView> {
   return { userId, folderIds, entries }
 }
 
-export function getRef(session: VaultSession, ref: string): string | undefined {
+export function getRef(session: SessionCore, ref: string): string | undefined {
   // New user credentials win; the legacy Login ref is the pre-migration
   // fallback. Empty values count as absent for the DSH seam.
   const credential = session._snapshot.get(session.codec.identityForCredential(ref))
@@ -139,12 +140,12 @@ export function getRef(session: VaultSession, ref: string): string | undefined {
   return entry && entry.type === 'ref' && entry.value.length > 0 ? entry.value : undefined
 }
 
-export function getCredentialEntry(session: VaultSession, key: string): CredentialSummary | undefined {
+export function getCredentialEntry(session: SessionCore, key: string): CredentialSummary | undefined {
   const entry = session._snapshot.get(session.codec.identityForCredential(key))
   return entry && entry.type === 'credential' ? { ...entry } : undefined
 }
 
-export function listCredentialEntries(session: VaultSession): CredentialSummary[] {
+export function listCredentialEntries(session: SessionCore): CredentialSummary[] {
   const entries: CredentialSummary[] = []
   for (const entry of session._snapshot.values()) {
     if (entry.type === 'credential') {
@@ -160,7 +161,7 @@ export function listCredentialEntries(session: VaultSession): CredentialSummary[
   return entries
 }
 
-export function listLegacyRefEntries(session: VaultSession): CredentialSummary[] {
+export function listLegacyRefEntries(session: SessionCore): CredentialSummary[] {
   const entries: CredentialSummary[] = []
   for (const entry of session._snapshot.values()) {
     if (entry.type === 'ref') {
@@ -176,12 +177,12 @@ export function listLegacyRefEntries(session: VaultSession): CredentialSummary[]
   return entries
 }
 
-export function getRecord(session: VaultSession, key: string): CredentialRecord | undefined {
+export function getRecord(session: SessionCore, key: string): CredentialRecord | undefined {
   const entry = session._snapshot.get(session.codec.identityForRecord(key))
   return entry && entry.type === 'record' ? cloneRecord(entry.record) : undefined
 }
 
-export function getRecordEntry(session: VaultSession, key: string): RecordEntryView | undefined {
+export function getRecordEntry(session: SessionCore, key: string): RecordEntryView | undefined {
   const entry = session._snapshot.get(session.codec.identityForRecord(key))
   if (!entry || entry.type !== 'record') return undefined
   return {
@@ -192,7 +193,7 @@ export function getRecordEntry(session: VaultSession, key: string): RecordEntryV
   }
 }
 
-export function listRecordEntries(session: VaultSession): RecordSummary[] {
+export function listRecordEntries(session: SessionCore): RecordSummary[] {
   const entries: RecordSummary[] = []
   for (const entry of session._snapshot.values()) {
     if (entry.type === 'record') {
@@ -207,6 +208,6 @@ export function listRecordEntries(session: VaultSession): RecordSummary[] {
   return entries
 }
 
-export function hasIdentity(session: VaultSession, identity: string): boolean {
+export function hasIdentity(session: SessionCore, identity: string): boolean {
   return session._snapshot.has(identity)
 }
