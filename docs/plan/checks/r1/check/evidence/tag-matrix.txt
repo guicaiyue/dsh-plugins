@@ -1,0 +1,26 @@
+--- tag=[dsh-harness-v0.1.0]
+dir=dsh-harness version=0.1.0 name=dsh-harness pack=dsh-harness tag=dsh-harness-v0.1.0 check-tag ok: dsh-harness-v0.1.0 → packages/dsh-harness/package.json 0.1.0  => exit=0
+--- tag=[dsh-harness-v0.2.0]
+check-tag: 标签版本 0.2.0 与 packages/dsh-harness/package.json 的 0.1.0 不一致  => exit=1
+--- tag=[dsh-horizon-v0.1.0]
+check-tag: 标签 dsh-horizon-v0.1.0 不是 dsh-harness-v<version> 形式（只发 dsh-harness 的版本化标签；例：dsh-harness-v0.1.0）  => exit=1
+--- tag=[dsh-harness-latest]
+check-tag: 标签 dsh-harness-latest 不是 dsh-harness-v<version> 形式（只发 dsh-harness 的版本化标签；例：dsh-harness-v0.1.0）  => exit=1
+--- tag=[dsh-harness-v0.1.0-rc.1]
+check-tag: 标签版本 0.1.0-rc.1 与 packages/dsh-harness/package.json 的 0.1.0 不一致  => exit=1
+--- tag=[dsh-harness-v0.1.0+build]
+check-tag: 标签版本 0.1.0+build 与 packages/dsh-harness/package.json 的 0.1.0 不一致  => exit=1
+--- tag=[DSH-HARNESS-v0.1.0]
+check-tag: 标签 DSH-HARNESS-v0.1.0 不是 dsh-harness-v<version> 形式（只发 dsh-harness 的版本化标签；例：dsh-harness-v0.1.0）  => exit=1
+--- tag=[dsh-harness-v0.1.0 ]
+check-tag: 标签 dsh-harness-v0.1.0  不是 dsh-harness-v<version> 形式（只发 dsh-harness 的版本化标签；例：dsh-harness-v0.1.0）  => exit=1
+--- tag=[dsh-harness-v01.1.0]
+check-tag: 标签版本 01.1.0 与 packages/dsh-harness/package.json 的 0.1.0 不一致  => exit=1
+--- tag=[dsh-harness-v0.1.0.0]
+check-tag: 标签 dsh-harness-v0.1.0.0 不是 dsh-harness-v<version> 形式（只发 dsh-harness 的版本化标签；例：dsh-harness-v0.1.0）  => exit=1
+--- tag=[dsh-mobile-plugin-v0.1.0]
+check-tag: 标签 dsh-mobile-plugin-v0.1.0 不是 dsh-harness-v<version> 形式（只发 dsh-harness 的版本化标签；例：dsh-harness-v0.1.0）  => exit=1
+--- tag=[dsh-harness-v0.1.0-.]
+check-tag: 标签版本 0.1.0-. 与 packages/dsh-harness/package.json 的 0.1.0 不一致  => exit=1
+--- tag=[dsh-harness-v0.1.0]
+dir=dsh-harness version=0.1.0 name=dsh-harness pack=dsh-harness tag=dsh-harness-v0.1.0 check-tag ok: dsh-harness-v0.1.0 → packages/dsh-harness/package.json 0.1.0  => exit=0

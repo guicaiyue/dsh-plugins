@@ -1,0 +1,7 @@
+(node:3318780) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/r1/modules/distribution/src/shared/releases.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/r1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+candidate: {"version":"0.1.0","assetName":"dsh-harness-0.1.0.tgz","assetUrl":"https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-harness-v0.1.0/dsh-harness-0.1.0.tgz","versionedTag":true}
+collect keys: [ 'dsh-harness' ] version: 0.1.0
+managed: [{"dir":"dsh-harness","name":"dsh-harness","pack":"dsh-harness"}] repo: guicaiyue/dsh-plugins

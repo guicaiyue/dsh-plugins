@@ -1,0 +1,94 @@
+$ NODE_ENV=test nx run-many -t verify lint:design && node tools/design/cli.mjs baseline --check && node tools/design/tokens.mjs audit
+
+> NX packages/devtools does not start with {workspaceRoot}/. This will throw an error in Nx 20.
+
+
+ NX   Running targets verify, lint:design for 18 projects and 29 tasks they depend on:
+
+- dsh-mobile-plugin
+- mod-context-domains
+- remote-engine
+- test-fixtures
+- contract-guard
+- dsh-harness
+- mod-distribution
+- mod-credentials
+- devtools
+- protocol
+- tools
+- mod-archify
+- mod-memory
+- mod-shell
+- dsh-api
+- dsh-mobile-app
+- kernel
+- ui
+
+
+✔  nx run workspace-tools:dsh-compat
+✔  nx run workspace-tools:mobile-runtime
+✔  nx run workspace-tools:deps
+✔  nx run dsh-harness:"manifest:check"
+✔  nx run dsh-harness:build
+✔  nx run workspace-tools:selftest
+✔  nx run mod-context-domains:typecheck
+✔  nx run mod-distribution:typecheck
+✔  nx run mod-credentials:typecheck
+✔  nx run tools:test
+✔  nx run mod-archify:typecheck
+✔  nx run mod-archify:test
+✔  nx run mod-memory:typecheck
+✔  nx run dsh-harness:typecheck
+✔  nx run ui:typecheck
+✔  nx run mod-shell:typecheck
+✔  nx run ui:"styles:check"
+✔  nx run ui:test
+✔  nx run ui:"spec:validate"
+✔  nx run ui:"kit-types:check"
+✔  nx run ui:"model:check"
+✔  nx run ui:"syntax:check"
+✔  nx run mod-context-domains:test
+✔  nx run dsh-harness:test
+✔  nx run mod-distribution:test
+✔  nx run mod-memory:test
+✔  nx run mod-shell:test
+✔  nx run mod-context-domains:"lint:design"
+✔  nx run contract-guard:verify
+✔  nx run workspace-tools:boundaries
+✔  nx run mod-distribution:"lint:design"
+✔  nx run test-fixtures:verify
+✔  nx run devtools:verify
+✔  nx run dsh-api:verify
+✔  nx run mod-credentials:"lint:design"
+✔  nx run mod-archify:"lint:design"
+✔  nx run protocol:verify
+✔  nx run mod-memory:"lint:design"
+✔  nx run mod-shell:"lint:design"
+✔  nx run ui:"lint:design"
+✔  nx run remote-engine:verify
+✔  nx run dsh-mobile-app:verify
+✔  nx run mod-credentials:test
+✔  nx run kernel:verify
+✔  nx run dsh-mobile-plugin:verify
+
+
+
+ NX   Successfully ran targets verify, lint:design for 18 projects and 29 tasks they depend on
+
+
+Output of 45 successful tasks were not shown. Run with --verbose or --output-style=static to see it.
+
+  Run duration:      1m 58s
+  Cache:             0/54 hit (0%)
+  Critical path:     1m 56s (2 tasks)
+  Recoverable time:  1.8s (1% of the run)
+
+  Recommendations:
+    - Drastically reduce your run duration by sharing a cache across your team and CI → https://cloud.nx.app/connect/S8YSDZWuys.
+    - Speed up or split the longest tasks on the critical path:
+        dsh-mobile-plugin:verify    1m 40s
+基线检查：基线 0 条；当前 0 条；无变化
+Token 审计：3 个设计，20 个角色，66 项对比
+✔ 主题/模式值齐全，阶梯名一致
+✔ 对比度 66/66 项达标
+✔ Token 审计通过

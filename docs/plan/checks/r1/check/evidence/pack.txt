@@ -1,0 +1,79 @@
+$ node tools/release/pack.mjs
+ℹ tsdown v0.23.10 powered by rolldown v1.5.0
+ℹ config file: /home/xirizhi/work/worktrees/dsh-plugins/r1/packages/dsh-harness/tsdown.host.config.mjs 
+ℹ entry: src/index.ts, ../../modules/archify/src/host/index.ts, ../../modules/context-domains/src/host/index.ts, ../../modules/credentials/src/host/index.ts, ../../modules/distribution/src/host/index.ts, ../../modules/memory/src/host/index.ts, ../../modules/shell/src/host/index.ts, ../../modules/shell/src/host/leftpanel.ts
+ℹ target: es2022
+ℹ tsconfig: tsconfig.json
+ℹ Build start
+ℹ Hint: consider adding deps.onlyBundle option to avoid unintended bundling of dependencies, or set deps.onlyBundle: false to disable this hint.
+See more at https://tsdown.dev/options/dependencies#deps-onlybundle
+Detected dependencies in bundle:
+- @deepseek-ai/cosmokit
+- @deepseek-ai/schemastery
+- @deepseek-ai/dsh-launch-environment
+- yaml
+ℹ lib/modules/credentials/credentials.js        428.60 kB │ gzip: 101.63 kB
+ℹ lib/modules/archify/archify.js                131.96 kB │ gzip:  41.08 kB
+ℹ lib/modules/memory/memory.js                  109.35 kB │ gzip:  33.94 kB
+ℹ lib/modules/context-domains/context.js         72.85 kB │ gzip:  23.32 kB
+ℹ lib/modules/distribution/distribution.js       34.67 kB │ gzip:  11.00 kB
+ℹ lib/index.js                                   13.59 kB │ gzip:   4.94 kB
+ℹ lib/modules/shell/leftpanel.js                 10.15 kB │ gzip:   4.62 kB
+ℹ lib/modules/shell/shell.js                      6.50 kB │ gzip:   3.01 kB
+ℹ lib/modules/credentials/credentials.js.map    816.12 kB │ gzip: 177.41 kB
+ℹ lib/modules/archify/archify.js.map            272.06 kB │ gzip:  75.84 kB
+ℹ lib/modules/memory/memory.js.map              218.54 kB │ gzip:  61.27 kB
+ℹ lib/modules/context-domains/context.js.map    148.75 kB │ gzip:  42.53 kB
+ℹ lib/modules/distribution/distribution.js.map   66.45 kB │ gzip:  18.93 kB
+ℹ lib/chunks/http-auth-432eb26d.js.map           30.51 kB │ gzip:   9.95 kB
+ℹ lib/index.js.map                               22.59 kB │ gzip:   7.38 kB
+ℹ lib/modules/shell/leftpanel.js.map             18.17 kB │ gzip:   7.10 kB
+ℹ lib/modules/shell/shell.js.map                 11.24 kB │ gzip:   4.52 kB
+ℹ lib/chunks/http-auth-432eb26d.js                9.17 kB │ gzip:   3.40 kB
+ℹ lib/chunks/atomic-json-8bb7b0c1.js.map          7.73 kB │ gzip:   3.17 kB
+ℹ lib/chunks/data-dir-c0483136.js.map             4.33 kB │ gzip:   1.84 kB
+ℹ lib/chunks/atomic-json-8bb7b0c1.js              4.14 kB │ gzip:   1.95 kB
+ℹ lib/chunks/data-dir-c0483136.js                 1.37 kB │ gzip:   0.88 kB
+ℹ lib/chunks/src-3c1cef5f.js                      0.05 kB │ gzip:   0.06 kB
+ℹ 23 files, total: 2.44 MB
+✔ Build complete in 124ms
+ℹ tsdown v0.23.10 powered by rolldown v1.5.0
+ℹ config file: /home/xirizhi/work/worktrees/dsh-plugins/r1/packages/dsh-harness/tsdown.client.config.mjs 
+ℹ entry: src/client/entry.tsx
+ℹ target: es2022
+ℹ tsconfig: tsconfig.json
+ℹ Build start
+ℹ dist/client.js                             278.65 kB │ gzip:  82.00 kB
+ℹ dist/client.DesignSystemPage.js.map        801.98 kB │ gzip:  51.70 kB
+ℹ dist/client.js.map                         701.72 kB │ gzip: 140.32 kB
+ℹ dist/client.CredentialsPage.js.map         290.76 kB │ gzip:  42.84 kB
+ℹ dist/client.ArchifyPage.js.map             259.03 kB │ gzip:  38.99 kB
+ℹ dist/client.DesignSystemPage.js            214.25 kB │ gzip:  29.31 kB
+ℹ dist/client.MaintenancePage.js.map         156.34 kB │ gzip:  23.20 kB
+ℹ dist/client.GraphPage.js.map               119.81 kB │ gzip:  20.49 kB
+ℹ dist/client.SkillsPage.js.map              105.75 kB │ gzip:  17.13 kB
+ℹ dist/client.CredentialsPage.js             102.47 kB │ gzip:  23.86 kB
+ℹ dist/client.PluginUpdaterPage.js.map        88.40 kB │ gzip:  18.13 kB
+ℹ dist/client.ArchifyPage.js                  71.90 kB │ gzip:  15.58 kB
+ℹ dist/client.DissectionPage.js.map           61.94 kB │ gzip:  11.71 kB
+ℹ dist/client.SkillPresetManagerPage.js.map   52.94 kB │ gzip:   8.92 kB
+ℹ dist/client.MaintenancePage.js              51.92 kB │ gzip:  11.80 kB
+ℹ dist/client.GraphPage.js                    34.78 kB │ gzip:   9.72 kB
+ℹ dist/client.PluginUpdaterPage.js            32.30 kB │ gzip:   9.90 kB
+ℹ dist/client.SkillsPage.js                   32.01 kB │ gzip:   7.93 kB
+ℹ dist/client.ReviewPage.js.map               27.99 kB │ gzip:   6.01 kB
+ℹ dist/client.SettingsPage.js.map             23.70 kB │ gzip:   4.40 kB
+ℹ dist/client.DissectionPage.js               20.72 kB │ gzip:   6.15 kB
+ℹ dist/client.SkillPresetManagerPage.js       16.86 kB │ gzip:   4.59 kB
+ℹ dist/client.ReviewPage.js                    9.74 kB │ gzip:   3.37 kB
+ℹ dist/client.ConsolePage.js.map               8.20 kB │ gzip:   2.62 kB
+ℹ dist/client.SettingsPage.js                  7.82 kB │ gzip:   2.52 kB
+ℹ dist/client.ConsolePage.js                   3.30 kB │ gzip:   1.69 kB
+ℹ 26 files, total: 3.58 MB
+✔ Build complete in 124ms
+harness build ok: lib/index.js + 7 个模块行入口；dist 入口 client.js + 块 client.ArchifyPage.js, client.ConsolePage.js, client.CredentialsPage.js, client.DesignSystemPage.js, client.DissectionPage.js, client.GraphPage.js, client.MaintenancePage.js, client.PluginUpdaterPage.js, client.ReviewPage.js, client.SettingsPage.js, client.SkillPresetManagerPage.js, client.SkillsPage.js；页面 12 个，require.async 12 处
+harness build ok: 模块资产 129 个文件 → lib/modules/<id>/assets/
+release:pack ok: 0.1.0
+  版本化资产：/home/xirizhi/work/worktrees/dsh-plugins/r1/build/release/dsh-harness-0.1.0.tgz（181 个文件；模块资产 129 个）
+  稳定别名  ：/home/xirizhi/work/worktrees/dsh-plugins/r1/build/release/dsh-harness.tgz
+  SHA-256   ：726ae6d9652ecb1c28f53ae9b9a97a37df5f80df0a89bb9e81f91e8c11808566  /home/xirizhi/work/worktrees/dsh-plugins/r1/build/release/dsh-harness-0.1.0.tgz

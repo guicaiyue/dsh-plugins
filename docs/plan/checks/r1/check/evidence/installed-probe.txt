@@ -1,0 +1,99 @@
+[
+ {
+  "name": "memory 候选 0/1 里没有任何资产（不回落源码树）",
+  "ok": true,
+  "detail": "[\"/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/node_modules/dsh-harness/lib\",\"/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/modules/memory\",\"/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/node_modules/dsh-harness/lib/modules/memory/assets\"]"
+ },
+ {
+  "name": "memory 候选 2 = 安装包 assets 且存在",
+  "ok": true,
+  "detail": "[\"/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/node_modules/dsh-harness/lib\",\"/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/modules/memory\",\"/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/node_modules/dsh-harness/lib/modules/memory/assets\"]"
+ },
+ {
+  "name": "memory console_api.py → 安装包内且存在",
+  "ok": true,
+  "detail": "/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/node_modules/dsh-harness/lib/modules/memory/assets/console_api.py"
+ },
+ {
+  "name": "memory graph.py → 安装包内且存在",
+  "ok": true,
+  "detail": "/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/node_modules/dsh-harness/lib/modules/memory/assets/graph.py"
+ },
+ {
+  "name": "memory horon.lock.json → 安装包内且存在",
+  "ok": true,
+  "detail": "/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/node_modules/dsh-harness/lib/modules/memory/assets/horon.lock.json"
+ },
+ {
+  "name": "memory requirements.lock.txt → 安装包内且存在",
+  "ok": true,
+  "detail": "/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/node_modules/dsh-harness/lib/modules/memory/assets/requirements.lock.txt"
+ },
+ {
+  "name": "memory env.example → 安装包内且存在",
+  "ok": true,
+  "detail": "/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/node_modules/dsh-harness/lib/modules/memory/assets/env.example"
+ },
+ {
+  "name": "memory tag_plugins → 安装包内且存在",
+  "ok": true,
+  "detail": "/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/node_modules/dsh-harness/lib/modules/memory/assets/tag_plugins"
+ },
+ {
+  "name": "memory horon-project → 安装包内且存在",
+  "ok": true,
+  "detail": "/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/node_modules/dsh-harness/lib/modules/memory/assets/horon-project"
+ },
+ {
+  "name": "memory web → 安装包内且存在",
+  "ok": true,
+  "detail": "/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/node_modules/dsh-harness/lib/modules/memory/assets/web"
+ },
+ {
+  "name": "memory locale → 安装包内且存在",
+  "ok": true,
+  "detail": "/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/node_modules/dsh-harness/lib/modules/memory/assets/locale"
+ },
+ {
+  "name": "安装包内每个资产文件都可读且路径在包内",
+  "ok": true,
+  "detail": "count=129"
+ },
+ {
+  "name": "archify 候选 0/1 不存在",
+  "ok": true,
+  "detail": "[\"/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/node_modules/dsh-harness/lib/skills\",\"/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/modules/archify/skills\",\"/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/node_modules/dsh-harness/lib/modules/archify/assets/skills\"]"
+ },
+ {
+  "name": "archify 解析到安装包 assets/skills",
+  "ok": true,
+  "detail": "/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/node_modules/dsh-harness/lib/modules/archify/assets/skills"
+ },
+ {
+  "name": "archify skill 目录在安装包内",
+  "ok": true,
+  "detail": "/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/node_modules/dsh-harness/lib/modules/archify/assets/skills/archify"
+ },
+ {
+  "name": "shell 候选 0/1 不存在",
+  "ok": true,
+  "detail": "[\"/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/node_modules/dsh-harness/lib/skills/dsh-design/SKILL.md\",\"/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/modules/shell/skills/dsh-design/SKILL.md\",\"/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/node_modules/dsh-harness/lib/modules/shell/assets/skills/dsh-design/SKILL.md\"]"
+ },
+ {
+  "name": "shell dsh-design 解析到安装包内",
+  "ok": true,
+  "detail": "/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/node_modules/dsh-harness/lib/modules/shell/assets/skills/dsh-design/SKILL.md"
+ },
+ {
+  "name": "context-domains 最近 package.json = 安装包根且 version=0.1.0",
+  "ok": true,
+  "detail": "{\"nearest\":\"/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/node_modules/dsh-harness\",\"version\":\"0.1.0\"}"
+ },
+ {
+  "name": "安装包外无 package.json 时 context.js 仍能加载（版本回落不抛）",
+  "ok": true,
+  "detail": "loaded"
+ }
+]
+
+结果：19 PASS / 0 FAIL
