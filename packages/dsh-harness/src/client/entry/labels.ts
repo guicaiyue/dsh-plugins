@@ -7,8 +7,10 @@
  * `dsh-harness:pages`；这里 `bind` 同一个命名空间，按当前语言取标签（标签是 thunk，切语言时
  * 驾驶舱会重新求值）。没有 locale 服务 / 命名空间里没有这一页时退回清单里的 `label`。
  *
- * 不 import `@dsh-harness/kernel/browser`：`packages/dsh-harness` 的 tsconfig 不允许 `.ts`
- * 后缀 import，而内核源码用 `.ts` 后缀（直接引会把内核源码拉进 tsc 报 TS5097）。
+ * 命名空间与文案键和驾驶舱同口径（`modules/shell/src/client/cockpit/constants.ts` 的
+ * `PAGE_TITLES_NAMESPACE` 与 `pages.ts` 的 `pageTitleKey`）；这里不 import 内核文案表
+ * （`packages/dsh-harness` 现在允许 `.ts` 后缀 import，不再有 tsconfig 限制），标签取值只走
+ * DSH locale 服务，没有 locale 时退回清单里的 `label`。
  */
 import type { HarnessClientContext } from './types'
 

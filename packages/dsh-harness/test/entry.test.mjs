@@ -14,7 +14,8 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 import { MODULES } from '../src/generated/modules.ts'
-import { pageLoaderKey, readActiveModules, readRootActive, selectPages } from '../src/client/entry/pages.ts'
+import { pageLoaderKey, selectPages } from '../src/client/entry/pages.ts'
+import { readActiveModules, readRootActive } from '@dsh-harness/kernel/browser'
 
 const pkgDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const distDir = path.join(pkgDir, 'dist')
@@ -413,6 +414,11 @@ test('首屏只引入口：入口块只取 react；apply 之后一个页面块�
   run.apply()
   await settle()
   assert.equal(run.fetches[0].url, REGISTRY_PATH, 'apply 后只读根行的匿名注册表')
+  assert.equal(
+    run.fetches.filter((call) => call.url === REGISTRY_PATH).length,
+    1,
+    '入口与驾驶舱共用一次注册表读取（F1b 合流，不再各读一次）',
+  )
   assert.deepEqual(run.asyncChunks, [], '登记页面 ≠ 加载页面代码：首屏不请求任何页面块')
   assert.equal(run.pageEntries().length, ALL_PAGES.length, '活跃模块的页面都登记了')
   assert.ok(run.styles.length >= 1, '入口的贡献（驾驶舱 / 左侧面板）随入口加载')
@@ -602,6 +608,60 @@ test('注册表优先：同 key 时槽页被忽略（标签与渲染都用模块
   assert.ok(
     !run.consoleWarns.some((args) => String(args[0]).includes('读取模块注册表失败')),
     '同 key 冲突不能被误报成注册表读取失败',
+  )
+})
+
+test('跨包耦合：同 key 槽页（默认 priority 0）被入口更低 priority 遮蔽；停用模块的槽页残留被驾驶舱屏蔽；仅扩展 key 保留', async () => {
+  const shellPage = pagesOf('shell')[0]
+  const otherModule = ALL_MODULES.find((id) => id !== 'shell' && pagesOf(id).length > 0)
+  assert.ok(shellPage && otherModule, '至少两个带页面的模块')
+  const otherPage = pagesOf(otherModule)[0]
+  const activeModules = ALL_MODULES.filter((id) => id !== otherModule)
+  const run = loadEntry({ registry: registryPayload({ activeModules }) })
+
+  // 三种槽页：同 key（活跃模块）、停用模块的残留、注册表没声明的扩展页。
+  const extension = { key: 'ext-only', order: 99, label: '扩展页' }
+  registerLegacyPage(run, { key: shellPage.key, order: shellPage.order, label: '旧槽页' })
+  registerLegacyPage(run, { key: otherPage.key, order: otherPage.order, label: '残留槽页' })
+  registerLegacyPage(run, extension)
+  run.apply()
+  await settle()
+
+  // 1) 入口登记的 priority：注册表页 < 槽默认 0（`PAGE_REPLACES_SLOT_PRIORITY`），槽页仍是 0。
+  //    这是「`pagesFromSlotEntries` 读到的槽页」与「入口登记遮蔽它」之间的耦合点。
+  const sameKey = run.pageEntries().filter((entry) => entry.options.key === shellPage.key)
+  const registryEntry = sameKey.find((entry) => typeof entry.options.priority === 'number' && entry.options.priority < 0)
+  const legacyEntry = sameKey.find((entry) => (entry.options.priority ?? 0) === 0)
+  assert.ok(registryEntry, '注册表页以低于槽默认 0 的 priority 登记')
+  assert.ok(legacyEntry, '同 key 槽页仍在槽上（默认 priority 0）')
+
+  // 2) 停用模块：入口不登记它的页面（槽里的残留页是别人登记的，入口不动它）；
+  //    驾驶舱合并时按「已声明 key」把残留页屏蔽，并 warn 一次（含 key）。
+  const otherEntries = run.pageEntries().filter((entry) => entry.options.key === otherPage.key)
+  assert.equal(otherEntries.length, 1, '停用模块的页面只有槽里那条残留登记')
+  assert.equal(otherEntries[0].options.priority ?? 0, 0, '残留页仍是槽默认 priority')
+  const snapshot = plain(cockpitSnapshot(run).pages)
+  assert.ok(!snapshot.some((page) => page.key === otherPage.key), '停用模块的槽页残留不进标签栏')
+  assert.ok(
+    run.consoleWarns.some(
+      (args) => String(args[0]).includes('残留页') && String(args[0]).includes(otherPage.key),
+    ),
+    '残留页被屏蔽时记一条含 key 的诊断',
+  )
+
+  // 3) 同 key：标签栏只留注册表页（moduleId 是模块的）；渲染取最低 priority = 注册表页。
+  const winner = snapshot.find((page) => page.key === shellPage.key)
+  assert.equal(winner.moduleId, shellPage.moduleId, '同 key 胜出的是注册表页')
+  assert.equal(snapshot.filter((page) => page.key === shellPage.key).length, 1, '同 key 只留一条')
+  const rendered = run.renderPage(shellPage.key)
+  assert.ok(rendered !== null && rendered !== undefined, '同 key 渲染出的是注册表页（PageHost）')
+
+  // 4) 仅扩展 key：注册表没声明 → 槽页照常进标签栏（兼容扩展不受影响）。
+  assert.ok(snapshot.some((page) => page.key === extension.key), '扩展 key 的槽页保留在标签栏')
+  assert.equal(
+    snapshot.find((page) => page.key === extension.key).moduleId,
+    '',
+    '扩展页不属于任何模块',
   )
 })
 

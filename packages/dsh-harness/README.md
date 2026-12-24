@@ -21,6 +21,7 @@ DeepSeek Harness 的合包（M1 骨架）：**只做装配**。
 | `src/index.ts` | 根行宿主入口：提供最小内核（`ctx.provide('harness', kernel)`）并注册匿名注册表路由 `GET /api/harness/registry` |
 | `src/kernel.ts` | 最小内核：读 `ctx.get('loader').entries()` 的行状态，算 `getActiveModules()` / 注册表快照 |
 | `src/client/entry.tsx` | 唯一的浏览器模块：按注册表把各模块页面登记进驾驶舱的 `cockpit.page` 插槽；页面各拆一个按需块 |
+| `src/client/entry/` | 入口实现：`pages.ts`（选页纯逻辑）、`page-host.tsx`（按需块宿主）、`apply.ts`（初始化）、`labels.ts`（标签 thunk）。注册表载荷解析、活跃判定与「活跃模块 → 页面」的遍历在共享内核 `@dsh-harness/kernel/browser`（`libs/kernel/src/registry-payload.ts`），入口与驾驶舱共用 |
 | `src/generated/modules.ts` | 生成物：模块元数据（宿主与浏览器共用） |
 | `tsdown.host.config.mjs` | 宿主构建：`src/index.ts → lib/index.js`、`modules/<id>/<subpath> → lib/modules/<id>/<subpath>.js` |
 | `tsdown.client.config.mjs` | 浏览器构建：DSH 加载壳、块名 `client.<名字>.js`、`require.async` 改写、React 等外部化 |

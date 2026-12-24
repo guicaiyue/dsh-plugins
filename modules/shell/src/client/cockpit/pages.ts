@@ -20,6 +20,7 @@
  * 的 12 页顺序一致（凭证库在 Horon 维护前）。
  */
 
+import { activePagesOf } from '@dsh-harness/kernel/browser'
 import { ACTIVE_KEY, PAGE_SLOT } from './constants.ts'
 
 /** 清单里的一个页面（`module.json` 的 `pages[]` + 生成的 `slot`）。 */
@@ -96,25 +97,15 @@ export function pagesFromModules(
   activeModules: Iterable<string>,
   defaultSlot: string = PAGE_SLOT,
 ): CockpitPage[] {
-  const active = new Set<string>()
-  for (const id of activeModules ?? []) {
-    if (typeof id === 'string' && id !== '') active.add(id)
-  }
-  const seen = new Set<string>()
-  const pages: CockpitPage[] = []
-  for (const module of modules ?? []) {
-    const moduleId = typeof module?.id === 'string' ? module.id : ''
-    if (moduleId === '' || !active.has(moduleId)) continue
-    const list = Array.isArray(module.pages) ? module.pages : []
-    for (const page of list) {
-      const key = typeof page?.key === 'string' ? page.key : ''
-      if (key === '' || seen.has(key)) continue
-      seen.add(key)
-      const order = typeof page.order === 'number' && Number.isFinite(page.order) ? page.order : 0
-      const slot = typeof page.slot === 'string' && page.slot !== '' ? page.slot : defaultSlot
-      pages.push({ key, label: pageLabel(page), order, slot, moduleId })
-    }
-  }
+  // 「活跃模块 → 页面」的遍历在共享内核（`activePagesOf`）：入口登记与驾驶舱标签栏同一份口径。
+  // 这里只叠驾驶舱自己的形状：标签兜底（thunk / 非字符串 → key）、order 缺省 0、slot 缺省
+  // `cockpit.page`，最后按 `comparePages` 排序。
+  const pages: CockpitPage[] = activePagesOf(modules, activeModules).map(({ moduleId, page }) => {
+    const key = page.key as string
+    const order = typeof page.order === 'number' && Number.isFinite(page.order) ? page.order : 0
+    const slot = typeof page.slot === 'string' && page.slot !== '' ? page.slot : defaultSlot
+    return { key, label: pageLabel(page), order, slot, moduleId }
+  })
   pages.sort(comparePages)
   return pages
 }

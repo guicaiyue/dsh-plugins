@@ -455,25 +455,25 @@
       "kind": "slot",
       "name": "main",
       "file": "modules/shell/src/client/cockpit/install.ts",
-      "line": 134
+      "line": 141
     },
     {
       "kind": "slot",
       "name": "main",
       "file": "modules/shell/src/client/cockpit/install.ts",
-      "line": 137
+      "line": 144
     },
     {
       "kind": "slot",
       "name": "sidebar.panellist",
       "file": "modules/shell/src/client/cockpit/install.ts",
-      "line": 117
+      "line": 124
     },
     {
       "kind": "slot",
       "name": "sidebar.panellist",
       "file": "modules/shell/src/client/cockpit/install.ts",
-      "line": 120
+      "line": 127
     }
   ]
 }

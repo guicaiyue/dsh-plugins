@@ -23,9 +23,10 @@
  * 一次就是全新的一套登记，不会重复注入。
  */
 import { createElement } from 'react'
+import { fetchRegistryPayload, readActiveModules, readRootActive } from '@dsh-harness/kernel/browser'
 import { PageHost } from './page-host'
 import { createPageLabeler } from './labels'
-import { pageLoaderKey, readActiveModules, readRootActive, selectPages } from './pages'
+import { pageLoaderKey, selectPages } from './pages'
 import type { HarnessClientContext, HarnessClientModuleLike, HarnessModuleLike, PageLoader } from './types'
 
 /** 根行注册的匿名只读注册表路由（与 `src/generated/modules.ts` 的 `REGISTRY_PATH` 一致）。 */
@@ -164,21 +165,12 @@ export function applyHarness(ctx: HarnessClientContext, deps: HarnessApplyDeps):
       }
     }
 
-    const doFetch = typeof fetch === 'function' ? fetch : undefined
-    if (doFetch === undefined) {
-      warn(ctx, '浏览器环境没有 fetch：页面无法按模块行状态登记')
-      return release
-    }
-
-    doFetch(REGISTRY_PATH, {
-      headers: { accept: 'application/json' },
-      cache: 'no-store',
+    // 注册表读取走共享实现（`@dsh-harness/kernel/browser`）：与驾驶舱同路径的并发读取
+    // 共用一次 `no-store` 请求（F1b 前入口与驾驶舱各发一次）。
+    fetchRegistryPayload({
+      path: REGISTRY_PATH,
       ...(abort === undefined ? {} : { signal: abort.signal }),
     })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`registry HTTP ${String(response.status)}`)
-        return (await response.json()) as unknown
-      })
       .then((payload) => {
         if (!alive) return
         if (!readRootActive(payload)) {
