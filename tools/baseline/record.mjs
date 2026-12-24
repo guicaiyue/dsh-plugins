@@ -67,20 +67,20 @@ const PACKAGES = [
 // mod-archify 238→240（archify-skill）、mod-memory 383→385（paths）、mod-credentials 143→146，
 // 合计 1179 + 11 = 1190（主会话重录）。
 // 本轮（ME4 第二轮）补 skills provider 测试：mod-memory 385 → 393（+8，skills-provider.test.mjs），
-// 合计 1190 + 8 = 1198（verify-baseline.json 仍留主会话重录）。
+// 合计 9 包 1295（P0 修复轮后：kernel 109 / dsh-harness 42 / ui 13 / mod-shell 93 / mod-context-domains 164 / mod-archify 248 / mod-distribution 58 / mod-memory 410 / mod-credentials 158）。
 // verify-baseline.json 留给主会话重录（本工作包不跑 record.mjs）。
 const EXPECTED = {
-  kernel: 104,
-  'dsh-harness': 35,
+  kernel: 109,
+  'dsh-harness': 42,
   ui: 13,
-  'mod-shell': 84,
-  'mod-context-domains': 134,
-  'mod-archify': 240,
-  'mod-distribution': 50,
-  'mod-memory': 393,
-  'mod-credentials': 146,
+  'mod-shell': 93,
+  'mod-context-domains': 164,
+  'mod-archify': 248,
+  'mod-distribution': 58,
+  'mod-memory': 410,
+  'mod-credentials': 158,
 }
-const EXPECTED_TOTALS = { tests: 1199, passed: 1199, failed: 0, skipped: 0 }
+const EXPECTED_TOTALS = { tests: 1295, passed: 1295, failed: 0, skipped: 0 }
 
 const RESET_COMMAND = 'pnpm -s nx reset'
 const VERIFY_COMMAND = `pnpm -s nx run-many -t verify -p ${PACKAGES.join(',')} --outputStyle=static`

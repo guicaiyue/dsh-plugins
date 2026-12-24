@@ -1,7 +1,7 @@
 {
-  "recordedAt": "2026-12-24T04:14:14.426Z",
+  "recordedAt": "2026-12-24T10:45:57.980Z",
   "worktree": "/home/xirizhi/work/worktrees/dsh-plugins/lead",
-  "node": "v26.13.1",
+  "node": "v26.15.1",
   "commands": {
     "reset": "pnpm -s nx reset",
     "verify": "pnpm -s nx run-many -t verify -p kernel,dsh-harness,ui,mod-shell,mod-context-domains,mod-archify,mod-distribution,mod-memory,mod-credentials --outputStyle=static"
@@ -12,15 +12,15 @@
   "packages": [
     {
       "name": "kernel",
-      "tests": 104,
-      "passed": 104,
+      "tests": 109,
+      "passed": 109,
       "failed": 0,
       "skipped": 0
     },
     {
       "name": "dsh-harness",
-      "tests": 35,
-      "passed": 35,
+      "tests": 42,
+      "passed": 42,
       "failed": 0,
       "skipped": 0
     },
@@ -33,69 +33,69 @@
     },
     {
       "name": "mod-shell",
-      "tests": 84,
-      "passed": 84,
+      "tests": 93,
+      "passed": 93,
       "failed": 0,
       "skipped": 0
     },
     {
       "name": "mod-context-domains",
-      "tests": 134,
-      "passed": 134,
+      "tests": 164,
+      "passed": 164,
       "failed": 0,
       "skipped": 0
     },
     {
       "name": "mod-archify",
-      "tests": 240,
-      "passed": 240,
+      "tests": 248,
+      "passed": 248,
       "failed": 0,
       "skipped": 0
     },
     {
       "name": "mod-distribution",
-      "tests": 50,
-      "passed": 50,
+      "tests": 58,
+      "passed": 58,
       "failed": 0,
       "skipped": 0
     },
     {
       "name": "mod-memory",
-      "tests": 393,
-      "passed": 393,
+      "tests": 410,
+      "passed": 410,
       "failed": 0,
       "skipped": 0
     },
     {
       "name": "mod-credentials",
-      "tests": 146,
-      "passed": 146,
+      "tests": 158,
+      "passed": 158,
       "failed": 0,
       "skipped": 0
     }
   ],
   "totals": {
-    "tests": 1199,
-    "passed": 1199,
+    "tests": 1295,
+    "passed": 1295,
     "failed": 0,
     "skipped": 0
   },
   "expectedBaseline": {
-    "tests": 1199,
-    "passed": 1199,
+    "tests": 1295,
+    "passed": 1295,
     "failed": 0,
     "skipped": 0
   },
   "expectedPerPackage": {
-    "kernel": 104,
-    "dsh-harness": 35,
+    "kernel": 109,
+    "dsh-harness": 42,
     "ui": 13,
-    "mod-shell": 84,
-    "mod-context-domains": 134,
-    "mod-archify": 240,
-    "mod-distribution": 50,
-    "mod-memory": 393,
-    "mod-credentials": 146
+    "mod-shell": 93,
+    "mod-context-domains": 164,
+    "mod-archify": 248,
+    "mod-distribution": 58,
+    "mod-memory": 410,
+    "mod-credentials": 158
   },
   "matchesBaseline": true,
   "mismatches": []
