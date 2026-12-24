@@ -90,6 +90,14 @@ export const CONTEXT_DOMAINS_CSS = `
 .cdx-error{display:flex;align-items:center;gap:var(--sp-2, 8px);padding:var(--sp-2, 8px) 10px;border-radius:var(--r-md, 10px);
   background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);font-size:var(--fs-2xs, 11px);
   color:var(--dsw-alias-state-error-primary, var(--dsw-alias-label-primary))}
+/* 旧八包开关迁移的语义冲突（例如「只关设计系统」）：明确摆在列表上方，不静默吞掉 */
+.cdx-warn{display:flex;flex-direction:column;gap:2px;padding:var(--sp-1, 4px) 10px;border-radius:var(--r-md, 10px);
+  background:var(--dsw-alias-bg-layer-2);
+  border:1px solid var(--dsw-alias-state-warning-primary, var(--dsw-alias-border-l1));
+  font-size:var(--fs-2xs, 11px);
+  color:var(--dsw-alias-state-warning-primary, var(--dsw-alias-label-secondary))}
+.cdx-warn-title{font-weight:500}
+.cdx-warn-text{margin:0;line-height:1.5}
 .cdx-skel{height:var(--ctl-md, 28px);border-radius:var(--r-sm, 6px);background:var(--dsw-alias-bg-layer-2);animation:cdx-pulse 1.2s ease-in-out infinite}
 @keyframes cdx-pulse{0%,100%{opacity:.55}50%{opacity:.9}}
 .cdx-scrim{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;

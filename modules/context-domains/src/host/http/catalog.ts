@@ -7,6 +7,7 @@
  */
 import { clampBudgetTokens, MAX_TOKENS, MIN_TOKENS, STEP_TOKENS } from '../compaction.ts'
 import { countByLevel, presetScopes, readSkillCatalog, readSkills } from '../catalog.ts'
+import { migrateLegacyState } from '../legacy.ts'
 import { groupSkillsByPlugin, listPluginInfos, matchPlugin } from '../plugins.ts'
 import { liveCwds, projectRootOf } from '../projects.ts'
 import { listDisabledOnDisk, locateUserSkill } from '../skills.ts'
@@ -34,6 +35,13 @@ export async function buildCatalog(ctx: HostCtx, deps: HttpDeps, url?: SearchLik
       skill.level === 'user' ? { ...skill, root: locateUserSkill(skill.path)?.root ?? 'dsh' } : skill,
     )
   const { available: pluginsAvailable, infos, error: pluginsError } = await listPluginInfos(ctx)
+  // 旧八包的开关/手工绑定先按别名解析到新行（有变化就写回），再画页面。
+  // 解析不到的原样保留 + 给 warning；只关设计系统的旧记录给 conflicts（见 host/legacy.ts）。
+  const legacy = await migrateLegacyState(
+    store,
+    { infos, pluginsAvailable },
+    deps.logger ?? ctx.logger,
+  )
   const doc = store.document()
   // 预设级软隐藏：名单独立于 skill 目录存在，页面据此把开关画成「关」；
   // 目录里已经看不到的名字也保留下来（orphan），否则关掉之后就没有入口再打开。
@@ -47,11 +55,13 @@ export async function buildCatalog(ctx: HostCtx, deps: HttpDeps, url?: SearchLik
     decoratedSkills.filter((skill) => skill.level === 'preset').map((skill) => skill.name),
   )
   const hiddenPresetSkills = [...hiddenPreset].map((name) => ({ name, orphan: !presetNames.has(name) }))
-  const overrides = doc.providerPlugins ?? {}
+  const overrides = legacy.providerPlugins
   // 「待重启」不是永久状态：重启后插件真的停了（listPlugins 里 enabled=false），
   // 记录就自动变成「已关闭」；如果它又被别人打开，则退回「待重启」。
-  const disabledPlugins = (doc.disabledPlugins ?? []).map((row) => {
-    const info = matchPlugin(row.provider, infos)
+  const disabledPlugins = legacy.disabledPlugins.map((row) => {
+    // 迁移过的记录带着新行的 entryId：先按它认行，认不到再按 provider 名匹配。
+    const pinned = row.entryId === undefined ? undefined : infos.find((info) => info?.entryId === row.entryId)
+    const info = pinned ?? matchPlugin(row.provider, infos)
     if (info?.enabled === false) return { ...row, pending: false }
     if (info?.enabled === true) return { ...row, pending: true }
     return { ...row }
@@ -129,6 +139,8 @@ export async function buildCatalog(ctx: HostCtx, deps: HttpDeps, url?: SearchLik
     pluginsError,
     disabledSkills,
     disabledPlugins,
+    warnings: legacy.warnings,
+    conflicts: legacy.conflicts,
     projects,
   }
 }

@@ -114,6 +114,78 @@ profile 的用户层补丁（`$DSH_HOME/profiles/web/cordis.patch.yml`）按**�
 - 旧 `credentials` / `dsh-cockpit` 等**旧行 `config` 里的默认值**（如旧 `dsh-horon` 的 `hooks: true`）
   没有自动搬运；按需在新行补。
 
+## 旧开关与手工绑定（`state.json` 里的 `disabledPlugins` / `providerPlugins`）
+
+旧插件的「技能」页把「我关掉过哪个插件」记在 `$DSH_HOME/context-domains/state.json` 里
+（`disabledPlugins`，每条是 `{provider, entryId, moduleName, at, pending?}`），把「provider 名对不上
+插件行时用户手工指的绑定」记在 `providerPlugins`（`provider → entryId`）。**这两个字段的格式冻结**，
+所以换新装配后旧记录还能读；但**旧记录里的 provider 与 entryId 是旧行 id**，新装配的行 id 全换了，
+读的时候要按别名解析（`modules/context-domains/src/host/legacy.ts`）。
+
+### 别名表（旧 provider / 旧行 id → 新行 id）
+
+| 旧 provider（旧行 id） | 新行 id | 新行名（`entryId` = `include:<行 id>`） |
+| --- | --- | --- |
+| `dsh-cockpit` | `harness-shell` | `dsh-harness/shell` |
+| `dsh-design-system` | `harness-shell` | `dsh-harness/shell` |
+| `left-panel` | `harness-leftpanel` | `dsh-harness/leftpanel` |
+| `context-domains` | `harness-context` | `dsh-harness/context` |
+| `dsh-archify-projects` | `harness-archify` | `dsh-harness/archify` |
+| `dsh-plugin-updater` | `harness-distribution` | `dsh-harness/distribution` |
+| `dsh-horon` | `harness-memory` | `dsh-harness/memory` |
+| `credentials-vaultwarden` | `harness-credentials` | `dsh-harness/credentials` |
+
+规则（`GET /context-domains/api/catalog` 读到旧记录时执行，**有变化就按原格式原子写回**）：
+
+1. **能解析且新行真的在插件列表里** → 视为新记录（`provider` / `entryId` / `moduleName` 都换成新值，
+   `at` 保留）。例：`{provider:'dsh-horon', entryId:'include:dsh-horon'}` → `{provider:'harness-memory',
+   entryId:'include:harness-memory', moduleName:'dsh-harness/memory'}`；`providerPlugins` 的键与值一起换。
+2. **解析不到**（新行不在插件列表里，或插件管理器不可见）→ **原样保留**，并在 `/catalog` 的
+   `warnings` 里给一条 `{provider, code, reason, target}`；不静默丢、不猜。
+3. **已有新行记录**（例如上次迁移写回的）时，旧记录直接丢掉，不会留两条指向同一行的。
+
+### 冲突：`dsh-cockpit` 与 `dsh-design-system` 都映射到 `harness-shell`
+
+新装配里驾驶舱与设计系统是**同一条行**，旧装配里是两个独立插件，所以「只关了一个」的情况无法一一对应：
+
+| 旧状态 | 迁移结果 | 页面提示 |
+| --- | --- | --- |
+| 两个都关 | 合并成**一条** `harness-shell` 记录（`at` 取较晚的） | `warnings` 里一条 `legacy-shell-merged` |
+| 只关设计系统 | **保留原 `dsh-design-system` 记录不迁移**（可回退），**不写** `harness-shell` | `conflicts` 里一条 `legacy-design-system-without-row`：「该旧开关在新装配里没有独立行，驾驶舱不会被自动关闭」 |
+| 只关驾驶舱 | 迁成一条 `harness-shell` 记录（整个驾驶舱连同设计系统页关掉） | `warnings` 里一条 `legacy-cockpit-merged`（关掉会一起关） |
+
+**绝不因为单独关设计系统就禁用整个驾驶舱**：那种情况下页面上只留一条旧记录与冲突提示，
+点开关就是恢复。反向地，`POST /context-domains/api/plugins/toggle` 直接对 `dsh-design-system` 发
+`enabled: false` 会被拒（`409 legacy-shell-conflict`）——按旧语义关它不等于关掉整个驾驶舱，
+这个决定不替用户做。
+
+页面（驾驶舱「技能」页）把 `conflicts` 摆在列表上方（`.cdx-warn`，走设计系统的告警色 token；
+文案 zh/en 按 `<html lang>` 选），`warnings` 用普通 `cdx-note` 显示。
+
+### 恢复 / 重启 / 回退
+
+- **恢复**（点开关 = `POST /plugins/toggle {enabled: true}`）：旧 provider 与新行**都能用**——
+  入参里的旧 provider/旧 entryId 会解析到新行再交给插件管理器，成功后**清掉对应记录**
+  （按旧 provider 与解析后的新 provider 一起找同一条记录，找不到才写）。
+- **重启后保持**：迁移结果写在 `state.json` 里，重启不会把旧记录「回迁」；原来关着的新行在重启后
+  真的停了（`listPlugins` 里 `enabled=false`），记录从「待重启」变成「已关闭」。
+- **回退（卸新装旧）**：`state.json` 里新写入的 `harness-*` 记录**不主动删**——旧装配按旧 provider
+  读记录，遇到不认识的 `harness-*` 行原样保留、不报错（旧代码的 `disabledPlugins` 只用于画「已关闭」
+  列表）；旧开关（含保留不迁移的 `dsh-design-system`）仍是原记录，直接可操作。回退步骤见文末「回退办法」。
+
+### `profile` 的 `disabled` 与 `state.json` 的优先级
+
+两者管的不是同一件事，别混：
+
+| 位置 | 决定什么 | 谁写 |
+| --- | --- | --- |
+| profile 的 `cordis.patch.yml`（`- id: <行 id> … disabled: true`） | **这一行加载不加载**（进程级；改完要重启） | 用户手改，或「技能」页点开关时由插件管理器写入 |
+| `state.json` 的 `disabledPlugins` | 本插件**记着「是我关的」**（页面据此画「已关闭」、给恢复入口） | `modules/context-domains` |
+
+**profile 优先**：`state.json` 只说「这个开关被本插件关过」，真正让行不加载的是 profile 的 `disabled`。
+所以「恢复」时若 profile 里有更高优先级（用户层 / bundle 层）的 `disabled: true`，插件管理器会回
+`overridden`，接口如实回 `409 plugin-toggle-overridden`，页面上不会假装成功。
+
 ## 数据在哪、为什么不用搬
 
 旧包到新模块的数据路径**逐条冻结**（`tools/contract-guard/identifiers.json`），新代码读写同一份文件：
@@ -213,10 +285,15 @@ dsh plugin --profile web add <旧 @xirizhi/dsh-leftpanel 来源>
 
 ## 演练证据与已知口径
 
-- 迁移演练脚本：`tools/release/check-migration.mjs`（从 `main` 用 `git archive` 只读解出旧八包源码；
-  archify 在 main 上没提交 `lib/`/`dist/`，演练里现构建；旧 credentials 需要 `yaml`，由工作树
+- 迁移演练脚本：`tools/release/check-migration.mjs`（从**固定旧基线** `--old-ref`（默认 `63ba330`，
+  可用 `MIGRATION_OLD_REF` 覆盖）用 `git archive` 只读解出旧八包源码——`refactor/harness` 合进
+  `main` 之后 `main` 上已经没有 `packages/dsh-*`，不能再拿 `main` 当旧基线；
+  archify 在旧基线上没提交 `lib/`/`dist/`，演练里现构建；旧 credentials 需要 `yaml`，由工作树
   `node_modules/yaml` 提供——这两处是旧包从源码装的已知缺口，正常用户装旧包的发布产物不需要）。
+- 演练覆盖的开关迁移断言：旧 `disabledPlugins`（关掉 `dsh-horon`）→ `harness-memory` 记录、
+  旧 `providerPlugins` 绑定换成新行、只关设计系统的旧记录保留 + `conflicts`、点恢复成功、重启后保持；
+  以及**回退**（卸新装旧后旧数据可读、旧开关仍是原记录、`harness-*` 记录被忽略但仍保留）。
 - 反向验证：`node tools/release/check-migration.mjs --reverse left-panel`（迁移前删掉一份旧数据 →
-  对应数据断言必须红）。
+  对应数据断言必须红）；`--reverse legacy`（迁移前清空旧开关/手工绑定 → `N1` 迁移断言必须红）。
 - 发布演练脚本：`tools/release/check-release-drill.mjs`（本地桩服务器 + mock GitHub API，只在 127.0.0.1；
   K13 页面套件用 `K13_PACKAGE_SOURCE=<tarball 或 Release URL>` 装发布态，默认行为不变）。

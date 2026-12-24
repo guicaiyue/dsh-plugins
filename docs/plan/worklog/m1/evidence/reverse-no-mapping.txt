@@ -1,0 +1,303 @@
+(node:1025057) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/m1/modules/context-domains/src/client/legacy-copy.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/m1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ legacyNoteText：中文默认文案说清「驾驶舱不会被自动关闭」 (0.888341ms)
+✔ legacyNoteText：英文文案（同一原因码） (0.160486ms)
+✔ legacyNoteText：占位符填 provider/target，未知原因码退回宿主 reason (0.175752ms)
+✔ legacyLangOf：<html lang> 以 en 开头走英文，其余（含取不到）走中文 (0.150352ms)
+(node:1025058) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/work/worktrees/dsh-plugins/m1/modules/context-domains/src/host/legacy.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/work/worktrees/dsh-plugins/m1/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ 别名解析：旧 provider + 旧 entryId/moduleName 换成新行，其它字段不动 (1.809433ms)
+✖ 别名解析：8 条旧开关逐个对上新行；普通 provider 不碰 (0.247572ms)
+✖ 解析不到就不丢：新行不在列表 / 插件管理器不可见都原样保留 + warning (0.176758ms)
+✔ 冲突：只关设计系统 → 保留原记录 + conflicts，绝不关掉整个驾驶舱 (0.190773ms)
+✔ 冲突：只关驾驶舱 → 迁到 harness-shell + 说明会连设计系统页一起关 (0.162933ms)
+✔ 合并：两个旧 shell 开关都关 → 一条 harness-shell 记录，at 取较晚的 (0.128544ms)
+✖ 合并：已经有一条 harness-shell 记录时旧记录直接丢掉，不留两条 (0.211164ms)
+✖ 手工绑定：旧 provider 与旧 entryId 一起换算；已有新绑定优先 (0.23998ms)
+✖ 写回：catalog 读取时解析并落盘（重启后不反复回迁） (5.584092ms)
+✖ 恢复：toggle 对旧 provider 与新行都能工作，启用清记录、禁用按新行落记录 (2.336166ms)
+✖ 恢复：只关设计系统的旧记录点恢复即清除（不碰整个驾驶舱） (3.3859ms)
+✖ 反向语义：直接关「设计系统」被拒（409 legacy-shell-conflict），不写记录 (0.847952ms)
+✔ 回退：卸新装旧后旧代码原样读（harness-* 记录留着但被忽略，旧开关仍是原记录） (1.916971ms)
+✖ 手工绑定接口：旧 provider/旧 entryId 存成新行 (2.097009ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 8
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 168.764432
+
+✖ failing tests:
+
+test at modules/context-domains/test/legacy-migration.test.mjs:50:1
+✖ 别名解析：旧 provider + 旧 entryId/moduleName 换成新行，其它字段不动 (1.809433ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      {
+        at: 1797999999300,
+  +     entryId: 'include:dsh-horon',
+  +     moduleName: 'dsh-horon',
+  +     provider: 'dsh-horon'
+  -     entryId: 'include:harness-memory',
+  -     moduleName: 'dsh-harness/memory',
+  -     provider: 'harness-memory'
+      },
+      {
+        at: 1797999999400,
+  +     entryId: 'include:left-panel',
+  +     moduleName: '@xirizhi/dsh-leftpanel',
+  +     provider: 'left-panel'
+  -     entryId: 'include:harness-leftpanel',
+  -     moduleName: 'dsh-harness/leftpanel',
+  -     provider: 'harness-leftpanel'
+      },
+      {
+        at: 1797999999500,
+  +     entryId: 'include:context-domains',
+  +     moduleName: 'dsh-context-domains',
+  +     provider: 'context-domains'
+  -     entryId: 'include:harness-context',
+  -     moduleName: 'dsh-harness/context',
+  -     provider: 'harness-context'
+      }
+    ]
+  
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/m1/modules/context-domains/test/legacy-migration.test.mjs:55:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:896:14)
+      at Test.run (node:internal/test_runner/test:1446:25)
+      at Test.start (node:internal/test_runner/test:1306:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:363:17)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { provider: 'dsh-horon', entryId: 'include:dsh-horon', moduleName: 'dsh-horon', at: 1797999999300 }, { provider: 'left-panel', entryId: 'include:left-panel', moduleName: '@xirizhi/dsh-leftpanel', at: 1797999999400 }, { provider: 'context-domains', entryId: 'include:context-domains', moduleName: 'dsh-context-domains', at: 1797999999500 } ],
+    expected: [ { provider: 'harness-memory', entryId: 'include:harness-memory', moduleName: 'dsh-harness/memory', at: 1797999999300 }, { provider: 'harness-leftpanel', entryId: 'include:harness-leftpanel', moduleName: 'dsh-harness/leftpanel', at: 1797999999400 }, { provider: 'harness-context', entryId: 'include:harness-context', moduleName: 'dsh-harness/context', at: 1797999999500 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at modules/context-domains/test/legacy-migration.test.mjs:65:1
+✖ 别名解析：8 条旧开关逐个对上新行；普通 provider 不碰 (0.247572ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'dsh-horon'
+  - 'harness-memory'
+  
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/m1/modules/context-domains/test/legacy-migration.test.mjs:76:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:896:14)
+      at Test.run (node:internal/test_runner/test:1446:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1018:18)
+      at Test.postRun (node:internal/test_runner/test:1588:19)
+      at Test.run (node:internal/test_runner/test:1511:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:363:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'dsh-horon',
+    expected: 'harness-memory',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at modules/context-domains/test/legacy-migration.test.mjs:87:1
+✖ 解析不到就不丢：新行不在列表 / 插件管理器不可见都原样保留 + warning (0.176758ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   'legacy-unresolved'
+  - ]
+  
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/m1/modules/context-domains/test/legacy-migration.test.mjs:94:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:896:14)
+      at Test.run (node:internal/test_runner/test:1446:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1018:18)
+      at Test.postRun (node:internal/test_runner/test:1588:19)
+      at Test.run (node:internal/test_runner/test:1511:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1018:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ 'legacy-unresolved' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at modules/context-domains/test/legacy-migration.test.mjs:159:1
+✖ 合并：已经有一条 harness-shell 记录时旧记录直接丢掉，不留两条 (0.211164ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'harness-shell',
+  +   'dsh-horon'
+  -   'harness-memory'
+    ]
+  
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/m1/modules/context-domains/test/legacy-migration.test.mjs:172:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:896:14)
+      at Test.run (node:internal/test_runner/test:1446:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1018:18)
+      at Test.postRun (node:internal/test_runner/test:1588:19)
+      at Test.run (node:internal/test_runner/test:1511:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1018:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'harness-shell', 'dsh-horon' ],
+    expected: [ 'harness-shell', 'harness-memory' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at modules/context-domains/test/legacy-migration.test.mjs:179:1
+✖ 手工绑定：旧 provider 与旧 entryId 一起换算；已有新绑定优先 (0.23998ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   'dsh-horon': 'include:dsh-horon',
+      'dsh-office': 'e2',
+  -   'harness-memory': 'include:harness-memory'
+    }
+  
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/m1/modules/context-domains/test/legacy-migration.test.mjs:184:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:896:14)
+      at Test.run (node:internal/test_runner/test:1446:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1018:18)
+      at Test.postRun (node:internal/test_runner/test:1588:19)
+      at Test.run (node:internal/test_runner/test:1511:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1018:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { 'dsh-horon': 'include:dsh-horon', 'dsh-office': 'e2' },
+    expected: { 'dsh-office': 'e2', 'harness-memory': 'include:harness-memory' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at modules/context-domains/test/legacy-migration.test.mjs:204:1
+✖ 写回：catalog 读取时解析并落盘（重启后不反复回迁） (5.584092ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      [
+  +     'dsh-horon',
+  +     'include:dsh-horon',
+  +     'dsh-horon'
+  -     'harness-memory',
+  -     'include:harness-memory',
+  -     'dsh-harness/memory'
+      ],
+      [
+        'dsh-design-system',
+        'include:dsh-design-system',
+        'dsh-design-system'
+  
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/m1/modules/context-domains/test/legacy-migration.test.mjs:215:10)
+      at async Test.run (node:internal/test_runner/test:1453:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1018:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'dsh-horon', 'include:dsh-horon', 'dsh-horon' ], [ 'dsh-design-system', 'include:dsh-design-system', 'dsh-design-system' ] ],
+    expected: [ [ 'harness-memory', 'include:harness-memory', 'dsh-harness/memory' ], [ 'dsh-design-system', 'include:dsh-design-system', 'dsh-design-system' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at modules/context-domains/test/legacy-migration.test.mjs:246:1
+✖ 恢复：toggle 对旧 provider 与新行都能工作，启用清记录、禁用按新行落记录 (2.336166ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      enabled: true,
+  +   entryId: 'include:dsh-horon'
+  -   entryId: 'include:harness-memory'
+    }
+  
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/m1/modules/context-domains/test/legacy-migration.test.mjs:265:10)
+      at async Test.run (node:internal/test_runner/test:1453:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1018:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { entryId: 'include:dsh-horon', enabled: true },
+    expected: { entryId: 'include:harness-memory', enabled: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at modules/context-domains/test/legacy-migration.test.mjs:284:1
+✖ 恢复：只关设计系统的旧记录点恢复即清除（不碰整个驾驶舱） (3.3859ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      enabled: true,
+  +   entryId: 'include:dsh-design-system'
+  -   entryId: 'include:harness-shell'
+    }
+  
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/m1/modules/context-domains/test/legacy-migration.test.mjs:301:10)
+      at async Test.run (node:internal/test_runner/test:1453:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1018:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { entryId: 'include:dsh-design-system', enabled: true },
+    expected: { entryId: 'include:harness-shell', enabled: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at modules/context-domains/test/legacy-migration.test.mjs:305:1
+✖ 反向语义：直接关「设计系统」被拒（409 legacy-shell-conflict），不写记录 (0.847952ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 409
+  
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/m1/modules/context-domains/test/legacy-migration.test.mjs:321:10)
+      at async Test.run (node:internal/test_runner/test:1453:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1018:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at modules/context-domains/test/legacy-migration.test.mjs:363:1
+✖ 手工绑定接口：旧 provider/旧 entryId 存成新行 (2.097009ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   entryId: 'include:dsh-horon',
+  +   provider: 'dsh-horon'
+  -   entryId: 'include:harness-memory',
+  -   provider: 'harness-memory'
+    }
+  
+      at TestContext.<anonymous> (file:///home/xirizhi/work/worktrees/dsh-plugins/m1/modules/context-domains/test/legacy-migration.test.mjs:373:10)
+      at async Test.run (node:internal/test_runner/test:1453:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1018:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { provider: 'dsh-horon', entryId: 'include:dsh-horon' },
+    expected: { provider: 'harness-memory', entryId: 'include:harness-memory' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

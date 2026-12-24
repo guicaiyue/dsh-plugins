@@ -1,0 +1,6 @@
+===== node tools/design/tokens.mjs audit
+Token 审计：3 个设计，20 个角色，66 项对比
+✔ 主题/模式值齐全，阶梯名一致
+✔ 对比度 66/66 项达标
+✔ Token 审计通过
+exit=0
