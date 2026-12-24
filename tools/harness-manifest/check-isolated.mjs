@@ -48,6 +48,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { loadManifestsStrict } from './lib.mjs'
 import { listAssetFiles } from './assets.mjs'
+import { prepareHoronRuntime, runtimeEnv, seedDatabase } from '../release/lib/horon-runtime.mjs'
 import { PAGE_CATALOG } from '../../packages/dsh-harness/tests/pages/page-catalog.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -177,7 +178,7 @@ function startServer(logFile) {
     const child = spawn(
       process.execPath,
       [DSH_BIN, 'web', '--no-open', '--host', '127.0.0.1', '--port', String(PORT), '--trusted-host', `127.0.0.1:${PORT}`],
-      { cwd: ROOT, env: { ...process.env, DSH_HOME: ISO_HOME, HOME: ISO_USER_HOME }, detached: true, stdio: ['ignore', 'pipe', 'pipe'] },
+      { cwd: ROOT, env: { ...process.env, ...runtimeEnv(), DSH_HOME: ISO_HOME, HOME: ISO_USER_HOME }, detached: true, stdio: ['ignore', 'pipe', 'pipe'] },
     )
     server = child
     const onData = (chunk) => {
@@ -311,20 +312,13 @@ const pageChunkRequests = (requests) =>
   harnessRequests(requests).filter((pathname) => /\/plugins\/dsh-harness\/client\.[A-Za-z0-9_-]+\.js/.test(pathname))
 
 /**
- * 允许失败的请求（与 K13 baseline.json 的 allowedFailures 同口径）：工作树没有 horon-src（发布生成物），
- * 图谱页 `GET /_dsh/graph` 503、维护页 `GET maintenance/manual` 404；页面会显示对应的降级态。
- * 其它任何 ≥400 响应或未捕获异常仍算失败。
+ * 允许失败的请求：**空**（与 K13 的 `DEFAULT_ALLOWED_FAILURES` 同口径）。
+ * H1 起运行时源码与手册随包，脚本会真的把运行时准备好，六页 Horon 的请求都该 200；任何 ≥400 响应
+ * 或未捕获异常都算失败。
  */
-const ALLOWED_FAILURES = [
-  { status: 503, path: '/dsh-horon/_dsh/graph', why: '工作树没有 horon-src' },
-  { status: 404, path: '/dsh-horon/_dsh/maintenance/manual', why: '工作树没有 horon-src' },
-  { status: 503, path: '/dsh-horon/api/reviews', why: '工作树没有 horon-src；审核页读取待审列表' },
-  { status: 503, path: '/dsh-horon/api/sessions', why: '工作树没有 horon-src；解剖页读取会话下拉' },
-]
-const isAllowedFailure = (entry) =>
-  ALLOWED_FAILURES.some((item) => item.status === entry.status && item.path === entry.path)
-/** 浏览器会为被允许的 503/404 资源记一条 console error；只放行这两条。 */
-const isAllowedConsoleError = (text) => /Failed to load resource: the server responded with a status of (?:503|404)/.test(text)
+const ALLOWED_FAILURES = []
+const isAllowedFailure = () => false
+const isAllowedConsoleError = () => false
 
 let browser = null
 try {
@@ -480,6 +474,40 @@ try {
     return { status: response.status, text, json, headers: response.headers }
   }
   check('令牌换到浏览器会话 cookie', cookie.length > 0)
+
+  // ── Horon 真实可用性（H1）：运行时源码随包 → 真的准备（uv + Python 3.12 + 依赖）→ 六页的请求都 200 ──
+  const prepared = await prepareHoronRuntime(`http://127.0.0.1:${PORT}`, cookie, {
+    log: (line) => console.log(line),
+  })
+  check(
+    'Horon 本地运行时真的准备好（真实 uv + Python 3.12 + requirements.lock.txt）',
+    prepared.ready === true,
+    prepared.ready ? `${prepared.seconds}s` : String(prepared.error),
+  )
+  fs.writeFileSync(path.join(EVIDENCE_DIR, 'horon-status.json'), JSON.stringify(prepared.status, null, 2))
+  if (prepared.ready) {
+    // 全新 profile 没有 horon.db（没有 agent 会话就不会有人建库）：按 `backend.db.create_database`
+    // 建一个空库，让图谱 / 会话 / 审核接口拿到真数据而不是「database not found」。
+    try {
+      seedDatabase(prepared.status, { log: (line) => console.log(line) })
+    } catch (error) {
+      check('建空 Horon 库（backend.db.create_database）', false, error instanceof Error ? error.message : String(error))
+    }
+  }
+  const horonPage = await authedGet('/dsh-horon/')
+  check('GET /dsh-horon/ 404（旧静态控制台已删）', horonPage.status === 404, `status=${horonPage.status}`)
+  const horonGraph = await authedGet('/dsh-horon/_dsh/graph')
+  check('GET /dsh-horon/_dsh/graph 200（图谱页数据真出）', horonGraph.status === 200, `status=${horonGraph.status} ${horonGraph.text.slice(0, 160)}`)
+  const horonManual = await authedGet('/dsh-horon/_dsh/maintenance/manual?name=horon-cli')
+  check(
+    'GET /dsh-horon/_dsh/maintenance/manual?name=horon-cli 200（手册随包）',
+    horonManual.status === 200 && String(horonManual.json?.path ?? '').endsWith('.agents/skills/horon-cli/SKILL.md'),
+    `status=${horonManual.status} path=${String(horonManual.json?.path ?? '')}`,
+  )
+  const horonSessions = await authedGet('/dsh-horon/api/sessions')
+  check('GET /dsh-horon/api/sessions 200（解剖页数据真出）', horonSessions.status === 200 && Array.isArray(horonSessions.json), `status=${horonSessions.status} ${horonSessions.text.slice(0, 160)}`)
+  const horonReviews = await authedGet('/dsh-horon/api/reviews')
+  check('GET /dsh-horon/api/reviews 200（审核页数据真出）', horonReviews.status === 200 && Array.isArray(horonReviews.json), `status=${horonReviews.status} ${horonReviews.text.slice(0, 160)}`)
   if (TARBALL_MODE) {
     const health = await authedGet('/context-domains/api/health')
     check(

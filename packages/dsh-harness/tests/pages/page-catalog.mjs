@@ -137,44 +137,17 @@ export const PAGE_CATALOG = [
 ]
 
 /**
- * 允许的失败请求（白名单）。
+ * 允许的失败请求（白名单）：**空**。
  *
- * 四条都来自记忆模块（原 dsh-horon）的宿主路由，根因是**工作树里没有 `horon-src/`**：
- * horon 的上游源码是发布生成物（`modules/memory/README.md`、LEDGER「没装」一节），
- * 仓库 checkout 里只有 `horon.lock.json`。所以：
- *   - Horon 图谱页挂载时 GET /dsh-horon/_dsh/graph → 503（运行时未就绪）；
- *   - Horon 维护页挂载时 GET /dsh-horon/_dsh/maintenance/manual?name=horon-cli → 404。
- * 页面本身照常渲染（显示「找不到内置 Horon 源码」的提示），浏览器同时会打一条
- * 「Failed to load resource: ... 503/404」的 console error —— 只放行**这两条 method + URL 路径
- * + 状态码**都对得上的请求及其资源错误，其余任何 console error / 失败请求 / 未捕获异常都算红。
- * method 必须一起比：同路径的 POST 404 不能被 GET 404 的白名单放行。
+ * H1 起 Horon 运行时源码与手册随包（`modules/memory/horon-src`、`skills/`，发布流水线组装），
+ * K13 起来后会真的准备运行时（`uv` + Python 3.12 + `requirements.lock.txt`，见 `start-dsh.mjs`
+ * 的 `prepareRuntime`），所以六页 Horon 的请求都该是 200：
+ *   - `GET /dsh-horon/_dsh/graph`（图谱页）、`GET /dsh-horon/api/{reviews,sessions}`（审核 / 解剖页）、
+ *     `GET /dsh-horon/_dsh/maintenance/manual?name=horon-cli`（维护页）都必须成功；旧静态控制台
+ *     已删，`/dsh-horon/` 返回 404，但没有页面再请求它。
+ * 这里保留数组形状（baseline.json 也记 `allowedFailures`）：要临时放行只能在本地改，不许提交。
  */
-export const DEFAULT_ALLOWED_FAILURES = [
-  {
-    method: 'GET',
-    path: '/dsh-horon/_dsh/graph',
-    status: 503,
-    why: '工作树没有 horon-src（发布生成物）；Horon 图谱页挂载时的状态探测，页面显示「找不到内置 Horon 源码」',
-  },
-  {
-    method: 'GET',
-    path: '/dsh-horon/_dsh/maintenance/manual?name=horon-cli',
-    status: 404,
-    why: '工作树没有 horon-src；Horon 维护页读取 horon-cli 说明文档失败，页面显示运行时未就绪',
-  },
-  {
-    method: 'GET',
-    path: '/dsh-horon/api/reviews',
-    status: 503,
-    why: '工作树没有 horon-src（发布生成物）；Horon 审核页挂载时读取待审列表失败，页面显示「读取失败」',
-  },
-  {
-    method: 'GET',
-    path: '/dsh-horon/api/sessions',
-    status: 503,
-    why: '工作树没有 horon-src（发布生成物）；Horon 解剖页读取会话下拉失败，页面显示「读取会话列表失败」',
-  },
-]
+export const DEFAULT_ALLOWED_FAILURES = []
 
 /** 按 key 取目录项。 */
 export function catalogByKey(key) {

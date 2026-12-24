@@ -125,30 +125,5 @@
       }
     ]
   },
-  "allowedFailures": [
-    {
-      "method": "GET",
-      "path": "/dsh-horon/_dsh/graph",
-      "status": 503,
-      "why": "工作树没有 horon-src（发布生成物）；Horon 图谱页挂载时的状态探测，页面显示「找不到内置 Horon 源码」"
-    },
-    {
-      "method": "GET",
-      "path": "/dsh-horon/_dsh/maintenance/manual?name=horon-cli",
-      "status": 404,
-      "why": "工作树没有 horon-src；Horon 维护页读取 horon-cli 说明文档失败，页面显示运行时未就绪"
-    },
-    {
-      "method": "GET",
-      "path": "/dsh-horon/api/reviews",
-      "status": 503,
-      "why": "工作树没有 horon-src（发布生成物）；Horon 审核页挂载时读取待审列表失败，页面显示「读取失败」"
-    },
-    {
-      "method": "GET",
-      "path": "/dsh-horon/api/sessions",
-      "status": 503,
-      "why": "工作树没有 horon-src（发布生成物）；Horon 解剖页读取会话下拉失败，页面显示「读取会话列表失败」"
-    }
-  ]
+  "allowedFailures": []
 }
