@@ -2,8 +2,8 @@
   "bootEntries": [
     {
       "id": "dsh-harness",
-      "url": "plugins/??dsh-harness/client.js&rev=9a889bca0398",
-      "rev": "9a889bca0398",
+      "url": "plugins/??dsh-harness/client.js&rev=96a9c35eb5d6",
+      "rev": "96a9c35eb5d6",
       "inject": [
         "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-layout",
@@ -35,15 +35,188 @@
     "horon-review": "审核 | 待审修改（0） | 刷新 | 审计 | 读取失败：Horon runtime is not ready",
     "horon-dissection": "解剖 | 读取会话列表失败：Horon runtime is not ready | 搜索概念 | 会话 | 离线（devonly） | 概念 ID（按 ID 解剖） | 解剖 | 搜索并选择概念，或输入概念 ID 后点「解剖」。"
   },
+  "pages": {
+    "design-system": {
+      "label": "设计系统",
+      "marker": "shell:design-system",
+      "selector": ".dsg-root[data-dsh-design-system]",
+      "markerCount": 1,
+      "selectorCount": 1,
+      "chunk": "client.DesignSystemPage.js",
+      "chunkRequested": true,
+      "text": "设计系统 |  | 规范定「有什么」，设计定「长什么样」。页面根元素加 .dsh-ds 就继承当前设计；这里陈列颜色角色、阶梯、组件与三套设计。 |  | 外观主题 | 直接选择一套主题；选择写入 dsh-design-system:design | 冷雾 | 冷灰蓝、直角利落 | 纸本 | 暖纸色、大圆角 | 暖石墨 | 暖中性、磨砂 | ✓ | 当前主题：暖石墨 · 浅色 · 深浅色跟随 DS",
+      "errors": [],
+      "badResponses": []
+    },
+    "archify-projects": {
+      "label": "架构建模",
+      "marker": "archify:archify-projects",
+      "selector": ".dap-page",
+      "markerCount": 1,
+      "selectorCount": 1,
+      "chunk": "client.ArchifyPage.js",
+      "chunkRequested": true,
+      "text": "架构建模 |  | 代码库 → 概念 → 图册 · 按分支维护，工作区改动一起纳入 |  | 全部更新 | + 新增项目 | 还没有项目 | 新增一个项目：填名称和本地代码库路径，插件会先提取概念，再生成默认两张图。 | 新增第一个项目",
+      "errors": [],
+      "badResponses": []
+    },
+    "dsh-horon": {
+      "label": "Horon 记忆",
+      "marker": "memory:dsh-horon",
+      "selector": ".dshhw-page:has(h3:text-is(\"Horon 记忆\"))",
+      "markerCount": 1,
+      "selectorCount": 1,
+      "chunk": "client.ConsolePage.js",
+      "chunkRequested": true,
+      "text": "Horon 记忆 | `horon` 工具与生命周期 hooks 直接运行本地 Horon 运行时，不启动常驻服务。 | 找不到内置 Horon 源码（horon-src）；请安装发布包，或把 root 指向 Horon 仓库。 | 准备 / 重试运行时",
+      "errors": [],
+      "badResponses": []
+    },
+    "horon-graph": {
+      "label": "Horon 图谱",
+      "marker": "memory:horon-graph",
+      "selector": ".dshhw-graph-page",
+      "markerCount": 1,
+      "selectorCount": 1,
+      "chunk": "client.GraphPage.js",
+      "chunkRequested": true,
+      "text": "Horon 图谱 | 加载图谱失败：Horon 运行时源码不存在（/home/xirizhi/work/worktrees/dsh-plugins/r1/packages/dsh-harness/lib/horon-src）；请安装带 horon-src 的发布包，或在配置里把 root 指向 Horon 仓库。 | 重试",
+      "errors": [],
+      "badResponses": []
+    },
+    "horon-settings": {
+      "label": "Horon 配置",
+      "marker": "memory:horon-settings",
+      "selector": ".dshhw-page:has(h3:text-is(\"Horon 配置\"))",
+      "markerCount": 1,
+      "selectorCount": 1,
+      "chunk": "client.SettingsPage.js",
+      "chunkRequested": true,
+      "text": "Horon 配置 | 找不到内置 Horon 源码（horon-src）；请安装发布包，或把 root 指向 Horon 仓库。 | 数据与运行环境 | 所有数据（数据库、.env、运行时、tag 插件）都在这一个目录下。留空用默认值，可以写 ~。 | 数据目录 | 默认：/home/xirizhi/work/tmp/2026-12-23/iso-r1-check/user-home/.horon",
+      "errors": [],
+      "badResponses": []
+    },
+    "credentials-vaultwarden": {
+      "label": "凭证库",
+      "marker": "credentials:credentials-vaultwarden",
+      "selector": ".dsh-cv-page",
+      "markerCount": 1,
+      "selectorCount": 1,
+      "chunk": "client.CredentialsPage.js",
+      "chunkRequested": true,
+      "text": "凭证库 |  | 管理可共享给 agent CLI 的凭证，以及 DSH 插件私有状态。 |  | 未配置 | 连接设置 | 刷新 | 凭证 | 0 | 插件私有状态 | 0 | 刷新 | 新增凭证 |  | Vaultwarden 未就绪，无法写入 |  | 显示 0 / 0 条 |  | Vaultwarden 后端未启用 |  | 默认后端是 DSH 内置的 local 凭证（$DSH_HO",
+      "errors": [],
+      "badResponses": []
+    },
+    "horon-maintenance": {
+      "label": "Horon 维护",
+      "marker": "memory:horon-maintenance",
+      "selector": ".dshhw-page:has(h3:text-is(\"Horon 维护\"))",
+      "markerCount": 1,
+      "selectorCount": 1,
+      "chunk": "client.MaintenancePage.js",
+      "chunkRequested": true,
+      "text": "Horon 维护 | 维护工具只在驾驶舱里可用，不会注册为对话模型的工具或 skill。 | 找不到内置 Horon 源码（horon-src）；请安装发布包，或把 root 指向 Horon 仓库。 | 运行时未就绪，维护命令暂不可用；请先到「Horon 记忆」页准备运行时。 | 说明书 | 读取当前运行时源码里的 .agents/skills/<name>/SKILL.md。 | horon-",
+      "errors": [],
+      "badResponses": []
+    },
+    "horon-review": {
+      "label": "审核",
+      "marker": "memory:horon-review",
+      "selector": ".dshhw-page:has(h3:text-is(\"审核\"))",
+      "markerCount": 1,
+      "selectorCount": 1,
+      "chunk": "client.ReviewPage.js",
+      "chunkRequested": true,
+      "text": "审核 | 待审修改（0） | 刷新 | 审计 | 读取失败：Horon runtime is not ready",
+      "errors": [],
+      "badResponses": []
+    },
+    "horon-dissection": {
+      "label": "解剖",
+      "marker": "memory:horon-dissection",
+      "selector": ".dshhw-page:has(h3:text-is(\"解剖\"))",
+      "markerCount": 1,
+      "selectorCount": 1,
+      "chunk": "client.DissectionPage.js",
+      "chunkRequested": true,
+      "text": "解剖 | 读取会话列表失败：Horon runtime is not ready | 搜索概念 | 会话 | 离线（devonly） | 概念 ID（按 ID 解剖） | 解剖 | 搜索并选择概念，或输入概念 ID 后点「解剖」。",
+      "errors": [],
+      "badResponses": []
+    },
+    "context-domains": {
+      "label": "技能",
+      "marker": "context-domains:context-domains",
+      "selector": ".cdx-page:has(.cdx-list)",
+      "markerCount": 1,
+      "selectorCount": 1,
+      "chunk": "client.SkillsPage.js",
+      "chunkRequested": true,
+      "text": "技能 |  | 用户 0 · 插件 6 · 预设 2 |  | − | 5×10万 | + | 8 条 | 全部8 | 用户0 | 插件6 | 预设2 | 项目0 | 插件级 | 6 条 | archify-projects | dsh-harness/archify | 插件 | └ archify | 阅读 | 模型 | 用户 | dsh-office | @deepseek-ai/dsh-s",
+      "errors": [],
+      "badResponses": []
+    },
+    "context-domains-presets": {
+      "label": "技能预设",
+      "marker": "context-domains:context-domains-presets",
+      "selector": ".cdx-page:has(button:has-text(\"新建预设\"))",
+      "markerCount": 1,
+      "selectorCount": 1,
+      "chunk": "client.SkillPresetManagerPage.js",
+      "chunkRequested": true,
+      "text": "技能预设 |  | 预设只限制 skill：新建会话时在顶部选一个，会话里只保留预设勾选的 skill；其余 skill 不会出现在该会话 agent 的 skill 目录和 skill 工具里（软隐藏，文件仍在盘上可扫描）。 |  | 新建预设 |  | 还没有技能预设。点「新建预设」创建第一个。",
+      "errors": [],
+      "badResponses": []
+    },
+    "plugin-updater": {
+      "label": "插件更新",
+      "marker": "distribution:plugin-updater",
+      "selector": ".dsh-pu-cockpit [data-plugin-tab=\"plugin-updater\"]",
+      "markerCount": 1,
+      "selectorCount": 1,
+      "chunk": "client.PluginUpdaterPage.js",
+      "chunkRequested": true,
+      "text": "插件更新 |  | 从 GitHub Releases 更新本合包 dsh-harness；不走 npm 注册表。 |  | guicaiyue/dsh-plugins | · | 上次检查：2026/12/24 09:09:46 | · | 尚无已发布的 Release | 检查更新 | GitHub 检查未成功，下面显示的是上次结果：fetch failed | DSH Harness 合包 ",
+      "errors": [],
+      "badResponses": []
+    }
+  },
+  "credentialsText": "凭证库 |  | 管理可共享给 agent CLI 的凭证，以及 DSH 插件私有状态。 |  | 未配置 | 连接设置 | 刷新 | 凭证 | 0 | 插件私有状态 | 0 | 刷新 | 新增凭证 |  | Vaultwarden 未就绪，无法写入 |  | 显示 0 / 0 条 |  | Vaultwarden 后端未启用 |  | 默认后端是 DSH 内置的 local 凭证（$DSH_HO",
+  "credentialsState": {
+    "state": "unconfigured",
+    "backend": "local",
+    "configured": false,
+    "serverUrl": "",
+    "account": "",
+    "writable": false,
+    "readOnly": false,
+    "lastSyncAt": null,
+    "lastError": null,
+    "counts": {
+      "refs": 0,
+      "credentials": 0,
+      "records": 0
+    },
+    "legacy": {
+      "available": false,
+      "imported": false,
+      "importedAt": null
+    }
+  },
   "settingsErrors": 0,
   "chunkRequests": [
     "/plugins/dsh-harness/client.DesignSystemPage.js",
+    "/plugins/dsh-harness/client.ArchifyPage.js",
     "/plugins/dsh-harness/client.ConsolePage.js",
     "/plugins/dsh-harness/client.GraphPage.js",
     "/plugins/dsh-harness/client.SettingsPage.js",
+    "/plugins/dsh-harness/client.CredentialsPage.js",
     "/plugins/dsh-harness/client.MaintenancePage.js",
     "/plugins/dsh-harness/client.ReviewPage.js",
-    "/plugins/dsh-harness/client.DissectionPage.js"
+    "/plugins/dsh-harness/client.DissectionPage.js",
+    "/plugins/dsh-harness/client.SkillsPage.js",
+    "/plugins/dsh-harness/client.SkillPresetManagerPage.js",
+    "/plugins/dsh-harness/client.PluginUpdaterPage.js"
   ],
   "errors": [
     "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
