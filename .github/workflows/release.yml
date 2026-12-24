@@ -79,6 +79,13 @@ jobs:
           fi
           node tools/release/check-tag.mjs "$TAG" | tee -a "$GITHUB_OUTPUT"
 
+      # 测试会写 $DSH_HOME（mobile 插件回执/更新器状态）：钉到 runner 临时目录，绝不碰执行机真实 ~/.dsh。
+      - name: Isolate DSH_HOME
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/dsh-home"
+          echo "DSH_HOME=$RUNNER_TEMP/dsh-home" >> "$GITHUB_ENV"
+
       - name: Install
         run: pnpm install --frozen-lockfile
 

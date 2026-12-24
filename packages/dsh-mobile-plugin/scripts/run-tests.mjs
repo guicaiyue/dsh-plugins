@@ -28,6 +28,10 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PLUGIN = path.resolve(HERE, '..');
 const TEST_DIR = path.join(PLUGIN, 'test');
 const STATE_FILE = path.join(PLUGIN, 'node_modules', '.cache', 'dsh-plugin-test-failed.json');
+// 测试一律用隔离的 DSH_HOME：本机跑测试绝不能写真实 ~/.dsh（updater / 回执等会落盘）。
+if (!process.env.DSH_HOME) {
+  process.env.DSH_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-plugin-test-home-'))
+}
 const E2E = path.join('test', 'lan-direct-e2e.cjs');
 const FACADE = path.join('test', 'sidecar-facade.cjs');
 

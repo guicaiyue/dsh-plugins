@@ -10,6 +10,9 @@ const path = require('node:path');
 const { promptOnce, sendIdempotencyStateOf } = require('../lib/mobile/sessions.js');
 const { wasHostAccepted, DELIVERY_RECEIPT_TTL_MS } = require('../lib/mobile/delivery-receipts.js');
 
+// 本文件前半段用例不换 HOME：先把 DSH_HOME 钉到临时目录，绝不写本机 ~/.dsh（withTempHome 再换独立目录）。
+process.env.DSH_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-send-idem-'))
+
 const ctxWith = (prompt) => {
   const ctx = { apiProxy: { sessions: { prompt } } };
   return ctx;

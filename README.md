@@ -135,6 +135,10 @@ DSH 0.3 适配范围、逐包改动与实机验证记录见 [`docs/dsh-0.3-compa
 > 另：整仓 `eslint … tools` 会命中 `tools/selftest/fixtures/eslint/floating.ts` 这个**故意造错**的
 > selftest 夹具（`tools/selftest/README.md` 说明日常 lint 不扫 fixture），验收口径是
 > `eslint modules libs packages/dsh-harness` + `eslint tools/release tools/harness-manifest`。
+> 另：`dsh-mobile-plugin` 的测试会写 `$DSH_HOME`（回执 / 更新器状态）。本机跑整仓 verify 前先把
+> `DSH_HOME` 指到临时目录（CI 两个 workflow 已用 `Isolate DSH_HOME` 步骤钉到 `$RUNNER_TEMP`），
+> 不要让它落到真实 `~/.dsh`；`packages/dsh-mobile-plugin/test/send-idempotency.test.cjs` 与
+> `scripts/run-tests.mjs` 也已各自钉住隔离目录。
 
 Nx 缓存键包含各包源码、根锁文件、Nx 配置、各包 `project.json` 与 `tools/project.json`；`modules/archify` 的 `verify` 拆成 `typecheck` / `test` / `lint` 等可缓存子任务（`dist/`、`coverage/` 随缓存恢复）；`verify` 默认依赖 `workspace-tools:boundaries` 与 `workspace-tools:dsh-compat`，`pack-check` 依赖 `verify`。CI 在 PR 上跑 `nx affected -t verify pack-check`，main 与手动触发跑全部包；每次都显式跑 `workspace-tools:boundaries` 与 `workspace-tools:dsh-compat`（覆盖只改 `tools/*` 的 PR）。
 
