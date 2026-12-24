@@ -19,8 +19,8 @@
   页面容器（自己声明 `cockpit.page` 子插槽），必须随入口加载。
 - `src/client/cockpit/`：驾驶舱（搬自旧包 `packages/dsh-cockpit/client.js`，按职责拆开）
   - `constants.ts`：对外标识（`cockpit` / `cockpit.page` / `dsh-cockpit:active`，K10 冻结）；
-  - `pages.ts`：页面清单的纯逻辑 —— 模块清单 + 活跃模块 → 标签栏页面（order 升序、同 order 按 key 升序；排序跨语言环境稳定，不依赖 `localeCompare` 对中文标签的排序）；
-  - `registry.ts`：读根行的匿名模块注册表 `GET /api/harness/registry`；
+  - `pages.ts`：页面清单的纯逻辑 —— 模块清单 + 活跃模块 → 标签栏页面（order 升序、同 order 按 key 升序；排序跨语言环境稳定，不依赖 `localeCompare` 对中文标签的排序）；「活跃模块 → 页面」的遍历用共享内核的 `activePagesOf`；
+  - `registry.ts`：驾驶舱侧的状态机（`createCockpitSources`）与页面标题查找；注册表载荷的解析（`readActiveModules` / `readRootActive` / `readModules`）与读取（`fetchRegistryPayload`）在共享内核 `@dsh-harness/kernel/browser`（`libs/kernel/src/registry-payload.ts`），入口与驾驶舱共用同一份实现；
   - `store.ts`：可订阅快照（`loading` / `ready` / `error`，内容去重）；
   - `CockpitPanel.tsx` / `PanelIcon.tsx`：面板与侧栏图标（DOM 与旧包一致：`.dwc-root` /
     `.dwc-tabs` / `.dwc-tab` / `.dwc-content` / `.dwc-empty`，K13 入口选择器描述的就是这套）；
@@ -62,7 +62,7 @@
   浏览器入口没有把 `theme` / `settings` 透给模块（SH1 的 BLOCKED §5）。
 - 驾驶舱的页面标签是清单里的单个字符串（`module.json` 的 `label`），不再随 locale 变；
   驾驶舱自己的界面文案仍走 `ctx.locale`（zh / en）。多语言页面标签需要清单支持。
-- 入口与驾驶舱各自读一次同一份注册表（`no-store` 的小 JSON）；收口成一次读是 SH4 的活。
+- 入口与驾驶舱读同一份注册表（`no-store` 的小 JSON）：F1b 起走共享内核的 `fetchRegistryPayload`，同一路径的并发读取只发一次请求；载荷解析与「活跃模块 → 页面」的遍历也在共享内核，两个消费者不再各抄一份。
 
 ## 命令
 

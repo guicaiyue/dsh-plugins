@@ -98,8 +98,8 @@
 | --- | --- |
 | `conversation.hero.options` | `modules/context-domains/src/client/install.ts:63`<br>`modules/context-domains/src/client/install.ts:65` |
 | `conversation.session.header.utilities` | `modules/context-domains/src/client/install.ts:76`<br>`modules/context-domains/src/client/install.ts:78` |
-| `main` | `modules/shell/src/client/cockpit/install.ts:134`<br>`modules/shell/src/client/cockpit/install.ts:137` |
-| `sidebar.panellist` | `modules/shell/src/client/cockpit/install.ts:117`<br>`modules/shell/src/client/cockpit/install.ts:120` |
+| `main` | `modules/shell/src/client/cockpit/install.ts:141`<br>`modules/shell/src/client/cockpit/install.ts:144` |
+| `sidebar.panellist` | `modules/shell/src/client/cockpit/install.ts:124`<br>`modules/shell/src/client/cockpit/install.ts:127` |
 
 ## page（注册到 `cockpit.page` 的 key）
 

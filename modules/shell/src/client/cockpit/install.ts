@@ -12,7 +12,13 @@
  * 页面组件不在这里：`dsh-harness` 的浏览器入口把每个活跃模块的页面登记进
  * `cockpit.page`（按需块），驾驶舱只按当前页的 key 让宿主渲染。
  */
-import { createTranslator } from '@dsh-harness/kernel/browser'
+import {
+  createTranslator,
+  fetchRegistryPayload,
+  readActiveModules,
+  readModules,
+  readRootActive,
+} from '@dsh-harness/kernel/browser'
 import type { ComponentType } from 'react'
 import { LOCALE_NAMESPACE, PANEL_ID, PANEL_ORDER, PAGE_SLOT, REGISTRY_PATH } from './constants.ts'
 import { COCKPIT_MESSAGES, flatDictionaries } from './messages.ts'
@@ -20,7 +26,7 @@ import type { FlatDictionaries } from './messages.ts'
 import { declaredPageKeys, pagesFromModules } from './pages.ts'
 import type { ManifestModuleLike } from './pages.ts'
 import { COCKPIT_LOADING, createCockpitStore } from './store.ts'
-import { createCockpitSources, fetchRegistry, readActiveModules, readModules, readRootActive } from './registry.ts'
+import { createCockpitSources } from './registry.ts'
 import { COCKPIT_CSS } from './styles.ts'
 import { CockpitPanel } from './CockpitPanel.tsx'
 import type { Translate } from './CockpitPanel.tsx'
@@ -89,14 +95,15 @@ export function installCockpit(ctx: CockpitCtx): void {
   const sources = createCockpitSources(ctx, store)
   ctx.effect(() => {
     const abort = new AbortController()
-    fetchRegistry({ path: REGISTRY_PATH, signal: abort.signal })
+    // 注册表读取走共享实现：与入口同路径的并发读取共用一次 `no-store` 请求（F1b）。
+    fetchRegistryPayload({ path: REGISTRY_PATH, signal: abort.signal })
       .then((payload) => {
         if (abort.signal.aborted) return
         // 注册表是唯一真源：这里交「活跃模块页面 + 根行状态 + 已声明页面 key」；
         // `cockpit.page` 槽里的扩展页由 sources 订阅槽变化合并进同一份 store，
         // 注册表已声明的 key 一律以注册表为准（槽页不抢占、停用模块后不残留）。
         const rootActive = readRootActive(payload)
-        const modules = readModules(payload) as readonly ManifestModuleLike[]
+        const modules = readModules<ManifestModuleLike>(payload)
         sources.setRegistry({
           rootActive,
           pages: pagesFromModules(modules, readActiveModules(payload)),

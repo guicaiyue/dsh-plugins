@@ -16,7 +16,12 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import vm from 'node:vm'
-import { KERNEL_MESSAGES } from '@dsh-harness/kernel/browser'
+import {
+  KERNEL_MESSAGES,
+  readActiveModules,
+  readModules,
+  readRootActive,
+} from '@dsh-harness/kernel/browser'
 
 import {
   ACTIVE_KEY,
@@ -41,7 +46,6 @@ import {
   resolveActiveKey,
   storeActive,
 } from '../src/client/cockpit/pages.ts'
-import { readActiveModules, readModules, readRootActive } from '../src/client/cockpit/registry.ts'
 
 const moduleDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const rootDir = path.resolve(moduleDir, '../..')
@@ -351,6 +355,15 @@ function loadBundle(options = {}) {
     required,
     main,
     declarations,
+    /** 模拟旧插件（第三方）往 `cockpit.page` 槽登记一页：走真实 `slots.register`，默认 priority 0。 */
+    registerSlotPage(page) {
+      return slots.register(
+        { name: PAGE_SLOT, key: page.key, order: page.order, label: () => page.label },
+        function LegacySlotPage() {
+          return null
+        },
+      )
+    },
     /** 驾驶舱注册的 `main` 面板的注入面（`{ t, store }`）。 */
     face: () => {
       assert.ok(main, '驾驶舱必须注册 main 面板')
@@ -373,7 +386,7 @@ function loadBundle(options = {}) {
   }
 }
 
-/** 等注册表那次 fetch 的整条 promise 链（含 await 两次与 then/catch）跑完。 */
+/** 等注册表那次 fetch 的整条 promise 链（fetch → json 的 await 与 then/catch）跑完。 */
 async function settle() {
   for (let index = 0; index < 3; index += 1) {
     await new Promise((resolve) => setTimeout(resolve, 0))
@@ -570,7 +583,24 @@ test('注册表载荷解析：activeModules / 根行活跃 / modules 的容错',
   const payload = registryPayload()
   assert.deepEqual(readActiveModules(payload), payload.activeModules)
   assert.equal(readRootActive(payload), true)
-  assert.equal(readRootActive({ ...payload, rows: payload.rows.map((row) => (row.moduleId === null ? { ...row, active: false } : row)) }), false)
+  // 根行不活跃：真实载荷（`getRegistry()`）里 `disabled` / `fiberState` 与布尔 `active` 一致，
+  // 这里按真实形状把根行标成停用（停用的行 fiber 可能仍是 ACTIVE，`isRowActive` 判 false）。
+  assert.equal(
+    readRootActive({
+      ...payload,
+      rows: payload.rows.map((row) => (row.moduleId === null ? { ...row, disabled: true, fiberState: 'ACTIVE', active: false } : row)),
+    }),
+    false,
+  )
+  // 原始状态字段优先：根行 disabled=false / fiberState=ACTIVE 时，即使布尔 active 是 false 也按活跃
+  // （活跃判定只有 loader-state.ts 一份，`readRootActive` 不读手写布尔）。
+  assert.equal(
+    readRootActive({
+      ...payload,
+      rows: payload.rows.map((row) => (row.moduleId === null ? { ...row, disabled: false, fiberState: 'ACTIVE', active: false } : row)),
+    }),
+    true,
+  )
   assert.equal(readRootActive({}), true, '没有 rows 时按活跃处理（读不到行状态不该让页面全空）')
   assert.equal(readActiveModules({ activeModules: ['a', 1, '', null] }).length, 1)
   assert.deepEqual(readActiveModules({}), [])
@@ -627,6 +657,11 @@ test('构建产物：标签栏来自模块清单（不是旧包的字符串插�
   assert.equal(bundle.fetches.length >= 1, true, '读了根行的匿名注册表')
   assert.equal(bundle.fetches[0].url, REGISTRY_PATH)
   assert.equal(bundle.fetches[0].init.cache, 'no-store', '不能吃缓存的旧行状态')
+  assert.equal(
+    bundle.fetches.filter((call) => call.url === REGISTRY_PATH).length,
+    1,
+    '入口与驾驶舱共用一次注册表读取（F1b 合流，不再各读一次）',
+  )
 
   const snapshot = face.store.getSnapshot()
   assert.equal(snapshot.status, 'ready')
@@ -752,7 +787,7 @@ test('构建产物：注册表读不到 → 可读的失败状态，不抛错、
   const snapshot = bundle.face().store.getSnapshot()
   assert.equal(snapshot.status, 'error')
   assert.match(snapshot.detail, /network down/)
-  // 入口与驾驶舱各读一次同一份注册表（no-store），失败时各警告一次：驾驶舱这条带自己的前缀。
+  // 入口与驾驶舱共用一次注册表读取（F1b 合流），失败时各自警告一次：驾驶舱这条带自己的前缀。
   assert.equal(bundle.consoleWarns.length, 2, '入口与驾驶舱各警告一次')
   assert.ok(
     bundle.consoleWarns.some((args) => /驾驶舱读取模块注册表失败/.test(String(args[0]))),
@@ -891,5 +926,66 @@ test('注册表是唯一真源：同 key 槽页被忽略（注册表优先）、
   assert.deepEqual(
     extended.pages.map((page) => page.key),
     [...active, extension].sort(comparePages).map((page) => page.key),
+  )
+})
+
+test('跨包耦合：入口以低于槽默认 0 的 priority 遮蔽同 key 槽页；停用模块的槽页残留屏蔽；仅扩展 key 保留', async () => {
+  const payload = registryPayload()
+  const modules = payload.modules
+  const active = pagesFromModules(modules, payload.activeModules)
+  const shellPage = active.find((page) => page.moduleId === 'shell')
+  const otherModule = modules.find((module) => module.id !== 'shell' && module.pages.length > 0)
+  assert.ok(shellPage, 'shell 有内置页')
+  assert.ok(otherModule, '至少还有一个带页面的模块')
+  const otherPage = active.find((page) => page.moduleId === otherModule.id)
+  assert.ok(otherPage, '另一个模块有页面')
+
+  // 停用 otherModule：它的页面在注册表里不活跃，槽里的同 key 页就是残留。
+  const registry = registryPayload({
+    activeModules: payload.activeModules.filter((id) => id !== otherModule.id),
+  })
+  const bundle = loadBundle({ registry })
+  // 旧形态第三方插件在注册表回来之前先往 cockpit.page 登记三种页：
+  //   同 key（活跃模块）、停用模块的残留、注册表没声明的仅扩展 key。
+  bundle.registerSlotPage({ key: shellPage.key, order: shellPage.order, label: '旧槽页' })
+  bundle.registerSlotPage({ key: otherPage.key, order: otherPage.order, label: '残留槽页' })
+  bundle.registerSlotPage({ key: 'third-party-ext', order: 90, label: '扩展页' })
+  await settle()
+
+  // 1) keyed 槽同 key 按 priority 升序取最低者渲染：注册表页 < 槽页默认 0
+  //    （入口的 `PAGE_REPLACES_SLOT_PRIORITY`；槽页是 `pagesFromSlotEntries` 读到的那些）。
+  const pageEntries = bundle.entries.filter((entry) => entry.options.name === PAGE_SLOT)
+  const sameKey = pageEntries.filter((entry) => entry.options.key === shellPage.key)
+  const registryEntry = sameKey.find(
+    (entry) => typeof entry.options.priority === 'number' && entry.options.priority < 0,
+  )
+  const legacyEntry = sameKey.find((entry) => (entry.options.priority ?? 0) === 0)
+  assert.ok(registryEntry, '注册表页以低于槽默认 0 的 priority 登记')
+  assert.ok(legacyEntry, '同 key 槽页仍在槽上（默认 priority 0）')
+  const lowest = [...sameKey].sort((a, b) => (a.options.priority ?? 0) - (b.options.priority ?? 0))[0]
+  assert.equal(lowest, registryEntry, 'keyed 槽最低 priority 渲染 = 注册表页（槽页被遮蔽）')
+
+  // 2) 停用模块的槽页残留不进标签栏，并 warn 一次（含 key）。
+  const snapshot = plain(bundle.face().store.getSnapshot().pages)
+  assert.ok(!snapshot.some((page) => page.key === otherPage.key), '停用模块的槽页残留被屏蔽')
+  assert.ok(
+    bundle.consoleWarns.some(
+      (args) => String(args[0]).includes('残留页') && String(args[0]).includes(otherPage.key),
+    ),
+    '残留页被屏蔽时记一条含 key 的诊断',
+  )
+
+  // 3) 同 key 只留注册表页；仅扩展 key 的槽页照常进标签栏。
+  assert.equal(snapshot.filter((page) => page.key === shellPage.key).length, 1, '同 key 只留一条')
+  assert.equal(
+    snapshot.find((page) => page.key === shellPage.key).moduleId,
+    shellPage.moduleId,
+    '同 key 胜出的是注册表页',
+  )
+  assert.ok(snapshot.some((page) => page.key === 'third-party-ext'), '仅扩展 key 的槽页保留')
+  assert.equal(
+    snapshot.find((page) => page.key === 'third-party-ext').moduleId,
+    '',
+    '扩展页不属于任何模块',
   )
 })
