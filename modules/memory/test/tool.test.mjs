@@ -96,8 +96,11 @@ test('login sanitises rule metadata, strips suggestion prose and injects credent
   assert.equal(typeof out, 'string')
   assert.match(out, new RegExp(`STUB_LOGIN db=${path.join(dataDir, 'horon.db').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`))
   // 旧期望 `model=http://192.168.1.4:11434/v1`（配置的 base URL 原样进子进程 env）已被 E1 取代：
-  // 默认 off 模式把嵌入地址钉到本机不可达回环、key 清空（零外发）。remote 模式的透传见下一条用例。
-  assert.match(out, /model=http:\/\/127\.0\.0\.1:1/, 'off 模式把嵌入地址钉到 127.0.0.1:1（不出本机）')
+  // 默认 off 模式钉住嵌入地址、清空 key（零外发）。remote 模式的透传见下一条用例。
+  // F1a 起钉子从 `http://127.0.0.1:1` 改成非网络 scheme：回环 HTTP 地址在宿主设了代理且
+  // no_proxy 不含回环时会以绝对 URL 发给代理（完整 when_to_read 出本机）；`off://` 在 urllib
+  // 解析 scheme 处就抛错、不建 socket。这里只更新 off 的 URL 期望值，断言强度不变。
+  assert.match(out, /model=off:\/\/embedding\.invalid/, 'off 模式把嵌入地址钉到非网络 scheme（不建 socket、不经代理）')
   assert.match(out, /embedding= openrouter=/, 'off 模式把嵌入 key（新名与旧名）都清成空串')
   assert.match(out, /key=cred-secret/, 'native credentials are resolved into the CLI env')
   assert.match(out, /argv=login --without-manual/, 'login is spawned with --without-manual')

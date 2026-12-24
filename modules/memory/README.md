@@ -36,15 +36,25 @@
 | `tag_plugins/` `horon-project/` | 内置 tag 插件、skill 模板（`locale/` 只在源树保留：安装形态按包 `exports` 读不到，运行文案走构建内联字典，不进发布包） |
 | `horon-src/` `skills/` | **发布生成物**（`.gitignore`）：上游 Horon 运行时源码与三份手册的模块内兜底副本，由 `tools/harness-manifest/assemble-horon.mjs` 按 `horon.lock.json` 的锁定 commit 组装；`release:pack` / `release:probe` / `check-isolated` 强制要求它们在包里 |
 | `src/shared/theme.ts` | 旧控制台暗色主题键 `horon:theme`（契约 `storage.horon.theme`；旧静态控制台已删，键名作为旧浏览器 profile 的兼容面保留） |
-| `test/` | 旧包 `tests/` 搬入的宿主与页面行为测试（`node --test modules/memory/test` 共 418 条，断言未放宽；E1 新增 `embedding.test.mjs` 7 条与 `tool.test.mjs` 1 条 remote 透传） |
+| `test/` | 旧包 `tests/` 搬入的宿主与页面行为测试（`node --test modules/memory/test` 共 422 条，断言未放宽；E1 新增 `embedding.test.mjs` 7 条与 `tool.test.mjs` 1 条 remote 透传；F1a 再增 `embedding.test.mjs` 4 条代理外发回归） |
 
-## 嵌入（向量）外发策略（E1）
+## 嵌入（向量）外发策略（E1；F1a 补代理隐私缺陷）
 
-默认 **`off`**：写 `when_to_read` 时插件把子进程的 `HORON_EMBEDDING_BASE_URL` 钉到本机不可达
-回环 `http://127.0.0.1:1`、把 `HORON_EMBEDDING_API_KEY` / `OPENROUTER_API_KEY` 清成空串
+默认 **`off`**：写 `when_to_read` 时插件把子进程的 `HORON_EMBEDDING_BASE_URL` 钉到**非网络
+scheme** `off://embedding.invalid`、把 `HORON_EMBEDDING_API_KEY` / `OPENROUTER_API_KEY` 清成空串
 （空串也算「env 里已有」，上游 `load_dotenv(override=False)` 不会再拿 `~/.horon/.env` 里的旧 key
-覆盖）。请求出不了本机、不等待，本地读写 / 检索 / 审核 / 回退照常。**不改上游源码，也不改写用户的
-`.env`**（只靠子进程 env 覆盖）。
+覆盖）。`urllib.request.urlopen` 在 `unknown url type: off` 处立刻抛错：**不建 socket、不读代理
+环境变量、不等待**，本地读写 / 检索 / 审核 / 回退照常。**不改上游源码，也不改写用户的 `.env`**
+（只靠子进程 env 覆盖）。
+
+- F1a 修掉的缺陷：E1 曾把 off 钉到本机不可达回环 `http://127.0.0.1:1`。但上游 `urllib` 会读
+  宿主 `http_proxy`/`HTTP_PROXY`/`all_proxy`/`ALL_PROXY` 等变量；宿主设了代理且 `no_proxy`
+  没排除 127.0.0.1 时，请求以绝对 URL 发给代理，**完整 `when_to_read` 文本就出本机了**
+  （用户实测：无代理 0 条 / 有代理且无 no_proxy 1 条带全文 / no_proxy 排除回环 0 条）。
+  现在 off 根本不建连接；同时子进程 env 里再补一层 `no_proxy`/`NO_PROXY` 合并回环做双保险
+  （只追加回环，保留用户外部条目，不改用户 `process.env`）。
+- `remote` 且 base URL 是本地回环（`127.0.0.1` / `localhost` / `::1`）时同样合并回环进
+  `no_proxy`/`NO_PROXY`，避免本地端点被宿主代理劫持；外部端点不注入，用户代理用法原样保留。
 
 - 显式开启：profile 里把 `embeddingMode` 写成 `remote`（配置页「嵌入（向量）外发」下拉，或
   `POST /dsh-horon/_dsh/config { config: { embeddingMode: "remote" } }`），key 由 DSH 原生

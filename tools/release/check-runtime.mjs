@@ -65,10 +65,10 @@ function fail(message) {
 }
 
 const args = parseArgs(process.argv.slice(2))
-// 13264–13267 是 H1 的历史坐标；E1 起并行检查用 13310–13313（仍然只允许隔离端口）。
-const ALLOWED_PORTS = [13264, 13265, 13266, 13267, 13310, 13311, 13312, 13313]
-if (!ALLOWED_PORTS.includes(args.port)) fail(`端口必须在 13264–13267 或 13310–13313（实际 ${args.port}）`)
-if (!ALLOWED_PORTS.includes(args.k13Port)) fail(`K13 端口必须在 13264–13267 或 13310–13313（实际 ${args.k13Port}）`)
+// 13264–13267 是 H1 的历史坐标；E1 起并行检查用 13310–13313，F1a 用 13330–13333（仍然只允许隔离端口）。
+const ALLOWED_PORTS = [13264, 13265, 13266, 13267, 13310, 13311, 13312, 13313, 13330, 13331, 13332, 13333]
+if (!ALLOWED_PORTS.includes(args.port)) fail(`端口必须在 13264–13267、13310–13313 或 13330–13333（实际 ${args.port}）`)
+if (!ALLOWED_PORTS.includes(args.k13Port)) fail(`K13 端口必须在 13264–13267、13310–13313 或 13330–13333（实际 ${args.k13Port}）`)
 if (args.port === args.k13Port) fail('两个端口不能相同')
 if (!/^\/home\/xirizhi\/work\/tmp\//.test(DEFAULT_ISO_ROOT)) fail(`隔离根必须在 /home/xirizhi/work/tmp/ 下（实际 ${DEFAULT_ISO_ROOT}）`)
 if (!fs.existsSync(DSH_BIN)) fail(`找不到 DSH：${DSH_BIN}`)
@@ -83,8 +83,6 @@ const childEnv = () => ({ ...process.env, ...runtimeEnv(), DSH_HOME, HOME: USER_
 
 const failures = []
 let passCount = 0
-/** 本次运行打印过的全部文本：用于「off 模式日志里没有 Post-commit hook failed」这条断言。 */
-let transcript = ''
 function check(label, condition, detail = '') {
   if (condition) {
     passCount += 1
@@ -154,7 +152,6 @@ function run(label, command, commandArgs, { env = childEnv(), cwd = ROOT, timeou
   const result = spawnSync(command, commandArgs, { cwd, env, encoding: 'utf8', timeout, maxBuffer: 64 * 1024 * 1024 })
   if (result.stdout) process.stdout.write(result.stdout)
   if (result.stderr) process.stderr.write(result.stderr)
-  transcript += `${label}\n${result.stdout ?? ''}${result.stderr ?? ''}\n`
   return result
 }
 
@@ -178,7 +175,6 @@ function runAsync(label, command, commandArgs, { env = childEnv(), cwd = ROOT, t
       const result = { status, elapsedMs: Date.now() - startedAt, stdout: Buffer.concat(out).toString('utf8'), stderr: Buffer.concat(err).toString('utf8') }
       if (result.stdout) process.stdout.write(result.stdout)
       if (result.stderr) process.stderr.write(result.stderr)
-      transcript += `${label}\n${result.stdout}${result.stderr}\n`
       resolve(result)
     })
   })
@@ -220,6 +216,54 @@ async function startEmbeddings() {
     },
     close: () => new Promise((resolve) => server.close(resolve)),
   }
+}
+
+/** 宿主代理监听：普通 HTTP 代理（也记 CONNECT），记下绝对 URL 与正文（F1a：off 不得经代理外发）。 */
+async function startProxy() {
+  const requests = []
+  const server = http.createServer((req, res) => {
+    const chunks = []
+    req.on('data', (chunk) => chunks.push(chunk))
+    req.on('end', () => {
+      requests.push({ method: req.method, url: req.url, body: Buffer.concat(chunks).toString('utf8') })
+      res.writeHead(502, { 'content-type': 'text/plain' })
+      res.end('captured-by-check-runtime-proxy')
+    })
+  })
+  server.on('connect', (req, socket) => {
+    requests.push({ method: 'CONNECT', url: req.url, body: '' })
+    socket.destroy()
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  return {
+    url: `http://127.0.0.1:${server.address().port}`,
+    requests,
+    count: () => requests.length,
+    reset: () => {
+      requests.length = 0
+    },
+    close: () =>
+      new Promise((resolve) => {
+        server.closeAllConnections?.()
+        server.close(resolve)
+      }),
+  }
+}
+
+/** 「宿主设了代理、no_proxy 不排除回环」的 env（继承来的 no_proxy 全删掉，代理指向监听端口）。 */
+function hostileProxyEnv(proxyUrl) {
+  const env = {
+    ...childEnv(),
+    http_proxy: proxyUrl,
+    HTTP_PROXY: proxyUrl,
+    https_proxy: proxyUrl,
+    HTTPS_PROXY: proxyUrl,
+    all_proxy: proxyUrl,
+    ALL_PROXY: proxyUrl,
+  }
+  delete env.no_proxy
+  delete env.NO_PROXY
+  return env
 }
 
 function embeddingVector(text) {
@@ -521,6 +565,7 @@ fs.writeFileSync(process.argv[4], JSON.stringify({ skills, results, config: over
   // 上游 `backend/llm.py::_post_json` 在 key 为空时只是不发 Authorization、照样发请求，所以
   // 「零外发」只能靠插件把地址钉到本机不可达回环（off）来证明，不能靠清 key。
   const embeddings = await startEmbeddings()
+  const proxy = await startProxy()
   const liveStatus = (await httpJson(base, cookie, '/dsh-horon/_dsh/status')).json ?? {}
   check(
     'off（默认）：/status 的 embedding 是 mode=off / configured=false / degraded=false / lastError=null',
@@ -557,7 +602,7 @@ fs.writeFileSync(process.argv[4], JSON.stringify({ skills, results, config: over
       offOut,
       JSON.stringify({ embeddingMode: 'off', HORON_EMBEDDING_BASE_URL: embeddings.url }),
     ],
-    { env: { ...childEnv(), HORON_EMBEDDING_API_KEY: 'leaked-key' }, timeout: 300_000 },
+    { env: { ...hostileProxyEnv(proxy.url), HORON_EMBEDDING_API_KEY: 'leaked-key' }, timeout: 300_000 },
   )
   const offText = driverText(offOut)
   check(
@@ -571,10 +616,16 @@ fs.writeFileSync(process.argv[4], JSON.stringify({ skills, results, config: over
     `requests=${embeddings.count()}`,
   )
   check(
-    'off：零等待 —— 写 when_to_read 的进程 < 15s（钉在本机回环，不会等一次真实网络请求）',
+    'off：零外发 —— 宿主设了 http_proxy/https_proxy/all_proxy 且没有 no_proxy，代理监听 0 条（完整 when_to_read 没出本机）',
+    proxy.count() === 0,
+    `proxyRequests=${proxy.count()} ${JSON.stringify(proxy.requests).slice(0, 300)}`,
+  )
+  check(
+    'off：零等待 —— 写 when_to_read 的进程 < 15s（钉在非网络 scheme，不建 socket、不等网络）',
     Number(offDriver.elapsedMs ?? 0) > 0 && Number(offDriver.elapsedMs) < 15_000,
     `elapsed=${String(offDriver.elapsedMs)}ms`,
   )
+  const offProxyRequests = proxy.count()
   const offRequests = embeddings.count()
   check('off：工具输出里没有上游的 Post-commit hook failed', !/Post-commit hook failed/.test(offText), '')
   check('off：工具输出里没有「向量未写入」（预期内的本地拒绝，不报降级）', !/向量未写入/.test(offText), '')
@@ -617,9 +668,88 @@ fs.writeFileSync(process.argv[4], JSON.stringify({ skills, results, config: over
   )
   const controlRequests = embeddings.count()
 
+  // 反向对照 2（缺陷复现）：**旧**的「本机回环」钉子 + 宿主代理（没有 no_proxy）→ 请求以绝对 URL
+  // 进代理，完整 when_to_read 出本机。这是 F1a 修掉的缺陷，留着当监听器有效的对照。
+  proxy.reset()
+  const legacyControl = await runAsync(
+    '反向对照（真实上游）：旧回环钉子 http://127.0.0.1:1 + 宿主代理且无 no_proxy → 完整文本进代理',
+    String(localStatus.python),
+    [
+      path.join(upstreamRoot, 'frontend', 'cli.py'),
+      'create_concept',
+      'E1 代理复现对照节点',
+      '--when-to-read',
+      '当要确认旧的回环钉子会经宿主代理外发时',
+      '--content',
+      '缺陷复现对照：这是 F1a 修之前的 off 配置。',
+    ],
+    {
+      env: {
+        ...hostileProxyEnv(proxy.url),
+        HORON_DB: String(localStatus.dbFile),
+        HORON_ROOT: upstreamRoot,
+        HORON_LOCAL_DIR: path.join(String(localStatus.dataDir), 'local'),
+        PYTHONPATH: [upstreamRoot, path.join(upstreamRoot, 'vendor')].join(path.delimiter),
+        HORON_EMBEDDING_BASE_URL: 'http://127.0.0.1:1',
+        HORON_EMBEDDING_API_KEY: '',
+      },
+      cwd: upstreamRoot,
+    },
+  )
+  check(
+    '反向对照：旧回环钉子 + 宿主代理 → 代理真的收到 1 条，正文里是完整 when_to_read（缺陷可复现、监听器有效）',
+    proxy.count() >= 1 &&
+      proxy.requests.some((request) => request.body.includes('当要确认旧的回环钉子会经宿主代理外发时')) &&
+      (legacyControl.stdout ?? '').includes('Success'),
+    `requests=${proxy.count()} exit=${String(legacyControl.status)} err=${(legacyControl.stderr ?? '').trim().slice(-200)}`,
+  )
+  const legacyProxyRequests = proxy.count()
+
+  // 反向对照 3（修后的机制）：非网络 scheme `off://embedding.invalid` + 同样的宿主代理 →
+  // urlopen 在 unknown url type 处立刻抛错，**没建 socket、没过代理**。
+  proxy.reset()
+  const schemeControl = await runAsync(
+    '反向对照（真实上游）：off 的非网络 scheme + 宿主代理 → 代理 0 条，失败在 unknown url type',
+    String(localStatus.python),
+    [
+      path.join(upstreamRoot, 'frontend', 'cli.py'),
+      'create_concept',
+      'E1 off scheme 对照节点',
+      '--when-to-read',
+      '当要确认 off 的非网络 scheme 不经代理时',
+      '--content',
+      '对照：off 的非网络 scheme 不建连接。',
+    ],
+    {
+      env: {
+        ...hostileProxyEnv(proxy.url),
+        HORON_DB: String(localStatus.dbFile),
+        HORON_ROOT: upstreamRoot,
+        HORON_LOCAL_DIR: path.join(String(localStatus.dataDir), 'local'),
+        PYTHONPATH: [upstreamRoot, path.join(upstreamRoot, 'vendor')].join(path.delimiter),
+        HORON_EMBEDDING_BASE_URL: 'off://embedding.invalid',
+        HORON_EMBEDDING_API_KEY: '',
+      },
+      cwd: upstreamRoot,
+    },
+  )
+  const schemeErr = String(schemeControl.stderr ?? '')
+  check(
+    '反向对照：off scheme + 宿主代理 → 代理 0 条、写操作仍成功',
+    proxy.count() === 0 && (schemeControl.stdout ?? '').includes('Success'),
+    `requests=${proxy.count()} exit=${String(schemeControl.status)}`,
+  )
+  check(
+    '反向对照：off scheme 的失败是 unknown url type（不建 socket，不是端口拒绝）',
+    /unknown url type: off/.test(schemeErr) && !/Errno 111|Connection refused|127\.0\.0\.1:1/.test(schemeErr),
+    schemeErr.trim().slice(-200),
+  )
+  const offSchemeProxyRequests = proxy.count()
+
   // remote（显式开启）：把配置的地址/key 交给上游，向量真的写进 concept_embeddings。
   const remoteOut = path.join(ISO_ROOT, 'tool-driver-remote.json')
   embeddings.reset()
+  proxy.reset()
   const remoteDriver = await runAsync(
     '装好的包：remote 模式（受控端点）写 when_to_read',
     process.execPath,
@@ -645,7 +775,7 @@ fs.writeFileSync(process.argv[4], JSON.stringify({ skills, results, config: over
         HORON_EMBEDDING_MODEL: 'qwen/qwen3-embedding-8b',
       }),
     ],
-    { env: { ...childEnv(), HORON_EMBEDDING_API_KEY: 'check-runtime-key' }, timeout: 300_000 },
+    { env: { ...hostileProxyEnv(proxy.url), HORON_EMBEDDING_API_KEY: 'check-runtime-key' }, timeout: 300_000 },
   )
   const remoteText = driverText(remoteOut)
   check(
@@ -658,7 +788,13 @@ fs.writeFileSync(process.argv[4], JSON.stringify({ skills, results, config: over
     embeddings.requests.some((request) => request.authorization === 'Bearer check-runtime-key'),
     JSON.stringify(embeddings.requests.map((request) => request.authorization)),
   )
+  check(
+    'remote：本地回环端点不被宿主代理劫持（宿主有代理、没 no_proxy，代理仍 0 条，端点直连收到）',
+    proxy.count() === 0,
+    `proxyRequests=${proxy.count()} ${JSON.stringify(proxy.requests).slice(0, 300)}`,
+  )
   const remoteRequests = embeddings.count()
+  const remoteProxyRequests = proxy.count()
   const countsAfterRemote = sqliteCounts(String(localStatus.python), String(localStatus.dbFile))
   check(
     'remote：向量真落库（concept_embeddings 计数 > 0，真实 sqlite）',
@@ -674,6 +810,7 @@ fs.writeFileSync(process.argv[4], JSON.stringify({ skills, results, config: over
 
   // remote 失败：端点不可达 → 写操作仍成功，但必须报「向量未写入 + 原因」。
   const failOut = path.join(ISO_ROOT, 'tool-driver-remote-fail.json')
+  proxy.reset()
   const failDriver = await runAsync(
     '装好的包：remote 模式但端点不可达（验降级呈现）',
     process.execPath,
@@ -686,7 +823,7 @@ fs.writeFileSync(process.argv[4], JSON.stringify({ skills, results, config: over
       failOut,
       JSON.stringify({ embeddingMode: 'remote', embeddingApiKey: 'check-runtime-key', HORON_EMBEDDING_BASE_URL: 'http://127.0.0.1:1' }),
     ],
-    { env: { ...childEnv(), HORON_EMBEDDING_API_KEY: 'check-runtime-key' }, timeout: 300_000 },
+    { env: { ...hostileProxyEnv(proxy.url), HORON_EMBEDDING_API_KEY: 'check-runtime-key' }, timeout: 300_000 },
   )
   const failText = driverText(failOut)
   check(
@@ -696,15 +833,35 @@ fs.writeFileSync(process.argv[4], JSON.stringify({ skills, results, config: over
   )
   check('remote 失败：输出报「向量未写入 + 原因」', /向量未写入：/.test(failText), failText.slice(0, 240))
   check('remote 失败：原始上游 warning 行被收走（不直接吐给模型）', !/Post-commit hook failed/.test(failText), '')
+  check(
+    'remote 失败：本地回环端点走直连（宿主有代理、没 no_proxy，代理 0 条）',
+    proxy.count() === 0,
+    `proxyRequests=${proxy.count()}`,
+  )
+  const remoteFailProxyRequests = proxy.count()
 
   await embeddings.close()
+  await proxy.close()
   fs.writeFileSync(
     path.join(EVIDENCE, 'embedding-requests.json'),
-    JSON.stringify({ offModeRequests: offRequests, upstreamControlRequests: controlRequests, remoteModeRequests: remoteRequests }, null, 2),
+    JSON.stringify(
+      {
+        offModeRequests: offRequests,
+        offModeProxyRequests: offProxyRequests,
+        upstreamControlRequests: controlRequests,
+        legacyLoopbackProxyControlRequests: legacyProxyRequests,
+        offSchemeProxyControlRequests: offSchemeProxyRequests,
+        remoteModeRequests: remoteRequests,
+        remoteModeProxyRequests: remoteProxyRequests,
+        remoteFailProxyRequests,
+      },
+      null,
+      2,
+    ),
   )
   check(
-    '整轮日志里没有 Post-commit hook failed（off 模式的钩子失败被收走；remote 成功路径也不该有）',
-    !/Post-commit hook failed/.test(`${transcript}\n${serverLog}`),
+    '工具输出里没有 Post-commit hook failed（off 的钩子失败被收走；remote 成功路径也没有）— 只查模型可见的输出（反向对照直接调上游的 stderr 不算）',
+    !/Post-commit hook failed/.test([offText, remoteText, failText].join('\n')),
     '',
   )
 

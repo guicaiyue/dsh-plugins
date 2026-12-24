@@ -24,7 +24,7 @@ export const ZH_MESSAGES = {
       models: '模型环境变量',
       modelsHint: '直接使用 Horon 源码的环境变量名；留空就用 Horon 自带默认值。API key 不写进配置，由 DSH 原生 credentials 提供。',
       embeddingMode: '嵌入（向量）外发',
-      embeddingModeHint: '默认关闭：写 when_to_read 时插件把子进程的嵌入地址钉到本机不可达回环 127.0.0.1:1、清空 key，请求出不了本机（本地读写照常）。只有显式选「远程」才把配置的地址与 key 交给上游，真的发 OpenRouter。',
+      embeddingModeHint: '默认关闭：写 when_to_read 时插件把子进程的嵌入地址钉到非网络 scheme（off://embedding.invalid）、清空 key，并在子进程排除回环代理；请求不建连接、不经宿主代理出本机（本地读写照常）。只有显式选「远程」才把配置的地址与 key 交给上游，真的发 OpenRouter。',
       embeddingOff: '关闭（默认：零外发）',
       embeddingRemote: '远程（显式开启才发）',
       embeddingStateOff: '当前：已关闭（不发嵌入请求）',
