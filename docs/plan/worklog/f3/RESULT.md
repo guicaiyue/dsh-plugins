@@ -15,6 +15,7 @@
 | `2f892ed` | 修 `pages-check` 顶层 await（Nx 用 `require()` 加载生成器 ESM 图，TLA 会让 `add-page` 失败） |
 | `14de134` | `pages-check` 待改文件只列本次差异涉及的模块（issue 带来源），固定清单不变 |
 | `eff30e5` | 去掉 `tools/agent/README` 里过期的自测条数 |
+| `aa9d737` | F3 工作日志（RESULT/BLOCKED/PROGRESS） |
 
 ## 1. inventory 行号 / 语义分离（F0 4.4 设计 A）
 
@@ -142,7 +143,7 @@ Cache: 3/6 hit (50%)；kernel:verify 任务本身未重跑
 
 | 命令 | 结果 |
 | --- | --- |
-| `pnpm agent:verify` | **12/12 道门禁通过；9 个包 1344 测试（fail=0, skipped=0）**；冷 29.7s / 首轮（新门禁未缓存）49.4s |
+| `pnpm agent:verify` | **12/12 道门禁通过；9 个包 1344 测试（fail=0, skipped=0）**；冷 29.7s / 首轮（新门禁未缓存）49.4s / 全缓存 4.4s |
 | `pnpm -s nx run kernel:verify --skip-nx-cache` | exit 0，17.4s（tsc + 121 条测试；tracer 已移出） |
 | `pnpm -s nx run workspace-tools:tracer` | exit 0，0.6s，全仓 1838 文件 |
 | `pnpm -s nx run tools:test` | exit 0（`node --test tools/generators/test` 23 条） |
