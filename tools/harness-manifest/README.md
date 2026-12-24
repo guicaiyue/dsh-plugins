@@ -8,10 +8,10 @@
 | `module.schema.json` | 模块清单的 JSON Schema（字段、约束、语义） |
 | `lib.mjs` | 读取 / 校验 / 计算三份生成物（`cordis.patch.yml`、`package.json` 的 `exports`+`files`、`src/generated/modules.ts`） |
 | `generate.mjs` | CLI：默认重写生成物；`--check` 只比对，不一致退出 1 并逐条指出文件；`--root <dir>` 供测试 |
-| `assets.mjs` | 模块资产清单（不进 TS 构建、但要随包走）：memory 9 项（`console_api.py`/`graph.py`/`horon.lock.json`/`requirements.lock.txt`/`env.example`/`tag_plugins`/`horon-project`/`web`/`locale`）、archify（`skills/archify`+`locale`）、shell（`skills/dsh-design`）；展开 129 个文件，目标 `lib/modules/<id>/assets/...`；`validateAssetManifest` / `listAssetFiles` / `copyModuleAssets` / `missingBuiltAssets` |
+| `assets.mjs` | 模块资产清单（不进 TS 构建、但要随包走）：memory 8 项（`console_api.py`/`graph.py`/`horon.lock.json`/`requirements.lock.txt`/`env.example`/`tag_plugins`/`horon-project`/`web`）、archify（`skills/archify`）、shell（`skills/dsh-design`）；展开 125 个文件（memory 18 / archify skills 106 / shell 1），目标 `lib/modules/<id>/assets/...`。**不收 `locale/{en,zh}.json`**：安装形态按包 `exports` 读不到（`ERR_PACKAGE_PATH_NOT_EXPORTED`），运行文案在构建内联字典里，是死资产；`validateAssetManifest` / `listAssetFiles` / `copyModuleAssets` / `missingBuiltAssets` |
 | `build.mjs` | 清单 check → 清 `lib`/`dist` → tsdown 宿主构建 → tsdown 浏览器构建 → **模块资产拷到 `lib/modules/<id>/assets/`** → 产物检查（入口/块/资产齐全） |
 | `typecheck.mjs` | `tsc -p` 跑 harness 与所有模块的 `tsconfig.json` |
-| `check-isolated.mjs` | 隔离 DSH 装配验证（默认 13189）：只装 `dsh-harness`（旧插件包全部已删：CR2 删 `dsh-credentials-vaultwarden`，ME4 删最后一个 `dsh-horon`）；期望的行 / 页面 / 标签 / 块名从 `modules/*/module.json`（`loadManifestsStrict`）与 K13 页面目录（`page-catalog.mjs`）推导 —— 当前 8 行、12 页（设计系统、架构建模、六页 Horon、凭证库、技能/技能预设、插件更新）；核对 `--dump-config` 行名与「内置 `credentials` 行 `disabled: true`」、启动日志（无 `did not activate` / `has been registered`）、行状态 ACTIVE、shell 匿名信息路由与 memory 鉴权状态路由（匿名 401 / cookie 200）、驾驶舱 12 页与六页 Horon 的渲染和按需块（`client.ConsolePage.js` 等）、配置页「还原」交互；关 `harness-shell` 行反向验证（设计系统页消失、六页 Horon 与其它页照常）；K13 允许失败（graph / reviews / sessions 503、maintenance manual 404）放行；清理。**`HARNESS_CHECK_TARBALL=<tgz>` 切到发布态**：`plugin add <tarball>` 安装（不现构建），额外核对 profile 依赖指向 tarball、安装后的版本与 129 个资产、`/context-domains/api/health` 的 `version`、`/api/plugin-updater/state` 的 `installed: true` + `installedVersion`（updater 的 `apiBase` 在隔离 profile 补丁里钉到 `http://127.0.0.1:9`，不连真 GitHub） |
+| `check-isolated.mjs` | 隔离 DSH 装配验证（默认 13189）：只装 `dsh-harness`（旧插件包全部已删：CR2 删 `dsh-credentials-vaultwarden`，ME4 删最后一个 `dsh-horon`）；期望的行 / 页面 / 标签 / 块名从 `modules/*/module.json`（`loadManifestsStrict`）与 K13 页面目录（`page-catalog.mjs`）推导 —— 当前 8 行、12 页（设计系统、架构建模、六页 Horon、凭证库、技能/技能预设、插件更新）；核对 `--dump-config` 行名与「内置 `credentials` 行 `disabled: true`」、启动日志（无 `did not activate` / `has been registered`）、行状态 ACTIVE、shell 匿名信息路由与 memory 鉴权状态路由（匿名 401 / cookie 200）、**驾驶舱 12 页逐个打开**（每页断言 `data-harness-page` 标记 / K13 目录选择器 / 文本含标签 / 按需块请求到 / 本页 0 未捕获异常）、凭证库页默认 local 口径与 `/state`、配置页「还原」交互；关 `harness-shell` 行反向验证（设计系统页消失、六页 Horon 与其它页照常）；K13 允许失败（graph / reviews / sessions 503、maintenance manual 404）放行；清理。**`HARNESS_CHECK_TARBALL=<tgz>` 切到发布态**：`plugin add <tarball>` 安装（不现构建），额外核对 profile 依赖指向 tarball、安装后的版本与 125 个资产、`/context-domains/api/health` 的 `version`、`/api/plugin-updater/state` 的 `installed: true` + `installedVersion`（updater 的 `apiBase` 在隔离 profile 补丁里钉到 `http://127.0.0.1:9`，不连真 GitHub） |
 | `test/` | 生成器校验 / `--check` 红绿 / 浏览器产物检查（`node --test`） |
 
 ```bash
@@ -27,10 +27,10 @@ node --test tools/harness-manifest/test
   `files: ["lib", ...]` 让它们随 `npm pack` 进 tarball。宿主定位候选见
   `packages/dsh-harness/README.md` 的「模块资产」表（源码树 → 仓库构建产物 → 安装包 `assets/`）。
 - 发布/验收工具在 `tools/release/`：`pack.mjs`（`release:pack`）、`npm-layout-probe.mjs`（`release:probe`，
-  解 tarball 到临时 `node_modules/dsh-harness/` 跑解析，23 PASS）、`check-tag.mjs`（标签/版本校验）、
+  解 tarball 到临时 `node_modules/dsh-harness/` 跑解析，22 PASS）、`check-tag.mjs`（标签/版本校验）、
   `check-tarball-install.mjs`（调本脚本的 tarball 模式，端口 13233 / `iso-r1`）。
 - 构建产物描述：`lib/index.js` + `lib/modules/<id>/<subpath>.js`（7 个宿主行）+ `lib/modules/<id>/assets/**`
-  （129 个资产文件）+ `lib/chunks/*` + `dist/client.js` + 12 个页面块；`npm pack` 的 tarball 共 181 个文件。
+  （125 个资产文件）+ `lib/chunks/*` + `dist/client.js` + 12 个页面块；`npm pack` 的 tarball 共 177 个文件。
 
 ## 模块清单可选的 `disableRows`（停用内置/其它行）
 

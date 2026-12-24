@@ -7,13 +7,14 @@
 //   - 启动日志干净：不得出现 `did not activate`（有行没激活）或 `has been registered`（同服务名被
 //     注册两次——典型是内置 credentials 行没被停用）；内置 `credentials` 行在 --dump-config 里
 //     `disabled: true`，凭证门面行 `harness-credentials` ACTIVE（由模块清单 `disableRows` 生成）；
-//   - 引导图里 dsh-harness 只有一个浏览器模块；驾驶舱 12 个页面按 order 显示（设计系统、架构建模、
-//     六页 Horon：Horon 记忆 / 图谱 / 配置 / 维护 / 审核 / 解剖、凭证库、技能 / 技能预设、插件更新），
-//     每个模块页面各占一个按需块（client.ConsolePage.js / GraphPage.js / ... / client.CredentialsPage.js）；
-//   - 默认装配（无用户层补丁）下点开「凭证库」页：显示正确的「Vaultwarden 后端未启用」口径（不再有旧的
-//     `unconfiguredHint`）、`/api/credentials-vaultwarden/state` 是 `backend: 'local'` / `state: 'unconfigured'` /
-//     `writable: false`、匿名 401、0 console error —— 默认 local 后端由本脚本覆盖；带 `backend: vaultwarden`
-//     用户层补丁的凭证库页由 K13（`packages/dsh-harness/tests/pages/`）覆盖；
+//   - 引导图里 dsh-harness 只有一个浏览器模块；驾驶舱 12 个页面按 order **逐个打开**（设计系统、架构建模、
+//     六页 Horon：Horon 记忆 / 图谱 / 配置 / 维护 / 审核 / 解剖、凭证库、技能 / 技能预设、插件更新）：
+//     每页断言 `data-harness-page` 标记唯一、K13 页面目录选择器命中、文本含标签、该页按需块请求到、
+//     本页新增的未捕获异常 / 意外 ≥400 为 0（K13 白名单：graph/reviews/sessions 503、maintenance manual 404）；
+//   - 默认装配下点开「凭证库」页：显示正确的「Vaultwarden 后端未启用」口径（不再有旧的 `unconfiguredHint`）、
+//     `/api/credentials-vaultwarden/state` 是 `backend: 'local'` / `state: 'unconfigured'` / `writable: false`、
+//     匿名 401、0 console error —— 默认 local 后端由本脚本覆盖；带 `backend: vaultwarden` 用户层补丁的
+//     凭证库页由 K13（`packages/dsh-harness/tests/pages/`）覆盖；
 //   - 用户层补丁关掉 harness-shell 行：设计系统页消失、六页 Horon 与其它模块页照常，根行与 memory 行照常；
 //   - 结束前杀掉自己起的 DSH 与浏览器，确认端口已释放。
 //
@@ -30,7 +31,8 @@
 //   - 默认：`plugin add <仓库里的 packages/dsh-harness 目录>`（源码 link，开发态）；
 //   - `HARNESS_CHECK_TARBALL=<tarball>`：`plugin add <tarball>`（发布态 npm 布局；跳过现构建，
 //     额外核对安装后的版本 / 模块资产齐全 / `/health.version` / `/api/plugin-updater/state` 的
-//     installedVersion；updater 的 apiBase 在隔离 profile 补丁里钉到本地关闭端口，不连真 GitHub）。
+//     installedVersion。两种形态都写一份最小用户层补丁把 updater 的 apiBase 钉到本地关闭端口
+//     （12 页含「插件更新」页，打开即查 Releases；不连真 GitHub）。
 //
 // 旧 `dsh-cockpit` / `dsh-leftpanel` / `dsh-design-system` 三包在 SH5 已删除，`dsh-context-domains` /
 // `dsh-archify-projects` / `dsh-plugin-updater` 在 OLD3 删除，`dsh-credentials-vaultwarden` 在 CR2 删除，
@@ -437,12 +439,11 @@ try {
 
   // 2. 起隔离 DSH（全开）
   section('2. 启动隔离 DSH（全开）')
-  if (TARBALL_MODE) {
-    // updater 的 Releases 查询钉到本地一个没人听的端口：不连真 GitHub（隔离规矩），
-    // 状态仍应从 pluginManager 的 bundle 行报出 installedVersion；错误只落在 state.errors。
-    fs.mkdirSync(PROFILE_DIR, { recursive: true })
-    fs.writeFileSync(PROFILE_PATCH, '- id: harness-distribution\n  name: dsh-harness/distribution\n  config:\n    apiBase: http://127.0.0.1:9\n')
-  }
+  // 第 3 节会把 12 页逐个打开（含「插件更新」页，打开即查 Releases）。把 updater 的 apiBase 钉到本地
+  // 一个没人听的端口：不连真 GitHub（隔离规矩）；状态仍从 pluginManager 的 bundle 行报出
+  // installedVersion，查询失败只落在 state.errors / 页面提示里。两种安装形态都写这份最小用户层补丁。
+  fs.mkdirSync(PROFILE_DIR, { recursive: true })
+  fs.writeFileSync(PROFILE_PATCH, '- id: harness-distribution\n  name: dsh-harness/distribution\n  config:\n    apiBase: http://127.0.0.1:9\n')
   const bootLogAllOn = path.join(EVIDENCE_DIR, 'boot-all-on.log')
   const { url } = await startServer(bootLogAllOn)
   console.log(`    ${url.replace(/token=[^\s]+/, 'token=<redacted>')}`)
@@ -450,7 +451,8 @@ try {
   check('DSH 打印带令牌的地址', typeof token === 'string' && token.length > 0)
   await sleep(500)
 
-  // 启动日志干净：默认装配（只装 dsh-harness、无用户层补丁）不能有行激活失败或服务名重复注册。
+  // 启动日志干净：默认装配（只装 dsh-harness；唯一用户层补丁是下面把 updater apiBase 钉到本地关闭端口）
+  // 不能有行激活失败或服务名重复注册。
   // `does not inject`/`did not activate` 与 `has been registered` 是 CR1 检查在基线上实测到的两条症状。
   const bootLogText = fs.readFileSync(bootLogAllOn, 'utf8')
   check('启动日志没有 did not activate（所有行都激活）', !bootLogText.includes('did not activate'), bootLogText.split('\n').filter((line) => line.includes('did not activate')).join(' | '))
@@ -547,8 +549,10 @@ try {
     `status=${leftPanel.status}`,
   )
 
-  // 3. 浏览器：一个 client 模块 + 十二个页面（设计系统 + 六页 Horon + 凭证库 + 其它模块页），六页 Horon 各一个按需块
-  section(`3. 浏览器端（全开）：引导图里只有一个 dsh-harness 模块，驾驶舱 ${EXPECTED_TABS.length} 页能打开，六页 Horon 块按需加载`)
+  // 3. 浏览器：一个 client 模块 + 驾驶舱 12 页逐个打开（设计系统 / 架构建模 / 六页 Horon / 凭证库 /
+  //    技能 / 技能预设 / 插件更新）。每页断言：data-harness-page 标记唯一、K13 页面目录选择器命中、
+  //    文本含标签、该页按需块已请求、本页新增的未捕获异常 / 意外 ≥400 为 0（K13 白名单口径放行）。
+  section(`3. 浏览器端（全开）：引导图里只有一个 dsh-harness 模块，驾驶舱 ${EXPECTED_TABS.length} 页逐个打开`)
   browser = await chromium.launch({ channel: 'chrome', headless: true })
   const allOn = await openCockpit(browser, `http://127.0.0.1:${PORT}/?token=${token}`)
   const bootEntries = await allOn.page.evaluate(() => (window.__DSH_BOOT__?.entries ?? []).filter((entry) => entry.id === 'dsh-harness'))
@@ -566,39 +570,85 @@ try {
     JSON.stringify(tabs),
   )
 
-  await allOn.page.locator('.dwc-tab', { hasText: '设计系统' }).first().click()
-  await allOn.page.waitForSelector('[data-harness-page="shell:design-system"]', { timeout: 15000 })
-  const designText = await allOn.page.locator('[data-harness-page="shell:design-system"]').innerText()
-  const designRoot = await allOn.page.locator('.dsh-ds.dsg-root[data-dsh-design-system][data-harness-page="shell:design-system"]').count()
-  check('设计系统页渲染（根带 .dsh-ds 作用域 + K13 选择器属性）', designRoot === 1, `count=${designRoot}`)
-  check(
-    '设计系统页内容来自 libs/ui（含标题与颜色角色）',
-    designText.includes('设计系统') && designText.includes('颜色角色'),
-    designText.replace(/\n/g, ' | ').slice(0, 120),
-  )
-  const afterDesignChunks = pageChunkRequests(allOn.requests)
-  console.log(`    点开设计系统后已请求的页面块：${JSON.stringify(afterDesignChunks)}`)
-
-  // 六页 Horon（memory 模块；key / 标签 / 选择器 / 块名来自模块清单 + K13 页面目录）。
-  const horonTexts = {}
-  for (const page of HORON_PAGES) {
-    await allOn.page.locator('.dwc-tab', { hasText: page.label }).first().click()
-    await allOn.page.waitForSelector(`[data-harness-page="${page.marker}"]`, { timeout: 15000 })
-    const markerCount = await allOn.page.locator(`[data-harness-page="${page.marker}"]`).count()
-    const text = await allOn.page.locator(`[data-harness-page="${page.marker}"]`).innerText()
-    const selectorCount = page.selector === null ? 0 : await allOn.page.locator(page.selector).count()
-    check(
-      `「${page.label}」页渲染（K13 选择器 ${page.selector} + 页面标记 memory:${page.key}）`,
-      markerCount === 1 && selectorCount >= 1 && text.includes(page.label),
-      `marker=${markerCount} selector=${selectorCount} :: ${text.replace(/\n/g, ' | ').slice(0, 100)}`,
-    )
-    horonTexts[page.key] = text.replace(/\n/g, ' | ').slice(0, 160)
+  // 点标签：按标签名精确匹配（`技能` 不能误点 `技能预设`）。
+  const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const clickTab = async (label) => {
+    await allOn.page.locator('.dwc-tab', { hasText: new RegExp(`^${escapeRegExp(label)}$`) }).first().click()
   }
-  console.log(`    六页 Horon 文本：${JSON.stringify(horonTexts)}`)
+
+  let designText = ''
+  const horonTexts = {}
+  const pageResults = {}
+  for (const page of ALL_PAGES) {
+    const errorStart = allOn.errors.length
+    const badStart = allOn.badResponses.length
+    await clickTab(page.label)
+    await allOn.page.waitForSelector(`[data-harness-page="${page.marker}"]`, { timeout: 15000 })
+    // 给按需块与页面数据请求一点落地时间；允许失败的资源按 K13 白名单单独放行。
+    await allOn.page.waitForTimeout(350)
+    const markerCount = await allOn.page.locator(`[data-harness-page="${page.marker}"]`).count()
+    const selectorCount = page.selector === null ? 0 : await allOn.page.locator(page.selector).count()
+    const text = await allOn.page.locator(`[data-harness-page="${page.marker}"]`).innerText()
+    const chunkRequested = pageChunkRequests(allOn.requests).some((url) => url.endsWith(page.chunk))
+    const pageErrors = allOn.errors.slice(errorStart).filter((item) => !isAllowedConsoleError(item))
+    const pageBadResponses = allOn.badResponses.slice(badStart).filter((item) => !isAllowedFailure(item))
+    const pass =
+      markerCount === 1 &&
+      selectorCount >= 1 &&
+      text.includes(page.label) &&
+      chunkRequested &&
+      pageErrors.length === 0 &&
+      pageBadResponses.length === 0
+    check(
+      `「${page.label}」页打开：标记 ${page.marker} 唯一 / K13 选择器命中 / 文本含标签 / 按需块 ${page.chunk} 请求到 / 本页 0 未捕获异常`,
+      pass,
+      `marker=${markerCount} selector=${selectorCount} text=${text.includes(page.label)} chunk=${chunkRequested} errors=${JSON.stringify(pageErrors)} bad=${JSON.stringify(pageBadResponses)} :: ${text.replace(/\n/g, ' | ').slice(0, 90)}`,
+    )
+    pageResults[page.key] = {
+      label: page.label,
+      marker: page.marker,
+      selector: page.selector,
+      markerCount,
+      selectorCount,
+      chunk: page.chunk,
+      chunkRequested,
+      text: text.replace(/\n/g, ' | ').slice(0, 200),
+      errors: pageErrors,
+      badResponses: pageBadResponses,
+    }
+    if (page.key === 'design-system') {
+      designText = text
+      const designRoot = await allOn.page.locator('.dsh-ds.dsg-root[data-dsh-design-system][data-harness-page="shell:design-system"]').count()
+      check('设计系统页渲染（根带 .dsh-ds 作用域 + K13 选择器属性）', designRoot === 1, `count=${designRoot}`)
+      check(
+        '设计系统页内容来自 libs/ui（含标题与颜色角色）',
+        text.includes('设计系统') && text.includes('颜色角色'),
+        text.replace(/\n/g, ' | ').slice(0, 120),
+      )
+    }
+    if (page.moduleId === 'memory') horonTexts[page.key] = text.replace(/\n/g, ' | ').slice(0, 160)
+    if (page.key === 'credentials-vaultwarden') {
+      // 默认装配：凭证后端 local。K13 的凭证库页带 vaultwarden 用户层补丁，这里补上「默认 local」这一半（L5）：
+      // 正确口径是「Vaultwarden 后端未启用」（backendOffHint 提 backend 条件），旧的 `unconfiguredHint`
+      //（「请先在 profile 中配置 serverUrl、account、password」）不该再出现（L1）。
+      const credRootCount = await allOn.page.locator('.dsh-cv-page[data-harness-page="credentials:credentials-vaultwarden"]').count()
+      check('默认装配下「凭证库」页渲染（.dsh-cv-page + 页面标记 credentials:credentials-vaultwarden）', credRootCount === 1, `count=${credRootCount}`)
+      check(
+        '默认装配下凭证库页显示「Vaultwarden 后端未启用」口径，且没有旧的 unconfiguredHint',
+        text.includes('Vaultwarden 后端未启用') &&
+          text.includes('backend 设为 vaultwarden') &&
+          !text.includes('请先在 profile 中配置 serverUrl、account、password。'),
+        text.replace(/\n/g, ' | ').slice(0, 220),
+      )
+    }
+  }
+  console.log(`    12 页文本摘要：${JSON.stringify(Object.fromEntries(Object.entries(pageResults).map(([key, item]) => [key, item.text.slice(0, 60)])))}`)
+  const firstDesign = pageResults['design-system']
+  if (firstDesign !== undefined) console.log(`    设计系统页文本：${firstDesign.text.slice(0, 120)}`)
 
   // 交互（宿主那份 React 的 hooks 真在跑）：配置页点「还原」不报错。
-  // 这里不点「准备运行时」/写操作（K6 隔离脚本没有 horon-src 运行时，也不该访问真实 ~/.horon）。
-  await allOn.page.locator('.dwc-tab', { hasText: 'Horon 配置' }).first().click()
+  // 这里不点「准备运行时」/写操作（隔离脚本没有 horon-src 运行时，也不该访问真实 ~/.horon）。
+  await clickTab('Horon 配置')
   await allOn.page.waitForSelector('[data-harness-page="memory:horon-settings"]', { timeout: 15000 })
   await allOn.page.waitForFunction(
     () => {
@@ -615,22 +665,6 @@ try {
   const settingsErrors = await allOn.page.locator('[data-harness-page="memory:horon-settings"] .dshhw-error').count()
   check('配置页点「还原」不报错（页面 useState/useEffect 在宿主 React 上工作）', settingsErrors === 0, `errors=${settingsErrors}`)
 
-  // 凭证库页：默认装配（无用户层补丁）→ 默认 local 后端。K13 的凭证库页带 vaultwarden 用户层补丁，
-  // 这里补上「默认 local」这一半（L5）：正确口径是「Vaultwarden 后端未启用」（backendOffHint 提 backend 条件），
-  // 旧的 `unconfiguredHint`（「请先在 profile 中配置 serverUrl、account、password」）不该再出现（L1）。
-  const credPage = ALL_PAGES.find((page) => page.key === 'credentials-vaultwarden')
-  await allOn.page.locator('.dwc-tab', { hasText: credPage.label }).first().click()
-  await allOn.page.waitForSelector('.dsh-cv-page[data-harness-page="credentials:credentials-vaultwarden"]', { timeout: 15000 })
-  const credRootCount = await allOn.page.locator('.dsh-cv-page[data-harness-page="credentials:credentials-vaultwarden"]').count()
-  const credText = await allOn.page.locator('[data-harness-page="credentials:credentials-vaultwarden"]').innerText()
-  check('默认装配下「凭证库」页渲染（.dsh-cv-page + 页面标记 credentials:credentials-vaultwarden）', credRootCount === 1, `count=${credRootCount}`)
-  check(
-    '默认装配下凭证库页显示「Vaultwarden 后端未启用」口径，且没有旧的 unconfiguredHint',
-    credText.includes('Vaultwarden 后端未启用') &&
-      credText.includes('backend 设为 vaultwarden') &&
-      !credText.includes('请先在 profile 中配置 serverUrl、account、password。'),
-    credText.replace(/\n/g, ' | ').slice(0, 220),
-  )
   const credState = await authedGet('/api/credentials-vaultwarden/state')
   check(
     '凭证页面 /state（带会话 cookie）= { backend: local, state: unconfigured, writable: false } + no-store',
@@ -648,12 +682,12 @@ try {
   )
 
   const afterHoronChunks = pageChunkRequests(allOn.requests)
-  console.log(`    点开设计系统 + 六页 Horon + 凭证库后已请求的页面块：${JSON.stringify(afterHoronChunks)}`)
-  const expectedChunks = ['client.DesignSystemPage.js', ...HORON_PAGES.map((page) => page.chunk), credPage.chunk]
+  console.log(`    逐个打开 12 页后已请求的页面块：${JSON.stringify(afterHoronChunks)}`)
+  const expectedChunks = ALL_PAGES.map((page) => page.chunk)
   check(
-    '每个页面块按需加载（设计系统 + 六页 Horon + 凭证库的块都请求了，没有别的块）',
-    expectedChunks.every((chunk) => afterHoronChunks.some((u) => u.endsWith(chunk))) &&
-      afterHoronChunks.every((u) => expectedChunks.some((chunk) => u.endsWith(chunk))),
+    '12 页的按需块都请求到了，没有别的页面块',
+    expectedChunks.every((chunk) => afterHoronChunks.some((url) => url.endsWith(chunk))) &&
+      afterHoronChunks.every((url) => expectedChunks.some((chunk) => url.endsWith(chunk))),
     JSON.stringify(afterHoronChunks),
   )
   const allowedBad = allOn.badResponses.filter((entry) => isAllowedFailure(entry))
@@ -666,7 +700,7 @@ try {
   )
   fs.writeFileSync(
     path.join(EVIDENCE_DIR, 'page-all-on.json'),
-    `${JSON.stringify({ bootEntries, tabs, designText, horonTexts, credentialsText: credText, credentialsState: credState.json?.value ?? null, settingsErrors, chunkRequests: afterHoronChunks, errors: allOn.errors, badResponses: allOn.badResponses, allowedBad }, null, 2)}\n`,
+    `${JSON.stringify({ bootEntries, tabs, designText, horonTexts, pages: pageResults, credentialsText: pageResults['credentials-vaultwarden']?.text ?? null, credentialsState: credState.json?.value ?? null, settingsErrors, chunkRequests: afterHoronChunks, errors: allOn.errors, badResponses: allOn.badResponses, allowedBad }, null, 2)}\n`,
   )
   await allOn.page.close()
 

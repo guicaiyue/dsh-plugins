@@ -31,7 +31,7 @@
 | `src/client/DissectionPage.tsx` + `dissection/**` | 「解剖」页（key `horon-dissection`，order 32）：会话下拉（`/dsh-horon/api/sessions`）、搜索防抖（`/dsh-horon/api/concepts/search`）、按 ID 或搜索结果解剖（`/dsh-horon/api/neighborhood/{id}`）、概念详情 / 电路邻居 / 抑制 / 建议阅读路径 |
 | `console_api.py` `graph.py` | 控制台/图谱的 Python 入口（原样搬，路径按模块资产解析） |
 | `horon.lock.json` `requirements.lock.txt` `env.example` | 运行时锁定与示例（冻结） |
-| `tag_plugins/` `horon-project/` `locale/` `web/` | 内置 tag 插件、skill 模板、locale 元数据、控制台页面 |
+| `tag_plugins/` `horon-project/` `web/` | 内置 tag 插件、skill 模板、控制台页面（`locale/` 只在源树保留：安装形态按包 `exports` 读不到，运行文案走构建内联字典，不进发布包） |
 | `test/` | 旧包 `tests/` 的 360 条宿主行为测试（逐条搬入，断言未放宽） |
 
 ## 冻结面（一个字都不能改）

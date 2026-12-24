@@ -40,7 +40,7 @@
 | `src/client/page.tsx` | 页面本体：图册（总览）+ 工作台（图 / 检查器 / 提问）；根元素 `.dap-page` 带 `data-harness-page="archify:archify-projects"` |
 | `src/client/components.tsx` / `api.ts` / `panel.tsx` / `styles.ts` | 对话框与小部件、同源 fetch 封装、侧栏图标、`PAGE_CSS` + `installStyles()` |
 | `skills/archify/` | 内嵌的 vendored archify skill（约 7.2 MB，逐字节搬自旧包，不手改） |
-| `locale/{zh,en}.json` | 包级 meta（旧包文件名与键原样保留；`tests/contract/locale.test.ts` 校验） |
+| `locale/{zh,en}.json` | 包级 meta（旧包文件名与键原样保留；`tests/contract/locale.test.ts` 校验）。只在源树保留：安装形态按包 `exports` 读不到，运行文案走构建内联字典，不进发布包资产 |
 | `tests/` | vitest：`unit` / `integration` / `component`（jsdom+RTL）/ `contract`；`vitest.config.ts` 带覆盖率门槛 |
 | `test/` | `node --test` 结构契约：`archify.module.test.mjs`（清单/生成物/K13 baseline/冻结标识/skills）、`archify.host.test.mjs`（宿主行与安装器源码契约） |
 

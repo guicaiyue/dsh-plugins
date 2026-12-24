@@ -116,6 +116,14 @@ pnpm nx reset                                         # 清 .nx/cache
 
 DSH 0.3 适配范围、逐包改动与实机验证记录见 [`docs/dsh-0.3-compat.md`](docs/dsh-0.3-compat.md)。
 
+> **门禁口径（worktree / CI）**：整仓 `pnpm run verify` 需要**检出目录名以 `dsh-plugins` 结尾**
+> （`packages/devtools/test/devtools.test.mjs` 的 pre-existing 断言 `paths.root.endsWith('dsh-plugins')`；
+> CI clone 就是 `dsh-plugins`）。在 `…/dsh-plugins/<worktree>`（如 `…/dsh-plugins/r1`）里跑会在
+> `devtools` 这一包红，属环境口径、与代码无关；worktree 里按包跑（`nx run-many -t verify -p …`）即可。
+> 另：整仓 `eslint … tools` 会命中 `tools/selftest/fixtures/eslint/floating.ts` 这个**故意造错**的
+> selftest 夹具（`tools/selftest/README.md` 说明日常 lint 不扫 fixture），验收口径是
+> `eslint modules libs packages/dsh-harness` + `eslint tools/release tools/harness-manifest`。
+
 Nx 缓存键包含各包源码、根锁文件、Nx 配置、各包 `project.json` 与 `tools/project.json`；`modules/archify` 的 `verify` 拆成 `typecheck` / `test` / `lint` 等可缓存子任务（`dist/`、`coverage/` 随缓存恢复）；`verify` 默认依赖 `workspace-tools:boundaries` 与 `workspace-tools:dsh-compat`，`pack-check` 依赖 `verify`。CI 在 PR 上跑 `nx affected -t verify pack-check`，main 与手动触发跑全部包；每次都显式跑 `workspace-tools:boundaries` 与 `workspace-tools:dsh-compat`（覆盖只改 `tools/*` 的 PR）。
 
 ## 发版
@@ -142,8 +150,8 @@ git tag dsh-harness-vX.Y.Z && git push origin main --tags
 本地打包与验收（不连 GitHub、不打标签）：
 
 ```bash
-pnpm -s release:pack              # → build/release/dsh-harness-0.1.0.tgz + dsh-harness.tgz（181 文件 / 129 资产）
-pnpm -s release:probe             # tarball 解到临时 node_modules/dsh-harness/ 的 npm 布局探针（23 PASS）
+pnpm -s release:pack              # → build/release/dsh-harness-0.1.0.tgz + dsh-harness.tgz（177 文件 / 125 资产）
+pnpm -s release:probe             # tarball 解到临时 node_modules/dsh-harness/ 的 npm 布局探针（22 PASS）
 node tools/release/check-tag.mjs dsh-harness-v0.1.0   # 标签/版本校验（一致绿，不一致红）
 pnpm -s release:tarball-check     # tarball 真实装进隔离 DSH（13233 / iso-r1）
 ```
@@ -163,7 +171,7 @@ awesome-dsh-plugin；也不再需要 `NPM_TOKEN`。
 `horon.lock.json`（现居 `modules/memory/`）只锁定上游 Horon commit。旧 `dsh-horon` 的 `scripts/assemble.mjs`
 （从锁定 commit 生成 `skills/` 与 `horon-src/`）随旧包删除。R1 起模块资产随包发布：`console_api.py`、
 `graph.py`、`horon.lock.json`、`requirements.lock.txt`、`env.example`、`tag_plugins/`、`horon-project/`、
-`web/`、`locale/` 都在 tarball 的 `lib/modules/memory/assets/`（archify 的 `skills/archify` 与 shell 的
+`web/` 都在 tarball 的 `lib/modules/memory/assets/`（archify 的 `skills/archify` 与 shell 的
 `skills/dsh-design` 同理）。**仍未进包的是 `horon-src/`**（工作树里也没有）：记忆的图谱 / 审核 / 解剖 /
 维护页按降级态渲染，与工作树一致。要做「带运行时的发布包」，需补组装步骤（见
 `docs/plan/worklog/r1/BLOCKED.md`、`docs/plan/worklog/me1/BLOCKED.md`）。

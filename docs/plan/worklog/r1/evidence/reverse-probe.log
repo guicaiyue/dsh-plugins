@@ -3,7 +3,7 @@ pack exit=0
   PASS lib/modules/distribution/distribution.js 可加载 —— harness-distribution
   PASS lib/modules/shell/leftpanel.js 可加载 —— harness-leftpanel
 
-结果：13 PASS / 10 FAIL
+结果：13 PASS / 9 FAIL
   - memory console_api.py
   - memory graph.py
   - memory horon.lock.json
@@ -12,25 +12,23 @@ pack exit=0
   - memory tag_plugins
   - memory horon-project
   - memory web
-  - memory locale
   - memory 安装包候选（第 3 个）
 probe(红色) exit=1
 --- 还原后
 pack exit=0
 
-结果：23 PASS / 0 FAIL
+结果：22 PASS / 0 FAIL
 npm 安装布局探针通过
 probe(绿色) exit=0
 
 ===== 反向验证 2：tarball 里没有模块资产（去资产拷贝的等价形态）
 build exit=0
 npm pack (无资产) exit=0
-  PASS lib/modules/context-domains/context.js 可加载 —— harness-context
   PASS lib/modules/distribution/distribution.js 可加载 —— harness-distribution
   PASS lib/modules/shell/leftpanel.js 可加载 —— harness-leftpanel
 
-结果：8 PASS / 15 FAIL
-  - 安装包里 129 个模块资产文件一个不少
+结果：8 PASS / 14 FAIL
+  - 安装包里 125 个模块资产文件一个不少
   - memory console_api.py
   - memory graph.py
   - memory horon.lock.json
@@ -39,7 +37,6 @@ npm pack (无资产) exit=0
   - memory tag_plugins
   - memory horon-project
   - memory web
-  - memory locale
   - archify resolveBundledSkillRoot()
   - archify resolveArchifySkillDir(null)
   - archify skill 可读（SKILL.md 非空）
@@ -49,6 +46,6 @@ probe(红色) exit=1
 --- 还原（重新构建+打包）
 pack exit=0
 
-结果：23 PASS / 0 FAIL
+结果：22 PASS / 0 FAIL
 npm 安装布局探针通过
 probe(绿色) exit=0
