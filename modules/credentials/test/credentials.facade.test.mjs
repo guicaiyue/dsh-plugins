@@ -2,6 +2,9 @@
 // 凭证门面（V6 方案）的行为：9 方法转发、backend 切换、失败保留旧后端、写串行化与排空、
 // 事件扇出、自检、行入口 apply 的 provide/volatile 接线。不需要启动 DSH。
 import assert from 'node:assert/strict'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import test from 'node:test'
 
 import { apply, Config, name as rowName, inject, DEFAULT_BACKEND } from '../src/host/index.ts'
@@ -397,7 +400,21 @@ test('行入口 apply：provide credentials、注册 volatile 监听、冷启动
     },
   }
 
-  await apply(ctx, makeConfig())
+  // 冷启动的「依赖缺失」场景必须**可控**：本仓没有 @deepseek-ai/dsh-credentials-local（它在 DSH
+  // 安装里），但测试机/CI 上常常装着真 DSH（`DSH_BIN` 有值），真模块是能被解析到的 —— 一旦加载，
+  // 假 ctx 没有 `isolate()`，这条用例就会退化成 `deps.ctx.isolate is not a function`（见
+  // docs/plan/briefs/E2.md 引用的 cred-exact.log）。把 `DSH_MODULE_ROOT` 钉到一个空桩目录
+  // （它是权威根，见 src/host/dsh-modules.ts 文件头第二节），缺依赖就与宿主装了什么 DSH 无关。
+  const stubRoot = await mkdtemp(path.join(tmpdir(), 'dsh-module-stub-'))
+  const previousRoot = process.env.DSH_MODULE_ROOT
+  process.env.DSH_MODULE_ROOT = stubRoot
+  try {
+    await apply(ctx, makeConfig())
+  } finally {
+    if (previousRoot === undefined) delete process.env.DSH_MODULE_ROOT
+    else process.env.DSH_MODULE_ROOT = previousRoot
+    await rm(stubRoot, { recursive: true, force: true })
+  }
 
   // 服务先 provide，且 9 个接口方法齐全。
   assert.equal(provided.length, 1)
@@ -410,6 +427,12 @@ test('行入口 apply：provide credentials、注册 volatile 监听、冷启动
   const status = provided[0][1].harnessStatus()
   assert.equal(status.backend, null)
   assert.match(status.backendError, /dsh-credentials-local/)
+  // 反向验证「钉住桩根真的生效」：错误消息点名桩根，说明解析只走了 DSH_MODULE_ROOT，没有去
+  // path 上的真 DSH 拿真模块（否则这里会是 `ctx.isolate is not a function`）。
+  assert.ok(
+    status.backendError.includes(stubRoot),
+    `backendError 必须点名桩根 ${stubRoot}（否则说明解析走了别的 DSH）：${status.backendError}`,
+  )
   await assert.rejects(() => provided[0][1].resolve('API_KEY'), (error) => error.code === NO_BACKEND_CODE)
 
   // volatile 监听已注册；loader 报的路径命中本行字段时才重建后端。
