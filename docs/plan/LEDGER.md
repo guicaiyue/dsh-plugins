@@ -266,10 +266,27 @@ K11 的检查发现：`node --test` 对「全部 skip」和「0 测试」都返�
 | T1 | 开发中 | `wp/t1` | 主工作区未提交的 `horon-project/SKILL.md` 有效规则并入 `modules/memory/horon-project/SKILL.md`；`docs/horon/` 新知识库按现状核实后移植（旧 4 文件删）；不移植 function-map / plan HTML |
 | K5 | 待派（round 1 合入后） | `wp/k5` | 六模块自检注册、`/api/harness/diagnostics` 匿名脱敏路由、`harness_diagnostics` 工具、宿主路由/工具 span 落 `$DSH_HOME/harness-spans/`；check-isolated 加诊断断言 |
 
-### P0 修复轮 · 合入与检查进展（2026-12-24 17:4x）
+### P0 修复轮 · 完成（2026-12-24 20:0x）
 
-- 已合入 `refactor/harness`：T1（`8949e9c`）、N1（`2cf336e`）、M1（`d69b69a`）、H1（`dfe7316`）；合并态 `pnpm agent:verify` 7/7、9 包 **1224** 条。另 `7470c8d` 同步 `modules/shell/README.md` 排序口径。
-- 独立检查：M1 **结论站得住**（46 PASS 复现；5 条限定）；N1 **带 4 条限定通过**；H1 **带 3 条限定通过**（真实 uv+Python 3.12 41 PASS、K13 两模式各 17 passed、白名单清零、旧控制台 404、tarball 238 文件/186 资产、probe 30、tarball-install 75）。限定要点：真 GitHub Actions 未验；`check-isolated` 期望排序仍按 label（C locale 会假红，需改 order→key）；合并态跑迁移前需先备 `horon-src`；`--old-ref` 只校验 `dsh-cockpit` 目录；mobile 三条计时用例既有 flake（基线同样红）。
-- K5b（`wp/k5b`，基于 `dfe7316`）开发中；**/tmp tmpfs 写满**（17:46 起）导致主会话与全部子代理无法起子进程，等待清理；恢复后待做：K5b 收尾与检查、基线重录（当前 1224）、A–E 复验、G2 重新评估。
+复核报告（`/home/xirizhi/work/tmp/harness-audit.6HLq2sU1/G3-review.md`）列的六项 P0 全部落完并合入 `refactor/harness`：
+
+| 项 | 分支/提交 | 结论 |
+|---|---|---|
+| T1 知识库与 Horon 归属规则 | `wp/t1` `8949e9c` | 新 `docs/horon/`（4 领域 16 文件）、`horon-project` skill 并入归属判定（不建 upstream 领域） |
+| N1 Node 26.15.1 / CI / 排序 / Nx | `wp/n1` `2cf336e` | Node 26.15.1 统一（.nvmrc/engines/workflows/dsh-compat）；CI 装锁定 DSH（缺依赖明确失败）；排序改 key 次键（C/zh 各 85）；`agent:verify` 普通与 CODEX 都 7/7 |
+| M1 旧开关与手工绑定迁移 | `wp/m1` `d69b69a` | 8 条别名映射、冲突语义（只关设计系统→保留记录+提示、驾驶舱不关）、恢复/重启/回退；迁移演练固定 `--old-ref 63ba330` |
+| H1 Horon 运行时随包 + 删旧控制台 | `wp/h1` `dfe7316` | `assemble-horon` 锁定 `99ae275e`；tarball 254 文件/186 资产；`check-runtime` 41 PASS（真 uv+Python 3.12）；K13 白名单清零；`/dsh-horon/` 404；`storage.horon.theme` source 迁新常量 |
+| K5b 自检/诊断/span | `wp/k5b` `4a7b757` | 六模块自检、匿名脱敏 `/api/harness/diagnostics`、`harness_diagnostics` 工具、span 落 `$DSH_HOME/harness-spans`；kernel 109 / memory 410 / 合计 **1295** |
+| 收尾修补 | `02c4879`/`408e7d7`/… | `--old-ref` 校验八个目录、`check-runtime` 隔离根可 env 覆盖、移动端测试钉住隔离 `DSH_HOME` + 两个 workflow 加 `Isolate DSH_HOME`、匿名诊断失败不回异常原文 |
+
+独立检查：M1 **结论站得住**（46 PASS 复现）、N1 **带 4 条限定通过**、H1 **带 2 条限定通过**（真 Actions 未验、mobile 计时 flake 既有）、K5b **通过**（附 5 条非阻塞说明：匿名摘要无版本字段、`cockpit-pages` 是主机侧代理指标、两个探针会 `mkdir` 数据目录、匿名 500 catch 已修、工具无外部触发面）。报告在 `docs/plan/checks/{n1,h1,m1,k5b}/CHECK.md`。
+
+### G2 重新评估（2026-12-24 20:0x，`9084971` 复验）
+
+**五条判据全部达成**（带 3 条环境限定）：快照 0 变化；12 页基线一致且白名单 0 条；9 包 **1295**（`agent:verify` 7/7，每包与基线相等）；旧八包目录不存在；成品包装进全新隔离 DSH 后 Horon 工具/技能/六页/审核/回退/解剖**真实可用**（`check-runtime` 41 PASS、`check-tarball-install` 90 PASS、K13 17 passed）。A–E 复验证据见 `docs/plan/checks/g2b/CHECK.md`。
+
+限定：① 真 GitHub Actions 未跑（建议 G3 前 `workflow_dispatch` dry-run）；② `dsh-mobile-plugin` 计时 flake 与基线一致、与重构无关（发布门禁先单跑失败文件）；③ 真实 Release 下载路径待首发后验证。
+
+**G3 条件**：代码与打包面已满足；剩余为「用户点头」两件——合 `main` 并推送、打 `dsh-harness-v0.1.0` 标签并推。没有自动推送/合并/打标签。
 
 之后：逐包独立检查 → 合并 → A–E 复验（干净克隆 × LANG 两值、打包、隔离装 tarball 真实行为、迁移、发布演练）→ G2 重新评估 → 报告；**不推送、不开 PR、不合 main、不打标签、不发版、不启动 M4**。
