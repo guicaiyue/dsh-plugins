@@ -17,7 +17,7 @@
 | `src/host/tool.ts` | `horon` 工具（正常模型命令白名单 + `project` 子命令） |
 | `src/host/hooks.ts` | dsh 生命周期事件 → Horon 网关（fail-open） |
 | `src/host/policy.ts` `messages.ts` `python.ts` | 记忆策略段落、消息清洗、Python spawn |
-| `src/host/project*.ts` | `horon project` 项目知识库（`docs/horon`，冻结） |
+| `src/host/project*.ts` | `horon project` 项目知识库（默认 `docs/horon`，冻结）；模板 `horon-project/SKILL.md` 带归属判定 |
 | `src/host/local*.ts` | 本地运行时：路径 / 状态机 / uv + venv / 子进程 |
 | `src/host/api.ts` `graph.ts` `console.ts` `maintenance.ts` | `/dsh-horon/_dsh/*` 与 `/dsh-horon/` 控制台 |
 | `src/host/skills.ts` | `horon-cli` / `horon-project` 两个 skill provider（`harness-memory`） |
@@ -41,6 +41,7 @@
 - 本地运行时与控制台端口协议：没有常驻 HTTP 服务，一律 spawn `frontend/cli.py` / `run_gateway.py` 数组参数。
 - 数据目录 `~/.horon`（`horon.db`、`.env`、`runtime/local/{src,venv}`、`tag_plugins`、`local/`）。
 - `horon.lock.json` 只锁上游 commit；`horon-project/SKILL.md` 的 `{{HORON_INDEX}}` / `{{HORON_PROJECT_DIR}}` 占位；skill 名 `horon-cli` / `horon-project`。
+- `horon-project/SKILL.md` 的规则面（结构与「边界与归属判定」一节）：只有本仓库自身、能在仓库内核实的事实进 `docs/horon/`；上游机制、环境事实、个人经验进 Horon 记忆，叶子不设 `paths: []`。仓库知识库现状见 `docs/horon/index.md`（`workspace/` / `plugins/` / `design/` / `mobile/` 四个领域）。
 - 驾驶舱六页 key / 标签 / order：`dsh-horon`（Horon 记忆，20）、`horon-graph`（Horon 图谱，22）、`horon-settings`（Horon 配置，25）、`horon-maintenance`（Horon 维护，30）、`horon-review`（审核，31）、`horon-dissection`（解剖，32）；DOM 类名 `.dshhw-*`、K13 选择器与 `data-harness-page="memory:<key>"` 形状（ME2 四页冻结、ME3 加两页）。
 - 旧控制台接口 `/dsh-horon/api/*`（`console.ts`）：路径与语义沿用旧控制台（`reviews` / `reviews/{id}/approve|rollback` / `audit` / `sessions` / `concepts/search` / `neighborhood/{id}` 等），ME3 未改。
 
