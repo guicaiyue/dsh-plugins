@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // DSH compatibility gate for every bundled plugin:
 //   1. engines.dsh must be a valid range and accept each target DSH version;
-//   2. engines.node must accept the Node versions DSH 0.3 supports (24.22.3 / 26.13.1);
+//   2. engines.node must accept the Node version this repo supports (26.15.1, the current
+//      stable release; Node 24 is no longer an acceptance target — `node --test <dir>` fails
+//      there with `Cannot find module`, see docs/plan/checks G3 review);
 //   3. known removed/renamed DSH 0.3 APIs must not be called without a runtime guard.
 //
 // 第 3 项走 ast-grep 语法树规则（tools/rules/dsh-compat/*.yml），不是正则：
@@ -22,7 +24,9 @@ import semver from 'semver'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PACKAGES = path.join(ROOT, 'packages')
 const DEFAULT_TARGETS = ['0.3.0-rc.1', '0.3.0-rc.3', '0.3.0-rc.4']
-const REQUIRED_NODE_VERSIONS = ['24.22.3', '26.13.1']
+// 用户已定：只用当前 Node 正式版（26.15.1），去掉 Node 24 双跑与兼容目标（27 还是 alpha）。
+// 判据从「接受 DSH 上游支持的所有版本」收成「接受本仓唯一的验收版本」；`engines.dsh` 的检查不受影响。
+const REQUIRED_NODE_VERSIONS = ['26.15.1']
 const SOURCE_EXTENSIONS = new Set([
   '.js',
   '.mjs',

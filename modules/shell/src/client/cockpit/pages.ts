@@ -10,13 +10,16 @@
  *      并存，这条通道是那时接住旧页面的；ME4 删掉最后一个旧包后现役没有旧插件包，
  *      12 页全部来自模块清单（K13 的 12 页基线），通道留着给独立插件用。
  *
- * 两个来源按 `key` 去重、合并后统一排序（`order` 升序，同 `order` 按 `label`，
- * 再按 `key`）。同 key 冲突时**插槽/旧插件优先**（先注册者胜，与 DSH keyed 插槽的
+ * 两个来源按 `key` 去重、合并后统一排序（`order` 升序，同 `order` 按 `key`，见
+ * `comparePages`）。同 key 冲突时**插槽/旧插件优先**（先注册者胜，与 DSH keyed 插槽的
  * 「一 key 一条目、先到先得」一致）；注册表那一半的同 key 页面记为 skip 并 warn
  * （入口在登记页面时做这件事，见 `packages/dsh-harness/src/client/entry/apply.ts`）。
  *
- * 排序与旧包一致：`order` 升序，同 `order` 按 `label` 排序（`localeCompare`），
- * 仍相同再按 `key` 兜底保证结果稳定。
+ * 排序的次键是 `key` 不是 `label`：`label` 是随 locale / 文案表变的展示串，同 `order` 的两页
+ * 在 zh_CN 与 C.UTF-8 下会因 `localeCompare` 给出不同次序（K13 复核：`credentials-vaultwarden`
+ * 与 `horon-maintenance` 都是 order 30，`shell.cockpit.test` 82/84 vs 84/84）。`key` 是清单里的
+ * ASCII 标识，用它当次键后顺序与语言环境无关，且与 `packages/dsh-harness/tests/pages/baseline.json`
+ * 的 12 页顺序一致（凭证库在 Horon 维护前）。
  */
 
 import { ACTIVE_KEY, PAGE_SLOT } from './constants.ts'
@@ -52,6 +55,17 @@ export interface CockpitPage {
   readonly slot: string
   /** 模块页面的模块 id；旧插件通过 `cockpit.page` 槽登记的页面是空串（不属于任何模块）。 */
   readonly moduleId: string
+}
+
+/**
+ * 标签栏页面的排序比较器：`order` 升序，同 `order` 按 `key`。
+ *
+ * 导出给测试复用（`shell.cockpit.test.mjs` 用同一比较器算期望顺序，不另写一套）。
+ * `localeCompare` 只作用在纯 ASCII 的 `key` 上，因此结果不受 `LANG` / `LC_ALL` 影响；
+ * 不拿 `label` 当次键（`label` 随 locale 变，是同 order 页面次序漂移的来源）。
+ */
+export function comparePages(a: CockpitPage, b: CockpitPage): number {
+  return a.order - b.order || a.key.localeCompare(b.key)
 }
 
 /**
@@ -103,7 +117,7 @@ export function pagesFromModules(
       pages.push({ key, label: pageLabel(page), order, slot, moduleId })
     }
   }
-  pages.sort((a, b) => a.order - b.order || a.label.localeCompare(b.label) || a.key.localeCompare(b.key))
+  pages.sort(comparePages)
   return pages
 }
 
@@ -139,7 +153,7 @@ export function pagesFromSlotEntries(
 
 /**
  * 合并两个来源的页面：**先来的优先**（`preferred` 在前，同 `key` 只留先来的），
- * 最后按 `order` / `label` / `key` 排序。
+ * 最后按 `comparePages`（`order`，同 `order` 按 `key`）排序。
  *
  * 调用方把「插槽/旧插件」放在前面、注册表模块页面放在后面（SH4 定的优先级）：
  * 旧插件先登记的同 key 页面（例如旧 `design-system`）保留，模块页面跳过并在入口侧 warn。
@@ -155,7 +169,7 @@ export function mergePages(
     seen.add(page.key)
     merged.push(page)
   }
-  merged.sort((a, b) => a.order - b.order || a.label.localeCompare(b.label) || a.key.localeCompare(b.key))
+  merged.sort(comparePages)
   return merged
 }
 

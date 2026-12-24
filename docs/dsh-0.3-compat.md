@@ -8,7 +8,12 @@
 （宿主与六页并入 `modules/memory`）。DSH 0.3 目前只有 RC：
 
 - 验证目标：`0.3.0-rc.3`（npm `latest`）与 `0.3.0-rc.4`（npm `next`）
-- Node 要求：`^24.22.3 || >=26.13.1`（DSH 0.3 与本仓库各包的 `engines.node` 一致）
+- Node 要求：**本仓只支持 Node 26.15.1+，Node 24 不再作为验收目标**（用户 2026-12-24 定：只用当前正式版，
+  27 还是 alpha）。`.nvmrc` = `26.15.1`，根 `package.json` 与 `packages/dsh-harness/package.json` 的
+  `engines.node` = `>=26.15.1`。上游 DSH 0.3 仍写 `^24.22.3 || >=26.13.1`，本仓不再为 Node 24 双跑：
+  Node 24 下 `node --test <目录>` 直接报 `Cannot find module`，九个验证目标里七个红（G3 复核
+  `evidence/ci24-all.log`）。唯一保留上游区间的是移动端发布包 `dsh-mobile-plugin`
+  （`^24.22.3 || >=26.13.1`，接受 26.15.1），移动端内嵌 runtime 版本不随本仓 Node 版本走。
 - 兼容策略：对 0.3 的移除/变更 API 做运行时特性检测，同时保留 0.2 路径；`engines.dsh` 写成有界联合范围
 
 | 包                     | `engines.dsh`                              | 0.3 适配改动                                                                                                                                                                                                                                                                                                                                                                                |
@@ -20,7 +25,7 @@
 | ~~`dsh-plugin-updater`~~ | 已并入 `dsh-harness` | 旧包 OLD3 删除；对应模块 `modules/distribution`（`^0.3.0-rc.1`）。0.3 适配随模块保留：Host 经 `ctx.inject` 接 `pluginManager`、在认证栅栏内注册 `/api/plugin-updater/state`；**范围已收成只更新本合包**（受管清单只有 `dsh-harness`，更新走版本化 GitHub Release tarball）。 |
 | ~~`dsh-credentials-vaultwarden`~~ | 已并入 `dsh-harness` | 旧包 CR2 删除；对应模块 `modules/credentials`（`^0.3.0-rc.1`）。宿主与「凭证库」页都搬进模块：常开门面行 `harness-credentials` 占住 `credentials` 服务名（`ctx.provide`），按行配置切后端——默认 `local`（DSH 内置 `LocalCredentialProvider`，`$DSH_HOME/.credentials.yaml`）；`backend` 默认 `local`，显式 `backend: vaultwarden` 且 `serverUrl`/`account`/`password` 三字段齐全才切 Vaultwarden（状态目录 `$DSH_HOME/state/credentials-vaultwarden/`，旧 `.credentials.yaml` 只读迁移）；页面 key `credentials-vaultwarden`（order 30，选择器 `.dsh-cv-page`），路由前缀 `/api/credentials-vaultwarden`；页面区分用户凭证（`Agent Credentials` + Secure Note + 文本 `value`/`description`，旧 ref 自动迁移）与只读插件私有状态。旧包阶段已在临时 DSH profile 用 HTTPS mock Vaultwarden 完成启动、迁移、路由与页面渲染实测。 |
 
-统一门禁：`pnpm run check:dsh-compat`（Nx target `workspace-tools:dsh-compat`）检查所有插件包的 `engines.dsh` 覆盖 `0.3.0-rc.3` / `0.3.0-rc.4`、`engines.node` 覆盖 `24.22.3` / `26.13.1`、`engines.dsh` 不会无界匹配到 `0.4.0`，并静态扫描未做特性检测的已移除 API（`connection.requestRejection`、`tools.definitions`、`ReactDOM.render`、`findDOMNode`）。
+统一门禁：`pnpm run check:dsh-compat`（Nx target `workspace-tools:dsh-compat`）检查所有插件包的 `engines.dsh` 覆盖 `0.3.0-rc.3` / `0.3.0-rc.4`、`engines.node` 接受本仓唯一验收版本 `26.15.1`、`engines.dsh` 不会无界匹配到 `0.4.0`，并静态扫描未做特性检测的已移除 API（`connection.requestRejection`、`tools.definitions`、`ReactDOM.render`、`findDOMNode`）。
 
 ## 已做的运行验证
 

@@ -44,28 +44,54 @@ function tail(text, maxLines = 25) {
   return lines.slice(Math.max(0, lines.length - maxLines)).join('\n')
 }
 
-/** Nx 里所有带 verify 目标的项目；查询失败返回 null（调用方自己决定怎么红，不要静默当成空集） */
-export function projectsWithVerifyTarget() {
-  const result = run('pnpm', ['-s', 'nx', 'show', 'projects', '--with-target', 'verify'], {
-    timeout: 180_000,
-  })
-  if (result.status !== 0) return null
-  return result.stdout
+/**
+ * 解析 `nx show projects … --json` 的 stdout。
+ *
+ * 两种形态都要认（G3 复核：Codex 环境下 Nx 输出单行 JSON 数组，旧实现按行拆，把九个包
+ * 全判成「没有 verify target」）：
+ *   1. JSON 字符串数组（`--json` 的正规输出；单行或排版过的都行）；
+ *   2. 逐行项目名（`--json` 被忽略 / 老版本 Nx 的兜底）。
+ * 两种都认不出来（坏 JSON、JSON 不是字符串数组、空输出、JSON 前混了别的内容）返回 null：
+ * 调用方按红灯处理，**不**静默当成空集（空集会让「测试数只许长」的门禁空转）。
+ */
+export function parseProjectList(stdout) {
+  const text = String(stdout ?? '').trim()
+  if (text === '') return null
+  if (text.startsWith('[') || text.startsWith('{')) {
+    let parsed
+    try {
+      parsed = JSON.parse(text)
+    } catch {
+      return null
+    }
+    if (!Array.isArray(parsed) || parsed.some((name) => typeof name !== 'string')) return null
+    return parsed.map((name) => name.trim()).filter((name) => name.length > 0)
+  }
+  const lines = text
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line.length > 0 && !line.startsWith('>'))
+  // 逐行形态里出现 JSON 片段 = 输出是坏的 / 混了别的 JSON，不能当项目名用。
+  if (lines.length === 0 || lines.some((line) => line.startsWith('[') || line.startsWith('{'))) return null
+  return lines
+}
+
+/** Nx 里所有带 verify 目标的项目；查询失败返回 null（调用方自己决定怎么红，不要静默当成空集） */
+export function projectsWithVerifyTarget() {
+  const result = run('pnpm', ['-s', 'nx', 'show', 'projects', '--with-target', 'verify', '--json'], {
+    timeout: 180_000,
+  })
+  if (result.status !== 0) return null
+  return parseProjectList(result.stdout)
 }
 
 export function affectedProjects(base, head) {
-  const args = ['-s', 'nx', 'show', 'projects', '--affected']
+  const args = ['-s', 'nx', 'show', 'projects', '--affected', '--json']
   if (base) args.push(`--base=${base}`)
   if (head) args.push(`--head=${head}`)
   const result = run('pnpm', args, { timeout: 180_000 })
   if (result.status !== 0) return null
-  return result.stdout
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0 && !line.startsWith('>'))
+  return parseProjectList(result.stdout)
 }
 
 function runGate(result, gate) {
