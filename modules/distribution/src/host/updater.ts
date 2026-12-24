@@ -173,6 +173,31 @@ function compactInstallResult(result: unknown): Record<string, unknown> | null {
   return out
 }
 
+/**
+ * DSH 的 `pluginManager.installBundle` 把可预期的拒绝**折成结果**而不是 reject：
+ * `{ application: 'failed', error: { code, diagnostic? } }`（`change()` 捕获后 return settled）。
+ * 不看这一层就会把「资产版本对不上 / 下载 404」也报成 `updated`（R3 演练 B 实测）。
+ * 返回 null = 安装结果没有失败信号；否则返回给调用方的错误文本。
+ */
+function installFailureOf(result: unknown): string | null {
+  if (result === null || typeof result !== 'object') return null
+  const source = result as Record<string, unknown>
+  const application = source.application
+  const error = source.error
+  if (application === 'cancelled') return 'install cancelled'
+  // `application: 'applied'` 的结果照旧原样透出（旧包就带 error 字段的回归用例），只把
+  // `application: 'failed'`（或没有 application 却带 error）判成失败。
+  const failed = application === 'failed' || (application === undefined && error !== null && typeof error === 'object')
+  if (!failed) return null
+  const detail = error !== null && typeof error === 'object' ? (error as Record<string, unknown>) : {}
+  const code = typeof detail.code === 'string' && detail.code !== '' ? detail.code : 'install-failed'
+  const diagnostic =
+    typeof detail.diagnostic === 'string' && detail.diagnostic.trim() !== ''
+      ? `: ${detail.diagnostic.trim().slice(0, 400)}`
+      : ''
+  return `install failed (${code})${diagnostic}`
+}
+
 export function createUpdater(deps: UpdaterDeps = {}) {
   const config: UpdaterConfig = normalizeConfig(deps.config)
   const getManager = deps.getManager ?? (() => undefined)
@@ -397,6 +422,9 @@ export function createUpdater(deps: UpdaterDeps = {}) {
         enabled: pkg.installed ? pkg.enabled : true,
         expected: { name: entry.name, version: pkg.latest.version },
       })
+      // installBundle 的「拒绝」是折进结果的（application: 'failed' + error），必须在这里判失败。
+      const failure = installFailureOf(result)
+      if (failure !== null) throw new Error(failure)
       return {
         status: 'updated',
         name: entry.name,

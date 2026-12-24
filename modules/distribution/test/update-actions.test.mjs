@@ -449,3 +449,29 @@ test('tool：更新失败逐项汇报、不吞错；all=true 遍历；参数校�
   // 没有 tools 服务时静默跳过，不抛错
   registerTool({}, updater, { warn() {} })
 })
+
+test('updatePackage：installBundle 把拒绝折成结果（application: failed）时判失败，不报 updated（R3 演练 B 回归）', async () => {
+  const updater = createUpdater({
+    config: { managed: [ENTRY] },
+    getManager: () => ({
+      async listBundles() {
+        return [bundle()]
+      },
+      async installBundle() {
+        // DSH 的 pluginManager.installBundle 不 reject：change() 把可预期拒绝折进结果。
+        return {
+          application: 'failed',
+          error: {
+            code: 'unexpected-package',
+            diagnostic: 'dsh-harness@0.1.4 is installed where dsh-harness@0.1.5 was expected',
+          },
+        }
+      },
+    }),
+    fetchImpl: async () => jsonResponse(releaseList()),
+  })
+  await assert.rejects(
+    () => updater.updatePackage('dsh-harness'),
+    /install failed \(unexpected-package\): .*was expected/,
+  )
+})

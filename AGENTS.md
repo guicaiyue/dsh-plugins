@@ -23,7 +23,8 @@ OLD3 删掉已搬进模块的 `packages/dsh-context-domains`、`packages/dsh-arc
   页面 key `archify-projects`，路由前缀 `/dsh-archify-projects`，数据目录 `$DSH_HOME/dsh-archify-projects/`。
 - `modules/distribution`（`mod-distribution`）：分发模块 —— 驾驶舱「插件更新」页（key `plugin-updater`）+
   宿主行 `harness-distribution`（`/api/plugin-updater/state`、`/api/plugin-updater/update`、`plugin_updater` 工具）；
-  只做自更新（受管清单只有 `dsh-harness`）。
+  只做自更新（受管清单只有 `dsh-harness`）；`installBundle` 把可预期拒绝折成结果
+  （`application: 'failed'` + `error`），更新链路必须按结果判失败（不能只看 resolve）。
 - `modules/memory`（`mod-memory`）：记忆模块（原 `dsh-horon` 的宿主与全部页面）—— `harness-memory` 宿主行
   （`horon` 工具、生命周期钩子与记忆策略、`horon-cli` / `horon-project` 两个 skill、本地无服务运行时、
   `/dsh-horon/_dsh/*` 与 `/dsh-horon/api/*` 路由、`/dsh-horon/` 控制台页面），数据目录 `~/.horon`；
@@ -48,6 +49,20 @@ OLD3 删掉已搬进模块的 `packages/dsh-context-domains`、`packages/dsh-arc
 
 对外标识契约（storage 键、路由、数据文件、页面 key、skill 名、侧栏 id）冻结在
 `tools/contract-guard/identifiers.json`，改完跑 `pnpm -s nx run contract-guard:verify`。
+
+## 迁移与发布演练（R2/R3）
+
+- 从旧八插件迁移：步骤、用户层补丁对照、数据路径与回退都在
+  [`docs/migration-from-eight-plugins.md`](docs/migration-from-eight-plugins.md)。
+- 旧行 id → 新行 id：`dsh-cockpit` → 根行 `dsh-harness`、`left-panel` → `harness-leftpanel`、
+  `dsh-design-system` → `harness-shell`、`context-domains` → `harness-context`、
+  `dsh-archify-projects` → `harness-archify`、`dsh-plugin-updater` → `harness-distribution`、
+  `dsh-horon` → `harness-memory`、`credentials-vaultwarden` → `harness-credentials`。
+  内置 `credentials` 行由 bundle 补丁 `disableRows` 自动停用，用户层**不**写 `disabled: true`。
+- 演练命令（隔离目录 `/home/xirizhi/work/tmp/2026-12-23/iso-r2/`，端口 13245–13247，不连真 GitHub）：
+  `pnpm -s release:migration-check`（旧八包 → 卸旧 → 装 `dsh-harness`；`--reverse <key>` 反向验证）、
+  `pnpm -s release:drill`（A：按 Release 地址装 + K13 整包页面测试；B：mock GitHub API 把 0.1.0 升到 0.2.0）。
+  K13 用 `K13_PACKAGE_SOURCE=<tarball 或 URL>` 覆盖装包来源，默认行为不变。
 
 ## apps/ 与 tailcat-host/
 

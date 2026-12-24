@@ -114,7 +114,12 @@ pnpm -s release:pack              # 构建 → 资产校验 → npm pack → bui
 pnpm -s release:probe             # tarball 解到临时 node_modules/dsh-harness/ 跑 npm 布局探针
 node tools/release/check-tag.mjs dsh-harness-v0.1.0   # 标签/版本校验（一致绿，不一致红）
 pnpm -s release:tarball-check     # tarball 真实装进隔离 DSH（13233 / iso-r1）
+pnpm -s release:migration-check   # 旧八包 → dsh-harness 迁移演练（13245 / iso-r2/migration）
+pnpm -s release:drill             # 发布演练 A+B（桩只在 127.0.0.1；13245–13247）
 ```
+
+从旧八插件迁移的完整步骤、数据路径与回退见
+[`docs/migration-from-eight-plugins.md`](../../docs/migration-from-eight-plugins.md)。
 
 ## 版本与健康检查
 
@@ -155,3 +160,17 @@ HARNESS_CHECK_ISO_ROOT=/home/xirizhi/work/tmp/2026-12-23/iso-me4 HARNESS_CHECK_P
   node tools/harness-manifest/check-isolated.mjs
 # 换其它坐标：HARNESS_CHECK_ISO_ROOT=... HARNESS_CHECK_PORT=... node tools/harness-manifest/check-isolated.mjs
 ```
+
+整包页面测试（K13，Playwright）默认从工作树构建副本 link 安装；**发布演练**用环境变量覆盖装包来源（默认行为不变）：
+
+```bash
+K13_PACKAGE_SOURCE=/abs/path/build/release/dsh-harness-0.1.0.tgz \
+  pnpm exec playwright test          # 在 packages/dsh-harness 下跑：装发布态 tarball 再跑 17 条
+K13_PACKAGE_SOURCE=https://…/releases/download/dsh-harness-v0.1.0/dsh-harness-0.1.0.tgz \
+  pnpm exec playwright test          # 按 Release 地址装（演练 A 用本地 127.0.0.1 桩提供同一路径形状）
+```
+
+`K13_PACKAGE_SOURCE` 设了就跳过「隔离目录现构建副本 + `plugin add <包目录>` link」，改成
+`plugin add <来源>`；`pages.spec` 读 `cordis.patch.yml` 时读 profile 里装好的那一份。
+K13 的用户层补丁会把 updater `apiBase` 钉到 `http://127.0.0.1:9`（测试装配，产品默认仍是
+`https://api.github.com`），页面打开时不查真 GitHub。

@@ -25,6 +25,10 @@
  *
  * 反向验证用的包覆盖：K13_PACKAGE_OVERRIDE="dsh-harness=/abs/copy"
  * （key 是 PACKAGES 里的名字；绝对路径；只影响这一次运行）。
+ *
+ * 发布演练用的装包来源覆盖：K13_PACKAGE_SOURCE=<绝对路径 tarball | http(s) URL>
+ * （只影响这一次运行；设了就不现构建、不 link，改成 `plugin add <来源>` 装发布态。
+ * 默认空 = 原来的行为：在隔离目录构建副本再 link 安装。）
  */
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
@@ -127,6 +131,24 @@ export function packageDir(name, overrides = {}) {
   return overrides[name] ?? path.join(WORKTREE_ROOT, 'packages', name)
 }
 
+/**
+ * 发布演练用的装包来源（`K13_PACKAGE_SOURCE`）。
+ *
+ * - 空（默认）：返回 null → 原来的行为（隔离目录构建副本 + `plugin add <包目录>` link）；
+ * - `http(s)://…`：原样作为 `plugin add` 的 spec（按 Release 地址装）；
+ * - 绝对路径：必须是已存在的 tarball（`plugin add <tgz>`）。
+ */
+export function packageSource(env = process.env) {
+  const raw = (env.K13_PACKAGE_SOURCE ?? '').trim()
+  if (raw === '') return null
+  if (/^https?:\/\//i.test(raw)) return raw
+  if (!path.isAbsolute(raw)) {
+    throw new Error(`K13_PACKAGE_SOURCE 必须是绝对路径或 http(s) URL，实际 [${raw}]`)
+  }
+  if (!existsSync(raw)) throw new Error(`K13_PACKAGE_SOURCE 指向的 tarball 不存在：[${raw}]`)
+  return raw
+}
+
 /** 端口是否有人监听。 */
 export function portInUse(port = PORT, host = HOST) {
   return new Promise((resolve) => {
@@ -225,20 +247,26 @@ export async function buildHarnessStage(overrides = {}) {
 
 /** 把现役装配逐个装进隔离 profile（dsh plugin --profile web add <包目录>）。 */
 export async function installPackages(overrides = {}) {
+  const source = packageSource()
+  if (source !== null && Object.keys(overrides).length > 0) {
+    throw new Error('K13_PACKAGE_SOURCE 与 K13_PACKAGE_OVERRIDE 不能同时用（一个装发布态，一个换源码副本）')
+  }
   const dirs = new Map()
-  for (const name of PACKAGES) {
-    if (name === 'dsh-harness') {
-      dirs.set(name, overrides['dsh-harness'] ?? path.join(ISO_STAGE, 'harness-root', 'packages', 'dsh-harness'))
-    } else {
-      dirs.set(name, packageDir(name, overrides))
+  if (source === null) {
+    for (const name of PACKAGES) {
+      if (name === 'dsh-harness') {
+        dirs.set(name, overrides['dsh-harness'] ?? path.join(ISO_STAGE, 'harness-root', 'packages', 'dsh-harness'))
+      } else {
+        dirs.set(name, packageDir(name, overrides))
+      }
     }
   }
   const env = childEnv()
   for (const name of PACKAGES) {
-    const dir = dirs.get(name)
-    run(process.execPath, [DSH_BIN, 'plugin', '--profile', PROFILE, 'add', dir], {
+    const spec = source ?? dirs.get(name)
+    run(process.execPath, [DSH_BIN, 'plugin', '--profile', PROFILE, 'add', spec], {
       env,
-      label: `安装 ${name}`,
+      label: source === null ? `安装 ${name}` : `安装 ${name}（${source}）`,
       timeout: 240_000,
     })
   }
@@ -248,14 +276,30 @@ export async function installPackages(overrides = {}) {
   const bundles = profile?.dsh?.profile?.bundles ?? []
   const installed = []
   for (const name of PACKAGES) {
-    const dir = dirs.get(name)
-    const manifest = JSON.parse(await readFile(path.join(dir, 'package.json'), 'utf8'))
+    // 发布态安装（tarball / URL）没有源码目录：manifest 从 profile 里装好的包读。
+    const manifestDir =
+      source === null ? dirs.get(name) : path.join(profileDir, 'node_modules', name === 'dsh-harness' ? 'dsh-harness' : name)
+    const manifest = JSON.parse(await readFile(path.join(manifestDir, 'package.json'), 'utf8'))
     if (!bundles.includes(manifest.name)) throw new Error(`profile bundles 里没有 ${manifest.name}（装了但没启用）`)
     const link = profile?.dependencies?.[manifest.name]
     if (typeof link !== 'string') throw new Error(`profile dependencies 里没有 ${manifest.name}`)
-    const target = link.startsWith('link:') ? link.slice('link:'.length) : null
-    if (target !== null && !existsSync(target)) throw new Error(`${manifest.name} 的 link 目标不存在：${target}`)
-    installed.push({ dir: name, packageName: manifest.name, linkTarget: target, version: manifest.version })
+    if (source !== null) {
+      // 发布态：依赖 spec 就是安装来源（URL 或 tarball 路径），不是 link 目录。
+      if (link !== source && !/\.tgz(?:$|[?#])/.test(link)) {
+        throw new Error(`${manifest.name} 的 profile 依赖不是发布态来源：[${link}]（期望 [${source}]）`)
+      }
+    } else {
+      const target = link.startsWith('link:') ? link.slice('link:'.length) : null
+      if (target !== null && !existsSync(target)) throw new Error(`${manifest.name} 的 link 目标不存在：${target}`)
+    }
+    const installedEntry = {
+      dir: name,
+      packageName: manifest.name,
+      linkTarget: source === null && link.startsWith('link:') ? link.slice('link:'.length) : null,
+      version: manifest.version,
+    }
+    if (source !== null) installedEntry.source = source
+    installed.push(installedEntry)
   }
   return { profileDir, profile, installed }
 }
@@ -333,6 +377,13 @@ export async function writeProfileConfig(profileDir, mock) {
     '',
     '# 内置 credentials 行（@deepseek-ai/dsh-credentials-local）由装配包 bundle 补丁的 disableRows 停用',
     '# （顶层 - id: credentials / disabled: true）；这里不再关任何行，门面行 harness-credentials 常开。',
+    '',
+    '# 测试装配：把 updater 的 apiBase 钉到本地关闭端口，页面打开时不查真 GitHub（与 check-isolated 同口径）。',
+    '# 产品默认是 https://api.github.com；这条只是 K13 隔离环境的用户层补丁。',
+    '- id: harness-distribution',
+    '  name: dsh-harness/distribution',
+    '  config:',
+    '    apiBase: http://127.0.0.1:9',
     '',
   ].join('\n')
   await writeFile(path.join(profileDir, 'cordis.patch.yml'), patch, 'utf8')
@@ -459,8 +510,12 @@ export async function startDshEnvironment({ overrides = parseOverrides(), cleanA
   }
 
   try {
-    const harnessStage = await buildHarnessStage(overrides)
+    // 发布态安装（K13_PACKAGE_SOURCE）不现构建：要验的就是发布包里的产物。
+    const source = packageSource()
+    const builtStage = source === null ? await buildHarnessStage(overrides) : null
     const { profileDir, installed } = await installPackages(overrides)
+    // pages.spec 读装配包的 cordis.patch.yml：发布态下读 profile 里装好的那一份。
+    const harnessStage = builtStage ?? path.join(profileDir, 'node_modules', 'dsh-harness')
     mock = await startMockVault()
     await writeProfileConfig(profileDir, mock)
     dsh = await startDsh({ certPath: mock.certPath })

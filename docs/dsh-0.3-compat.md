@@ -55,6 +55,43 @@ tarball 用 `dsh plugin --profile web add <tgz>` 真实装进全新隔离 DSH（
 `/health.version` = `0.1.0`、`/api/plugin-updater/state` 的 `installedVersion` = `0.1.0`、console 只有
 K13 允许的 4 条 503/404。`horon-src/` 仍不进包（与工作树一致，图谱 / 审核 / 解剖 / 维护页按降级态渲染）。
 
+## 迁移与发布演练（R2/R3，2026-12）
+
+面向用户的迁移步骤（卸旧八包 → 改用户层补丁 → 装 `dsh-harness` → 验证 → 回退）在
+[`docs/migration-from-eight-plugins.md`](migration-from-eight-plugins.md)。本地演练（不连真 GitHub、
+不碰 `~/.dsh`，隔离目录 `iso-r2/`、端口 13245–13247）：
+
+- **迁移演练** `pnpm -s release:migration-check`（`tools/release/check-migration.mjs`）：从 `main` 只读
+  `git archive` 出旧八包（archify 现构建 `tsdown`+`tsc`；旧 credentials 的 `yaml` 依赖由工作树
+  `node_modules` 提供），装进全新隔离 profile，造 `left-panel.json` / `context-domains/state.json`
+  （技能预设）/ `dsh-archify-projects/projects.json` + 工作区 / `~/.horon/horon.db`（真 SQLite）/
+  `.credentials.yaml`（旧 ref）+ `state/credentials-vaultwarden/state.json`；起旧 DSH（本地假
+  Vaultwarden + 旧 credentials 行配置 + 旧 updater `apiBase: http://127.0.0.1:9`）断言旧服务与
+  **旧 10 页**起来；按文档卸八包、改补丁到 `harness-credentials`/`harness-distribution`、装
+  `dsh-harness-0.1.0.tgz`；断言 **8 行 ACTIVE / 6 模块 / 12 页逐个打开**、旧数据原样被新模块读到
+  （left-panel hidden+selectedId、技能预设、archify 项目、`~/.horon` + `horon.db`、Vaultwarden 里
+  旧 ref 迁移的凭证与 legacy yaml 哈希不变）、同一浏览器 profile 的 `storage.horon.theme` 保留、
+  旧行 id 不再出现。**32 PASS / 0 FAIL**；反向验证 `--reverse left-panel` 删掉旧数据 → D1 断言红
+  （脚本把「预期红命中」记通过）。
+- **发布演练** `pnpm -s release:drill`（`tools/release/check-release-drill.mjs`）：本地桩只在
+  127.0.0.1，按 GitHub Release 路径形状提供 `dsh-harness-0.1.0.tgz`/`dsh-harness.tgz` 与 0.2.0 tarball
+  （临时把 `package.json` 版本改 0.2.0 重打再还原），另给 mock GitHub Releases API。
+  - 演练 A：全新隔离 DSH `dsh plugin --profile web add <release-url>` 装 0.1.0，起 DSH 核
+    `/health.version`；再以 `K13_PACKAGE_SOURCE=<release-url>` 跑 K13 整包页面测试（**17 passed**、
+    12 页全开）。`start-dsh.mjs` 新增 `K13_PACKAGE_SOURCE`（tarball 绝对路径或 http(s) URL）：
+    设了就不现构建、改成 `plugin add <来源>`；**默认（空）行为不变**。
+  - 演练 B：`harness-distribution` 的 `apiBase` 指向 mock API。mock 500 → 状态 200 + `stale` +
+    `github-releases` 错误、更新请求干净失败、页面不崩；资产版本号改坏（Release 说 0.2.0、内容是
+    0.1.0）→ 更新失败、仍是 0.1.0；资产 404 → 更新失败；还原成真 0.2.0 → `POST /api/plugin-updater/update`
+    装成 0.2.0；重启后 `installedVersion`/`/health.version` 都是 0.2.0、8 行 6 模块、12 页全开。
+  - **修了一个真 bug**：DSH 的 `pluginManager.installBundle` 不 reject，而是把可预期拒绝折成结果
+    （`{ application: 'failed', error: { code, diagnostic } }`）。`modules/distribution` 之前只看
+    resolve，会把「资产版本对不上 / 下载 404」也报成 `updated`；现在 `installFailureOf()` 按结果判
+    失败（`application: 'applied'` 带 `error` 的旧透出行为保留），补了 1 条回归测试（mod-distribution
+    49 → 50）。
+  - K13 的用户层补丁现在把 updater `apiBase` 钉到 `http://127.0.0.1:9`（测试装配；产品默认仍是
+    `https://api.github.com`），页面打开时不查真 GitHub。
+
 ## 尚未验证 / 风险
 
 - DSH 0.3.0 尚无正式版；RC.4 只做了版本范围与 API 静态核对，未另起完整 Web 运行。
