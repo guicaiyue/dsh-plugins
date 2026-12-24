@@ -114,8 +114,14 @@ test('标签 / order 不一致：分别点名', async () => {
   const root = fixture({ catalog })
   const result = await checkPages({ root })
   assert.equal(result.ok, false)
-  assert.match(issuesOf(result), /page-catalog\.mjs 标签不一致: beta-one（清单 "乙一" \/ page-catalog\.mjs "乙一改"）/)
-  assert.match(issuesOf(result), /page-catalog\.mjs order 不一致: beta-one（清单 15 \/ page-catalog\.mjs 16）/)
+  assert.match(
+    issuesOf(result),
+    /page-catalog\.mjs 标签不一致: beta-one（清单 "乙一" \/ page-catalog\.mjs "乙一改"；来源 modules\/beta\/module\.json）/,
+  )
+  assert.match(
+    issuesOf(result),
+    /page-catalog\.mjs order 不一致: beta-one（清单 15 \/ page-catalog\.mjs 16；来源 modules\/beta\/module\.json）/,
+  )
 })
 
 test('source 行号过期不报：只看 key/label/order', async () => {

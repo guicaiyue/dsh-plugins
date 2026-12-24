@@ -138,7 +138,7 @@ function compareTarget(expected, actual, target, targetRel) {
     const actualIndex = actual.findIndex((candidate) => candidate.key === page.key)
     if (actualIndex !== index) {
       issues.push(
-        `${target} 顺序不一致: ${page.key} 期望第 ${index + 1} 位（${page.order} 排序），实际第 ${actualIndex + 1} 位`,
+        `${target} 顺序不一致: ${page.key} 期望第 ${index + 1} 位（${page.order} 排序），实际第 ${actualIndex + 1} 位；来源 ${page.manifest}`,
       )
     }
   }
@@ -146,18 +146,30 @@ function compareTarget(expected, actual, target, targetRel) {
     const found = actualByKey.get(page.key)
     if (!found) continue
     if (found.label !== page.label) {
-      issues.push(`${target} 标签不一致: ${page.key}（清单 "${page.label}" / ${target} "${found.label}"）`)
+      issues.push(
+        `${target} 标签不一致: ${page.key}（清单 "${page.label}" / ${target} "${found.label}"；来源 ${page.manifest}）`,
+      )
     }
     if (found.order !== page.order) {
-      issues.push(`${target} order 不一致: ${page.key}（清单 ${page.order} / ${target} ${found.order}）`)
+      issues.push(
+        `${target} order 不一致: ${page.key}（清单 ${page.order} / ${target} ${found.order}；来源 ${page.manifest}）`,
+      )
     }
   }
   return issues
 }
 
 /** 要手改的文件与命令（给人照着做；不自动写 baseline）。 */
-export function pendingFiles(expected) {
-  const moduleIds = [...new Set(expected.map((page) => page.moduleId))].sort()
+export function pendingFiles(expected, issues = []) {
+  // 优先只列「本次差异涉及的模块」（从 issue 里的 `modules/<id>/module.json` 反查）；
+  // 差异不落在某个模块上（例如 catalog 多出一页）时退回列出全部有页面的模块。
+  const touched = new Set()
+  for (const issue of issues) {
+    for (const match of String(issue).matchAll(/modules\/([a-z0-9-]+)\/module\.json/g)) {
+      touched.add(match[1])
+    }
+  }
+  const moduleIds = [...(touched.size > 0 ? touched : new Set(expected.map((page) => page.moduleId)))].sort()
   return [
     ...moduleIds.map((id) => `modules/${id}/module.json（页面清单真源：key/label/order/component/export）`),
     ...moduleIds.map((id) => `modules/${id}/test/*.test.mjs（模块内页面 pin 测试：写死的页面数/元组）`),
@@ -198,7 +210,7 @@ export async function checkPages({ root = DEFAULT_ROOT } = {}) {
     ok: issues.length === 0,
     expected,
     issues,
-    files: pendingFiles(expected),
+    files: pendingFiles(expected, issues),
     commands: PENDING_COMMANDS,
     count: expected.length,
   }
