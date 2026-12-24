@@ -54,7 +54,7 @@
 | `pluginManager` | `modules/context-domains/src/host/plugins.ts:86`<br>`modules/context-domains/src/host/plugins.ts:106` |
 | `sessionController` | `modules/archify/src/host/index.ts:53`<br>`modules/archify/src/host/models.ts:34`<br>`modules/archify/src/host/runner.ts:314` |
 | `sessionProjections` | `modules/archify/src/host/runner.ts:979`<br>`modules/archify/src/host/runner.ts:1006` |
-| `skills` | `modules/context-domains/src/host/catalog.ts:74`<br>`modules/context-domains/src/host/http/skills.ts:59`<br>`modules/context-domains/src/host/preset-hide.ts:200` |
+| `skills` | `modules/context-domains/src/host/catalog.ts:74`<br>`modules/context-domains/src/host/http/skills.ts:60`<br>`modules/context-domains/src/host/preset-hide.ts:200` |
 | `slots` | `modules/shell/src/client/leftpanel/mount.ts:76` |
 | `workspaceRegistry` | `modules/archify/src/host/workspace.ts:34` |
 
