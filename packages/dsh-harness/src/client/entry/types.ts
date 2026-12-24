@@ -11,6 +11,11 @@ export interface HarnessSlotOptions {
   readonly name: string
   readonly key: string
   readonly order: number
+  /**
+   * keyed 槽同 key 的排序位（DSH `SlotCore.register` 的 `priority`，升序、最低者渲染）。
+   * 入口给注册表页一个比槽默认 0 更低的值，保证同 key 的既有槽页被遮蔽（E3 注册表优先）。
+   */
+  readonly priority?: number
   readonly label: () => string
 }
 

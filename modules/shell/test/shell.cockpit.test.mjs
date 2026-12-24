@@ -33,6 +33,8 @@ import {
 } from '../src/client/cockpit/store.ts'
 import {
   comparePages,
+  declaredPageKeys,
+  mergePageSources,
   pageLabel,
   pagesFromModules,
   readStoredActive,
@@ -848,5 +850,46 @@ test('构建产物：卸载把样式、文案、两处插槽登记都清干净�
     bundle.entries.filter((entry) => entry.options.name === 'sidebar.panellist' && entry.options.id === PANEL_ID).length,
     0,
     '卸载时撤掉侧栏入口',
+  )
+})
+
+
+test('注册表是唯一真源：同 key 槽页被忽略（注册表优先）、停用模块的槽页不残留、其它 key 的扩展页可登记', () => {
+  const payload = registryPayload()
+  const modules = payload.modules
+  const active = pagesFromModules(modules, payload.activeModules)
+  const declared = declaredPageKeys(modules)
+  const shellPage = active.find((page) => page.moduleId === 'shell')
+  assert.ok(shellPage, 'shell 有内置页（设计系统，来自 module.json）')
+
+  // 1) 同 key 冲突：槽页（moduleId 为空）被忽略，注册表页胜出
+  const slotSameKey = { key: shellPage.key, label: '旧槽页', order: shellPage.order, slot: 'cockpit.page', moduleId: '' }
+  const outcome = mergePageSources({ registryPages: active, slotPages: [slotSameKey], declaredKeys: declared })
+  const winner = outcome.pages.find((page) => page.key === shellPage.key)
+  assert.equal(winner.moduleId, shellPage.moduleId, '同 key 胜出的是注册表页')
+  assert.equal(outcome.pages.filter((page) => page.key === shellPage.key).length, 1)
+  assert.deepEqual(outcome.conflicts.map((c) => [c.key, c.kind]), [[shellPage.key, 'registry-wins-over-slot']])
+
+  // 2) 停用某模块后：注册表页消失，同 key 的槽页算残留 → 不显示（不残留）
+  const otherModule = modules.find((module) => module.id !== 'shell' && module.pages.length > 0)
+  assert.ok(otherModule, '至少还有一个带页面的模块')
+  const otherPage = pagesFromModules(modules, payload.activeModules).find((page) => page.moduleId === otherModule.id)
+  const inactive = mergePageSources({
+    registryPages: active.filter((page) => page.moduleId !== otherModule.id),
+    slotPages: [{ ...otherPage, label: '残留槽页', moduleId: '' }],
+    declaredKeys: declared,
+  })
+  assert.ok(!inactive.pages.some((page) => page.key === otherPage.key), '停用模块的槽页残留要清掉')
+  assert.deepEqual(inactive.conflicts.map((c) => [c.key, c.kind]), [[otherPage.key, 'inactive-module']])
+
+  // 3) 注册表没声明的 key：槽页作为兼容扩展照常登记
+  const extension = { key: 'third-party-ext', label: '扩展页', order: 90, slot: 'cockpit.page', moduleId: '' }
+  const extended = mergePageSources({ registryPages: active, slotPages: [extension], declaredKeys: declared })
+  assert.ok(extended.pages.some((page) => page.key === 'third-party-ext'), '扩展页要在标签栏里')
+  assert.deepEqual(extended.conflicts, [], '扩展页不算冲突')
+  // 排序与 comparePages 口径一致
+  assert.deepEqual(
+    extended.pages.map((page) => page.key),
+    [...active, extension].sort(comparePages).map((page) => page.key),
   )
 })

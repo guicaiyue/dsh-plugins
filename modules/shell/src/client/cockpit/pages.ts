@@ -1,19 +1,17 @@
 /**
  * 驾驶舱页面清单的纯逻辑（不碰 DOM / React / fetch，单测直接 import 这份 TS）。
  *
- * 页面清单有**两个来源**（SH4 双来源）：
- *   1. **模块清单**：根行的匿名注册表 `GET /api/harness/registry` 带回生成的 `MODULES`
- *      （每个 `modules/<id>/module.json` 的 `pages`）与 `activeModules`，这里把两者合成
- *      标签栏要的列表（新模块页面，组件由入口按需块登记进 `cockpit.page`）；
- *   2. **运行期 `cockpit.page` 槽**：独立插件在 `apply` 里 `ctx.slots.register({ name:
- *      'cockpit.page', key, order, label }, Component)` 登记的页面。M2 期间旧插件与新模块
- *      并存，这条通道是那时接住旧页面的；ME4 删掉最后一个旧包后现役没有旧插件包，
- *      12 页全部来自模块清单（K13 的 12 页基线），通道留着给独立插件用。
- *
- * 两个来源按 `key` 去重、合并后统一排序（`order` 升序，同 `order` 按 `key`，见
- * `comparePages`）。同 key 冲突时**插槽/旧插件优先**（先注册者胜，与 DSH keyed 插槽的
- * 「一 key 一条目、先到先得」一致）；注册表那一半的同 key 页面记为 skip 并 warn
- * （入口在登记页面时做这件事，见 `packages/dsh-harness/src/client/entry/apply.ts`）。
+ * 页面清单的真源是**模块注册表**；运行期 `cockpit.page` 槽只是**显式兼容扩展**
+ * （E3 收敛，取代 SH4 的「双来源同权」）：
+ *   1. **注册表**（唯一真源）：根行的匿名注册表 `GET /api/harness/registry` 带回生成的
+ *      `MODULES`（每个 `modules/<id>/module.json` 的 `pages`）与 `activeModules`，这里把
+ *      两者合成标签栏要的列表。内置页（设计系统等）也在 `module.json` 里，客户端不硬编码。
+ *   2. **`cockpit.page` 槽（兼容扩展）**：第三方插件在 `apply` 里
+ *      `ctx.slots.register({ name: 'cockpit.page', key, order, label }, Component)` 登记的
+ *      页面。**注册表已声明的 key，槽页一律不抢占**：模块活跃时以注册表页为准（换行渲染
+ *      也由入口登记以更低 priority 覆盖，见 `packages/dsh-harness/src/client/entry/apply.ts`）；
+ *      模块被停用后，同 key 的槽页是**残留**，一并屏蔽（不会「关掉模块后旧页面又冒出来」）。
+ *      只有注册表没声明的 key 才作为扩展页显示。
  *
  * 排序的次键是 `key` 不是 `label`：`label` 是随 locale / 文案表变的展示串，同 `order` 的两页
  * 在 zh_CN 与 C.UTF-8 下会因 `localeCompare` 给出不同次序（K13 复核：`credentials-vaultwarden`
@@ -152,25 +150,90 @@ export function pagesFromSlotEntries(
 }
 
 /**
- * 合并两个来源的页面：**先来的优先**（`preferred` 在前，同 `key` 只留先来的），
- * 最后按 `comparePages`（`order`，同 `order` 按 `key`）排序。
+ * 注册表里**所有已声明页面**的 key（含停用模块的页面）。
  *
- * 调用方把「插槽/旧插件」放在前面、注册表模块页面放在后面（SH4 定的优先级）：
- * 旧插件先登记的同 key 页面（例如旧 `design-system`）保留，模块页面跳过并在入口侧 warn。
+ * 用来判定「槽里的这一页是不是模块页的残留」：槽页的 key 只要被任何一个模块声明过，
+ * 就不能作为兼容扩展显示——模块活跃时注册表页已经在列表里，模块停用时这一页必须消失。
  */
-export function mergePages(
-  preferred: readonly CockpitPage[],
-  fallback: readonly CockpitPage[],
-): CockpitPage[] {
+export function declaredPageKeys(
+  modules: readonly ManifestModuleLike[] | undefined | null,
+): string[] {
+  const keys: string[] = []
+  for (const module of modules ?? []) {
+    for (const page of Array.isArray(module?.pages) ? module.pages : []) {
+      const key = typeof page?.key === 'string' ? page.key : ''
+      if (key !== '' && !keys.includes(key)) keys.push(key)
+    }
+  }
+  return keys
+}
+
+/** 一条被忽略的槽页：`registry-wins-over-slot`（模块活跃）或 `inactive-module`（模块停用残留）。 */
+export interface PageConflict {
+  readonly key: string
+  readonly kind: 'registry-wins-over-slot' | 'inactive-module'
+  /** 声明该 key 的模块 id（注册表页里有；停用模块的残留页从 `declaredKeys` 判出来时为空）。 */
+  readonly moduleId: string
+}
+
+export interface PageMergeInput {
+  /** 注册表页（只含活跃模块的页面），**胜出方**。 */
+  readonly registryPages: readonly CockpitPage[]
+  /** `cockpit.page` 槽里的页面（兼容扩展 + 可能残留的模块页）。 */
+  readonly slotPages: readonly CockpitPage[]
+  /** 注册表里已声明的全部页面 key（`declaredPageKeys(modules)`）。 */
+  readonly declaredKeys: readonly string[]
+}
+
+export interface PageMergeOutcome {
+  readonly pages: readonly CockpitPage[]
+  readonly conflicts: readonly PageConflict[]
+}
+
+/**
+ * 合并注册表页与槽页（E3「注册表为唯一真源」）：
+ *
+ * - 注册表页全部保留（同 key 只留第一条，清单生成器已拒重复）；
+ * - 槽页的 key 已在注册表页里 → **忽略**（注册表优先），记 `registry-wins-over-slot`；
+ * - 槽页的 key 被某个模块声明过、但模块现在不活跃 → **屏蔽**（停用模块不残留），
+ *   记 `inactive-module`；
+ * - 其余槽页 = 兼容扩展页，照常保留（第三方插件的页面仍能登记）。
+ *
+ * 最后统一按 `comparePages`（`order` 升序、同 order 按 key）排序。冲突列表交给调用方
+ * 决定怎么记日志（驾驶舱只对 `inactive-module` warn；同 key 覆盖由入口在登记时 warn，
+ * 避免同一条冲突打两遍）。
+ */
+export function mergePageSources(input: PageMergeInput): PageMergeOutcome {
+  const pages: CockpitPage[] = []
   const seen = new Set<string>()
-  const merged: CockpitPage[] = []
-  for (const page of [...preferred, ...fallback]) {
+  const ownerOf = new Map<string, string>()
+  for (const page of input.registryPages) {
     if (page.key === '' || seen.has(page.key)) continue
     seen.add(page.key)
-    merged.push(page)
+    ownerOf.set(page.key, page.moduleId)
+    pages.push(page)
   }
-  merged.sort(comparePages)
-  return merged
+
+  const declared = new Set<string>()
+  for (const key of input.declaredKeys) if (key !== '') declared.add(key)
+
+  const conflicts: PageConflict[] = []
+  for (const page of input.slotPages) {
+    if (page.key === '') continue
+    if (seen.has(page.key)) {
+      conflicts.push({ key: page.key, kind: 'registry-wins-over-slot', moduleId: ownerOf.get(page.key) ?? '' })
+      continue
+    }
+    if (declared.has(page.key)) {
+      conflicts.push({ key: page.key, kind: 'inactive-module', moduleId: '' })
+      continue
+    }
+    seen.add(page.key)
+    pages.push(page)
+  }
+
+  pages.sort(comparePages)
+  return { pages, conflicts }
 }
 
 /** 页面标题的文案键：与内核共享文案表 `KERNEL_MESSAGES`、旧包的 `page.<key>.title` 同口径。 */

@@ -332,9 +332,17 @@ function loadEntry(options = {}) {
     pageEntries() {
       return entries.filter((entry) => entry.options?.name === 'cockpit.page')
     },
-    /** 渲染某页的登记组件（宿主 slot 渲染器会这么做）：返回 PageHost 的渲染树。 */
+    /**
+     * 渲染某页的登记组件（宿主 slot 渲染器会这么做）：返回 PageHost 的渲染树。
+     * keyed 槽同 key 多条时按 `priority` 升序取最低者（与 DSH `SlotCore` 的渲染规则一致）。
+     */
     renderPage(key) {
-      const entry = entries.find((candidate) => candidate.options?.name === 'cockpit.page' && candidate.options.key === key)
+      const matches = entries.filter(
+        (candidate) => candidate.options?.name === 'cockpit.page' && candidate.options.key === key,
+      )
+      const entry = matches.sort(
+        (a, b) => (a.options?.priority ?? 0) - (b.options?.priority ?? 0),
+      )[0]
       assert.ok(entry, `缺少 ${key} 的页面登记`)
       const host = entry.component()
       assert.equal(typeof host.type, 'function', '登记组件返回 PageHost 元素')
@@ -509,7 +517,7 @@ function cockpitSnapshot(run) {
   return main.options.inject().store.getSnapshot()
 }
 
-test('双来源：模块页与旧插件槽页同时进标签栏（按 order 排）；关模块行只掉模块页', async () => {
+test('注册表页与兼容扩展槽页同时进标签栏（按 order 排）；关模块行只掉模块页', async () => {
   const legacy = { key: 'legacy-plugin', order: 40, label: '旧插件页' }
   const run = loadEntry()
   registerLegacyPage(run, legacy)
@@ -548,7 +556,7 @@ test('双来源：模块页与旧插件槽页同时进标签栏（按 order 排�
   for (const key of otherModulePages) assert.ok(offPages.includes(key), `其它模块页面 ${key} 照常`)
 })
 
-test('双来源：同 key 冲突时插槽/旧插件优先；入口跳过该模块页并 warn，其余页面照常登记', async () => {
+test('注册表优先：同 key 时槽页被忽略（标签与渲染都用模块页）并 warn，其余页面照常登记', async () => {
   const shellPage = pagesOf('shell')[0]
   assert.ok(shellPage, 'shell 模块有页面')
   const run = loadEntry()
@@ -556,25 +564,40 @@ test('双来源：同 key 冲突时插槽/旧插件优先；入口跳过该模�
   run.apply()
   await settle()
 
+  // 标签栏：注册表是唯一真源，同 key 保留模块页（槽页被忽略）
   const snapshot = plain(cockpitSnapshot(run).pages)
   const winner = snapshot.find((page) => page.key === shellPage.key)
-  assert.equal(winner.label, '旧设计系统', '同 key 保留先注册的插槽/旧插件页面')
-  assert.equal(winner.moduleId, '', '胜出的是槽里的页面（不属于模块）')
+  assert.equal(winner.moduleId, shellPage.moduleId, '胜出的是注册表里的模块页')
+  assert.notEqual(winner.label, '旧设计系统', '槽页的标签不抢占注册表页')
   assert.equal(snapshot.filter((page) => page.key === shellPage.key).length, 1, '同 key 只留一条')
 
-  // 入口没有因为一个同 key 冲突中断登记：其它模块页面照常登记；这个 key 的模块页被跳过并 warn
+  // 渲染：入口照常登记模块页，并给它比槽默认 priority 0 更低的优先级 → keyed 槽最低者渲染 = 模块页
+  const registryEntry = run.pageEntries().find(
+    (entry) => entry.options.key === shellPage.key && typeof entry.options.priority === 'number' && entry.options.priority < 0,
+  )
+  assert.ok(registryEntry, '入口给注册表页一个低于槽默认 0 的 priority')
+  const legacyEntry = run.pageEntries().find(
+    (entry) => entry.options.key === shellPage.key && (entry.options.priority ?? 0) === 0,
+  )
+  assert.ok(legacyEntry, '槽里的旧页仍在槽上（被遮蔽但不移除别人的登记）')
+  const rendered = run.renderPage(shellPage.key)
+  assert.ok(rendered !== null && rendered !== undefined, '同 key 渲染出的是注册表页（PageHost）')
+
+  // 入口没有因为同 key 冲突中断登记：其它模块页面照常登记
   const keys = run.pageEntries().map((entry) => entry.options.key)
   const other = ALL_PAGES.find((page) => page.moduleId !== 'shell' && page.key !== shellPage.key)
   assert.ok(other, '至少还有一个别的模块页面用来验证继续登记')
   assert.ok(keys.includes(other.key), `其它页面 ${other.key} 照常登记`)
   assert.equal(
     keys.filter((key) => key === shellPage.key).length,
-    1,
-    '这个 key 只有旧插件那一条（模块页面被跳过）',
+    2,
+    '这个 key 有两条登记：槽里的旧页（被遮蔽）+ 注册表页（更低 priority，胜出）',
   )
   assert.ok(
-    run.consoleWarns.some((args) => String(args[0]).includes('跳过模块页面') && String(args[0]).includes(shellPage.key)),
-    '跳过模块页面要记一条诊断',
+    run.consoleWarns.some(
+      (args) => String(args[0]).includes('注册表优先覆盖') && String(args[0]).includes(shellPage.key),
+    ),
+    '同 key 冲突要记一条诊断（含 key 与「注册表优先」结论）',
   )
   assert.ok(
     !run.consoleWarns.some((args) => String(args[0]).includes('读取模块注册表失败')),

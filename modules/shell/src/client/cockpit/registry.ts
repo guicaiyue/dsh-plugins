@@ -9,10 +9,18 @@
  * 语义对齐 `libs/kernel` 的 `getActiveModules`：模块的行被 `disabled` 或 fiber 非 ACTIVE
  * 就不在 `activeModules` 里；**根行关掉时模块仍算活跃，但根行自己不活跃**——
  * 根行是浏览器侧总开关，它不活跃时页面一律不显示（调用方看 `rootActive`）。
+ *
+ * 注册表是驾驶舱页面清单的**唯一真源**（E3）：`cockpit.page` 槽只作显式兼容扩展，
+ * 注册表已声明的 key 不因槽页而改变（见 `pages.ts` 的 `mergePageSources`）。
  */
 import { createTranslator, KERNEL_MESSAGES } from '@dsh-harness/kernel/browser'
 import { PAGE_SLOT, PAGE_TITLES_NAMESPACE, REGISTRY_PATH } from './constants.ts'
-import { localizePageLabels, mergePages, pagesFromSlotEntries } from './pages.ts'
+import {
+  declaredPageKeys,
+  localizePageLabels,
+  mergePageSources,
+  pagesFromSlotEntries,
+} from './pages.ts'
 import type { CockpitPage, PageTitleLookup, SlotEntryLike } from './pages.ts'
 import type { CockpitStatus, CockpitStore } from './store.ts'
 
@@ -76,14 +84,13 @@ export async function fetchRegistry(options: FetchRegistryOptions = {}): Promise
 }
 
 /**
- * 双来源（SH4）：驾驶舱的页面清单 = 注册表里的模块页面 **加上** 运行期 `cockpit.page` 槽里
- * 独立插件登记的页面（`{ name, key, order, label }`）。M2 期间旧插件与新模块并存；ME4
- * 删掉最后一个旧包后现役没有旧插件包，12 页全部来自模块清单（K13 的 12 页基线），
- * 槽通道留着给独立插件用。
+ * 页面清单 = 注册表（唯一真源）+ `cockpit.page` 槽（显式兼容扩展）。
  *
- * 合并规则见 `pages.ts` 的 `mergePages`：同 `key` **插槽/旧插件优先**（先注册者胜），
- * 统一按 `order` / `label` / `key` 排序。`slots.subscribe(PAGE_SLOT)` 一有人登记/撤销就重算；`locale.subscribe` 负责
- * 标签 thunk 随语言刷新（旧驾驶舱同样订阅）。所有 effect 都挂在调用方 `ctx` 上，可清理。
+ * 合并规则见 `pages.ts` 的 `mergePageSources`：注册表已声明的 key **注册表优先**，
+ * 槽里的同 key 页被忽略（同 key 覆盖由入口登记时 warn）；模块被停用后同 key 的槽页
+ * 算残留、一并屏蔽（这里 warn 一次，含 key）；只有注册表没声明的 key 作为扩展页显示。
+ * `slots.subscribe(PAGE_SLOT)` 一有人登记/撤销就重算；`locale.subscribe` 负责标签 thunk
+ * 随语言刷新。所有 effect 都挂在调用方 `ctx` 上，可清理。
  */
 export interface CockpitSourcesCtx {
   readonly slots?:
@@ -166,16 +173,25 @@ function createPageTitleLookup(ctx: CockpitSourcesCtx): PageTitleLookup {
 
 /** 注册表那一半的状态入口：读表成功 / 失败时由 `install.ts` 的 fetch effect 调用。 */
 export interface CockpitSources {
-  setRegistry(input: { rootActive: boolean; pages: readonly CockpitPage[] }): void
+  setRegistry(input: {
+    rootActive: boolean
+    /** 活跃模块的页面（注册表页，胜出方）。 */
+    pages: readonly CockpitPage[]
+    /** 注册表里已声明的全部页面 key（含停用模块，用来屏蔽槽里的残留页）。 */
+    declaredKeys?: readonly string[] | undefined
+  }): void
   setError(detail: string): void
 }
 
-/** 建双来源页面状态：返回 `setRegistry` / `setError`，并在槽 / 语言变化时重算合并列表。 */
+/** 建页面状态：返回 `setRegistry` / `setError`，并在槽 / 语言变化时重算合并列表。 */
 export function createCockpitSources(ctx: CockpitSourcesCtx, store: CockpitStore): CockpitSources {
   let status: CockpitStatus = 'loading'
   let registryPages: readonly CockpitPage[] = []
+  let declaredKeys: readonly string[] = []
   let rootActive = true
   let detail = ''
+  /** 已 warn 过的停用模块残留页 key：同一页在 locale / 槽事件里反复触发时只打一次。 */
+  const warnedResidue = new Set<string>()
 
   const lookupPageTitle = createPageTitleLookup(ctx)
 
@@ -196,14 +212,23 @@ export function createCockpitSources(ctx: CockpitSourcesCtx, store: CockpitStore
       store.set({ pages: [], status: 'error', detail })
       return
     }
-    // 根行是浏览器侧总开关：它不活跃时一页都不显示（旧插件槽里的页面同样不显示）。
-    // 槽里的页面（旧插件 + 入口登记的模块页面）优先：同 key 时保留先注册者。
-    // 注册表那一半的标签按当前 locale 本地化（`page.<key>.title`，没有词条的保留 label）；
-    // 槽里的条目标签由登记方给（入口的 thunk 也走同一个 locale 命名空间；旧插件自己本地化）。
+    // 根行是浏览器侧总开关：它不活跃时一页都不显示（兼容扩展页同样不显示）。
+    // 注册表页按当前 locale 本地化（`page.<key>.title`，没有词条的保留 label）；
+    // 槽里的扩展页标签由登记方给（入口的 thunk 也走同一个 locale 命名空间）。
     const slotPages = readSlotPages()
-    const pages = rootActive
-      ? mergePages(slotPages, localizePageLabels(registryPages, lookupPageTitle))
-      : []
+    const merged = mergePageSources({
+      registryPages: localizePageLabels(registryPages, lookupPageTitle),
+      slotPages,
+      declaredKeys,
+    })
+    for (const conflict of merged.conflicts) {
+      if (conflict.kind !== 'inactive-module' || warnedResidue.has(conflict.key)) continue
+      warnedResidue.add(conflict.key)
+      console.warn(
+        `[dsh-harness] 驾驶舱忽略 cockpit.page 槽里的残留页：${conflict.key}（所属模块已停用，按注册表隐藏）`,
+      )
+    }
+    const pages = rootActive ? merged.pages : []
     store.set({ pages, status: 'ready', detail: rootActive ? '' : 'root-row-inactive' })
   }
 
@@ -227,6 +252,7 @@ export function createCockpitSources(ctx: CockpitSourcesCtx, store: CockpitStore
     setRegistry(input) {
       status = 'ready'
       registryPages = input.pages
+      declaredKeys = input.declaredKeys ?? input.pages.map((page) => page.key)
       rootActive = input.rootActive
       detail = ''
       publish()
