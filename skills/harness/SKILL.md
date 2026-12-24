@@ -14,7 +14,7 @@ pnpm nx g tools:add-module <id> --dry-run      # 先看会建哪些文件（不�
 pnpm nx g tools:add-module <id>                # 建 modules/<id>/ 并重生成装配产物
 pnpm nx g tools:add-page <module> <page-id>    # 给已有模块加页面
 pnpm nx g tools:remove-module <id>             # 删模块并恢复装配产物（add-module 的逆操作）
-pnpm agent:verify                              # 全仓 7 道门禁 + 基线 10 包的测试数
+pnpm agent:verify                              # 全仓 7 道门禁 + 基线 9 包的测试数
 ```
 
 生成器是 **Nx 本地生成器**，在 `tools/generators/`（Nx 项目名 `tools`，集合名就是 `tools`）。
@@ -148,6 +148,16 @@ node tools/generators/drill.mjs        # 本工作树：add-module → manifest:
 node tools/generators/drill.mjs --reverse   # 反向验证（副本）：删掉生成的测试，基线棘轮必须红
 pnpm -s nx run tools:test              # 生成器自己的自测（模板、命名、查重、清单生成器接线）
 ```
+
+## 迁移与发布演练（R2/R3）
+
+- 旧八插件 → `dsh-harness` 的迁移步骤与数据路径：`docs/migration-from-eight-plugins.md`。
+- `pnpm -s release:migration-check`：隔离 DSH 里从 `main` 的旧八包起、卸旧、装新，断言数据都在 + 12 页全开
+  （`--reverse left-panel` 反向验证数据断言会红）；`pnpm -s release:drill`：本地桩按 Release 地址装 +
+  K13 整包页面测试，再让更新器走 mock GitHub API 从 0.1.0 升到 0.2.0（含 500 降级 / 资产版本坏 / 404）。
+- K13 的 `start-dsh.mjs` 支持 `K13_PACKAGE_SOURCE=<tarball 绝对路径 | http(s) URL>`：设了就不现构建、
+  改成 `plugin add <来源>` 装发布态；默认（空）行为不变。K13 用户层补丁把 updater `apiBase` 钉到
+  `http://127.0.0.1:9`（测试装配；产品默认仍是 `https://api.github.com`）。
 
 ## 别做的事
 

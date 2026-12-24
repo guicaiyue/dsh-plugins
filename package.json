@@ -19,6 +19,8 @@
     "release:probe": "node tools/release/npm-layout-probe.mjs",
     "release:tag-check": "node tools/release/check-tag.mjs",
     "release:tarball-check": "node tools/release/check-tarball-install.mjs",
+    "release:migration-check": "node tools/release/check-migration.mjs",
+    "release:drill": "node tools/release/check-release-drill.mjs",
     "lint:design": "node tools/design/cli.mjs lint --all --fail",
     "lint:design:affected": "node tools/design/cli.mjs lint --affected --fail",
     "fix:design": "node tools/design/cli.mjs fix --all --write",

@@ -58,6 +58,12 @@
   钉到 `http://127.0.0.1:9`，这是**测试装配**，不是产品默认。默认装配下打开「插件更新」页会真发一次
   Releases 查询（无网/限流时降级 `stale`，仍 200）。
 - 更新只在显式动作（`POST /api/plugin-updater/update`）时安装新版本；检查/状态是只读的。
+- **`installBundle` 的结果要判失败**（R3 演练 B 修）：DSH 的 `pluginManager.installBundle` 不 reject，
+  而是把可预期拒绝折成 `{ application: 'failed', error: { code, diagnostic } }`。`updatePackage` 用
+  `installFailureOf(result)` 把它转成 `install failed (<code>): …`，否则「资产版本对不上 / 下载 404」会被
+  报成 `updated`。`application: 'applied'` 的结果（即使带旧 `error` 字段）照旧原样透出。
+  R3 演练（`pnpm -s release:drill`）用 mock GitHub API 覆盖：500 降级（stale 不崩）、资产版本坏 →
+  `install failed (unexpected-package)`、资产 404 → `install failed (operation-error)`、还原后装成 0.2.0。
 
 ## 怎么改
 

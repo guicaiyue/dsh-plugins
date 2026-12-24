@@ -6,6 +6,9 @@ guicaiyue 的 DeepSeek Harness 插件 monorepo。M2 重构后的现状是**一�
 `dsh-archify-projects` / `dsh-plugin-updater` 在 OLD3 删除；`dsh-credentials-vaultwarden` 在 CR2 删除；
 最后一个旧包 `dsh-horon` 在 ME4 删除（宿主与六页在 `modules/memory`）。
 
+> 已经装过旧八个插件？照 [`docs/migration-from-eight-plugins.md`](docs/migration-from-eight-plugins.md)
+> 做「卸掉旧的八个，装上这一个」：数据同路径不搬，凭证旧行配置改到 `harness-credentials`。
+
 ## 目录与包
 
 **装配包、模块与共享库**（界面与公共能力的现役所在）
@@ -69,6 +72,9 @@ dsh plugin --profile web add link:/absolute/path/to/dsh-plugins/packages/dsh-har
 ```bash
 dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-harness-v0.1.0/dsh-harness.tgz
 ```
+
+从旧八插件迁过来的完整步骤（卸旧包、改 profile 用户层补丁、装新包、验证、回退）见
+[`docs/migration-from-eight-plugins.md`](docs/migration-from-eight-plugins.md)。
 
 从本仓库源码装（本地开发，link 到单个包）：
 
@@ -160,6 +166,8 @@ pnpm -s release:pack              # → build/release/dsh-harness-0.1.0.tgz + ds
 pnpm -s release:probe             # tarball 解到临时 node_modules/dsh-harness/ 的 npm 布局探针（22 PASS）
 node tools/release/check-tag.mjs dsh-harness-v0.1.0   # 标签/版本校验（一致绿，不一致红）
 pnpm -s release:tarball-check     # tarball 真实装进隔离 DSH（13233 / iso-r1）
+pnpm -s release:migration-check   # 旧八包 → dsh-harness 迁移演练（13245 / iso-r2/migration）
+pnpm -s release:drill             # 发布演练 A+B：按 Release 地址装 + K13 全过；mock GitHub API 升 0.2.0
 ```
 
 演练发布（不建 Release、不发布、不检查下载地址，只跑 Install / Verify / Pack / Probe）：
@@ -193,3 +201,16 @@ awesome-dsh-plugin；也不再需要 `NPM_TOKEN`。
 原独立仓库（`guicaiyue/dsh-leftpanel`、`guicaiyue/dsh-context-domains`、`guicaiyue/dsh-archify-projects`）
 保留作历史与旧 Release 资产；新版本只从本仓库发布。各包提交历史已用 git subtree 保留在本仓库。
 本仓库不再自动 `npm publish`（只走 GitHub Release，不需要 `NPM_TOKEN`）；旧市场条目不再维护。
+
+## 现状与 G3 待办
+
+M3 的 R2（迁移文档 + 迁移演练）与 R3（发布演练）已完成，本地可复跑：
+
+- 迁移演练：`pnpm -s release:migration-check`（旧八包 → 卸旧 → 装 `dsh-harness`；断言数据都在、12 页全开；
+  反向验证 `--reverse left-panel`）。
+- 发布演练：`pnpm -s release:drill`（本地桩提供 Release 地址 → 真 `plugin add <url>` → K13 整包页面测试；
+  再让更新器走 mock GitHub API 从 0.1.0 升到 0.2.0，含 500 降级 / 资产版本坏 / 资产 404 的反向验证）。
+- 文档：迁移步骤在 [`docs/migration-from-eight-plugins.md`](docs/migration-from-eight-plugins.md)。
+
+**G3 只剩用户点头**：把 `refactor/harness`（或本工作包）合入 `main`、推送、按
+`dsh-harness-v<version>` 打标签并让 `release.yml` 发 GitHub Release。本工作包不 push、不打标签、不发版。
