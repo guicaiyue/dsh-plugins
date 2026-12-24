@@ -51,6 +51,14 @@
 3. **反向**：资产 404 → `download failed: HTTP 404`；资产内容被换 → `checksum mismatch`；安装目录不落文件；
    还原成正常资产后同一调用变绿。
 
+## 配置口径
+
+- 受管清单只有 `dsh-harness`（`SELF_ENTRY`），`apiBase` 默认指向真 GitHub（`https://api.github.com`）；
+  在没网的检查环境里，门禁脚本（K13 / `check-isolated` / `check-tarball-install`）用用户层补丁把 `apiBase`
+  钉到 `http://127.0.0.1:9`，这是**测试装配**，不是产品默认。默认装配下打开「插件更新」页会真发一次
+  Releases 查询（无网/限流时降级 `stale`，仍 200）。
+- 更新只在显式动作（`POST /api/plugin-updater/update`）时安装新版本；检查/状态是只读的。
+
 ## 怎么改
 
 ```bash

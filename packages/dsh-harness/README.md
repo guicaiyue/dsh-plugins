@@ -116,6 +116,14 @@ node tools/release/check-tag.mjs dsh-harness-v0.1.0   # 标签/版本校验（�
 pnpm -s release:tarball-check     # tarball 真实装进隔离 DSH（13233 / iso-r1）
 ```
 
+## 版本与健康检查
+
+- 装配包版本看 `packages/dsh-harness/package.json`（git 标签 `dsh-harness-v<version>`，Release 资产
+  `dsh-harness-<version>.tgz` 与稳定别名 `dsh-harness.tgz`）。
+- 对外可查的版本路由是 `GET /context-domains/api/health`（`/health.version` 读的是最近 `package.json`
+  的 version）；DSH 自身没有 `/health`。更新器的 `installedVersion` 从 pluginManager 的 bundle 行读，
+  安装形态实测同为 `0.1.0`。
+
 ## 已知限制（M1 范围）
 
 - 内核只做「读行状态 + 快照」；数据目录、原子写、鉴权闸、文案、包内定位由后续 `libs/kernel`（K4）补。

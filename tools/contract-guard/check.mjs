@@ -86,6 +86,21 @@ function checkDeclaredSource(entry, regex) {
       reason: `声明行 ${entry.source.file}:${entry.source.line} 不含 /${entry.match}/（实际: ${shown}）`,
     }
   }
+  // 声明的 value 必须真的出现在这一行里：只比 match 的话，把 value 改掉再重生成报告也能全绿
+  // （G2 检查实测过这个假绿口子）；源码里可能是 JSON/引号转义形态，两种都认。
+  // data-dir / data-path 的 value 是给人看的归一化写法（$DSH_HOME/…），源码里是 path.join 拼的，
+  // 不要求字面出现；其余 kind 的 value 必须真在声明行上。
+  const normalizedValueKinds = new Set(['data-dir', 'data-path'])
+  if (typeof entry.value === 'string' && entry.value.length > 0 && !normalizedValueKinds.has(entry.kind)) {
+    const escaped = JSON.stringify(entry.value).slice(1, -1)
+    if (!text.includes(entry.value) && !text.includes(escaped)) {
+      const shown = text.trim().length > 120 ? `${text.trim().slice(0, 117)}...` : text.trim()
+      return {
+        ok: false,
+        reason: `声明行 ${entry.source.file}:${entry.source.line} 不含声明的 value ${JSON.stringify(entry.value)}（实际: ${shown}）`,
+      }
+    }
+  }
   return { ok: true }
 }
 

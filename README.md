@@ -97,6 +97,12 @@ dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/d
 也会刷新；也可以点「检查更新」强制查询 GitHub API。本地 `link:` / `file:` 安装不会被覆盖。
 README、配置与限制见 [`modules/distribution/README.md`](modules/distribution/README.md)。
 
+## 已知测试 flake（与合包无关）
+
+- `dsh-mobile-plugin` 的 `mirror-push-recovery` 用例偶发红（2026-12-24 G2 验收实测 5 次真跑 2 次红、
+  红的用例还不一样）；合包分支没有改过它。整仓 `pnpm run verify` 偶尔会因它红一次，重跑即可；
+  要根治得让那组用例不依赖并发时序。
+
 ## 开发
 
 需要 Node 24（见 `.nvmrc`）和 pnpm 12（根 `package.json` 的 `packageManager` 锁定）。任务编排、项目图与缓存用 Nx（`nx.json` + 每包 `project.json`，项目名即包目录名）；共享脚本与配置放 `tools/`。
