@@ -28,6 +28,9 @@ import {
   type LoggerLike,
 } from './types.ts'
 
+/** 行配置对象的形状（Loader 给的是 volatile 引用对象；这里是「按名字读字段」的弱类型面）。 */
+export type CredentialConfig = Readonly<Record<string, unknown>>
+
 /** 行配置里门面要读的字段（全部 volatile：改它们不重启这一行）。 */
 export const FACADE_CONFIG_FIELDS = Object.freeze(['backend', 'serverUrl', 'account', 'password'])
 
@@ -44,7 +47,7 @@ export interface CredentialFacadeService extends CredentialBackend {
 
 export interface FacadeOptions {
   readonly ctx: any
-  readonly config?: any
+  readonly config?: CredentialConfig | undefined
   readonly logger?: LoggerLike
   readonly row?: string
   /** DSH 主目录（默认由后端解析）；测试注入临时目录。 */
@@ -64,7 +67,7 @@ export interface CredentialFacade {
    * 页面方法（status/listCredentials/…）只有 vaultwarden 后端实现，`local` 后端的
    * 内置 provider 没有；`page-api.ts` 按这里的 id 决定转发还是报「后端未启用」。
    */
-  readonly pageDelegate: () => { readonly id: string; readonly backend: any } | null
+  readonly pageDelegate: () => { readonly id: string; readonly backend: CredentialBackend } | null
   /** 等启动期那次后端初始化结束（失败也 resolve：服务仍在，调用时给明确错误）。 */
   readonly ready: () => Promise<void>
   /** 配置变了之后重建后端（串行、失败保留旧后端）。 */
@@ -78,9 +81,10 @@ function messageOf(error: unknown): string {
 }
 
 /** 读一个行配置字段：volatile 字段是带 `.get()` 的引用，普通字段是纯值。 */
-export function configFieldValue(config: any, name: string): string {
+export function configFieldValue(config: CredentialConfig | null | undefined, name: string): string {
   const raw = config === null || config === undefined ? undefined : config[name]
-  const value = raw !== null && typeof raw === 'object' && typeof raw.get === 'function' ? raw.get() : raw
+  const ref = raw !== null && typeof raw === 'object' ? (raw as { get?: () => unknown }) : undefined
+  const value = typeof ref?.get === 'function' ? ref.get() : raw
   return typeof value === 'string' ? value : ''
 }
 
@@ -151,7 +155,7 @@ export function createCredentialFacade(options: FacadeOptions): CredentialFacade
     return error
   }
 
-  function forward(method: string, args: unknown[]): any {
+  function forward(method: string, args: unknown[]): unknown {
     const delegate = state.delegate
     if (delegate === null) {
       state.noBackend += 1
