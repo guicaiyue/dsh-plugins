@@ -3,6 +3,7 @@
 > 本文件由 `libs/dsh-api/scripts/inventory.mjs` 生成，**不要手改**。
 > 生成：`node libs/dsh-api/scripts/inventory.mjs --write`；
 > 校验：`node libs/dsh-api/scripts/inventory.mjs --check`。
+> 校验先比语义投影（忽略行号）：只插了注释/空行导致的行号漂移打印 `line-drift` 提示并放行，加 `--strict-lines` 才把行号漂移判红；新增/删除/改名/换文件仍退出 1 并点名。
 > 机器可读版本是同目录 `api-inventory.json`（每条 `kind` / `name` / `file` / `line`）。
 
 ## 概览
