@@ -31,7 +31,7 @@ test('模块根候选顺序：源码树 → 仓库构建产物回退 → npm 安
   )
 })
 
-test('源码树里 9 项资产全部解析到 modules/memory（不依赖仓库外路径）', () => {
+test('源码树里 8 项发布资产全部解析到 modules/memory（不依赖仓库外路径）', () => {
   const rels = [
     'console_api.py',
     'graph.py',
@@ -41,7 +41,6 @@ test('源码树里 9 项资产全部解析到 modules/memory（不依赖仓库�
     'tag_plugins/记忆入库.py',
     'horon-project/SKILL.md',
     'web/index.html',
-    'locale/zh.json',
   ]
   for (const rel of rels) {
     const resolved = moduleFile(rel)

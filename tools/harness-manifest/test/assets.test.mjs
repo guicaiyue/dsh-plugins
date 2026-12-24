@@ -11,7 +11,7 @@ import { MODULE_ASSETS, listAssetFiles, validateAssetManifest } from '../assets.
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 
-test('资产清单与仓库一致，且覆盖 memory 8 项 + locale / archify skills+locale / shell dsh-design', () => {
+test('资产清单与仓库一致，且覆盖 memory 8 项 / archify skills / shell dsh-design（不收 locale：安装形态不可达）', () => {
   assert.deepEqual(validateAssetManifest(root, loadManifestsStrict(root)), [])
   for (const rel of [
     'console_api.py',
@@ -22,15 +22,17 @@ test('资产清单与仓库一致，且覆盖 memory 8 项 + locale / archify sk
     'tag_plugins',
     'horon-project',
     'web',
-    'locale',
   ]) {
     assert.ok(MODULE_ASSETS.memory.includes(rel), `memory 资产清单缺 ${rel}`)
   }
   assert.ok(MODULE_ASSETS.archify.includes('skills/archify'))
-  assert.ok(MODULE_ASSETS.archify.includes('locale'))
   assert.ok(MODULE_ASSETS.shell.includes('skills/dsh-design'))
+  // locale/{en,zh}.json 是旧包形态的包级元数据：安装形态下按包 exports 读不到
+  // （ERR_PACKAGE_PATH_NOT_EXPORTED），运行文案在构建内联字典里，所以不进资产清单。
+  assert.equal(MODULE_ASSETS.memory.includes('locale'), false)
+  assert.equal(MODULE_ASSETS.archify.includes('locale'), false)
   const files = listAssetFiles(root)
-  assert.ok(files.length > 100, `资产应展开成上百个文件，实际 ${files.length}`)
+  assert.equal(files.length, 125, 'memory 18 + archify skills 106 + shell 1')
   for (const file of files) {
     assert.ok(
       file.target.includes(`${path.sep}lib${path.sep}modules${path.sep}`) &&
@@ -40,8 +42,17 @@ test('资产清单与仓库一致，且覆盖 memory 8 项 + locale / archify sk
   }
 })
 
-test('反向：清单列了不存在的资产或模块时报错', () => {
-  assert.throws(() => listAssetFiles(root, { memory: ['no-such-asset'] }), /不存在/)
+test('反向：清单缺资产 / 列了模块清单里没有的模块时真报错（不是空转）', () => {
+  // 1) 资产源不存在：listAssetFiles 直接抛（带模块与相对路径）。
+  assert.throws(() => listAssetFiles(root, { memory: ['no-such-asset'] }), /modules\/memory\/no-such-asset 不存在/)
+  // 2) 资产清单里的模块不在传入的模块清单里：三个模块逐个报（真命中，不是「返回空数组」）。
   const problems = validateAssetManifest(root, [{ id: 'ghost' }])
-  assert.ok(problems.some((item) => item.includes('资产清单列了不存在的模块')), JSON.stringify(problems))
+  assert.deepEqual(problems, [
+    '资产清单列了不存在的模块 memory',
+    '资产清单列了不存在的模块 archify',
+    '资产清单列了不存在的模块 shell',
+  ])
+  // 3) 反过来：模块清单里多一个没有资产的模块是合法的（context-domains / credentials / distribution 就这样），
+  //    不报错——这条把「ghost 用例为什么不是空转」钉住：它验的是「清单 vs 模块清单」的对齐，不是模块必须带资产。
+  assert.deepEqual(validateAssetManifest(root, loadManifestsStrict(root).concat([{ id: 'ghost' }])), [])
 })

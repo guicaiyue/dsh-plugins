@@ -10,10 +10,13 @@
  *   - `memory`：Horon 本地运行时与页面 —— `console_api.py` / `graph.py`（Python 侧入口与渲染）、
  *     `horon.lock.json` / `requirements.lock.txt`（运行时版本锁）、`env.example`（`.env` 模板）、
  *     `tag_plugins/`（随包装的标签插件种子）、`horon-project/`（`horon-project` skill 模板）、
- *     `web/`（控制台静态页面）、`locale/`（包级元数据翻译）。
+ *     `web/`（控制台静态页面）。
  *     `horon-src/` 是发布 TODO（本轮不打进包，见 docs/plan/worklog/r1/BLOCKED.md）。
- *   - `archify`：`skills/archify/`（archify skill 与渲染器，7 个 preset 共用）、`locale/`。
+ *   - `archify`：`skills/archify/`（archify skill 与渲染器，7 个 preset 共用）。
  *   - `shell`：`skills/dsh-design/`（`dsh-design` skill）。
+ *   - **不收 `locale/{en,zh}.json`**：它们是旧包形态的包级元数据，DSH 按包的 `exports` 读，安装形态下
+ *     模块 locale 不可达（`ERR_PACKAGE_PATH_NOT_EXPORTED`）；运行时文案是构建内联的字典
+ *     （见 `modules/<id>/src/client/messages-*.ts`）。把它们打进包只会增加死资产。
  *   - `context-domains` / `credentials` / `distribution`：没有磁盘资产（页面在 `dist/` 的按需块，
  *     宿主只读 `$DSH_HOME`/DSH 安装目录），清单里不列。
  */
@@ -31,9 +34,8 @@ export const MODULE_ASSETS = {
     'tag_plugins',
     'horon-project',
     'web',
-    'locale',
   ],
-  archify: ['skills/archify', 'locale'],
+  archify: ['skills/archify'],
   shell: ['skills/dsh-design'],
 }
 
