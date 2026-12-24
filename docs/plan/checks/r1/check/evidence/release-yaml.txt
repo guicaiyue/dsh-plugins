@@ -1,0 +1,23 @@
+top keys: [ 'name', 'on', 'concurrency', 'permissions', 'jobs' ]
+on: {"push":{"tags":["dsh-harness-v*"]},"workflow_dispatch":{"inputs":{"tag":{"description":"要发布的标签（固定 dsh-harness-v<version>）","required":true},"dry_run":{"description":"只演练 verify / pack / probe，不创建 Release、不检查下载地址","type":"boolean","default":false}}}}
+permissions: {"contents":"write"}
+steps: 12
+  1 actions/checkout@v4
+  2 pnpm/action-setup@v4
+  3 actions/setup-node@v4
+  4 Resolve and validate release tag
+  5 Install
+  6 Verify
+  7 Pack
+  8 Probe npm layout
+  9 Checksums
+  10 Create versioned GitHub Release
+  11 Verify the download URLs
+  12 Summary
+grep npm publish => none
+grep NPM_TOKEN => none
+grep market-submit => none
+grep -latest => 48:runs-on: ubuntu-latest
+grep dsh-mobile-plugin => none
+grep tailcat => none
+grep release-app => 5:#     `release-app.yml` 管移动端 App）；

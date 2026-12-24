@@ -1,0 +1,27 @@
+PASS DSH 启动并给出带令牌地址
+PASS 驾驶舱入口可打开 —— status=200
+PASS 12 个标签按 baseline 顺序 —— ["设计系统","架构建模","Horon 记忆","Horon 图谱","Horon 配置","凭证库","Horon 维护","审核","解剖","技能","技能预设","插件更新"]
+PASS 页面「设计系统」渲染（.dsg-root[data-dsh-design-system] 唯一） —— count=1 text=设计系统 |  | 规范定「有什么」，设计定「长什么样」。页面根元素加 .dsh-ds 就继承当前设计；这里陈列颜色角色、阶梯、组件与三套设计。 |  | 外观主题 | 直接选择一套主题；选择写入 d
+PASS 页面「架构建模」渲染（.dap-page 唯一） —— count=1 text=架构建模 |  | 代码库 → 概念 → 图册 · 按分支维护，工作区改动一起纳入 |  | 全部更新 | + 新增项目 | 还没有项目 | 新增一个项目：填名称和本地代码库路径，插件会先提取概念，再
+PASS 页面「Horon 记忆」渲染（.dshhw-page:has(h3:text-is("Horon 记忆")) 唯一） —— count=1 text=Horon 记忆 | `horon` 工具与生命周期 hooks 直接运行本地 Horon 运行时，不启动常驻服务。 | 找不到内置 Horon 源码（horon-src）；请安装发布包，或把 roo
+PASS 页面「Horon 图谱」渲染（.dshhw-graph-page 唯一） —— count=1 text=Horon 图谱 | 加载图谱失败：Horon 运行时源码不存在（/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/profiles/web/node
+PASS 页面「Horon 配置」渲染（.dshhw-page:has(h3:text-is("Horon 配置")) 唯一） —— count=1 text=Horon 配置 | 找不到内置 Horon 源码（horon-src）；请安装发布包，或把 root 指向 Horon 仓库。 | 数据与运行环境 | 所有数据（数据库、.env、运行时、tag 插
+PASS 页面「凭证库」渲染（.dsh-cv-page 唯一） —— count=1 text=凭证库 |  | 管理可共享给 agent CLI 的凭证，以及 DSH 插件私有状态。 |  | 未配置 | 连接设置 | 刷新 | 请先在 profile 中配置 serverUrl、accoun
+PASS 页面「Horon 维护」渲染（.dshhw-page:has(h3:text-is("Horon 维护")) 唯一） —— count=1 text=Horon 维护 | 维护工具只在驾驶舱里可用，不会注册为对话模型的工具或 skill。 | 找不到内置 Horon 源码（horon-src）；请安装发布包，或把 root 指向 Horon 仓库。
+PASS 页面「审核」渲染（.dshhw-page:has(h3:text-is("审核")) 唯一） —— count=1 text=审核 | 待审修改（0） | 刷新 | 审计 | 读取失败：Horon runtime is not ready
+PASS 页面「解剖」渲染（.dshhw-page:has(h3:text-is("解剖")) 唯一） —— count=1 text=解剖 | 读取会话列表失败：Horon runtime is not ready | 搜索概念 | 会话 | 离线（devonly） | 概念 ID（按 ID 解剖） | 解剖 | 搜索并选择概念，或
+PASS 页面「技能」渲染（.cdx-page:has(.cdx-list) 唯一） —— count=1 text=技能 |  | 用户 0 · 插件 0 · 预设 0 |  | 0 条 | 全部0 | 用户0 | 插件0 | 预设0 | 项目0
+PASS 页面「技能预设」渲染（.cdx-page:has(button:has-text("新建预设")) 唯一） —— count=1 text=技能预设 |  | 预设只限制 skill：新建会话时在顶部选一个，会话里只保留预设勾选的 skill；其余 skill 不会出现在该会话 agent 的 skill 目录和 skill 工具里（软隐
+PASS 页面「插件更新」渲染（.dsh-pu-cockpit [data-plugin-tab="plugin-updater"] 唯一） —— count=1 text=插件更新 |  | 从 GitHub Releases 更新本合包 dsh-harness；不走 npm 注册表。 |  | guicaiyue/dsh-plugins | · | 上次检查：2026
+PASS 12 个页面块都按需请求了（含架构建模/技能/技能预设/插件更新） —— {"requested":["/plugins/dsh-harness/client.DesignSystemPage.js","/plugins/dsh-harness/client.ArchifyPage.js","/plugins/dsh-harness/client.ConsolePage.js","/plugins/dsh-harness/client.GraphPage.js","/plugins/dsh-harness/c
+PASS 浏览器无未捕获异常 —— []
+PASS console error 只有 503/404 资源加载（允许 4 条） —— {"errors":["Failed to load resource: the server responded with a status of 503 (Service Unavailable)","Failed to load resource: the server responded with a status of 404 (Not Found)","Failed to load resource: the server 
+PASS HTTP 失败响应只有 4 条白名单 —— {"bad":[{"status":503,"path":"/dsh-horon/_dsh/graph"},{"status":404,"path":"/dsh-horon/_dsh/maintenance/manual"},{"status":503,"path":"/dsh-horon/api/reviews"},{"status":503,"path":"/dsh-horon/api/sessions"}],"unexpected
+PASS 凭证库 /state = local/unconfigured/不可写 —— {"state":"unconfigured","backend":"local","configured":false,"serverUrl":"","account":"","writable":false,"readOnly":false,"lastSyncAt":null,"lastError":null,"counts":{"refs":0,"credentials":0,"records":0},"legacy":{"ava
+PASS 凭证库 /state 匿名 401 —— status=401
+PASS /health.version = 0.1.0 —— {"plugin":"context-domains","version":"0.1.0","stateFile":"/home/xirizhi/work/tmp/2026-12-23/chk-r1/iso/home/context-domains/state.json","compaction":{"budgetTokens":500000,"tokens":5,"stepTokens":100000,"minTokens":2000
+
+收尾：端口 13236 已释放
+进程：无
+
+结果：22 PASS / 0 FAIL
