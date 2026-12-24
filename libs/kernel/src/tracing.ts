@@ -705,6 +705,55 @@ function nodeStatusOf(response: NodeResponseLike): number | undefined {
 }
 
 /**
+ * 模块行取根行 tracer（`ctx.get('harness').tracer`）：给该模块一个 scope 的 tracer。
+ *
+ * 根行还没 apply（或那一行被关掉）时返回 `undefined`——**埋点缺了不许让路由挂掉**，
+ * 所以调用方一律按「没有 tracer 就跑裸 handler」处理（见 `lazyNodeRoute`）。
+ */
+export function moduleTracer(ctx: unknown, moduleId: string): Tracer | undefined {
+  let harness: unknown
+  try {
+    harness = (ctx as { get?: (name: string) => unknown } | undefined)?.get?.('harness')
+  } catch {
+    return undefined
+  }
+  const service = (harness as { tracer?: TracerService | undefined } | undefined)?.tracer
+  if (service === undefined || typeof service.tracer !== 'function') return undefined
+  try {
+    return service.tracer(moduleId)
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * 包一层「tracer 在请求时才解析」的 node 风格路由。
+ *
+ * 为什么不用 `wrapNodeRoute` 直接包：模块行的 apply 可能早于根行提供 `harness`
+ * （loader 并发装行），apply 时拿不到 tracer 不代表之后也拿不到。这里每次请求现读，
+ * 拿不到就裸跑 handler——埋点只记账，不影响功能。
+ */
+export function lazyNodeRoute(
+  resolveTracer: () => Tracer | undefined,
+  options: SpanOptions,
+  handler: NodeRouteHandler,
+): NodeRouteHandler {
+  return async (req: NodeRequestLike, res: NodeResponseLike, peer?: unknown): Promise<void> => {
+    let tracer: Tracer | undefined
+    try {
+      tracer = resolveTracer()
+    } catch {
+      tracer = undefined
+    }
+    if (tracer === undefined) {
+      await handler(req, res, peer)
+      return
+    }
+    await wrapNodeRoute(tracer, options, handler)(req, res, peer)
+  }
+}
+
+/**
  * 包一层 node 风格路由（`ctx.webServer.register` 的 `(req, res, peer)`）：
  * 与 Fetch 版同一套属性/错误语义，状态码从响应对象上读。
  */

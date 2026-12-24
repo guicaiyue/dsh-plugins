@@ -82,6 +82,16 @@ SH5 起只装 `packages/dsh-harness` 一个包（旧 `dsh-cockpit` / `dsh-leftpa
 `GET /dsh-horon/api/sessions`）是 K13 `baseline.json` 的 allowedFailures，脚本只放行这四条资源加载
 console error 与这四条 ≥400 响应，其余 ≥400 / 未捕获异常仍算失败。
 
+**诊断面断言（K5b，「2b. 诊断面」段）**：匿名 `GET /api/harness/diagnostics` 200 且只给脱敏摘要——
+含生成时间 / 模块计数 / 六个模块名 + 内核与埋点自检；每模块的检查项只有 `name + ok`（无 `detail`）；
+响应文本里不得出现隔离根、`/home/`、`DSH_HOME`、`node_modules`、堆栈片段；匿名 `tracing` / `spans`
+段不得有 `absoluteFile` 与 span 记录；六个模块必须是**真自检**（不是 `skipped` 占位）。
+span 文件 `$DSH_HOME/harness-spans/spans.jsonl` 在调用后非空：根行两条路由（`/api/harness/registry`、
+`/api/harness/diagnostics`）都有 span 且 `http.request.method` / `http.response.status_code` / `source`
+正确，memory `/dsh-horon/api/*` 与 context-domains `/context-domains/api/*` 也有 span，属性里不含隔离根
+（不记环境变量值 / 参数值）；另核对安装包根行入口里注册了 `harness_diagnostics` 工具（工具无法从外部
+触发，真实注册与返回由 `packages/dsh-harness/test/diagnostics.test.mjs` 用假 ctx 证明）。
+
 ```bash
 # 默认坐标（13189 + iso-k6）
 node tools/harness-manifest/check-isolated.mjs
@@ -90,5 +100,8 @@ HARNESS_CHECK_ISO_ROOT=/home/xirizhi/work/tmp/2026-12-23/iso-sh5 HARNESS_CHECK_P
   node tools/harness-manifest/check-isolated.mjs
 # ME2 验收的隔离坐标（13219 + iso-me2-chk）
 HARNESS_CHECK_ISO_ROOT=/home/xirizhi/work/tmp/2026-12-23/iso-me2-chk HARNESS_CHECK_PORT=13219 \
+  node tools/harness-manifest/check-isolated.mjs
+# K5b 验收的隔离坐标（13273 + iso-k5b）
+HARNESS_CHECK_ISO_ROOT=/home/xirizhi/work/tmp/2026-12-23/iso-k5b HARNESS_CHECK_PORT=13273 \
   node tools/harness-manifest/check-isolated.mjs
 ```

@@ -78,6 +78,16 @@ const PROFILE_PATCH = path.join(PROFILE_DIR, 'cordis.patch.yml')
 
 /** K13 页面目录：页面根元素选择器（驾驶舱里点开标签后必须唯一可见）。 */
 const CATALOG = new Map(PAGE_CATALOG.map((page) => [page.key, page.selector]))
+/**
+ * 排序次键用 `key`（ASCII 标识）而不是 `label`：`label` 随 locale / 文案表变，
+ * 同 `order` 的两页（凭证库与 Horon 维护都是 30）在 C.UTF-8 与 zh_CN 下会排出不同次序，
+ * 而驾驶舱 `modules/shell/src/client/cockpit/pages.ts` 的 `comparePages` 就是 order → key。
+ * 这里与它同口径（N1 检查指出按 label 排序在 C locale 下会假红）。
+ */
+function compareKey(a, b) {
+  if (a === b) return 0
+  return a < b ? -1 : 1
+}
 /** 模块清单（单一真源）：期望的行 / 页面 / 标签 / 块名全部从它推导。 */
 const MANIFESTS = loadManifestsStrict(ROOT)
 const ALL_PAGES = MANIFESTS.flatMap((module) =>
@@ -90,7 +100,7 @@ const ALL_PAGES = MANIFESTS.flatMap((module) =>
     selector: CATALOG.get(page.key) ?? null,
     marker: `${module.id}:${page.key}`,
   })),
-).sort((a, b) => a.order - b.order || a.label.localeCompare(b.label))
+).sort((a, b) => a.order - b.order || compareKey(a.key, b.key))
 const EXPECTED_TABS = ALL_PAGES.map((page) => page.label)
 const EXPECTED_ACTIVE_MODULES = MANIFESTS.map((module) => module.id)
 const EXPECTED_ROWS = [
@@ -575,6 +585,134 @@ try {
     'leftpanel 行的状态路由在认证栅栏后面（匿名 401）',
     leftPanel.status === 401,
     `status=${leftPanel.status}`,
+  )
+
+  // 2b. 诊断面（K5b）：匿名诊断路由只给脱敏摘要（模块名 + 检查项名与 ok），六个模块各登记了真自检，
+  //     根行路由与模块路由（/dsh-horon/api/*、/context-domains/api/*）都落本地 span。
+  section('2b. 诊断面：匿名 /api/harness/diagnostics 200 且只给脱敏摘要；六模块真自检；span 落 $DSH_HOME/harness-spans/')
+  const diag = await httpJson(`http://127.0.0.1:${PORT}/api/harness/diagnostics`)
+  fs.writeFileSync(path.join(EVIDENCE_DIR, 'diagnostics-anon.json'), diag.text)
+  const diagValue = diag.json?.value
+  const diagModules = diagValue?.selfChecks?.modules ?? []
+  const diagIds = diagModules.map((module) => module.id)
+  check(
+    'GET /api/harness/diagnostics 200（匿名，不带令牌）',
+    diag.status === 200 && diag.json?.ok === true,
+    `status=${diag.status} ${diag.text.slice(0, 160)}`,
+  )
+  check(
+    '匿名摘要带生成时间与模块计数',
+    typeof diagValue?.generatedAt === 'string' && Number.isFinite(Date.parse(diagValue.generatedAt)) && diagValue?.selfChecks?.moduleCount === diagModules.length,
+    JSON.stringify({ generatedAt: diagValue?.generatedAt, moduleCount: diagValue?.selfChecks?.moduleCount }),
+  )
+  check(
+    `诊断摘要含 ${EXPECTED_ACTIVE_MODULES.length} 个模块 + 内核/埋点自检`,
+    EXPECTED_ACTIVE_MODULES.every((id) => diagIds.includes(id)) && diagIds.includes('kernel') && diagIds.includes('tracing'),
+    JSON.stringify(diagIds),
+  )
+  check(
+    '六个模块都是真自检（不是 skipped 占位）',
+    EXPECTED_ACTIVE_MODULES.every((id) => {
+      const module = diagModules.find((entry) => entry.id === id)
+      return (
+        module !== undefined &&
+        Array.isArray(module.items) &&
+        module.items.length > 0 &&
+        module.items.every((item) => item.skipped !== true)
+      )
+    }),
+    JSON.stringify(diagModules.map((module) => `${module.id}:${(module.items ?? []).map((item) => item.name).join(',')}`)),
+  )
+  check(
+    '诊断摘要里每个检查项只有 name + ok（无 detail）',
+    diagModules.every((module) =>
+      (module.items ?? []).every(
+        (item) => typeof item.name === 'string' && typeof item.ok === 'boolean' && !('detail' in item),
+      ),
+    ),
+    JSON.stringify(diagModules[0]),
+  )
+  const diagLeaks = [ISO_HOME, ISO_ROOT, '/home/', 'DSH_HOME', 'node_modules', 'at Object.', 'Error:'].filter((needle) =>
+    diag.text.includes(needle),
+  )
+  check('匿名诊断摘要不含绝对路径 / 环境变量 / 堆栈', diagLeaks.length === 0, JSON.stringify(diagLeaks))
+  check(
+    '匿名的 tracing / spans 段只给计数与文件名（无 absoluteFile、无 span 记录）',
+    diagValue?.tracing !== undefined &&
+      !('absoluteFile' in diagValue.tracing) &&
+      !('spans' in diagValue.tracing) &&
+      !Array.isArray(diagValue?.spans?.spans),
+    JSON.stringify(Object.keys(diagValue?.tracing ?? {})),
+  )
+  // `/context-domains/api/*` 的 span：这里真实调一次 health（link 模式下前面没调过它），
+  // 否则「模块路由有没有 span」这条断言在 link 模式里没有调用可依。
+  const contextHealth = await authedGet('/context-domains/api/health')
+  check(
+    'GET /context-domains/api/health 带会话 cookie 200（给模块路由 span 造一次真实调用）',
+    contextHealth.status === 200,
+    `status=${contextHealth.status} ${contextHealth.text.slice(0, 120)}`,
+  )
+  // span 文件：导出器按 1s 批量刷盘，轮询到根行两条路由 + 模块路由都落盘为止（最多 15s）
+  const SPAN_FILE = path.join(ISO_HOME, 'harness-spans', 'spans.jsonl')
+  let spanLines = []
+  const spanDeadline = Date.now() + 15000
+  while (Date.now() < spanDeadline) {
+    if (fs.existsSync(SPAN_FILE)) {
+      spanLines = fs
+        .readFileSync(SPAN_FILE, 'utf8')
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line !== '')
+      const routes = new Set(
+        spanLines
+          .map((line) => JSON.parse(line))
+          .map((span) => span.attributes?.['http.route'])
+          .filter((route) => typeof route === 'string'),
+      )
+      if (
+        routes.has('/api/harness/registry') &&
+        routes.has('/api/harness/diagnostics') &&
+        routes.has('/context-domains/api/*')
+      ) {
+        break
+      }
+    }
+    await sleep(200)
+  }
+  const spans = spanLines.map((line) => JSON.parse(line))
+  fs.writeFileSync(path.join(EVIDENCE_DIR, 'harness-spans.jsonl'), `${spanLines.join('\n')}\n`)
+  const spanRoutes = spans.map((span) => span.attributes?.['http.route']).filter((route) => typeof route === 'string')
+  check('span 文件在调用后非空（$DSH_HOME/harness-spans/spans.jsonl）', spans.length > 0, `${SPAN_FILE} 共 ${spanLines.length} 行`)
+  check(
+    '根行两条路由都有 span（/api/harness/registry、/api/harness/diagnostics）',
+    spanRoutes.includes('/api/harness/registry') && spanRoutes.includes('/api/harness/diagnostics'),
+    JSON.stringify(spanRoutes.slice(0, 12)),
+  )
+  const registrySpan = spans.find((span) => span.attributes?.['http.route'] === '/api/harness/registry')
+  check(
+    'registry span 字段正确（method GET / status 200 / source kernel）',
+    registrySpan?.attributes?.['http.request.method'] === 'GET' &&
+      registrySpan?.attributes?.['http.response.status_code'] === 200 &&
+      registrySpan?.source === 'kernel',
+    JSON.stringify(registrySpan?.attributes ?? null),
+  )
+  check('memory 行 /dsh-horon/api/* 有 span', spanRoutes.includes('/dsh-horon/api/*'), JSON.stringify(spanRoutes.slice(0, 20)))
+  check(
+    'context-domains 行 /context-domains/api/* 有 span',
+    spanRoutes.includes('/context-domains/api/*'),
+    JSON.stringify(spanRoutes.slice(0, 20)),
+  )
+  check(
+    'span 属性里没有绝对路径（不记环境变量值 / 参数值）',
+    spans.every((span) => !JSON.stringify(span.attributes).includes(ISO_HOME)),
+    JSON.stringify(spans.find((span) => JSON.stringify(span.attributes).includes(ISO_HOME))?.attributes ?? null),
+  )
+  // 工具无法从外部触发：这里只验打包产物里注册了它（真实注册与返回由 packages/dsh-harness/test 用假 ctx 证明）
+  const installedLib = path.join(PROFILE_DIR, 'node_modules', 'dsh-harness', 'lib', 'index.js')
+  check(
+    '安装包的根行入口里注册了 harness_diagnostics 工具',
+    fs.existsSync(installedLib) && fs.readFileSync(installedLib, 'utf8').includes('harness_diagnostics'),
+    installedLib,
   )
 
   // 3. 浏览器：一个 client 模块 + 驾驶舱 12 页逐个打开（设计系统 / 架构建模 / 六页 Horon / 凭证库 /

@@ -29,20 +29,20 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 68,
+    "total": 71,
     "counts": {
-      "service": 30,
-      "inject": 17,
+      "service": 31,
+      "inject": 19,
       "event": 13,
       "slot": 8,
       "page": 0
     }
   },
   "names": {
-    "total": 35,
+    "total": 37,
     "counts": {
-      "service": 15,
-      "inject": 7,
+      "service": 16,
+      "inject": 8,
       "event": 9,
       "slot": 4,
       "page": 0
@@ -77,7 +77,7 @@
       "kind": "service",
       "name": "agents",
       "file": "modules/archify/src/host/index.ts",
-      "line": 53
+      "line": 65
     },
     {
       "kind": "service",
@@ -131,7 +131,13 @@
       "kind": "service",
       "name": "connection",
       "file": "modules/context-domains/src/host/http/router.ts",
-      "line": 33
+      "line": 39
+    },
+    {
+      "kind": "service",
+      "name": "harness",
+      "file": "modules/shell/src/host/harness-self-check.ts",
+      "line": 55
     },
     {
       "kind": "service",
@@ -149,7 +155,7 @@
       "kind": "service",
       "name": "loader",
       "file": "packages/dsh-harness/src/kernel.ts",
-      "line": 107
+      "line": 135
     },
     {
       "kind": "service",
@@ -173,7 +179,7 @@
       "kind": "service",
       "name": "sessionController",
       "file": "modules/archify/src/host/index.ts",
-      "line": 53
+      "line": 65
     },
     {
       "kind": "service",
@@ -245,19 +251,25 @@
       "kind": "inject",
       "name": "connection",
       "file": "modules/memory/src/host/index.ts",
-      "line": 66
+      "line": 88
     },
     {
       "kind": "inject",
       "name": "credentials",
       "file": "modules/memory/src/host/index.ts",
-      "line": 135
+      "line": 167
+    },
+    {
+      "kind": "inject",
+      "name": "harness",
+      "file": "libs/kernel/src/self-check.ts",
+      "line": 283
     },
     {
       "kind": "inject",
       "name": "pluginManager",
       "file": "modules/distribution/src/host/index.ts",
-      "line": 44
+      "line": 46
     },
     {
       "kind": "inject",
@@ -275,7 +287,7 @@
       "kind": "inject",
       "name": "tools",
       "file": "modules/distribution/src/host/index.ts",
-      "line": 76
+      "line": 91
     },
     {
       "kind": "inject",
@@ -285,39 +297,45 @@
     },
     {
       "kind": "inject",
-      "name": "webServer",
-      "file": "modules/archify/src/host/index.ts",
-      "line": 30
+      "name": "tools",
+      "file": "packages/dsh-harness/src/index.ts",
+      "line": 138
     },
     {
       "kind": "inject",
       "name": "webServer",
       "file": "modules/archify/src/host/index.ts",
-      "line": 77
+      "line": 32
+    },
+    {
+      "kind": "inject",
+      "name": "webServer",
+      "file": "modules/archify/src/host/index.ts",
+      "line": 89
     },
     {
       "kind": "inject",
       "name": "webServer",
       "file": "modules/context-domains/src/host/index.ts",
-      "line": 24
+      "line": 26
     },
     {
       "kind": "inject",
       "name": "webServer",
       "file": "modules/memory/src/host/index.ts",
-      "line": 31
+      "line": 33
     },
     {
       "kind": "inject",
       "name": "webServer",
       "file": "modules/memory/src/host/index.ts",
-      "line": 66
+      "line": 88
     },
     {
       "kind": "inject",
       "name": "webServer",
       "file": "modules/shell/src/host/index.ts",
-      "line": 21
+      "line": 23
     },
     {
       "kind": "inject",
@@ -329,7 +347,7 @@
       "kind": "inject",
       "name": "webServer",
       "file": "packages/dsh-harness/src/index.ts",
-      "line": 19
+      "line": 36
     },
     {
       "kind": "event",
@@ -383,13 +401,13 @@
       "kind": "event",
       "name": "credentials/reference-updated",
       "file": "modules/memory/src/host/index.ts",
-      "line": 139
+      "line": 171
     },
     {
       "kind": "event",
       "name": "loader/volatile-update",
       "file": "modules/credentials/src/host/index.ts",
-      "line": 75
+      "line": 77
     },
     {
       "kind": "event",

@@ -224,12 +224,24 @@ export async function collectDiagnostics(options: DiagnosticsOptions & { readonl
  * 刻意**没有**：selfCheck 的 `detail`、失败原因文本、span 记录（attributes / status.message /
  * exception）、告警原文、路由名、绝对路径。要这些请用 `harness_diagnostics` 工具。
  */
+/** 匿名摘要里的**单条检查项**：只有名字与布尔（`skipped` 标明这次不适用），**不含 detail**。 */
+export interface AnonymousDiagnosticsItem {
+  readonly name: string
+  readonly ok: boolean
+  readonly skipped?: boolean | undefined
+}
+
 export interface AnonymousDiagnosticsModule {
   readonly id: string
   readonly name: string
   readonly ok: boolean
   readonly itemCount: number
   readonly hasError: boolean
+  /**
+   * 检查项名 + ok（`toAnonymousSummary(..., { itemNames: true })` 时才给）。
+   * 名字是代码里的常量，不是运行数据；`detail` / 失败原因文本永远不进匿名响应。
+   */
+  readonly items?: readonly AnonymousDiagnosticsItem[] | undefined
 }
 
 export interface AnonymousDiagnosticsSummary {
@@ -279,8 +291,17 @@ export interface AnonymousDiagnosticsSummary {
     | undefined
 }
 
+export interface AnonymousSummaryOptions {
+  /** 匿名摘要里带上检查项名 + ok（不含 detail）。默认 `false`：只给计数。 */
+  readonly itemNames?: boolean | undefined
+}
+
 /** 把完整快照裁成匿名路由能返回的形状（见 `AnonymousDiagnosticsSummary` 的说明）。 */
-export function toAnonymousSummary(snapshot: DiagnosticsSnapshot): AnonymousDiagnosticsSummary {
+export function toAnonymousSummary(
+  snapshot: DiagnosticsSnapshot,
+  options: AnonymousSummaryOptions = {},
+): AnonymousDiagnosticsSummary {
+  const itemNames = options.itemNames === true
   const tracing = snapshot.tracing
   const spans = snapshot.spans
   return {
@@ -296,6 +317,15 @@ export function toAnonymousSummary(snapshot: DiagnosticsSnapshot): AnonymousDiag
         ok: module.ok,
         itemCount: module.items.length,
         hasError: module.error !== undefined,
+        ...(itemNames
+          ? {
+              items: module.items.map((entry) => ({
+                name: entry.name,
+                ok: entry.ok,
+                ...(entry.skipped === true ? { skipped: true } : {}),
+              })),
+            }
+          : {}),
       })),
     },
     tracing:
@@ -341,6 +371,8 @@ export function toAnonymousSummary(snapshot: DiagnosticsSnapshot): AnonymousDiag
 
 export interface DiagnosticsRouteOptions extends DiagnosticsOptions {
   readonly path?: string | undefined
+  /** 匿名响应里带上检查项名 + ok（不含 detail）。默认 `false`：只给每模块计数。 */
+  readonly itemNames?: boolean | undefined
 }
 
 /**
@@ -364,7 +396,7 @@ export function createDiagnosticsRoute(options: DiagnosticsRouteOptions): Diagno
   const respond = async (): Promise<Response> => {
     try {
       const snapshot = await collectDiagnostics({ ...options, includeAbsolutePath: false })
-      return jsonResponse({ ok: true, value: toAnonymousSummary(snapshot) }, 200)
+      return jsonResponse({ ok: true, value: toAnonymousSummary(snapshot, { itemNames: options.itemNames === true }) }, 200)
     } catch (error) {
       return jsonResponse({ ok: false, error: { code: 'diagnostics-failed', message: messageOf(error) } }, 500)
     }

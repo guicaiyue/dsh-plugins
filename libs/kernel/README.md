@@ -284,6 +284,26 @@ const report = await registry.run()                              // { ok, genera
 - `readSpanTail(file, maxLines)` 读 span 文件尾部，给出 `lines / malformed / spans / routes /
   statusCodes / lastError`，诊断与 e2e 都用它。
 
+#### 9.1 模块接线用的四个只加不改的面（K5b）
+
+根行（`packages/dsh-harness`）用下面这些把模块接进诊断面；都是**新增**，不改既有 API 行为：
+
+- **`skipItem(name, detail)` + `SelfCheckItem.skipped`**：这一项「这次不适用」（行没启用 /
+  模块没接线），既不算过也不算失败。`selfCheckOf` 的 `ok` = 至少一条条目且**所有非 skipped
+  条目**都 ok（空条目仍算失败；全 skipped 算通过）。`registry.run()` 的 `failures` 不列
+  skipped 条目。
+- **`registerHarnessSelfCheck(ctx, contributor)`**：模块行把自己的自检登记进根行 `harness`
+  服务（`ctx.get('harness').registerSelfCheck`）。服务已就绪就立刻登记并返回注销函数；
+  还没就绪就 `ctx.inject(['harness'], …)` 等；拿不到服务（测试桩 / 老宿主）静默跳过、
+  **不抛错**（自检登记失败不许把模块本身带崩）。
+- **匿名摘要的 `itemNames`**：`toAnonymousSummary(snapshot, { itemNames: true })` 与
+  `createDiagnosticsRoute({ …, itemNames: true })` 让匿名响应带上每模块的
+  **检查项名 + ok（+ skipped）**——名字是代码常量，不是运行数据；`detail` 永远不进匿名响应。
+  默认 `false`（只给计数），既有行为不变。
+- **`moduleTracer(ctx, moduleId)` + `lazyNodeRoute(resolveTracer, options, handler)`**：模块行
+  从根行取 tracer，**每次请求现读**（模块行 apply 可能早于根行提供 `harness`）。拿不到
+  tracer 就裸跑 handler——埋点只记账，不影响功能。
+
 ## 为什么内核不直接写 `ctx.get('loader')`、也不依赖 `libs/dsh-api`
 
 1. `libs/dsh-api` 的接口清单由 `scripts/inventory.mjs` 扫 `libs/**` 生成，而清单文件

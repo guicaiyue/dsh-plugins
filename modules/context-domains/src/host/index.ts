@@ -14,6 +14,8 @@
  * 行形状：`name` 用行 id；`inject` 只要 webServer（skills / pluginManager / agentPresets / llm
  * 都是可选服务，缺了要按降级路径报，而不是让整行挂不上）。
  */
+import { registerHarnessSelfCheck } from '@dsh-harness/kernel'
+import { contextDomainsSelfCheck } from './harness-self-check.ts'
 import { createRuntime, type RuntimeHandle } from './runtime.ts'
 import type { HostCtx } from './types.ts'
 
@@ -30,5 +32,12 @@ export const inject = ['webServer']
  * @param config 行内配置（cordis.patch.yml 的 config；目前没有旋钮，未知键一律忽略）
  */
 export function apply(ctx: HostCtx, config?: unknown): Promise<RuntimeHandle> {
+  // 宿主自检：登记进根行 `harness` 服务（诊断入口 / `harness_diagnostics` 读它）。
+  // 拿不到 harness 服务时 `registerHarnessSelfCheck` 自己等 `inject(['harness'])` 或静默跳过，
+  // 绝不影响本行。**必须同步挂 effect**（`apply` 保持原样返回 createRuntime 的 Promise：
+  // 改成 `async` 并在 `await` 之后再挂 effect 会让 cordis 记「Invalid effect」、整行 FAILED）。
+  const registerSelfCheck = (): (() => void) => registerHarnessSelfCheck(ctx, contextDomainsSelfCheck(ctx))
+  if (typeof ctx.effect === 'function') ctx.effect(registerSelfCheck, 'harness-context: self-check')
+  else registerSelfCheck()
   return createRuntime(ctx, config)
 }

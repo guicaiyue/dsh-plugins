@@ -8,7 +8,13 @@
  *   - 两者都没有：fail-closed 401（内核的默认判定）。
  * 浏览器半边没有 typert 代码生成，所以走同源 fetch + 前缀路由（dsh-file-activity / horon-web 同款）。
  */
-import { createGuardedRoutes, type NodeRequestLike, type NodeResponseLike } from '@dsh-harness/kernel'
+import {
+  createGuardedRoutes,
+  lazyNodeRoute,
+  moduleTracer,
+  type NodeRequestLike,
+  type NodeResponseLike,
+} from '@dsh-harness/kernel'
 import { loggerOf, serviceOf, type ConnectionLike, type HostCtx } from '../types.ts'
 import { createCatalog, createCatalogHandlers } from './catalog.ts'
 import { createPresetHandlers } from './presets.ts'
@@ -77,9 +83,16 @@ export function registerHttp(ctx: HostCtx, deps: HttpDeps): HttpSurface {
   const connection = connectionOf(ctx)
   const requestRejection =
     typeof connection?.requestRejection === 'function' ? connection.requestRejection : undefined
+  // 本地 span：`/context-domains/api/*` 每次请求记一条（路由名 / 方法 / 状态码，**不记参数值**）。
+  // tracer 在请求时才解析（根行 `harness` 服务可能晚于本行 apply）；拿不到就裸跑 dispatch。
+  const tracedDispatch = lazyNodeRoute(
+    () => moduleTracer(ctx, 'context-domains'),
+    { route: `${PREFIX}/*`, module: 'context-domains' },
+    dispatch,
+  )
   // 鉴权级别是冻结面：`auth: 'required'`，整棵子树都要过准入（`anonymous` 是回归红线）。
   const { routes } = createGuardedRoutes(
-    [{ kind: 'prefix', path: PREFIX, auth: 'required', handler: dispatch }],
+    [{ kind: 'prefix', path: PREFIX, auth: 'required', handler: tracedDispatch }],
     requestRejection === undefined
       ? {}
       : { requestRejection: (request) => requestRejection.call(connection, request) },

@@ -12,10 +12,12 @@
  */
 
 import path from 'node:path'
+import { registerHarnessSelfCheck } from '@dsh-harness/kernel'
 import { ROUTE_PREFIX } from '../shared/protocol.js'
 import { resolveArchifySkillDir, resolveBundledSkillRoot } from './archify-skill.js'
 import { ledgerPath, resolveConfig, workspaceRoot, type RawPluginConfig } from './config.js'
 import { serviceOf, type HostContext } from './context.js'
+import { archifySelfCheck } from './harness-self-check.js'
 import { makeFence } from './http.js'
 import { registerArchifyPresets } from './presets.js'
 import { createDispatcher } from './routes.js'
@@ -37,6 +39,16 @@ export function apply(ctx: HostContext, rawConfig?: unknown): void {
   const warnings: string[] = []
   const config = resolveConfig(rawConfig as RawPluginConfig | undefined, warnings)
   for (const warning of warnings) log(ctx, 'warn', warning)
+
+  // 宿主自检（数据目录可写 / 项目台账可读）：登记进根行 `harness` 服务，行停掉时随 effect 注销。
+  // 根行服务未就绪时 `registerHarnessSelfCheck` 自己 inject 等它；拿不到就静默跳过，绝不影响挂载。
+  const selfCheck = archifySelfCheck(config)
+  const registerSelfCheck = (): (() => void) => registerHarnessSelfCheck(ctx, selfCheck)
+  if (typeof ctx.effect === 'function') {
+    ctx.effect(registerSelfCheck, 'harness-archify: self-check')
+  } else {
+    registerSelfCheck()
+  }
 
   const store = new ProjectStore(ledgerPath(config))
 

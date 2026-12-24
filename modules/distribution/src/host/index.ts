@@ -12,6 +12,8 @@
  */
 
 import { VERSION } from '../shared/constants.ts'
+import { registerHarnessSelfCheck, type SelfCheckHostCtx } from '@dsh-harness/kernel'
+import { distributionSelfCheck } from './harness-self-check.ts'
 import { registerHttp } from './http.ts'
 import { registerTool } from './tool.ts'
 import { createUpdater } from './updater.ts'
@@ -72,6 +74,19 @@ export function apply(ctx: HostCtx, config?: unknown): void {
     getManager: () => managerRef.current,
     logger,
   })
+
+  // 宿主自检（受管清单只有本包 / GitHub API 主机名）：登记进根行 `harness` 服务。
+  // 根行服务未就绪时 `registerHarnessSelfCheck` 自己 inject 等它；拿不到就静默跳过。
+  const selfCheck = distributionSelfCheck(config)
+  // cordis 的 ctx 运行期是完整服务容器（有 get / inject）；这里按 kernel 的窄接口传进去。
+  const host = ctx as unknown as SelfCheckHostCtx
+  const registerSelfCheck = (): (() => void) => registerHarnessSelfCheck(host, selfCheck)
+  if (typeof ctx.effect === 'function') {
+    ctx.effect(registerSelfCheck, 'harness-distribution: self-check')
+  } else {
+    registerSelfCheck()
+  }
+
   registerHttp(ctx, updater, logger)
   ctx.inject(['tools'], (scoped) => registerTool(scoped, updater, logger))
 }

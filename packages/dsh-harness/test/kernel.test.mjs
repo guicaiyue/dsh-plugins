@@ -8,12 +8,23 @@
 // 期望值一律从 `src/generated/modules.ts`（由 `modules/<id>/module.json` 生成）推导，
 // **不写死行名与模块清单**：`pnpm nx g tools:add-module <id>` 加一行之后这些用例照样成立，
 // 而且新行会被「每一行都要进 activeRowNames」那条真的覆盖到。
-import { test } from 'node:test'
+import { after, test } from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { apply, inject, name } from '../lib/index.js'
 import * as shellHost from '../lib/modules/shell/shell.js'
 import * as memoryHost from '../lib/modules/memory/memory.js'
 import { HOST_ROWS, MODULES, ROOT_ROW } from '../src/generated/modules.ts'
+
+// 根行 apply 会租一份 tracer 把 span 写进 `$DSH_HOME/harness-spans/spans.jsonl`；
+// 这里把 DSH_HOME 钉到临时目录，**绝不让测试往用户真实的 ~/.dsh 里写**。
+const TMP_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-harness-kernel-test-'))
+process.env.DSH_HOME = TMP_HOME
+after(() => {
+  fs.rmSync(TMP_HOME, { recursive: true, force: true })
+})
 
 const ROOT_NAME = ROOT_ROW.name
 const ROOT = { options: { id: ROOT_ROW.id, name: ROOT_NAME }, disabled: false, fiber: { state: 2 } }
@@ -86,16 +97,20 @@ function readRegistry(entries) {
   return { registry: JSON.parse(captured.body), captured, routes, provided }
 }
 
-test('根行导出与注册：提供 harness kernel，注册匿名只读注册表路由', () => {
+test('根行导出与注册：提供 harness kernel，注册匿名只读注册表路由 + 匿名诊断路由', () => {
   assert.equal(name, 'dsh-harness')
   assert.deepEqual(inject, ['webServer'])
   const { ctx, routes, provided } = makeCtx([ROOT, ...ALL_ROWS])
   apply(ctx)
-  assert.equal(routes.length, 1)
+  assert.equal(routes.length, 2)
   const route = routes[0]
   assert.equal(route.kind, 'exact')
   assert.equal(route.path, '/api/harness/registry')
   assert.equal(route.auth, 'anonymous')
+  const diagnostics = routes[1]
+  assert.equal(diagnostics.kind, 'exact')
+  assert.equal(diagnostics.path, '/api/harness/diagnostics')
+  assert.equal(diagnostics.auth, 'anonymous', '诊断摘要要能被浏览器直接打开')
   const kernel = provided.get('harness')
   assert.ok(kernel, 'ctx.provide("harness", kernel) 必须提供 kernel')
   assert.equal(kernel.package, 'dsh-harness')

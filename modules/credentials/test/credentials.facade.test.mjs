@@ -416,7 +416,8 @@ test('行入口 apply：provide credentials、注册 volatile 监听、冷启动
   assert.deepEqual(listeners.map(([event]) => event), ['loader/volatile-update'])
 
   // 卸载：provide 的 disposer 先反注册服务，再拆后端。
-  assert.equal(disposers.length, 2)
+  assert.equal(disposers.length, 3)
+  assert.equal(disposers[2][0], 'harness-credentials: self-check', '宿主自检登记挂在 effect 上')
   for (const [, dispose] of disposers.slice().reverse()) await dispose()
   assert.ok(events.some((event) => event === 'unprovide:credentials'))
   assert.ok(events.some((event) => event === 'off:loader/volatile-update'))

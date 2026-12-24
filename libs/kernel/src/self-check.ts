@@ -10,11 +10,17 @@
  */
 import { messageOf } from './http-types.ts'
 
-/** 单条自检结果。`name` 是条目名（不带模块前缀），`detail` 给人看的一句话。 */
+/**
+ * 单条自检结果。`name` 是条目名（不带模块前缀），`detail` 给人看的一句话。
+ *
+ * `skipped` 是「这一项这次不适用」（行没启用 / 模块没接线），**既不算过也不算失败**：
+ * 诊断里明说 skipped，而不是混进 `ok: true` 里冒充「查过了」。
+ */
 export interface SelfCheckItem {
   readonly name: string
   readonly ok: boolean
   readonly detail: string
+  readonly skipped?: boolean | undefined
 }
 
 /** 一个模块的自检返回值（任务书形状）。 */
@@ -74,14 +80,28 @@ export function failItem(name: string, detail: string): SelfCheckItem {
   return { name, ok: false, detail }
 }
 
+/** 单条跳过（这次不适用：行未启用 / 模块没接线）。 */
+export function skipItem(name: string, detail: string): SelfCheckItem {
+  return { name, ok: true, detail, skipped: true }
+}
+
 /** 按布尔值造一条。 */
 export function item(name: string, ok: boolean, detail: string): SelfCheckItem {
   return { name, ok, detail }
 }
 
+/**
+ * 一个自检结果的 ok：至少有一条条目，且**所有非 skipped 条目**都 ok。
+ * 空条目仍算失败（避免「什么都没查也算过」）；全 skipped 算通过（没有适用项 = 没有失败）。
+ */
+function resultOk(items: readonly SelfCheckItem[]): boolean {
+  if (items.length === 0) return false
+  return items.every((entry) => entry.skipped === true || entry.ok === true)
+}
+
 /** 由若干条目组成一个自检（`ok` = 全部条目都 ok；空条目视为失败，避免「什么都没查也算过」）。 */
 export function selfCheckOf(items: readonly SelfCheckItem[]): SelfCheckResult {
-  return { ok: items.length > 0 && items.every((entry) => entry.ok === true), items: items.map(normalizeItem) }
+  return { ok: resultOk(items), items: items.map(normalizeItem) }
 }
 
 function normalizeItem(raw: unknown, index: number): SelfCheckItem {
@@ -91,7 +111,7 @@ function normalizeItem(raw: unknown, index: number): SelfCheckItem {
   const entry = raw as Partial<SelfCheckItem>
   const name = typeof entry.name === 'string' && entry.name.trim() !== '' ? entry.name : `item-${String(index)}`
   const detail = typeof entry.detail === 'string' ? entry.detail : String(entry.detail ?? '')
-  return { name, ok: entry.ok === true, detail }
+  return { name, ok: entry.ok === true, detail, ...(entry.skipped === true ? { skipped: true } : {}) }
 }
 
 /** 校验一个自检返回值；形状不对就抛错（由 `run()` 记成该模块的 `error`）。 */
@@ -104,7 +124,7 @@ export function normalizeSelfCheckResult(raw: unknown): SelfCheckResult {
     throw new TypeError('kernel: selfCheck() result must have an items array')
   }
   const items = result.items.map((entry, index) => normalizeItem(entry, index))
-  const ok = items.length > 0 && items.every((entry) => entry.ok === true)
+  const ok = resultOk(items)
   return { ok, items }
 }
 
@@ -180,7 +200,7 @@ export function createSelfCheckRegistry(initial: readonly SelfCheckContributor[]
           failures.push({ module: result.id, name: 'selfCheck', detail: result.error })
           continue
         }
-        const failing = result.items.filter((entry) => !entry.ok)
+        const failing = result.items.filter((entry) => entry.skipped !== true && !entry.ok)
         for (const entry of failing) {
           if (entry.ok) continue
           failures.push({ module: result.id, name: entry.name, detail: entry.detail })
@@ -211,4 +231,67 @@ function assertContributor(contributor: SelfCheckContributor): SelfCheckContribu
     throw new TypeError(`kernel: selfCheck contributor "${id}" needs a check() function`)
   }
   return contributor
+}
+
+/** 根行 `harness` 服务上「登记模块自检」的最小面（`HarnessKernel.registerSelfCheck`）。 */
+export interface SelfCheckHostService {
+  readonly registerSelfCheck?: ((contributor: SelfCheckContributor) => () => void) | undefined
+}
+
+/** 模块行拿得到的 ctx 最小面（cordis ctx 或测试桩）。 */
+export interface SelfCheckHostCtx {
+  get?(name: string): unknown
+  inject?(dependencies: readonly string[], run: (scope: SelfCheckHostCtx) => unknown): unknown
+}
+
+function registerOnHost(
+  host: SelfCheckHostCtx | undefined,
+  contributor: SelfCheckContributor,
+): (() => void) | undefined {
+  let service: SelfCheckHostService | undefined
+  try {
+    service = host?.get?.('harness') as SelfCheckHostService | undefined
+  } catch {
+    return undefined
+  }
+  if (service === undefined || service === null || typeof service.registerSelfCheck !== 'function') return undefined
+  try {
+    const dispose = service.registerSelfCheck(contributor)
+    return typeof dispose === 'function' ? dispose : () => {}
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * 模块行把自己的自检登记进根行 kernel 服务（`ctx.get('harness').registerSelfCheck`），
+ * 返回注销函数（交给 `ctx.effect`，行停掉时自检条目跟着消失）。
+ *
+ * 根行还没提供 `harness` 时：ctx 有 `inject` 就等 `harness` 服务就绪再登记；
+ * 没有（测试桩 / 老宿主）就静默跳过——**自检登记失败不许把模块本身带崩**。
+ */
+export function registerHarnessSelfCheck(
+  ctx: SelfCheckHostCtx | undefined,
+  contributor: SelfCheckContributor,
+): () => void {
+  const valid = assertContributor(contributor)
+  const direct = registerOnHost(ctx, valid)
+  if (direct !== undefined) return direct
+  let dispose: (() => void) | undefined
+  if (typeof ctx?.inject === 'function') {
+    try {
+      ctx.inject(['harness'], (scope) => {
+        const found = registerOnHost(scope ?? ctx, valid)
+        if (found !== undefined) dispose = found
+      })
+    } catch {
+      /* 宿主不认 harness 服务：跳过自检登记，模块本身照常工作 */
+    }
+  }
+  return () => {
+    if (dispose !== undefined) {
+      dispose()
+      dispose = undefined
+    }
+  }
 }

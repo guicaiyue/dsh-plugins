@@ -9,6 +9,8 @@
  * 设计系统本体（数据、.ds-* kit、陈列页）在共享件 `@dsh-harness/ui`（libs/ui）与
  * 浏览器页 `src/client/DesignSystemPage.tsx`；宿主行不落盘、不写数据目录。
  */
+import { registerHarnessSelfCheck, type SelfCheckHostCtx } from '@dsh-harness/kernel'
+import { shellSelfCheck } from './harness-self-check.ts'
 import { registerSkill, type SkillCtx } from './skill.ts'
 
 export const name = 'harness-shell'
@@ -31,6 +33,8 @@ interface ResponseLike {
 interface CtxLike extends SkillCtx {
   readonly webServer: { register(route: unknown): () => void }
   effect(fn: () => (() => void) | void, label?: string): unknown
+  /** 读根行 kernel 服务（自检登记用 `get('harness')`）；测试桩可以没有。 */
+  get?(name: string): unknown
 }
 
 export function apply(ctx: CtxLike): void {
@@ -58,6 +62,18 @@ export function apply(ctx: CtxLike): void {
     'harness-shell: info route',
   )
   registerSkill(ctx)
+
+  // 宿主自检（根行 ACTIVE / 驾驶舱页面数）：登记进根行 `harness` 服务，行停掉时随 effect 注销。
+  // 根行服务未就绪时 `registerHarnessSelfCheck` 自己 inject 等它；拿不到就静默跳过。
+  const selfCheck = shellSelfCheck(ctx)
+  // cordis 的 ctx 运行期是完整服务容器（有 get / inject）；这里按 kernel 的窄接口传进去。
+  const host = ctx as unknown as SelfCheckHostCtx
+  const registerSelfCheck = (): (() => void) => registerHarnessSelfCheck(host, selfCheck)
+  if (typeof ctx.effect === 'function') {
+    ctx.effect(registerSelfCheck, 'harness-shell: self-check')
+  } else {
+    registerSelfCheck()
+  }
 }
 
 /** `dsh-design` skill 定位的公开出口（发布态 npm 布局探针用）。 */
