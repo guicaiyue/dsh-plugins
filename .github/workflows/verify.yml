@@ -38,7 +38,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          # 本仓只支持当前正式版 Node 26.15.1（Node 24 下 `node --test <目录>` 报 Cannot find module，见 .nvmrc）
+          # 本仓只支持当前正式版 Node 26.15.1（见 .nvmrc 与根 package.json 的 engines.node）
           node-version: '26.15.1'
           cache: pnpm
 
