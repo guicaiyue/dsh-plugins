@@ -234,3 +234,17 @@ K11 的检查发现：`node --test` 对「全部 skip」和「0 测试」都返�
 
 - 2026-12-23：隔离验证环境用 `DSH_HOME=<临时目录>` 起第二个 DSH（实测可行），不新建容器。
 - 2026-12-23：每个验证包在开发之后加一道独立检查（另一个子代理，任务书 `briefs/M0-CHECK.md`），专门补开发没测的条件：打成 tarball 再装、压缩后再打、页面开着切换、连续多次冷启动等。
+
+## G3 待用户点头（做完 R2/R3 后只剩这一道）
+
+按用户已定（2026-12-24 01:35「不做市场条目发布，插件更新直接按 GitHub Release 新版本」），G3 的动作收敛成三件，**每件都要用户点头**：
+
+1. 把 `refactor/harness` 合进 `main` 并推送（`git checkout main && git merge --no-ff refactor/harness && git push origin main`）。
+   - 注意：主工作区 `~/Projects/dsh-plugins` 在 main 上有用户 21 处未提交改动（2026-12-23 记录），合并前要用户决定怎么处理（先提交 / stash / 我在别的 worktree 里合再 push）。
+   - 旧八包目录在合入后从 main 消失（已由 ME4/CR2 删除）。
+2. 打第一个版本标签并推送：`git tag dsh-harness-v0.1.0 && git push origin dsh-harness-v0.1.0`；`release.yml` 会校验标签与 `packages/dsh-harness/package.json` 版本（0.1.0）一致，跑 verify/pack/probe/checksums，挂 GitHub Release 资产 `dsh-harness-0.1.0.tgz` 与 `dsh-harness.tgz`。
+3. （原计划的「更新市场条目」按用户已定**取消**。）
+
+用户点头后才会做的后续：M4 移动端整块搬回 `~/Projects/dsh-mobile-plugin`（宿主插件、apps/mobile、apps/panel、tailcat-host、四个共享包、tools/mobile、相关 workflow 与文档、APK、四个 `ANDROID_RELEASE_*` secret 说明）。
+
+用户点头前保持不动：不 push、不打标签、不发版、不动 main、不往别的仓库开 PR、不动 `~/.dsh` 与 dsh-dev 容器。
