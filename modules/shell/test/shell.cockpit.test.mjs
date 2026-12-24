@@ -10,10 +10,11 @@
 // 对应旧包 `packages/dsh-cockpit/test/{console,pages}.test.mjs`（15 条）的每条行为：
 // 插槽协议换成清单协议，断言强度只升（旧包自己的 15 条仍然原样跑，旧包本轮不动）。
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import vm from 'node:vm'
 import { KERNEL_MESSAGES } from '@dsh-harness/kernel/browser'
 
@@ -31,6 +32,7 @@ import {
   COCKPIT_LOADING,
 } from '../src/client/cockpit/store.ts'
 import {
+  comparePages,
   pageLabel,
   pagesFromModules,
   readStoredActive,
@@ -108,28 +110,29 @@ function registryPayload(options = {}) {
   }
 }
 
-/** 期望的标签顺序（独立于实现再算一遍：order 升序，同 order 按 label）。 */
-function expectedKeys(payload) {
+/**
+ * 期望的页面顺序（独立于实现再算一遍：order 升序，同 order 按 `key`，用实现导出的
+ * `comparePages` 同一比较器）。次键是 ASCII `key` 而不是随 locale 变的 `label`。
+ */
+function expectedPages(payload) {
   const active = new Set(payload.activeModules)
   const pages = []
   for (const module of payload.modules) {
     if (!active.has(module.id)) continue
-    for (const page of module.pages) pages.push(page)
+    for (const page of module.pages) pages.push({ ...page, order: page.order ?? 0 })
   }
-  return pages.sort((a, b) => a.order - b.order || a.label.localeCompare(b.label)).map((page) => page.key)
+  return pages.sort(comparePages)
+}
+
+function expectedKeys(payload) {
+  return expectedPages(payload).map((page) => page.key)
 }
 
 /** 期望的页面标签（en 下内核文案表有词条取 en 标题；没有的退回 module.json 的 label）。 */
 function expectedLabelsFor(payload, lang) {
-  const active = new Set(payload.activeModules)
-  const pages = []
-  for (const module of payload.modules) {
-    if (!active.has(module.id)) continue
-    for (const page of module.pages) pages.push(page)
-  }
-  return pages
-    .sort((a, b) => a.order - b.order || a.label.localeCompare(b.label))
-    .map((page) => KERNEL_MESSAGES[`page.${page.key}.title`]?.[lang] ?? page.label)
+  return expectedPages(payload).map(
+    (page) => KERNEL_MESSAGES[`page.${page.key}.title`]?.[lang] ?? page.label,
+  )
 }
 
 function findAll(node, predicate, out = []) {
@@ -381,7 +384,7 @@ function tabsOf(tree) {
 
 // ── 纯逻辑：页面清单来自模块清单 ────────────────────────────────────────────────
 
-test('pagesFromModules：只留活跃模块的页面；顺序 = order 升序、同 order 按标签', () => {
+test('pagesFromModules：只留活跃模块的页面；顺序 = order 升序、同 order 按 key', () => {
   const payload = registryPayload()
   const pages = pagesFromModules(payload.modules, payload.activeModules)
   assert.deepEqual(pages.map((page) => page.key), expectedKeys(payload))
@@ -412,13 +415,47 @@ test('pagesFromModules：坏形状的清单只丢坏项，不抛错（key 空 / 
     ],
     ['a', 'b'],
   )
-  assert.deepEqual(pages.map((page) => page.key), ['alpha', 'second', 'beta'])
-  assert.deepEqual(pages.map((page) => page.label), ['甲', '乙', '乙乙'])
+  // 同 order 2 的两页按 key 排：beta（模块 a）在 second（模块 b）前，与 label 的中文次序无关。
+  assert.deepEqual(pages.map((page) => page.key), ['alpha', 'beta', 'second'])
+  assert.deepEqual(pages.map((page) => page.label), ['甲', '乙乙', '乙'])
   assert.deepEqual(pages.map((page) => page.order), [0, 2, 2])
 
   // 没有 slot 字段时用默认插槽；有就用清单里的
   const withSlot = pagesFromModules([{ id: 'a', pages: [{ key: 'x', label: 'X', slot: 'other.slot' }] }], ['a'])
   assert.equal(withSlot[0]?.slot, 'other.slot')
+})
+
+test('排序确定性：order 30 的凭证库与 Horon 维护相对次序与语言环境无关', () => {
+  // 真起子进程换 LANG/LC_ALL 跑实现导出的同一个比较器（不是在同一进程里假定 locale 变过）：
+  // 旧实现用 `label.localeCompare` 当次键，zh_CN 与 C.UTF-8 下这两页会互换（G3 复核 82/84）。
+  const pagesModule = path.resolve(moduleDir, 'src/client/cockpit/pages.ts')
+  const script = [
+    `const { comparePages } = await import(${JSON.stringify(pathToFileURL(pagesModule).href)})`,
+    'const pages = [',
+    "  { key: 'horon-maintenance', label: 'Horon 维护', order: 30 },",
+    "  { key: 'credentials-vaultwarden', label: '凭证库', order: 30 },",
+    "  { key: 'design-system', label: '设计系统', order: 5 },",
+    ']',
+    "process.stdout.write(JSON.stringify(pages.sort(comparePages).map((page) => page.key)))",
+  ].join('\n')
+  const orderUnder = (lang) => {
+    const env = { ...process.env, LANG: lang, LC_ALL: lang }
+    const stdout = execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+      encoding: 'utf8',
+      env,
+    })
+    return JSON.parse(stdout)
+  }
+  const underC = orderUnder('C.UTF-8')
+  const underZh = orderUnder('zh_CN.UTF-8')
+  const underEn = orderUnder('en_US.UTF-8')
+  assert.deepEqual(
+    underC,
+    ['design-system', 'credentials-vaultwarden', 'horon-maintenance'],
+    'order 30 同序号按 ASCII key：credentials-vaultwarden 在 horon-maintenance 前',
+  )
+  assert.deepEqual(underZh, underC, 'zh_CN.UTF-8 与 C.UTF-8 下顺序必须一致')
+  assert.deepEqual(underEn, underC, 'en_US.UTF-8 与 C.UTF-8 下顺序必须一致')
 })
 
 test('pageLabel：字符串就用它，空白 / 非字符串 / 取不到 / 抛错的 thunk 一律退回 key（K12a 的既有 bug）', () => {
@@ -451,7 +488,8 @@ test('pageLabel：字符串就用它，空白 / 非字符串 / 取不到 / 抛�
     ],
     ['a'],
   )
-  assert.deepEqual(pages.map((page) => [page.key, page.label]), [['fine', '正常'], ['boom', 'boom']])
+  // 同 order（缺省 0）按 key 排：boom 在 fine 前（不再受 label 的中文次序 / LANG 影响）。
+  assert.deepEqual(pages.map((page) => [page.key, page.label]), [['boom', 'boom'], ['fine', '正常']])
 })
 
 test('当前标签：记住的 key 还在清单里就用它，否则第一页；一页都没有时 null', () => {

@@ -516,12 +516,13 @@ test('双来源：模块页与旧插件槽页同时进标签栏（按 order 排�
   run.apply()
   await settle()
 
-  // 排序与驾驶舱合并页面时同口径：order → label → key（同 order 时按标签排，不只是 key）
+  // 排序与驾驶舱合并页面时同口径（`modules/shell/src/client/cockpit/pages.ts` 的 `comparePages`）：
+  // order 升序，同 order 按 ASCII key —— 不按随 locale 变的 label（N1：zh/C 下同序号页面次序漂移）。
   const expected = [
     ...ALL_PAGES.map((page) => ({ key: page.key, order: page.order, label: page.label })),
     legacy,
   ]
-    .sort((a, b) => a.order - b.order || a.label.localeCompare(b.label) || a.key.localeCompare(b.key))
+    .sort((a, b) => a.order - b.order || a.key.localeCompare(b.key))
     .map((page) => page.key)
   assert.deepEqual(
     plain(cockpitSnapshot(run).pages.map((page) => page.key)),

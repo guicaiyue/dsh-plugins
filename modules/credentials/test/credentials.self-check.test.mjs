@@ -3,7 +3,7 @@
 // 这里直接读 DSH 包的类型声明（`@deepseek-ai/dsh-credentials`）核对 9 个方法清单，
 // 并验证运行时「后端缺方法」的点名逻辑。
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { accessSync, constants, existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import test from 'node:test'
@@ -20,15 +20,93 @@ import { resolveDshCredentialsDeclaration } from '../src/host/dsh-modules.ts'
 const require = createRequire(import.meta.url)
 
 /**
- * 本机 DSH 运行时的 `lib/bin.js`（与 K13 / `check-isolated.mjs` 同一约定，可用 `DSH_BIN` /
- * `K13_DSH_BIN` 覆盖）。**自检必须读 DSH 运行时自带那份** `@deepseek-ai/dsh-credentials` 声明：
+ * DSH 运行时 `lib/bin.js` 的解析顺序（与 K13 / `check-isolated.mjs` 同一约定）：
+ *   1. `DSH_BIN`、`K13_DSH_BIN`（显式指定优先）；
+ *   2. PATH 上的 `dsh`（CI 里 `npm i -g @deepseek-ai/dsh@0.3.0-rc.1` 之后就是它）；
+ *   3. 都没有 → **明确失败**并提示安装，不许静默 skip（关键用例缺依赖不能算通过）。
+ * 不是写死开发机的 `/home/xirizhi/work/upstream/dsh/...`：CI runner 上没有那棵树。
+ *
+ * **自检必须读 DSH 运行时自带那份** `@deepseek-ai/dsh-credentials` 声明：
  * 工作树 `node_modules` 顶层 hoist 的是 `dsh-mobile-plugin` 带进来的旧版（`0.1.1-rc.2`），
  * DSH 运行时是 `0.3.0-rc.1`；读 hoist 的那份，DSH 升级长出新抽象方法时这里不会红。
  */
-const DSH_BIN =
-  process.env.DSH_BIN ??
-  process.env.K13_DSH_BIN ??
-  '/home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js'
+function isJsEntry(file) {
+  return /\.(?:[cm]?)js$/i.test(file)
+}
+
+/**
+ * 把「`dsh` 可执行文件」解析成真正的 `@deepseek-ai/dsh/lib/bin.js`。
+ *
+ * `command -v dsh` 可能给三种东西，都要认：
+ *   - 直接就是 Node 入口（`.js`/`.mjs`/`.cjs`，含 npm 建的符号链接）；
+ *   - npm 全局布局的垫片（`<prefix>/bin/dsh`，不是符号链接）→ `<prefix>/lib/node_modules/@deepseek-ai/dsh/lib/bin.js`；
+ *   - 包装脚本（本机 `~/.local/bin/dsh` 就是 `exec /usr/bin/node …/lib/bin.js` 的壳）→ 从脚本正文里取 bin.js。
+ * 返回 `{ bin }` 或 `{ error }`；解析不出来不猜路径，交给调用方明确失败。
+ */
+function resolveDshEntry(candidate, label) {
+  let real
+  try {
+    real = realpathSync(candidate)
+  } catch (error) {
+    return { error: `${label}=${candidate} 不存在（${error.code ?? error.message}）` }
+  }
+  if (isJsEntry(real)) return { bin: real }
+  const npmLayout = path.resolve(
+    path.dirname(real),
+    '..',
+    'lib',
+    'node_modules',
+    '@deepseek-ai',
+    'dsh',
+    'lib',
+    'bin.js',
+  )
+  if (existsSync(npmLayout)) return { bin: npmLayout }
+  try {
+    const text = readFileSync(real, 'utf8')
+    const match = text.match(/[^\s"'`]+[\\/]lib[\\/]bin\.js/)
+    if (match !== null) {
+      const fromScript = path.resolve(match[0])
+      if (existsSync(fromScript)) return { bin: fromScript }
+    }
+  } catch {
+    // 读不了 / 不是文本：继续报错，不猜。
+  }
+  return { error: `${label}=${candidate}（realpath=${real}）不是 DSH 的 lib/bin.js，也找不到对应的安装目录` }
+}
+
+/** PATH 上第一个可执行的 `dsh`（没有返回 null）。 */
+function dshOnPath() {
+  for (const dir of (process.env.PATH ?? '').split(path.delimiter)) {
+    if (dir === '') continue
+    const candidate = path.join(dir, 'dsh')
+    try {
+      accessSync(candidate, constants.X_OK)
+      if (statSync(candidate).isFile()) return candidate
+    } catch {
+      // 不是可执行文件，换下一个目录。
+    }
+  }
+  return null
+}
+
+const DSH_BIN = (() => {
+  for (const name of ['DSH_BIN', 'K13_DSH_BIN']) {
+    const raw = process.env[name]
+    if (typeof raw !== 'string' || raw.trim() === '') continue
+    const resolved = resolveDshEntry(path.resolve(raw.trim()), name)
+    if (resolved.bin !== undefined) return resolved.bin
+    throw new Error(
+      `${resolved.error}；请用 \`npm i -g @deepseek-ai/dsh@0.3.0-rc.1\` 安装 DSH，或把 ${name} 指向 @deepseek-ai/dsh/lib/bin.js`,
+    )
+  }
+  const found = dshOnPath()
+  const resolved = found === null ? null : resolveDshEntry(found, 'PATH 上的 dsh')
+  if (resolved !== null && resolved.bin !== undefined) return resolved.bin
+  throw new Error(
+    `找不到 DSH 运行时（${resolved?.error ?? 'PATH 上没有 dsh'}）：请先 \`npm i -g @deepseek-ai/dsh@0.3.0-rc.1\`（CI 的 Install locked DSH runtime 步骤），或用 DSH_BIN / K13_DSH_BIN 指定 @deepseek-ai/dsh/lib/bin.js。本用例是凭证门面的关键自检，缺依赖时明确失败、不许 skip。`,
+  )
+})()
 
 // 显式指定 DSH 安装位置（`resolveRoots()` 让显式变量优先于 argv[1]，见 dsh-modules.ts）。
 process.env.DSH_MODULE_ROOT = DSH_BIN

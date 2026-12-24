@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   verify:
-    name: verify affected packages (node 24)
+    name: verify affected packages (node 26.15.1)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -38,7 +38,8 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          # 本仓只支持当前正式版 Node 26.15.1（Node 24 下 `node --test <目录>` 报 Cannot find module，见 .nvmrc）
+          node-version: '26.15.1'
           cache: pnpm
 
       - name: Restore Nx cache
@@ -52,6 +53,18 @@ jobs:
 
       - name: Install
         run: pnpm install --frozen-lockfile
+
+      # 凭证自检（modules/credentials/test/credentials.self-check.test.mjs）读的是 DSH 运行时自带的
+      # `@deepseek-ai/dsh-credentials` 类型声明，runner 上必须先装好锁定版本的 DSH 并导出 DSH_BIN；
+      # 缺依赖时该用例明确失败（不 skip），不会悄悄空转。
+      - name: Install locked DSH runtime
+        run: |
+          set -euo pipefail
+          npm i -g @deepseek-ai/dsh@0.3.0-rc.1
+          DSH_BIN="$(command -v dsh)"
+          test -n "$DSH_BIN" || { echo "::error::装完 @deepseek-ai/dsh@0.3.0-rc.1 仍找不到 dsh"; exit 1; }
+          npm ls -g --depth=0 @deepseek-ai/dsh
+          echo "DSH_BIN=$DSH_BIN" >> "$GITHUB_ENV"
 
       - name: Check module boundaries
         # 只改 tools/* 配置时 nx affected -t verify 不会跑任何 verify target，

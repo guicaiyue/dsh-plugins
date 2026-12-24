@@ -1,0 +1,44 @@
+// agent:verify 的 Nx 项目列表解析自测（G3 复核：Codex 环境下 `nx show projects` 输出单行
+// JSON 数组，旧实现按换行拆，把九个验证包全判成「没有 verify target」→ 门禁假红）。
+// 两种形态都要认：单行 JSON 数组（`--json` 正规输出）与逐行项目名（兜底）；
+// 认不出来一律返回 null（红灯），不静默当成空集。
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { parseProjectList } from '../lib/verify.mjs'
+
+const NAMES = ['kernel', 'dsh-harness', 'ui', 'mod-shell', 'mod-credentials']
+
+test('单行 JSON 数组（Codex 环境的输出形态）解析成项目名', () => {
+  assert.deepEqual(parseProjectList(JSON.stringify(NAMES)), NAMES)
+  // 带尾随换行 / 首尾空白也认
+  assert.deepEqual(parseProjectList(`  ${JSON.stringify(NAMES)}\n`), NAMES)
+})
+
+test('排版过的 JSON 数组（多行）同样解析成项目名', () => {
+  const pretty = JSON.stringify(NAMES, null, 2)
+  assert.deepEqual(parseProjectList(pretty), NAMES)
+})
+
+test('逐行项目名（兜底形态）解析成项目名，并丢掉 nx 的 "> " 回显行与空行', () => {
+  const stdout = ['> nx run-many -t verify', ...NAMES, '', '  mod-memory  ', ''].join('\n')
+  assert.deepEqual(parseProjectList(stdout), [...NAMES, 'mod-memory'])
+})
+
+test('空数组是合法的「没有项目」，不是 null', () => {
+  assert.deepEqual(parseProjectList('[]'), [])
+})
+
+test('认不出来返回 null（红灯），不静默当成空集', () => {
+  assert.equal(parseProjectList(''), null)
+  assert.equal(parseProjectList('   \n'), null)
+  assert.equal(parseProjectList('[kernel,'), null, '坏 JSON')
+  assert.equal(parseProjectList('["kernel", 42]'), null, 'JSON 数组里不是字符串')
+  assert.equal(parseProjectList('{"projects":["kernel"]}'), null, 'JSON 对象不是项目列表')
+  assert.equal(parseProjectList('> nx run-many -t verify\n'), null, '只有回显行')
+  assert.equal(
+    parseProjectList('NX   Some warning\n["kernel","ui"]'),
+    null,
+    'JSON 前混了别的内容：既不按 JSON 解析，也不把 JSON 片段当项目名',
+  )
+  assert.equal(parseProjectList('kernel\n{"json":true}'), null, '逐行输出里混了 JSON 片段')
+})

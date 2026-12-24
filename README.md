@@ -111,7 +111,7 @@ README、配置与限制见 [`modules/distribution/README.md`](modules/distribut
 
 ## 开发
 
-需要 Node 24（见 `.nvmrc`）和 pnpm 12（根 `package.json` 的 `packageManager` 锁定）。任务编排、项目图与缓存用 Nx（`nx.json` + 每包 `project.json`，项目名即包目录名）；共享脚本与配置放 `tools/`。
+需要 Node 26.15.1+（见 `.nvmrc`）和 pnpm 12（根 `package.json` 的 `packageManager` 锁定）。任务编排、项目图与缓存用 Nx（`nx.json` + 每包 `project.json`，项目名即包目录名）；共享脚本与配置放 `tools/`。
 
 ```bash
 pnpm install                                          # 根目录安装全部包依赖（一份 pnpm-lock.yaml）

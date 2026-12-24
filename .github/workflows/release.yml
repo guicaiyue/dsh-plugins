@@ -61,7 +61,8 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          # 本仓只支持当前正式版 Node 26.15.1（见 .nvmrc / 根 package.json 的 engines.node）
+          node-version: '26.15.1'
           cache: pnpm
 
       # 标签/版本校验：只认 dsh-harness-v<version>，且与 packages/dsh-harness/package.json 一致；
@@ -80,6 +81,17 @@ jobs:
 
       - name: Install
         run: pnpm install --frozen-lockfile
+
+      # `pnpm run verify` 里的凭证自检读 DSH 运行时自带的 `@deepseek-ai/dsh-credentials` 声明：
+      # 必须在 Verify 之前装好锁定版本的 DSH 并导出 DSH_BIN（缺依赖 = 该用例明确失败，不 skip）。
+      - name: Install locked DSH runtime
+        run: |
+          set -euo pipefail
+          npm i -g @deepseek-ai/dsh@0.3.0-rc.1
+          DSH_BIN="$(command -v dsh)"
+          test -n "$DSH_BIN" || { echo "::error::装完 @deepseek-ai/dsh@0.3.0-rc.1 仍找不到 dsh"; exit 1; }
+          npm ls -g --depth=0 @deepseek-ai/dsh
+          echo "DSH_BIN=$DSH_BIN" >> "$GITHUB_ENV"
 
       # 发布前必须绿；不绿就不发版，避免把坏包挂到 Release 上
       - name: Verify
