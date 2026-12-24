@@ -266,4 +266,10 @@ K11 的检查发现：`node --test` 对「全部 skip」和「0 测试」都返�
 | T1 | 开发中 | `wp/t1` | 主工作区未提交的 `horon-project/SKILL.md` 有效规则并入 `modules/memory/horon-project/SKILL.md`；`docs/horon/` 新知识库按现状核实后移植（旧 4 文件删）；不移植 function-map / plan HTML |
 | K5 | 待派（round 1 合入后） | `wp/k5` | 六模块自检注册、`/api/harness/diagnostics` 匿名脱敏路由、`harness_diagnostics` 工具、宿主路由/工具 span 落 `$DSH_HOME/harness-spans/`；check-isolated 加诊断断言 |
 
+### P0 修复轮 · 合入与检查进展（2026-12-24 17:4x）
+
+- 已合入 `refactor/harness`：T1（`8949e9c`）、N1（`2cf336e`）、M1（`d69b69a`）、H1（`dfe7316`）；合并态 `pnpm agent:verify` 7/7、9 包 **1224** 条。另 `7470c8d` 同步 `modules/shell/README.md` 排序口径。
+- 独立检查：M1 **结论站得住**（46 PASS 复现；5 条限定）；N1 **带 4 条限定通过**；H1 **带 3 条限定通过**（真实 uv+Python 3.12 41 PASS、K13 两模式各 17 passed、白名单清零、旧控制台 404、tarball 238 文件/186 资产、probe 30、tarball-install 75）。限定要点：真 GitHub Actions 未验；`check-isolated` 期望排序仍按 label（C locale 会假红，需改 order→key）；合并态跑迁移前需先备 `horon-src`；`--old-ref` 只校验 `dsh-cockpit` 目录；mobile 三条计时用例既有 flake（基线同样红）。
+- K5b（`wp/k5b`，基于 `dfe7316`）开发中；**/tmp tmpfs 写满**（17:46 起）导致主会话与全部子代理无法起子进程，等待清理；恢复后待做：K5b 收尾与检查、基线重录（当前 1224）、A–E 复验、G2 重新评估。
+
 之后：逐包独立检查 → 合并 → A–E 复验（干净克隆 × LANG 两值、打包、隔离装 tarball 真实行为、迁移、发布演练）→ G2 重新评估 → 报告；**不推送、不开 PR、不合 main、不打标签、不发版、不启动 M4**。

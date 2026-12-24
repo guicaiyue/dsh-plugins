@@ -26,8 +26,11 @@ import { fileURLToPath } from 'node:url'
 import { authenticate, prepareHoronRuntime, runtimeEnv, seedDatabase } from '../../packages/dsh-harness/tests/pages/horon-runtime.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
-const DEFAULT_ISO_ROOT = '/home/xirizhi/work/tmp/2026-12-23/iso-h1/runtime'
-const K13_ISO_ROOT = '/home/xirizhi/work/tmp/2026-12-23/iso-h1/k13'
+// 隔离根可用环境变量覆盖（并行检查时各用各的目录，避免互删）；默认仍在 /home/xirizhi/work/tmp 下。
+const DEFAULT_ISO_ROOT =
+  process.env.RUNTIME_DRILL_ISO_ROOT ?? '/home/xirizhi/work/tmp/2026-12-23/iso-h1/runtime'
+const K13_ISO_ROOT =
+  process.env.RUNTIME_DRILL_K13_ISO_ROOT ?? '/home/xirizhi/work/tmp/2026-12-23/iso-h1/k13'
 const DSH_BIN = process.env.K13_DSH_BIN ?? path.join(process.env.HOME ?? '', 'work/upstream/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js')
 
 function parseArgs(argv) {
