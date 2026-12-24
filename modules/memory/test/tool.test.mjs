@@ -95,7 +95,10 @@ test('login sanitises rule metadata, strips suggestion prose and injects credent
   const out = await runTool(['login'])
   assert.equal(typeof out, 'string')
   assert.match(out, new RegExp(`STUB_LOGIN db=${path.join(dataDir, 'horon.db').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`))
-  assert.match(out, /model=http:\/\/192\.168\.1\.4:11434\/v1/)
+  // 旧期望 `model=http://192.168.1.4:11434/v1`（配置的 base URL 原样进子进程 env）已被 E1 取代：
+  // 默认 off 模式把嵌入地址钉到本机不可达回环、key 清空（零外发）。remote 模式的透传见下一条用例。
+  assert.match(out, /model=http:\/\/127\.0\.0\.1:1/, 'off 模式把嵌入地址钉到 127.0.0.1:1（不出本机）')
+  assert.match(out, /embedding= openrouter=/, 'off 模式把嵌入 key（新名与旧名）都清成空串')
   assert.match(out, /key=cred-secret/, 'native credentials are resolved into the CLI env')
   assert.match(out, /argv=login --without-manual/, 'login is spawned with --without-manual')
   assert.match(out, /session=test-agent/, 'the dsh session id is passed as HORON_DSH_SESSION_ID')
@@ -106,6 +109,32 @@ test('login sanitises rule metadata, strips suggestion prose and injects credent
   assert.doesNotMatch(out, /Tool Guard|GUARD/)
   assert.doesNotMatch(out, /set:tool_guard|read_hook/)
   assert.doesNotMatch(out, /↳ When:/, 'the suggestion prose is dropped')
+})
+
+test('remote 模式把显式 base URL / key 原样透传给子进程（与 off 的钉子互斥）', async () => {
+  const remoteDataDir = await tempDir('dsh-horon-tool-remote-')
+  const remote = await makePlugin({
+    source,
+    python,
+    dataDir: remoteDataDir,
+    credentials: fakeCredentials({ HORON_EMBEDDING_API_KEY: 'remote-cred' }),
+    hooks: false,
+    project: false,
+    skills: false,
+    config: {
+      embeddingMode: 'remote',
+      HORON_EMBEDDING_MODEL: 'qwen3-embedding:0.6b',
+      HORON_EMBEDDING_BASE_URL: 'http://192.168.1.4:11434/v1',
+    },
+  })
+  const remoteTool = remote.tools.get('horon')
+  const out = await remoteTool.execute(
+    { args: ['login'] },
+    { agent: { id: 'test-agent', session: { header: { cwd: projectRepo } } } },
+  )
+  assert.match(out, /model=http:\/\/192\.168\.1\.4:11434\/v1/, 'remote 模式：配置的 base URL 原样透传')
+  assert.match(out, /embedding=remote-cred/, 'remote 模式：credentials 解析到的嵌入 key 进 env')
+  assert.match(out, /openrouter=/, 'off 模式才会钉的 OPENROUTER_API_KEY 在 remote 模式不额外造值')
 })
 
 test('login does not duplicate --without-manual when the caller passes it', async () => {

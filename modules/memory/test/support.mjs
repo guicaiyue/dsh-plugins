@@ -79,6 +79,8 @@ const CLI_PY = [
   '        "STUB_LOGIN db=" + os.environ.get("HORON_DB", "")',
   '        + " model=" + os.environ.get("HORON_EMBEDDING_BASE_URL", "")',
   '        + " key=" + os.environ.get("HORON_NAMER_API_KEY", "")',
+  '        + " embedding=" + os.environ.get("HORON_EMBEDDING_API_KEY", "")',
+  '        + " openrouter=" + os.environ.get("OPENROUTER_API_KEY", "")',
   '        + " argv=" + joined',
   '        + " session=" + os.environ.get("HORON_DSH_SESSION_ID", "")',
   '    )',

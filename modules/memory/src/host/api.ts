@@ -5,6 +5,7 @@ import { harnessStats } from './stats.ts'
 import {
   cleanInput,
   describeConfig,
+  embeddingStatusOf,
   log,
   saveConfig,
   settings,
@@ -36,6 +37,8 @@ export async function handleApi(
         deploying: false,
         provisioning: false,
         local: localStatus(s.local),
+        // 嵌入（向量）外发状态：默认 off（零外发），remote 才真发；钩子失败在这里现形。
+        embedding: embeddingStatusOf(s.embedding),
         hooks: {
           enabled: hooksEnabled(config),
           calls: harnessStats.calls ?? 0,

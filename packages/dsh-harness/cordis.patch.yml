@@ -23,7 +23,7 @@
       config: {}
     - id: harness-memory
       name: dsh-harness/memory
-      config: {}
+      config: {"embeddingMode":"off"}
     - id: harness-shell
       name: dsh-harness/shell
       config: {}

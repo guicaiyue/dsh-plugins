@@ -13,7 +13,7 @@
  */
 import { createElement as h, useEffect, useState } from 'react'
 import type { ReactElement } from 'react'
-import type { ConfigPayload, HoronKit, LocalState, StatusPayload } from './kit/types.ts'
+import type { ConfigPayload, EmbeddingState, HoronKit, LocalState, StatusPayload } from './kit/types.ts'
 
 /** 本页面块自己的套件桥（字面量键，不 import 入口的值，避免拆出无 React 的公共块）。 */
 function kit(): HoronKit {
@@ -26,7 +26,7 @@ function kit(): HoronKit {
 
 /** 驾驶舱「Horon 配置」页。 */
 export function SettingsPage(): ReactElement {
-  const { t, api, LocalStatus, TextField } = kit()
+  const { t, api, LocalStatus, TextField, SelectField } = kit()
   const [data, setData] = useState<ConfigPayload | undefined>(undefined)
   const [draft, setDraft] = useState<Record<string, string> | undefined>(undefined)
   const [initial, setInitial] = useState<Record<string, string> | undefined>(undefined)
@@ -113,6 +113,16 @@ export function SettingsPage(): ReactElement {
 
   const resolved = data?.resolved ?? {}
   const local = status?.local ?? data?.local
+  // 嵌入外发状态：`/status` 每 3 秒刷新；`/config` 首屏也带一份，status 还没到的时候先显示它。
+  const embeddingNow = status?.embedding ?? (data?.embedding as EmbeddingState | undefined)
+  const embeddingLine =
+    embeddingNow?.mode === 'remote'
+      ? embeddingNow.configured === true
+        ? t('embeddingStateRemote', {
+            baseUrl: draft.HORON_EMBEDDING_BASE_URL || 'https://openrouter.ai/api/v1',
+          })
+        : t('embeddingNoKey')
+      : t('embeddingStateOff')
   return h(
     'div',
     { className: 'dshhw-page dsh-ds', 'data-harness-page': 'memory:horon-settings' },
@@ -144,6 +154,20 @@ export function SettingsPage(): ReactElement {
       ),
       h('h4', { style: { marginTop: '10px' } }, t('models')),
       h('div', { className: 'dshhw-note' }, t('modelsHint')),
+      h(SelectField, {
+        label: t('embeddingMode'),
+        value: draft.embeddingMode ?? 'off',
+        hint: t('embeddingModeHint'),
+        options: [
+          { value: 'off', label: t('embeddingOff') },
+          { value: 'remote', label: t('embeddingRemote') },
+        ],
+        onChange: (value: string) => update({ embeddingMode: value }),
+      }),
+      embeddingLine === undefined ? null : h('div', { className: 'dshhw-hint' }, embeddingLine),
+      status?.embedding?.degraded === true && status.embedding.lastError
+        ? h('div', { className: 'dshhw-warn' }, t('embeddingDegraded', { message: status.embedding.lastError }))
+        : null,
       h(TextField, {
         label: t('envEmbeddingBase'),
         value: draft.HORON_EMBEDDING_BASE_URL,

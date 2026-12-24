@@ -78,6 +78,12 @@ export interface MemoryConfig {
   skills?: boolean | undefined
   project?: boolean | undefined
   projectDir?: unknown
+  /** 嵌入（向量）外发模式：`off`（默认，零外发）或 `remote`（显式开启才发）。 */
+  embeddingMode?: string | undefined
+  /** 嵌入 key：不写进可编辑字段（由 DSH 原生 credentials 提供），这里只作只读覆盖。 */
+  embeddingApiKey?: string | undefined
+  /** 兼容别名：`embedding: { mode, apiKey }`。 */
+  embedding?: Record<string, unknown> | undefined
   HORON_EMBEDDING_BASE_URL?: string | undefined
   HORON_EMBEDDING_MODEL?: string | undefined
   HORON_EMBEDDING_DIMENSIONS?: string | undefined
@@ -86,6 +92,31 @@ export interface MemoryConfig {
   HORON_JEV_BASE_URL?: string | undefined
   HORON_JEV_MODEL?: string | undefined
   [key: string]: unknown
+}
+
+/** 嵌入外发模式（见 `embedding.ts` 顶部的三条上游事实）。 */
+export type EmbeddingMode = 'off' | 'remote'
+
+/** 解析后的嵌入设置：策略层拿它去钉/透传子进程 env。 */
+export interface EmbeddingSettings {
+  readonly mode: EmbeddingMode
+  /** 配置里明写了模式（`off` / `remote`），而不是走默认值。 */
+  readonly explicit: boolean
+  /** remote 且能拿到 key：`configured` 只有这种情形为真。 */
+  readonly configured: boolean
+  readonly apiKey: string
+  readonly baseUrl: string
+  readonly model: string
+}
+
+/** `/dsh-horon/_dsh/status` 的 `embedding` 段。 */
+export interface EmbeddingStatus {
+  readonly mode: EmbeddingMode
+  readonly configured: boolean
+  readonly degraded: boolean
+  readonly lastError: string | null
+  /** off 模式下被收走的上游 `Post-commit hook failed` 行数（证明钩子跑过、但请求出不了本机）。 */
+  readonly suppressed: number
 }
 
 /** 一次工具调用的执行上下文（只读用到 cwd / 会话 id / signal）。 */

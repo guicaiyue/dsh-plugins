@@ -3,6 +3,7 @@
 import path from 'node:path'
 import { DEFAULT_PROJECT_DIR } from './project.ts'
 import { runProject } from './project-run.ts'
+import { takeEmbeddingFailures } from './embedding.ts'
 import { stripSuggestionWhen, sanitizeNormalOutput } from './messages.ts'
 import { runPython } from './python.ts'
 import type { HarnessConfig, HostCtx, ToolExecLike } from './types.ts'
@@ -126,12 +127,16 @@ export function registerTool(ctx: HostCtx, config: HarnessConfig): void {
       })
       if (result.notReady) return result.notReady
       const { code, out, err } = result
-      const text = stripSuggestionWhen(sanitizeNormalOutput(out + err, cliArgs[0]))
+      // 上游把嵌入后置钩子的失败吞成 warning（`_db_common.py:210-220`）：成功与否不能只看
+      // `code === 0`。remote 模式记 degraded 并在输出末尾补「向量未写入 + 原因」；off 模式
+      // 是预期内的本地拒绝（只计数，不污染输出）。
+      const afterHook = takeEmbeddingFailures(err)
+      const text = stripSuggestionWhen(sanitizeNormalOutput(out + afterHook.text, cliArgs[0]))
       if (code !== 0) throw new Error(`horon exited with code ${code}\n${text}`)
       // No oversize note of our own: the CLI already prints OVERSIZE_READ_NOTE per node
       // (`cli.py` OVERSIZE_BYTES) and judges one node at a time. Here `text` is the whole batch,
       // so `read_concept 93 125` (two ordinary nodes) would always look over the line.
-      return text
+      return afterHook.note === undefined ? text : `${text}\n${afterHook.note}`
     },
   })
 }

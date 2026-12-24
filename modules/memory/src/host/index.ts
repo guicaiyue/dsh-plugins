@@ -19,6 +19,7 @@ import {
 } from './config.ts'
 import { harnessStats, resetHarnessStats } from './stats.ts'
 import { applyHarnessConfigEnv } from './runtime-env.ts'
+import { applyEmbeddingGuard, resetEmbeddingStatus, setEmbeddingSettings } from './embedding.ts'
 import { ensureLocalRuntime, localEnv } from './local.ts'
 import { registerSkills } from './skills.ts'
 import { memorySelfCheck } from './self-check.ts'
@@ -136,6 +137,8 @@ export function apply(ctx: HostCtx, config?: MemoryConfig | undefined): void {
 
   const s = settings(config)
   resetHarnessStats()
+  resetEmbeddingStatus()
+  setEmbeddingSettings(s.embedding)
   let credentialReady: Promise<unknown> = Promise.resolve()
   const harnessConfig: HarnessConfig = {
     ...(config ?? {}),
@@ -160,6 +163,9 @@ export function apply(ctx: HostCtx, config?: MemoryConfig | undefined): void {
     credentialReady = resolveModelCredentials(credentials)
       .then((env) => {
         applyHarnessConfigEnv(s.models, harnessConfig.env, env)
+        // credential 可能刚把 HORON_EMBEDDING_API_KEY 写回来：off 模式必须再钉一次，
+        // 否则「off 下强行塞 key」就会绕过零外发。
+        setEmbeddingSettings(applyEmbeddingGuard(s.models, harnessConfig.env, s.embedding))
       })
       .catch((error: any) => log(`model credentials: ${error?.message ?? error}`))
     return credentialReady
