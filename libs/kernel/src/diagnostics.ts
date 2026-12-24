@@ -398,7 +398,8 @@ export function createDiagnosticsRoute(options: DiagnosticsRouteOptions): Diagno
       const snapshot = await collectDiagnostics({ ...options, includeAbsolutePath: false })
       return jsonResponse({ ok: true, value: toAnonymousSummary(snapshot, { itemNames: options.itemNames === true }) }, 200)
     } catch (error) {
-      return jsonResponse({ ok: false, error: { code: 'diagnostics-failed', message: messageOf(error) } }, 500)
+      // 匿名口绝不回异常原文（可能带路径/连接串）；详情只走 owner 侧工具。
+      return jsonResponse({ ok: false, error: { code: 'diagnostics-failed', message: 'diagnostics failed' } }, 500)
     }
   }
   return {
