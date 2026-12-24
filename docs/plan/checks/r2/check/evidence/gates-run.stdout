@@ -1,0 +1,16 @@
+===== gates =====
+EXIT[verify-all]=0
+EXIT[manifest-check]=0
+EXIT[build]=0
+EXIT[inventory]=0
+EXIT[eslint-modules]=0
+EXIT[eslint-tools]=0
+EXIT[deps]=0
+EXIT[design-lint]=0
+EXIT[design-baseline]=0
+EXIT[design-tokens]=0
+EXIT[contract-guard]=0
+EXIT[tools-test]=0
+EXIT[agent-verify]=0
+GATES DONE
+EXIT[gates]=0 (84s)
