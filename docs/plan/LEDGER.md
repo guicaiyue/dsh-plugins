@@ -302,3 +302,14 @@ K11 的检查发现：`node --test` 对「全部 skip」和「0 测试」都返�
 | E3 | 开发中 | `wp/e3` | 活跃判定按真实 DSH 契约统一（`libs/kernel` 单一实现，harness kernel 复用）；驾驶舱页面收敛注册表（旧槽同 key 不抢占、禁用后不残留、内置页走注册表）；模块共享件事实清单与低风险收口（credentials/distribution 只读） |
 
 之后：逐包独立检查 → 合并 → 隔离复验（`check-runtime`、K13、`check-isolated`、迁移、演练、门禁）→ 基线不变确认 → 更新 LEDGER 与检查报告 → G3 前停下汇报。
+
+### E 轮结果（2026-12-24 23:0x，已合入 `refactor/harness`）
+
+- 合并提交：E2 `f154796`、E1 `ba2dd36`、E3 `a06c137`；基线重录 **9 包 1316**（kernel 114 / dsh-harness 43 / ui 13 / mod-shell 94 / mod-context-domains 164 / mod-archify 248 / mod-distribution 59 / mod-memory 418 / mod-credentials 163）。
+- 主会话在合并态复跑：`agent:verify` 7/7、1316；`check-runtime` **59 PASS**（真实 uv+Python 3.12；off 零外发 0 请求、remote 受控端点向量落库、hook 失败呈现）；K13 **17 passed**（白名单 0）；`check-isolated` **81 PASS**；`check-tarball-install` **90 PASS**；迁移 **46 PASS**；发布演练 **57 PASS**（B25–B35 升级后 Horon 复验）；`release:probe` 30 PASS；设计基线 0 变化、对比度 66/66；契约 41/0。
+- E1 关键依据（锁定上游 `99ae275e` 事实）：`_post_json` 无 key 也发请求、`_endpoint` 读 `HORON_EMBEDDING_BASE_URL`、`load_dotenv(override=False)` 不覆盖已有 env、hook 异常被吞；off 用「钉 `127.0.0.1:1` + 清 key（空串）」实现零外发，不改用户 `.env`。
+- E2：凭证四种 DSH 来源统一解析 + `DSH_MODULE_ROOT` 权威根，缺依赖明确失败（163 条）；distribution 单包收敛（59 条）；credentials any 440→432；drill 新增 B25–B35。
+- E3：活跃判定单一实现（`loader-state.ts`）；驾驶舱注册表唯一真源（同 key 槽页忽略、禁用不残留、扩展页保留），隔离实测 14/14；`entry.test.mjs` 一条语义断言按授权改写（旧「槽优先」→「注册表优先」）。
+- 修正项：drill B25 就绪断言移到首次工具调用之后（`status` 不触发准备，运行时由首次使用拉起），lead 复跑 57/0。
+- 未验/遗留：真 GitHub Actions、真实 Release 下载；off 仍有一次指向 `127.0.0.1:1` 的本机连接尝试；起名/Jev 外发未纳入 E1；模块共享件（archify/context-domains/memory/entry 的 env 读取、`FIBER_ACTIVE=2`、readActiveModules 重复）列为遗留；`dsh-mobile-plugin` 计时 flake 与基线一致。
+- G3 仍**未批准**：不合 main、不 push、不打标签、不发版、不启动 M4；`~/.dsh` 旧测试记录未清理（按用户要求）。
