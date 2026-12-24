@@ -290,3 +290,15 @@ K11 的检查发现：`node --test` 对「全部 skip」和「0 测试」都返�
 **G3 条件**：代码与打包面已满足；剩余为「用户点头」两件——合 `main` 并推送、打 `dsh-harness-v0.1.0` 标签并推。没有自动推送/合并/打标签。
 
 之后：逐包独立检查 → 合并 → A–E 复验（干净克隆 × LANG 两值、打包、隔离装 tarball 真实行为、迁移、发布演练）→ G2 重新评估 → 报告；**不推送、不开 PR、不合 main、不打标签、不发版、不启动 M4**。
+
+## E 轮（2026-12-24 20:40 起；独立复核 `/home/xirizhi/work/tmp/harness-recheck.IDGWiIFX/` 之后，用户授权继续本地开发到 G3 前）
+
+复核结论：无阻断，PATH 下 `agent:verify` 1295 全过、`release:probe` 30/30、`check-runtime` 39/39（跳过打包与 K13）、审核与回退可用。用户点名四处缺口，继续单一 dsh-harness、Horon 源码手册随包、Node 26.15.1、不装语言服务、不发市场、只 GitHub Release 自更新；**G3 仍不批准，不合 main、不 push、不打标签、不发版、不启动 M4；不碰主工作区、现用 DSH、真实用户数据与 `~/.dsh` 旧测试记录**。
+
+| 包 | 状态 | 分支 | 内容 |
+|---|---|---|---|
+| E1 | 开发中 | `wp/e1` | Horon 嵌入策略：默认 `off`（清空 `OPENROUTER_API_KEY` → 上游发请求前抛错，零外发不阻塞）；显式 `remote` 才发；hook 失败记 degraded/lastError 不算成功；受控本地端点（MITM 代理）验证向量真落库；`check-runtime` 在 off 模式出现 `Post-commit hook failed` 判红 |
+| E2 | 开发中 | `wp/e2` | 凭证测试 DSH 依赖控制（PATH/软链/直接 `lib/bin.js` 三种来源 + 缺依赖明确失败，不加载真实模块致 `ctx.isolate` 缺失）；R3 升级演练补升级后 Horon 工具/技能/审核/回退；distribution 单包收敛；credentials 原型/any 收敛 |
+| E3 | 开发中 | `wp/e3` | 活跃判定按真实 DSH 契约统一（`libs/kernel` 单一实现，harness kernel 复用）；驾驶舱页面收敛注册表（旧槽同 key 不抢占、禁用后不残留、内置页走注册表）；模块共享件事实清单与低风险收口（credentials/distribution 只读） |
+
+之后：逐包独立检查 → 合并 → 隔离复验（`check-runtime`、K13、`check-isolated`、迁移、演练、门禁）→ 基线不变确认 → 更新 LEDGER 与检查报告 → G3 前停下汇报。
