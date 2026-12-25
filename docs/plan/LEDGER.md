@@ -366,3 +366,11 @@ pstack 方法落点（playbook + 七原则）：F0 审计＝refactoring 第 1–
 - 版本 `dsh-harness@0.1.0`；无任何 `dsh-harness-v*` 标签；`check-tag dsh-harness-v0.1.0` 通过。
 - 安全做法：不碰主工作区（21 项未提交改动）；从干净集成工作树把候选提交推到 `refs/heads/main`（或先建临时分支），本地 main 工作树保持原样。
 - 待用户分项确认的对外操作见汇报（推 main、可选推分支、workflow_dispatch dry_run、打标签并推、M4 旧仓推送）。
+
+### G3 结果（2026-12-25 11:20→12:10，已获用户 ①–④ 分项确认）
+
+- 推 `main`：`4302eec..43f1e67`（fast-forward），远端 `refactor/harness` `efbfd7e..43f1e67`。主工作区保持 `63ba330` + 21 项未提交改动。
+- CI：`43f1e67` 的 verify 红在 `agent:verify` 的 nx-verify 解析到 0 tests（Nx 缓存命中只打印 read-from-cache；随后发现 GitHub Actions 下 Nx 输出 `::group::✅ > nx run`）。修：`fd0c005`（nx-verify 强制 `--skip-nx-cache`）+ `a2a7f58`（解析器去 `::group::` 前缀 + 回归测试 32→33）。verify run **51717607666 success**。
+- 演练：`workflow_dispatch release.yml tag=dsh-harness-v0.1.0 dry_run=true` run **51718993614 success**（verify/pack/probe/assets/checksums 全过，Release 步骤跳过）。
+- 首版：标签 `dsh-harness-v0.1.0` @ `a2a7f58`，release run **51719938458 success**；Release 3 资产（`dsh-harness-0.1.0.tgz`、`dsh-harness.tgz` 各 3651843 B、`SHA256SUMS.txt`）；真实下载三资产、sha256 `1c349be7…c2b6` 与校验一致；下载后的 tgz 实装隔离 DSH **90 PASS**；真实 GitHub releases 用 updater 解析器核验 8/8（0.1.0 可更新/已最新/不降级）。报告 `docs/plan/checks/g3/CHECK.md`。
+- 未验：真实 URL 直装（以下载 tgz 实装 + Release 元数据代替）、稳定别名安装、签名 secrets 传递（不读取）。
