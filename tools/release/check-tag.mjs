@@ -2,7 +2,7 @@
 // 发版标签校验：本仓库只发 `dsh-harness` 一个包，标签只认 `dsh-harness-v<version>`。
 //
 // 校验三件事：
-//   1. 标签形式 = `dsh-harness-v<semver>`（其它包级标签 / `mobile-app-v*` / `*-latest` 一律拒绝）；
+//   1. 标签形式 = `dsh-harness-v<semver>`（其它标签 / `*-latest` 一律拒绝）；
 //   2. 标签里的 version 与 `packages/dsh-harness/package.json` 的 version **完全一致**；
 //   3. 包声明了 `dsh.bundle.patch`（可安装的 DSH bundle），并有 `files` 覆盖 `lib`（模块资产随包走）。
 //

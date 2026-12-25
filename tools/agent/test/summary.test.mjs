@@ -54,16 +54,16 @@ test('解析 node --test 与 vitest 的汇总行（ANSI 颜色不影响）', () 
   assert.deepEqual(parsed.failedTasks, [])
 })
 
-test('解析 jest 的 Tests: N passed, M total', () => {
+test('解析 jest 的 Tests: N passed, M total（通用格式，仓库当前已无 jest 项目）', () => {
   const parsed = parseVerifyOutput(
     [
-      '> nx run dsh-mobile-app:verify',
+      '> nx run legacy-jest-app:verify',
       'Tests:       692 passed, 692 total',
       'Snapshots:   0 total',
     ].join('\n'),
   )
-  assert.equal(parsed.projects['dsh-mobile-app'].tests, 692)
-  assert.equal(parsed.projects['dsh-mobile-app'].passed, 692)
+  assert.equal(parsed.projects['legacy-jest-app'].tests, 692)
+  assert.equal(parsed.projects['legacy-jest-app'].passed, 692)
 })
 
 test('vitest 的 failed/skipped/todo 会被计入', () => {

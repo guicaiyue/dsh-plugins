@@ -25,10 +25,6 @@ tools/baseline/verify-run.log
 # GitNexus 本地索引（每台机器各自生成，不入库）
 .gitnexus/
 
-# 宿主包根的原生产物（本机编过原生助手后会被 git add 带进来）
-/packages/dsh-mobile-plugin/native/
-# tailcat-host 的 Go 构建产物与打包产物
-/build/
 *.tgz
 *.tsbuildinfo
 .build/
@@ -37,12 +33,6 @@ tools/baseline/verify-run.log
 # 设计检查本地/CI 报告
 design-report.md
 design-report.sarif
-
-# 移动端内置 runtime 生成物（Phase 2 构建时生成，不入库）
-apps/mobile/android/app/src/main/assets/runtime/
-apps/mobile/android/app/src/main/jniLibs/
-# runtime 构建缓存（docker context、解压后的 rootfs、probe 日志）
-apps/mobile/runtime/build/.cache/
 
 # Horon 运行时源码与手册（发布生成物，由 tools/harness-manifest/assemble-horon.mjs 组装，不入库）
 modules/memory/horon-src/

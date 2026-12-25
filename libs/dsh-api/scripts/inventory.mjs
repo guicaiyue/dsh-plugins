@@ -58,9 +58,7 @@ const EXCLUDED_DIR_NAMES = new Set([
 ])
 
 // 按路径排除（每条都给理由，写进 dsh-api.md）：
-// - packages/dsh-mobile-plugin：不在八个合包目标里，M4 搬走（见 BLOCKED.md）
 const EXCLUDED_PATH_NOTES = {
-  'packages/dsh-mobile-plugin': '不在八个合包目标里（M4 搬走），不进主清单',
   'packages/dsh-harness/lib': 'K6 的 tsdown 构建产物（源码在 src/ 与 modules/，照扫）',
   'packages/dsh-harness/dist': 'K6 的浏览器端构建产物（源码在 src/client/，照扫）',
 }
@@ -622,7 +620,8 @@ function renderMarkdown(inventory, root = ROOT) {
   )
   lines.push(
     '`@deepseek-ai/dsh-attachment` 是 `dsh-llm` 的 `.d.ts` 间接 import 的包；根 `node_modules` 里 ' +
-      'mobile 旧线占着 `0.1.1-rc.2`，所以这里直接钉 `0.3.0-rc.1` 让类型解析落到 0.3 线。',
+      '它没被声明成 dependency，所以这里直接钉 `0.3.0-rc.1` 让类型解析不靠 hoist 兜底（M4 移出 ' +
+      'mobile 后根里已没有旧线，但显式钉住的理由不变）。',
   )
   lines.push('')
   return `${lines.join('\n')}`

@@ -65,11 +65,11 @@ function fail(message) {
 }
 
 const args = parseArgs(process.argv.slice(2))
-// 13264–13267 是 H1 的历史坐标；E1 起并行检查用 13310–13313，F1a 用 13330–13333，G1 用 13360–13363
+// 13264–13267 是 H1 的历史坐标；E1 起并行检查用 13310–13313，F1a 用 13330–13333，G1 用 13360–13363，MB3 用 13374–13375
 // （仍然只允许隔离端口）。
-const ALLOWED_PORTS = [13264, 13265, 13266, 13267, 13310, 13311, 13312, 13313, 13330, 13331, 13332, 13333, 13360, 13361, 13362, 13363]
-if (!ALLOWED_PORTS.includes(args.port)) fail(`端口必须在 13264–13267、13310–13313、13330–13333 或 13360–13363（实际 ${args.port}）`)
-if (!ALLOWED_PORTS.includes(args.k13Port)) fail(`K13 端口必须在 13264–13267、13310–13313、13330–13333 或 13360–13363（实际 ${args.k13Port}）`)
+const ALLOWED_PORTS = [13264, 13265, 13266, 13267, 13310, 13311, 13312, 13313, 13330, 13331, 13332, 13333, 13360, 13361, 13362, 13363, 13374, 13375]
+if (!ALLOWED_PORTS.includes(args.port)) fail(`端口必须在 13264–13267、13310–13313、13330–13333、13360–13363 或 13374–13375（实际 ${args.port}）`)
+if (!ALLOWED_PORTS.includes(args.k13Port)) fail(`K13 端口必须在 13264–13267、13310–13313、13330–13333、13360–13363 或 13374–13375（实际 ${args.k13Port}）`)
 if (args.port === args.k13Port) fail('两个端口不能相同')
 if (!/^\/home\/xirizhi\/work\/tmp\//.test(DEFAULT_ISO_ROOT)) fail(`隔离根必须在 /home/xirizhi/work/tmp/ 下（实际 ${DEFAULT_ISO_ROOT}）`)
 if (!fs.existsSync(DSH_BIN)) fail(`找不到 DSH：${DSH_BIN}`)

@@ -27,7 +27,6 @@
       "{workspaceRoot}/tools/eslint.boundaries.config.mjs",
       "{workspaceRoot}/tools/check-workspace-protocol.mjs",
       "{workspaceRoot}/tools/project.json",
-      "{workspaceRoot}/apps/*/project.json",
       "{workspaceRoot}/packages/*/package.json",
       "{workspaceRoot}/packages/*/project.json",
       "{workspaceRoot}/packages/**/*.{js,mjs,cjs,jsx,ts,tsx}",
@@ -44,7 +43,6 @@
         "workspace-tools:boundaries",
         "workspace-tools:dsh-compat",
         "workspace-tools:deps",
-        "workspace-tools:mobile-runtime",
         "workspace-tools:selftest"
       ]
     },

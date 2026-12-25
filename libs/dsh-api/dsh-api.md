@@ -31,8 +31,7 @@
 
 ## 范围
 
-- 排除的路径：`packages/dsh-mobile-plugin`、`packages/dsh-harness/lib`、`packages/dsh-harness/dist`、`**/.git`、`**/.nx`、`**/__tests__`、`**/coverage`、`**/design`、`**/dist`、`**/docs`、`**/locale`、`**/node_modules`、`**/scripts`、`**/skills`、`**/test`、`**/tests`、`**/*.test.*`、`**/*.spec.*`、`**/*.d.ts`
-- `packages/dsh-mobile-plugin`：不在八个合包目标里（M4 搬走），不进主清单。
+- 排除的路径：`packages/dsh-harness/lib`、`packages/dsh-harness/dist`、`**/.git`、`**/.nx`、`**/__tests__`、`**/coverage`、`**/design`、`**/dist`、`**/docs`、`**/locale`、`**/node_modules`、`**/scripts`、`**/skills`、`**/test`、`**/tests`、`**/*.test.*`、`**/*.spec.*`、`**/*.d.ts`
 - `packages/dsh-harness/lib`：K6 的 tsdown 构建产物（源码在 src/ 与 modules/，照扫）。
 - `packages/dsh-harness/dist`：K6 的浏览器端构建产物（源码在 src/client/，照扫）。
 - 测试、脚本、技能、文案、设计数据、文档里的接口调用不算插件运行时使用，不扫。
@@ -46,7 +45,7 @@
 | `agentDefaultModel` | `modules/archify/src/host/runner.ts:1237` |
 | `agentPresets` | `modules/archify/src/host/runner.ts:383`<br>`modules/archify/src/host/runner.ts:1208`<br>`modules/context-domains/src/host/catalog.ts:123` |
 | `agents` | `modules/archify/src/host/index.ts:65`<br>`modules/archify/src/host/runner.ts:342`<br>`modules/archify/src/host/runner.ts:382`<br>`modules/archify/src/host/runner.ts:818`<br>`modules/archify/src/host/runner.ts:1207`<br>`modules/context-domains/src/host/preset-hide.ts:270`<br>`modules/context-domains/src/host/projects.ts:42` |
-| `configEditor` | `modules/memory/src/host/config.ts:169` |
+| `configEditor` | `modules/memory/src/host/config.ts:181` |
 | `connection` | `modules/archify/src/host/http.ts:146`<br>`modules/context-domains/src/host/http/router.ts:39` |
 | `harness` | `modules/shell/src/host/harness-self-check.ts:55` |
 | `layout` | `modules/shell/src/client/leftpanel/mount.ts:78` |
@@ -81,15 +80,15 @@
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `agent/created` | `modules/context-domains/src/host/projects.ts:37`<br>`modules/context-domains/src/host/runtime.ts:36`<br>`modules/memory/src/host/hooks.ts:109` |
-| `agent/disposed` | `modules/context-domains/src/host/projects.ts:38`<br>`modules/context-domains/src/host/runtime.ts:40`<br>`modules/memory/src/host/hooks.ts:129` |
-| `agent/pre-step` | `modules/memory/src/host/hooks.ts:139` |
-| `agent/turn-stopping` | `modules/memory/src/host/hooks.ts:240` |
+| `agent/created` | `modules/context-domains/src/host/projects.ts:37`<br>`modules/context-domains/src/host/runtime.ts:36`<br>`modules/memory/src/host/hooks.ts:141` |
+| `agent/disposed` | `modules/context-domains/src/host/projects.ts:38`<br>`modules/context-domains/src/host/runtime.ts:40`<br>`modules/memory/src/host/hooks.ts:161` |
+| `agent/pre-step` | `modules/memory/src/host/hooks.ts:171` |
+| `agent/turn-stopping` | `modules/memory/src/host/hooks.ts:272` |
 | `credentials/reference-updated` | `modules/memory/src/host/index.ts:177` |
 | `loader/volatile-update` | `modules/credentials/src/host/index.ts:77` |
-| `session/event` | `modules/memory/src/host/hooks.ts:116` |
-| `tools/post-execute` | `modules/memory/src/host/hooks.ts:209` |
-| `tools/pre-execute` | `modules/memory/src/host/hooks.ts:175` |
+| `session/event` | `modules/memory/src/host/hooks.ts:148` |
+| `tools/post-execute` | `modules/memory/src/host/hooks.ts:241` |
+| `tools/pre-execute` | `modules/memory/src/host/hooks.ts:207` |
 
 ## slot（`ctx.slots.inject|register|subscribe|entriesOfSlot('…')`）
 
@@ -130,4 +129,4 @@
 | `@deepseek-ai/schemastery` | `3.20.0` |
 
 `@deepseek-ai/dsh-invariants` 未钉：registry 上没有 `0.3.0-rc.1`（最高 `0.2.0-rc.2`），DSH 0.3.0-rc.1 的依赖闭包里也没有它；证据见 `docs/plan/worklog/k3/BLOCKED.md`。
-`@deepseek-ai/dsh-attachment` 是 `dsh-llm` 的 `.d.ts` 间接 import 的包；根 `node_modules` 里 mobile 旧线占着 `0.1.1-rc.2`，所以这里直接钉 `0.3.0-rc.1` 让类型解析落到 0.3 线。
+`@deepseek-ai/dsh-attachment` 是 `dsh-llm` 的 `.d.ts` 间接 import 的包；根 `node_modules` 里 它没被声明成 dependency，所以这里直接钉 `0.3.0-rc.1` 让类型解析不靠 hoist 兜底（M4 移出 mobile 后根里已没有旧线，但显式钉住的理由不变）。

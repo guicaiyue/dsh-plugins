@@ -55,7 +55,7 @@ test('装配产物：宿主行入口、页面按需块、exports 与冻结标识
   assert.ok(hostText.includes('plugin_updater'), '宿主产物缺冻结工具名')
   assert.ok(hostText.includes('dsh-harness'), '宿主产物缺受管包名')
   assert.equal(hostText.includes('dsh-leftpanel'), false, '宿主产物不该再带兄弟插件名')
-  assert.equal(hostText.includes('dsh-mobile-plugin'), false, '宿主产物不该再带兄弟插件名')
+  assert.equal(hostText.includes('dsh-horon'), false, '宿主产物不该再带兄弟插件名')
 
   const pageChunk = path.join(harness, 'dist/client.PluginUpdaterPage.js')
   assert.ok(existsSync(pageChunk), '页面按需块没构建出来')

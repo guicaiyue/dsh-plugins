@@ -36,7 +36,6 @@
         "{projectRoot}/package.json",
         "{workspaceRoot}/packages/**/*.{js,mjs,cjs,jsx,ts,tsx}",
         "!{workspaceRoot}/packages/**/node_modules/**",
-        "!{workspaceRoot}/packages/dsh-mobile-plugin/**",
         "{workspaceRoot}/modules/**/*.{js,mjs,cjs,jsx,ts,tsx}",
         "{workspaceRoot}/libs/**/*.{js,mjs,cjs,jsx,ts,tsx}",
         "!{workspaceRoot}/libs/**/node_modules/**"
@@ -75,7 +74,6 @@
         "{workspaceRoot}/tsconfig.base.json",
         "{workspaceRoot}/packages/**/*.{js,mjs,cjs,jsx,ts,tsx}",
         "!{workspaceRoot}/packages/**/node_modules/**",
-        "!{workspaceRoot}/packages/dsh-mobile-plugin/**",
         "{workspaceRoot}/modules/**/*.{js,mjs,cjs,jsx,ts,tsx}",
         "{workspaceRoot}/libs/**/*.{js,mjs,cjs,jsx,ts,tsx}",
         "!{workspaceRoot}/libs/**/node_modules/**"

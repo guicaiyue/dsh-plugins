@@ -167,7 +167,8 @@ export function resolveDshInstall(env: Record<string, string | undefined> = proc
  * 为什么显式变量要排在 argv[1] 前面：测试/离线验证会显式指定 DSH 安装位置（`DSH_MODULE_ROOT` /
  * `DSH_ENTRY` / `DSH_BIN` / `K13_DSH_BIN`），而单测进程的 `argv[1]` 是测试运行器，
  * `createRequire(argv[1])` 会沿工作树往上找到 **node_modules 顶层 hoist** 的 `@deepseek-ai/*`
- * （本仓是 `dsh-mobile-plugin` 带进来的 `0.1.1-rc.2`），那不是 DSH 运行时用的那一份（`0.3.0-rc.1`）。
+ * （版本由根的依赖闭包决定，不一定是 DSH 运行时用的那一份；M4 之前这里曾被 `dsh-mobile-plugin`
+ * 带进来的旧线 `0.1.1-rc.2` 占着，而运行时是 `0.3.0-rc.1`）。
  * 真实 DSH 进程里这些变量都没设，`argv[1]` 就是 DSH 的 `lib/bin.js`，照样解析到 DSH 安装目录。
  *
  * `DSH_MODULE_ROOT` 设了就**只认它**（权威根）：这是「钉住缺依赖」的唯一开关，见文件头第二节。

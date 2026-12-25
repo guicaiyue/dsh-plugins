@@ -62,10 +62,10 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
 ### 为什么钉了 `@deepseek-ai/dsh-attachment`
 
 它不是八个包直接 import 的包，而是 `@deepseek-ai/dsh-llm@0.3.0-rc.1` 的 `.d.ts` 里间接 import
-的类型依赖（`dsh-llm` 没把它声明成 dependency，靠 hoist 兜底）。根 `node_modules` 里有
-mobile 旧线占着 `@deepseek-ai/dsh-attachment@0.1.1-rc.2`，`tsc --traceResolution` 原本就解析到那里。
-所以在 `devDependencies` 里直接钉 `0.3.0-rc.1`，让类型解析落到 0.3 线（`libs/dsh-api/node_modules`
-优先于根 hoist）。实测 `tsc --traceResolution` 解析结果为
+的类型依赖（`dsh-llm` 没把它声明成 dependency，靠 hoist 兜底）。早期根 `node_modules` 里
+曾有 mobile 旧线占着 `@deepseek-ai/dsh-attachment@0.1.1-rc.2`（M4 已随 mobile 移出），
+`tsc --traceResolution` 会解析到那里。所以在 `devDependencies` 里直接钉 `0.3.0-rc.1`，让类型解析
+落到 0.3 线，不依赖 hoist（`libs/dsh-api/node_modules` 优先于根）。实测 `tsc --traceResolution` 解析结果为
 `libs/dsh-api/node_modules/@deepseek-ai/dsh-attachment/lib/types/index.d.ts ... @0.3.0-rc.1`；
 证据见 `docs/plan/worklog/k3/BLOCKED.md`。
 
@@ -74,9 +74,9 @@ mobile 旧线占着 `@deepseek-ai/dsh-attachment@0.1.1-rc.2`，`tsc --traceResol
 任务书点名要钉它，但 registry 上没有 `0.3.0-rc.1`：`npm view @deepseek-ai/dsh-invariants versions`
 最高只到 `0.2.0-rc.2`，dist-tags 是 `latest=0.0.1-rc.1` / `next=0.2.0-rc.2`；体测的 DSH 0.3.0-rc.1
 依赖闭包里也没有它（`/home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai` 无此包，
-`@deepseek-ai/dsh@0.3.0-rc.1` 的 `dependencies` 里也没有）。仓库里唯一引用是
-`packages/dsh-mobile-plugin/package.json` 的 devDependencies `0.1.1-rc.2`（旧线，且 mobile-plugin
-不在八个合包目标里）。所以不钉；以后 DSH 0.3 真的需要它时再加。证据留在
+`@deepseek-ai/dsh@0.3.0-rc.1` 的 `dependencies` 里也没有）。仓库里当时的唯一引用是
+`packages/dsh-mobile-plugin/package.json` 的 devDependencies `0.1.1-rc.2`（旧线；M4 已随 mobile
+移出，现在仓库里没有引用）。所以不钉；以后 DSH 0.3 真的需要它时再加。证据留在
 `docs/plan/worklog/k3/BLOCKED.md`。
 
 ## 接口清单
@@ -122,7 +122,6 @@ Nx 目标：`pnpm -s nx run dsh-api:inventory:check`、`pnpm -s nx run dsh-api:i
 - 扫描根默认 `packages`、`modules`、`libs`（不存在的根跳过；`--roots` 可改）。M2 把模块搬进
   `packages/dsh-harness`、`modules/*`、`libs/*` 后，同一个脚本自然覆盖，不用改代码。
 - 排除：
-  - `packages/dsh-mobile-plugin`：不在八个合包目标里（M4 搬走），不进主清单。
   - `packages/dsh-harness/{lib,dist}`：装配包的 tsdown 构建产物（源码在 `src/` 与 `modules/`，照扫）。
   - `test/`、`tests/`、`scripts/`、`skills/`、`locale/`、`design/`、`docs/`、`node_modules`、
     `dist`、`coverage`、`.nx`、`.git`，以及 `*.test.*`、`*.spec.*`、`*.d.ts`：不是插件运行时

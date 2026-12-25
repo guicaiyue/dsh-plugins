@@ -6,7 +6,7 @@ import { ROOT, toPosix } from './repo.mjs'
 export const SOURCE_EXTENSIONS = ['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx']
 
 // 遍历起点：仓库里可能放业务代码的顶层目录（与 contract-guard 的 scan.roots 对齐，外加 tools）
-export const SCAN_ROOTS = ['packages', 'apps', 'modules', 'libs', 'tools']
+export const SCAN_ROOTS = ['packages', 'modules', 'libs', 'tools']
 
 // 目录名即跳过：依赖、构建产物、缓存、原生工程、skills（只有 md）
 const SKIP_DIR_NAMES = new Set([
@@ -21,8 +21,6 @@ const SKIP_DIR_NAMES = new Set([
   '.tmp',
   'build',
   '.output',
-  'android',
-  'ios',
   '.dsh',
 ])
 
@@ -30,12 +28,6 @@ const SKIP_DIR_NAMES = new Set([
 const SKIP_PREFIXES = [
   'packages/dsh-harness/lib',
   'packages/dsh-harness/dist',
-  'packages/dsh-mobile-plugin/lib/panel',
-  'packages/dsh-mobile-plugin/native',
-  'apps/mobile/android',
-  'apps/mobile/ios',
-  'apps/mobile/runtime',
-  'tailcat-host',
   'design',
   'docs',
 ]

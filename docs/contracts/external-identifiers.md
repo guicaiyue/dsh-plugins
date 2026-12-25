@@ -6,8 +6,8 @@
 
 - 不可变标识：**41** 条
 - 允许变更标识：**11** 条
-- 随 M4 搬走（仅记录）：**8** 条
-- 合计：**60** 条
+- 随 M4 搬走（仅记录）：**0** 条
+- 合计：**52** 条
 
 ## 不可变标识
 
@@ -77,22 +77,14 @@
 
 ## 随 M4 搬走（仅记录）
 
-这些是移动端标识，随 M4 搬走；`check.mjs` 只报告来源位置，扫描不到也不参与失败判定。
+这些是随 M4 搬出本仓的标识；`check.mjs` 只报告来源位置，扫描不到也不参与失败判定。M4 已完成（移动端已搬回独立仓库），当前为空。
 
 | # | 标识 | 种类 | 来源 | 为什么随 M4 搬走 | 验证方式 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `/api/mobile/v1` | http-route-prefix | `packages/dsh-mobile-plugin/lib/routes/mobile-api.js:296` | 移动端标识，随 M4 搬走；本轮只作记录，不参与失败判定。 | 只记录：check.mjs 报告来源位置，扫描不到也不失败。 |
-| 2 | `/api/relay` | http-route-prefix | `packages/dsh-mobile-plugin/lib/routes/control-plane.js:461` | 移动端标识，随 M4 搬走；本轮只作记录，不参与失败判定。 | 只记录：check.mjs 报告来源位置，扫描不到也不失败。 |
-| 3 | `$DSH_HOME/relay.json` | data-path | `packages/dsh-mobile-plugin/lib/shared/paths.js:21` | 移动端标识，随 M4 搬走；本轮只作记录，不参与失败判定。 | 只记录：check.mjs 报告来源位置，扫描不到也不失败。 |
-| 4 | `$DSH_HOME/storages/mobile-plugin/remote-computers.json` | data-path | `packages/dsh-mobile-plugin/lib/remote/store.cjs:22` | 移动端标识，随 M4 搬走；本轮只作记录，不参与失败判定。 | 只记录：check.mjs 报告来源位置，扫描不到也不失败。 |
-| 5 | `dsh-mobile-plugin.feedback.deviceId` | localstorage-key | `packages/dsh-mobile-plugin/lib/client.js:187` | 移动端标识，随 M4 搬走；本轮只作记录，不参与失败判定。 | 只记录：check.mjs 报告来源位置，扫描不到也不失败。 |
-| 6 | `dsh-mobile-kb` | skill-name | `packages/dsh-mobile-plugin/config/agent-presets/standard/skills/dsh-mobile-kb/SKILL.md:2` | 移动端标识，随 M4 搬走；本轮只作记录，不参与失败判定。 | 只记录：check.mjs 报告来源位置，扫描不到也不失败。 |
-| 7 | `skill-authoring` | skill-name | `packages/dsh-mobile-plugin/config/agent-presets/standard/skills/skill-authoring/SKILL.md:2` | 移动端标识，随 M4 搬走；本轮只作记录，不参与失败判定。 | 只记录：check.mjs 报告来源位置，扫描不到也不失败。 |
-| 8 | `standard` | agent-preset-id | `packages/dsh-mobile-plugin/lib/host-preset-patches.cjs:11` | 移动端标识，随 M4 搬走；本轮只作记录，不参与失败判定。 | 只记录：check.mjs 报告来源位置，扫描不到也不失败。 |
 
 ## 维护规则
 
 - 不可变标识只有在确认用户数据/页面书签/skill 名/工具名可以断开并写明迁移方式时才能移除。
-- 随 M4 搬走的条目只作记录；M4 搬完后按结果转为不可变或更新来源，不要在本轮当成不可变拦截。
+- 随 M4 搬走的条目只作记录；M4 已把移动端 8 条 `mobile.*` 随包移回独立仓库并从本清单清空。以后若再搬出标识，照此只作记录。
 - 源码搬移或行号变化后，更新 `identifiers.json` 的 `source.file` / `source.line`，再运行 `node tools/contract-guard/report.mjs` 重新生成本文件。
 - 新增对外标识时先加到 `identifiers.json`，再重新生成报告；不要直接手改本文件。

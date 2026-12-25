@@ -77,8 +77,6 @@ test('只做自更新：默认受管清单只有 dsh-harness；旧 managed 配�
     '@xirizhi/dsh-leftpanel',
     'dsh-cockpit',
     'dsh-horon',
-    'dsh-mobile-plugin',
-    '@xirizhi/dsh-mobile-plugin',
   ]) {
     assert.equal(ids.includes(other), false, `default managed must exclude ${other}`)
   }

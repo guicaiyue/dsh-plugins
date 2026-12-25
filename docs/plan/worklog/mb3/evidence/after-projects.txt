@@ -1,0 +1,14 @@
+mod-context-domains
+contract-guard
+dsh-harness
+mod-distribution
+mod-credentials
+tools
+mod-archify
+mod-memory
+mod-shell
+dsh-api
+agent
+kernel
+ui
+workspace-tools
