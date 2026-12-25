@@ -44,10 +44,8 @@ test('maintenance/run executes every read command with the documented result sha
   for (const [name, args, expected] of [
     ['audit (no args)', [], /Success\./],
     ['audit (tag)', ['TagA'], /Success\./],
-    ['audit (--concept)', ['--concept', 'a', 'b'], /Success\./],
     ['compile', ['--target', 'x'], /Success\./],
     ['compile (--assume)', ['--target', 'x', '--assume', 's1', 's2'], /Success\./],
-    ['suggest_name', ['x'], /Success\./],
     ['read_hook', ['1'], /Success\./],
     ['list_concepts', [], /Success\./],
     ['list_concepts (--tag)', ['--tag', 'TagA & TagB'], /Success\./],
@@ -65,6 +63,63 @@ test('maintenance/run executes every read command with the documented result sha
       assert.equal(body.stderr, '')
       assert.match(body.stdout, expected)
       assert.equal(body.timedOut, undefined)
+    })
+  }
+})
+
+// G1：默认三服务全 off。`audit --concept`（Jev + Namer）与 `suggest_name`（Namer）在对应服务关闭时
+// **不 spawn、不外发**，返回明确提示。旧断言把这两条放在「每条读命令都成功」的表里（旧策略下它们会
+// 直接外发）；现在拆成两条独立用例，断言强度不降（提示文案 + 未执行标记 + 未被 spawn）。
+test('maintenance/run：模型服务关闭时 audit --concept / suggest_name 不 spawn、返回「已关闭」提示', async (t) => {
+  const cases = [
+    ['audit --concept', { command: 'audit', args: ['--concept', 'a', 'b'] }, [/Jev（语义判定）已关闭（默认）/, /Namer（起名）已关闭（默认）/, /未发送/, /audit --concept 需要 Namer/]],
+    ['suggest_name', { command: 'suggest_name', args: ['x'] }, [/Namer（起名）已关闭（默认）/, /未发送/, /suggest_name 需要 Namer/]],
+  ]
+  for (const [name, body, patterns] of cases) {
+    await t.test(name, async () => {
+      const res = await run(body)
+      assert.equal(res.status, 200)
+      const payload = jsonBody(res)
+      assert.equal(payload.skipped, true, '标记为未执行（页面显示「已关闭，未发送」而不是命令失败）')
+      assert.equal(payload.ok, true)
+      assert.equal(payload.code, 0)
+      assert.equal(payload.stdout, '', '没有任何 CLI 输出（根本没 spawn）')
+      assert.equal(payload.stderr, '')
+      for (const pattern of patterns) assert.match(payload.notice, pattern)
+      assert.doesNotMatch(payload.notice, /Success\./, '不是成功执行了命令')
+    })
+  }
+  const status = jsonBody(await callRoute(plugin, { url: `${API}/status` }))
+  assert.ok(status.outbound?.jev?.suppressed >= 1, 'Jev 关闭时被拦下的调用有计数')
+  assert.ok(status.outbound?.namer?.suppressed >= 2, 'Namer 关闭时被拦下的调用有计数（audit --concept + suggest_name）')
+})
+
+test('maintenance/run：显式开启 Namer / Jev（remote）后 audit --concept 与 suggest_name 才真的 spawn', async (t) => {
+  const dataDir2 = await tempDir('dsh-horon-routes-maintenance-remote-')
+  const remote = await makePlugin({
+    source,
+    python,
+    dataDir: dataDir2,
+    hooks: false,
+    project: false,
+    skills: false,
+    config: { namerMode: 'remote', jevMode: 'remote', namerApiKey: 'k', jevApiKey: 'k' },
+  })
+  const runRemote = (body) =>
+    callRoute(remote, { method: 'POST', url: `${API}/maintenance/run`, body })
+  for (const [name, body] of [
+    ['audit --concept', { command: 'audit', args: ['--concept', 'a', 'b'] }],
+    ['suggest_name', { command: 'suggest_name', args: ['x'] }],
+  ]) {
+    await t.test(name, async () => {
+      const res = await runRemote(body)
+      assert.equal(res.status, 200)
+      const payload = jsonBody(res)
+      assert.deepEqual(Object.keys(payload).sort(), ['code', 'ok', 'stderr', 'stdout'])
+      assert.equal(payload.ok, true)
+      assert.equal(payload.code, 0)
+      assert.match(payload.stdout, /Success\./)
+      assert.equal(payload.skipped, undefined)
     })
   }
 })

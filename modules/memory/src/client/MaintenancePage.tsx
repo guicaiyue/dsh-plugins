@@ -14,7 +14,7 @@
  */
 import { createElement as h } from 'react'
 import type { ReactElement } from 'react'
-import type { HoronKit } from './kit/types.ts'
+import type { HoronKit, OutboundState } from './kit/types.ts'
 import { useMaintenanceModel } from './maintenance/model.ts'
 import { CircuitSection, EdgesSection } from './maintenance/sections-edges.tsx'
 import { DeleteSection, EditSection } from './maintenance/sections-edit.tsx'
@@ -36,6 +36,9 @@ function kit(): HoronKit {
 export function MaintenancePage(): ReactElement {
   const m = useMaintenanceModel(kit())
   const { t, LocalStatus, local, ready } = m
+  const outbound = m.status?.outbound
+  const outboundLabel = (state: OutboundState | undefined): string =>
+    state?.mode === 'remote' ? t('outboundOn') : t('outboundOff')
   return h(
     'div',
     {
@@ -44,6 +47,17 @@ export function MaintenancePage(): ReactElement {
     },
     h('h3', null, t('maintTitle')),
     h('div', { className: 'dshhw-note' }, t('maintNote')),
+    outbound === undefined
+      ? null
+      : h(
+          'div',
+          { className: 'dshhw-note' },
+          t('maintOutbound', {
+            embedding: outboundLabel(outbound.embedding),
+            namer: outboundLabel(outbound.namer),
+            jev: outboundLabel(outbound.jev),
+          }),
+        ),
     h(LocalStatus, { local, t }),
     local !== undefined && !ready
       ? h('div', { className: 'dshhw-warn' }, t('maintNotReady'))

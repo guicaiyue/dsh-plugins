@@ -613,3 +613,102 @@ test('维护页：写操作取消不执行、危险提示、参数校验、删�
   assert.deepEqual(deleteRun.args, ['alpha', 'tag', 'T'])
   assert.match(textOf(tree(runtime)), /操作失败：delete boom/, '写失败时错误显示在页面上')
 })
+
+/* ─────────────────── 三模型服务开关 / 已关闭提示（G1：embedding / namer / jev）─────────────────── */
+
+test('配置页：起名 / 语义判定两个外发下拉、三服务状态行与 degraded 提示', async (t) => {
+  const config = {
+    ...SETTINGS_CONFIG,
+    config: {
+      ...SETTINGS_CONFIG.config,
+      namerMode: 'remote',
+      HORON_NAMER_BASE_URL: 'https://namer.example/v1',
+    },
+  }
+  const runtime = makeRuntime({
+    'GET /config': json(config),
+    'GET /status': json({
+      local: { ready: true, python: '/py' },
+      outbound: {
+        embedding: { mode: 'off', configured: false, degraded: false, lastError: null, suppressed: 0 },
+        namer: { mode: 'remote', configured: true, degraded: true, lastError: 'namer boom', suppressed: 0 },
+        jev: { mode: 'remote', configured: false, degraded: false, lastError: null, suppressed: 0 },
+      },
+    }),
+    'POST /config': json({ ok: true }),
+  })
+  const handle = await mountPage(runtime, 'client.SettingsPage.js', 'SettingsPage')
+  t.after(() => handle.dispose())
+
+  // 两个新下拉的当前值（草稿里没写 jevMode → 默认 off；namerMode 来自 config）。
+  assert.equal(control(tree(runtime), '起名（Namer）外发', 'select').props.value, 'remote')
+  assert.equal(control(tree(runtime), '语义判定（Jev）外发', 'select').props.value, 'off')
+
+  // 状态行：namer remote+configured 显示 baseUrl；jev remote 没 key 显示 noKey；embedding off。
+  assert.match(textOf(tree(runtime)), /当前：远程 https:\/\/namer\.example\/v1/, '起名状态行显示配置的 baseUrl')
+  assert.match(
+    textOf(tree(runtime)),
+    /当前：远程已开但没拿到 key（Jev 调用会失败）/,
+    '语义判定 remote 但没 key 显示 noKey 状态',
+  )
+  assert.match(textOf(tree(runtime)), /当前：已关闭（不发嵌入请求）/, '嵌入未开启时显示 off 状态')
+  // degraded + lastError → warn 行（文案是「起名失败：{message}」）。
+  assert.match(textOf(tree(runtime)), /起名失败：namer boom/, '起名 degraded 且 lastError 显示 warn 行')
+
+  // 改语义判定为 remote → 保存，请求体带 namerMode / jevMode（旧字段照常提交）。
+  await change(runtime, control(tree(runtime), '语义判定（Jev）外发', 'select'), 'remote')
+  await click(runtime, button(tree(runtime), '保存'))
+  const saveCall = apiCalls(runtime).find((call) => call.path === '/config' && call.method === 'POST')
+  assert.ok(saveCall, '点保存 → POST /config')
+  assert.equal(saveCall.body?.config?.namerMode, 'remote', '保存提交 namerMode')
+  assert.equal(saveCall.body?.config?.jevMode, 'remote', '保存提交 jevMode')
+})
+
+test('维护页：模型服务外发行 + 服务关闭时显示「已关闭，未发送」与 notice', async (t) => {
+  const runtime = makeRuntime({
+    'GET /status': json({
+      local: { ready: true, python: '/py' },
+      outbound: {
+        embedding: { mode: 'off', configured: false, degraded: false, lastError: null, suppressed: 0 },
+        namer: { mode: 'remote', configured: true, degraded: false, lastError: null, suppressed: 0 },
+        jev: { mode: 'off', configured: false, degraded: false, lastError: null, suppressed: 0 },
+      },
+    }),
+    'GET /maintenance/manual?name=horon-cli': json({ path: '/src/.agents/skills/horon-cli/SKILL.md', content: '# horon-cli' }),
+    'GET /maintenance/manual?name=horon-circuit': json({ path: '/src/.agents/skills/horon-circuit/SKILL.md', content: '# horon-circuit' }),
+    'GET /maintenance/manual?name=horon-plugin': json({ path: '/src/.agents/skills/horon-plugin/SKILL.md', content: '# horon-plugin' }),
+    'POST /maintenance/run': (input) => {
+      const command = input.body?.command
+      if (command === 'list_tags') return json({ ok: true, code: 0, stdout: 'TAG: T\n' })
+      if (command === 'suggest_name') {
+        return json({
+          ok: true,
+          code: 0,
+          stdout: '',
+          stderr: '',
+          skipped: true,
+          notice: 'Namer（起名）已关闭（默认）：未发送。suggest_name 需要 Namer。',
+        })
+      }
+      return json({ ok: true, code: 0, stdout: `${command} ok` })
+    },
+  })
+  const handle = await mountPage(runtime, 'client.MaintenancePage.js', 'MaintenancePage')
+  t.after(() => handle.dispose())
+
+  // `/status.outbound` 存在时，maintNote 下面多一行三服务外发状态（不新增 h4）。
+  assert.match(
+    textOf(tree(runtime)),
+    /模型服务外发：嵌入 已关闭（默认） · 起名 已开启 · 语义判定 已关闭（默认）/,
+    '维护页显示三个模型服务的 on/off 状态',
+  )
+
+  // 切到 suggest_name（需要 Namer）并执行：服务关闭时不 spawn，结果显示「已关闭，未发送」+ notice。
+  const commandSelect = findAll(field(tree(runtime), '命令'), (node) => node.type === 'select')[0]
+  await change(runtime, commandSelect, 'suggest_name')
+  await change(runtime, control(tree(runtime), '概念（必填）'), 'alpha')
+  await click(runtime, button(tree(runtime), '执行'))
+  assert.match(textOf(tree(runtime)), /已关闭，未发送（exit 0）/, 'skipped 结果显示「已关闭，未发送」而不是「命令失败」')
+  assert.match(textOf(tree(runtime)), /Namer（起名）已关闭（默认）：未发送。/, 'stdout 位置显示后端 notice')
+  assert.doesNotMatch(textOf(tree(runtime)), /命令失败/, '服务关闭不算命令失败')
+})

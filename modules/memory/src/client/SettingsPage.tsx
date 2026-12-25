@@ -13,7 +13,7 @@
  */
 import { createElement as h, useEffect, useState } from 'react'
 import type { ReactElement } from 'react'
-import type { ConfigPayload, EmbeddingState, HoronKit, LocalState, StatusPayload } from './kit/types.ts'
+import type { ConfigPayload, HoronKit, LocalState, OutboundState, StatusPayload } from './kit/types.ts'
 
 /** 本页面块自己的套件桥（字面量键，不 import 入口的值，避免拆出无 React 的公共块）。 */
 function kit(): HoronKit {
@@ -113,16 +113,43 @@ export function SettingsPage(): ReactElement {
 
   const resolved = data?.resolved ?? {}
   const local = status?.local ?? data?.local
-  // 嵌入外发状态：`/status` 每 3 秒刷新；`/config` 首屏也带一份，status 还没到的时候先显示它。
-  const embeddingNow = status?.embedding ?? (data?.embedding as EmbeddingState | undefined)
-  const embeddingLine =
-    embeddingNow?.mode === 'remote'
-      ? embeddingNow.configured === true
-        ? t('embeddingStateRemote', {
-            baseUrl: draft.HORON_EMBEDDING_BASE_URL || 'https://openrouter.ai/api/v1',
-          })
-        : t('embeddingNoKey')
-      : t('embeddingStateOff')
+  // 三个模型服务的外发状态：`/status` 每 3 秒刷新；`/config` 首屏也带一份，status 还没到的时候先显示它。
+  const embeddingNow = status?.outbound?.embedding ?? status?.embedding ?? (data?.embedding as OutboundState | undefined)
+  const namerNow = status?.outbound?.namer
+  const jevNow = status?.outbound?.jev
+  const stateLine = (
+    now: OutboundState | undefined,
+    remoteKey: string,
+    noKeyKey: string,
+    offKey: string,
+    baseUrl: string,
+  ): string =>
+    now?.mode === 'remote'
+      ? now.configured === true
+        ? t(remoteKey, { baseUrl })
+        : t(noKeyKey)
+      : t(offKey)
+  const embeddingLine = stateLine(
+    embeddingNow,
+    'embeddingStateRemote',
+    'embeddingNoKey',
+    'embeddingStateOff',
+    draft.HORON_EMBEDDING_BASE_URL || 'https://openrouter.ai/api/v1',
+  )
+  const namerLine = stateLine(
+    namerNow,
+    'namerStateRemote',
+    'namerNoKey',
+    'namerStateOff',
+    draft.HORON_NAMER_BASE_URL || 'https://openrouter.ai/api/v1',
+  )
+  const jevLine = stateLine(
+    jevNow,
+    'jevStateRemote',
+    'jevNoKey',
+    'jevStateOff',
+    draft.HORON_JEV_BASE_URL || 'https://openrouter.ai/api/alpha',
+  )
   return h(
     'div',
     { className: 'dshhw-page dsh-ds', 'data-harness-page': 'memory:horon-settings' },
@@ -165,8 +192,36 @@ export function SettingsPage(): ReactElement {
         onChange: (value: string) => update({ embeddingMode: value }),
       }),
       embeddingLine === undefined ? null : h('div', { className: 'dshhw-hint' }, embeddingLine),
-      status?.embedding?.degraded === true && status.embedding.lastError
-        ? h('div', { className: 'dshhw-warn' }, t('embeddingDegraded', { message: status.embedding.lastError }))
+      embeddingNow?.degraded === true && embeddingNow.lastError
+        ? h('div', { className: 'dshhw-warn' }, t('embeddingDegraded', { message: embeddingNow.lastError }))
+        : null,
+      h(SelectField, {
+        label: t('namerMode'),
+        value: draft.namerMode ?? 'off',
+        hint: t('namerModeHint'),
+        options: [
+          { value: 'off', label: t('namerOff') },
+          { value: 'remote', label: t('namerRemote') },
+        ],
+        onChange: (value: string) => update({ namerMode: value }),
+      }),
+      h('div', { className: 'dshhw-hint' }, namerLine),
+      namerNow?.degraded === true && namerNow.lastError
+        ? h('div', { className: 'dshhw-warn' }, t('namerDegraded', { message: namerNow.lastError }))
+        : null,
+      h(SelectField, {
+        label: t('jevMode'),
+        value: draft.jevMode ?? 'off',
+        hint: t('jevModeHint'),
+        options: [
+          { value: 'off', label: t('jevOff') },
+          { value: 'remote', label: t('jevRemote') },
+        ],
+        onChange: (value: string) => update({ jevMode: value }),
+      }),
+      h('div', { className: 'dshhw-hint' }, jevLine),
+      jevNow?.degraded === true && jevNow.lastError
+        ? h('div', { className: 'dshhw-warn' }, t('jevDegraded', { message: jevNow.lastError }))
         : null,
       h(TextField, {
         label: t('envEmbeddingBase'),

@@ -9,8 +9,9 @@
  *
  * 守卫链 fail-open：网关挂了也不拦工具；失败要出声（一次/会话）。
  */
-import path from 'node:path'
-import { runPython } from './python.ts'
+import { runPythonFile } from './python.ts'
+import { moduleFile } from './paths.ts'
+import { markOutboundFailure, noteOutboundSuppressed } from './outbound.ts'
 import { bannerMessage, contentText, sanitizeRuntimeMessage } from './messages.ts'
 import { GUARD_DOWN, GUARD_DOWN_SUMMARY } from './policy.ts'
 import type { HarnessConfig, HostCtx } from './types.ts'
@@ -26,6 +27,33 @@ interface GatewayReply {
   reason?: string
   decision?: string
   [key: string]: unknown
+}
+
+/** 网关包装脚本（`modules/memory/dsh_gateway.py`）往 stderr 打的信号行。 */
+const JEV_OFF_SIGNAL = /^[ \t]*DSH_HORON_JEV_OFF:[ \t]*(\d+)[ \t]*$/gm
+const JEV_FAILED_SIGNAL = /^[ \t]*DSH_HORON_JEV_FAILED:[ \t]*(.*)$/gm
+
+/**
+ * 收走网关包装脚本的 Jev 信号（它们不是给模型看的输出）：
+ *   - `DSH_HORON_JEV_OFF: <题数>`：Jev 关闭时被跳过语义判定的题数 → `outbound.jev.suppressed`；
+ *     提示文字本身由包装脚本放进网关返回的 context 里。
+ *   - `DSH_HORON_JEV_FAILED: <原因>`：Jev 显式开启但调用失败 → `outbound.jev.degraded/lastError`。
+ * 返回去掉信号行后的 stderr。
+ */
+export function takeJevSignals(text: string): { text: string; skipped: number; failures: string[] } {
+  let skipped = 0
+  const failures: string[] = []
+  let cleaned = String(text ?? '').replace(JEV_OFF_SIGNAL, (_line, count: unknown) => {
+    skipped += Number(count) || 0
+    return ''
+  })
+  cleaned = cleaned.replace(JEV_FAILED_SIGNAL, (_line, reason: unknown) => {
+    failures.push(String(reason ?? '').trim().slice(0, 160))
+    return ''
+  })
+  if (skipped > 0) noteOutboundSuppressed('jev', skipped)
+  for (const failure of failures) markOutboundFailure('jev', failure || 'Jev call failed')
+  return { text: cleaned, skipped, failures }
 }
 
 export function registerHooks(ctx: HostCtx, config: HarnessConfig): void {
@@ -59,13 +87,17 @@ export function registerHooks(ctx: HostCtx, config: HarnessConfig): void {
     stats.calls = (stats.calls ?? 0) + 1
     try {
       const stdin = JSON.stringify(payload)
-      const result = await runPython(config, 'run_gateway.py', [event, '--adapter', 'dsh'], {
-        stdin,
-        timeoutMs: GATEWAY_TIMEOUT_MS,
-        signal,
-      })
+      // 模块资产里的网关包装脚本（不改上游）：Jev off 时不走「ask_jev 失败 → 正则单独激活」，
+      // 显式开启时把失败信号带回来。真实上游/测试夹具都经它转交上游 run_gateway.py。
+      const result = await runPythonFile(
+        config,
+        { absolute: moduleFile('dsh_gateway.py') },
+        [event, '--adapter', 'dsh'],
+        { stdin, timeoutMs: GATEWAY_TIMEOUT_MS, signal },
+      )
       if (result.notReady) return null
-      const { code, out, err } = result
+      const { code, out } = result
+      const err = takeJevSignals(result.err).text
       if (signal?.aborted) return null
       if (code !== 0) {
         log(`${event} exited ${code}: ${err.trim().slice(0, 500)}`)

@@ -27,8 +27,8 @@ export interface LocalState {
   readonly dataDir?: string
 }
 
-/** `GET /status` 的 `embedding` 段（策略层实测状态）。 */
-export interface EmbeddingState {
+/** 单个模型服务的外发状态（`/status` 的 `outbound.<svc>` 与兼容字段 `embedding` 同形）。 */
+export interface OutboundState {
   readonly mode?: 'off' | 'remote' | string
   readonly configured?: boolean
   readonly degraded?: boolean
@@ -36,10 +36,21 @@ export interface EmbeddingState {
   readonly suppressed?: number
 }
 
+/** 兼容 F1a 的导出名：`embedding` 状态与 `OutboundState` 同形。 */
+export type EmbeddingState = OutboundState
+
+/** `GET /status` 的 `outbound` 段（embedding / namer / jev 三个模型服务一起）。 */
+export interface OutboundStatusMap {
+  readonly embedding?: OutboundState | undefined
+  readonly namer?: OutboundState | undefined
+  readonly jev?: OutboundState | undefined
+}
+
 /** `GET /status` 载荷（页面只读 `local`；其它字段原样保留）。 */
 export interface StatusPayload {
   readonly local?: LocalState | undefined
   readonly embedding?: EmbeddingState | undefined
+  readonly outbound?: OutboundStatusMap | undefined
   readonly hooks?: Record<string, unknown>
   readonly [key: string]: unknown
 }
@@ -52,6 +63,7 @@ export interface ConfigPayload {
   readonly defaultDataDir?: string
   readonly defaultProxy?: string
   readonly local?: LocalState | undefined
+  readonly outbound?: OutboundStatusMap | undefined
   readonly [key: string]: unknown
 }
 
@@ -66,6 +78,10 @@ export interface MaintenanceOutcome {
   readonly stderr?: string
   readonly timedOut?: boolean
   readonly error?: string
+  /** 因模型服务关闭而没执行（不 spawn、不外发）。 */
+  readonly skipped?: boolean
+  /** 给页面的明确提示（「Namer（起名）已关闭（默认）：未发送。…」）。 */
+  readonly notice?: string
 }
 
 /** `GET /maintenance/manual` 的返回。 */

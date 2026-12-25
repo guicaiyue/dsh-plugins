@@ -52,7 +52,8 @@ function makeDb(dataDir) {
   return putFile(path.join(dataDir, 'horon.db'), `SQLite format 3\u0000${'x'.repeat(32)}`)
 }
 
-const ITEM_NAMES = ['bundled-source', 'local-runtime', 'local-db', 'embedding-mode']
+// G1：自检从「只覆盖 embedding」扩到三个模型服务（embedding / namer / jev 各一条模式检查）。
+const ITEM_NAMES = ['bundled-source', 'local-runtime', 'local-db', 'embedding-mode', 'namer-mode', 'jev-mode']
 
 /** kernel 形状：`{ ok, items: [{ name, ok, detail, skipped? }] }`。 */
 function assertShape(result) {

@@ -11,6 +11,8 @@ import { httpError } from './http.ts'
 import { log, type Settings } from './config.ts'
 import { ensureLocalRuntime, localStatus, runLocalCli } from './local.ts'
 import type { LocalSettings } from './local.ts'
+import { markOutboundFailure, noteOutboundSuppressed } from './outbound.ts'
+import type { OutboundServiceId } from './types.ts'
 
 export const MAINTENANCE_COMMANDS = new Set([
   'audit',
@@ -82,6 +84,52 @@ export interface MaintenanceResult {
   readonly stdout: string
   readonly stderr: string
   readonly timedOut?: true
+  /** 因模型服务关闭而没执行：页面显示「已关闭，未发送」而不是「命令失败」。 */
+  readonly skipped?: true
+  /** 给页面/接口的明确提示（「Namer 已关闭（默认）：未发送…」）。 */
+  readonly notice?: string
+}
+
+/**
+ * 哪些维护命令会调用模型服务（锁定上游 99ae275e 的入口，F1a 审计表）：
+ *   - `suggest_name` → `backend/name_suggest.py` → `complete_text`（Namer）；
+ *   - `audit --concept` → `content_scope_audit.py`：Jev 逐行判定 + 对每个非 unchanged 节点
+ *     `suggest_names`（Namer）。
+ * 整库 `audit`（无参数 / 只给 Tag）走 `audit_clusters_report` / `refresh_audit_coverage`，不调模型。
+ */
+export function requiredModelServices(command: string, args: readonly string[]): OutboundServiceId[] {
+  if (command === 'suggest_name') return ['namer']
+  if (command === 'audit' && args[0] === '--concept') return ['namer', 'jev']
+  return []
+}
+
+const SERVICE_NAMES: Readonly<Record<OutboundServiceId, { name: string; label: string; modeKey: string }>> = {
+  embedding: { name: 'Embedding', label: '嵌入', modeKey: 'embeddingMode' },
+  namer: { name: 'Namer', label: '起名', modeKey: 'namerMode' },
+  jev: { name: 'Jev', label: '语义判定', modeKey: 'jevMode' },
+}
+
+/** 模型服务关闭时维护页看到的提示（不外发、不 spawn）。 */
+export function modelServiceNotice(services: readonly OutboundServiceId[], command: string, args: readonly string[] = []): string {
+  const closed = services
+    .map((id) => `${SERVICE_NAMES[id].name}（${SERVICE_NAMES[id].label}）已关闭（默认）`)
+    .join('、')
+  const modes = services.map((id) => SERVICE_NAMES[id].modeKey).join(' / ')
+  const why =
+    command === 'audit' && args[0] === '--concept'
+      ? 'audit --concept 需要 Namer（名字检查）与 Jev（逐行语义判定），整库 audit 不调用模型、仍然可用。'
+      : 'suggest_name 需要 Namer。'
+  return (
+    `${closed}：未发送。${why}` +
+    `要开启请在记忆设置里显式启用（${modes} 选 remote；本地服务可把 baseUrl 指到 http://127.0.0.1:<port>，key 可空）。`
+  )
+}
+
+function failureReason(result: { out?: string; err?: string }): string {
+  const raw = (result.err || result.out || 'model call failed').trim()
+  const first = raw.split('\n').filter((line) => line.trim() !== '')
+  const last = first[first.length - 1] ?? raw.split('\n')[0] ?? raw
+  return last.length > 160 ? `${last.slice(0, 159)}…` : last
 }
 
 export function maintenanceArgs(raw: unknown): string[] {
@@ -333,6 +381,20 @@ export async function runMaintenance(s: Settings, body: any): Promise<Maintenanc
     )
   const args = maintenanceArgs(body?.args)
   validateMaintenanceCommand(command, args)
+  // 对应服务关闭时：不 spawn、不外发，直接返回明确可读提示（off 的默认是零外发）。
+  const required = requiredModelServices(command, args)
+  const closed = required.filter((id) => s.outbound[id].mode === 'off')
+  if (closed.length > 0) {
+    for (const id of closed) noteOutboundSuppressed(id, 1)
+    return {
+      ok: true,
+      code: 0,
+      stdout: '',
+      stderr: '',
+      skipped: true,
+      notice: modelServiceNotice(closed, command, args),
+    }
+  }
   const state = await ensureLocalRuntime(s.local, s.models, log)
   if (!state.ready) {
     const error = httpError(503, state.notReady ?? 'Horon runtime is not ready') as any
@@ -344,6 +406,12 @@ export async function runMaintenance(s: Settings, body: any): Promise<Maintenanc
       ? MAINTENANCE_WRITE_TIMEOUT_MS
       : MAINTENANCE_TIMEOUT_MS,
   })
+  // remote 模式真失败：degraded + lastError（`/status.outbound.*`），输出仍带原始 stdout/stderr。
+  if (result.code !== 0 && required.length > 0) {
+    for (const id of required) {
+      if (s.outbound[id].mode === 'remote') markOutboundFailure(id, failureReason({ out: result.out, err: result.err }))
+    }
+  }
   return {
     ok: result.code === 0 && result.timedOut !== true,
     code: result.code,

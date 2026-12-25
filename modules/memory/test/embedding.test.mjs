@@ -589,7 +589,7 @@ test('remote 模式钩子失败：写操作仍成功，但输出报「向量未�
   assert.ok(String(status.embedding?.lastError ?? '').length > 0, 'lastError 记下原因')
 })
 
-test('remote 但没 key：configured=false，钩子失败照样现形', async (t) => {
+test('remote + 本地回环但没 key：configured=true（本地服务 key 可空），钩子失败照样现形', async (t) => {
   const { call, plugin } = await setupPlugin(t, {
     config: { embeddingMode: 'remote', HORON_EMBEDDING_BASE_URL: UNREACHABLE_URL },
   })
@@ -598,8 +598,20 @@ test('remote 但没 key：configured=false，钩子失败照样现形', async (t
   assert.match(String(created), /向量未写入：/)
   const status = jsonBody(await callRoute(plugin, { url: `${API}/status` }))
   assert.equal(status.embedding?.mode, 'remote')
-  assert.equal(status.embedding?.configured, false, 'remote 没 key → configured=false')
+  // G1 策略：明确配置的本地服务＝remote + 回环 baseUrl，key 可空（上游 `_post_json` 本来就不要求 key）。
+  // 旧期望 configured=false 是在「只认 key」的旧口径下写的；现在本地回环端点算可用。
+  assert.equal(status.embedding?.configured, true, 'remote + 本地回环：key 可空，configured=true')
+  assert.equal(status.outbound?.embedding?.configured, true, 'outbound.embedding 与兼容字段同值')
   assert.equal(status.embedding?.degraded, true)
+})
+
+test('remote + 非回环外部端点没 key：configured=false（不发请求，只看设置面）', async (t) => {
+  const { plugin } = await setupPlugin(t, {
+    config: { embeddingMode: 'remote', HORON_EMBEDDING_BASE_URL: 'https://openrouter.ai/api/v1' },
+  })
+  const status = jsonBody(await callRoute(plugin, { url: `${API}/status` }))
+  assert.equal(status.embedding?.mode, 'remote')
+  assert.equal(status.embedding?.configured, false, '外部端点没 key → 不可用（configured=false）')
 })
 
 test('配置面：默认 off、embeddingMode 只收 off/remote、/config 与 /status 都暴露模式', async (t) => {
