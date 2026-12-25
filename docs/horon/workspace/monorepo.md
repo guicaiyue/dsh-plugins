@@ -11,7 +11,7 @@ paths:
 # monorepo 与验证
 
 ## 概要
-- 工作区（`pnpm-workspace.yaml:1-4`）收 `packages/*`（只剩装配包 `dsh-harness`）、`modules/*`（六个业务模块）、`libs/*` 与 `tools/generators`；M4 移出移动端后不再有 `apps/*`。`nodeLinker: hoisted`（`pnpm-workspace.yaml:12`）保留：模块没有自己的 `package.json`，`@dsh-harness/*`、`@types/node` 等靠根 `node_modules` 的扁平树解析（已不是 RN 的理由）。根 `pnpm install` 维护唯一锁文件。
+- 工作区（`pnpm-workspace.yaml:1-5`）收 `packages/*`（只剩装配包 `dsh-harness`）、`modules/*`（六个业务模块）、`libs/*` 与 `tools/generators`；M4 移出移动端后不再有 `apps/*`。`nodeLinker: hoisted`（`pnpm-workspace.yaml:13`）保留：模块没有自己的 `package.json`，`@dsh-harness/*`、`@types/node` 等靠根 `node_modules` 的扁平树解析（已不是 RN 的理由）。根 `pnpm install` 维护唯一锁文件。
 - Nx 项目名 = 目录名，各目录 `project.json` 必须保留（CI、缓存、affected 依赖它）。验证入口：`pnpm run verify`（`nx run-many -t verify lint:design` + `tools/design/cli.mjs baseline --check` + `tokens.mjs audit`）、`pnpm run verify:affected`、`pnpm nx run <目录>:verify`（单包）；`verify:all` 再跑 `pack-check`。
 - 边界：`modules/README.md` 与 `tools/eslint.boundaries.config.mjs` 规定模块只许依赖 `type:shared`（`libs/*`、`@dsh-harness/*`），模块之间、模块与独立插件包之间不许互相 import；入口 `pnpm run lint:boundaries`。
 - 运行时依赖禁用 `workspace:*`：`tools/check-workspace-protocol.mjs`；共享代码要发布成独立包或构建时内联。

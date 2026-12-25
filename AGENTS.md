@@ -72,7 +72,9 @@ OLD3 删掉已搬进模块的 `packages/dsh-context-domains`、`packages/dsh-arc
   `packages/{protocol,remote-engine,test-fixtures,devtools}` 与 `tools/mobile`、`tools/build-tailcat-helper.mjs`。
 - 本仓库不再有 `apps/`、`tailcat-host/`、`workspace-tools:mobile-runtime` target、`build:tailcat-helper`
   脚本与移动端 workflow（`release-app.yml` / `extension-registry-*.yml` / `model-meta-sync.yml`）；
-  也不再有 `nodeLinker: hoisted` 等 RN 工作区设置。
+  `pnpm-workspace.yaml` 的 `apps/*`、`eslint-plugin-react-hooks` 等 RN 专属设置已删，
+  `nodeLinker: hoisted` 保留（`modules/*` 没有 `package.json`，`@dsh-harness/*` 等靠根 `node_modules`
+  扁平树解析，已不是 RN 理由），`autoInstallPeers: false`。
 - 移动端文档（`docs/mobile/`、`docs/horon/mobile/`）随移动端移出，需要时从本仓历史 `a2a7f58` 取。
 
 ## 规则
