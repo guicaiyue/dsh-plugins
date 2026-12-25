@@ -148,8 +148,8 @@ pnpm agent:verify                   # 此后棘轮才咬得住：删一个测试
 - `--affected --base=<sha> --head=<sha>`：只跑 `nx show projects --affected` 命中的包（CI 的 PR 用）。
   受影响范围为空时跳过 `nx-verify`（其余门禁照跑），items 里留一条 `skip`；子集运行时不比合计，
   也不对没命中的包报 `package-missing`。
-- `--all-projects`：仓库里所有带 `verify` 目标的项目（现役 11 个：基线 9 包 + `dsh-api` +
-  `contract-guard`）。M4 移出 mobile / devtools / remote-engine / test-fixtures 后，此前
+- `--all-projects`：仓库里所有带 `verify` 目标的项目去掉 `contract-guard`（现役 11 个：基线 9 包 +
+  `tools` + `dsh-api`；`nx show projects --with-target verify` 共 12 个）。M4 移出 mobile / devtools / remote-engine / test-fixtures 后，此前
   让 `--all-projects` 恒红的几条（remote-engine 缺 `lib/shared`、devtools 目录名断言、
   mobile-plugin 环境 skip）都不在了；`contract-guard` 仍被过滤掉（有专门门禁）。
   它只用于手动全量体检，不进默认门禁。

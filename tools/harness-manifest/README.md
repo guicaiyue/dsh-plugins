@@ -8,7 +8,7 @@
 | `module.schema.json` | 模块清单的 JSON Schema（字段、约束、语义） |
 | `lib.mjs` | 读取 / 校验 / 计算三份生成物（`cordis.patch.yml`、`package.json` 的 `exports`+`files`、`src/generated/modules.ts`） |
 | `generate.mjs` | CLI：默认重写生成物；`--check` 只比对，不一致退出 1 并逐条指出文件；`--root <dir>` 供测试 |
-| `assets.mjs` | 模块资产清单（不进 TS 构建、但要随包走）：memory 8 项（`console_api.py`/`graph.py`/`horon.lock.json`/`requirements.lock.txt`/`env.example`/`tag_plugins`/`horon-project`/`web`）、archify（`skills/archify`）、shell（`skills/dsh-design`）；展开 125 个文件（memory 18 / archify skills 106 / shell 1），目标 `lib/modules/<id>/assets/...`。**不收 `locale/{en,zh}.json`**：安装形态按包 `exports` 读不到（`ERR_PACKAGE_PATH_NOT_EXPORTED`），运行文案在构建内联字典里，是死资产；`validateAssetManifest` / `listAssetFiles` / `copyModuleAssets` / `missingBuiltAssets` |
+| `assets.mjs` | 模块资产清单（不进 TS 构建、但要随包走）：memory 仓内 8 项（`console_api.py`/`graph.py`/`dsh_gateway.py`/`horon.lock.json`/`requirements.lock.txt`/`env.example`/`tag_plugins`/`horon-project`，另有发布生成物 `horon-src/` 与 `skills/`）、archify（`skills/archify`）、shell（`skills/dsh-design`）；展开 125 个文件（memory 18 / archify skills 106 / shell 1），目标 `lib/modules/<id>/assets/...`。**不收 `locale/{en,zh}.json`**：安装形态按包 `exports` 读不到（`ERR_PACKAGE_PATH_NOT_EXPORTED`），运行文案在构建内联字典里，是死资产；`validateAssetManifest` / `listAssetFiles` / `copyModuleAssets` / `missingBuiltAssets` |
 | `build.mjs` | 清单 check → 清 `lib`/`dist` → tsdown 宿主构建 → tsdown 浏览器构建 → **模块资产拷到 `lib/modules/<id>/assets/`** → 产物检查（入口/块/资产齐全） |
 | `typecheck.mjs` | `tsc -p` 跑 harness 与所有模块的 `tsconfig.json` |
 | `pages-check.mjs` | **静态页面接线（F3，0.1s、纯 Node、不启动 DSH）**：比对 `modules/*/module.json` 的 pages 与 K13 `page-catalog.mjs` / `baseline.json` 的 key / label / order（**不看 `source` 行号**），逐条点名缺页 / 多页 / 顺序 / 标签 / order，并打印要改的文件 + 命令（含 `assemble-horon` 与 `K13_UPDATE_BASELINE=1` 录基线）；`workspace-tools:pages` 与 `agent:verify` 都跑它。不自动写 `baseline.json` |
@@ -28,10 +28,10 @@ node --test tools/harness-manifest/test
   `files: ["lib", ...]` 让它们随 `npm pack` 进 tarball。宿主定位候选见
   `packages/dsh-harness/README.md` 的「模块资产」表（源码树 → 仓库构建产物 → 安装包 `assets/`）。
 - 发布/验收工具在 `tools/release/`：`pack.mjs`（`release:pack`）、`npm-layout-probe.mjs`（`release:probe`，
-  解 tarball 到临时 `node_modules/dsh-harness/` 跑解析，22 PASS）、`check-tag.mjs`（标签/版本校验）、
+  解 tarball 到临时 `node_modules/dsh-harness/` 跑解析，32 PASS）、`check-tag.mjs`（标签/版本校验）、
   `check-tarball-install.mjs`（调本脚本的 tarball 模式，端口 13233 / `iso-r1`）。
 - 构建产物描述：`lib/index.js` + `lib/modules/<id>/<subpath>.js`（7 个宿主行）+ `lib/modules/<id>/assets/**`
-  （125 个资产文件）+ `lib/chunks/*` + `dist/client.js` + 12 个页面块；`npm pack` 的 tarball 共 177 个文件。
+  （187 个模块资产）+ `lib/chunks/*` + `dist/client.js` + 12 个页面块；`npm pack` 的 tarball 共 255 个文件。
 
 ## 模块清单可选的 `disableRows`（停用内置/其它行）
 
