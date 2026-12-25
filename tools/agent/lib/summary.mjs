@@ -49,7 +49,10 @@ export function parseVerifyOutput(rawOutput) {
       if (line.trim() !== '') inAnnouncedList = false
     }
 
-    const header = /^> nx run ([^:\s]+):(\S+)/.exec(line)
+    // GitHub Actions 下 Nx 用 `::group::✅ > nx run <proj>:<target>` 包住每个任务；
+    // 先去掉 group 前缀再认（CI 实测：不去前缀时解析到 0 个测试汇总，11/12 红）。
+    const ghStripped = line.replace(/^::(?:group|endgroup)::\s*/u, '')
+    const header = /(?:^|\s)> nx run ([^:\s]+):(\S+)/.exec(ghStripped)
     if (header) {
       currentProject = header[1]
       const entry = ensure(currentProject)

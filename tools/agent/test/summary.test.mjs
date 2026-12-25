@@ -217,3 +217,21 @@ test('checkTotals：整份基线范围都跑了才比合计，合计少了要红
   const subset = compareWithBaseline(short, baseline, { scope: ['dsh-cockpit'] })
   assert.ok(!subset.errors.some((entry) => entry.code === 'baseline-total-regression'))
 })
+
+test('GitHub Actions 的 ::group:: 前缀不影响任务头解析（CI 实测回归）', () => {
+  const parsed = parseVerifyOutput(
+    [
+      ' NX   Running target verify for 1 projects and 2 tasks they depend on:',
+      '- kernel',
+      '',
+      '::group::✅ > nx run kernel:"test:unit"',
+      'ℹ tests 7',
+      'ℹ pass 7',
+      'ℹ fail 0',
+      '::endgroup::',
+    ].join('\n'),
+  )
+  assert.equal(parsed.projects.kernel.tests, 7)
+  assert.equal(parsed.projects.kernel.passed, 7)
+  assert.equal(parsed.projects.kernel.failed, 0)
+})
