@@ -42,6 +42,8 @@ const test = require('node:test');
 
 const PLUGIN = '@xirizhi/dsh-mobile-plugin';
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-mobile-install-'));
+/** 本文件所有子进程 / 被测调用的隔离 DSH_HOME：更新日志这类落盘物只能进临时目录。 */
+const ISOLATED_DSH_HOME = path.join(TMP, 'dsh-home');
 
 const { installLatest, installLatestIfNeeded, declaredSource, toolSearchDirs, normalizeInvocation, runningAgentIds, profileRegistry, recordInstalledExclusions, cmdInvocation, runCommand, withProfileLock, DEFAULT_NAME, appendUpdateLog, readUpdateLog, UPDATE_LOG_KEEP_DAYS, autoDeferral, recordAutoFailure, clearAutoFailure, AUTO_RETRY_BASE_MS, AUTO_RETRY_MAX_MS, AUTO_RETRY_MAX_ATTEMPTS } = require('../lib/update-install.cjs');
 
@@ -141,7 +143,13 @@ function hostInvocation(binDir) {
 
 /** 只让假 pnpm 被找到：给一组只含它的目录 + 空 PATH。 */
 function isolatedEnv(binDir, extra = {}) {
-  return { PATH: '', HOME: TMP, FAKE_PNPM_MODE: 'ok', FAKE_PNPM_VERSION: '0.2.0', ...extra };
+  // DSH_HOME 必须钉到本文件的临时目录：更新过程日志落在 `<DSH_HOME>/logs/mobile-plugin-update-*.log`，
+  // 而日志目录的兜底是 `os.homedir()`（读的是**本进程**的 HOME，不是传进来的 env.HOME）。
+  // 不钉的话这些用例会往真实的 ~/.dsh/logs 里写，跑测试就动了用户的目录。
+  return {
+    PATH: '', HOME: TMP, DSH_HOME: ISOLATED_DSH_HOME,
+    FAKE_PNPM_MODE: 'ok', FAKE_PNPM_VERSION: '0.2.0', ...extra,
+  };
 }
 
 /** 一个只回答 `/<name>/latest` 的假注册表。 */
@@ -243,7 +251,7 @@ test('没有新版时不去备份（每个 tick 都抄一遍等于白耗盘）',
     const result = await installLatestIfNeeded({
       profileNodeModules: profile.nodeModules,
       dirs: [path.join(TMP, 'nope')],
-      env: { PATH: '', HOME: TMP },
+      env: { PATH: '', HOME: TMP, DSH_HOME: ISOLATED_DSH_HOME },
       beforeInstall: () => { called += 1; },
     });
     assert.equal(result.skipped, true);
@@ -357,7 +365,7 @@ async function partialInstallProbe(label, mode, install = installLatest, manager
   const result = await install({ profileNodeModules: profile.nodeModules, version: '0.2.0',
     dirs: [binDir],
     packageManager: manager === 'pnpm' ? { command: process.execPath, args: [file] } : null,
-    env: { ...process.env, PATH: binDir, FAKE_INSTALL_MODE: mode } });
+    env: { ...process.env, PATH: binDir, FAKE_INSTALL_MODE: mode, DSH_HOME: ISOLATED_DSH_HOME } });
   return { result, profile, pkg, dependency, lock, calls: fs.readFileSync(log, 'utf8').trim().split('\n').map(JSON.parse) };
 }
 
@@ -464,7 +472,7 @@ test('找不到包管理器：如实失败，绝不假装装好了', async () =>
     profileNodeModules: profile.nodeModules,
     version: '0.2.0',
     dirs: [empty],
-    env: { PATH: '', HOME: TMP },
+    env: { PATH: '', HOME: TMP, DSH_HOME: ISOLATED_DSH_HOME },
   });
   assert.equal(result.installed, false);
   assert.equal(result.failure.code, 'PACKAGE_MANAGER_MISSING');
@@ -508,7 +516,7 @@ test('来源那道门排在挑包管理器之前：没有包管理器的本机�
     profileNodeModules: profile.nodeModules,
     version: '0.2.0',
     dirs: [empty],
-    env: { PATH: '', HOME: TMP },
+    env: { PATH: '', HOME: TMP, DSH_HOME: ISOLATED_DSH_HOME },
   });
   assert.equal(result.failure.code, 'LOCAL_SOURCE', '「不该装」必须排在「装不了」前面');
 });
@@ -623,7 +631,7 @@ test('「让我变成最新」：已经是最新就什么都不做，有新版�
   }
 });
 
-test('外壳那条路：盘上那一代带自装模块时，自动更新走它（不再问市场）', async () => {
+test('外壳那条路：盘上那一代带自装模块时，自动更新走它（不再问市场）', async (t) => {
   // 外壳的 profile 路径是**导入时**算的，所以环境变量必须在 require 之前设好。
   const profileDir = path.join(TMP, 'shell-profile');
   const nodeModules = path.join(profileDir, 'node_modules');
@@ -644,6 +652,14 @@ test('外壳那条路：盘上那一代带自装模块时，自动更新走它�
       '',
     ].join('\n'),
   );
+  const previousProfileModules = process.env.DSH_MOBILE_PROFILE_NODE_MODULES;
+  const previousDshHome = process.env.DSH_HOME;
+  t.after(() => {
+    if (previousProfileModules === undefined) delete process.env.DSH_MOBILE_PROFILE_NODE_MODULES;
+    else process.env.DSH_MOBILE_PROFILE_NODE_MODULES = previousProfileModules;
+    if (previousDshHome === undefined) delete process.env.DSH_HOME;
+    else process.env.DSH_HOME = previousDshHome;
+  });
   process.env.DSH_MOBILE_PROFILE_NODE_MODULES = nodeModules;
   process.env.DSH_HOME = path.join(TMP, 'shell-home');
   const { installIfNeeded } = await import('../lib/shell/updater.js');
