@@ -374,3 +374,10 @@ pstack 方法落点（playbook + 七原则）：F0 审计＝refactoring 第 1–
 - 演练：`workflow_dispatch release.yml tag=dsh-harness-v0.1.0 dry_run=true` run **51718993614 success**（verify/pack/probe/assets/checksums 全过，Release 步骤跳过）。
 - 首版：标签 `dsh-harness-v0.1.0` @ `a2a7f58`，release run **51719938458 success**；Release 3 资产（`dsh-harness-0.1.0.tgz`、`dsh-harness.tgz` 各 3651843 B、`SHA256SUMS.txt`）；真实下载三资产、sha256 `1c349be7…c2b6` 与校验一致；下载后的 tgz 实装隔离 DSH **90 PASS**；真实 GitHub releases 用 updater 解析器核验 8/8（0.1.0 可更新/已最新/不降级）。报告 `docs/plan/checks/g3/CHECK.md`。
 - 未验：真实 URL 直装（以下载 tgz 实装 + Release 元数据代替）、稳定别名安装、签名 secrets 传递（不读取）。
+
+## M4 · 移动端搬回独立仓库（2026-12-25 起）
+
+| 包 | 状态 | 分支 | 开发结论 | 主会话重跑 |
+|---|---|---|---|---|
+| MB1/MB2 旧仓搬回并独立验证 | 开发中 | 旧仓 `m4/mobile-back` | 移动端映射回 `~/Projects/dsh-mobile-plugin`；见旧仓 `docs/plan/worklog/mb1/` | 待 |
+| MB3 本仓移除移动端 | 待验收 | `wp/mb3` `1cbb36c` | 删 1531 文件：`packages/dsh-mobile-plugin`、`apps/{mobile,panel}`、`tailcat-host`、`packages/{protocol,remote-engine,test-fixtures,devtools}`、`tools/mobile`、`tools/build-tailcat-helper.mjs`、4 个移动 workflow、`docs/mobile`、`docs/horon/mobile`；工作区去 `apps/*`、根 `package.json` 去 `build:tailcat-helper`/`eslint-plugin-react-hooks`、Nx/tools/dsh-harness 去 `mobile-runtime`、depcruise 去 mobile 循环豁免、eslint.boundaries 去旧插件包名清单/devtools allow、selftest 去 mobile 豁免、agent 门禁 **12→11**、contract-guard `m4Relocate` 8→0（**41 条不可变未动**）、dsh-api inventory 重录 71/37 不变、check-runtime 加端口 13374–13375；README/AGENTS/SKILL/docs/horon 移动端章节指向旧仓。`nodeLinker: hoisted` 保留（模块无 package.json 的结构依赖，删后 verify 红 TS2688/`@dsh-harness/kernel`；`autoInstallPeers: false`）。实跑：`pnpm run verify` exit 0（12 projects / 30 tasks；12 verify 项目 **1395 tests**；9 基线 **1367** 逐包不变）；`agent:verify` **11/11、1367**；`--all-projects` 11 包 1395；`release:pack` 255 文件/187 资产 + `probe` **32**；`check-runtime` **80**（K13 17）；`check-isolated` **82**；`check-tarball-install --skip-pack` **90**；`check-migration` `63ba330` **46**；`du -sh node_modules` 790M→**414M**；projects 21→14、verify-target 18→12。未验：GitHub Actions 真跑、`release:drill`、`verify:all`。报告 `docs/plan/worklog/mb3/RESULT.md`，BLOCKED 无。 | 待 |
