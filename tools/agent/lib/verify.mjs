@@ -259,6 +259,9 @@ function runNxVerifyGate(result, options) {
     '-p',
     scope.join(','),
     '--outputStyle=static',
+    // 必须绕过 Nx 缓存：缓存命中时 nx 只打印「read the output from the cache」，没有每包测试计数，
+    // 计数解析会得到 0（CI 恢复 Nx 缓存后实测 11/12 红）。这里要的是本次真实测试汇总。
+    '--skip-nx-cache',
   ]
   const startedAt = Date.now()
   const runResult = run('pnpm', args)
