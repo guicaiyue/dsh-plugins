@@ -232,7 +232,7 @@ profile 的用户层补丁（`$DSH_HOME/profiles/web/cordis.patch.yml`）按**�
   （六个 Horon 页面），它们走 `/dsh-horon/_dsh/*` 与 `/dsh-horon/api/*`，接口语义不变。
 - **嵌入（向量）外发默认关闭（E1）**：旧行为是写 `when_to_read` 时上游 Post-commit hook 直接往
   OpenRouter 发嵌入请求（没配 key 也发，失败只被吞成 warning、写入还会卡一下）。现在 profile 行
-  默认 `embeddingMode: off`：插件把子进程的嵌入地址钉到本机不可达回环 `127.0.0.1:1`、清空
+  默认 `embeddingMode: off`：插件把子进程的嵌入地址钉成非网络 scheme `off://embedding.invalid`（不建 socket、不经代理）、清空
   `HORON_EMBEDDING_API_KEY` / `OPENROUTER_API_KEY`，请求出不了本机，本地读写照常。
   要真的写向量就显式配 `embeddingMode: remote`（key 走 DSH credentials 的
   `HORON_EMBEDDING_API_KEY` 或 `embeddingApiKey`）；`GET /dsh-horon/_dsh/status` 的

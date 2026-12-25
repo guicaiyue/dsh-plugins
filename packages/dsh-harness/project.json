@@ -47,7 +47,11 @@
         "{workspaceRoot}/modules/*/module.json",
         "{workspaceRoot}/modules/*/src/**",
         "{workspaceRoot}/tools/harness-manifest/**",
-        "{workspaceRoot}/tsconfig.harness.json"
+        "{workspaceRoot}/tsconfig.harness.json",
+        "{workspaceRoot}/libs/kernel/src/**/*.ts",
+        "{workspaceRoot}/libs/kernel/package.json",
+        "{workspaceRoot}/libs/ui/src/**/*.ts",
+        "{workspaceRoot}/libs/ui/package.json"
       ],
       "outputs": [
         "{projectRoot}/lib",
@@ -83,7 +87,11 @@
       "inputs": [
         "default",
         "{workspaceRoot}/modules/*/src/**",
-        "{workspaceRoot}/tools/harness-manifest/**"
+        "{workspaceRoot}/tools/harness-manifest/**",
+        "{workspaceRoot}/libs/kernel/src/**/*.ts",
+        "{workspaceRoot}/libs/kernel/package.json",
+        "{workspaceRoot}/libs/ui/src/**/*.ts",
+        "{workspaceRoot}/libs/ui/package.json"
       ]
     },
     "verify": {

@@ -58,7 +58,7 @@ shell `skills/dsh-design` 1）+ `dist/client.js` + 12 个页面块；`npm pack` 
 tarball 用 `dsh plugin --profile web add <tgz>` 真实装进全新隔离 DSH（端口 13233、`iso-r1`）69 PASS：
 8 行 ACTIVE、`activeModules` 6 个模块、驾驶舱 12 页、`/context-domains/api/health` 的
 `/health.version` = `0.1.0`、`/api/plugin-updater/state` 的 `installedVersion` = `0.1.0`、console 只有
-K13 允许的 4 条 503/404。`horon-src/` 仍不进包（与工作树一致，图谱 / 审核 / 解剖 / 维护页按降级态渲染）。
+K13 允许的 4 条 503/404。`horon-src/` 与 `skills/` 自 H1 起随包（由 `assemble-horon` 从锁定 commit 生成，见根 README「记忆模块的发布状态」）。
 
 ## 迁移与发布演练（R2/R3，2026-12）
 

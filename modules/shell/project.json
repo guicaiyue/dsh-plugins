@@ -21,6 +21,8 @@
       "cache": true,
       "inputs": [
         "{projectRoot}/**/*",
+        "{workspaceRoot}/libs/kernel/src/**/*.ts",
+        "{workspaceRoot}/libs/kernel/package.json",
         "{workspaceRoot}/tsconfig.harness.json",
         "{workspaceRoot}/tsconfig.base.json",
         "{workspaceRoot}/libs/ui/src/**/*.ts",
@@ -37,6 +39,8 @@
       "dependsOn": ["dsh-harness:build"],
       "inputs": [
         "{projectRoot}/**/*",
+        "{workspaceRoot}/libs/kernel/src/**/*.ts",
+        "{workspaceRoot}/libs/kernel/package.json",
         "{workspaceRoot}/libs/ui/src/**/*.ts",
         "{workspaceRoot}/libs/ui/package.json",
         "{workspaceRoot}/packages/dsh-harness/cordis.patch.yml",

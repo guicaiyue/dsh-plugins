@@ -186,19 +186,27 @@ awesome-dsh-plugin；也不再需要 `NPM_TOKEN`。
 
 ### 记忆模块（原 `dsh-horon`）的发布状态
 
-`horon.lock.json`（现居 `modules/memory/`）只锁定上游 Horon commit。旧 `dsh-horon` 的 `scripts/assemble.mjs`
-（从锁定 commit 生成 `skills/` 与 `horon-src/`）随旧包删除。R1 起模块资产随包发布：`console_api.py`、
-`graph.py`、`horon.lock.json`、`requirements.lock.txt`、`env.example`、`tag_plugins/`、`horon-project/`、
-`web/` 都在 tarball 的 `lib/modules/memory/assets/`（archify 的 `skills/archify` 与 shell 的
-`skills/dsh-design` 同理）。**仍未进包的是 `horon-src/`**（工作树里也没有）：记忆的图谱 / 审核 / 解剖 /
-维护页按降级态渲染，与工作树一致。要做「带运行时的发布包」，需补组装步骤（见
-`docs/plan/worklog/r1/BLOCKED.md`、`docs/plan/worklog/me1/BLOCKED.md`）。
+`horon.lock.json`（现居 `modules/memory/`）锁定上游 Horon commit（`99ae275e`）。**Horon 运行时源码与三份手册随包发布**（H1）：
+`tools/harness-manifest/assemble-horon.mjs --repo <锁定 commit 的 clone>` 把 `frontend/`、`backend/`（不含
+`backend/harness/dsh-plugin`）、`run_gateway.py`、`requirements.lock.txt`、`LICENSE`/`NOTICE` 与
+`.agents/skills/{horon-cli,horon-circuit,horon-plugin}` 生成到 `modules/memory/horon-src/` 与
+`modules/memory/skills/`（gitignore 的生成物；release 流水线在 pack 前生成），tarball 的
+`lib/modules/memory/assets/` 带 `horon-src/`、`skills/` 以及 `console_api.py`、`graph.py`、
+`horon.lock.json`、`requirements.lock.txt`、`env.example`、`tag_plugins/`、`horon-project/`。首次使用需要网络
+（`uv` 拉 Python 3.12 并按锁定依赖安装），之后一律本地 spawn。**旧静态控制台已删**：`/dsh-horon/` 返回 404，
+审核 / 解剖 / 图谱 / 维护四页都在驾驶舱里（`/dsh-horon/api/*` 与 `/dsh-horon/_dsh/*` 是它们的接口）。
+干净 checkout 没有 `horon-src/`：跑 K13 / `check-isolated` / 打包前先执行 `assemble-horon`（README 的测试节与
+`tools/harness-manifest/README.md` 有命令）。
 
-嵌入（向量）外发默认关闭（E1）：`harness-memory` 行默认 `embeddingMode: off`，插件把子进程的嵌入
-地址钉到本机不可达回环 `127.0.0.1:1`、清空 `HORON_EMBEDDING_API_KEY` / `OPENROUTER_API_KEY`，
-写 `when_to_read` 不再往 OpenRouter 发请求；要真写向量就显式配 `embeddingMode: remote`（key 走
-DSH credentials 的 `HORON_EMBEDDING_API_KEY` 或 `embeddingApiKey`），`GET /dsh-horon/_dsh/status`
-的 `embedding: { mode, configured, degraded, lastError }` 会显示状态与钩子失败原因。
+**模型服务外发默认关闭**：`harness-memory` 行的 `embeddingMode`（向量）、`namerMode`（起名）、`jevMode`（语义
+判定）默认都是 `off`。off 时插件把子进程对应服务的 base URL 钉成非网络 scheme（`off://embedding.invalid`
+等，上游 `urllib` 在 `unknown url type` 处立刻报错、不建 socket、不经代理）、清空对应 API key，并把
+`no_proxy`/`NO_PROXY` 合并进回环地址；写 `when_to_read`、创建/读取节点、网关与维护页都不会往 OpenRouter
+发请求。要真用某个服务就显式配 `*Mode: remote`（可配 `baseUrl` 指向本地服务、`apiKey` 走 DSH credentials
+或配置里的 `*ApiKey`）；`GET /dsh-horon/_dsh/status` 的 `outbound`（及兼容字段 `embedding`）显示每个服务的
+`{ mode, configured, degraded, lastError }` 与钩子失败原因。起名 / Jev 关闭时维护页的
+`audit --concept` / `suggest_name` 会直接给出「已关闭」提示而不发送；带 Jev 题的旧传感器在 Jev 关闭时不做
+语义判定、也不会被按正则单独放行（显式提示，不静默扩大触发范围）。
 
 ## DSH 升级清单
 
