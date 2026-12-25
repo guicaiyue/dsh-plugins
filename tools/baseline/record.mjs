@@ -77,10 +77,10 @@ const EXPECTED = {
   'mod-context-domains': 164,
   'mod-archify': 248,
   'mod-distribution': 59,
-  'mod-memory': 422,
+  'mod-memory': 445,
   'mod-credentials': 171,
 }
-const EXPECTED_TOTALS = { tests: 1344, passed: 1344, failed: 0, skipped: 0 }
+const EXPECTED_TOTALS = { tests: 1367, passed: 1367, failed: 0, skipped: 0 }
 
 const RESET_COMMAND = 'pnpm -s nx reset'
 const VERIFY_COMMAND = `pnpm -s nx run-many -t verify -p ${PACKAGES.join(',')} --outputStyle=static`
