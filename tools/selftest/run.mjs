@@ -252,8 +252,7 @@ const groups = [
         )
       }
 
-      // 循环豁免只认 packages/dsh-mobile-plugin 的两个精确路径：
-      // 别的路径下同名文件成环仍必须报；mobile-plugin 的存量环仍然豁免。
+      // 循环一律报错（M4 移出 mobile-plugin 后不再有存量豁免）。
       const circular = run(
         'depcruise',
         ['-C', '--config', depcruiseConfig, fixture('depcruise', 'circular')],
@@ -261,26 +260,16 @@ const groups = [
       )
       assert(
         circular.status !== 0,
-        '别的路径同名文件的循环应报错（豁免不能按文件名放行）',
+        '循环样例应报错（no-circular）',
       )
       assert(
         circular.output.includes('no-circular'),
         `循环样例应报 no-circular：${circular.output.slice(0, 500)}`,
       )
-      const exempted = run('depcruise', [
-        '-C',
-        '--config',
-        depcruiseConfig,
-        'packages/dsh-mobile-plugin/lib/shell',
-      ])
-      assert(
-        exempted.status === 0,
-        `mobile-plugin lib/shell 存量循环应被豁免，实际 exit=${exempted.status}\n${exempted.output}`,
-      )
 
       return (
         '规则清单 18 个 yml 齐；bad.ts/js/tsx 各命中 4 条；可选链 6 条命中；注释/字符串 0 命中；' +
-        '两种守卫均命中；depcruise 报 fs/promises + path/posix，libs 同名循环仍报、mobile-plugin 存量豁免'
+        '两种守卫均命中；depcruise 报 fs/promises + path/posix，循环样例报 no-circular（无豁免）'
       )
     },
   },

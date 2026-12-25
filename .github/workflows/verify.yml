@@ -51,7 +51,7 @@ jobs:
             nx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'nx.json', 'packages/*/project.json', 'tools/project.json', 'tools/agent/project.json') }}-
             nx-${{ runner.os }}-
 
-      # 测试会写 $DSH_HOME（mobile 插件回执/更新器状态）：钉到 runner 临时目录，绝不碰执行机真实 ~/.dsh。
+      # 测试会写 $DSH_HOME（更新器状态等）：钉到 runner 临时目录，绝不碰执行机真实 ~/.dsh。
       - name: Isolate DSH_HOME
         run: |
           set -euo pipefail
@@ -160,29 +160,6 @@ jobs:
         # 同上：只改 tools/ 时 affected verify 为空；显式跑引擎范围 + 0.3 移除 API 扫描。
         run: pnpm nx run workspace-tools:dsh-compat
 
-      # ── 移动侧（并入自 ci.yml / quality.yml / nightly.yml）────────────────────
-      - name: Extension market manifest guard
-        # 投稿条目的形状与 index.json 一致性：清单随插件发版，坏了只有用户能发现。
-        run: |
-          node --test packages/dsh-mobile-plugin/extension-registry/scripts/test-registry.mjs
-          node packages/dsh-mobile-plugin/extension-registry/scripts/build.mjs --check
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: tailcat-host/go.mod
-
-      - name: Go vet and test (tailcat-host)
-        working-directory: tailcat-host
-        run: |
-          go vet ./...
-          go test ./...
-
-      - name: Panel artifact matches sources
-        # 面板产物是提交物（发版链路依赖它），源码改了没重建就会发出去一份旧面板。
-        run: |
-          pnpm --filter dsh-mobile-plugin-panel build
-          git diff --exit-code -- packages/dsh-mobile-plugin/lib/panel/index.html
-
       - name: Compute affected base (PR)
         if: github.event_name == 'pull_request'
         id: base
@@ -193,7 +170,7 @@ jobs:
 
       # ── agent 门禁（M1/K7）──────────────────────────────────────────────────
       # `pnpm agent:verify` 一条命令跑完：workspace-tools 的门禁（boundaries / dsh-compat /
-      # selftest / mobile-runtime / pages / tracer）+ contract-guard:verify + 设计三件
+      # selftest / pages / tracer）+ contract-guard:verify + 设计三件
       # （lint:design / baseline --check / tokens audit）+ 基线里登记包的每包测试数
       # （真解析汇总行，与 tools/baseline/verify-baseline.json 比：实际数只许 ≥ 期望值，少了就红）。
       # PR 只跑 affected 到的基线包；受影响范围为空时跳过 nx-verify，其余门禁照跑。
@@ -205,7 +182,7 @@ jobs:
         if: github.event_name != 'pull_request'
         run: pnpm agent:verify
 
-      # agent:verify 的 nx 范围是基线里登记的包；其余项目（背包 / 移动端 / 共享件）的 verify 与
+      # agent:verify 的 nx 范围是基线里登记的包；其余项目（背包 / 共享件 / dsh-api / contract-guard）的 verify 与
       # 全部 pack-check 仍然走 nx。已跑过的 verify 任务命中 Nx 缓存，不重复耗时。
       - name: Verify remaining projects and pack-check (PR)
         if: github.event_name == 'pull_request'

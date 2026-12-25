@@ -8,7 +8,6 @@
   ],
   "skippedRoots": [],
   "excluded": [
-    "packages/dsh-mobile-plugin",
     "packages/dsh-harness/lib",
     "packages/dsh-harness/dist",
     "**/.git",
@@ -119,7 +118,7 @@
       "kind": "service",
       "name": "configEditor",
       "file": "modules/memory/src/host/config.ts",
-      "line": 169
+      "line": 181
     },
     {
       "kind": "service",
@@ -365,7 +364,7 @@
       "kind": "event",
       "name": "agent/created",
       "file": "modules/memory/src/host/hooks.ts",
-      "line": 109
+      "line": 141
     },
     {
       "kind": "event",
@@ -383,19 +382,19 @@
       "kind": "event",
       "name": "agent/disposed",
       "file": "modules/memory/src/host/hooks.ts",
-      "line": 129
+      "line": 161
     },
     {
       "kind": "event",
       "name": "agent/pre-step",
       "file": "modules/memory/src/host/hooks.ts",
-      "line": 139
+      "line": 171
     },
     {
       "kind": "event",
       "name": "agent/turn-stopping",
       "file": "modules/memory/src/host/hooks.ts",
-      "line": 240
+      "line": 272
     },
     {
       "kind": "event",
@@ -413,19 +412,19 @@
       "kind": "event",
       "name": "session/event",
       "file": "modules/memory/src/host/hooks.ts",
-      "line": 116
+      "line": 148
     },
     {
       "kind": "event",
       "name": "tools/post-execute",
       "file": "modules/memory/src/host/hooks.ts",
-      "line": 209
+      "line": 241
     },
     {
       "kind": "event",
       "name": "tools/pre-execute",
       "file": "modules/memory/src/host/hooks.ts",
-      "line": 175
+      "line": 207
     },
     {
       "kind": "slot",

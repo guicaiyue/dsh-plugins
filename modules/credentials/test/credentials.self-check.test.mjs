@@ -27,8 +27,9 @@ const require = createRequire(import.meta.url)
  * 缺 DSH → **明确失败**并提示安装，不许静默 skip（关键用例缺依赖不能算通过）。
  *
  * **自检必须读 DSH 运行时自带那份** `@deepseek-ai/dsh-credentials` 声明：
- * 工作树 `node_modules` 顶层 hoist 的是 `dsh-mobile-plugin` 带进来的旧版（`0.1.1-rc.2`），
- * DSH 运行时是 `0.3.0-rc.1`；读 hoist 的那份，DSH 升级长出新抽象方法时这里不会红。
+ * 工作树 `node_modules` 顶层 hoist 的 `@deepseek-ai/*` 版本不一定等于 DSH 运行时自带那份
+ * （M4 之前这里曾被 `dsh-mobile-plugin` 的旧线 `0.1.1-rc.2` 占着，运行时是 `0.3.0-rc.1`）；
+ * 读 hoist 的那份，DSH 升级长出新抽象方法时这里不会红。
  */
 const DSH_INSTALL = (() => {
   const probe = resolveDshInstall(process.env)

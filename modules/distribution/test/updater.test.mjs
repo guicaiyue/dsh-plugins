@@ -120,7 +120,6 @@ test('config：缺省只受管本合包 dsh-harness；旧 managed 列表被忽�
     managed: [
       { dir: 'dsh-leftpanel', name: '@xirizhi/dsh-leftpanel', pack: 'dsh-leftpanel' },
       { dir: 'dsh-horon', name: 'dsh-horon', pack: 'dsh-horon' },
-      { dir: 'dsh-mobile-plugin', name: '@xirizhi/dsh-mobile-plugin', pack: 'dsh-mobile-plugin' },
     ],
   })
   assert.deepEqual(legacy.managed, [SELF_ENTRY])

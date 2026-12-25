@@ -26,8 +26,6 @@ const SKILL_WALK_SKIP = new Set([
   '.tmp',
   'build',
   '.output',
-  'android',
-  'ios',
 ])
 
 /** 项目里的 skill 文件（skills/<名字>/SKILL.md、.dsh/skills/<名字>/SKILL.md） */

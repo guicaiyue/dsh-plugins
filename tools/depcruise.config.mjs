@@ -28,12 +28,12 @@ const moduleRules = moduleNames.map((name) => ({
  * 全仓依赖边界检查（dependency-cruiser）。
  *
  * 从旧 archify 包的 .dependency-cruiser.mjs 提炼而来（旧包已删，配置留在 tools/），规则扩到
- * `packages/`、`apps/`、`modules/`、`libs/`（不存在的目录由调用方跳过）。
+ * `packages/`、`modules/`、`libs/`（不存在的目录由调用方跳过）。
  *
  * 只保留「越界即错」的规则：无环、宿主⇄浏览器不互引、shared 保持纯、浏览器不引 node 内置。
  *
  * 路径约定（两条跑法共用一份规则）：
- *   - 全仓：`depcruise -C --config tools/depcruise.config.mjs packages apps modules libs`
+ *   - 全仓：`depcruise -C --config tools/depcruise.config.mjs packages modules libs`
  *     路径相对仓库根，如 `modules/archify/src/host/http.ts`；
  *   - archify 包内：`depcruise -C --config .dependency-cruiser.mjs lib src`
  *     路径相对包根，如 `src/host/http.ts`、`lib/...`（build 产物）。
@@ -46,13 +46,8 @@ export default {
       name: 'no-circular',
       severity: 'error',
       comment:
-        '循环依赖一律不许。唯一存量豁免：packages/dsh-mobile-plugin/lib/shell/device-ota.js ' +
-        '↔ manager.js 的既有互相 import（不是本包引入，修它要动 dsh-mobile-plugin 源码，' +
-        '超出 K9 地界；已记 docs/plan/worklog/k9/BLOCKED.md）。除此之外的循环仍然报错。',
-      from: {
-        // 锚定到仓库根的两个精确路径：其它包（如 libs/…/lib/shell/）里的同名文件不在豁免内。
-        pathNot: '^packages/dsh-mobile-plugin/lib/shell/(device-ota|manager)\\.js$',
-      },
+        '循环依赖一律不许（原 dsh-mobile-plugin/lib/shell 的存量豁免已随 M4 移出删除）。',
+      from: {},
       to: { circular: true },
     },
     {
@@ -75,8 +70,8 @@ export default {
       name: 'shared-stays-pure',
       severity: 'error',
       comment: 'shared 层是公共纯逻辑，不许回头依赖宿主层或浏览器层。',
-      // from 含 src/shared/（archify）、包根 shared/（remote-engine）、lib/shared/（mobile-plugin）。
-      // to 的 pathNot 保证 shared 之间互相 import 不算越界（例如 lib/shared/* 内部互引）。
+      // from 含 src/shared/（archify 等模块）与 shared/。
+      // to 的 pathNot 保证 shared 之间互相 import 不算越界。
       from: { path: '(^|/)shared/' },
       to: {
         path: '(^|/)(src/host|lib|client|web)/|(^|/)(client|host)\\.js$',
@@ -107,8 +102,7 @@ export default {
       path:
         '(^|/)(node_modules|dist|build|coverage|\\.nx|\\.git)/' +
         '|^lib/' +
-        '|^packages/dsh-harness/(lib|dist)/' +
-        '|^apps/mobile/(android|ios)/',
+        '|^packages/dsh-harness/(lib|dist)/',
     },
   },
 }

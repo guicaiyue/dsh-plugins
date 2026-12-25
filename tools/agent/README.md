@@ -89,18 +89,17 @@ pnpm agent:verify --json            # 只打印 JSON，可接 jq
 | 2 | `workspace-tools:boundaries` | `tools/check-workspace-protocol.mjs` + eslint 模块边界 |
 | 3 | `workspace-tools:dsh-compat` | 插件 `engines.dsh` 与 DSH 0.3 已移除 API 扫描 |
 | 4 | `workspace-tools:selftest` | M1 工具链自检（tsc / eslint / ast-grep / playwright / ts-morph，5 组） |
-| 5 | `workspace-tools:mobile-runtime` | 移动端 runtime 清单与包元数据一致 |
-| 6 | `workspace-tools:pages` | 静态页面接线（F3）：`modules/*/module.json` 的 pages ↔ K13 `page-catalog.mjs` / `baseline.json` 的 key/label/order；缺页/多页/顺序错直接点名要改的文件与命令（0.1s，不启动 DSH） |
-| 7 | `workspace-tools:tracer` | 全仓「不许注册全局 tracer」扫描（`libs/kernel/scripts/check-no-global-tracer.mjs`；F3 从 `kernel:verify` 拆出，输入仍是全仓） |
-| 8 | `contract-guard:verify` | 对外标识契约（`check.mjs` + `report.mjs --check`） |
-| 9 | `design:lint` | `pnpm -s nx run-many -t lint:design --outputStyle=static`（设计系统 lint） |
-| 10 | `design:baseline` | `node tools/design/cli.mjs baseline --check`（设计基线 0 变化） |
-| 11 | `design:tokens` | `node tools/design/tokens.mjs audit`（设计 token 审计） |
-| 12 | `nx-verify` | `pnpm -s nx run-many -t verify -p <范围> --outputStyle=static`，**真解析**每包测试汇总 |
+| 5 | `workspace-tools:pages` | 静态页面接线（F3）：`modules/*/module.json` 的 pages ↔ K13 `page-catalog.mjs` / `baseline.json` 的 key/label/order；缺页/多页/顺序错直接点名要改的文件与命令（0.1s，不启动 DSH） |
+| 6 | `workspace-tools:tracer` | 全仓「不许注册全局 tracer」扫描（`libs/kernel/scripts/check-no-global-tracer.mjs`；F3 从 `kernel:verify` 拆出，输入仍是全仓） |
+| 7 | `contract-guard:verify` | 对外标识契约（`check.mjs` + `report.mjs --check`） |
+| 8 | `design:lint` | `pnpm -s nx run-many -t lint:design --outputStyle=static`（设计系统 lint） |
+| 9 | `design:baseline` | `node tools/design/cli.mjs baseline --check`（设计基线 0 变化） |
+| 10 | `design:tokens` | `node tools/design/tokens.mjs audit`（设计 token 审计） |
+| 11 | `nx-verify` | `pnpm -s nx run-many -t verify -p <范围> --outputStyle=static`，**真解析**每包测试汇总 |
 
-**口径**：`agent:verify` 只跑「基线 9 包 + 工作区工具 + 设计三件」；**不跑** mobile / devtools
-（`packages/dsh-mobile-plugin`、`packages/devtools`、`apps/mobile` 等，见下文 `--all-projects` 的已知红）。
-全仓提交前以根 `pnpm run verify` 为准（它另外跑 mobile/tools/dsh-api/contract-guard/ui/kernel 等 18 个项目）。
+**口径**：`agent:verify` 只跑「基线 9 包 + 工作区工具 + 设计三件」（共 11 道门禁；M4 移出移动端后
+少了 `workspace-tools:mobile-runtime`）。全仓提交前以根 `pnpm run verify` 为准（它另外跑
+tools / dsh-api / contract-guard / ui / kernel 等项目）。
 
 `nx-verify` 解析的是输出里的汇总行，不是 nx 的退出码：
 
@@ -134,10 +133,10 @@ node tools/baseline/record.mjs      # 清 Nx 缓存后真跑 PACKAGES 里的包�
 pnpm agent:verify                   # 此后棘轮才咬得住：删一个测试文件就会红
 ```
 
-> 现状（ME4，2026-12-24）：八个旧插件包全部删除（最后一个是 `dsh-horon`），`tools/baseline/record.mjs`
-> 的 `PACKAGES` 是现役 9 个包、`EXPECTED` 合计 **1179**：`kernel` 104、`dsh-harness` 31、`ui` 13、
-> `mod-shell` 84、`mod-context-domains` 134、`mod-archify` 238、`mod-distribution` 49、
-> `mod-memory` 383、`mod-credentials` 143。
+> 现状（G3 后，2026-12-25）：`tools/baseline/record.mjs` 的 `PACKAGES` 是现役 9 个包、
+> 合计 **1367**：`kernel` 121、`dsh-harness` 51、`ui` 13、`mod-shell` 95、
+> `mod-context-domains` 164、`mod-archify` 248、`mod-distribution` 59、`mod-memory` 445、
+> `mod-credentials` 171。移动端移出（M4/MB3）不影响这 9 个包的数量。
 > `verify-baseline.json` 仍由主会话重录；重录前 `agent:verify` 会因基线里已删的项目在 Nx 里找不到
 > 而报 `verify-target-missing`（如实报告，不静默跳过）。
 
@@ -149,14 +148,12 @@ pnpm agent:verify                   # 此后棘轮才咬得住：删一个测试
 - `--affected --base=<sha> --head=<sha>`：只跑 `nx show projects --affected` 命中的包（CI 的 PR 用）。
   受影响范围为空时跳过 `nx-verify`（其余门禁照跑），items 里留一条 `skip`；子集运行时不比合计，
   也不对没命中的包报 `package-missing`。
-- `--all-projects`：仓库里所有带 `verify` 目标的项目。**它在当前仓库的任何 checkout 里都会红**，
-  不是 worktree 特有：
-  - `packages/remote-engine` 有 8 条用例需要仓库根 `lib/shared`（本仓没有），恒 `skipped=8`；
-  - `packages/devtools/test/devtools.test.mjs` 断言仓库根**目录名**以 `dsh-plugins` 结尾，worktree 里必失败；
-  - `packages/dsh-mobile-plugin` 在本机还会因环境（IPv6 环回 / 私网网卡）skip 若干条，并级联跑 devtools。
-
-  所以它只用于手动全量体检，不进默认门禁；明细见 `docs/plan/worklog/k7/BLOCKED.md`。
-- `contract-guard` 不在这里重复跑（它有专门的第 8 道门禁）。`agent` 自己也不在范围里：
+- `--all-projects`：仓库里所有带 `verify` 目标的项目（现役 11 个：基线 9 包 + `dsh-api` +
+  `contract-guard`）。M4 移出 mobile / devtools / remote-engine / test-fixtures 后，此前
+  让 `--all-projects` 恒红的几条（remote-engine 缺 `lib/shared`、devtools 目录名断言、
+  mobile-plugin 环境 skip）都不在了；`contract-guard` 仍被过滤掉（有专门门禁）。
+  它只用于手动全量体检，不进默认门禁。
+- `contract-guard` 不在这里重复跑（它有专门的门禁，现在是第 7 道）。`agent` 自己也不在范围里：
   `tools/agent/package.json` 故意不写 `scripts`，否则 Nx 会把 `"verify"` 脚本推断成 `agent:verify` 目标，
   让根 `pnpm verify` / CI 的全仓 `nx run-many -t verify` 把工具自己再跑一遍。
 

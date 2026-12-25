@@ -84,7 +84,8 @@ test('真实仓库冒烟：图非空、反向边都指向图内文件、workspac
   const graph = buildImportGraph()
   assert.ok(graph.files.length > 500, `源码文件数应超过 500，实际 ${graph.files.length}`)
   const packagesByName = loadWorkspacePackages()
-  assert.ok(packagesByName.size > 5, '应能读到 workspace 包名')
+  // M4 移出移动端后只剩 5 个 workspace 包（dsh-harness / mod-archify / dsh-api / kernel / ui）
+  assert.ok(packagesByName.size >= 5, `应能读到 workspace 包名（现役 5 个，实际 ${packagesByName.size}）`)
   let edgeCount = 0
   for (const [from, edges] of graph.edges) {
     assert.ok(graph.fileSet.has(from), `${from} 应在文件清单里`)

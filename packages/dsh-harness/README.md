@@ -171,8 +171,7 @@ pnpm -s release:drill             # 发布演练 A+B（桩只在 127.0.0.1；132
 
 ## 验证
 
-> 整仓 `pnpm run verify` 需要检出目录名以 `dsh-plugins` 结尾（`packages/devtools` 的 pre-existing 路径断言；
-> CI clone 就是 `dsh-plugins`）；`eslint … tools` 会命中 `tools/selftest/fixtures/eslint/floating.ts`
+> `eslint … tools` 会命中 `tools/selftest/fixtures/eslint/floating.ts`
 > 这个故意造错的 selftest 夹具，验收口径是 `eslint modules libs packages/dsh-harness` +
 > `eslint tools/release tools/harness-manifest`（详见根 `README.md` 的「门禁口径」）。
 

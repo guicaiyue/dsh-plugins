@@ -1,10 +1,13 @@
 # dsh-plugins
 
-guicaiyue 的 DeepSeek Harness 插件 monorepo。M2 重构后的现状是**一个装配包 + 模块 + 共享库 + 手机宿主插件**：
+guicaiyue 的 DeepSeek Harness 插件 monorepo。M2 重构、M4 移出移动端后的现状是**一个装配包 + 模块 + 共享库**：
 八个旧插件包全部删除、能力并入 `dsh-harness` 的模块 —— `dsh-cockpit` / `dsh-leftpanel` /
 `dsh-design-system` 在 SH5 删除（外壳由装配包与 `modules/shell` 提供）；`dsh-context-domains` /
 `dsh-archify-projects` / `dsh-plugin-updater` 在 OLD3 删除；`dsh-credentials-vaultwarden` 在 CR2 删除；
 最后一个旧包 `dsh-horon` 在 ME4 删除（宿主与六页在 `modules/memory`）。
+移动端（宿主插件、`apps/mobile`、`apps/panel`、`tailcat-host`、四个移动端共享包与相关工具/流程）已在
+M4 搬回独立仓库 [`guicaiyue/dsh-mobile-plugin`](https://github.com/guicaiyue/dsh-mobile-plugin)，本仓库只发
+`dsh-harness` 单包。
 
 > 已经装过旧八个插件？照 [`docs/migration-from-eight-plugins.md`](docs/migration-from-eight-plugins.md)
 > 做「卸掉旧的八个，装上这一个」：数据同路径不搬，凭证旧行配置改到 `harness-credentials`。
@@ -25,12 +28,6 @@ guicaiyue 的 DeepSeek Harness 插件 monorepo。M2 重构后的现状是**一�
 | [`libs/ui`](libs/ui) | `@dsh-harness/ui` | 设计系统共享件：cosyee 规范、三套设计 stone/mist/paper、`.ds-*` kit、令牌与陈列页生成物、当前设计读写，以及作者侧规范脚本 |
 | [`libs/kernel`](libs/kernel)、[`libs/dsh-api`](libs/dsh-api) | `@dsh-harness/kernel`、`@dsh-harness/dsh-api` | 共享内核（数据目录、原子写、鉴权闸、文案）与 DSH 接口类型/接口清单 |
 
-**手机宿主插件**（独立可装；页面走旧 `cockpit.page` 槽，被驾驶舱的兼容扩展接住，与注册表页同 key 时注册表优先）
-
-| 目录 | npm 包 | 说明 |
-| --- | --- | --- |
-| [`packages/dsh-mobile-plugin`](packages/dsh-mobile-plugin) | `@xirizhi/dsh-mobile-plugin` | 移动端宿主插件（`/api/mobile/v1`、Tailscale 节点、中继）+ `apps/mobile` RN 客户端与 `apps/panel` 面板 |
-
 每个包/模块自己的约束、开发与验证细节以包内 `AGENTS.md` / `README.md` 为准。对外标识契约
 （storage 键、路由、数据文件、页面 key、skill 名）冻结在
 [`tools/contract-guard/identifiers.json`](tools/contract-guard/identifiers.json)。
@@ -45,21 +42,15 @@ pnpm nx g tools:add-page <module> <page-id>       # 加一页（生成器不代�
 pnpm -s nx run dsh-harness:manifest:write         # 手改 module.json 后重生成
 ```
 
-发版只发 `dsh-harness` 一个包（只走 GitHub Release、不做市场条目、不发 npm，2026-12 决定）；
-`packages/dsh-mobile-plugin` 与 `apps/mobile` 走各自的 `release.yml` / `release-app.yml` 流程。
+发版只发 `dsh-harness` 一个包（只走 GitHub Release、不做市场条目、不发 npm，2026-12 决定）。
 
 ## 安装
 
 每个包单独装（profile 默认 `web`）。外壳（驾驶舱 / 左侧面板 / 设计系统页）与架构建模、技能、
 插件更新、凭证库、记忆（Horon）各页现在都来自装配包 `dsh-harness`；旧 `dsh-leftpanel`、`dsh-cockpit`、
 `dsh-design-system`、`dsh-context-domains`、`dsh-archify-projects`、`dsh-plugin-updater`、
-`dsh-credentials-vaultwarden`、`dsh-horon` 都已删除，不用再装：
-
-```bash
-dsh plugin --profile web add @xirizhi/dsh-mobile-plugin
-```
-
-装配包 `packages/dsh-harness` 目前是仓库内私有包（`private: true`，不发 npm），从本地构建产物或
+`dsh-credentials-vaultwarden`、`dsh-horon` 都已删除，不用再装。装配包 `packages/dsh-harness` 目前是仓库内
+私有包（`private: true`，不发 npm），从本地构建产物或
 GitHub Release 的 tarball 装：
 
 ```bash
@@ -103,12 +94,6 @@ dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/d
 也会刷新；也可以点「检查更新」强制查询 GitHub API。本地 `link:` / `file:` 安装不会被覆盖。
 README、配置与限制见 [`modules/distribution/README.md`](modules/distribution/README.md)。
 
-## 已知测试 flake（与合包无关）
-
-- `dsh-mobile-plugin` 的 `mirror-push-recovery` 用例偶发红（2026-12-24 G2 验收实测 5 次真跑 2 次红、
-  红的用例还不一样）；合包分支没有改过它。整仓 `pnpm run verify` 偶尔会因它红一次，重跑即可；
-  要根治得让那组用例不依赖并发时序。
-
 ## 开发
 
 需要 Node 26.15.1+（见 `.nvmrc`）和 pnpm 12（根 `package.json` 的 `packageManager` 锁定）。任务编排、项目图与缓存用 Nx（`nx.json` + 每包 `project.json`，项目名即包目录名）；共享脚本与配置放 `tools/`。
@@ -128,17 +113,12 @@ pnpm nx reset                                         # 清 .nx/cache
 
 DSH 0.3 适配范围、逐包改动与实机验证记录见 [`docs/dsh-0.3-compat.md`](docs/dsh-0.3-compat.md)。
 
-> **门禁口径（worktree / CI）**：整仓 `pnpm run verify` 需要**检出目录名以 `dsh-plugins` 结尾**
-> （`packages/devtools/test/devtools.test.mjs` 的 pre-existing 断言 `paths.root.endsWith('dsh-plugins')`；
-> CI clone 就是 `dsh-plugins`）。在 `…/dsh-plugins/<worktree>`（如 `…/dsh-plugins/r1`）里跑会在
-> `devtools` 这一包红，属环境口径、与代码无关；worktree 里按包跑（`nx run-many -t verify -p …`）即可。
-> 另：整仓 `eslint … tools` 会命中 `tools/selftest/fixtures/eslint/floating.ts` 这个**故意造错**的
+> **门禁口径（worktree / CI）**：整仓 `eslint … tools` 会命中 `tools/selftest/fixtures/eslint/floating.ts` 这个**故意造错**的
 > selftest 夹具（`tools/selftest/README.md` 说明日常 lint 不扫 fixture），验收口径是
 > `eslint modules libs packages/dsh-harness` + `eslint tools/release tools/harness-manifest`。
-> 另：`dsh-mobile-plugin` 的测试会写 `$DSH_HOME`（回执 / 更新器状态）。本机跑整仓 verify 前先把
+> 另：部分测试会写 `$DSH_HOME`（更新器状态、Horon 临时数据等）。本机跑整仓 verify 前先把
 > `DSH_HOME` 指到临时目录（CI 两个 workflow 已用 `Isolate DSH_HOME` 步骤钉到 `$RUNNER_TEMP`），
-> 不要让它落到真实 `~/.dsh`；`packages/dsh-mobile-plugin/test/send-idempotency.test.cjs` 与
-> `scripts/run-tests.mjs` 也已各自钉住隔离目录。
+> 不要让它落到真实 `~/.dsh`。
 
 Nx 缓存键包含各包源码、根锁文件、Nx 配置、各包 `project.json` 与 `tools/project.json`；`modules/archify` 的 `verify` 拆成 `typecheck` / `test` / `lint` 等可缓存子任务（`dist/`、`coverage/` 随缓存恢复）；`verify` 默认依赖 `workspace-tools:boundaries` 与 `workspace-tools:dsh-compat`，`pack-check` 依赖 `verify`。CI 在 PR 上跑 `nx affected -t verify pack-check`，main 与手动触发跑全部包；每次都显式跑 `workspace-tools:boundaries` 与 `workspace-tools:dsh-compat`（覆盖只改 `tools/*` 的 PR）。
 
@@ -212,7 +192,7 @@ awesome-dsh-plugin；也不再需要 `NPM_TOKEN`。
 
 1. 在单仓库内一次改完受影响的包：`engines.dsh` 与 DSH API 适配。
 2. 根目录 `pnpm install && pnpm run verify`。
-3. 需要发布就推 `dsh-harness-v<版本>` 标签（`packages/dsh-mobile-plugin` 与 `apps/mobile` 走各自的 flow）。
+3. 需要发布就推 `dsh-harness-v<版本>` 标签。
 
 ## 从旧仓库迁移
 

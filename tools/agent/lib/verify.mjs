@@ -5,14 +5,13 @@
 //   2. workspace-tools:boundaries —— 模块边界 + workspace: 协议
 //   3. workspace-tools:dsh-compat —— 插件引擎版本与已移除 API
 //   4. workspace-tools:selftest   —— M1 工具链自检（tsc / eslint / ast-grep / playwright / ts-morph）
-//   5. workspace-tools:mobile-runtime —— 移动端 runtime 清单
-//   6. workspace-tools:pages      —— 静态页面接线：modules/*/module.json ↔ K13 page-catalog / baseline
-//   7. workspace-tools:tracer     —— 全仓「不许注册全局 tracer」扫描（F3 从 kernel:verify 拆出）
-//   8. contract-guard:verify      —— 对外标识契约
-//   9. design:lint                —— 设计系统 lint（nx run-many -t lint:design）
-//  10. design:baseline            —— 设计基线 `baseline --check`（0 变化）
-//  11. design:tokens              —— 设计 token 审计（`tokens audit`）
-//  12. nx-verify                  —— `nx run-many -t verify`，真解析每包测试计数并与基线比
+//   5. workspace-tools:pages      —— 静态页面接线：modules/*/module.json ↔ K13 page-catalog / baseline
+//   6. workspace-tools:tracer     —— 全仓「不许注册全局 tracer」扫描（F3 从 kernel:verify 拆出）
+//   7. contract-guard:verify      —— 对外标识契约
+//   8. design:lint                —— 设计系统 lint（nx run-many -t lint:design）
+//   9. design:baseline            —— 设计基线 `baseline --check`（0 变化）
+//  10. design:tokens              —— 设计 token 审计（`tokens audit`）
+//  11. nx-verify                  —— `nx run-many -t verify`，真解析每包测试计数并与基线比
 //
 // 基线规矩（写进 README）：实际 < 基线期望 → 失败；实际 > 期望 → 通过并提示「基线可更新」。
 import { spawnSync } from 'node:child_process'
@@ -168,7 +167,6 @@ export const SIMPLE_GATES = [
   { name: 'workspace-tools:boundaries', target: 'workspace-tools:boundaries' },
   { name: 'workspace-tools:dsh-compat', target: 'workspace-tools:dsh-compat' },
   { name: 'workspace-tools:selftest', target: 'workspace-tools:selftest' },
-  { name: 'workspace-tools:mobile-runtime', target: 'workspace-tools:mobile-runtime' },
   { name: 'workspace-tools:pages', target: 'workspace-tools:pages' },
   { name: 'workspace-tools:tracer', target: 'workspace-tools:tracer' },
   { name: 'contract-guard:verify', target: 'contract-guard:verify' },

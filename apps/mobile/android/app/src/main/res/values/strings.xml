@@ -1,8 +1,0 @@
-<resources>
-    <string name="app_name">AI-HUB</string>
-    <string name="dsh_widget_title">AI-HUB</string>
-    <string name="dsh_widget_description">显示 DSH 宿主连接与会话摘要（离线时显示占位）</string>
-    <string name="dsh_widget_offline_host">宿主：未连接</string>
-    <string name="dsh_widget_offline_session">会话：暂无</string>
-    <string name="dsh_widget_offline_status">离线占位 · 打开应用刷新</string>
-</resources>

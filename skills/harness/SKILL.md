@@ -14,7 +14,7 @@ pnpm nx g tools:add-module <id> --dry-run      # 先看会建哪些文件（不�
 pnpm nx g tools:add-module <id>                # 建 modules/<id>/ 并重生成装配产物
 pnpm nx g tools:add-page <module> <page-id>    # 给已有模块加页面
 pnpm nx g tools:remove-module <id>             # 删模块并恢复装配产物（add-module 的逆操作）
-pnpm agent:verify                              # 12 道门禁 + 基线里登记包的测试数
+pnpm agent:verify                              # 11 道门禁 + 基线里登记包的测试数
 ```
 
 生成器是 **Nx 本地生成器**，在 `tools/generators/`（Nx 项目名 `tools`，集合名就是 `tools`）。
@@ -88,7 +88,7 @@ pnpm -s nx run dsh-harness:build                   # 清单 check → tsdown 宿
 pnpm -s nx run dsh-harness:test                    # kernel 行状态测试 + 浏览器产物检查（加了一行/一页之后最容易红的就是它）
 pnpm -s nx run dsh-api:verify                      # 接口清单 --check + 类型检查
 pnpm -s nx run workspace-tools:pages               # 静态页面接线：清单 pages ↔ K13 page-catalog / baseline（0.1s，点名要改的文件）
-pnpm agent:verify                                  # 12 道门禁：agent:selftest / boundaries / dsh-compat / selftest / mobile-runtime / pages / tracer / contract-guard / design:lint / design:baseline / design:tokens / nx-verify
+pnpm agent:verify                                  # 11 道门禁：agent:selftest / boundaries / dsh-compat / selftest / pages / tracer / contract-guard / design:lint / design:baseline / design:tokens / nx-verify
 ```
 
 - 模块测试不需要 DSH、不连网络、不写 `~/.dsh`；`node --test modules/<id>/test` 单独跑也行。
@@ -133,7 +133,7 @@ SH5 之后它的口径是「**装现役装配**」：
   `module.json` 的 `pages`（现役没有旧插件包，`cockpit.page` 槽通道只留给独立插件）；
 - `pages.spec.mjs` 的 12 页基线（key / 顺序 / 标签）冻结；加页面时生成器**不会**代你改
   `page-catalog.mjs` 与 `baseline.json`，模块清单里的新页面**不在**这份基线里；
-  `workspace-tools:pages`（`agent:verify` 的第 6 道门禁）会静态点名缺页/多页/顺序错。
+  `workspace-tools:pages`（`agent:verify` 的第 5 道门禁）会静态点名缺页/多页/顺序错。
 
 所以：**生成器加出来的页面不在 K13 页面基线里**，`K13_UPDATE_BASELINE=1` 也只会录进
 `page-catalog.mjs` 里手写过的选择器。在那之前：

@@ -1,8 +1,7 @@
 name: release
 
 # 只发 `dsh-harness` 一个包，只走 GitHub Release（2026-12 决定：不做插件市场条目、不发 npm）：
-#   - 触发标签只有 `dsh-harness-v<version>`（其它包级标签 / `mobile-app-v*` 不触发；
-#     `release-app.yml` 管移动端 App）；
+#   - 触发标签只有 `dsh-harness-v<version>`（其它标签一律不触发）；
 #   - 标签与 `packages/dsh-harness/package.json` 的 version 必须一致（`tools/release/check-tag.mjs`，
 #     不一致直接红，不发版）；
 #   - 资产：`dsh-harness-<version>.tgz`（distribution 的更新安装目标）+ `dsh-harness.tgz`（稳定别名）+
@@ -79,7 +78,7 @@ jobs:
           fi
           node tools/release/check-tag.mjs "$TAG" | tee -a "$GITHUB_OUTPUT"
 
-      # 测试会写 $DSH_HOME（mobile 插件回执/更新器状态）：钉到 runner 临时目录，绝不碰执行机真实 ~/.dsh。
+      # 测试会写 $DSH_HOME（更新器状态等）：钉到 runner 临时目录，绝不碰执行机真实 ~/.dsh。
       - name: Isolate DSH_HOME
         run: |
           set -euo pipefail

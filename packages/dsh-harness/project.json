@@ -104,7 +104,6 @@
         "workspace-tools:boundaries",
         "workspace-tools:dsh-compat",
         "workspace-tools:deps",
-        "workspace-tools:mobile-runtime",
         "workspace-tools:pages",
         "workspace-tools:selftest",
         "workspace-tools:tracer",
