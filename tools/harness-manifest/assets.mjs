@@ -61,6 +61,7 @@ export const ASSETS_DIRNAME = 'assets'
  * 少了任何一条就等于「装完不能跑 Horon」。
  */
 export const HORON_REQUIRED_ASSETS = [
+  'dsh_gateway.py',
   'horon-src/frontend/cli.py',
   'horon-src/run_gateway.py',
   'horon-src/backend/llm.py',

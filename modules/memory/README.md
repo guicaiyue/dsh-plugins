@@ -20,7 +20,9 @@
 | `src/host/policy.ts` `messages.ts` `python.ts` | 记忆策略段落、消息清洗、Python spawn |
 | `src/host/project*.ts` | `horon project` 项目知识库（默认 `docs/horon`，冻结）；模板 `horon-project/SKILL.md` 带归属判定 |
 | `src/host/local*.ts` | 本地运行时：路径 / 状态机 / uv + venv / 子进程 |
-| `src/host/embedding.ts` | 嵌入（向量）外发策略：`off`（默认，零外发）/ `remote`（显式开启），子进程 env 钉子、`/status` 的 `embedding` 段、上游 `Post-commit hook failed` 的收走与降级 |
+| `src/host/outbound.ts` | 三个模型服务（embedding / namer / jev）统一外发策略：每服务 `off`（默认，零外发）/ `remote`（显式开启），子进程 env 钉子、`/status` 的 `outbound` 段 |
+| `src/host/embedding.ts` | F1a 的兼容层（导出名保留）：嵌入设置/钉子/`Post-commit hook failed` 的收走与降级（策略本体在 `outbound.ts`） |
+| `dsh_gateway.py` | 模块资产：网关包装脚本（`hooks.ts` 用它代替直接 spawn 上游 `run_gateway.py`）。Jev off 时不问 Jev、不按正则单独激活带 `--jev` 题的传感器、不写 `jev_check`、显式提示；Jev remote 失败打 `DSH_HORON_JEV_FAILED` 信号。**不改上游源码** |
 | `src/host/api.ts` `graph.ts` `console.ts` `maintenance.ts` | `/dsh-horon/_dsh/*`；`console.ts` 只剩 `/dsh-horon/api/*`（旧静态控制台已删，`/dsh-horon/` 404） |
 | `src/host/skills.ts` | `horon-cli` / `horon-project` 两个 skill provider（`harness-memory`） |
 | `src/client/install.ts` `styles.ts` | 浏览器入口：样式注入（`installStyles`，可清理）、`dsh-horon` 文案字典注册、共享套件发布（`__dshMemoryKit`） |
@@ -36,7 +38,7 @@
 | `tag_plugins/` `horon-project/` | 内置 tag 插件、skill 模板（`locale/` 只在源树保留：安装形态按包 `exports` 读不到，运行文案走构建内联字典，不进发布包） |
 | `horon-src/` `skills/` | **发布生成物**（`.gitignore`）：上游 Horon 运行时源码与三份手册的模块内兜底副本，由 `tools/harness-manifest/assemble-horon.mjs` 按 `horon.lock.json` 的锁定 commit 组装；`release:pack` / `release:probe` / `check-isolated` 强制要求它们在包里 |
 | `src/shared/theme.ts` | 旧控制台暗色主题键 `horon:theme`（契约 `storage.horon.theme`；旧静态控制台已删，键名作为旧浏览器 profile 的兼容面保留） |
-| `test/` | 旧包 `tests/` 搬入的宿主与页面行为测试（`node --test modules/memory/test` 共 422 条，断言未放宽；E1 新增 `embedding.test.mjs` 7 条与 `tool.test.mjs` 1 条 remote 透传；F1a 再增 `embedding.test.mjs` 4 条代理外发回归） |
+| `test/` | 旧包 `tests/` 搬入的宿主与页面行为测试（`node --test modules/memory/test` 共 445 条，断言未放宽；E1/F1a 的嵌入与代理回归之外，G1 新增 `outbound.test.mjs` 9 条、`gateway.test.mjs` 7 条与页面 2 条三服务/网关 Jev 策略用例） |
 
 ## 嵌入（向量）外发策略（E1；F1a 补代理隐私缺陷）
 
@@ -63,19 +65,59 @@ scheme** `off://embedding.invalid`、把 `HORON_EMBEDDING_API_KEY` / `OPENROUTER
   `_endpoint`：`env("BASE_URL") or default_base_url`），所以可以把它指到任何 OpenAI 兼容的
   `/v1/embeddings`（本地 llama.cpp / 自建网关都行）。off 模式下这个地址不生效（被钉子覆盖）。
 - `GET /dsh-horon/_dsh/status` 的 `embedding` 段：`{ mode, configured, degraded, lastError, suppressed }`
-  —— `configured` 只在 remote 且拿到 key 时为真；`suppressed` 是 off 模式收走的上游钩子失败行数
-  （证明钩子确实跑过、但请求被钉在本机）。
+  —— `configured` 只在 remote 且能真的用（拿到 key，或 base URL 是回环的本地服务）时为真；
+  `suppressed` 是 off 模式收走的上游钩子失败行数（证明钩子确实跑过、但请求被钉在本机）。
 - `GET /dsh-horon/_dsh/config` 的 `config.embeddingMode` 与 `embedding` 段同形（默认 `off`）。
 - 钩子失败不再算成功：上游 `backend/_db_common.py:210-220` 把嵌入钩子的异常吞成
   `Post-commit hook failed: …` warning，写操作照样 `Success.`。插件在工具输出里收走这一行：
   **remote** 模式记 `degraded=true` + `lastError`，并在输出末尾补「向量未写入：<原因>」；
   **off** 模式是预期内的本地拒绝（只计数 `suppressed`，不报降级、不污染输出）。
-- 六模块自检里 `memory` 多一条 `embedding-mode`：off 判 ok「已关闭」，remote 但没 key 判失败。
+- 自检里 `embedding-mode`：off 判 ok「已关闭」，remote 但没 key（且不是本地回环）判失败。
 
 上游三条关键事实（锁定 commit `99ae275e`，改设计前先核对）：`backend/llm.py:199-219`
 `_post_json` 在 key 为空时**只是不发 Authorization、照样发请求**（不是「没 key 就先抛错」）；
 `backend/env_file.py:32-33,62-72` 会在读 `.env` 前把旧名 `OPENROUTER_API_KEY` 改写成
 `HORON_*_API_KEY`；`load_dotenv(override=False)` 让进程 env 里已有的变量（空串也算）不被文件覆盖。
+
+## 三模型服务外发策略（G1：embedding / namer / jev 统一）
+
+同一个策略层 `src/host/outbound.ts` 管三个服务，**默认全部 `off`**；各自显式开启：
+
+| 服务 | 开关（默认 `off`） | 配置的本地服务（key 可空） | 上游入口 |
+| --- | --- | --- | --- |
+| 嵌入 embedding | `embeddingMode: remote` | `HORON_EMBEDDING_BASE_URL`（或 `embedding.baseUrl`） | 写 `when_to_read` 的 Post-commit 钩子 |
+| 起名 namer | `namerMode: remote` | `HORON_NAMER_BASE_URL`（或 `namer.baseUrl`） | 维护页 `suggest_name`、`audit --concept` 的名字检查 |
+| 语义判定 jev | `jevMode: remote` | `HORON_JEV_BASE_URL`（或 `jev.baseUrl`） | 维护页 `audit --concept`、网关带 `--jev` 题的 sensor_hook |
+
+- 兼容别名：嵌套 `embedding` / `namer` / `jev`: `{ mode, baseUrl, apiKey, model }` 与扁平
+  `*Mode` / `*ApiKey` / `HORON_*_BASE_URL` / `HORON_*_MODEL` 等价。`key` 优先 DSH 原生 credentials 的
+  `HORON_<SVC>_API_KEY`，其次 `*ApiKey`、宿主环境、旧名 `OPENROUTER_API_KEY`。
+- **off**：子进程 env 里把该服务钉到非网络 scheme `off://embedding.invalid` / `off://namer.invalid` /
+  `off://jev.invalid`，清空自己的 `HORON_<SVC>_API_KEY` 与 `OPENROUTER_API_KEY`，并合并回环
+  `no_proxy`/`NO_PROXY`（只追加、不改用户 env）。任何入口（CLI、维护页、网关、tag 插件）都发不出去。
+- **remote**：原样透传配置的 base URL / key / model。**明确配置的本地服务** = `remote` + 回环
+  baseUrl（`http://127.0.0.1:<port>`、`localhost`、`::1`），key 可空（上游 `_post_json` 本来就不要求
+  key）；回环端点同样排除宿主代理，外部端点不注入 `no_proxy`。
+- `GET /dsh-horon/_dsh/status` 增 `outbound: { embedding, namer, jev }`，每项
+  `{ mode, configured, degraded, lastError, suppressed }`；旧字段 `embedding` 保留且同形同值。
+  `suppressed`：嵌入是 off 时收走的 `Post-commit hook failed` 行数；namer/jev 是 off 时被拦下没发出去
+  的调用/题数（维护页阻断、网关跳过的题）。`configured` 含义见上（remote 且能真的用）。
+- `memory` 自检扩到三条：`embedding-mode` / `namer-mode` / `jev-mode`；off 判 ok「已关闭（默认…）」，
+  remote 但没 key（且不是本地回环）判失败并说明后果。
+- **维护页**：`suggest_name` 需要 Namer，`audit --concept` 需要 Namer + Jev。对应服务 off 时
+  **不 spawn、不外发**，`POST /dsh-horon/_dsh/maintenance/run` 返回
+  `{ ok: true, code: 0, skipped: true, notice: "Namer（起名）已关闭（默认）：未发送。…" }`，页面显示
+  「已关闭，未发送」；整库 `audit`（无参数 / 只给 Tag）与 `POST /dsh-horon/api/audit` 不调模型，照旧可用。
+  remote 模式真失败时结果 `ok:false` 并带 stderr，同时把对应服务记 `degraded` + `lastError`。
+- **网关 + 旧库带 Jev 题的传感器**：`hooks.ts` 不再直接 spawn 上游 `run_gateway.py`，而是 spawn 模块
+  资产 `dsh_gateway.py`（同一份 Python、同一份 `HORON_*` env，**上游源码原样**）。Jev off 时：
+  带 `--jev` 题的 sensor_hook 正则命中后**不做语义判定、不写 `jev_check`、不走上游「ask_jev 失败 →
+  按正则单独激活」分支**，按未命中处理，并在返回的上下文里显式提示
+  「Jev 已关闭：带 Jev 题的传感器未做语义判定（按未命中处理）…」；纯正则传感器（无 Jev 题）照旧点火。
+  Jev 显式开启时按上游语义问 Jev、按阈值命中、写 `jev_check`；失败按上游退化（提示 `Jev call failed`
+  + 正则单独激活），同时 stderr 打 `DSH_HORON_JEV_FAILED: <原因>`，宿主据此记 `outbound.jev.degraded`
+  + `lastError`（不静默）。为什么用包装脚本而不是 sitecustomize / 改上游：作用面只在 DSH 网关这一条
+  路径，不影响 CLI / console_api / graph，也不动锁定的 `horon-src` 生成物。
 
 ## 运行时随包与首次准备（H1）
 
@@ -107,7 +149,7 @@ scheme** `off://embedding.invalid`、把 `HORON_EMBEDDING_API_KEY` / `OPENROUTER
 ## 怎么跑
 
 ```bash
-pnpm -s nx run mod-memory:verify            # 类型检查 + 397 条宿主行为测试 + 页面测试（不起 DSH）
+pnpm -s nx run mod-memory:verify            # 类型检查 + 445 条宿主行为测试 + 页面测试（不起 DSH）
 pnpm -s nx run mod-memory:test              # 只跑测试
 pnpm -s nx run dsh-harness:manifest:write    # 改 module.json 后重生成装配产物
 pnpm -s nx run dsh-harness:verify            # 清单 → 构建 → 类型 → 30 条装配测试

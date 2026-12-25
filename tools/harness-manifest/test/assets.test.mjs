@@ -11,11 +11,12 @@ import { isReleaseOnlyAsset, MODULE_ASSETS, listAssetFiles, validateAssetManifes
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 
-test('资产清单与仓库一致，且覆盖 memory 9 项（含发布生成物 horon-src / skills）/ archify skills / shell dsh-design（不收 locale：安装形态不可达）', () => {
+test('资产清单与仓库一致，且覆盖 memory 10 项（含发布生成物 horon-src / skills、G1 网关包装 dsh_gateway.py）/ archify skills / shell dsh-design（不收 locale：安装形态不可达）', () => {
   assert.deepEqual(validateAssetManifest(root, loadManifestsStrict(root)), [])
   for (const rel of [
     'console_api.py',
     'graph.py',
+    'dsh_gateway.py',
     'horon.lock.json',
     'requirements.lock.txt',
     'env.example',
@@ -35,10 +36,10 @@ test('资产清单与仓库一致，且覆盖 memory 9 项（含发布生成物 
   assert.equal(MODULE_ASSETS.memory.includes('locale'), false)
   assert.equal(MODULE_ASSETS.archify.includes('locale'), false)
   // `horon-src` / `skills` 是发布生成物（assemble-horon.mjs，`.gitignore`）：源码 checkout 里可能没有。
-  // 仓库内资产固定 114 个（memory 7 + archify skills 106 + shell 1）；发布生成物有就必须落在 assets/ 下。
+  // 仓库内资产固定 115 个（memory 8 + archify skills 106 + shell 1）；发布生成物有就必须落在 assets/ 下。
   const files = listAssetFiles(root)
   const releaseOnly = files.filter((file) => isReleaseOnlyAsset(file.moduleId, file.rel))
-  assert.equal(files.length - releaseOnly.length, 114, 'memory 7 + archify skills 106 + shell 1')
+  assert.equal(files.length - releaseOnly.length, 115, 'memory 8 + archify skills 106 + shell 1')
   if (releaseOnly.length > 0) assert.ok(releaseOnly.length >= 72, `发布生成物应有 72 个文件（实际 ${releaseOnly.length}）`)
   for (const file of files) {
     assert.ok(

@@ -65,10 +65,11 @@ function fail(message) {
 }
 
 const args = parseArgs(process.argv.slice(2))
-// 13264–13267 是 H1 的历史坐标；E1 起并行检查用 13310–13313，F1a 用 13330–13333（仍然只允许隔离端口）。
-const ALLOWED_PORTS = [13264, 13265, 13266, 13267, 13310, 13311, 13312, 13313, 13330, 13331, 13332, 13333]
-if (!ALLOWED_PORTS.includes(args.port)) fail(`端口必须在 13264–13267、13310–13313 或 13330–13333（实际 ${args.port}）`)
-if (!ALLOWED_PORTS.includes(args.k13Port)) fail(`K13 端口必须在 13264–13267、13310–13313 或 13330–13333（实际 ${args.k13Port}）`)
+// 13264–13267 是 H1 的历史坐标；E1 起并行检查用 13310–13313，F1a 用 13330–13333，G1 用 13360–13363
+// （仍然只允许隔离端口）。
+const ALLOWED_PORTS = [13264, 13265, 13266, 13267, 13310, 13311, 13312, 13313, 13330, 13331, 13332, 13333, 13360, 13361, 13362, 13363]
+if (!ALLOWED_PORTS.includes(args.port)) fail(`端口必须在 13264–13267、13310–13313、13330–13333 或 13360–13363（实际 ${args.port}）`)
+if (!ALLOWED_PORTS.includes(args.k13Port)) fail(`K13 端口必须在 13264–13267、13310–13313、13330–13333 或 13360–13363（实际 ${args.k13Port}）`)
 if (args.port === args.k13Port) fail('两个端口不能相同')
 if (!/^\/home\/xirizhi\/work\/tmp\//.test(DEFAULT_ISO_ROOT)) fail(`隔离根必须在 /home/xirizhi/work/tmp/ 下（实际 ${DEFAULT_ISO_ROOT}）`)
 if (!fs.existsSync(DSH_BIN)) fail(`找不到 DSH：${DSH_BIN}`)
@@ -216,6 +217,139 @@ async function startEmbeddings() {
     },
     close: () => new Promise((resolve) => server.close(resolve)),
   }
+}
+
+/**
+ * 受控模型端点（G1）：一条本地监听同时提供 OpenAI 形状的 `/v1/embeddings`、`/v1/chat/completions`
+ * 与 Jev 的 `/api/alpha/decisions`，记录每次请求的 url / Authorization / body。
+ * 上游 `backend/llm.py` 只认 `HORON_{EMBEDDING,NAMER,JEV}_BASE_URL`，所以不需要 MITM 代理。
+ */
+async function startModelEndpoints() {
+  const requests = []
+  const state = { jevYes: 0.9, jevStatus: 200, namerStatus: 200 }
+  const server = http.createServer((req, res) => {
+    const chunks = []
+    req.on('data', (chunk) => chunks.push(chunk))
+    req.on('end', () => {
+      let body = undefined
+      try {
+        body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+      } catch {
+        body = undefined
+      }
+      requests.push({ url: req.url, authorization: req.headers.authorization ?? null, body })
+      if (req.url === '/v1/embeddings') {
+        const inputs = Array.isArray(body?.input) ? body.input : []
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.end(
+          JSON.stringify({
+            object: 'list',
+            data: inputs.map((text, index) => ({ object: 'embedding', index, embedding: embeddingVector(text) })),
+            model: body?.model ?? 'qwen/qwen3-embedding-8b',
+            usage: { prompt_tokens: Math.max(1, inputs.length), total_tokens: Math.max(1, inputs.length), cost: 0 },
+          }),
+        )
+        return
+      }
+      if (req.url === '/v1/chat/completions') {
+        if (state.namerStatus !== 200) {
+          res.writeHead(state.namerStatus, { 'content-type': 'application/json' })
+          res.end(JSON.stringify({ error: { message: `namer boom ${state.namerStatus}` } }))
+          return
+        }
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.end(
+          JSON.stringify({
+            choices: [{ message: { content: 'name: check-runtime 候选名' } }],
+            usage: { prompt_tokens: 10, completion_tokens: 5, cost: 0 },
+          }),
+        )
+        return
+      }
+      if (req.url === '/api/alpha/decisions') {
+        if (state.jevStatus !== 200) {
+          res.writeHead(state.jevStatus, { 'content-type': 'application/json' })
+          res.end(JSON.stringify({ error: { message: `jev boom ${state.jevStatus}` } }))
+          return
+        }
+        const answers = {}
+        for (const key of Object.keys(body?.questions ?? {})) {
+          // 传感器用 yes/no，audit --concept 用 keep/move。
+          answers[key] = {
+            probabilities: { yes: state.jevYes, no: 1 - state.jevYes, move: state.jevYes, keep: 1 - state.jevYes },
+          }
+        }
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({ answers, usage: { input_tokens: 10, output_tokens: 2, cost: 0 } }))
+        return
+      }
+      res.writeHead(404, { 'content-type': 'application/json' })
+      res.end('{}')
+    })
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const port = server.address().port
+  const base = `http://127.0.0.1:${port}`
+  return {
+    base,
+    embeddingUrl: `${base}/v1`,
+    namerUrl: `${base}/v1`,
+    jevUrl: `${base}/api/alpha`,
+    requests,
+    count: (suffix) => requests.filter((request) => request.url.endsWith(suffix)).length,
+    reset: () => {
+      requests.length = 0
+    },
+    set: (patch) => Object.assign(state, patch),
+    close: () => new Promise((resolve) => server.close(resolve)),
+  }
+}
+
+/** 用准备好的 venv Python 直接查 sqlite：某个合成传感器在某个会话里的命中/提问行数。 */
+function sqliteAudit(python, dbFile, conceptName, sessionId) {
+  const script = [
+    'import json, sqlite3, sys',
+    'conn = sqlite3.connect(sys.argv[1])',
+    'name, session = sys.argv[2], sys.argv[3]',
+    'out = {}',
+    'for command in ("sensor_match", "sensor_hit", "jev_check"):',
+    '    out[command] = conn.execute("select count(*) from cli_audit_log where command = ? and concept_name = ? and session_id = ?", (command, name, session)).fetchone()[0]',
+    'out["jev_check_any_session"] = conn.execute("select count(*) from cli_audit_log where command = \'jev_check\'").fetchone()[0]',
+    'print(json.dumps(out))',
+  ].join('\n')
+  const result = spawnSync(python, ['-c', script, dbFile, conceptName, sessionId], { encoding: 'utf8' })
+  if (result.status !== 0) return { error: (result.stderr ?? '').slice(-200) }
+  try {
+    return JSON.parse(result.stdout)
+  } catch {
+    return { error: result.stdout }
+  }
+}
+
+/** 异步 spawn 并写 stdin（网关需要 stdin 的 hook payload）；不打印原文，只回收 stdout/stderr。 */
+function runWithInput(label, command, commandArgs, { env = childEnv(), cwd = ROOT, input = '', timeout = 120_000 } = {}) {
+  console.log(`== ${label}`)
+  return new Promise((resolve) => {
+    const child = spawn(command, commandArgs, { cwd, env })
+    const out = []
+    const err = []
+    const timer = setTimeout(() => child.kill('SIGTERM'), timeout)
+    child.stdout.on('data', (chunk) => out.push(chunk))
+    child.stderr.on('data', (chunk) => err.push(chunk))
+    child.on('error', () => {})
+    child.on('close', (status) => {
+      clearTimeout(timer)
+      const result = {
+        status,
+        stdout: Buffer.concat(out).toString('utf8'),
+        stderr: Buffer.concat(err).toString('utf8'),
+      }
+      console.log(`   exit=${String(status)} stdout=${result.stdout.trim().slice(0, 240)} stderr=${result.stderr.trim().slice(0, 240)}`)
+      resolve(result)
+    })
+    child.stdin.on('error', () => {})
+    child.stdin.end(input)
+  })
 }
 
 /** 宿主代理监听：普通 HTTP 代理（也记 CONNECT），记下绝对 URL 与正文（F1a：off 不得经代理外发）。 */
@@ -864,6 +998,353 @@ fs.writeFileSync(process.argv[4], JSON.stringify({ skills, results, config: over
     !/Post-commit hook failed/.test([offText, remoteText, failText].join('\n')),
     '',
   )
+
+  // ── 6c. 三模型服务统一外发策略（G1）── 真实上游 + 真实 sqlite + 受控模型端点 ─────────────
+  // 维护页默认 off：suggest_name / audit --concept 不 spawn、返回「已关闭」提示；整库 audit 仍可用。
+  // 网关：合成旧库（隔离 DB 里的带 --jev 题 sensor_hook）+ 假事件，走装好的包里的网关包装脚本
+  // （`lib/modules/memory/assets/dsh_gateway.py`）→ 未改动的上游 backend/hook_gateway.py。
+  const models = await startModelEndpoints()
+  const gwProxy = await startProxy()
+  const g1Status = (await httpJson(base, cookie, '/dsh-horon/_dsh/status')).json ?? {}
+  check(
+    '/status 有 outbound（embedding / namer / jev 各 {mode,configured,degraded,lastError,suppressed}），并保留 embedding 兼容字段',
+    ['embedding', 'namer', 'jev'].every(
+      (id) =>
+        g1Status.outbound?.[id] !== undefined &&
+        ['mode', 'configured', 'degraded', 'lastError', 'suppressed'].every((key) => key in g1Status.outbound[id]),
+    ) &&
+      JSON.stringify(g1Status.outbound?.embedding ?? null) === JSON.stringify(g1Status.embedding ?? null) &&
+      g1Status.outbound?.namer?.mode === 'off' &&
+      g1Status.outbound?.jev?.mode === 'off',
+    JSON.stringify({ outbound: g1Status.outbound, embedding: g1Status.embedding }).slice(0, 400),
+  )
+
+  models.reset()
+  const maintSuggest = await httpJson(base, cookie, '/dsh-horon/_dsh/maintenance/run', {
+    method: 'POST',
+    body: { command: 'suggest_name', args: ['check-runtime 验收节点'] },
+  })
+  check(
+    '维护页 suggest_name（默认 off）：skipped 提示「Namer 已关闭（默认）」、不 spawn、不发请求',
+    maintSuggest.status === 200 &&
+      maintSuggest.json?.skipped === true &&
+      /Namer（起名）已关闭（默认）/.test(String(maintSuggest.json?.notice ?? '')) &&
+      /未发送/.test(String(maintSuggest.json?.notice ?? '')) &&
+      models.count('/chat/completions') === 0,
+    `status=${maintSuggest.status} ${JSON.stringify(maintSuggest.json).slice(0, 240)} namer=${models.count('/chat/completions')}`,
+  )
+  const maintAuditConcept = await httpJson(base, cookie, '/dsh-horon/_dsh/maintenance/run', {
+    method: 'POST',
+    body: { command: 'audit', args: ['--concept', 'check-runtime 验收节点'] },
+  })
+  check(
+    '维护页 audit --concept（默认 off）：Jev + Namer 已关闭提示、skipped、不 spawn',
+    maintAuditConcept.status === 200 &&
+      maintAuditConcept.json?.skipped === true &&
+      /Jev（语义判定）已关闭（默认）/.test(String(maintAuditConcept.json?.notice ?? '')) &&
+      /Namer（起名）已关闭（默认）/.test(String(maintAuditConcept.json?.notice ?? '')) &&
+      models.count('/decisions') === 0 &&
+      models.count('/chat/completions') === 0,
+    `status=${maintAuditConcept.status} ${JSON.stringify(maintAuditConcept.json).slice(0, 300)}`,
+  )
+  const maintAuditAll = await httpJson(base, cookie, '/dsh-horon/_dsh/maintenance/run', {
+    method: 'POST',
+    body: { command: 'audit', args: [] },
+  })
+  check(
+    '维护页整库 audit（不调模型）仍可用：不要 skipped、ok:true',
+    maintAuditAll.status === 200 && maintAuditAll.json?.ok === true && maintAuditAll.json?.skipped === undefined,
+    `status=${maintAuditAll.status} ${JSON.stringify(maintAuditAll.json).slice(0, 200)}`,
+  )
+
+  // 合成旧库：真实 CLI 建两个 sensor（一个带 --jev 题、一个纯正则），都用 session 寿命。
+  const gatewaySetupEnv = {
+    ...upstreamEnv,
+    HORON_EMBEDDING_BASE_URL: 'off://embedding.invalid',
+    HORON_EMBEDDING_API_KEY: '',
+    HORON_NAMER_BASE_URL: 'off://namer.invalid',
+    HORON_NAMER_API_KEY: '',
+    HORON_JEV_BASE_URL: 'off://jev.invalid',
+    HORON_JEV_API_KEY: '',
+    OPENROUTER_API_KEY: '',
+  }
+  const setupCli = (args) =>
+    run(`合成旧库：真实上游 CLI ${args[0]}`, String(localStatus.python), [path.join(upstreamRoot, 'frontend', 'cli.py'), ...args], {
+      env: gatewaySetupEnv,
+      cwd: upstreamRoot,
+      timeout: 300_000,
+    })
+  const createdJev = setupCli([
+    'create_concept',
+    'G1 Jev 传感器',
+    '--when-to-read',
+    '当要验证网关 Jev off 不按正则单独激活时',
+    '--content',
+    '合成旧库传感器：带 --jev 题。',
+  ])
+  const roleJev = setupCli(['set', 'G1 Jev 传感器', 'role', 'sensor', '--lifespan', 'session'])
+  const hookJev = setupCli([
+    'set',
+    'G1 Jev 传感器',
+    'sensor_hook',
+    'user_message',
+    '--match-pattern',
+    'g1 deploy now',
+    '--jev',
+    '这是批准吗？',
+    '--jev',
+    '需要马上处理吗？',
+    '--jev-threshold',
+    '0.5',
+  ])
+  const fireJev = setupCli(['set', 'G1 Jev 传感器', 'on_fire', '{"notify":"G1 Jev 传感器命中：去看 read_hook。"}'])
+  const createdRegex = setupCli([
+    'create_concept',
+    'G1 正则传感器',
+    '--when-to-read',
+    '当要验证纯正则传感器照旧时',
+    '--content',
+    '合成旧库传感器：纯正则。',
+  ])
+  const roleRegex = setupCli(['set', 'G1 正则传感器', 'role', 'sensor', '--lifespan', 'session'])
+  const hookRegex = setupCli(['set', 'G1 正则传感器', 'sensor_hook', 'user_message', '--match-pattern', 'g1 always hit'])
+  const fireRegex = setupCli(['set', 'G1 正则传感器', 'on_fire', '{"notify":"G1 正则传感器命中。"}'])
+  check(
+    '合成旧库：真实上游建出带 --jev 题的 sensor_hook + 纯正则 sensor_hook（隔离 DB）',
+    [createdJev, roleJev, hookJev, fireJev, createdRegex, roleRegex, hookRegex, fireRegex].every(
+      (result) => result.status === 0,
+    ) &&
+      /Success\. Created concept 'G1 Jev 传感器'/.test(createdJev.stdout ?? '') &&
+      /Success\. Created concept 'G1 正则传感器'/.test(createdRegex.stdout ?? ''),
+    `jev=${String(createdJev.status)}/${String(roleJev.status)}/${String(hookJev.status)}/${String(fireJev.status)} regex=${String(createdRegex.status)}/${String(roleRegex.status)}/${String(hookRegex.status)}/${String(fireRegex.status)} ${(hookJev.stderr ?? '').trim().slice(-160)}`,
+  )
+
+  const gatewayScript = path.join(installedDir, 'lib', 'modules', 'memory', 'assets', 'dsh_gateway.py')
+  check('装好的包里有网关包装脚本 lib/modules/memory/assets/dsh_gateway.py', fs.existsSync(gatewayScript))
+  const hostileOffEnv = {
+    ...gatewaySetupEnv,
+    http_proxy: gwProxy.url,
+    HTTP_PROXY: gwProxy.url,
+    https_proxy: gwProxy.url,
+    HTTPS_PROXY: gwProxy.url,
+    all_proxy: gwProxy.url,
+    ALL_PROXY: gwProxy.url,
+    DSH_HORON_EMBEDDING_MODE: 'off',
+    DSH_HORON_NAMER_MODE: 'off',
+    DSH_HORON_JEV_MODE: 'off',
+  }
+  delete hostileOffEnv.no_proxy
+  delete hostileOffEnv.NO_PROXY
+  const jevOnEnv = (patch = {}) => ({
+    ...gatewaySetupEnv,
+    http_proxy: gwProxy.url,
+    HTTP_PROXY: gwProxy.url,
+    https_proxy: gwProxy.url,
+    HTTPS_PROXY: gwProxy.url,
+    all_proxy: gwProxy.url,
+    ALL_PROXY: gwProxy.url,
+    no_proxy: '127.0.0.1',
+    NO_PROXY: '127.0.0.1',
+    DSH_HORON_EMBEDDING_MODE: 'off',
+    DSH_HORON_NAMER_MODE: 'off',
+    DSH_HORON_JEV_MODE: 'remote',
+    HORON_JEV_BASE_URL: models.jevUrl,
+    HORON_JEV_API_KEY: 'g1-jev-key',
+    ...patch,
+  })
+  const gatewayJson = (result) => {
+    try {
+      return JSON.parse(String(result.stdout ?? '').trim())
+    } catch {
+      return {}
+    }
+  }
+  const saveGateway = (name, result) => {
+    fs.writeFileSync(
+      path.join(EVIDENCE, `gateway-${name}.json`),
+      JSON.stringify({ exit: result.status, stdout: result.stdout, stderr: result.stderr }, null, 2),
+    )
+  }
+  const prompt = (session, text) =>
+    JSON.stringify({ session_id: session, prompt: text })
+
+  // (1) 全 off（默认）：包装脚本 → 真实上游。Jev 端点 0、代理 0，传感器不按正则激活、不写 jev_check。
+  models.set({ jevYes: 0.9, jevStatus: 200 })
+  models.reset()
+  gwProxy.reset()
+  const gwOff = await runWithInput(
+    '网关包装（真实上游）：Jev off + 带 --jev 题的旧传感器 + 宿主代理',
+    String(localStatus.python),
+    [gatewayScript, 'UserPromptSubmit', '--adapter', 'dsh'],
+    { env: hostileOffEnv, cwd: upstreamRoot, input: prompt('g1-off', 'g1 deploy now') },
+  )
+  saveGateway('off', gwOff)
+  const gwOffContext = String(gatewayJson(gwOff).context ?? '')
+  check(
+    '网关 Jev off：显式提示「Jev 已关闭：带 Jev 题的传感器未做语义判定（按未命中处理）」',
+    /Jev 已关闭：带 Jev 题的传感器未做语义判定（按未命中处理）/.test(gwOffContext),
+    gwOffContext.slice(0, 400),
+  )
+  check(
+    '网关 Jev off：带 Jev 题的传感器不被正则单独激活（无 notify、无 sensor_hit、无 jev_check、无上游失败提示）',
+    !/notify from/.test(gwOffContext) &&
+      !/These sensors fired on their regex alone/.test(gwOffContext) &&
+      !/Jev call failed/.test(gwOffContext) &&
+      /DSH_HORON_JEV_OFF: 2/.test(String(gwOff.stderr ?? '')),
+    `context=${gwOffContext.slice(0, 200)} stderr=${String(gwOff.stderr ?? '').trim().slice(0, 160)}`,
+  )
+  const offAudit = sqliteAudit(String(localStatus.python), String(localStatus.dbFile), 'G1 Jev 传感器', 'g1-off')
+  check(
+    '网关 Jev off（真实 sqlite）：G1 Jev 传感器 sensor_hit=0 / jev_check=0 / sensor_match=1',
+    offAudit.sensor_hit === 0 && offAudit.jev_check === 0 && offAudit.sensor_match === 1,
+    JSON.stringify(offAudit),
+  )
+  check(
+    '网关 Jev off：Jev 端点 0 请求、宿主代理 0 条（不经代理外发）',
+    models.count('/decisions') === 0 && gwProxy.count() === 0,
+    `decisions=${models.count('/decisions')} proxy=${gwProxy.count()}`,
+  )
+  const gwOffDecisions = models.count('/decisions')
+  const gwOffProxy = gwProxy.count()
+
+  // (2) 纯正则传感器照旧：无 Jev 题 → 直接点火，不出现 Jev 关闭提示。
+  models.reset()
+  const gwRegex = await runWithInput(
+    '网关包装（真实上游）：纯正则传感器（无 Jev 题）照旧',
+    String(localStatus.python),
+    [gatewayScript, 'UserPromptSubmit', '--adapter', 'dsh'],
+    { env: hostileOffEnv, cwd: upstreamRoot, input: prompt('g1-regex', 'g1 always hit') },
+  )
+  saveGateway('regex', gwRegex)
+  const gwRegexContext = String(gatewayJson(gwRegex).context ?? '')
+  const regexAudit = sqliteAudit(String(localStatus.python), String(localStatus.dbFile), 'G1 正则传感器', 'g1-regex')
+  check(
+    '网关 Jev off：纯正则传感器照旧点火（notify from + sensor_hit=1），且不出现 Jev 关闭提示',
+    /notify from/.test(gwRegexContext) &&
+      gwRegexContext.includes('G1 正则传感器') &&
+      !/Jev 已关闭/.test(gwRegexContext) &&
+      regexAudit.sensor_hit === 1 &&
+      regexAudit.sensor_match === 0 &&
+      models.count('/decisions') === 0,
+    `context=${gwRegexContext.slice(0, 240)} ${JSON.stringify(regexAudit)}`,
+  )
+
+  // (3) 反向对照（真实上游，不走包装脚本）：同样的 Jev off 环境 → 上游「失败→正则单独激活」。
+  models.reset()
+  const gwRaw = await runWithInput(
+    '反向对照（真实上游，不走包装脚本）：Jev off 环境 → 上游按正则单独激活带 Jev 题的传感器',
+    String(localStatus.python),
+    [path.join(upstreamRoot, 'run_gateway.py'), 'UserPromptSubmit', '--adapter', 'dsh'],
+    { env: hostileOffEnv, cwd: upstreamRoot, input: prompt('g1-raw', 'g1 deploy now') },
+  )
+  saveGateway('raw-control', gwRaw)
+  const gwRawContext = String(gatewayJson(gwRaw).context ?? '')
+  const rawAudit = sqliteAudit(String(localStatus.python), String(localStatus.dbFile), 'G1 Jev 传感器', 'g1-raw')
+  check(
+    '反向对照：上游 Jev 失败 → 「These sensors fired on their regex alone, without Jev」+ notify + sensor_hit=1（包装脚本挡掉的正是这条分支）',
+    /Jev call failed:/.test(gwRawContext) &&
+      /These sensors fired on their regex alone, without Jev: G1 Jev 传感器/.test(gwRawContext) &&
+      /notify from/.test(gwRawContext) &&
+      rawAudit.sensor_hit === 1 &&
+      rawAudit.jev_check === 0 &&
+      models.count('/decisions') === 0,
+    `context=${gwRawContext.slice(0, 300)} ${JSON.stringify(rawAudit)}`,
+  )
+
+  // (4) Jev 显式开启（本地受控端点）：按阈值命中 → notify + jev_check；Jev 请求真的到达。
+  models.set({ jevYes: 0.9, jevStatus: 200 })
+  models.reset()
+  const gwOnHit = await runWithInput(
+    '网关包装（真实上游）：Jev 显式开启 + 本地端点，0.90 ≥ 阈值 0.50 → 命中',
+    String(localStatus.python),
+    [gatewayScript, 'UserPromptSubmit', '--adapter', 'dsh'],
+    { env: jevOnEnv(), cwd: upstreamRoot, input: prompt('g1-on-hit', 'g1 deploy now') },
+  )
+  saveGateway('on-hit', gwOnHit)
+  const gwOnHitContext = String(gatewayJson(gwOnHit).context ?? '')
+  const hitAudit = sqliteAudit(String(localStatus.python), String(localStatus.dbFile), 'G1 Jev 传感器', 'g1-on-hit')
+  const hitDecisions = models.requests.filter((request) => request.url.endsWith('/decisions'))
+  check(
+    '网关 Jev on：Jev 端点收到 1 条 /decisions（带显式 key），传感器命中并写 jev_check（2 题）+ sensor_hit',
+      models.count('/decisions') === 1 &&
+      hitDecisions[0]?.authorization === 'Bearer g1-jev-key' &&
+      /notify from/.test(gwOnHitContext) &&
+      /Jev yes 0\.90 ≥ threshold 0\.5/.test(gwOnHitContext) &&
+      hitAudit.jev_check === 2 &&
+      hitAudit.sensor_hit === 1 &&
+      !/Jev 已关闭/.test(gwOnHitContext),
+    `decisions=${models.count('/decisions')} auth=${String(hitDecisions[0]?.authorization)} audit=${JSON.stringify(hitAudit)} context=${gwOnHitContext.slice(0, 200)}`,
+  )
+  const gwOnHitDecisions = models.count('/decisions')
+
+  // (5) Jev 显式开启但不命中：0.10 < 0.50 → 不 notify，jev_check 仍写。
+  models.set({ jevYes: 0.1 })
+  models.reset()
+  const gwOnMiss = await runWithInput(
+    '网关包装（真实上游）：Jev 显式开启，0.10 < 阈值 0.50 → 不命中',
+    String(localStatus.python),
+    [gatewayScript, 'UserPromptSubmit', '--adapter', 'dsh'],
+    { env: jevOnEnv(), cwd: upstreamRoot, input: prompt('g1-on-miss', 'g1 deploy now') },
+  )
+  saveGateway('on-miss', gwOnMiss)
+  const gwOnMissContext = String(gatewayJson(gwOnMiss).context ?? '')
+  const missAudit = sqliteAudit(String(localStatus.python), String(localStatus.dbFile), 'G1 Jev 传感器', 'g1-on-miss')
+  const gwOnMissDecisions = models.count('/decisions')
+  check(
+    '网关 Jev on：低于阈值不点火（无 notify、sensor_hit=0），但 jev_check 仍写 2 行、Jev 请求到达',
+    gwOnMissDecisions === 1 &&
+      !/notify from/.test(gwOnMissContext) &&
+      missAudit.jev_check === 2 &&
+      missAudit.sensor_hit === 0,
+    `decisions=${models.count('/decisions')} ${JSON.stringify(missAudit)} context=${gwOnMissContext.slice(0, 160)}`,
+  )
+
+  // (6) Jev 显式开启但调用失败：上游语义（失败可见 + 正则单独激活）+ stderr 失败信号（宿主记 degraded）。
+  models.set({ jevYes: 0.9, jevStatus: 500 })
+  models.reset()
+  const gwOnFail = await runWithInput(
+    '网关包装（真实上游）：Jev 显式开启但端点 500 → 上游失败语义 + stderr 失败信号',
+    String(localStatus.python),
+    [gatewayScript, 'UserPromptSubmit', '--adapter', 'dsh'],
+    { env: jevOnEnv(), cwd: upstreamRoot, input: prompt('g1-on-fail', 'g1 deploy now') },
+  )
+  saveGateway('on-fail', gwOnFail)
+  const gwOnFailContext = String(gatewayJson(gwOnFail).context ?? '')
+  const failAudit = sqliteAudit(String(localStatus.python), String(localStatus.dbFile), 'G1 Jev 传感器', 'g1-on-fail')
+  const gwOnFailDecisions = models.count('/decisions')
+  check(
+    '网关 Jev on 失败：提示「Jev call failed」可见、按上游语义正则单独激活、stderr 带 DSH_HORON_JEV_FAILED',
+    gwOnFailDecisions === 1 &&
+      /Jev call failed:/.test(gwOnFailContext) &&
+      /These sensors fired on their regex alone, without Jev: G1 Jev 传感器/.test(gwOnFailContext) &&
+      failAudit.sensor_hit === 1 &&
+      /DSH_HORON_JEV_FAILED:.*500/.test(String(gwOnFail.stderr ?? '')),
+    `decisions=${models.count('/decisions')} stderr=${String(gwOnFail.stderr ?? '').trim().slice(0, 160)} ${JSON.stringify(failAudit)}`,
+  )
+
+  fs.writeFileSync(
+    path.join(EVIDENCE, 'outbound-evidence.json'),
+    JSON.stringify(
+      {
+        maintenanceSuggestSkipped: maintSuggest.json?.skipped === true,
+        maintenanceAuditConceptSkipped: maintAuditConcept.json?.skipped === true,
+        maintenanceAuditAllOk: maintAuditAll.json?.ok === true,
+        gatewayOffDecisions: gwOffDecisions,
+        gatewayOffProxy: gwOffProxy,
+        gatewayRawControlSensorHits: rawAudit.sensor_hit,
+        gatewayOnHitDecisions: gwOnHitDecisions,
+        gatewayOnMissDecisions: gwOnMissDecisions,
+        gatewayOnFailDecisions: gwOnFailDecisions,
+        gatewayOnHitJevChecks: hitAudit.jev_check,
+        gatewayOnMissJevChecks: missAudit.jev_check,
+        gatewayOnFailSensorHits: failAudit.sensor_hit,
+      },
+      null,
+      2,
+    ),
+  )
+  await models.close()
+  await gwProxy.close()
 
   await stopDsh()
   check(`端口 ${args.port} 已释放`, portFree(args.port))
