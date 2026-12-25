@@ -46,9 +46,10 @@ ME4 删掉最后一个旧包 `packages/dsh-horon`（`packages/` 下只剩 `dsh-h
 
 **移动端已移出（M4）**：`packages/dsh-mobile-plugin`、`apps/mobile`、`apps/panel`、`tailcat-host`、
 `packages/{protocol,remote-engine,test-fixtures,devtools}`、`tools/mobile`、`tools/build-tailcat-helper.mjs`
-与相关 workflow/文档已搬回独立仓库 [`guicaiyue/dsh-mobile-plugin`](https://github.com/guicaiyue/dsh-mobile-plugin)
-的本地分支 `m4/mobile-back`（**未推 origin**；GitHub 旧仓 `main` 仍是合并前快照 `870edc60`）；
-本仓库只发 `dsh-harness` 单包。APK、内嵌 runtime、Tailscale/tailcat 的说明与流程看旧仓。
+与相关 workflow/文档已从本仓移除；旧仓 [`guicaiyue/dsh-mobile-plugin`](https://github.com/guicaiyue/dsh-mobile-plugin)
+（本地 `~/Projects/dsh-mobile-plugin`，`main` @ `870edc60`）保存合并前快照的移动端代码。M4 曾把当前版本搬回旧仓
+本地分支 `m4/mobile-back` 并清理已砍功能，该分支未推 origin，2026-12-26 按用户决定删除（当时源码可从本仓历史
+`a2a7f58` 取）。本仓库只发 `dsh-harness` 单包。APK、内嵌 runtime、Tailscale/tailcat 的说明与流程看旧仓。
 
 对外标识契约（storage 键、路由、数据文件、页面 key、skill 名、侧栏 id）冻结在
 `tools/contract-guard/identifiers.json`，改完跑 `pnpm -s nx run contract-guard:verify`。
@@ -69,10 +70,12 @@ ME4 删掉最后一个旧包 `packages/dsh-horon`（`packages/` 下只剩 `dsh-h
 
 ## 移动端（M4 已移出）
 
-- 旧仓 `~/Projects/dsh-mobile-plugin`（分支 `m4/mobile-back`，工作树 `~/work/worktrees/dsh-mobile-plugin/mb1`；
-  2026-12-25 完成、**未推 origin**，旧仓 `main` 工作区仍保留 2 处未提交改动与 `P2`）保存移动端全部代码：宿主插件
-  `packages/dsh-mobile-plugin`（旧仓仓库根）、`apps/mobile`、`apps/panel`、`tailcat-host/`、
+- 旧仓 `~/Projects/dsh-mobile-plugin` 现停在 `main` @ `870edc60`（合并前快照，工作区干净、无额外分支/未提交残留）：
+  宿主插件在旧仓仓库根（`lib/`、`host.js` 等）、`apps/mobile`、`apps/panel`、`tailcat-host/`、
   `packages/{protocol,remote-engine,test-fixtures,devtools}` 与 `tools/mobile`、`tools/build-tailcat-helper.mjs`。
+- M4 的迁移分支 `m4/mobile-back`（20 提交，含已砍功能清理）未推 origin，2026-12-26 按用户决定连同本地残留
+  （旧仓未提交改动与 `P2`、旧仓 `mb1` 工作树、本仓主工作区 21 项未提交）一并删除；删除前备份在
+  `/home/xirizhi/work/tmp/2026-12-26/cleanup-backup/`（临时目录）。需要当时版本时从本仓历史 `a2a7f58` 取。
 - 本仓库不再有 `apps/`、`tailcat-host/`、`workspace-tools:mobile-runtime` target、`build:tailcat-helper`
   脚本与移动端 workflow（`release-app.yml` / `extension-registry-*.yml` / `model-meta-sync.yml`）；
   `pnpm-workspace.yaml` 的 `apps/*`、`eslint-plugin-react-hooks` 等 RN 专属设置已删，

@@ -8,7 +8,7 @@ K10 工作包。把「合包后不能变的对外标识」做成可自动检查�
 - 验证目标：`pnpm -s nx run contract-guard:verify`
 - 依赖：只用 Node 内置模块（`node:fs` / `node:path` / `node:url`），不在 pnpm workspace 里，不安装第三方依赖。
 
-当前清单规模：**不可变 41 条**（31 条非页面 + 10 个驾驶舱页面 key）、**允许变更 11 条**、**随 M4 搬走 0 条**（M4 已完成，8 条 `mobile.*` 已随移动端搬回独立仓库而从清单清空），共 **52 条**。
+当前清单规模：**不可变 41 条**（31 条非页面 + 10 个驾驶舱页面 key）、**允许变更 11 条**、**随 M4 搬走 0 条**（M4 已完成，8 条 `mobile.*` 已随移动端移出本仓而从清单清空），共 **52 条**。
 
 ## 命令
 
@@ -73,8 +73,9 @@ pnpm -s nx run contract-guard:verify
 
 `mutable` 组单独列出，`check.mjs` 只报告来源位置，**不参与失败判定**。
 
-`m4Relocate` 组是随 M4 搬走的标识，只作记录、`check.mjs` 扫描不到也不失败。M4/MB3 已把移动端
-（`packages/dsh-mobile-plugin` 等）移回 `~/Projects/dsh-mobile-plugin`，原先记录的 8 条
+`m4Relocate` 组是随 M4 移出的标识，只作记录、`check.mjs` 扫描不到也不失败。M4/MB3 已把移动端
+（`packages/dsh-mobile-plugin` 等）移出本仓（旧仓停在合并前快照 `870edc60`；M4 迁移分支 `m4/mobile-back`
+未推 origin、2026-12-26 已删），原先记录的 8 条
 `mobile.*`（`/api/mobile/v1`、`/api/relay`、`relay.json`、`remote-computers.json`、
 `dsh-mobile-plugin.feedback.deviceId`、两个移动端 skill 名、preset `standard`）已从清单删除；
 这些标识的契约现在归旧仓维护。机制保留，以后再搬出可照旧只记录不判定。

@@ -6,8 +6,9 @@ guicaiyue 的 DeepSeek Harness 插件 monorepo。M2 重构、M4 移出移动端�
 `dsh-archify-projects` / `dsh-plugin-updater` 在 OLD3 删除；`dsh-credentials-vaultwarden` 在 CR2 删除；
 最后一个旧包 `dsh-horon` 在 ME4 删除（宿主与六页在 `modules/memory`）。
 移动端（宿主插件、`apps/mobile`、`apps/panel`、`tailcat-host`、四个移动端共享包与相关工具/流程）已在
-M4 搬回独立仓库 [`guicaiyue/dsh-mobile-plugin`](https://github.com/guicaiyue/dsh-mobile-plugin) 的本地分支
-`m4/mobile-back`（2026-12-25 完成，**尚未推送到 GitHub**；GitHub 上旧仓 `main` 仍是合并前快照 `870edc60`），
+M4 从本仓移出。旧仓 [`guicaiyue/dsh-mobile-plugin`](https://github.com/guicaiyue/dsh-mobile-plugin)
+（本地 `~/Projects/dsh-mobile-plugin`）停在合并前快照 `870edc60`；M4 在本地分支 `m4/mobile-back` 上做的
+搬回与已砍功能清理未推 origin，2026-12-26 按用户决定连同本地残留一并删除（当时源码可从本仓历史 `a2a7f58` 取）。
 本仓库只发 `dsh-harness` 单包。
 
 > 已经装过旧八个插件？照 [`docs/migration-from-eight-plugins.md`](docs/migration-from-eight-plugins.md)
@@ -207,9 +208,11 @@ awesome-dsh-plugin；也不再需要 `NPM_TOKEN`。
   51719938458 成功）。Release `dsh-harness-v0.1.0` 挂 `dsh-harness-0.1.0.tgz`、`dsh-harness.tgz`（各
   3,651,843 B）与 `SHA256SUMS.txt`；真实下载校验与下载后实装隔离 DSH 90 PASS 的记录在
   `docs/plan/checks/g3/CHECK.md`。
-- **M4 已完成**：移动端搬回旧仓本地分支 `m4/mobile-back`（20 提交，未推 origin）；本仓 main 已移除移动端
-  （`main` 现含 `4150849`，verify 11/11、9 包 1367、全仓 12 projects / 30 tasks 绿）；记录在
-  `docs/plan/checks/m4/CHECK.md`。本仓提交在 main 上继续演进时，发版仍按上面的标签流程。
+- **M4 已完成**：移动端已从本仓移除；旧仓停在合并前快照 `870edc60`。M4 的迁移分支 `m4/mobile-back`
+  （20 提交）与本地残留于 2026-12-26 按用户决定删除（未推 origin；删除前备份在
+  `/home/xirizhi/work/tmp/2026-12-26/cleanup-backup/`，临时目录）。本仓 main 已含 M4 移除（verify 11/11、
+  9 包 1367、全仓 12 projects / 30 tasks 绿），记录在 `docs/plan/checks/m4/CHECK.md`。本仓提交在 main 上
+  继续演进时，发版仍按上面的标签流程。
 - 本地可复跑的演练（不连真 GitHub）：
   - 迁移演练：`pnpm -s release:migration-check`（旧八包 → 卸旧 → 装 `dsh-harness`；断言数据都在、12 页全开；
     反向验证 `--reverse left-panel`；46 PASS）。

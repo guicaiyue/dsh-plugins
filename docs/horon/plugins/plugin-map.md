@@ -22,7 +22,7 @@ paths:
 - 页面 order 与排序见 `cockpit-pages.md`，各模块详情见同目录叶子。
 - archify 的台账 / preset / skill 隔离见 `archify.md`。
 - 共享库（`type:shared`）：`libs/kernel`、`libs/dsh-api`、`libs/ui`。
-- 移动端（宿主插件、`apps/*`、`tailcat-host/` 与 `protocol` 等共享包）已在 M4 搬回独立仓库 `~/Projects/dsh-mobile-plugin` 的本地分支 `m4/mobile-back`（**未推 origin**）；本仓只装 `dsh-harness`。
+- 移动端（宿主插件、`apps/*`、`tailcat-host/` 与 `protocol` 等共享包）已在 M4 从本仓移出；旧仓 `~/Projects/dsh-mobile-plugin` 停在合并前快照 `870edc60`（M4 迁移分支 `m4/mobile-back` 未推 origin，2026-12-26 已删）。本仓只装 `dsh-harness`。
 - 对外标识契约冻结在 `tools/contract-guard/identifiers.json`（改完跑 `contract-guard:verify`）。
 
 ## 踩坑

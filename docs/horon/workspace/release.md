@@ -12,7 +12,7 @@ paths:
 - 资产挂在版本化 Release `dsh-harness-v<version>` 上：`dsh-harness-<version>.tgz`（分发模块的更新安装目标）、`dsh-harness.tgz`（稳定别名）、`SHA256SUMS.txt`（`release.yml:101-127`）。安装地址用 `releases/download/dsh-harness-v<version>/dsh-harness.tgz`，不要用 `releases/latest/download/...`。
 - **不发 npm、不做市场条目**（`AGENTS.md` 规则 5/6，2026-12 决定）：`release.yml` 没有 `npm publish` 步骤，仓库里也没有 `scripts/market-submit.sh`。
 - 本地自证（脚本在 `tools/release/`）：`release:pack`（构建 + `npm pack` + 资产校验）、`release:probe`、`release:tag-check`、`release:tarball-check`、`release:migration-check`（旧八插件 → 卸旧 → 装 `dsh-harness`，带 `--reverse`）、`release:drill`（按 Release 地址装 + K13 整包页面测试）。
-- 移动端（宿主插件 / App / 面板）已随 M4 搬回独立仓库的本地分支 `m4/mobile-back`（**未推 origin**），本仓不再有 `release-app.yml` 等移动 workflow。
+- 移动端（宿主插件 / App / 面板）已在 M4 从本仓移出（旧仓停在 `870edc60` 合并前快照；M4 迁移分支 `m4/mobile-back` 未推 origin，2026-12-26 已删），本仓不再有 `release-app.yml` 等移动 workflow。
 - 当前已发布状态：`dsh-harness-v0.1.0`（2026-12-25，标签 `a2a7f58`；release workflow run 51719938458；资产与校验记录在 `docs/plan/checks/g3/CHECK.md`）。
 
 ## 踩坑

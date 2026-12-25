@@ -1,6 +1,9 @@
 # M4 检查（移动端搬回旧仓 + 本仓库移除 + 清理已砍功能）· 通过（带未验项）
 
-两仓各自分支（本仓已推 `origin/main` `4150849`；旧仓分支**未推**）：
+两仓各自分支（本仓已推 `origin/main`；旧仓迁移分支**未推**）。
+> 2026-12-26 后续（用户决定不再保留本地残留）：旧仓 `m4/mobile-back`（`0982cc8e`）与 `mb1` 工作树删除、旧仓 main 的 2 处未提交改动还原并删 `P2`（旧仓回 `870edc60`，工作区干净）；本仓主工作区 21 项未提交丢弃并 fast-forward 到 `origin/main`（`ae080f7`）。删除前备份 `/home/xirizhi/work/tmp/2026-12-26/cleanup-backup/`（`m4-mobile-back.bundle`、`old-dirty.patch`、`P2`、`main-dirty.patch`、`main-untracked.tgz`，临时）。下面 MB1–MB5 是当时的验收记录。
+
+当时两仓分支：
 - 旧仓 `/home/xirizhi/Projects/dsh-mobile-plugin`：分支 `m4/mobile-back`，工作树 `~/work/worktrees/dsh-mobile-plugin/mb1`，20 笔提交（`870edc60..0982cc8e`，`401 files changed, +2429 / −58624` 为 MB4 段）。旧仓 **main 工作区原样**：`M lib/remote/tunnel-helper.cjs`、`M lib/tailcat/host-process.cjs`、`?? P2`，sha256 `69664b8b…`/`eed73f67…`/`e531d699…` 与开工一致。
 - 本仓：分支 `m4/integration`（基于 `origin/main` `8801c47` 合并 `wp/mb3` `6282afb`）；工作树 `~/work/worktrees/dsh-plugins/m4-integration`。
 

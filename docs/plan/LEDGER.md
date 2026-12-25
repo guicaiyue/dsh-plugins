@@ -375,5 +375,6 @@ pstack 方法落点（playbook + 七原则）：F0 审计＝refactoring 第 1–
 - MB4（旧仓 15 提交，`45f1bea4..0982cc8e`）：路由 215→**131**，手机调用 118 全命中，被删 84 全未注册（真实宿主 route-smoke AFTER）；删远程电脑/P2P/MQTT/公用中转/mDNS/镜像会话；verify exit 0（3133/3129/0/4；quality 131=131=131；tailcat 1.1.14）；Go 3 包；APK debug 成功；panel 无漂移；删 62 测试文件（RESULT §4.1）。
 - MB5：旧仓无清单代码可删（K2 已删）；修 2 文档；APK 无 plugins.json/ProfileBootstrap；未验真机启动。
 - 旧仓 main 三项未提交 sha256 前后不变；本仓主工作区未动。报告 `docs/plan/checks/m4/CHECK.md`。
+- **2026-12-26 清理（用户决定）**：删除旧仓 `m4/mobile-back`（`0982cc8e`，未推）与 `mb1` 工作树；还原旧仓 main 2 处未提交改动并删 `P2`（旧仓回 `870edc60`，工作区干净、只剩 `main`）；本仓主工作区 21 项未提交丢弃并 fast-forward 到 `origin/main` `ae080f7`（次 commit `70b280e`/`ae080f7` 已推，verify run 51811167103 success）；主工作区 4 个过期 `packages/*` 目录与 `apps/` 旧 node_modules 残留删除。删除前备份 `/home/xirizhi/work/tmp/2026-12-26/cleanup-backup/`（临时）。文档同步：旧仓停在合并前快照 `870edc60`，`m4/mobile-back` 不再是现役落点。
 - **对外推送（2026-12-25 21:3x）**：用户只确认「本仓推 main」；`m4/integration` `4150849` 已推 `origin/main`（`8801c47..4150849`），verify run **51792106114 success**。**旧仓 `m4/mobile-back` 未推**（origin/main 仍 `870edc60`）、旧仓未发版、旧仓 `ANDROID_RELEASE_*` secrets 未配置。main 演进：`a2a7f58`（v0.1.0 标签）→ `8801c47`（G3 检查/台账）→ `4150849`（M4 移除移动端）。
 

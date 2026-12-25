@@ -13,7 +13,7 @@
   `engines.node` = `>=26.15.1`。上游 DSH 0.3 仍写 `^24.22.3 || >=26.13.1`，本仓不再为 Node 24 双跑：
   Node 24 下 `node --test <目录>` 直接报 `Cannot find module`，九个验证目标里七个红（G3 复核
   `evidence/ci24-all.log`）。移动端发布包 `dsh-mobile-plugin`（原保留上游区间
-  `^24.22.3 || >=26.13.1`）已在 M4 搬回独立仓库，不在本仓的 `engines.node` 验收范围里。
+  `^24.22.3 || >=26.13.1`）已在 M4 从本仓移出（旧仓停在合并前快照 `870edc60`；M4 迁移分支 `m4/mobile-back` 未推 origin，2026-12-26 已删），不在本仓的 `engines.node` 验收范围里。
 - 兼容策略：对 0.3 的移除/变更 API 做运行时特性检测，同时保留 0.2 路径；`engines.dsh` 写成有界联合范围
 
 | 包                     | `engines.dsh`                              | 0.3 适配改动                                                                                                                                                                                                                                                                                                                                                                                |
