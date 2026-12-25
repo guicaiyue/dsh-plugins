@@ -1,6 +1,6 @@
 // Horon source model environment variables, passed through unchanged.
 // API keys are resolved from DSH's native credentials seam at runtime.
-import { embeddingEnvOf } from './embedding.ts'
+import { outboundEnvOf } from './outbound.ts'
  
 export const MODEL_ENV_KEYS = Object.freeze([
   'HORON_EMBEDDING_BASE_URL',
@@ -30,7 +30,7 @@ export function modelEnv(models?: Readonly<Record<string, unknown>> | undefined)
     const value = typeof m[key] === 'string' ? (m[key] as string).trim() : ''
     if (value !== '' || m[key] === '') env[key] = value
   }
-  // 最后再叠一层嵌入策略：credential 刷新可能刚把 key 写进 models，钉子必须是最后一步。
-  Object.assign(env, embeddingEnvOf(m))
+  // 最后再叠一层三服务策略：credential 刷新可能刚把 key 写进 models，钉子必须是最后一步。
+  Object.assign(env, outboundEnvOf(m))
   return env
 }

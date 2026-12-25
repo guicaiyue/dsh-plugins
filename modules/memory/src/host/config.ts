@@ -7,7 +7,13 @@
 import os from 'node:os'
 import path from 'node:path'
 import { MODEL_ENV_KEYS, MODEL_SECRET_KEYS } from './model-env.ts'
-import { applyEmbeddingPolicy, embeddingSettings, embeddingStatus, resolveEmbeddingMode } from './embedding.ts'
+import {
+  applyOutboundPolicy,
+  outboundSettings,
+  outboundStatus,
+  outboundStatusOf,
+  resolveServiceMode,
+} from './outbound.ts'
 import { DEFAULT_PROJECT_DIR, validateProjectDir } from './project.ts'
 import { defaultDataDir, proxyOf } from './paths.ts'
 import { localSettings, localStatus, type LocalSettings } from './local.ts'
@@ -19,6 +25,7 @@ import type {
   EmbeddingStatus,
   HostCtx,
   MemoryConfig,
+  OutboundSettings,
 } from './types.ts'
 
 const EDITABLE = new Set<string>([
@@ -31,6 +38,8 @@ const EDITABLE = new Set<string>([
   'project',
   'projectDir',
   'embeddingMode',
+  'namerMode',
+  'jevMode',
   ...MODEL_ENV_KEYS,
 ])
 
@@ -51,6 +60,8 @@ export interface Settings {
   readonly projectDir: string
   readonly projectMissLog: string
   readonly models: Record<string, string>
+  readonly outbound: OutboundSettings
+  /** 兼容 F1a 的字段：与 `outbound.embedding` 同一份。 */
   readonly embedding: EmbeddingSettings
 }
 
@@ -68,10 +79,10 @@ export function settings(config?: MemoryConfig | undefined): Settings {
   const c = config ?? {}
   const local = localSettings(c)
   const models = modelSettings(c)
-  // 嵌入策略在 settings 这一层就落定：`s.models` 是所有 spawn 路径的 env 来源，off 模式在这里
-  // 钉住地址、清空 key（credential 刷新后再由 `applyEmbeddingGuard` 钉第二次）。
-  const embedding = embeddingSettings(c, models)
-  applyEmbeddingPolicy(models, embedding)
+  // 三服务策略在 settings 这一层就落定：`s.models` 是所有 spawn 路径的 env 来源，off 模式在这里
+  // 钉住地址、清空 key（credential 刷新后再由 `applyOutboundGuard` 钉第二次）。
+  const outbound = outboundSettings(c, models)
+  applyOutboundPolicy(models, outbound)
 
   let project = c.project !== false
   let projectDir = DEFAULT_PROJECT_DIR
@@ -102,7 +113,8 @@ export function settings(config?: MemoryConfig | undefined): Settings {
     projectDir,
     projectMissLog: path.join(local.localDir, 'project-miss.jsonl'),
     models,
-    embedding,
+    outbound,
+    embedding: outbound.embedding,
   }
 }
 
@@ -142,10 +154,10 @@ export function cleanInput(input: unknown): Record<string, string | null> {
       out[key] = String(dimensions)
       continue
     }
-    if (key === 'embeddingMode') {
+    if (key === 'embeddingMode' || key === 'namerMode' || key === 'jevMode') {
       const mode = value.trim()
       if (mode !== 'off' && mode !== 'remote')
-        throw httpError(400, "embeddingMode must be 'off' or 'remote'")
+        throw httpError(400, `${key} must be 'off' or 'remote'`)
       out[key] = mode
       continue
     }
@@ -202,13 +214,17 @@ export async function saveConfig(ctx: HostCtx, input: unknown): Promise<Record<s
 
 export function readableConfig(config?: MemoryConfig | undefined): Record<string, unknown> {
   const c = config ?? {}
-  const { mode } = resolveEmbeddingMode(c)
+  const { mode: embeddingMode } = resolveServiceMode(c, 'embedding')
+  const { mode: namerMode } = resolveServiceMode(c, 'namer')
+  const { mode: jevMode } = resolveServiceMode(c, 'jev')
   return {
     dataDir: c.dataDir,
     proxy: c.proxy,
     project: c.project !== false,
     projectDir: c.projectDir,
-    embeddingMode: mode,
+    embeddingMode,
+    namerMode,
+    jevMode,
     HORON_EMBEDDING_BASE_URL: c.HORON_EMBEDDING_BASE_URL,
     HORON_EMBEDDING_MODEL: c.HORON_EMBEDDING_MODEL,
     HORON_EMBEDDING_DIMENSIONS: c.HORON_EMBEDDING_DIMENSIONS,
@@ -257,13 +273,14 @@ export async function describeConfig(ctx: HostCtx, config?: MemoryConfig | undef
     local: localStatus(s.local),
     localDir: s.localDir,
     models: modelSettings(config),
-    embedding: embeddingStatusOf(s.embedding),
+    outbound: outboundStatusOf(s.outbound),
+    embedding: outboundStatusOf(s.outbound).embedding,
   }
 }
 
 /** `/status` 与 `/config` 共用的 `embedding` 段：进程级实测状态 + 当前生效设置。 */
 export function embeddingStatusOf(e: EmbeddingSettings | undefined): EmbeddingStatus {
-  const live = embeddingStatus()
+  const live = outboundStatus().embedding
   if (e === undefined) return live
   return { ...live, mode: e.mode, configured: e.configured }
 }

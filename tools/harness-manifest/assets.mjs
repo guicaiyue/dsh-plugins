@@ -40,6 +40,7 @@ export const MODULE_ASSETS = {
   memory: [
     'console_api.py',
     'graph.py',
+    'dsh_gateway.py',
     'horon.lock.json',
     'requirements.lock.txt',
     'env.example',

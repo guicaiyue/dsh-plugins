@@ -11,6 +11,7 @@ import {
   settings,
   type Settings,
 } from './config.ts'
+import { outboundStatusOf } from './outbound.ts'
 import { ensureLocalRuntime, localStatus } from './local.ts'
 import { runGraph } from './graph.ts'
 import { readMaintenanceManual, runMaintenance } from './maintenance.ts'
@@ -37,7 +38,9 @@ export async function handleApi(
         deploying: false,
         provisioning: false,
         local: localStatus(s.local),
-        // 嵌入（向量）外发状态：默认 off（零外发），remote 才真发；钩子失败在这里现形。
+        // 三个模型服务（embedding / namer / jev）的外发状态：默认全 off（零外发），remote 才真发。
+        // `outbound` 是统一入口；`embedding` 保留 F1a 的兼容字段（与 outbound.embedding 同形）。
+        outbound: outboundStatusOf(s.outbound),
         embedding: embeddingStatusOf(s.embedding),
         hooks: {
           enabled: hooksEnabled(config),

@@ -3,6 +3,7 @@
 import { spawn } from 'node:child_process'
 import path from 'node:path'
 import { modelEnv } from './model-env.ts'
+import { outboundModeEnv } from './outbound.ts'
 import { UTF8_ENV } from './local-files.ts'
 import type { LocalSettings, RunOptions, RunResult } from './local-types.ts'
 
@@ -14,6 +15,8 @@ export function localEnv(s: LocalSettings, models?: Readonly<Record<string, unkn
     HORON_ROOT: root,
     PYTHONPATH: [root, path.join(root, 'vendor'), process.env.PYTHONPATH].filter(Boolean).join(path.delimiter),
     ...modelEnv(models ?? {}),
+    // 网关包装脚本（dsh_gateway.py）读的显式模式标记；不写进 models 记录。
+    ...outboundModeEnv(models ?? {}),
   }
 }
 

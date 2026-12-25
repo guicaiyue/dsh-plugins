@@ -47,10 +47,24 @@ export function runPython(
   args: readonly string[],
   { stdin, env, signal, timeoutMs }: { stdin?: string | undefined; env?: Record<string, string> | undefined; signal?: AbortSignal | undefined; timeoutMs?: number | undefined } = {},
 ): Promise<PythonRunResult> {
+  return runPythonFile(config, { relative: script }, args, { stdin, env, signal, timeoutMs })
+}
+
+/**
+ * Run a Python script by absolute path (for example the module-asset gateway wrapper) with the
+ * same interpreter, cwd (Horon root), env and stdin handling as `runPython`.
+ */
+export function runPythonFile(
+  config: HarnessConfig,
+  script: { relative: string } | { absolute: string },
+  args: readonly string[],
+  { stdin, env, signal, timeoutMs }: { stdin?: string | undefined; env?: Record<string, string> | undefined; signal?: AbortSignal | undefined; timeoutMs?: number | undefined } = {},
+): Promise<PythonRunResult> {
   return new Promise<PythonRunResult>((resolve, reject) => {
     const spawnIt = (): void => {
       const { root, python } = settings(config)
-      const child = spawn(python, [path.join(root, script), ...args], {
+      const target = 'absolute' in script ? script.absolute : path.join(root, script.relative)
+      const child = spawn(python, [target, ...args], {
         cwd: root,
         env: { ...process.env, ...UTF8_ENV, ...(config.env ?? {}), ...env },
         shell: false,

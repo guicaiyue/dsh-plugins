@@ -102,7 +102,9 @@ test('login sanitises rule metadata, strips suggestion prose and injects credent
   // 解析 scheme 处就抛错、不建 socket。这里只更新 off 的 URL 期望值，断言强度不变。
   assert.match(out, /model=off:\/\/embedding\.invalid/, 'off 模式把嵌入地址钉到非网络 scheme（不建 socket、不经代理）')
   assert.match(out, /embedding= openrouter=/, 'off 模式把嵌入 key（新名与旧名）都清成空串')
-  assert.match(out, /key=cred-secret/, 'native credentials are resolved into the CLI env')
+  // G1：namer 默认 off，所以 credentials 解析到的 HORON_NAMER_API_KEY 也会被清空（否则上游 key 为空照样发）。
+  // 旧期望 `key=cred-secret` 只对「namer 未收口」的旧策略成立；credential 注入本身在下一条 remote 用例验。
+  assert.match(out, /key= /, 'off 模式把 namer key 清成空串（默认零外发）')
   assert.match(out, /argv=login --without-manual/, 'login is spawned with --without-manual')
   assert.match(out, /session=test-agent/, 'the dsh session id is passed as HORON_DSH_SESSION_ID')
   assert.match(out, /CONCEPT: sample \(ID: 1\)/, 'the role/state suffix is stripped')
@@ -120,12 +122,13 @@ test('remote 模式把显式 base URL / key 原样透传给子进程（与 off �
     source,
     python,
     dataDir: remoteDataDir,
-    credentials: fakeCredentials({ HORON_EMBEDDING_API_KEY: 'remote-cred' }),
+    credentials: fakeCredentials({ HORON_EMBEDDING_API_KEY: 'remote-cred', HORON_NAMER_API_KEY: 'namer-cred' }),
     hooks: false,
     project: false,
     skills: false,
     config: {
       embeddingMode: 'remote',
+      namerMode: 'remote',
       HORON_EMBEDDING_MODEL: 'qwen3-embedding:0.6b',
       HORON_EMBEDDING_BASE_URL: 'http://192.168.1.4:11434/v1',
     },
@@ -137,6 +140,7 @@ test('remote 模式把显式 base URL / key 原样透传给子进程（与 off �
   )
   assert.match(out, /model=http:\/\/192\.168\.1\.4:11434\/v1/, 'remote 模式：配置的 base URL 原样透传')
   assert.match(out, /embedding=remote-cred/, 'remote 模式：credentials 解析到的嵌入 key 进 env')
+  assert.match(out, /key=namer-cred/, 'remote 模式：credentials 解析到的 namer key 进 env（显式开启才透传）')
   assert.match(out, /openrouter=/, 'off 模式才会钉的 OPENROUTER_API_KEY 在 remote 模式不额外造值')
 })
 

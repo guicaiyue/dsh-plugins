@@ -25,10 +25,10 @@ import {
 } from '@dsh-harness/kernel'
 import { localSettings, managedReady } from './local-files.ts'
 import { bundledSourceAvailable } from './local.ts'
-import { embeddingSettings } from './embedding.ts'
+import { serviceSettings } from './outbound.ts'
 import { dbFileFor, resolveDataDir } from './paths.ts'
 import type { LocalSettings } from './local-types.ts'
-import type { HostCtx, MemoryConfig } from './types.ts'
+import type { HostCtx, MemoryConfig, OutboundServiceId } from './types.ts'
 
 const text = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() ? value.trim() : undefined
@@ -138,19 +138,28 @@ function databaseItem(s: LocalSettings, config: MemoryConfig | undefined): SelfC
   }
 }
 
-/** ④ 嵌入（向量）外发模式：默认 off 是正常态；remote 没 key 才是问题。 */
-function embeddingItem(config: MemoryConfig | undefined): SelfCheckItem {
-  const e = embeddingSettings(config)
+/** ④⑤⑥ 三个模型服务的外发模式：默认 off 是正常态；remote 没 key（且不是本地回环端点）才是问题。 */
+function serviceItem(config: MemoryConfig | undefined, id: OutboundServiceId): SelfCheckItem {
+  const e = serviceSettings(config, undefined, id)
+  const name = `${id}-mode`
+  const what = id === 'embedding' ? '向量' : id === 'namer' ? '起名' : 'Jev 语义判定'
   if (e.mode === 'off') {
-    return okItem('embedding-mode', e.explicit ? '已关闭（向量不外发）' : '已关闭（默认：向量不外发）')
+    return okItem(name, e.explicit ? `已关闭（${what}不外发）` : `已关闭（默认：${what}不外发）`)
   }
   if (!e.configured) {
+    const env = id === 'embedding' ? 'HORON_EMBEDDING_API_KEY' : id === 'namer' ? 'HORON_NAMER_API_KEY' : 'HORON_JEV_API_KEY'
+    const effect =
+      id === 'embedding'
+        ? '本地读写照常，向量不会写入，钩子失败会记 degraded'
+        : id === 'namer'
+          ? '维护页的 suggest_name / audit --concept 会失败并可见'
+          : '带 Jev 题的传感器会退化按正则激活并提示失败'
     return failItem(
-      'embedding-mode',
-      'remote 已开启但没拿到嵌入 key（HORON_EMBEDDING_API_KEY）；本地读写照常，向量不会写入，钩子失败会记 degraded',
+      name,
+      `remote 已开启但没拿到 key（${env}）；${effect}。本地回环服务（如 http://127.0.0.1:PORT）可把 baseUrl 指过去，key 可空`,
     )
   }
-  return okItem('embedding-mode', `已开启（显式 remote，${e.baseUrl || '默认地址'}）`)
+  return okItem(name, `已开启（显式 remote，${e.baseUrl || '默认地址'}）`)
 }
 
 export interface MemorySelfCheckOptions {
@@ -178,13 +187,17 @@ export function createMemorySelfCheck(options: MemorySelfCheckOptions = {}): Sel
           failItem('local-runtime', reason),
           failItem('local-db', reason),
           failItem('embedding-mode', reason),
+          failItem('namer-mode', reason),
+          failItem('jev-mode', reason),
         ])
       }
       return selfCheckOf([
         safeItem('bundled-source', () => sourceItem(s)),
         safeItem('local-runtime', () => runtimeItem(s)),
         safeItem('local-db', () => databaseItem(s, config)),
-        safeItem('embedding-mode', () => embeddingItem(config)),
+        safeItem('embedding-mode', () => serviceItem(config, 'embedding')),
+        safeItem('namer-mode', () => serviceItem(config, 'namer')),
+        safeItem('jev-mode', () => serviceItem(config, 'jev')),
       ])
     },
   }

@@ -80,10 +80,18 @@ export interface MemoryConfig {
   projectDir?: unknown
   /** 嵌入（向量）外发模式：`off`（默认，零外发）或 `remote`（显式开启才发）。 */
   embeddingMode?: string | undefined
+  /** 起名模型外发模式：`off`（默认，零外发）或 `remote`（显式开启才发）。 */
+  namerMode?: string | undefined
+  /** 语义判定（Jev）外发模式：`off`（默认，零外发）或 `remote`（显式开启才发）。 */
+  jevMode?: string | undefined
   /** 嵌入 key：不写进可编辑字段（由 DSH 原生 credentials 提供），这里只作只读覆盖。 */
   embeddingApiKey?: string | undefined
-  /** 兼容别名：`embedding: { mode, apiKey }`。 */
+  namerApiKey?: string | undefined
+  jevApiKey?: string | undefined
+  /** 兼容别名：`embedding/namer/jev: { mode, baseUrl, apiKey, model }`。 */
   embedding?: Record<string, unknown> | undefined
+  namer?: Record<string, unknown> | undefined
+  jev?: Record<string, unknown> | undefined
   HORON_EMBEDDING_BASE_URL?: string | undefined
   HORON_EMBEDDING_MODEL?: string | undefined
   HORON_EMBEDDING_DIMENSIONS?: string | undefined
@@ -94,30 +102,56 @@ export interface MemoryConfig {
   [key: string]: unknown
 }
 
-/** 嵌入外发模式（见 `embedding.ts` 顶部的三条上游事实）。 */
-export type EmbeddingMode = 'off' | 'remote'
+/** 模型服务外发模式（见 `outbound.ts` 顶部的三条上游事实）。 */
+export type OutboundMode = 'off' | 'remote'
+/** 三个模型服务。 */
+export type OutboundServiceId = 'embedding' | 'namer' | 'jev'
 
-/** 解析后的嵌入设置：策略层拿它去钉/透传子进程 env。 */
-export interface EmbeddingSettings {
+/** 兼容 F1a 的导出名。 */
+export type EmbeddingMode = OutboundMode
+
+/** 解析后的单个服务设置：策略层拿它去钉/透传子进程 env。 */
+export interface OutboundServiceSettings {
+  readonly service: OutboundServiceId
   readonly mode: EmbeddingMode
   /** 配置里明写了模式（`off` / `remote`），而不是走默认值。 */
   readonly explicit: boolean
-  /** remote 且能拿到 key：`configured` 只有这种情形为真。 */
+  /** remote 且能真的用（有 key，或 base URL 是回环的本地服务）：只有这种情形为真。 */
   readonly configured: boolean
   readonly apiKey: string
   readonly baseUrl: string
   readonly model: string
 }
 
-/** `/dsh-horon/_dsh/status` 的 `embedding` 段。 */
-export interface EmbeddingStatus {
+/** 三个服务一起的设置（`settings().outbound`）。 */
+export interface OutboundSettings {
+  readonly embedding: OutboundServiceSettings
+  readonly namer: OutboundServiceSettings
+  readonly jev: OutboundServiceSettings
+}
+
+/** 兼容 F1a 的导出名。 */
+export type EmbeddingSettings = OutboundServiceSettings
+
+/** `/dsh-horon/_dsh/status` 的 `outbound.<svc>` 段（兼容字段 `embedding` 同形）。 */
+export interface OutboundStatus {
   readonly mode: EmbeddingMode
   readonly configured: boolean
   readonly degraded: boolean
   readonly lastError: string | null
-  /** off 模式下被收走的上游 `Post-commit hook failed` 行数（证明钩子跑过、但请求出不了本机）。 */
+  /** off 模式下被拦下、没发出去的调用数（嵌入是收走的上游 `Post-commit hook failed` 行数）。 */
   readonly suppressed: number
 }
+
+/** `/dsh-horon/_dsh/status` 的 `outbound` 段。 */
+export interface OutboundStatusMap {
+  readonly embedding: OutboundStatus
+  readonly namer: OutboundStatus
+  readonly jev: OutboundStatus
+}
+
+/** 兼容 F1a 的导出名。 */
+export type EmbeddingStatus = OutboundStatus
 
 /** 一次工具调用的执行上下文（只读用到 cwd / 会话 id / signal）。 */
 export interface ToolExecLike {
