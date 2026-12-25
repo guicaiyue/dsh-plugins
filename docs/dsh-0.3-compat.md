@@ -47,18 +47,20 @@
 不做市场条目、不发 npm（`release.yml` 无 npm publish / 市场步骤）。
 
 构建产物：`lib/index.js` + `lib/modules/<id>/<subpath>.js`（7 个宿主行入口）+ `lib/chunks/*` +
-`lib/modules/<id>/assets/**`（125 个模块资产：memory 18（`console_api.py`/`graph.py`/`horon.lock.json`/
-`requirements.lock.txt`/`env.example`/`tag_plugins`/`horon-project`/`web` 11）、archify `skills/archify` 106、
-shell `skills/dsh-design` 1）+ `dist/client.js` + 12 个页面块；`npm pack` 的 tarball 共 177 个文件。
+`lib/modules/<id>/assets/**`（187 个模块资产：仓库内 115 = memory 8（`console_api.py`/`graph.py`/`dsh_gateway.py`/
+`horon.lock.json`/`requirements.lock.txt`/`env.example`/`tag_plugins`/`horon-project`）+ archify `skills/archify` 106 +
+shell `skills/dsh-design` 1，另 72 为发布生成物 `horon-src/` 与 `skills/`）+ `dist/client.js` + 12 个页面块；
+`npm pack` 的 tarball 共 255 个文件。
 不收 `locale/{en,zh}.json`（安装形态按包 `exports` 读不到，运行文案走构建内联字典，是死资产）。宿主资产定位候选以「源码树 → 仓库内构建产物 → 安装包内
 `lib/modules/<id>/assets/`」顺序查找（`import.meta.url` 向上）。
 
 验证（本地可复跑，命令见 `tools/release/` 与 `packages/dsh-harness/README.md`）：
-`release:pack` 的资产清单比对；npm 布局探针（tarball 解到临时 `node_modules/dsh-harness/`）22 PASS；
-tarball 用 `dsh plugin --profile web add <tgz>` 真实装进全新隔离 DSH（端口 13233、`iso-r1`）69 PASS：
+`release:pack` 的资产清单比对；npm 布局探针（tarball 解到临时 `node_modules/dsh-harness/`）32 PASS；
+tarball 用 `dsh plugin --profile web add <tgz>` 真实装进全新隔离 DSH（端口 13233、`iso-r1`）90 PASS：
 8 行 ACTIVE、`activeModules` 6 个模块、驾驶舱 12 页、`/context-domains/api/health` 的
-`/health.version` = `0.1.0`、`/api/plugin-updater/state` 的 `installedVersion` = `0.1.0`、console 只有
-K13 允许的 4 条 503/404。`horon-src/` 与 `skills/` 自 H1 起随包（由 `assemble-horon` 从锁定 commit 生成，见根 README「记忆模块的发布状态」）。
+`/health.version` = `0.1.0`、`/api/plugin-updater/state` 的 `installedVersion` = `0.1.0`、0 条未预期 console
+错误（K13 白名单 `allowedFailures` 为空）。`horon-src/` 与 `skills/` 自 H1 起随包（由 `assemble-horon` 从锁定
+commit 生成，见根 README「记忆模块的发布状态」）。
 
 ## 迁移与发布演练（R2/R3，2026-12）
 

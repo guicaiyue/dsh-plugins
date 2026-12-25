@@ -6,8 +6,9 @@ guicaiyue 的 DeepSeek Harness 插件 monorepo。M2 重构、M4 移出移动端�
 `dsh-archify-projects` / `dsh-plugin-updater` 在 OLD3 删除；`dsh-credentials-vaultwarden` 在 CR2 删除；
 最后一个旧包 `dsh-horon` 在 ME4 删除（宿主与六页在 `modules/memory`）。
 移动端（宿主插件、`apps/mobile`、`apps/panel`、`tailcat-host`、四个移动端共享包与相关工具/流程）已在
-M4 搬回独立仓库 [`guicaiyue/dsh-mobile-plugin`](https://github.com/guicaiyue/dsh-mobile-plugin)，本仓库只发
-`dsh-harness` 单包。
+M4 搬回独立仓库 [`guicaiyue/dsh-mobile-plugin`](https://github.com/guicaiyue/dsh-mobile-plugin) 的本地分支
+`m4/mobile-back`（2026-12-25 完成，**尚未推送到 GitHub**；GitHub 上旧仓 `main` 仍是合并前快照 `870edc60`），
+本仓库只发 `dsh-harness` 单包。
 
 > 已经装过旧八个插件？照 [`docs/migration-from-eight-plugins.md`](docs/migration-from-eight-plugins.md)
 > 做「卸掉旧的八个，装上这一个」：数据同路径不搬，凭证旧行配置改到 `harness-credentials`。
@@ -146,8 +147,8 @@ git tag dsh-harness-vX.Y.Z && git push origin main --tags
 本地打包与验收（不连 GitHub、不打标签）：
 
 ```bash
-pnpm -s release:pack              # → build/release/dsh-harness-0.1.0.tgz + dsh-harness.tgz（177 文件 / 125 资产）
-pnpm -s release:probe             # tarball 解到临时 node_modules/dsh-harness/ 的 npm 布局探针（22 PASS）
+pnpm -s release:pack              # → build/release/dsh-harness-0.1.0.tgz + dsh-harness.tgz（255 文件 / 187 模块资产）
+pnpm -s release:probe             # tarball 解到临时 node_modules/dsh-harness/ 的 npm 布局探针（32 PASS）
 node tools/release/check-tag.mjs dsh-harness-v0.1.0   # 标签/版本校验（一致绿，不一致红）
 pnpm -s release:tarball-check     # tarball 真实装进隔离 DSH（13233 / iso-r1）
 pnpm -s release:migration-check   # 旧八包 → dsh-harness 迁移演练（13245 / iso-r2/migration）
@@ -200,15 +201,19 @@ awesome-dsh-plugin；也不再需要 `NPM_TOKEN`。
 保留作历史与旧 Release 资产；新版本只从本仓库发布。各包提交历史已用 git subtree 保留在本仓库。
 本仓库不再自动 `npm publish`（只走 GitHub Release，不需要 `NPM_TOKEN`）；旧市场条目不再维护。
 
-## 现状与 G3 待办
+## 现状（2026-12-25 发布收尾后）
 
-M3 的 R2（迁移文档 + 迁移演练）与 R3（发布演练）已完成，本地可复跑：
+- **G3 已完成**：`dsh-harness-v0.1.0` 于 2026-12-25 发布（标签打在 `a2a7f58`，release workflow run
+  51719938458 成功）。Release `dsh-harness-v0.1.0` 挂 `dsh-harness-0.1.0.tgz`、`dsh-harness.tgz`（各
+  3,651,843 B）与 `SHA256SUMS.txt`；真实下载校验与下载后实装隔离 DSH 90 PASS 的记录在
+  `docs/plan/checks/g3/CHECK.md`。
+- **M4 已完成**：移动端搬回旧仓本地分支 `m4/mobile-back`（20 提交，未推 origin）；本仓 main 已移除移动端
+  （`main` 现含 `4150849`，verify 11/11、9 包 1367、全仓 12 projects / 30 tasks 绿）；记录在
+  `docs/plan/checks/m4/CHECK.md`。本仓提交在 main 上继续演进时，发版仍按上面的标签流程。
+- 本地可复跑的演练（不连真 GitHub）：
+  - 迁移演练：`pnpm -s release:migration-check`（旧八包 → 卸旧 → 装 `dsh-harness`；断言数据都在、12 页全开；
+    反向验证 `--reverse left-panel`；46 PASS）。
+  - 发布演练：`pnpm -s release:drill`（本地桩提供 Release 地址 → 真 `plugin add <url>` → K13 整包页面测试；
+    再让更新器走 mock GitHub API 从 0.1.0 升到 0.2.0，含 500 降级 / 资产版本坏 / 资产 404 的反向验证；57 PASS）。
+  - 文档：迁移步骤在 [`docs/migration-from-eight-plugins.md`](docs/migration-from-eight-plugins.md)。
 
-- 迁移演练：`pnpm -s release:migration-check`（旧八包 → 卸旧 → 装 `dsh-harness`；断言数据都在、12 页全开；
-  反向验证 `--reverse left-panel`）。
-- 发布演练：`pnpm -s release:drill`（本地桩提供 Release 地址 → 真 `plugin add <url>` → K13 整包页面测试；
-  再让更新器走 mock GitHub API 从 0.1.0 升到 0.2.0，含 500 降级 / 资产版本坏 / 资产 404 的反向验证）。
-- 文档：迁移步骤在 [`docs/migration-from-eight-plugins.md`](docs/migration-from-eight-plugins.md)。
-
-**G3 只剩用户点头**：把 `refactor/harness`（或本工作包）合入 `main`、推送、按
-`dsh-harness-v<version>` 打标签并让 `release.yml` 发 GitHub Release。本工作包不 push、不打标签、不发版。

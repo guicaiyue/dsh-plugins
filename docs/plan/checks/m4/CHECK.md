@@ -1,6 +1,6 @@
 # M4 检查（移动端搬回旧仓 + 本仓库移除 + 清理已砍功能）· 通过（带未验项）
 
-两仓各自分支（均本地，未 push 旧仓、未 push 本仓 M4 改动）：
+两仓各自分支（本仓已推 `origin/main` `4150849`；旧仓分支**未推**）：
 - 旧仓 `/home/xirizhi/Projects/dsh-mobile-plugin`：分支 `m4/mobile-back`，工作树 `~/work/worktrees/dsh-mobile-plugin/mb1`，20 笔提交（`870edc60..0982cc8e`，`401 files changed, +2429 / −58624` 为 MB4 段）。旧仓 **main 工作区原样**：`M lib/remote/tunnel-helper.cjs`、`M lib/tailcat/host-process.cjs`、`?? P2`，sha256 `69664b8b…`/`eed73f67…`/`e531d699…` 与开工一致。
 - 本仓：分支 `m4/integration`（基于 `origin/main` `8801c47` 合并 `wp/mb3` `6282afb`）；工作树 `~/work/worktrees/dsh-plugins/m4-integration`。
 
@@ -33,4 +33,4 @@
 
 - 真机或模拟器「本机模式」启动（缺 runtime 引擎资产，`verify-runtime --strict` exit 1；需 `runtime:build` Docker+多 GB）；真实桌面 DSH 侧边栏视觉；真实 Tailscale/relay 端到端。
 - 旧仓 `release:check`（缺 0.5.198 release notes）与 `host-range`（alpha 漂移）未过，均迁移前既有。
-- 待确认：① 本仓把 `m4/integration` 推到 `origin/main`；② 旧仓把 `m4/mobile-back` 推 `origin`（分支/或 fast-forward main）；③ 旧仓 4 个 `ANDROID_RELEASE_*` secrets 由你在旧仓 Settings 配；④ 旧仓是否发版（另议）。
+- 推送结果（2026-12-25 21:3x）：用户只确认「本仓推 main」→ `4150849` 已推 `origin/main`（`8801c47..4150849`，verify run 51792106114 success）。**未推旧仓**（`origin/main` 仍 `870edc60`）、未发旧仓版本；旧仓 4 个 `ANDROID_RELEASE_*` secrets 仍未配置（只核名称、未读值）。旧仓推送/发版待另行确认。

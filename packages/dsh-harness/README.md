@@ -7,7 +7,7 @@ DeepSeek Harness 的合包（M1 骨架）：**只做装配**。
   （`dsh-harness-<version>.tgz` 更新安装目标 + `dsh-harness.tgz` 稳定别名 + `SHA256SUMS.txt`），
   不做市场条目、不发 npm。
 - `files`：`lib`、`dist`、`cordis.patch.yml`、`README.md`。`lib` 里除了模块宿主入口，还带
-  **模块资产** `lib/modules/<id>/assets/**`（见下「模块资产」）；`npm pack` 的 tarball 共 177 个文件。
+  **模块资产** `lib/modules/<id>/assets/**`（见下「模块资产」）；`npm pack` 的 tarball 共 255 个文件（187 个模块资产 + 页面块与宿主代码等）。
 - `cordis.patch.yml`：根行 `dsh-harness`（带唯一的浏览器模块）加上各业务模块的宿主行
   （行名统一 `dsh-harness/<子路径>`，见图 `modules/<id>/module.json` 的 `hostRows`）。
 - `package.json` 的 `exports` / `files`：把根入口、模块宿主入口、`./client` 与产物目录暴露出去。
@@ -81,19 +81,20 @@ pnpm -s nx run dsh-harness:verify           # manifest:check + build + typecheck
 
 | 模块 | `assets/` 下相对路径 | 定位代码 |
 | --- | --- | --- |
-| `memory` | `console_api.py`、`graph.py`、`horon.lock.json`、`requirements.lock.txt`、`env.example`、`tag_plugins/`、`horon-project/`、`web/` | `modules/memory/src/host/paths.ts`（`moduleDirCandidates()`） |
+| `memory` | `console_api.py`、`graph.py`、`dsh_gateway.py`、`horon.lock.json`、`requirements.lock.txt`、`env.example`、`tag_plugins/`、`horon-project/`；发布生成物 `horon-src/`、`skills/` | `modules/memory/src/host/paths.ts`（`moduleDirCandidates()`） |
 | `archify` | `skills/archify/**` | `modules/archify/src/host/archify-skill.ts`（`bundledSkillRootCandidates()`） |
 | `shell` | `skills/dsh-design/**` | `modules/shell/src/host/skill.ts`（`skillCandidates()`） |
 
-合计 125 个文件（memory 18、archify skills 106、shell 1；archify skills 约 7.2 MB）。
+合计 187 个模块资产（仓库内 115：memory 8、archify skills 106、shell 1；发布生成物 72：`horon-src/` 与 `skills/`；archify skills 约 7.2 MB）。
 **不收 `locale/{en,zh}.json`**：旧包形态的包级元数据在安装形态下按包 `exports` 读不到
 （`ERR_PACKAGE_PATH_NOT_EXPORTED`），运行时文案是构建内联字典（`src/client/messages-*.ts`），
 打进包只会增加死资产（源树里仍保留这两个文件）。`context-domains` / `credentials` / `distribution`
 没有磁盘资产（页面在 `dist/` 的按需块，宿主只读 `$DSH_HOME` 与 DSH 安装目录）。
-`horon-src/` 是发布 TODO：tarball 里不带（与工作树一致，图谱 / 审核 / 解剖 / 维护页按降级态渲染），
-见 `docs/plan/worklog/r1/BLOCKED.md`。`npm pack` 的 tarball 就是 `package/` 下的 `package.json`、
-`cordis.patch.yml`、`README.md`、`lib/**`（含资产）、`dist/**`——入口、12 个页面块、125 个资产，
-共 177 个文件（`release:pack` 会逐项比对，多一个少一个都红）。
+`horon-src/` 与 `skills/` 由 `tools/harness-manifest/assemble-horon.mjs` 从 `modules/memory/horon.lock.json`
+锁定的上游 commit 生成（gitignore 的发布生成物，release 流水线在 pack 前生成）；干净 checkout 没有它们时先跑
+assemble（见根 README「记忆模块的发布状态」）。`npm pack` 的 tarball 就是 `package/` 下的 `package.json`、
+`cordis.patch.yml`、`README.md`、`lib/**`（含资产）、`dist/**`——入口、12 个页面块、187 个模块资产，
+共 255 个文件（`release:pack` 会逐项比对，多一个少一个都红）。
 
 ## 安装与发布
 

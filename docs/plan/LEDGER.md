@@ -360,13 +360,6 @@ pstack 方法落点（playbook + 七原则）：F0 审计＝refactoring 第 1–
 
 全仓 `pnpm run verify` **exit 0**（18 projects / 31 tasks）；`agent:verify` **12/12、1367**；`release:pack` 255 文件 / 187 资产；`release:probe` **32 PASS**；`check-runtime` **80 PASS**；K13 **17 passed**；`check-isolated` **82 PASS**；`check-tarball-install` **90 PASS**；迁移 **46 PASS**；发布演练 **57 PASS**。
 
-### G3 本地准备（未执行任何对外操作）
-
-- 远端（`git ls-remote`）：`origin/main=4302eec`、`origin/refactor/harness=efbfd7e`；本地 `main=63ba330`（比 origin/main 多 4 提交），且 `main` 是 `refactor/harness` 的祖先 → 合入为 **fast-forward**，无冲突。
-- 版本 `dsh-harness@0.1.0`；无任何 `dsh-harness-v*` 标签；`check-tag dsh-harness-v0.1.0` 通过。
-- 安全做法：不碰主工作区（21 项未提交改动）；从干净集成工作树把候选提交推到 `refs/heads/main`（或先建临时分支），本地 main 工作树保持原样。
-- 待用户分项确认的对外操作见汇报（推 main、可选推分支、workflow_dispatch dry_run、打标签并推、M4 旧仓推送）。
-
 ### G3 结果（2026-12-25 11:20→12:10，已获用户 ①–④ 分项确认）
 
 - 推 `main`：`4302eec..43f1e67`（fast-forward），远端 `refactor/harness` `efbfd7e..43f1e67`。主工作区保持 `63ba330` + 21 项未提交改动。
@@ -375,17 +368,12 @@ pstack 方法落点（playbook + 七原则）：F0 审计＝refactoring 第 1–
 - 首版：标签 `dsh-harness-v0.1.0` @ `a2a7f58`，release run **51719938458 success**；Release 3 资产（`dsh-harness-0.1.0.tgz`、`dsh-harness.tgz` 各 3651843 B、`SHA256SUMS.txt`）；真实下载三资产、sha256 `1c349be7…c2b6` 与校验一致；下载后的 tgz 实装隔离 DSH **90 PASS**；真实 GitHub releases 用 updater 解析器核验 8/8（0.1.0 可更新/已最新/不降级）。报告 `docs/plan/checks/g3/CHECK.md`。
 - 未验：真实 URL 直装（以下载 tgz 实装 + Release 元数据代替）、稳定别名安装、签名 secrets 传递（不读取）。
 
-## M4 · 移动端搬回独立仓库（2026-12-25 起）
-
-| 包 | 状态 | 分支 | 开发结论 | 主会话重跑 |
-|---|---|---|---|---|
-| MB1/MB2 旧仓搬回并独立验证 | 开发中 | 旧仓 `m4/mobile-back` | 移动端映射回 `~/Projects/dsh-mobile-plugin`；见旧仓 `docs/plan/worklog/mb1/` | 待 |
-| MB3 本仓移除移动端 | 待验收 | `wp/mb3` `1cbb36c` | 删 1531 文件：`packages/dsh-mobile-plugin`、`apps/{mobile,panel}`、`tailcat-host`、`packages/{protocol,remote-engine,test-fixtures,devtools}`、`tools/mobile`、`tools/build-tailcat-helper.mjs`、4 个移动 workflow、`docs/mobile`、`docs/horon/mobile`；工作区去 `apps/*`、根 `package.json` 去 `build:tailcat-helper`/`eslint-plugin-react-hooks`、Nx/tools/dsh-harness 去 `mobile-runtime`、depcruise 去 mobile 循环豁免、eslint.boundaries 去旧插件包名清单/devtools allow、selftest 去 mobile 豁免、agent 门禁 **12→11**、contract-guard `m4Relocate` 8→0（**41 条不可变未动**）、dsh-api inventory 重录 71/37 不变、check-runtime 加端口 13374–13375；README/AGENTS/SKILL/docs/horon 移动端章节指向旧仓。`nodeLinker: hoisted` 保留（模块无 package.json 的结构依赖，删后 verify 红 TS2688/`@dsh-harness/kernel`；`autoInstallPeers: false`）。实跑：`pnpm run verify` exit 0（12 projects / 30 tasks；12 verify 项目 **1395 tests**；9 基线 **1367** 逐包不变）；`agent:verify` **11/11、1367**；`--all-projects` 11 包 1395；`release:pack` 255 文件/187 资产 + `probe` **32**；`check-runtime` **80**（K13 17）；`check-isolated` **82**；`check-tarball-install --skip-pack` **90**；`check-migration` `63ba330` **46**；`du -sh node_modules` 790M→**414M**；projects 21→14、verify-target 18→12。未验：GitHub Actions 真跑、`release:drill`、`verify:all`。报告 `docs/plan/worklog/mb3/RESULT.md`，BLOCKED 无。 | 待 |
-
-## M4（移动端搬回；2026-12-25 12:10→19:50，本地分支，未推送）
+## M4（移动端搬回；2026-12-25 12:10→19:50，本仓已推 main，旧仓分支未推）
 
 - MB1/MB2 旧仓 `m4/mobile-back`（20 提交）：搬回 + 旧仓 verify exit 0（3893→…；panel 无漂移；Go 5 包；APK debug BUILD SUCCESSFUL；隔离 DSH 冒烟 200/401）；secrets 未配置（只核名称）；预存卡点 release notes 0.5.198 缺失、host-range alpha 漂移。
 - MB3 本仓移除（`wp/mb3` 合入 `m4/integration` `6282afb`）：1531 文件 + 移动工具/流程；verify exit 0（12 projects/30 tasks）、agent:verify 11/11 1367、pack/probe 32、runtime 80/K13 17、isolated 82、tarball 90、migration 46；`node_modules` 790M→414M；契约 41 不可变 + 0 m4Relocate；hoisted 保留。
 - MB4（旧仓 15 提交，`45f1bea4..0982cc8e`）：路由 215→**131**，手机调用 118 全命中，被删 84 全未注册（真实宿主 route-smoke AFTER）；删远程电脑/P2P/MQTT/公用中转/mDNS/镜像会话；verify exit 0（3133/3129/0/4；quality 131=131=131；tailcat 1.1.14）；Go 3 包；APK debug 成功；panel 无漂移；删 62 测试文件（RESULT §4.1）。
 - MB5：旧仓无清单代码可删（K2 已删）；修 2 文档；APK 无 plugins.json/ProfileBootstrap；未验真机启动。
 - 旧仓 main 三项未提交 sha256 前后不变；本仓主工作区未动。报告 `docs/plan/checks/m4/CHECK.md`。
+- **对外推送（2026-12-25 21:3x）**：用户只确认「本仓推 main」；`m4/integration` `4150849` 已推 `origin/main`（`8801c47..4150849`），verify run **51792106114 success**。**旧仓 `m4/mobile-back` 未推**（origin/main 仍 `870edc60`）、旧仓未发版、旧仓 `ANDROID_RELEASE_*` secrets 未配置。main 演进：`a2a7f58`（v0.1.0 标签）→ `8801c47`（G3 检查/台账）→ `4150849`（M4 移除移动端）。
+

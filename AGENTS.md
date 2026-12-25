@@ -1,10 +1,11 @@
 # dsh-plugins —— 给接手这个仓库的 agent
 
-guicaiyue 的 DSH 插件 monorepo。M2 重构后的现状是「一个装配包 + 模块 + 共享库 + 手机宿主插件」；
-SH5 删掉旧 `packages/dsh-cockpit`、`packages/dsh-leftpanel`、`packages/dsh-design-system` 三个外壳包；
-OLD3 删掉已搬进模块的 `packages/dsh-context-domains`、`packages/dsh-archify-projects`、
-`packages/dsh-plugin-updater`；CR2 删掉 `packages/dsh-credentials-vaultwarden`；ME4 删掉最后一个旧包
-`packages/dsh-horon`（`packages/` 下只剩 `dsh-harness` 与移动端相关包；旧包测试随包删掉，行为测试在对应模块里）。
+guicaiyue 的 DSH 插件 monorepo。M2 重构、M4 移出移动端后的现状是「一个装配包 + 模块 + 共享库」，
+只发 `dsh-harness` 单包（移动端在旧仓，见下）；SH5 删掉旧 `packages/dsh-cockpit`、`packages/dsh-leftpanel`、
+`packages/dsh-design-system` 三个外壳包；OLD3 删掉已搬进模块的 `packages/dsh-context-domains`、
+`packages/dsh-archify-projects`、`packages/dsh-plugin-updater`；CR2 删掉 `packages/dsh-credentials-vaultwarden`；
+ME4 删掉最后一个旧包 `packages/dsh-horon`（`packages/` 下只剩 `dsh-harness`；旧包测试随包删掉，行为测试在
+对应模块里）。
 
 **装配与模块（外壳的新家）**
 
@@ -45,7 +46,8 @@ OLD3 删掉已搬进模块的 `packages/dsh-context-domains`、`packages/dsh-arc
 
 **移动端已移出（M4）**：`packages/dsh-mobile-plugin`、`apps/mobile`、`apps/panel`、`tailcat-host`、
 `packages/{protocol,remote-engine,test-fixtures,devtools}`、`tools/mobile`、`tools/build-tailcat-helper.mjs`
-与相关 workflow/文档已搬回独立仓库 [`guicaiyue/dsh-mobile-plugin`](https://github.com/guicaiyue/dsh-mobile-plugin)；
+与相关 workflow/文档已搬回独立仓库 [`guicaiyue/dsh-mobile-plugin`](https://github.com/guicaiyue/dsh-mobile-plugin)
+的本地分支 `m4/mobile-back`（**未推 origin**；GitHub 旧仓 `main` 仍是合并前快照 `870edc60`）；
 本仓库只发 `dsh-harness` 单包。APK、内嵌 runtime、Tailscale/tailcat 的说明与流程看旧仓。
 
 对外标识契约（storage 键、路由、数据文件、页面 key、skill 名、侧栏 id）冻结在
@@ -67,7 +69,8 @@ OLD3 删掉已搬进模块的 `packages/dsh-context-domains`、`packages/dsh-arc
 
 ## 移动端（M4 已移出）
 
-- 旧仓 `~/Projects/dsh-mobile-plugin`（分支 `m4/mobile-back`）保存移动端全部代码：宿主插件
+- 旧仓 `~/Projects/dsh-mobile-plugin`（分支 `m4/mobile-back`，工作树 `~/work/worktrees/dsh-mobile-plugin/mb1`；
+  2026-12-25 完成、**未推 origin**，旧仓 `main` 工作区仍保留 2 处未提交改动与 `P2`）保存移动端全部代码：宿主插件
   `packages/dsh-mobile-plugin`（旧仓仓库根）、`apps/mobile`、`apps/panel`、`tailcat-host/`、
   `packages/{protocol,remote-engine,test-fixtures,devtools}` 与 `tools/mobile`、`tools/build-tailcat-helper.mjs`。
 - 本仓库不再有 `apps/`、`tailcat-host/`、`workspace-tools:mobile-runtime` target、`build:tailcat-helper`
@@ -76,6 +79,8 @@ OLD3 删掉已搬进模块的 `packages/dsh-context-domains`、`packages/dsh-arc
   `nodeLinker: hoisted` 保留（`modules/*` 没有 `package.json`，`@dsh-harness/*` 等靠根 `node_modules`
   扁平树解析，已不是 RN 理由），`autoInstallPeers: false`。
 - 移动端文档（`docs/mobile/`、`docs/horon/mobile/`）随移动端移出，需要时从本仓历史 `a2a7f58` 取。
+- 先读：根 `README.md` 的「现状（2026-12-25 发布收尾后）」与 `docs/plan/checks/{g3,m4}/CHECK.md` 记录了
+  G3 首版发布（`dsh-harness-v0.1.0`，tag 在 `a2a7f58`）与 M4 验收数字；本仓 main 当前是 M4 之后的代码。
 
 ## 规则
 
