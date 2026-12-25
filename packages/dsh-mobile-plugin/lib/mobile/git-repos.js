@@ -34,6 +34,21 @@ function emptyMarker() {
 }
 
 /**
+ * 测试注入：把目录探测换成确定性桩（真跑时始终是 null）。
+ *
+ * 镜像推送 / 列表调度的用例用假 ctx 把宿主调用全换成即时 resolve 的函数，只留这条
+ * 「识别工作区是不是仓库」在走真实磁盘。真实 I/O 要经过 libuv 线程池，回来需要几个事件
+ * 循环轮次，而「等 N 轮 setImmediate」的等待本身不确定 —— 负载高时那几轮先跑完，tick 的
+ * 异步链还挂起，下一拍 tick 就被在途锁吞掉，推送次数与轮转次序随之漂移（不是被测语义坏）。
+ * 这些用例不测仓库识别（那由 test/git-repos.test.cjs 用真目录盯），把探测换成常量即可
+ * 让整条异步链只剩微任务，等待重新变得确定。
+ */
+let probeForTests = null;
+function __setGitProbeForTests(next) {
+  probeForTests = typeof next === 'function' ? next : null;
+}
+
+/**
  * 读 HEAD：`ref: refs/heads/<名字>` 是正常分支，裸哈希是 detached（此时没有分支名）。
  * 读不到（权限、仓库损坏、子模块还没 init）都当「不知道分支」—— 仓库本身仍然算存在。
  */
@@ -190,6 +205,7 @@ async function recognize(projectDir) {
  */
 async function describeProjectGit(dir, options = {}) {
   if (typeof dir !== 'string' || dir.trim() === '') return emptyMarker();
+  if (probeForTests) return probeForTests(dir, options);
   const projectDir = resolve(dir.trim());
   const cached = cache.get(projectDir);
   if (cached && !options.fresh && Date.now() - cached.at < GIT_CACHE_MS) return cached.value;
@@ -198,4 +214,6 @@ async function describeProjectGit(dir, options = {}) {
   return value;
 }
 
-module.exports = { describeProjectGit, GIT_CACHE_MS, MAX_DEPTH, MAX_REPOS };
+module.exports = {
+  describeProjectGit, emptyMarker, __setGitProbeForTests, GIT_CACHE_MS, MAX_DEPTH, MAX_REPOS,
+};

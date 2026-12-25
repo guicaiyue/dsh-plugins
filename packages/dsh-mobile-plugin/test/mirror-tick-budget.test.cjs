@@ -30,6 +30,13 @@ const Module = require('node:module');
 const mobileSessions = require('../lib/mobile/sessions.js');
 const { createListSignal } = require('../lib/shared/list-signal.js');
 const { createSessionSignal } = require('../lib/shared/session-signal.js');
+const { emptyMarker, __setGitProbeForTests } = require('../lib/mobile/git-repos.js');
+
+// 本文件盯的是 500ms tick 的构建/轮转预算，不测工作区仓库识别。仓库识别走真实磁盘
+// （libuv 异步 I/O）：完成时刻不受「等 N 轮 setImmediate」控制，负载高时 tick 的异步链
+// 还没落地下一拍就来了，被在途锁吞掉后构建/推送计数就整体漂移。换成常量探测后整条链
+// 只剩微任务，拍与拍之间的顺序、次数才可断言。真实识别由 test/git-repos.test.cjs 盯着。
+__setGitProbeForTests(() => emptyMarker());
 
 const { createMirrorPusher } = require('../lib/mirror/pusher.cjs');
 const { MIRROR_SNAPSHOT_TTL_MS } = require('../lib/mirror-snapshot.cjs');

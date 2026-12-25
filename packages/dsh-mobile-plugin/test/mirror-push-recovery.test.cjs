@@ -26,6 +26,13 @@ const { createMirrorPusher } = require('../lib/mirror/pusher.cjs');
 const mobileSessions = require('../lib/mobile/sessions.js');
 const { createListSignal } = require('../lib/shared/list-signal.js');
 const { createSessionSignal } = require('../lib/shared/session-signal.js');
+const { emptyMarker, __setGitProbeForTests } = require('../lib/mobile/git-repos.js');
+
+// 本文件盯的是失败后的推送恢复（定向重试 / 空清单 / noCache），不测工作区仓库识别。
+// 仓库识别走真实磁盘（libuv 异步 I/O），完成时刻不受「等 N 轮 setImmediate / 固定轮数
+// 轮询」控制：负载高时推送链还挂起断言就跑了。换成常量探测后整条链只剩微任务，等待确定。
+// 真实识别由 test/git-repos.test.cjs 用真目录盯着。
+__setGitProbeForTests(() => emptyMarker());
 
 const SID = 'mirror-recovery-1';
 const SOURCE = fs.readFileSync(path.join(__dirname, '..', 'lib', 'mirror', 'pusher.cjs'), 'utf8');

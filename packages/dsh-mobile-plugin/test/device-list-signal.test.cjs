@@ -28,6 +28,13 @@ const assert = require('node:assert/strict');
 const { createMirrorPusher } = require('../lib/mirror/pusher.cjs');
 const { listSignal: sharedListSignal } = require('../lib/shared/list-signal.js');
 const { handleDeviceStream } = require('../lib/mobile/events.js');
+const { emptyMarker, __setGitProbeForTests } = require('../lib/mobile/git-repos.js');
+
+// 本文件只盯「清单变化 → 设备级 SSE 帧」这条链，不测工作区仓库识别。仓库识别走真实磁盘
+// （libuv 异步 I/O），完成时刻不受「等 N 轮 setImmediate」控制：负载高时那几轮先跑完、
+// 推送链还挂起，帧与次数就漂。换成常量探测后整条链只剩微任务，等待变得确定。真实识别由
+// test/git-repos.test.cjs 用真目录盯着。
+__setGitProbeForTests(() => emptyMarker());
 
 const flush = async (turns = 64) => {
   for (let i = 0; i < turns; i += 1) await new Promise((resolve) => setImmediate(resolve));
@@ -230,6 +237,9 @@ test('会话清单变化经变更信号总线送到手机那条设备级 SSE 连
     // 清单独立推进后，启动已先广播首帧；保留它，再验证tick不会重复同一版本。
     h.tick(500);
     await flush();
+    // 正向断言按条件等：启动那一发与这一拍 tick 谁先把帧写出来都一样（推送链可能因
+    // 真实 I/O 落在后面），等到「至少有一帧」再断言，而不是赌固定轮数已跑完。
+    await waitUntil(() => payloadsOf(res).some((payload) => payload.type === 'device/list-changed'));
 
     const first = payloadsOf(res).find((payload) => payload.type === 'device/list-changed');
     assert.ok(first, '会话状态变了，设备级流必须推出一条 device/list-changed，否则手机只能等兜底轮询');
@@ -302,6 +312,8 @@ test('工作区单独变化也推一帧 device/workspaces-changed（局域网直
     await flush();
     h.tick(500);
     await flush();
+    // 同上一例：连上先补的那一帧由补发逻辑写，等到它真的出现再断言，别赌轮数。
+    await waitUntil(() => workspaceFrames().length >= 1);
     const first = workspaceFrames();
     assert.equal(first.length, 1, '连上后必须补一帧当前工作区 revision，否则断流窗口里的改动补不回来');
     assert.ok(first[0].revision.length > 0);
