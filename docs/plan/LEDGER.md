@@ -346,3 +346,23 @@ pstack 方法落点（playbook + 七原则）：F0 审计＝refactoring 第 1–
 - 独立复核 `docs/plan/checks/f/CHECK.md`：**带限定通过**。自起代理复现旧缺陷（旧 `127.0.0.1:1` + 代理 → 1 条带全文）；off 矩阵 12 组（六代理变量/无 no_proxy/不含回环/NO_PROXY 混写/含 `/`/`*`）代理全 0、无 `127.0.0.1:1`/`ECONNREFUSED`、写成功（155–437ms）；remote 回环直连 + 落库；off 失败 suppressed、remote 失败 degraded+lastError；F1b 唯一实现与并发单次 fetch 已验；F2 无原型拼装/无 `this:any`、171 绿、外部标识集合与 99e287f 一致、隔离 DSH 503 降级 6 PASS；契约 41/0；agent:verify 7/7（复核时 HEAD 3955928）。限定：① check-runtime 端口白名单不含 13350（任务书坐标问题，已用 13330/13331 复跑 65 PASS）；② 全仓 verify 仅 mobile 计时 flake 红；③ `dsh-harness`/`mod-shell` 的 Nx test inputs 未含 `libs/kernel/src/**`（既有，新 clone 无污染）；④ 真实 Vaultwarden/公网 remote/namer·Jev 外发/浏览器网络计数未验。
 - 最终 HEAD `f6c0866` 主会话复跑：`agent:verify` 12/12、1344；K13 17；check-isolated 82；tarball-install 90；check-runtime 65；drill 57；probe 30；迁移 46（与 drill 并行时 45/1，单跑 46/0，记为资源干扰）；设计 0 变化/66-66；契约 41/0。
 - 观察/遗留：`install.sh` 的 mobile 测试 `isolatedEnv()` 未钉 DSH_HOME，单跑 `update-install.test.cjs` 会写 `~/.dsh/logs/mobile-plugin-update-*.log`（既有，不属本轮地界；已记为待修）；`page-catalog` 6 条 source 行号过期；`dsh-harness`/`mod-shell` Nx inputs 缺 kernel 源（可作后续小修）；namer/Jev 产品决策 5 项待用户定。
+
+## G 轮（2026-12-25 10:00 起，发布前收尾 → G3 准备；G3 对外操作待分项确认）
+
+| 项 | 提交 | 结果 |
+|---|---|---|
+| G1 三服务外发策略 | `2f65c7d`/`ca73e67`（合并 `3da32be`） | `outbound.ts`：embedding/namer/jev 默认 off、分别 remote 显式启用（本地回环 baseUrl 可空 key）；off 钉 `off://<svc>.invalid` + 清 key + 回环 no_proxy；维护页 off 不 spawn 给提示；网关 `dsh_gateway.py`（模块资产，不改上游）Jev off 不按正则单独激活、显式提示；`/status.outbound` + 自检 + 配置页；`mod-memory` 422→**445**；隔离 `check-runtime` **80 PASS**；`probe` 30→**32**；assets 9→10 |
+| G2 移动端计时 flake 根治 | `cac9dcf`/`3929b4b`（合并 `a0f0700`） | 根因：`flush()` 等轮数 vs 真实 `fs/promises`；`git-repos` 增 `__setGitProbeForTests` seam；三 flake 测试注入常量探测+条件等待；`update-install` env 补 `DSH_HOME`；加压复现→修复 30/30 等；`dsh-mobile-plugin:verify` 两次全绿 `3893/3888/0/5`；干净副本全仓 `verify` **exit 0**（31 tasks） |
+| 收尾文档/Nx | `099f1b0` | 根 README 重写记忆模块发布状态（horon-src/手册随包、旧控制台 404、off 非网络 scheme、三服务默认关）；`docs/dsh-0.3-compat.md`、`docs/migration-from-eight-plugins.md` 同步；dsh-harness 与 shell/archify/context-domains/memory/credentials 的 Nx inputs 加 `libs/kernel`（+dsh-harness 加 `libs/ui`），实测改 kernel 后 `mod-shell:test` 缓存 3/3→1/3 重跑 |
+| 基线 | `a6baa90` | 9 包 **1367**（memory 445） |
+
+### 干净隔离副本复跑（`/home/xirizhi/work/tmp/2026-12-25/g3-final/dsh-plugins` @ `a6baa90`，`CI=true`，`DSH_HOME` 钉隔离）
+
+全仓 `pnpm run verify` **exit 0**（18 projects / 31 tasks）；`agent:verify` **12/12、1367**；`release:pack` 255 文件 / 187 资产；`release:probe` **32 PASS**；`check-runtime` **80 PASS**；K13 **17 passed**；`check-isolated` **82 PASS**；`check-tarball-install` **90 PASS**；迁移 **46 PASS**；发布演练 **57 PASS**。
+
+### G3 本地准备（未执行任何对外操作）
+
+- 远端（`git ls-remote`）：`origin/main=4302eec`、`origin/refactor/harness=efbfd7e`；本地 `main=63ba330`（比 origin/main 多 4 提交），且 `main` 是 `refactor/harness` 的祖先 → 合入为 **fast-forward**，无冲突。
+- 版本 `dsh-harness@0.1.0`；无任何 `dsh-harness-v*` 标签；`check-tag dsh-harness-v0.1.0` 通过。
+- 安全做法：不碰主工作区（21 项未提交改动）；从干净集成工作树把候选提交推到 `refs/heads/main`（或先建临时分支），本地 main 工作树保持原样。
+- 待用户分项确认的对外操作见汇报（推 main、可选推分支、workflow_dispatch dry_run、打标签并推、M4 旧仓推送）。
