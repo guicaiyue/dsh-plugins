@@ -113,7 +113,7 @@ test('DSH Preset catalog projects the ordered native inventory and excludes raw 
   })
   const { view } = await readAgentCatalog(ctx, emptyDocument(), new Set())
   assert.deepEqual(view.presets[0], {
-    id: 'standard', name: 'Standard', description: '', isDefault: true, source: 'builtin', status: 'ready', importable: true,
+    id: 'standard', name: 'Standard', description: '', isDefault: true, source: 'builtin', category: 'system', status: 'ready', importable: true,
     components: [
       { name: '@deepseek-ai/dsh-tool-fs', entryId: 'group:read', status: 'ready' },
       { name: '@deepseek-ai/dsh-tool-bash', entryId: 'disabled', status: 'disabled' },
@@ -124,6 +124,7 @@ test('DSH Preset catalog projects the ordered native inventory and excludes raw 
   })
   assert.deepEqual(view.presets[1].components, [])
   assert.equal(view.presets[1].source, 'builtin')
+  assert.equal(view.presets[1].category, 'system')
   assert.equal(view.presets[2].status, 'broken')
   assert.equal(view.presets[2].components, undefined)
   assert.doesNotMatch(JSON.stringify(view), /private/)

@@ -114,6 +114,8 @@ export interface AgentPresetSummary {
   name: string
   description: string
   source: 'builtin' | 'external' | 'harness'
+  category: 'custom' | 'system' | 'plugin'
+  owner?: string
   status: 'ready' | 'broken' | 'pending' | 'unknown'
   importable: boolean
   isDefault?: boolean

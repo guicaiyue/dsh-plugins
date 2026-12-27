@@ -38,6 +38,11 @@ const HOST_STATE_OPTIONS = [
 ]
 const HOST_STATUS = { ready: '可用', broken: '异常', pending: '检查中', unknown: '未读取' }
 const HOST_SOURCE = { builtin: 'DSH 内置', external: '外部插件', harness: 'Harness 已启用版本' }
+const PRESET_CATEGORY = {
+  custom: { label: '使用方自定义', description: '你或模型代拟后保存的 Preset。' },
+  system: { label: 'DSH 系统与其它插件', description: 'DSH 宿主和未能确认为本项目插件的外部 Preset。' },
+  plugin: { label: '本项目插件', description: '由 dsh-harness 业务插件提供的 Preset，例如 Archify 图谱和 Archify 问答。' },
+} as const
 export type RowAction = 'edit' | 'launch' | 'trial' | 'inspect' | 'copy' | 'versions' | 'archive' | 'restore' | 'delete'
 
 interface AgentListProps {
@@ -138,6 +143,36 @@ function OwnRows({ rows, onAction }: { rows: readonly AgentListItem[]; onAction:
   </>
 }
 
+function PresetGroup({ category, presets, onOpen, onCopy }: {
+  category: keyof typeof PRESET_CATEGORY
+  presets: readonly AgentPresetSummary[]
+  onOpen: (preset: AgentPresetSummary) => void
+  onCopy: (preset: AgentPresetSummary) => void
+}) {
+  if (presets.length === 0) return null
+  const meta = PRESET_CATEGORY[category]
+  return <section className="cdx-agent-preset-group" aria-labelledby={`cdx-agent-preset-group-${category}`}>
+    <div className="cdx-agent-section-title">
+      <h2 id={`cdx-agent-preset-group-${category}`}>{meta.label}<span className="cdx-agent-count"> · {presets.length}</span></h2>
+      <p className="cdx-agent-muted">{meta.description}</p>
+    </div>
+    <div className="cdx-agent-stack">
+      {presets.map((item) => <Card key={item.id} role="article" className="cdx-agent-stack" aria-label={item.name}>
+        <div className="cdx-agent-line">
+          <div className="cdx-agent-list-title"><strong>{item.name}</strong><code className="cdx-agent-code">{item.id}</code></div>
+          <div className="cdx-agent-actions">{item.isDefault && <Badge tone="accent">默认</Badge>}{item.owner && <Badge>{item.owner}</Badge>}<Badge>{HOST_SOURCE[item.source]}</Badge><Badge tone={item.status === 'ready' ? 'ok' : item.status === 'broken' ? 'danger' : 'warn'}>{HOST_STATUS[item.status]}</Badge></div>
+        </div>
+        {item.description && <p className="cdx-agent-muted">{item.description}</p>}
+        <p className="cdx-agent-muted">{compositionSummary(item)}</p>
+        <div className="cdx-agent-actions">
+          <Button size="sm" onClick={() => onOpen(item)}>查看组成</Button>
+          {item.importable && <Button size="sm" variant="ghost" onClick={() => onCopy(item)}>复制支持项</Button>}
+        </div>
+      </Card>)}
+    </div>
+  </section>
+}
+
 export function AgentList(props: AgentListProps) {
   const { rows, catalog, filters, onFilters, listError, catalogError, loading, loaded, refresh, onNew, onPaste, onAction, onImport, onInspect } = props
   const [preset, setPreset] = useState<AgentPresetSummary | null>(null)
@@ -173,22 +208,22 @@ export function AgentList(props: AgentListProps) {
           <Button variant="primary" onClick={() => setChoosingUsage(true)}>从空白开始</Button>
           <Button onClick={() => onNew('example')}>创建一个只读评审示例</Button>
         </div>} />
-  else if (count > 0) content = host ? (
-    <div className="cdx-agent-stack">
-      {presets.map((item) => <Card key={item.id} role="article" className="cdx-agent-stack" aria-label={item.name}>
-        <div className="cdx-agent-line">
-          <div className="cdx-agent-list-title"><strong>{item.name}</strong><code className="cdx-agent-code">{item.id}</code></div>
-          <div className="cdx-agent-actions">{item.isDefault && <Badge tone="accent">默认</Badge>}<Badge>{HOST_SOURCE[item.source]}</Badge><Badge tone={item.status === 'ready' ? 'ok' : item.status === 'broken' ? 'danger' : 'warn'}>{HOST_STATUS[item.status]}</Badge></div>
-        </div>
-        {item.description && <p className="cdx-agent-muted">{item.description}</p>}
-        <p className="cdx-agent-muted">{compositionSummary(item)}</p>
-        <div className="cdx-agent-actions">
-          <Button size="sm" onClick={() => { setPreset(item); setImportingPreset(false); setImportId(''); setImportError(null) }}>查看组成</Button>
-          {item.importable && <Button size="sm" variant="ghost" onClick={() => { setPreset(item); setImportingPreset(true); setImportId(''); setImportError(null) }}>复制支持项</Button>}
-        </div>
-      </Card>)}
+  else if (count > 0) content = host ? (() => {
+    const grouped = (['system', 'plugin'] as const).map((category) => ({
+      category, presets: presets.filter((item) => (item.category ?? 'system') === category),
+    }))
+    return <div className="cdx-agent-flow">
+      {grouped.map((group) => <PresetGroup key={group.category} {...group}
+        onOpen={(item) => { setPreset(item); setImportingPreset(false); setImportId(''); setImportError(null) }}
+        onCopy={(item) => { setPreset(item); setImportingPreset(true); setImportId(''); setImportError(null) }} />)}
     </div>
-  ) : <OwnRows rows={own} onAction={onAction} />
+  })() : <section className="cdx-agent-preset-group" aria-labelledby="cdx-agent-preset-group-custom">
+    <div className="cdx-agent-section-title">
+      <h2 id="cdx-agent-preset-group-custom">{PRESET_CATEGORY.custom.label}<span className="cdx-agent-count"> · {own.length}</span></h2>
+      <p className="cdx-agent-muted">{PRESET_CATEGORY.custom.description}</p>
+    </div>
+    <OwnRows rows={own} onAction={onAction} />
+  </section>
 
   return (
     <div className="cdx-agent-flow" data-testid="agents-list">

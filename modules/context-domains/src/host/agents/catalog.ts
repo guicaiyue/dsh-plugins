@@ -195,6 +195,24 @@ function presetComponents(item: NativeInventory): AgentPresetComponent[] | undef
   return components.length > 0 || item.rows.length === 0 ? components : undefined
 }
 
+function pluginPresetOwner(
+  components: AgentPresetComponent[] | undefined,
+  plugins: readonly PluginInfo[],
+): PluginInfo | undefined {
+  if (!components) return undefined
+  const tokens = components.flatMap((row) => `${row.entryId ?? ''} ${row.name}`.toLocaleLowerCase()
+    .split(/[^a-z0-9]+/).filter((token) => token.length >= 4))
+  return plugins
+    .filter((plugin) => plugin.enabled !== false && plugin.moduleName?.startsWith('dsh-harness/'))
+    .map((plugin) => {
+      const id = `${plugin.entryId ?? ''} ${plugin.moduleName ?? ''}`.toLocaleLowerCase()
+      const token = id.split(/[^a-z0-9]+/).filter((item) => item.length >= 4)
+        .find((item) => tokens.includes(item))
+      return token ? { plugin, token } : undefined
+    })
+    .find((item) => item !== undefined)?.plugin
+}
+
 export async function readAgentCatalog(
   ctx: HostCtx,
   state: StoreDocument,
@@ -241,10 +259,13 @@ export async function readAgentCatalog(
     const presets: AgentPresetSummary[] = (metadata?.items ?? []).map((item): AgentPresetSummary => {
       const source = owned.has(item.id) ? 'harness' : DEFAULT_PRESETS.has(item.id) ? 'builtin' : 'external'
       const components = presetComponents(item)
+      const owner = source === 'external' ? pluginPresetOwner(components, plugins?.infos ?? []) : undefined
       return {
         id: item.id, name: item.name?.slice(0, 100) ?? item.id,
         description: item.description?.slice(0, 500) ?? '',
         source, status: item.broken ? 'broken' : 'ready',
+        category: source === 'harness' ? 'custom' : owner ? 'plugin' : 'system',
+        ...(owner?.moduleName ? { owner: owner.moduleName } : {}),
         importable: source === 'harness' || (!item.broken && components?.some((row) => row.status === 'ready' && row.name.startsWith(NATIVE_PACKAGE)) === true),
         ...(typeof item.isDefault === 'boolean' ? { isDefault: item.isDefault } : {}),
         ...(components ? { components } : {}),

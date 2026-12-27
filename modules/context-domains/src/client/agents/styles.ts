@@ -86,6 +86,9 @@ export const AGENT_CSS = `
 .cdx-agent-nav-mark { margin-inline-start: auto; }
 .cdx-agent-nav-select, .cdx-agent-summary-aside { display: none; }
 .cdx-agent-section { display: grid; gap: var(--sp-4); min-width: 0; }
+.cdx-agent-preset-group { display: grid; gap: var(--sp-3); min-width: 0; }
+.cdx-agent-preset-group h2 { margin: 0; font-size: var(--fs-lg); color: var(--text); }
+.cdx-agent-count { color: var(--text-2); font-weight: 500; }
 .cdx-agent-section-title { display: grid; gap: var(--sp-1); }
 .cdx-agent-section-title p { margin: 0; }
 .cdx-agent-group {

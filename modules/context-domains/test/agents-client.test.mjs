@@ -189,6 +189,25 @@ test('DSH Preset 组成显示插件行状态，并区分已知为空和登记异
   assert.match(await open('异常组成'), /宿主登记异常，无法读取插件组成/)
 })
 
+test('DSH Preset 按使用方、系统与本项目插件分组显示', async () => {
+  const presets = [
+    { id: 'standard', name: '标准', source: 'builtin', category: 'system', status: 'ready', importable: false, description: '', components: [] },
+    { id: 'archify-projects', name: 'Archify 图谱', source: 'external', category: 'plugin', owner: 'dsh-harness/archify', status: 'ready', importable: false, description: '', components: [] },
+  ]
+  const runtime = makePage(undefined, { ...fixture, presets })
+  await settle(runtime)
+  await click(runtime, 'DSH Preset')
+  const page = textOf(runtime.mini.tree)
+  assert.match(page, /DSH 系统与其它插件 · 1/)
+  assert.match(page, /本项目插件 · 1/)
+  assert.match(page, /Archify 图谱/)
+  assert.match(page, /dsh-harness\/archify/)
+
+  const customRuntime = makePage((endpoint) => endpoint === 'list' ? wire([summary]) : undefined, { ...fixture, presets: [] })
+  await settle(customRuntime)
+  assert.match(textOf(customRuntime.mini.tree), /使用方自定义 · 1/)
+})
+
 test('先选子会话用途，再编辑草稿，保存时无需父会话 ID', async () => {
   let saved
   const runtime = makePage((endpoint, body) => {
