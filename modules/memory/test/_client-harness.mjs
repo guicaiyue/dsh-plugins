@@ -6,8 +6,9 @@
 //   - `./client.<名字>.js` 走同一套懒加载（按 `deps` 先加载依赖，再 materialize，块只跑一次）。
 //
 // 为什么要自己写小 React：页面交互（点开关 → POST、拉目录 → 列表）需要 useState / useEffect
-// 真的生效。这里实现一个够用的 hooks 运行时（useState / useEffect / useMemo / useCallback / useRef），
-// 换页重渲染按「元素位置路径」保存 hook 状态 —— 对固定结构（也是页面实际结构）是稳定的。
+// 真的生效。这里实现一个够用的 hooks 运行时（useState / useEffect / useMemo / useCallback /
+// useRef / useId + forwardRef / cloneElement / isValidElement），换页重渲染按「元素位置路径」
+// 保存 hook 状态 —— 对固定结构（也是页面实际结构）是稳定的。
 // 断言只依赖 DOM 形状与网络调用，不依赖这个实现的具体内部结构。
 
 import fs from 'node:fs'
@@ -62,11 +63,12 @@ function createMiniReact() {
   let react = null
 
   const Fragment = Symbol('Fragment')
+  const FORWARD_REF = Symbol.for('react.forward_ref')
 
   function instanceOf(id) {
     let instance = instances.get(id)
     if (instance === undefined) {
-      instance = { hooks: [], cursor: 0 }
+      instance = { hooks: [], cursor: 0, id }
       instances.set(id, instance)
     }
     return instance
@@ -131,6 +133,36 @@ function createMiniReact() {
     }
   }
 
+  function useId() {
+    const instance = active
+    // 同一个实例路径 → 同一个 id（跨重渲染稳定；Field 的 label htmlFor / aria 关联靠它）。
+    return `dsh-${String(instance?.id ?? '0').replace(/[^a-zA-Z0-9]+/g, '-')}`
+  }
+
+  function isForwardRef(type) {
+    return (
+      type !== null &&
+      typeof type === 'object' &&
+      type.$$typeof !== undefined &&
+      type.$$typeof === FORWARD_REF
+    )
+  }
+
+  function forwardRef(render) {
+    return { $$typeof: FORWARD_REF, render }
+  }
+
+  function cloneElement(element, extraProps, ...children) {
+    const nextProps = { ...(element?.props ?? {}), ...(extraProps ?? {}) }
+    if (children.length === 1) nextProps.children = children[0]
+    else if (children.length > 1) nextProps.children = children
+    return { type: element.type, props: nextProps, key: element.key }
+  }
+
+  function isValidElement(value) {
+    return value !== null && typeof value === 'object' && 'type' in value && 'props' in value
+  }
+
   function createElement(type, props, ...children) {
     const flat = children.length === 0 ? undefined : children.length === 1 ? children[0] : children
     const nextProps = { ...(props ?? {}) }
@@ -144,12 +176,13 @@ function createMiniReact() {
     if (Array.isArray(node)) return node.map((child, index) => renderNode(child, `${id}.${String(index)}`))
     const { type, props } = node
     if (type === Fragment) return renderNode(props.children, `${id}.f`)
-    if (typeof type === 'function') {
+    if (typeof type === 'function' || isForwardRef(type)) {
       const instance = instanceOf(id)
       instance.cursor = 0
       const previous = active
       active = instance
-      const output = type(props)
+      // forwardRef 的 ref 参数这里给 null：页面/共享组件不靠真实 DOM 引用做断言。
+      const output = isForwardRef(type) ? type.render(props, null) : type(props)
       active = previous
       return renderNode(output, `${id}>`)
     }
@@ -181,6 +214,10 @@ function createMiniReact() {
     useMemo,
     useCallback,
     useEffect,
+    useId,
+    forwardRef,
+    cloneElement,
+    isValidElement,
   }
 
   return {
@@ -335,6 +372,14 @@ export function createRuntime(options = {}) {
     createPortal: (node, container) => mini.react.createElement('portal', { container }, node),
   }
 
+  // ui-react 的共享块静态 require 宿主 primitives（Dialog/Drawer 的 useModalLayer、Menu/Popover
+  // 的 useDismissOnOutsidePointer）。memory 六页没有弹层；这里给无副作用的桩，避免 require 报错。
+  const primitives = {
+    useModalLayer: () => {},
+    useDismissOnOutsidePointer: () => {},
+    focusWithoutRing: (element) => element?.focus?.(),
+  }
+
   function runScript(fileName) {
     const file = path.join(distDir, fileName)
     if (!fs.existsSync(file)) {
@@ -359,6 +404,7 @@ export function createRuntime(options = {}) {
       if (specifier === 'react') return mini.react
       if (specifier === 'react/jsx-runtime') return mini.jsxRuntime
       if (specifier === 'react-dom') return reactDom
+      if (specifier === '@deepseek-ai/dsh-client-ui-primitives') return primitives
       if (specifier.startsWith('./client.')) return loadFile(specifier.slice(2)).exports
       throw new Error(`unexpected require('${specifier}')`)
     }

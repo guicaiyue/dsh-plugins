@@ -373,22 +373,35 @@ test('清单里的两个页面各有自己的按需块，块里导出清单写�
   assert.ok(entry.includes('"context-domains.skill-dock"'), '入口要注册会话头的技能弹窗（id 冻结）')
 })
 
-test('产物没有公共块：入口只从宿主模块表取 react，页面块之间不共享值（冻结测试的两条红线）', () => {
+test('产物没有公共块：入口只从宿主模块表取 react，页面块共享的只有 @dsh-harness/ui-react 那块', () => {
   const files = fs.readdirSync(distDir).filter((name) => name.endsWith('.js')).sort()
   const manifestPages = fs
     .readdirSync(path.join(rootDir, 'modules'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(rootDir, 'modules', entry.name, 'module.json')))
     .flatMap((entry) => JSON.parse(fs.readFileSync(path.join(rootDir, 'modules', entry.name, 'module.json'), 'utf8')).pages ?? [])
     .map((page) => `client.${path.basename(page.component).replace(/\.[^.]+$/, '')}.js`)
-  assert.deepEqual(
-    files,
-    ['client.js', ...manifestPages].sort(),
-    '产物只有入口 + 每页一个块：多出任何 `client.*.js` 都是被拆出来的公共块',
-  )
 
   const requiresOf = (name) => {
     const text = fs.readFileSync(path.join(distDir, name), 'utf8')
     return [...text.matchAll(/require\("([^"]+)"\)/g)].map((match) => match[1])
+  }
+  // 共享块：页面迁到 @dsh-harness/ui-react 之后，rolldown 会把共享库拆成 `client.src.js`
+  // （memory 的 atoms/result 是别的模块的共享块）。它们只在页面按需加载时才下载，入口不 require。
+  const sharedChunks = files.filter((name) => name !== 'client.js' && !manifestPages.includes(name))
+  assert.ok(sharedChunks.includes('client.src.js'), 'ui-react 的共享块是 client.src.js')
+  for (const chunk of sharedChunks) {
+    const users = files.filter((name) => name !== chunk && requiresOf(name).includes(`./${chunk}`))
+    assert.ok(users.length > 0, `${chunk} 必须被某个页面块 require（共享块不能是没人引用的孤儿）`)
+    assert.ok(!requiresOf('client.js').includes(`./${chunk}`), `入口不许 require 共享块 ${chunk}（首屏只引入口）`)
+  }
+  // 本模块两个页面：依赖只有 react / react/jsx-runtime / ./client.src.js（ui-react 共享库）。
+  const ourPages = manifest.pages.map((page) => `client.${path.basename(page.component).replace(/\.[^.]+$/, '')}.js`)
+  for (const chunk of ourPages) {
+    assert.deepEqual(
+      requiresOf(chunk).sort(),
+      ['./client.src.js', 'react', 'react/jsx-runtime'],
+      `${chunk} 的 require 只有 react / react/jsx-runtime / ./client.src.js（页面之间不共享业务值）`,
+    )
   }
   const entryRequires = requiresOf('client.js')
   assert.deepEqual(
@@ -398,7 +411,6 @@ test('产物没有公共块：入口只从宿主模块表取 react，页面块�
   )
   for (const chunk of manifestPages) {
     const text = fs.readFileSync(path.join(distDir, chunk), 'utf8')
-    assert.ok(!text.includes('require("./client.'), `${chunk} 不该 require 别的块（页面块共享值会拆出不含 React 的公共块）`)
     assert.ok(!text.includes('require("react-dom")'), `${chunk} 不该 require react-dom（阅读弹层已不 portal）`)
   }
   assert.ok(entryRequires.includes('react'), '入口从宿主模块表取 react')

@@ -44,11 +44,17 @@ provider，不连网、不需要 Vaultwarden 可达；**要切到 `vaultwarden` 
   `notifier.ts` 事件扇出 / `self-check.ts` 接口面自检 / `lib/**` 旧包原样搬迁的逻辑，含
   `/api/credentials-vaultwarden/*` 路由与凭据 codec、crypto、session、legacy 迁移）
 - 页面代码：`src/client/**`（TSX：`CredentialsPage.tsx` 容器 + `CredentialsPanel`/`RecordsPanel`/
-  `CredentialDialogs`/`RecordDialog`/`SettingsDialog`/`Modal` + `useVault`/`useVaultDialog` 控制器 +
-  `view.ts`/`api.ts`/`styles.ts`/`translate.ts`；样式由页面 `useEffect` 注入 `<style data-dsh-credentials-vaultwarden>`、
-  卸载移除；文案在 `src/shared/messages.ts`）
+  `CredentialDialogs`/`RecordDialog`/`SettingsDialog` + `useVault`/`useVaultDialog` 控制器 +
+  `view.ts`/`api.ts`/`styles.ts`/`translate.ts`）。对话框/标签栏/表单字段/开关/表格/徽标/空态/加载/
+  错误条/设置行用 `@dsh-harness/ui-react` 的共享组件（不再有自造的 `Modal.tsx`）；`styles.ts` 只剩
+  `.dsh-cv-*` 布局与响应式，颜色/间距/圆角/字号走设计系统角色变量（`--text`/`--accent`/`--danger`/`--sp-*` 等）。
+  样式由页面 `useEffect` 注入 `<style data-dsh-credentials-vaultwarden>`、卸载移除；文案在
+  `src/shared/messages.ts`。两页共用的 ui-react 由 tsdown 拆成同目录共享块 `client.src.js`，
+  页面块 `deps: ['./client.src.js']`（见 `docs/plan/design-system/PILOT.md`）
 - 测试：`test/*.test.mjs`（`node --test`，不需要启动 DSH；`mock-vault.mjs` 是本地假 Vaultwarden，
-  K13 页面测试也从这里读它）。页面自检（旧 `ui-selfcheck` 10 条行为）与新页面测试都在 `test/` 里
+  K13 页面测试也从这里读它）。页面自检（旧 `ui-selfcheck` 10 条行为）与新页面测试都在 `test/` 里；
+  新增的共享组件行为断言（字段错误关联、提交中禁用、焦点恢复、模态/标签栏 role 配对）在
+  `test/credentials.client-selfcheck.test.mjs`
 
 ## 行配置
 

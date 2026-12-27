@@ -1,0 +1,24 @@
+{
+  "id": "load2-cardskel",
+  "name": "卡片骨架占位",
+  "tags": [
+    "加载",
+    "数据"
+  ],
+  "aliases": [
+    "骨架屏",
+    "内容占位"
+  ],
+  "summary": "内容未就绪时用灰块骨架加流光扫过，数据到位后骨架淡出、真实文字淡入。",
+  "usage": "列表、详情页首屏渲染前的占位，减少布局跳动。",
+  "caution": "骨架块尺寸要贴近真实内容，否则加载完成会明显跳动。",
+  "hint": "骨架 1.9 秒后切换成真实内容。",
+  "inspiration": "",
+  "related": [
+    "顶部加载条"
+  ],
+  "prompt": "【卡片骨架占位】目标：先用头像圆块与几行灰条占位并叠一层流光扫过，1.9 秒后骨架淡出、真实标题与摘要淡入。\n1) 结构：.sk（position:relative;overflow:hidden）内含 .av 圆块、3 条 .ln 灰条、.real 真实内容、.sh 流光层。\n2) 骨架色：.av 与 .ln 用 color-mix(in srgb,var(--ui-text) 10%,transparent)；.ln 高度 8px、圆角 99px，宽度分别 60%/90%/75%。\n3) 流光：.sh 为 100deg 斜向渐变（transparent → color-mix(in srgb,var(--ui-text) 8%,transparent) → transparent），用 el.animate 在 translateX(-100%) 与 translateX(100%) 间无限循环，1.2 秒一趟。\n4) 切换：1.9 秒后给容器加 .done，骨架块 opacity 转 0、.real 从 translateY(4px) 归位并淡入（transition .25s）。\n5) 复位：真实内容停留 1.6 秒后移除 .done 重新开始，形成循环。\n6) 小视口：@media(max-height:420px) 隐藏 .real 的摘要行。\n7) 自动演示：包在 if(!window.__uiInteractive) 里循环；手动模式点击卡片可手动触发一次加载。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>卡片骨架占位</title>\n<style>\n\n*{box-sizing:border-box}\n:where(:root){\n  --ui-bg:#fafafa;--ui-surface:#ffffff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;\n  --ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;\n  --ui-success:#16a34a;--ui-warn:#d97706;--ui-danger:#dc2626;\n}\nbody{\n  margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;\n  padding:18px;background:var(--ui-bg);color:var(--ui-text);\n  font-family:-apple-system,\"Segoe UI\",\"Microsoft YaHei\",system-ui,sans-serif;\n  -webkit-font-smoothing:antialiased;\n}\n.card{\n  width:360px;max-width:100%;background:var(--ui-surface);\n  background:color-mix(in srgb,var(--ui-text) 2.5%,var(--ui-surface));\n  border:1px solid var(--ui-border);\n  border-color:color-mix(in srgb,var(--ui-text) 13%,transparent);\n  border-radius:16px;padding:16px;\n  box-shadow:0 12px 34px color-mix(in srgb,var(--ui-text) 10%,transparent);\n}\nbutton{font-family:inherit}\n@media(max-height:420px){\n  body{padding:10px}\n  .card{padding:12px;border-radius:13px}\n}\n\n\n.sk{position:relative;overflow:hidden;cursor:pointer;border-radius:12px;padding:12px;\n  background:color-mix(in srgb,var(--ui-text) 4%,var(--ui-surface))}\n.av{width:34px;height:34px;border-radius:50%;background:color-mix(in srgb,var(--ui-text) 10%,transparent);margin-bottom:10px;transition:opacity .25s}\n.ln{height:8px;border-radius:99px;background:color-mix(in srgb,var(--ui-text) 10%,transparent);margin-bottom:8px;transition:opacity .25s}\n.w60{width:60%}.w90{width:90%}.w75{width:75%}\n.sh{position:absolute;inset:0;transform:translateX(-100%);\n  background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--ui-text) 8%,transparent),transparent);pointer-events:none}\n.real{position:absolute;left:12px;right:12px;top:12px;opacity:0;transform:translateY(4px);transition:opacity .25s,transform .25s}\n.real b{display:block;font-size:12.5px;margin-bottom:5px}\n.real p{margin:0;font-size:11px;line-height:1.5;color:var(--ui-text-dim)}\n.sk.done .av,.sk.done .ln{opacity:0}\n.sk.done .sh{display:none}\n.sk.done .real{opacity:1;transform:none}\n.dots{display:flex;gap:5px;margin-top:10px}\n.dots span{width:20px;height:4px;border-radius:99px;background:color-mix(in srgb,var(--ui-text) 10%,transparent)}\n.dots span:first-child{background:color-mix(in srgb,var(--ui-brand) 65%,transparent)}\n@media(max-height:420px){.real p{display:none}}\n\n</style>\n</head>\n<body>\n<div class=\"card\">\n  <div class=\"sk\" id=\"sk\">\n    <div class=\"av\"></div>\n    <div class=\"ln w60\"></div>\n    <div class=\"ln w90\"></div>\n    <div class=\"ln w75\"></div>\n    <div class=\"real\" id=\"real\"><b>项目周报 · 第 12 周</b><p>本周完成 8 个任务，2 项阻塞已解除，进度 62%。</p></div>\n    <div class=\"sh\" id=\"sh\"></div>\n  </div>\n  <div class=\"dots\" aria-hidden=\"true\"><span></span><span></span><span></span></div>\n</div>\n<script>\n\n(function(){\n  var sk=document.getElementById('sk'),sh=document.getElementById('sh');\n  var timers=[];\n  function T(f,ms){timers.push(setTimeout(f,ms));}\n  function shimmer(){\n    try{sh.animate([{transform:'translateX(-100%)'},{transform:'translateX(100%)'}],\n      {duration:1200,iterations:Infinity,easing:'linear'});}catch(e){}\n  }\n  function cycle(){\n    sk.classList.remove('done');\n    T(function(){sk.classList.add('done');T(cycle,1600);},1900);\n  }\n  sk.addEventListener('click',cycle);\n  shimmer();\n  if(!window.__uiInteractive){T(cycle,500);}\n})();\n\n</script>\n</body>\n</html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

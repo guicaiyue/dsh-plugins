@@ -8,6 +8,7 @@
  */
 import { createElement as h, Fragment } from 'react'
 import type { ReactElement } from 'react'
+import { Button, Checkbox, Text } from '@dsh-harness/ui-react'
 import type { MaintenanceModel } from './model.ts'
 
 /** 推荐边（place / cut）段。 */
@@ -39,7 +40,7 @@ export function EdgesSection({ m }: { readonly m: MaintenanceModel }): ReactElem
     'div',
     { className: 'dshhw-section' },
     h('h4', null, t('maintEdges')),
-    h('div', { className: 'dshhw-note' }, t('maintEdgesNote')),
+    h(Text, { as: 'div', variant: 'caption', muted: true }, t('maintEdgesNote')),
     h(TextField, {
       label: t('maintPlaceSuggested'),
       value: placeSuggested,
@@ -62,10 +63,8 @@ export function EdgesSection({ m }: { readonly m: MaintenanceModel }): ReactElem
       'div',
       { className: 'dshhw-actions' },
       h(
-        'button',
+        Button,
         {
-          type: 'button',
-          className: 'ds-btn',
           disabled:
             !ready ||
             writeBusy ||
@@ -89,24 +88,17 @@ export function EdgesSection({ m }: { readonly m: MaintenanceModel }): ReactElem
       hint: t('maintCutOwnerHint'),
       onChange: setCutOwner,
     }),
-    h(
-      'label',
-      { className: 'dshhw-check' },
-      h('input', {
-        type: 'checkbox',
-        checked: cutBoth,
-        onChange: (event: { target: { checked: boolean } }) => setCutBoth(event.target.checked),
-      }),
-      t('maintCutBoth'),
-    ),
+    h(Checkbox, {
+      checked: cutBoth,
+      onChange: setCutBoth,
+      label: t('maintCutBoth'),
+    }),
     h(
       'div',
       { className: 'dshhw-actions' },
       h(
-        'button',
+        Button,
         {
-          type: 'button',
-          className: 'ds-btn',
           disabled: !ready || writeBusy || tokensOf(cutSuggested).length === 0 || cutOwner.trim() === '',
           onClick: askCut,
         },
@@ -160,7 +152,7 @@ export function CircuitSection({ m }: { readonly m: MaintenanceModel }): ReactEl
     'div',
     { className: 'dshhw-section' },
     h('h4', null, t('maintCircuit')),
-    h('div', { className: 'dshhw-note' }, t('maintCircuitNote')),
+    h(Text, { as: 'div', variant: 'caption', muted: true }, t('maintCircuitNote')),
     h(TextField, {
       label: t('maintSetTarget'),
       value: setTarget,
@@ -259,10 +251,8 @@ export function CircuitSection({ m }: { readonly m: MaintenanceModel }): ReactEl
       'div',
       { className: 'dshhw-actions' },
       h(
-        'button',
+        Button,
         {
-          type: 'button',
-          className: 'ds-btn',
           disabled: !ready || writeBusy || setTarget.trim() === '' || setValue.trim() === '',
           onClick: askSet,
         },

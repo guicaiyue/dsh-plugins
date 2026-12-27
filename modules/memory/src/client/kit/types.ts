@@ -1,7 +1,7 @@
 /**
  * 记忆模块浏览器侧的共享类型面（`import type` 不进产物，入口与各页面块共用）。
  */
-import type { ComponentType, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 /** 文案函数：`t('localReady', { python })`（旧包 `props.t` 的形状）。 */
 export type Translate = (key: string, params?: Record<string, string | number>) => string
@@ -216,6 +216,7 @@ export interface Neighborhood {
  */
 export interface ConsoleApi {
   readonly sessions: () => Promise<SessionItem[]>
+  readonly concept: (id: number, signal: AbortSignal) => Promise<FocalDetail>
   readonly neighborhood: (id: number | string | undefined, session?: string) => Promise<Neighborhood>
   readonly search: (q: string) => Promise<SearchItem[]>
   readonly reviews: () => Promise<ReviewItem[]>
@@ -276,19 +277,26 @@ export interface DissectionDetailProps {
   readonly onBack: () => void
 }
 
-/** 入口块发布在 `globalThis.__dshMemoryKit` 上的套件（页面块按此类型读）。 */
+/**
+ * 入口块发布在 `globalThis.__dshMemoryKit` 上的套件（页面块按此类型读）。
+ *
+ * 只放非 UI 的共享帮助（翻译、请求层、维护命令口径）——入口块 `dist/client.js` 的
+ * `require` 只许 `react` / `react/jsx-runtime`（`packages/dsh-harness/test/entry.test.mjs`），
+ * 所以表单/提示/卡片等 React 组件不进套件，由页面直接 import `@dsh-harness/ui-react`
+ * 与页面侧共享原子（`kit/atoms.tsx` / `kit/result.tsx`）。
+ */
 export interface HoronKit {
   readonly t: Translate
   readonly api: Api
-  readonly Field: ComponentType<FieldProps>
-  readonly TextField: ComponentType<TextFieldProps>
-  readonly TextArea: ComponentType<TextAreaProps>
-  readonly SelectField: ComponentType<SelectFieldProps>
-  readonly LocalStatus: ComponentType<LocalStatusProps>
-  readonly MaintenanceResult: ComponentType<MaintenanceResultProps>
   readonly maintenanceRun: (command: string, args: readonly string[]) => Promise<MaintenanceOutcome>
   readonly tokensOf: (value: unknown) => string[]
   readonly commandPreview: (command: string, args: readonly string[]) => string
   readonly commandSummary: (command: string, args: readonly string[]) => string
   readonly consoleApi: ConsoleApi
+}
+
+/** 工作台共用一次运行时轮询；独立页面仍能自行读取。 */
+export interface WorkspaceRuntime {
+  status: StatusPayload | undefined
+  update: (local: LocalState) => void
 }

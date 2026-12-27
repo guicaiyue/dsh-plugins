@@ -17,6 +17,10 @@ export const RULES = [
   'no-inline-style-literal',
   'no-tw-arbitrary',
   'no-fixed-width',
+  // Business files must not override `.ds-*` shared-control appearance or
+  // redefine role / scale variables in a local scope (use `@dsh-harness/ui-react`
+  // components and the theme roots instead).
+  'no-shared-override',
 ]
 
 /**
@@ -24,12 +28,22 @@ export const RULES = [
  * replaced by `\u0000`, one sentinel per expression); `start` is the absolute
  * offset of `text` inside the file, so a local index + start is a file offset.
  *
+ * `kind` says where the text came from. `css`/`template`/`array`/`inline` blocks
+ * are slices of the file, so `start + index` is a real file offset. `jsx`, `attr`,
+ * `dom` and `element` blocks are **synthesized** (the extractor re-writes a JSX
+ * style object property, a presentation attribute, a DOM write or a control
+ * element fact into CSS/declaration-shaped text); they carry `line` (the real
+ * source line) but no editable file range, so rules never attach an `edit` to
+ * them.
+ *
  * @typedef {Object} StyleBlock
- * @property {'css'|'template'|'array'|'inline'|'jsx'} kind
+ * @property {'css'|'template'|'array'|'inline'|'jsx'|'attr'|'dom'|'element'} kind
  * @property {string} text
  * @property {number} start
  * @property {number} line 1-based line of `text[0]` in the file
  * @property {Array<[number, number]>} dynamic absolute ranges replaced by sentinels
+ * @property {{ tag?: string, role?: string, className?: string, via?: 'jsx'|'create'|'dom' }} [element]
+ *   fact carried by a synthesized `element` block (`no-custom-component`)
  */
 
 /**
@@ -133,7 +147,7 @@ export const LIB_FRONTEND_GLOBS = ['src/**/*.ts', 'src/**/*.tsx', 'src/**/*.js',
  * drag host code into the gate and make the baseline say things about files that
  * can never carry a style.
  */
-export const LIB_PROJECTS = ['libs/ui']
+export const LIB_PROJECTS = ['libs/ui', 'libs/ui-react']
 
 /**
  * Browser code inside a `modules/<id>` project. The M2 module layout puts the

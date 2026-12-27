@@ -1189,6 +1189,11 @@
       "text": "布局不写死宽度（≥ 200px 的固定 width），用容器自适应"
     },
     {
+      "id": "no-shared-override",
+      "check": "program",
+      "text": "不在业务样式里覆盖共享 .ds-* 组件外观或局部重定义角色/阶梯变量（用 @dsh-harness/ui-react 组件与主题根）"
+    },
+    {
       "id": "right-variant",
       "check": "model",
       "text": "按语义选组件变体：危险动作用 danger，次要动作用 ghost / neutral"

@@ -6,3 +6,7 @@
 *.jpg binary
 *.webp binary
 *.ico binary
+
+# 设计资料库按上游文件原始字节校验 SHA-256，保留混合换行和文末空行
+modules/shell/design-library/data/** -text whitespace=cr-at-eol
+modules/shell/design-library/design-guide.zh.md -text whitespace=-blank-at-eof

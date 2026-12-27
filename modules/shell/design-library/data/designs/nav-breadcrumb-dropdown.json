@@ -1,0 +1,25 @@
+{
+  "id": "nav-breadcrumb-dropdown",
+  "name": "可折叠面包屑",
+  "tags": [
+    "导航",
+    "展开"
+  ],
+  "aliases": [
+    "collapsed breadcrumb",
+    "折叠路径"
+  ],
+  "summary": "中间层级折叠成…，点击展开被隐藏的上级路径下拉菜单，保留首尾关键层级。",
+  "usage": "层级较深（5 级以上）的内容页，需保留首页与当前位置、隐藏中间级。",
+  "caution": "层级很浅时不必折叠；纯展示不要交互的用紧凑面包屑。",
+  "hint": "点击「…」展开被折叠的上级路径。",
+  "inspiration": "",
+  "related": [
+    "紧凑面包屑",
+    "斜杠面包屑"
+  ],
+  "prompt": "【可折叠面包屑】目标：面包屑中间层级收成一个…按钮，点击弹出被隐藏的上级。\n1) 结构：.bc2 相对定位，内含 首页 → …按钮 → 当前上级 → 当前页；…按钮下挂 .pop 下拉菜单，列出被隐藏的层级。\n2) 样式：各段 13px，普通 --ui-text-dim、当前页 --ui-text 加粗；…按钮用虚线边框、圆角 8px。\n3) 下拉：.pop 绝对定位 top:110%、左对齐、最小宽 120px、--ui-surface 底 + 边框 + 阴影；默认 opacity:0、translateY(-5px)、pointer-events:none；.open 时显示。过渡 .18s。\n4) 交互：点…切换展开（aria-expanded 同步）；点外部或 Esc 关闭；点菜单项高亮该层级；cursor:pointer。\n5) 自动演示：每 1.6 秒开合一次，包在 if(!window.__uiInteractive){...} 里。\n6) 无障碍：nav aria-label=\"面包屑\"，…按钮 aria-haspopup、菜单 role=menu。\n7) 小视口：@media(max-height:420px) 缩小间距，确保下拉不溢出卡片底部。\n8) 配色：只用 --ui-* 变量。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#1a7f37;--ui-warn:#9a6700;--ui-danger:#c0392b}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg)}\n.card{width:min(360px,100%);flex-shrink:0;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:14px;padding:16px}\n.bc2{position:relative;display:flex;align-items:center;gap:6px;font-size:13px;flex-wrap:wrap}\n.c{color:var(--ui-text-dim);text-decoration:none;padding:4px 7px;border-radius:8px;cursor:pointer;transition:.16s;white-space:nowrap}\n.c:hover{background:color-mix(in srgb,var(--ui-text) 8%,transparent);color:var(--ui-text)}\n.c.cur{color:var(--ui-text);font-weight:700}\n.more{appearance:none;border:1px dashed color-mix(in srgb,var(--ui-text) 22%,transparent);background:transparent;font-size:13px;line-height:1;letter-spacing:1px;color:var(--ui-text-dim);padding:3px 8px;cursor:pointer;border-radius:8px;font-family:inherit}\n.more[aria-expanded=\"true\"]{background:color-mix(in srgb,var(--ui-brand) 13%,transparent);color:var(--ui-brand);border-color:transparent}\n.pop{position:absolute;top:110%;left:44px;min-width:120px;background:var(--ui-surface);border:1px solid color-mix(in srgb,var(--ui-text) 13%,transparent);border-radius:10px;padding:4px;box-shadow:0 14px 30px rgba(0,0,0,.18);opacity:0;transform:translateY(-5px);pointer-events:none;transition:.18s;z-index:6}\n.pop.open{opacity:1;transform:none;pointer-events:auto}\n.pop a{display:block;font-size:12.5px;color:var(--ui-text-dim);text-decoration:none;padding:7px 9px;border-radius:7px}\n.pop a:hover{background:color-mix(in srgb,var(--ui-brand) 12%,transparent);color:var(--ui-text)}\n@media(max-height:420px){body{padding:10px}.card{padding:10px}}\n</style></head>\n<body>\n<div class=\"card\">\n <nav class=\"bc2\" aria-label=\"面包屑\">\n  <a class=\"c\" href=\"#\">首页</a>\n  <button class=\"more\" id=\"more\" aria-haspopup=\"true\" aria-expanded=\"false\">&#8943;</button>\n  <a class=\"c\" href=\"#\">组件</a>\n  <span class=\"c cur\" aria-current=\"page\">按钮</span>\n  <div class=\"pop\" id=\"pop\" role=\"menu\"><a href=\"#\">设计系统</a><a href=\"#\">组件库</a></div>\n </nav>\n</div>\n<script>\n(function(){\n var more=document.getElementById(\"more\"),pop=document.getElementById(\"pop\");var timer=null;\n function set(open){pop.classList.toggle(\"open\",open);more.setAttribute(\"aria-expanded\",open?\"true\":\"false\");}\n if(!window.__uiInteractive){set(true);timer=setInterval(function(){set(!pop.classList.contains(\"open\"));},1600);}\n more.addEventListener(\"click\",function(){if(timer){clearInterval(timer);timer=null;}set(!pop.classList.contains(\"open\"));});\n document.addEventListener(\"keydown\",function(e){if(e.key===\"Escape\"){set(false);}});\n document.addEventListener(\"click\",function(e){if(!pop.contains(e.target)&&e.target!==more){set(false);}});\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

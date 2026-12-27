@@ -1,0 +1,36 @@
+/* Fixture: .ds-* overrides and local role/scale redefinitions. */
+.ds-btn {
+  background: #ff0000;
+  color: var(--text);
+}
+.ds-btn--layout {
+  margin-left: var(--sp-2);
+  width: 100%;
+}
+.dsh-ds {
+  --text: #ffffff;
+  --fs-md: 13px;
+}
+.dsh-ds .ds-card {
+  border-radius: 8px;
+}
+:root {
+  --text: #ffffff;
+}
+html[data-ds-design="stone"] {
+  --bg: #101010;
+}
+body:not([data-ds-dark-theme]) {
+  --text: #222222;
+}
+.dsh-ds {
+  --dsw-alias-bg: #111111;
+}
+.dsh-ds .ds-badge {
+  /* dsh-design-allow no-shared-override: 旧页面遗留，排期迁移 */
+  color: #333333;
+}
+.ds-list .demopage-item {
+  color: var(--text);
+  padding: 4px;
+}

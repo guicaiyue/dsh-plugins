@@ -1,0 +1,22 @@
+{
+  "id": "prog-upload",
+  "name": "上传进度",
+  "tags": [
+    "进度",
+    "表单"
+  ],
+  "aliases": [
+    "文件队列",
+    "多文件上传"
+  ],
+  "summary": "三条文件队列依次上传，条与百分比同步增长。",
+  "usage": "多文件上传队列，需要逐项展示状态。",
+  "caution": "单文件上传用单条下载卡即可，队列会显重。",
+  "hint": "三文件依次上传，循环演示",
+  "inspiration": "",
+  "related": [],
+  "prompt": "【上传进度】目标：多文件上传队列逐项推进。\n1) 结构：标题行 + 三条文件行，每行「文件名 / 百分比」+ 6px 圆角轨道，最后一条用 --ui-success。\n2) 动画：rAF 3.8 秒，三条错开 15% 与 30% 的启动延迟，各自在前 70% 区间长满，easeOut；百分比数字同步。\n3) 交互：纯展示；结束停 1.6 秒后归零重播。\n4) 配色：只用 --ui-* 变量（:where(:root) 给浅色中性回退），不写死深色，轨道用 color-mix(in srgb,var(--ui-text) 9%,var(--ui-surface))。\n5) 自动演示：动画启动包在 if(!window.__uiInteractive) 里，卡片预览循环播放，放大弹窗内不自动跑。\n6) 布局：360px 宽卡片，body min-height:100vh 且 flex 居中，@media (max-height:420px) 压缩留白；flex 子项加 flex-shrink:0。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#2f9e63;--ui-warn:#c98a12;--ui-danger:#d34646}\nbody>*{flex-shrink:0}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--ui-bg);color:var(--ui-text);font-family:'Segoe UI',system-ui,'Microsoft YaHei',sans-serif;padding:18px}\n.card{width:360px;max-width:100%;padding:20px;border-radius:16px;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 2%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);box-shadow:0 14px 34px color-mix(in srgb,var(--ui-text) 9%,transparent)}\n.head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}\n.head b{font-size:14px}\n.head span{font-size:11px;color:var(--ui-text-dim)}\n.file{margin-bottom:13px}\n.file:last-child{margin-bottom:0}\n.line{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px}\n.line b{font-weight:600}\n.line span{color:var(--ui-text-dim);font-variant-numeric:tabular-nums}\n.tk{height:6px;border-radius:99px;background:color-mix(in srgb,var(--ui-text) 9%,var(--ui-surface));overflow:hidden}\n.tk i{display:block;height:100%;width:0;border-radius:99px;background:var(--ui-brand)}\n.file:last-child .tk i{background:var(--ui-success)}\n@media (max-height:420px){body{padding:10px}.card{padding:13px 14px;border-radius:12px}.sub{display:none}}\n</style></head>\n<body>\n<div class=\"card\">\n<div class=\"head\"><b>上传队列</b><span>3 个文件</span></div>\n<div class=\"file\"><div class=\"line\"><b>设计稿.zip</b><span id=\"p1\">0%</span></div><div class=\"tk\"><i id=\"b1\"></i></div></div>\n<div class=\"file\"><div class=\"line\"><b>封面.png</b><span id=\"p2\">0%</span></div><div class=\"tk\"><i id=\"b2\"></i></div></div>\n<div class=\"file\"><div class=\"line\"><b>需求文档.pdf</b><span id=\"p3\">0%</span></div><div class=\"tk\"><i id=\"b3\"></i></div></div>\n</div>\n<script>\n(function(){\n  var rows=[['b1','p1',0],['b2','p2',.15],['b3','p3',.3]];\n  var dur=3800, hold=1600, t0=null;\n  function set(i,e){\n    document.getElementById(rows[i][0]).style.width=(e*100)+'%';\n    document.getElementById(rows[i][1]).textContent=Math.round(e*100)+'%';\n  }\n  function frame(t){\n    if(t0===null) t0=t;\n    var k=Math.min(1,(t-t0)/dur);\n    for(var i=0;i<3;i++){\n      var kk=Math.min(1,Math.max(0,(k-rows[i][2])/0.7));\n      set(i,1-Math.pow(1-kk,3));\n    }\n    if(k<1){ requestAnimationFrame(frame); }\n    else { setTimeout(function(){ t0=null; for(var j=0;j<3;j++) set(j,0); requestAnimationFrame(frame); },hold); }\n  }\n  if(!window.__uiInteractive){ requestAnimationFrame(frame); }\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

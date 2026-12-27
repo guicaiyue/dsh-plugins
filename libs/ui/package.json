@@ -11,6 +11,14 @@
       "types": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./theme": {
+      "types": "./src/theme.ts",
+      "default": "./src/theme.ts"
+    },
+    "./gallery": {
+      "types": "./src/gallery.ts",
+      "default": "./src/gallery.ts"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {

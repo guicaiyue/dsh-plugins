@@ -1,0 +1,22 @@
+{
+  "id": "fb-success-check",
+  "name": "成功勾选",
+  "tags": [
+    "提示",
+    "动画"
+  ],
+  "aliases": [
+    "success",
+    "对勾动画"
+  ],
+  "summary": "圆形徽章内对勾描边生长，配合成功文案与重播按钮。",
+  "usage": "表单保存、支付完成、任务提交成功。",
+  "caution": "失败场景不要用此反馈；连续成功不要重复弹大动画。",
+  "hint": "点击「再演示一次」重播对勾描边",
+  "inspiration": "",
+  "related": [],
+  "prompt": "【成功勾选】目标：圆形徽章先轻微弹一下，内部对勾沿路径描边生长，表示保存成功。\n1) 结构：.card 内居中 64px 圆形 .ring，内放 24 视图的 SVG 对勾 path；下方标题、说明与重播按钮。\n2) 动画：ring scale .86→1.04→1，360ms cubic-bezier(.2,.8,.2,1)；path strokeDasharray 32、strokeDashoffset 32→0，420ms ease-out，fill forwards。\n3) 交互：点击重播时先 cancel 旧动画并把 dashoffset 复位再播放。\n4) 无障碍：SVG 的描边用 currentColor 或品牌色，不用字符对勾；按钮 cursor:pointer。\n5) 坑：WAAPI 属性名必须写 camelCase 的 strokeDashoffset，写成 stroke-dashoffset 不生效。\n6) 配色：圆底用 --ui-brand 10% 混合，描边用 --ui-brand。\n7) 自动演示：包在 if(!window.__uiInteractive){...} 里，首屏播放一次后每 2.6 秒重播。\n8) 适用：保存、支付、提交成功；不适合失败提示。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<style>\n*{box-sizing:border-box}\n:where(:root){\n  --ui-bg:#fafafa; --ui-surface:#ffffff; --ui-text:#171717;\n  --ui-text-dim:#737373; --ui-border:#e5e5e5; --ui-brand:#171717;\n}\nhtml,body{margin:0}\nbody{min-height:100vh;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);display:flex;align-items:center;justify-content:center;padding:16px}\n.card{width:100%;max-width:360px;background:var(--ui-surface);border:1px solid var(--ui-border);border-radius:16px;padding:16px;position:relative;overflow:hidden;box-shadow:0 20px 50px color-mix(in srgb,var(--ui-text) 10%,transparent)}\nh2{margin:0;font-size:14px;font-weight:650;letter-spacing:.01em}\n.desc{margin:6px 0 0;font-size:11px;line-height:1.6;color:var(--ui-text-dim)}\nbutton{font-family:inherit}\n.btn{appearance:none;border:1px solid var(--ui-border);background:var(--ui-surface);color:var(--ui-text);font-size:11.5px;padding:7px 11px;border-radius:9px;cursor:pointer;transition:background .18s,transform .18s,border-color .18s;flex-shrink:0}\n.btn:hover{background:color-mix(in srgb,var(--ui-text) 6%,var(--ui-surface))}\n.btn.primary{background:var(--ui-brand);border-color:var(--ui-brand);color:var(--ui-bg)}\n.btn.primary:hover{filter:brightness(1.08)}\n.btn:active,.pressing{transform:scale(.96)}\n.btn:disabled{opacity:.5;cursor:default}\n@media (max-height:420px){body{padding:10px}.card{padding:12px}.desc{display:none}}\n\n.center{display:flex;flex-direction:column;align-items:center;text-align:center;padding:2px 0}\n.ring{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--ui-brand) 10%,var(--ui-surface));margin-bottom:10px;flex-shrink:0}\n.ring svg{width:30px;height:30px;fill:none;stroke:var(--ui-brand);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;overflow:visible}\n.ring path{stroke-dasharray:32;stroke-dashoffset:32}\n.foot{margin-top:12px;flex-shrink:0}\n\n</style>\n</head>\n<body>\n<div class=\"card\">\n  <div class=\"center\">\n    <div class=\"ring\" id=\"ring\">\n      <svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path id=\"check\" d=\"M5.5 12.5l4.2 4.1 8.8-9.6\"/></svg>\n    </div>\n    <h2>保存成功</h2>\n    <p class=\"desc\">3 项更改已同步到云端。</p>\n  </div>\n  <div class=\"center foot\"><button class=\"btn\" id=\"again\">再演示一次</button></div>\n</div>\n<script>\n(function(){\n  var ring=document.getElementById('ring'), path=document.getElementById('check');\n  var btn=document.getElementById('again');\n  function play(){\n    path.getAnimations().forEach(function(a){ a.cancel(); });\n    path.style.strokeDashoffset='32';\n    ring.animate([{transform:'scale(.86)'},{transform:'scale(1.04)'},{transform:'scale(1)'}],{duration:360,easing:'cubic-bezier(.2,.8,.2,1)'});\n    path.animate([{strokeDashoffset:32},{strokeDashoffset:0}],{duration:420,easing:'ease-out',fill:'forwards'});\n  }\n  btn.addEventListener('click',play);\n  if(!window.__uiInteractive){ play(); setInterval(play,2600); }\n})();\n</script>\n</body>\n</html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

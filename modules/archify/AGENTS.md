@@ -3,15 +3,24 @@
 `Archify` 模块（旧包 `packages/dsh-archify-projects` 的 M2 搬家）。先读 `../../AGENTS.md`、
 `../../modules/README.md`、`../../skills/harness/SKILL.md` 与本模块 `README.md`。
 
-## 三条硬约束（从旧包 `AGENTS.md` 接手）
+## 四条硬约束（前三条从旧包 `AGENTS.md` 接手，第 4 条阶段 4 迁移新增）
 
 1. **改了 `src/host/**`、`module.json` → 必须重启 dsh。** 只改 `src/client/**` 才走客户端热更
    （`dsh-harness` 的唯一浏览器入口会按需加载页面块）。
 2. **别用 `curl` 判断路由是否注册。** 宿主有浏览器信任栅栏，命令行永远是 403；同源页面 `fetch`
    才是 200。`/dsh-archify-projects/health` 返回 403 = 路由存在，404 = 没挂上。
    本模块路由前缀是 `/dsh-archify-projects`（冻结）。
-3. **只用宿主 token（`--dsw-alias-*`）上色**，禁止硬编码颜色；样式由 `installStyles()` 注入
-   `<style data-plugin="dsh-archify-projects">`，卸载时摘掉。
+3. **只用角色/刻度变量上色，禁止硬编码颜色**：页面根 `.dap-page.dsh-ds` 上的角色变量
+   （`--bg` / `--bg-elev` / `--border` / `--text` / `--text-2` / `--accent` / `--ok` / `--warn` /
+   `--danger` / `--dot-running` …）与刻度（`--fs-*` / `--r-*` / `--ctl-*` / `--sp-*`）；不再用
+   `--dsw-alias-*`。按钮、输入、下拉、页签、对话框、卡片、空态、提示条、进度/转圈、徽标/圆点一律
+   用 `@dsh-harness/ui-react`，**不要自己重造**；`styles.ts` 只写布局与模块特有块（`.dap-*`），
+   不写 `.ds-*` 外观。样式由 `installStyles()` 注入 `<style data-plugin="dsh-archify-projects">`，
+   卸载时摘掉。`tests/component/styles.test.tsx` 守着这几条。
+4. **预览主题只能改运行中的 iframe DOM**（`src/client/preview-theme.ts`）：`?theme=` 只传明暗、
+   从不传 `embed=1`；不覆盖产物自带 `data-preset`；不写磁盘上的产物；旧产物没有
+   `Archify.theme.apply` 时只改 `data-theme`。模板 `theme.apply` 出口是成品预览联动的入口，
+   改模板前读 `docs/plan/design-system/MIGRATION-ARCHIFY.md` §3。
 
 ## 代理能力边界（产品的一部分，不许放宽）
 
@@ -70,9 +79,13 @@
 ## 不要碰
 
 - `skills/archify/` 是 vendored 第三方 skill（约 7.2 MB，逐字节搬自旧包）：升级整目录覆盖，别手改；
-  它是两个 preset 唯一的 skill 来源，删了插件就出不了图。
-- `src/host/routes.ts` / `runner.ts` / `src/client/page.tsx` / `components.tsx` 是大文件（旧包原样），
-  改动前先看 `README.md` 的职责表；冻结 217 条测试在 `tests/**`，改行为后跑 `mod-archify:verify`。
+  它是两个 preset 唯一的 skill 来源，删了插件就出不了图。唯一例外是
+  `assets/template.html` 里 `theme` 出口补的 `apply`（1 行，阶段 4 预览主题联动）——升级覆盖后
+  要补回，并跑 `tests/component/preview-theme.test.tsx` 与 3080 证据。
+- `src/host/routes.ts` / `runner.ts` / `src/client/page.tsx` / `components.tsx` 是大文件（页面与对话框
+  已按阶段 4 换成共享组件，业务逻辑仍是旧包那套；迁移记录见
+  `docs/plan/design-system/MIGRATION-ARCHIFY.md`），改动前先看 `README.md` 的职责表；
+  `tests/**` 现在 255 条（21 文件）+ `test/*.test.mjs` 18 条，改行为后跑 `mod-archify:verify`。
 - `tools/**`、`libs/kernel/**` 不是本模块的地界（只读）；旧包 `packages/dsh-archify-projects` 已删除。
 
 ## 测试命令
@@ -85,8 +98,10 @@ pnpm -s nx run dsh-harness:manifest:check           # 生成物与模块清单�
 pnpm agent:verify                                   # 全仓库门禁 + 测试数基线
 ```
 
-- `tests/**` 是 vitest（225 条：217 搬来的 + 8 preset；17 个文件，node 环境 + jsdom 环境按文件头声明），
-  `test/*.test.mjs` 是 `node --test` 结构契约（8 条）。测试**不启动 DSH**、不连网络、不写 `~/.dsh`。
+- `tests/**` 是 vitest（255 条 / 21 文件：原 230 条 + 阶段 4 新增的对话框 10、预览主题 7、样式守卫 8；
+  node 环境 + jsdom 环境按文件头声明），`test/*.test.mjs` 是 `node --test` 结构契约（18 条 / 4 文件）。
+  `vitest.config.ts` 把 `@deepseek-ai/dsh-client-ui-primitives` 别名到 `tests/support/host-primitives.ts`
+  （转出宿主真实行为模块），组件测试不依赖真实 DSH、不连网络、不写 `~/.dsh`。
 - 隔离 DSH 实测（Playwright + 只装 `dsh-harness` + 端口 13207）在 `docs/plan/worklog/ar1/iso-smoke.mjs`；
   K13 整包页面测试在 `packages/dsh-harness/tests/pages/`（其 archify 页 `plugin` 已指向 `dsh-harness`、
   `source` 指向 `modules/archify/module.json`）。

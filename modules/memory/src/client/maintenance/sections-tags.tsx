@@ -4,6 +4,7 @@
  */
 import { createElement as h } from 'react'
 import type { ReactElement } from 'react'
+import { Button, StatusAlert, Text } from '@dsh-harness/ui-react'
 import type { MaintenanceModel } from './model.ts'
 
 /** Tag 管理段。 */
@@ -30,16 +31,14 @@ export function TagsSection({ m }: { readonly m: MaintenanceModel }): ReactEleme
   return h(
     'div',
     { className: 'dshhw-section' },
-    h('h4', null, t('maintTags')),
-    h('div', { className: 'dshhw-note' }, t('maintTagsNote')),
+    h(Text, { as: 'div', variant: 'caption', muted: true }, t('maintTagsNote')),
     h(
       'div',
       { className: 'dshhw-actions' },
       h(
-        'button',
+        Button,
         {
-          type: 'button',
-          className: 'ds-btn',
+          loading: tagsBusy,
           disabled: tagsBusy || !ready,
           onClick: () => {
             void loadTags()
@@ -50,8 +49,8 @@ export function TagsSection({ m }: { readonly m: MaintenanceModel }): ReactEleme
     ),
     tagsError === undefined
       ? null
-      : h('div', { className: 'dshhw-error' }, t('error', { message: tagsError })),
-    h('div', { className: 'dshhw-hint' }, t('maintTagList')),
+      : h(StatusAlert, { tone: 'danger' }, t('error', { message: tagsError })),
+    h(Text, { as: 'div', variant: 'caption', muted: true }, t('maintTagList')),
     h(MaintenanceResult, { result: tagsResult, t }),
     h(TextField, {
       label: t('maintCreateTag'),
@@ -63,10 +62,8 @@ export function TagsSection({ m }: { readonly m: MaintenanceModel }): ReactEleme
       'div',
       { className: 'dshhw-actions' },
       h(
-        'button',
+        Button,
         {
-          type: 'button',
-          className: 'ds-btn',
           disabled: !ready || writeBusy || newTag.trim() === '',
           onClick: askCreateTag,
         },
@@ -83,10 +80,8 @@ export function TagsSection({ m }: { readonly m: MaintenanceModel }): ReactEleme
       'div',
       { className: 'dshhw-actions' },
       h(
-        'button',
+        Button,
         {
-          type: 'button',
-          className: 'ds-btn',
           disabled: !ready || writeBusy || deleteTagName.trim() === '',
           onClick: askDeleteTag,
         },

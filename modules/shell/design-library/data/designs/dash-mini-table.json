@@ -1,0 +1,27 @@
+{
+  "id": "dash-mini-table",
+  "name": "迷你数据表",
+  "tags": [
+    "数据",
+    "布局"
+  ],
+  "aliases": [
+    "小表格",
+    "mini table",
+    "渠道表"
+  ],
+  "summary": "四列三行的渠道小表，占比一列内嵌会长的细条，斑马纹极淡，行高被压到最小也读得清。",
+  "usage": "看板角落放 3–6 行的明细对比（渠道、地区、来源），要数字精确又省空间时。",
+  "caution": "行数超过 10 或要排序筛选请用完整表格；只有一列数值改用「迷你柱状」。",
+  "hint": "自动演示：行依次高亮，占比条生长",
+  "inspiration": "",
+  "related": [
+    "KPI 横排条",
+    "排行榜",
+    "迷你柱状"
+  ],
+  "prompt": "【迷你数据表】目标：360px 宽卡片放 4 列 3 行的小表。\n1) 结构：用 display:grid；grid-template-columns: 1.4fr .9fr .9fr 1.1fr；行用 4px 6px 内距。表头 10px 次要色；数据行 11.5px，数字列 text-align:right、tabular-nums，斑马纹用 nth-child(even) 背景 color-mix(in srgb,var(--ui-text) 4%,transparent)。占比列内嵌 10px 轨道（背景 color-mix(in srgb,var(--ui-text) 9%,transparent)、圆角）与 var(--ui-brand) 的 .fill。\n2) 动画：占比 .fill 用 element.animate 宽度 0%→目标（0.6 秒，逐行延迟 100ms）；数字 rAF 滚动；自动演示按行依次加 .hi（背景 color-mix(in srgb,var(--ui-brand) 9%,transparent)），每 0.9 秒切换。\n3) 数据：自然搜索 4,820 3.8% 34% / 社交媒体 3,140 2.1% 22% / 邮件 2,680 5.4% 19%。\n4) 自动演示包在 if(!window.__uiInteractive) 内；配色只用 --ui-* 变量；@media (max-height:420px) 字号降到 10px、内距收紧。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f5f5f5;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#15803d;--ui-warn:#b45309;--ui-danger:#b91c1c}\nhtml,body{margin:0}\nbody{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);background:radial-gradient(720px 400px at 74% -12%,color-mix(in srgb,var(--ui-brand) 10%,transparent),transparent 64%),var(--ui-bg)}\n.card{width:360px;max-width:100%;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:16px;padding:16px;box-shadow:0 18px 48px color-mix(in srgb,var(--ui-text) 12%,transparent)}\n.card>*{flex-shrink:0}\n.num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}\n.dim{color:var(--ui-text-dim)}\n@media (max-height:420px){body{padding:6px}.card{padding:11px;border-radius:12px}}\n.card{padding:12px 14px}\n.grid{display:grid;grid-template-columns:1.4fr .9fr .9fr 1.1fr;gap:0}\n.hd{font-size:10px;color:var(--ui-text-dim);padding:0 6px 7px;font-weight:600}\n.row{display:contents}\n.cell{padding:6px;font-size:11.5px;border-radius:6px;transition:background .3s}\n.r{text-align:right;font-variant-numeric:tabular-nums}\n.grid .row:nth-child(even) .cell{background:color-mix(in srgb,var(--ui-text) 4%,transparent)}\n.grid .row.hi .cell{background:color-mix(in srgb,var(--ui-brand) 9%,transparent)}\n.pct{display:flex;align-items:center;gap:6px}\n.tr{flex:1 1 auto;height:5px;border-radius:999px;background:color-mix(in srgb,var(--ui-text) 9%,transparent);overflow:hidden;min-width:16px}\n.fl{height:100%;width:0;border-radius:999px;background:var(--ui-brand)}\n@media (max-height:420px){.cell{font-size:10px;padding:4px}.hd{padding-bottom:5px}}\n\n</style></head>\n<body>\n<div class=\"card\">\n  <div class=\"grid\" id=\"tb\">\n    <div class=\"hd\">渠道</div><div class=\"hd r\">访问</div><div class=\"hd r\">转化</div><div class=\"hd\">占比</div>\n    <div class=\"row\"><div class=\"cell\">自然搜索</div><div class=\"cell r num\">4,820</div><div class=\"cell r num\">3.8%</div><div class=\"cell pct\"><span class=\"tr\"><span class=\"fl\" data-w=\"34\"></span></span><span class=\"num\">34%</span></div></div>\n    <div class=\"row\"><div class=\"cell\">社交媒体</div><div class=\"cell r num\">3,140</div><div class=\"cell r num\">2.1%</div><div class=\"cell pct\"><span class=\"tr\"><span class=\"fl\" data-w=\"22\"></span></span><span class=\"num\">22%</span></div></div>\n    <div class=\"row\"><div class=\"cell\">邮件</div><div class=\"cell r num\">2,680</div><div class=\"cell r num\">5.4%</div><div class=\"cell pct\"><span class=\"tr\"><span class=\"fl\" data-w=\"19\"></span></span><span class=\"num\">19%</span></div></div>\n  </div>\n</div>\n<script>\n\nfunction nf(v){return Math.round(v).toLocaleString('en-US');}\nfunction roll(el,to,dur,fmt){var from=parseFloat(el.getAttribute('data-v')||'0')||0;el.setAttribute('data-v',to);var t0=null;function step(t){if(t0===null)t0=t;var p=Math.min(1,(t-t0)/dur);var e=1-Math.pow(1-p,3);var v=from+(to-from)*e;el.textContent=fmt?fmt(v):nf(v);if(p<1)requestAnimationFrame(step);}requestAnimationFrame(step);}\nfunction grow(el,to,dur,delay){if(el.animate){el.animate([{width:'0%'},{width:to+'%'}],{duration:dur,easing:'cubic-bezier(.2,.8,.2,1)',delay:delay||0,fill:'both'});}else{el.style.width=to+'%';}}\n\nvar rows=[].slice.call(document.querySelectorAll('.row')), fills=[].slice.call(document.querySelectorAll('.fl')), i=0;\nfunction play(){\n  fills.forEach(function(f,k){\n    var w=+f.getAttribute('data-w');\n    if(f.animate){f.animate([{width:'0%'},{width:w+'%'}],{duration:600,delay:k*100,easing:'cubic-bezier(.2,.8,.2,1)',fill:'both'});}else{f.style.width=w+'%';}\n  });\n}\nfunction hi(){ rows.forEach(function(r,j){r.classList.toggle('hi',j===i);}); i=(i+1)%rows.length; }\nif(!window.__uiInteractive){ setTimeout(play,300); setTimeout(function(){hi();setInterval(hi,900);},600); } else { play(); hi(); }\n\n</script>\n</body></html>",
+  "createdAt": 1796990000000,
+  "updatedAt": 1797000000000
+}

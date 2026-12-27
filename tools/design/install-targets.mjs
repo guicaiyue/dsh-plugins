@@ -32,6 +32,9 @@ export const PROJECTS = [
   'modules/memory',
   'modules/shell',
   'libs/ui',
+  // 共享生产组件库（阶段 2 起）：业务白名单让 `.ds-*` 样式不参与自造/覆盖规则，
+  // 但 `src/styles.ts` 的补充 CSS 仍要过颜色/阶梯检查（见 tools/design/docs/RULES.md）。
+  'libs/ui-react',
 ]
 
 /** The target every project gets. Keep in sync with nx.json targetDefaults. */

@@ -1,0 +1,24 @@
+{
+  "id": "btn2-sheen",
+  "name": "扫光按钮",
+  "tags": [
+    "按钮",
+    "动画"
+  ],
+  "aliases": [
+    "高光扫过",
+    "光泽按钮"
+  ],
+  "summary": "主行动按钮表面定期扫过一道高光，悬停时轻微上浮，吸引注意力又不刺眼。",
+  "usage": "落地页主 CTA、升级订阅等单页唯一重点按钮。",
+  "caution": "同屏多个按钮都扫光会互相抢注意力，只给主按钮用。",
+  "hint": "把鼠标移到按钮上，看高光扫过。",
+  "inspiration": "",
+  "related": [
+    "彩虹光晕按钮"
+  ],
+  "prompt": "【扫光按钮】目标：主按钮表面每隔一段时间扫过一道斜向高光，悬停时按钮轻微上浮。\n1) 结构：.cta 按钮（overflow:hidden）内含 .sheen 绝对定位高光条与 .lab 文案。\n2) 高光：.sheen 宽约 60%、skewX(-20deg) 的浅色渐变；用 el.animate 从 translateX(-160%) 扫到 translateX(260%)，时长约 0.9 秒，每 1.8 秒触发一次。\n3) 悬停：.cta:hover 上移 2px 并加深阴影；cursor:pointer。\n4) 配色：底用 var(--ui-brand)，文字 var(--ui-bg)；高光用 color-mix(in srgb,var(--ui-bg) 55%,transparent)。\n5) 坑：高光容器必须 overflow:hidden，否则高光溢出到按钮外。\n6) 自动演示：包在 if(!window.__uiInteractive) 里，定时调用 sweep() 循环扫光。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>扫光按钮</title>\n<style>\n\n*{box-sizing:border-box}\n:where(:root){\n  --ui-bg:#fafafa;--ui-surface:#ffffff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;\n  --ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;\n  --ui-success:#16a34a;--ui-warn:#d97706;--ui-danger:#dc2626;\n}\nbody{\n  margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;\n  padding:18px;background:var(--ui-bg);color:var(--ui-text);\n  font-family:-apple-system,\"Segoe UI\",\"Microsoft YaHei\",system-ui,sans-serif;\n  -webkit-font-smoothing:antialiased;\n}\n.card{\n  width:360px;max-width:100%;background:var(--ui-surface);\n  background:color-mix(in srgb,var(--ui-text) 2.5%,var(--ui-surface));\n  border:1px solid var(--ui-border);\n  border-color:color-mix(in srgb,var(--ui-text) 13%,transparent);\n  border-radius:16px;padding:16px;\n  box-shadow:0 12px 34px color-mix(in srgb,var(--ui-text) 10%,transparent);\n}\nbutton{font-family:inherit}\n@media(max-height:420px){\n  body{padding:10px}\n  .card{padding:12px;border-radius:13px}\n}\n\n\n.center{display:flex;flex-direction:column;align-items:center;gap:10px}\n.cta{position:relative;overflow:hidden;height:48px;padding:0 26px;border-radius:12px;border:0;cursor:pointer;\n  background:var(--ui-brand);color:var(--ui-bg);font-size:14px;font-weight:600;\n  transition:transform .2s,box-shadow .2s;box-shadow:0 12px 26px color-mix(in srgb,var(--ui-brand) 30%,transparent)}\n.cta:hover{transform:translateY(-2px);box-shadow:0 18px 34px color-mix(in srgb,var(--ui-brand) 38%,transparent)}\n.cta .sheen{position:absolute;top:0;left:0;width:60%;height:100%;transform:translateX(-160%) skewX(-20deg);\n  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ui-bg) 55%,transparent),transparent)}\n.cta .lab{position:relative}\n.note{font-size:10.5px;color:var(--ui-text-dim);margin:0}\n@media(max-height:420px){.cta{height:44px}}\n\n</style>\n</head>\n<body>\n<div class=\"card\">\n  <div class=\"center\">\n    <button class=\"cta\" id=\"cta\" type=\"button\"><span class=\"sheen\" id=\"sheen\"></span><span class=\"lab\">升级 Pro</span></button>\n    <p class=\"note\">解锁全部模板与导出</p>\n  </div>\n</div>\n<script>\n\n(function(){\n  var sheen=document.getElementById('sheen');\n  var timers=[];\n  function T(f,ms){timers.push(setTimeout(f,ms));}\n  function sweep(){\n    try{\n      sheen.animate(\n        [{transform:'translateX(-160%) skewX(-20deg)'},{transform:'translateX(260%) skewX(-20deg)'}],\n        {duration:900,easing:'cubic-bezier(.4,0,.2,1)'}\n      );\n    }catch(e){}\n  }\n  function cycle(){sweep();T(cycle,1800);}\n  if(!window.__uiInteractive){T(cycle,400);}\n})();\n\n</script>\n</body>\n</html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

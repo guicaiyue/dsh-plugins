@@ -125,7 +125,7 @@ function expectedPages(payload) {
   const pages = []
   for (const module of payload.modules) {
     if (!active.has(module.id)) continue
-    for (const page of module.pages) pages.push({ ...page, order: page.order ?? 0 })
+    for (const page of module.pages) pages.push({ ...page, moduleId: module.id, order: page.order ?? 0 })
   }
   return pages.sort(comparePages)
 }
@@ -137,6 +137,24 @@ function expectedKeys(payload) {
 /** 期望的页面标签（en 下内核文案表有词条取 en 标题；没有的退回 module.json 的 label）。 */
 function expectedLabelsFor(payload, lang) {
   return expectedPages(payload).map(
+    (page) => KERNEL_MESSAGES[`page.${page.key}.title`]?.[lang] ?? page.label,
+  )
+}
+
+function expectedPresentedPages(payload) {
+  const pages = expectedPages(payload)
+  if (!pages.some((page) => page.moduleId === 'memory' && page.key === 'dsh-horon')) {
+    return pages
+  }
+  return pages.filter((page) => page.moduleId !== 'memory' || page.key === 'dsh-horon')
+}
+
+function expectedPresentedKeys(payload) {
+  return expectedPresentedPages(payload).map((page) => page.key)
+}
+
+function expectedPresentedLabelsFor(payload, lang) {
+  return expectedPresentedPages(payload).map(
     (page) => KERNEL_MESSAGES[`page.${page.key}.title`]?.[lang] ?? page.label,
   )
 }
@@ -190,6 +208,7 @@ function loadBundle(options = {}) {
     createElement: (type, props, ...children) => ({ type, props: props ?? {}, children }),
     Fragment: Symbol('Fragment'),
     useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
+    useRef: (initial) => ({ current: initial }),
     useEffect: (effect) => {
       const dispose = effect()
       if (typeof dispose === 'function') componentEffects.push(dispose)
@@ -393,8 +412,13 @@ async function settle() {
   }
 }
 
+/** 类名单词判定：migrate-shell 之后冻结钩子（`.dwc-*`）与共享 kit 类名（`.ds-*`）同挂一个元素。 */
+function hasClass(node, name) {
+  return String(node.props?.className ?? '').split(' ').includes(name)
+}
+
 function tabsOf(tree) {
-  return findAll(tree, (node) => node.props?.className === 'dwc-tab')
+  return findAll(tree, (node) => hasClass(node, 'dwc-tab'))
 }
 
 // ── 纯逻辑：页面清单来自模块清单 ────────────────────────────────────────────────
@@ -641,6 +665,9 @@ test('构建产物：驾驶舱装进入口，登记侧栏入口 cockpit（order 
   assert.equal(cockpitStyles.length, 1, '驾驶舱只注入一个 style 元素')
   assert.equal(cockpitStyles[0].tag, 'style')
   assert.match(cockpitStyles[0].textContent, /\.dwc-root/)
+  assert.doesNotMatch(cockpitStyles[0].textContent, /--dsw-/, '驾驶舱样式只认角色变量与阶梯，不再依赖宿主 token')
+  assert.match(cockpitStyles[0].textContent, /\.dwc-tab\{flex:none;\}/, '模块样式只留布局；页签外观来自 kit')
+  assert.doesNotMatch(cockpitStyles[0].textContent, /\.dwc-tab\{[^}]*background/, '页签的底色/下划线由 .ds-tabs__tab 提供')
   const leftpanelStyles = bundle.styles.filter((style) => style['data-plugin'] === 'dsh-leftpanel')
   assert.equal(leftpanelStyles.length, 1, '左侧面板也各自只注入一个 style（由入口挂载）')
 
@@ -669,12 +696,12 @@ test('构建产物：标签栏来自模块清单（不是旧包的字符串插�
 
   const tree = bundle.render((_slot, _owner, options) => ({ type: 'page', options }))
   const tabs = tabsOf(tree)
-  assert.deepEqual(tabs.map((tab) => tab.props.key), expectedKeys(registryPayload()))
+  assert.deepEqual(tabs.map((tab) => tab.props.key), expectedPresentedKeys(registryPayload()))
   assert.equal(tabs[0].props['aria-selected'], 'true', '默认选中第一页（设计系统）')
   assert.equal(tabs[0].children.join(''), '设计系统')
   // K6 占位页「Memory」已被四个 Horon 页面替换（ME2）：按本测试自己的注册表载荷推导，
   // 断言「至少有一个非 design-system 的模块页面也在标签栏上」，不写死任何标签。
-  const expectedAll = expectedKeys(registryPayload())
+  const expectedAll = expectedPresentedKeys(registryPayload())
   assert.ok(
     tabs.some((tab) => tab.props.key !== 'design-system' && expectedAll.includes(tab.props.key)),
     '至少有一个非 design-system 的模块页面也在标签栏上',
@@ -725,6 +752,12 @@ test('构建产物：点开标签用 renderSlot 按 entryKey 渲染；记住的�
   assert.deepEqual(plain(rendered[0].owner), {}, 'owner 是空对象（与旧包一致）')
   assert.ok(findAll(tree, (node) => node.props?.className === 'dwc-content').length === 1)
 
+  const child = loadBundle({ registry: payload, stored: 'horon-graph' })
+  await settle()
+  const active = tabsOf(child.render(() => null)).find(tab => tab.props['aria-selected'] === 'true')
+  assert.equal(active.props['data-cockpit-page'], 'dsh-horon', '旧图谱标签进入 Horon 工作台')
+  assert.equal(child.storage.get(ACTIVE_KEY), 'horon-graph', '工作台挂载前保留原子页 key')
+
   // 记住的 key 不在清单里 → 退回第一页
   const stale = loadBundle({ registry: payload, stored: 'gone' })
   await settle()
@@ -748,13 +781,67 @@ test('构建产物：点标签把 key 写进 dsh-cockpit:active（唯一的存�
   assert.equal(bundle.storage.get(ACTIVE_KEY), tabs[0].props.key)
 })
 
+test('构建产物：标签栏用共享 kit 的页签（ds-tabs / ds-tabs__tab），键盘左右/Home/End 切页并跟焦点', async () => {
+  const bundle = loadBundle()
+  await settle()
+  const tree = bundle.render(() => null)
+  const tabs = tabsOf(tree)
+  assert.ok(tabs.length >= 2, '至少两页才能验键盘')
+  const tablist = findAll(tree, (node) => hasClass(node, 'ds-tabs'))[0]
+  assert.ok(tablist, '标签栏挂 ds-tabs')
+  assert.equal(tablist.props.role, 'tablist')
+  assert.ok(hasClass(tablist, 'dwc-tabs'), '冻结的 .dwc-tabs 钩子还在')
+  for (const tab of tabs) {
+    assert.ok(hasClass(tab, 'dwc-tab'), '冻结的 .dwc-tab 钩子还在（页面基线 / 视觉脚本）')
+    assert.ok(hasClass(tab, 'ds-tabs__tab'), '页签外观来自共享 kit')
+    assert.equal(tab.props.role, 'tab')
+  }
+  assert.equal(tabs[0].props.tabIndex, 0, '只有当前页进 Tab 序（roving tabindex）')
+  assert.ok(tabs.slice(1).every((tab) => tab.props.tabIndex === -1))
+
+  // 键盘：→ 切到下一页并跟着聚焦（WAI-ARIA tabs 自动激活模式）
+  const focused = []
+  for (const tab of tabs) {
+    const element = { key: tab.props.key, focus: () => focused.push(tab.props.key) }
+    tab.props.ref(element)
+  }
+  let prevented = 0
+  const press = (tab, key) => tab.props.onKeyDown({ key, preventDefault: () => { prevented += 1 } })
+
+  press(tabs[0], 'ArrowRight')
+  assert.equal(prevented, 1, '已接管的键要 preventDefault（别让页面滚动）')
+  assert.equal(bundle.storage.get(ACTIVE_KEY), tabs[1].props.key)
+  assert.deepEqual(focused, [tabs[1].props.key], '焦点跟着切页走')
+
+  const last = tabs.length - 1
+  press(tabs[0], 'End')
+  assert.equal(bundle.storage.get(ACTIVE_KEY), tabs[last].props.key)
+  press(tabs[last], 'ArrowRight')
+  assert.equal(bundle.storage.get(ACTIVE_KEY), tabs[0].props.key, '→ 到末页回绕到首页')
+  press(tabs[0], 'ArrowLeft')
+  assert.equal(bundle.storage.get(ACTIVE_KEY), tabs[last].props.key, '← 到首页回绕到末页')
+  press(tabs[last], 'Home')
+  assert.equal(bundle.storage.get(ACTIVE_KEY), tabs[0].props.key)
+
+  // 无关键不接管、不写存储
+  const before = bundle.storage.get(ACTIVE_KEY)
+  tabs[0].props.onKeyDown({ key: 'a', preventDefault: () => { throw new Error('无关键不该 preventDefault') } })
+  assert.equal(bundle.storage.get(ACTIVE_KEY), before)
+  assert.equal(prevented, 5, '五次方向/首尾键都被接管')
+
+  // 重渲染后 roving tabindex 跟着选中页
+  const next = tabsOf(bundle.render(() => null))
+  assert.equal(next[0].props.tabIndex, 0)
+  assert.ok(next.slice(1).every((tab) => tab.props.tabIndex === -1))
+})
+
 test('构建产物：关掉模块行后它的标签消失（含根行关掉 → 一页都不显示）', async () => {
   // 关掉 shell 行：活着的模块只剩其它模块
   const withoutShell = registryPayload({ activeModules: registryPayload().activeModules.filter((id) => id !== 'shell') })
   const bundle = loadBundle({ registry: withoutShell })
   await settle()
   const keys = tabsOf(bundle.render(() => null)).map((tab) => tab.props.key)
-  assert.deepEqual(keys, expectedKeys(withoutShell))
+  assert.deepEqual(keys, expectedPresentedKeys(withoutShell))
   assert.ok(!keys.includes('design-system'), 'shell 行的设计系统页随行消失')
   // 入口按 MODULES 顺序登记页面；驾驶舱显示时才按 order 排。多页模块（memory 六页 20/22/25/30/31/32）
   // 让「入口登记顺序」不再等于「标签栏显示顺序」（单页占位时代只是巧合），所以这里比集合：
@@ -779,6 +866,12 @@ test('构建产物：关掉模块行后它的标签消失（含根行关掉 → 
   const tree = rootBundle.render(() => null)
   assert.equal(tabsOf(tree).length, 0)
   assert.equal(findAll(tree, (node) => node.props?.['data-dsh-cockpit-status'] === 'empty').length, 1, '显示空状态')
+  const emptyBox = findAll(tree, (node) => node.props?.['data-dsh-cockpit-status'] === 'empty')[0]
+  assert.ok(hasClass(emptyBox, 'dwc-empty'), '冻结的 .dwc-empty 钩子还在（视觉脚本等它或 .dwc-tab）')
+  assert.ok(hasClass(emptyBox, 'ds-empty'), '空态外观来自共享 kit 的 ds-empty')
+  assert.equal(emptyBox.props.role, 'status')
+  assert.equal(emptyBox.children[0].props.className, 'ds-empty__title')
+  assert.equal(emptyBox.children[1].props.className, 'ds-empty__text')
 })
 
 test('构建产物：注册表读不到 → 可读的失败状态，不抛错、不白屏（入口与驾驶舱各 warn 一次）', async () => {
@@ -797,6 +890,10 @@ test('构建产物：注册表读不到 → 可读的失败状态，不抛错、
   const tree = bundle.render(() => null)
   const box = findAll(tree, (node) => node.props?.['data-dsh-cockpit-status'] === 'error')
   assert.equal(box.length, 1, '显示失败状态')
+  assert.equal(box[0].props.role, 'alert', '读屏要立刻播报失败状态')
+  assert.ok(hasClass(box[0], 'ds-empty'))
+  assert.equal(box[0].children[0].props.className, 'ds-empty__title', '第一行是标题（读屏与旧 DOM 结构一致）')
+  assert.equal(box[0].children[1].props.className, 'ds-empty__text')
   assert.equal(box[0].children[0].children.join(''), COCKPIT_MESSAGES.loadFailed.zh)
 
   // HTTP 非 2xx 也走失败状态
@@ -821,13 +918,15 @@ test('构建产物：locale 生效（中文 / 英文）；模块页标签走 loc
   const zh = loadBundle()
   await settle()
   const zhTree = zh.render(() => null)
-  assert.equal(findAll(zhTree, (node) => node.props?.className === 'dwc-title')[0].children.join(''), COCKPIT_MESSAGES.title.zh)
-  assert.equal(findAll(zhTree, (node) => node.props?.className === 'dwc-count')[0].children.join(''), `${expectedKeys(registryPayload()).length} 个页面`)
+  assert.equal(findAll(zhTree, (node) => node.props?.className === 'dwc-title')[0].props['aria-label'], COCKPIT_MESSAGES.title.zh)
+  const header = findAll(zhTree, (node) => hasClass(node, 'dwc-header'))[0]
+  assert.equal(tabsOf(header).length, expectedPresentedKeys(registryPayload()).length)
+  assert.equal(findAll(header, node => hasClass(node, 'dwc-count') || hasClass(node, 'dwc-sub')).length, 0)
 
   const en = loadBundle({ locale: 'en' })
   await settle()
   const enTree = en.render(() => null)
-  assert.equal(findAll(enTree, (node) => node.props?.className === 'dwc-title')[0].children.join(''), COCKPIT_MESSAGES.title.en)
+  assert.equal(findAll(enTree, (node) => node.props?.className === 'dwc-title')[0].props['aria-label'], COCKPIT_MESSAGES.title.en)
   const enSidebar = en.entries.find((entry) => entry.options.name === 'sidebar.panellist' && entry.options.id === PANEL_ID)
   assert.equal(enSidebar.options.label(), COCKPIT_MESSAGES.nav.en)
   // SH4：模块页面的标签由入口按 locale 取（内核文案表 `page.<key>.title`）。
@@ -839,7 +938,7 @@ test('构建产物：locale 生效（中文 / 英文）；模块页标签走 loc
   assert.ok(enTabs.includes(KERNEL_MESSAGES['page.design-system.title'].en), 'en 下标签走 locale（不写死中文）')
   assert.deepEqual(
     enTabs,
-    expectedLabelsFor(registryPayload(), 'en'),
+    expectedPresentedLabelsFor(registryPayload(), 'en'),
     'en 下所有模块页标签走内核文案表（内核表没有的页退回 module.json 的 label）',
   )
   assert.ok(

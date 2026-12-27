@@ -1,0 +1,23 @@
+{
+  "aliases": {
+    "bg-base": { "role": "bg" },
+    "bg-elev": { "role": "bg-elev" },
+    "bg-menu": { "role": "bg-menu" },
+    "border": { "role": "border" },
+    "text": { "role": "text" },
+    "text-2": { "role": "text-2" },
+    "text-3": { "role": "text-3" },
+    "accent": { "role": "accent" },
+    "on-accent": { "role": "on-accent" },
+    "danger": { "role": "danger" },
+    "ok": { "role": "ok" },
+    "warn": { "role": "warn" },
+    "accent-soft": { "mix": { "role": "accent", "base": "transparent", "pct": 12 } },
+    "surface": {
+      "pick": { "light": { "role": "bg-elev" }, "dark": { "role": "bg" } }
+    },
+    "fixed": { "literal": { "light": "#ffffff", "dark": "#000000" } }
+  },
+  "radii": { "xs": "xs", "sm": "sm", "md": "md", "pill": "pill" },
+  "focus": { "--dsw-focus-ring-color": { "role": "accent" } }
+}

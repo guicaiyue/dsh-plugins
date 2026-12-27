@@ -19,8 +19,13 @@
  */
 
 import fs from 'node:fs'
+import path from 'node:path'
+
+import ts from 'typescript'
 
 import { packageOf } from './contracts.mjs'
+import { REPO_ROOT, discoverProjects } from './discover.mjs'
+import { readModulePages } from './entries.mjs'
 import { tryParseCss } from './parse.mjs'
 import { extractFile } from './extract/index.mjs'
 
@@ -212,4 +217,296 @@ export function adoptionReport({ model, entries, readFile } = {}) {
   totals.packages = Object.keys(packages).length
 
   return { packages, totals, errors }
+}
+
+// ---------------------------------------------------------------------------
+// @dsh-harness/ui-react adoption
+// ---------------------------------------------------------------------------
+
+const UI_REACT = '@dsh-harness/ui-react'
+
+function isBusinessFrontend(file) {
+  const rel = String(file ?? '')
+  if (/^libs\/ui(?:-[a-z]+)?\//.test(rel)) return false
+  if (!/^(?:modules|packages)\/[^/]+\//.test(rel)) return false
+  return rel.endsWith('/client.js') || /\/(?:src\/client|client|web)\//.test(rel)
+}
+
+function escapeRegExp(text) {
+  return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/**
+ * Read the imports of `@dsh-harness/ui-react` in one file: which exported
+ * symbols are imported (value imports only), their local aliases, and whether
+ * each alias is referenced outside the import statements.
+ */
+function readUiReactImports(file, text) {
+  const result = {
+    file,
+    imports: [],
+    styleImports: 0,
+    namespace: false,
+    dynamic: false,
+  }
+  if (!text.includes(UI_REACT)) return result
+  let sf
+  try {
+    sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  } catch {
+    return result
+  }
+  const importRanges = []
+  const locals = []
+  for (const statement of sf.statements) {
+    if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)) {
+      const specifier = statement.moduleSpecifier.text
+      if (specifier !== UI_REACT && !specifier.startsWith(`${UI_REACT}/`)) continue
+      importRanges.push([statement.getStart(sf), statement.getEnd(sf)])
+      if (specifier !== UI_REACT) {
+        result.styleImports += 1
+        continue
+      }
+      const clause = statement.importClause
+      if (!clause) continue
+      if (clause.isTypeOnly) continue
+      if (clause.name) locals.push({ exportName: 'default', local: clause.name.text })
+      const bindings = clause.namedBindings
+      if (bindings && ts.isNamespaceImport(bindings)) {
+        result.namespace = true
+        continue
+      }
+      if (bindings && ts.isNamedImports(bindings)) {
+        for (const element of bindings.elements) {
+          if (element.isTypeOnly) continue
+          const imported = element.propertyName ? element.propertyName.text : element.name.text
+          locals.push({ exportName: imported, local: element.name.text })
+        }
+      }
+    }
+  }
+  if (/\bimport\s*\(/.test(text) && /import\s*\(\s*['"]@dsh-harness\/ui-react/.test(text)) {
+    result.dynamic = true
+  }
+  // Mask import statements so an import occurrence is not counted as a use.
+  let masked = text
+  for (const [start, end] of importRanges) {
+    masked = masked.slice(0, start) + ' '.repeat(end - start) + masked.slice(end)
+  }
+  for (const { exportName, local } of locals) {
+    const re = new RegExp(`\\b${escapeRegExp(local)}\\b`, 'g')
+    const uses = (masked.match(re) ?? []).length
+    result.imports.push({ exportName, local, uses })
+  }
+  return result
+}
+
+/**
+ * `@dsh-harness/ui-react` adoption across the business frontend: which modules
+ * import shared components, which contracts they use, and which pages have not
+ * migrated yet.
+ *
+ * Only *direct* imports in `modules/<id>/src/client/**` (and `packages/*`
+ * frontend) count; a page whose root component imports a sibling that imports
+ * ui-react reads as unmigrated here, which is a lower bound on adoption.
+ * `styleImports` (`@dsh-harness/ui-react/styles`) are counted separately and
+ * never as component usage.
+ *
+ * @param {{
+ *   root?: string,
+ *   entries?: Array<{ file: string, package?: string }>,
+ *   findings?: Array<{ rule: string, file: string }>,
+ *   readFile?: (file: string) => string
+ * }} [options]
+ */
+export function uiReactAdoption(options = {}) {
+  const root = path.resolve(options.root ?? REPO_ROOT)
+  const readRel = (rel) => {
+    if (typeof options.readFile === 'function') return options.readFile(rel)
+    return fs.readFileSync(path.join(root, rel), 'utf8')
+  }
+  const errors = []
+  const contracts = { count: 0, byExport: new Map(), byName: new Map() }
+  try {
+    const parsed = JSON.parse(readRel('libs/ui-react/src/contracts.json'))
+    const list = Array.isArray(parsed?.contracts) ? parsed.contracts : []
+    contracts.count = list.length
+    for (const contract of list) {
+      contracts.byName.set(String(contract.name ?? ''), contract)
+      // One contract can export several names (`Dialog, ConfirmDialog`).
+      for (const exportName of String(contract.export ?? '')
+        .split(',')
+        .map((name) => name.trim())
+        .filter(Boolean)) {
+        contracts.byExport.set(exportName, contract)
+      }
+    }
+  } catch (error) {
+    errors.push({ file: 'libs/ui-react/src/contracts.json', message: `读不了组件契约：${error.message}` })
+  }
+
+  const entries =
+    Array.isArray(options.entries) && options.entries.length
+      ? options.entries
+      : discoverProjects(root)
+  const business = entries.filter((entry) => isBusinessFrontend(entry?.file))
+
+  const { modules: modulePages } = readModulePages(root)
+  const pagesByModule = new Map(modulePages.map((mod) => [mod.id, mod.pages]))
+
+  const buckets = new Map()
+  const bucketOf = (module) => {
+    if (!buckets.has(module)) {
+      buckets.set(module, {
+        module,
+        files: 0,
+        importingFiles: 0,
+        imports: [],
+        symbols: new Set(),
+        contracts: new Set(),
+        unusedSymbols: new Set(),
+        unmappedSymbols: new Set(),
+        styleImports: 0,
+        namespaceImports: 0,
+        dynamicImports: 0,
+        pages: [],
+        migratedPages: [],
+        unmigratedPages: [],
+        overrideFindings: 0,
+      })
+    }
+    return buckets.get(module)
+  }
+  for (const id of pagesByModule.keys()) bucketOf(`modules/${id.replace(/^modules\//, '')}`)
+
+  for (const entry of business) {
+    const file = String(entry.file)
+    const match = /^(modules|packages)\/([^/]+)\//.exec(file)
+    if (!match) continue
+    const module = `${match[1]}/${match[2]}`
+    const bucket = bucketOf(module)
+    bucket.files += 1
+    let text
+    try {
+      text = String(readRel(file) ?? '')
+    } catch (error) {
+      errors.push({ file, message: `读不了文件：${error.message}` })
+      continue
+    }
+    const info = readUiReactImports(file, text)
+    bucket.styleImports += info.styleImports
+    if (info.namespace) bucket.namespaceImports += 1
+    if (info.dynamic) bucket.dynamicImports += 1
+    if (!info.imports.length) continue
+    bucket.importingFiles += 1
+    for (const imported of info.imports) {
+      const contract = contracts.byExport.get(imported.exportName)
+      if (contract) {
+        bucket.symbols.add(imported.exportName)
+        if (contract.class) bucket.contracts.add(String(contract.class))
+        if (imported.uses === 0) bucket.unusedSymbols.add(imported.exportName)
+      } else if (imported.exportName !== 'default') {
+        bucket.unmappedSymbols.add(imported.exportName)
+      }
+      bucket.imports.push({
+        file,
+        exportName: imported.exportName,
+        local: imported.local,
+        uses: imported.uses,
+        contract: contract ? String(contract.class ?? '') : null,
+      })
+    }
+  }
+
+  // Page-level migration: does the page's own component file import ui-react?
+  for (const [module, pages] of pagesByModule) {
+    const moduleId = module.replace(/^modules\//, '')
+    const bucket = bucketOf(`modules/${moduleId}`)
+    for (const page of pages) {
+      const component = page.component
+        ? `modules/${moduleId}/${page.component.replace(/^\.\//, '')}`
+        : null
+      let migrated = false
+      if (component) {
+        try {
+          const text = String(readRel(component) ?? '')
+          migrated = readUiReactImports(component, text).imports.length > 0
+        } catch {
+          migrated = false
+        }
+      }
+      bucket.pages.push(page.key)
+      if (migrated) bucket.migratedPages.push(page.key)
+      else bucket.unmigratedPages.push(page.key)
+    }
+  }
+
+  for (const finding of options.findings ?? []) {
+    if (finding?.rule !== 'no-shared-override') continue
+    const match = /^(modules|packages)\/([^/]+)\//.exec(String(finding.file ?? ''))
+    if (!match) continue
+    bucketOf(`${match[1]}/${match[2]}`).overrideFindings += 1
+  }
+
+  const modules = {}
+  const totals = {
+    modules: 0,
+    modulesUsing: 0,
+    files: 0,
+    importingFiles: 0,
+    pages: 0,
+    migratedPages: 0,
+    unmigratedPages: 0,
+    symbols: 0,
+    contracts: 0,
+    unmappedSymbols: 0,
+    overrideFindings: 0,
+  }
+  const allSymbols = new Set()
+  const allContracts = new Set()
+  const allUnmapped = new Set()
+  for (const module of [...buckets.keys()].sort()) {
+    const bucket = buckets.get(module)
+    const out = {
+      module,
+      files: bucket.files,
+      importingFiles: bucket.importingFiles,
+      imports: bucket.imports,
+      symbols: [...bucket.symbols].sort(),
+      contracts: [...bucket.contracts].sort(),
+      unusedSymbols: [...bucket.unusedSymbols].sort(),
+      unmappedSymbols: [...bucket.unmappedSymbols].sort(),
+      styleImports: bucket.styleImports,
+      namespaceImports: bucket.namespaceImports,
+      dynamicImports: bucket.dynamicImports,
+      pages: bucket.pages,
+      migratedPages: bucket.migratedPages,
+      unmigratedPages: bucket.unmigratedPages,
+      overrideFindings: bucket.overrideFindings,
+      usesUiReact: bucket.importingFiles > 0,
+    }
+    modules[module] = out
+    totals.modules += 1
+    if (out.usesUiReact) totals.modulesUsing += 1
+    totals.files += out.files
+    totals.importingFiles += out.importingFiles
+    totals.pages += out.pages.length
+    totals.migratedPages += out.migratedPages.length
+    totals.unmigratedPages += out.unmigratedPages.length
+    totals.overrideFindings += out.overrideFindings
+    for (const symbol of out.symbols) allSymbols.add(symbol)
+    for (const contract of out.contracts) allContracts.add(contract)
+    for (const symbol of out.unmappedSymbols) allUnmapped.add(symbol)
+  }
+  totals.symbols = allSymbols.size
+  totals.contracts = allContracts.size
+  totals.unmappedSymbols = allUnmapped.size
+
+  return {
+    ok: errors.length === 0,
+    contractCount: contracts.count,
+    modules,
+    totals,
+    errors,
+  }
 }

@@ -1,0 +1,24 @@
+{
+  "id": "frm-stepper-input",
+  "name": "数量步进器",
+  "tags": [
+    "表单",
+    "交互"
+  ],
+  "aliases": [
+    "stepper",
+    "number stepper",
+    "步进器",
+    "数量"
+  ],
+  "summary": "加减按钮调整数量，到达上下限自动禁用并带按压反馈。",
+  "usage": "购物车、票务、库存等小范围整数选择。",
+  "caution": "数量跨度很大或需直接输入时，改用数字输入框。",
+  "hint": "点加减调整数量",
+  "inspiration": "",
+  "related": [],
+  "prompt": "【数量步进器】目标：中间显示数值，左右两个加减按钮调整，越界按钮禁用。\n1) 结构：.step 用 flex 居中，左减号按钮、output 数值、右加号按钮；按钮内用内联 SVG 画横线与十字，不用字符。\n2) 逻辑：值范围 1–9，到下限禁用减号、到上限禁用加号；按钮按下加轻微缩小反馈。\n3) 数值用等宽数字字体，避免位数变化时抖动；变化用 aria-live 播报。\n4) 键盘：按钮本身可 Tab 聚焦，回车/空格触发。\n5) 无障碍：两个按钮分别 aria-label「减少」「增加」。\n6) 配色：只用 --ui-bg/--ui-surface/--ui-border/--ui-text/--ui-text-dim/--ui-brand 这些 CSS 变量上色，不要写死深色背景；父页面会按当前主题注入。\n7) 自动演示：自动循环必须包在 if(!window.__uiInteractive){…} 里；放大弹窗里 window.__uiInteractive===true，不自动跑，保留手动交互。\n8) 无障碍：label 关联输入、有状态控件加 aria-checked/aria-selected/aria-expanded，键盘可达；focus 用 focus({preventScroll:true})。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<style>\n\n:where(:root){--ui-bg:#fafafa;--ui-surface:#ffffff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#16a34a;--ui-warn:#d97706;--ui-danger:#dc2626}\n*{box-sizing:border-box}\nbody{margin:0;min-height:100vh;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);display:flex;align-items:center;justify-content:center;padding:20px}\n.card{width:360px;max-width:100%;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 4%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:16px;padding:20px;box-shadow:0 12px 34px rgba(0,0,0,.12)}\n.ttl{margin:0 0 4px;font-size:15px;font-weight:600;flex:0 0 auto}\n.desc{margin:0 0 14px;font-size:12px;color:var(--ui-text-dim);line-height:1.5}\n@media (max-height:420px){body{padding:10px}.card{padding:13px 15px}.desc{display:none}.ttl{margin-bottom:10px}}\n\n.step{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:10px}\n.step button{width:44px;height:44px;border-radius:12px;border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 18%,transparent);background:color-mix(in srgb,var(--ui-text) 4%,var(--ui-surface));color:var(--ui-text);cursor:pointer;display:flex;align-items:center;justify-content:center;flex:0 0 auto;transition:transform .12s,background .16s}\n.step button:hover:not(:disabled){background:color-mix(in srgb,var(--ui-brand) 10%,transparent);border-color:var(--ui-brand);color:var(--ui-brand)}\n.step button:active:not(:disabled){transform:scale(.94)}\n.step button:disabled{opacity:.4;cursor:not-allowed}\n.step button svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}\n.step output{min-width:64px;text-align:center;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}\n@media (max-height:420px){.step button{width:38px;height:38px}.step output{font-size:22px}}\n\n</style></head>\n<body>\n<div class=\"card\">\n\n<h3 class=\"ttl\">选择数量</h3>\n<p class=\"desc\">超出范围时按钮自动禁用。</p>\n<div class=\"step\">\n <button id=\"minus\" aria-label=\"减少\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 12h14\"/></svg></button>\n <output id=\"val\" aria-live=\"polite\">1</output>\n <button id=\"plus\" aria-label=\"增加\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg></button>\n</div>\n\n</div>\n<script>\n\n(function(){\n var val=1, out=document.getElementById('val'), minus=document.getElementById('minus'), plus=document.getElementById('plus');\n var MIN=1,MAX=9;\n function render(){ out.textContent=val; minus.disabled=(val<=MIN); plus.disabled=(val>=MAX); }\n function set(v){ val=Math.max(MIN,Math.min(MAX,v)); render(); }\n minus.addEventListener('click',function(){ set(val-1); });\n plus.addEventListener('click',function(){ set(val+1); });\n render();\n var timer=null,dir=1;\n function demo(){ set(1); dir=1; clearInterval(timer); timer=setInterval(function(){ if(dir>0){ if(val>=5){dir=-1;} } else { if(val<=1){dir=1; clearInterval(timer); setTimeout(demo,1200); return;} } set(val+dir); },500); }\n if(!window.__uiInteractive){ setTimeout(demo,600); }\n})();\n\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

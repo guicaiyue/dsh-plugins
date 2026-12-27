@@ -18,13 +18,17 @@
   - `tool.ts`：agent 工具 `plugin_updater`（**冻结**名与参数 `action`/`name`/`all`/`refresh`）
 - 浏览器（`src/client/`）
   - `PluginUpdaterPage.tsx`：页面组件（读状态 + 触发更新 + 安装状态提示；无 props，文案走 `translate.ts`）
-  - `UpdaterItem.tsx`：单行卡片；`view.ts`：纯展示逻辑；`api.ts`：Host 路由调用；`styles.ts`：旧 `.dsh-pu-*` 样式
-  - 没有 `install.ts`（模块不贡献非页面浏览器代码）：页面按需块只用 react 与自身源码（不引 kernel）。
-    **DSH 的浏览器模块表支持共享块**（带 `deps` 的产物在隔离 DSH 里照常加载、页面 PASS，检查方实测）；
-    不允许共享块的是 harness 自己的测试——`tools/harness-manifest/test/bundle.test.mjs` 要求每个产物
-    （含共享块）都 require react，`packages/dsh-harness/test/entry.test.mjs` 的假加载器遇到
-    `require('./client.messages.js')` 就抛 `unexpected require`。那两处本轮不在 DS1 地界，所以页面不引 kernel；
-    共享块这件事记在 `docs/plan/worklog/ds1/BLOCKED.md` 交 M3/R1 决定。
+  - `UpdaterItem.tsx`：单行卡片（共享 `Card` + `Badge` + `Button`）；`view.ts`：纯展示逻辑；
+    `api.ts`：Host 路由调用；`styles.ts`：页面布局样式（`.dsh-pu-*` 只剩布局与响应式；按钮/卡片/徽标/
+    空态/加载/错误条的皮肤来自 `@dsh-harness/ui-react`）
+  - 没有 `install.ts`（模块不贡献非页面浏览器代码）：页面组件用 `@dsh-harness/ui-react` 的共享组件，
+    **不引 kernel**。tsdown 把两页（插件更新 + 凭证库）共用的 ui-react 拆成同目录共享块
+    `client.src.js`：页面块 `client.PluginUpdaterPage.js` 只 require 宿主模块表（`react` /
+    `react/jsx-runtime`）与这个兄弟块（`deps: ['./client.src.js']`），共享块自己去 require
+    宿主表里的 `react-dom` / `@deepseek-ai/dsh-client-ui-primitives`；两处都不内联第二份 React。
+    DSH 浏览器模块表按 `deps` 加载共享块（3080 实测见 `docs/plan/design-system/PILOT.md`）；
+    `tools/harness-manifest` 的产物检查与 `packages/dsh-harness/test/entry.test.mjs` 的假加载器
+    对共享块放行（页面块由 `require.async` 替换、共享块自己也 require react）。
 - 共享（`src/shared/`）：`constants.ts`（冻结常量）、`versions.ts`、`releases.ts`、`sources.ts`、
   `messages.ts`（中英文案，50 键 = 旧 48 + 新 2；不再注册 locale）、`types.ts`
 

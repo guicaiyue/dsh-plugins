@@ -1,0 +1,23 @@
+{
+  "id": "chat2-voice-wave",
+  "name": "语音波形",
+  "tags": [
+    "对话",
+    "媒体"
+  ],
+  "aliases": [
+    "语音消息",
+    "音频波形",
+    "voice"
+  ],
+  "summary": "一条语音消息，播放键旁边是高低起伏的声波柱，播放时柱子逐根被点亮。",
+  "usage": "聊天里的语音消息条目，展示时长和播放进度。",
+  "caution": "长录音要配可拖动进度；纯文字场景不需要。",
+  "hint": "点击播放，柱子逐根点亮",
+  "prompt": "【语音波形】目标：语音气泡内一排声波柱，点击播放逐根点亮。\n1) 结构：.voice 内圆形播放按钮 + .bars（26 根 .bar）+ 时长文本。\n2) 柱：宽 3px、圆角 2px、最小高 4px、高度按随机/正弦数组 4–26px 固定；未播放 --ui-text-dim 的 40% 透明度，播放到 --ui-brand。\n3) 播放：点播放键 setInterval 每 90ms 点亮下一根，播完 0.4 秒后复位；播放键在 ▶ 与暂停两态间切换（内联 SVG）。\n4) 自动演示：包在 if(!window.__uiInteractive) 里，进入 0.6 秒后自动播一次，之后每 4 秒重播。\n5) 无障碍：播放键 aria-label「播放语音」，cursor:pointer。\n6) 配色：只用 --ui-bg/--ui-surface/--ui-border/--ui-text/--ui-text-dim/--ui-brand。\n7) 坑：柱子 flex-shrink:0，容器 align-items:center；点亮用 class 切换颜色，过渡 .12s。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#525252}\nbody{margin:0;min-height:100vh;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);display:flex;align-items:center;justify-content:center;padding:20px}\n.thread{width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}\n.who{font-size:11px;color:var(--ui-text-dim);margin:0 0 5px 4px}\n.voice{display:flex;align-items:center;gap:10px;background:var(--ui-surface);border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:16px;border-top-left-radius:5px;padding:12px 14px}\n.play{width:34px;height:34px;border-radius:50%;border:0;background:var(--ui-brand);color:var(--ui-bg);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:transform .15s}\n.play:active{transform:scale(.92)}\n.play svg{width:15px;height:15px;fill:currentColor;stroke:none;display:block}\n.bars{display:flex;align-items:center;gap:2px;flex:1;height:30px;min-width:0}\n.bar{width:3px;border-radius:2px;background:color-mix(in srgb,var(--ui-text-dim) 40%,transparent);flex-shrink:0;transition:background .12s,transform .12s}\n.bar.on{background:var(--ui-brand);transform:scaleY(1.06)}\n.dur{font-size:12px;color:var(--ui-text-dim);flex-shrink:0;font-variant-numeric:tabular-nums}\n@media (max-height:420px){body{padding:10px}}\n</style></head>\n<body>\n<div class=\"thread\">\n  <p class=\"who\">小助手</p>\n  <div class=\"voice\">\n    <button class=\"play\" id=\"play\" aria-label=\"播放语音\"><svg id=\"ico\" viewBox=\"0 0 24 24\"><path d=\"M8 5v14l11-7z\"/></svg></button>\n    <div class=\"bars\" id=\"bars\"></div>\n    <span class=\"dur\" id=\"dur\">0:06</span>\n  </div>\n</div>\n<script>\n(function(){\n  var bars=document.getElementById('bars'), play=document.getElementById('play'), ico=document.getElementById('ico'), dur=document.getElementById('dur');\n  var hs=[8,14,20,11,24,16,9,19,26,13,7,17,22,10,15,23,12,18,8,21,14,9,16,11,19,13];\n  hs.forEach(function(h){ var b=document.createElement('div'); b.className='bar'; b.style.height=h+'px'; bars.appendChild(b); });\n  var timer=null, playing=false;\n  function setPlay(v){ playing=v; ico.innerHTML = v ? '<path d=\"M7 6h4v12H7zM13 6h4v12h-4z\"/>' : '<path d=\"M8 5v14l11-7z\"/>'; }\n  function reset(){ if(timer){clearInterval(timer);timer=null;} setPlay(false); Array.prototype.forEach.call(bars.children,function(b){b.classList.remove('on');}); dur.textContent='0:06'; }\n  function playOnce(){ reset(); setPlay(true); var i=0,n=bars.children.length; timer=setInterval(function(){ if(i>=n){ clearInterval(timer); timer=null; setTimeout(reset,400); return; } bars.children[i].classList.add('on'); i++; dur.textContent='0:'+String(Math.max(0,6-Math.floor(i/5))).padStart(2,'0'); },90); }\n  if(!window.__uiInteractive){ setTimeout(playOnce,600); setInterval(playOnce,4000); }\n  play.addEventListener('click',function(){ if(playing) reset(); else playOnce(); });\n})();\n</script>\n</body></html>",
+  "inspiration": "",
+  "related": [],
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

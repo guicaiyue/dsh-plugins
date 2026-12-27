@@ -1,0 +1,26 @@
+{
+  "id": "dash-bullet",
+  "name": "子弹图",
+  "tags": [
+    "数据",
+    "布局"
+  ],
+  "aliases": [
+    "bullet chart",
+    "目标对比条",
+    "子弹条"
+  ],
+  "summary": "三条横向子弹条，深色实条冲到哪里、竖线目标立在哪里，实际与目标的差距一眼看穿。",
+  "usage": "同一行里既要看实际值又要看目标值（销售达成、配额消耗）时，比两根柱子更省地方。",
+  "caution": "没有明确目标线时就退化成普通条形，改用「迷你柱状」；目标频繁变的场景别用竖线。",
+  "hint": "自动演示：实条生长到实际值",
+  "inspiration": "",
+  "related": [
+    "目标达成卡",
+    "迷你柱状"
+  ],
+  "prompt": "【子弹图】目标：360px 宽卡片画 3 行「实际 vs 目标」子弹条。\n1) 结构：每行 display:flex align-center gap 8px：左侧名称 11px 次要色（flex:0 0 44px）；中间 .tr 相对定位、高 14px、圆角 4px，底为 color-mix(in srgb,var(--ui-text) 8%,var(--ui-surface-2))；.tr 内 .act 绝对定位贴左、高度 100%、圆角 4px、背景 var(--ui-brand)，初始宽 0；.tgt 一条 2px 竖线（top/bottom -3px，背景 var(--ui-text)）定位在目标百分比处；右侧数值 10.5px 700（如 78/90）。\n2) 映射：每行有实际值、目标值、刻度上限，实际条宽 = 实际/上限*100%，竖线 left = 目标/上限*100%。\n3) 动画：.act 用 element.animate 宽度 0%→实际占比（0.7 秒，逐行延迟 120ms，cubic-bezier(.2,.8,.2,1)）。\n4) 数据：营收 78/90（上限120）/ 新增 62/70（上限100）/ 满意度 88/85（上限100）。\n5) 自动演示包在 if(!window.__uiInteractive) 内循环重播；配色只用 --ui-* 变量；@media (max-height:420px) 行高与字号收紧。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f5f5f5;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#15803d;--ui-warn:#b45309;--ui-danger:#b91c1c}\nhtml,body{margin:0}\nbody{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);background:radial-gradient(720px 400px at 74% -12%,color-mix(in srgb,var(--ui-brand) 10%,transparent),transparent 64%),var(--ui-bg)}\n.card{width:360px;max-width:100%;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:16px;padding:16px;box-shadow:0 18px 48px color-mix(in srgb,var(--ui-text) 12%,transparent)}\n.card>*{flex-shrink:0}\n.num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}\n.dim{color:var(--ui-text-dim)}\n@media (max-height:420px){body{padding:6px}.card{padding:11px;border-radius:12px}}\n.card{display:flex;flex-direction:column;gap:11px;padding:14px 16px}\n.row{display:flex;align-items:center;gap:8px}\n.rl{flex:0 0 44px;font-size:11px;color:var(--ui-text-dim)}\n.tr{position:relative;flex:1 1 auto;height:14px;border-radius:4px;background:color-mix(in srgb,var(--ui-text) 8%,var(--ui-surface-2))}\n.act{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:4px;background:var(--ui-brand)}\n.tgt{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ui-text);border-radius:2px}\n.vv{flex:0 0 auto;font-size:10.5px;font-weight:700;text-align:right;min-width:50px;font-variant-numeric:tabular-nums}\n@media (max-height:420px){.card{gap:8px;padding:11px 14px}.tr{height:12px}}\n\n</style></head>\n<body>\n<div class=\"card\">\n  <div class=\"row\"><span class=\"rl\">营收</span><span class=\"tr\"><span class=\"act\" data-a=\"65\"></span><span class=\"tgt\" data-t=\"75\"></span></span><span class=\"vv\">78 / 90</span></div>\n  <div class=\"row\"><span class=\"rl\">新增</span><span class=\"tr\"><span class=\"act\" data-a=\"62\"></span><span class=\"tgt\" data-t=\"70\"></span></span><span class=\"vv\">62 / 70</span></div>\n  <div class=\"row\"><span class=\"rl\">满意度</span><span class=\"tr\"><span class=\"act\" data-a=\"88\"></span><span class=\"tgt\" data-t=\"85\"></span></span><span class=\"vv\">88 / 85</span></div>\n</div>\n<script>\n\nfunction nf(v){return Math.round(v).toLocaleString('en-US');}\nfunction roll(el,to,dur,fmt){var from=parseFloat(el.getAttribute('data-v')||'0')||0;el.setAttribute('data-v',to);var t0=null;function step(t){if(t0===null)t0=t;var p=Math.min(1,(t-t0)/dur);var e=1-Math.pow(1-p,3);var v=from+(to-from)*e;el.textContent=fmt?fmt(v):nf(v);if(p<1)requestAnimationFrame(step);}requestAnimationFrame(step);}\nfunction grow(el,to,dur,delay){if(el.animate){el.animate([{width:'0%'},{width:to+'%'}],{duration:dur,easing:'cubic-bezier(.2,.8,.2,1)',delay:delay||0,fill:'both'});}else{el.style.width=to+'%';}}\n\n// 实际占刻度上限的比例：(78/120)=65%, (62/100)=62%, (88/100)=88%\nvar acts=[].slice.call(document.querySelectorAll('.act')),\n    tgts=[].slice.call(document.querySelectorAll('.tgt'));\ntgts.forEach(function(t){ t.style.left=Math.min(97,+t.getAttribute('data-t'))+'%'; });\nfunction play(){\n  acts.forEach(function(a,i){\n    var w=+a.getAttribute('data-a');\n    if(a.animate){a.animate([{width:'0%'},{width:w+'%'}],{duration:700,delay:i*120,easing:'cubic-bezier(.2,.8,.2,1)',fill:'both'});}else{a.style.width=w+'%';}\n  });\n}\nif(!window.__uiInteractive){ setTimeout(play,300); setInterval(play,3800); } else { play(); }\n\n</script>\n</body></html>",
+  "createdAt": 1796990000000,
+  "updatedAt": 1797000000000
+}

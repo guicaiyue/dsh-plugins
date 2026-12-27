@@ -1,0 +1,25 @@
+{
+  "id": "load2-bars",
+  "name": "柱条脉冲",
+  "tags": [
+    "加载",
+    "动画"
+  ],
+  "aliases": [
+    "音柱加载",
+    "柱状等待"
+  ],
+  "summary": "一排竖条错峰起伏，像音量柱一样持续脉动，适合短任务的无进度等待。",
+  "usage": "文本生成、智能补全、短请求的等待占位。",
+  "caution": "超过 5 秒仍无结果应追加文案与取消入口，不能让用户干等。",
+  "hint": "竖条会持续错峰上下跳动。",
+  "inspiration": "",
+  "related": [
+    "环形计数加载",
+    "轨道环绕"
+  ],
+  "prompt": "【柱条脉冲】目标：6 根竖条按 0.1 秒错峰、1 秒一个周期循环起伏，形成脉动等待感。\n1) 结构：.bars 包 6 个 span（每根宽 5px、高 32px、圆角）；下方 .cap 文案。\n2) 动画：对每根条调用 el.animate([{transform:'scaleY(.28)',opacity:.45},{transform:'scaleY(1)',opacity:1},{transform:'scaleY(.28)',opacity:.45}],{duration:1000,delay:i*100,iterations:Infinity,easing:'ease-in-out'})。\n3) 变形基点：给每根条设 transform-origin:center bottom，否则会从中心缩放。\n4) 文案：随机轮换「正在生成摘要 / 正在整理语气 / 正在收尾」三句，每 1.4 秒换一次。\n5) 配色：条用 var(--ui-brand)，第 4~6 根用 color-mix(in srgb,var(--ui-brand) 60%,var(--ui-text)) 做深浅层次。\n6) 小视口：@media(max-height:420px) 条高改 26px。\n7) 自动演示：包在 if(!window.__uiInteractive) 里启动；手动模式点空白处重启动画。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>柱条脉冲</title>\n<style>\n\n*{box-sizing:border-box}\n:where(:root){\n  --ui-bg:#fafafa;--ui-surface:#ffffff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;\n  --ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;\n  --ui-success:#16a34a;--ui-warn:#d97706;--ui-danger:#dc2626;\n}\nbody{\n  margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;\n  padding:18px;background:var(--ui-bg);color:var(--ui-text);\n  font-family:-apple-system,\"Segoe UI\",\"Microsoft YaHei\",system-ui,sans-serif;\n  -webkit-font-smoothing:antialiased;\n}\n.card{\n  width:360px;max-width:100%;background:var(--ui-surface);\n  background:color-mix(in srgb,var(--ui-text) 2.5%,var(--ui-surface));\n  border:1px solid var(--ui-border);\n  border-color:color-mix(in srgb,var(--ui-text) 13%,transparent);\n  border-radius:16px;padding:16px;\n  box-shadow:0 12px 34px color-mix(in srgb,var(--ui-text) 10%,transparent);\n}\nbutton{font-family:inherit}\n@media(max-height:420px){\n  body{padding:10px}\n  .card{padding:12px;border-radius:13px}\n}\n\n\n.center{display:flex;flex-direction:column;align-items:center;gap:12px}\n.bars{display:flex;align-items:flex-end;gap:5px;height:34px;cursor:pointer}\n.bars span{width:5px;height:32px;border-radius:3px;background:var(--ui-brand);transform-origin:center bottom;transform:scaleY(.28)}\n.bars span:nth-child(4),.bars span:nth-child(5),.bars span:nth-child(6){background:color-mix(in srgb,var(--ui-brand) 60%,var(--ui-text))}\n.cap{font-size:11.5px;color:var(--ui-text-dim)}\n@media(max-height:420px){.bars span{height:26px}}\n\n</style>\n</head>\n<body>\n<div class=\"card\">\n  <div class=\"center\">\n    <div class=\"bars\" id=\"bars\" aria-hidden=\"true\"><span></span><span></span><span></span><span></span><span></span><span></span></div>\n    <div class=\"cap\" id=\"cap\">正在生成摘要…</div>\n  </div>\n</div>\n<script>\n\n(function(){\n  var wrap=document.getElementById('bars'),bars=wrap.querySelectorAll('span'),cap=document.getElementById('cap');\n  var phrases=['正在生成摘要…','正在整理语气…','正在收尾…'],pi=0,anims=[];var timers=[];\n  function T(f,ms){timers.push(setTimeout(f,ms));}\n  function start(){\n    anims.forEach(function(a){try{a.cancel();}catch(e){}});anims=[];\n    bars.forEach(function(b,i){\n      b.style.transformOrigin='center bottom';\n      try{anims.push(b.animate([{transform:'scaleY(.28)',opacity:.45},{transform:'scaleY(1)',opacity:1},{transform:'scaleY(.28)',opacity:.45}],\n        {duration:1000,delay:i*100,iterations:Infinity,easing:'ease-in-out'}));}catch(e){}\n    });\n  }\n  wrap.addEventListener('click',function(){pi=0;cap.textContent=phrases[0];start();});\n  function tickCap(){pi=(pi+1)%phrases.length;cap.textContent=phrases[pi];T(tickCap,1400);}\n  start();\n  if(!window.__uiInteractive){T(tickCap,1400);}\n})();\n\n</script>\n</body>\n</html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

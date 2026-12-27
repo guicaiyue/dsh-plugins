@@ -114,6 +114,58 @@
       "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；实现见 modules/distribution/src/shared/constants.ts（STATE_PATH），运行时证据见 docs/dsh-0.3-compat.md「已做的运行验证」（鉴权后 200）。"
     },
     {
+      "id": "route.shell.design-library",
+      "value": "/api/harness/design-library",
+      "kind": "http-route-prefix",
+      "source": {
+        "file": "modules/shell/src/host/design-library/constants.ts",
+        "line": 16
+      },
+      "match": "['\"]/api/harness/design-library['\"]",
+      "immutable": true,
+      "why": "设计资料库 Host 路由前缀（整棵子树 auth: 'required'）；页面与资料管理请求都挂在这个前缀下，改前缀会让已装客户端与文档里的调用落空。",
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；实现见 modules/shell/src/host/design-library/constants.ts（ROUTE_PREFIX）、注册见 design-library/http.ts 与 design-library.ts，测试 modules/shell/test/design-library.host.test.mjs；协议见 docs/plan/design-system/UPSTREAM-MAP.md。"
+    },
+    {
+      "id": "tool.design_library",
+      "value": "design_library",
+      "kind": "tool-name",
+      "source": {
+        "file": "modules/shell/src/host/design-library/constants.ts",
+        "line": 19
+      },
+      "match": "['\"]design_library['\"]",
+      "immutable": true,
+      "why": "agent 工具名（上游叫 ui_design_pro，本仓改名避免重名）；模型调用与 prompt 按名寻址，改名会让工具调用断掉。",
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；定义见 modules/shell/src/host/design-library/tool.ts（createDesignLibraryTool），动态注册见 design-library.ts 的 ctx.inject(['tools'])，测试 modules/shell/test/design-library.host.test.mjs。"
+    },
+    {
+      "id": "data.design-library.dir",
+      "value": "$DSH_HOME/design-library/",
+      "kind": "data-dir",
+      "source": {
+        "file": "modules/shell/src/host/design-library/constants.ts",
+        "line": 25
+      },
+      "match": "['\"]design-library['\"]",
+      "immutable": true,
+      "why": "设计资料库用户数据目录（records/<id>.json 存修改后的完整设计或删除标记）；改名会让用户已建/已改/已删条目读不到。",
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；目录拼接见 modules/shell/src/host/design-library/library.ts（LIBRARY_DIR_NAME），读写与冲突测试见 modules/shell/test/design-library.library.test.mjs；只在使用管理功能后写入。"
+    },
+    {
+      "id": "data.design-library.record-pattern",
+      "value": "$DSH_HOME/design-library/records/<id>.json",
+      "kind": "data-path",
+      "source": {
+        "file": "modules/shell/src/host/design-library/constants.ts",
+        "line": 28
+      },
+      "match": "['\"]records['\"]",
+      "immutable": true,
+      "why": "资料库每条用户记录的文件模式（同一 id 一份原子记录，version 1 + revision）；改名或改目录会让已有修改/删除标记失效。",
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；文件名拼接见 modules/shell/src/host/design-library/library.ts 的 recordFile（RECORDS_DIR_NAME），格式与并发测试见 modules/shell/test/design-library.library.test.mjs。"
+    },
+    {
       "id": "data.left-panel.file",
       "value": "$DSH_HOME/left-panel.json",
       "kind": "data-path",
@@ -654,12 +706,12 @@
       "kind": "dom-attribute",
       "source": {
         "file": "modules/shell/src/client/DesignSystemPage.tsx",
-        "line": 51
+        "line": 70
       },
       "match": "['\"]data-dsh-design-system['\"]",
       "immutable": false,
       "why": "插件内部 DOM/CSS 钩子，不是用户数据或对外 API，允许随实现调整。",
-      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。作用域样式见 modules/shell/src/client/DesignSystemPage.tsx（SH5 起旧 dsh-design-system 已删）。"
+      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。页面根元素见 modules/shell/src/client/DesignSystemPage.tsx:70（DSG1 起入口基础样式用 data-dsh-design-base，页面根仍保留 K13 基线属性）。"
     },
     {
       "id": "settings.left-panel.section",
@@ -679,13 +731,13 @@
       "value": "dsh-design-theme",
       "kind": "settings-item-id",
       "source": {
-        "file": "modules/shell/src/client/DesignSystemPage.tsx",
-        "line": 108
+        "file": "modules/shell/src/client/theme/constants.ts",
+        "line": 19
       },
       "match": "['\"]dsh-design-theme['\"]",
       "immutable": false,
       "why": "设置页内部 item id，不是持久化用户数据，允许随 UI 重构调整。",
-      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。SH5 起外观主题切换从 DSH 设置页搬到驾驶舱「设计系统」页的页头，旧 settings 项 id dsh-design-theme 不再存在。"
+      "verification": "允许变更：check.mjs 只报告来源位置，不参与失败判定。DSG1 起外观主题项由入口注册回设置 → 通用（settings.general.item），id 常量见 modules/shell/src/client/theme/constants.ts:19，注册见 modules/shell/src/client/theme/install.ts。"
     },
     {
       "id": "skill-provider.horon",

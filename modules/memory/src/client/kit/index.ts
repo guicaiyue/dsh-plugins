@@ -16,8 +16,6 @@
 import { api } from './api.ts'
 import { consoleApi } from './console-api.ts'
 import { commandPreview, commandSummary, maintenanceRun, tokensOf } from './commands.ts'
-import { Field, LocalStatus, SelectField, TextArea, TextField } from './atoms.tsx'
-import { MaintenanceResult } from './result.tsx'
 import type { HoronKit, Translate } from './types.ts'
 
 /** 套件挂在 `globalThis` 上的键（页面块的字面量桥与这里同值）。 */
@@ -28,12 +26,6 @@ export function createKit(t: Translate): HoronKit {
   return {
     t,
     api,
-    Field,
-    TextField,
-    TextArea,
-    SelectField,
-    LocalStatus,
-    MaintenanceResult,
     maintenanceRun,
     tokensOf,
     commandPreview,

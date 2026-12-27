@@ -1,0 +1,26 @@
+{
+  "id": "media-gif-preview",
+  "name": "GIF 预览",
+  "tags": [
+    "媒体",
+    "交互"
+  ],
+  "aliases": [
+    "动图预览",
+    "悬停播放",
+    "gif 缩略"
+  ],
+  "summary": "缩略图平时定在一帧，鼠标移上去就循环放动图，像视频一样先看后点。",
+  "usage": "动图墙、表情预览、商品动效图，桌面端悬停场景。",
+  "caution": "触屏没有悬停，移动端改成点按播放；动图体积大要注意首屏加载。",
+  "hint": "悬停缩略图，动图开始播放",
+  "inspiration": "",
+  "related": [
+    "视频缩略卡",
+    "悬停预览"
+  ],
+  "prompt": "【GIF 预览】目标：缩略图静止时只显示一帧，鼠标悬停后循环播放动图。\n1) 结构：一排 3 个 .gif 卡片（圆角 12，overflow:hidden），每张内含 .frame（绝对定位 fill），用 @keyframes 让 frame 的位置/缩放做 4 帧跳动（steps 或连续），默认 animation-play-state:paused。右下角一个「GIF」胶囊。\n2) 悬停：.gif:hover .frame 或 .hot → animation-play-state:running；同时卡片轻微上浮 translateY(-3px) + 阴影，过渡 .2s；cursor:pointer。\n3) 自动演示：仅在 !window.__uiInteractive 时每 900ms 依次给卡片加 .hot（连加 1.6 秒再移除），循环；不要调 click。\n4) 无障碍：卡片用 <button> 带 aria-label；prefers-reduced-motion:reduce 时不播放动画（仅静态帧）。\n5) 坑：animation-play-state 切换是最稳的「悬停才动」做法，不要用 display 切换重建元素（会闪）；keyframes 用 transform 做位移不要改 top/left（会掉帧）；每张 gif 的 keyframes 名加前缀避免冲突。\n6) 配色：卡片框、文字用 --ui-* 变量，卡片底 color-mix(in srgb,var(--ui-text) 4%,var(--ui-surface))；动图内容用固定渐变（占位素材允许）。\n7) 小屏：@media (max-height:420px) 把卡片高度压到 96px。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){\n  --ui-bg:#fafafa; --ui-surface:#fff; --ui-surface-2:#f2f2f2;\n  --ui-border:#e5e5e5; --ui-text:#171717; --ui-text-dim:#737373;\n  --ui-brand:#171717; --ui-success:#16a34a; --ui-warn:#d97706; --ui-danger:#dc2626;\n}\nhtml,body{margin:0}\nbody{min-height:100vh;display:flex;align-items:center;justify-content:center;\n  font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;\n  color:var(--ui-text);background:var(--ui-bg);\n  background:radial-gradient(720px 400px at 70% 0%,color-mix(in srgb,var(--ui-brand) 9%,transparent),transparent 60%),var(--ui-bg);\n  padding:16px}\n.card{width:360px;max-width:100%;padding:14px;border-radius:16px;\n  background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 4%,var(--ui-surface));\n  border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);\n  box-shadow:0 14px 40px rgba(0,0,0,.10)}\n.head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex:0 0 auto}\n.title{font-size:13px;font-weight:600}.count{font-size:11px;color:var(--ui-text-dim)}\n.row{display:flex;gap:8px}\n.gif{position:relative;flex:1;height:150px;border-radius:12px;overflow:hidden;cursor:pointer;padding:0;border:0;\n  background:transparent;transition:transform .2s,box-shadow .2s}\n.gif:hover,.gif.hot{transform:translateY(-3px);box-shadow:0 12px 26px rgba(0,0,0,.22)}\n.frame{position:absolute;inset:0;animation-play-state:paused}\n.gif:hover .frame,.gif.hot .frame{animation-play-state:running}\n.f1{background:linear-gradient(140deg,#8fb3ff,#4d6ef0)}\n.f2{background:linear-gradient(140deg,#ffca8f,#ff8a3d)}\n.f3{background:linear-gradient(140deg,#9fe8bd,#3fbd78)}\n.dotball{position:absolute;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.9);\n  left:50%;top:30%;transform:translate(-50%,0);animation:bmove 1.2s ease-in-out infinite}\n.f2 .dotball{background:rgba(255,255,255,.85);animation-name:bmove2}\n.f3 .dotball{background:rgba(255,255,255,.9);animation-name:bmove3}\n@keyframes bmove{0%,100%{transform:translate(-50%,0) scale(1)}50%{transform:translate(-50%,60px) scale(.8)}}\n@keyframes bmove2{0%,100%{transform:translate(-50%,0) rotate(0)}50%{transform:translate(-50%,64px) rotate(180deg)}}\n@keyframes bmove3{0%,100%{transform:translate(-50%,0) scale(1)}50%{transform:translate(-50%,50px) scale(1.25)}}\n.gbadge{position:absolute;right:8px;bottom:8px;font-size:9px;font-weight:700;letter-spacing:.5px;\n  color:#fff;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:5px}\n@media (max-height:420px){\n  body{padding:10px}.card{padding:10px;border-radius:12px}\n  .gif{height:110px}\n}\n@media (prefers-reduced-motion:reduce){\n  .frame,.dotball{animation:none}\n}\n</style></head>\n<body>\n<div class=\"card\">\n  <div class=\"head\"><span class=\"title\">动图墙</span><span class=\"count\">悬停播放</span></div>\n  <div class=\"row\" id=\"row\">\n    <button class=\"gif\" aria-label=\"动图一\"><span class=\"frame f1\"><span class=\"dotball\"></span></span><span class=\"gbadge\">GIF</span></button>\n    <button class=\"gif\" aria-label=\"动图二\"><span class=\"frame f2\"><span class=\"dotball\"></span></span><span class=\"gbadge\">GIF</span></button>\n    <button class=\"gif\" aria-label=\"动图三\"><span class=\"frame f3\"><span class=\"dotball\"></span></span><span class=\"gbadge\">GIF</span></button>\n  </div>\n</div>\n<script>\n(function(){\n  var gifs=[].slice.call(document.querySelectorAll('.gif'));\n  var timer=null;\n  function clear(){ gifs.forEach(function(g){g.classList.remove('hot')}); }\n  function sweep(){\n    var i=0;\n    function step(){\n      clear();\n      if(i<gifs.length){ gifs[i].classList.add('hot'); i++; timer=setTimeout(step,1400); }\n      else { timer=setTimeout(function(){ i=0; step(); },600); }\n    }\n    step();\n  }\n  function stop(){ if(timer){clearTimeout(timer);timer=null;} clear(); }\n  function restart(){ if (!window.__uiInteractive){ stop(); sweep(); } }\n  restart();\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

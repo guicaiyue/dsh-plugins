@@ -1,9 +1,16 @@
 #!/usr/bin/env node
 // libs/ui 的构建脚本：把 design/ 下的规范、三套设计、dsh-map 与 spec/ 下的 kit.css、
-// samples.json 打包成 src/generated/design-data.ts（作用域 token CSS + .ds-* kit +
-// 陈列页 HTML + 宿主 token 映射 + 三套设计的元数据）。
+// theme-row.css、gallery.css、samples.json 打包成两个生成物：
 //
-//   node libs/ui/scripts/build.mjs           重新生成 src/generated/design-data.ts
+//   src/generated/design-theme.ts  轻量主题入口（`@dsh-harness/ui/theme` 用）：
+//                                  默认设计、三套设计元数据、宿主 token 映射、作用域 token CSS +
+//                                  限定到 `.dsh-ds` 的 kit CSS、外观主题选择行 CSS；
+//   src/generated/design-data.ts   按需的陈列数据（只有设计页的按需块才 import）：
+//                                  陈列页 HTML + 陈列页外壳 CSS。
+//
+// 这样首屏（根入口）只带主题数据，陈列 HTML（GALLERY_HTML，最大的一块）只在打开设计系统页时下载。
+//
+//   node libs/ui/scripts/build.mjs           重新生成两个文件
 //   node libs/ui/scripts/build.mjs --check   只比对：过期就退出 1（verify 的新鲜度门）
 //
 // 这是从 packages/dsh-design-system/scripts/build.mjs 搬来的（搬运：同样的输入、同样的
@@ -12,10 +19,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { scopeKitCss } from './scoped-kit.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
-const OUT = path.join(ROOT, 'src', 'generated', 'design-data.ts')
+const THEME_OUT = path.join(ROOT, 'src', 'generated', 'design-theme.ts')
+const DATA_OUT = path.join(ROOT, 'src', 'generated', 'design-data.ts')
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
 const readJson = (p) => JSON.parse(read(p))
 
@@ -29,6 +38,7 @@ const designs = designFiles.map((f) => readJson(`design/designs/${f}`))
 const samples = readJson('spec/samples.json')
 const kitCss = read('spec/kit.css')
 const pageCss = read('spec/gallery.css')
+const themeRowCss = read('spec/theme-row.css')
 const dshMap = readJson('design/dsh-map.json')
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -253,11 +263,13 @@ const meta = {
   components: Object.entries(spec.components).map(([id, c]) => ({ id, class: c.class, desc: c.desc || '' })),
 }
 
-const css = `${tokenCss()}\n\n${kitCss}`
+// kit.css 源文件保持不限定作用域（作者侧规范 / gallery / 模型检查都按原选择器读）；
+// 注入页面的版本在构建期限定到 `.dsh-ds` 子树，动画名加 `dsh-ds-` 前缀（隔离反测见 THEME.md）。
+const css = `${tokenCss()}\n\n${scopeKitCss(kitCss)}`
 const html = galleryHtml()
 
-const out = `// 本文件由 libs/ui/scripts/build.mjs 从 libs/ui/design 与 libs/ui/spec 生成，不要手改。
-// 改 libs/ui/design/*.json 或 libs/ui/spec/kit.css 后运行：node libs/ui/scripts/build.mjs
+const themeOut = `// 本文件由 libs/ui/scripts/build.mjs 从 libs/ui/design 与 libs/ui/spec 生成，不要手改。
+// 改 libs/ui/design/*.json 或 libs/ui/spec/{kit,theme-row}.css 后运行：node libs/ui/scripts/build.mjs
 import type { DesignCatalog, HostTokenMap } from '../types.ts'
 
 /** 默认设计 id（来自 design/active.json）。 */
@@ -269,28 +281,55 @@ export const DESIGN_META: DesignCatalog = ${JSON.stringify(meta)}
 /** 宿主级换装用的 token 映射：设计 id -> 变量名 -> { light, dark }（来自 design/dsh-map.json）。 */
 export const HOST_TOKENS: HostTokenMap = ${JSON.stringify(host)}
 
-/** .dsh-ds 作用域的 token CSS（角色变量 + 宿主别名映射 + 三套设计）+ .ds-* 组件 kit。 */
+/**
+ * 常驻基础样式：.dsh-ds 作用域的 token CSS（角色变量 + 宿主别名映射 + 三套设计）
+ * + 限定到 .dsh-ds 子树的 .ds-* 组件 kit（动画名带 dsh-ds- 前缀）。
+ */
 export const DESIGN_CSS: string = ${JSON.stringify(css)}
+
+/** 外观主题选择行（设置 → 通用 / 设计系统页页头共用）的样式，随基础样式常驻。 */
+export const THEME_ROW_CSS: string = ${JSON.stringify(themeRowCss)}
+`
+
+const dataOut = `// 本文件由 libs/ui/scripts/build.mjs 从 libs/ui/design 与 libs/ui/spec 生成，不要手改。
+// 改 libs/ui/design/*.json 或 libs/ui/spec/gallery.css 后运行：node libs/ui/scripts/build.mjs
+//
+// 这是「按需」数据：只有打开设计系统页的按需块才 import（不要从根入口或共享状态 import，
+// 否则陈列 HTML 会进首屏）。
 
 /** 驾驶舱「设计系统」陈列页的 HTML（颜色角色 / 阶梯 / 组件 / 三套设计）。 */
 export const GALLERY_HTML: string = ${JSON.stringify(html)}
 
-/** 陈列页与设计切换卡片的外壳样式（.dsg-*；只引用角色变量与阶梯）。 */
+/** 陈列页外壳样式（.dsg-root / .dsg-head / …；外观主题选择行在 DESIGN_CSS 同包的 THEME_ROW_CSS）。 */
 export const PAGE_CSS: string = ${JSON.stringify(pageCss)}
 `
 
+const outputs = [
+  { file: THEME_OUT, name: 'libs/ui/src/generated/design-theme.ts', text: themeOut },
+  { file: DATA_OUT, name: 'libs/ui/src/generated/design-data.ts', text: dataOut },
+]
+
 if (process.argv.includes('--check')) {
-  const existing = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : ''
-  if (existing !== out) {
-    console.error('libs/ui/src/generated/design-data.ts 已过期：运行 node libs/ui/scripts/build.mjs 重新生成')
-    process.exit(1)
+  let stale = false
+  for (const output of outputs) {
+    const existing = fs.existsSync(output.file) ? fs.readFileSync(output.file, 'utf8') : ''
+    if (existing !== output.text) {
+      console.error(`${output.name} 已过期：运行 node libs/ui/scripts/build.mjs 重新生成`)
+      stale = true
+    }
   }
-  console.log(`libs/ui/src/generated/design-data.ts 是最新的（${(out.length / 1024).toFixed(1)} KB）`)
-} else {
-  fs.mkdirSync(path.dirname(OUT), { recursive: true })
-  fs.writeFileSync(OUT, out)
+  if (stale) process.exit(1)
   console.log(
-    `libs/ui/src/generated/design-data.ts: ${(out.length / 1024).toFixed(1)} KB `
-      + `(css ${(css.length / 1024).toFixed(1)} KB, gallery ${(html.length / 1024).toFixed(1)} KB)`,
+    `libs/ui/src/generated/design-theme.ts 是最新的（${(themeOut.length / 1024).toFixed(1)} KB）；`
+      + `libs/ui/src/generated/design-data.ts 是最新的（${(dataOut.length / 1024).toFixed(1)} KB）`,
+  )
+} else {
+  fs.mkdirSync(path.dirname(THEME_OUT), { recursive: true })
+  for (const output of outputs) fs.writeFileSync(output.file, output.text)
+  console.log(
+    `libs/ui/src/generated/design-theme.ts: ${(themeOut.length / 1024).toFixed(1)} KB `
+      + `(css ${(css.length / 1024).toFixed(1)} KB, row ${(themeRowCss.length / 1024).toFixed(1)} KB); `
+      + `libs/ui/src/generated/design-data.ts: ${(dataOut.length / 1024).toFixed(1)} KB `
+      + `(gallery ${(html.length / 1024).toFixed(1)} KB, page ${(pageCss.length / 1024).toFixed(1)} KB)`,
   )
 }

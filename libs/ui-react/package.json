@@ -1,0 +1,43 @@
+{
+  "name": "@dsh-harness/ui-react",
+  "version": "0.1.0",
+  "private": true,
+  "description": "dsh-harness 的共享 React 生产组件库：按 cosyee 规范（libs/ui 的 .ds-* kit 与角色变量）实现的业务界面控件，复用宿主 ui-primitives 的行为层（模态焦点栈、外部点击关闭等）；react / react-dom / 宿主 ui-primitives 由 DSH 宿主提供，构建时内联本库且不打第二份 React。",
+  "license": "MIT",
+  "type": "module",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./behavior": {
+      "types": "./src/behavior/index.ts",
+      "default": "./src/behavior/index.ts"
+    },
+    "./styles": {
+      "types": "./src/styles.ts",
+      "default": "./src/styles.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test test/*.test.ts && vitest run --config vitest.config.ts",
+    "inline:check": "node scripts/check-client-inline.mjs"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.1",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "jsdom": "^30.1.3",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  }
+}

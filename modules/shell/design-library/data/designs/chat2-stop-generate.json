@@ -1,0 +1,23 @@
+{
+  "id": "chat2-stop-generate",
+  "name": "停止生成",
+  "tags": [
+    "对话",
+    "按钮"
+  ],
+  "aliases": [
+    "中断生成",
+    "stop",
+    "停止按钮"
+  ],
+  "summary": "生成时发送键变成方形停止键，点一下就能中断，气泡里保留已经吐出来的内容。",
+  "usage": "流式生成较长回答时，允许用户随时中断。",
+  "caution": "一次性返回的接口没有这个过程，别硬造。",
+  "hint": "生成中点方块停止，已生成内容保留",
+  "prompt": "【停止生成】目标：生成过程中发送键变方形停止键，点击中断并保留已生成内容。\n1) 结构：对话气泡（流式文本）+ 输入栏（输入框 + 右侧按钮 #sbtn）。\n2) 按钮两态：空闲为发送箭头图标（SVG），生成中为实心方块（SVG rect）；底色空闲 --ui-brand、文字 --ui-bg。\n3) 生成：文本按词块每 200ms 追加；点停止按钮 clearInterval，按钮回发送态，气泡尾部显示「（已停止）」灰色小字。\n4) 交互：cursor:pointer；停止后 1.2 秒可再次开始（演示用）。\n5) 自动演示：包在 if(!window.__uiInteractive) 里，循环：开始生成→2 秒后自动停止→停 1.5 秒→重来。\n6) 配色：只用 --ui-bg/--ui-surface/--ui-border/--ui-text/--ui-text-dim/--ui-brand。\n7) 坑：停止是业务函数不是 el.click()；重置时清空 interval 与「已停止」标记；按钮宽高固定 34px 防跳动。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#525252}\nbody{margin:0;min-height:100vh;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);display:flex;align-items:center;justify-content:center;padding:20px}\n.card{width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}\n.bubble{background:var(--ui-surface);border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:14px;border-top-left-radius:5px;padding:12px 14px;font-size:13px;line-height:1.6;min-height:70px}\n.stopped{color:var(--ui-text-dim);font-size:11.5px}\n.inputbar{display:flex;align-items:center;gap:8px;background:var(--ui-surface);border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 16%,transparent);border-radius:14px;padding:8px 8px 8px 14px}\n.inputbar .ph{flex:1;min-width:0;font-size:12.5px;color:var(--ui-text-dim)}\n.sbtn{width:34px;height:32px;border-radius:9px;border:0;background:var(--ui-brand);color:var(--ui-bg);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:transform .12s}\n.sbtn:active{transform:scale(.92)}\n.sbtn svg{width:15px;height:15px;display:block}\n@media (max-height:420px){body{padding:10px}.bubble{min-height:56px}}\n</style></head>\n<body>\n<div class=\"card\">\n  <div class=\"bubble\"><span id=\"txt\"></span><span class=\"stopped\" id=\"st\" style=\"display:none\">（已停止）</span></div>\n  <div class=\"inputbar\"><span class=\"ph\">生成中…</span><button class=\"sbtn\" id=\"sbtn\" aria-label=\"停止生成\"></button></div>\n</div>\n<script>\n(function(){\n  var txt=document.getElementById('txt'), st=document.getElementById('st'), sbtn=document.getElementById('sbtn');\n  var toks=[\"机器学习\",\"模型的训练\",\"需要大量\",\"数据和算力，\",\"调参过程\",\"也很依赖\",\"经验与实验。\"];\n  var timer=null, gen=false, i=0;\n  var iconSend='<svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M4 12l16-8-6 16-2-6-8-2z\"/></svg>';\n  var iconStop='<svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><rect x=\"6\" y=\"6\" width=\"12\" height=\"12\" rx=\"2\"/></svg>';\n  function setGen(v){ gen=v; sbtn.innerHTML = v ? iconStop : iconSend; sbtn.setAttribute('aria-label', v?'停止生成':'发送'); }\n  function start(){ if(timer)clearInterval(timer); txt.textContent=''; st.style.display='none'; setGen(true); i=0;\n    timer=setInterval(function(){ if(i>=toks.length){ clearInterval(timer); timer=null; setGen(false); return; } txt.textContent+=toks[i++]; },200);\n  }\n  function stop(){ if(timer){clearInterval(timer);timer=null;} if(gen){ st.style.display='inline'; } setGen(false); }\n  sbtn.addEventListener('click',function(){ if(gen) stop(); else start(); });\n  if(!window.__uiInteractive){\n    function loop(){ start(); setTimeout(function(){ stop(); },2000); }\n    loop(); setInterval(loop,4200);\n  }\n  setGen(false);\n})();\n</script>\n</body></html>",
+  "inspiration": "",
+  "related": [],
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

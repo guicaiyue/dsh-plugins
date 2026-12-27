@@ -9,28 +9,5 @@
  * 生成物 `src/generated/design-data.ts` 由 `scripts/build.mjs` 从 `design/` 与 `spec/` 产出，
  * 新鲜度由 `pnpm -s nx run ui:styles:check` 守（`--check`）。
  */
-export type {
-  ColorRole,
-  ComponentMeta,
-  DesignCatalog,
-  DesignMeta,
-  DesignSwatch,
-  HostTokenMap,
-  HostTokenPair,
-  ScaleMeta,
-} from './types.ts'
-
-export { DESIGN_ACTIVE, DESIGN_CSS, DESIGN_META, GALLERY_HTML, HOST_TOKENS, PAGE_CSS } from './generated/design-data.ts'
-
-export {
-  DESIGN_STORAGE_KEY,
-  applyDesignAttribute,
-  designIds,
-  getDesignId,
-  initDesign,
-  isKnownDesign,
-  readStoredDesign,
-  resetDesignState,
-  setDesignId,
-  subscribeDesign,
-} from './store.ts'
+export * from './theme.ts'
+export { GALLERY_HTML, PAGE_CSS } from './generated/design-data.ts'

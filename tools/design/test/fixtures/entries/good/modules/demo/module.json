@@ -1,0 +1,7 @@
+{
+  "id": "demo",
+  "pages": [
+    { "key": "demo-home", "label": "示例首页", "order": 10, "component": "src/client/HomePage.tsx" },
+    { "key": "demo-extra", "label": "示例扩展", "order": 20, "component": "src/client/ExtraPage.tsx" }
+  ]
+}

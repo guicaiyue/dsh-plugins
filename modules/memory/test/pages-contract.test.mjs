@@ -65,7 +65,7 @@ test('module.json：六页 key / 标签 / order / 组件 / 导出名与旧包冻
       `${page.component} 必须导出 ${page.export}（块加载器按清单的 export 取）`,
     )
     // `data-harness-page` 的形状是「模块 id:页面 key」（页面测试与反向验证都靠它）。
-    const marker = new RegExp(`['"]data-harness-page['"]\\s*:\\s*['"]memory:${page.key}['"]`)
+    const marker = new RegExp(`(?:['"]data-harness-page['"]\\s*:|data-harness-page\\s*=)\\s*['"]memory:${page.key}['"]`)
     assert.match(source, marker, `${page.component} 根元素缺 data-harness-page="memory:${page.key}"`)
   }
   assert.ok(!fs.existsSync(path.join(moduleDir, 'src/client/MemoryPage.tsx')), '占位页 MemoryPage.tsx 已删')

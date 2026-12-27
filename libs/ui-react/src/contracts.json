@@ -1,0 +1,469 @@
+{
+  "version": 1,
+  "project": "@dsh-harness/ui-react",
+  "source": "libs/ui/design/ui-spec.json",
+  "contracts": [
+    {
+      "name": "button",
+      "class": "ds-btn",
+      "tier": "core",
+      "status": "ready",
+      "notes": "默认 type=button；loading 时 aria-busy + 禁用，防重复提交",
+      "export": "Button"
+    },
+    {
+      "name": "icon-button",
+      "class": "ds-icon-btn",
+      "tier": "core",
+      "status": "ready",
+      "notes": "label 必填作 aria-label，默认 Tooltip 提示",
+      "export": "IconButton"
+    },
+    {
+      "name": "toggle-group",
+      "class": "ds-toggle-group",
+      "tier": "core",
+      "status": "ready",
+      "notes": "role=toolbar + aria-pressed；单选/多选两种受控形态",
+      "export": "ToggleGroup"
+    },
+    {
+      "name": "link",
+      "class": "ds-link",
+      "tier": "core",
+      "status": "ready",
+      "notes": "external 时自动 target=_blank + rel=noreferrer noopener",
+      "export": "Link"
+    },
+    {
+      "name": "text-field",
+      "class": "ds-input",
+      "tier": "core",
+      "status": "ready",
+      "notes": "标签/错误关联用 Field；带 icon/suffix 时走 ds-input-wrap",
+      "export": "Input"
+    },
+    {
+      "name": "textarea",
+      "class": "ds-textarea",
+      "tier": "core",
+      "status": "ready",
+      "notes": "错误态由 Field 注入 aria-invalid",
+      "export": "Textarea"
+    },
+    {
+      "name": "select",
+      "class": "ds-select",
+      "tier": "core",
+      "status": "ready",
+      "notes": "原生 select；可搜索选项用 Combobox（待实现）",
+      "export": "Select"
+    },
+    {
+      "name": "checkbox",
+      "class": "ds-checkbox",
+      "tier": "core",
+      "status": "ready",
+      "notes": "原生 input 语义；即时生效开关用 Switch",
+      "export": "Checkbox"
+    },
+    {
+      "name": "radio",
+      "class": "ds-radio",
+      "tier": "core",
+      "status": "ready",
+      "notes": "同组共用 name，键盘由浏览器原生处理",
+      "export": "Radio"
+    },
+    {
+      "name": "switch",
+      "class": "ds-switch",
+      "tier": "core",
+      "status": "ready",
+      "notes": "role=switch + aria-checked；busy 时拒绝变更",
+      "export": "Switch"
+    },
+    {
+      "name": "slider",
+      "class": "ds-slider",
+      "tier": "core",
+      "status": "planned",
+      "notes": "契约与 kit 已有 ds-slider；React 组件待实现"
+    },
+    {
+      "name": "segmented-control",
+      "class": "ds-seg",
+      "tier": "core",
+      "status": "ready",
+      "notes": "role=tablist/tab；label 必填，箭头漫游",
+      "export": "SegmentedControl"
+    },
+    {
+      "name": "form-field",
+      "class": "ds-field",
+      "tier": "core",
+      "status": "ready",
+      "notes": "label/错误/hint 的 id 与 aria 关联；错误时 describedby 只指错误",
+      "export": "Field"
+    },
+    {
+      "name": "badge",
+      "class": "ds-badge",
+      "tier": "core",
+      "status": "ready",
+      "notes": "",
+      "export": "Badge"
+    },
+    {
+      "name": "chip",
+      "class": "ds-chip",
+      "tier": "core",
+      "status": "ready",
+      "notes": "可点击/可移除；可移除时外层 span 内两个按钮",
+      "export": "Chip"
+    },
+    {
+      "name": "card",
+      "class": "ds-card",
+      "tier": "core",
+      "status": "ready",
+      "notes": "",
+      "export": "Card"
+    },
+    {
+      "name": "list",
+      "class": "ds-list",
+      "tier": "core",
+      "status": "ready",
+      "notes": "selectable 时 role=listbox + 方向键漫游",
+      "export": "List, ListRow"
+    },
+    {
+      "name": "sortable-list",
+      "class": "ds-sortable",
+      "tier": "optional",
+      "status": "planned",
+      "notes": "契约与 kit 已有 ds-sortable；拖拽排序组件待实现"
+    },
+    {
+      "name": "divider",
+      "class": "ds-divider",
+      "tier": "core",
+      "status": "ready",
+      "notes": "",
+      "export": "Divider"
+    },
+    {
+      "name": "tooltip",
+      "class": "ds-tooltip",
+      "tier": "core",
+      "status": "ready",
+      "notes": "补 aria-describedby；Escape 收起；只做提示不承载唯一信息",
+      "export": "Tooltip"
+    },
+    {
+      "name": "toast",
+      "class": "ds-toast",
+      "tier": "core",
+      "status": "ready",
+      "notes": "role=status；显示/隐藏与自动消失由调用方管理",
+      "export": "Toast"
+    },
+    {
+      "name": "progress",
+      "class": "ds-progress",
+      "tier": "core",
+      "status": "ready",
+      "notes": "role=progressbar；indeterminate 时不设 aria-valuenow",
+      "export": "Progress"
+    },
+    {
+      "name": "skeleton",
+      "class": "ds-skeleton",
+      "tier": "core",
+      "status": "ready",
+      "notes": "aria-hidden 装饰",
+      "export": "Skeleton"
+    },
+    {
+      "name": "popover",
+      "class": "ds-popover",
+      "tier": "core",
+      "status": "ready",
+      "notes": "非模态锚定面板；Escape/外部点击关闭",
+      "export": "Popover"
+    },
+    {
+      "name": "dropdown-menu",
+      "class": "ds-menu",
+      "tier": "core",
+      "status": "ready",
+      "notes": "role=menu/menuitem；键盘漫游、Esc 还焦点、外部点击关闭",
+      "export": "Menu"
+    },
+    {
+      "name": "dialog",
+      "class": "ds-dialog",
+      "tier": "core",
+      "status": "ready",
+      "notes": "模态：useModalLayer 负责初始焦点/Tab 循环/Esc 栈/还焦点；ConfirmDialog 支持 busy 与二次确认",
+      "export": "Dialog, ConfirmDialog"
+    },
+    {
+      "name": "tabs",
+      "class": "ds-tabs",
+      "tier": "core",
+      "status": "ready",
+      "notes": "role=tablist/tab；箭头自动激活；reduced-motion 时不做平滑滚动",
+      "export": "Tabs"
+    },
+    {
+      "name": "collapsible",
+      "class": "ds-collapsible",
+      "tier": "core",
+      "status": "ready",
+      "notes": "aria-expanded/aria-controls；面板 role=region",
+      "export": "Collapsible"
+    },
+    {
+      "name": "text",
+      "class": "ds-text",
+      "tier": "core",
+      "status": "ready",
+      "notes": "",
+      "export": "Text"
+    },
+    {
+      "name": "combobox",
+      "class": "ds-combobox",
+      "tier": "optional",
+      "status": "planned",
+      "notes": "契约类 ds-combobox 与 kit 样式均缺；需要 theme 先补 kit"
+    },
+    {
+      "name": "file-upload",
+      "class": "ds-upload",
+      "tier": "optional",
+      "status": "planned",
+      "notes": "契约类 ds-upload 与 kit 样式均缺"
+    },
+    {
+      "name": "date-picker",
+      "class": "ds-date",
+      "tier": "optional",
+      "status": "planned",
+      "notes": "契约类 ds-date 与 kit 样式均缺"
+    },
+    {
+      "name": "avatar",
+      "class": "ds-avatar",
+      "tier": "optional",
+      "status": "ready",
+      "notes": "role=img + aria-label=name；无图显示首字母",
+      "export": "Avatar"
+    },
+    {
+      "name": "table",
+      "class": "ds-table",
+      "tier": "optional",
+      "status": "ready",
+      "notes": "原生 table 语义；空态用 empty 传 EmptyState",
+      "export": "Table"
+    },
+    {
+      "name": "kbd",
+      "class": "ds-kbd",
+      "tier": "optional",
+      "status": "ready",
+      "notes": "",
+      "export": "Kbd"
+    },
+    {
+      "name": "alert",
+      "class": "ds-alert",
+      "tier": "optional",
+      "status": "ready",
+      "notes": "role=alert（danger）或 status；页面内持续提示",
+      "export": "StatusAlert"
+    },
+    {
+      "name": "spinner",
+      "class": "ds-spinner",
+      "tier": "optional",
+      "status": "ready",
+      "notes": "role=status；Loading 为 spinner+文案组合",
+      "export": "Spinner, Loading"
+    },
+    {
+      "name": "empty-state",
+      "class": "ds-empty",
+      "tier": "optional",
+      "status": "ready",
+      "notes": "role=status；标题+说明+可选动作",
+      "export": "EmptyState"
+    },
+    {
+      "name": "context-menu",
+      "class": "ds-context-menu",
+      "tier": "optional",
+      "status": "planned",
+      "notes": "契约类 ds-context-menu 与 kit 样式均缺"
+    },
+    {
+      "name": "drawer",
+      "class": "ds-drawer",
+      "tier": "optional",
+      "status": "ready",
+      "notes": "模态侧栏；与 Dialog 同一套 useModalLayer 语义",
+      "export": "Drawer"
+    },
+    {
+      "name": "hover-card",
+      "class": "ds-hover-card",
+      "tier": "optional",
+      "status": "planned",
+      "notes": "契约类 ds-hover-card 与 kit 样式均缺"
+    },
+    {
+      "name": "breadcrumb",
+      "class": "ds-breadcrumb",
+      "tier": "optional",
+      "status": "ready",
+      "notes": "nav + aria-current=page",
+      "export": "Breadcrumb"
+    },
+    {
+      "name": "pagination",
+      "class": "ds-pagination",
+      "tier": "optional",
+      "status": "ready",
+      "notes": "aria-current=page；边界禁用；页数多时折叠",
+      "export": "Pagination"
+    },
+    {
+      "name": "command-palette",
+      "class": "ds-command",
+      "tier": "optional",
+      "status": "planned",
+      "notes": "契约类 ds-command 与 kit 样式均缺"
+    },
+    {
+      "name": "stack",
+      "class": "ds-stack",
+      "tier": "layout",
+      "status": "ready",
+      "notes": "",
+      "export": "Stack"
+    },
+    {
+      "name": "row",
+      "class": "ds-row",
+      "tier": "layout",
+      "status": "ready",
+      "notes": "",
+      "export": "Row"
+    },
+    {
+      "name": "grid",
+      "class": "ds-grid",
+      "tier": "layout",
+      "status": "ready",
+      "notes": "",
+      "export": "Grid"
+    },
+    {
+      "name": "split",
+      "class": "ds-split",
+      "tier": "layout",
+      "status": "ready",
+      "notes": "",
+      "export": "Split, ListDetail"
+    },
+    {
+      "name": "surface",
+      "class": "ds-surface",
+      "tier": "layout",
+      "status": "ready",
+      "notes": "",
+      "export": "Surface"
+    },
+    {
+      "name": "scroll-area",
+      "class": "ds-scroll",
+      "tier": "layout",
+      "status": "ready",
+      "notes": "",
+      "export": "ScrollArea"
+    },
+    {
+      "name": "spacer",
+      "class": "ds-spacer",
+      "tier": "layout",
+      "status": "ready",
+      "notes": "",
+      "export": "Spacer"
+    }
+  ],
+  "kitGaps": [
+    {
+      "contract": "combobox",
+      "class": "ds-combobox"
+    },
+    {
+      "contract": "file-upload",
+      "class": "ds-upload"
+    },
+    {
+      "contract": "date-picker",
+      "class": "ds-date"
+    },
+    {
+      "contract": "avatar",
+      "class": "ds-avatar"
+    },
+    {
+      "contract": "table",
+      "class": "ds-table"
+    },
+    {
+      "contract": "kbd",
+      "class": "ds-kbd"
+    },
+    {
+      "contract": "alert",
+      "class": "ds-alert"
+    },
+    {
+      "contract": "spinner",
+      "class": "ds-spinner"
+    },
+    {
+      "contract": "empty-state",
+      "class": "ds-empty"
+    },
+    {
+      "contract": "context-menu",
+      "class": "ds-context-menu"
+    },
+    {
+      "contract": "drawer",
+      "class": "ds-drawer"
+    },
+    {
+      "contract": "hover-card",
+      "class": "ds-hover-card"
+    },
+    {
+      "contract": "breadcrumb",
+      "class": "ds-breadcrumb"
+    },
+    {
+      "contract": "pagination",
+      "class": "ds-pagination"
+    },
+    {
+      "contract": "command-palette",
+      "class": "ds-command"
+    }
+  ]
+}

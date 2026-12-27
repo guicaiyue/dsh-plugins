@@ -1,0 +1,4 @@
+{
+  "id": "alpha",
+  "pages": [{ "key": "alpha-page", "label": "Alpha", "order": 10, "component": "src/client/AlphaPage.tsx", "export": "AlphaPage" }]
+}

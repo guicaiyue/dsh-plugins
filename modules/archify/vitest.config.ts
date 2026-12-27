@@ -1,4 +1,14 @@
+// 宿主 `@deepseek-ai/dsh-client-ui-primitives` 的运行时入口是 DSH 模块表里的 bundle；
+// Node/Vitest 里包根解析到的是空的宿主 `apply`（`lib/index.js`）。`@dsh-harness/ui-react`
+// 的 Dialog / Tooltip 等从包根导入宿主行为，所以这里把包根别名到测试 shim（与
+// `libs/ui-react/vitest.config.ts` 同一做法），让组件测试跑真实宿主行为。
+process.env.NODE_ENV = 'test'
+
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
+
+const rootDir = path.dirname(fileURLToPath(import.meta.url))
 
 /**
  * 测试基座。
@@ -13,6 +23,14 @@ import { defineConfig } from 'vitest/config'
  * 硬卡 src/client 的行数只会逼出一堆假测试。客户端由 artifact:check 与真机验证兜着。
  */
 export default defineConfig({
+  resolve: {
+    alias: [
+      {
+        find: /^@deepseek-ai\/dsh-client-ui-primitives$/,
+        replacement: path.join(rootDir, 'tests/support/host-primitives.ts'),
+      },
+    ],
+  },
   test: {
     include: [
       'tests/unit/**/*.test.ts',

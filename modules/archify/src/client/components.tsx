@@ -1,12 +1,27 @@
 /**
- * 页面里可复用的小组件：标签、状态点、两个对话框。
+ * 页面里可复用的小组件：标签、状态点、三个对话框。
  *
  * 只做展示与受控输入；请求与状态全部留在 page.tsx —— 组件不碰 fetch，
  * 测试才能只渲染、不 mock 网络。
+ *
+ * 对话框、字段、输入、选择、分段控件、标签、状态点全部走 `@dsh-harness/ui-react`
+ * 与设计系统 kit；本文件只保留旧导出名（`Chip` / `Dot` / `*Dialog`）与业务布局。
  */
 
 import { useMemo, useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
+import {
+  Badge,
+  Button,
+  Chip as SharedChip,
+  Dialog,
+  Field,
+  Input,
+  SegmentedControl,
+  Select,
+  StatusAlert,
+  Textarea,
+} from '@dsh-harness/ui-react'
 import type { ModelRef, SettingsValue } from '../shared/protocol.js'
 import { modelKey } from '../shared/model-key.js'
 import {
@@ -26,7 +41,7 @@ export function clockText(iso: string): string {
   return `${pad(at.getHours())}:${pad(at.getMinutes())}:${pad(at.getSeconds())}`
 }
 
-/** 小标签。 */
+/** 小标签（`.ds-badge`）。`dot` 时在文字前挂一个跟随文字色的状态点。 */
 export function Chip({
   tone = 'default',
   dot = false,
@@ -36,19 +51,40 @@ export function Chip({
   dot?: boolean
   children: ReactNode
 }): ReactElement {
-  const cls = tone === 'default' ? 'ds-badge' : `ds-badge ds-badge--${tone}`
   return (
-    <span className={cls}>
-      {dot ? <span className="dap-dot dap-dot--tiny" aria-hidden="true" /> : null}
+    <Badge tone={tone === 'default' ? 'neutral' : tone}>
+      {dot ? <span className="ds-status-dot dap-chipdot" aria-hidden="true" /> : null}
       {children}
-    </span>
+    </Badge>
   )
 }
 
-/** 状态点。 */
+/** 状态点（`.ds-status-dot`）；`run` 用运行中色 + 脉冲（`prefers-reduced-motion` 下停）。 */
 export function Dot({ tone = 'ok' }: { tone?: 'ok' | 'warn' | 'err' | 'run' }): ReactElement {
+  const cls =
+    tone === 'ok'
+      ? 'ds-status-dot ds-status-dot--ok'
+      : tone === 'warn'
+        ? 'ds-status-dot ds-status-dot--warn'
+        : tone === 'err'
+          ? 'ds-status-dot ds-status-dot--danger'
+          : 'ds-status-dot dap-dot--run'
+  return <span className={cls} aria-hidden="true" />
+}
+
+/** 对话框页脚：左侧一句说明，右侧动作按钮。 */
+function DialogFooter({
+  note,
+  children,
+}: {
+  note: ReactNode
+  children: ReactNode
+}): ReactElement {
   return (
-    <span className={tone === 'ok' ? 'dap-dot' : `dap-dot dap-dot--${tone}`} aria-hidden="true" />
+    <div className="dap-foot">
+      <span className="dap-foot__note">{note}</span>
+      <div className="dap-foot__actions">{children}</div>
+    </div>
   )
 }
 
@@ -77,50 +113,45 @@ export function NewProjectDialog({
   }
 
   return (
-    <div
-      className="dap-mask"
-      role="presentation"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+    <Dialog
+      open
+      onClose={onClose}
+      title={t('dialog.addTitle')}
+      description={t('empty.body')}
+      closeLabel={t('action.close')}
+      busy={busy}
+      footer={
+        <DialogFooter note={t('git.noRepoHint')}>
+          <Button size="sm" onClick={onClose} disabled={busy}>
+            {t('action.cancel')}
+          </Button>
+          <Button size="sm" variant="primary" onClick={submit} loading={busy}>
+            {t('action.submit')}
+          </Button>
+        </DialogFooter>
+      }
     >
-      <div className="dap-dialog" role="dialog" aria-modal="true" aria-label={t('dialog.addTitle')}>
-        <h2 className="dap-dialog__title">{t('dialog.addTitle')}</h2>
-        <p className="dap-dialog__sub">{t('empty.body')}</p>
-        <label className="dap-field">
-          <span className="dap-field__label">{t('field.name')}</span>
-          <input
-            className="dap-input"
+      <div className="dap-dialog__stack">
+        <Field label={t('field.name')}>
+          <Input
             value={name}
             placeholder={t('field.namePlaceholder')}
             onChange={(e) => setName(e.target.value)}
+            modalAutofocus
           />
-        </label>
-        <label className="dap-field dap-field--spaced">
-          <span className="dap-field__label">{t('field.path')}</span>
-          <input
-            className="dap-input"
+        </Field>
+        <Field label={t('field.path')} error={invalid ? t('field.pathRequired') : undefined}>
+          <Input
             value={repoPath}
             placeholder={t('field.pathPlaceholder')}
-            aria-invalid={invalid}
             onChange={(e) => {
               setRepoPath(e.target.value)
               setInvalid(false)
             }}
           />
-        </label>
-        {invalid ? <p className="dap-notice dap-notice--error">{t('field.pathRequired')}</p> : null}
-        <div className="dap-dialog__foot">
-          <span className="dap-hint">{t('git.noRepoHint')}</span>
-          <div className="dap-dialog__actions">
-            <button className="ds-btn ds-btn--sm" onClick={onClose} disabled={busy}>
-              {t('action.cancel')}
-            </button>
-            <button className="ds-btn ds-btn--sm ds-btn--primary" onClick={submit} disabled={busy}>
-              {t('action.submit')}
-            </button>
-          </div>
-        </div>
+        </Field>
       </div>
-    </div>
+    </Dialog>
   )
 }
 
@@ -198,192 +229,166 @@ export function NewDiagramDialog({
   }
 
   return (
-    <div
-      className="dap-mask"
-      role="presentation"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div
-        className="dap-dialog dap-dialog--wide"
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('dialog.newDiagram')}
-      >
-        <h2 className="dap-dialog__title">{t('dialog.newDiagram')}</h2>
-        <p className="dap-dialog__sub">{t('dialog.newDiagramSub')}</p>
-
-        <div className="dap-dialog__row dap-dialog__row--tight">
-          <span className="dap-field__label">{t('field.renderer')}</span>
-          <span className="dap-hint">{t('field.rendererHint')}</span>
-        </div>
-        <div className="dap-typebar">
-          <button
-            className={
-              renderer === null ? 'ds-chip dap-type-pick is-selected' : 'ds-chip dap-type-pick'
-            }
-            onClick={() => setRenderer(null)}
+    <Dialog
+      open
+      onClose={onClose}
+      title={t('dialog.newDiagram')}
+      description={t('dialog.newDiagramSub')}
+      size="lg"
+      closeLabel={t('action.close')}
+      busy={busy}
+      footer={
+        <DialogFooter note={t('qa.mergeHint')}>
+          <Button size="sm" onClick={onClose} disabled={busy}>
+            {t('action.cancel')}
+          </Button>
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={submit}
+            loading={busy}
+            disabled={prompt.trim().length === 0}
           >
-            {t('renderer.auto')} <span className="dap-type-pick__k">agent</span>
-          </button>
-          {ARCHIFY_TYPES.map((kind) => (
-            <button
-              key={kind}
-              className={
-                renderer === kind ? 'ds-chip dap-type-pick is-selected' : 'ds-chip dap-type-pick'
+            {t('action.submit')}
+          </Button>
+        </DialogFooter>
+      }
+    >
+      <div className="dap-dialog__stack">
+        <div className="dap-group">
+          <span className="dap-group__label">{t('field.renderer')}</span>
+          <span className="dap-hint">{t('field.rendererHint')}</span>
+          <div className="dap-typebar">
+            <SharedChip
+              size="sm"
+              selected={renderer === null}
+              onClick={() => setRenderer(null)}
+              label={
+                <>
+                  {t('renderer.auto')} <span className="dap-type-pick__k">agent</span>
+                </>
               }
-              onClick={() => setRenderer(kind)}
-            >
-              {t(`renderer.${kind}`)} <span className="dap-type-pick__k">{kind}</span>
-            </button>
-          ))}
-        </div>
-        <div className="dap-type-detail">
-          {renderer === null ? (
-            <div className="dap-type-detail__empty">{t('renderer.autoHint')}</div>
-          ) : (
-            <>
-              <div className="dap-type-detail__head">
-                <b>{t(`renderer.${renderer}`)}</b>
-                <code>{renderer}</code>
-              </div>
-              <div className="dap-type-detail__row">
-                <span>{t('renderer.fit')}</span>
-                <p>{t(`renderer.${renderer}.fit`)}</p>
-              </div>
-              <div className="dap-type-detail__row">
-                <span>{t('renderer.show')}</span>
-                <p>{t(`renderer.${renderer}.show`)}</p>
-              </div>
-              <div className="dap-type-detail__row">
-                <span>{t('renderer.grasp')}</span>
-                <p>{t(`renderer.${renderer}.grasp`)}</p>
-              </div>
-            </>
-          )}
+            />
+            {ARCHIFY_TYPES.map((kind) => (
+              <SharedChip
+                key={kind}
+                size="sm"
+                selected={renderer === kind}
+                onClick={() => setRenderer(kind)}
+                label={
+                  <>
+                    {t(`renderer.${kind}`)} <span className="dap-type-pick__k">{kind}</span>
+                  </>
+                }
+              />
+            ))}
+          </div>
+          <div className="dap-type-detail">
+            {renderer === null ? (
+              <div className="dap-type-detail__empty">{t('renderer.autoHint')}</div>
+            ) : (
+              <>
+                <div className="dap-type-detail__head">
+                  <b>{t(`renderer.${renderer}`)}</b>
+                  <code>{renderer}</code>
+                </div>
+                <div className="dap-type-detail__row">
+                  <span>{t('renderer.fit')}</span>
+                  <p>{t(`renderer.${renderer}.fit`)}</p>
+                </div>
+                <div className="dap-type-detail__row">
+                  <span>{t('renderer.show')}</span>
+                  <p>{t(`renderer.${renderer}.show`)}</p>
+                </div>
+                <div className="dap-type-detail__row">
+                  <span>{t('renderer.grasp')}</span>
+                  <p>{t(`renderer.${renderer}.grasp`)}</p>
+                </div>
+              </>
+            )}
+          </div>
         </div>
 
-        <div className="dap-field dap-field--spaced-lg">
-          <span className="dap-field__label">{t('field.prompt')}</span>
-          <textarea
-            className="dap-textarea"
+        <Field label={t('field.prompt')}>
+          <Textarea
             value={prompt}
+            rows={4}
             placeholder={
               renderer === null
                 ? t('field.promptPlaceholder')
                 : `${t(`renderer.${renderer}`)}：${t('field.promptPlaceholder')}`
             }
             onChange={(e) => setPrompt(e.target.value)}
+            modalAutofocus
+          />
+        </Field>
+
+        <div className="dap-group">
+          <span className="dap-group__label">{t('field.concepts')}</span>
+          <div className="dap-concepts">
+            {concepts.map((concept: Concept) => (
+              <SharedChip
+                key={concept.id}
+                size="sm"
+                selected={chosen.includes(concept.id)}
+                onClick={() => toggleConcept(concept.id)}
+                label={<span title={concept.summary}>{concept.name}</span>}
+              />
+            ))}
+          </div>
+          <p className="dap-hint">{t('scope.conceptHint')}</p>
+        </div>
+
+        <div className="dap-group">
+          <span className="dap-group__label">{t('field.pathScope')}</span>
+          <div className="dap-concepts">
+            {scopes.map((dir) => (
+              <SharedChip
+                key={dir}
+                size="sm"
+                selected={pathScope.includes(dir)}
+                onClick={() => toggleScope(dir)}
+                label={dir}
+              />
+            ))}
+          </div>
+          <p className="dap-hint">{t('scope.pathHint')}</p>
+        </div>
+
+        <div className="dap-group">
+          <span className="dap-group__label">{t('field.persistence')}</span>
+          <SegmentedControl
+            size="sm"
+            label={t('field.persistence')}
+            value={persistence}
+            onChange={(value) => setPersistence(value === 'temporary' ? 'temporary' : 'permanent')}
+            options={[
+              { value: 'permanent', label: t('persistence.permanent') },
+              { value: 'temporary', label: t('persistence.temporary') },
+            ]}
+          />
+          <p className="dap-hint">
+            {persistence === 'permanent'
+              ? t('persistence.permanentHint')
+              : t('persistence.temporaryHint')}
+          </p>
+        </div>
+
+        <div className="dap-group">
+          <span className="dap-group__label">{t('field.parent')}</span>
+          <SegmentedControl
+            size="sm"
+            label={t('field.parent')}
+            value={underCurrent ? 'current' : 'none'}
+            onChange={(value) => setUnderCurrent(value === 'current')}
+            options={[
+              { value: 'none', label: t('parent.none') },
+              { value: 'current', label: t('parent.current'), disabled: selectedId === null },
+            ]}
           />
         </div>
-
-        <div className="dap-dialog__row" style={{ alignItems: 'flex-start' }}>
-          <span className="dap-field__label" style={{ flex: 'none' }}>
-            {t('field.concepts')}
-          </span>
-          <div>
-            <div className="dap-concepts">
-              {concepts.map((concept: Concept) => (
-                <button
-                  key={concept.id}
-                  className={
-                    chosen.includes(concept.id) ? 'dap-concept dap-concept--on' : 'dap-concept'
-                  }
-                  onClick={() => toggleConcept(concept.id)}
-                  title={concept.summary}
-                >
-                  {concept.name}
-                </button>
-              ))}
-            </div>
-            <p className="dap-hint">{t('scope.conceptHint')}</p>
-          </div>
-        </div>
-
-        <div className="dap-dialog__row" style={{ alignItems: 'flex-start' }}>
-          <span className="dap-field__label" style={{ flex: 'none' }}>
-            {t('field.pathScope')}
-          </span>
-          <div>
-            <div className="dap-concepts">
-              {scopes.map((dir) => (
-                <button
-                  key={dir}
-                  className={
-                    pathScope.includes(dir) ? 'dap-concept dap-concept--on' : 'dap-concept'
-                  }
-                  onClick={() => toggleScope(dir)}
-                >
-                  {dir}
-                </button>
-              ))}
-            </div>
-            <p className="dap-hint">{t('scope.pathHint')}</p>
-          </div>
-        </div>
-
-        <div className="dap-dialog__row">
-          <span className="dap-field__label">{t('field.persistence')}</span>
-          <div className="dap-seg">
-            <button
-              className={
-                persistence === 'permanent' ? 'dap-seg__btn dap-seg__btn--on' : 'dap-seg__btn'
-              }
-              onClick={() => setPersistence('permanent')}
-            >
-              {t('persistence.permanent')}
-            </button>
-            <button
-              className={
-                persistence === 'temporary' ? 'dap-seg__btn dap-seg__btn--on' : 'dap-seg__btn'
-              }
-              onClick={() => setPersistence('temporary')}
-            >
-              {t('persistence.temporary')}
-            </button>
-          </div>
-        </div>
-        <p className="dap-hint">
-          {persistence === 'permanent'
-            ? t('persistence.permanentHint')
-            : t('persistence.temporaryHint')}
-        </p>
-
-        <div className="dap-dialog__row">
-          <span className="dap-field__label">{t('field.parent')}</span>
-          <div className="dap-seg">
-            <button
-              className={!underCurrent ? 'dap-seg__btn dap-seg__btn--on' : 'dap-seg__btn'}
-              onClick={() => setUnderCurrent(false)}
-            >
-              {t('parent.none')}
-            </button>
-            <button
-              className={underCurrent ? 'dap-seg__btn dap-seg__btn--on' : 'dap-seg__btn'}
-              onClick={() => setUnderCurrent(true)}
-              disabled={selectedId === null}
-            >
-              {t('parent.current')}
-            </button>
-          </div>
-        </div>
-
-        <div className="dap-dialog__foot">
-          <span className="dap-hint">{t('qa.mergeHint')}</span>
-          <div className="dap-dialog__actions">
-            <button className="ds-btn ds-btn--sm" onClick={onClose} disabled={busy}>
-              {t('action.cancel')}
-            </button>
-            <button
-              className="ds-btn ds-btn--sm ds-btn--primary"
-              onClick={submit}
-              disabled={busy || prompt.trim().length === 0}
-            >
-              {t('action.submit')}
-            </button>
-          </div>
-        </div>
       </div>
-    </div>
+    </Dialog>
   )
 }
 
@@ -447,75 +452,72 @@ export function SettingsDialog({
       ? `${catalog.fallback.provider} / ${catalog.fallback.model}`
       : null
 
-  return (
-    <div
-      className="dap-mask"
-      role="presentation"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div className="dap-dialog" role="dialog" aria-modal="true" aria-label={t('dialog.settings')}>
-        <h2 className="dap-dialog__title">{t('dialog.settings')}</h2>
-        <p className="dap-dialog__sub">{t('dialog.settingsSub')}</p>
+  const hint =
+    catalog === null || catalog.source === 'unavailable'
+      ? t('settings.unavailable')
+      : options.length === 0
+        ? t('settings.noModels')
+        : t('field.modelHint')
 
-        <div className="dap-dialog__row">
-          <span className="dap-field__label">{t('field.model')}</span>
-          <select
-            className="dap-select"
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={t('dialog.settings')}
+      description={t('dialog.settingsSub')}
+      closeLabel={t('action.close')}
+      busy={busy}
+      footer={
+        <DialogFooter note={t('settings.scopeHint')}>
+          <Button size="sm" onClick={onClose} disabled={busy}>
+            {t('action.cancel')}
+          </Button>
+          <Button size="sm" variant="primary" onClick={submit} loading={busy}>
+            {t('action.save')}
+          </Button>
+        </DialogFooter>
+      }
+    >
+      <div className="dap-dialog__stack">
+        <Field label={t('field.model')} hint={hint}>
+          <Select
             value={chosen}
             onChange={(e) => setChosen(e.target.value)}
-            aria-label={t('field.model')}
-          >
-            <option value="">
-              {fallbackText === null
-                ? t('model.followDefault')
-                : t('model.followDefaultNamed', { model: fallbackText })}
-            </option>
-            {options.map((option) => (
-              <option key={option.key} value={option.key}>
-                {option.providerName} · {option.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <p className="dap-hint">
-          {catalog === null || catalog.source === 'unavailable'
-            ? t('settings.unavailable')
-            : options.length === 0
-              ? t('settings.noModels')
-              : t('field.modelHint')}
-        </p>
+            modalAutofocus
+            options={[
+              {
+                value: '',
+                label:
+                  fallbackText === null
+                    ? t('model.followDefault')
+                    : t('model.followDefaultNamed', { model: fallbackText }),
+              },
+              ...options.map((option) => ({
+                value: option.key,
+                label: `${option.providerName} · ${option.name}`,
+              })),
+            ]}
+          />
+        </Field>
         {selectedOption?.description != null ? (
           <p className="dap-hint">{selectedOption.description}</p>
         ) : null}
         {catalog !== null && catalog.failures.length > 0 ? (
-          <p className="dap-hint dap-hint--warn">
+          <StatusAlert tone="warn">
             {t('settings.providerFailed', {
               list: catalog.failures.map((f) => f.providerName).join('、'),
             })}
-          </p>
+          </StatusAlert>
         ) : null}
-
-        <div className="dap-dialog__row">
-          <span className="dap-field__label">{t('field.sessionMode')}</span>
+        <div className="dap-group">
+          <span className="dap-group__label">{t('field.sessionMode')}</span>
           <span className="dap-hint">
             {settings?.subagentSessions === true
               ? t('settings.sessionSubagent')
               : t('settings.sessionPlain')}
           </span>
         </div>
-
-        <div className="dap-dialog__foot">
-          <span className="dap-hint">{t('settings.scopeHint')}</span>
-          <div className="dap-dialog__actions">
-            <button className="ds-btn ds-btn--sm" onClick={onClose} disabled={busy}>
-              {t('action.cancel')}
-            </button>
-            <button className="ds-btn ds-btn--sm ds-btn--primary" onClick={submit} disabled={busy}>
-              {t('action.save')}
-            </button>
-          </div>
-        </div>
       </div>
-    </div>
+    </Dialog>
   )
 }

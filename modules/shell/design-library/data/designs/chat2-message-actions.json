@@ -1,0 +1,23 @@
+{
+  "id": "chat2-message-actions",
+  "name": "消息操作条",
+  "tags": [
+    "对话",
+    "交互"
+  ],
+  "aliases": [
+    "消息工具条",
+    "hover 操作",
+    "复制重试"
+  ],
+  "summary": "鼠标移到某条回答上，下方浮出复制、重试、点赞、点踩、删除几个小按钮。",
+  "usage": "桌面端 AI 回答下方的单条消息操作入口。",
+  "caution": "移动端改用长按菜单；操作超过五个时把次要的收进更多菜单。",
+  "hint": "悬停消息出现操作条，依次高亮各按钮",
+  "prompt": "【消息操作条】目标：悬停某条 AI 消息时，下方浮出一排图标按钮。\n1) 结构：.msg 内 .bubble + .actions，.actions 里 5 个 button，各含内联 SVG 图标。\n2) 显隐：.actions 默认 opacity .55（卡片预览要能看见入口），.msg:hover 提升到 1，transition .2s。\n3) 按钮：26x26、圆角 8px、底色 --ui-surface、1px --ui-border、图标色 --ui-text-dim、cursor:pointer；悬停/激活加 color-mix(in srgb,var(--ui-brand) 14%,transparent) 底 + 图标转 --ui-brand。\n4) 图标：copy/refresh/thumb-up/thumb-down/trash 全用内联 SVG，fill:none、stroke:currentColor、stroke-width:2、圆头圆角，14px。\n5) 自动演示：包在 if(!window.__uiInteractive) 里，每隔 0.65 秒把高亮移到下一个按钮，循环扫过。\n6) 配色：只用 --ui-bg/--ui-surface/--ui-border/--ui-text/--ui-text-dim/--ui-brand。\n7) 坑：SVG 统一 display:block，避免行内基线留缝；不要用字符图标。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#525252}\nbody{margin:0;min-height:100vh;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);display:flex;align-items:center;justify-content:center;padding:20px}\n.thread{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}\n.row{display:flex;flex-shrink:0}\n.row.user{justify-content:flex-end}\n.bubble{max-width:80%;padding:10px 14px;border-radius:16px;font-size:13.5px;line-height:1.55;flex-shrink:0}\n.user .bubble{background:var(--ui-brand);color:var(--ui-bg);border-bottom-right-radius:5px}\n.msg{max-width:80%}\n.msg .bubble{background:var(--ui-surface);border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-bottom-left-radius:5px}\n.actions{display:flex;gap:4px;margin-top:6px;opacity:.55;transition:opacity .2s}\n.msg:hover .actions{opacity:1}\n.actions button{width:28px;height:26px;border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 16%,transparent);border-radius:8px;background:var(--ui-surface);color:var(--ui-text-dim);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s,color .15s,border-color .15s;flex-shrink:0}\n.actions button.active{background:color-mix(in srgb,var(--ui-brand) 14%,transparent);color:var(--ui-brand);border-color:color-mix(in srgb,var(--ui-brand) 40%,transparent)}\nsvg{width:14px;height:14px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}\n@media (max-height:420px){body{padding:10px}.thread{gap:8px}}\n</style></head>\n<body>\n<div class=\"thread\">\n  <div class=\"row user\"><div class=\"bubble\">帮我解释一下什么是向量数据库</div></div>\n  <div class=\"msg\" id=\"msg\">\n    <div class=\"bubble\">向量数据库把文本、图片等转成高维向量存起来，用「距离」来找相似内容，常用于语义检索和推荐。</div>\n    <div class=\"actions\" id=\"acts\">\n      <button title=\"复制\" aria-label=\"复制\"><svg viewBox=\"0 0 24 24\"><rect x=\"9\" y=\"9\" width=\"11\" height=\"11\" rx=\"2\"/><path d=\"M5 15V5a2 2 0 0 1 2-2h10\"/></svg></button>\n      <button title=\"重试\" aria-label=\"重试\"><svg viewBox=\"0 0 24 24\"><path d=\"M20 11a8 8 0 1 0-2.3 5.7\"/><path d=\"M20 5v6h-6\"/></svg></button>\n      <button title=\"点赞\" aria-label=\"点赞\"><svg viewBox=\"0 0 24 24\"><path d=\"M7 10v10H4V10h3zm0 0l4-7a2 2 0 0 1 2 2v4h5a2 2 0 0 1 2 2.4l-1.4 7A2 2 0 0 1 16.6 20H7\"/></svg></button>\n      <button title=\"点踩\" aria-label=\"点踩\"><svg viewBox=\"0 0 24 24\"><path d=\"M17 14V4h3v10h-3zm0 0l-4 7a2 2 0 0 1-2-2v-4H6a2 2 0 0 1-2-2.4l1.4-7A2 2 0 0 1 7.4 4H17\"/></svg></button>\n      <button title=\"删除\" aria-label=\"删除\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13h10l1-13\"/></svg></button>\n    </div>\n  </div>\n</div>\n<script>\n(function(){\n  var acts=document.getElementById('acts');\n  var bs=acts.querySelectorAll('button');\n  function step(i){ bs.forEach(function(b){b.classList.remove('active');}); if(i<bs.length) bs[i].classList.add('active'); }\n  if(!window.__uiInteractive){\n    var k=0; setInterval(function(){ step(k % bs.length); k++; },650);\n    bs.forEach(function(b){ b.addEventListener('click',function(){ b.classList.add('active'); setTimeout(function(){b.classList.remove('active');},400); }); });\n  }\n})();\n</script>\n</body></html>",
+  "inspiration": "",
+  "related": [],
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

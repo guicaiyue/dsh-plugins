@@ -12,7 +12,10 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { DESIGN_ACTIVE, DESIGN_CSS, DESIGN_META, GALLERY_HTML, HOST_TOKENS, PAGE_CSS } from '../src/index.ts'
+import { DESIGN_ACTIVE, DESIGN_CSS, DESIGN_META, GALLERY_HTML, HOST_TOKENS, PAGE_CSS, THEME_ROW_CSS } from '../src/index.ts'
+import * as galleryEntry from '../src/gallery.ts'
+import * as themeEntry from '../src/theme.ts'
+import { scopeKitCss } from '../scripts/scoped-kit.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const readJson = (relative: string): any => JSON.parse(fs.readFileSync(path.join(ROOT, relative), 'utf8'))
@@ -133,12 +136,13 @@ void test('作用域 CSS：宿主别名映射到角色变量、三套设计可�
     assert.ok(DESIGN_CSS.includes(`--bg: ${bg};`), `${design.id} 的 --bg 取值 ${bg} 在 CSS 里`)
   }
 
-  // 3) kit.css 全文都在（不是摘要）：首行注释与末行都出现在拼接结果里
+  // 3) kit.css 全文都在（不是摘要），但构建期已把类选择器限定到 `.dsh-ds` 子树、动画名加前缀
   const kit = readText('spec/kit.css')
-  assert.ok(DESIGN_CSS.endsWith(kit), 'kit.css 原样拼在作用域 token 之后')
-  assert.match(DESIGN_CSS, /\.ds-btn/)
-  assert.match(DESIGN_CSS, /\.ds-card/)
-  assert.match(DESIGN_CSS, /\.ds-dialog/)
+  assert.ok(DESIGN_CSS.endsWith(scopeKitCss(kit)), '限定作用域的 kit 拼在作用域 token 之后')
+  assert.ok(!DESIGN_CSS.endsWith(kit), '不再原样拼未限定作用域的 kit')
+  assert.match(DESIGN_CSS, /\.dsh-ds \.ds-btn/)
+  assert.match(DESIGN_CSS, /\.dsh-ds \.ds-card/)
+  assert.match(DESIGN_CSS, /\.dsh-ds \.ds-dialog/)
 
   // 4) 阶梯变量按 ui-spec.json 生成了每一步
   for (const [key, scale] of Object.entries(uiSpec.scales as Record<string, any>)) {
@@ -170,13 +174,60 @@ void test('陈列页 HTML：颜色角色 / 阶梯 / 组件 / 三套设计四段�
   assert.ok(cells.length >= 100, `陈列页组件格子应覆盖 变体×状态×尺寸（实际 ${cells.length} 个）`)
 })
 
+void test('kit 隔离：页面外没有 .dsh-ds 祖先的同名 .ds-btn 不会命中任何规则', () => {
+  assert.match(DESIGN_CSS, /@keyframes dsh-ds-spin/)
+  assert.match(DESIGN_CSS, /animation: dsh-ds-spin \.7s/)
+  assert.match(DESIGN_CSS, /@keyframes dsh-ds-shimmer/)
+  assert.match(DESIGN_CSS, /@keyframes dsh-ds-indeterminate/)
+  assert.doesNotMatch(DESIGN_CSS, /@keyframes (?!dsh-ds-)/)
+  assert.doesNotMatch(DESIGN_CSS, /(?<![A-Za-z0-9_-])ds-(spin|shimmer|indeterminate)\b/)
+  // 裸类规则（无 `.dsh-ds` 祖先要求）不存在
+  assert.doesNotMatch(DESIGN_CSS, /(^|\})\s*\.ds-btn\s*\{/)
+  assert.doesNotMatch(DESIGN_CSS, /(^|\})\s*\[class\^="ds-"\]\s*\{/)
+  assert.match(DESIGN_CSS, /\.dsh-ds \[class\^="ds-"\], \.dsh-ds \[class\*=" ds-"\]/)
+  assert.match(DESIGN_CSS, /body:not\(\[data-ds-dark-theme\]\) \.dsh-ds \.ds-switch/)
+  assert.match(DESIGN_CSS, /:root\[data-motion="reduce"\] \.dsh-ds \.ds-dialog__ask/)
+  assert.match(DESIGN_CSS, /\.dsh-ds button\.ds-sortable__summary/)
+})
+
+void test('外观主题选择行样式：设置项常驻（THEME_ROW_CSS），不跟陈列页一起卸载', () => {
+  for (const cls of ['.dsg-set-row', '.dsg-set-head', '.dsg-set-title', '.dsg-set-desc', '.dsg-set-cards', '.dsg-set-card', '.dsg-set-status']) {
+    assert.ok(THEME_ROW_CSS.includes(`.dsh-ds ${cls}`), `THEME_ROW_CSS 有限定版 ${cls}`)
+  }
+  assert.match(THEME_ROW_CSS, /@container dsg-set \(max-width:359px\)\{\.dsh-ds \.dsg-set-cards/)
+  assert.match(THEME_ROW_CSS, /@media \(hover:hover\)\{\.dsh-ds \.dsg-set-card:hover/)
+  assert.ok(!THEME_ROW_CSS.includes('.dsg-root'), 'THEME_ROW_CSS 不含设计页外壳')
+  assert.ok(!DESIGN_CSS.includes('.dsg-set-card'), 'THEME_ROW_CSS 不混进 DESIGN_CSS')
+  assert.ok(!PAGE_CSS.includes('.dsg-set-card'), '外观主题选择行从 PAGE_CSS 拆出')
+})
+
 void test('陈列页外壳样式：.dsg-* 齐备，且与 kit.css 分开（页面样式不混进 .ds-* kit）', () => {
-  for (const cls of ['.dsg-root', '.dsg-head', '.dsg-switch', '.dsg-mode', '.dsg-body', '.dsg-sec', '.dsg-set-cards', '.dsg-set-card']) {
+  for (const cls of ['.dsg-root', '.dsg-head', '.dsg-switch', '.dsg-mode', '.dsg-body', '.dsg-sec']) {
     assert.ok(PAGE_CSS.includes(cls), `PAGE_CSS 有 ${cls}`)
   }
   assert.ok(!PAGE_CSS.includes('.ds-btn'), 'PAGE_CSS 不重复定义 kit 组件')
   assert.ok(!DESIGN_CSS.includes('.dsg-root'), 'DESIGN_CSS 不含陈列页外壳类')
   assert.ok(PAGE_CSS.trim().length > 0)
+})
+
+void test('轻量主题入口不含陈列数据；按需陈列入口不含主题/状态数据', () => {
+  const themeSource = readText('src/generated/design-theme.ts')
+  const dataSource = readText('src/generated/design-data.ts')
+  assert.ok(!themeSource.includes('GALLERY_HTML'), 'design-theme.ts 不含陈列 HTML')
+  assert.ok(!themeSource.includes('export const PAGE_CSS'), 'design-theme.ts 不含 PAGE_CSS')
+  assert.ok(themeSource.includes('export const DESIGN_CSS'), 'design-theme.ts 含常驻基础样式')
+  assert.ok(themeSource.includes('export const THEME_ROW_CSS'), 'design-theme.ts 含选择行样式')
+  assert.ok(!dataSource.includes('export const HOST_TOKENS'), 'design-data.ts 不含宿主 token 映射')
+  assert.ok(!dataSource.includes('export const DESIGN_CSS'), 'design-data.ts 不含常驻基础样式')
+  assert.ok(!('GALLERY_HTML' in themeEntry))
+  assert.ok(!('PAGE_CSS' in themeEntry))
+  assert.ok(!('DESIGN_CSS' in galleryEntry))
+  assert.ok(!('HOST_TOKENS' in galleryEntry))
+  // 根入口（`.`）保持旧导出：两半都在
+  assert.equal(typeof GALLERY_HTML, 'string')
+  assert.equal(typeof PAGE_CSS, 'string')
+  assert.equal(typeof DESIGN_CSS, 'string')
+  assert.equal(typeof HOST_TOKENS, 'object')
 })
 
 void test('生成物是最新的：design/ 或 spec/ 改了没重跑 build 就红', () => {

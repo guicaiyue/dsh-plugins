@@ -57,6 +57,33 @@ pnpm -s nx run dsh-harness:build                    # 清单 check → tsdown �
 pnpm agent:verify                                   # 全仓门禁
 ```
 
+## 浏览器侧（`src/client/`，CT2 起）
+
+| 文件 | 职责 |
+| --- | --- |
+| `install.ts` | 浏览器入口：装样式（幂等 `<style data-plugin>`）+ 注册驾驶舱两页与入口级贡献 |
+| `SkillsPage.tsx` | 「技能」页：状态、请求与布局（`Input` 搜索、`EmptyState`、`Skeleton`、`StatusAlert`） |
+| `SkillPresetManagerPage.tsx` | 「技能预设」页：列表 + 编辑器切换、保存 / 删除、错误条与提示条 |
+| `PresetEditor.tsx` | 预设编辑器（`Card` / `Field` / `Input` / `Checkbox` / `Badge` / `Button`），校验态经 `errorId` / `nameInvalid` 接进 `Input` |
+| `skills-sections.tsx` | 四段列表（用户 / 插件 / 预设 / 项目级）：`Badge` / `Button` / `Select` / `Switch` |
+| `skills-controls.tsx` | 页头压缩计数器（`IconButton`）与级别筛选（`Chip`） |
+| `styles.ts` | **只留布局与业务类**（`.cdx-*`）；颜色全走角色变量，无 `--dsw-alias-*`、无 hex |
+| `kit/` | 入口级常驻贡献：`SkillDock.tsx`（会话头技能弹层）、`SkillPresetHeroOption.tsx`（首条消息预设下拉）、`SkillReaderModal.tsx`（阅读弹层）、`focus.ts`（弹层焦点圈定）、`markdown.ts`、`types.ts` |
+| `skills-view.ts` / `skills-kit.ts` | 目录派生（级别、可读、筛选、计数）与数据获取 |
+
+设计系统约束（DSG6 阶段 4 迁移后）：
+
+- 页面块用 `@dsh-harness/ui-react` 根入口组件（`Button` / `IconButton` / `Chip` / `Select` / `Switch` /
+  `Input` / `Field` / `Checkbox` / `Card` / `Badge` / `StatusAlert` / `EmptyState` / `Skeleton`），
+  不再手写 `.ds-*` 控件皮肤；`styles.ts` 里只剩布局类与 `.cdx-*` 业务容器。
+- 入口级贡献（`install.ts` 静态闭包可达、非页面）受冻结的
+  `packages/dsh-harness/test/entry.test.mjs` 限制不能 import 共享组件库（入口只许 require `react` /
+  `react/jsx-runtime`），保持原生元素 + `.ds-*` kit 类；它们的 `no-custom-component` 由设计 lint 的
+  入口豁免覆盖（`tools/design/lib/entry-contributions.mjs`）。
+- 颜色只引角色变量（`--bg` / `--text` / `--accent` / `--danger` / `--warn` / `--border` / `--shadow` 等），
+  不引宿主 `--dsw-alias-*`，不写死色值；`prefers-reduced-motion: reduce` 时关掉阅读正文的平滑滚动。
+- 证据与逐条对照见 `docs/plan/design-system/MIGRATION-CONTEXT-DOMAINS.md`。
+
 ## 依赖方向
 
 只依赖 node 内置、`@dsh-harness/kernel`（共享件）与模块自己；不 import 任何旧插件包、

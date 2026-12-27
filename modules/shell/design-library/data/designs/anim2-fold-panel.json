@@ -1,0 +1,25 @@
+{
+  "id": "anim2-fold-panel",
+  "name": "折纸展开",
+  "tags": [
+    "动画",
+    "布局"
+  ],
+  "aliases": [
+    "折页展开",
+    "fold panel",
+    "翻折卡片"
+  ],
+  "summary": "卡片像折纸一样，三段自上而下逐段翻落展开，每段落位时带一点回弹，停一会再折回去。",
+  "usage": "分步说明、设置分组、新手引导的条目依次出现，比淡入更有纸感。",
+  "caution": "只适合 2–4 段；段数多了会拖时间，落位文字在翻折中途不可读。",
+  "hint": "只折 2–4 段，再多会拖时间",
+  "inspiration": "",
+  "related": [
+    "变焦转场"
+  ],
+  "prompt": "【折纸展开】目标：一张三段式卡片在 3D 空间里从一条折起的边逐段翻落展开，每段有轻微回弹，三段齐平后停留约 2 秒再折回，循环 4 秒。\n1) 结构：外层 body 给 perspective:900px；.paper（334px 宽，transform-style:preserve-3d）+ 三个 .seg（各 38px 高）。每段 transform-origin:50% 0，首段上圆角、末段下圆角，段间用虚线分隔，段内是编号方块 + 标题 + 右侧说明。\n2) 动画：@keyframes unfold 从 rotateX(-88deg)+opacity 0，到 16% 时 rotateX(6deg)+opacity 1，24% 归 0，72% 前保持，92% 折回；曲线 cubic-bezier(.34,1.36,.4,1)；三段 animation-delay 依次 0/.14/.28s。\n3) 明暗：每段 ::after 覆盖一层自上而下的 text 6% 渐变，配合 foldShade 关键帧（折起时 0.9、展开后 0.25），模拟纸面受光变化。\n4) 静止态：未播放时三段都在 rotateX(0)，是一张完整卡片；不要留 3D 折起的残影。\n5) 启动：动画只在 body.play 下；JS 在 if(!window.__uiInteractive) 且非 prefers-reduced-motion 时加 .play；reduce 时全局媒体查询压掉动画。\n6) 无障碍：容器 role=img 并给 aria-label 说明「三行卡片自上而下折纸展开」，不做自动播报。\n7) 尺寸：卡片 334 宽、段高 38、标题 12px；弹窗 480 宽、段高 56、标题 17px；max-height:420px 段高 34、标题 11px。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><title>折纸展开</title>\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f2f2f2;--ui-border:#e4e4e4;--ui-text:#18181b;--ui-text-dim:#71717a;--ui-brand:#18181b;--ui-success:#15803d;--ui-warn:#b45309;--ui-danger:#b91c1c}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--ui-bg);color:var(--ui-text);font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;-webkit-font-smoothing:antialiased}\nsvg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}\n@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}\nbody{background:var(--ui-bg);background:radial-gradient(380px 220px at 50% 20%,color-mix(in srgb,var(--ui-brand) 6%,transparent),transparent 70%);perspective:900px}\n.paper{width:min(360px,calc(100vw - 32px));transform-style:preserve-3d;filter:drop-shadow(0 16px 26px color-mix(in srgb,var(--ui-text) 14%,transparent))}\n.seg{position:relative;height:38px;background:var(--ui-surface);transform-origin:50% 0;transform:rotateX(0);display:flex;align-items:center;gap:10px;padding:0 15px;border-left:1px solid color-mix(in srgb,var(--ui-text) 12%,transparent);border-right:1px solid color-mix(in srgb,var(--ui-text) 12%,transparent);backface-visibility:hidden}\n.seg:first-child{border-radius:14px 14px 0 0;border-top:1px solid color-mix(in srgb,var(--ui-text) 12%,transparent)}\n.seg:last-child{border-radius:0 0 14px 14px;border-bottom:1px solid color-mix(in srgb,var(--ui-text) 12%,transparent)}\n.seg+.seg{border-top:1px dashed color-mix(in srgb,var(--ui-text) 14%,transparent)}\n.seg b{font-size:12px;font-weight:650;letter-spacing:-.01em}\n.seg span{font-size:10px;color:var(--ui-text-dim);margin-left:auto}\n.seg .k{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:color-mix(in srgb,var(--ui-brand) 10%,var(--ui-surface));color:var(--ui-brand);font-size:10px;font-weight:700;flex-shrink:0}\n.play .seg{animation:unfold 4s cubic-bezier(.34,1.36,.4,1) infinite}\n.play .seg:nth-child(2){animation-delay:.14s}\n.play .seg:nth-child(3){animation-delay:.28s}\n@keyframes unfold{0%{transform:rotateX(-88deg);opacity:0}16%{transform:rotateX(6deg);opacity:1}24%{transform:rotateX(0)}72%{transform:rotateX(0);opacity:1}92%{transform:rotateX(-88deg);opacity:0}100%{transform:rotateX(-88deg);opacity:0}}\n.seg::after{content:\"\";position:absolute;inset:0;background:linear-gradient(color-mix(in srgb,var(--ui-text) 6%,transparent),transparent);opacity:.5;border-radius:inherit}\n.play .seg::after{animation:foldShade 4s ease-in-out infinite}\n@keyframes foldShade{0%,16%{opacity:.9}28%,72%{opacity:.25}92%,100%{opacity:.9}}\n@media (min-height:421px){.paper{width:480px}.seg{height:56px;padding:0 22px;gap:14px}.seg b{font-size:17px}.seg span{font-size:13px}.seg .k{width:30px;height:30px;border-radius:8px;font-size:13px}}\n@media (max-height:420px){body{padding:8px}.paper{width:318px}.seg{height:34px;padding:0 12px;gap:8px}.seg b{font-size:11px}.seg span{font-size:9px}.seg .k{width:19px;height:19px;font-size:9px}}\n\n</style></head>\n<body>\n<div class=\"paper\" role=\"img\" aria-label=\"三行卡片自上而下折纸展开\">\n  <div class=\"seg\"><span class=\"k\">1</span><b>收拢</b><span>全部折叠，只留一条边</span></div>\n  <div class=\"seg\"><span class=\"k\">2</span><b>展开</b><span>逐段翻下，转角带一点回弹</span></div>\n  <div class=\"seg\"><span class=\"k\">3</span><b>落定</b><span>三段齐平，恢复成完整卡片</span></div>\n</div>\n<script>\n(function(){\nif(!window.__uiInteractive){\n  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){\n  document.body.classList.add('play');\n}\n}\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

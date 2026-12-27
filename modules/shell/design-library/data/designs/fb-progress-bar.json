@@ -1,0 +1,24 @@
+{
+  "id": "fb-progress-bar",
+  "name": "进度条",
+  "tags": [
+    "加载",
+    "进度"
+  ],
+  "aliases": [
+    "progress",
+    "上传进度条"
+  ],
+  "summary": "横向进度条随上传百分比推进，完成后可重新开始。",
+  "usage": "上传、下载、导出等可获取百分比的耗时任务。",
+  "caution": "拿不到真实进度时改用点状加载，不要假装进度。",
+  "hint": "点击「开始上传」观看进度条推进与完成",
+  "inspiration": "",
+  "related": [
+    "上传进度"
+  ],
+  "prompt": "【进度条】目标：横向进度条从 0 推进到 100%，同步更新百分比和已传大小。\n1) 结构：.card 内标题行（标题 + 百分比）、说明、8px 高轨道与填充条、元信息行（大小 / 状态）、右下主按钮。\n2) 动画：填充条用 transform scaleX 0→1，180ms linear；每 90ms 增加 4%，约 2.3 秒完成。\n3) 交互：点击开始后按钮禁用并显示「上传中…」，完成后变为「重新上传」，状态改为「上传完成」。\n4) 无障碍：百分比用 tabular-nums 防止抖动；按钮 disabled 防重复。\n5) 坑：不要用 width 触发重排，用 transform；拿不到进度时不要用本组件。\n6) 配色：填充条用 --ui-brand，轨道用 --ui-text 10% 混合，文字用 --ui-text / --ui-text-dim。\n7) 自动演示：包在 if(!window.__uiInteractive){...} 里，先跑一轮，每 4.2 秒在空闲时重跑。\n8) 适用：可获取百分比的上传下载；不适用于不确定进度。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<style>\n*{box-sizing:border-box}\n:where(:root){\n  --ui-bg:#fafafa; --ui-surface:#ffffff; --ui-text:#171717;\n  --ui-text-dim:#737373; --ui-border:#e5e5e5; --ui-brand:#171717;\n}\nhtml,body{margin:0}\nbody{min-height:100vh;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);display:flex;align-items:center;justify-content:center;padding:16px}\n.card{width:100%;max-width:360px;background:var(--ui-surface);border:1px solid var(--ui-border);border-radius:16px;padding:16px;position:relative;overflow:hidden;box-shadow:0 20px 50px color-mix(in srgb,var(--ui-text) 10%,transparent)}\nh2{margin:0;font-size:14px;font-weight:650;letter-spacing:.01em}\n.desc{margin:6px 0 0;font-size:11px;line-height:1.6;color:var(--ui-text-dim)}\nbutton{font-family:inherit}\n.btn{appearance:none;border:1px solid var(--ui-border);background:var(--ui-surface);color:var(--ui-text);font-size:11.5px;padding:7px 11px;border-radius:9px;cursor:pointer;transition:background .18s,transform .18s,border-color .18s;flex-shrink:0}\n.btn:hover{background:color-mix(in srgb,var(--ui-text) 6%,var(--ui-surface))}\n.btn.primary{background:var(--ui-brand);border-color:var(--ui-brand);color:var(--ui-bg)}\n.btn.primary:hover{filter:brightness(1.08)}\n.btn:active,.pressing{transform:scale(.96)}\n.btn:disabled{opacity:.5;cursor:default}\n@media (max-height:420px){body{padding:10px}.card{padding:12px}.desc{display:none}}\n\n.head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}\n.pct{font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}\n.track{height:8px;border-radius:999px;background:color-mix(in srgb,var(--ui-text) 10%,transparent);overflow:hidden;margin-top:11px}\n.fill{height:100%;width:100%;border-radius:inherit;background:var(--ui-brand);transform:scaleX(0);transform-origin:left;transition:transform .18s linear}\n.meta{display:flex;justify-content:space-between;gap:8px;margin-top:7px;font-size:10.5px;color:var(--ui-text-dim)}\n.foot{display:flex;justify-content:flex-end;margin-top:12px;flex-shrink:0}\n\n</style>\n</head>\n<body>\n<div class=\"card\">\n  <div class=\"head\"><h2>上传进度</h2><span class=\"pct\" id=\"pct\">0%</span></div>\n  <p class=\"desc\">上传设计稿到云端，完成后可重新开始。</p>\n  <div class=\"track\" id=\"track\" role=\"progressbar\" aria-label=\"上传进度\" aria-valuemin=\"0\" aria-valuemax=\"100\" aria-valuenow=\"0\"><div class=\"fill\" id=\"fill\"></div></div>\n  <div class=\"meta\"><span id=\"mb\">0.0 MB / 2.4 MB</span><span id=\"st\">等待上传</span></div>\n  <div class=\"foot\"><button class=\"btn primary\" id=\"go\">开始上传</button></div>\n</div>\n<script>\n(function(){\n  var track=document.getElementById('track'), fill=document.getElementById('fill'), pct=document.getElementById('pct');\n  var mb=document.getElementById('mb'), st=document.getElementById('st'), go=document.getElementById('go');\n  var timer=null, running=false;\n  function set(p){\n    fill.style.transform='scaleX('+(p/100)+')';\n    pct.textContent=p+'%';\n    track.setAttribute('aria-valuenow',p);\n    mb.textContent=(2.4*p/100).toFixed(1)+' MB / 2.4 MB';\n  }\n  function run(){\n    if(running) return; running=true;\n    go.disabled=true; go.textContent='上传中…'; st.textContent='正在上传';\n    var p=0; set(0); clearInterval(timer);\n    timer=setInterval(function(){\n      p=Math.min(100,p+4); set(p);\n      if(p>=100){\n        clearInterval(timer); running=false;\n        go.disabled=false; go.textContent='重新上传'; st.textContent='上传完成';\n      }\n    },90);\n  }\n  go.addEventListener('click',run);\n  if(!window.__uiInteractive){ run(); setInterval(function(){ if(!running) run(); },4200); }\n})();\n</script>\n</body>\n</html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

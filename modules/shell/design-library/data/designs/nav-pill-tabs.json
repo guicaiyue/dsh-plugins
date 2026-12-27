@@ -1,0 +1,25 @@
+{
+  "id": "nav-pill-tabs",
+  "name": "胶囊标签组",
+  "tags": [
+    "导航",
+    "切换"
+  ],
+  "aliases": [
+    "pill tabs",
+    "胶囊筛选标签"
+  ],
+  "summary": "胶囊式标签带数量角标，白色滑块背景跟着选中项移动，适合列表筛选。",
+  "usage": "列表页顶部的分类筛选，标签 2–5 个且带有数量统计。",
+  "caution": "标签很多需横向滚动改用可滚动标签；纯模式切换用分段控件。",
+  "hint": "点击标签，滑块移到选中项并显示对应列表。",
+  "inspiration": "",
+  "related": [
+    "滑动下划线标签",
+    "滑动分段器"
+  ],
+  "prompt": "【胶囊标签组】目标：一排带数量的胶囊标签，选中项背后有一块会滑动的白色滑块。\n1) 结构：.seg 相对定位，内含绝对定位的 .pill 滑块与若干 button.ptab（文字 + 数字 span）。\n2) 样式：.seg 用 background:color-mix(in srgb,var(--ui-text) 6%,var(--ui-surface))、border-radius:11px、padding:4px；.pill 用 --ui-surface 背景、圆角 8px、box-shadow:0 1px 4px rgba(0,0,0,.14)。\n3) 滑块定位：JS 读选中 tab 的 offsetLeft / offsetWidth（相对 .seg），同步 .pill 的 left / width，过渡 .26s cubic-bezier(.2,.8,.2,1)。\n4) 文字：tab 12.5px、默认 --ui-text-dim，选中 .on 用 --ui-text 且加粗；数字角标用小号、opacity:.65。\n5) 交互：点击切换选中并更新下方/右侧列表计数；cursor:pointer；aria-selected 同步。\n6) 自动演示：每 1.2 秒切下一个，包在 if(!window.__uiInteractive){...} 里；首帧等布局完成再定位。\n7) 小视口：标签文字过长时 white-space:nowrap，必要时缩短。\n8) 配色：只用 --ui-* 变量。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#1a7f37;--ui-warn:#9a6700;--ui-danger:#c0392b}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg)}\n.card{width:min(360px,100%);flex-shrink:0;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:14px;padding:16px}\n.seg{position:relative;display:flex;gap:4px;background:color-mix(in srgb,var(--ui-text) 6%,var(--ui-surface));border-radius:11px;padding:4px}\n.pill{position:absolute;top:4px;bottom:4px;background:var(--ui-surface);border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.16);transition:left .26s cubic-bezier(.2,.8,.2,1),width .26s cubic-bezier(.2,.8,.2,1)}\n.ptab{position:relative;z-index:1;flex:1;appearance:none;border:0;background:none;font-size:12.5px;color:var(--ui-text-dim);padding:7px 4px;cursor:pointer;border-radius:8px;white-space:nowrap;font-family:inherit;transition:color .18s}\n.ptab.on{color:var(--ui-text);font-weight:600}\n.ptab .n{font-size:10px;opacity:.65;margin-left:2px}\n.count{margin-top:14px;font-size:12px;color:var(--ui-text-dim)}\n.count b{color:var(--ui-text);font-size:16px;margin-right:3px}\n@media(max-height:420px){body{padding:10px}.card{padding:10px}.count{margin-top:9px}}\n</style></head>\n<body>\n<div class=\"card\">\n <div class=\"seg\" id=\"seg\">\n  <span class=\"pill\" id=\"pill\"></span>\n  <button class=\"ptab on\" aria-selected=\"true\">全部<span class=\"n\">24</span></button>\n  <button class=\"ptab\" aria-selected=\"false\">进行中<span class=\"n\">8</span></button>\n  <button class=\"ptab\" aria-selected=\"false\">已完成<span class=\"n\">16</span></button>\n </div>\n <div class=\"count\" id=\"count\"><b>24</b>项任务 · 全部</div>\n</div>\n<script>\n(function(){\n var seg=document.getElementById(\"seg\"),pill=document.getElementById(\"pill\"),count=document.getElementById(\"count\");\n var tabs=[].slice.call(seg.querySelectorAll(\".ptab\"));\n var data=[[24,\"全部\"],[8,\"进行中\"],[16,\"已完成\"]];\n var i=0,timer=null;\n function place(){var t=tabs[i];if(!t||!t.offsetWidth){return;}pill.style.left=t.offsetLeft+\"px\";pill.style.width=t.offsetWidth+\"px\";}\n function select(k){i=k;tabs.forEach(function(t,j){t.classList.toggle(\"on\",j===k);t.setAttribute(\"aria-selected\",j===k?\"true\":\"false\");});count.innerHTML=\"<b>\"+data[k][0]+\"</b>项任务 · \"+data[k][1];place();}\n function start(){select(0);timer=setInterval(function(){select((i+1)%tabs.length);},1200);}\n if(!window.__uiInteractive){start();} else {setTimeout(place,60);}\n tabs.forEach(function(t,k){t.addEventListener(\"click\",function(){if(timer){clearInterval(timer);timer=null;}select(k);});});\n window.addEventListener(\"resize\",place);\n setTimeout(place,140);\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

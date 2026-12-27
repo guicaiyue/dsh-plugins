@@ -1,0 +1,27 @@
+{
+  "id": "dash-box-plot",
+  "name": "箱线图",
+  "tags": [
+    "数据",
+    "布局"
+  ],
+  "aliases": [
+    "box plot",
+    "箱须图",
+    "四分位图"
+  ],
+  "summary": "四组箱须并排，箱子标出中间一半数据、中线是中位数、须须伸到极值，一眼比较分布宽窄。",
+  "usage": "比较多组数值的分布（不同渠道客单价、AB 组耗时），比均值更能看出离散度时。",
+  "caution": "样本太少箱线会失真，改用「散点相关图」；只关心均值就换「迷你柱状」。",
+  "hint": "自动演示：箱体从中间线张开",
+  "inspiration": "",
+  "related": [
+    "分布直方图",
+    "散点相关图",
+    "迷你柱状"
+  ],
+  "prompt": "【箱线图】目标：360px 宽卡片画 4 组竖向箱线图。\n1) 结构：inline SVG viewBox 0 0 320 110，底部留 14px 放组名。4 组等距（x 中心约 50/120/190/260），每组：须线（min 到 max 的 1.2px 竖线 var(--ui-text-dim)）、上下须帽（各一条 12px 横线）、箱体矩形（q1–q3，宽 26px，填充 color-mix(in srgb,var(--ui-brand) 55%,transparent)、边框 1.5px var(--ui-brand)、圆角 2px）、中位线（q2 处 26px 宽 2.5px var(--ui-brand)）。离群点用小圆圈。\n2) 数值域 0–100 映射到 y（底部 96、顶部 8）。\n3) 动画：每个箱体从中间线位置以 scaleY(0)→1 张开（transform-box:fill-box、transform-origin:center，0.55 秒，逐组延迟 110ms）；离群点淡入。\n4) 数据：A min18 q1 32 q2 45 q3 58 max 82；B 22/38/52/66/90；C 12/25/35/48/70；D 30/45/60/72/95，各组加 1 个离群点。\n5) 自动演示包在 if(!window.__uiInteractive) 内循环重播；配色只用 --ui-* 变量；@media (max-height:420px) svg 高降到 84。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f5f5f5;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#15803d;--ui-warn:#b45309;--ui-danger:#b91c1c}\nhtml,body{margin:0}\nbody{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);background:radial-gradient(720px 400px at 74% -12%,color-mix(in srgb,var(--ui-brand) 10%,transparent),transparent 64%),var(--ui-bg)}\n.card{width:360px;max-width:100%;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:16px;padding:16px;box-shadow:0 18px 48px color-mix(in srgb,var(--ui-text) 12%,transparent)}\n.card>*{flex-shrink:0}\n.num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}\n.dim{color:var(--ui-text-dim)}\n@media (max-height:420px){body{padding:6px}.card{padding:11px;border-radius:12px}}\n.card{padding:10px 12px}\nsvg{width:100%;height:104px;display:block}\n.bx{transform-box:fill-box;transform-origin:center;transition:transform .55s cubic-bezier(.2,.8,.2,1)}\n.gl{font-size:9px;fill:var(--ui-text-dim);text-anchor:middle}\n@media (max-height:420px){svg{height:82px}}\n\n</style></head>\n<body>\n<div class=\"card\"><svg id=\"bp\" viewBox=\"0 0 320 112\" aria-hidden=\"true\"></svg></div>\n<script>\n\nfunction nf(v){return Math.round(v).toLocaleString('en-US');}\nfunction roll(el,to,dur,fmt){var from=parseFloat(el.getAttribute('data-v')||'0')||0;el.setAttribute('data-v',to);var t0=null;function step(t){if(t0===null)t0=t;var p=Math.min(1,(t-t0)/dur);var e=1-Math.pow(1-p,3);var v=from+(to-from)*e;el.textContent=fmt?fmt(v):nf(v);if(p<1)requestAnimationFrame(step);}requestAnimationFrame(step);}\nfunction grow(el,to,dur,delay){if(el.animate){el.animate([{width:'0%'},{width:to+'%'}],{duration:dur,easing:'cubic-bezier(.2,.8,.2,1)',delay:delay||0,fill:'both'});}else{el.style.width=to+'%';}}\n\nvar groups=[\n {n:'A',min:18,q1:32,q2:45,q3:58,max:82,out:88},\n {n:'B',min:22,q1:38,q2:52,q3:66,max:90,out:96},\n {n:'C',min:12,q1:25,q2:35,q3:48,max:70,out:8},\n {n:'D',min:30,q1:45,q2:60,q3:72,max:95,out:98}\n];\nvar svg=document.getElementById('bp');\nfunction Y(v){return 96 - v/100*88;}\nvar NS='http://www.w3.org/2000/svg';\nfunction el(tag,attrs){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);return e;}\ngroups.forEach(function(g,gi){\n  var cx=50+gi*70;\n  svg.appendChild(el('line',{x1:cx,y1:Y(g.min),x2:cx,y2:Y(g.max),stroke:'var(--ui-text-dim)','stroke-width':1.2}));\n  svg.appendChild(el('line',{x1:cx-6,y1:Y(g.max),x2:cx+6,y2:Y(g.max),stroke:'var(--ui-text-dim)','stroke-width':1.2}));\n  svg.appendChild(el('line',{x1:cx-6,y1:Y(g.min),x2:cx+6,y2:Y(g.min),stroke:'var(--ui-text-dim)','stroke-width':1.2}));\n  var r=el('rect',{class:'bx','data-g':gi,x:cx-13,y:Y(g.q3),width:26,height:Math.max(2,Y(g.q1)-Y(g.q3)),fill:'color-mix(in srgb,var(--ui-brand) 55%,transparent)',stroke:'var(--ui-brand)','stroke-width':1.5,rx:2});\n  svg.appendChild(r);\n  svg.appendChild(el('line',{x1:cx-13,y1:Y(g.q2),x2:cx+13,y2:Y(g.q2),stroke:'var(--ui-brand)','stroke-width':2.5}));\n  svg.appendChild(el('circle',{cx:cx,cy:Y(g.out),r:2.4,fill:'var(--ui-brand)',opacity:.7}));\n  var t=el('text',{class:'gl',x:cx,y:108}); t.textContent=g.n; svg.appendChild(t);\n});\nvar boxes=[].slice.call(svg.querySelectorAll('.bx'));\nfunction play(){\n  boxes.forEach(function(b,i){\n    b.style.transition='none'; b.style.transform='scaleY(0)';\n    void b.getBoundingClientRect();\n    setTimeout(function(){ b.style.transition='transform .55s cubic-bezier(.2,.8,.2,1)'; b.style.transform='scaleY(1)'; }, i*110);\n  });\n}\nif(!window.__uiInteractive){ setTimeout(play,320); setInterval(play,4000); } else { boxes.forEach(function(b){b.style.transform='scaleY(1)';}); }\n\n</script>\n</body></html>",
+  "createdAt": 1796990000000,
+  "updatedAt": 1797000000000
+}

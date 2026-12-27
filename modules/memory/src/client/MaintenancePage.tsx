@@ -1,20 +1,7 @@
-/**
- * 驾驶舱「Horon 维护」页（`cockpit.page` key `horon-maintenance`，order 30，标签「Horon 维护」）。
- *
- * 搬自旧包 `packages/dsh-horon/client.js` 的 `MaintenancePage`（组件导出名同 `MaintenancePage`，
- * 对应块 `client.MaintenancePage.js`）。状态与行为在 `maintenance/model.ts`（hook），
- * 九段 JSX 拆在 `maintenance/sections-*.tsx`，表单片段在 `maintenance/fields.tsx`，
- * 参数校验在 `maintenance/writes.ts` —— 这里只做套件桥、调用 hook、按旧顺序拼九段。
- *
- * 行为逐条保留：只读命令（audit / compile / suggest_name / read_hook / list_concepts）、
- * 节点浏览、内容编辑、删除、Tag 管理、推荐边、电路属性、说明书与「最近维护操作」。
- * 写操作先显示将执行的完整命令并要求二次确认；写执行期间按钮禁用；所有命令经
- * `POST /dsh-horon/_dsh/maintenance/run`，参数数组直传不拼 shell。
- * K13 基线按 `.dshhw-page:has(h3:text-is("Horon 维护"))` 找它。
- */
-import { createElement as h } from 'react'
+import { createElement as h, useId, useState } from 'react'
 import type { ReactElement } from 'react'
-import type { HoronKit, OutboundState } from './kit/types.ts'
+import { StatusAlert, Tabs, Text } from '@dsh-harness/ui-react'
+import type { HoronKit, OutboundState, WorkspaceRuntime } from './kit/types.ts'
 import { useMaintenanceModel } from './maintenance/model.ts'
 import { CircuitSection, EdgesSection } from './maintenance/sections-edges.tsx'
 import { DeleteSection, EditSection } from './maintenance/sections-edit.tsx'
@@ -33,12 +20,24 @@ function kit(): HoronKit {
 }
 
 /** 驾驶舱「Horon 维护」页。 */
-export function MaintenancePage(): ReactElement {
-  const m = useMaintenanceModel(kit())
+export function MaintenancePage({ runtime }: { runtime?: WorkspaceRuntime } = {}): ReactElement {
+  const [group, setGroup] = useState('browse')
+  const id = useId()
+  const m = useMaintenanceModel(kit(), group === 'manual', runtime)
   const { t, LocalStatus, local, ready } = m
   const outbound = m.status?.outbound
   const outboundLabel = (state: OutboundState | undefined): string =>
     state?.mode === 'remote' ? t('outboundOn') : t('outboundOff')
+  const groups = [
+    { value: 'browse', label: t('maintNodes'), sections: [NodeSection] },
+    { value: 'edit', label: t('maintManageNodes'), sections: [EditSection, DeleteSection] },
+    { value: 'tags', label: t('maintTags'), sections: [TagsSection] },
+    { value: 'circuit', label: t('maintManageCircuit'), sections: [EdgesSection, CircuitSection] },
+    { value: 'commands', label: t('maintRun'), sections: [RunSection] },
+    { value: 'history', label: t('maintHistory'), sections: [HistorySection] },
+    { value: 'manual', label: t('maintManual'), sections: [ManualSection] },
+  ]
+  const panelId = (value: string) => `${id}-${value}`
   return h(
     'div',
     {
@@ -46,30 +45,48 @@ export function MaintenancePage(): ReactElement {
       'data-harness-page': 'memory:horon-maintenance',
     },
     h('h3', null, t('maintTitle')),
-    h('div', { className: 'dshhw-note' }, t('maintNote')),
     outbound === undefined
       ? null
       : h(
-          'div',
-          { className: 'dshhw-note' },
+          Text,
+          { as: 'div', variant: 'caption', muted: true },
           t('maintOutbound', {
             embedding: outboundLabel(outbound.embedding),
             namer: outboundLabel(outbound.namer),
             jev: outboundLabel(outbound.jev),
           }),
         ),
-    h(LocalStatus, { local, t }),
+    runtime && ready ? null : h(LocalStatus, { local, t }),
     local !== undefined && !ready
-      ? h('div', { className: 'dshhw-warn' }, t('maintNotReady'))
+      ? h(StatusAlert, { tone: 'warn' }, t('maintNotReady'))
       : null,
-    h(ManualSection, { m }),
-    h(RunSection, { m }),
-    h(NodeSection, { m }),
-    h(EditSection, { m }),
-    h(DeleteSection, { m }),
-    h(TagsSection, { m }),
-    h(EdgesSection, { m }),
-    h(CircuitSection, { m }),
-    h(HistorySection, { m }),
+    h(Tabs, {
+      items: groups,
+      value: group,
+      onChange: setGroup,
+      label: t('maintTitle'),
+      panelId,
+      className: 'dshhw-maint-nav',
+    }),
+    groups.map(({ value, label, sections }) =>
+      h(
+        'div',
+        {
+          key: value,
+          id: panelId(value),
+          role: 'tabpanel',
+          'aria-label': label,
+          hidden: value !== group,
+          tabIndex: value === group ? 0 : undefined,
+        },
+        value === group
+          ? h(
+              'div',
+              { className: sections.length > 1 ? 'dshhw-maint-grid' : 'dshhw-maint-flow' },
+              sections.map((Section, index) => h(Section, { key: index, m })),
+            )
+          : null,
+      ),
+    ),
   )
 }

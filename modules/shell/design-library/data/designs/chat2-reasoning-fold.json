@@ -1,0 +1,23 @@
+{
+  "id": "chat2-reasoning-fold",
+  "name": "推理折叠",
+  "tags": [
+    "对话",
+    "展开"
+  ],
+  "aliases": [
+    "思考过程",
+    "reasoning",
+    "思维链折叠"
+  ],
+  "summary": "AI 的思考过程默认收成一行「已思考 8 秒」，点开才逐段展开内部推理。",
+  "usage": "带思维链的模型，展示推理但不想干扰主回答。",
+  "caution": "简单问答不必展示；涉及隐私的推理要做脱敏或隐藏。",
+  "hint": "点标题展开／收起推理过程",
+  "prompt": "【推理折叠】目标：AI 思考过程默认折叠为一行，点开逐行展开。\n1) 结构：.think > .head（大脑图标 + 「已深度思考 8 秒」+ 旋转箭头）+ .body（几行小字推理）。\n2) 折叠：.body 默认 max-height:0、opacity 0、overflow hidden；展开 max-height 180px、opacity 1，transition .3s；箭头 rotate 180°。\n3) 每行：正文前一个小圆点或序号，文字 --ui-text-dim、字号 12px、行高 1.7。\n4) 交互：点 head 切换 aria-expanded；cursor:pointer。\n5) 自动演示：包在 if(!window.__uiInteractive) 里，循环展开→停 1.6 秒→收起，间隔 3.2 秒。\n6) 配色：只用 --ui-bg/--ui-surface/--ui-border/--ui-text/--ui-text-dim/--ui-brand。\n7) 坑：body 用 max-height 过渡而非 display:none；思考标题文字淡色，别比主回答抢眼。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#525252}\nbody{margin:0;min-height:100vh;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);display:flex;align-items:center;justify-content:center;padding:20px}\n.panel{width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}\n.think{background:var(--ui-surface);border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 12%,transparent);border-radius:12px;overflow:hidden;flex-shrink:0}\n.head{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;user-select:none}\n.head .ic{width:20px;height:20px;color:var(--ui-text-dim);flex-shrink:0}\n.head .ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}\n.head .t{flex:1;font-size:12.5px;color:var(--ui-text-dim)}\n.chev{width:13px;height:13px;fill:none;stroke:var(--ui-text-dim);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .28s;display:block;flex-shrink:0}\n.think.open .chev{transform:rotate(180deg)}\n.body{max-height:0;opacity:0;overflow:hidden;transition:max-height .3s ease,opacity .3s ease}\n.think.open .body{max-height:180px;opacity:1}\n.body .in{padding:0 12px 12px;display:flex;flex-direction:column;gap:7px}\n.step{display:flex;gap:8px;font-size:12px;line-height:1.65;color:var(--ui-text-dim)}\n.step .n{width:16px;height:16px;border-radius:50%;background:color-mix(in srgb,var(--ui-brand) 14%,transparent);color:var(--ui-brand);font-size:9.5px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}\n.answer{background:var(--ui-surface);border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.6;flex-shrink:0}\n@media (max-height:420px){body{padding:10px}.panel{gap:8px}}\n</style></head>\n<body>\n<div class=\"panel\">\n  <div class=\"think\" id=\"think\">\n    <div class=\"head\" id=\"head\" role=\"button\" aria-expanded=\"false\">\n      <span class=\"ic\"><svg viewBox=\"0 0 24 24\"><path d=\"M9 3a4 4 0 0 0-4 4 3 3 0 0 0-1 5 3 3 0 0 0 2 5 4 4 0 0 0 7 2V3a3 3 0 0 0-4 0z\"/><path d=\"M15 3a4 4 0 0 1 4 4 3 3 0 0 1 1 5 3 3 0 0 1-2 5\"/></svg></span>\n      <span class=\"t\">已深度思考 8 秒</span>\n      <svg class=\"chev\" viewBox=\"0 0 24 24\"><path d=\"M6 9l6 6 6-6\"/></svg>\n    </div>\n    <div class=\"body\" id=\"body\"><div class=\"in\">\n      <div class=\"step\"><span class=\"n\">1</span><span>先确认问题在问「为什么」，不是「是什么」。</span></div>\n      <div class=\"step\"><span class=\"n\">2</span><span>从三个可能原因里排除掉与本例无关的两个。</span></div>\n      <div class=\"step\"><span class=\"n\">3</span><span>最后给出最常见的结论，并补一条例外情况。</span></div>\n    </div></div>\n  </div>\n  <div class=\"answer\">结论：多数情况是网络抖动导致的超时，重试一次通常就能恢复。</div>\n</div>\n<script>\n(function(){\n  var think=document.getElementById('think'), head=document.getElementById('head');\n  function setOpen(v){ think.classList.toggle('open',v); head.setAttribute('aria-expanded',v?'true':'false'); }\n  head.addEventListener('click',function(){ setOpen(!think.classList.contains('open')); });\n  if(!window.__uiInteractive){\n    function loop(){ setOpen(true); setTimeout(function(){ setOpen(false); },2000); }\n    loop(); setInterval(loop,3600);\n  }\n})();\n</script>\n</body></html>",
+  "inspiration": "",
+  "related": [],
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

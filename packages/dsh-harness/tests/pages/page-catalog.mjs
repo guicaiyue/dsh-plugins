@@ -1,5 +1,5 @@
 /**
- * K13 · 驾驶舱页面目录（静态事实，来自各包 client 入口的 `cockpit.page` 登记）。
+ * K13 · 驾驶舱页面目录（静态事实，来自各模块的 `module.json` `pages[]` 与 `cockpit.page` 登记）。
  *
  * 这里只做两件事：
  *   1. 首次跑（没有 baseline.json）时，用它把「点开标签 → 哪个页面」对上号，
@@ -10,6 +10,13 @@
  * 的 10 条 `cockpit.page.*`），ME3 新加的 `horon-review` / `horon-dissection` 两个 key 还没进契约。
  * 顺序来自各登记里的 `order` 选项。
  * 标签是 zh 文案，随 DSH 默认语言；语言变了 baseline 对比会红（这是有意的）。
+ *
+ * 设计系统重构阶段 4/5 起：
+ *   - `selector` 统一用页面根的稳定锚 `data-harness-page="<模块 id>:<页面 key>"`（模块页面自己提供，
+ *     见 `tools/design/system/lib/browser.mjs` 的 `PAGE_MARKER_ATTR`），不依赖会被迁移改掉的内部类名；
+ *   - 每条加 `module`（`modules/<目录>`）供检查器的入口一致性检查读取；
+ *     `key`/`label`/`declaredOrder`/`module` 必须与 `modules/<id>/module.json` 的 `pages[]` 一致
+ *     （K13 自己的目录一致性测试会比对；`tools/design` 的 entries 检查也读这里）。
  */
 
 /**
@@ -42,99 +49,117 @@ export const PAGE_CATALOG = [
     key: 'design-system',
     label: '设计系统',
     declaredOrder: 5,
+    module: 'modules/shell',
     plugin: 'dsh-harness',
-    selector: '.dsg-root[data-dsh-design-system]',
+    selector: '[data-harness-page="shell:design-system"]',
     source: 'modules/shell/module.json:22',
   },
   {
     key: 'archify-projects',
     label: '架构建模',
     declaredOrder: 16,
+    module: 'modules/archify',
     plugin: 'dsh-harness',
-    selector: '.dap-page',
+    selector: '[data-harness-page="archify:archify-projects"]',
     source: 'modules/archify/module.json:16',
   },
   {
     key: 'dsh-horon',
     label: 'Horon 记忆',
     declaredOrder: 20,
+    module: 'modules/memory',
     plugin: 'dsh-harness',
-    selector: '.dshhw-page:has(h3:text-is("Horon 记忆"))',
+    selector: '[data-harness-page="memory:dsh-horon"]',
     source: 'modules/memory/module.json:16',
   },
   {
     key: 'horon-graph',
     label: 'Horon 图谱',
     declaredOrder: 22,
+    module: 'modules/memory',
     plugin: 'dsh-harness',
-    selector: '.dshhw-graph-page',
+    selector: '[data-harness-page="memory:horon-graph"]',
     source: 'modules/memory/module.json:23',
   },
   {
     key: 'horon-settings',
     label: 'Horon 配置',
     declaredOrder: 25,
+    module: 'modules/memory',
     plugin: 'dsh-harness',
-    selector: '.dshhw-page:has(h3:text-is("Horon 配置"))',
+    selector: '[data-harness-page="memory:horon-settings"]',
     source: 'modules/memory/module.json:30',
   },
   {
     key: 'credentials-vaultwarden',
     label: '凭证库',
     declaredOrder: 30,
+    module: 'modules/credentials',
     plugin: 'dsh-harness',
-    selector: '.dsh-cv-page',
+    selector: '[data-harness-page="credentials:credentials-vaultwarden"]',
     source: 'modules/credentials/module.json:22',
   },
   {
     key: 'horon-maintenance',
     label: 'Horon 维护',
     declaredOrder: 30,
+    module: 'modules/memory',
     plugin: 'dsh-harness',
-    selector: '.dshhw-page:has(h3:text-is("Horon 维护"))',
+    selector: '[data-harness-page="memory:horon-maintenance"]',
     source: 'modules/memory/module.json:37',
   },
   {
     key: 'horon-review',
     label: '审核',
     declaredOrder: 31,
+    module: 'modules/memory',
     plugin: 'dsh-harness',
-    selector: '.dshhw-page:has(h3:text-is("审核"))',
+    selector: '[data-harness-page="memory:horon-review"]',
     source: 'modules/memory/module.json:44',
   },
   {
     key: 'horon-dissection',
     label: '解剖',
     declaredOrder: 32,
+    module: 'modules/memory',
     plugin: 'dsh-harness',
-    selector: '.dshhw-page:has(h3:text-is("解剖"))',
+    selector: '[data-harness-page="memory:horon-dissection"]',
     source: 'modules/memory/module.json:51',
   },
   {
     key: 'context-domains',
     label: '技能',
     declaredOrder: 35,
+    module: 'modules/context-domains',
     plugin: 'dsh-harness',
-    selector: '.cdx-page:has(.cdx-list)',
+    selector: '[data-harness-page="context-domains:context-domains"]',
     source: 'modules/context-domains/module.json:16',
   },
   {
     key: 'context-domains-presets',
     label: '技能预设',
     declaredOrder: 36,
+    module: 'modules/context-domains',
     plugin: 'dsh-harness',
-    selector: '.cdx-page:has(button:has-text("新建预设"))',
+    selector: '[data-harness-page="context-domains:context-domains-presets"]',
     source: 'modules/context-domains/module.json:23',
   },
   {
     key: 'plugin-updater',
     label: '插件更新',
     declaredOrder: 40,
+    module: 'modules/distribution',
     plugin: 'dsh-harness',
-    selector: '.dsh-pu-cockpit [data-plugin-tab="plugin-updater"]',
+    selector: '[data-harness-page="distribution:plugin-updater"]',
     source: 'modules/distribution/module.json:16',
   },
 ]
+
+export const HORON_OVERVIEW = PAGE_CATALOG.find((entry) => entry.key === 'dsh-horon')
+
+export function isHoronSubpage(entry) {
+  return entry.module === HORON_OVERVIEW.module && entry.key !== HORON_OVERVIEW.key
+}
 
 /**
  * 允许的失败请求（白名单）：**空**。

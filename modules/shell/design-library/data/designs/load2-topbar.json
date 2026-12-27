@@ -1,0 +1,24 @@
+{
+  "id": "load2-topbar",
+  "name": "顶部加载条",
+  "tags": [
+    "加载",
+    "进度"
+  ],
+  "aliases": [
+    "页面加载条",
+    "顶部进度条"
+  ],
+  "summary": "卡片顶部一条细进度条随加载推进，右侧百分比同步，满格后提示完成并自动复位。",
+  "usage": "切换页面、刷新数据、首次渲染的全局加载提示。",
+  "caution": "无法估算进度的请求应改为循环扫动的不确定态，避免假进度。",
+  "hint": "观察进度条推进到 100% 后复位。",
+  "inspiration": "",
+  "related": [
+    "环形计数加载"
+  ],
+  "prompt": "【顶部加载条】目标：卡片内的细进度条按 2.4 秒推进到 100%，右侧百分比与底部文案同步，满格后短暂停留再复位。\n1) 结构：.hd（标题 + #pct 百分比）+ .track > .bar#bar（内含 .glow 流光）+ .ft 文案。\n2) 推进：requestAnimationFrame 计算 p=(now-start)/2400，把 #bar 的 width 设为 p*100%，并在 40%/80%/100% 时切换 ft 文案。\n3) 流光：.glow 用 el.animate 在 translateX(-100%) 与 translateX(320%) 之间循环，营造不确定感。\n4) 完成：p 到 1 时 .bar 加 .ok（成功色），停留 0.9 秒后复位重新开始。\n5) 配色：.bar 用 var(--ui-brand)，完成态 var(--ui-success)，轨道用 color-mix(in srgb,var(--ui-text) 10%,transparent)。\n6) 小视口：@media(max-height:420px) 收紧间距。\n7) 自动演示：包在 if(!window.__uiInteractive) 里，循环推进；手动模式下只在点击「重新加载」时执行。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>顶部加载条</title>\n<style>\n\n*{box-sizing:border-box}\n:where(:root){\n  --ui-bg:#fafafa;--ui-surface:#ffffff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;\n  --ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;\n  --ui-success:#16a34a;--ui-warn:#d97706;--ui-danger:#dc2626;\n}\nbody{\n  margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;\n  padding:18px;background:var(--ui-bg);color:var(--ui-text);\n  font-family:-apple-system,\"Segoe UI\",\"Microsoft YaHei\",system-ui,sans-serif;\n  -webkit-font-smoothing:antialiased;\n}\n.card{\n  width:360px;max-width:100%;background:var(--ui-surface);\n  background:color-mix(in srgb,var(--ui-text) 2.5%,var(--ui-surface));\n  border:1px solid var(--ui-border);\n  border-color:color-mix(in srgb,var(--ui-text) 13%,transparent);\n  border-radius:16px;padding:16px;\n  box-shadow:0 12px 34px color-mix(in srgb,var(--ui-text) 10%,transparent);\n}\nbutton{font-family:inherit}\n@media(max-height:420px){\n  body{padding:10px}\n  .card{padding:12px;border-radius:13px}\n}\n\n\n.hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}\n.hd .t{font-size:13px;font-weight:600}\n.hd .pct{font-size:12px;color:var(--ui-brand);font-variant-numeric:tabular-nums}\n.track{position:relative;height:6px;border-radius:99px;overflow:hidden;cursor:pointer;background:color-mix(in srgb,var(--ui-text) 10%,transparent)}\n.bar{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;background:var(--ui-brand);overflow:hidden;transition:background .25s}\n.bar.ok{background:var(--ui-success)}\n.glow{position:absolute;top:0;bottom:0;left:0;width:34%;\n  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ui-bg) 55%,transparent),transparent)}\n.ft{margin-top:9px;font-size:10.5px;color:var(--ui-text-dim)}\n@media(max-height:420px){.hd{margin-bottom:8px}.ft{margin-top:7px}}\n\n</style>\n</head>\n<body>\n<div class=\"card\">\n  <div class=\"hd\"><span class=\"t\">正在同步工作区</span><span class=\"pct\" id=\"pct\">0%</span></div>\n  <div class=\"track\"><span class=\"bar\" id=\"bar\"><span class=\"glow\" id=\"glow\"></span></span></div>\n  <div class=\"ft\" id=\"ft\">准备中…</div>\n</div>\n<script>\n\n(function(){\n  var bar=document.getElementById('bar'),pct=document.getElementById('pct'),ft=document.getElementById('ft'),glow=document.getElementById('glow');\n  var DUR=2400,start=0,raf=null,pend=null;var timers=[];\n  function T(f,ms){var id=setTimeout(f,ms);timers.push(id);return id;}\n  function loopGlow(){\n    try{glow.animate([{transform:'translateX(-100%)'},{transform:'translateX(320%)'}],\n      {duration:1100,iterations:Infinity,easing:'linear'});}catch(e){}\n  }\n  function run(){\n    cancelAnimationFrame(raf);clearTimeout(pend);\n    bar.classList.remove('ok');bar.style.width='0%';pct.textContent='0%';ft.textContent='准备中…';\n    start=performance.now();\n    (function step(t){\n      var p=Math.min(1,(t-start)/DUR);\n      bar.style.width=(p*100)+'%';pct.textContent=Math.round(p*100)+'%';\n      if(p>=1){\n        bar.classList.add('ok');ft.textContent='同步完成';\n        pend=T(function(){run();},1200);\n        return;\n      }\n      ft.textContent=p<0.4?'读取工作区索引…':p<0.8?'同步 128 个文件…':'即将完成…';\n      raf=requestAnimationFrame(step);\n    })(performance.now());\n  }\n  document.querySelector('.track').addEventListener('click',run);\n  loopGlow();\n  if(!window.__uiInteractive){T(run,400);}\n  else{bar.style.width='62%';pct.textContent='62%';ft.textContent='同步 128 个文件…';}\n})();\n\n</script>\n</body>\n</html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

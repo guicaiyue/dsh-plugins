@@ -7,6 +7,7 @@
  */
 import { createElement as h, Fragment } from 'react'
 import type { ReactElement } from 'react'
+import { Button, Text } from '@dsh-harness/ui-react'
 import type { MaintenanceModel } from './model.ts'
 
 /** 节点内容编辑段。 */
@@ -36,7 +37,7 @@ export function EditSection({ m }: { readonly m: MaintenanceModel }): ReactEleme
     'div',
     { className: 'dshhw-section' },
     h('h4', null, t('maintEdit')),
-    h('div', { className: 'dshhw-note' }, t('maintEditNote')),
+    h(Text, { as: 'div', variant: 'caption', muted: true }, t('maintEditNote')),
     h(TextField, {
       label: t('maintEditTarget'),
       value: updateTarget,
@@ -83,10 +84,8 @@ export function EditSection({ m }: { readonly m: MaintenanceModel }): ReactEleme
       'div',
       { className: 'dshhw-actions' },
       h(
-        'button',
+        Button,
         {
-          type: 'button',
-          className: 'ds-btn',
           disabled:
             !ready ||
             writeBusy ||
@@ -128,7 +127,7 @@ export function DeleteSection({ m }: { readonly m: MaintenanceModel }): ReactEle
     'div',
     { className: 'dshhw-section' },
     h('h4', null, t('maintDelete')),
-    h('div', { className: 'dshhw-note' }, t('maintDeleteNote')),
+    h(Text, { as: 'div', variant: 'caption', muted: true }, t('maintDeleteNote')),
     h(TextField, {
       label: t('maintDeleteTarget'),
       value: deleteTarget,
@@ -152,10 +151,8 @@ export function DeleteSection({ m }: { readonly m: MaintenanceModel }): ReactEle
       'div',
       { className: 'dshhw-actions' },
       h(
-        'button',
+        Button,
         {
-          type: 'button',
-          className: 'ds-btn',
           disabled:
             !ready ||
             writeBusy ||

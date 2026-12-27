@@ -9,18 +9,31 @@
  *    「没有匹配的概念」，失败显示「搜索失败：{message}」；Enter 打开第一条，Escape 清空；
  *  - 点搜索结果或填「概念 ID」后点「解剖」→ `GET /dsh-horon/api/neighborhood/{id}`，
  *    加载中显示「正在读取概念…」，失败显示「读取失败：{message}」，成功渲染详情
- *    （`dissection/detail.tsx`，搬自旧 `render`）；点 `← 图谱` 回到选择态；
+ *    （`dissection/detail.tsx`，搬自旧 `render`）；点 `← 图谱` 定位到当前节点，独立挂载时回到选择态；
  *  - 详情里的邻居 / 相关条目再点仍走 `neighborhood`（旧 `openNode` 的 `show(id, session)`）。
  *  - K13 选择器：`.dshhw-page:has(h3:text-is("解剖"))`；根元素带 `data-harness-page`。
  */
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
+import {
+  Button,
+  EmptyState,
+  Field,
+  Input,
+  List,
+  ListRow,
+  Loading,
+  Select,
+  StatusAlert,
+} from '@dsh-harness/ui-react'
 import type {
   HoronKit,
   Neighborhood,
   SearchItem,
   SessionItem,
 } from './kit/types.ts'
+import type { GraphData } from './graph/data.ts'
+import { ConnectedNodes } from './kit/ConnectedNodes.tsx'
 import { DissectionDetail } from './dissection/detail.tsx'
 
 /** 本页面块自己的套件桥（字面量键，不 import 入口的值，避免拆出无 React 的公共块）。 */
@@ -39,8 +52,12 @@ function messageOf(caught: unknown): string {
 }
 
 /** 驾驶舱「解剖」页。 */
-export function DissectionPage(): ReactElement {
-  const { t, Field, consoleApi } = kit()
+export function DissectionPage({ initialId, onGraph }: {
+  initialId?: number | undefined
+  onGraph?: (id: number) => void
+} = {}): ReactElement {
+  const { t, consoleApi, api } = kit()
+  const [suggestions, setSuggestions] = useState<GraphData>()
   const [sessions, setSessions] = useState<SessionItem[] | undefined>(undefined)
   const [session, setSession] = useState('')
   const [sessionError, setSessionError] = useState<string | undefined>(undefined)
@@ -53,6 +70,18 @@ export function DissectionPage(): ReactElement {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | undefined>(undefined)
   const ticket = useRef(0)
+
+  // 仅从菜单直接进入时需要候选。图谱已有明确目标时不重复请求全图。
+  useEffect(() => {
+    if (initialId !== undefined) return
+    let active = true
+    void api<GraphData>('/graph').then(graph => {
+      if (active && Array.isArray(graph?.nodes) && graph.nodes.length && Array.isArray(graph.links)) {
+        setSuggestions(graph)
+      }
+    }).catch(() => { /* 推荐不可用时仍能搜索或按 ID 打开。 */ })
+    return () => { active = false }
+  }, [api, initialId])
 
   useEffect(() => {
     let cancelled = false
@@ -109,6 +138,7 @@ export function DissectionPage(): ReactElement {
   const show = async (id: number | string, nextSession: string): Promise<void> => {
     const current = ticket.current + 1
     ticket.current = current
+    setIdInput(String(id))
     setFocalId(id)
     setLoading(true)
     setError(undefined)
@@ -124,6 +154,10 @@ export function DissectionPage(): ReactElement {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    if (initialId !== undefined && sessions && ticket.current === 0) void show(initialId, session)
+  }, [initialId, sessions, session])
 
   const openConcept = (id: number | string | undefined, nextSession?: string): void => {
     if (id === undefined) return
@@ -149,6 +183,10 @@ export function DissectionPage(): ReactElement {
 
   const back = (): void => {
     ticket.current += 1
+    if (onGraph && focalId !== undefined && Number.isFinite(Number(focalId))) {
+      onGraph(Number(focalId))
+      return
+    }
     setFocalId(undefined)
     setNb(undefined)
     setError(undefined)
@@ -163,17 +201,17 @@ export function DissectionPage(): ReactElement {
       ? t('dissSessionOffline')
       : item.session_id
 
-  const searchField = h(
-    Field,
-    { label: t('dissSearch') },
-    h('input', {
-      className: 'dshhw-input',
+  const searchField = h(Field, {
+    label: t('dissSearch'),
+    children: h(Input, {
       type: 'search',
       value: query,
       placeholder: t('dissSearchPlaceholder'),
       'aria-label': t('dissSearch'),
       spellCheck: false,
       onChange: (event: { target: { value: string } }) => {
+        setResults(undefined)
+        setSearchError(undefined)
         setQuery(event.target.value)
       },
       onKeyDown: (event: { key?: string; preventDefault?: () => void }) => {
@@ -190,15 +228,13 @@ export function DissectionPage(): ReactElement {
         }
       },
     }),
-  )
+  })
 
-  const sessionField = h(
-    Field,
-    { label: t('dissSession') },
-    h(
-      'select',
+  const sessionField = h(Field, {
+    label: t('dissSession'),
+    children: h(
+      Select,
       {
-        className: 'dshhw-input',
         'aria-label': t('dissSession'),
         value: sessionValue,
         onChange: (event: { target: { value: string } }) => {
@@ -213,14 +249,13 @@ export function DissectionPage(): ReactElement {
         ),
       ),
     ),
-  )
+  })
 
-  const idField = h(
-    Field,
-    { label: t('dissConceptId') },
-    h('input', {
-      className: 'dshhw-input',
+  const idField = h(Field, {
+    label: t('dissConceptId'),
+    children: h(Input, {
       type: 'text',
+      inputMode: 'numeric',
       value: idInput,
       placeholder: t('dissConceptIdPlaceholder'),
       spellCheck: false,
@@ -234,66 +269,50 @@ export function DissectionPage(): ReactElement {
         }
       },
     }),
-  )
+  })
 
   const searchBlock = (() => {
     if (searchError !== undefined) {
-      return h(
-        'div',
-        { className: 'dshhw-search-empty dshhw-search-empty--error' },
-        t('dissSearchFailed', { message: searchError }),
-      )
+      return h(StatusAlert, { tone: 'danger' }, t('dissSearchFailed', { message: searchError }))
     }
     if (results === undefined) return null
     if (results.length === 0) {
-      return h('div', { className: 'dshhw-search-empty' }, t('dissNoMatch'))
+      return h(EmptyState, { title: t('dissNoMatch') })
     }
-    return h(
-      'div',
-      { className: 'ds-menu dshhw-search-results' },
-      results.slice(0, 12).map((item, index) => {
+    return h(List, {
+      label: t('dissSearch'),
+      selectable: true,
+      className: 'dshhw-search-results',
+      children: results.slice(0, 12).map((item, index) => {
         const id = item.concept_id ?? item.id
         const first = item.matches?.[0]
-        return h(
-          'button',
-          {
-            key: `search-${String(id ?? index)}-${String(index)}`,
-            type: 'button',
-            className: 'ds-menu__item dshhw-search-item',
-            onClick: () => {
-              openConcept(id)
-            },
+        return h(ListRow, {
+          key: `search-${String(id ?? index)}-${String(index)}`,
+          className: 'dshhw-search-item',
+          label: item.concept_name ?? item.name ?? `#${String(id ?? '')}`,
+          description: first?.snippet,
+          onSelect: () => {
+            openConcept(id)
           },
-          h(
-            'span',
-            { className: 'dshhw-search-body' },
-            h('span', { className: 'ds-list__text' }, item.concept_name ?? item.name ?? `#${String(id ?? '')}`),
-            first?.snippet
-              ? h(
-                  'span',
-                  { className: 'ds-text ds-text--caption ds-text--muted ds-text--truncate' },
-                  first.snippet,
-                )
-              : null,
-          ),
-        )
+        })
       }),
-    )
+    })
   })()
 
   const content = (() => {
+    if (results || searchError || query.trim()) return null
     if (focalId === undefined) {
-      return h('div', { className: 'dshhw-placeholder' }, t('dissHint'))
+      if (!suggestions) return h(EmptyState, { title: t('dissHint') })
+      return <section className="dshhw-panel-section dshhw-suggestions">
+        <h2>{t('workspaceConnected')}</h2>
+        <ConnectedNodes graph={suggestions} t={t} onOpen={id => openConcept(id)} preview />
+      </section>
     }
-    if (loading) return h('div', { className: 'dshhw-placeholder' }, t('dissLoading'))
+    if (loading) return h(Loading, null, t('dissLoading'))
     if (error !== undefined) {
-      return h(
-        'div',
-        { className: 'dshhw-placeholder dshhw-placeholder-error' },
-        t('dissLoadFailed', { message: error }),
-      )
+      return h(StatusAlert, { tone: 'danger' }, t('dissLoadFailed', { message: error }))
     }
-    if (nb === undefined) return h('div', { className: 'dshhw-placeholder' }, t('dissLoading'))
+    if (nb === undefined) return h(Loading, null, t('dissLoading'))
     return h(DissectionDetail, {
       nb,
       t,
@@ -310,21 +329,19 @@ export function DissectionPage(): ReactElement {
       className: 'dshhw-page dshhw-dissection-page dsh-ds',
       'data-harness-page': 'memory:horon-dissection',
     },
-    h('h3', null, t('dissTitle')),
     sessionError === undefined
       ? null
-      : h('div', { className: 'dshhw-warn' }, t('dissSessionFailed', { message: sessionError })),
+      : h(StatusAlert, { tone: 'warn' }, t('dissSessionFailed', { message: sessionError })),
     h(
       'div',
       { className: 'dshhw-dissection-filters' },
+      h('h3', null, t('dissTitle')),
       searchField,
       sessionField,
       idField,
       h(
-        'button',
+        Button,
         {
-          type: 'button',
-          className: 'ds-btn',
           disabled: idInput.trim() === '',
           onClick: openById,
         },

@@ -1,11 +1,12 @@
 /**
- * 维护页的两块共享反馈 UI（逐字搬自旧包 `client.js` 的 `confirmPanel` / `writeFeedback`）。
+ * 维护页的写操作确认与结果反馈。
  *
  * 确认面板：显示将执行的完整命令（`commandPreview`）+ 危险提示 + 「确认执行 / 取消」；
  * 写反馈：错误条 + `MaintenanceResult`。抽成纯构造器，`model.ts` 只做薄包装，文件 ≤ 400 行。
  */
 import { createElement as h } from 'react'
 import type { ComponentType, Dispatch, ReactNode, SetStateAction } from 'react'
+import { Button, StatusAlert, Text } from '@dsh-harness/ui-react'
 import type { MaintenanceOutcome, MaintenanceResultProps, Translate } from '../kit/types.ts'
 import type { PendingWrite, WriteSection } from './constants.ts'
 
@@ -23,41 +24,39 @@ export interface ConfirmPanelArgs {
 /** 写操作确认面板（`section` 不匹配 / 没有待确认操作时返回 null）。 */
 export function buildConfirmPanel(section: WriteSection, args: ConfirmPanelArgs): ReactNode {
   const { t, ready, pendingWrite, writeBusy, setPendingWrite, confirmWrite, commandPreview } = args
-    if (pendingWrite === undefined || pendingWrite.section !== section) return null
-    return h(
+  if (pendingWrite === undefined || pendingWrite.section !== section) return null
+  return h(
+    'div',
+    { className: 'dshhw-maint-confirm' },
+    h('h5', null, t('maintConfirmTitle')),
+    h(Text, { as: 'div', variant: 'caption', muted: true }, t('maintConfirmNote')),
+    h('div', { className: 'dshhw-preview' }, commandPreview(pendingWrite.command, pendingWrite.args)),
+    pendingWrite.danger ? h(StatusAlert, { tone: 'danger' }, t('maintConfirmDanger')) : null,
+    h(
       'div',
-      null,
-      h('h4', null, t('maintConfirmTitle')),
-      h('div', { className: 'dshhw-note' }, t('maintConfirmNote')),
-      h('div', { className: 'dshhw-preview' }, commandPreview(pendingWrite.command, pendingWrite.args)),
-      pendingWrite.danger ? h('div', { className: 'dshhw-warn' }, t('maintConfirmDanger')) : null,
+      { className: 'dshhw-actions' },
       h(
-        'div',
-        { className: 'dshhw-actions' },
-        h(
-          'button',
-          {
-            type: 'button',
-            className: 'ds-btn ds-btn--primary',
-            disabled: writeBusy || !ready,
-            onClick: () => {
-              void confirmWrite()
-            },
+        Button,
+        {
+          variant: pendingWrite.danger ? 'danger' : 'primary',
+          loading: writeBusy,
+          disabled: writeBusy || !ready,
+          onClick: () => {
+            void confirmWrite()
           },
-          writeBusy ? t('maintRunning') : t('maintConfirmButton'),
-        ),
-        h(
-          'button',
-          {
-            type: 'button',
-            className: 'ds-btn',
-            disabled: writeBusy,
-            onClick: () => setPendingWrite(undefined),
-          },
-          t('maintCancel'),
-        ),
+        },
+        writeBusy ? t('maintRunning') : t('maintConfirmButton'),
       ),
-    )
+      h(
+        Button,
+        {
+          disabled: writeBusy,
+          onClick: () => setPendingWrite(undefined),
+        },
+        t('maintCancel'),
+      ),
+    ),
+  )
 }
 
 /** 写反馈参数（错误条 + 结果块）。 */
@@ -78,7 +77,7 @@ export function buildWriteFeedback(section: WriteSection, args: WriteFeedbackArg
       null,
       writeError === undefined
         ? null
-        : h('div', { className: 'dshhw-error' }, t('error', { message: writeError })),
+        : h(StatusAlert, { tone: 'danger' }, t('error', { message: writeError })),
       h(MaintenanceResult, { result: writeResult, t }),
     )
 }

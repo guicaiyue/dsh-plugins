@@ -1,0 +1,24 @@
+{
+  "id": "nav-table-of-contents",
+  "name": "阅读目录索引",
+  "tags": [
+    "导航",
+    "目录"
+  ],
+  "aliases": [
+    "table of contents",
+    "文章目录"
+  ],
+  "summary": "文章目录按层级缩进，阅读进度沿右侧竖轨下移，当前小节高亮，点选跳转。",
+  "usage": "长文/文档右侧的内容索引，条目分一二级标题。",
+  "caution": "条目超过 20 个需可滚动；只需章节高亮不带进度用滚动高亮目录。",
+  "hint": "目录项随阅读高亮，右侧竖轨标记阅读进度。",
+  "inspiration": "",
+  "related": [
+    "滚动高亮目录"
+  ],
+  "prompt": "【阅读目录索引】目标：一列分层目录，配合右侧进度轨，当前项高亮、进度随之下移。\n1) 结构：.toc2 相对定位，右侧留 16px 给轨道；内含标题 .hd3 + ul.tl（li 分 .l1/.l2 缩进）；另放绝对定位的 .rail（竖轨）与 .thumb2（进度块）。\n2) 层级：li 12px、圆角 6px；.l2 字号 11.5px 且 padding-left:20px 缩进。\n3) 轨道：竖轨 2px、色 color-mix(in srgb,var(--ui-text) 10%,transparent)；进度块 2px 宽、18px 高、--ui-brand 圆角。\n4) 高亮：当前 li 加 .on（--ui-brand 文字 + 淡底 + 加粗）；切换时把进度块 top 设为当前项相对 .toc2 顶部的偏移，transition:top .3s ease。\n5) 交互：点击目录项切换高亮并更新进度块；cursor:pointer。\n6) 自动演示：每 1.1 秒高亮下一项并循环，包在 if(!window.__uiInteractive){...} 里。\n7) 无障碍：nav aria-label=\"文章目录\"，当前项 aria-current。\n8) 配色：只用 --ui-* 变量。\n9) 小视口：@media(max-height:420px) 缩小行距。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#1a7f37;--ui-warn:#9a6700;--ui-danger:#c0392b}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg)}\n.card{width:min(360px,100%);flex-shrink:0;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:14px;padding:16px}\n.toc2{position:relative;padding-right:16px}\n.hd3{font-size:10.5px;font-weight:700;letter-spacing:.5px;color:var(--ui-text-dim);margin-bottom:8px;text-transform:uppercase}\n.tl{list-style:none;margin:0;padding:0}\n.tl li{font-size:12px;color:var(--ui-text-dim);padding:5px 8px;border-radius:6px;cursor:pointer;transition:.16s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.tl li.l2{padding-left:20px;font-size:11.5px}\n.tl li:hover{color:var(--ui-text)}\n.tl li.on{color:var(--ui-brand);font-weight:600;background:color-mix(in srgb,var(--ui-brand) 9%,transparent)}\n.rail{position:absolute;right:2px;top:28px;bottom:4px;width:2px;border-radius:2px;background:color-mix(in srgb,var(--ui-text) 10%,transparent)}\n.thumb2{position:absolute;right:2px;width:2px;height:18px;border-radius:2px;background:var(--ui-brand);transition:top .3s ease;top:28px}\n@media(max-height:420px){body{padding:10px}.card{padding:10px}.tl li{padding:4px 8px}}\n</style></head>\n<body>\n<div class=\"card\">\n <div class=\"toc2\" id=\"toc2\">\n  <div class=\"hd3\">目录</div>\n  <ul class=\"tl\" id=\"tl\">\n   <li class=\"l1 on\">1. 简介</li>\n   <li class=\"l2\">1.1 背景</li>\n   <li class=\"l2\">1.2 目标</li>\n   <li class=\"l1\">2. 实现</li>\n   <li class=\"l2\">2.1 结构</li>\n  </ul>\n  <div class=\"rail\"></div>\n  <div class=\"thumb2\" id=\"thumb2\"></div>\n </div>\n</div>\n<script>\n(function(){\n var toc2=document.getElementById(\"toc2\"),thumb=document.getElementById(\"thumb2\");\n var items=[].slice.call(document.querySelectorAll(\"#tl li\"));var i=0,timer=null;\n function select(k){i=k;items.forEach(function(it,j){it.classList.toggle(\"on\",j===k);});var it=items[k];var r=it.getBoundingClientRect(),pr=toc2.getBoundingClientRect();thumb.style.top=(r.top-pr.top+2)+\"px\";}\n function start(){select(0);timer=setInterval(function(){select((i+1)%items.length);},1100);}\n if(!window.__uiInteractive){start();} else {select(0);}\n items.forEach(function(it,k){it.addEventListener(\"click\",function(){if(timer){clearInterval(timer);timer=null;}select(k);});});\n window.addEventListener(\"resize\",function(){select(i);});\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

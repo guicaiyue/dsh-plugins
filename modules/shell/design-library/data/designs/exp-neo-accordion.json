@@ -1,0 +1,27 @@
+{
+  "id": "exp-neo-accordion",
+  "name": "撞色手风琴",
+  "tags": [
+    "展开",
+    "交互"
+  ],
+  "aliases": [
+    "FAQ 手风琴",
+    "neo accordion",
+    "撞色折叠",
+    "问答展开"
+  ],
+  "summary": "neo 硬边 FAQ 手风琴，展开项头部整块变撞色、箭头翻转、其余自动收起，厚阴影与回弹让每次展开很利落；适合常见问题、条款说明、分级内容。",
+  "usage": "常见问题 FAQ、服务条款、设置项分组说明、分层内容折叠。",
+  "caution": "正文超过约 5 行时固定 max-height 会截断，需要改成滚动或按内容测高。",
+  "hint": "点标题展开 / 收起问答",
+  "inspiration": "",
+  "related": [
+    "多段折叠",
+    "折叠列表"
+  ],
+  "prompt": "【撞色手风琴】目标：360px 卡片内做 neo 潮牌风 FAQ 手风琴，三条问答，点击展开一条时其余自动收起，展开的头部整块变撞色、箭头翻转。\n风格令牌：亮黄底 #ffd93d、白卡 3px 黑边 #111、硬阴影 10px 10px 0 #111；卡圆角 20、内件 10~12；撞色紫 #7c5cff/粉 #ff5d8f；字重 800、数字 tabular-nums；回弹 cubic-bezier(.2,.9,.3,1.4)，位移 120~200ms、落位 420~500ms；颜色仅在 :where(:root) 定义，非 root 一律 var()。\n结构层次：卡片白底 14px 内边距、3px 黑边、圆角 20、硬阴影 10/10；顶栏左 15px/800“常见问题”、右 11px/800 灰“共 3 条”。每条 .item 是 3px 黑边、圆角 12、4 4 0 硬阴影的独立块，间距 10。头部 .q 内边距 13/14、横向 flex：左侧 13.5px/800 问题文字，右侧 11px/800 半透明序号“01/02/03”，最右 22px 方形箭头徽章（2.5px 黑边、圆角 7、居中 ▼）。\n展开交互：.a 用 max-height:0 + overflow:hidden，transition max-height 400ms cubic-bezier(.2,.9,.3,1.4)，打开 max-height:160px；正文 12.5px/600、行高 1.7、灰色、内边距 12/14/14。展开项头部背景变紫 #7c5cff、文字转白（第二条错开用粉 #ff5d8f 增加撞色层次）；箭头 rotate(180deg) 380ms 同缓动。\n手风琴逻辑：点击某条时先移除全部 .open，再给被点项加 .open；若原本已展开则仅收起（允许全部折叠）。每次展开对被展开项补一次 scale(.98)→1 的 360ms 弹性回弹。\n无障碍与细节：.q 为可点击区域 cursor:pointer，建议加 role=\"button\" 与 aria-expanded；item hover 抬到 6 6 0、translate(-2,-2)；窄高 420px 收紧内边距。保持黑边撞色硬阴影，禁止磨砂或圆润化。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>撞色手风琴</title>\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#ffd93d;--ui-bg-elev:#ffffff;--ui-fg:#111111;--ui-muted:#5b5b5b;--ui-hairline:#111111;--ui-brand:#7c5cff;--ui-brand-soft:#efeaff;--neo-pink:#ff5d8f;--neo-sun:#ffd93d;--neo-shadow:#111111}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--ui-bg);color:var(--ui-fg);font-family:\"Inter\",\"PingFang SC\",system-ui,sans-serif}\n.card{width:min(360px,calc(100vw - 32px));background:var(--ui-bg-elev);border:3px solid var(--ui-hairline);border-radius:20px;padding:14px;box-shadow:10px 10px 0 var(--neo-shadow)}\n.head{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 12px}\n.head b{font-size:15px;font-weight:800;letter-spacing:-.02em}\n.head span{font-size:11px;font-weight:800;color:var(--ui-muted)}\n.item{border:3px solid var(--ui-hairline);border-radius:12px;margin-bottom:10px;box-shadow:4px 4px 0 var(--neo-shadow);overflow:hidden;transition:transform .18s,box-shadow .18s}\n.item:last-child{margin-bottom:0}\n.item:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--neo-shadow)}\n.q{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;cursor:pointer;background:var(--ui-bg-elev);transition:background .2s}\n.item.open .q{background:var(--ui-brand);color:var(--ui-bg-elev)}\n.item.open:nth-child(2) .q{background:var(--neo-pink)}\n.q b{font-size:13.5px;font-weight:800}\n.q .num{font-size:11px;font-weight:800;opacity:.65;font-variant-numeric:tabular-nums;flex-shrink:0}\n.arw{width:22px;height:22px;flex-shrink:0;display:grid;place-items:center;border:2.5px solid currentColor;border-radius:7px;font-size:11px;transition:transform .38s cubic-bezier(.2,.9,.3,1.4)}\n.item.open .arw{transform:rotate(180deg)}\n.a{max-height:0;overflow:hidden;transition:max-height .4s cubic-bezier(.2,.9,.3,1.4)}\n.item.open .a{max-height:160px}\n.a p{margin:0;padding:12px 14px 14px;font-size:12.5px;line-height:1.7;font-weight:600;color:var(--ui-muted)}\n@media (max-height:420px){.item{margin-bottom:7px}.q{padding:10px 12px}.a p{padding:9px 12px 11px}}\n</style></head>\n<body>\n<article class=\"card\">\n  <div class=\"head\"><b>常见问题</b><span>共 3 条</span></div>\n  <div class=\"item open\">\n    <div class=\"q\"><b>黑胶会附赠数字版吗</b><span class=\"num\">01</span><span class=\"arw\">&#9660;</span></div>\n    <div class=\"a\"><p>会的。每张限量黑胶背面贴有专属下载码，扫码即可在官网领取 320kbps 数字专辑，长期有效。</p></div>\n  </div>\n  <div class=\"item\">\n    <div class=\"q\"><b>多久发货，能改地址吗</b><span class=\"num\">02</span><span class=\"arw\">&#9660;</span></div>\n    <div class=\"a\"><p>下单后 48 小时内顺丰发出；未揽收前可在订单详情自助修改收货地址，揽收后需联系客服拦截。</p></div>\n  </div>\n  <div class=\"item\">\n    <div class=\"q\"><b>支持七天无理由退换吗</b><span class=\"num\">03</span><span class=\"arw\">&#9660;</span></div>\n    <div class=\"a\"><p>未拆封可七天无理由退换；黑胶属易碎品，签收请当场验货，如有破损拍下照片可免费补寄。</p></div>\n  </div>\n</article>\n<script>\n(function(){\n  var items=[].slice.call(document.querySelectorAll('.item'));\n  items.forEach(function(it){\n    it.querySelector('.q').addEventListener('click',function(){\n      var willOpen=!it.classList.contains('open');\n      items.forEach(function(o){o.classList.remove('open')});\n      if(willOpen){\n        it.classList.add('open');\n        it.animate([{transform:'scale(.98)'},{transform:'scale(1)'}],{duration:360,easing:'cubic-bezier(.2,.9,.3,1.4)'});\n      }\n    });\n  });\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

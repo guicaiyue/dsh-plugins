@@ -1,9 +1,11 @@
 # modules/shell（外壳 · 驾驶舱 + 设计系统）
 
 `dsh-harness` 的外壳模块：一行宿主（`harness-shell` / `dsh-harness/shell`）+ 一个页面
-（`cockpit.page` key `design-system`，标签「设计系统」，order 5）+ `dsh-design` skill +
-**驾驶舱**（侧栏入口 `cockpit` + 标签页，页面清单来自各模块 `module.json` 的 `pages`）。
-设计数据与 `.ds-*` kit 在共享件 `libs/ui`（`@dsh-harness/ui`）。
+（`cockpit.page` key `design-system`，标签「设计系统」，order 5，**主题 / 组件 / 设计库 / 规范与检查**
+四视图）+ `dsh-design` skill + **驾驶舱**（侧栏入口 `cockpit` + 标签页，页面清单来自各模块
+`module.json` 的 `pages`）+ **设计资料库**（宿主路由前缀 `/api/harness/design-library`，`auth: 'required'`；
+上游 974 条只读数据 + 用户记录 `$DSH_HOME/design-library/records/<id>.json`）。
+设计数据与 `.ds-*` kit 在共享件 `libs/ui`（`@dsh-harness/ui`），生产组件在 `libs/ui-react`。
 
 ## 结构
 
@@ -11,7 +13,8 @@
   行 id `harness-shell` / 行名 `dsh-harness/shell` 保持旧值；页面 key 是旧包的值 `design-system`；
   `client.inject` 是 `slots` + `locale`（驾驶舱注册中英文案）。
 - `src/host/index.ts`：宿主行 —— 匿名信息路由 `/api/harness/shell/info`（M1 装配验证用，
-  K6 的 kernel 测试按它断言补丁行装上了）+ 注册 `dsh-design` skill（`src/host/skill.ts`）。
+  K6 的 kernel 测试按它断言补丁行装上了）+ 注册 `dsh-design` skill（`src/host/skill.ts`）+
+  设计资料库 prefix 路由与可选 `design_library` 工具（`src/host/design-library.ts`，见下）。
 - `src/client/install.ts`：**模块的浏览器贡献入口**（约定 `modules/<id>/src/client/install.ts`
   导出 `install(ctx)`）。构建期由 `packages/dsh-harness/tsdown.client.config.mjs` 的虚拟模块
   `virtual:harness-client-modules` 静态收进唯一浏览器入口 `dist/client.js`，入口按生成的
@@ -24,16 +27,61 @@
   - `store.ts`：可订阅快照（`loading` / `ready` / `error`，内容去重）；
   - `CockpitPanel.tsx` / `PanelIcon.tsx`：面板与侧栏图标（DOM 与旧包一致：`.dwc-root` /
     `.dwc-tabs` / `.dwc-tab` / `.dwc-content` / `.dwc-empty`，K13 入口选择器描述的就是这套）；
-  - `messages.ts` / `styles.ts`：中英文案与样式；`install.ts`：装进宿主客户端。
-- `src/client/DesignSystemPage.tsx`：驾驶舱「设计系统」页 —— 颜色角色 / 阶梯 / 组件 / 三套设计
-  四段陈列（HTML 由 `@dsh-harness/ui` 生成）+ 页头的三张设计切换卡片。
+    DSG6 阶段 4 起标签栏/标签/空态同挂共享 kit 类名（`ds-tabs` / `ds-tabs__tab` /
+    `ds-empty`），roving tabindex 与方向键/Home/End 在本文件里按 WAI-ARIA tabs
+    实现（入口闭包不能 import `@dsh-harness/ui-react`，见 `docs/plan/design-system/MIGRATION-SHELL.md`）；
+  - Horon 保留六项清单，只展示一个顶层标签。记住的子页 key 会选中 `dsh-horon` 并由工作台打开对应视图。
+    浏览器自动化通过 `[data-cockpit-page]` 定位顶层，通过 `[data-horon-view]` 切换子页，窄屏先打开 `[data-horon-menu]`。
+  - `messages.ts` / `styles.ts`：中英文案与样式（`styles.ts` 迁移后只留布局与页面自有排版，
+    颜色/阶梯只用角色变量与 `--fs-*`/`--sp-*`）；`install.ts`：装进宿主客户端。
+- `src/client/leftpanel/`：左侧面板（宿主行 `harness-leftpanel` 的浏览器侧）
+  - `index.ts` / `mount.ts` / `state.ts`：入口、宿主行对接（读行列表、注入「集合」行与挂到
+    body 的浮层卡片、溢出菜单 harvest）与状态机（`hidden` + `collection`，读
+    `/api/left-panel/state`）；
+  - `collection-row.ts` / `collection-card.ts` / `collection.ts`：集合行（`.lp-coll`）、
+    浮层卡片（外层 `.lp-fly.dsh-ds`，内层 `.lp-fly-menu.ds-menu`；条目 `.lp-fly-item.ds-menu__item`）
+    与打开/关闭/指针/键盘语义（悬停不抢焦点、无选中点击只开卡、Tab 圈、↑↓ 环、Esc 还焦点）；
+  - `behavior.ts`：弹层行为（焦点守卫/归还、Tab 圈、首项聚焦、滚动可见、减少动效）；入口
+    闭包不能 import ui-react，所以这些在模块内实现；
+  - `settings.ts` / `styles.ts`：设置 → 左栏菜单节（`ds-switch` / `ds-btn--sm` / `ds-badge` /
+    `ds-card` / `ds-alert` / `ds-empty`）与模块样式（角色变量；外壳拥有的钉住节点用
+    「角色变量 → 宿主 token」回退链）；`constants.ts`、`dom.ts`、`glyphs.ts`、`messages.ts`、
+    `mirror.ts`、`host-bridge.ts`、`overflow.ts`、`services.ts`、`types.ts` 为常量/小工具。
+- `src/client/DesignSystemPage.tsx`：驾驶舱「设计系统」页（按需块 `client.DesignSystemPage.js`）——
+  四个视图一次渲染、用 `hidden` 切换（切走再切回保留筛选 / 选中 / 草稿 / 示例状态）；页头经运行时桥
+  复用设置页同一个设计选择器与状态；只装本页外壳样式（`data-dsh-design-system-page`），不再注入全局 kit。
+  - `src/client/design/`：四视图与纯逻辑 —— `api.ts`（资料库客户端，解包宿主 `{ ok, value }` 信封、
+    映射 401/403/404/409/503/超时）、`bridge.ts`（页面侧只读主题桥）、`sandbox.ts`（预览 CSP 与
+    `--ui-*` 展示变量注入）、`state.ts`（usage 7 天过期判断等）、`tokens.ts`、`styles.ts`、
+    `constants.ts`、`views/{Theme,Components,Library,Spec}View.tsx` + `ComponentDemos.tsx`；
+  - `src/client/generated/{usage,catalog}.ts`：生成物（页面使用情况/待迁移项；契约 + 规范摘要 +
+    kit 缺口 + 设计 token），由 `tools/design/system/inventory.mjs` 生成，`--check` 接线进测试。
+- `design-library/`：上游资料库只读数据（974 条，构建拷到 `lib/modules/shell/assets/design-library/`）
+  与 `design-guide.zh.md` 移植版；宿主 `src/host/design-library/` 提供路由、工具、记录读写与校验。
+  页面只做检索 / 详情 / 沙箱预览 / 指南 / 个人条目增改删+撤销；写路由需登录，冲突按 `expectedRevision`
+  提示并保留草稿；删除是标记墓碑，同一 id 可再新建；未审内容只读源码、不建 iframe。
 - `skills/dsh-design/SKILL.md`：配套 skill（`name: dsh-design` 不变）。
 - `test/*.test.mjs`：`node --test`，不需要启动 DSH：
   - `shell.module.test.mjs` —— 清单 ↔ 文件 ↔ 装配产物 ↔ K13 页面基线 ↔ K10 契约守卫；
   - `shell.host.test.mjs` —— 宿主信息路由 + skill provider；
-  - `shell.page.test.mjs` —— 设计系统页的真实浏览器块（`dist/client.DesignSystemPage.js`）；
+  - `shell.page.test.mjs` —— 设计系统页真实浏览器块（`dist/client.DesignSystemPage.js`）：
+    四视图、主题候选/应用、组件交互与焦点、切主题不关弹窗、切视图状态保持；
+  - `shell.design-page.test.mjs` —— 资料库 API 客户端、状态/沙箱/生成器（`--check`、篡改、缺文件、
+    确定性）、usage 过期阈值、组件/资料库视图单元块；
+  - `shell.library.test.mjs` —— 资料库视图 jsdom 交互：懒加载、检索/详情、沙箱 CSP、未审源码、
+    503 降级、401、创建/编辑/冲突（重试 / 放弃）/删除冲突/撤销、状态保留；
+  - `design-page-harness.mjs` —— 上述两个测试共用的 jsdom 夹具与假资料库（响应形状对齐宿主信封/冲突文案）；
+  - `design-library.host.test.mjs` / `design-library.library.test.mjs` / `design-library.search.test.mjs` /
+    `design-library.validate.test.mjs` —— 资料库宿主服务：路由/鉴权/信封、记录版本与墓碑、中文分词/同义词检索、
+    上游 974 条资产校验；
   - `shell.cockpit.test.mjs` —— 驾驶舱：页面清单来自模块清单 / 关行后标签消失 / 当前页 /
-    locale / 卸载清理（跑真实入口 `dist/client.js`）。
+    locale / 卸载清理（跑真实入口 `dist/client.js`）；DSG6 阶段 4 起另断言
+    `ds-tabs`/`ds-tabs__tab`/`ds-badge`/`ds-empty`、roving tabindex 与键盘切换；
+  - `shell.leftpanel-client.test.mjs` —— 左侧面板浏览器侧（假 DOM）：集合行/浮层卡片/设置节
+    的行为与 `ds-*` 结构/样式（卡片内层 `ds-menu`、条目 `ds-menu__item`、键帽、开关/按钮/
+    徽标/卡片/提示条/空态、键盘与焦点归还、悬停不抢焦点、集合模式开关、错误与空态）；
+  - `shell.leftpanel-host.test.mjs` / `shell.leftpanel.module.test.mjs` —— 宿主行与清单/构建口径
+    （后者守 `collection.ts` ≤ 399 行与冻结标识）。
 - Nx：`project.json`（项目名 `mod-shell`，`type:module`，只能依赖 `type:shared`）。
 
 ## 页面清单从哪里来（SH2 的改动）
@@ -56,13 +104,29 @@
   设计系统的唯一持久化键是 `dsh-design-system:design`（都在契约守卫里冻结）。
 - 宿主行不落盘、不写数据目录；`ctx.effect` 里只注册信息路由与 skill。
 
-## 没有搬过来的部分（后续包）
+## 仍然缺的部分与相关现状
 
-- 旧包的**宿主级换装** `ctx.theme.overrideTokens(...)` 与设置页「外观主题」卡片：合包后的
-  浏览器入口没有把 `theme` / `settings` 透给模块（SH1 的 BLOCKED §5）。
+- 旧包的**宿主级换装** `ctx.theme.overrideTokens(...)` 与设置页「外观主题」卡片已由阶段 1 接回
+  （根入口 `@dsh-harness/ui/theme` + 宿主 `theme` 服务覆盖 + 设置 → 通用 `dsh-design-theme`；
+  见 `docs/plan/design-system/THEME.md`）。
+- 资料库旧库导入（`/import`）只有宿主路由与 `design_library` 工具，没有页面入口。
 - 驾驶舱的页面标签是清单里的单个字符串（`module.json` 的 `label`），不再随 locale 变；
   驾驶舱自己的界面文案仍走 `ctx.locale`（zh / en）。多语言页面标签需要清单支持。
 - 入口与驾驶舱读同一份注册表（`no-store` 的小 JSON）：F1b 起走共享内核的 `fetchRegistryPayload`，同一路径的并发读取只发一次请求；载荷解析与「活跃模块 → 页面」的遍历也在共享内核，两个消费者不再各抄一份。
+
+## 迁移到共享组件（DSG6 阶段 4 · migrate-shell）
+
+驾驶舱、左侧面板（集合行 + 浮层卡片）与设置 → 左栏菜单节已迁到共享 `.ds-*` kit：外观用
+kit 类名（`ds-tabs` / `ds-badge` / `ds-menu` / `ds-menu__item` / `ds-kbd` / `ds-switch` /
+`ds-btn` / `ds-card` / `ds-alert` / `ds-empty`），模块样式只留布局、本模块特有排版与少数
+外壳拥有节点的回退规则；冻结的 `.dwc-*` / `.lp-*` / `data-dsh-*` 钩子、文案、API、镜像键与
+持久化键未变。**入口约束**：`cockpit/**`、`leftpanel/**`、`install.ts` 的闭包不 import
+`@dsh-harness/ui-react`（入口块首屏只取 `react` / `react/jsx-runtime`），所以弹层/键盘行为
+留在 `leftpanel/behavior.ts` 与 `CockpitPanel.tsx` 本地实现（共享行为入口
+`@dsh-harness/ui-react/behavior` 语义对齐，入口约束解除后可换用并删本地文件）。**作用域坑**：kit 的菜单规则是
+后代选择器 `.dsh-ds .ds-menu`，挂在 body 的浮层卡片必须「外层 `lp-fly dsh-ds` + 内层
+`.lp-fly-menu.ds-menu`」，同元素兼挂两者不匹配。行为、证据与遗留见
+`docs/plan/design-system/MIGRATION-SHELL.md`。
 
 ## 命令
 
@@ -71,4 +135,12 @@ pnpm -s nx run mod-shell:verify           # typecheck + node --test（会先 bui
 pnpm -s nx run dsh-harness:manifest:write # 改 module.json 后重生成装配产物
 pnpm -s nx run dsh-harness:manifest:check
 pnpm -s nx run dsh-harness:build
+node tools/design/system/inventory.mjs \
+  --write-usage modules/shell/src/client/generated/usage.ts \
+  --write-catalog modules/shell/src/client/generated/catalog.ts   # 页面数据 / 契约摘要生成物
+node tools/design/system/inventory.mjs --check                    # 生成物过期即退出 1
+node tools/design/cli.mjs lint --project modules/shell --fail     # 设计规则基线检查
+TMPDIR=~/.cache/tmp node tools/design/system/run-cases.mjs --out /tmp/dsg-cases  # stage0 3 条回归
+node docs/plan/design-system/evidence/design-page/verify.mjs      # 3080 端到端（197 检查，24 截图）
+node docs/plan/design-system/evidence/migrate-shell/capture.mjs   # 3080 外壳证据（1505 检查，65 截图）
 ```

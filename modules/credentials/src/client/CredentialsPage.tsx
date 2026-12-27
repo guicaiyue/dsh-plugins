@@ -3,12 +3,16 @@
  *
  * 旧包 `packages/dsh-credentials-vaultwarden/client/client.js`（1764 行）的页面半边，CR2 拆进
  * `modules/credentials/src/client/`：
- *   - 页面容器与本文件：状态徽章、横幅、提示条、两个标签、样式注入；
+ *   - 页面容器与本文件：状态徽标、横幅、提示条、两个标签、样式注入；
  *   - 数据与动作：`useVault.ts`（列表/状态/标签/明文）+ `useVaultDialog.ts`（六种对话框）；
  *   - 视图：`CredentialsPanel.tsx`（凭证表）、`RecordsPanel.tsx`（私有状态只读表）；
- *   - 对话框：`CredentialDialogs.tsx`、`RecordDialog.tsx`、`SettingsDialog.tsx`、`Modal.tsx`；
+ *   - 对话框：`CredentialDialogs.tsx`、`RecordDialog.tsx`、`SettingsDialog.tsx`；
  *   - 纯逻辑：`view.ts`（校验/错误码/时间/过滤）、`api.ts`（8 条 Host 路由）、`translate.ts`；
  *   - 文案：`../shared/messages.ts`、样式：`styles.ts`。
+ *
+ * 阶段 2 试点（DSG4）：按钮、徽标、横幅/提示、标签栏与全部对话框改用共享组件
+ * `@dsh-harness/ui-react`（外观来自 `.ds-*` kit，模态行为来自宿主 `useModalLayer`）；页面只保留
+ * 布局样式与旧的行为控制器。
  *
  * 与旧客户端的两处结构差别（行为不变）：
  *   1. 文案不再来自 `ctx.locale`（新架构的页面组件拿不到 props），改由 `createCredentialsTranslate()`
@@ -20,19 +24,21 @@
  * `backendOffTitle`/`backendOffHint` 而不是空的凭证表（见 `CredentialsPanel`）。
  *
  * 可重入（M0 V1）：组件没有模块级副作用；样式、定时器都落在 effect 里并清理。
+ * 脱敏：明文只在 `useVault.revealed` / `dialog.revealed` 里；对话框标题/说明永远不传明文。
  */
 import { useEffect } from 'react'
 import type { ReactNode } from 'react'
+import { Badge, Button, StatusAlert, Tabs } from '@dsh-harness/ui-react'
+import type { TabItem } from '@dsh-harness/ui-react'
 import { CREDENTIALS_CSS, STYLE_ATTRIBUTE } from './styles.ts'
 import { createCredentialsTranslate } from './translate.ts'
 import { useVault } from './useVault.ts'
-import { badgeClass, errorText, isVaultwardenBackend, stateLabel } from './view.ts'
+import { badgeTone, errorText, isVaultwardenBackend, stateLabel } from './view.ts'
 import { CredentialsPanel } from './CredentialsPanel.tsx'
 import { RecordsPanel } from './RecordsPanel.tsx'
 import { CredentialDialogs } from './CredentialDialogs.tsx'
 import { RecordDialog } from './RecordDialog.tsx'
 import { SettingsDialog } from './SettingsDialog.tsx'
-import type { TabId } from './types.ts'
 
 /** 注入样式：已注入过（同属性节点）就复用它，卸载时一起移除。 */
 function ensureStyles(): { remove?: () => void } | null {
@@ -48,6 +54,11 @@ function ensureStyles(): { remove?: () => void } | null {
   return style
 }
 
+/** 标签面板 id（`Tabs` 的 `aria-controls` 与面板 `id` 共用这一份）。 */
+export function panelIdFor(value: string): string {
+  return `dsh-cv-panel-${value}`
+}
+
 export function CredentialsPage() {
   const t = createCredentialsTranslate()
   const vault = useVault(t)
@@ -60,34 +71,16 @@ export function CredentialsPage() {
     }
   }, [])
 
-  const tabButton = (value: TabId, labelKey: string, count: number | null, index: number) => (
-    <button
-      key={value}
-      id={`dsh-cv-tab-${value}`}
-      type="button"
-      role="tab"
-      className="dsh-cv-tab"
-      aria-selected={tab === value ? 'true' : 'false'}
-      aria-controls={`dsh-cv-panel-${value}`}
-      tabIndex={tab === value ? 0 : -1}
-      ref={(node) => vault.setTabRef(value, node)}
-      onClick={() => vault.selectTab(value)}
-      onKeyDown={(event) => vault.onTabKeyDown(event, index)}
-    >
-      <span>{t(labelKey)}</span>
-      {typeof count === 'number' ? <span className="dsh-cv-tab-count">{String(count)}</span> : null}
-    </button>
-  )
-
   const banners: ReactNode[] = []
   if (stateError !== null) {
     banners.push(
-      <div key="state-error" className="dsh-cv-banner dsh-cv-banner-error" role="alert">
-        <span className="dsh-cv-banner-text">{errorText(stateError, t)}</span>
-        <button type="button" className="ds-btn" onClick={() => void vault.loadState()}>
-          {t('retry')}
-        </button>
-      </div>,
+      <StatusAlert
+        key="state-error"
+        tone="danger"
+        action={<Button onClick={() => void vault.loadState()}>{t('retry')}</Button>}
+      >
+        {errorText(stateError, t)}
+      </StatusAlert>,
     )
   }
   // 「未配置」横幅只给 vaultwarden 后端（真的在等 serverUrl/account/password 时）。
@@ -95,9 +88,9 @@ export function CredentialsPage() {
   // `backendOffTitle`/`backendOffHint`（带 backend 条件）—— 不再同时显示旧的 `unconfiguredHint`（L1）。
   if (stateValue !== null && stateName === 'unconfigured' && isVaultwardenBackend(stateValue)) {
     banners.push(
-      <div key="unconfigured" className="dsh-cv-banner dsh-cv-banner-warn" role="status">
-        <span className="dsh-cv-banner-text">{t('unconfiguredHint')}</span>
-      </div>,
+      <StatusAlert key="unconfigured" tone="warn">
+        {t('unconfiguredHint')}
+      </StatusAlert>,
     )
   }
   if (stateValue !== null && (stateName === 'degraded' || stateName === 'error')) {
@@ -106,45 +99,42 @@ export function CredentialsPage() {
         ? errorText(stateValue.lastError.code, t)
         : t('degradedHint')
     banners.push(
-      <div key="degraded" className="dsh-cv-banner dsh-cv-banner-error" role="alert">
-        <span className="dsh-cv-banner-text">{`${stateLabel(stateName, t)}：${detail}`}</span>
-        <button type="button" className="ds-btn" onClick={() => void vault.refreshAll()}>
-          {t('retry')}
-        </button>
-      </div>,
+      <StatusAlert
+        key="degraded"
+        tone="danger"
+        action={<Button onClick={() => void vault.refreshAll()}>{t('retry')}</Button>}
+      >
+        {`${stateLabel(stateName, t)}：${detail}`}
+      </StatusAlert>,
     )
   }
   if (stateValue !== null && stateName === 'connecting') {
     banners.push(
-      <div key="connecting" className="dsh-cv-banner dsh-cv-banner-info" role="status">
-        <span className="dsh-cv-banner-text">{t('stateConnecting')}</span>
-      </div>,
+      <StatusAlert key="connecting" tone="info">
+        {t('stateConnecting')}
+      </StatusAlert>,
     )
   }
   if (readOnly) {
     banners.push(
-      <div key="readonly" className="dsh-cv-banner dsh-cv-banner-warn" role="status">
-        <span className="dsh-cv-banner-text">{t('readOnlyBanner')}</span>
-      </div>,
+      <StatusAlert key="readonly" tone="warn">
+        {t('readOnlyBanner')}
+      </StatusAlert>,
     )
   }
 
   const noticeNode =
     notice === null ? null : (
-      <div
-        className={`dsh-cv-notice ${notice.kind === 'ok' ? 'dsh-cv-notice-ok' : 'dsh-cv-notice-error'}`}
-        role={notice.kind === 'ok' ? 'status' : 'alert'}
+      <StatusAlert
+        tone={notice.kind === 'ok' ? 'ok' : 'danger'}
+        action={(
+          <Button variant="ghost" size="sm" aria-label={t('close')} onClick={() => vault.setNotice(null)}>
+            ×
+          </Button>
+        )}
       >
-        <span>{typeof notice.textKey === 'string' ? t(notice.textKey) : errorText(notice.code, t)}</span>
-        <button
-          type="button"
-          className="ds-btn dsh-cv-compact"
-          aria-label={t('close')}
-          onClick={() => vault.setNotice(null)}
-        >
-          ×
-        </button>
-      </div>
+        {typeof notice.textKey === 'string' ? t(notice.textKey) : errorText(notice.code, t)}
+      </StatusAlert>
     )
 
   let dialogNode: ReactNode = null
@@ -153,6 +143,27 @@ export function CredentialsPage() {
     else if (vault.dialog.type === 'settings') dialogNode = <SettingsDialog t={t} vault={vault} />
     else dialogNode = <CredentialDialogs t={t} vault={vault} />
   }
+
+  const tabs: TabItem[] = [
+    {
+      value: 'credentials',
+      label: (
+        <span className="dsh-cv-tab-label">
+          {t('tabCredentials')}
+          {creds === null ? null : <span className="dsh-cv-count">{String(vault.credItems.length)}</span>}
+        </span>
+      ),
+    },
+    {
+      value: 'private',
+      label: (
+        <span className="dsh-cv-tab-label">
+          {t('tabPrivate')}
+          {records === null ? null : <span className="dsh-cv-count">{String(records.length)}</span>}
+        </span>
+      ),
+    },
+  ]
 
   return (
     <div className="dsh-cv-page dsh-ds" data-harness-page="credentials:credentials-vaultwarden">
@@ -163,30 +174,27 @@ export function CredentialsPage() {
             <p className="dsh-cv-intro">{t('pageIntro')}</p>
           </div>
           <div className="dsh-cv-head-actions">
-            <span className={badgeClass(stateName)}>
-              <span className="dsh-cv-dot" aria-hidden="true" />
-              {stateLabel(stateName, t)}
-            </span>
-            <button type="button" className="ds-btn" onClick={vault.openSettings}>
-              {t('connectionSettings')}
-            </button>
-            <button
-              type="button"
-              className="ds-btn"
-              disabled={refreshing}
+            <Badge tone={badgeTone(stateName)}>{stateLabel(stateName, t)}</Badge>
+            <Button onClick={vault.openSettings}>{t('connectionSettings')}</Button>
+            <Button
+              loading={refreshing}
               aria-label={t('refreshLabel')}
               onClick={() => void vault.refreshAll()}
             >
               {refreshing ? t('refreshingList') : t('refreshList')}
-            </button>
+            </Button>
           </div>
         </div>
         {banners.length > 0 ? banners : null}
         {noticeNode}
-        <div className="dsh-cv-tabs" role="tablist" aria-label={t('tabsLabel')}>
-          {tabButton('credentials', 'tabCredentials', creds === null ? null : vault.credItems.length, 0)}
-          {tabButton('private', 'tabPrivate', records === null ? null : records.length, 1)}
-        </div>
+        <Tabs
+          items={tabs}
+          value={tab}
+          onChange={(value) => vault.selectTab(value as typeof tab)}
+          label={t('tabsLabel')}
+          variant="pill"
+          panelId={panelIdFor}
+        />
         {tab === 'credentials' ? <CredentialsPanel t={t} vault={vault} /> : <RecordsPanel t={t} vault={vault} />}
       </div>
       {dialogNode}

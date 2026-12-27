@@ -4,7 +4,7 @@
  * 验收命令（在 packages/dsh-harness 下）：
  *   pnpm exec playwright test
  *
- * 这一份 spec 做六件事：
+ * 这一份 spec 做十件事：
  *   1. beforeAll 用 start-dsh.mjs 起隔离 DSH（DSH_HOME=/home/xirizhi/work/tmp/2026-12-23/iso-k13/home，
  *      端口 13187），把现役装配（**只装 `dsh-harness`**；十二个页面全是它的模块页面，旧包已删）
  *      用 `dsh plugin --profile web add` 装进隔离 profile，并给凭证门面行 `harness-credentials`
@@ -17,6 +17,23 @@
  *   5. 默认装配自洽：只装了 `dsh-harness`、内置 `credentials` 行被 bundle 补丁停用、启动日志没有
  *      未激活/重复注册、`GET /api/harness/registry` 里凭证门面行 `harness-credentials` 是 ACTIVE；
  *   6. 凭证库页（默认装配 + 假 Vaultwarden）：状态徽章是「已连接」，连接设置对话框里有假账号与地址。
+ *   7. 设计系统 72 组合矩阵（3 设计 × 2 明暗 × 12 页；页面清单从 module.json 派生，不硬编码）：
+ *      每页断言页面根 `.dsh-ds`、`html[data-ds-design]`、`body[data-ds-dark-theme]`、角色/阶梯 token
+ *      （20 + 24 项）、宿主 `--dsw-*` token（纯色/长度逐项比，`color-mix` 跳过并记数）、代表元素
+ *      `.ds-*` 的 kit 期望样式（命中即按 recipe 硬断言）、每页默认状态必须出现的代表元素下限
+ *      （`PAGE_ELEMENT_REQUIREMENTS`，缺了硬失败）、控制台/异常/失败请求 0；
+ *   8. 行为场景：系统明暗切换（prefers-color-scheme）、冷启动直达业务页、离开设计页样式不消失、
+ *      跨窗口同步（storage 事件只采用不写回）、弹窗内切主题、窄面板 390px、键盘（设计页主题卡片
+ *      Tab/Enter/Space + 凭证库连接设置弹窗 Tab 循环 / Esc 关闭 / 焦点恢复）、第三方 `--dsw-*`
+ *      覆盖共存、设计资料服务 503 时设计库错误态/重试/不残留旧 iframe 且主题与业务页不受影响；
+ *   9. 首屏网络：设计页首屏不请求资料库接口（含 `/list`）、不加载其他页面块；
+ *      冷启动直达业务页不加载设计页块与其他页面块；请求清单写 artifacts/first-screen.json；
+ *  10. 整包禁用/启用、卸载、缺 theme 服务降级由 `modules/shell/test/shell.theme.test.mjs` 单测覆盖；
+ *      K13 隔离实例不重启 DSH，所以这里不重复（矩阵/行为场景跑的是隔离实例的现役构建）。
+ *
+ * 证据落盘：矩阵/行为/首屏结果先写 `iso-k13/artifacts/{matrix.json,behavior.json,first-screen.json}`，
+ * afterAll 在清理临时目录前导出到 `docs/plan/design-system/evidence/constraints/k13/`（通过时
+ * artifacts 按既有约定删除，证据仍保留在 evidence 目录）。
  *
  * 首次跑（没有 baseline.json）或 K13_UPDATE_BASELINE=1 时，会先实测一遍把
  * 页面 key、顺序、标签、关键选择器写进 baseline.json；之后每次跑都对比。
@@ -27,11 +44,24 @@
 import { chromium } from 'playwright'
 import { test, expect } from 'playwright/test'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { copyFile, cp, mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { COCKPIT_ENTRY, DEFAULT_ALLOWED_FAILURES, PAGE_CATALOG } from './page-catalog.mjs'
+import { COCKPIT_ENTRY, DEFAULT_ALLOWED_FAILURES, HORON_OVERVIEW, PAGE_CATALOG, isHoronSubpage } from './page-catalog.mjs'
+import {
+  CLEAN_ELEMENT_FILTER,
+  MATRIX_MODES,
+  PAGE_MARKER_ATTR,
+  REPRESENTATIVE_PROBES,
+  elementExpectations,
+  matrixDesigns,
+  matrixPageChunk,
+  matrixPages,
+  matrixPendingMigration,
+  matrixTokenCheck,
+  pageElementRequirements,
+} from './matrix-targets.mjs'
 import {
   assertIsolatedHome,
   DSH_VERSION,
@@ -41,7 +71,20 @@ import {
   parseOverrides,
   PORT,
   startDshEnvironment,
+  WORKTREE_ROOT,
 } from './start-dsh.mjs'
+
+// boundaries 禁止 packages 静态 import tools；动态 URL 复用 tools/design/system 的
+// browser / design-data 单一真源（不抄第二份数值表；browser.mjs 的 loadPlaywright 是同款先例）。
+const SYSTEM_LIB = path.join(WORKTREE_ROOT, 'tools/design/system/lib')
+const {
+  DESIGN_BASE_STYLE_ATTR,
+  DESIGN_STORAGE_KEY,
+  colorsEqual,
+  lengthsEqual,
+  valuesEqual,
+} = await import(pathToFileURL(path.join(SYSTEM_LIB, 'browser.mjs')).href)
+const { expectedDesign } = await import(pathToFileURL(path.join(SYSTEM_LIB, 'design-data.mjs')).href)
 
 const BASELINE_PATH = fileURLToPath(new URL('./baseline.json', import.meta.url))
 const UPDATE_BASELINE = process.env.K13_UPDATE_BASELINE === '1'
@@ -57,6 +100,22 @@ const LAUNCH_OPTIONS = { executablePath: CHROME, args: ['--no-sandbox'] }
 
 const RUN_STAMP = path.join(ISO_ROOT, 'run.json')
 const FAILED_FLAG = path.join(ISO_ROOT, 'failed.flag')
+// 设计偏好键（`libs/ui/src/store.ts` 的冻结对外键；矩阵用 addInitScript 在页面脚本前写入，
+// 等价于用户上次选了该设计；不直接改 html 属性伪造）。
+const DESIGN_KEY_STORAGE = DESIGN_STORAGE_KEY
+// 设计系统页自己的页面级样式节点属性（入口常驻基础样式用 `data-dsh-design-base`，两者不冲突）。
+const DESIGN_PAGE_STYLE_ATTR = 'data-dsh-design-system-page'
+// K13 证据目录：artifacts 通过时会被清掉，所以 afterAll 在清理前把汇总 JSON 导出到这里。
+const EVIDENCE_DIR = path.join(WORKTREE_ROOT, 'docs/plan/design-system/evidence/constraints/k13')
+const MATRIX_DIR = path.join(ISO_ARTIFACTS, 'matrix')
+// 矩阵/行为场景在模块加载时从 module.json 派生页面与设计清单（不硬编码 12 页 / 3 设计）。
+const MATRIX_PAGES = matrixPages()
+const MATRIX_DESIGNS = matrixDesigns()
+const MATRIX_PAGE_CHUNKS = MATRIX_PAGES.map((page) => ({
+  key: page.key,
+  marker: page.marker,
+  chunk: matrixPageChunk(page),
+}))
 
 // 脚本开头就把 DSH_HOME 钉到隔离目录（不是继承来的 ~/.dsh），不等 beforeAll。
 assertIsolatedHome()
@@ -90,8 +149,6 @@ const state = {
   allowed: DEFAULT_ALLOWED_FAILURES,
   results: new Map(),
 }
-
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** 驾驶舱里标签文字（role=tab 按钮）。 */
 async function readTabs(page) {
@@ -130,11 +187,28 @@ async function dismissStartupDialogs(page) {
   }
 }
 
-/** 带令牌打开页面 → 进驾驶舱 → 等驾驶舱根元素与标签就绪。 */
-async function openCockpit(page, tokenUrl) {
+/**
+ * 带令牌打开页面 → 进驾驶舱 → 等驾驶舱根元素与标签就绪。
+ * options.activeKey：在打开驾驶舱前预置 `dsh-cockpit:active`（冷启动直达某页用；与用户上次停留的
+ * 标签等价，不伪造页面根）。
+ */
+async function openCockpit(page, tokenUrl, options = {}) {
   await page.goto(tokenUrl, { waitUntil: 'domcontentloaded' })
-  await page.locator(COCKPIT_ENTRY.collectionRow).waitFor({ state: 'visible', timeout: 20_000 })
+  const collectionRow = page.locator(COCKPIT_ENTRY.collectionRow)
+  await collectionRow.waitFor({ state: 'visible', timeout: 20_000 })
   await dismissStartupDialogs(page)
+  if (typeof options.activeKey === 'string' && options.activeKey !== '') {
+    await page.evaluate(
+      ({ key, value }) => {
+        try {
+          localStorage.setItem(key, value)
+        } catch {
+          // 存储不可用时保持默认首屏；该场景会按实际挂载页失败并给出提示。
+        }
+      },
+      { key: ACTIVE_KEY_STORAGE, value: options.activeKey },
+    )
+  }
 
   const row = page.locator(COCKPIT_ENTRY.collectionRow)
   // 浮层是 hover / focus 打开的（leftpanel 的集合入口）。
@@ -233,19 +307,322 @@ function classify(rec, allowed) {
   }
 }
 
-/** 等某个页面目录选择器在页面上唯一命中（首次录制 baseline 时用来把标签对上 key）。 */
-async function waitForCatalogMatch(page, catalog, timeoutMs) {
-  const deadline = Date.now() + timeoutMs
-  while (Date.now() < deadline) {
-    const matched = []
-    for (const entry of catalog) {
-      if ((await page.locator(entry.selector).count()) > 0) matched.push(entry)
-    }
-    if (matched.length === 1) return matched[0]
-    if (matched.length > 1) throw new Error(`多个页面选择器同时命中：${matched.map((entry) => entry.key).join(', ')}`)
-    await sleep(100)
+// ── 矩阵 / 行为场景 / 首屏网络共用的小工具 ──────────────────────────────────────
+
+function readJsonArtifact(file, fallback = null) {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'))
+  } catch {
+    return fallback
   }
-  return null
+}
+
+function writeJsonArtifact(file, value) {
+  mkdirSync(path.dirname(file), { recursive: true })
+  writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`, 'utf8')
+}
+
+/** 行为 / 首屏场景按 key 合并落盘（失败重启 worker 后仍保留前面场景的记录）。 */
+function mergeScenario(fileName, key, record) {
+  const file = path.join(ISO_ARTIFACTS, fileName)
+  const current = readJsonArtifact(file, { scenarios: {} })
+  current.scenarios = { ...(current.scenarios ?? {}), [key]: { recordedAt: new Date().toISOString(), ...record } }
+  current.recordedAt = new Date().toISOString()
+  writeJsonArtifact(file, current)
+}
+
+const mergeBehavior = (key, record) => mergeScenario('behavior.json', key, record)
+const mergeFirstScreen = (key, record) => mergeScenario('first-screen.json', key, record)
+
+/** 新建带设计偏好 / 明暗 / 视口的上下文（设计偏好用 addInitScript 在页面脚本前写存储键）。 */
+async function newThemedContext(browser, { design, mode = 'light', viewport = VIEWPORT } = {}) {
+  const context = await browser.newContext({ ...CONTEXT_OPTIONS, viewport, colorScheme: mode })
+  if (design !== undefined) {
+    await context.addInitScript(
+      ({ key, value }) => {
+        try {
+          localStorage.setItem(key, value)
+        } catch {
+          // 存储不可用：页面会退回默认设计，矩阵断言会按实际值报错。
+        }
+      },
+      { key: DESIGN_KEY_STORAGE, value: design },
+    )
+  }
+  return context
+}
+
+/** 精确点驾驶舱某个标签（按完整标签文字匹配，避免「技能」误点「技能预设」）。 */
+async function clickCockpitTab(page, label) {
+  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const tab = page
+    .locator(COCKPIT_ENTRY.tab)
+    .filter({ hasText: new RegExp(`^\\s*${escaped}\\s*$`) })
+    .first()
+  await tab.click({ timeout: 10_000 })
+  await page.waitForTimeout(120)
+}
+
+async function openCatalogPage(page, entry) {
+  const target = PAGE_CATALOG.find((candidate) => candidate.key === entry.key)
+  if (target === undefined) throw new Error(`页面目录缺少 ${entry.key}`)
+  if (target.module === HORON_OVERVIEW.module) {
+    const workspace = page.locator(HORON_OVERVIEW.selector)
+    if (!(await workspace.isVisible())) await clickCockpitTab(page, HORON_OVERVIEW.label)
+    await expect(workspace).toBeVisible({ timeout: 15_000 })
+    const selector = `[data-horon-view="${target.key}"]`
+    const navigation = workspace.locator(selector)
+    if (await navigation.isVisible()) {
+      await navigation.click({ timeout: 10_000 })
+    } else {
+      await workspace.locator('[data-horon-menu]').click({ timeout: 10_000 })
+      await page.getByRole('dialog').locator(selector).click({ timeout: 10_000 })
+    }
+  } else {
+    await clickCockpitTab(page, target.label)
+  }
+  const root = page.locator(target.selector)
+  await expect(root).toBeVisible({ timeout: 20_000 })
+  await expect(root).toHaveCount(1)
+}
+
+/** 读主题状态：页面根（按 marker 定位，不依赖页面内部类名）的 token + 宿主 body token + 样式节点。 */
+async function readThemeState(page, marker) {
+  return page.evaluate(
+    ({ markerAttr, markerValue, baseAttr, pageAttr }) => {
+      const root = markerValue
+        ? document.querySelector(`[${markerAttr}="${markerValue}"]`)
+        : document.querySelector('.dsh-ds')
+      const rootStyle = root === null ? null : getComputedStyle(root)
+      const bodyStyle = getComputedStyle(document.body)
+      return {
+        design: document.documentElement.getAttribute('data-ds-design'),
+        themeSource: document.documentElement.getAttribute('data-ds-theme-source'),
+        bodyDark: document.body.hasAttribute('data-ds-dark-theme'),
+        baseStyle: document.querySelector(`style[${baseAttr}]`) !== null,
+        pageStyle: document.querySelector(`style[${pageAttr}]`) !== null,
+        rootFound: root !== null,
+        rootClasses: root === null ? [] : Array.from(root.classList),
+        rootBg: rootStyle?.getPropertyValue('--bg').trim() ?? '',
+        rootText: rootStyle?.getPropertyValue('--text').trim() ?? '',
+        rootAccent: rootStyle?.getPropertyValue('--accent').trim() ?? '',
+        rootFontXs: rootStyle?.getPropertyValue('--fs-xs').trim() ?? '',
+        rootRadiusSm: rootStyle?.getPropertyValue('--r-sm').trim() ?? '',
+        rootCtlMd: rootStyle?.getPropertyValue('--ctl-md').trim() ?? '',
+        hostBase: bodyStyle.getPropertyValue('--dsw-alias-bg-base').trim(),
+        hostBrand: bodyStyle.getPropertyValue('--dsw-alias-brand-primary').trim(),
+        hostRadiusPanel: bodyStyle.getPropertyValue('--dsw-radius-panel').trim(),
+      }
+    },
+    {
+      markerAttr: PAGE_MARKER_ATTR,
+      markerValue: marker ?? null,
+      baseAttr: DESIGN_BASE_STYLE_ATTR,
+      pageAttr: DESIGN_PAGE_STYLE_ATTR,
+    },
+  )
+}
+
+/** 等主题真的落到 DOM：html 设计 id、body 明暗属性、宿主 `--dsw-alias-bg-base` 都对上。 */
+async function waitForThemeApplied(page, { design, mode, expectedHostBase, timeout = 10_000 }) {
+  await page
+    .waitForFunction(
+      ({ designId, dark, hostBase }) => {
+        if (document.documentElement.getAttribute('data-ds-design') !== designId) return false
+        if (document.body.hasAttribute('data-ds-dark-theme') !== dark) return false
+        const value = getComputedStyle(document.body).getPropertyValue('--dsw-alias-bg-base').trim().toLowerCase()
+        return value === hostBase.toLowerCase()
+      },
+      { designId: design, dark: mode === 'dark', hostBase: expectedHostBase },
+      { timeout, polling: 100 },
+    )
+    .catch(() => {
+      // 超时不在这里抛：调用方随后读实际值并给出带 design/mode/page 的失败信息。
+    })
+}
+
+/** 矩阵单页快照：页面根 token、宿主 token、html/body 标记、代表元素计算样式。 */
+async function readMatrixSnapshot(page, { marker, rootVars, hostVars, probes }) {
+  return page.evaluate(
+    ({ markerAttr, markerValue, rootVarNames, hostVarNames, probeList, cleanSuffix }) => {
+      const root = document.querySelector(`[${markerAttr}="${markerValue}"]`)
+      if (root === null) return { rootFound: false }
+      const rootStyle = getComputedStyle(root)
+      const rootValues = {}
+      for (const name of rootVarNames) rootValues[name] = rootStyle.getPropertyValue(name).trim()
+      const bodyStyle = getComputedStyle(document.body)
+      const hostValues = {}
+      for (const name of hostVarNames) hostValues[name] = bodyStyle.getPropertyValue(name).trim()
+      const elements = []
+      for (const probe of probeList) {
+        // 只取属于「页面根这一层设计作用域」的元素：设计陈列页里有嵌套的
+        // `.dsh-ds[data-ds-design="stone"]` 展示块，不能拿别的设计的展示元素当本页代表元素。
+        const candidates = Array.from(root.querySelectorAll(probe.selector)).filter(
+          (node) => node.closest('.dsh-ds') === root,
+        )
+        const any = candidates[0] ?? null
+        const cleanAll = candidates.filter((node) => node.matches(cleanSuffix))
+        const clean = cleanAll[0] ?? null
+        if (clean === null) {
+          elements.push({
+            name: probe.name,
+            selector: probe.selector,
+            found: false,
+            count: 0,
+            matching: candidates.length,
+            statefulMatch: any !== null,
+          })
+          continue
+        }
+        const style = getComputedStyle(clean)
+        elements.push({
+          name: probe.name,
+          selector: probe.selector,
+          found: true,
+          count: cleanAll.length,
+          matching: candidates.length,
+          statefulMatch: any !== null && any !== clean,
+          tag: clean.tagName.toLowerCase(),
+          className: typeof clean.className === 'string' ? clean.className : '',
+          classes: Array.from(clean.classList),
+          text: (clean.textContent ?? '').trim().slice(0, 40),
+          computed: {
+            color: style.color,
+            backgroundColor: style.backgroundColor,
+            fontSize: style.fontSize,
+            height: style.height,
+            minHeight: style.minHeight,
+            borderRadius: style.borderRadius,
+            fontWeight: style.fontWeight,
+            paddingLeft: style.paddingLeft,
+            paddingRight: style.paddingRight,
+          },
+        })
+      }
+      return {
+        rootFound: true,
+        rootClasses: Array.from(root.classList),
+        rootValues,
+        hostValues,
+        htmlDesign: document.documentElement.getAttribute('data-ds-design'),
+        htmlThemeSource: document.documentElement.getAttribute('data-ds-theme-source'),
+        bodyDark: document.body.hasAttribute('data-ds-dark-theme'),
+        elements,
+      }
+    },
+    {
+      markerAttr: PAGE_MARKER_ATTR,
+      markerValue: marker,
+      rootVarNames: rootVars,
+      hostVarNames: hostVars,
+      probeList: probes.map(({ name, selector }) => ({ name, selector })),
+      cleanSuffix: CLEAN_ELEMENT_FILTER,
+    },
+  )
+}
+
+function persistMatrixPart(design, mode, combos) {
+  writeJsonArtifact(path.join(MATRIX_DIR, `${design}-${mode}.json`), {
+    design,
+    mode,
+    recordedAt: new Date().toISOString(),
+    combos,
+  })
+}
+
+/** 颜色 / 长度断言（带期望值与实际值）。 */
+function expectColor(label, expected, actual) {
+  expect(colorsEqual(expected, actual), `${label}：期望 ${expected}，实际 ${JSON.stringify(actual)}`).toBe(true)
+}
+
+function expectLength(label, expected, actual) {
+  expect(lengthsEqual(expected, actual), `${label}：期望 ${expected}，实际 ${JSON.stringify(actual)}`).toBe(true)
+}
+
+/** 统一检查未捕获异常 / 失败请求 / 网络层失败 / 控制台 error（可传入场景内局部忽略器，不改白名单）。 */
+function expectCleanRecording(rec, label, ignore = {}) {
+  const result = classify(rec, state.allowed)
+  const ignoreFailed = ignore.failed ?? (() => false)
+  const ignoreConsole = ignore.console ?? (() => false)
+  const unexpectedFailed = result.unexpectedFailed.filter((entry) => !ignoreFailed(entry))
+  const unexpectedConsole = result.unexpectedConsole.filter((entry) => !ignoreConsole(entry))
+  const unexpectedRequestFailures = result.unexpectedRequestFailures.filter((entry) => !ignoreFailed(entry))
+  expect(result.pageErrors, `${label} 有未捕获异常：${JSON.stringify(result.pageErrors)}`).toEqual([])
+  expect(
+    unexpectedFailed,
+    `${label} 有不在白名单里的失败请求（method + 路径 + 状态码都要对得上）：${JSON.stringify(unexpectedFailed)}`,
+  ).toEqual([])
+  expect(
+    unexpectedRequestFailures,
+    `${label} 有网络层失败请求：${JSON.stringify(unexpectedRequestFailures)}`,
+  ).toEqual([])
+  expect(
+    unexpectedConsole,
+    `${label} 有不在白名单里的控制台 error：${JSON.stringify(unexpectedConsole)}`,
+  ).toEqual([])
+  return { ...result, unexpectedFailed, unexpectedConsole, unexpectedRequestFailures }
+}
+
+/** 登录凭据不写入首屏网络证据。 */
+function publicRequestUrl(request) {
+  const url = new URL(request.url())
+  url.searchParams.delete('token')
+  return url.href
+}
+
+function analyzeFirstScreenRequests(urls, { activePageKey }) {
+  const clientChunks = []
+  const designLibrary = []
+  const detailRequests = []
+  for (const url of urls) {
+    let parsed = null
+    try {
+      parsed = new URL(url)
+    } catch {
+      continue
+    }
+    const name = path.basename(parsed.pathname)
+    if (/^client(\.[A-Za-z0-9_-]+)?\.js$/.test(name) && !clientChunks.includes(name)) clientChunks.push(name)
+    if (parsed.pathname.includes('/api/harness/design-library')) {
+      designLibrary.push(`${parsed.pathname}${parsed.search}`)
+      if (/\/api\/harness\/design-library\/(preview|get)(\/|$)/.test(parsed.pathname)) {
+        detailRequests.push(`${parsed.pathname}${parsed.search}`)
+      }
+    }
+  }
+  const pageChunks = MATRIX_PAGE_CHUNKS.map((entry) => entry.chunk).filter((chunk) => chunk !== null)
+  const ownChunk = MATRIX_PAGE_CHUNKS.find((entry) => entry.key === activePageKey)?.chunk ?? null
+  const otherPageChunks = pageChunks.filter((chunk) => chunk !== ownChunk)
+  const loadedOtherPageChunks = clientChunks.filter((chunk) => otherPageChunks.includes(chunk))
+  const missingOwnChunk = ownChunk !== null && !clientChunks.includes(ownChunk)
+  return {
+    totalRequests: urls.length,
+    clientChunks,
+    ownChunk,
+    missingOwnChunk,
+    pageChunks,
+    loadedOtherPageChunks,
+    designLibrary,
+    detailRequests,
+    sharedClientChunks: clientChunks.filter((chunk) => !pageChunks.includes(chunk)),
+  }
+}
+
+/** 清理临时目录前，把汇总证据复制到仓库证据目录（通过时 artifacts 会被 stop() 删除）。 */
+async function exportEvidenceArtifacts() {
+  await mkdir(EVIDENCE_DIR, { recursive: true })
+  const copied = []
+  for (const name of ['matrix.json', 'behavior.json', 'first-screen.json', 'page-timings.json']) {
+    const source = path.join(ISO_ARTIFACTS, name)
+    if (!existsSync(source)) continue
+    await copyFile(source, path.join(EVIDENCE_DIR, name))
+    copied.push(name)
+  }
+  if (existsSync(MATRIX_DIR)) {
+    await cp(MATRIX_DIR, path.join(EVIDENCE_DIR, 'matrix'), { recursive: true })
+    copied.push('matrix/')
+  }
+  console.log(`[k13] 证据已导出到 ${EVIDENCE_DIR}：${copied.join('、') || '（没有可导出的文件）'}`)
 }
 
 /** 首次录制：实测标签顺序、key、插件包装、选择器，写 baseline.json。 */
@@ -256,24 +633,14 @@ async function discoverBaseline(tokenUrl) {
   try {
     await openCockpit(page, tokenUrl)
     const tabs = await readTabs(page)
-    if (tabs.length === 0) throw new Error('驾驶舱一个标签都没有：cockpit.page 没有登记任何页面')
+    const topPages = PAGE_CATALOG.filter((entry) => !isHoronSubpage(entry))
+    expect(tabs).toEqual(topPages.map((entry) => entry.label))
     const pages = []
-    for (let index = 0; index < tabs.length; index += 1) {
-      await page.locator(COCKPIT_ENTRY.tab).nth(index).click()
-      const matched = await waitForCatalogMatch(page, PAGE_CATALOG, 10_000)
-      if (matched === null) {
-        throw new Error(`页面发现失败：标签「${tabs[index]}」（第 ${index + 1} 个）不匹配任何已知页面选择器`)
-      }
+    for (const [position, entry] of PAGE_CATALOG.entries()) {
+      await openCatalogPage(page, entry)
+      expect(await readActiveKey(page)).toBe(entry.key)
       const plugin = await page.locator(COCKPIT_ENTRY.slotWrapper).first().getAttribute('data-plugin')
-      pages.push({
-        position: index,
-        key: matched.key,
-        label: tabs[index],
-        plugin,
-        selector: matched.selector,
-        declaredOrder: matched.declaredOrder,
-        source: matched.source,
-      })
+      pages.push({ ...entry, position, plugin })
     }
     const baseline = {
       schemaVersion: 1,
@@ -383,7 +750,7 @@ test.beforeAll(async () => {
       console.log(`[k13] 使用包覆盖（反向验证/调试）：${JSON.stringify(overrides)}`)
     }
     state.env = await startDshEnvironment({ overrides, cleanArtifacts: firstWorker })
-    console.log(`[k13] 隔离 DSH 已启动：${state.env.tokenUrl}`)
+    console.log(`[k13] 隔离 DSH 已启动：${new URL(state.env.tokenUrl).origin}`)
     // 发布态验收：运行时必须真的准备好（uv + Python 3.12 + 依赖），否则六页 Horon 的请求会退化成
     // 503/404，而白名单已经是 0 条——所以这里先失败，不把「没准备好」记成页面问题。
     if (state.env.runtime === null || state.env.runtime.ready !== true) {
@@ -415,6 +782,12 @@ test.afterEach(async ({}, testInfo) => {
 test.afterAll(async () => {
   test.setTimeout(90_000)
   const keepArtifacts = existsSync(FAILED_FLAG)
+  try {
+    // 通过时 artifacts 会被 stop() 按既有约定删除；先导出矩阵/行为/首屏证据到仓库证据目录。
+    await exportEvidenceArtifacts()
+  } catch (error) {
+    console.log(`[k13] 证据导出失败（不影响清理）：${error?.message ?? error}`)
+  }
   const result = state.env === null ? { errors: [], portFree: true } : await state.env.stop({ keepArtifacts })
   await cleanPlaywrightDefaultOutputDir()
   if (!keepArtifacts) await rm(RUN_STAMP, { force: true })
@@ -429,17 +802,24 @@ test.afterAll(async () => {
 })
 
 // ── 1. 目录与 baseline 一致（双源防漂移）────────────────────────────────────
-test('页面目录 page-catalog 与 baseline 一致（key / 顺序 / 标签 / 选择器 / 白名单）', async () => {
-  const baselinePages = state.baseline.cockpit.pages.map(({ key, label, plugin, selector }) => ({
+test('页面目录 page-catalog 与 baseline 一致（key / 顺序 / 标签 / 模块 / 选择器 / 白名单）', async () => {
+  const baselinePages = state.baseline.cockpit.pages.map(({ key, label, plugin, selector, module }) => ({
     key,
     label,
     plugin,
     selector,
+    module,
   }))
-  const catalogPages = PAGE_CATALOG.map(({ key, label, plugin, selector }) => ({ key, label, plugin, selector }))
+  const catalogPages = PAGE_CATALOG.map(({ key, label, plugin, selector, module }) => ({
+    key,
+    label,
+    plugin,
+    selector,
+    module,
+  }))
   expect.soft(
     catalogPages,
-    'page-catalog.mjs 与 baseline.json 的页面目录不一致（key / 顺序 / 标签 / 选择器）：' +
+    'page-catalog.mjs 与 baseline.json 的页面目录不一致（key / 顺序 / 标签 / 模块 / 选择器）：' +
       '两处必须同步；改了页面目录就重录 baseline（K13_UPDATE_BASELINE=1）。',
   ).toEqual(baselinePages)
 
@@ -461,8 +841,9 @@ test('驾驶舱标签与 baseline 一致（顺序 / key / 标签）', async ({ b
   try {
     await openCockpit(page, state.env.tokenUrl)
     const tabs = await readTabs(page)
-    const expectedLabels = state.baseline.cockpit.pages.map((entry) => entry.label)
-    const expectedKeys = state.baseline.cockpit.pages.map((entry) => entry.key)
+    const topPages = state.baseline.cockpit.pages.filter((entry) => !isHoronSubpage(entry))
+    const expectedLabels = topPages.map((entry) => entry.label)
+    const expectedKeys = topPages.map((entry) => entry.key)
 
     // 逐个点开标签，从驾驶舱自己的 localStorage 读运行期 key（不是从 baseline 反推）。
     const runtimeKeys = []
@@ -472,7 +853,7 @@ test('驾驶舱标签与 baseline 一致（顺序 / key / 标签）', async ({ b
       runtimeKeys.push(await readActiveKey(page))
     }
 
-    const missing = state.baseline.cockpit.pages
+    const missing = topPages
       .filter((entry) => !tabs.includes(entry.label))
       .map((entry) => `${entry.label}（${entry.key}）`)
     const extra = tabs.filter((label) => !expectedLabels.includes(label))
@@ -522,28 +903,14 @@ for (const pageSpec of TEST_PAGES) {
 
       await openCockpit(page, state.env.tokenUrl)
       const tabs = await readTabs(page)
-      const index = tabs.indexOf(entry.label)
-      if (index === -1) {
-        throw new Error(
-          `页面「${entry.label}」（${entry.key}）不在驾驶舱标签里。实际标签：${JSON.stringify(tabs)}。` +
-            '该页面的 client 入口可能没加载或没登记到 cockpit.page。',
-        )
-      }
       // 第一个标签在打开驾驶舱时就渲染了：先切走再切回，才能量到真实挂载耗时。
-      if (index === 0 && tabs.length > 1) {
+      if (tabs[0] === entry.label && tabs.length > 1) {
         await page.locator(COCKPIT_ENTRY.tab).nth(1).click()
         await page.waitForTimeout(250)
       }
-
       const startedAt = performance.now()
-      await page.locator(COCKPIT_ENTRY.tab).nth(index).click()
-      const activeKey = await readActiveKey(page)
-      expect(
-        activeKey,
-        `页面「${entry.label}」的运行期 key 是 ${JSON.stringify(activeKey)}，` +
-          `与 baseline 的 ${JSON.stringify(entry.key)} 不一致（cockpit.page 登记 key 被改了或页面串位）`,
-      ).toBe(entry.key)
-      await page.locator(entry.selector).first().waitFor({ state: 'visible', timeout: 15_000 })
+      await openCatalogPage(page, entry)
+      expect(await readActiveKey(page), `页面「${entry.label}」的运行期 key`).toBe(entry.key)
       const durationMs = Math.round(performance.now() - startedAt)
 
       const wrapper = page.locator(
@@ -556,6 +923,22 @@ for (const pageSpec of TEST_PAGES) {
 
       // 给页面挂载后的异步请求（如 horon 的状态探测）一点时间落进记录里。
       await page.waitForTimeout(800)
+      if (entry.module === HORON_OVERVIEW.module) {
+        const root = page.locator(entry.selector)
+        const ready = pageElementRequirements(entry).ready.join(', ')
+        if (ready) await expect(root.locator(ready).first()).toBeVisible({ timeout: 10_000 })
+        const workspace = page.locator(HORON_OVERVIEW.selector)
+        await expect(workspace.locator('.dshhw-workspace-status.ds-badge--ok')).toBeVisible()
+        await expect(workspace.locator('[data-horon-view][aria-current="page"]')).toHaveAttribute('data-horon-view', entry.key)
+        if (entry.key === 'horon-settings') await expect(root.locator('.ds-settings-row:visible')).toHaveCount(2)
+        expect(await workspace.locator('.ds-btn--primary:visible').count(), `${entry.label}的可见主按钮`).toBeLessThanOrEqual(1)
+        if (entry.key === 'horon-maintenance') {
+          await expect(root.locator('.dshhw-pre')).toHaveCount(0)
+          await expect(root.getByRole('tab', { name: '节点浏览', exact: true })).toHaveAttribute('aria-selected', 'true')
+          await root.getByRole('tab', { name: '说明书', exact: true }).click()
+          await expect(root.locator('.dshhw-pre')).toBeVisible({ timeout: 10_000 })
+        }
+      }
 
       const result = classify(rec, state.allowed)
       const detail = `页面「${entry.label}」（${entry.key}）`
@@ -742,5 +1125,1435 @@ test('汇总：所有页面均已打开，控制台 0 error / 0 未捕获异常 
   expect(totalFailed, '失败请求合计应为 0').toBe(0)
   for (const entry of pages) {
     expect(results.get(entry.key).durationMs, `${entry.label} 的耗时应是正数`).toBeGreaterThan(0)
+  }
+})
+
+// ── 7. 设计系统 72 组合矩阵：3 设计 × 2 明暗 × 12 页（页面清单从 module.json 派生）─────────────
+//
+// 每个组合断言：
+//   - 页面根 `[data-harness-page="<moduleId>:<key>"]` 存在且 class 含 `.dsh-ds`；
+//   - `html[data-ds-design]` = 设计 id、`html[data-ds-theme-source]` = system（明暗来自媒体偏好）、
+//     `body[data-ds-dark-theme]` 与模式一致；
+//   - 页面根 20 个角色 token + 24 个阶梯 token 与 `expectedDesign(design, mode)` 逐项比（颜色按
+//     rgb 归一化、长度按 px 容差 0.5）；宿主 `--dsw-*` 113 项里可比的逐项比，`color-mix(...)` 跳过
+//     并记数（浏览器规整成 rgb，无法与设计表达式直接比较；`transparent` 按字面比）；
+//   - 代表元素 `.ds-*`：命中就按 stage 0 的 `expectedComponent(design, component, size)`（`ui-spec.json`
+//     的 slots + `designs/*.json` 的 recipes）逐项比 recipe 槽位（height / borderRadius / fontSize /
+//     paddingX，颜色不在这里比）。**阶段 4 已全部迁移**（`PENDING_MIGRATION` 清空），所以 12 页的
+//     命中元素全是硬断言，没有「只记缺口」的待迁移分支；
+//   - 每页代表元素下限（`PAGE_ELEMENT_REQUIREMENTS`）：默认状态必须出现的探针按最少命中数硬断言，
+//     缺了即 `required-element` 失败；先等该页的 `ready` 选择器（任一命中）再量，避免把加载态当缺口。
+//     命中数按匹配元素总数计（含 disabled/状态类：如空库下解剖页「解剖」按钮是 disabled）；
+//     recipe 样式断言仍只对 clean 元素生效；
+//   - 该页切换窗口内没有未捕获异常 / 不在白名单的失败请求 / 网络层失败 / 控制台 error。
+
+function makeMatrixTest(design, mode) {
+  test(`设计矩阵：${design} × ${mode} × ${MATRIX_PAGES.length} 页（token / 代表元素 / 无错误）`, async ({ browser }) => {
+    test.setTimeout(180_000)
+    const tokenCheck = matrixTokenCheck(design, mode)
+    const rootVars = tokenCheck.root.map((entry) => entry.name)
+    const hostVars = tokenCheck.host.map((entry) => entry.name)
+    const expectedHostBase = tokenCheck.expected.host['--dsw-alias-bg-base']
+    const context = await newThemedContext(browser, { design, mode })
+    const page = await context.newPage()
+    const rec = attachRecorders(page)
+    const combos = []
+    const failures = []
+    let elementHits = 0
+    let elementMisses = 0
+    let pendingElementGaps = 0
+    let requiredMisses = 0
+    try {
+      await openCockpit(page, state.env.tokenUrl)
+      await waitForThemeApplied(page, { design, mode, expectedHostBase })
+      for (const pageInfo of MATRIX_PAGES) {
+        const pendingMigration = matrixPendingMigration(pageInfo)
+        const requirements = pageElementRequirements(pageInfo)
+        const before = {
+          consoleErrors: rec.consoleErrors.length,
+          pageErrors: rec.pageErrors.length,
+          failedResponses: rec.failedResponses.length,
+          requestFailures: rec.requestFailures.length,
+        }
+        await openCatalogPage(page, pageInfo)
+        // 等数据到达（各 ready 选择器任一可见就继续）：K13 空库 / 空项目页会先渲染空态或骨架，
+        // 不等就可能把「还没回来」记成缺代表元素。等不到也继续，随后 required 会点名缺什么。
+        const readySelector = (requirements.ready ?? [])
+          .map((selector) => `[${PAGE_MARKER_ATTR}="${pageInfo.marker}"] ${selector}`)
+          .join(', ')
+        if (readySelector !== '') {
+          await page.locator(readySelector).first().waitFor({ state: 'visible', timeout: 8_000 }).catch(() => {})
+        }
+        await page.mouse.move(2, 2)
+        await page.waitForTimeout(450)
+        const snapshot = await readMatrixSnapshot(page, {
+          marker: pageInfo.marker,
+          rootVars,
+          hostVars,
+          probes: REPRESENTATIVE_PROBES,
+        })
+        const slice = {
+          consoleErrors: rec.consoleErrors.slice(before.consoleErrors),
+          pageErrors: rec.pageErrors.slice(before.pageErrors),
+          failedResponses: rec.failedResponses.slice(before.failedResponses),
+          requestFailures: rec.requestFailures.slice(before.requestFailures),
+        }
+        const classified = classify(slice, state.allowed)
+        const comboFailures = []
+        const pendingMigrationGaps = []
+        const fail = (check, prop, expected, actual) =>
+          comboFailures.push({ page: pageInfo.key, check, prop, expected, actual })
+        const elementRecords = []
+        const requiredElements = []
+        if (!snapshot.rootFound) {
+          fail('page-root', 'root', 'present', 'missing')
+        } else {
+          if (!snapshot.rootClasses.includes('dsh-ds')) {
+            fail('page-root', 'class', '.dsh-ds', snapshot.rootClasses.join(' '))
+          }
+          if (snapshot.htmlDesign !== design) fail('html', 'data-ds-design', design, snapshot.htmlDesign)
+          if (snapshot.htmlThemeSource !== 'system') {
+            fail('html', 'data-ds-theme-source', 'system', snapshot.htmlThemeSource)
+          }
+          if (snapshot.bodyDark !== (mode === 'dark')) {
+            fail('body', 'data-ds-dark-theme', mode === 'dark', snapshot.bodyDark)
+          }
+          for (const entry of tokenCheck.root) {
+            const actual = snapshot.rootValues[entry.name] ?? ''
+            if (!valuesEqual(entry.kind, entry.expected, actual)) {
+              fail('root-token', entry.name, entry.expected, actual)
+            }
+          }
+          for (const entry of tokenCheck.host) {
+            if (entry.kind === 'skip') continue
+            const actual = snapshot.hostValues[entry.name] ?? ''
+            if (!valuesEqual(entry.kind, entry.expected, actual)) {
+              fail('host-token', entry.name, entry.expected, actual)
+            }
+          }
+          for (const element of snapshot.elements) {
+            if (!element.found) {
+              elementMisses += 1
+              elementRecords.push({
+                name: element.name,
+                selector: element.selector,
+                found: false,
+                count: 0,
+                matching: element.matching ?? 0,
+                statefulMatch: element.statefulMatch,
+              })
+              continue
+            }
+            elementHits += 1
+            const { expectation, checks: expectedChecks, skipped } = elementExpectations(
+              design,
+              element.name,
+              element.classes,
+            )
+            const checked = []
+            for (const spec of expectedChecks) {
+              const actual = element.computed[spec.prop]
+              const pass = valuesEqual(spec.kind, spec.expected, actual)
+              checked.push({ ...spec, actual, pass })
+              if (!pass) {
+                const entry = {
+                  page: pageInfo.key,
+                  check: `element:${element.name}`,
+                  prop: spec.prop,
+                  expected: spec.expected,
+                  actual,
+                }
+                if (pendingMigration === null) {
+                  fail(entry.check, entry.prop, entry.expected, entry.actual)
+                } else {
+                  pendingElementGaps += 1
+                  pendingMigrationGaps.push({
+                    ...entry,
+                    reason: pendingMigration.reason,
+                    source: spec.source,
+                  })
+                }
+              }
+            }
+            elementRecords.push({
+              name: element.name,
+              selector: element.selector,
+              found: true,
+              count: element.count,
+              matching: element.matching,
+              statefulMatch: element.statefulMatch,
+              tag: element.tag,
+              className: element.className,
+              classes: element.classes,
+              text: element.text,
+              checked,
+              skipped,
+              pendingMigration: pendingMigration === null ? null : pendingMigration.reason,
+              expectation,
+            })
+          }
+          // 每页默认状态必须出现的代表元素（最少命中数）：缺了直接硬失败，并点名页 + 探针。
+          // 「命中」按匹配元素总数算（`matching`，含 disabled/状态类元素——控件被禁用不等于页面没渲染
+          // 该组件，例如 iso-k13 空库下的解剖页「解剖」按钮因输入为空而 disabled）。recipe 断言仍只对
+          // clean 元素生效（`count`），状态类元素不参与样式比对。
+          for (const [name, min] of Object.entries(requirements.required ?? {})) {
+            const element = snapshot.elements.find((entry) => entry.name === name)
+            const matching = element?.matching ?? 0
+            const pass = matching >= min
+            requiredElements.push({
+              name,
+              expectedMin: min,
+              matching,
+              clean: element?.count ?? 0,
+              pass,
+            })
+            if (!pass) {
+              requiredMisses += 1
+              fail('required-element', name, `>= ${String(min)}`, matching)
+            }
+          }
+          if (classified.pageErrors.length > 0) fail('errors', 'pageErrors', [], classified.pageErrors)
+          if (classified.unexpectedFailed.length > 0) {
+            fail('errors', 'failedResponses', [], classified.unexpectedFailed)
+          }
+          if (classified.unexpectedRequestFailures.length > 0) {
+            fail('errors', 'requestFailures', [], classified.unexpectedRequestFailures)
+          }
+          if (classified.unexpectedConsole.length > 0) {
+            fail('errors', 'consoleErrors', [], classified.unexpectedConsole)
+          }
+        }
+        combos.push({
+          design,
+          mode,
+          page: { key: pageInfo.key, label: pageInfo.label, marker: pageInfo.marker, module: pageInfo.moduleId },
+          pass: comboFailures.length === 0,
+          pendingMigration: pendingMigration === null ? null : { reason: pendingMigration.reason },
+          pendingMigrationGaps,
+          requirements: {
+            ready: requirements.ready ?? [],
+            required: requirements.required ?? {},
+            requiredElements,
+          },
+          rootClasses: snapshot.rootClasses ?? [],
+          rootValues: snapshot.rootValues ?? {},
+          hostValues: snapshot.hostValues ?? {},
+          html: {
+            design: snapshot.htmlDesign ?? null,
+            themeSource: snapshot.htmlThemeSource ?? null,
+            bodyDark: snapshot.bodyDark ?? null,
+          },
+          elements: elementRecords,
+          skipped: {
+            hostColorMix: tokenCheck.host.filter((entry) => entry.kind === 'skip').map((entry) => entry.name),
+            note: 'color-mix(...) 被浏览器规整成 rgb(...)，不与设计表达式逐项比；transparent 按字面比',
+          },
+          errors: {
+            console: classified.unexpectedConsole,
+            page: classified.pageErrors,
+            failed: classified.unexpectedFailed,
+            requestFailures: classified.unexpectedRequestFailures,
+            whitelisted: classified.whitelisted,
+          },
+          failures: comboFailures,
+        })
+        if (comboFailures.length > 0) failures.push(...comboFailures)
+        // 每页落盘一次：即使后面的页断言失败 / worker 重启，前面的组合也在证据里。
+        persistMatrixPart(design, mode, combos)
+      }
+      const passed = combos.filter((combo) => combo.pass).length
+      const noRepresentative = [
+        ...new Set(
+          combos
+            .filter((combo) => combo.elements.every((element) => element.found !== true))
+            .map((combo) => combo.page.key),
+        ),
+      ]
+      console.log(
+        `[k13][matrix] ${design} × ${mode}：${passed}/${combos.length} 页通过；代表元素命中 ${elementHits} 次 / 缺失 ${elementMisses} 次；` +
+          `必需代表元素缺失 ${requiredMisses} 条（硬失败）/ 待迁移豁免缺口 ${pendingElementGaps} 条（清单已空，应为 0）；` +
+          `完全无代表元素的页：${noRepresentative.join('、') || '无'}`,
+      )
+      if (failures.length > 0) {
+        const lines = failures
+          .slice(0, 40)
+          .map(
+            (entry) =>
+              `  [${entry.page}] ${entry.check} ${entry.prop}：期望 ${JSON.stringify(entry.expected)}，实际 ${JSON.stringify(entry.actual)}`,
+          )
+        throw new Error(
+          `设计矩阵 ${design} × ${mode} 有 ${failures.length} 条断言失败：\n${lines.join('\n')}` +
+            (failures.length > 40
+              ? `\n  ...其余 ${failures.length - 40} 条见 artifacts/matrix/${design}-${mode}.json`
+              : ''),
+        )
+      }
+      expect(combos.length, '每个设计 × 明暗都应覆盖全部页面').toBe(MATRIX_PAGES.length)
+    } finally {
+      await context.close().catch(() => {})
+    }
+  })
+}
+
+for (const design of MATRIX_DESIGNS) {
+  for (const mode of MATRIX_MODES) {
+    makeMatrixTest(design, mode)
+  }
+}
+
+test('矩阵汇总：72 组合全覆盖、无失败组合、必需代表元素齐全，并列出代表元素缺口', async () => {
+  test.setTimeout(60_000)
+  const expectedCombos = MATRIX_DESIGNS.length * MATRIX_MODES.length * MATRIX_PAGES.length
+  const parts = []
+  if (existsSync(MATRIX_DIR)) {
+    for (const file of readdirSync(MATRIX_DIR)) {
+      if (!file.endsWith('.json')) continue
+      const part = readJsonArtifact(path.join(MATRIX_DIR, file))
+      if (part !== null) parts.push(part)
+    }
+  }
+  const combos = parts.flatMap((part) => part.combos ?? [])
+  const seen = new Set(combos.map((combo) => `${combo.design}|${combo.mode}|${combo.page.key}`))
+  const missing = []
+  for (const design of MATRIX_DESIGNS) {
+    for (const mode of MATRIX_MODES) {
+      for (const pageInfo of MATRIX_PAGES) {
+        const id = `${design}|${mode}|${pageInfo.key}`
+        if (!seen.has(id)) missing.push(id)
+      }
+    }
+  }
+  console.log(`[k13][matrix] 已记录 ${seen.size}/${expectedCombos} 个组合（${parts.length} 个分片）`)
+  expect(
+    missing,
+    `矩阵缺少以下组合（测试失败或未执行）：${missing.join('、') || '无'}`,
+  ).toEqual([])
+  const failed = combos.filter((combo) => combo.pass !== true).map((combo) => `${combo.design}/${combo.mode}/${combo.page.key}`)
+  expect(failed, `矩阵有未通过的组合：${failed.join('、') || '无'}`).toEqual([])
+
+  const gaps = {}
+  for (const pageInfo of MATRIX_PAGES) {
+    const probes = {}
+    for (const probe of REPRESENTATIVE_PROBES) {
+      const hits = combos
+        .filter((combo) => combo.page.key === pageInfo.key)
+        .map((combo) => combo.elements.find((element) => element.name === probe.name))
+      probes[probe.name] = { hit: hits.filter((element) => element?.found === true).length, total: hits.length }
+    }
+    gaps[pageInfo.key] = {
+      label: pageInfo.label,
+      marker: pageInfo.marker,
+      module: pageInfo.moduleId,
+      probes,
+    }
+  }
+  const noRepresentative = Object.entries(gaps)
+    .filter(([, gap]) => Object.values(gap.probes).every((probe) => probe.hit === 0))
+    .map(([key]) => key)
+  const partial = Object.entries(gaps)
+    .filter(([, gap]) => {
+      const hits = Object.values(gap.probes)
+      return hits.some((probe) => probe.hit > 0) && hits.some((probe) => probe.hit === 0)
+    })
+    .map(([key]) => key)
+  const skippedHost = matrixTokenCheck(MATRIX_DESIGNS[0], MATRIX_MODES[0]).host.filter((entry) => entry.kind === 'skip')
+  const pendingGaps = combos.flatMap((combo) => (combo.pendingMigrationGaps ?? []).map((gap) => ({
+    design: combo.design,
+    mode: combo.mode,
+    ...gap,
+  })))
+  const pendingPages = MATRIX_PAGES.map((pageInfo) => ({ pageInfo, entry: matrixPendingMigration(pageInfo) }))
+    .filter(({ entry }) => entry !== null)
+    .map(({ pageInfo, entry }) => ({
+      key: pageInfo.key,
+      label: pageInfo.label,
+      marker: pageInfo.marker,
+      module: pageInfo.moduleId,
+      reason: entry.reason,
+    }))
+  // 每页代表元素下限（PAGE_ELEMENT_REQUIREMENTS）：汇总成证据，并把「缺必需代表元素」的组合列出来。
+  const requirementsPages = MATRIX_PAGES.map((pageInfo) => {
+    const requirement = pageElementRequirements(pageInfo)
+    const pageCombos = combos.filter((combo) => combo.page.key === pageInfo.key)
+    const missing = pageCombos.flatMap((combo) =>
+      (combo.requirements?.requiredElements ?? [])
+        .filter((entry) => entry.pass !== true)
+        .map((entry) => ({
+          design: combo.design,
+          mode: combo.mode,
+          name: entry.name,
+          expectedMin: entry.expectedMin,
+          matching: entry.matching,
+          clean: entry.clean,
+        })),
+    )
+    return {
+      key: pageInfo.key,
+      label: pageInfo.label,
+      marker: pageInfo.marker,
+      module: pageInfo.moduleId,
+      required: requirement.required ?? {},
+      ready: requirement.ready ?? [],
+      missingCount: missing.length,
+      missing: missing.slice(0, 24),
+    }
+  })
+  const requirementMisses = requirementsPages.reduce((sum, entry) => sum + entry.missingCount, 0)
+  console.log(
+    `[k13][matrix] 代表元素缺口：完全无代表元素的页：${noRepresentative.join('、') || '无'}；` +
+      `部分命中的页：${partial.join('、') || '无'}；` +
+      `必需代表元素缺失 ${requirementMisses} 条（硬失败）/ 待迁移豁免页 ${pendingPages.length} 个（清单已空，应为 0）`,
+  )
+  expect(pendingPages, '阶段 4 已全部迁移：PENDING_MIGRATION 应为空，不应有页享受「只记缺口」豁免').toEqual([])
+  expect(pendingGaps, 'PENDING_MIGRATION 为空时不应有 pendingMigrationGaps').toEqual([])
+  expect(requirementMisses, '每页默认状态必须出现的代表元素（PAGE_ELEMENT_REQUIREMENTS）不应有缺失').toBe(0)
+  const aggregate = {
+    recordedAt: new Date().toISOString(),
+    designs: MATRIX_DESIGNS,
+    modes: MATRIX_MODES,
+    pages: MATRIX_PAGES.map((pageInfo) => ({
+      key: pageInfo.key,
+      label: pageInfo.label,
+      marker: pageInfo.marker,
+      module: pageInfo.moduleId,
+      chunk: matrixPageChunk(pageInfo),
+      pendingMigration: matrixPendingMigration(pageInfo),
+    })),
+    expectedCombos,
+    recordedCombos: seen.size,
+    passedCombos: combos.filter((combo) => combo.pass === true).length,
+    skippedHostTokens: {
+      reason: 'color-mix(...) 被浏览器规整成 rgb(...)，无法与设计表达式逐项比；只跳过、不比较',
+      count: skippedHost.length,
+      names: skippedHost.map((entry) => entry.name),
+    },
+    representativeElementGaps: {
+      note:
+        '阶段 4 已全部迁移（PENDING_MIGRATION 空）：命中代表元素即按 recipe 硬断言，未命中只记缺口；' +
+        '每页必需代表元素下限（PAGE_ELEMENT_REQUIREMENTS）缺失即硬失败；' +
+        '根 .dsh-ds / html 设计 / body 明暗 / 根与宿主 token / 无错误是硬断言',
+      noRepresentativeElements: noRepresentative,
+      partial,
+      detail: gaps,
+    },
+    pendingMigration: {
+      note: '阶段 4 已全部迁移：PENDING_MIGRATION 清空，12 页的组件级代表元素命中即硬断言（本字段应为空）',
+      pages: pendingPages,
+      gaps: pendingGaps,
+      gapCount: pendingGaps.length,
+    },
+    requiredElements: {
+      note:
+        '每页默认状态必须出现的代表元素（探针名 → 最少命中数）。只在 K13 隔离实例默认渲染状态可判定的元素写进 required；' +
+        '空库/空项目页的数据驱动元素（审核卡片、图谱详情、解剖邻居、预设行徽标）由迁移证据 evidence/migrate-*/result.json 覆盖。' +
+        '命中数 = 匹配元素总数（matching，含 disabled/状态类：空库下解剖页「解剖」按钮就处于 disabled）；' +
+        'recipe 样式断言只对 clean 元素生效（clean 计数另记）',
+      misses: requirementMisses,
+      pages: requirementsPages,
+    },
+    combos,
+  }
+  writeJsonArtifact(path.join(ISO_ARTIFACTS, 'matrix.json'), aggregate)
+  console.log(
+    `[k13][matrix] ${combos.filter((combo) => combo.pass === true).length}/${expectedCombos} 组合通过；` +
+      `已写 ${path.join(ISO_ARTIFACTS, 'matrix.json')}`,
+  )
+})
+
+// ── 8. 行为场景 ────────────────────────────────────────────────────────────────────────
+//
+// 共同前提：不直接写 html/body 属性伪造主题；设计偏好用 localStorage 键（与用户选过等价）、
+// 明暗用 Playwright 的 colorScheme / emulateMedia（等价于系统偏好变化）。
+
+test('行为：系统明暗切换（prefers-color-scheme light→dark→light）→ 页面与宿主 token 跟随', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const design = 'paper'
+  const light = expectedDesign(design, 'light')
+  const dark = expectedDesign(design, 'dark')
+  const marker = 'distribution:plugin-updater'
+  const context = await newThemedContext(browser, { design, mode: 'light' })
+  const page = await context.newPage()
+  const rec = attachRecorders(page)
+  try {
+    await openCockpit(page, state.env.tokenUrl)
+    await clickCockpitTab(page, '插件更新')
+    await page.locator(`[${PAGE_MARKER_ATTR}="${marker}"]`).first().waitFor({ state: 'visible', timeout: 15_000 })
+    await page.waitForTimeout(300)
+    const initial = await readThemeState(page, marker)
+    expect(initial.design, '启动后 html[data-ds-design] 应是存储里的 paper').toBe(design)
+    expect(initial.bodyDark, '浅色媒体偏好下 body 不应有 data-ds-dark-theme').toBe(false)
+    expect(initial.themeSource, '宿主默认偏好是 system，明暗由 prefers-color-scheme 解析').toBe('system')
+    expect(initial.baseStyle, '入口常驻基础样式 <style data-dsh-design-base> 应存在').toBe(true)
+    expectColor('浅色页面根 --bg', light.roles.bg, initial.rootBg)
+    expectColor('浅色页面根 --text', light.roles.text, initial.rootText)
+    expectColor('浅色宿主 --dsw-alias-bg-base', light.host['--dsw-alias-bg-base'], initial.hostBase)
+
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await waitForThemeApplied(page, { design, mode: 'dark', expectedHostBase: dark.host['--dsw-alias-bg-base'] })
+    const afterDark = await readThemeState(page, marker)
+    expect(afterDark.bodyDark, '系统切到暗色后 body 应有 data-ds-dark-theme').toBe(true)
+    expect(afterDark.themeSource, '系统切暗色后主题来源仍是 system').toBe('system')
+    expectColor('暗色页面根 --bg', dark.roles.bg, afterDark.rootBg)
+    expectColor('暗色页面根 --text', dark.roles.text, afterDark.rootText)
+    expectColor('暗色页面根 --accent', dark.roles.accent, afterDark.rootAccent)
+    expectColor('暗色宿主 --dsw-alias-bg-base', dark.host['--dsw-alias-bg-base'], afterDark.hostBase)
+    expectLength('暗色宿主 --dsw-radius-panel', dark.host['--dsw-radius-panel'], afterDark.hostRadiusPanel)
+    await expect(page.locator(`[${PAGE_MARKER_ATTR}="${marker}"]`), '切暗色后业务页根仍应可见').toBeVisible()
+
+    await page.emulateMedia({ colorScheme: 'light' })
+    await waitForThemeApplied(page, { design, mode: 'light', expectedHostBase: light.host['--dsw-alias-bg-base'] })
+    const afterLight = await readThemeState(page, marker)
+    expect(afterLight.bodyDark, '系统切回浅色后 data-ds-dark-theme 应移除').toBe(false)
+    expectColor('切回浅色页面根 --bg', light.roles.bg, afterLight.rootBg)
+    expectColor('切回浅色宿主 --dsw-alias-bg-base', light.host['--dsw-alias-bg-base'], afterLight.hostBase)
+    const preview = classify(rec, state.allowed)
+    mergeBehavior('system-color-scheme', {
+      design,
+      marker,
+      sequence: ['light', 'dark', 'light'],
+      tokens: {
+        light: { bg: initial.rootBg, text: initial.rootText, hostBase: initial.hostBase },
+        dark: { bg: afterDark.rootBg, text: afterDark.rootText, hostBase: afterDark.hostBase },
+        backLight: { bg: afterLight.rootBg, hostBase: afterLight.hostBase },
+      },
+      whitelisted: preview.whitelisted,
+    })
+    expectCleanRecording(rec, '系统明暗切换场景')
+    console.log(
+      `[k13][behavior] 系统明暗切换：${design} light→dark→light，页面根 --bg ${initial.rootBg} → ${afterDark.rootBg} → ${afterLight.rootBg}；` +
+        `宿主 --dsw-alias-bg-base ${initial.hostBase} → ${afterDark.hostBase} → ${afterLight.hostBase}`,
+    )
+  } finally {
+    await context.close().catch(() => {})
+  }
+})
+
+test('行为：冷启动直达业务页（预置设计偏好与当前标签，不经设计页也拿到设计）', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const design = 'paper'
+  const light = expectedDesign(design, 'light')
+  const marker = 'distribution:plugin-updater'
+  const context = await newThemedContext(browser, { design, mode: 'light' })
+  const page = await context.newPage()
+  const rec = attachRecorders(page)
+  await page.addInitScript(() => {
+    const seen = new Set()
+    window.__k13SeenMarkers = seen
+    const scan = (node) => {
+      if (node === null || node === undefined || node.nodeType !== 1) return
+      if (node.matches?.('[data-harness-page]')) seen.add(node.getAttribute('data-harness-page'))
+      for (const el of node.querySelectorAll?.('[data-harness-page]') ?? []) seen.add(el.getAttribute('data-harness-page'))
+    }
+    const start = () => {
+      scan(document.documentElement)
+      new MutationObserver((mutations) => {
+        for (const mutation of mutations) for (const node of mutation.addedNodes) scan(node)
+      }).observe(document.documentElement, { childList: true, subtree: true })
+    }
+    if (document.documentElement) start()
+    else document.addEventListener('DOMContentLoaded', start, { once: true })
+  })
+  try {
+    await openCockpit(page, state.env.tokenUrl, { activeKey: 'plugin-updater' })
+    await page.locator(`[${PAGE_MARKER_ATTR}="${marker}"]`).first().waitFor({ state: 'visible', timeout: 20_000 })
+    await page.waitForTimeout(500)
+    const now = await readThemeState(page, marker)
+    const seenMarkers = await page.evaluate(() => Array.from(window.__k13SeenMarkers ?? []))
+    const expectedTokens = {
+      bg: light.roles.bg,
+      text: light.roles.text,
+      accent: light.roles.accent,
+      fsXs: light.scales['--fs-xs'],
+      rSm: light.scales['--r-sm'],
+      ctlMd: light.scales['--ctl-md'],
+      hostBase: light.host['--dsw-alias-bg-base'],
+      hostBrand: light.host['--dsw-alias-brand-primary'],
+    }
+    mergeBehavior('cold-start-business-page', {
+      design,
+      activeKey: 'plugin-updater',
+      marker,
+      seenMarkers,
+      designPageMounted: seenMarkers.includes('shell:design-system'),
+      observed: {
+        design: now.design,
+        rootFound: now.rootFound,
+        rootClasses: now.rootClasses,
+        baseStyle: now.baseStyle,
+        pageStyle: now.pageStyle,
+        bg: now.rootBg,
+        text: now.rootText,
+        accent: now.rootAccent,
+        fsXs: now.rootFontXs,
+        rSm: now.rootRadiusSm,
+        ctlMd: now.rootCtlMd,
+        hostBase: now.hostBase,
+        hostBrand: now.hostBrand,
+      },
+      expectedTokens,
+    })
+    expect(now.rootFound, '冷启动业务页应渲染页面根').toBe(true)
+    expect(now.rootClasses.includes('dsh-ds'), '冷启动业务页根应带 .dsh-ds').toBe(true)
+    expect(seenMarkers, '冷启动直达业务页时不应挂载过设计系统页').not.toContain('shell:design-system')
+    expect(now.design, '冷启动业务页的 html[data-ds-design] 应直接是存储里的 paper').toBe(design)
+    expect(now.baseStyle, '不经过设计页也要有入口常驻基础样式').toBe(true)
+    expectColor('冷启动业务页 --bg', expectedTokens.bg, now.rootBg)
+    expectColor('冷启动业务页 --text', expectedTokens.text, now.rootText)
+    expectColor('冷启动业务页 --accent', expectedTokens.accent, now.rootAccent)
+    expectLength('冷启动业务页 --fs-xs', expectedTokens.fsXs, now.rootFontXs)
+    expectLength('冷启动业务页 --r-sm', expectedTokens.rSm, now.rootRadiusSm)
+    expectLength('冷启动业务页 --ctl-md', expectedTokens.ctlMd, now.rootCtlMd)
+    expectColor('冷启动业务页宿主 --dsw-alias-bg-base', expectedTokens.hostBase, now.hostBase)
+    expectColor('冷启动业务页宿主 --dsw-alias-brand-primary', expectedTokens.hostBrand, now.hostBrand)
+    expectCleanRecording(rec, '冷启动直达业务页场景')
+    console.log(
+      `[k13][behavior] 冷启动直达业务页：activeKey=plugin-updater，挂载过的页面标记=${JSON.stringify(seenMarkers)}；` +
+        `paper token（--bg=${now.rootBg}）与基础样式正常`,
+    )
+  } finally {
+    await context.close().catch(() => {})
+  }
+})
+
+test('行为：离开设计页后基础样式与 token 不消失（页面级样式节点随卸载移除）', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const design = 'mist'
+  const light = expectedDesign(design, 'light')
+  const context = await newThemedContext(browser, { design, mode: 'light' })
+  const page = await context.newPage()
+  const rec = attachRecorders(page)
+  try {
+    await openCockpit(page, state.env.tokenUrl)
+    await page.locator(`[${PAGE_MARKER_ATTR}="shell:design-system"]`).first().waitFor({ state: 'visible', timeout: 20_000 })
+    await page.waitForTimeout(400)
+    const onDesign = await readThemeState(page, 'shell:design-system')
+    expect(onDesign.pageStyle, '设计页应挂载页面级样式节点 <style data-dsh-design-system-page>').toBe(true)
+    expect(onDesign.baseStyle, '设计页也应有入口常驻基础样式').toBe(true)
+    expectColor('设计页 --bg（mist）', light.roles.bg, onDesign.rootBg)
+
+    await clickCockpitTab(page, '插件更新')
+    await page.locator(`[${PAGE_MARKER_ATTR}="distribution:plugin-updater"]`).first().waitFor({ state: 'visible', timeout: 20_000 })
+    await page.waitForTimeout(500)
+    const after = await readThemeState(page, 'distribution:plugin-updater')
+    mergeBehavior('leave-design-page', {
+      design,
+      onDesign: { baseStyle: onDesign.baseStyle, pageStyle: onDesign.pageStyle, bg: onDesign.rootBg },
+      after: {
+        baseStyle: after.baseStyle,
+        pageStyle: after.pageStyle,
+        bg: after.rootBg,
+        hostBase: after.hostBase,
+        design: after.design,
+      },
+    })
+    expect(after.rootFound, '离开设计页后业务页根应存在').toBe(true)
+    expect(after.baseStyle, '离开设计页后入口常驻基础样式不能消失').toBe(true)
+    expect(after.pageStyle, '设计页的页面级样式节点应随卸载移除（基础样式保留）').toBe(false)
+    expect(after.design, '离开设计页后 html[data-ds-design] 仍是 mist').toBe(design)
+    expectColor('业务页 --bg（mist）', light.roles.bg, after.rootBg)
+    expectColor('业务页 --text（mist）', light.roles.text, after.rootText)
+    expectColor('业务页宿主 --dsw-alias-bg-base（mist）', light.host['--dsw-alias-bg-base'], after.hostBase)
+    expectCleanRecording(rec, '离开设计页场景')
+    console.log(
+      `[k13][behavior] 离开设计页：页面级样式节点 ${onDesign.pageStyle}→${after.pageStyle}，基础样式 ${onDesign.baseStyle}→${after.baseStyle}，业务页 token 仍为 mist`,
+    )
+  } finally {
+    await context.close().catch(() => {})
+  }
+})
+
+test('行为：跨窗口同步（A 在设计页切 paper → B 经 storage 事件跟随且不写回）', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const design = 'paper'
+  const light = expectedDesign(design, 'light')
+  const context = await browser.newContext(CONTEXT_OPTIONS)
+  await context.addInitScript(() => {
+    window.__k13StorageEvents = []
+    window.addEventListener('storage', (event) => {
+      window.__k13StorageEvents.push({ key: event.key, newValue: event.newValue })
+    })
+  })
+  const pageA = await context.newPage()
+  const recA = attachRecorders(pageA)
+  const pageB = await context.newPage()
+  const recB = attachRecorders(pageB)
+  try {
+    await openCockpit(pageA, state.env.tokenUrl)
+    await pageA.locator(`[${PAGE_MARKER_ATTR}="shell:design-system"]`).first().waitFor({ state: 'visible', timeout: 20_000 })
+    await openCockpit(pageB, state.env.tokenUrl)
+    await clickCockpitTab(pageB, '插件更新')
+    await pageB.locator(`[${PAGE_MARKER_ATTR}="distribution:plugin-updater"]`).first().waitFor({ state: 'visible', timeout: 20_000 })
+    await pageB.waitForTimeout(300)
+    const beforeB = await readThemeState(pageB, 'distribution:plugin-updater')
+    expect(beforeB.design, '初始设计应为默认 stone').toBe('stone')
+
+    const paperCard = pageA.locator('[data-dsh-theme-row="page"] button.dsg-set-card[data-design-id="paper"]')
+    await paperCard.click({ timeout: 10_000 })
+    await pageA.waitForFunction(
+      (designId) => document.documentElement.getAttribute('data-ds-design') === designId,
+      design,
+      { timeout: 10_000, polling: 100 },
+    )
+    await waitForThemeApplied(pageB, { design, mode: 'light', expectedHostBase: light.host['--dsw-alias-bg-base'] })
+    await pageB.waitForTimeout(400)
+    const afterB = await readThemeState(pageB, 'distribution:plugin-updater')
+    const afterA = await readThemeState(pageA, 'shell:design-system')
+    const storageB = await pageB.evaluate(() => ({
+      stored: localStorage.getItem('dsh-design-system:design'),
+      events: window.__k13StorageEvents ?? [],
+    }))
+    const storageA = await pageA.evaluate(() => window.__k13StorageEvents ?? [])
+    const paperChecked = await paperCard.getAttribute('aria-checked')
+    const designEventsB = storageB.events.filter((event) => event.key === 'dsh-design-system:design')
+    mergeBehavior('cross-window-sync', {
+      design,
+      beforeB: { design: beforeB.design, bg: beforeB.rootBg },
+      afterA: { design: afterA.design, bg: afterA.rootBg },
+      afterB: { design: afterB.design, bg: afterB.rootBg, text: afterB.rootText, hostBase: afterB.hostBase },
+      designEventsB,
+      designEventsA: storageA.filter((event) => event.key === 'dsh-design-system:design'),
+      paperChecked,
+    })
+    expect(afterA.design, 'A 点 paper 后自身 html[data-ds-design] 应为 paper').toBe(design)
+    expect(afterB.design, 'B 经 storage 事件后 html[data-ds-design] 应跟随为 paper').toBe(design)
+    expectColor('B 页面根 --bg（paper）', light.roles.bg, afterB.rootBg)
+    expectColor('B 页面根 --text（paper）', light.roles.text, afterB.rootText)
+    expectColor('B 宿主 --dsw-alias-bg-base（paper）', light.host['--dsw-alias-bg-base'], afterB.hostBase)
+    expectColor('A 页面根 --bg（paper）', light.roles.bg, afterA.rootBg)
+    expect(storageB.stored, 'localStorage 里的设计键应为 paper').toBe(design)
+    expect(designEventsB.length, `B 应收到 1 次设计键 storage 事件（实际 ${JSON.stringify(storageB.events)}）`).toBe(1)
+    expect(designEventsB[0]?.newValue, 'B 收到的 storage 事件 newValue 应为 paper').toBe(design)
+    expect(
+      storageA.filter((event) => event.key === 'dsh-design-system:design'),
+      'A 不应再收到设计键 storage 事件（B 只采用不写回，避免循环）',
+    ).toEqual([])
+    expect(paperChecked, 'A 的 paper 卡片 aria-checked 应为 true').toBe('true')
+    expectCleanRecording(recA, '跨窗口同步 A 页')
+    expectCleanRecording(recB, '跨窗口同步 B 页')
+    console.log(
+      `[k13][behavior] 跨窗口同步：A 切 paper → B html design=${afterB.design}、--bg=${afterB.rootBg}；` +
+        `B storage 事件 ${designEventsB.length} 次；A 回写事件 0 次`,
+    )
+  } finally {
+    await context.close().catch(() => {})
+  }
+})
+
+test('行为：弹窗内切主题（凭证库连接设置对话框保持打开、不重挂载、token 跟随）', async ({ browser }) => {
+  test.setTimeout(120_000)
+  const design = 'paper'
+  const light = expectedDesign(design, 'light')
+  const context = await newThemedContext(browser, { design: 'stone', mode: 'light' })
+  const pageA = await context.newPage()
+  const recA = attachRecorders(pageA)
+  const pageB = await context.newPage()
+  const recB = attachRecorders(pageB)
+  const rootMarker = 'credentials:credentials-vaultwarden'
+  try {
+    await openCockpit(pageA, state.env.tokenUrl)
+    await clickCockpitTab(pageA, '凭证库')
+    await pageA.locator(`[${PAGE_MARKER_ATTR}="${rootMarker}"]`).first().waitFor({ state: 'visible', timeout: 20_000 })
+    // 切到第二个标签（插件私有状态），验证切主题后当前标签不被重置。
+    const tabs = pageA.locator('.dsh-cv-page .ds-tabs [role="tab"]')
+    await tabs.nth(1).click()
+    await pageA.waitForTimeout(250)
+    await pageA.locator('.dsh-cv-head-actions').getByRole('button', { name: '连接设置', exact: true }).click()
+    const dialog = pageA.locator('.ds-dialog[role="dialog"]')
+    await dialog.waitFor({ state: 'visible', timeout: 10_000 })
+    await pageA.evaluate(() => {
+      document.querySelector('.ds-dialog[role="dialog"]')?.setAttribute('data-k13-dialog-node', '1')
+      document
+        .querySelector('[data-harness-page="credentials:credentials-vaultwarden"]')
+        ?.setAttribute('data-k13-root-node', '1')
+    })
+    const before = await readThemeState(pageA, rootMarker)
+    expect(before.design, '切主题前设计应为 stone').toBe('stone')
+
+    await openCockpit(pageB, state.env.tokenUrl)
+    // 共享 localStorage 的当前标签已被 A 页写到「凭证库」，B 页直接开的是凭证库；
+    // 切到设计系统标签再操作主题卡片。
+    await clickCockpitTab(pageB, '设计系统')
+    await pageB.locator(`[${PAGE_MARKER_ATTR}="shell:design-system"]`).first().waitFor({ state: 'visible', timeout: 20_000 })
+    await pageB.locator('[data-dsh-theme-row="page"] button.dsg-set-card[data-design-id="paper"]').click({ timeout: 10_000 })
+    await pageA.waitForFunction(
+      (designId) => document.documentElement.getAttribute('data-ds-design') === designId,
+      design,
+      { timeout: 10_000, polling: 100 },
+    )
+    await waitForThemeApplied(pageA, { design, mode: 'light', expectedHostBase: light.host['--dsw-alias-bg-base'] })
+    await pageA.waitForTimeout(400)
+    const after = await readThemeState(pageA, rootMarker)
+    const dialogState = await pageA.evaluate(() => {
+      const dialogNode = document.querySelector('[data-k13-dialog-node="1"]')
+      const rootNode = document.querySelector('[data-k13-root-node="1"]')
+      const activeTab = document.querySelector('.dsh-cv-page .ds-tabs [role="tab"][aria-selected="true"]')
+      const rect = dialogNode === null ? null : dialogNode.getBoundingClientRect()
+      return {
+        dialogSameNode: dialogNode !== null,
+        dialogVisible: rect !== null && rect.width > 0 && rect.height > 0,
+        rootSameNode: rootNode !== null,
+        dialogRole: dialogNode?.getAttribute('role') ?? null,
+        dialogText: dialogNode === null ? '' : getComputedStyle(dialogNode).getPropertyValue('--text').trim(),
+        dialogBg: dialogNode === null ? '' : getComputedStyle(dialogNode).getPropertyValue('--bg').trim(),
+        dialogScope: dialogNode?.closest('.dsh-ds')?.getAttribute('data-ds-portal') ?? null,
+        activeTabText: activeTab?.textContent?.trim() ?? null,
+        activeTabControls: activeTab?.getAttribute('aria-controls') ?? null,
+      }
+    })
+    const selectedTab = await tabs.nth(1).getAttribute('aria-selected')
+    mergeBehavior('theme-switch-in-dialog', {
+      design,
+      before: { design: before.design, bg: before.rootBg },
+      after: { design: after.design, bg: after.rootBg, text: after.rootText, hostBase: after.hostBase },
+      dialogState,
+      selectedTab,
+    })
+    expect(after.design, '切主题后凭证库页 html[data-ds-design] 应为 paper').toBe(design)
+    expectColor('弹窗内页面根 --bg（paper）', light.roles.bg, after.rootBg)
+    expectColor('弹窗内页面根 --text（paper）', light.roles.text, after.rootText)
+    expectColor('弹窗内宿主 --dsw-alias-bg-base（paper）', light.host['--dsw-alias-bg-base'], after.hostBase)
+    expect(dialogState.dialogVisible, '切主题后连接设置对话框应保持可见（不关闭）').toBe(true)
+    expect(dialogState.dialogRole, '对话框 role 应仍是 dialog').toBe('dialog')
+    expect(dialogState.dialogSameNode, '对话框应仍是同一个 DOM 节点（没有因切主题重挂载）').toBe(true)
+    expect(dialogState.rootSameNode, '凭证库页根应仍是同一个 DOM 节点（没有因切主题重挂载）').toBe(true)
+    expectColor('对话框内继承的 --text（paper）', light.roles.text, dialogState.dialogText)
+    expectColor('对话框内继承的 --bg（paper）', light.roles.bg, dialogState.dialogBg)
+    // 标签文字里带记录数（如「插件私有状态3」），用 aria-controls 精确判断当前是哪个标签。
+    expect(dialogState.activeTabControls, '切主题后凭证库当前标签应保持 private 面板').toBe('dsh-cv-panel-private')
+    expect(
+      dialogState.activeTabText?.startsWith('插件私有状态'),
+      `切主题后凭证库当前标签应保持「插件私有状态」（实际 ${JSON.stringify(dialogState.activeTabText)}）`,
+    ).toBe(true)
+    expect(selectedTab, '第二个标签 aria-selected 应保持 true').toBe('true')
+    await expect(dialog, '切主题后对话框仍应可见').toBeVisible()
+    expectCleanRecording(recA, '弹窗内切主题 A 页')
+    expectCleanRecording(recB, '弹窗内切主题 B 页')
+    console.log(
+      `[k13][behavior] 弹窗内切主题：stone→paper，对话框保持打开（同一节点=${dialogState.dialogSameNode}），` +
+        `页面根 --bg=${after.rootBg}，对话框 --text=${dialogState.dialogText}，当前标签=${dialogState.activeTabText}`,
+    )
+  } finally {
+    await context.close().catch(() => {})
+  }
+})
+
+test('行为：键盘（设计页主题卡片 Tab+Enter/Space；凭证库对话框 Tab 循环 / Esc / 焦点恢复）', async ({ browser }) => {
+  test.setTimeout(120_000)
+  const context = await newThemedContext(browser, { design: 'stone', mode: 'light' })
+  const page = await context.newPage()
+  const rec = attachRecorders(page)
+  try {
+    await openCockpit(page, state.env.tokenUrl)
+    await page.locator(`[${PAGE_MARKER_ATTR}="shell:design-system"]`).first().waitFor({ state: 'visible', timeout: 20_000 })
+    const cards = page.locator('[data-dsh-theme-row="page"] button.dsg-set-card')
+    await expect(cards, '设计页应有三张主题卡片').toHaveCount(3)
+    await cards.nth(0).focus()
+    const focusedFirst = await page.evaluate(() => document.activeElement?.getAttribute('data-design-id') ?? null)
+    await page.keyboard.press('Tab')
+    const focusedSecond = await page.evaluate(() => document.activeElement?.getAttribute('data-design-id') ?? null)
+    await page.keyboard.press('Enter')
+    await page
+      .waitForFunction(() => document.documentElement.getAttribute('data-ds-design') === 'paper', null, { timeout: 5_000, polling: 100 })
+      .catch(() => {})
+    const afterEnter = await page.evaluate(() => ({
+      design: document.documentElement.getAttribute('data-ds-design'),
+      checked: Array.from(document.querySelectorAll('[data-dsh-theme-row="page"] button.dsg-set-card')).map((button) => ({
+        id: button.getAttribute('data-design-id'),
+        checked: button.getAttribute('aria-checked'),
+      })),
+      focus: document.activeElement?.getAttribute('data-design-id') ?? null,
+    }))
+    expect(focusedFirst, '第一张主题卡聚焦时应是 mist').toBe('mist')
+    expect(focusedSecond, 'Tab 后焦点应移到第二张卡（paper）').toBe('paper')
+    expect(afterEnter.design, '在 paper 卡上按 Enter 应切到 paper').toBe('paper')
+    expect(afterEnter.checked.find((entry) => entry.id === 'paper')?.checked, 'paper 卡 aria-checked 应为 true').toBe('true')
+    await page.keyboard.press('Tab')
+    const focusedThird = await page.evaluate(() => document.activeElement?.getAttribute('data-design-id') ?? null)
+    await page.keyboard.press('Space')
+    await page
+      .waitForFunction(() => document.documentElement.getAttribute('data-ds-design') === 'stone', null, { timeout: 5_000, polling: 100 })
+      .catch(() => {})
+    const afterSpace = await page.evaluate(() => ({
+      design: document.documentElement.getAttribute('data-ds-design'),
+      checked: Array.from(document.querySelectorAll('[data-dsh-theme-row="page"] button.dsg-set-card')).map((button) => ({
+        id: button.getAttribute('data-design-id'),
+        checked: button.getAttribute('aria-checked'),
+      })),
+    }))
+    expect(focusedThird, '再按 Tab 焦点应移到第三张卡（stone）').toBe('stone')
+    expect(afterSpace.design, '在 stone 卡上按 Space 应切到 stone').toBe('stone')
+    expect(afterSpace.checked.find((entry) => entry.id === 'stone')?.checked, 'stone 卡 aria-checked 应为 true').toBe('true')
+
+    // 凭证库「连接设置」对话框：Tab 循环、Esc 关闭、焦点还给打开它的按钮。
+    await clickCockpitTab(page, '凭证库')
+    await page.locator(`[${PAGE_MARKER_ATTR}="credentials:credentials-vaultwarden"]`).first().waitFor({ state: 'visible', timeout: 20_000 })
+    await page.waitForTimeout(400)
+    const opener = page.locator('.dsh-cv-head-actions').getByRole('button', { name: '连接设置', exact: true })
+    await opener.click()
+    const dialog = page.locator('.ds-dialog[role="dialog"]')
+    await dialog.waitFor({ state: 'visible', timeout: 10_000 })
+    await page.waitForTimeout(150)
+    const initialFocus = await page.evaluate(() => {
+      const active = document.activeElement
+      const dialogNode = document.querySelector('.ds-dialog[role="dialog"]')
+      return {
+        insideDialog: active !== null && dialogNode !== null && dialogNode.contains(active),
+        tag: active?.tagName?.toLowerCase() ?? null,
+        text: (active?.textContent ?? '').trim().slice(0, 20),
+      }
+    })
+    const forwardEscapes = []
+    for (let index = 0; index < 25; index += 1) {
+      await page.keyboard.press('Tab')
+      const inside = await page.evaluate(() => {
+        const active = document.activeElement
+        const dialogNode = document.querySelector('.ds-dialog[role="dialog"]')
+        return active !== null && dialogNode !== null && dialogNode.contains(active)
+      })
+      if (!inside) forwardEscapes.push(index)
+    }
+    const backwardEscapes = []
+    for (let index = 0; index < 10; index += 1) {
+      await page.keyboard.press('Shift+Tab')
+      const inside = await page.evaluate(() => {
+        const active = document.activeElement
+        const dialogNode = document.querySelector('.ds-dialog[role="dialog"]')
+        return active !== null && dialogNode !== null && dialogNode.contains(active)
+      })
+      if (!inside) backwardEscapes.push(index)
+    }
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'detached', timeout: 5_000 }).catch(() => {})
+    await page
+      .waitForFunction(() => (document.activeElement?.textContent ?? '').trim() === '连接设置', null, { timeout: 5_000, polling: 100 })
+      .catch(() => {})
+    const afterEsc = await page.evaluate(() => ({
+      dialogGone: document.querySelector('.ds-dialog[role="dialog"]') === null,
+      activeText: (document.activeElement?.textContent ?? '').trim(),
+      activeInPage: document.activeElement?.closest('[data-harness-page="credentials:credentials-vaultwarden"]') !== null,
+    }))
+    mergeBehavior('keyboard', {
+      designPage: {
+        cardOrder: afterEnter.checked.map((entry) => entry.id),
+        focused: [focusedFirst, focusedSecond, focusedThird],
+        afterEnter: afterEnter.design,
+        afterSpace: afterSpace.design,
+      },
+      dialog: {
+        initialFocus,
+        forwardEscapes,
+        backwardEscapes,
+        afterEsc,
+      },
+    })
+    expect(initialFocus.insideDialog, `对话框打开后初始焦点应在对话框内（实际 ${JSON.stringify(initialFocus)}）`).toBe(true)
+    expect(forwardEscapes, 'Tab 循环时焦点不应逃出对话框').toEqual([])
+    expect(backwardEscapes, 'Shift+Tab 循环时焦点不应逃出对话框').toEqual([])
+    expect(afterEsc.dialogGone, 'Esc 应关闭连接设置对话框').toBe(true)
+    expect(afterEsc.activeText, `Esc 关闭后焦点应回到「连接设置」按钮（实际 ${JSON.stringify(afterEsc)}）`).toBe('连接设置')
+    expect(afterEsc.activeInPage, '恢复的焦点应在凭证库页内').toBe(true)
+    expectCleanRecording(rec, '键盘场景')
+    console.log(
+      `[k13][behavior] 键盘：设计页卡片 Tab=${focusedFirst}→${focusedSecond}→${focusedThird}，Enter→${afterEnter.design}，Space→${afterSpace.design}；` +
+        `对话框 Tab 25 次 / Shift+Tab 10 次均不逃逸，Esc 关闭后焦点回到「${afterEsc.activeText}」`,
+    )
+  } finally {
+    await context.close().catch(() => {})
+  }
+})
+
+test('行为：窄面板 390px 视口下逐页不崩、页面根可见、无错误（横向溢出如实记录）', async ({ browser }) => {
+  test.setTimeout(180_000)
+  // 390px 下宿主把侧栏收成抽屉（`data-sidebar-drawer`），左侧「集合」入口在抽屉里不可见；
+  // 探针显示宿主 `[data-sidebar-opener]` 在隔离 web profile 点击后 drawer 状态没能稳定展开
+  // （见 K13 证据），所以按真实用户缩小窗口的路径：先在 1440 打开驾驶舱，再缩到 390×844，
+  // 仍然逐页点标签真实切页，390 下的布局断言是真 390 视口。
+  const context = await newThemedContext(browser, { design: 'stone', mode: 'light' })
+  const page = await context.newPage()
+  const rec = attachRecorders(page)
+  const rows = []
+  const rootErrors = []
+  try {
+    await openCockpit(page, state.env.tokenUrl)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.waitForTimeout(500)
+    for (const pageInfo of MATRIX_PAGES) {
+      const before = {
+        consoleErrors: rec.consoleErrors.length,
+        pageErrors: rec.pageErrors.length,
+        failedResponses: rec.failedResponses.length,
+        requestFailures: rec.requestFailures.length,
+      }
+      try {
+        await openCatalogPage(page, pageInfo)
+      } catch (error) {
+        // 根没出现不能静默：截图留在 artifacts（失败时保留），异常信息写进 behavior.json。
+        const safeKey = pageInfo.key.replace(/[^a-zA-Z0-9_-]/g, '_')
+        const shot = path.join(ISO_ARTIFACTS, `narrow-390-${safeKey}.png`)
+        await page.screenshot({ path: shot, fullPage: true }).catch(() => {})
+        const message = error instanceof Error ? error.message : String(error)
+        rootErrors.push({ key: pageInfo.key, label: pageInfo.label, marker: pageInfo.marker, message, screenshot: shot })
+        rows.push({
+          key: pageInfo.key,
+          label: pageInfo.label,
+          marker: pageInfo.marker,
+          rootFound: false,
+          rootVisible: false,
+          errors: { console: 0, page: 0, failed: 0, requestFailures: 0 },
+        })
+        continue
+      }
+      await page.waitForTimeout(350)
+      const metrics = await page.evaluate(
+        ({ markerAttr, markerValue }) => {
+          const root = document.querySelector(`[${markerAttr}="${markerValue}"]`)
+          const doc = document.documentElement
+          const rect = root === null ? null : root.getBoundingClientRect()
+          return {
+            rootFound: root !== null,
+            rootVisible: rect !== null && rect.width > 0 && rect.height > 0,
+            rootScrollWidth: root?.scrollWidth ?? null,
+            rootClientWidth: root?.clientWidth ?? null,
+            rootWidth: rect?.width ?? null,
+            docScrollWidth: doc.scrollWidth,
+            docClientWidth: doc.clientWidth,
+            innerWidth: window.innerWidth,
+            bodyScrollWidth: document.body.scrollWidth,
+          }
+        },
+        { markerAttr: PAGE_MARKER_ATTR, markerValue: pageInfo.marker },
+      )
+      const slice = {
+        consoleErrors: rec.consoleErrors.slice(before.consoleErrors),
+        pageErrors: rec.pageErrors.slice(before.pageErrors),
+        failedResponses: rec.failedResponses.slice(before.failedResponses),
+        requestFailures: rec.requestFailures.slice(before.requestFailures),
+      }
+      const classified = classify(slice, state.allowed)
+      const pending = matrixPendingMigration(pageInfo)
+      rows.push({
+        key: pageInfo.key,
+        label: pageInfo.label,
+        marker: pageInfo.marker,
+        ...metrics,
+        pendingMigration: pending?.reason ?? null,
+        errors: {
+          console: classified.unexpectedConsole.length,
+          page: classified.pageErrors.length,
+          failed: classified.unexpectedFailed.length,
+          requestFailures: classified.unexpectedRequestFailures.length,
+        },
+      })
+    }
+    const overflows = rows.filter(
+      (row) =>
+        row.rootFound &&
+        ((row.rootScrollWidth ?? 0) > (row.rootClientWidth ?? 0) + 2 || row.docScrollWidth > row.innerWidth + 2),
+    )
+    mergeBehavior('narrow-390px', {
+      viewport: { width: 390, height: 844 },
+      design: 'stone',
+      openedAt: { width: 1440, height: 900 },
+      openPath: '先 1440 打开驾驶舱再缩到 390（390 下宿主侧栏收成抽屉，集合入口不可见）',
+      rows,
+      rootErrors,
+      overflows: overflows.map((row) => ({
+        key: row.key,
+        label: row.label,
+        docScrollWidth: row.docScrollWidth,
+        innerWidth: row.innerWidth,
+        rootScrollWidth: row.rootScrollWidth,
+        rootClientWidth: row.rootClientWidth,
+        pendingMigration: row.pendingMigration,
+        note:
+          row.pendingMigration === null
+            ? '非待迁移页，待判归属（页面根/设计页/cockpit 壳）'
+            : '阶段 4 待迁移页，溢出随页面迁移清理',
+      })),
+    })
+    const missing = rows.filter((row) => !row.rootFound || !row.rootVisible).map((row) => row.key)
+    expect(missing, `390px 下这些页面根没出现/不可见：${missing.join('、') || '无'}`).toEqual([])
+    // 横向溢出：未迁移页是阶段 4 待清项，不硬失败；非待迁移页单独列出供阶段 4 判定归属。
+    const nonPendingOverflow = overflows.filter((row) => row.pendingMigration === null)
+    if (nonPendingOverflow.length > 0) {
+      console.log(
+        `[k13][behavior] 390px 非待迁移页横向溢出（待判归属）：${nonPendingOverflow
+          .map(
+            (row) => `${row.key}(doc=${row.docScrollWidth}/${row.innerWidth},root=${row.rootScrollWidth}/${row.rootClientWidth})`,
+          )
+          .join('；')}`,
+      )
+    }
+    expectCleanRecording(rec, '窄面板 390px 场景')
+    console.log(
+      `[k13][behavior] 窄面板 390px：${rows.length} 页全部渲染（rootErrors=${rootErrors.length}）；文档 scrollWidth 最大 ${Math.max(
+        ...rows.map((row) => row.docScrollWidth ?? 0),
+      )} / innerWidth ${rows[0].innerWidth ?? 390}；` +
+        `横向溢出页 ${overflows.map((row) => `${row.key}${row.pendingMigration === null ? '(非待迁移)' : '(待迁移)'}`).join('、') || '无'}`,
+    )
+  } finally {
+    await context.close().catch(() => {})
+  }
+})
+
+test('行为：第三方 --dsw-* 覆盖共存（插件宿主内联 token 与设计页 token 都不被第三方样式表改写）', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const design = 'paper'
+  const light = expectedDesign(design, 'light')
+  const marker = 'distribution:plugin-updater'
+  const context = await newThemedContext(browser, { design, mode: 'light' })
+  const page = await context.newPage()
+  const rec = attachRecorders(page)
+  try {
+    await openCockpit(page, state.env.tokenUrl)
+    await clickCockpitTab(page, '插件更新')
+    await page.locator(`[${PAGE_MARKER_ATTR}="${marker}"]`).first().waitFor({ state: 'visible', timeout: 15_000 })
+    await page.waitForTimeout(300)
+    await page.evaluate(() => {
+      const style = document.createElement('style')
+      style.setAttribute('data-k13-third-party', '')
+      style.textContent =
+        ':root{--dsw-alias-brand-primary:rgb(1, 2, 3);--k13-third-party-token:42px}' +
+        '.k13-third-party-probe{--dsw-alias-brand-primary:rgb(4, 5, 6);color:var(--dsw-alias-brand-primary);width:var(--k13-third-party-token)}'
+      document.head.appendChild(style)
+      const probe = document.createElement('div')
+      probe.id = 'k13-third-party-probe'
+      probe.className = 'k13-third-party-probe'
+      probe.textContent = '第三方覆盖探针'
+      document.body.appendChild(probe)
+    })
+    await page.waitForTimeout(150)
+    const observed = await page.evaluate(
+      ({ markerAttr, markerValue }) => {
+        const root = document.querySelector(`[${markerAttr}="${markerValue}"]`)
+        const rootStyle = root === null ? null : getComputedStyle(root)
+        const probe = document.querySelector('#k13-third-party-probe')
+        return {
+          htmlBrand: getComputedStyle(document.documentElement).getPropertyValue('--dsw-alias-brand-primary').trim(),
+          htmlThirdPartyToken: getComputedStyle(document.documentElement).getPropertyValue('--k13-third-party-token').trim(),
+          bodyBrand: getComputedStyle(document.body).getPropertyValue('--dsw-alias-brand-primary').trim(),
+          bodyInlineBrand: document.body.style.getPropertyValue('--dsw-alias-brand-primary').trim(),
+          probeColor: probe === null ? '' : getComputedStyle(probe).color,
+          probeWidth: probe === null ? '' : getComputedStyle(probe).width,
+          thirdPartyStylePresent: document.querySelector('style[data-k13-third-party]') !== null,
+          rootFound: root !== null,
+          rootBg: rootStyle?.getPropertyValue('--bg').trim() ?? '',
+          rootBrand: rootStyle?.getPropertyValue('--dsw-alias-brand-primary').trim() ?? '',
+        }
+      },
+      { markerAttr: PAGE_MARKER_ATTR, markerValue: marker },
+    )
+    mergeBehavior('third-party-token-override', {
+      design,
+      marker,
+      observed,
+      expected: {
+        hostBrand: light.host['--dsw-alias-brand-primary'],
+        rootBg: light.roles.bg,
+        rootBrand: light.roles.accent,
+        thirdPartyHtmlBrand: 'rgb(1, 2, 3)',
+        thirdPartyProbeColor: 'rgb(4, 5, 6)',
+      },
+    })
+    expect(observed.thirdPartyStylePresent, '第三方 <style> 节点应保留（不被宿主/插件清掉）').toBe(true)
+    expectColor('body 内联 --dsw-alias-brand-primary 仍是插件宿主值', light.host['--dsw-alias-brand-primary'], observed.bodyBrand)
+    expectColor('第三方 :root 的 --dsw-alias-brand-primary 在 html 上生效', 'rgb(1, 2, 3)', observed.htmlBrand)
+    expect(observed.htmlThirdPartyToken, '第三方自己的非冲突 token 应保留').toBe('42px')
+    expectColor('第三方局部覆盖探针 color 应保留', 'rgb(4, 5, 6)', observed.probeColor)
+    expectLength('第三方局部覆盖探针 width 应保留', '42px', observed.probeWidth)
+    expect(observed.rootFound, '业务页根应存在').toBe(true)
+    expectColor('页面根 --bg 仍是设计值（不被第三方 --dsw-* 影响）', light.roles.bg, observed.rootBg)
+    expectColor('页面根 --dsw-alias-brand-primary 仍是设计 accent', light.roles.accent, observed.rootBrand)
+    expectCleanRecording(rec, '第三方 token 覆盖共存场景')
+    console.log(
+      `[k13][behavior] 第三方 --dsw-* 共存：body 内联 brand=${observed.bodyBrand}（插件），html brand=${observed.htmlBrand}（第三方），` +
+        `探针 color=${observed.probeColor} / width=${observed.probeWidth}，页面根 --bg=${observed.rootBg}`,
+    )
+  } finally {
+    await context.close().catch(() => {})
+  }
+})
+
+test('行为：设计资料服务 503 时设计库错误态/重试恢复/不残留旧 iframe，主题与业务页不受影响', async ({ browser }) => {
+  test.setTimeout(150_000)
+  const design = 'paper'
+  const light = expectedDesign(design, 'light')
+  const context = await newThemedContext(browser, { design, mode: 'light' })
+  const page = await context.newPage()
+  const rec = attachRecorders(page)
+  const libraryRequests = []
+  const listRequests = () => libraryRequests.filter((entry) => entry.url.includes('/api/harness/design-library/list'))
+  const previewRequests = () => libraryRequests.filter((entry) => entry.url.includes('/api/harness/design-library/preview'))
+  // 可翻转的故障开关：先把 /list 打成 503 看错误态与重试，再放行；预览先放行出 iframe，再翻成 503 看旧 iframe 是否被移除。
+  let listUnavailable = true
+  let previewUnavailable = false
+  await page.route('**/api/harness/design-library/**', async (route) => {
+    const url = route.request().url()
+    const method = route.request().method()
+    libraryRequests.push({ url, method })
+    const induced =
+      (listUnavailable && url.includes('/api/harness/design-library/list')) ||
+      (previewUnavailable && url.includes('/api/harness/design-library/preview'))
+    if (induced) {
+      // 纯文本 body：客户端把非 JSON 的响应文本当 `message` 原样显示在 `[data-list-error]` / 预览 alert 里。
+      await route.fulfill({ status: 503, contentType: 'text/plain', body: 'k13 induced design-library 503' })
+      return
+    }
+    await route.continue()
+  })
+  const isInducedFailure = (entry) => entry.status === 503 && entry.url.includes('/api/harness/design-library/')
+  const isInducedConsole = (entry) =>
+    entry.url.includes('/api/harness/design-library/') && /status of 503/.test(entry.text)
+  // 预览 iframe 是第三方上游 demo HTML（srcdoc + sandbox=allow-scripts）：它自己的脚本错误 / 被 CSP 拦掉的
+  // 外链请求不算本应用的错误（本应用主文档的错误照常会被 expectCleanRecording 抓住）。
+  const isPreviewFrameConsole = (entry) => entry.url === 'about:srcdoc' || entry.url === 'about:blank'
+  const isExternalResourceFailure = (entry) => {
+    try {
+      const parsed = new URL(entry.url)
+      return (
+        (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+        parsed.hostname !== '127.0.0.1' &&
+        parsed.hostname !== 'localhost'
+      )
+    } catch {
+      return false
+    }
+  }
+  try {
+    await openCockpit(page, state.env.tokenUrl)
+    await page.locator(`[${PAGE_MARKER_ATTR}="shell:design-system"]`).first().waitFor({ state: 'visible', timeout: 20_000 })
+    await page.waitForTimeout(500)
+    const onDesign = await readThemeState(page, 'shell:design-system')
+    expectColor('503 时设计页 --bg（paper）', light.roles.bg, onDesign.rootBg)
+    expectColor('503 时设计页宿主 --dsw-alias-bg-base（paper）', light.host['--dsw-alias-bg-base'], onDesign.hostBase)
+    expect(onDesign.rootFound, '503 时设计页根应可见').toBe(true)
+    // 首屏（默认主题视图）不请求资料库：列表只在首次切到「设计库」视图后才拉（DSG5）。
+    expect(
+      libraryRequests.length,
+      `设计页首屏（主题视图）不应请求资料库接口：${JSON.stringify(libraryRequests)}`,
+    ).toBe(0)
+
+    // 切到「设计库」：首次可视图恰好 1 条 `/list?offset=0&limit=24`，503 → 错误态 + 重试按钮。
+    const libraryPanel = page.locator('[data-dsg-panel="library"]')
+    await page.getByRole('tab', { name: '设计库' }).first().click()
+    await libraryPanel.locator('[data-list-error]').waitFor({ state: 'visible', timeout: 20_000 })
+    await page.waitForTimeout(250)
+    expect(
+      listRequests().length,
+      `切到设计库应恰好发 1 条列表请求：${JSON.stringify(listRequests().map((entry) => entry.url))}`,
+    ).toBe(1)
+    const firstListUrl = listRequests()[0]?.url ?? ''
+    expect(firstListUrl, '首次列表请求应是 offset=0&limit=24 的首屏页，不预取其它页').toMatch(
+      /\/api\/harness\/design-library\/list\?offset=0&limit=24$/,
+    )
+    expect(previewRequests().length, '切到设计库不应预取 /preview（点预览才请求）').toBe(0)
+    const listAlertText = await libraryPanel.locator('.ds-alert').first().innerText()
+    expect(listAlertText, '列表 503 应显示「列表读取失败」错误态').toContain('列表读取失败')
+    const listErrorText = await libraryPanel.locator('[data-list-error]').innerText()
+    expect(listErrorText, '错误态应显示服务端消息').toContain('k13 induced design-library 503')
+    await expect(libraryPanel.locator('[data-action="retry-list"]'), '可重试的 503 应显示「重试」按钮').toBeVisible()
+    expect(await libraryPanel.locator('[data-list-summary]').count(), '失败时不应有列表摘要').toBe(0)
+    expect(await libraryPanel.locator('[data-list-scroll]').count(), '失败时不应有列表滚动区').toBe(0)
+    expect(await libraryPanel.locator('[data-preview-frame], iframe').count(), '资料库 503 时不应有预览 iframe').toBe(0)
+
+    // 恢复：放开 /list 后点「重试」→ 列表回来、错误态消失；列表请求计数 = 1（503）+ 1（重试）。
+    listUnavailable = false
+    await libraryPanel.locator('[data-action="retry-list"]').click()
+    await libraryPanel.locator('[data-list-summary]').waitFor({ state: 'visible', timeout: 20_000 })
+    await libraryPanel.locator('.ds-list__item').first().waitFor({ state: 'visible', timeout: 20_000 })
+    expect(await libraryPanel.locator('[data-list-error]').count(), '重试成功后错误态应消失').toBe(0)
+    expect(
+      listRequests().length,
+      '首次 503 + 一次重试 = 2 条列表请求',
+    ).toBe(2)
+    const listSummary = await libraryPanel.locator('[data-list-summary]').innerText()
+    const listRows = await libraryPanel.locator('.ds-list__item').count()
+    expect(listRows, '重试成功后应至少渲染 1 条资料库条目').toBeGreaterThan(0)
+
+    // 预览：正常加载出沙箱 iframe → 把 /preview 翻成 503 再点「重新加载预览」→ 旧 iframe 必须被移除、
+    // 显示「预览读取失败」；再翻回放行点「重试」→ iframe 回来。
+    await libraryPanel.locator('.ds-list__item').first().click()
+    await libraryPanel.locator('[data-lib-preview]').waitFor({ state: 'visible', timeout: 20_000 })
+    await libraryPanel.locator('[data-lib-preview] [data-action="load-preview"]').click()
+    const previewFrame = libraryPanel.locator('iframe[data-preview-frame="sandbox"]')
+    await previewFrame.waitFor({ state: 'visible', timeout: 20_000 })
+    const previewId = await previewFrame.getAttribute('data-preview-id')
+    previewUnavailable = true
+    await libraryPanel.locator('[data-lib-preview] [data-action="load-preview"]').click()
+    await libraryPanel.locator('[data-lib-preview] [data-action="retry-preview"]').waitFor({ state: 'visible', timeout: 20_000 })
+    expect(
+      await libraryPanel.locator('[data-preview-frame]').count(),
+      '预览 503 后旧 iframe 必须从 DOM 移除（不残留在页面上）',
+    ).toBe(0)
+    const previewAlertText = await libraryPanel.locator('[data-lib-preview] .ds-alert').first().innerText()
+    expect(previewAlertText, '预览 503 应显示「预览读取失败」错误态').toContain('预览读取失败')
+    previewUnavailable = false
+    await libraryPanel.locator('[data-lib-preview] [data-action="retry-preview"]').click()
+    await previewFrame.waitFor({ state: 'visible', timeout: 20_000 })
+    expect(await libraryPanel.locator('[data-preview-frame]').count(), '预览重试成功后应只有 1 个沙箱 iframe').toBe(1)
+
+    await clickCockpitTab(page, '插件更新')
+    await page.locator(`[${PAGE_MARKER_ATTR}="distribution:plugin-updater"]`).first().waitFor({ state: 'visible', timeout: 20_000 })
+    await page.waitForTimeout(600)
+    const onBusiness = await readThemeState(page, 'distribution:plugin-updater')
+    expect(onBusiness.rootFound, '503 时业务页根应可见').toBe(true)
+    expectColor('503 时业务页 --bg（paper）', light.roles.bg, onBusiness.rootBg)
+    expectColor('503 时业务页 --text（paper）', light.roles.text, onBusiness.rootText)
+    expectColor('503 时业务页宿主 --dsw-alias-bg-base（paper）', light.host['--dsw-alias-bg-base'], onBusiness.hostBase)
+    await expect(page.locator(`[${PAGE_MARKER_ATTR}="distribution:plugin-updater"]`)).toBeVisible()
+
+    expectCleanRecording(rec, '设计资料 503 场景', {
+      failed: (entry) => isInducedFailure(entry) || isExternalResourceFailure(entry),
+      console: (entry) => isInducedConsole(entry) || isPreviewFrameConsole(entry),
+    })
+    mergeBehavior('design-library-503', {
+      design,
+      designLibraryRequests: libraryRequests,
+      firstScreen: { libraryRequestsBeforeSwitch: 0 },
+      libraryView: {
+        firstListRequest: firstListUrl,
+        listRequestsAfterSwitch: listRequests().length,
+        errorStateVisible: true,
+        errorTitle: '列表读取失败',
+        errorMessage: listErrorText,
+        errorAlertText: listAlertText,
+        retryVisible: true,
+        dialect: '503 text/plain body → 客户端 message 原样显示',
+        recovered: true,
+        listRows,
+        listSummary,
+        previewRequestsBeforePreviewClick: 0,
+      },
+      preview: {
+        iframeLoaded: true,
+        previewId,
+        iframeRemovedOn503: true,
+        previewErrorTitle: '预览读取失败',
+        previewErrorText: previewAlertText,
+        previewRetryRecovered: true,
+        previewRequests: previewRequests().length,
+      },
+      designPage: { bg: onDesign.rootBg, hostBase: onDesign.hostBase, errorStateVisible: true },
+      businessPage: { bg: onBusiness.rootBg, text: onBusiness.rootText, hostBase: onBusiness.hostBase },
+      inducedFailuresFiltered: rec.failedResponses.filter(isInducedFailure).length,
+      inducedConsoleErrorsFiltered: rec.consoleErrors.filter(isInducedConsole).length,
+      previewFrameConsoleFiltered: rec.consoleErrors.filter(isPreviewFrameConsole).length,
+      note:
+        '首屏（主题视图）不请求资料库；切到设计库才发 1 条 /list?offset=0&limit=24；列表 503 → 「列表读取失败」+ 重试按钮，点重试恢复；' +
+        '预览 /preview 503 → 旧 iframe 从 DOM 移除 + 「预览读取失败」+ 重试，重试恢复；设计页/业务页根与 token 正常；' +
+        '预览 iframe 内第三方 demo HTML 的 console 错误（about:srcdoc）与被 CSP 拦掉的外链请求不计入本应用错误',
+    })
+    console.log(
+      `[k13][behavior] 设计资料 503：首屏资料库请求 0 条 → 切设计库 1 条 /list（503 错误态 + 重试）→ 重试后恢复（列表 ${listRows} 行，摘要「${listSummary}」）；` +
+        `预览 503 后旧 iframe 移除、重试恢复；设计页/业务页根与 token 正常、无未捕获异常、无其它错误`,
+    )
+  } finally {
+    await context.close().catch(() => {})
+  }
+})
+
+// ── 9. 首屏网络 ─────────────────────────────────────────────────────────────────────────
+
+test('首屏网络：设计页不请求资料库接口、不加载其他页面块', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const context = await newThemedContext(browser, { design: 'paper', mode: 'light' })
+  const page = await context.newPage()
+  const rec = attachRecorders(page)
+  const urls = []
+  page.on('request', (request) => urls.push(publicRequestUrl(request)))
+  try {
+    await openCockpit(page, state.env.tokenUrl)
+    await page.locator(`[${PAGE_MARKER_ATTR}="shell:design-system"]`).first().waitFor({ state: 'visible', timeout: 20_000 })
+    await page.waitForTimeout(800)
+    const analysis = analyzeFirstScreenRequests(urls, { activePageKey: 'design-system' })
+    mergeFirstScreen('design-page', {
+      design: 'paper',
+      activePageKey: 'design-system',
+      marker: 'shell:design-system',
+      ...analysis,
+      urls,
+    })
+    expect(analysis.missingOwnChunk, `设计页自己的页面块 ${analysis.ownChunk} 应被请求`).toBe(false)
+    expect(analysis.loadedOtherPageChunks, '设计页首屏不应加载其他页面块').toEqual([])
+    expect(analysis.detailRequests, '设计页首屏不应请求 /design-library/{preview,get} 详情接口').toEqual([])
+    // DSG5 四视图已落地：首屏（默认主题视图）一条资料库请求都不发；`/list` 只在首次切到「设计库」才拉
+    // （行为场景 `design-library-503` 断言切换后恰 1 条 `/list?offset=0&limit=24`，不预取 get/preview）。
+    expect(
+      analysis.designLibrary,
+      `设计页首屏不应请求资料库接口（含 /list）：${JSON.stringify(analysis.designLibrary)}`,
+    ).toEqual([])
+    expectCleanRecording(rec, '设计页首屏网络场景')
+    console.log(
+      `[k13][first-screen] 设计页首屏：页面块 ${JSON.stringify(analysis.clientChunks)}；` +
+        `其他页面块 ${analysis.loadedOtherPageChunks.length} 个；资料库请求 ${analysis.designLibrary.length} 条（详情 ${analysis.detailRequests.length} 条）`,
+    )
+  } finally {
+    await context.close().catch(() => {})
+  }
+})
+
+test('首屏网络：冷启动直达业务页不加载设计页块与其他页面块', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const context = await newThemedContext(browser, { design: 'paper', mode: 'light' })
+  const page = await context.newPage()
+  const rec = attachRecorders(page)
+  const urls = []
+  page.on('request', (request) => urls.push(publicRequestUrl(request)))
+  try {
+    await openCockpit(page, state.env.tokenUrl, { activeKey: 'plugin-updater' })
+    await page.locator(`[${PAGE_MARKER_ATTR}="distribution:plugin-updater"]`).first().waitFor({ state: 'visible', timeout: 20_000 })
+    await page.waitForTimeout(800)
+    const analysis = analyzeFirstScreenRequests(urls, { activePageKey: 'plugin-updater' })
+    mergeFirstScreen('business-direct', {
+      design: 'paper',
+      activePageKey: 'plugin-updater',
+      marker: 'distribution:plugin-updater',
+      ...analysis,
+      urls,
+    })
+    expect(analysis.missingOwnChunk, `业务页自己的页面块 ${analysis.ownChunk} 应被请求`).toBe(false)
+    expect(
+      analysis.clientChunks.includes('client.DesignSystemPage.js'),
+      '冷启动直达业务页时不应加载设计页块 client.DesignSystemPage.js',
+    ).toBe(false)
+    expect(analysis.loadedOtherPageChunks, '冷启动直达业务页只应加载自己的页面块').toEqual([])
+    expect(analysis.detailRequests, '业务页首屏不应请求 /design-library/{preview,get} 详情接口').toEqual([])
+    expect(analysis.designLibrary, '业务页首屏不应请求资料库接口').toEqual([])
+    expectCleanRecording(rec, '业务页直达首屏网络场景')
+    console.log(
+      `[k13][first-screen] 业务页直达：页面块 ${JSON.stringify(analysis.clientChunks)}；` +
+        `其他页面块 ${analysis.loadedOtherPageChunks.length} 个；资料库请求 ${analysis.designLibrary.length} 条`,
+    )
+  } finally {
+    await context.close().catch(() => {})
+  }
+})
+
+test('首屏网络：Horon 总览按需加载，重新打开保留图谱子页', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const context = await newThemedContext(browser, { design: 'stone', mode: 'light' })
+  const page = await context.newPage()
+  const rec = attachRecorders(page)
+  const urls = []
+  page.on('request', request => urls.push(publicRequestUrl(request)))
+  try {
+    await openCockpit(page, state.env.tokenUrl, { activeKey: 'dsh-horon' })
+    await expect(page.locator('.dshhw-overview .dshhw-metrics')).toBeVisible()
+    const initial = analyzeFirstScreenRequests(urls, { activePageKey: 'dsh-horon' })
+    expect(initial.missingOwnChunk).toBe(false)
+    expect(initial.loadedOtherPageChunks).toEqual([])
+    expect(urls.every(url => !new URL(url).searchParams.has('token'))).toBe(true)
+    await openCatalogPage(page, { key: 'horon-graph' })
+    await expect(page.locator('.dshhw-graph-canvas')).toBeVisible()
+    // 同一 context 新开页面，沿用存储，避免导航中断原窗口的宿主请求。
+    const reopened = await context.newPage()
+    const next = attachRecorders(reopened)
+    await openCockpit(reopened, state.env.tokenUrl)
+    await expect(reopened.locator('.dshhw-graph-canvas')).toBeVisible()
+    await expect(reopened.locator('.dwc-tab[aria-selected="true"]')).toHaveAttribute('data-cockpit-page', 'dsh-horon')
+    expectCleanRecording(rec, 'Horon 总览和图谱')
+    expectCleanRecording(next, '重新打开 Horon 图谱')
+  } finally {
+    await context.close().catch(() => {})
   }
 })

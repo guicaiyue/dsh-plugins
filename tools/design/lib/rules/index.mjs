@@ -1,10 +1,10 @@
 /**
- * Rule registry: the eight program rules from `contracts.RULES`, in one place.
+ * Rule registry: the nine program rules from `contracts.RULES`, in one place.
  *
  * `runRules(ctx)` is the single entry point used by the CLI/report/fix layers.
  * Each rule is independent (same `RuleContext` in, `Violation[]` out), so one
  * rule throwing must not take the run down: a failure is contained to that rule
- * for that file, and the other seven still report. The output is sorted
+ * for that file, and the other eight still report. The output is sorted
  * deterministically (line, then rule id, then message) so baselines and JSON
  * reports are stable across runs.
  *
@@ -23,6 +23,7 @@ import {
 } from './css.mjs'
 import { noInlineStyleLiteral } from './jsx.mjs'
 import { noTwArbitrary } from './text.mjs'
+import { noSharedOverride } from './overrides.mjs'
 
 /**
  * Rule id → implementation. Ids must match `contracts.RULES` exactly; the
@@ -40,6 +41,7 @@ export const RULE_FNS = {
   'no-inline-style-literal': noInlineStyleLiteral,
   'no-tw-arbitrary': noTwArbitrary,
   'no-fixed-width': noFixedWidth,
+  'no-shared-override': noSharedOverride,
 }
 
 /** Deterministic order: file line, then rule id, then message. */

@@ -12,6 +12,7 @@ import {
   PIN_ATTR,
   RAIL_WIDTH,
 } from './constants.ts'
+import { createFocusGuard, createFocusReturn, focusInitial, reveal, trapTabKey } from './behavior.ts'
 import {
   buildCollectionCard,
   cardRing,
@@ -60,13 +61,12 @@ export function createCollection(deps: CollectionDeps): CollectionController {
   let closeTimer = 0
   /** 文档级「点外面关掉卡片」监听器。 */
   let outsideListener: ((event: Event) => void) | null = null
+  /** 打开前的焦点（关掉时还给触发控件）。 */
+  const focusReturn = createFocusReturn(deps.doc)
   /** 已经发起过一次「更多」菜单读取（失败会复位）。 */
   let harvestStarted = false
-  /**
-   * 卡片是**主动**关掉的（Esc、选中、点外面）。焦点回到行时不能因此再打开，
-   * 否则 Esc 等于没按：关闭会把焦点移回行，而「聚焦即打开」会立刻撤销它。
-   */
-  let suppressFocusOpen = false
+  /** 主动关掉卡片后把焦点还给行时，别让「聚焦即打开」立刻撤销它（见 behavior.ts）。 */
+  const focusGuard = createFocusGuard()
   /** 键盘高亮在卡片环里的位置。 */
   const cardFocus = { ring: 0 }
 
@@ -107,22 +107,31 @@ export function createCollection(deps: CollectionDeps): CollectionController {
     }
   }
 
-  function setCardOpen(open: boolean): void {
+  function setCardOpen(open: boolean, options: { focus?: boolean } = {}): void {
     if (row === null || card === null) return
     if (open && deps.getCollection().enabled !== true) return
+    const wasOpen = card.hidden === false
     row.setAttribute('aria-expanded', open ? 'true' : 'false')
     card.hidden = !open
     if (!open) {
-      // 关掉时把键盘高亮摘掉：再打开时高亮应该回到第一项，而不是留着上次的位置。
-      for (const item of card.querySelectorAll('.lp-fly-item')) item.removeAttribute('data-focus')
+      for (const item of card.querySelectorAll('.lp-fly-item')) {
+        item.removeAttribute('data-focus')
+        item.removeAttribute('data-highlighted')
+      }
+      // 焦点还在浮层里（键盘导航 / 点击条目后）才还焦点；指针划过关闭不该抢走别处的焦点。
+      const active = deps.doc?.activeElement ?? null
+      if (active !== null && card.contains(active)) focusGuard.run(() => focusReturn.restore())
       return
     }
+    if (!wasOpen) focusReturn.capture()
     placeCard(cardDeps(), card, row)
     const first = card.querySelector('.lp-fly-item')
     if (first !== null) {
       cardFocus.ring = 0
       markFocus(card, cardFocus)
     }
+    // 弹层语义：键盘/点击打开时把焦点移进浮层（悬停打开不抢焦点，别打断正在输入的人）。
+    if (options.focus === true) focusInitial(card)
   }
 
   /** 选一个面板：落盘选中项，然后真的打开它。 */
@@ -130,7 +139,6 @@ export function createCollection(deps: CollectionDeps): CollectionController {
     const next: CollectionSetting = { enabled: true, selectedId: id }
     deps.setCollection(next)
     deps.persistCollection(next)
-    suppressFocusOpen = true
     setCardOpen(false)
     deps.openPanel(id)
   }
@@ -142,19 +150,17 @@ export function createCollection(deps: CollectionDeps): CollectionController {
     const rowEl = row
     const cardEl = card
 
-    const open = (): void => {
+    const open = (focusIn = false): void => {
       if (closeTimer !== 0) {
         clearTimer(closeTimer)
         closeTimer = 0
       }
-      setCardOpen(true)
+      setCardOpen(true, { focus: focusIn })
     }
     const openFromPointer = (): void => {
-      suppressFocusOpen = false
-      open()
+      open(false)
     }
     const closeNow = (): void => {
-      suppressFocusOpen = true
       if (closeTimer !== 0) {
         clearTimer(closeTimer)
         closeTimer = 0
@@ -172,8 +178,8 @@ export function createCollection(deps: CollectionDeps): CollectionController {
     rowEl.addEventListener('pointerenter', openFromPointer)
     rowEl.addEventListener('pointerleave', scheduleClose)
     rowEl.addEventListener('focus', () => {
-      if (suppressFocusOpen) return
-      open()
+      if (focusGuard.suppressed()) return
+      open(true)
     })
     cardEl.addEventListener('pointerenter', openFromPointer)
     cardEl.addEventListener('pointerleave', scheduleClose)
@@ -181,7 +187,7 @@ export function createCollection(deps: CollectionDeps): CollectionController {
       const selected = selectedPanel()
       // 首次使用永不导航：什么都没选时，这一行只负责把卡片露出来，这正是这个模式的全部。
       if (selected === null) {
-        setCardOpen(true)
+        open(true)
         return
       }
       choose(selected.id)
@@ -190,12 +196,11 @@ export function createCollection(deps: CollectionDeps): CollectionController {
       const key = (event as KeyboardEvent).key
       if (key === 'Enter' || key === ' ' || key === 'ArrowDown') {
         event.preventDefault()
-        open()
+        open(true)
         const first = cardEl.querySelector('.lp-fly-item')
         if (first !== null) (first as HTMLElement).focus()
       }
     })
-    // 每次挂载只有一个文档级监听器；`unmount` 会摘掉它，开关模式不会把它们堆起来。
     outsideListener = (event) => {
       if (card === null || card.hidden) return
       const target = event.target
@@ -220,6 +225,11 @@ export function createCollection(deps: CollectionDeps): CollectionController {
     // 键盘：整个卡片一个环，按阅读顺序（左列自上而下、右列，然后溢出行）。
     cardEl.addEventListener('keydown', (event) => {
       const key = (event as KeyboardEvent).key
+      // Tab 在浮层内循环（弹层焦点圈；Esc 是唯一出口）。
+      if (key === 'Tab') {
+        trapTabKey(event as KeyboardEvent, cardEl)
+        return
+      }
       const items = [...cardEl.querySelectorAll('.lp-fly-item')]
       if (items.length === 0) return
       const ring = cardRing(cardEl)
@@ -229,7 +239,7 @@ export function createCollection(deps: CollectionDeps): CollectionController {
       if (key === 'Escape') {
         event.preventDefault()
         closeNow()
-        rowEl.focus()
+        focusGuard.run(() => rowEl.focus())
         return
       }
       if (key === 'ArrowDown' || key === 'ArrowUp') {
@@ -264,6 +274,7 @@ export function createCollection(deps: CollectionDeps): CollectionController {
       }
       markFocus(cardEl, cardFocus)
       ring[cardFocus.ring]?.focus()
+      reveal(deps.win, ring[cardFocus.ring])
     })
   }
 
@@ -326,6 +337,10 @@ export function createCollection(deps: CollectionDeps): CollectionController {
     if (rowList !== null) rowList.removeAttribute(PIN_ATTR)
     const launcher = findMoreLauncher(doc)
     if (launcher !== null) launcher.wrapper.removeAttribute(MORE_HIDE_ATTR)
+    if (card !== null) {
+      const active = doc?.activeElement ?? null
+      if (active !== null && card.contains(active)) focusGuard.run(() => focusReturn.restore())
+    }
     row?.remove()
     card?.remove()
     if (outsideListener !== null && doc !== null) {

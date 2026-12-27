@@ -1,0 +1,27 @@
+{
+  "id": "dash-histogram",
+  "name": "分布直方图",
+  "tags": [
+    "数据",
+    "动画"
+  ],
+  "aliases": [
+    "直方图",
+    "histogram",
+    "频数分布"
+  ],
+  "summary": "一排高低不一的柱子拼出订单金额的分布，多数集中在中间，一条虚竖线标出平均值落在哪。",
+  "usage": "看一批数值集中在哪个区间、是否偏斜（订单金额、响应耗时、评分）时。",
+  "caution": "样本少于 30 个直方图不可信，改用「散点相关图」看个体；类别不是连续区间别用直方图。",
+  "hint": "悬停柱子查看该区间的订单数",
+  "inspiration": "",
+  "related": [
+    "迷你柱状",
+    "箱线图",
+    "散点相关图"
+  ],
+  "prompt": "【分布直方图】目标：360px 宽卡片画 12 个区间的频数直方图，标出均值线。\n1) 结构：高 96px 的 flex 行（align-items:flex-end，gap 3px），12 根 .bar 等分，柱顶圆角 3px，背景 linear-gradient(180deg,var(--ui-brand),color-mix(in srgb,var(--ui-brand) 50%,transparent))；柱高 = 频数/最大频数*100%。下方一行 4 个刻度标签（0 / 50 / 100 / 150+，9.5px 次要色，均布）。\n2) 均值线：容器内一条绝对定位 1px 虚线竖线（border-left:1px dashed var(--ui-warn)），left 约 46%，顶端一个小标签「均值 82」。\n3) 动画：每根柱从高度 0 长到目标（0.55 秒，逐根延迟 45ms）。\n4) 交互：hover 柱子其余降到 .5 透明度，并在柱顶显示一个「区间 · N 单」气泡。\n5) 数据（12 桶频数）：3,7,12,19,26,31,28,21,15,9,5,2。\n6) 自动演示包在 if(!window.__uiInteractive) 内循环重播；配色只用 --ui-* 变量；@media (max-height:420px) 柱区降到 70px。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f5f5f5;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#15803d;--ui-warn:#b45309;--ui-danger:#b91c1c}\nhtml,body{margin:0}\nbody{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);background:radial-gradient(720px 400px at 74% -12%,color-mix(in srgb,var(--ui-brand) 10%,transparent),transparent 64%),var(--ui-bg)}\n.card{width:360px;max-width:100%;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:16px;padding:16px;box-shadow:0 18px 48px color-mix(in srgb,var(--ui-text) 12%,transparent)}\n.card>*{flex-shrink:0}\n.num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}\n.dim{color:var(--ui-text-dim)}\n@media (max-height:420px){body{padding:6px}.card{padding:11px;border-radius:12px}}\n.card{display:flex;flex-direction:column;gap:5px;padding:12px 14px}\n.plot{position:relative;display:flex;align-items:flex-end;gap:3px;height:96px}\n.bar{flex:1 1 0;height:0;border-radius:3px 3px 0 0;background:linear-gradient(180deg,var(--ui-brand),color-mix(in srgb,var(--ui-brand) 50%,transparent));transition:opacity .18s;cursor:pointer;min-width:0}\n.bar.fade{opacity:.5}\n.mean{position:absolute;top:0;bottom:0;left:46%;border-left:1px dashed var(--ui-warn)}\n.mean b{position:absolute;top:-2px;left:3px;font-size:9px;font-weight:700;color:var(--ui-warn);white-space:nowrap}\n.xs{display:flex;justify-content:space-between;font-size:9.5px;color:var(--ui-text-dim)}\n.tip{position:absolute;top:-4px;transform:translate(-50%,-100%);font-size:9.5px;padding:2px 6px;border-radius:6px;background:var(--ui-text);color:var(--ui-bg);opacity:0;transition:opacity .15s;pointer-events:none;white-space:nowrap;z-index:2}\n.tip.on{opacity:1}\n@media (max-height:420px){.plot{height:70px}}\n\n</style></head>\n<body>\n<div class=\"card\">\n  <div class=\"plot\" id=\"plot\"><div class=\"mean\"><b>均值 82</b></div><div class=\"tip\" id=\"tip\"></div></div>\n  <div class=\"xs\"><span>0</span><span>50</span><span>100</span><span>150+</span></div>\n</div>\n<script>\n\nfunction nf(v){return Math.round(v).toLocaleString('en-US');}\nfunction roll(el,to,dur,fmt){var from=parseFloat(el.getAttribute('data-v')||'0')||0;el.setAttribute('data-v',to);var t0=null;function step(t){if(t0===null)t0=t;var p=Math.min(1,(t-t0)/dur);var e=1-Math.pow(1-p,3);var v=from+(to-from)*e;el.textContent=fmt?fmt(v):nf(v);if(p<1)requestAnimationFrame(step);}requestAnimationFrame(step);}\nfunction grow(el,to,dur,delay){if(el.animate){el.animate([{width:'0%'},{width:to+'%'}],{duration:dur,easing:'cubic-bezier(.2,.8,.2,1)',delay:delay||0,fill:'both'});}else{el.style.width=to+'%';}}\n\nvar data=[3,7,12,19,26,31,28,21,15,9,5,2], MX=31;\nvar plot=document.getElementById('plot'), tip=document.getElementById('tip'), bars=[];\ndata.forEach(function(n,idx){\n  var b=document.createElement('div'); b.className='bar'; b.setAttribute('data-n',n);\n  b.setAttribute('data-lb',(idx*15)+'-'+((idx+1)*15));\n  plot.insertBefore(b, tip); bars.push(b);\n});\nfunction play(){\n  bars.forEach(function(b,i){\n    var n=+b.getAttribute('data-n'), h=Math.max(4,n/MX*100);\n    if(b.animate){b.animate([{height:'0%'},{height:h+'%'}],{duration:550,delay:i*45,easing:'cubic-bezier(.2,.8,.2,1)',fill:'both'});}else{b.style.height=h+'%';}\n  });\n}\nbars.forEach(function(b){\n  b.addEventListener('mouseenter',function(){\n    bars.forEach(function(x){x.classList.toggle('fade',x!==b);});\n    var r=b.getBoundingClientRect(), pr=plot.getBoundingClientRect();\n    tip.textContent='¥'+b.getAttribute('data-lb')+' · '+b.getAttribute('data-n')+' 单';\n    tip.style.left=(r.left-pr.left+r.width/2)+'px';\n    tip.classList.add('on');\n  });\n  b.addEventListener('mouseleave',function(){bars.forEach(function(x){x.classList.remove('fade');});tip.classList.remove('on');});\n});\nif(!window.__uiInteractive){ setTimeout(play,300); setInterval(play,4000); } else { play(); }\n\n</script>\n</body></html>",
+  "createdAt": 1796990000000,
+  "updatedAt": 1797000000000
+}

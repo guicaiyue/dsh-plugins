@@ -1,0 +1,24 @@
+{
+  "id": "nav-progress-steps",
+  "name": "横向步骤条",
+  "tags": [
+    "导航",
+    "进度"
+  ],
+  "aliases": [
+    "horizontal stepper",
+    "横向进度步骤"
+  ],
+  "summary": "横向流程步骤，连接线填充随进度推进，已完成、当前、待办三态分明。",
+  "usage": "页面顶部的分步流程、下单/上传进度，步骤 3–5 个且横向空间充足。",
+  "caution": "步骤带长说明时用竖向步骤条；只关心百分比用进度条。",
+  "hint": "步骤自动推进，连接线随之填充。",
+  "inspiration": "",
+  "related": [
+    "竖向步骤条"
+  ],
+  "prompt": "【横向步骤条】目标：一排等距节点，节点间连线随进度填充，三态区分。\n1) 结构：.hbar 相对定位；内部 .track（绝对定位的连接线，left/right 各留 12.5% 对齐首末节点圆心）+ .row4（flex，4 个 .col，每列 = .dot + .lb 标签）。\n2) 连线：.track 高 3px、背景 color-mix 灰；.fill 在 track 内、高 100%、width 由 JS 控制、背景 --ui-brand、transition:width .45s ease。\n3) 节点：.dot 20×20 圆形、默认灰描边；.done/.active 填 --ui-brand、文字色 --ui-bg；.active 加 box-shadow:0 0 0 4px color-mix(in srgb,var(--ui-brand) 18%,transparent)；节点要在连线之上（z-index）。\n4) 进度：第 k 步（0 起）时 fill.style.width=(k/3*100)+\"%\"；同步各列 done/active 类。\n5) 自动演示：每 1.2 秒推进一格，末步回到第一步，包在 if(!window.__uiInteractive){...} 里。\n6) 无障碍：容器 aria-label=\"进度\"，当前步 aria-current=\"step\"。\n7) 小视口：@media(max-height:420px) 缩小标签字号与内边距。\n8) 配色：只用 --ui-* 变量。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#1a7f37;--ui-warn:#9a6700;--ui-danger:#c0392b}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg)}\n.card{width:min(360px,100%);flex-shrink:0;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:14px;padding:16px}\n.hbar{position:relative;padding:4px 0}\n.track{position:absolute;left:12.5%;right:12.5%;top:13px;height:3px;background:color-mix(in srgb,var(--ui-text) 16%,transparent);border-radius:3px}\n.fill{height:100%;width:0;background:var(--ui-brand);border-radius:3px;transition:width .45s ease}\n.row4{display:flex;position:relative}\n.col{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer}\n.dot{position:relative;z-index:1;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;color:var(--ui-text-dim);background:var(--ui-surface);border:2px solid color-mix(in srgb,var(--ui-text) 24%,transparent);transition:.25s,box-shadow .25s}\n.col.done .dot,.col.active .dot{background:var(--ui-brand);border-color:var(--ui-brand);color:var(--ui-bg)}\n.col.active .dot{box-shadow:0 0 0 4px color-mix(in srgb,var(--ui-brand) 18%,transparent)}\n.lb{font-size:10.5px;color:var(--ui-text-dim);white-space:nowrap}\n.col.done .lb,.col.active .lb{color:var(--ui-text)}\n@media(max-height:420px){body{padding:10px}.card{padding:12px 10px}.lb{font-size:10px}}\n</style></head>\n<body>\n<div class=\"card\">\n <div class=\"hbar\" aria-label=\"进度\">\n  <div class=\"track\"><div class=\"fill\" id=\"fill\"></div></div>\n  <div class=\"row4\">\n   <div class=\"col\"><div class=\"dot\">1</div><div class=\"lb\">填写</div></div>\n   <div class=\"col\"><div class=\"dot\">2</div><div class=\"lb\">确认</div></div>\n   <div class=\"col\"><div class=\"dot\">3</div><div class=\"lb\">支付</div></div>\n   <div class=\"col\"><div class=\"dot\">4</div><div class=\"lb\">完成</div></div>\n  </div>\n </div>\n</div>\n<script>\n(function(){\n var cols=[].slice.call(document.querySelectorAll(\".col\")),fill=document.getElementById(\"fill\");\n var i=0,timer=null;\n function paint(){cols.forEach(function(c,k){c.classList.remove(\"done\",\"active\");if(k<i){c.classList.add(\"done\");}if(k===i){c.classList.add(\"active\");}});fill.style.width=(i/(cols.length-1)*100)+\"%\";}\n function step(){i=(i+1)%cols.length;paint();}\n function start(){i=0;paint();timer=setInterval(step,1200);}\n if(!window.__uiInteractive){start();} else {paint();}\n cols.forEach(function(c,k){c.addEventListener(\"click\",function(){if(timer){clearInterval(timer);timer=null;}i=k;paint();});});\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

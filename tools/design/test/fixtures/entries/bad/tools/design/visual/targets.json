@@ -1,0 +1,34 @@
+{
+  "version": 2,
+  "targets": [
+    {
+      "key": "missing-catalog",
+      "module": "demo",
+      "label": "缺目录",
+      "order": 20
+    },
+    {
+      "key": "label-drift",
+      "module": "demo",
+      "label": "标签漂移Y",
+      "order": 40
+    },
+    {
+      "key": "order-drift",
+      "module": "demo",
+      "label": "顺序漂移",
+      "order": 52
+    },
+    {
+      "module": "demo",
+      "label": "缺 key 目标",
+      "order": 60
+    },
+    {
+      "key": "ghost-target",
+      "module": "demo",
+      "label": "幽灵视觉目标",
+      "order": 98
+    }
+  ]
+}

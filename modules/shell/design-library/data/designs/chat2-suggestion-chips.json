@@ -1,0 +1,23 @@
+{
+  "id": "chat2-suggestion-chips",
+  "name": "建议气泡",
+  "tags": [
+    "对话",
+    "选择"
+  ],
+  "aliases": [
+    "快捷提问",
+    "suggestion",
+    "推荐问题"
+  ],
+  "summary": "输入框上方浮出几条可点的建议问句，点一条就自动填进输入框，省得自己敲。",
+  "usage": "新会话开场引导用户提问，3–6 条短建议。",
+  "caution": "建议超过六条要收起成更多；避免长句把屏幕占满。",
+  "hint": "点建议气泡填入输入框",
+  "prompt": "【建议气泡】目标：输入框上方一列可点的建议问句，点击填入输入框。\n1) 结构：面板内 .chips（竖向排列的 .chip 按钮）+ 下方输入框 + 发送键。\n2) chip：圆角 pill、1px --ui-border、底色 --ui-surface、文字 --ui-text、字号 12.5px、左侧一个小图标、cursor:pointer、flex-shrink:0。\n3) 交互：点 chip 把文字写进输入框 .value，chip 高亮为 color-mix(in srgb,var(--ui-brand) 14%,transparent) 底 + --ui-brand 文字；用真实业务函数 fillChip(text) 赋值，不要用 el.click()。\n4) 自动演示：包在 if(!window.__uiInteractive) 里，每 1.4 秒依次把高亮移到下一个 chip，最后一个触发 fillChip 后清空重来。\n5) 输入框：占位「输入你的问题…」，聚焦边框转 --ui-brand。\n6) 配色：只用 --ui-bg/--ui-surface/--ui-border/--ui-text/--ui-text-dim/--ui-brand。\n7) 坑：chips 区域 overflow 隐藏，chip 单行 ellipsis；不要 autofocus 抢焦点。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#525252}\nbody{margin:0;min-height:100vh;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);display:flex;align-items:center;justify-content:center;padding:20px}\n.panel{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}\n.chips{display:flex;flex-wrap:wrap;gap:8px}\n.chip{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 16%,transparent);background:var(--ui-surface);color:var(--ui-text);font-size:12.5px;cursor:pointer;flex-shrink:0;transition:background .18s,color .18s,border-color .18s}\n.chip.active{background:color-mix(in srgb,var(--ui-brand) 14%,transparent);color:var(--ui-brand);border-color:color-mix(in srgb,var(--ui-brand) 40%,transparent)}\n.chip svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}\n.inputbar{display:flex;gap:8px;align-items:center;background:var(--ui-surface);border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 16%,transparent);border-radius:14px;padding:8px 8px 8px 14px}\n.inputbar input{flex:1;min-width:0;border:0;outline:none;background:transparent;color:var(--ui-text);font-size:13px}\n.inputbar input::placeholder{color:var(--ui-text-dim)}\n.send{width:34px;height:30px;border-radius:9px;border:0;background:var(--ui-brand);color:var(--ui-bg);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}\n.send svg{width:15px;height:15px;fill:currentColor;stroke:none;display:block}\n@media (max-height:420px){body{padding:10px}.panel{gap:8px}}\n</style></head>\n<body>\n<div class=\"panel\">\n  <div class=\"chips\" id=\"chips\">\n    <button class=\"chip\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 6h16M4 12h10M4 18h7\"/></svg>帮我总结这篇文章</button>\n    <button class=\"chip\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 5h16v11H8l-4 4z\"/></svg>写一封请假邮件</button>\n    <button class=\"chip\"><svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"8\"/><path d=\"M12 8v4l3 2\"/></svg>解释一下这个概念</button>\n  </div>\n  <div class=\"inputbar\">\n    <input id=\"inp\" placeholder=\"输入你的问题…\">\n    <button class=\"send\" aria-label=\"发送\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 12l16-8-6 16-2-6-8-2z\"/></svg></button>\n  </div>\n</div>\n<script>\n(function(){\n  var chips=document.getElementById('chips'), inp=document.getElementById('inp');\n  var bs=chips.querySelectorAll('.chip');\n  function fillChip(i){ bs.forEach(function(b){b.classList.remove('active');}); bs[i].classList.add('active'); inp.value=bs[i].textContent.trim(); }\n  bs.forEach(function(b,i){ b.addEventListener('click',function(){ fillChip(i); }); });\n  if(!window.__uiInteractive){\n    var k=0; setInterval(function(){ var i=k % (bs.length+1); if(i<bs.length){ bs.forEach(function(x){x.classList.remove('active');}); bs[i].classList.add('active'); } else { inp.value=''; bs.forEach(function(x){x.classList.remove('active');}); } k++; },1400);\n  }\n})();\n</script>\n</body></html>",
+  "inspiration": "",
+  "related": [],
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

@@ -1,0 +1,22 @@
+{
+  "id": "prog-bar-indeterminate",
+  "name": "不确定进度条",
+  "tags": [
+    "进度",
+    "加载"
+  ],
+  "aliases": [
+    "无限进度",
+    "等待条"
+  ],
+  "summary": "条纹循环滑过轨道，表示任务在跑但算不出百分比。",
+  "usage": "上传、同步、初始化等拿不到进度的等待场景。",
+  "caution": "有明确百分比时改用确定型进度条，别假装有进度。",
+  "hint": "循环演示，无需操作",
+  "inspiration": "",
+  "related": [],
+  "prompt": "【不确定进度条】目标：拿不到百分比时用循环滑条表达等待。\n1) 结构：标题行（脉冲圆点 + 文案 + 右侧「连接中」）+ 10px 高圆角轨道，内部 34% 宽光条，轨道 overflow:hidden。\n2) 动画：光条从 translateX(-120%) 到 390%，1.5 秒一轮，cubic-bezier(.55,.1,.35,1)，首尾透明渐隐。\n3) 交互：纯展示无点击，脉冲圆点 1.2 秒呼吸。\n4) 配色：只用 --ui-* 变量（:where(:root) 给浅色中性回退），不写死深色，轨道用 color-mix(in srgb,var(--ui-text) 9%,var(--ui-surface))。\n5) 自动演示：动画启动包在 if(!window.__uiInteractive) 里，卡片预览循环播放，放大弹窗内不自动跑。\n6) 布局：360px 宽卡片，body min-height:100vh 且 flex 居中，@media (max-height:420px) 压缩留白；flex 子项加 flex-shrink:0。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#2f9e63;--ui-warn:#c98a12;--ui-danger:#d34646}\nbody>*{flex-shrink:0}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--ui-bg);color:var(--ui-text);font-family:'Segoe UI',system-ui,'Microsoft YaHei',sans-serif;padding:18px}\n.card{width:360px;max-width:100%;padding:20px;border-radius:16px;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 2%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);box-shadow:0 14px 34px color-mix(in srgb,var(--ui-text) 9%,transparent)}\n.head{display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:12px;color:var(--ui-text-dim)}\n.head b{font-size:14px;color:var(--ui-text);font-weight:600}\n.head .st{margin-left:auto;font-size:11px}\n.dot{width:8px;height:8px;border-radius:50%;background:var(--ui-brand);flex-shrink:0;animation:pulse 1.2s ease-in-out infinite}\n@keyframes pulse{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1)}}\n.track{height:10px;border-radius:99px;background:color-mix(in srgb,var(--ui-text) 9%,var(--ui-surface));overflow:hidden}\n.seg{height:100%;width:34%;border-radius:99px;background:linear-gradient(90deg,transparent,var(--ui-brand),transparent);transform:translateX(-120%)}\n.anim .seg{animation:slide 1.5s cubic-bezier(.55,.1,.35,1) infinite}\n@keyframes slide{0%{transform:translateX(-120%)}100%{transform:translateX(390%)}}\n.note{display:flex;justify-content:space-between;margin-top:10px;font-size:11px;color:var(--ui-text-dim)}\n@media (max-height:420px){body{padding:10px}.card{padding:13px 14px;border-radius:12px}.sub{display:none}}\n</style></head>\n<body>\n<div class=\"card\">\n<div class=\"head\"><span class=\"dot\"></span><b>正在同步数据</b><span class=\"st\">连接中</span></div>\n<div class=\"track\"><div class=\"seg\"></div></div>\n<div class=\"note\"><span>加密通道 · 队列传输</span><span>请稍候</span></div>\n</div>\n<script>\n(function(){\n  if(!window.__uiInteractive){ document.body.classList.add('anim'); }\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

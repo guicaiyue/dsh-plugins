@@ -10,9 +10,13 @@
  *   - 查看：明文默认掩码；「显示」发 `POST reveal`，「复制值」也先 reveal 再写剪贴板；
  *   - 删除：确认文案带 key，并**必须**说明是 Vaultwarden 软删除、不改旧 `.credentials.yaml`；
  *   - 有未保存修改时关对话框先问（`discardTitle`，`keepEditing` / `discardConfirm`）。
+ *
+ * 阶段 2 试点（DSG4）：对话框/确认框、表单字段、输入框、按钮、错误与放弃确认提示改用共享组件
+ * （Dialog / ConfirmDialog / Field / Input / Textarea / Button / StatusAlert）。客户端校验错误
+ * 落在对应字段（`aria-invalid` + `aria-describedby` 指向错误文案，由 `Field` 注入）；服务端错误
+ * 用 `StatusAlert`（danger，role=alert）。提交中 `Dialog busy` 拦住 Escape/遮罩/关闭按钮。
  */
-import type { ReactNode } from 'react'
-import { Modal } from './Modal.tsx'
+import { Button, ConfirmDialog, Dialog, Field, Input, StatusAlert, Textarea } from '@dsh-harness/ui-react'
 import { dialogErrorText } from './view.ts'
 import type { Translate } from './translate.ts'
 import type { VaultController } from './useVault.ts'
@@ -23,275 +27,264 @@ export interface CredentialDialogsProps {
   readonly vault: VaultController
 }
 
+type FieldKey = 'key' | 'value' | 'description'
+
+/** 本地校验错误 → 落在哪个字段（key/value/description）；非校验错返回 null。 */
+export function clientErrorField(error: DialogError | null | undefined): FieldKey | null {
+  if (error === null || error === undefined || error.kind !== 'client') return null
+  if (error.textKey === 'clientKeyError') return 'key'
+  if (error.textKey === 'clientValueError' || error.textKey === 'clientValueTooLarge') return 'value'
+  if (error.textKey === 'clientDescriptionError') return 'description'
+  return null
+}
+
 export function CredentialDialogs({ t, vault }: CredentialDialogsProps) {
   const dialog = vault.dialog
   if (dialog === null || dialog.type === 'record' || dialog.type === 'settings') return null
 
+  const fieldError = clientErrorField(dialog.error)
+  const topError = dialog.error !== undefined && dialog.error !== null && fieldError === null ? dialog.error : null
+  const errorTextFor = (field: FieldKey): string | undefined => {
+    if (fieldError !== field || dialog.error === null || dialog.error === undefined) return undefined
+    return dialogErrorText(dialog.error, t)
+  }
+
   const discardPrompt = () => {
     if (dialog.confirmDiscard !== true) return null
     return (
-      <div className="dsh-cv-banner dsh-cv-banner-warn" role="alert">
-        <div className="dsh-cv-banner-text">
-          <p className="dsh-cv-value">{t('discardTitle')}</p>
-          <p className="dsh-cv-hint">{t('discardHint')}</p>
-          <div className="dsh-cv-inline">
-            <button type="button" className="ds-btn" onClick={vault.dismissDiscard}>
-              {t('keepEditing')}
-            </button>
-            <button type="button" className="ds-btn ds-btn--danger" onClick={vault.closeDialog}>
-              {t('discardConfirm')}
-            </button>
-          </div>
-        </div>
-      </div>
+      <StatusAlert
+        tone="warn"
+        role="alert"
+        title={t('discardTitle')}
+        action={(
+          <>
+            <Button onClick={vault.dismissDiscard}>{t('keepEditing')}</Button>
+            <Button variant="danger" onClick={vault.closeDialog}>{t('discardConfirm')}</Button>
+          </>
+        )}
+      >
+        {t('discardHint')}
+      </StatusAlert>
     )
   }
 
+  /** 服务端错误：共享 Alert（danger，role=alert）；冲突时给「刷新列表」。 */
   const dialogError = (error: DialogError | null | undefined) => {
     if (error === null || error === undefined) return null
     const conflict = error.kind === 'api' && error.code === 'vaultwarden-conflict'
     return (
-      <div className="dsh-cv-inline">
-        <p className="dsh-cv-field-error" role="alert">
-          {dialogErrorText(error, t)}
-        </p>
-        {conflict ? (
-          <button type="button" className="ds-btn" onClick={() => void vault.loadCredentials()}>
-            {t('refreshList')}
-          </button>
-        ) : null}
-      </div>
+      <StatusAlert
+        tone="danger"
+        action={conflict ? <Button onClick={() => void vault.loadCredentials()}>{t('refreshList')}</Button> : undefined}
+      >
+        {dialogErrorText(error, t)}
+      </StatusAlert>
     )
   }
 
-  const field = (id: string, labelKey: string, control: ReactNode, hintKey?: string, hintId?: string) => (
-    <div className="dsh-cv-field">
-      <label className="dsh-cv-field-label" htmlFor={id}>
-        {t(labelKey)}
-      </label>
-      {control}
-      {hintKey === undefined ? null : (
-        <p className="dsh-cv-field-hint" id={hintId}>
-          {t(hintKey)}
-        </p>
-      )}
-    </div>
-  )
-
   if (dialog.type === 'create') {
     return (
-      <Modal
+      <Dialog
+        open
         title={t('createTitle')}
-        labelledBy="dsh-cv-dialog-title"
-        t={t}
+        closeLabel={t('close')}
+        busy={dialog.busy === true}
         onClose={vault.requestClose}
-        footer={[
-          <button key="cancel" type="button" className="ds-btn" onClick={vault.requestClose}>
-            {t('cancel')}
-          </button>,
-          <button
-            key="save"
-            type="button"
-            className="ds-btn ds-btn--primary"
-            disabled={dialog.busy === true}
-            onClick={() => void vault.submitCreate()}
-          >
-            {dialog.busy === true ? t('creating') : t('save')}
-          </button>,
-        ]}
+        footer={(
+          <>
+            <Button disabled={dialog.busy === true} onClick={vault.requestClose}>
+              {t('cancel')}
+            </Button>
+            <Button
+              variant="primary"
+              loading={dialog.busy === true}
+              onClick={() => void vault.submitCreate()}
+            >
+              {dialog.busy === true ? t('creating') : t('save')}
+            </Button>
+          </>
+        )}
       >
-        {discardPrompt()}
-        {dialogError(dialog.error)}
-        {field(
-          'dsh-cv-create-key',
-          'fieldKey',
-          <input
-            id="dsh-cv-create-key"
-            type="text"
-            className="dsh-cv-input dsh-cv-mono"
-            value={dialog.key}
-            autoComplete="off"
-            spellCheck={false}
-            aria-describedby="dsh-cv-key-hint"
-            data-autofocus=""
-            onChange={(event) => vault.patchDialog({ key: event.target.value })}
-          />,
-          'keyHint',
-          'dsh-cv-key-hint',
-        )}
-        {field(
-          'dsh-cv-create-value',
-          'fieldValue',
-          <textarea
-            id="dsh-cv-create-value"
-            className="dsh-cv-input dsh-cv-textarea"
-            value={dialog.value}
-            aria-describedby="dsh-cv-value-hint"
-            onChange={(event) => vault.patchDialog({ value: event.target.value })}
-          />,
-          'valueHint',
-          'dsh-cv-value-hint',
-        )}
-        {field(
-          'dsh-cv-create-desc',
-          'fieldDescription',
-          <input
+        <div className="dsh-cv-stack">
+          {discardPrompt()}
+          {dialogError(topError)}
+          <Field id="dsh-cv-create-key" label={t('fieldKey')} hint={t('keyHint')} error={errorTextFor('key')}>
+            <Input
+              id="dsh-cv-create-key"
+              type="text"
+              className="dsh-cv-mono"
+              value={dialog.key}
+              autoComplete="off"
+              spellCheck={false}
+              modalAutofocus
+              onChange={(event) => vault.patchDialog({ key: event.target.value })}
+            />
+          </Field>
+          <Field id="dsh-cv-create-value" label={t('fieldValue')} hint={t('valueHint')} error={errorTextFor('value')}>
+            <Textarea
+              id="dsh-cv-create-value"
+              value={dialog.value}
+              onChange={(event) => vault.patchDialog({ value: event.target.value })}
+            />
+          </Field>
+          <Field
             id="dsh-cv-create-desc"
-            type="text"
-            className="dsh-cv-input"
-            value={dialog.description}
-            aria-describedby="dsh-cv-desc-hint"
-            onChange={(event) => vault.patchDialog({ description: event.target.value })}
-          />,
-          'descriptionHint',
-          'dsh-cv-desc-hint',
-        )}
-      </Modal>
+            label={t('fieldDescription')}
+            hint={t('descriptionHint')}
+            error={errorTextFor('description')}
+          >
+            <Input
+              id="dsh-cv-create-desc"
+              type="text"
+              value={dialog.description}
+              onChange={(event) => vault.patchDialog({ description: event.target.value })}
+            />
+          </Field>
+        </div>
+      </Dialog>
     )
   }
 
   if (dialog.type === 'edit') {
     return (
-      <Modal
+      <Dialog
+        open
         title={t('editTitle')}
-        labelledBy="dsh-cv-dialog-title"
-        t={t}
+        closeLabel={t('close')}
+        busy={dialog.busy === true}
         onClose={vault.requestClose}
-        footer={[
-          <button key="cancel" type="button" className="ds-btn" onClick={vault.requestClose}>
-            {t('cancel')}
-          </button>,
-          <button
-            key="save"
-            type="button"
-            className="ds-btn ds-btn--primary"
-            disabled={dialog.busy === true}
-            onClick={() => void vault.submitEdit()}
-          >
-            {dialog.busy === true ? t('saving') : t('save')}
-          </button>,
-        ]}
+        footer={(
+          <>
+            <Button disabled={dialog.busy === true} onClick={vault.requestClose}>
+              {t('cancel')}
+            </Button>
+            <Button
+              variant="primary"
+              loading={dialog.busy === true}
+              onClick={() => void vault.submitEdit()}
+            >
+              {dialog.busy === true ? t('saving') : t('save')}
+            </Button>
+          </>
+        )}
       >
-        {discardPrompt()}
-        {dialogError(dialog.error)}
-        <div className="dsh-cv-field">
-          <span className="dsh-cv-field-label">{t('fieldKey')}</span>
-          <span className="dsh-cv-key">{dialog.key}</span>
-          <p className="dsh-cv-field-hint">{t('keyHint')}</p>
-        </div>
-        {field(
-          'dsh-cv-edit-value',
-          'fieldValue',
-          <textarea
-            id="dsh-cv-edit-value"
-            className="dsh-cv-input dsh-cv-textarea"
-            value={dialog.value}
-            placeholder={t('valueKeepHint')}
-            aria-describedby="dsh-cv-value-hint"
-            onChange={(event) => vault.patchDialog({ value: event.target.value })}
-          />,
-          'valueHint',
-          'dsh-cv-value-hint',
-        )}
-        <div className="dsh-cv-inline">
-          <button type="button" className="ds-btn" onClick={() => void vault.toggleDialogReveal()}>
-            {dialog.revealed !== undefined ? t('hide') : t('show')}
-          </button>
-          {dialog.revealed !== undefined ? (
-            <span className="dsh-cv-secret-value">{dialog.revealed}</span>
-          ) : (
-            <span className="dsh-cv-muted">{t('valueMasked')}</span>
-          )}
-        </div>
-        {field(
-          'dsh-cv-edit-desc',
-          'fieldDescription',
-          <input
+        <div className="dsh-cv-stack">
+          {discardPrompt()}
+          {dialogError(topError)}
+          <div className="dsh-cv-cell-stack">
+            <span className="dsh-cv-muted">{t('fieldKey')}</span>
+            <span className="dsh-cv-key">{dialog.key}</span>
+            <span className="dsh-cv-hint">{t('keyHint')}</span>
+          </div>
+          <Field id="dsh-cv-edit-value" label={t('fieldValue')} hint={t('valueHint')} error={errorTextFor('value')}>
+            <Textarea
+              id="dsh-cv-edit-value"
+              value={dialog.value}
+              placeholder={t('valueKeepHint')}
+              onChange={(event) => vault.patchDialog({ value: event.target.value })}
+            />
+          </Field>
+          <div className="dsh-cv-inline">
+            <Button onClick={() => void vault.toggleDialogReveal()}>
+              {dialog.revealed !== undefined ? t('hide') : t('show')}
+            </Button>
+            {dialog.revealed !== undefined ? (
+              <span className="dsh-cv-secret-value">{dialog.revealed}</span>
+            ) : (
+              <span className="dsh-cv-muted">{t('valueMasked')}</span>
+            )}
+          </div>
+          <Field
             id="dsh-cv-edit-desc"
-            type="text"
-            className="dsh-cv-input"
-            value={dialog.description}
-            aria-describedby="dsh-cv-desc-hint"
-            onChange={(event) => vault.patchDialog({ description: event.target.value })}
-          />,
-          'descriptionHint',
-          'dsh-cv-desc-hint',
-        )}
-      </Modal>
+            label={t('fieldDescription')}
+            hint={t('descriptionHint')}
+            error={errorTextFor('description')}
+          >
+            <Input
+              id="dsh-cv-edit-desc"
+              type="text"
+              value={dialog.description}
+              onChange={(event) => vault.patchDialog({ description: event.target.value })}
+            />
+          </Field>
+        </div>
+      </Dialog>
     )
   }
 
   if (dialog.type === 'view') {
     return (
-      <Modal
+      <Dialog
+        open
         title={t('viewTitle')}
-        labelledBy="dsh-cv-dialog-title"
-        t={t}
+        closeLabel={t('close')}
+        busy={dialog.busy === true}
         onClose={vault.requestClose}
-        footer={[
-          <button key="close" type="button" className="ds-btn" onClick={vault.closeDialog}>
-            {t('close')}
-          </button>,
-        ]}
+        footer={(
+          <Button onClick={vault.closeDialog}>{t('close')}</Button>
+        )}
       >
-        {dialogError(dialog.error)}
-        <div className="dsh-cv-detail">
-          <span className="dsh-cv-detail-label">{t('fieldKey')}</span>
-          <span className="dsh-cv-key">{dialog.key}</span>
-          <span className="dsh-cv-detail-label">{t('fieldDescription')}</span>
-          <span className="dsh-cv-desc">
-            {dialog.description.length > 0 ? dialog.description : t('noDescription')}
-          </span>
-          <span className="dsh-cv-detail-label">{t('fieldValue')}</span>
-          <div className="dsh-cv-secret">
-            <span className={dialog.revealed !== undefined ? 'dsh-cv-secret-value' : 'dsh-cv-muted'}>
-              {dialog.revealed !== undefined ? dialog.revealed : t('valueMasked')}
+        <div className="dsh-cv-stack">
+          {dialogError(topError)}
+          <div className="dsh-cv-detail">
+            <span className="dsh-cv-detail-label">{t('fieldKey')}</span>
+            <span className="dsh-cv-key">{dialog.key}</span>
+            <span className="dsh-cv-detail-label">{t('fieldDescription')}</span>
+            <span className="dsh-cv-desc">
+              {dialog.description.length > 0 ? dialog.description : t('noDescription')}
             </span>
-            <div className="dsh-cv-inline">
-              <button type="button" className="dsh-cv-link" onClick={() => void vault.toggleDialogReveal()}>
-                {dialog.revealed !== undefined ? t('hide') : t('show')}
-              </button>
-              <button
-                type="button"
-                className="dsh-cv-link"
-                disabled={vault.busy !== null}
-                onClick={() => void vault.copyDialogValue()}
-              >
-                {t('copyValue')}
-              </button>
+            <span className="dsh-cv-detail-label">{t('fieldValue')}</span>
+            <div className="dsh-cv-secret">
+              <span className={dialog.revealed !== undefined ? 'dsh-cv-secret-value' : 'dsh-cv-muted'}>
+                {dialog.revealed !== undefined ? dialog.revealed : t('valueMasked')}
+              </span>
+              <div className="dsh-cv-inline">
+                <Button variant="ghost" size="sm" onClick={() => void vault.toggleDialogReveal()}>
+                  {dialog.revealed !== undefined ? t('hide') : t('show')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={vault.busy !== null}
+                  onClick={() => void vault.copyDialogValue()}
+                >
+                  {t('copyValue')}
+                </Button>
+              </div>
             </div>
           </div>
+          <p className="dsh-cv-hint">{t('revealHint')}</p>
         </div>
-        <p className="dsh-cv-field-hint">{t('revealHint')}</p>
-      </Modal>
+      </Dialog>
     )
   }
 
   // 只剩 delete（record / settings 在页面层分流了，guard 也排除了）。
+  const deleteDescription = (
+    <>
+      <span className="dsh-cv-block">{t('deleteConfirm', { key: dialog.key })}</span>
+      <span className="dsh-cv-block">{t('deleteSoftNote')}</span>
+      {topError === null ? null : (
+        <span className="dsh-cv-block" role="alert">
+          {dialogErrorText(topError, t)}
+          {topError.kind === 'api' && topError.code === 'vaultwarden-conflict' ? (
+            <Button size="sm" onClick={() => void vault.loadCredentials()}>{t('refreshList')}</Button>
+          ) : null}
+        </span>
+      )}
+    </>
+  )
   return (
-    <Modal
+    <ConfirmDialog
+      open
       title={t('deleteTitle')}
-      labelledBy="dsh-cv-dialog-title"
-      t={t}
-      onClose={vault.requestClose}
-      footer={[
-        <button key="cancel" type="button" className="ds-btn" onClick={vault.requestClose}>
-          {t('cancel')}
-        </button>,
-        <button
-          key="delete"
-          type="button"
-          className="ds-btn ds-btn--danger"
-          disabled={dialog.busy === true}
-          onClick={() => void vault.submitDelete()}
-        >
-          {dialog.busy === true ? t('deleting') : t('delete')}
-        </button>,
-      ]}
-    >
-      {dialogError(dialog.error)}
-      <p className="dsh-cv-value">{t('deleteConfirm', { key: dialog.key })}</p>
-      <p className="dsh-cv-hint">{t('deleteSoftNote')}</p>
-    </Modal>
+      description={deleteDescription}
+      confirmLabel={dialog.busy === true ? t('deleting') : t('delete')}
+      cancelLabel={t('cancel')}
+      tone="danger"
+      busy={dialog.busy === true}
+      onConfirm={() => void vault.submitDelete()}
+      onCancel={vault.requestClose}
+    />
   )
 }

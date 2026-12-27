@@ -8,6 +8,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { INFO_PATH, apply, inject, name } from '../src/host/index.ts'
+import { ROUTE_PREFIX } from '../src/host/design-library.ts'
 import {
   SKILL_NAME,
   SKILL_PROVIDER,
@@ -80,16 +81,26 @@ test('宿主行：导出名与 inject 不变，匿名信息路由 /api/harness/s
 
   const { ctx, routes, effects } = makeCtx()
   apply(ctx)
-  assert.equal(routes.length, 1, '只注册一条路由')
+  assert.equal(routes.length, 2, '信息路由 + 设计资料库 prefix 路由各一条')
   const route = routes[0]
   assert.equal(route.kind, 'exact')
   assert.equal(route.path, INFO_PATH)
   assert.equal(route.auth, 'anonymous')
-  assert.equal(effects.length, 2, '信息路由 + 宿主自检登记各一条 effect')
+  assert.equal(effects.length, 3, '信息路由 + 宿主自检登记 + 设计资料库路由各一条 effect')
   assert.equal(effects[0].label, 'harness-shell: info route')
   assert.equal(typeof effects[0].dispose, 'function', '路由注册可被 effect 清理')
   assert.equal(effects[1].label, 'harness-shell: self-check', '宿主自检登记挂在 effect 上')
   assert.equal(typeof effects[1].dispose, 'function')
+  assert.equal(effects[2].label, 'harness-shell: design-library routes', '设计资料库路由挂在 effect 上')
+  assert.equal(typeof effects[2].dispose, 'function')
+
+  // DSG3：资料库整棵子树挂在 prefix 路由里，全部要求鉴权（没有匿名端点）。
+  const libraryRoute = routes[1]
+  assert.equal(libraryRoute.kind, 'prefix')
+  assert.equal(libraryRoute.path, ROUTE_PREFIX)
+  assert.equal(ROUTE_PREFIX, '/api/harness/design-library')
+  assert.equal(libraryRoute.auth, 'required')
+  assert.equal(typeof libraryRoute.handler, 'function')
 
   const { res, captured } = captureResponse()
   route.handler({ method: 'GET' }, res)
@@ -110,8 +121,8 @@ test('宿主行：apply 时把 dsh-design 注册进 skills 服务（provider 供
 
   assert.deepEqual(
     injectCalls,
-    [['skills'], ['harness']],
-    'skills 动态注入一次；自检登记等根行 harness 服务就绪',
+    [['skills'], ['harness'], ['tools']],
+    'skills 动态注入一次；自检登记等根行 harness 服务就绪；设计资料库工具动态注入 tools（scoped 里没有 tools 就静默跳过）',
   )
   assert.equal(providers.length, 1, '注册了一个 provider')
   const provider = providers[0]

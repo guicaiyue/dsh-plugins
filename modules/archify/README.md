@@ -12,8 +12,13 @@
   `$DSH_HOME/dsh-harness/modules/<id>/`：旧数据在那里，冻结不改（`src/host/config.ts`）
 - 页面：`cockpit.page` key `archify-projects`，标签「架构建模」，order **16**
   （组件 `src/client/ArchifyPage.tsx`，导出 `ArchifyPage`，按需块 `client.ArchifyPage.js`）
-- 测试：`tests/**`（**vitest**，225 条：217 搬来的 + 8 preset 单测）+ `test/*.test.mjs`
-  （`node --test`，8 条清单/接口契约）
+- 测试：`tests/**`（**vitest**，255 条 / 21 文件：原 230 条 / 18 文件 + 阶段 4 迁移新增 25 条：对话框 10、
+  预览主题 7、样式守卫 8）+ `test/*.test.mjs`
+  （`node --test`，18 条清单/接口契约，4 个文件）
+- 设计系统（DSG6 阶段 4）：页面与三个对话框走 `@dsh-harness/ui-react`，样式只留布局 + 角色变量
+  （`--bg/--text/--accent/...`，无 `--dsw-alias-*`）；成品预览用 `src/client/preview-theme.ts`
+  把宿主设计与明暗同步进 iframe。迁移记录见 `docs/plan/design-system/MIGRATION-ARCHIFY.md`，
+  3080 证据在 `docs/plan/design-system/evidence/migrate-archify/`。
 
 ## 目录
 
@@ -37,8 +42,11 @@
 | `src/client/install.ts` | 模块浏览器贡献入口 `install(ctx)`：注册 `DICT`（命名空间 `dsh-archify-projects`）+ 注入样式（可清理） |
 | `src/client/i18n.ts` / `messages-zh.ts` / `messages-en.ts` / `locale.ts` | 页面文案（中英键集合相同）与「入口块发布 `t` → 页面块读取」的桥（`globalThis.__dshArchifyTranslate`） |
 | `src/client/ArchifyPage.tsx` | 页面入口组件（取当前翻译函数 → 渲染 `StudioPage`） |
-| `src/client/page.tsx` | 页面本体：图册（总览）+ 工作台（图 / 检查器 / 提问）；根元素 `.dap-page` 带 `data-harness-page="archify:archify-projects"` |
-| `src/client/components.tsx` / `api.ts` / `panel.tsx` / `styles.ts` | 对话框与小部件、同源 fetch 封装、侧栏图标、`PAGE_CSS` + `installStyles()` |
+| `src/client/page.tsx` | 页面本体：图册（总览）+ 工作台（图 / 检查器 / 提问）；根元素 `.dap-page.dsh-ds` 带 `data-harness-page="archify:archify-projects"`（`PAGE_ROOT_SELECTOR`）；用共享组件，接线预览主题 |
+| `src/client/components.tsx` | 三个对话框（新建项目 / 新建图 / 设置）与 `Chip` / `Dot`，全部基于 shared `Dialog`/`Button`/`Field`/… |
+| `src/client/preview-theme.ts` | 宿主设计与明暗 → 成品 iframe：`readHostAppearance` / `artifactThemeCss` / `syncPreviewTheme` |
+| `src/client/api.ts` / `panel.tsx` | 同源 fetch 封装、侧栏图标 |
+| `src/client/styles.ts` | 只留布局与模块特有块（`PAGE_CSS`）+ `installStyles()`；角色变量上色，无 raw 颜色/字号/圆角 |
 | `skills/archify/` | 内嵌的 vendored archify skill（约 7.2 MB，逐字节搬自旧包，不手改） |
 | `locale/{zh,en}.json` | 包级 meta（旧包文件名与键原样保留；`tests/contract/locale.test.ts` 校验）。只在源树保留：安装形态按包 `exports` 读不到，运行文案走构建内联字典，不进发布包资产 |
 | `tests/` | vitest：`unit` / `integration` / `component`（jsdom+RTL）/ `contract`；`vitest.config.ts` 带覆盖率门槛 |
@@ -74,8 +82,10 @@ pnpm agent:verify                            # 全仓库门禁 + 测试数基线
 - `tests/**` 用 vitest（`tests/support/setup.ts` 做 RTL cleanup 与 jsdom 兜底；component 文件头
   `// @vitest-environment jsdom`）；覆盖率门槛 lines 70 / branches 60 / functions 70，`git.ts`、
   `store.ts`、`prompt.ts` 单独收紧（见 `vitest.config.ts`）。模块 `package.json` 的 devDependencies
-  显式声明这 225 条测试需要的工具链（旧包删掉后仍能独立解析）。
-- `test/*.test.mjs` 是 `node --test`，不启动 DSH、不连网络、不读真实 `~/.dsh`；
+  显式声明这些测试需要的工具链（旧包删掉后仍能独立解析）。`vitest.config.ts` 把
+  `@deepseek-ai/dsh-client-ui-primitives` 别名到 `tests/support/host-primitives.ts`（转出宿主
+  `useModalLayer` / `focus` / 外部点击的真实行为模块），组件测试因此能跑真实的共享弹层行为。
+- `test/*.test.mjs` 是 `node --test`（18 条 / 4 个文件），不启动 DSH、不连网络、不读真实 `~/.dsh`；
   行为测试（路由/台账/运行编排/组件）都在 `tests/**`。
 - 隔离 DSH 实测脚本：`docs/plan/worklog/ar1/iso-smoke.mjs`（端口 13207，隔离 `$DSH_HOME`，只装 `dsh-harness`）。
 - 改 module.json / 宿主代码后要重启 DSH 才生效；只改 `src/client/**` 走客户端热更。

@@ -1,0 +1,22 @@
+{
+  "id": "prog-skill-level",
+  "name": "技能等级",
+  "tags": [
+    "进度",
+    "数据"
+  ],
+  "aliases": [
+    "等级条",
+    "熟练度"
+  ],
+  "summary": "三条技能条增长，等级与经验值实时跳动。",
+  "usage": "个人主页、游戏档案展示技能熟练度。",
+  "caution": "超过五条改用可折叠分组，避免刷屏。",
+  "hint": "三条技能依次增长，循环演示",
+  "inspiration": "",
+  "related": [],
+  "prompt": "【技能等级】目标：进度条与等级文本联动。\n1) 结构：标题行（右侧总经验）+ 三条技能，每条「名称 / Lv.N」+ 8px 圆角轨道；条色依次 brand、success、warn。\n2) 动画：rAF 4 秒 easeOut，三条目标 92%/74%/58%，等级按「1 + 目标等级×e」取整（7/5/4），总经验 0→1620 同步取整。\n3) 交互：纯展示；到顶停 1.6 秒后归零重播。\n4) 配色：只用 --ui-* 变量（:where(:root) 给浅色中性回退），不写死深色，轨道用 color-mix(in srgb,var(--ui-text) 9%,var(--ui-surface))。\n5) 自动演示：启动包在 if(!window.__uiInteractive) 里，卡片预览循环，放大弹窗内不自动跑。\n6) 布局：360px 宽卡片，body min-height:100vh flex 居中，@media (max-height:420px) 压缩留白；flex 子项加 flex-shrink:0。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#2f9e63;--ui-warn:#c98a12;--ui-danger:#d34646}\nbody>*{flex-shrink:0}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--ui-bg);color:var(--ui-text);font-family:'Segoe UI',system-ui,'Microsoft YaHei',sans-serif;padding:18px}\n.card{width:360px;max-width:100%;padding:20px;border-radius:16px;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 2%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);box-shadow:0 14px 34px color-mix(in srgb,var(--ui-text) 9%,transparent)}\n.head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}\n.head b{font-size:14px}\n.head span{font-size:11px;color:var(--ui-text-dim);font-variant-numeric:tabular-nums}\n.skill{margin-bottom:13px}\n.skill:last-child{margin-bottom:0}\n.sl{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px}\n.sl span{color:var(--ui-text-dim)}\n.sl b{font-weight:600;font-variant-numeric:tabular-nums}\n.tk{height:8px;border-radius:99px;background:color-mix(in srgb,var(--ui-text) 9%,var(--ui-surface));overflow:hidden}\n.tk i{display:block;height:100%;width:0;border-radius:99px}\n.s1 i{background:var(--ui-brand)}\n.s2 i{background:var(--ui-success)}\n.s3 i{background:var(--ui-warn)}\n@media (max-height:420px){body{padding:10px}.card{padding:13px 14px;border-radius:12px}.sub{display:none}}\n</style></head>\n<body>\n<div class=\"card\">\n<div class=\"head\"><b>技能成长</b><span id=\"xp\">0 XP</span></div>\n<div class=\"skill s1\"><div class=\"sl\"><span>界面设计</span><b id=\"lv1\">Lv.1</b></div><div class=\"tk\"><i id=\"b1\"></i></div></div>\n<div class=\"skill s2\"><div class=\"sl\"><span>动效编排</span><b id=\"lv2\">Lv.1</b></div><div class=\"tk\"><i id=\"b2\"></i></div></div>\n<div class=\"skill s3\"><div class=\"sl\"><span>工程化</span><b id=\"lv3\">Lv.1</b></div><div class=\"tk\"><i id=\"b3\"></i></div></div>\n</div>\n<script>\n(function(){\n  var rows=[[92,7,'b1','lv1'],[74,5,'b2','lv2'],[58,4,'b3','lv3']];\n  var xp=document.getElementById('xp');\n  function set(e){\n    for(var i=0;i<rows.length;i++){\n      var r=rows[i];\n      document.getElementById(r[2]).style.width=(r[0]*e)+'%';\n      document.getElementById(r[3]).textContent='Lv.'+Math.max(1,Math.round(r[1]*e));\n    }\n    xp.textContent=Math.round(1620*e)+' XP';\n  }\n  set(0);\n  var dur=4000, hold=1600, t0=null;\n  function frame(t){\n    if(t0===null) t0=t;\n    var k=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-k,3);\n    set(e);\n    if(k<1){ requestAnimationFrame(frame); }\n    else { setTimeout(function(){ t0=null; set(0); requestAnimationFrame(frame); },hold); }\n  }\n  if(!window.__uiInteractive){ requestAnimationFrame(frame); }\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

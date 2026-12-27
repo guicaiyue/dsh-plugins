@@ -4,14 +4,16 @@
  *
  * 为什么拆出来：四段各自把「一行一条 skill / 一组插件 / 一个项目」的 DOM 写全，放在
  * 页面组件里会把 `SkillsPage.tsx` 撑过 400 行；这里全是纯展示（数据 + 回调进，JSX 出），
- * 状态与请求都留在页面里。类名、`aria-*`、`data-*` 与旧包一致（`cdx-row` / `cdx-name` /
- * `cdx-provider` / `cdx-flags` / `cdx-flag` / `ds-switch` / `ds-select` / `ds-btn` …）。
+ * 状态与请求都留在页面里。业务容器与 `aria-*`、`data-*` 与旧包一致（`cdx-row` / `cdx-name` /
+ * `cdx-flags`，以及 `cdx-provider` / `cdx-flag` 这两个**只留布局**的覆盖类，外观由 `Badge` 给）；
+ * 按钮 / 下拉 / 开关 / 来源与状态小标签改用 `@dsh-harness/ui-react` 的
+ * `Button` / `Select` / `Switch` / `Badge`（共享组件自己渲染 `.ds-*` kit 类）。
  */
 
+import { Badge, Button, Select, Switch } from '@dsh-harness/ui-react'
 import type { ReactElement, ReactNode } from 'react'
 import type { PluginGroup, PluginInfo } from './kit/types.ts'
 import { skillsKit } from './skills-kit.ts'
-import { Switch } from './Switch.tsx'
 import { pluginReadOnlyReason } from './skills-view.ts'
 import type { SkillsView } from './skills-view.ts'
 
@@ -64,9 +66,9 @@ function ReadButton({
   readonly onRead: (name: string, cwd?: string | undefined) => void
 }): ReactElement {
   return (
-    <button
-      className="ds-btn ds-btn--sm ds-btn--ghost"
-      type="button"
+    <Button
+      variant="ghost"
+      size="sm"
       title={`阅读 ${name} 的 SKILL.md`}
       onClick={(event) => {
         event.preventDefault()
@@ -75,7 +77,7 @@ function ReadButton({
       }}
     >
       阅读
-    </button>
+    </Button>
   )
 }
 
@@ -99,17 +101,19 @@ export function UserSection({
           title={row.name}
         >
           <span className="cdx-name">{row.name}</span>
-          <span className="cdx-provider">{row.root === 'agents' ? '~/.agents/skills' : '~/.dsh/skills'}</span>
+          <Badge className="cdx-provider">{row.root === 'agents' ? '~/.agents/skills' : '~/.dsh/skills'}</Badge>
           {row.orphan === true ? <span className="cdx-scope">目录里遗留</span> : null}
           <span className="cdx-flags">
             <ReadButton name={row.name} onRead={actions.onRead} />
-            <span className="cdx-flag" data-on={row.enabled ? 'true' : 'false'}>
+            <Badge className="cdx-flag" data-on={row.enabled ? 'true' : 'false'}>
               {row.enabled ? '已启用' : '已关闭'}
-            </span>
+            </Badge>
             <Switch
               checked={row.enabled}
               busy={actions.busy[`skill:${row.root}:${row.name}`] === true}
               label={row.enabled ? `关闭 ${row.name}` : `启用 ${row.name}`}
+              title={row.enabled ? `关闭 ${row.name}` : `启用 ${row.name}`}
+              size="sm"
               onChange={(next) => actions.onToggleSkill(row.root, row.name, next)}
             />
           </span>
@@ -167,37 +171,38 @@ export function PluginSection({
           <div key={`p:${group.provider}`}>
             <div className="cdx-row" title={why}>
               <span className="cdx-name">{group.provider}</span>
-              <span className="cdx-provider">{group.moduleName ?? 'plugin'}</span>
+              <Badge className="cdx-provider">{group.moduleName ?? 'plugin'}</Badge>
               <span className="cdx-flags">
-                <span className="cdx-flag" data-on={group.enabled === false ? 'false' : 'true'}>
+                <Badge className="cdx-flag" data-on={group.enabled === false ? 'false' : 'true'}>
                   插件
-                </span>
+                </Badge>
                 {group.pendingDisable === true ? (
-                  <span className="cdx-flag" data-on="false">
+                  <Badge className="cdx-flag" data-on="false">
                     待重启
-                  </span>
+                  </Badge>
                 ) : null}
                 {group.entryId === undefined ? (
-                  <select
-                    className="ds-select ds-select--sm cdx-fit-select"
+                  <Select
+                    size="sm"
+                    className="cdx-fit-select"
                     aria-label={`为 ${group.provider} 指定插件`}
                     title={why}
                     value=""
+                    placeholder="指定插件…"
+                    options={pluginOptions(plugins, group.provider).map((plugin) => ({
+                      value: plugin.entryId ?? '',
+                      label: `${plugin.moduleName ?? plugin.entryId ?? ''}${plugin.enabled === false ? '（已关）' : ''}`,
+                    }))}
                     onChange={(event) => actions.onLinkPlugin(group.provider, event.target.value)}
-                  >
-                    <option value="">指定插件…</option>
-                    {pluginOptions(plugins, group.provider).map((plugin) => (
-                      <option key={plugin.entryId} value={plugin.entryId}>
-                        {`${plugin.moduleName ?? plugin.entryId}${plugin.enabled === false ? '（已关）' : ''}`}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 ) : (
                   <Switch
                     checked={group.enabled !== false}
                     disabled={readOnly}
                     busy={actions.busy[`plugin:${group.provider}`] === true}
                     label={readOnly ? why : `关闭插件 ${group.provider}`}
+                    title={readOnly ? why : `关闭插件 ${group.provider}`}
+                    size="sm"
                     onChange={(next) => actions.onTogglePlugin(group, next)}
                   />
                 )}
@@ -214,12 +219,12 @@ export function PluginSection({
                   <span className="cdx-name">{`└ ${skill.name}`}</span>
                   <span className="cdx-flags">
                     <ReadButton name={skill.name} onRead={actions.onRead} />
-                    <span className="cdx-flag" data-on={skill.modelInvocable ? 'true' : 'false'}>
+                    <Badge className="cdx-flag" data-on={skill.modelInvocable ? 'true' : 'false'}>
                       模型
-                    </span>
-                    <span className="cdx-flag" data-on={skill.userInvocable ? 'true' : 'false'}>
+                    </Badge>
+                    <Badge className="cdx-flag" data-on={skill.userInvocable ? 'true' : 'false'}>
                       用户
-                    </span>
+                    </Badge>
                   </span>
                 </div>
               ))}
@@ -234,15 +239,17 @@ export function PluginSection({
           title={`已关闭：${row.moduleName ?? row.provider}`}
         >
           <span className="cdx-name">{row.provider}</span>
-          <span className="cdx-provider">{row.moduleName ?? 'plugin'}</span>
+          <Badge className="cdx-provider">{row.moduleName ?? 'plugin'}</Badge>
           <span className="cdx-flags">
-            <span className="cdx-flag" data-on="false">
+            <Badge className="cdx-flag" data-on="false">
               已关闭
-            </span>
+            </Badge>
             <Switch
               checked={false}
               busy={actions.busy[`plugin:${row.provider}`] === true}
               label={`启用插件 ${row.provider}`}
+              title={`启用插件 ${row.provider}`}
+              size="sm"
               onChange={(next) =>
                 actions.onTogglePlugin(
                   { provider: row.provider, entryId: row.entryId, moduleName: row.moduleName },
@@ -279,24 +286,26 @@ export function PresetSection({
             title={skill.path ?? skill.name}
           >
             <span className="cdx-name">{skill.name}</span>
-            <span className="cdx-provider">{skill.provider ?? '未知来源'}</span>
+            <Badge className="cdx-provider">{skill.provider ?? '未知来源'}</Badge>
             <span className="cdx-flags">
               <ReadButton name={skill.name} onRead={actions.onRead} />
               {hidden ? (
-                <span className="cdx-flag" data-on="false">
+                <Badge className="cdx-flag" data-on="false">
                   已隐藏
-                </span>
+                </Badge>
               ) : null}
-              <span className="cdx-flag" data-on={hidden || !skill.modelInvocable ? 'false' : 'true'}>
+              <Badge className="cdx-flag" data-on={hidden || !skill.modelInvocable ? 'false' : 'true'}>
                 模型
-              </span>
-              <span className="cdx-flag" data-on={skill.userInvocable ? 'true' : 'false'}>
+              </Badge>
+              <Badge className="cdx-flag" data-on={skill.userInvocable ? 'true' : 'false'}>
                 用户
-              </span>
+              </Badge>
               <Switch
                 checked={!hidden}
                 busy={actions.busy[`preset:${skill.name}`] === true}
                 label={hidden ? `让 agent 重新看到 ${skill.name}` : `对 agent 隐藏 ${skill.name}`}
+                title={hidden ? `让 agent 重新看到 ${skill.name}` : `对 agent 隐藏 ${skill.name}`}
+                size="sm"
                 onChange={(next) => actions.onTogglePresetHide(skill.name, next)}
               />
             </span>
@@ -306,15 +315,17 @@ export function PresetSection({
       {view.presetOrphans.map((row) => (
         <div key={`ph:${row.name}`} className="cdx-row" data-off="true" title={`已隐藏：${row.name}`}>
           <span className="cdx-name">{row.name}</span>
-          <span className="cdx-provider">预设级 · 已不在目录</span>
+          <Badge className="cdx-provider">预设级 · 已不在目录</Badge>
           <span className="cdx-flags">
-            <span className="cdx-flag" data-on="false">
+            <Badge className="cdx-flag" data-on="false">
               已隐藏
-            </span>
+            </Badge>
             <Switch
               checked={false}
               busy={actions.busy[`preset:${row.name}`] === true}
               label={`让 agent 重新看到 ${row.name}`}
+              title={`让 agent 重新看到 ${row.name}`}
+              size="sm"
               onChange={(next) => actions.onTogglePresetHide(row.name, next)}
             />
           </span>
@@ -340,7 +351,7 @@ export function ProjectSection({
         <div key={`pr:${project.root}`}>
           <div className="cdx-row" title={project.cwd ?? project.root}>
             <span className="cdx-name">{project.root}</span>
-            <span className="cdx-provider">{`${String(project.skills.length)} 条`}</span>
+            <Badge className="cdx-provider">{`${String(project.skills.length)} 条`}</Badge>
           </div>
           {project.skills.length === 0 ? (
             <p className="cdx-note">这个项目没有项目 skill（.dsh/skills / .agents/skills）</p>
@@ -354,7 +365,7 @@ export function ProjectSection({
                   title={skill.path ?? skill.name}
                 >
                   <span className="cdx-name">{`└ ${skill.name}`}</span>
-                  <span className="cdx-provider">{skill.provider ?? 'filesystem'}</span>
+                  <Badge className="cdx-provider">{skill.provider ?? 'filesystem'}</Badge>
                   <span className="cdx-flags">
                     <ReadButton name={skill.name} cwd={project.cwd} onRead={actions.onRead} />
                   </span>

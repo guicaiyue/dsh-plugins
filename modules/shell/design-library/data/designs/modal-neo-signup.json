@@ -1,0 +1,27 @@
+{
+  "id": "modal-neo-signup",
+  "name": "报名成功窗",
+  "tags": [
+    "弹窗",
+    "提示"
+  ],
+  "aliases": [
+    "报名确认",
+    "signup success",
+    "活动凭证",
+    "成功弹窗"
+  ],
+  "summary": "neo 风格的报名成功窗：紫底白勾圆徽章弹入，标题与说明，亮黄虚线分割的活动信息卡（活动/时间/地点/人数）与凭证号，底部整宽\"保存到日历\"硬阴影按钮。",
+  "usage": "活动报名、课程预约、门票预订成功；需要给出可核对的凭证信息。",
+  "caution": "只做成功确认，不是支付页；凭证号必须可追溯，且提供后续修改/取消入口。",
+  "hint": "徽章会弹入旋转，按钮按下位移归零阴影。",
+  "inspiration": "",
+  "related": [
+    "modal-neo-prize",
+    "modal3b-time-picker"
+  ],
+  "prompt": "【报名成功窗】目标：neo 撞色报名确认弹窗，成功徽章 + 凭证信息卡，信息准确可核对。\n1) 令牌：底 #ffd93d、白、黑 #111、主紫 #7c5cff、撞粉 #ff5d8f；卡 3px 黑边圆角 20、硬阴影 10px 10px 0 #111。\n2) 成功徽章：78px 圆、3px 黑边、紫底、5px 5px 0 硬阴影，内白色 3.4 描边大勾；加载时从 scale(0) rotate(-30deg) 弹到 1.18/6deg 再复位，600ms cubic-bezier(.2,.9,.3,1.4)。\n3) 标题 23px/800，说明 12.5px/600 次字。\n4) 信息卡：3px 黑边圆角 14、亮黄底、内距 12/14、4px 4px 0 硬阴影；四行 label/value 12.5px/700 两端对齐，行间 2px 虚线 rgba(17,17,17,.35)；label 用 60% 透明度。\n5) 凭证号：11px/800 字距 .14em 次字，居中。\n6) 按钮：整宽 48px 高、3px 黑边圆角 12、粉底白字、5px 5px 0 硬阴影；active translate(5px,5px) 阴影归零。\n7) 无障碍：徽章为装饰 role=presentation；标题与凭证号可被读屏；窄高 420px 隐藏\"人数\"行与凭证号。\n8) 若活动需支付，应在成功前完成支付校验，凭证号由服务端返回，客户端不可伪造。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Neo · 报名成功窗</title>\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#ffd93d;--ui-bg-elev:#fff;--ui-fg:#111;--ui-muted:#555;--ui-hairline:#111;--ui-brand:#7c5cff;--ui-brand-soft:#ff5d8f;--ui-sun:#ffd93d;--ui-ease:cubic-bezier(.2,.9,.3,1.4)}\nbody{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--ui-bg);font-family:\"Inter\",\"PingFang SC\",system-ui,sans-serif;color:var(--ui-fg);padding:24px}\n.card{width:360px;background:var(--ui-bg-elev);border:3px solid var(--ui-fg);border-radius:20px;box-shadow:10px 10px 0 var(--ui-fg);transition:transform .2s,box-shadow .2s}\n.card:hover{transform:translate(-2px,-2px);box-shadow:14px 14px 0 var(--ui-fg)}\nh2{margin:0;font-weight:800;letter-spacing:-.02em}\nbutton{font-family:inherit;cursor:pointer;font-weight:800}\n.tnum{font-variant-numeric:tabular-nums}\n@media (max-height:420px){.sec{display:none}}\n\n.dlg{padding:22px 18px 18px;text-align:center}\n.badge{width:78px;height:78px;margin:4px auto 12px;border:3px solid var(--ui-fg);border-radius:50%;background:var(--ui-brand);display:grid;place-items:center;box-shadow:5px 5px 0 var(--ui-fg)}\n.badge svg{width:38px;height:38px;stroke:var(--ui-bg-elev);stroke-width:3.4;fill:none}\n.dlg h2{font-size:23px}\n.sub{font-size:12.5px;font-weight:600;color:var(--ui-muted);margin:7px 0 16px}\n.info{border:3px solid var(--ui-fg);border-radius:14px;background:var(--ui-sun);padding:12px 14px;text-align:left;box-shadow:4px 4px 0 var(--ui-fg)}\n.info .row{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;padding:5px 0}\n.info .row+.row{border-top:2px dashed rgba(17,17,17,.35)}\n.info .row span:first-child{color:rgba(17,17,17,.6)}\n.tno{margin-top:12px;font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--ui-muted)}\n.btn{width:100%;height:48px;margin-top:14px;border:3px solid var(--ui-fg);border-radius:12px;font-size:15px;background:var(--ui-brand-soft);color:var(--ui-bg-elev);box-shadow:5px 5px 0 var(--ui-fg);transition:transform .12s,box-shadow .12s}\n.btn:active{transform:translate(5px,5px);box-shadow:0 0 0 var(--ui-fg)}\n\n</style></head>\n<body>\n\n<article class=\"card dlg\">\n  <div class=\"badge\" id=\"badge\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 12.5l5 5L20 6.5\"/></svg></div>\n  <h2>报名成功</h2>\n  <p class=\"sub\">名额已锁定，请按时到场扫码签到</p>\n  <div class=\"info\">\n    <div class=\"row\"><span>活动</span><span>城市夜跑 · 第 12 期</span></div>\n    <div class=\"row\"><span>时间</span><span>12 月 20 日 19:30</span></div>\n    <div class=\"row\"><span>地点</span><span>滨江绿道 3 号门</span></div>\n    <div class=\"row\"><span>人数</span><span>1 人</span></div>\n  </div>\n  <div class=\"tno\">凭证号 NK-2087</div>\n  <button class=\"btn\">保存到日历</button>\n</article>\n\n<script>\n\nconst badge=document.getElementById('badge');\nif(!window.__uiInteractive){badge.animate([{transform:'scale(0) rotate(-30deg)'},{transform:'scale(1.18) rotate(6deg)',offset:.6},{transform:'scale(1) rotate(0)'}],{duration:600,easing:'cubic-bezier(.2,.9,.3,1.4)'});}\nelse{badge.animate([{transform:'scale(0) rotate(-30deg)'},{transform:'scale(1.18) rotate(6deg)',offset:.6},{transform:'scale(1) rotate(0)'}],{duration:600,easing:'cubic-bezier(.2,.9,.3,1.4)'});}\n\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

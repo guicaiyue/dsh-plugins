@@ -1,0 +1,24 @@
+{
+  "id": "nav-back-header",
+  "name": "返回页头",
+  "tags": [
+    "导航",
+    "布局"
+  ],
+  "aliases": [
+    "back header",
+    "返回导航栏"
+  ],
+  "summary": "页头左侧返回按钮，按下时箭头内收并切回上一页标题，右侧有更多操作。",
+  "usage": "移动端二级详情页顶部，需要明确返回入口的场景。",
+  "caution": "一级首页不需要返回键；桌面端可用面包屑替代。",
+  "hint": "点击左侧返回按钮，标题会切回上一页。",
+  "inspiration": "",
+  "related": [
+    "可折叠面包屑"
+  ],
+  "prompt": "【返回页头】目标：一条页头，左边返回箭头、中间标题、右边更多按钮，点返回切标题。\n1) 结构：.hd 横向 flex；左 button.back（返回箭头 svg），中 .title（flex:1、居中），右 button.more（省略号）。\n2) 样式：页头底部一条 1px 分隔线（color-mix 半透明）；按钮 30×30、圆角 9px、悬停 background:color-mix(in srgb,var(--ui-text) 8%,transparent)；标题 14px 加粗。\n3) 交互：点返回时给箭头 svg 播放 translateX(-3px) 再回位的 el.animate，同时把 .title 切到上一页标题（在两级标题间切换）；按钮按下 scale(.92)。\n4) 内容：页头下方放两三行骨架条表示页面内容，用 --ui-text 淡色块。\n5) 自动演示：每 1.4 秒模拟一次点击返回（直接调用业务函数，不要程序化 dispatch click）；包在 if(!window.__uiInteractive){...} 里。\n6) 无障碍：返回按钮 aria-label=\"返回\"，更多按钮 aria-label=\"更多\"；cursor:pointer。\n7) 小视口：@media(max-height:420px) 缩小内边距、减少骨架行。\n8) 配色：只用 --ui-* 变量。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#1a7f37;--ui-warn:#9a6700;--ui-danger:#c0392b}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg)}\n.card{width:min(360px,100%);flex-shrink:0;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:14px;padding:16px}\n.hd{display:flex;align-items:center;gap:8px;padding-bottom:12px;border-bottom:1px solid color-mix(in srgb,var(--ui-text) 10%,transparent)}\n.back,.more{appearance:none;border:0;background:transparent;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;cursor:pointer;color:var(--ui-text);flex-shrink:0;transition:background .15s,transform .12s}\n.back:hover,.more:hover{background:color-mix(in srgb,var(--ui-text) 8%,transparent)}\n.back.pressing{transform:scale(.92)}\n.back svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}\n.title{flex:1;font-size:14px;font-weight:600;text-align:center}\n.more{font-size:16px;line-height:1;letter-spacing:1px;color:var(--ui-text-dim)}\n.body{margin-top:12px;display:flex;flex-direction:column;gap:8px}\n.sk{height:9px;border-radius:5px;background:color-mix(in srgb,var(--ui-text) 9%,transparent)}\n.sk.w70{width:70%}.sk.w50{width:50%}\n@media(max-height:420px){body{padding:10px}.card{padding:10px}.hd{padding-bottom:8px}.body .sk:nth-child(3){display:none}}\n</style></head>\n<body>\n<div class=\"card\">\n <div class=\"hd\">\n  <button class=\"back\" id=\"back\" aria-label=\"返回\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M15 5l-7 7 7 7\"/></svg></button>\n  <span class=\"title\" id=\"title\">详情页</span>\n  <button class=\"more\" aria-label=\"更多\">&#8943;</button>\n </div>\n <div class=\"body\"><div class=\"sk\"></div><div class=\"sk w70\"></div><div class=\"sk w50\"></div></div>\n</div>\n<script>\n(function(){\n var back=document.getElementById(\"back\"),title=document.getElementById(\"title\");\n var svg=back.querySelector(\"svg\");\n var a=\"详情页\",b=\"列表页\",cur=0,timer=null;\n function doBack(){cur=1-cur;title.textContent=cur?b:a;svg.animate([{transform:\"translateX(0)\"},{transform:\"translateX(-3px)\"},{transform:\"translateX(0)\"}],{duration:220,easing:\"ease-out\"});back.animate([{transform:\"scale(1)\"},{transform:\"scale(.92)\"},{transform:\"scale(1)\"}],{duration:200});}\n function start(){timer=setInterval(doBack,1400);}\n if(!window.__uiInteractive){start();}\n back.addEventListener(\"click\",function(){if(timer){clearInterval(timer);timer=null;}doBack();});\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

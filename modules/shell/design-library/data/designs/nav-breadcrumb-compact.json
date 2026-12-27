@@ -1,0 +1,25 @@
+{
+  "id": "nav-breadcrumb-compact",
+  "name": "紧凑面包屑",
+  "tags": [
+    "导航",
+    "布局"
+  ],
+  "aliases": [
+    "compact breadcrumb",
+    "紧凑路径"
+  ],
+  "summary": "单行面包屑：首页图标 + 层级 + 当前页，长名称自动省略，所在层级会高亮。",
+  "usage": "桌面端内容页顶部展示所在层级，层级少、名称较长需要压缩时。",
+  "caution": "层级超过 5 级改用可折叠面包屑；移动端空间不足可用返回页头。",
+  "hint": "点击任一层级查看高亮，名称过长会自动省略。",
+  "inspiration": "",
+  "related": [
+    "斜杠面包屑",
+    "可折叠面包屑"
+  ],
+  "prompt": "【紧凑面包屑】目标：用一行放下面包屑，长名称不撑破布局，当前页加粗。\n1) 结构：nav.bc 内依次是 首页图标链接 → 分隔符 → 层级链接 → 当前页 span（aria-current=\"page\"）。\n2) 紧凑：中间层级文字用 display:block + max-width:88px + overflow:hidden + text-overflow:ellipsis + white-space:nowrap 省略；整行 display:flex、align-items:center、gap:6px，子项 flex-shrink:0 防止压缩。\n3) 样式：字体 13px；普通层级用 --ui-text-dim，当前页用 --ui-text 且 font-weight:700；悬停与高亮用 background:color-mix(in srgb,var(--ui-text) 8%,transparent) 圆角 8px。\n4) 交互：点击层级给所在项加 .on 高亮；整行 cursor:pointer。\n5) 动画：高亮项用 el.animate([{transform:\"scale(1)\"},{transform:\"scale(.96)\"},{transform:\"scale(1)\"}],260ms) 做按下回弹。\n6) 无障碍：nav 加 aria-label=\"面包屑\"，当前页 aria-current=\"page\"。\n7) 自动演示：循环依次高亮各项，必须包在 if(!window.__uiInteractive){...} 里；放大弹窗中不自动跑，只保留点击。\n8) 配色：只用 --ui-bg/--ui-surface/--ui-border/--ui-text/--ui-text-dim/--ui-brand，不要写死深色底。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#1a7f37;--ui-warn:#9a6700;--ui-danger:#c0392b}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg)}\n.card{width:min(360px,100%);flex-shrink:0;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:14px;padding:16px}\n.bc{display:flex;align-items:center;gap:6px;font-size:13px;min-width:0}\n.crumb{display:inline-flex;align-items:center;gap:5px;flex-shrink:0;color:var(--ui-text-dim);text-decoration:none;padding:4px 7px;border-radius:8px;cursor:pointer;transition:background .18s,color .18s;white-space:nowrap}\n.crumb:hover{color:var(--ui-text);background:color-mix(in srgb,var(--ui-text) 7%,transparent)}\n.crumb.on{color:var(--ui-text);background:color-mix(in srgb,var(--ui-text) 9%,transparent)}\n.crumb.cur{color:var(--ui-text);font-weight:700}\n.ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block;flex-shrink:0}\n.sep{color:var(--ui-text-dim);opacity:.5;flex-shrink:0;font-size:12px}\n.ell{max-width:88px;overflow:hidden;text-overflow:ellipsis;display:block}\n@media(max-height:420px){body{padding:10px}.card{padding:10px 9px}}\n</style></head>\n<body>\n<div class=\"card\">\n <nav class=\"bc\" aria-label=\"面包屑\">\n  <a class=\"crumb\" href=\"#\" aria-label=\"首页\"><svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 11.2 12 4l9 7.2\"/><path d=\"M5.6 10.4V20h12.8v-9.6\"/></svg></a>\n  <span class=\"sep\">&rsaquo;</span>\n  <a class=\"crumb\" href=\"#\">工作台</a>\n  <span class=\"sep\">&rsaquo;</span>\n  <a class=\"crumb\" href=\"#\"><span class=\"ell\">组件库设计文档</span></a>\n  <span class=\"sep\">&rsaquo;</span>\n  <span class=\"crumb cur\" aria-current=\"page\">按钮</span>\n </nav>\n</div>\n<script>\n(function(){\n var crumbs=[].slice.call(document.querySelectorAll(\".crumb\"));\n var i=0,timer=null;\n function step(){crumbs.forEach(function(c){c.classList.remove(\"on\");});var c=crumbs[i%crumbs.length];c.classList.add(\"on\");c.animate([{transform:\"scale(1)\"},{transform:\"scale(.96)\"},{transform:\"scale(1)\"}],{duration:260,easing:\"ease-out\"});i++;}\n function start(){step();timer=setInterval(step,1100);}\n function stop(){if(timer){clearInterval(timer);timer=null;}}\n if(!window.__uiInteractive){start();}\n crumbs.forEach(function(c){c.addEventListener(\"click\",function(e){e.preventDefault();stop();crumbs.forEach(function(x){x.classList.remove(\"on\");});c.classList.add(\"on\");});});\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

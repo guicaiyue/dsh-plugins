@@ -42,26 +42,19 @@ export function stateLabel(state: string, t: Translate): string {
   return t(STATE_KEYS[state] ?? 'unknown')
 }
 
-/** 状态 → CSS 后缀（`dsh-cv-state-*`）。 */
-export function stateClass(state: string): string {
-  if (state === 'ready') return 'ready'
-  if (state === 'degraded') return 'degraded'
-  if (state === 'error') return 'error'
-  if (state === 'connecting') return 'connecting'
-  return 'other'
+/** 共享徽标 `Badge` 的色调；状态未知/未配置保持中性。 */
+export type StateTone = 'neutral' | 'accent' | 'ok' | 'warn' | 'danger'
+
+const STATE_TONES: Readonly<Record<string, StateTone>> = {
+  ready: 'ok',
+  degraded: 'warn',
+  error: 'danger',
+  connecting: 'accent',
 }
 
-const BADGE_VARIANTS: Readonly<Record<string, string>> = {
-  ready: 'ds-badge--ok',
-  degraded: 'ds-badge--warn',
-  error: 'ds-badge--danger',
-  connecting: 'ds-badge--accent',
-}
-
-/** 顶部状态徽章的类名（`ds-badge` + 变体）。 */
-export function badgeClass(state: string): string {
-  const variant = BADGE_VARIANTS[state]
-  return variant === undefined ? 'ds-badge' : `ds-badge ${variant}`
+/** 状态 → `Badge` 的 tone（外观由共享组件/kit 决定，页面不再拼 `ds-badge--*`）。 */
+export function badgeTone(state: string): StateTone {
+  return STATE_TONES[state] ?? 'neutral'
 }
 
 /** ISO 时间 → 本地字符串；空/坏值给 `emptyKey`（默认 `unknown`）。 */

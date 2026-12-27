@@ -520,16 +520,32 @@ test('real repo: counts by rule / file / package over every frontend file', (t) 
   t.diagnostic(`byPackage: ${JSON.stringify(byPackageCounts)}`)
 
   assert.ok(entries.length >= 80, `discover found ${entries.length} files`)
-  assert.equal(total, 0, 'the workspace is converged: every frontend file is clean')
-  assert.deepEqual(byRuleCounts, {})
+  // Phase-4 migration debt is reported truthfully (self-made controls and
+  // `.ds-*` overrides); the rules that were already converged must stay clean,
+  // and every fixable finding must still be a mechanical token replacement.
+  const CONVERGED = [
+    'no-raw-color',
+    'fs-on-scale',
+    'radius-on-scale',
+    'ctl-on-scale',
+    'no-tw-arbitrary',
+    'no-fixed-width',
+  ]
+  const PHASE4_DEBT = ['no-custom-component', 'no-shared-override', 'no-inline-style-literal']
+  for (const rule of Object.keys(byRuleCounts)) {
+    assert.ok(RULES.includes(rule), `unknown rule ${rule}`)
+    assert.ok(PHASE4_DEBT.includes(rule), `converged rule ${rule} regressed in the real repo`)
+  }
+  for (const rule of CONVERGED) assert.equal(byRuleCounts[rule] ?? 0, 0, `${rule} must stay clean`)
   for (const id of Object.keys(byRuleCounts)) assert.ok(RULES.includes(id))
 
-  // Rule coverage lives in the fixtures above; this test only guards that the
-  // real workspace stays clean and that discovery still sees every package.
+  // Rule coverage lives in the fixtures above; this test guards the real
+  // workspace's converged rules and that discovery still sees every package.
   assert.ok(entries.some((entry) => entry.file.endsWith('modules/archify/src/client/styles.ts')))
   assert.ok(entries.some((entry) => entry.file.endsWith('modules/shell/src/client/leftpanel/styles.ts')))
 
-  // Every auto-fixable finding must be a clean token → var replacement.
+  // Every auto-fixable finding must be a clean token → var replacement; today
+  // the remaining real-repo findings are all human-decision (`fixable: false`).
   const fixable = all.filter((finding) => finding.fixable)
   assert.equal(fixable.length, 0)
   for (const finding of fixable) {

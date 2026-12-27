@@ -6,6 +6,14 @@
  *
  * 页面形状与旧包一致：面板表在上且不变，集合模式只在它顶上多一行（一个开关，不是
  * 独立小节）；失效记录、固定控件、说明依次在后。
+ *
+ * DSG6 阶段 4（migrate-shell）：重复皮肤改用共享 kit 的类名（`ds-switch` 替
+ * `lp-switch/lp-knob`、`ds-btn` 替 `.lp-act` 的按钮外观、`ds-badge` 替 `.lp-state`、
+ * `ds-card` 替 `.lp-panel` / `.lp-note`、`ds-alert` 替 `.lp-err` 的提示条、`ds-empty`
+ * 替 `.lp-empty`）。入口块不能 import `@dsh-harness/ui-react`，所以这些是手写的原生
+ * 元素 + kit 类名，结构照组件源码（Button / Switch / Badge / Card / StatusAlert /
+ * EmptyState）。本模块自己的类名（`.lp-root` / `.lp-row` / `.lp-h1` …）都保留，
+ * 布局与排版仍归 `styles.ts`。
  */
 import type { LeftpanelActions, LeftpanelView, Translate } from './types.ts'
 
@@ -49,13 +57,14 @@ export function createSettingsSection(
       {
         type: 'button',
         role: 'switch',
-        className: 'lp-switch',
+        className: 'ds-switch',
+        'data-state': props.checked ? 'checked' : 'unchecked',
         'aria-checked': props.checked ? 'true' : 'false',
         'aria-label': props.label,
         title: props.label,
         onClick: props.onToggle,
       },
-      h('span', { className: 'lp-knob', 'aria-hidden': 'true' }),
+      h('span', { className: 'ds-switch__thumb', 'aria-hidden': 'true' }),
     )
   }
 
@@ -123,7 +132,10 @@ export function createSettingsSection(
         ),
         h(
           'span',
-          { className: 'lp-state', 'data-tone': isHidden ? 'hidden' : 'shown' },
+          {
+            className: isHidden ? 'lp-state ds-badge ds-badge--warn' : 'lp-state ds-badge',
+            'data-tone': isHidden ? 'hidden' : 'shown',
+          },
           isHidden ? tFn('hiddenTag') : tFn('shownTag'),
         ),
         h(Switch, {
@@ -157,7 +169,7 @@ export function createSettingsSection(
           'button',
           {
             type: 'button',
-            className: 'lp-act',
+            className: 'lp-act ds-btn ds-btn--sm ds-btn--neutral',
             disabled: hiddenCount === 0 && stale.length === 0,
             onClick: actions.resetAll,
           },
@@ -167,7 +179,15 @@ export function createSettingsSection(
 
       current.error === null
         ? null
-        : h('div', { className: 'lp-err' }, current.error === 'save' ? tFn('errorSave') : tFn('errorLoad')),
+        : h(
+            'div',
+            { className: 'lp-err ds-alert ds-alert--danger', role: 'alert' },
+            h(
+              'div',
+              { className: 'ds-alert__body' },
+              h('div', { className: 'ds-alert__text' }, current.error === 'save' ? tFn('errorSave') : tFn('errorLoad')),
+            ),
+          ),
 
       // 页面保持原来的形状：面板表先出现且不变，集合模式只在它顶上多一行 —— 一个开关，
       // 不是独立的小节。
@@ -182,7 +202,7 @@ export function createSettingsSection(
         ),
         h(
           'div',
-          { className: 'lp-panel' },
+          { className: 'lp-panel ds-card' },
           h(
             'div',
             { className: 'lp-row', 'data-row': 'collection', title: tFn('collectionHint') },
@@ -195,7 +215,10 @@ export function createSettingsSection(
             ),
             h(
               'span',
-              { className: 'lp-state', 'data-tone': current.collection.enabled ? 'shown' : 'hidden' },
+              {
+                className: current.collection.enabled ? 'lp-state ds-badge' : 'lp-state ds-badge ds-badge--warn',
+                'data-tone': current.collection.enabled ? 'shown' : 'hidden',
+              },
               current.collection.enabled ? tFn('collectionOn') : tFn('collectionOff'),
             ),
             h(Switch, {
@@ -204,7 +227,9 @@ export function createSettingsSection(
               onToggle: actions.toggleCollection,
             }),
           ),
-          rows.length === 0 ? h('div', { className: 'lp-empty' }, tFn('empty')) : rows,
+          rows.length === 0
+            ? h('div', { className: 'lp-empty ds-empty' }, h('p', { className: 'ds-empty__text' }, tFn('empty')))
+            : rows,
         ),
       ),
 
@@ -217,11 +242,15 @@ export function createSettingsSection(
               { className: 'lp-section-head' },
               h('h2', { className: 'lp-h2' }, tFn('staleTitle')),
               h('span', { className: 'lp-hint' }, tFn('staleHint')),
-              h('button', { type: 'button', className: 'lp-act', onClick: actions.clearStale }, tFn('staleClear')),
+              h(
+                'button',
+                { type: 'button', className: 'lp-act ds-btn ds-btn--sm ds-btn--neutral', onClick: actions.clearStale },
+                tFn('staleClear'),
+              ),
             ),
             h(
               'div',
-              { className: 'lp-panel' },
+              { className: 'lp-panel ds-card' },
               stale.map((id) =>
                 h(
                   'div',
@@ -250,7 +279,7 @@ export function createSettingsSection(
         ),
         h(
           'div',
-          { className: 'lp-panel' },
+          { className: 'lp-panel ds-card' },
           FIXED.map((item) =>
             h(
               'div',
@@ -262,7 +291,7 @@ export function createSettingsSection(
                 h('span', { className: 'lp-name' }, tFn(item.labelKey)),
                 h('span', { className: 'lp-sub' }, item.seat),
               ),
-              h('span', { className: 'lp-state' }, tFn('shownTag')),
+              h('span', { className: 'lp-state ds-badge' }, tFn('shownTag')),
             ),
           ),
         ),
@@ -270,9 +299,9 @@ export function createSettingsSection(
 
       h(
         'div',
-        { className: 'lp-note' },
-        h('b', null, tFn('helpTitle')),
-        h('span', null, tFn('helpBody')),
+        { className: 'lp-note ds-card' },
+        h('b', { className: 'lp-note-title' }, tFn('helpTitle')),
+        h('span', { className: 'lp-note-body' }, tFn('helpBody')),
       ),
     )
   }

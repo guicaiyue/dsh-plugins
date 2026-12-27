@@ -1,0 +1,24 @@
+{
+  "id": "nav-anchor-scrollspy",
+  "name": "滚动高亮目录",
+  "tags": [
+    "导航",
+    "目录"
+  ],
+  "aliases": [
+    "scrollspy",
+    "锚点高亮"
+  ],
+  "summary": "左侧目录随右侧内容滚动自动高亮当前章节，点击目录跳到对应段落。",
+  "usage": "长文档/帮助中心/设置页的双栏布局，右侧内容可滚动。",
+  "caution": "内容很短无需滚动时显多余；纯目录不带滚动用阅读目录索引。",
+  "hint": "滚动右侧内容，左侧目录会自动高亮当前章节。",
+  "inspiration": "",
+  "related": [
+    "阅读目录索引"
+  ],
+  "prompt": "【滚动高亮目录】目标：左目录右内容两栏，右侧滚动时左侧自动高亮当前章节。\n1) 结构：.wrap 用 display:grid;grid-template-columns:92px 1fr;gap:10px；左 aside.toc 放若干 a，右 .doc 是可滚动容器，内含多个 h4 与段落。\n2) 滚动区：.doc 设 overflow:auto 与固定高度；滚动条必须自绘（::-webkit-scrollbar 宽 10px、隐藏按钮、滑块用 color-mix 半透明），并把标准属性包在 @supports not selector(::-webkit-scrollbar) 里，避免 Chromium 回退系统滚动条。\n3) 高亮：监听 .doc 的 scroll，取 scrollTop+4，找最后一个 offsetTop<=该值的 h4 作为当前章节，给对应目录项加 .on（--ui-brand 文字 + 左侧 2px 竖条 + 淡底）。\n4) 点击：点目录项把 .doc.scrollTop 设为对应 h4.offsetTop（不要用 scrollIntoView，会连父页面一起滚动）。\n5) 自动演示：用 requestAnimationFrame 每约 24ms 把 scrollTop 加 1.2px，到底后回到 0，形成连续滚动；包在 if(!window.__uiInteractive){...} 里。\n6) 无障碍：aside 加 aria-label=\"目录\"，当前项 aria-current。\n7) 布局：两栏高度固定约 128px，首帧 rect 为 0 时先 return 等布局完成。\n8) 配色：只用 --ui-* 变量。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#1a7f37;--ui-warn:#9a6700;--ui-danger:#c0392b}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg)}\n.card{width:min(360px,100%);flex-shrink:0;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:14px;padding:16px}\n.wrap{display:grid;grid-template-columns:92px 1fr;gap:10px;height:128px}\n.toc{display:flex;flex-direction:column;gap:2px;border-right:1px solid color-mix(in srgb,var(--ui-text) 10%,transparent);padding-right:8px}\n.a{font-size:11.5px;color:var(--ui-text-dim);padding:5px 7px;border-radius:7px;cursor:pointer;border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:.16s}\n.a:hover{color:var(--ui-text)}\n.a.on{color:var(--ui-brand);border-left-color:var(--ui-brand);background:color-mix(in srgb,var(--ui-brand) 10%,transparent);font-weight:600}\n.doc{overflow:auto;padding-right:6px}\n.doc h4{margin:0 0 6px;font-size:12px}\n.doc p{margin:0 0 16px;font-size:11.5px;line-height:1.65;color:var(--ui-text-dim)}\n.scroller::-webkit-scrollbar{width:10px;height:10px}\n.scroller::-webkit-scrollbar-button{display:none;width:0;height:0}\n.scroller::-webkit-scrollbar-track{background:transparent;margin:4px 0}\n.scroller::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ui-text) 30%,transparent);border:3px solid transparent;border-right-width:4px;background-clip:padding-box;border-radius:999px}\n.scroller::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--ui-text) 50%,transparent);background-clip:padding-box}\n.scroller::-webkit-scrollbar-corner{background:transparent}\n@supports not selector(::-webkit-scrollbar){.scroller{scrollbar-width:thin;scrollbar-color:var(--ui-text-dim) transparent}}\n@media(max-height:420px){body{padding:10px}.card{padding:10px}.wrap{height:120px}}\n</style></head>\n<body>\n<div class=\"card\">\n <div class=\"wrap\">\n  <aside class=\"toc\" aria-label=\"目录\">\n   <a class=\"a on\">概述</a><a class=\"a\">安装</a><a class=\"a\">用法</a><a class=\"a\">API</a>\n  </aside>\n  <div class=\"doc scroller\" id=\"doc\">\n   <h4>概述</h4><p>这是一段用于演示的说明文字，介绍模块的整体能力与适用场景。</p>\n   <h4>安装</h4><p>通过包管理器安装后即可引入，无需额外配置。</p>\n   <h4>用法</h4><p>基础调用只需一行代码，其余参数按需传入。</p>\n   <h4>API</h4><p>完整接口见文档末尾，包含参数说明与返回值。</p>\n  </div>\n </div>\n</div>\n<script>\n(function(){\n var doc=document.getElementById(\"doc\");\n var links=[].slice.call(document.querySelectorAll(\".a\"));\n var heads=[].slice.call(doc.querySelectorAll(\"h4\"));\n function sync(){var st=doc.scrollTop+4,idx=0;heads.forEach(function(h,i){if(h.offsetTop<=st){idx=i;}});links.forEach(function(a,i){a.classList.toggle(\"on\",i===idx);});}\n doc.addEventListener(\"scroll\",sync);\n links.forEach(function(a,i){a.addEventListener(\"click\",function(){doc.scrollTop=heads[i].offsetTop;});});\n function start(){var last=0;function tick(t){if(!window.__uiInteractive){if(t-last>24){last=t;if(doc.scrollTop+doc.clientHeight>=doc.scrollHeight-1){doc.scrollTop=0;}else{doc.scrollTop+=1.2;}}}requestAnimationFrame(tick);}requestAnimationFrame(tick);}\n if(!window.__uiInteractive){start();}\n setTimeout(sync,120);\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

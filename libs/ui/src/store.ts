@@ -11,7 +11,7 @@
  * 模块顶层不碰 document / localStorage（M0 V1：浏览器代码只许有可清理的副作用），
  * 所有读写都在函数里做，且都对缺失的全局对象做了兜底。
  */
-import { DESIGN_ACTIVE, DESIGN_META } from './generated/design-data.ts'
+import { DESIGN_ACTIVE, DESIGN_META } from './generated/design-theme.ts'
 
 /** 浏览器持久化键。对外契约，**不许改**。 */
 export const DESIGN_STORAGE_KEY = 'dsh-design-system:design'
@@ -29,15 +29,30 @@ export function designIds(): string[] {
   return DESIGN_META.designs.map((design) => design.id)
 }
 
+/** 存储探测结果：`available` 为 false 表示浏览器不让读写 localStorage（沙箱 / 隐私模式）。 */
+export interface StoredDesignProbe {
+  readonly available: boolean
+  /** 存储里合法且已知的设计 id；没存、存了未知值或不合法时为 null。 */
+  readonly id: string | null
+}
+
+/**
+ * 只探测、不修改：读 localStorage 里的选择。
+ * 会话降级（存储不可用）时保留本次挂载的内存选择；这里把「读不了」与「没存」区分开。
+ */
+export function probeStoredDesign(): StoredDesignProbe {
+  try {
+    if (typeof localStorage === 'undefined') return { available: false, id: null }
+    const stored = localStorage.getItem(DESIGN_STORAGE_KEY)
+    return { available: true, id: stored !== null && isKnownDesign(stored) ? stored : null }
+  } catch {
+    return { available: false, id: null }
+  }
+}
+
 /** 读 localStorage 里的选择；不可用或不合法时回退到默认设计。 */
 export function readStoredDesign(): string {
-  try {
-    const stored = typeof localStorage === 'undefined' ? null : localStorage.getItem(DESIGN_STORAGE_KEY)
-    if (stored !== null && isKnownDesign(stored)) return stored
-  } catch {
-    // 沙箱 / 隐私模式下读不了：用默认设计，不影响本次挂载。
-  }
-  return DESIGN_ACTIVE
+  return probeStoredDesign().id ?? DESIGN_ACTIVE
 }
 
 /** 把选择写回 localStorage；写不进去不算错（本次挂载仍然生效）。 */
@@ -51,8 +66,10 @@ function persistDesign(id: string): void {
 
 /** 把当前设计写到 html[data-ds-design]，`.dsh-ds` 的作用域样式据此换取值。 */
 export function applyDesignAttribute(id: string): void {
-  if (typeof document === 'undefined') return
-  document.documentElement.dataset.dsDesign = id
+  if (typeof document === 'undefined' || document === null) return
+  const root = document.documentElement
+  if (!root || !root.dataset) return
+  root.dataset.dsDesign = id
 }
 
 /** 当前设计：内存值优先，其次存储里的值。 */
@@ -75,6 +92,18 @@ export function setDesignId(id: string): void {
   applyDesignAttribute(id)
   persistDesign(id)
   for (const listener of listeners) listener()
+}
+
+/**
+ * 采用一个设计 id（校验 → 内存 → html 属性 → 通知），**不写存储**。
+ * 给「存储不可用时保留会话选择」「跨窗口同步」用：写存储由 `setDesignId` 负责。
+ */
+export function adoptDesign(id: string): string {
+  const next = isKnownDesign(id) ? id : DESIGN_ACTIVE
+  current = next
+  applyDesignAttribute(next)
+  for (const listener of listeners) listener()
+  return next
 }
 
 /** 订阅设计切换（返回取消订阅）。 */

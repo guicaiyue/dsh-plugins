@@ -1,18 +1,19 @@
 /**
- * 维护命令的结果块（逐字搬自旧包 `packages/dsh-horon/client.js` 的 `MaintenanceResult`）。
+ * 维护命令的结果块（旧包 `packages/dsh-horon/client.js` 的 `MaintenanceResult`）。
  *
- * 维护页用它显示每条命令的退出码 / stdout / stderr；图谱页「读取正文」也用它
- * （`h(MaintenanceResult, { result: activeRead?.result, t })`），所以放在入口套件里共享。
+ * 维护页用它显示每条命令的退出码 / stdout / stderr；图谱页「读取正文」也用它。
+ * 迁移后用 ui-react `StatusAlert` 表达成功/未执行/超时/失败语气，`<pre>` 仍是模块特有的
+ * 命令输出阅读器（保留 `.dshhw-pre`）。本文件由页面块 import（入口块不 import ui-react）。
  */
 import { createElement as h } from 'react'
 import type { ReactElement } from 'react'
+import { StatusAlert, Text } from '@dsh-harness/ui-react'
 import type { MaintenanceResultProps } from './types.ts'
 
 /** 维护结果：成功/失败/超时的行内提示 + stdout / stderr 两块 `<pre>`。 */
 export function MaintenanceResult({ result, t }: MaintenanceResultProps): ReactElement | null {
   if (result === undefined) return null
   const code = result.code === null || result.code === undefined ? '?' : String(result.code)
-  const tone = result.ok ? 'dshhw-ok' : 'dshhw-warn'
   const label =
     result.skipped === true
       ? t('maintResultSkipped', { code })
@@ -26,14 +27,14 @@ export function MaintenanceResult({ result, t }: MaintenanceResultProps): ReactE
   return h(
     'div',
     null,
-    h('div', { className: tone }, label),
-    h('div', { className: 'dshhw-hint' }, t('maintStdout')),
+    h(StatusAlert, { tone: result.ok ? 'ok' : 'warn' }, label),
+    h(Text, { as: 'div', variant: 'caption', muted: true }, t('maintStdout')),
     h('pre', { className: 'dshhw-pre' }, output),
     result.stderr
       ? h(
           'div',
           null,
-          h('div', { className: 'dshhw-hint' }, t('maintStderr')),
+          h(Text, { as: 'div', variant: 'caption', muted: true }, t('maintStderr')),
           h('pre', { className: 'dshhw-pre' }, result.stderr),
         )
       : null,

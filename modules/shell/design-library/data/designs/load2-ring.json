@@ -1,0 +1,25 @@
+{
+  "id": "load2-ring",
+  "name": "环形计数加载",
+  "tags": [
+    "加载",
+    "进度"
+  ],
+  "aliases": [
+    "圆环进度",
+    "百分比圆环"
+  ],
+  "summary": "圆环描边随进度推进，圆心数字从 0 递增到 100，下方文案分阶段提示处理内容。",
+  "usage": "文件校验、导入导出、上传等可估算进度的耗时任务。",
+  "caution": "不足 1 秒的任务不要用，闪一下反而干扰；未知时长改不确定态。",
+  "hint": "观察圆环与数字走到 100 后重置。",
+  "inspiration": "",
+  "related": [
+    "顶部加载条",
+    "柱条脉冲"
+  ],
+  "prompt": "【环形计数加载】目标：SVG 圆环描边按 2 秒从 0 走到 100%，圆心数字同步递增，底部文案分阶段变化。\n1) 结构：.ring（内含 SVG 两个 circle：.bg 轨道、.fg#fg 进度 + .num 数字）+ .cap 文案。\n2) 尺寸：viewBox 0 0 96 96，r=38，周长 C=238.76；用 stroke-dasharray=C 与 stroke-dashoffset=C*(1-p) 表示进度；circle 加 transform=\"rotate(-90 48 48)\" 让起点在顶部。\n3) 推进：requestAnimationFrame 计算 p，同时更新数字 Math.round(p*100) 与文案（<40 读取元数据 / <80 校验中 / ≥100 完成）。\n4) 完成：圆环与数字变 var(--ui-success)，停留 0.9 秒后复位。\n5) 配色：轨道 color-mix(in srgb,var(--ui-text) 12%,transparent)，进度 var(--ui-brand)；描边线宽 7，线帽 round。\n6) 小视口：@media(max-height:420px) 圆环缩到 76px。\n7) 自动演示：包在 if(!window.__uiInteractive) 里循环；手动模式点圆环本身可重新开始。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>环形计数加载</title>\n<style>\n\n*{box-sizing:border-box}\n:where(:root){\n  --ui-bg:#fafafa;--ui-surface:#ffffff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;\n  --ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;\n  --ui-success:#16a34a;--ui-warn:#d97706;--ui-danger:#dc2626;\n}\nbody{\n  margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;\n  padding:18px;background:var(--ui-bg);color:var(--ui-text);\n  font-family:-apple-system,\"Segoe UI\",\"Microsoft YaHei\",system-ui,sans-serif;\n  -webkit-font-smoothing:antialiased;\n}\n.card{\n  width:360px;max-width:100%;background:var(--ui-surface);\n  background:color-mix(in srgb,var(--ui-text) 2.5%,var(--ui-surface));\n  border:1px solid var(--ui-border);\n  border-color:color-mix(in srgb,var(--ui-text) 13%,transparent);\n  border-radius:16px;padding:16px;\n  box-shadow:0 12px 34px color-mix(in srgb,var(--ui-text) 10%,transparent);\n}\nbutton{font-family:inherit}\n@media(max-height:420px){\n  body{padding:10px}\n  .card{padding:12px;border-radius:13px}\n}\n\n\n.center{display:flex;flex-direction:column;align-items:center;gap:10px}\n.ring{position:relative;width:96px;height:96px;cursor:pointer}\n.ring svg{width:100%;height:100%;display:block}\n.ring .bg{fill:none;stroke:color-mix(in srgb,var(--ui-text) 12%,transparent);stroke-width:7}\n.ring .fg{fill:none;stroke:var(--ui-brand);stroke-width:7;stroke-linecap:round;transition:stroke .25s}\n.ring.done .fg{stroke:var(--ui-success)}\n.num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;\n  color:var(--ui-text);font-variant-numeric:tabular-nums}\n.num i{font-style:normal;font-size:11px;margin-left:1px;color:var(--ui-text-dim)}\n.cap{font-size:11.5px;color:var(--ui-text-dim)}\n@media(max-height:420px){.ring{width:76px;height:76px}.num{font-size:17px}}\n\n</style>\n</head>\n<body>\n<div class=\"card\">\n  <div class=\"center\">\n    <div class=\"ring\" id=\"ring\">\n      <svg viewBox=\"0 0 96 96\" aria-hidden=\"true\">\n        <circle class=\"bg\" cx=\"48\" cy=\"48\" r=\"38\"></circle>\n        <circle class=\"fg\" id=\"fg\" cx=\"48\" cy=\"48\" r=\"38\" transform=\"rotate(-90 48 48)\" stroke-dasharray=\"238.76\" stroke-dashoffset=\"238.76\"></circle>\n      </svg>\n      <div class=\"num\"><span id=\"num\">0</span><i>%</i></div>\n    </div>\n    <div class=\"cap\" id=\"cap\">读取元数据…</div>\n  </div>\n</div>\n<script>\n\n(function(){\n  var fg=document.getElementById('fg'),num=document.getElementById('num'),cap=document.getElementById('cap'),ring=document.getElementById('ring');\n  var C=238.76,DUR=2000,start=0,raf=null;var timers=[];\n  function T(f,ms){timers.push(setTimeout(f,ms));}\n  function run(){\n    cancelAnimationFrame(raf);ring.classList.remove('done');fg.style.strokeDashoffset=C;num.textContent='0';\n    start=performance.now();\n    (function step(t){\n      var p=Math.min(1,(t-start)/DUR);\n      fg.style.strokeDashoffset=C*(1-p);num.textContent=Math.round(p*100);\n      cap.textContent=p<0.4?'读取元数据…':p<0.8?'校验文件校验和…':p<1?'即将完成…':'校验完成';\n      if(p>=1){ring.classList.add('done');T(run,1400);return;}\n      raf=requestAnimationFrame(step);\n    })(performance.now());\n  }\n  ring.addEventListener('click',run);\n  if(!window.__uiInteractive){T(run,400);}\n  else{fg.style.strokeDashoffset=C*0.32;num.textContent='68';cap.textContent='校验文件校验和…';}\n})();\n\n</script>\n</body>\n</html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

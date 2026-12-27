@@ -1,0 +1,24 @@
+{
+  "id": "nav-breadcrumb-slash",
+  "name": "斜杠面包屑",
+  "tags": [
+    "导航",
+    "布局"
+  ],
+  "aliases": [
+    "slash breadcrumb",
+    "路径面包屑"
+  ],
+  "summary": "等宽字体的斜杠路径面包屑，层级依次点亮，适合文件与路径式导航。",
+  "usage": "开发者工具、文件管理器、代码仓库等路径式导航，强调层级字符串。",
+  "caution": "面向普通用户的业务页用箭头面包屑更友好；路径很长要截断或折叠。",
+  "hint": "路径层级会依次点亮，点击任一段定位。",
+  "inspiration": "",
+  "related": [
+    "紧凑面包屑"
+  ],
+  "prompt": "【斜杠面包屑】目标：用斜杠分隔的等宽字体路径，逐段可点。\n1) 结构：.path 用 display:flex;flex-wrap:wrap;align-items:center；每段 a.seg，段间用 span.sl 放斜杠。\n2) 样式：font-family 用等宽字体（Consolas / SFMono-Regular / monospace），12px；普通段 color:var(--ui-text-dim)；最后一段 .cur 用 --ui-brand 且 font-weight:700；斜杠 opacity:.45。\n3) 点亮：加 .hl 类时该段文字变 --ui-brand、背景 color-mix(in srgb,var(--ui-brand) 12%,transparent)、圆角 5px。\n4) 交互：点击任一段高亮；cursor:pointer。\n5) 动画：用 setInterval 每 0.9 秒把 .hl 移到下一段，循环形成扫过效果。\n6) 自动演示：上述循环必须包在 if(!window.__uiInteractive){...} 里；弹窗中只保留点击。\n7) 无障碍：nav aria-label=\"路径\"，最后一段 aria-current=\"page\"。\n8) 配色：只用 --ui-* 变量；长路径允许换行不要横向溢出。\n9) 小视口：@media(max-height:420px) 缩小内边距。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#1a7f37;--ui-warn:#9a6700;--ui-danger:#c0392b}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg)}\n.card{width:min(360px,100%);flex-shrink:0;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:14px;padding:16px}\n.path{display:flex;flex-wrap:wrap;align-items:center;gap:2px;font-family:\"SFMono-Regular\",Consolas,monospace;font-size:12px;line-height:1.9}\n.seg{color:var(--ui-text-dim);text-decoration:none;padding:1px 4px;border-radius:5px;cursor:pointer;transition:.18s}\n.seg:hover{background:color-mix(in srgb,var(--ui-text) 8%,transparent);color:var(--ui-text)}\n.seg.hl{color:var(--ui-brand);background:color-mix(in srgb,var(--ui-brand) 12%,transparent)}\n.seg.cur{color:var(--ui-brand);font-weight:700}\n.sl{color:var(--ui-text-dim);opacity:.45}\n@media(max-height:420px){body{padding:10px}.card{padding:10px}}\n</style></head>\n<body>\n<div class=\"card\">\n <div class=\"path\" role=\"navigation\" aria-label=\"路径\">\n  <a class=\"seg\" href=\"#\">root</a><span class=\"sl\">/</span>\n  <a class=\"seg\" href=\"#\">src</a><span class=\"sl\">/</span>\n  <a class=\"seg\" href=\"#\">components</a><span class=\"sl\">/</span>\n  <span class=\"seg cur\" aria-current=\"page\">Button.tsx</span>\n </div>\n</div>\n<script>\n(function(){\n var segs=[].slice.call(document.querySelectorAll(\".seg\"));\n var i=0,timer=null;\n function step(){segs.forEach(function(s){s.classList.remove(\"hl\");});segs[i%segs.length].classList.add(\"hl\");i++;}\n function start(){step();timer=setInterval(step,900);}\n function stop(){if(timer){clearInterval(timer);timer=null;}}\n if(!window.__uiInteractive){start();}\n segs.forEach(function(s){s.addEventListener(\"click\",function(e){e.preventDefault();stop();segs.forEach(function(x){x.classList.remove(\"hl\");});s.classList.add(\"hl\");});});\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

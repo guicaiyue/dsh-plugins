@@ -1,6 +1,7 @@
 /**
- * `no-inline-style-literal`: JSX `style={{ … }}` properties that hard-code a
- * colour or a size.
+ * `no-inline-style-literal`: inline style literals that hard-code a colour or a
+ * size — JSX `style={{ … }}` properties, `createElement`/`h` style objects, and
+ * DOM style writes (`el.style.x = '13px'`, `setProperty`).
  *
  * The extractor turns each style property into one block whose text is
  * `margin-top: 8;` — a *synthesized* line, so findings point at `block.line`
@@ -88,7 +89,9 @@ export function noInlineStyleLiteral(ctx) {
   const findings = []
 
   for (const block of ctx.blocks ?? []) {
-    if (!block || block.kind !== 'jsx') continue
+    // Presentation attributes (`attr`) are `no-raw-color`'s surface; the
+    // synthesized `dom` blocks are imperative style writes.
+    if (!block || (block.kind !== 'jsx' && block.kind !== 'dom')) continue
     const parsed = propertyOf(block.text)
     if (!parsed) continue
     const { prop, value } = parsed

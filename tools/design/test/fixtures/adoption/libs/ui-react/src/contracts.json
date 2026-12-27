@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "contracts": [
+    { "name": "button", "class": "ds-btn", "tier": "core", "status": "ready", "export": "Button" },
+    {
+      "name": "dialog",
+      "class": "ds-dialog",
+      "tier": "core",
+      "status": "ready",
+      "export": "Dialog, ConfirmDialog"
+    },
+    { "name": "card", "class": "ds-card", "tier": "core", "status": "ready", "export": "Card" }
+  ]
+}

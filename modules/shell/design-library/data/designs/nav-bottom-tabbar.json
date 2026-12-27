@@ -1,0 +1,24 @@
+{
+  "id": "nav-bottom-tabbar",
+  "name": "底部标签栏",
+  "tags": [
+    "导航",
+    "布局"
+  ],
+  "aliases": [
+    "bottom tab bar",
+    "底部导航"
+  ],
+  "summary": "手机底部标签栏，图标配文字，选中态变主色并出现顶部指示条，消息带红点。",
+  "usage": "移动端 App 的一级页面切换，4–5 个主入口。",
+  "caution": "超过 5 个入口改用抽屉菜单；桌面端用顶部导航或侧边栏。",
+  "hint": "点击底部图标切换页面，选中项变主色。",
+  "inspiration": "",
+  "related": [
+    "带角标侧栏"
+  ],
+  "prompt": "【底部标签栏】目标：一个手机样机，底部固定 4 个标签，点击切换内容。\n1) 结构：.phone 纵向 flex（内容区 .scr + 底部 .tbar），tbar 内 4 个 button.tb（图标 svg + 文字 span），消息项加一个 .dot 红点。\n2) 样机：.phone 宽 min(300px,100%)、高约 150px、圆角 16px、overflow:hidden、padding:0；.scr 占满剩余高度、居中显示当前页名。\n3) 标签：flex:1、纵向排列、图标 18px、文字 9.5px；默认 --ui-text-dim，选中 .on 用 --ui-brand；选中时用 ::before 在顶部画 2px 指示条。\n4) 交互：点击切换选中并把 .scr 文字改成对应标题；cursor:pointer；aria-selected 同步。\n5) 红点：用 --ui-danger 的小圆点绝对定位在图标右上。\n6) 自动演示：每 1.2 秒切下一个标签，包在 if(!window.__uiInteractive){...} 里。\n7) 无障碍：role=tablist/tab；红点带 aria-label=\"有新消息\"。\n8) 配色：只用 --ui-* 变量。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#1a7f37;--ui-warn:#9a6700;--ui-danger:#c0392b}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg)}\n.card{width:min(360px,100%);flex-shrink:0;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:14px;padding:16px}\n.phone{width:min(300px,100%);height:150px;display:flex;flex-direction:column;padding:0;overflow:hidden;flex-shrink:0;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:16px}\n.scr{flex:1;display:grid;place-items:center;font-size:12px;color:var(--ui-text-dim);border-bottom:1px solid color-mix(in srgb,var(--ui-text) 10%,transparent)}\n.tbar{display:flex;flex-shrink:0;padding:4px 2px 6px}\n.tb{position:relative;flex:1;appearance:none;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;cursor:pointer;color:var(--ui-text-dim);font-family:inherit;transition:color .16s}\n.tb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}\n.tb span{font-size:9.5px}\n.tb.on{color:var(--ui-brand)}\n.tb.on::before{content:\"\";position:absolute;top:-1px;width:16px;height:2px;border-radius:2px;background:var(--ui-brand)}\n.dot{position:absolute;top:2px;right:calc(50% - 13px);width:6px;height:6px;border-radius:50%;background:var(--ui-danger)}\n@media(max-height:420px){body{padding:10px}.phone{height:140px}}\n</style></head>\n<body>\n<div class=\"card\" style=\"padding:0;background:transparent;border:0\">\n <div class=\"phone\">\n  <div class=\"scr\" id=\"scr\">首页内容</div>\n  <div class=\"tbar\" role=\"tablist\" aria-label=\"底部导航\">\n   <button class=\"tb on\" role=\"tab\" aria-selected=\"true\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 11l9-7 9 7\"/><path d=\"M5.5 10v9h13v-9\"/></svg><span>首页</span></button>\n   <button class=\"tb\" role=\"tab\" aria-selected=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M15.5 8.5l-2 5-5 2 2-5z\"/></svg><span>发现</span></button>\n   <button class=\"tb\" role=\"tab\" aria-selected=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 6h16v10H8l-4 3z\"/></svg><span>消息</span><i class=\"dot\" aria-label=\"有新消息\"></i></button>\n   <button class=\"tb\" role=\"tab\" aria-selected=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"9\" r=\"3.4\"/><path d=\"M5.5 19c1.2-3.4 3.7-5 6.5-5s5.3 1.6 6.5 5\"/></svg><span>我的</span></button>\n  </div>\n </div>\n</div>\n<script>\n(function(){\n var scr=document.getElementById(\"scr\");\n var tabs=[].slice.call(document.querySelectorAll(\".tb\"));\n var names=[\"首页内容\",\"发现更多精彩\",\"消息中心\",\"个人中心\"];\n var i=0,timer=null;\n function select(k){i=k;tabs.forEach(function(t,j){t.classList.toggle(\"on\",j===k);t.setAttribute(\"aria-selected\",j===k?\"true\":\"false\");});scr.textContent=names[k];}\n function start(){select(0);timer=setInterval(function(){select((i+1)%tabs.length);},1200);}\n if(!window.__uiInteractive){start();} else {select(0);}\n tabs.forEach(function(t,k){t.addEventListener(\"click\",function(){if(timer){clearInterval(timer);timer=null;}select(k);});});\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

@@ -7,20 +7,25 @@
  * is a file offset — except across `${…}` expressions, where the block text
  * holds one sentinel per expression and `fileOffsetOf` (extract/index.mjs)
  * replays the recorded ranges to restore the real position. Rules therefore
- * address things *block-locally* and let this module translate. `kind: 'jsx'`
- * blocks are synthesized (`marginTop: 8` → `margin-top: 8;`) and have no file
- * position beyond `block.start`, so they never carry an `edit`.
+ * address things *block-locally* and let this module translate. Synthesized
+ * blocks (`jsx`, `attr`, `dom`, `element`) have no editable file position, so
+ * they never carry an `edit`.
  *
  * PostCSS gives `source.start.offset`, which is already a block-local offset —
  * the parser is fed the block text itself, one block at a time.
  */
 
 import { lineAt, tryParseCss } from '../parse.mjs'
+import { isSynthesizedKind } from '../extract/css.mjs'
+import { CONTROL_TAGS, DIALOG_ROLES } from '../extract/element.mjs'
 import { fileOffsetOf } from '../extract/index.mjs'
 import { NAMED_COLORS } from '../map/color-data.mjs'
 
 /** Sentinel standing in for one dynamic expression inside static block text. */
 export const SENTINEL = '\u0000'
+
+/** Re-exported so rules can test block kinds without another import path. */
+export { isSynthesizedKind }
 
 const parsedCache = new WeakMap()
 
@@ -124,7 +129,7 @@ export function fileOffset(block, local) {
  * @returns {number}
  */
 export function lineOf(ctx, block, local) {
-  if (block.kind === 'jsx') return Number(block.line) || 1
+  if (isSynthesizedKind(block.kind)) return Number(block.line) || 1
   if (ctx.source) return lineAt(ctx.source, fileOffsetOf(block, local))
   return (Number(block.line) || 1) + lineAt(String(block.text ?? ''), local) - 1
 }
@@ -156,7 +161,7 @@ export function violation(ctx, block, local, fields) {
     confidence: confidenceOf(fields.confidence ?? 0.9),
     fixable: Boolean(fields.fixable),
   }
-  if (finding.fixable && fields.edit && block.kind !== 'jsx') finding.edit = fields.edit
+  if (finding.fixable && fields.edit && !isSynthesizedKind(block.kind)) finding.edit = fields.edit
   for (const key of ['tier', 'colorTier', 'alpha', 'literalCount', 'delta']) {
     if (fields[key] !== undefined && fields[key] !== null) finding[key] = fields[key]
   }
@@ -524,11 +529,11 @@ export const CONTROL_SEGMENTS = new Set([
   'field',
 ])
 
-/** HTML tags that are controls even without a class. */
-const CONTROL_TAGS = new Set(['button', 'input', 'select', 'textarea'])
+/** HTML tags that are controls even without a class (`extract/element.mjs`). */
+export { CONTROL_TAGS, DIALOG_ROLES }
 
 /** Last compound selector of each comma-separated selector part. */
-function lastCompounds(selector) {
+export function lastCompounds(selector) {
   return String(selector ?? '')
     .split(',')
     .map(
@@ -572,7 +577,60 @@ function lastClassSegment(name) {
 
 /** File-absolute `[start, end)` of a whole block, for text-level scans. */
 export function blockRange(block) {
-  if (!block || block.kind === 'jsx') return null
+  if (!block || isSynthesizedKind(block.kind)) return null
   const start = Number(block.start) || 0
   return [start, fileOffsetOf(block, String(block.text ?? '').length)]
+}
+
+/** Is this file part of the design system itself (`libs/ui`, `libs/ui-react`)? */
+export function isDesignSystemFile(file) {
+  return /^libs\/ui(?:-[a-z]+)?\//.test(String(file ?? ''))
+}
+
+/**
+ * Is this a business frontend file? `no-shared-override` only fires here: the
+ * design system owns `.ds-*` and the role/scale variables, so `libs/ui*` is out
+ * of scope (and non-frontend files never carry styles anyway).
+ */
+export function isBusinessFile(file) {
+  const path = String(file ?? '')
+  if (isDesignSystemFile(path)) return false
+  if (!/^(?:modules|packages)\/[^/]+\//.test(path)) return false
+  return path.endsWith('/client.js') || /\/(?:src\/client|client|web)\//.test(path)
+}
+
+/**
+ * Selector that establishes a global theme root: `:root`, `html[…]`,
+ * `body:not([data-ds-dark-theme])` and the `:where(body…)` / `:where(:root)`
+ * variants the generated theme uses. A role/scale variable may only be
+ * (re)defined there — never under a component/class scope.
+ */
+export function isGlobalThemeRoot(selector) {
+  return String(selector ?? '')
+    .split(',')
+    .some((part) => {
+      const first = part.trim().split(/[\s>+~]+/)[0] ?? ''
+      if (!first) return false
+      const bare = first.replace(/^:where\(/, '').replace(/\)$/, '')
+      return /^(?::root|html|body)(?:\b|$|[\[.:])/.test(bare)
+    })
+}
+
+/**
+ * Every variable name the model reserves as a role or a scale step: the
+ * `--bg`/`--text`/… role variables and the `--fs-*`/`--r-*`/`--sp-*`/`--ctl-*`
+ * steps. `--dsw-*` host variables are deliberately not in this set.
+ *
+ * @param {import('../contracts.mjs').Model} model
+ * @returns {Set<string>}
+ */
+export function forbiddenVariableNames(model) {
+  const names = new Set()
+  for (const key of Object.keys(model?.roles ?? {})) names.add(`--${key}`)
+  for (const scale of Object.values(model?.scales ?? {})) {
+    const prefix = String(scale?.var ?? '')
+    if (!prefix) continue
+    for (const step of Object.keys(scale?.steps ?? {})) names.add(`--${prefix}-${step}`)
+  }
+  return names
 }

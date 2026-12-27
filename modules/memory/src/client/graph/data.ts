@@ -1,12 +1,4 @@
-/**
- * Horon 图谱页的数据层与确定性布局（逐字搬自旧包 `packages/dsh-horon/client.js` 的
- * `GRAPH_*` 常量、`graphRoleOf` / `graphRoleLabel` / `graphHueColor` / `graphFormatBytes` /
- * `normalizeGraph` / `buildGraphLayout`）。
- *
- * 布局是纯函数、无随机源：节点围绕主 Tag 的 hub 节点按黄金角排布，颜色只走 DSH 主题 token
- * （`var(--dsw-alias-*)` 与 `.dshhw-graph` 里的 `--dshhw-graph-hue-*`），不写死浅色。
- * 所有坐标 / 半径 / 标签候选都在这里算好，视图组件只画。
- */
+/** 图谱的只读数据与标签分组。物理模拟只修改自己的坐标副本。 */
 import type { Translate } from '../kit/types.ts'
 
 /** 四种角色（旧包同序）。 */
@@ -15,29 +7,22 @@ export const GRAPH_ROLES = ['plain', 'sensor', 'logic', 'guard'] as const
 /** 角色。 */
 export type GraphRole = (typeof GRAPH_ROLES)[number]
 
-/** 角色颜色（只走 DSH 主题 token，旧包同值）。 */
+/** 角色颜色（只走设计系统角色变量，浅色/深色与三套设计由根入口 token 切换）。 */
 export const GRAPH_ROLE_COLORS: Record<GraphRole, string> = {
-  plain: 'var(--dsw-alias-label-secondary)',
-  sensor: 'var(--dsw-alias-state-business-primary)',
-  logic: 'var(--dsw-alias-state-warn-primary)',
-  guard: 'var(--dsw-alias-state-error-primary)',
+  plain: 'var(--text-2)',
+  sensor: 'var(--accent)',
+  logic: 'var(--warn)',
+  guard: 'var(--danger)',
 }
 
 /** 点亮状态的颜色（旧包 `GRAPH_ACTIVE_COLOR`）。 */
-export const GRAPH_ACTIVE_COLOR = 'var(--dsw-alias-brand-primary)'
+export const GRAPH_ACTIVE_COLOR = 'var(--accent)'
 
 /** 后端返回的边类型（旧包同序）。 */
 export const GRAPH_LINK_KINDS = ['directed', 'undirected', 'or', 'inhibition', 'association'] as const
 
 /** Tag 色相槽数。 */
-export const GRAPH_HUE_COUNT = 7
-
-/** SVG 画布逻辑尺寸（旧包同值，viewBox 用）。 */
-export const GRAPH_VIEW_W = 1000
-export const GRAPH_VIEW_H = 680
-
-/** 黄金角（旧包同值）。 */
-export const GRAPH_GOLDEN = 2.399963229728653
+export const GRAPH_HUE_COUNT = 10
 
 /** 图谱节点（`normalizeGraph` 的输出，对应旧包的节点对象）。 */
 export interface RawGraphNode {
@@ -70,10 +55,8 @@ export interface GraphData {
   readonly stats: Record<string, unknown>
 }
 
-/** 布局后的节点（多了坐标、半径、cluster/hue）。 */
-export interface PlacedNode extends RawGraphNode {
-  readonly x: number
-  readonly y: number
+/** 带有显示半径和分组色的节点。 */
+export interface GraphNode extends RawGraphNode {
   readonly r: number
   readonly hubSize: number
   readonly cluster: string | undefined
@@ -82,35 +65,8 @@ export interface PlacedNode extends RawGraphNode {
 
 /** 布局结果。 */
 export interface GraphLayout {
-  readonly nodes: PlacedNode[]
+  readonly nodes: GraphNode[]
   readonly links: GraphLink[]
-  readonly byId: Map<number, PlacedNode>
-  readonly hubIds: Set<number>
-  readonly nodeById: Map<number, RawGraphNode>
-}
-
-/** 标签候选 / 渲染标签（旧包 GraphPage 里算好的形状）。 */
-export interface GraphLabel {
-  readonly node: PlacedNode
-  readonly text: string
-  readonly fontSize: number
-  readonly isHub: boolean
-  readonly isFocus: boolean
-  readonly x: number
-  readonly y: number
-}
-
-/** 统计数字（页面 legend 用；后端给了数字就覆盖本地的）。 */
-export interface GraphStats {
-  nodes: number
-  links: number
-  plain: number
-  sensors: number
-  logic: number
-  guards: number
-  tags: number
-  lit: number
-  readonly [key: string]: number
 }
 
 /** 角色归一：未知值落回 `plain`（旧包 `graphRoleOf`）。 */
@@ -126,9 +82,9 @@ export function graphRoleLabel(role: GraphRole, t: Translate): string {
   return t('graphRolePlain')
 }
 
-/** Tag 色相 → 主题变量（旧包 `graphHueColor`）。 */
+/** Tag 色相 → 角色变量（旧包 `graphHueColor`；槽位在 `.dshhw-graph` 上映射到角色变量）。 */
 export function graphHueColor(hue: number | undefined | null): string {
-  if (hue === undefined || hue === null) return 'var(--dsw-alias-label-tertiary)'
+  if (hue === undefined || hue === null) return 'var(--text-3)'
   const index = ((hue % GRAPH_HUE_COUNT) + GRAPH_HUE_COUNT) % GRAPH_HUE_COUNT
   return `var(--dshhw-graph-hue-${index})`
 }
@@ -179,10 +135,9 @@ export function normalizeGraph(payload: unknown): GraphData {
   return { nodes, links, stats }
 }
 
-/** 确定性力导向布局（旧包 `buildGraphLayout`，逐条同值）。 */
+/** 为每个节点找到主标签，生成对应的辐条和配色。。 */
 export function buildGraphLayout(graph: GraphData): GraphLayout {
   const nodes = graph.nodes
-  const nodeById = new Map(nodes.map((node) => [node.id, node]))
 
   // Tag membership counts and hub nodes (a concept whose name equals the Tag).
   const count = new Map<string, number>()
@@ -225,129 +180,23 @@ export function buildGraphLayout(graph: GraphData): GraphLayout {
     if (best !== undefined) clusterOf.set(node.id, best)
   }
 
-  const groups = new Map<string, number[]>()
-  const loose: number[] = []
-  for (const node of nodes) {
-    const tag = clusterOf.get(node.id)
-    if (tag === undefined) {
-      loose.push(node.id)
-      continue
-    }
-    const ids = groups.get(tag) ?? []
-    ids.push(node.id)
-    groups.set(tag, ids)
-  }
-
-  interface Cluster {
-    tag: string | undefined
-    ids: number[]
-    hub: number | undefined
-    weight: number
-  }
-  const clusters: Cluster[] = [...groups.entries()]
-    .map(([tag, ids]) => ({
-      tag,
-      ids,
-      hub: hubOf.get(tag),
-      weight: count.get(tag) ?? ids.length,
-    }))
-    .sort(
-      (a, b) =>
-        b.weight - a.weight ||
-        b.ids.length - a.ids.length ||
-        (String(a.tag) < String(b.tag) ? -1 : String(a.tag) > String(b.tag) ? 1 : 0),
-    )
-  if (loose.length > 0)
-    clusters.push({ tag: undefined, ids: loose, hub: undefined, weight: loose.length })
-
-  const radiusOf = (node: RawGraphNode): number => {
-    const size = hubSize.get(node.id) ?? 0
-    if (size > 0) return 3.6 + Math.sqrt(size) * 0.9
-    return (
-      3.2 +
-      Math.min(1.8, (node.byte_size / 1024) * 0.35) +
-      Math.min(1.2, node.degree * 0.35)
-    )
-  }
-
-  const pos = new Map<number, { x: number; y: number }>()
-  const centers: Array<{ x: number; y: number; radius: number }> = []
-  let cursor = 0
-  clusters.forEach((cluster, clusterIndex) => {
-    const members =
-      cluster.hub === undefined ? cluster.ids : cluster.ids.filter((id) => id !== cluster.hub)
-    const blobRadius = members.length === 0 ? 12 : 18 + 12 * Math.sqrt(members.length)
-    const clusterRadius = blobRadius + 18
-    let center: { x: number; y: number } | undefined
-    for (let attempt = 0; attempt < 4000; attempt++) {
-      const candidate = cursor + attempt
-      const radius = 18 * Math.sqrt(candidate)
-      const angle = candidate * GRAPH_GOLDEN + 0.4
-      const x = Math.cos(angle) * radius
-      const y = Math.sin(angle) * radius * 0.74
-      if (centers.every((c) => Math.hypot(c.x - x, c.y - y) >= c.radius + clusterRadius + 8)) {
-        center = { x, y }
-        cursor = candidate + 1
-        break
-      }
-    }
-    if (center === undefined) {
-      const fallback = centers.length
-      center = { x: 80 + (fallback % 8) * 180, y: 80 + Math.floor(fallback / 8) * 180 }
-    }
-    centers.push({ x: center.x, y: center.y, radius: clusterRadius })
-    const phase = clusterIndex * 1.37
-    if (cluster.hub !== undefined) pos.set(cluster.hub, { x: center.x, y: center.y })
-    members.forEach((id, index) => {
-      const angle = index * GRAPH_GOLDEN + phase
-      const size = 14 + 12 * Math.sqrt(index)
-      pos.set(id, {
-        x: center.x + Math.cos(angle) * size,
-        y: center.y + Math.sin(angle) * size * 0.86,
-      })
-    })
-  })
-
-  let minX = Infinity
-  let minY = Infinity
-  let maxX = -Infinity
-  let maxY = -Infinity
-  for (const node of nodes) {
-    const point = pos.get(node.id) ?? { x: 0, y: 0 }
-    const radius = radiusOf(node)
-    minX = Math.min(minX, point.x - radius)
-    maxX = Math.max(maxX, point.x + radius)
-    minY = Math.min(minY, point.y - radius)
-    maxY = Math.max(maxY, point.y + radius)
-  }
-  if (nodes.length === 0) {
-    minX = minY = maxX = maxY = 0
-  }
-  const pad = 40
-  const scale = Math.min(
-    (GRAPH_VIEW_W - pad * 2) / Math.max(1, maxX - minX),
-    (GRAPH_VIEW_H - pad * 2) / Math.max(1, maxY - minY),
-  )
-  const offsetX = (GRAPH_VIEW_W - (maxX - minX) * scale) / 2 - minX * scale
-  const offsetY = (GRAPH_VIEW_H - (maxY - minY) * scale) / 2 - minY * scale
-  const radiusScale = Math.max(0.55, Math.min(2.2, scale))
-
-  const placedNodes: PlacedNode[] = nodes.map((node) => {
-    const point = pos.get(node.id) ?? { x: 0, y: 0 }
+  const grouped = nodes.map((node) => {
     const cluster = clusterOf.get(node.id)
+    const members = hubSize.get(node.id) ?? 0
+    const radius = members
+      ? 3.2 + Math.sqrt(members) * 0.9
+      : 2 + Math.min(2.4, node.byte_size / 1024 * 0.45) + Math.min(1.5, node.degree * 0.5)
     return {
       ...node,
-      x: point.x * scale + offsetX,
-      y: point.y * scale + offsetY,
-      r: Math.max(2.2, radiusOf(node) * radiusScale),
-      hubSize: hubSize.get(node.id) ?? 0,
+      r: node.is_active ? radius * 1.4 + 1 : radius,
+      hubSize: members,
       cluster,
       hue: cluster === undefined ? undefined : hueOf.get(cluster),
     }
   })
 
   // Circuit links from the backend plus one faint spoke per member → Tag hub.
-  const links: GraphLink[] = graph.links.map((link) => ({ ...link }))
+  const links: GraphLink[] = [...graph.links]
   for (const node of nodes) {
     const tag = clusterOf.get(node.id)
     if (tag === undefined) continue
@@ -363,11 +212,5 @@ export function buildGraphLayout(graph: GraphData): GraphLayout {
     })
   }
 
-  return {
-    nodes: placedNodes,
-    links,
-    byId: new Map(placedNodes.map((node) => [node.id, node])),
-    hubIds: new Set(hubOf.values()),
-    nodeById,
-  }
+  return { nodes: grouped, links }
 }

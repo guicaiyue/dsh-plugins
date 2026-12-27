@@ -9,7 +9,10 @@
  * | template literal holding CSS             | `template` |
  * | string/template literal applied inline   | `inline`   |
  * | element of a CSS array (`[…].join('\n')`) | `array`   |
- * | JSX `style={{…}}` property               | `jsx`      |
+ * | JSX `style={{…}}` / `createElement` style | `jsx`      |
+ * | JSX / `setAttribute` presentation attr    | `attr`     |
+ * | `el.style.x = …` / `setProperty` / `innerHTML` style | `dom` |
+ * | control element / className fact          | `element`  |
  *
  * Every region is emitted once: the walker visits nodes in source order and a
  * block whose `start` was already claimed is dropped, so `const CSS = …` plus a
@@ -26,6 +29,9 @@ import { cssFileBlocks } from './css.mjs'
 import { arrayBlocks } from './array.mjs'
 import { inlineBlocks, createResolver, isStyleWrite } from './inline.mjs'
 import { jsxBlocks } from './jsx.mjs'
+import { presentationAttrBlocks } from './attributes.mjs'
+import { domWriteBlocks, htmlInlineStyleBlocks } from './dom.mjs'
+import { createElementBlocks, jsxElementBlocks } from './element.mjs'
 import { isTemplateLiteral, templateStart } from './template.mjs'
 import { cssValueBlocks } from './value.mjs'
 
@@ -72,8 +78,17 @@ export function extractFromSource(file, text, sf) {
       }
     } else if (ts.isBinaryExpression(node) && isStyleWrite(node)) {
       for (const block of inlineBlocks(sf, source, node, resolve)) emit(block)
+      for (const block of htmlInlineStyleBlocks(sf, source, node, resolve)) emit(block)
+    } else if (ts.isBinaryExpression(node)) {
+      for (const block of domWriteBlocks(sf, source, node)) emit(block)
+    } else if (ts.isCallExpression(node)) {
+      for (const block of domWriteBlocks(sf, source, node)) emit(block)
+      for (const block of createElementBlocks(sf, source, node, resolve)) emit(block)
     } else if (ts.isJsxAttribute(node)) {
       for (const block of jsxBlocks(sf, source, node, resolve)) emit(block)
+      for (const block of presentationAttrBlocks(sf, source, node, resolve)) emit(block)
+    } else if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      for (const block of jsxElementBlocks(sf, source, node)) emit(block)
     }
 
     if (isTemplateLiteral(node) && !claimed.has(templateStart(sf, node))) {

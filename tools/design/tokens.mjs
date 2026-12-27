@@ -16,7 +16,12 @@ import { pathToFileURL } from 'node:url'
 import { stableJson } from './lib/contracts.mjs'
 import { REPO_ROOT, discoverProjects } from './lib/discover.mjs'
 import { buildModel } from './lib/model.mjs'
-import { DTCG_EXTENSION_KEY, auditTokens, toDtcg } from './lib/tokens.mjs'
+import {
+  DTCG_EXTENSION_KEY,
+  auditTokens,
+  resolveUIReactCss,
+  toDtcg,
+} from './lib/tokens.mjs'
 import { adoptionReport } from './lib/adoption.mjs'
 
 const DESIGN_SYSTEM_DIR = path.join(REPO_ROOT, 'libs', 'ui')
@@ -30,7 +35,8 @@ const USAGE = `tools/design tokens —— token 审计 / DTCG 导出 / 采用度
   node tools/design/tokens.mjs adoption [--json]
   node tools/design/tokens.mjs --help
 
-audit     检查主题/模式值、阶梯名一致性与 WCAG 2.2 对比度；有错误退 1
+audit     检查主题/模式值、阶梯名一致性、WCAG 2.2 对比度，以及规范↔设计↔kit↔宿主映射
+          一致性、颜色字面量、组件覆盖与生成物新鲜度；有错误退 1
 dtcg      导出 DTCG-like JSON，默认 libs/ui/design/tokens.dtcg.json
 adoption  统计各包 token / 原生颜色 / .ds-* / 自造组件类使用量
 退出码：0 通过 / 1 审计失败 / 2 用法或内部错误`
@@ -140,7 +146,8 @@ function loadModel() {
 
 async function cmdAudit(flags) {
   const model = loadModel()
-  const report = auditTokens(model)
+  const uiReact = await resolveUIReactCss({ root: DESIGN_SYSTEM_DIR })
+  const report = auditTokens(model, { root: DESIGN_SYSTEM_DIR, uiReact })
   if (flags.json) {
     emit(stableJson(report))
   } else {
@@ -171,6 +178,42 @@ async function cmdAudit(flags) {
       emit(`✖ 无法解析的颜色 ${report.contrast.invalid.length} 项：`)
       for (const issue of report.contrast.invalid) emit(`  - ${issue.message}`)
     }
+    const shown = new Set([
+      ...report.parity.errors,
+      ...report.contrast.failures,
+      ...report.contrast.invalid,
+    ])
+    const extraErrors = report.errors.filter((issue) => !shown.has(issue))
+    if (extraErrors.length) {
+      emit(`✖ 源一致性/字面量/覆盖错误 ${extraErrors.length} 项：`)
+      for (const issue of extraErrors) emit(`  - ${issue.message}`)
+    }
+    const { consistency, literals, coverage, generated } = report
+    const parts = []
+    if (consistency.checked) {
+      parts.push(`源一致性 ${report.summary.sourceChecks.consistencyErrors} 错`)
+    }
+    if (literals.kit.checked) {
+      parts.push(
+        `kit.css 颜色字面量 ${literals.kit.violations.length}（已登记例外 ${literals.kit.allowlisted.length}）`,
+      )
+    }
+    if (literals.uiReact.checked) {
+      parts.push(`UI_REACT_CSS 颜色字面量 ${literals.uiReact.violations.length}`)
+    }
+    if (coverage.checked) {
+      parts.push(
+        `kit 缺类 ${coverage.kitGaps.missingBase.length}（已登记 ${coverage.kitGaps.declared}）` +
+          `、UI_REACT_CSS 辅助类 ${coverage.uiReact.helpers.length}`,
+      )
+    }
+    if (generated.modelJson.exists) {
+      parts.push(`model.json ${generated.modelJson.fresh ? '最新' : '过期'}`)
+    }
+    if (generated.theme.exists) {
+      parts.push(`design-theme.ts ${generated.theme.fresh ? '最新' : '过期或无法核对'}`)
+    }
+    if (parts.length) emit(`扩展检查：${parts.join('；')}`)
     if (report.ok) emit('✔ Token 审计通过')
     else emit(`✖ Token 审计失败：${report.errors.length} 项错误`, process.stderr)
   }

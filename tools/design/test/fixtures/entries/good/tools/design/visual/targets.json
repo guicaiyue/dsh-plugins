@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "targets": [
+    {
+      "key": "demo-home",
+      "module": "demo",
+      "label": "示例首页",
+      "order": 10
+    },
+    {
+      "key": "demo-extra",
+      "module": "modules/demo",
+      "label": "示例扩展",
+      "order": 20
+    }
+  ]
+}

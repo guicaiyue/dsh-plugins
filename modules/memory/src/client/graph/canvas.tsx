@@ -1,239 +1,162 @@
-/**
- * Horon 图谱的画布段（逐字搬自旧包 `client.js` 的 `canvas` 段）。
- *
- * 空图 / 过滤后为空 / 正常 SVG 三种状态与旧包一致；类名（`.dshhw-graph-link*`、
- * `.dshhw-graph-node*`、`.dshhw-graph-label*`、`.dshhw-graph-halo`、`.dshhw-graph-ring`）
- * 与 properties 逐字保留（样式与 K13 都认这套）。节点 `<g>` 带 `data-node-id` 与
- * `onClick` / `onMouseEnter` / `onMouseLeave`（选中 / 悬浮交互靠它）。
- */
-import { createElement as h } from 'react'
-import type { Dispatch, ReactElement, SetStateAction } from 'react'
+import { createElement as h, useEffect, useRef, useState } from 'react'
+import type { KeyboardEvent, ReactElement } from 'react'
+import { EmptyState, IconButton } from '@dsh-harness/ui-react'
 import type { Translate } from '../kit/types.ts'
-import {
-  GRAPH_ACTIVE_COLOR,
-  GRAPH_ROLE_COLORS,
-  GRAPH_VIEW_H,
-  GRAPH_VIEW_W,
-  graphHueColor,
-} from './data.ts'
-import type { GraphLabel, GraphLink, PlacedNode } from './data.ts'
+import { graphHueColor } from './data.ts'
+import type { GraphLayout, GraphNode } from './data.ts'
+import { createScene } from './scene.ts'
 
-/** 画布段参数。 */
-export interface GraphCanvasArgs {
-  readonly t: Translate
-  readonly dataNodeCount: number
-  readonly visibleNodes: readonly PlacedNode[]
-  readonly visibleLinks: readonly GraphLink[]
-  readonly placedById: ReadonlyMap<number, PlacedNode>
-  readonly labels: readonly GraphLabel[]
-  readonly focusId: number | undefined
-  readonly selectedId: number | undefined
-  readonly selectNode: (id: number) => void
-  readonly setHoveredId: Dispatch<SetStateAction<number | undefined>>
+interface GraphCanvasArgs {
+  t: Translate
+  dataNodeCount: number
+  graph: GraphLayout
+  showTagLinks: boolean
+  selectedId: number | undefined
+  selectNode: (id: number) => void
 }
 
-/** 图谱画布：空图 / 过滤空 / SVG（连线 → 节点 → 标签）。 */
-export function buildGraphCanvas(args: GraphCanvasArgs): ReactElement {
-  const {
-    t,
-    dataNodeCount,
-    visibleNodes,
-    visibleLinks,
-    placedById,
-    labels,
-    focusId,
-    selectedId,
-    selectNode,
-    setHoveredId,
-  } = args
+function shape({ role, r }: GraphNode) {
+  if (role === 'sensor') {
+    return <g className="dshhw-graph-shape">
+      <circle r={r} fill="var(--bg-elev)" stroke="currentColor" strokeWidth={1.1} />
+      <circle r={r * 0.4} fill="currentColor" />
+    </g>
+  }
+  if (role === 'logic') return <rect fill="currentColor" className="dshhw-graph-shape" transform="rotate(45)" x={-r} y={-r} width={2*r} height={2*r} />
+  if (role === 'guard') return <rect fill="currentColor" className="dshhw-graph-shape" x={-r} y={-r} width={2*r} height={2*r} rx={1} />
+  return <circle fill="currentColor" className="dshhw-graph-shape" r={r} />
+}
+
+function icon(d: string) {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+    <path d={d} />
+  </svg>
+}
+
+export function GraphCanvas({ t, dataNodeCount, graph, selectedId, selectNode, showTagLinks }: GraphCanvasArgs): ReactElement {
+  const svg = useRef<SVGSVGElement>(null)
+  const scene = useRef<ReturnType<typeof createScene> | null>(null)
+  const [hovered, setHovered] = useState<number>()
+  const [keyboard, setKeyboard] = useState<number>()
+  const [paused, setPaused] = useState(false)
+  const target = hovered ?? keyboard ?? selectedId
+  const focusId = graph.nodes.some(node => node.id === target) ? target : undefined
+  const visibleNodes = graph.nodes
+  useEffect(() => {
+    if (!svg.current) return
+    const current = createScene(svg.current, graph)
+    scene.current = current
+    return () => {
+      current.destroy()
+      scene.current = null
+    }
+  }, [graph])
+  useEffect(() => {
+    scene.current?.highlight(focusId)
+  }, [graph, focusId, showTagLinks])
+  useEffect(() => {
+    scene.current?.pause(paused)
+  }, [graph, paused])
   if (dataNodeCount === 0) {
     return h(
       'div',
       { className: 'dshhw-graph-canvas' },
-      h(
-        'div',
-        { className: 'dshhw-graph-empty' },
-        h('strong', null, t('graphEmpty')),
-        t('graphEmptyHint'),
-      ),
+      h(EmptyState, { title: t('graphEmpty'), description: t('graphEmptyHint') }),
     )
   }
   if (visibleNodes.length === 0) {
     return h(
       'div',
       { className: 'dshhw-graph-canvas' },
-      h('div', { className: 'dshhw-graph-empty' }, t('graphFilteredEmpty')),
+      h(EmptyState, { title: t('graphFilteredEmpty') }),
     )
   }
-  return h(
-    'div',
-    { className: 'dshhw-graph-canvas' },
-    h(
-      'svg',
-      {
-        className: 'dshhw-graph-svg',
-        viewBox: `0 0 ${GRAPH_VIEW_W} ${GRAPH_VIEW_H}`,
-        preserveAspectRatio: 'xMidYMid meet',
-        role: 'img',
-        'aria-label': t('graphTitle'),
-      },
-      h(
-        'g',
-        { className: 'dshhw-graph-links' },
-        visibleLinks.map((link, index) => {
-          const source = placedById.get(link.source)
-          const target = placedById.get(link.target)
-          if (source === undefined || target === undefined) return null
-          const classes = ['dshhw-graph-link', `dshhw-graph-link--${link.kind}`]
-          if (link.status === 'active') classes.push('dshhw-graph-link-active')
-          else if (link.status === 'inactive') classes.push('dshhw-graph-link-inactive')
-          if (focusId !== undefined && (link.source === focusId || link.target === focusId)) {
-            classes.push('dshhw-graph-link-focus')
-          }
-          return h('line', {
-            key: `l${index}`,
-            className: classes.join(' '),
-            x1: source.x,
-            y1: source.y,
-            x2: target.x,
-            y2: target.y,
-            style: link.kind === 'tag' ? { stroke: graphHueColor(link.hue) } : undefined,
-          })
-        }),
-      ),
-      h(
-        'g',
-        { className: 'dshhw-graph-nodes' },
-        visibleNodes.map((node) => {
-          const color = node.is_active
-            ? GRAPH_ACTIVE_COLOR
-            : (GRAPH_ROLE_COLORS[node.role] ?? GRAPH_ROLE_COLORS.plain)
-          const focused = node.id === focusId
-          const isSelected = node.id === selectedId
-          let shape: ReactElement
-          if (node.role === 'sensor') {
-            shape = h(
-              'g',
-              null,
-              h('circle', {
-                className: 'dshhw-graph-shape',
-                cx: node.x,
-                cy: node.y,
-                r: node.r,
-                fill: 'var(--dsw-alias-bg-layer-1)',
-                stroke: color,
-                strokeWidth: Math.max(1.4, node.r * 0.32),
-              }),
-              h('circle', {
-                className: 'dshhw-graph-shape',
-                cx: node.x,
-                cy: node.y,
-                r: Math.max(1.1, node.r * 0.38),
-                fill: color,
-              }),
-            )
-          } else if (node.role === 'logic') {
-            const d = node.r * 1.25
-            shape = h('path', {
-              className: 'dshhw-graph-shape',
-              d: `M${node.x},${node.y - d}L${node.x + d},${node.y}L${node.x},${node.y + d}L${node.x - d},${node.y}Z`,
-              fill: color,
-              stroke: 'none',
-            })
-          } else if (node.role === 'guard') {
-            const s = node.r * 0.95
-            shape = h('rect', {
-              className: 'dshhw-graph-shape',
-              x: node.x - s,
-              y: node.y - s,
-              width: s * 2,
-              height: s * 2,
-              rx: 1,
-              fill: color,
-              stroke: 'none',
-            })
-          } else {
-            shape = h('circle', {
-              className: 'dshhw-graph-shape',
-              cx: node.x,
-              cy: node.y,
-              r: node.r,
-              fill: color,
-              stroke: 'none',
-            })
-          }
-          const halo = node.is_active
-            ? h('circle', {
-                className: 'dshhw-graph-halo',
-                cx: node.x,
-                cy: node.y,
-                r: node.r + 7,
-                fill: 'none',
-                stroke: GRAPH_ACTIVE_COLOR,
-                strokeWidth: 1,
-                opacity: 0.45,
-              })
-            : null
-          const ring =
-            isSelected || focused
-              ? h('circle', {
-                  className: 'dshhw-graph-ring',
-                  cx: node.x,
-                  cy: node.y,
-                  r: node.r + 4,
-                  fill: 'none',
-                  stroke: isSelected
-                    ? 'var(--dsw-alias-brand-primary)'
-                    : 'var(--dsw-alias-label-primary)',
-                  strokeWidth: isSelected ? 1.6 : 1.1,
-                })
-              : null
-          return h(
-            'g',
-            {
-              key: `n${node.id}`,
-              className: node.is_active
-                ? 'dshhw-graph-node dshhw-graph-node-active'
-                : 'dshhw-graph-node',
-              'data-node-id': node.id,
-              onClick: () => selectNode(node.id),
-              onMouseEnter: () => setHoveredId(node.id),
-              onMouseLeave: () =>
-                setHoveredId((current) => (current === node.id ? undefined : current)),
-            },
-            h('circle', {
-              cx: node.x,
-              cy: node.y,
-              r: Math.max(6, node.r + 2),
-              fill: 'transparent',
-            }),
-            halo,
-            ring,
-            shape,
-          )
-        }),
-      ),
-      h(
-        'g',
-        { className: 'dshhw-graph-labels', pointerEvents: 'none' },
-        labels.map((label) =>
-          h(
-            'text',
-            {
-              key: `t${label.node.id}`,
-              className: label.isFocus
-                ? 'dshhw-graph-label dshhw-graph-label-focus'
-                : label.isHub
-                  ? 'dshhw-graph-label dshhw-graph-label-hub'
-                  : 'dshhw-graph-label',
-              x: label.x,
-              y: label.y,
-              style: { fontSize: `${label.fontSize}px` },
-            },
-            label.text,
-          ),
-        ),
-      ),
-    ),
-  )
+  // 让整个图只占一个 Tab 停靠点。方向键可以遍历过滤后仍可见的节点。
+  const entry = visibleNodes.find(node => node.id === selectedId) ?? visibleNodes[0]
+  const move = (event: KeyboardEvent<SVGGElement>): void => {
+    const current = event.currentTarget
+    const group = current.parentElement
+    if (!group) return
+    const target = event.key === 'Home' ? group.firstElementChild
+      : event.key === 'End' ? group.lastElementChild
+      : event.key === 'ArrowRight' || event.key === 'ArrowDown' ? current.nextElementSibling ?? group.firstElementChild
+      : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? current.previousElementSibling ?? group.lastElementChild
+      : null
+    if (target instanceof SVGElement) {
+      event.preventDefault()
+      target.focus()
+    }
+  }
+  const nearby = new Set<number>()
+  const lines = graph.links.map((link, index) => {
+    const focused = link.source === focusId || link.target === focusId
+    if (link.kind === 'tag' && !showTagLinks) return null
+    if (link.kind === 'association' && !focused) return null
+    if (focused) {
+      nearby.add(link.source)
+      nearby.add(link.target)
+    }
+    const classes = ['dshhw-graph-link', `dshhw-graph-link--${link.kind}`]
+    if (focused) classes.push('dshhw-graph-link-focus')
+    if (link.status === 'active') classes.push('dshhw-graph-link-active')
+    if (link.status === 'inactive') classes.push('dshhw-graph-link-inactive')
+    return <line key={index} data-source={link.source} data-target={link.target}
+      className={classes.join(' ')} stroke={link.kind === 'tag' ? graphHueColor(link.hue) : undefined} />
+  })
+
+  return <div className="dshhw-graph-canvas" data-paused={paused ? '' : undefined}>
+    <svg ref={svg} className="dshhw-graph-svg" role="group" aria-label={t('graphTitle')}>
+      <g className="dshhw-graph-world">
+        <g className="dshhw-graph-links" pointerEvents="none">{lines}</g>
+        <g className="dshhw-graph-nodes">
+          {visibleNodes.map(node => {
+            const focused = node.id === focusId || node.id === selectedId
+            const dim = focusId !== undefined && !focused && !nearby.has(node.id)
+            return <g key={node.id} className="dshhw-graph-node" data-node-id={node.id}
+              role="button" tabIndex={node === entry ? 0 : -1}
+              aria-label={node.name} aria-pressed={selectedId === node.id}
+              style={{ color: graphHueColor(node.hue) }} opacity={dim ? 0.36 : 1}
+              onFocus={event => {
+                if (event.currentTarget.matches(':focus-visible')) {
+                  setKeyboard(node.id)
+                  scene.current?.reveal(node.id)
+                }
+              }} onBlur={() => setKeyboard(undefined)}
+              onKeyDown={event => {
+                if (event.key !== 'Enter' && event.key !== ' ') return move(event)
+                event.preventDefault()
+                selectNode(node.id)
+              }}
+              onClick={() => selectNode(node.id)}
+              onMouseEnter={() => setHovered(node.id)}
+              onMouseLeave={() => setHovered(current => current === node.id ? undefined : current)}>
+              <title>{node.name}</title>
+              <circle r={Math.max(7, node.r + 3)} fill="transparent" />
+              {node.is_active ? <circle className="dshhw-graph-halo" r={node.r + 6} fill="none" stroke="currentColor" /> : null}
+              {(focused || node.hubSize > 0) && <circle r={node.r + (focused ? 4 : 2.5)}
+                fill="none" stroke="currentColor" strokeWidth={focused ? 1.8 : 0.8} opacity={focused ? 1 : 0.6} />}
+              {shape(node)}
+            </g>
+          })}
+        </g>
+      </g>
+      <g className="dshhw-graph-labels" aria-hidden="true" pointerEvents="none">
+        {visibleNodes.map(node =>
+          <text key={node.id} textAnchor="middle" dominantBaseline="central"
+            style={{ color: graphHueColor(node.hue) }}
+            className={node.hubSize ? 'dshhw-graph-label dshhw-graph-label-hub' : 'dshhw-graph-label'}>
+            {node.name}{node.hubSize > 0 && <tspan dx="5">{node.hubSize}</tspan>}
+          </text>)}
+      </g>
+    </svg>
+    <div className="dshhw-graph-tools">
+      <span className="dshhw-graph-motion">
+        <IconButton size="sm" label={paused ? t('graphResume') : t('graphPause')}
+          icon={icon(paused ? 'M7 4l12 8-12 8Z' : 'M8 5v14M16 5v14')} onClick={() => setPaused(!paused)} />
+      </span>
+      <IconButton size="sm" label={t('graphZoomIn')} icon={icon('M5 12h14M12 5v14')} onClick={() => scene.current?.zoom(1.4)} />
+      <IconButton size="sm" label={t('graphZoomOut')} icon={icon('M5 12h14')} onClick={() => scene.current?.zoom(1/1.4)} />
+      <IconButton size="sm" label={t('graphFit')} icon={icon('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5')} onClick={() => scene.current?.reset()} />
+    </div>
+  </div>
 }

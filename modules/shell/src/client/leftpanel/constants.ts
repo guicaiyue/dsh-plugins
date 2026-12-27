@@ -32,6 +32,9 @@ export const HIDE_ATTR = 'data-dsh-leftpanel-hidden'
 export const COLLECTION_ATTR = 'data-dsh-leftpanel-collection'
 /** 浮层卡片上的标记。 */
 export const CARD_ATTR = 'data-dsh-leftpanel-card'
+/** 浮层卡片的元素 id 与它隐藏标题的 id（`aria-controls` / `aria-labelledby` 关联用；同一文档只有一张卡片）。 */
+export const CARD_ID = 'dsh-leftpanel-card'
+export const CARD_TITLE_ID = 'dsh-leftpanel-card-title'
 /** 外壳自己的「更多」启动器被折起时的标记。 */
 export const MORE_HIDE_ATTR = 'data-dsh-leftpanel-more-hidden'
 /** 行列表被钉在滚动区顶部的标记。 */

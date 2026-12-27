@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "name": "dsh-design-library",
+  "upstream": {
+    "repository": "https://github.com/xuekele0717/dsh-ui-design-pro",
+    "commit": "3f86dcbacb64a381cac963ea01d7cd69b4ada8ad",
+    "commitDate": "2026-12-22T11:02:05+08:00",
+    "license": "MIT",
+    "copyright": [
+      "Copyright (c) 2025 philomelcc",
+      "Copyright (c) 2026 xuekele0717"
+    ],
+    "licenseFile": "LICENSE"
+  },
+  "importedAt": "2026-12-26",
+  "fileMap": {
+    "data/index.json": "data/index.json",
+    "data/synonyms.json": "data/synonyms.json",
+    "data/designs/*.json": "data/designs/*.json",
+    "设计规范.md": "design-guide.zh.md",
+    "LICENSE": "LICENSE"
+  },
+  "counts": {
+    "designs": 974,
+    "indexEntries": 974,
+    "synonymGroups": 52
+  },
+  "checksums": {
+    "algorithm": "sha256",
+    "index": "2c96307a2ada45c2a550464c241381161180beb3fa55d7d6a1bf8ffa4d95195d",
+    "synonyms": "248e101e07278a3c4ea736c2dcfd2c2026896bcfc101156a5771f894adf52ccd",
+    "designGuide": "07bdbf2a3195eaa5cda951e8863349369609665d3d17e56e87f05bd064d0a9c2",
+    "license": "a312776a4aaffd9b98ae63f81a447cd9356bfa6fa9ecdbbeff419209643376e7",
+    "designsAggregate": "867504fcbef4ee05f335353599449667ff1eeeb4115973c521bb7f28ec45450a",
+    "designsAggregateRecipe": "sha256 over the sorted data/designs/*.json files of lines '<basename>\\0<sha256(file)>\\n' (basename e.g. dropdown-nav.json)"
+  },
+  "notes": [
+    "Files are copied verbatim from the pinned commit; no compression, no minification.",
+    "data/index.json is metadata-only (no prompt/demoHtml); details live in data/designs/<id>.json.",
+    "Upstream index.json and detail files agree on every field once omitted empty aliases/related/inspiration are read as []/[]/''; the content validation script checks all 974 entries.",
+    "17 demoHtml files contain an http(s):// string, but 14 of those are only SVG xmlns namespace URIs; 3 files carry a real external URL and 3 use inline event handlers. 970 demos contain <script>. The host only reports these signals (DesignPreview.signals); sandbox/CSP enforcement is left to the design-page UI."
+  ]
+}

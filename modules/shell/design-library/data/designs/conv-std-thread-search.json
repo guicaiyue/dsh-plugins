@@ -1,0 +1,27 @@
+{
+  "id": "conv-std-thread-search",
+  "name": "会话检索",
+  "tags": [
+    "对话",
+    "搜索"
+  ],
+  "aliases": [
+    "会话内搜索",
+    "message search",
+    "关键词检索",
+    "聊天查找"
+  ],
+  "summary": "会话内的关键词检索结果：顶部搜索条显示关键词与\"4 条\"，下方四条消息摘要，命中词用强调色加粗高亮，点行切换选中浅色底。",
+  "usage": "聊天记录查找、客服工单检索、群聊关键词定位；需要快速扫出上下文。",
+  "caution": "结果过多时应分页或按会话分组；单行摘要必须截断，别让整段消息撑破卡片。",
+  "hint": "点击任一结果行切换选中态。",
+  "inspiration": "",
+  "related": [
+    "conv-std-handoff-card",
+    "搜索结果页"
+  ],
+  "prompt": "【会话检索】目标：studio 极简的会话内搜索结果，重点是命中词高亮与轻量选中态。\n1) 令牌：底 #f6f5f2、卡白、细线 #e9e7e1、主字 #141414、次字 #8a8780、强调 #ff5a3c、选中浅底 #fff5f2、近白条 rgba(250,249,246,.9)；圆角 22、阴影 0 1px 2px rgba(20,18,14,.04)。\n2) 搜索条：40px 高、1px 细线圆角 11、近白底、内距 12；左 15px 放大镜、关键字 13.5px（命中词 600 字重加粗）、右侧\"4 条\"11.5px 次字。\n3) 结果行：flex、内距 11/8、圆角 11、悬停近白底；左 30px 圆角 9 头像块浅灰 #ecebe6 深灰字；右侧上排姓名 13/600 与时间 11px 次字两端对齐，下排摘要 12.5px 次字单行省略。\n4) 高亮：<mark> 去默认底色，改强调色 + 600 字重，命中词必须与搜索条一致。\n5) 选中：整行浅红底，点击时用 WAAPI 从浅红到近白 300ms 过渡。\n6) 底部：细线分隔 + 居中\"共 4 条结果 · 覆盖 3 个会话\"11.5px 次字。\n7) 无障碍：行用 li tabindex=0，Enter 等同点击；摘要加 title 提供全文。窄高 420px 只留前两条。\n8) 命中词与搜索条必须同源，避免多处高亮不一致；结果为空时改显「无匹配」提示而非留空白。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Studio · 会话检索</title>\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#f6f5f2;--ui-bg-elev:#fff;--ui-fg:#141414;--ui-muted:#8a8780;--ui-hairline:#e9e7e1;--ui-brand:#ff5a3c;--ui-brand-soft:#fff5f2;--ui-ease:cubic-bezier(.2,.8,.2,1)}\nbody{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--ui-bg);font-family:\"Inter\",\"PingFang SC\",\"Microsoft YaHei\",system-ui,sans-serif;color:var(--ui-fg);padding:24px}\n.card{width:360px;background:var(--ui-bg-elev);border:1px solid var(--ui-hairline);border-radius:22px;box-shadow:0 1px 2px rgba(20,18,14,.04);transition:transform .35s var(--ui-ease),box-shadow .35s var(--ui-ease)}\n.card:hover{transform:translateY(-3px);box-shadow:0 18px 40px -18px rgba(20,18,14,.28)}\nh2{margin:0;font-size:21px;font-weight:600;letter-spacing:-.01em}\n.tnum{font-variant-numeric:tabular-nums}\nbutton{font-family:inherit;cursor:pointer}\n@media (max-height:420px){.sec{display:none}}\n\n.card{padding:14px 14px 8px}\n.sbar{display:flex;align-items:center;gap:9px;height:40px;padding:0 12px;border:1px solid var(--ui-hairline);border-radius:11px;background:rgba(250,249,246,.9)}\n.sbar svg{width:15px;height:15px;color:var(--ui-muted);flex-shrink:0}\n.q{flex:1;font-size:13.5px}\n.q b{font-weight:600}\n.cnt{font-size:11.5px;color:var(--ui-muted);flex-shrink:0}\n.list{list-style:none;margin:4px 0 0;padding:0}\n.row{display:flex;gap:10px;padding:11px 8px;border-radius:11px;cursor:pointer;transition:background .2s}\n.row:hover{background:rgba(250,249,246,.9)}\n.row.sel{background:var(--ui-brand-soft)}\n.row .av{width:30px;height:30px;border-radius:9px;background:rgba(236,235,230,1);display:grid;place-items:center;font-size:12px;font-weight:600;color:rgba(95,92,85,1);flex-shrink:0}\n.rc{flex:1;min-width:0}\n.top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}\n.top b{font-size:13px;font-weight:600}\n.top span{font-size:11px;color:var(--ui-muted)}\n.snip{font-size:12.5px;color:var(--ui-muted);line-height:1.5;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\nmark{background:transparent;color:var(--ui-brand);font-weight:600;padding:0 1px}\n.foot{text-align:center;font-size:11.5px;color:var(--ui-muted);padding:8px 0 4px;border-top:1px solid var(--ui-hairline);margin-top:4px}\n\n</style></head>\n<body>\n\n<article class=\"card\">\n  <div class=\"sbar\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M20 20l-4-4\"/></svg><span class=\"q\">报销<b>流程</b></span><span class=\"cnt\">4 条</span></div>\n  <ul class=\"list\" id=\"list\">\n    <li class=\"row sel\"><div class=\"av\">王</div><div class=\"rc\"><div class=\"top\"><b>王敏</b><span>今天 10:22</span></div><div class=\"snip\">新的<b>报销流程</b>在 OA 里提交，财务 3 个工作日到账。</div></div></li>\n    <li class=\"row\"><div class=\"av\">赵</div><div class=\"rc\"><div class=\"top\"><b>赵宇</b><span>昨天 16:08</span></div><div class=\"snip\">差旅<b>报销</b>要附发票原件，扫描件上传也可以。</div></div></li>\n    <li class=\"row\"><div class=\"av\">群</div><div class=\"rc\"><div class=\"top\"><b>财务通知群</b><span>12·08</span></div><div class=\"snip\">本月<b>报销</b>截止 25 号，逾期顺延到次月处理。</div></div></li>\n    <li class=\"row\"><div class=\"av\">孙</div><div class=\"rc\"><div class=\"top\"><b>孙琪</b><span>12·06</span></div><div class=\"snip\"><b>报销流程</b>图示我整理在共享盘「财务/指引」。</div></div></li>\n  </ul>\n  <div class=\"foot\">共 4 条结果 · 覆盖 3 个会话</div>\n</article>\n\n<script>\n\nconst rows=[...document.querySelectorAll('.row')];\nrows.forEach(r=>r.addEventListener('click',()=>{rows.forEach(x=>x.classList.remove('sel'));r.classList.add('sel');r.animate([{background:'var(--ui-brand-soft)'},{background:'rgba(250,249,246,.9)'}],{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'});}));\n\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

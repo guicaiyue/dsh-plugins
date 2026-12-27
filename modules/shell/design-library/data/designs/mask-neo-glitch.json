@@ -1,0 +1,27 @@
+{
+  "id": "mask-neo-glitch",
+  "name": "故障遮罩",
+  "tags": [
+    "遮罩",
+    "加载"
+  ],
+  "aliases": [
+    "故障风遮罩",
+    "glitch",
+    "扫描线",
+    "重连遮罩"
+  ],
+  "summary": "neo 故障风遮罩：黑底叠加细横纹与一条亮黄扫描线，中央大号 47% 文字用紫/粉双层错位裁剪闪烁，底部\"正在重连 · 第 2 次\"与黄色细进度条、左上 SIGNAL LOST 标签轮换。",
+  "usage": "断网重连、信号丢失、系统异常、科幻主题加载；需要制造故障与紧迫感。",
+  "caution": "仅用于确有必要的中断场景，正常加载慎用；闪烁频率需控制，避免光敏不适（不做全屏高频闪）。",
+  "hint": "标签每 2 秒轮换，扫描线与错位文字持续流动。",
+  "inspiration": "",
+  "related": [
+    "mask-neo-spotlight",
+    "fb-offline-bar"
+  ],
+  "prompt": "【故障遮罩】目标：neo 撞色的故障风遮罩，黑底 + 亮黄扫描 + 紫粉错位字，强烈但可控。\n1) 令牌：黑 #111、亮黄 #ffd93d、主紫 #7c5cff、撞粉 #ff5d8f；卡 3px 黑边圆角 20、硬阴影 10px 10px 0 #111，舞台圆角 16。\n2) 底纹：4px 间隔 1px 半透明白横纹（rgba(255,255,255,.05)）；一条 3px 亮黄扫描线，带 16px 黄色发光，2.4s linear 从上到下循环。\n3) 主字：64px/800\"47%\"，用 data-t + ::before/::after 双层，紫/粉各一层，2-3 帧 steps(2) 错位位移并 clip-path 切条闪烁（92% 前静止，避免高频）。\n4) 头部标签：左上\" SIGNAL LOST \"10px/800 字距 .2em 黑字亮黄底圆角 5，JS 每 2s 在 SIGNAL LOST / 重连中 / NO DATA 间轮换。\n5) 底部：15px/800 亮黄字\"正在重连 · 第 2 次\"，下面 150px 宽 6px 高亮黄描边胶囊进度条，内部 47% 黄色填充。\n6) 动效缓动 linear/steps，闪烁限定在局部文字，不做整屏频闪，照顾光敏。\n7) 无障碍：文字有 aria-label 完整状态；装饰扫描线 aria-hidden。窄高 420px 主字降到 44px。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Neo · 故障遮罩</title>\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#ffd93d;--ui-bg-elev:#fff;--ui-fg:#111;--ui-muted:#555;--ui-hairline:#111;--ui-brand:#7c5cff;--ui-brand-soft:#ff5d8f;--ui-sun:#ffd93d;--ui-ease:cubic-bezier(.2,.9,.3,1.4)}\nbody{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--ui-bg);font-family:\"Inter\",\"PingFang SC\",system-ui,sans-serif;color:var(--ui-fg);padding:24px}\n.card{width:360px;background:var(--ui-bg-elev);border:3px solid var(--ui-fg);border-radius:20px;box-shadow:10px 10px 0 var(--ui-fg);transition:transform .2s,box-shadow .2s}\n.card:hover{transform:translate(-2px,-2px);box-shadow:14px 14px 0 var(--ui-fg)}\nh2{margin:0;font-weight:800;letter-spacing:-.02em}\nbutton{font-family:inherit;cursor:pointer;font-weight:800}\n.tnum{font-variant-numeric:tabular-nums}\n@media (max-height:420px){.sec{display:none}}\n\n.stage{position:relative;height:340px;background:var(--ui-fg);overflow:hidden;border-radius:16px;display:grid;place-items:center}\n.scan{position:absolute;left:0;right:0;height:3px;background:var(--ui-sun);opacity:.85;box-shadow:0 0 16px var(--ui-sun);animation:scan 2.4s linear infinite}\n@keyframes scan{0%{top:-4%}100%{top:104%}}\n.stripes{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 4px)}\n.glitch{position:relative;font-size:64px;font-weight:800;letter-spacing:-.02em;color:var(--ui-bg-elev);z-index:2}\n.glitch:before,.glitch:after{content:attr(data-t);position:absolute;left:0;top:0;width:100%}\n.glitch:before{color:var(--ui-brand);animation:g1 1.6s steps(2) infinite}\n.glitch:after{color:var(--ui-brand-soft);animation:g2 1.3s steps(2) infinite}\n@keyframes g1{0%,92%,100%{transform:translate(0);clip-path:inset(0 0 60% 0)}94%{transform:translate(-4px,-2px);clip-path:inset(10% 0 55% 0)}96%{transform:translate(4px,1px);clip-path:inset(40% 0 20% 0)}}\n@keyframes g2{0%,90%,100%{transform:translate(0);clip-path:inset(55% 0 0 0)}92%{transform:translate(4px,2px);clip-path:inset(60% 0 5% 0)}95%{transform:translate(-4px,-1px);clip-path:inset(30% 0 30% 0)}}\n.foot{position:absolute;left:0;right:0;bottom:16px;text-align:center;z-index:2}\n.pct{font-size:15px;font-weight:800;color:var(--ui-sun);letter-spacing:.1em}\n.bar{width:150px;height:6px;margin:8px auto 0;border:2px solid var(--ui-sun);border-radius:99px;overflow:hidden}\n.bar span{display:block;height:100%;width:47%;background:var(--ui-sun)}\n.tag{position:absolute;top:12px;left:12px;font-size:10px;font-weight:800;letter-spacing:.2em;color:var(--ui-fg);background:var(--ui-sun);padding:3px 8px;border-radius:5px;z-index:2}\n\n</style></head>\n<body>\n\n<article class=\"card\" style=\"padding:0\">\n  <div class=\"stage\">\n    <div class=\"stripes\"></div>\n    <div class=\"scan\"></div>\n    <span class=\"tag\">SIGNAL LOST</span>\n    <div class=\"glitch\" data-t=\"47%\">47%</div>\n    <div class=\"foot\"><div class=\"pct\">正在重连 · 第 2 次</div><div class=\"bar\"><span></span></div></div>\n  </div>\n</article>\n\n<script>\n\nconst t=document.querySelector('.tag');const words=['SIGNAL LOST','重连中','NO DATA'];let i=0;\nsetInterval(()=>{t.textContent=words[i++%3];},2000);\n\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

@@ -1,0 +1,27 @@
+{
+  "id": "conv-neo-voice-note",
+  "name": "语音留言条",
+  "tags": [
+    "对话",
+    "媒体"
+  ],
+  "aliases": [
+    "语音条",
+    "voice note",
+    "音频留言",
+    "波形播放"
+  ],
+  "summary": "neo 风格的语音留言：圆形播放键 + 20 根高矮不一的波形条 + 剩余时长，播放时波形逐根跳动并变紫，下方细进度条推进、时长倒数。",
+  "usage": "聊天语音消息、语音评论、客服语音留言；需要一眼看出时长与播放进度。",
+  "caution": "超过 60 秒应显示倍速或分段；真实音频接入后需用实际 duration，不能写死。",
+  "hint": "点圆形播放键，波形跳动、进度条推进、时长倒数。",
+  "inspiration": "",
+  "related": [
+    "conv-neo-reaction-burst",
+    "media3-waveform"
+  ],
+  "prompt": "【语音留言条】目标：neo 撞色聊天里的语音消息，黑白硬边 + 紫粉撞色，波形是主角。\n1) 令牌：底 #ffd93d、白、黑 #111、主紫 #7c5cff、撞粉 #ff5d8f；卡 3px 黑边圆角 20、硬阴影 10px 10px 0 #111。\n2) 头部：36px 圆形头像（紫底白字 3px 黑边）、姓名 14/800、右侧时间 11px/700 次字右对齐。\n3) 语音块：3px 黑边圆角 16、白底、内距 12、5px 5px 0 硬阴影；左 46px 圆形播放键（粉底白字 3px 黑边 + 3px 3px 0 硬阴影，active 位移归零）。\n4) 波形：flex 20 根，间距 3，高 10-36px 随机，圆角 2，默认黑色；播放态改紫色并逐根 scaleY .35→1 .7s 无限交替，每根延迟 i×.05s 形成波浪。\n5) 时长：12px/800 tabular-nums 固定在右侧，播放时从总时长倒数。\n6) 进度：6px 高、2px 黑边胶囊槽，内部紫色条 width 0→100%，.3s linear 平滑。\n7) 底部标签\"语音留言 · 已转文字\"亮黄底 3px 黑边圆角 7 小标签。\n8) 演示用 14 秒共 300ms 一跳约走完；真实接入按音频 duration 计算。无障碍：播放键 aria-pressed 与 aria-label；窄高 420px 隐藏标签。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Neo · 语音留言条</title>\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#ffd93d;--ui-bg-elev:#fff;--ui-fg:#111;--ui-muted:#555;--ui-hairline:#111;--ui-brand:#7c5cff;--ui-brand-soft:#ff5d8f;--ui-sun:#ffd93d;--ui-ease:cubic-bezier(.2,.9,.3,1.4)}\nbody{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--ui-bg);font-family:\"Inter\",\"PingFang SC\",system-ui,sans-serif;color:var(--ui-fg);padding:24px}\n.card{width:360px;background:var(--ui-bg-elev);border:3px solid var(--ui-fg);border-radius:20px;box-shadow:10px 10px 0 var(--ui-fg);transition:transform .2s,box-shadow .2s}\n.card:hover{transform:translate(-2px,-2px);box-shadow:14px 14px 0 var(--ui-fg)}\nh2{margin:0;font-weight:800;letter-spacing:-.02em}\nbutton{font-family:inherit;cursor:pointer;font-weight:800}\n.tnum{font-variant-numeric:tabular-nums}\n@media (max-height:420px){.sec{display:none}}\n\n.card{padding:16px}\n.head{display:flex;align-items:center;gap:10px;margin-bottom:12px}\n.head .av{width:36px;height:36px;border:3px solid var(--ui-fg);border-radius:50%;background:var(--ui-brand);color:var(--ui-bg-elev);display:grid;place-items:center;font-size:13px;font-weight:800}\n.head .nm{font-size:14px;font-weight:800}\n.head .tm{margin-left:auto;font-size:11px;font-weight:700;color:var(--ui-muted)}\n.note{display:flex;align-items:center;gap:12px;border:3px solid var(--ui-fg);border-radius:16px;background:var(--ui-bg-elev);padding:12px;box-shadow:5px 5px 0 var(--ui-fg)}\n.pp{width:46px;height:46px;flex-shrink:0;border:3px solid var(--ui-fg);border-radius:50%;background:var(--ui-brand-soft);color:var(--ui-bg-elev);display:grid;place-items:center;font-size:14px;box-shadow:3px 3px 0 var(--ui-fg);transition:transform .12s,box-shadow .12s}\n.pp:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ui-fg)}\n.wave{flex:1;display:flex;align-items:center;gap:3px;height:38px;overflow:hidden}\n.wave i{flex:1;min-width:3px;height:var(--h);background:var(--ui-fg);border-radius:2px;transform-origin:center;transition:background .2s}\n.playing .wave i{animation:bounce .7s ease-in-out infinite alternate;background:var(--ui-brand)}\n@keyframes bounce{from{transform:scaleY(.35)}to{transform:scaleY(1)}}\n.dur{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;flex-shrink:0}\n.bar{height:6px;border:2px solid var(--ui-fg);border-radius:99px;background:var(--ui-bg-elev);margin-top:12px;overflow:hidden}\n.bar>span{display:block;height:100%;width:0;background:var(--ui-brand);transition:width .3s linear}\n.tag{display:inline-block;margin-top:12px;font-size:11px;font-weight:800;background:var(--ui-sun);border:3px solid var(--ui-fg);border-radius:7px;padding:2px 8px}\n\n</style></head>\n<body>\n\n<article class=\"card\">\n  <div class=\"head\"><div class=\"av\">陈</div><div class=\"nm\">陈默</div><div class=\"tm\">22:47</div></div>\n  <div class=\"note\" id=\"note\">\n    <button class=\"pp\" id=\"pp\">▶</button>\n    <div class=\"wave\" id=\"wave\"></div>\n    <span class=\"dur tnum\" id=\"dur\">0:14</span>\n  </div>\n  <div class=\"bar\"><span id=\"prog\"></span></div>\n  <span class=\"tag\">语音留言 · 已转文字</span>\n</article>\n\n<script>\n\nconst wave=document.getElementById('wave');const hs=[10,18,30,22,34,26,14,28,36,20,26,16,32,24,12,20,28,15,24,18];\nhs.forEach((h,i)=>{const b=document.createElement('i');b.style.setProperty('--h',h+'px');b.style.animationDelay=(i*0.05)+'s';wave.appendChild(b);});\nconst note=document.getElementById('note'),pp=document.getElementById('pp'),prog=document.getElementById('prog'),dur=document.getElementById('dur');\nlet playing=false,cur=0,tm=null,total=14;\nfunction fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}\nfunction tick(){cur++;if(cur>=total){stop();cur=0;prog.style.width='0';dur.textContent=fmt(total);return;}prog.style.width=(cur/total*100)+'%';dur.textContent=fmt(total-cur);}\nfunction start(){playing=true;note.classList.add('playing');pp.textContent='❚❚';tm=setInterval(tick,300);}\nfunction stop(){playing=false;note.classList.remove('playing');pp.textContent='▶';clearInterval(tm);}\npp.addEventListener('click',()=>playing?stop():start());\n\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

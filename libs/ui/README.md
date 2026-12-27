@@ -68,6 +68,14 @@ libs/ui/
 | 宿主级换装 `ctx.theme.overrideTokens('dsh-design-system', tokens)` | `packages/dsh-design-system/src/client.js` | 依赖 DSH 宿主主题服务；合包后的浏览器入口只登记页面，没有把 `theme` 服务透给模块（见 `modules/shell/README.md`）。`HOST_TOKENS` 已在生成物里备着。 |
 | 设置页「外观主题」三张卡片（`settings.general.item`） | 旧包 client（已删） | 合包后主题切换放在驾驶舱「设计系统」页的页头（`modules/shell/src/client/DesignSystemPage.tsx`）。 |
 
+
+> **阶段 1 更新（2026-12-26）**：上表两项已由 `modules/shell/src/client/theme/` 的全局主题安装器接回——根入口常驻
+> 安装 `<style data-dsh-design-base>`（含 `DESIGN_CSS` + `UI_REACT_CSS` + `THEME_ROW_CSS`）、宿主 `theme` 服务
+> `overrideTokens('dsh-harness', HOST_TOKENS[design])` 换肤、设置 → 通用 `dsh-design-theme`（order 9）与跨窗口同步；
+> 设计系统页页头与设置项共用同一份状态。上表保留作旧包溯源，**不再是现状**。详见 `docs/plan/design-system/THEME.md`
+> 与 `modules/shell/src/client/theme/`。
+
+
 ## 命令
 
 ```bash
@@ -94,3 +102,17 @@ node tools/design/tokens.mjs dtcg                           # 重生成 design/t
 （`ui:syntax:check`）；另外补了 `ui:model:check`（`tools/design/cli.mjs model --check`，`design/model.json`
 新鲜度——kit-types 的输入，旧包 verify 没查它）。旧包的 14 条行为测试随包删除，等价覆盖在
 `libs/ui/test`（13 条：数据完整性、生成物新鲜度、设计切换语义）与 `modules/shell/test`（84 条）。
+
+## 检查器 / 规则 / skill / 页面模板入口（阶段 5 追加）
+
+- **作者 skill**：`modules/shell/skills/dsh-design/SKILL.md`（先查 `libs/ui-react/src/contracts.json` 再查资料库；页面根 `.dsh-ds` + `data-harness-page`；全局主题/设置项/宿主换肤的新事实）。
+- **页面模板与迁移清单**：`docs/plan/design-system/PAGE-TEMPLATE.md`（module.json → 根标记 → K13 catalog/baseline → visual targets 的自动扩展链路）。
+- **检查器与规则**：`tools/design/docs/RULES.md`（规则语义、例外）；`tools/design/lib/contracts.mjs` 的 `RULES` 与
+  `libs/ui/design/ui-spec.json` 的 `rules` 同源（`no-raw-color`、`fs-on-scale`、`radius-on-scale`、`ctl-on-scale`、
+  `no-custom-component`、`no-inline-style-literal`、`no-tw-arbitrary`、`no-fixed-width`、`no-shared-override`）。
+  `libs/ui` 与 `libs/ui-react` 是设计系统自身（业务规则白名单，`LIB_PROJECTS`）；但 `spec/kit.css` 仍受
+  「无颜色字面量 / 角色与阶梯」约束（`node tools/design/tokens.mjs audit` 含 kit 与 `UI_REACT_CSS` 一致性检查）。
+- **检查命令**：`node tools/design/cli.mjs lint --project libs/ui --fail`、`node tools/design/cli.mjs baseline --check`、
+  `node tools/design/tokens.mjs audit`、`node tools/design/cli.mjs entries --check`、
+  `node --test tools/design/test/*.test.mjs`；真实安装包矩阵 K13：`cd packages/dsh-harness && pnpm exec playwright test`。
+- **当前状态与证据**：`docs/plan/design-system/CONSTRAINTS.md`（基线现状、规则 × 模块待清项、矩阵/行为场景/视觉证据路径与覆盖缺口）。

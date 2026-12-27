@@ -14,6 +14,21 @@ import { tryParseCss } from '../parse.mjs'
 export const SENTINEL = '\u0000'
 
 /**
+ * Block kinds whose `text` is synthesized rather than a slice of the file.
+ *
+ * `jsx` = a JSX / `createElement` style-object property, `attr` = a presentation
+ * attribute, `dom` = a DOM style write, `element` = a control-element fact.
+ * For these, `block.start` is only a source anchor and `block.line` is the real
+ * line; rules must never derive an edit from them.
+ */
+export const SYNTHESIZED_KINDS = new Set(['jsx', 'attr', 'dom', 'element'])
+
+/** @param {string} kind */
+export function isSynthesizedKind(kind) {
+  return SYNTHESIZED_KINDS.has(String(kind ?? ''))
+}
+
+/**
  * CSS properties (plus custom properties) accepted as evidence of a stylesheet.
  * Not exhaustive by design: it only needs to cover real stylesheets and reject
  * non-CSS text.

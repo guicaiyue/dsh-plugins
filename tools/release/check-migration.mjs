@@ -54,7 +54,7 @@ import {
   assertIsolated,
   COCKPIT_ENTRY,
 } from './lib/drill.mjs'
-import { DEFAULT_ALLOWED_FAILURES, PAGE_CATALOG } from '../../packages/dsh-harness/tests/pages/page-catalog.mjs'
+import { DEFAULT_ALLOWED_FAILURES, PAGE_CATALOG, isHoronSubpage } from '../../packages/dsh-harness/tests/pages/page-catalog.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const ISO_ROOT = path.resolve(process.env.MIGRATION_DRILL_ISO_ROOT ?? '/home/xirizhi/work/tmp/2026-12-23/iso-r2/migration')
@@ -721,9 +721,9 @@ async function main() {
       const page = browser.page
       await openCockpit(page, newDsh.tokenUrl)
       const result = await walkPages(page, PAGE_CATALOG, { allowed: DEFAULT_ALLOWED_FAILURES })
-      const expectedLabels = PAGE_CATALOG.map((entry) => entry.label)
+      const expectedLabels = PAGE_CATALOG.filter((entry) => !isHoronSubpage(entry)).map((entry) => entry.label)
       check(
-        'M9 驾驶舱 12 个标签与页面目录一致（顺序 / 标签；旧 10 页不额外出现）',
+        'M9 驾驶舱顶层标签与页面目录一致（顺序 / 标签；旧 10 页不额外出现）',
         JSON.stringify(result.tabs) === JSON.stringify(expectedLabels),
         `tabs=${JSON.stringify(result.tabs)}`,
       )

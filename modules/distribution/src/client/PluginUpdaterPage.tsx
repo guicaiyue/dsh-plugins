@@ -5,15 +5,16 @@
  * `/api/plugin-updater/state`，点「更新到 x.y.z」时 POST `/api/plugin-updater/update`，
  * 由 Host 侧 `pluginManager.installBundle` 安装版本化 Release tarball。
  *
- * 搬自旧包 `packages/dsh-plugin-updater/client/client.js`（`PluginUpdaterTab` +
- * `CockpitUpdaterPage`）：旧页面从 `props` 拿 `t` / `subscribe` / `install`，新架构的页面
- * 组件没有 props，所以文案走 `createUpdaterTranslate`、安装走 Host 更新路由、刷新靠
- * 「更新完成后 + 可见性 + 5 分钟定时」。
+ * 阶段 2 试点（DSG4）：按钮、状态徽标、卡片、空态、加载态、错误/状态提示改用共享组件
+ * `@dsh-harness/ui-react`；页面 `styles.ts` 只留头部/列表间距/响应式布局。失败（首屏或
+ * 刷新）都给共享 Alert + 重试按钮，不只剩一行裸文字。
  *
  * 可重入（M0 V1）：组件没有模块级副作用；样式注入、定时器、事件监听都在 effect 里并清理。
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Button, EmptyState, Loading, StatusAlert } from '@dsh-harness/ui-react'
+import type { AlertTone } from '@dsh-harness/ui-react'
 import { describeError, fetchState, requestUpdate } from './api.ts'
 import { UpdaterItem } from './UpdaterItem.tsx'
 import {
@@ -45,6 +46,14 @@ function statusNoticeText(status: InstallStatus, t: Translate): string {
     return t('installRestart', { title: status.title, version: status.version })
   }
   return t('installDone', { title: status.title, version: status.version })
+}
+
+/** 安装提示 → 共享 Alert 色调（错误立即播报，其余为礼貌状态提示）。 */
+function statusNoticeTone(status: InstallStatus): AlertTone {
+  if (status.phase === 'error') return 'danger'
+  if (status.phase === 'restart') return 'warn'
+  if (status.phase === 'done') return 'ok'
+  return 'info'
 }
 
 export function PluginUpdaterPage() {
@@ -93,7 +102,7 @@ export function PluginUpdaterPage() {
     }
   }, [load])
 
-  // 样式注入（旧客户端在 apply 里注入同一个 <style data-dsh-plugin-updater>）；卸载整块移除。
+  // 页面布局样式注入（旧客户端在 apply 里注入同一个 <style data-dsh-plugin-updater>）；卸载整块移除。
   useEffect(() => {
     const style = document.createElement('style')
     style.setAttribute(STYLE_ATTRIBUTE, '')
@@ -123,9 +132,7 @@ export function PluginUpdaterPage() {
     return (
       <div className="dsh-pu-cockpit dsh-ds" data-harness-page="distribution:plugin-updater">
         <div className="dsh-pu" data-plugin-tab="plugin-updater">
-          <div className="dsh-pu-loading" role="status">
-            {t('checking')}
-          </div>
+          <Loading>{t('checking')}</Loading>
         </div>
       </div>
     )
@@ -135,19 +142,16 @@ export function PluginUpdaterPage() {
     return (
       <div className="dsh-pu-cockpit dsh-ds" data-harness-page="distribution:plugin-updater">
         <div className="dsh-pu" data-plugin-tab="plugin-updater">
-          <div className="dsh-pu-notice dsh-pu-notice-error" role="alert">
+          <StatusAlert
+            tone="danger"
+            action={(
+              <Button onClick={() => void load(true, false)} loading={refreshing}>
+                {t('retry')}
+              </Button>
+            )}
+          >
             {t('loadFailed', { message: error ?? 'unknown' })}
-          </div>
-          <div className="dsh-pu-actions">
-            <button
-              type="button"
-              className="ds-btn"
-              onClick={() => void load(true, false)}
-              disabled={refreshing}
-            >
-              {t('retry')}
-            </button>
-          </div>
+          </StatusAlert>
         </div>
       </div>
     )
@@ -164,14 +168,7 @@ export function PluginUpdaterPage() {
   return (
     <div className="dsh-pu-cockpit dsh-ds" data-harness-page="distribution:plugin-updater">
       {status === null ? null : (
-        <div
-          className={
-            status.phase === 'error' ? 'dsh-pu-notice dsh-pu-notice-error' : 'dsh-pu-notice'
-          }
-          role={status.phase === 'error' ? 'alert' : 'status'}
-        >
-          {statusNoticeText(status, t)}
-        </div>
+        <StatusAlert tone={statusNoticeTone(status)}>{statusNoticeText(status, t)}</StatusAlert>
       )}
       <div className="dsh-pu" data-plugin-tab="plugin-updater">
         <div className="dsh-pu-head">
@@ -191,40 +188,42 @@ export function PluginUpdaterPage() {
             </div>
           </div>
           <div className="dsh-pu-actions">
-            <button
-              type="button"
-              className="ds-btn"
+            <Button
               onClick={() => void load(true, false)}
-              disabled={refreshing}
-              aria-busy={refreshing}
+              loading={refreshing}
               data-plugin-action="refresh"
             >
               {refreshing ? t('checking') : t('refresh')}
-            </button>
+            </Button>
           </div>
         </div>
         {error === null ? null : (
-          <div className="dsh-pu-notice dsh-pu-notice-error" role="alert">
+          <StatusAlert
+            tone="danger"
+            action={(
+              <Button onClick={() => void load(true, false)} loading={refreshing}>
+                {t('retry')}
+              </Button>
+            )}
+          >
             {t('loadFailed', { message: error })}
-          </div>
+          </StatusAlert>
         )}
         {staleError === null ? null : (
-          <div className="dsh-pu-notice" role="status">
+          <StatusAlert tone="warn">
             {t('staleWarning', { message: staleError })}
-          </div>
+          </StatusAlert>
         )}
         {otherErrors.map((message, index) => (
-          <div className="dsh-pu-notice dsh-pu-notice-error" role="alert" key={`err-${index}`}>
+          <StatusAlert tone="danger" key={`err-${index}`}>
             {message}
-          </div>
+          </StatusAlert>
         ))}
         {managerUnavailable ? (
-          <div className="dsh-pu-notice" role="status">
-            {t('managerUnavailable')}
-          </div>
+          <StatusAlert tone="warn">{t('managerUnavailable')}</StatusAlert>
         ) : null}
         {packages.length === 0 ? (
-          <div className="dsh-pu-empty">{t('empty')}</div>
+          <EmptyState title={t('empty')} />
         ) : (
           <ul className="dsh-pu-list">
             {packages.map((pkg) => (

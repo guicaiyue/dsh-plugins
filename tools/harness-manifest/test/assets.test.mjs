@@ -11,7 +11,7 @@ import { isReleaseOnlyAsset, MODULE_ASSETS, listAssetFiles, validateAssetManifes
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 
-test('资产清单与仓库一致，且覆盖 memory 10 项（含发布生成物 horon-src / skills、G1 网关包装 dsh_gateway.py）/ archify skills / shell dsh-design（不收 locale：安装形态不可达）', () => {
+test('资产清单与仓库一致，且覆盖 memory 10 项（含发布生成物 horon-src / skills、G1 网关包装 dsh_gateway.py）/ archify skills / shell dsh-design + design-library（不收 locale：安装形态不可达）', () => {
   assert.deepEqual(validateAssetManifest(root, loadManifestsStrict(root)), [])
   for (const rel of [
     'console_api.py',
@@ -31,15 +31,17 @@ test('资产清单与仓库一致，且覆盖 memory 10 项（含发布生成物
   assert.equal(MODULE_ASSETS.memory.includes('web'), false)
   assert.ok(MODULE_ASSETS.archify.includes('skills/archify'))
   assert.ok(MODULE_ASSETS.shell.includes('skills/dsh-design'))
+  assert.ok(MODULE_ASSETS.shell.includes('design-library'))
   // locale/{en,zh}.json 是旧包形态的包级元数据：安装形态下按包 exports 读不到
   // （ERR_PACKAGE_PATH_NOT_EXPORTED），运行文案在构建内联字典里，所以不进资产清单。
   assert.equal(MODULE_ASSETS.memory.includes('locale'), false)
   assert.equal(MODULE_ASSETS.archify.includes('locale'), false)
   // `horon-src` / `skills` 是发布生成物（assemble-horon.mjs，`.gitignore`）：源码 checkout 里可能没有。
-  // 仓库内资产固定 115 个（memory 8 + archify skills 106 + shell 1）；发布生成物有就必须落在 assets/ 下。
+  // 仓库内资产固定 1094 个（memory 8 + archify skills 106 + shell 980：skills 1 + design-library 979）；
+  // 发布生成物有就必须落在 assets/ 下。
   const files = listAssetFiles(root)
   const releaseOnly = files.filter((file) => isReleaseOnlyAsset(file.moduleId, file.rel))
-  assert.equal(files.length - releaseOnly.length, 115, 'memory 8 + archify skills 106 + shell 1')
+  assert.equal(files.length - releaseOnly.length, 1094, 'memory 8 + archify skills 106 + shell 980')
   if (releaseOnly.length > 0) assert.ok(releaseOnly.length >= 72, `发布生成物应有 72 个文件（实际 ${releaseOnly.length}）`)
   for (const file of files) {
     assert.ok(

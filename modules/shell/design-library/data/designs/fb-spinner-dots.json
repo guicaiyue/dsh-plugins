@@ -1,0 +1,24 @@
+{
+  "id": "fb-spinner-dots",
+  "name": "点状加载",
+  "tags": [
+    "加载",
+    "动画"
+  ],
+  "aliases": [
+    "dots loader",
+    "三点加载"
+  ],
+  "summary": "三点依次起伏的加载指示，配合状态文字与重新加载按钮。",
+  "usage": "数据同步、短请求等待、页面局部加载。",
+  "caution": "已知进度时改用进度条；超过 10 秒要给出取消入口。",
+  "hint": "点击「重新加载」播放一轮点状加载动画",
+  "inspiration": "",
+  "related": [
+    "按钮加载"
+  ],
+  "prompt": "【点状加载】目标：三个圆点依次上下起伏，配合「正在同步数据…」文字，按钮触发一轮有限动画。\n1) 结构：.card 内 .center 纵向排列 .dots（三个 i 圆点）、状态文字、按钮。\n2) 动画：每点 translateY 0→-6px→0 并 opacity .32→1→.32，620ms，依次延迟 130ms；预览态无限循环，交互态只跑两轮。\n3) 交互：点击按钮重置动画并把文字切到「同步完成」，1.6 秒后恢复可点。\n4) 无障碍：状态文字加 role=status；点容器 aria-hidden；按钮 disabled 防重复。\n5) 坑：重复调用前必须 cancel 旧动画并清样式，否则动画叠加；不要用 GIF 或外部库。\n6) 配色：圆点用 --ui-brand，文字用 --ui-text / --ui-text-dim。\n7) 自动演示：包在 if(!window.__uiInteractive){...} 里，预览态无限循环；交互态不自动播放。\n8) 适用：短等待、局部加载；不适合已知百分比的进度。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<style>\n*{box-sizing:border-box}\n:where(:root){\n  --ui-bg:#fafafa; --ui-surface:#ffffff; --ui-text:#171717;\n  --ui-text-dim:#737373; --ui-border:#e5e5e5; --ui-brand:#171717;\n}\nhtml,body{margin:0}\nbody{min-height:100vh;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);display:flex;align-items:center;justify-content:center;padding:16px}\n.card{width:100%;max-width:360px;background:var(--ui-surface);border:1px solid var(--ui-border);border-radius:16px;padding:16px;position:relative;overflow:hidden;box-shadow:0 20px 50px color-mix(in srgb,var(--ui-text) 10%,transparent)}\nh2{margin:0;font-size:14px;font-weight:650;letter-spacing:.01em}\n.desc{margin:6px 0 0;font-size:11px;line-height:1.6;color:var(--ui-text-dim)}\nbutton{font-family:inherit}\n.btn{appearance:none;border:1px solid var(--ui-border);background:var(--ui-surface);color:var(--ui-text);font-size:11.5px;padding:7px 11px;border-radius:9px;cursor:pointer;transition:background .18s,transform .18s,border-color .18s;flex-shrink:0}\n.btn:hover{background:color-mix(in srgb,var(--ui-text) 6%,var(--ui-surface))}\n.btn.primary{background:var(--ui-brand);border-color:var(--ui-brand);color:var(--ui-bg)}\n.btn.primary:hover{filter:brightness(1.08)}\n.btn:active,.pressing{transform:scale(.96)}\n.btn:disabled{opacity:.5;cursor:default}\n@media (max-height:420px){body{padding:10px}.card{padding:12px}.desc{display:none}}\n\n.center{display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 0 2px}\n.dots{display:flex;gap:7px;height:16px;align-items:center;flex-shrink:0}\n.dots i{width:8px;height:8px;border-radius:50%;background:var(--ui-brand);opacity:.35;display:block}\n.label{font-size:12px;color:var(--ui-text-dim);min-height:16px}\n\n</style>\n</head>\n<body>\n<div class=\"card\">\n  <div class=\"center\">\n    <div class=\"dots\" id=\"dots\" aria-hidden=\"true\"><i></i><i></i><i></i></div>\n    <div class=\"label\" id=\"label\" role=\"status\">正在同步数据…</div>\n    <button class=\"btn\" id=\"again\">重新加载</button>\n  </div>\n</div>\n<script>\n(function(){\n  var dots=[].slice.call(document.querySelectorAll('#dots i'));\n  var label=document.getElementById('label'), btn=document.getElementById('again');\n  var anims=[];\n  function stop(){\n    anims.forEach(function(a){ try{a.cancel();}catch(e){} });\n    anims=[];\n    dots.forEach(function(d){ d.style.opacity='.35'; d.style.transform='none'; });\n  }\n  function spin(iter){\n    stop();\n    dots.forEach(function(d,i){\n      anims.push(d.animate(\n        [{transform:'translateY(0)',opacity:.32},{transform:'translateY(-6px)',opacity:1},{transform:'translateY(0)',opacity:.32}],\n        {duration:620,delay:i*130,easing:'ease-in-out',iterations:iter||Infinity}\n      ));\n    });\n  }\n  function run(){\n    label.textContent='正在同步数据…';\n    btn.disabled=true;\n    spin(2);\n    setTimeout(function(){ label.textContent='同步完成'; btn.disabled=false; stop(); },1600);\n  }\n  btn.addEventListener('click',run);\n  if(!window.__uiInteractive) spin(Infinity);\n})();\n</script>\n</body>\n</html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

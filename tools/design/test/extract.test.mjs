@@ -138,20 +138,27 @@ test('style.textContent: inline literal keeps the real offsets', () => {
 
 test('JSX style={{…}}: one synthesized declaration per property', () => {
   const { text, blocks } = extractFixture('jsx.tsx')
+  const jsx = blocks.filter((block) => block.kind === 'jsx')
   assert.deepEqual(
-    blocks.map((block) => block.text),
+    jsx.map((block) => block.text),
     ['margin-top: 8;', 'color: #fff;', `width: ${SENTINEL}%;`, 'display: flex;', 'gap: 6;'],
   )
-  for (const block of blocks) {
-    assert.equal(block.kind, 'jsx')
+  for (const block of jsx) {
     assert.equal(block.line, lineAt(text, block.start))
   }
-  const width = blocks[2]
+  const width = jsx[2]
   assert.deepEqual(
     width.dynamic.map(([from, to]) => text.slice(from, to)),
     ['${percent}'],
   )
-  assert.ok(text.startsWith('marginTop', blocks[0].start), 'start points at the JSX property')
+  assert.ok(text.startsWith('marginTop', jsx[0].start), 'start points at the JSX property')
+  // The className is an element fact, not a style declaration: it feeds
+  // `no-custom-component` without adding a CSS block.
+  const elements = blocks.filter((block) => block.kind === 'element')
+  assert.deepEqual(
+    elements.map((block) => block.element),
+    [{ tag: 'div', className: 'row', via: 'jsx' }],
+  )
 })
 
 test('non-CSS strings are not extracted', () => {
@@ -169,136 +176,64 @@ test('non-CSS strings are not extracted', () => {
 test('discover: the workspace frontend set', () => {
   const entries = discoverProjects(REPO_ROOT)
   const files = entries.map((entry) => entry.file)
-  assert.deepEqual(files, [
-    "libs/ui/src/index.ts",
-    "libs/ui/src/store.ts",
-    "libs/ui/src/types.ts",
-    "modules/archify/src/client/ArchifyPage.tsx",
-    "modules/archify/src/client/api.ts",
-    "modules/archify/src/client/components.tsx",
-    "modules/archify/src/client/i18n.ts",
-    "modules/archify/src/client/install.ts",
-    "modules/archify/src/client/locale.ts",
-    "modules/archify/src/client/messages-en.ts",
-    "modules/archify/src/client/messages-zh.ts",
-    "modules/archify/src/client/page.tsx",
-    "modules/archify/src/client/panel.tsx",
-    "modules/archify/src/client/styles.ts",
-    "modules/context-domains/src/client/PresetEditor.tsx",
-    "modules/context-domains/src/client/SkillDock.tsx",
-    "modules/context-domains/src/client/SkillPresetHeroOption.tsx",
-    "modules/context-domains/src/client/SkillPresetManagerPage.tsx",
-    "modules/context-domains/src/client/SkillsPage.tsx",
-    "modules/context-domains/src/client/Switch.tsx",
-    "modules/context-domains/src/client/install.ts",
-    "modules/context-domains/src/client/kit/SkillReaderModal.tsx",
-    "modules/context-domains/src/client/kit/constants.ts",
-    "modules/context-domains/src/client/kit/index.ts",
-    "modules/context-domains/src/client/kit/markdown.ts",
-    "modules/context-domains/src/client/kit/request.ts",
-    "modules/context-domains/src/client/kit/types.ts",
-    "modules/context-domains/src/client/legacy-copy.ts",
-    "modules/context-domains/src/client/preset-kit.ts",
-    "modules/context-domains/src/client/skills-controls.tsx",
-    "modules/context-domains/src/client/skills-kit.ts",
-    "modules/context-domains/src/client/skills-sections.tsx",
-    "modules/context-domains/src/client/skills-view.ts",
-    "modules/context-domains/src/client/styles.ts",
-    "modules/credentials/src/client/CredentialDialogs.tsx",
-    "modules/credentials/src/client/CredentialsPage.tsx",
-    "modules/credentials/src/client/CredentialsPanel.tsx",
-    "modules/credentials/src/client/Modal.tsx",
-    "modules/credentials/src/client/RecordDialog.tsx",
-    "modules/credentials/src/client/RecordsPanel.tsx",
-    "modules/credentials/src/client/SettingsDialog.tsx",
-    "modules/credentials/src/client/api.ts",
-    "modules/credentials/src/client/styles.ts",
-    "modules/credentials/src/client/translate.ts",
-    "modules/credentials/src/client/types.ts",
-    "modules/credentials/src/client/useVault.ts",
-    "modules/credentials/src/client/useVaultDialog.ts",
-    "modules/credentials/src/client/view.ts",
-    "modules/distribution/src/client/PluginUpdaterPage.tsx",
-    "modules/distribution/src/client/UpdaterItem.tsx",
-    "modules/distribution/src/client/api.ts",
-    "modules/distribution/src/client/styles.ts",
-    "modules/distribution/src/client/translate.ts",
-    "modules/distribution/src/client/view.ts",
-    "modules/memory/src/client/ConsolePage.tsx",
-    "modules/memory/src/client/DissectionPage.tsx",
-    "modules/memory/src/client/GraphPage.tsx",
-    "modules/memory/src/client/MaintenancePage.tsx",
-    "modules/memory/src/client/ReviewPage.tsx",
-    "modules/memory/src/client/SettingsPage.tsx",
-    "modules/memory/src/client/dissection/detail.tsx",
-    "modules/memory/src/client/dissection/model.ts",
-    "modules/memory/src/client/graph/canvas.tsx",
-    "modules/memory/src/client/graph/data.ts",
-    "modules/memory/src/client/graph/select.ts",
-    "modules/memory/src/client/graph/view.tsx",
-    "modules/memory/src/client/install.ts",
-    "modules/memory/src/client/kit/api.ts",
-    "modules/memory/src/client/kit/atoms.tsx",
-    "modules/memory/src/client/kit/commands.ts",
-    "modules/memory/src/client/kit/console-api.ts",
-    "modules/memory/src/client/kit/index.ts",
-    "modules/memory/src/client/kit/messages-en.ts",
-    "modules/memory/src/client/kit/messages-zh.ts",
-    "modules/memory/src/client/kit/result.tsx",
-    "modules/memory/src/client/kit/translate.ts",
-    "modules/memory/src/client/kit/types.ts",
-    "modules/memory/src/client/maintenance/actions.ts",
-    "modules/memory/src/client/maintenance/constants.ts",
-    "modules/memory/src/client/maintenance/fields.tsx",
-    "modules/memory/src/client/maintenance/model.ts",
-    "modules/memory/src/client/maintenance/panels.tsx",
-    "modules/memory/src/client/maintenance/sections-edges.tsx",
-    "modules/memory/src/client/maintenance/sections-edit.tsx",
-    "modules/memory/src/client/maintenance/sections-history.tsx",
-    "modules/memory/src/client/maintenance/sections-manual.tsx",
-    "modules/memory/src/client/maintenance/sections-nodes.tsx",
-    "modules/memory/src/client/maintenance/sections-tags.tsx",
-    "modules/memory/src/client/maintenance/state.ts",
-    "modules/memory/src/client/maintenance/writes.ts",
-    "modules/memory/src/client/styles.ts",
-    "modules/shell/src/client/DesignSystemPage.tsx",
-    "modules/shell/src/client/cockpit/CockpitPanel.tsx",
-    "modules/shell/src/client/cockpit/PanelIcon.tsx",
-    "modules/shell/src/client/cockpit/constants.ts",
-    "modules/shell/src/client/cockpit/index.ts",
-    "modules/shell/src/client/cockpit/install.ts",
-    "modules/shell/src/client/cockpit/messages.ts",
-    "modules/shell/src/client/cockpit/pages.ts",
-    "modules/shell/src/client/cockpit/registry.ts",
-    "modules/shell/src/client/cockpit/store.ts",
-    "modules/shell/src/client/cockpit/styles.ts",
-    "modules/shell/src/client/install.ts",
-    "modules/shell/src/client/leftpanel/collection-card.ts",
-    "modules/shell/src/client/leftpanel/collection-row.ts",
-    "modules/shell/src/client/leftpanel/collection.ts",
-    "modules/shell/src/client/leftpanel/constants.ts",
-    "modules/shell/src/client/leftpanel/dom.ts",
-    "modules/shell/src/client/leftpanel/glyphs.ts",
-    "modules/shell/src/client/leftpanel/host-bridge.ts",
-    "modules/shell/src/client/leftpanel/index.ts",
-    "modules/shell/src/client/leftpanel/messages.ts",
-    "modules/shell/src/client/leftpanel/mirror.ts",
-    "modules/shell/src/client/leftpanel/mount.ts",
-    "modules/shell/src/client/leftpanel/overflow.ts",
-    "modules/shell/src/client/leftpanel/services.ts",
-    "modules/shell/src/client/leftpanel/settings.ts",
-    "modules/shell/src/client/leftpanel/state.ts",
-    "modules/shell/src/client/leftpanel/styles.ts",
-    "modules/shell/src/client/leftpanel/types.ts",
-    "packages/dsh-harness/src/client/entry.tsx",
-    "packages/dsh-harness/src/client/entry/apply.ts",
-    "packages/dsh-harness/src/client/entry/labels.ts",
-    "packages/dsh-harness/src/client/entry/page-host.tsx",
-    "packages/dsh-harness/src/client/entry/pages.ts",
-    "packages/dsh-harness/src/client/entry/types.ts",
-    "packages/dsh-harness/src/client/virtual-harness-client-modules.d.ts",
-    "packages/dsh-harness/src/client/virtual-harness-pages.d.ts",
+  // The exact file list churns as pages are edited, so assert the discovery
+  // *contract*: sorted, unique, and each tree restricted to its frontend globs.
+  assert.equal(new Set(files).size, files.length, 'no duplicate files')
+  assert.deepEqual(files, [...files].sort(), 'files are sorted')
+  for (const file of files) {
+    const pkg = file.split('/').slice(0, 2).join('/')
+    assert.ok(
+      pkg.startsWith('packages/') || pkg.startsWith('libs/') || pkg.startsWith('modules/'),
+      `unexpected tree: ${file}`,
+    )
+    if (pkg.startsWith('modules/')) {
+      assert.ok(file.startsWith(`${pkg}/src/client/`), `module file outside src/client: ${file}`)
+    }
+    if (pkg.startsWith('libs/')) {
+      assert.ok(!file.includes('/generated/'), `generated lib file must be skipped: ${file}`)
+      assert.ok(
+        file.startsWith(`${pkg}/src/`),
+        `only libs/<name>/src/** is frontend: ${file}`,
+      )
+    }
+  }
+
+  // libs/ui (design system) and libs/ui-react (shared components) are both scanned.
+  assert.ok(files.includes('libs/ui/src/index.ts'))
+  assert.ok(files.includes('libs/ui-react/src/index.ts'))
+  assert.ok(files.includes('libs/ui-react/src/components/Button.tsx'))
+  assert.ok(files.some((file) => file.startsWith('libs/ui-react/src/behavior/')))
+
+  // All six page modules contribute their client tree; host/shared node code stays out.
+  const modules = new Set(
+    files.filter((file) => file.startsWith('modules/')).map((file) => file.split('/')[1]),
+  )
+  assert.deepEqual([...modules].sort(), [
+    'archify',
+    'context-domains',
+    'credentials',
+    'distribution',
+    'memory',
+    'shell',
   ])
+  assert.ok(files.includes('modules/shell/src/client/DesignSystemPage.tsx'))
+  assert.ok(files.some((file) => file.startsWith('modules/shell/src/client/leftpanel/')))
+  assert.ok(
+    !files.some((file) => /^modules\/[^/]+\/(?!src\/client\/)/.test(file)),
+    'module host/root sources are not frontend',
+  )
+
+  // The harness browser entry is scanned; node-side sources are not.
+  assert.ok(files.includes('packages/dsh-harness/src/client/entry.tsx'))
+  assert.ok(files.includes('packages/dsh-harness/src/client/entry/page-host.tsx'))
+  assert.ok(
+    !files.some(
+      (file) =>
+        file.startsWith('packages/dsh-harness/src/') &&
+        !file.startsWith('packages/dsh-harness/src/client/'),
+    ),
+  )
+
   for (const entry of entries)
     assert.equal(entry.package, entry.file.split('/')[0] + '/' + entry.file.split('/')[1])
   assert.ok(isFrontendSource('client/client.js'))

@@ -7,10 +7,13 @@
  *
  * CR2 加的一行：**当前后端**（`backend`）。默认是 `local`，这时不显示「未配置」那种像出错的
  * 样子，而是直接说「Vaultwarden 后端未启用」+ 怎么开（`backendOffHint`）。
+ *
+ * 阶段 2 试点（DSG4）：对话框/设置分组与设置行/徽标/开关/按钮/提示改用共享组件
+ * （Dialog / SettingsGroup / SettingsRow / Badge / Switch / Button / StatusAlert）。
  */
-import { Modal } from './Modal.tsx'
-import { errorText, formatTime, isBackendOff, isBackendUnavailable, stateClass, stateLabel } from './view.ts'
+import { Badge, Button, Dialog, SettingsGroup, SettingsRow, StatusAlert, Switch } from '@dsh-harness/ui-react'
 import type { ReactNode } from 'react'
+import { badgeTone, errorText, formatTime, isBackendOff, isBackendUnavailable, stateLabel } from './view.ts'
 import type { Translate } from './translate.ts'
 import type { VaultController } from './useVault.ts'
 
@@ -49,12 +52,12 @@ export function SettingsDialog({ t, vault }: SettingsDialogProps) {
         : backendUnavailable
           ? t('backendUnavailableTitle')
           : t('backendVaultwarden')
+  const backendHint = backendOff ? t('backendOffHint') : backendUnavailable ? t('errVaultwardenUnavailable') : undefined
 
   const row = (key: string, label: string, content: ReactNode, extraClass?: string) => (
-    <div key={key} className="dsh-cv-row">
-      <div className="dsh-cv-label">{label}</div>
-      <div className={`dsh-cv-value${extraClass === undefined ? '' : ` ${extraClass}`}`}>{content}</div>
-    </div>
+    <SettingsRow key={key} label={label}>
+      <span className={extraClass === undefined ? 'dsh-cv-value' : `dsh-cv-value ${extraClass}`}>{content}</span>
+    </SettingsRow>
   )
 
   const lastError =
@@ -65,65 +68,54 @@ export function SettingsDialog({ t, vault }: SettingsDialogProps) {
       row('lastError', t('error'), value.lastError.code, 'dsh-cv-mono')
     ) : null
 
+  const noticeNode =
+    vault.notice === null ? null : (
+      <StatusAlert tone={vault.notice.kind === 'ok' ? 'ok' : 'danger'}>
+        {errorText(vault.notice.code, t)}
+      </StatusAlert>
+    )
+
   return (
-    <Modal
+    <Dialog
+      open
       title={t('connectionSettings')}
-      labelledBy="dsh-cv-dialog-title"
-      t={t}
+      closeLabel={t('close')}
       onClose={vault.closeDialog}
-      footer={[
-        <button
-          key="refresh"
-          type="button"
-          className="ds-btn"
-          disabled={vault.refreshing}
-          onClick={() => void vault.refreshAll()}
-        >
-          {vault.refreshing ? t('refreshing') : t('refresh')}
-        </button>,
-        <button key="close" type="button" className="ds-btn" onClick={vault.closeDialog}>
-          {t('close')}
-        </button>,
-      ]}
-    >
-      {vault.notice === null ? null : (
-        <p className="dsh-cv-error" role="alert">
-          {errorText(vault.notice.code, t)}
-        </p>
+      footer={(
+        <>
+          <Button disabled={vault.refreshing} onClick={() => void vault.refreshAll()}>
+            {vault.refreshing ? t('refreshing') : t('refresh')}
+          </Button>
+          <Button onClick={vault.closeDialog}>{t('close')}</Button>
+        </>
       )}
-      <div className="ds-card dsh-cv-stack">
-        {row(
-          'status',
-          t('status'),
-          <span className={`dsh-cv-state dsh-cv-state-${stateClass(currentState)}`}>{stateLabel(currentState, t)}</span>,
-        )}
-        {row('backend', t('backendLabel'), backendText, 'dsh-cv-mono')}
-        {row('server', t('server'), serverUrl, 'dsh-cv-mono')}
-        {row('account', t('account'), account, 'dsh-cv-mono')}
-        {row('lastSync', t('lastSync'), lastSync)}
-        {row('refs', t('refs'), refs)}
-        {row('records', t('records'), records)}
-        {row('legacy', t('legacy'), legacyText)}
-        {lastError}
-        {backendOff ? <p className="dsh-cv-hint">{t('backendOffHint')}</p> : null}
-        {backendUnavailable ? <p className="dsh-cv-hint">{t('errVaultwardenUnavailable')}</p> : null}
+    >
+      <div className="dsh-cv-stack">
+        {noticeNode}
+        <SettingsGroup>
+          {row('status', t('status'), <Badge tone={badgeTone(currentState)}>{stateLabel(currentState, t)}</Badge>)}
+          {row('backend', t('backendLabel'), backendText, 'dsh-cv-mono')}
+          {row('server', t('server'), serverUrl, 'dsh-cv-mono')}
+          {row('account', t('account'), account, 'dsh-cv-mono')}
+          {row('lastSync', t('lastSync'), lastSync)}
+          {row('refs', t('refs'), refs)}
+          {row('records', t('records'), records)}
+          {row('legacy', t('legacy'), legacyText)}
+          {lastError}
+          {backendHint !== undefined ? <p className="dsh-cv-hint">{backendHint}</p> : null}
+        </SettingsGroup>
+        <SettingsGroup>
+          <SettingsRow label={t('readOnly')} hint={t('readOnlyHint')}>
+            <Switch
+              checked={currentReadOnly}
+              onChange={() => void vault.toggleReadOnly()}
+              label={t('readOnly')}
+              disabled={vault.settingsBusy !== null}
+              busy={vault.settingsBusy !== null}
+            />
+          </SettingsRow>
+        </SettingsGroup>
       </div>
-      <div className="ds-card dsh-cv-stack">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={currentReadOnly ? 'true' : 'false'}
-          className="dsh-cv-switch"
-          disabled={vault.settingsBusy !== null}
-          onClick={() => void vault.toggleReadOnly()}
-        >
-          <span className="dsh-cv-track">
-            <span className="dsh-cv-knob" />
-          </span>
-          <span>{t('readOnly')}</span>
-        </button>
-        <p className="dsh-cv-hint">{t('readOnlyHint')}</p>
-      </div>
-    </Modal>
+    </Dialog>
   )
 }

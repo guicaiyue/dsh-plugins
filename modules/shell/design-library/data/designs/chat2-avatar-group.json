@@ -1,0 +1,23 @@
+{
+  "id": "chat2-avatar-group",
+  "name": "头像组",
+  "tags": [
+    "对话",
+    "布局"
+  ],
+  "aliases": [
+    "成员头像",
+    "avatar stack",
+    "参与者"
+  ],
+  "summary": "几个圆形成员头像叠在一起，多的显示 +N，鼠标移上去展开完整成员名单。",
+  "usage": "群聊或多人协作对话顶部，展示参与者。",
+  "caution": "超过八人改用成员面板；叠放头像不要超过五个。",
+  "hint": "悬停头像组展开完整成员",
+  "prompt": "【头像组】目标：一排叠放的圆形头像，悬停展开全部成员。\n1) 结构：.grp 内多个 .av（圆形首字母头像，-8px 负边距叠放）+ 一个 .more（+N）。\n2) 头像：32px 圆、2px --ui-surface 描边区分叠层、首字母居中；不同成员用 color-mix(in srgb,var(--ui-brand) 不同百分比) 深浅做底色差，文字用 --ui-bg。\n3) 展开：悬停整个 .grp 时下方滑出 .panel 列出所有成员名（max-height 0→140px、opacity 0→1，.22s）；或头像轻微上浮并显示 tooltip。\n4) 交互：.grp cursor:pointer，点击也切换展开；aria-expanded 同步。\n5) 自动演示：包在 if(!window.__uiInteractive) 里，每 3 秒循环展开收起。\n6) 配色：只用 --ui-bg/--ui-surface/--ui-border/--ui-text/--ui-text-dim/--ui-brand。\n7) 坑：叠放用 margin-left:-8px + 首层 margin-left:0；头像 flex-shrink:0；描边要盖住下一层。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#525252}\nbody{margin:0;min-height:100vh;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);display:flex;align-items:center;justify-content:center;padding:20px}\n.wrap{width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px;position:relative}\n.top{display:flex;align-items:center;gap:10px}\n.grp{display:flex;align-items:center;cursor:pointer;user-select:none}\n.av{width:32px;height:32px;border-radius:50%;border:2px solid var(--ui-surface);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--ui-bg);flex-shrink:0;margin-left:-9px;transition:transform .2s}\n.av:first-child{margin-left:0}\n.grp.open .av{transform:translateY(-1px)}\n.more{width:32px;height:32px;border-radius:50%;border:2px solid var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 10%,var(--ui-surface));color:var(--ui-text-dim);font-size:10.5px;display:flex;align-items:center;justify-content:center;margin-left:-9px;flex-shrink:0}\n.lbl{font-size:12px;color:var(--ui-text-dim)}\n.panel{max-height:0;opacity:0;overflow:hidden;transition:max-height .22s ease,opacity .22s ease;background:var(--ui-surface);border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:12px}\n.grp-wrap.open .panel{max-height:160px;opacity:1}\n.panel .in{padding:8px 4px}\n.mrow{display:flex;align-items:center;gap:9px;padding:5px 10px;font-size:12.5px;color:var(--ui-text)}\n.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}\n@media (max-height:420px){body{padding:10px}.wrap{gap:8px}}\n</style></head>\n<body>\n<div class=\"wrap\">\n  <div class=\"top\">\n    <div class=\"grp-wrap\" id=\"grpw\">\n      <div class=\"grp\" id=\"grp\" role=\"button\" aria-expanded=\"false\">\n        <div class=\"av\" style=\"background:color-mix(in srgb,var(--ui-brand) 85%,var(--ui-text))\">李</div>\n        <div class=\"av\" style=\"background:color-mix(in srgb,var(--ui-brand) 62%,var(--ui-text))\">王</div>\n        <div class=\"av\" style=\"background:color-mix(in srgb,var(--ui-brand) 44%,var(--ui-text))\">张</div>\n        <div class=\"av\" style=\"background:color-mix(in srgb,var(--ui-brand) 30%,var(--ui-text))\">陈</div>\n        <div class=\"more\">+3</div>\n      </div>\n    </div>\n    <span class=\"lbl\">7 人正在聊</span>\n  </div>\n  <div class=\"panel\" id=\"panel\"><div class=\"in\">\n    <div class=\"mrow\"><span class=\"dot\" style=\"background:var(--ui-brand)\"></span>李雷 · 在线</div>\n    <div class=\"mrow\"><span class=\"dot\" style=\"background:var(--ui-brand)\"></span>王芳 · 在线</div>\n    <div class=\"mrow\"><span class=\"dot\" style=\"background:var(--ui-brand)\"></span>张伟 · 离开</div>\n    <div class=\"mrow\"><span class=\"dot\" style=\"background:color-mix(in srgb,var(--ui-text-dim) 60%,transparent)\"></span>陈静 · 离线</div>\n  </div></div>\n</div>\n<script>\n(function(){\n  var grpw=document.getElementById('grpw'), grp=document.getElementById('grp');\n  function setOpen(v){ grpw.classList.toggle('open',v); grp.classList.toggle('open',v); grp.setAttribute('aria-expanded',v?'true':'false'); }\n  grp.addEventListener('click',function(){ setOpen(!grpw.classList.contains('open')); });\n  grp.addEventListener('mouseenter',function(){ setOpen(true); });\n  grpw.addEventListener('mouseleave',function(){ setOpen(false); });\n  if(!window.__uiInteractive){ function loop(){ setOpen(true); setTimeout(function(){ setOpen(false); },1800);} loop(); setInterval(loop,3400); }\n})();\n</script>\n</body></html>",
+  "inspiration": "",
+  "related": [],
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

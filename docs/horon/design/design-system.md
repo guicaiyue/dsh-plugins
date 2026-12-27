@@ -1,24 +1,24 @@
 ---
 paths:
   - libs/ui
-  - tools/design
+  - modules/shell/src/client/theme
+  - modules/shell/src/client/install.ts
+  - modules/shell/src/client/DesignSystemPage.tsx
+  - modules/shell/test/shell.theme.test.mjs
   - modules/shell/skills/dsh-design
+  - tools/design
 ---
 
-# 设计系统与门禁
+# 全局主题、陈列页与样式验证
 
 ## 概要
-- 唯一来源是共享件 `libs/ui`（`@dsh-harness/ui`，Nx 项目 `ui`，`type:shared`）：`design/ui-spec.json`、`design/designs/{stone,mist,paper}.json`、`design/active.json`（当前 `{"id":"stone"}`）、`design/dsh-map.json`、`spec/kit.css`（`.ds-*` kit）（`libs/ui/README.md`）。
-- 生成物（`model.json` / `tokens.css` / `tokens.dtcg.json` / `kit.d.ts` / `src/generated/design-data.ts`）由 `libs/ui/scripts/build.mjs` 产出，新鲜度由 `pnpm -s nx run ui:styles:check` 守。
-- `tools/design/cli.mjs:72` 的 `DESIGN_SYSTEM_DIR` 指 `libs/ui`，lint / baseline / token 审计都对着这一份数据跑。
-- 持久化：当前设计 id 的唯一键是 `localStorage['dsh-design-system:design']`（`libs/ui/src/store.ts:17`，冻结在契约守卫）。
-- 页面与 skill：`modules/shell` 的「设计系统」陈列页（`cockpit.page` key `design-system`，order 5）与 `dsh-design` skill（`modules/shell/skills/dsh-design/SKILL.md:2`）。
-- 门禁：`pnpm run verify` 带 `lint:design` + `baseline --check` + `tokens.mjs audit`；视觉检查 `pnpm visual:design` 需自备 playwright + axe，不在必过步骤。
-- 宿主级换装（`ctx.theme.overrideTokens`）依赖 DSH 主题服务，**没有**搬进 `libs/ui`（`libs/ui/src/index.ts:6-7`）；合包后的浏览器入口只登记页面。
+- `libs/ui/design/ui-spec.json` 定义规范，`design/designs/` 下 stone、mist、paper 提供取值，`active.json` 默认 stone。修改设计或 `spec/` 样式后运行 `pnpm -s nx run ui:build`，用 `ui:styles:check` 比对两份生成物（`libs/ui/scripts/build.mjs:266-309`）。
+- `modules/shell/src/client/install.ts` 先装主题。`theme/install.ts:103-121` 将 `@dsh-harness/ui/theme` 的 token、限定到 `.dsh-ds` 的 kit、主题设置行和 React 补充 CSS 写入 `style[data-dsh-design-base]`。直接打开业务页也有基础样式。
+- `DesignSystemPage.tsx` 按需从 `@dsh-harness/ui/gallery` 加载陈列 HTML 与页面样式。设置项 `dsh-design-theme` 和页头通过 `Symbol.for('dsh-harness.theme.bridge')` 共用选择器，持久化键为 `dsh-design-system:design`（`theme/constants.ts`、`libs/ui/src/store.ts:17`）。
 
 ## 踩坑
-- portal 到 `document.body` 的浮层会掉出 `.dsh-ds` 作用域：portal 根节点要补 `.dsh-ds`（例：`modules/context-domains/src/client/SkillDock.tsx:159`）。
-- 别手改生成物；改 `design/` 或 `spec/` 后要重跑 `build.mjs`。
+- 仅插件换肤时检查宿主 theme 服务。切换时先申请新覆盖层，成功才释放旧层。申请失败保留旧选择，跨窗口 storage 事件只采用新值。回归见 `modules/shell/test/shell.theme.test.mjs:525-649`。
+- `pnpm run verify` 包含设计 lint、baseline 检查和 token 审计。视觉检查另跑 `pnpm run visual:design`（根 `package.json`）。业务组件见 [React 组件](./ui-react.md)。
 
 ## 关键变更
-- 设计数据与 `.ds-*` kit 下沉到 `type:shared` 的 `libs/ui`，供 shell / memory / credentials 等模块共用；依赖 DSH 宿主主题服务的那部分不随合包迁移。
+`libs/ui/scripts/build.mjs:4-10` 将常驻主题和按需陈列拆为 `design-theme.ts`、`design-data.ts`。开屏样式问题先查入口和前者。

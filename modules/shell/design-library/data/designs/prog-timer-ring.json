@@ -1,0 +1,22 @@
+{
+  "id": "prog-timer-ring",
+  "name": "倒计时环",
+  "tags": [
+    "进度",
+    "动画"
+  ],
+  "aliases": [
+    "倒计时",
+    "剩余环"
+  ],
+  "summary": "圆环随剩余秒数收缩，最后一成变警示色。",
+  "usage": "验证码、限时任务、会议倒计时。",
+  "caution": "倒计时超过一小时改用数字时钟。",
+  "hint": "剩余时间自动倒数，循环演示",
+  "inspiration": "",
+  "related": [],
+  "prompt": "【倒计时环】目标：环随剩余时间收缩。\n1) 结构：140px 方形 .dial，SVG 两层圆（r=60，stroke-width 10），中心 34px 秒数 + 「秒」；下方状态字。\n2) 动画：stroke-dasharray=377，rAF 6 秒从 60 秒走到 0，环 offset 与秒数同步；剩余低于 20% 时环改 --ui-danger、状态改「即将结束」，到 0 停 0.8 秒回到 60。\n3) 交互：纯展示。\n4) 配色：只用 --ui-* 变量（:where(:root) 给浅色中性回退），不写死深色，轨道用 color-mix(in srgb,var(--ui-text) 9%,var(--ui-surface))。\n5) 自动演示：启动包在 if(!window.__uiInteractive) 里，卡片预览循环，放大弹窗内不自动跑。\n6) 布局：360px 宽卡片，body min-height:100vh flex 居中，@media (max-height:420px) 压缩留白；flex 子项加 flex-shrink:0。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#2f9e63;--ui-warn:#c98a12;--ui-danger:#d34646}\nbody>*{flex-shrink:0}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--ui-bg);color:var(--ui-text);font-family:'Segoe UI',system-ui,'Microsoft YaHei',sans-serif;padding:18px}\n.card{width:360px;max-width:100%;padding:20px;border-radius:16px;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 2%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);box-shadow:0 14px 34px color-mix(in srgb,var(--ui-text) 9%,transparent)}\n.dial{position:relative;width:140px;height:140px;margin:0 auto}\n.dial svg{width:100%;height:100%;transform:rotate(-90deg)}\n.dial circle{fill:none;stroke-width:10}\n.tk{stroke:color-mix(in srgb,var(--ui-text) 9%,var(--ui-surface))}\n.fg{stroke:var(--ui-brand);stroke-linecap:round}\n.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}\n.center b{font-size:34px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums}\n.center span{font-size:11px;color:var(--ui-text-dim);margin-top:2px}\n.cap{margin-top:12px;text-align:center;font-size:11px;color:var(--ui-text-dim)}\n@media (max-height:420px){body{padding:10px}.card{padding:13px 14px;border-radius:12px}.sub{display:none}}\n</style></head>\n<body>\n<div class=\"card\">\n<div class=\"dial\">\n  <svg viewBox=\"0 0 140 140\" aria-hidden=\"true\">\n    <circle class=\"tk\" cx=\"70\" cy=\"70\" r=\"60\"/>\n    <circle class=\"fg\" id=\"ring\" cx=\"70\" cy=\"70\" r=\"60\"/>\n  </svg>\n  <div class=\"center\"><b id=\"sec\">60</b><span>秒</span></div>\n</div>\n<div class=\"cap\" id=\"cap\">剩余时间</div>\n</div>\n<script>\n(function(){\n  var C=2*Math.PI*60;\n  var ring=document.getElementById('ring'), sec=document.getElementById('sec'), cap=document.getElementById('cap');\n  ring.style.strokeDasharray=C;\n  function set(k){\n    var left=Math.max(0,60*(1-k));\n    ring.style.strokeDashoffset=C*(1-left/60);\n    sec.textContent=Math.ceil(left);\n    var warn=left/60<0.2;\n    ring.style.stroke=warn?'var(--ui-danger)':'var(--ui-brand)';\n    cap.textContent=warn?'即将结束':'剩余时间';\n  }\n  var dur=6000, hold=800, t0=null;\n  function frame(t){\n    if(t0===null) t0=t;\n    var k=Math.min(1,(t-t0)/dur);\n    set(k);\n    if(k<1){ requestAnimationFrame(frame); }\n    else { setTimeout(function(){ t0=null; set(0); requestAnimationFrame(frame); },hold); }\n  }\n  if(!window.__uiInteractive){ requestAnimationFrame(frame); }\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

@@ -1,0 +1,26 @@
+{
+  "id": "media-cover-hover",
+  "name": "封面悬停",
+  "tags": [
+    "媒体",
+    "交互"
+  ],
+  "aliases": [
+    "封面卡",
+    "海报悬停",
+    "hero 封面"
+  ],
+  "summary": "鼠标移到封面上，卡片上浮、图片慢慢放大，底部渐变里浮出标题和一句简介。",
+  "usage": "影视、课程、文章的封面卡片，桌面端列表/网格浏览时用。",
+  "caution": "触屏没有悬停，移动端改成常显标题；信息更多要展开用「卡片放大弹窗」。",
+  "hint": "悬停封面，卡片上浮并浮出标题",
+  "inspiration": "",
+  "related": [
+    "卡片放大弹窗",
+    "悬停预览"
+  ],
+  "prompt": "【封面悬停】目标：封面上浮 + 图片缓慢放大 + 底部渐变遮罩浮出标题和简介。\n1) 结构：.cover 固定尺寸（约 300×150，圆角 16），position:relative、overflow:hidden。内含 .bg（inset:0，CSS 渐变占位）、.overlay（绝对定位底部，渐变从透明到 rgba(0,0,0,.7)，含标题与简介）。\n2) 悬停：.cover:hover 或 .hot → transform:translateY(-6px) scale(1.02)，box-shadow 从 0 8px 24px 加深到 0 20px 46px，过渡 .35s；.bg 的 transform:scale(1.08)，过渡 .6s；.overlay 从 opacity:.35 translateY(8px) 到 opacity:1 translateY(0)，过渡 .3s。默认给 overlay .35 透明度，卡片预览无鼠标时也能看出标题入口存在。\n3) 自动演示：仅在 !window.__uiInteractive 时每 1.8 秒在 .cover 上切换 .hot 类（加 1.2 秒再移除），模拟悬停；不要调用 click()。手动 mouseenter/mouseleave 始终生效。\n4) 无障碍：整个卡片可聚焦（tabindex=0），focus-visible 时呈现与 hover 相同的浮出态；cursor:pointer。\n5) 坑：overflow:hidden 必须在 .cover 上，否则放大图溢出；overlay 渐变用 linear-gradient(to top,rgba(0,0,0,.72),transparent)，标题用白色；不要给每帧写 transform 的元素再加 CSS transform transition 冲突。\n6) 配色：只用 --ui-* 变量，卡片底 color-mix(in srgb,var(--ui-text) 4%,var(--ui-surface))，边框 color-mix(in srgb,var(--ui-text) 14%,transparent)。\n7) 小屏：@media (max-height:420px) 封面缩到 300×116、overlay 简介行隐藏。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){\n  --ui-bg:#fafafa; --ui-surface:#fff; --ui-surface-2:#f2f2f2;\n  --ui-border:#e5e5e5; --ui-text:#171717; --ui-text-dim:#737373;\n  --ui-brand:#171717; --ui-success:#16a34a; --ui-warn:#d97706; --ui-danger:#dc2626;\n}\nhtml,body{margin:0}\nbody{min-height:100vh;display:flex;align-items:center;justify-content:center;\n  font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;\n  color:var(--ui-text);background:var(--ui-bg);\n  background:radial-gradient(760px 420px at 70% 0%,color-mix(in srgb,var(--ui-brand) 10%,transparent),transparent 62%),var(--ui-bg);\n  padding:16px}\n.card{width:360px;max-width:100%;padding:14px;border-radius:16px;\n  background:var(--ui-surface);\n  background:color-mix(in srgb,var(--ui-text) 4%,var(--ui-surface));\n  border:1px solid var(--ui-border);\n  border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);\n  box-shadow:0 14px 40px rgba(0,0,0,.10)}\n.head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex:0 0 auto}\n.title{font-size:13px;font-weight:600}\n.count{font-size:11px;color:var(--ui-text-dim)}\n.cover{position:relative;width:100%;height:172px;border-radius:14px;overflow:hidden;cursor:pointer;\n  box-shadow:0 8px 24px rgba(0,0,0,.15);\n  transform:translateY(0) scale(1);transition:transform .35s ease,box-shadow .35s ease}\n.cover:hover,.cover.hot{transform:translateY(-6px) scale(1.02);box-shadow:0 20px 46px rgba(0,0,0,.26)}\n.cover .bg{position:absolute;inset:0;transform:scale(1);transition:transform .6s ease;\n  background:linear-gradient(135deg,#5b7cfa 0%,#8a5cf6 48%,#f472b6 100%)}\n.cover:hover .bg,.cover.hot .bg{transform:scale(1.08)}\n.cover .sun{position:absolute;right:26px;top:26px;width:54px;height:54px;border-radius:50%;\n  background:radial-gradient(circle,#fff7d6,#ffd166);opacity:.9;filter:blur(1px)}\n.overlay{position:absolute;left:0;right:0;bottom:0;padding:30px 14px 12px;color:#fff;\n  background:linear-gradient(to top,rgba(0,0,0,.72),transparent);\n  opacity:.35;transform:translateY(8px);transition:opacity .3s ease,transform .3s ease}\n.cover:hover .overlay,.cover.hot .overlay{opacity:1;transform:translateY(0)}\n.overlay h4{margin:0 0 3px;font-size:15px;font-weight:700;letter-spacing:.5px}\n.overlay p{margin:0;font-size:11px;line-height:1.5;opacity:.85}\n.play{position:absolute;left:14px;top:14px;width:34px;height:34px;border-radius:50%;\n  display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.22);\n  backdrop-filter:blur(4px);color:#fff;font-size:12px}\n@media (max-height:420px){\n  body{padding:10px}\n  .card{padding:10px;border-radius:12px}\n  .cover{height:130px}\n  .overlay p{display:none}\n}\n</style></head>\n<body>\n<div class=\"card\">\n  <div class=\"head\"><span class=\"title\">正在热映</span><span class=\"count\">剧情 / 2024</span></div>\n  <div class=\"cover\" id=\"cover\" tabindex=\"0\" role=\"button\" aria-label=\"影片封面：山海之间\">\n    <div class=\"bg\"></div>\n    <div class=\"sun\"></div>\n    <div class=\"play\">▶</div>\n    <div class=\"overlay\">\n      <h4>山海之间</h4>\n      <p>一个关于远行与归途的故事，横跨三十年的两代人。</p>\n    </div>\n  </div>\n</div>\n<script>\n(function(){\n  var cover=document.getElementById('cover'), timer=null, on=false;\n  function toggle(){ on=!on; cover.classList.toggle('hot', on); timer=setTimeout(toggle, on?1200:800); }\n  function stop(){ if(timer){clearTimeout(timer);timer=null;} }\n  function restart(){ if (!window.__uiInteractive){ stop(); on=false; cover.classList.remove('hot'); timer=setTimeout(toggle,700); } }\n  restart();\n  cover.addEventListener('mouseenter',function(){ stop(); cover.classList.add('hot'); });\n  cover.addEventListener('mouseleave',function(){ cover.classList.remove('hot'); });\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

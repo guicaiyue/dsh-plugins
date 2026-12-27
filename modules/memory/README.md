@@ -4,7 +4,7 @@
 本地无服务运行时（内置 Horon 源码 + uv 管理的 Python 3.12）、`horon` 工具、生命周期钩子、
 两个 skill、`/dsh-horon/_dsh/*` 与 `/dsh-horon/api/*` 接口，以及驾驶舱六页（旧静态控制台
 `/dsh-horon/` 已删，现在返回 404）
-（Horon 记忆 / Horon 图谱 / Horon 配置 / Horon 维护 / 审核 / 解剖，`src/client/**`）。旧包与旧控制台的
+（Horon 记忆 / Horon 图谱 / Horon 配置 / Horon 维护 / 审核 / 解剖，`src/client/**`）。驾驶舱把这六个兼容 page key 收拢到一个 Horon 工作台，图谱、配置、维护、审核、解剖通过工作台内的二级导航切换。旧包与旧控制台的
 删除已在 ME4 完成：`packages/dsh-horon` 不存在了，这里就是唯一来源。
 
 ## 结构
@@ -25,10 +25,10 @@
 | `dsh_gateway.py` | 模块资产：网关包装脚本（`hooks.ts` 用它代替直接 spawn 上游 `run_gateway.py`）。Jev off 时不问 Jev、不按正则单独激活带 `--jev` 题的传感器、不写 `jev_check`、显式提示；Jev remote 失败打 `DSH_HORON_JEV_FAILED` 信号。**不改上游源码** |
 | `src/host/api.ts` `graph.ts` `console.ts` `maintenance.ts` | `/dsh-horon/_dsh/*`；`console.ts` 只剩 `/dsh-horon/api/*`（旧静态控制台已删，`/dsh-horon/` 404） |
 | `src/host/skills.ts` | `horon-cli` / `horon-project` 两个 skill provider（`harness-memory`） |
-| `src/client/install.ts` `styles.ts` | 浏览器入口：样式注入（`installStyles`，可清理）、`dsh-horon` 文案字典注册、共享套件发布（`__dshMemoryKit`） |
-| `src/client/kit/**` | 文案表（zh/en，逐字搬旧包 `client.js` + 审核/解剖两页）、请求层 `/dsh-horon/_dsh`、旧控制台 `/dsh-horon/api/*` 客户端（`console-api.ts`，逐字搬旧 `web/api.js`）、共享原子（Field/TextField/TextArea/SelectField/LocalStatus）、维护命令口径与维护结果块 |
-| `src/client/ConsolePage.tsx` | 「Horon 记忆」页（key `dsh-horon`，order 20）：运行时状态轮询与准备/重试 |
-| `src/client/GraphPage.tsx` + `graph/**` | 「Horon 图谱」页（key `horon-graph`，order 22）：数据归一 / 确定性布局 / 过滤条 / SVG 画布 / 节点详情与读取正文 |
+| `src/client/install.ts` `styles.ts` | 浏览器入口：样式注入（`installStyles`，可清理）、`dsh-horon` 文案字典注册、非 UI 共享套件发布（`__dshMemoryKit`：`t` / `api` / 维护命令口径 / `consoleApi`）。`styles.ts` 只留布局、图谱画布、阅读器与模块特有部分；共享组件外观归 `@dsh-harness/ui-react` 与 `.ds-*` kit，颜色走角色变量（`--bg` / `--text*` / `--accent` / `--ok` / `--warn` / `--danger` …） |
+| `src/client/kit/**` | 文案表（zh/en，逐字搬旧包 `client.js` + 审核/解剖两页）、请求层 `/dsh-horon/_dsh`、旧控制台 `/dsh-horon/api/*` 客户端（`console-api.ts`，逐字搬旧 `web/api.js`）、共享类型（`types.ts`）、维护命令口径（`commands.ts`）。**页面侧 React 共享件**：`atoms.tsx`（Field/TextField/TextArea/SelectField/LocalStatus，包 `ui-react` 的 `Field`/`Input`/`Textarea`/`Select`/`StatusAlert`）与 `result.tsx`（维护结果块）；构建器把它们拆成 `dist/client.atoms.js` / `dist/client.result.js`（都 `require` `react` + `./client.src.js`），入口块 `dist/client.js` 仍只 `require` `react` / `react/jsx-runtime` |
+| `src/client/ConsolePage.tsx` + `Overview.tsx` | 「Horon 记忆」工作台（key `dsh-horon`，order 20）。共享运行时状态轮询与重试，总览按需读取图谱和待审列表 |
+| `src/client/GraphPage.tsx` + `graph/**` | 「Horon 图谱」页（key `horon-graph`，order 22）：数据归一 / 力导向布局 / 过滤条 / SVG 画布 / 节点详情与读取正文 |
 | `src/client/SettingsPage.tsx` | 「Horon 配置」页（key `horon-settings`，order 25）：数据目录 / 代理 / `HORON_*` 非密钥环境变量草稿，保存与准备 |
 | `src/client/MaintenancePage.tsx` + `maintenance/**` | 「Horon 维护」页（key `horon-maintenance`，order 30）：说明书、只读命令、节点浏览、内容编辑、删除、Tag 管理、推荐边、电路属性、最近维护操作（写操作二次确认） |
 | `src/client/ReviewPage.tsx` | 「审核」页（key `horon-review`，order 31）：待审快照列表、字段差异（修改前/修改后）、同意/回滚（成功后重拉）、刷新、审计（`POST /dsh-horon/api/audit`） |
@@ -38,7 +38,39 @@
 | `tag_plugins/` `horon-project/` | 内置 tag 插件、skill 模板（`locale/` 只在源树保留：安装形态按包 `exports` 读不到，运行文案走构建内联字典，不进发布包） |
 | `horon-src/` `skills/` | **发布生成物**（`.gitignore`）：上游 Horon 运行时源码与三份手册的模块内兜底副本，由 `tools/harness-manifest/assemble-horon.mjs` 按 `horon.lock.json` 的锁定 commit 组装；`release:pack` / `release:probe` / `check-isolated` 强制要求它们在包里 |
 | `src/shared/theme.ts` | 旧控制台暗色主题键 `horon:theme`（契约 `storage.horon.theme`；旧静态控制台已删，键名作为旧浏览器 profile 的兼容面保留） |
-| `test/` | 旧包 `tests/` 搬入的宿主与页面行为测试（`node --test modules/memory/test` 共 445 条，断言未放宽；E1/F1a 的嵌入与代理回归之外，G1 新增 `outbound.test.mjs` 9 条、`gateway.test.mjs` 7 条与页面 2 条三服务/网关 Jev 策略用例） |
+| `test/` | 旧包 `tests/` 搬入的宿主与页面行为测试（`node --test modules/memory/test` 共 450 条，断言未放宽；E1/F1a 的嵌入与代理回归之外，G1 新增 `outbound.test.mjs` 9 条、`gateway.test.mjs` 7 条与页面 2 条三服务/网关 Jev 策略用例；DSG6 阶段 4 新增 `pages-a11y.test.mjs` 5 条：字段 aria 关联、保存/审核/维护写操作的提交中与反馈、reduced-motion） |
+
+## 设计系统（DSG6 阶段 4：六页迁到 `@dsh-harness/ui-react`）
+
+六页的按钮 / 输入 / 下拉 / 复选框 / 徽标 / 卡片 / 提示条 / 空态 / 加载态 / 列表项现在都来自
+`@dsh-harness/ui-react`（`.ds-*` kit），页面样式只留布局、图谱画布、解剖/审核/维护的模块特有类
+（`.dshhw-*` 钩子类保留，旧 `.dshhw-field/.dshhw-input/.dshhw-ok/.dshhw-error/.dshhw-note`
+等皮肤已删）。完整记录（文件清单、共享组件用法表、构建共享块、测试结果、3080 证据、逐页迁移状态）
+见 [`docs/plan/design-system/MIGRATION-MEMORY.md`](../../docs/plan/design-system/MIGRATION-MEMORY.md)，
+采集脚本与 78 张截图在 `docs/plan/design-system/evidence/migrate-memory/`。
+
+- 页面块直接 import `@dsh-harness/ui-react`；`kit/atoms.tsx` / `kit/result.tsx` 是页面侧共享原子，被构建器拆成
+  `dist/client.atoms.js` / `dist/client.result.js`。入口块不 import UI 组件（`packages/dsh-harness/test/entry.test.mjs`
+  要求入口只 `require` `react` / `react/jsx-runtime`），`__dshMemoryKit` 只发布非 UI 帮助。
+- 驾驶舱只显示「Horon 记忆」一个顶层入口。六个视图共用原来的 `dsh-cockpit:active`，刷新可恢复到原子页。
+  工作台按需加载五个工具页，宽屏左侧导航，容器宽度小于 48rem 时用共享 `Drawer`。各视图保留独立挂载能力。
+- 总览的记忆节点、关系、标签与关联节点来自 `GET /dsh-horon/_dsh/graph`。关联排名包含阅读路径，
+  详情里的电路连接数只计电路。近期待审变更从 `GET /dsh-horon/api/reviews` 按记录和字段最新时间排序。
+  选择一条记录进入相应差异，选择关联节点打开图谱详情。图谱和解剖通过节点 ID 相互定位。
+- 图谱选中节点后通过只读 `GET /dsh-horon/api/concepts/{id}` 获取正文，切换或关闭时取消旧请求。
+  图谱和解剖共用正文阅读器，支持标题、段落、列表和代码块。解剖从菜单进入时提供高关联节点作为起点。
+- 审核队列可按名称或 ID 筛选，队列和差异独立滚动，紧凑视图单栏切换。等行数时逐行标记改动，
+  行数不同时按整段共同前后缀定位改动范围。
+  配置使用 `SettingsRow` 和可折叠设置组，维护使用 `Tabs`，写操作经页内确认，说明书在打开对应分组时读取。
+- 图谱使用按需打包的 `d3-force`。标签辐条与电路参与模拟，阅读路径只在悬停、键盘聚焦或选中时显示。
+  拖动节点牵引邻居，拖动空白平移，滚轮、捏合或工具栏缩放。适应画布可恢复全景。
+  减少动态效果偏好直接显示稳定布局。工具栏可暂停动画，页面不可见时停止漂移。
+- 可访问性检查覆盖表单标签、提示关联、反馈和提交状态。图谱只占一个 Tab 停靠点，
+  方向键移动，Enter 或空格查看详情。窄屏抽屉沿用共享组件的焦点和 Esc 行为。
+- 当前视觉检查用 `node tools/design/visual/check.mjs --viewports 1440x900,390x844 --pages dsh-horon,horon-graph,horon-settings,horon-maintenance,horon-review,horon-dissection`。
+  早期迁移截图只记录当时的布局。使用真实开发库时截图可能包含记忆正文，留在本地检查。
+- 相关检查：`node tools/design/cli.mjs lint --project modules/memory --fail`（当前 0）；K13 的 `PENDING_MIGRATION`
+  摘除与代表性断言由 guard 在 `packages/dsh-harness/tests/pages/**` 处理。
 
 ## 嵌入（向量）外发策略（E1；F1a 补代理隐私缺陷）
 
@@ -143,14 +175,15 @@ scheme** `off://embedding.invalid`、把 `HORON_EMBEDDING_API_KEY` / `OPENROUTER
 - 数据目录 `~/.horon`（`horon.db`、`.env`、`runtime/local/{src,venv}`、`tag_plugins`、`local/`）。
 - `horon.lock.json` 只锁上游 commit；`horon-project/SKILL.md` 的 `{{HORON_INDEX}}` / `{{HORON_PROJECT_DIR}}` 占位；skill 名 `horon-cli` / `horon-project`。
 - `horon-project/SKILL.md` 的规则面（结构与「边界与归属判定」一节）：只有本仓库自身、能在仓库内核实的事实进 `docs/horon/`；上游机制、环境事实、个人经验进 Horon 记忆，叶子不设 `paths: []`。仓库知识库现状见 `docs/horon/index.md`（`workspace/` / `plugins/` / `design/` / `mobile/` 四个领域）。
-- 驾驶舱六页 key / 标签 / order：`dsh-horon`（Horon 记忆，20）、`horon-graph`（Horon 图谱，22）、`horon-settings`（Horon 配置，25）、`horon-maintenance`（Horon 维护，30）、`horon-review`（审核，31）、`horon-dissection`（解剖，32）；DOM 类名 `.dshhw-*`、K13 选择器与 `data-harness-page="memory:<key>"` 形状（ME2 四页冻结、ME3 加两页）。
+- 驾驶舱六页 key / 标签 / order：`dsh-horon`（Horon 记忆，20）、`horon-graph`（Horon 图谱，22）、`horon-settings`（Horon 配置，25）、`horon-maintenance`（Horon 维护，30）、`horon-review`（审核，31）、`horon-dissection`（解剖，32）；页面根与模块钩子类 `.dshhw-*`（布局 / 图谱 / 解剖 / 审核 / 维护 / 阅读器）、共享组件 `.ds-*`、K13 选择器与 `data-harness-page="memory:<key>"` 形状（ME2 四页冻结、ME3 加两页；DSG6 阶段 4 删旧皮肤类但不改这些钩子与页面根）。
 - 旧控制台接口 `/dsh-horon/api/*`（`console.ts`）：路径与语义沿用旧控制台（`reviews` / `reviews/{id}/approve|rollback` / `audit` / `sessions` / `concepts/search` / `neighborhood/{id}` 等），ME3 未改。
 
 ## 怎么跑
 
 ```bash
-pnpm -s nx run mod-memory:verify            # 类型检查 + 445 条宿主行为测试 + 页面测试（不起 DSH）
+pnpm -s nx run mod-memory:verify            # 类型检查 + 450 条宿主行为测试 + 页面测试（不起 DSH）
 pnpm -s nx run mod-memory:test              # 只跑测试
+node tools/design/cli.mjs lint --project modules/memory --fail   # 设计约束检查（当前 0）
 pnpm -s nx run dsh-harness:manifest:write    # 改 module.json 后重生成装配产物
 pnpm -s nx run dsh-harness:verify            # 清单 → 构建 → 类型 → 30 条装配测试
 pnpm agent:verify                            # 全仓门禁

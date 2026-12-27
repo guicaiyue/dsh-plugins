@@ -23,11 +23,18 @@ import { installCockpit } from './cockpit/install.ts'
 import type { CockpitCtx } from './cockpit/install.ts'
 import { mountLeftpanel } from './leftpanel/index.ts'
 import type { LeftpanelClientCtx } from './leftpanel/index.ts'
+import { installTheme } from './theme/install.ts'
+import type { ThemeInstallCtx } from './theme/install.ts'
 
-export type ShellClientCtx = CockpitCtx & LeftpanelClientCtx
+export type ShellClientCtx = CockpitCtx & LeftpanelClientCtx & ThemeInstallCtx
 
-/** 外壳模块的浏览器安装器：装驾驶舱（侧栏入口 + `main` 面板 + 双来源标签栏）与左侧面板。 */
+/**
+ * 外壳模块的浏览器安装器：全局主题（DSG1）→ 驾驶舱（侧栏入口 + `main` 面板 + 双来源标签栏）
+ * → 左侧面板。主题先装：根入口一启动就有基础样式（直接进业务页也拿到设计），
+ * 设置 → 通用的「外观主题」项与设计系统页页头共用同一份状态。
+ */
 export function install(ctx: ShellClientCtx): void {
+  installTheme(ctx)
   installCockpit(ctx)
   ctx.effect(
     () => {

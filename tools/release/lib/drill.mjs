@@ -16,6 +16,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import net from 'node:net'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { activateCockpitPage } from '../../design/system/lib/browser.mjs'
 
 export const WORKTREE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 export const DEFAULT_DSH_BIN = '/home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js'
@@ -395,17 +396,16 @@ export function classifyFailures(rec, allowed) {
 
 /**
  * 逐个打开驾驶舱的页面（catalog 里每项有 label / selector / key）。
- * 返回 { tabs, opened: [{key,label,ms}], failures: [{key,...classify结果}] }。
+ * 返回 { tabs, opened: [{key,label,ms,activeKey}], failures: [{key,...classify结果}] }。
  */
 export async function walkPages(page, catalog, { allowed = [], timeoutMs = 15_000 } = {}) {
   const rec = attachRecorders(page)
   const tabs = await readTabs(page)
   const opened = []
   const failures = []
-  for (let index = 0; index < catalog.length; index += 1) {
-    const entry = catalog[index]
+  for (const entry of catalog) {
     const started = Date.now()
-    await page.locator(COCKPIT_ENTRY.tab).nth(index).click({ timeout: 10_000 })
+    await activateCockpitPage(page, entry.key, { timeout: 10_000 })
     await page.locator(entry.selector).first().waitFor({ state: 'visible', timeout: timeoutMs })
     const ms = Date.now() - started
     await page.waitForTimeout(150)

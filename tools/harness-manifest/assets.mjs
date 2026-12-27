@@ -17,7 +17,8 @@
  *     `{ requireReleaseOnly: true }` 强制要求它们存在（缺了就红）。
  *     旧静态控制台 `web/` 已删（`/dsh-horon/` 现在 404，页面在浏览器模块里）。
  *   - `archify`：`skills/archify/`（archify skill 与渲染器，7 个 preset 共用）。
- *   - `shell`：`skills/dsh-design/`（`dsh-design` skill）。
+ *   - `shell`：`skills/dsh-design/`（`dsh-design` skill）与 `design-library/`（DSG3 上游设计资料库：
+ *     974 条只读索引 + 详情、设计规范、同义词表、MIT 许可与 PROVENANCE；不压缩，逐 ID 文件原样拷）。
  *   - **不收 `locale/{en,zh}.json`**：它们是旧包形态的包级元数据，DSH 按包的 `exports` 读，安装形态下
  *     模块 locale 不可达（`ERR_PACKAGE_PATH_NOT_EXPORTED`）；运行时文案是构建内联的字典
  *     （见 `modules/<id>/src/client/messages-*.ts`）。把它们打进包只会增加死资产。
@@ -49,7 +50,7 @@ export const MODULE_ASSETS = {
     ...RELEASE_ONLY_ASSETS.memory,
   ],
   archify: ['skills/archify'],
-  shell: ['skills/dsh-design'],
+  shell: ['skills/dsh-design', 'design-library'],
 }
 
 /** 资产在构建产物里的挂载目录名（`<pkg>/lib/modules/<id>/assets/...`）。 */

@@ -1,0 +1,4 @@
+{
+  "id": "beta",
+  "pages": [{ "key": "beta-page", "label": "Beta", "order": 20, "component": "src/client/BetaPage.tsx", "export": "BetaPage" }]
+}

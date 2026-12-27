@@ -1,118 +1,119 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { Tabs } from '@dsh-harness/ui-react'
 import {
-  DESIGN_CSS,
-  DESIGN_META,
-  GALLERY_HTML,
-  PAGE_CSS,
-  getDesignId,
-  initDesign,
-  setDesignId,
-  subscribeDesign,
-} from '@dsh-harness/ui'
+  DEFAULT_VIEW,
+  PAGE_LEDE_FALLBACK,
+  PAGE_MARKER,
+  PAGE_TITLE_FALLBACK,
+  VIEWS,
+  type ViewId,
+} from './design/constants.ts'
+import { readThemeBridge, storeOf, translateOr } from './design/bridge.ts'
+import { DESIGN_PAGE_CSS } from './design/styles.ts'
+import { designName } from './design/tokens.ts'
+import { ThemeView } from './design/views/ThemeView.tsx'
+import { ComponentsView } from './design/views/ComponentsView.tsx'
+import { LibraryView } from './design/views/LibraryView.tsx'
+import { SpecView } from './design/views/SpecView.tsx'
 
 /**
  * 驾驶舱「设计系统」页（`cockpit.page` key `design-system`，order 5）。
  *
- * 搬自旧包 `packages/dsh-design-system/src/client.js` 的 `DesignPage`：颜色角色 / 阶梯 /
- * 组件 / 三套设计四段陈列（HTML 由 `@dsh-harness/ui` 生成），外加设计切换卡片（旧包在
- * DSH 设置 → 通用 → 外观主题 里，合包后的页面拿不到设置槽位，所以放在页头）。
+ * 这是**按需块**（`dist/client.DesignSystemPage.js`）：只带页面模块与 `@dsh-harness/ui-react`。
+ * 外观主题选择器与主题状态在浏览器入口里（设置项也用同一份），页面经 `globalThis` 上的
+ * 运行时桥取同一个组件函数与状态——入口与页面**不能共享模块**（冻结的 entry.test 要求入口只
+ * require react；共享模块会让入口多一条同步 require）。所以这里不 import `@dsh-harness/ui`
+ * 根入口、也不 import 入口里的任何模块；桥的 key 与入口 `theme/constants.ts` 用同一个字面量。
  *
- * 可重入（M0 V1）：组件没有模块级副作用；样式注入与设计订阅都在 effect 里，并各自清理。
- * 唯一持久化键是 `dsh-design-system:design`（对外契约，见 tools/contract-guard/identifiers.json）。
+ * 四个视图（主题 / 组件 / 设计库 / 规范与检查）一次渲染、用 `hidden` 切换：切走再切回
+ * 保留表单草稿、已打开的弹层与列表状态。只有设计库视图会发网络请求，且要等它第一次可见才
+ * 拉 `/list`（首屏零资料库请求）；资料库绝不碰 `localStorage` 或 `html[data-ds-design]`。
+ *
+ * 可重入：组件没有模块级副作用；样式注入在 effect 里并清理。页面根保留
+ * `.dsg-root[data-dsh-design-system]`（K13 页面基线）与 `data-harness-page="shell:design-system"`。
  */
 
-/** 深浅色跟随宿主：`body[data-ds-dark-theme]`（观察属性变化，卸载时断开）。 */
-function useDarkMode(): boolean {
-  const [dark, setDark] = useState(
-    () => typeof document !== 'undefined' && typeof document.body !== 'undefined' && document.body.hasAttribute('data-ds-dark-theme'),
-  )
-  useEffect(() => {
-    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined' || !document.body) return undefined
-    const observer = new MutationObserver(() => setDark(document.body.hasAttribute('data-ds-dark-theme')))
-    observer.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme'] })
-    return () => observer.disconnect()
-  }, [])
-  return dark
-}
+/** 与 `modules/shell/src/client/theme/constants.ts` 的 THEME_BRIDGE_KEY 同值（不能共享模块）。 */
+const THEME_BRIDGE_KEY = Symbol.for('dsh-harness.theme.bridge')
 
 export function DesignSystemPage() {
-  const [design, setDesign] = useState(getDesignId)
-  const dark = useDarkMode()
+  const [view, setView] = useState<ViewId>(DEFAULT_VIEW)
+  const bridge = readThemeBridge(THEME_BRIDGE_KEY)
+  const store = storeOf(bridge)
+  const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
 
-  // 首次挂载：读存储、落到 html[data-ds-design]；之后订阅切换。卸载只取消订阅，不动用户选择。
   useEffect(() => {
-    setDesign(initDesign())
-    return subscribeDesign(() => setDesign(getDesignId()))
-  }, [])
-
-  // 注入作用域 token + .ds-* kit + 陈列页外壳样式；卸载时整块移除（不留脏样式）。
-  useEffect(() => {
+    if (typeof document === 'undefined' || !document.head) return undefined
     const style = document.createElement('style')
-    style.setAttribute('data-dsh-design-system', '')
-    style.textContent = `${DESIGN_CSS}\n${PAGE_CSS}`
+    style.setAttribute('data-dsh-design-system-page', '')
+    style.textContent = DESIGN_PAGE_CSS
     document.head.appendChild(style)
     return () => style.remove()
   }, [])
 
-  const designName = DESIGN_META.designs.find((candidate) => candidate.id === design)?.name ?? design
+  const title = translateOr(bridge, 'pageTitle', PAGE_TITLE_FALLBACK)
+  const lede = translateOr(bridge, 'pageLede', PAGE_LEDE_FALLBACK)
+  const schemeLabel = snapshot.colorScheme === 'dark' ? '深色' : '浅色'
+  const hostLabel = snapshot.host === 'connected' ? '宿主主题服务已连接' : '宿主主题服务未连接（离线兜底）'
+  const dotClass =
+    snapshot.error !== null
+      ? 'dsg-status-dot is-err'
+      : snapshot.host === 'connected'
+        ? 'dsg-status-dot'
+        : 'dsg-status-dot is-off'
 
   return (
-    <div className="dsh-ds dsg-root" data-dsh-design-system="" data-harness-page="shell:design-system">
+    <div
+      className="dsh-ds dsg-root"
+      data-dsh-design-system=""
+      data-harness-page="shell:design-system"
+      data-page-marker={PAGE_MARKER}
+      data-dsg-view={view}
+    >
       <header className="dsg-head">
         <div className="dsg-head-main">
-          <h1 className="dsg-title">设计系统</h1>
-          <p className="dsg-lede">
-            规范定「有什么」，设计定「长什么样」。页面根元素加 <code>.dsh-ds</code> 就继承当前设计；这里陈列颜色角色、阶梯、组件与三套设计。
-          </p>
-          <div className="dsg-set-row">
-            <div className="dsg-set-head">
-              <div className="dsg-set-title">外观主题</div>
-              <div className="dsg-set-desc">直接选择一套主题；选择写入 dsh-design-system:design</div>
-            </div>
-            <div className="dsg-set-cards" role="radiogroup" aria-label="外观主题">
-              {DESIGN_META.designs.map((candidate) => {
-                const selected = candidate.id === design
-                const swatch = dark ? candidate.swatch.dark : candidate.swatch.light
-                return (
-                  <button
-                    key={candidate.id}
-                    type="button"
-                    className={`dsg-set-card${selected ? ' is-selected' : ''}`}
-                    role="radio"
-                    aria-checked={selected ? 'true' : 'false'}
-                    onClick={() => setDesignId(candidate.id)}
-                  >
-                    <span
-                      className="dsg-set-swatch"
-                      aria-hidden="true"
-                      style={{
-                        background: `linear-gradient(135deg, ${swatch[0]} 0 58%, ${swatch[2]} 58% 100%)`,
-                        borderColor: swatch[1],
-                      }}
-                    />
-                    <span className="dsg-set-card-main">
-                      <span className="dsg-set-card-name">{candidate.name}</span>
-                      <span className="dsg-set-card-desc">{candidate.desc}</span>
-                    </span>
-                    {selected ? (
-                      <span className="dsg-set-check" aria-hidden="true">
-                        ✓
-                      </span>
-                    ) : null}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+          <h1 className="dsg-title">{title}</h1>
+          <p className="dsg-lede">{lede}</p>
         </div>
-        <div className="dsg-switch">
-          <span className="dsg-mode">
-            当前主题：{designName} · {dark ? '深色' : '浅色'} · 深浅色跟随 DSH 主题
+        <div className="dsg-head-status" data-theme-status="">
+          <span className="dsg-status-item" title={hostLabel}>
+            <span className={dotClass} aria-hidden="true" />
+            <span data-status-design="">{designName(snapshot.design)}</span>
+          </span>
+          <span className="dsg-status-item" data-status-scheme="">
+            {schemeLabel}
+          </span>
+          <span className="dsg-status-item" data-status-host="">
+            {snapshot.host === 'connected' ? '已连接' : '未连接'}
           </span>
         </div>
       </header>
-      <div className="dsg-body">
-        <div dangerouslySetInnerHTML={{ __html: GALLERY_HTML }} />
+      <div className="dsg-tabbar">
+        <Tabs
+          items={VIEWS.map((definition) => ({ value: definition.id, label: definition.label }))}
+          value={view}
+          onChange={(next) => setView(next as ViewId)}
+          label="设计系统视图"
+          panelId={(value) => `dsg-panel-${value}`}
+        />
+      </div>
+      <div className="dsg-views">
+        {VIEWS.map((definition) => (
+          <section
+            key={definition.id}
+            id={`dsg-panel-${definition.id}`}
+            className="dsg-view"
+            role="tabpanel"
+            aria-label={definition.label}
+            hidden={view !== definition.id}
+            data-dsg-panel={definition.id}
+          >
+            {definition.id === 'theme' ? <ThemeView bridge={bridge} /> : null}
+            {definition.id === 'components' ? <ComponentsView bridge={bridge} /> : null}
+            {definition.id === 'library' ? <LibraryView bridge={bridge} active={view === 'library'} /> : null}
+            {definition.id === 'spec' ? <SpecView /> : null}
+          </section>
+        ))}
       </div>
     </div>
   )

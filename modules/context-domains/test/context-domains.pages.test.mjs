@@ -145,6 +145,18 @@ async function mountSkills(handlers) {
 
 const tree = (runtime) => runtime.mini.tree
 
+/** StatusAlert 渲染出来的状态条（`.ds-alert ds-alert--<tone>`）。 */
+const alertsOf = (root, tone, role) =>
+  findAll(
+    root,
+    (node) =>
+      node.props?.className === `ds-alert ds-alert--${tone}` &&
+      (role === undefined || node.props?.role === role),
+  )
+
+/** 状态条 / 空态里的第一个按钮（重试 / 知道了 / 清除筛选）。 */
+const buttonOf = (root) => findAll(root, (node) => node.type === 'button')[0]
+
 /* ------------------------------------------------------------ 技能页渲染 */
 
 test('技能页渲染：根带 .dsh-ds 与页面标记，四段列表 / 计数 / 阈值计数器 / 级别 chips 都在', async () => {
@@ -158,7 +170,11 @@ test('技能页渲染：根带 .dsh-ds 与页面标记，四段列表 / 计数 /
   const sub = textOf(findAll(tree(runtime), (node) => node.props?.className === 'cdx-sub')[0])
   assert.match(sub, /用户 2 · 插件 1 · 预设 1/)
   assert.match(sub, /已关 1/, '已关闭的用户级 skill 数进副标题')
-  assert.equal(findAll(tree(runtime), (node) => node.props?.className === 'cdx-skel').length, 0, '首屏骨架已换成列表')
+  assert.equal(
+    findAll(tree(runtime), (node) => String(node.props?.className ?? '').includes('ds-skeleton')).length,
+    0,
+    '首屏骨架（Skeleton）已换成列表',
+  )
 
   assert.ok(
     findAll(tree(runtime), (node) => node.props?.className === 'cdx-counter')[0],
@@ -170,11 +186,13 @@ test('技能页渲染：根带 .dsh-ds 与页面标记，四段列表 / 计数 /
   )
 
   const chipLabels = findAll(tree(runtime), (node) => node.props?.['aria-label'] === '技能级别')[0]
-  const chips = findAll(chipLabels, (node) => node.props?.className === 'ds-chip ds-chip--sm')
+  const chips = findAll(chipLabels, (node) => node.props?.className?.split(' ').includes('ds-chip'))
   assert.deepEqual(
     chips.map((node) => textOf(node)),
     ['全部5', '用户2', '插件1', '预设1', '项目1'],
   )
+  assert.equal(chips[0].props['aria-pressed'], true, '选中的 chip 是 aria-pressed=true（共享 Chip 的语义）')
+  assert.equal(chips[1].props['aria-pressed'], false)
 
   const sectionLabels = findAll(tree(runtime), (node) => node.props?.role === 'group' && node.props?.['aria-label']?.endsWith('级'))
   assert.deepEqual(
@@ -225,7 +243,7 @@ test('技能页降级：目录读取失败要说出来并给「重试」，重�
   runtime.mountPage('client.SkillsPage.js', 'SkillsPage')
   await settle(runtime)
 
-  const empty = findAll(tree(runtime), (node) => node.props?.className === 'cdx-empty')[0]
+  const empty = findAll(tree(runtime), (node) => node.props?.className === 'ds-empty')[0]
   assert.ok(empty)
   assert.match(textOf(empty), /目录读取失败：目录读不出来/)
   const retry = findAll(empty, (node) => node.type === 'button')[0]
@@ -267,11 +285,11 @@ test('技能页：旧开关迁移的冲突与警告都摆在列表上方（不�
   const runtime = await mountSkills({
     'GET /catalog': ok(catalog({ conflicts: [conflict], warnings: [warning] })),
   })
-  const warn = findAll(tree(runtime), (node) => node.props?.className === 'cdx-warn')[0]
-  assert.ok(warn, '冲突提示有独立容器 .cdx-warn')
+  const warn = alertsOf(tree(runtime), 'warn')[0]
+  assert.ok(warn, '冲突提示用共享 StatusAlert（.ds-alert--warn）')
   assert.equal(warn.props.role, 'status')
   assert.ok(
-    findAll(tree(runtime), (node) => node.props?.className === 'cdx-warn-title').length === 1,
+    findAll(warn, (node) => node.props?.className === 'ds-alert__title').length === 1,
     '冲突提示有标题',
   )
   const text = textOf(warn)
@@ -286,7 +304,7 @@ test('技能页：旧开关迁移的冲突与警告都摆在列表上方（不�
 
 test('技能页：没有 conflicts/warnings 时不渲染提示（旧目录照旧）', async () => {
   const runtime = await mountSkills({})
-  assert.equal(findAll(tree(runtime), (node) => node.props?.className === 'cdx-warn').length, 0)
+  assert.equal(alertsOf(tree(runtime), 'warn').length, 0)
 })
 
 /* ------------------------------------------------------------ 技能页交互 */
@@ -362,8 +380,8 @@ test('预设级软隐藏：关掉时 POST /preset-skills/toggle 并提示「文�
   await settle(runtime)
   const post = runtime.fetches.find((call) => call.url === '/context-domains/api/preset-skills/toggle')
   assert.deepEqual(bodyOf(post), { name: 'beta', enabled: false })
-  const notice = findAll(tree(runtime), (node) => node.props?.className === 'cdx-note' && node.props?.role === 'status')[0]
-  assert.ok(notice, '软隐藏要有一条提示')
+  const notice = alertsOf(tree(runtime), 'info', 'status')[0]
+  assert.ok(notice, '软隐藏要有一条提示（共享 StatusAlert）')
   assert.match(textOf(notice), /已对 agent 隐藏（文件没动，扫描仍能扫到）/)
   // 提示条上的「知道了」把提示清掉
   const known = findAll(notice, (node) => node.type === 'button')[0]
@@ -371,7 +389,7 @@ test('预设级软隐藏：关掉时 POST /preset-skills/toggle 并提示「文�
   known.props.onClick()
   await settle(runtime)
   assert.equal(
-    findAll(tree(runtime), (node) => node.props?.className === 'cdx-note' && node.props?.role === 'status').length,
+    alertsOf(tree(runtime), 'info', 'status').length,
     0,
   )
 })
@@ -395,7 +413,7 @@ test('插件启停：点开关 POST /plugins/toggle（带 provider/entryId/modul
     enabled: false,
   })
   assert.match(
-    textOf(findAll(tree(runtime), (node) => node.props?.className === 'cdx-note' && node.props?.role === 'status')[0]),
+    textOf(alertsOf(tree(runtime), 'info', 'status')[0]),
     /已写入 profile，重启 dsh 后生效/,
     'pending=true 时提示要重启',
   )
@@ -412,16 +430,19 @@ test('搜索与级别筛选：空结果给「没有匹配…」与「清除筛�
   const search = findAll(tree(runtime), (node) => node.props?.['aria-label'] === '搜索 skill')[0]
   search.props.onChange(fakeEvent({ target: { value: 'zzz' } }))
   await settle(runtime)
-  const empty = findAll(tree(runtime), (node) => node.props?.className === 'cdx-empty')[0]
+  const empty = findAll(tree(runtime), (node) => node.props?.className === 'ds-empty')[0]
   assert.ok(empty)
   assert.match(textOf(empty), /没有匹配「zzz」的 skill/)
-  const clear = findAll(empty, (node) => node.type === 'button')[0]
+  const clear = buttonOf(empty)
   assert.equal(textOf(clear), '清除筛选')
   clear.props.onClick()
   await settle(runtime)
   assert.ok(findAll(tree(runtime), (node) => node.props?.className === 'cdx-row').length > 0, '清除筛选后回到列表')
 
-  const presetChip = findAll(tree(runtime), (node) => node.props?.className === 'ds-chip ds-chip--sm')[3]
+  const presetChip = findAll(
+    tree(runtime),
+    (node) => node.props?.className?.split(' ').includes('ds-chip'),
+  )[3]
   assert.equal(textOf(presetChip), '预设1')
   presetChip.props.onClick()
   await settle(runtime)
@@ -450,7 +471,10 @@ test('阅读弹层：点「阅读」拉 /skill/read，渲染 frontmatter / 目�
 
   const modal = findAll(tree(runtime), (node) => node.props?.className === 'cdx-modal cdx-modal-read')[0]
   assert.ok(modal, '弹层渲染出来了（不再 portal，见 kit/SkillReaderModal.tsx 的说明）')
-  assert.equal(modal.props['aria-label'], '阅读 alpha')
+  assert.equal(modal.props['aria-modal'], 'true')
+  const titleNode = findAll(modal, (node) => node.props?.className === 'cdx-modal-title')[0]
+  assert.equal(titleNode.props.id, modal.props['aria-labelledby'], '标题 h3 的 id 与 aria-labelledby 对齐')
+  assert.equal(textOf(titleNode), 'alpha')
   const scrim = findAll(tree(runtime), (node) => node.props?.className === 'cdx-scrim dsh-ds')[0]
   assert.ok(scrim)
   assert.equal(scrim.props['role'], 'presentation')
@@ -491,6 +515,76 @@ test('阅读弹层：点「阅读」拉 /skill/read，渲染 frontmatter / 目�
   assert.equal(findAll(tree(runtime), (node) => node.props?.className === 'cdx-modal cdx-modal-read').length, 0, '关掉弹层')
 })
 
+test('阅读弹层焦点：打开移进去、Tab 循环、Escape 关并把焦点还回、遮罩点击规则、监听摘掉', async () => {
+  const runtime = await mountSkills({
+    'POST /skill/read': ok({ content: SKILL_MD, path: '/home/u/.dsh/skills/alpha/SKILL.md' }),
+  })
+  const read = findAll(
+    tree(runtime),
+    (node) => node.type === 'button' && node.props?.title === '阅读 alpha 的 SKILL.md',
+  )[0]
+  read.focus()
+  assert.equal(runtime.document.activeElement, read, '打开前焦点在「阅读」按钮上')
+  read.props.onClick(fakeEvent({ target: {} }))
+  await settle(runtime)
+
+  const modal = findAll(tree(runtime), (node) => node.props?.className === 'cdx-modal cdx-modal-read')[0]
+  assert.ok(modal)
+  assert.equal(runtime.documentListenerCount('keydown'), 1, '弹层打开时在 document 上装一个 keydown 监听')
+  assert.ok(modal.contains(runtime.document.activeElement), '打开时把焦点移进弹层')
+  assert.notEqual(runtime.document.activeElement, modal, '焦点落在弹层里的可聚焦元素上（不是容器本身）')
+
+  const pressTab = (shiftKey) => {
+    const event = { key: 'Tab', shiftKey, defaultPrevented: false, preventDefault() { event.defaultPrevented = true } }
+    runtime.dispatchDocument('keydown', event)
+    return event
+  }
+  const focusables = modal.querySelectorAll('button:not(:disabled)')
+  const first = focusables[0]
+  const last = focusables[focusables.length - 1]
+  last.focus()
+  assert.equal(pressTab(false).defaultPrevented, true, 'Tab 被弹层接管')
+  assert.equal(runtime.document.activeElement, first, '最后一个再 Tab 回绕到第一个')
+  first.focus()
+  pressTab(true)
+  assert.equal(runtime.document.activeElement, last, '第一个再 Shift+Tab 回绕到最后一个')
+
+  // 遮罩点击：只有 target === currentTarget 才关
+  const scrim = findAll(tree(runtime), (node) => node.props?.className === 'cdx-scrim dsh-ds')[0]
+  scrim.props.onMouseDown(fakeEvent({ target: modal, currentTarget: scrim }))
+  await settle(runtime)
+  assert.equal(
+    findAll(tree(runtime), (node) => node.props?.className === 'cdx-modal cdx-modal-read').length,
+    1,
+    '点弹层内部不关',
+  )
+  scrim.props.onMouseDown(fakeEvent({ target: scrim, currentTarget: scrim }))
+  await settle(runtime)
+  assert.equal(
+    findAll(tree(runtime), (node) => node.props?.className === 'cdx-modal cdx-modal-read').length,
+    0,
+    '点遮罩关掉',
+  )
+  assert.equal(runtime.documentListenerCount('keydown'), 0, '关掉后 keydown 监听摘掉')
+  assert.equal(runtime.document.activeElement, read, '关掉后焦点回到打开前的元素')
+
+  // Escape 也关
+  read.focus()
+  read.props.onClick(fakeEvent({ target: {} }))
+  await settle(runtime)
+  assert.equal(runtime.documentListenerCount('keydown'), 1)
+  const escape = { key: 'Escape', defaultPrevented: false, preventDefault() { escape.defaultPrevented = true } }
+  runtime.dispatchDocument('keydown', escape)
+  await settle(runtime)
+  assert.equal(
+    findAll(tree(runtime), (node) => node.props?.className === 'cdx-modal cdx-modal-read').length,
+    0,
+    'Escape 关掉弹层',
+  )
+  assert.equal(runtime.documentListenerCount('keydown'), 0, 'Escape 关掉后监听摘掉')
+  assert.equal(runtime.document.activeElement, read, 'Escape 关掉后焦点还回')
+})
+
 test('阅读失败：弹层里显示错误行（不白屏）', async () => {
   const runtime = await mountSkills({
     'POST /skill/read': failed(404, 'skill 不存在', 'skill-not-found'),
@@ -515,10 +609,10 @@ test('改动失败：POST 报错时在页内 cdx-error 里说出来并给「重�
   )[0]
   switchNode.props.onClick(fakeEvent({ target: {} }))
   await settle(runtime)
-  const banner = findAll(tree(runtime), (node) => node.props?.className === 'cdx-error' && node.props?.role === 'alert')[0]
-  assert.ok(banner, '失败要在页内显示（目录已经在了，所以走 cdx-error 条）')
+  const banner = alertsOf(tree(runtime), 'danger', 'alert')[0]
+  assert.ok(banner, '失败要在页内显示（目录已经在了，所以走 StatusAlert danger 条）')
   assert.match(textOf(banner), /搬目录失败/)
-  const retry = findAll(banner, (node) => node.type === 'button')[0]
+  const retry = buttonOf(banner)
   assert.equal(textOf(retry), '重试')
 })
 
@@ -622,7 +716,7 @@ test('预设页新建：打开编辑卡片、填名称/说明、勾选保留 →
   assert.deepEqual(groupHeads, ['标准会话可见 · 2', '只在特定会话 preset 可见 · 1'])
 
   const alphaCheckbox = findAll(pickRows[0], (node) => node.type === 'input')[0]
-  alphaCheckbox.props.onChange()
+  alphaCheckbox.props.onChange(fakeEvent({ target: { checked: true } }))
   await settle(runtime)
   const editorAfterKeep = findAll(tree(runtime), (node) => node.props?.className === 'ds-card cdx-panel')[0]
   assert.match(
@@ -646,7 +740,7 @@ test('预设页新建：打开编辑卡片、填名称/说明、勾选保留 →
     '保存成功后重拉预设列表',
   )
   assert.match(
-    textOf(findAll(tree(runtime), (node) => node.props?.className === 'cdx-note' && node.props?.role === 'status')[0]),
+    textOf(alertsOf(tree(runtime), 'info', 'status')[0]),
     /已保存技能预设「研究模式」/,
   )
 })
@@ -662,8 +756,28 @@ test('预设页新建：名称为空时不发请求，只报「预设名称不�
     0,
     '空名称不发请求',
   )
-  const banner = findAll(tree(runtime), (node) => node.props?.className === 'cdx-error')[0]
+  const banner = alertsOf(tree(runtime), 'danger', 'alert')[0]
   assert.equal(textOf(banner), '预设名称不能为空知道了')
+  // 名称输入框与顶部错误条关联（aria-invalid + aria-describedby → 错误条容器 id）
+  const editor = findAll(tree(runtime), (node) => node.props?.className === 'ds-card cdx-panel')[0]
+  const nameInput = findAll(editor, (node) => node.props?.placeholder === '例如：精简模式 / 研究模式')[0]
+  assert.equal(nameInput.props['aria-invalid'], true, '空名保存后名称输入框标 invalid')
+  assert.equal(
+    nameInput.props['aria-describedby'],
+    'cdx-preset-error',
+    'aria-describedby 指向顶部错误条容器',
+  )
+  assert.ok(
+    findAll(tree(runtime), (node) => node.type === 'div' && node.props?.id === 'cdx-preset-error')[0],
+    '错误条容器有稳定 id',
+  )
+  // 点「知道了」清掉错误条与 aria 关联
+  buttonOf(banner).props.onClick()
+  await settle(runtime)
+  assert.equal(alertsOf(tree(runtime), 'danger', 'alert').length, 0)
+  const editorAfter = findAll(tree(runtime), (node) => node.props?.className === 'ds-card cdx-panel')[0]
+  const nameAfter = findAll(editorAfter, (node) => node.props?.placeholder === '例如：精简模式 / 研究模式')[0]
+  assert.equal(nameAfter.props['aria-invalid'], undefined, '清掉错误后不再标 invalid')
 })
 
 test('预设页编辑：编辑卡片预填名称/说明/保留名单，保存带 id', async () => {
@@ -725,7 +839,7 @@ test('预设页删除：confirm 取消就不删；确认后 POST /presets/delete
   const post = runtime.fetches.find((call) => call.url === '/context-domains/api/presets/delete')
   assert.deepEqual(bodyOf(post), { id: 'p1' })
   assert.match(
-    textOf(findAll(tree(runtime), (node) => node.props?.className === 'cdx-note' && node.props?.role === 'status')[0]),
+    textOf(alertsOf(tree(runtime), 'info', 'status')[0]),
     /已删除技能预设「精简模式」/,
   )
 })
@@ -775,11 +889,102 @@ test('预设页读取失败：报错条带「知道了」；保存失败留在�
   await settle(runtime)
   findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '保存')[0].props.onClick()
   await settle(runtime)
-  const banner = findAll(tree(runtime), (node) => node.props?.className === 'cdx-error' && node.props?.role === 'alert')[0]
+  const banner = alertsOf(tree(runtime), 'danger', 'alert')[0]
   assert.ok(banner)
   assert.match(textOf(banner), /名字被占了/)
   assert.ok(findAll(tree(runtime), (node) => node.props?.className === 'ds-card cdx-panel')[0], '失败后编辑卡片还在')
-  findAll(banner, (node) => node.type === 'button')[0].props.onClick()
+  buttonOf(banner).props.onClick()
   await settle(runtime)
-  assert.equal(findAll(tree(runtime), (node) => node.props?.className === 'cdx-error').length, 0, '「知道了」清掉错误条')
+  assert.equal(alertsOf(tree(runtime), 'danger').length, 0, '「知道了」清掉错误条')
+})
+
+test('预设页提交中：取消/保存禁用、保存 aria-busy；失败后卡片保留并显示错误，点「知道了」清掉', async () => {
+  let release = () => {}
+  const gate = new Promise((resolve) => {
+    release = resolve
+  })
+  const runtime = await mountPresets({
+    'POST /presets/save': async () => {
+      await gate
+      return failed(400, '名字被占了')
+    },
+  })
+  findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '新建预设')[0].props.onClick()
+  await settle(runtime)
+  findAll(tree(runtime), (node) => node.props?.placeholder === '例如：精简模式 / 研究模式')[0].props.onChange(
+    fakeEvent({ target: { value: '重复的' } }),
+  )
+  await settle(runtime)
+  findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '保存')[0].props.onClick()
+  await settle(runtime)
+
+  const saving = findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '保存中…')[0]
+  assert.ok(saving, '提交中按钮文案换成「保存中…」')
+  assert.equal(saving.props.disabled, true, '提交中禁用（防重复提交）')
+  assert.equal(saving.props['aria-busy'], true, '提交中 aria-busy')
+  const cancel = findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '取消')[0]
+  assert.equal(cancel.props.disabled, true, '提交中取消也禁用')
+
+  release()
+  await settle(runtime)
+  const banner = alertsOf(tree(runtime), 'danger', 'alert')[0]
+  assert.ok(banner, '保存失败要在页内报错')
+  assert.match(textOf(banner), /名字被占了/)
+  assert.ok(findAll(tree(runtime), (node) => node.props?.className === 'ds-card cdx-panel')[0], '失败后编辑卡片还在')
+  buttonOf(banner).props.onClick()
+  await settle(runtime)
+  assert.equal(alertsOf(tree(runtime), 'danger').length, 0, '「知道了」清掉错误条')
+})
+
+test('迁移收口：两页的按钮 / 输入 / 下拉 / 勾选都来自 @dsh-harness/ui-react，旧业务皮肤类不再出现', async () => {
+  const SHARED_BUTTON = ['ds-btn', 'ds-icon-btn', 'ds-chip', 'ds-switch']
+  const assertSharedControls = (root, label) => {
+    const buttons = findAll(root, (node) => node.type === 'button')
+    assert.ok(buttons.length > 0, `${label}：有按钮`)
+    for (const button of buttons) {
+      const classes = String(button.props?.className ?? '').split(' ')
+      assert.ok(
+        classes.some((name) => SHARED_BUTTON.includes(name)),
+        `${label}：按钮来自共享组件库（${String(button.props?.className)}）`,
+      )
+    }
+    for (const input of findAll(root, (node) => node.type === 'input')) {
+      const classes = String(input.props?.className ?? '').split(' ')
+      assert.ok(
+        classes.includes('ds-input') || classes.includes('ds-checkbox__input'),
+        `${label}：输入来自共享组件库（${String(input.props?.className)}）`,
+      )
+    }
+    for (const select of findAll(root, (node) => node.type === 'select')) {
+      assert.ok(
+        String(select.props?.className ?? '').split(' ').includes('ds-select'),
+        `${label}：下拉来自共享组件库（${String(select.props?.className)}）`,
+      )
+    }
+    for (const legacy of ['cdx-error', 'cdx-empty', 'cdx-warn', 'cdx-warn-title', 'cdx-skel', 'cdx-check-row']) {
+      assert.equal(
+        findAll(root, (node) => node.props?.className === legacy).length,
+        0,
+        `${label}：旧业务皮肤类 ${legacy} 已不再单独当组件用`,
+      )
+    }
+  }
+
+  const skillsRuntime = await mountSkills({})
+  assertSharedControls(tree(skillsRuntime), '技能页')
+  assert.equal(
+    findAll(tree(skillsRuntime), (node) => node.props?.className === 'ds-select ds-select--sm cdx-fit-select').length,
+    1,
+    '技能页下拉 = 共享 Select + 布局类 cdx-fit-select',
+  )
+
+  const presetsRuntime = await mountPresets({})
+  assertSharedControls(tree(presetsRuntime), '预设页列表')
+  findAll(tree(presetsRuntime), (node) => node.type === 'button' && textOf(node) === '新建预设')[0].props.onClick()
+  await settle(presetsRuntime)
+  assertSharedControls(tree(presetsRuntime), '预设页编辑卡片')
+  assert.ok(
+    findAll(tree(presetsRuntime), (node) => node.props?.className === 'ds-checkbox cdx-check-row').length > 0,
+    '勾选行 = 共享 Checkbox + 布局类 cdx-check-row',
+  )
 })

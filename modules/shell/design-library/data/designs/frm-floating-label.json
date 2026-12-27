@@ -1,0 +1,23 @@
+{
+  "id": "frm-floating-label",
+  "name": "浮动标签输入",
+  "tags": [
+    "表单",
+    "交互"
+  ],
+  "aliases": [
+    "floating label",
+    "浮动标签",
+    "float label"
+  ],
+  "summary": "标签在聚焦或有内容时上浮到输入框顶部，空态作为占位提示。",
+  "usage": "桌面/移动端表单，字段较多、需要节省纵向空间的场景。",
+  "caution": "字段含义必须常驻可见的紧凑表格；已有独立左标签的布局。",
+  "hint": "点击输入框，标签上浮",
+  "inspiration": "",
+  "related": [],
+  "prompt": "【浮动标签输入】目标：输入框的标签在聚焦或已有内容时上浮缩小，未激活时当作占位提示。\n1) 结构：每个字段 .field 内 input 在前、label 紧随其后，label 绝对定位在输入框内左侧。\n2) 尺寸：input 高 52px，上下内边距 20px/6px，为浮起的标签让位；label 默认 top:16px、字号 14px、次要文字色。\n3) 动效：input:focus 或带 .filled 时，label 位移 -8px 并缩放到 0.76 倍、变品牌色，过渡 0.16 秒；输入框聚焦描边变品牌色并加 3px 外发光。\n4) 交互：input 事件里按 value 是否为空切换 .filled 类，保证失焦后标签仍保持上浮。\n5) 无障碍：label 的 for 指向 input 的 id。\n6) 配色：只用 --ui-bg/--ui-surface/--ui-border/--ui-text/--ui-text-dim/--ui-brand 这些 CSS 变量上色，不要写死深色背景；父页面会按当前主题注入。\n7) 自动演示：自动循环必须包在 if(!window.__uiInteractive){…} 里；放大弹窗里 window.__uiInteractive===true，不自动跑，保留手动交互。\n8) 无障碍：label 关联输入、有状态控件加 aria-checked/aria-selected/aria-expanded，键盘可达；focus 用 focus({preventScroll:true})。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<style>\n\n:where(:root){--ui-bg:#fafafa;--ui-surface:#ffffff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#16a34a;--ui-warn:#d97706;--ui-danger:#dc2626}\n*{box-sizing:border-box}\nbody{margin:0;min-height:100vh;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);display:flex;align-items:center;justify-content:center;padding:20px}\n.card{width:360px;max-width:100%;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 4%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:16px;padding:20px;box-shadow:0 12px 34px rgba(0,0,0,.12)}\n.ttl{margin:0 0 4px;font-size:15px;font-weight:600;flex:0 0 auto}\n.desc{margin:0 0 14px;font-size:12px;color:var(--ui-text-dim);line-height:1.5}\n@media (max-height:420px){body{padding:10px}.card{padding:13px 15px}.desc{display:none}.ttl{margin-bottom:10px}}\n\n.field{position:relative;margin-top:16px}\n.field:first-of-type{margin-top:2px}\n.field input{width:100%;height:52px;padding:20px 14px 6px;font-size:14px;font-family:inherit;color:var(--ui-text);background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 18%,transparent);border-radius:11px;outline:none;transition:border-color .18s,box-shadow .18s}\n.field input:focus{border-color:var(--ui-brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--ui-brand) 18%,transparent)}\n.field label{position:absolute;left:14px;top:16px;font-size:14px;color:var(--ui-text-dim);pointer-events:none;transition:transform .16s ease,font-size .16s ease,color .16s ease;transform-origin:left top}\n.field input:focus+label,.field input.filled+label{transform:translateY(-8px) scale(.76);color:var(--ui-brand)}\n\n</style></head>\n<body>\n<div class=\"card\">\n\n<h3 class=\"ttl\">新建联系人</h3>\n<p class=\"desc\">聚焦或已有内容时，标签上浮到输入框顶部。</p>\n<div class=\"field\"><input id=\"n\" type=\"text\" autocomplete=\"off\"><label for=\"n\">姓名</label></div>\n<div class=\"field\"><input id=\"e\" type=\"email\" autocomplete=\"off\"><label for=\"e\">邮箱</label></div>\n\n</div>\n<script>\n\n(function(){\n var ins=[].slice.call(document.querySelectorAll('.field input'));\n ins.forEach(function(inp){\n   inp.addEventListener('input',function(){ inp.classList.toggle('filled',!!inp.value); });\n });\n var timer=null;\n function demo(){\n   ins[0].value=''; ins[0].classList.remove('filled');\n   var v='林小满',i=0; ins[0].focus({preventScroll:true});\n   clearInterval(timer); timer=setInterval(function(){\n     i++; ins[0].value=v.slice(0,i); ins[0].classList.toggle('filled',!!ins[0].value);\n     if(i>=v.length){ clearInterval(timer); setTimeout(demo,1600); }\n   },280);\n }\n if(!window.__uiInteractive){ setTimeout(demo,400); }\n})();\n\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

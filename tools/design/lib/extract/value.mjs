@@ -82,3 +82,59 @@ export function cssValueBlocks(sf, text, node, kind, resolve, depth = 0) {
 
   return []
 }
+
+/**
+ * Literal nodes reachable from an expression through the same shapes as
+ * `cssValueBlocks` (literal → array → `.join()` → `const` → concatenation).
+ *
+ * Used by HTML-string surfaces (`innerHTML = '<div style="…">'`) that need to
+ * scan the raw text of each string/template piece rather than parse it as CSS.
+ *
+ * @param {import('typescript').Node | undefined} node
+ * @param {(name: string) => import('typescript').Node | undefined} [resolve]
+ * @param {number} [depth]
+ * @returns {Array<import('typescript').StringLiteral | import('typescript').NoSubstitutionTemplateLiteral | import('typescript').TemplateExpression>}
+ */
+export function stringNodes(node, resolve, depth = 0) {
+  if (!node || depth > MAX_DEPTH) return []
+  if (
+    ts.isStringLiteral(node) ||
+    ts.isNoSubstitutionTemplateLiteral(node) ||
+    ts.isTemplateExpression(node)
+  ) {
+    return [node]
+  }
+  if (ts.isArrayLiteralExpression(node)) {
+    return node.elements.flatMap((element) => stringNodes(element, resolve, depth + 1))
+  }
+  if (
+    ts.isParenthesizedExpression(node) ||
+    ts.isSatisfiesExpression?.(node) ||
+    ts.isAsExpression?.(node)
+  ) {
+    return stringNodes(node.expression, resolve, depth + 1)
+  }
+  if (ts.isIdentifier(node) && resolve) {
+    const initializer = resolve(node.text)
+    if (initializer && initializer !== node) {
+      return stringNodes(initializer, resolve, depth + 1)
+    }
+    return []
+  }
+  if (ts.isTaggedTemplateExpression(node)) {
+    return stringNodes(node.template, resolve, depth + 1)
+  }
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    return [
+      ...stringNodes(node.left, resolve, depth + 1),
+      ...stringNodes(node.right, resolve, depth + 1),
+    ]
+  }
+  if (ts.isCallExpression(node)) {
+    const callee = node.expression
+    if (ts.isPropertyAccessExpression(callee) && /^(?:join|concat)$/.test(callee.name.text)) {
+      return stringNodes(callee.expression, resolve, depth + 1)
+    }
+  }
+  return []
+}

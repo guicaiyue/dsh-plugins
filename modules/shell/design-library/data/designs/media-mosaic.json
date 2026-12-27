@@ -1,0 +1,26 @@
+{
+  "id": "media-mosaic",
+  "name": "马赛克拼图",
+  "tags": [
+    "媒体",
+    "布局"
+  ],
+  "aliases": [
+    "拼贴墙",
+    "bento 图片",
+    "大小块拼图"
+  ],
+  "summary": "大小不一的图片拼成一块马赛克，主图占两格显眼，鼠标移到哪块就轻微放大发光。",
+  "usage": "首页专题推荐、活动图集，需要一张主图配若干辅图的拼贴排版。",
+  "caution": "图数量经常变动时布局难维护；要统一比例改用「图片网格」。",
+  "hint": "悬停任意一块，放大并高亮",
+  "inspiration": "",
+  "related": [
+    "图片网格",
+    "瀑布流"
+  ],
+  "prompt": "【马赛克拼图】目标：大小块混排的拼贴网格，一块主图跨两行两列，悬停任意块放大高亮。\n1) 结构：.mosaic 用 display:grid; grid-template-columns:repeat(4,1fr); grid-auto-rows:52px; gap:6px。主块 .big 用 grid-column:span 2; grid-row:span 2；宽块 .wide 用 grid-column:span 2；高块 .tall 用 grid-row:span 2；其余为 1×1。\n2) 悬停：.cell:hover 或 .hot 状态 transform:scale(1.04) + box-shadow 品牌色淡光（box-shadow:0 0 0 2px var(--ui-brand), 0 10px 24px rgba(0,0,0,.2)），过渡 .22s；块加 cursor:pointer。\n3) 自动演示：仅在 !window.__uiInteractive 时每 600ms 依次给块加 .hot（与 :hover 同款），循环；不要调用 click()。\n4) 无障碍：块用 role=button tabindex=0，aria-label 描述内容；focus-visible 时显示与 hover 一致的高亮。\n5) 坑：网格行高固定、块 overflow:hidden 圆角才不溢出；占位用 CSS 渐变不要引外链图片；给 .cell 加 transition:transform,box-shadow，别给 transform 加 CSS transition 后又用 JS 每帧写 transform。\n6) 配色：只用 --ui-* 变量；卡片底 color-mix(in srgb,var(--ui-text) 4%,var(--ui-surface))，边框 color-mix(in srgb,var(--ui-text) 14%,transparent)，浅色主题下块之间才分得清。\n7) 小屏：@media (max-height:420px) 把 grid-auto-rows 压到 40px、gap 5px。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){\n  --ui-bg:#fafafa; --ui-surface:#fff; --ui-surface-2:#f2f2f2;\n  --ui-border:#e5e5e5; --ui-text:#171717; --ui-text-dim:#737373;\n  --ui-brand:#171717; --ui-success:#16a34a; --ui-warn:#d97706; --ui-danger:#dc2626;\n}\nhtml,body{margin:0}\nbody{min-height:100vh;display:flex;align-items:center;justify-content:center;\n  font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;\n  color:var(--ui-text);background:var(--ui-bg);\n  background:radial-gradient(700px 400px at 50% -10%,color-mix(in srgb,var(--ui-brand) 9%,transparent),transparent 60%),var(--ui-bg);\n  padding:16px}\n.card{width:360px;max-width:100%;padding:14px;border-radius:16px;\n  background:var(--ui-surface);\n  background:color-mix(in srgb,var(--ui-text) 4%,var(--ui-surface));\n  border:1px solid var(--ui-border);\n  border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);\n  box-shadow:0 14px 40px rgba(0,0,0,.10)}\n.head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex:0 0 auto}\n.title{font-size:13px;font-weight:600}\n.count{font-size:11px;color:var(--ui-text-dim)}\n.mosaic{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:52px;gap:6px}\n.cell{position:relative;border-radius:10px;overflow:hidden;cursor:pointer;\n  border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 10%,transparent);\n  transition:transform .22s ease,box-shadow .22s ease}\n.cell:hover,.cell.hot{transform:scale(1.04);box-shadow:0 0 0 2px var(--ui-brand),0 10px 24px rgba(0,0,0,.20);z-index:2}\n.big{grid-column:span 2;grid-row:span 2}\n.wide{grid-column:span 2}\n.tall{grid-row:span 2}\n.m1{background:linear-gradient(140deg,#8fb3ff,#4d6ef0)}\n.m2{background:linear-gradient(140deg,#ffd29b,#ff9a52)}\n.m3{background:linear-gradient(140deg,#9fe8bd,#46bd7c)}\n.m4{background:linear-gradient(140deg,#f0aee2,#c05fb6)}\n.m5{background:linear-gradient(140deg,#ffe28a,#eeb03a)}\n.m6{background:linear-gradient(140deg,#a9dcf5,#4798c9)}\n.m7{background:linear-gradient(140deg,#c9bfff,#7b62de)}\n@media (max-height:420px){\n  body{padding:10px}\n  .card{padding:10px;border-radius:12px}\n  .mosaic{grid-auto-rows:40px;gap:5px}\n}\n</style></head>\n<body>\n<div class=\"card\">\n  <div class=\"head\"><span class=\"title\">本期精选</span><span class=\"count\">7 张</span></div>\n  <div class=\"mosaic\" id=\"mosaic\">\n    <div class=\"cell big m1\" role=\"button\" tabindex=\"0\" aria-label=\"主图\"></div>\n    <div class=\"cell m2\" role=\"button\" tabindex=\"0\" aria-label=\"图二\"></div>\n    <div class=\"cell m3\" role=\"button\" tabindex=\"0\" aria-label=\"图三\"></div>\n    <div class=\"cell wide m4\" role=\"button\" tabindex=\"0\" aria-label=\"宽图\"></div>\n    <div class=\"cell tall m5\" role=\"button\" tabindex=\"0\" aria-label=\"高图\"></div>\n    <div class=\"cell m6\" role=\"button\" tabindex=\"0\" aria-label=\"图六\"></div>\n    <div class=\"cell m7\" role=\"button\" tabindex=\"0\" aria-label=\"图七\"></div>\n  </div>\n</div>\n<script>\n(function(){\n  var cells=[].slice.call(document.querySelectorAll('.cell'));\n  var timer=null;\n  function clear(){ cells.forEach(function(c){c.classList.remove('hot')}); }\n  function sweep(){\n    var i=0;\n    function step(){\n      clear();\n      if(i<cells.length){ cells[i].classList.add('hot'); i++; timer=setTimeout(step,600); }\n      else { timer=setTimeout(function(){ i=0; step(); },650); }\n    }\n    step();\n  }\n  function stop(){ if(timer){clearTimeout(timer);timer=null;} clear(); }\n  function restart(){ if (!window.__uiInteractive){ stop(); sweep(); } }\n  restart();\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

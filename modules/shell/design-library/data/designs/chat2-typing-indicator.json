@@ -1,0 +1,23 @@
+{
+  "id": "chat2-typing-indicator",
+  "name": "打字指示器",
+  "tags": [
+    "对话",
+    "加载"
+  ],
+  "aliases": [
+    "正在输入",
+    "typing",
+    "三点动画"
+  ],
+  "summary": "AI 正在组织回答时，气泡里三个圆点依次跃起，告诉你它在想，而不是卡住了。",
+  "usage": "AI 回复前的等待阶段，几秒内的短等待，需要安抚用户时。",
+  "caution": "等待超过十秒改用进度说明或状态文案；结果已到就立刻换成内容。",
+  "hint": "三个圆点循环跳动，模拟正在输入",
+  "prompt": "【打字指示器】目标：AI 气泡内三个圆点依次跳动，表示正在生成。\n1) 结构：对话流两行，用户气泡右对齐，AI 气泡左对齐内含 .dots > 3 个 span。\n2) 动画：每个点 animation bounce 1.2s 无限循环，nth-child(2) delay 0.16s、nth-child(3) 0.32s；关键帧 0/60/100% translateY(0) opacity .45，30% translateY(-5px) opacity 1。\n3) 圆点：直径 7px、圆角 50%、背景 --ui-text-dim、flex-shrink:0。\n4) 气泡：用户底 --ui-brand 文字 --ui-bg；AI 底 --ui-surface 加 1px --ui-border。\n5) 自动演示：整颗 AI 气泡每 2.6 秒重播一次淡入上浮（opacity .25→1、translateY 6px→0，0.3s），包在 if(!window.__uiInteractive) 里。\n6) 配色：只用 --ui-bg/--ui-surface/--ui-border/--ui-text/--ui-text-dim/--ui-brand。\n7) 坑：圆点用 flex-shrink:0 防止容器窄时压扁成椭圆。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#525252}\nbody{margin:0;min-height:100vh;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);display:flex;align-items:center;justify-content:center;padding:20px}\n.thread{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}\n.row{display:flex;flex-shrink:0}\n.row.user{justify-content:flex-end}\n.bubble{max-width:78%;padding:10px 14px;border-radius:16px;font-size:13.5px;line-height:1.55;flex-shrink:0}\n.user .bubble{background:var(--ui-brand);color:var(--ui-bg);border-bottom-right-radius:5px}\n.ai .bubble{background:var(--ui-surface);border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-bottom-left-radius:5px}\n.who{font-size:11px;color:var(--ui-text-dim);margin:0 0 5px 4px}\n.dots{display:flex;gap:5px;padding:4px 2px}\n.dots span{width:7px;height:7px;border-radius:50%;background:var(--ui-text-dim);flex-shrink:0;animation:bounce 1.2s infinite ease-in-out}\n.dots span:nth-child(2){animation-delay:.16s}\n.dots span:nth-child(3){animation-delay:.32s}\n@keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-5px);opacity:1}}\n@media (max-height:420px){body{padding:10px}.thread{gap:8px}}\n</style></head>\n<body>\n<div class=\"thread\">\n  <div class=\"row user\"><div class=\"bubble\">帮我查一下明天的天气</div></div>\n  <div class=\"row ai\"><div><p class=\"who\">AI 助手</p><div class=\"bubble\" id=\"ab\"><div class=\"dots\"><span></span><span></span><span></span></div></div></div></div>\n</div>\n<script>\n(function(){\n  var ab=document.getElementById('ab');\n  function replay(){ if(!ab.animate)return; ab.animate([{opacity:.25,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:300,easing:'ease-out'}); }\n  if(!window.__uiInteractive){ replay(); setInterval(replay,2600); }\n})();\n</script>\n</body></html>",
+  "inspiration": "",
+  "related": [],
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

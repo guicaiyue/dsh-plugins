@@ -7,10 +7,16 @@
  * 在 `skills-view.ts`，页头两个控件在 `skills-controls.tsx` —— 这里只留状态、请求与布局。
  *
  * 行为与旧包一致：首屏拉 `/catalog`，窗口 focus 时重拉；失败在页内显示并给「重试」；
- * 每次改完（搬目录 / 启停插件 / 软隐藏 / 调阈值）重新拉目录，错误用同一条 `cdx-error` 条。
+ * 每次改完（搬目录 / 启停插件 / 软隐藏 / 调阈值）重新拉目录，错误用同一条 `StatusAlert` 条。
  * 可重入（M0 V1）：没有模块级副作用；focus 监听在 effect 里装并清理，样式由入口 `install` 管。
+ *
+ * 迁移（DSG6 阶段 4）：搜索框 / 空态 / 骨架 / 错误条 / 提示条 / 旧开关提示改用
+ * `@dsh-harness/ui-react` 的 `Input` / `EmptyState` / `Skeleton` / `StatusAlert`；`cdx-*` 只留布局
+ *（`.cdx-list` / `.cdx-row` / `.cdx-name` / `.cdx-flags` 等业务容器）。级别筛选与计数器在
+ * `skills-controls.tsx`，四段列表在 `skills-sections.tsx`。
  */
 
+import { Button, EmptyState, Input, Skeleton, StatusAlert } from '@dsh-harness/ui-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { Catalog, CompactionStatus, LevelFilter, ReaderState } from './kit/types.ts'
@@ -191,40 +197,43 @@ export function SkillsPage(): ReactElement {
   const body = (() => {
     if (loading && catalog === null) {
       return (
-        <div className="cdx-list">
+        <div className="cdx-list" aria-hidden="true">
           {[0, 1, 2, 3, 4].map((index) => (
-            <div key={index} className="cdx-skel" />
+            <Skeleton key={index} variant="block" className="cdx-skel-row" />
           ))}
         </div>
       )
     }
     if (error !== null && catalog === null) {
       return (
-        <div className="cdx-empty">
-          <p className="cdx-empty-text">{`目录读取失败：${error}`}</p>
-          <button className="ds-btn ds-btn--sm" type="button" onClick={() => void load()}>
-            重试
-          </button>
-        </div>
+        <EmptyState
+          title={`目录读取失败：${error}`}
+          action={
+            <Button size="sm" onClick={() => void load()}>
+              重试
+            </Button>
+          }
+        />
       )
     }
     if (view.visible === 0) {
       return (
-        <div className="cdx-empty">
-          <p className="cdx-empty-text">
-            {view.keywords !== '' ? `没有匹配「${query.trim()}」的 skill` : '这一类级别下还没有 skill'}
-          </p>
-          <button
-            className="ds-btn ds-btn--sm"
-            type="button"
-            onClick={() => {
-              setLevel('all')
-              setQuery('')
-            }}
-          >
-            清除筛选
-          </button>
-        </div>
+        <EmptyState
+          title={
+            view.keywords !== '' ? `没有匹配「${query.trim()}」的 skill` : '这一类级别下还没有 skill'
+          }
+          action={
+            <Button
+              size="sm"
+              onClick={() => {
+                setLevel('all')
+                setQuery('')
+              }}
+            >
+              清除筛选
+            </Button>
+          }
+        />
       )
     }
     return (
@@ -256,7 +265,9 @@ export function SkillsPage(): ReactElement {
       </div>
       <div className="cdx-toolbar">
         <div className="cdx-search">
-          <input
+          <Input
+            className="cdx-search-input"
+            size="sm"
             type="search"
             placeholder="搜索 skill / 插件"
             aria-label="搜索 skill"
@@ -268,14 +279,17 @@ export function SkillsPage(): ReactElement {
         <LevelChips view={view} level={level} onLevel={setLevel} />
       </div>
       {conflicts.length > 0 ? (
-        <div className="cdx-warn" role="status">
-          <strong className="cdx-warn-title">{lang === 'en' ? 'Legacy switch notice' : '旧开关提示'}</strong>
+        <StatusAlert
+          tone="warn"
+          role="status"
+          title={lang === 'en' ? 'Legacy switch notice' : '旧开关提示'}
+        >
           {conflicts.map((note) => (
-            <p key={`w:${String(note.code ?? '')}:${note.provider}`} className="cdx-warn-text">
+            <p key={`w:${String(note.code ?? '')}:${note.provider}`}>
               {legacyNoteText(note, lang)}
             </p>
           ))}
-        </div>
+        </StatusAlert>
       ) : null}
       {warnings.map((note) => (
         <p key={`nw:${String(note.code ?? '')}:${note.provider}`} className="cdx-note">
@@ -283,20 +297,30 @@ export function SkillsPage(): ReactElement {
         </p>
       ))}
       {error !== null && catalog !== null ? (
-        <div className="cdx-error" role="alert">
-          <span>{error}</span>
-          <button className="ds-btn ds-btn--sm" type="button" onClick={() => void load()}>
-            重试
-          </button>
-        </div>
+        <StatusAlert
+          tone="danger"
+          role="alert"
+          action={
+            <Button size="sm" onClick={() => void load()}>
+              重试
+            </Button>
+          }
+        >
+          {error}
+        </StatusAlert>
       ) : null}
       {notice !== '' ? (
-        <p className="cdx-note" role="status">
+        <StatusAlert
+          tone="info"
+          role="status"
+          action={
+            <Button variant="ghost" size="sm" onClick={() => setNotice('')}>
+              知道了
+            </Button>
+          }
+        >
           {notice}
-          <button className="ds-btn ds-btn--sm ds-btn--ghost" type="button" onClick={() => setNotice('')}>
-            知道了
-          </button>
-        </p>
+        </StatusAlert>
       ) : null}
       {body}
       {data.pluginsAvailable === false ? (

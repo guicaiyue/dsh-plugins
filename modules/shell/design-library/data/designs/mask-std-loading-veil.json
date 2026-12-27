@@ -1,0 +1,27 @@
+{
+  "id": "mask-std-loading-veil",
+  "name": "加载遮罩层",
+  "tags": [
+    "遮罩",
+    "加载"
+  ],
+  "aliases": [
+    "加载遮罩",
+    "loading veil",
+    "磨砂加载",
+    "进度遮罩"
+  ],
+  "summary": "磨砂加载遮罩：内容上方盖 74% 米白 + blur(4px) 层，居中旋转细环、文案\"正在准备画布…\"与 0→100% 百分比，完成后再淡出露出内容并出现\"重新加载\"。",
+  "usage": "页面内容准备、大图/画布渐进加载、导出等待；需要遮住未就绪内容同时报告进度。",
+  "caution": "超过 10 秒应给取消或后台提示；百分比必须与真实进度绑定，不能空转。",
+  "hint": "进度到 100% 后遮罩淡出，可点\"重新加载\"重播。",
+  "inspiration": "",
+  "related": [
+    "mask-std-dim-layer",
+    "media-image-skeleton"
+  ],
+  "prompt": "【加载遮罩层】目标：studio 极简的磨砂加载遮罩，弱化内容、突出\"正在准备\"与百分比。\n1) 令牌：底 #f6f5f2、卡白、细线 #e9e7e1、主字 #141414、次字 #8a8780；圆角 22、阴影 0 1px 2px rgba(20,18,14,.04)。\n2) 舞台 360 宽 340 高 overflow hidden；mock 内容：150px 冷色渐变封面、58% 标题条、两条正文条。\n3) 遮罩：绝对铺满、rgba(246,245,242,.74) 米白 + backdrop-filter blur(4px)，纵向居中，间距 14，.4s 透明度淡出。\n4) 旋转环：34px、2.5px 细线灰色描边 + 顶部描边变黑，1s linear 无限旋转。\n5) 文案：13px 主字\"正在准备画布…\"；百分比 26px/600 tabular-nums，% 号 12px 次字。\n6) 进度：每 160ms 随机 +4~13%，到 100% 后停留 420ms 再淡出遮罩，右下浮出\"重新加载\"胶囊（白底细线，active scale .96）。\n7) 无障碍：遮罩区 aria-busy=true；百分比 aria-live polite。\n8) 窄高 420px 舞台降 280px 并隐藏封面 mock。\n9) 若加载失败，同一遮罩应切错误态并给「重试」按钮，不要一直转圈。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Studio · 加载遮罩层</title>\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#f6f5f2;--ui-bg-elev:#fff;--ui-fg:#141414;--ui-muted:#8a8780;--ui-hairline:#e9e7e1;--ui-brand:#ff5a3c;--ui-brand-soft:#fff5f2;--ui-ease:cubic-bezier(.2,.8,.2,1)}\nbody{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--ui-bg);font-family:\"Inter\",\"PingFang SC\",\"Microsoft YaHei\",system-ui,sans-serif;color:var(--ui-fg);padding:24px}\n.card{width:360px;background:var(--ui-bg-elev);border:1px solid var(--ui-hairline);border-radius:22px;box-shadow:0 1px 2px rgba(20,18,14,.04);transition:transform .35s var(--ui-ease),box-shadow .35s var(--ui-ease)}\n.card:hover{transform:translateY(-3px);box-shadow:0 18px 40px -18px rgba(20,18,14,.28)}\nh2{margin:0;font-size:21px;font-weight:600;letter-spacing:-.01em}\n.tnum{font-variant-numeric:tabular-nums}\nbutton{font-family:inherit;cursor:pointer}\n@media (max-height:420px){.sec{display:none}}\n\n.stage{position:relative;height:340px;overflow:hidden;border-radius:22px}\n.mock{padding:18px;display:flex;flex-direction:column;gap:12px}\n.mcover{height:150px;border-radius:13px;background:linear-gradient(140deg,rgba(223,230,234,1),rgba(169,188,200,1) 55%,rgba(111,135,150,1))}\n.mt{height:18px;width:58%;border-radius:6px;background:rgba(220,214,200,1)}\n.ml{height:11px;border-radius:6px;background:rgba(236,235,230,1)}\n.ml.s{width:42%}\n.veil{position:absolute;inset:0;background:rgba(246,245,242,.74);backdrop-filter:blur(4px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:2;transition:opacity .4s var(--ui-ease)}\n.veil.off{opacity:0;pointer-events:none}\n.spin{width:34px;height:34px;border:2.5px solid var(--ui-hairline);border-top-color:var(--ui-fg);border-radius:50%;animation:sp 1s linear infinite}\n@keyframes sp{to{transform:rotate(360deg)}}\n.msg{font-size:13px;color:var(--ui-fg);letter-spacing:.01em}\n.pct{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em}\n.pct small{font-size:12px;color:var(--ui-muted);margin-left:2px}\n.again{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;height:34px;padding:0 15px;border-radius:999px;border:1px solid var(--ui-hairline);background:var(--ui-bg-elev);font-size:12.5px;opacity:0;pointer-events:none;transition:opacity .3s}\n.again.show{opacity:1;pointer-events:auto}\n\n</style></head>\n<body>\n\n<article class=\"card stage\">\n  <div class=\"mock\"><div class=\"mcover\"></div><div class=\"mt\"></div><div class=\"ml\"></div><div class=\"ml s\"></div></div>\n  <div class=\"veil\" id=\"veil\">\n    <div class=\"spin\"></div>\n    <div class=\"msg\">正在准备画布…</div>\n    <div class=\"pct\"><span id=\"p\">0</span><small>%</small></div>\n  </div>\n  <button class=\"again\" id=\"again\">重新加载</button>\n</article>\n\n<script>\n\nconst veil=document.getElementById('veil'),p=document.getElementById('p'),again=document.getElementById('again');\nfunction run(){veil.classList.remove('off');again.classList.remove('show');let v=0;p.textContent=0;const t=setInterval(()=>{v=Math.min(100,v+Math.ceil(Math.random()*9)+4);p.textContent=v;if(v>=100){clearInterval(t);setTimeout(()=>{veil.classList.add('off');again.classList.add('show');},420);}},160);}\nagain.addEventListener('click',run);\nrun();\n\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

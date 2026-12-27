@@ -1,0 +1,27 @@
+{
+  "id": "media-neo-polaroid",
+  "name": "拍立得相卡",
+  "tags": [
+    "媒体",
+    "按钮"
+  ],
+  "aliases": [
+    "拍立得",
+    "polaroid",
+    "照片卡",
+    "胶片相卡"
+  ],
+  "summary": "拍立得造型的媒体卡：顶部紫胶带、微微倾斜的白色相框、渐变照片与 HOT 圆贴纸，下方标题日期与喜欢按钮；hover 相框回正，点赞溅出方形星屑。",
+  "usage": "影像分享、活动回顾、社交照片卡；需要手作感和强个性。",
+  "caution": "正式作品集或需要精确比例的图不适用；倾斜与胶带属于装饰，信息不宜过多。",
+  "hint": "悬停相框回正，点赞会溅出彩色星屑。",
+  "inspiration": "",
+  "related": [
+    "media-std-photo-exif",
+    "media-cover-hover"
+  ],
+  "prompt": "【拍立得相卡】目标：neo 撞色风格的手作拍立得，黑白硬边 + 紫粉渐变照片 + 亮黄贴纸。\n1) 令牌：底 #ffd93d、白 #fff、黑 #111、主紫 #7c5cff、撞粉 #ff5d8f、次字 #555；卡 3px 黑边圆角 20、硬阴影 10px 10px 0 #111，hover -2px。\n2) 顶部胶带：96×26、紫 rgba(124,92,255,.85) 半透明、3px 黑边、圆角 4、旋转 -4deg、居中压在卡顶。\n3) 相框 .pola：白底 3px 黑边圆角 10、内距 12 12 0、rotate(-3deg)、自身 6px 6px 0 硬阴影；卡片 hover 时 rotate 归 0，过渡 .28s cubic-bezier(.2,.9,.3,1.4)。\n4) 照片：180px 高、3px 黑边圆角 6、渐变 #8fc9ff→#7c5cff→#ff5d8f，右上白色径向高光；右上 46px 圆形亮黄贴纸\" HOT / 2026 \" 11px/800 旋转 8deg。\n5) 标题区：左侧 19px/800 标题、右侧 11px 日期次字，内距 12/4。\n6) 喜欢按钮：44px 高全宽、3px 黑边圆角 12、4px 4px 0 硬阴影、字号 14/800；active translate(4px,4px) 阴影归零；点亮后粉底白字，并生成 6 个 9px 紫方星屑，向四周 34px 飞散、旋转 90deg 消失，.6s ease-out。\n7) 无障碍：喜欢按钮 aria-pressed；星屑 pointer-events:none、620ms 后移除。窄高 420px 隐藏日期。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Neo · 拍立得相卡</title>\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#ffd93d;--ui-bg-elev:#fff;--ui-fg:#111;--ui-muted:#555;--ui-hairline:#111;--ui-brand:#7c5cff;--ui-brand-soft:#ff5d8f;--ui-sun:#ffd93d;--ui-ease:cubic-bezier(.2,.9,.3,1.4)}\nbody{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--ui-bg);font-family:\"Inter\",\"PingFang SC\",system-ui,sans-serif;color:var(--ui-fg);padding:24px}\n.card{width:360px;background:var(--ui-bg-elev);border:3px solid var(--ui-fg);border-radius:20px;box-shadow:10px 10px 0 var(--ui-fg);transition:transform .2s,box-shadow .2s}\n.card:hover{transform:translate(-2px,-2px);box-shadow:14px 14px 0 var(--ui-fg)}\nh2{margin:0;font-weight:800;letter-spacing:-.02em}\nbutton{font-family:inherit;cursor:pointer;font-weight:800}\n.tnum{font-variant-numeric:tabular-nums}\n@media (max-height:420px){.sec{display:none}}\n\n.card{padding:14px 14px 18px;overflow:visible;position:relative}\n.tape{position:absolute;top:-14px;left:50%;transform:translateX(-50%) rotate(-4deg);width:96px;height:26px;background:rgba(124,92,255,.85);border:3px solid var(--ui-fg);border-radius:4px;z-index:3}\n.pola{background:var(--ui-bg-elev);border:3px solid var(--ui-fg);border-radius:10px;padding:12px 12px 0;transform:rotate(-3deg);transition:transform .28s var(--ui-ease);box-shadow:6px 6px 0 var(--ui-fg)}\n.card:hover .pola{transform:rotate(0)}\n.photo{height:180px;border:3px solid var(--ui-fg);border-radius:6px;background:linear-gradient(150deg,rgba(143,201,255,1),var(--ui-brand) 55%,var(--ui-brand-soft));position:relative;overflow:hidden}\n.photo:after{content:\"\";position:absolute;inset:0;background:radial-gradient(90px 60px at 72% 22%,rgba(255,255,255,.6),transparent 70%)}\n.sticker{position:absolute;right:10px;top:10px;background:var(--ui-sun);border:3px solid var(--ui-fg);border-radius:50%;width:46px;height:46px;display:grid;place-items:center;font-size:11px;font-weight:800;line-height:1.05;text-align:center;transform:rotate(8deg)}\n.cap{display:flex;justify-content:space-between;align-items:center;padding:12px 4px 12px}\n.cap .t{font-size:19px;font-weight:800;letter-spacing:-.02em}\n.cap .d{font-size:11px;font-weight:700;color:var(--ui-muted)}\n.like{border:3px solid var(--ui-fg);border-radius:12px;background:var(--ui-bg-elev);height:44px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;box-shadow:4px 4px 0 var(--ui-fg);transition:transform .12s,box-shadow .12s,background .15s;position:relative}\n.like:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ui-fg)}\n.like.on{background:var(--ui-brand-soft);color:var(--ui-bg-elev)}\n.like svg{width:18px;height:18px}\n.star{position:absolute;width:9px;height:9px;background:var(--ui-brand);border-radius:2px;pointer-events:none;animation:fly .6s ease-out forwards}\n@keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(0) rotate(90deg);opacity:0}}\n\n</style></head>\n<body>\n\n<article class=\"card\">\n  <span class=\"tape\"></span>\n  <div class=\"pola\">\n    <div class=\"photo\"><span class=\"sticker\">HOT<br>2026</span></div>\n    <div class=\"cap\"><span class=\"t\">落日飞车</span><span class=\"d\">07·18</span></div>\n    <button class=\"like\" id=\"like\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 20s-7-4.4-7-9.5A4 4 0 0 1 12 7a4 4 0 0 1 7 3.5C19 15.6 12 20 12 20z\"/></svg><span id=\"ln\">5,206</span></button>\n  </div>\n</article>\n\n<script>\n\nconst like=document.getElementById('like'),ln=document.getElementById('ln');let n=5206,on=false;\nlike.addEventListener('click',()=>{on=!on;like.classList.toggle('on',on);n+=on?1:-1;ln.textContent=n.toLocaleString();\n if(on){const b=like.getBoundingClientRect();for(let i=0;i<6;i++){const st=document.createElement('span');st.className='star';st.style.left=(b.width/2)+'px';st.style.top='10px';const a=i/6*6.283;st.style.setProperty('--dx',Math.cos(a)*34+'px');st.style.setProperty('--dy',Math.sin(a)*34+'px');like.appendChild(st);setTimeout(()=>st.remove(),620);}}});\n\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

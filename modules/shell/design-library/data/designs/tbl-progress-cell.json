@@ -1,0 +1,24 @@
+{
+  "id": "tbl-progress-cell",
+  "name": "进度单元格",
+  "tags": [
+    "数据",
+    "进度"
+  ],
+  "aliases": [
+    "进度条",
+    "progress"
+  ],
+  "summary": "单元格内细进度条加百分比，数值变化时条宽平滑过渡",
+  "usage": "项目完成度、配额使用",
+  "caution": "百分比需与数值一致",
+  "hint": "悬停行看进度动画",
+  "inspiration": "",
+  "related": [
+    "tbl-badge-cell"
+  ],
+  "prompt": "1. 结构：卡片内 table 3 列（项目/负责人/进度），进度列为「条 + 百分比」；3~4 行数据。\n2. CSS：轨道 height 6px、圆角 999px、背景 color-mix(var(--ui-text) 12%,transparent)；填充条 height 100%、圆角一致、background:var(--ui-brand)、width 由内联 style 控制、transition:width .5s cubic-bezier(.2,.7,.3,1)；百分比文字 10px、tabular-nums、宽 30px。\n3. 交互：hover 行时进度条做一次 0→目标值的重播动画（width:0 后 requestAnimationFrame 设回）。\n4. 自动演示：if(!window.__uiInteractive) 每 1500ms 依次重播下一行的进度动画。\n5. 无障碍：进度容器 role=progressbar、aria-valuenow/min/max。坑：宽度动画用 % 值别用 transform 缩放（缩放会拉圆角）；数值与文字必须同源。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg)}\n.card{width:min(344px,calc(100vw - 26px));background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 4%,var(--ui-surface));border:1px solid color-mix(in srgb,var(--ui-text) 13%,transparent);border-radius:14px;padding:12px;box-shadow:0 12px 34px rgba(0,0,0,.10)}\n.head{display:flex;align-items:baseline;justify-content:space-between;margin:0 4px 8px}\n.title{font-size:13px;font-weight:600}\n.sub{font-size:10.5px;color:var(--ui-text-dim)}\ntable{width:100%;border-collapse:collapse;font-size:11.5px;table-layout:fixed}\nth{font-size:10px;font-weight:600;color:var(--ui-text-dim);text-align:left;padding:6px 7px;border-bottom:1px solid color-mix(in srgb,var(--ui-text) 14%,transparent);white-space:nowrap}\ntd{padding:8px 7px;border-bottom:1px solid color-mix(in srgb,var(--ui-text) 7%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\ntr:last-child td{border-bottom:0}\n.pc{display:flex;align-items:center;gap:7px}\n.track{flex:1;height:6px;border-radius:999px;background:color-mix(in srgb,var(--ui-text) 13%,transparent);overflow:hidden;min-width:44px}\n.fill{height:100%;width:0;border-radius:999px;background:var(--ui-brand);transition:width .9s cubic-bezier(.3,.9,.3,1)}\n.pv{font-size:10px;color:var(--ui-text-dim);font-variant-numeric:tabular-nums;min-width:30px;text-align:right;flex-shrink:0}\n@media (max-height:420px){.card{padding:9px}td{padding:5px 6px}}\n@media (min-height:421px){.card{width:400px;padding:16px}table{font-size:13px}td{padding:11px 9px}.track{height:8px}}\n</style></head>\n<body>\n<div class=\"card\">\n  <div class=\"head\"><span class=\"title\">项目进度</span><span class=\"sub\">内联进度条</span></div>\n  <table>\n    <thead><tr><th style=\"width:40%\">项目</th><th>完成度</th></tr></thead>\n    <tbody id=\"tb\">\n      <tr data-p=\"82\"><td>官网改版</td><td><div class=\"pc\"><div class=\"track\"><div class=\"fill\"></div></div><span class=\"pv\">82%</span></div></td></tr>\n      <tr data-p=\"45\"><td>支付联调</td><td><div class=\"pc\"><div class=\"track\"><div class=\"fill\"></div></div><span class=\"pv\">45%</span></div></td></tr>\n      <tr data-p=\"64\"><td>数据看板</td><td><div class=\"pc\"><div class=\"track\"><div class=\"fill\"></div></div><span class=\"pv\">64%</span></div></td></tr>\n      <tr data-p=\"28\"><td>会员体系</td><td><div class=\"pc\"><div class=\"track\"><div class=\"fill\"></div></div><span class=\"pv\">28%</span></div></td></tr>\n    </tbody>\n  </table>\n</div>\n<script>\n(function(){\n  var rows=[].slice.call(document.querySelectorAll('#tb tr'));\n  function setBars(){\n    rows.forEach(function(r,i){\n      var v=r.getAttribute('data-p');\n      var fill=r.querySelector('.fill');\n      fill.style.width='0%';\n      setTimeout(function(){fill.style.width=v+'%';},80+i*90);\n    });\n  }\n  setBars();\n  var timer=null;\n  function demo(){\n    rows.forEach(function(r){\n      var fill=r.querySelector('.fill');\n      fill.style.width='0%';\n    });\n    setTimeout(setBars,60);\n  }\n  function start(){timer=setInterval(demo,3200);}\n  function restart(){if(!window.__uiInteractive){start();}}\n  restart();\n})();\n</script>\n</body></html>\n",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

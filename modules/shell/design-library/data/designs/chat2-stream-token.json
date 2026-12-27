@@ -1,0 +1,23 @@
+{
+  "id": "chat2-stream-token",
+  "name": "流式输出",
+  "tags": [
+    "对话",
+    "动画"
+  ],
+  "aliases": [
+    "逐字输出",
+    "streaming",
+    "打字机效果"
+  ],
+  "summary": "回答一个词一个词地冒出来，末尾跟着闪烁光标，像被实时敲出来一样。",
+  "usage": "大模型长回答的实时生成展示，首字节很快返回的场景。",
+  "caution": "需要完整校验后再给的内容别边生成边展示；关闭动效时直接整段呈现。",
+  "hint": "文本逐词流入，末尾光标闪烁",
+  "prompt": "【流式输出】目标：AI 气泡里的文字按词块逐个追加，末尾光标闪烁。\n1) 结构：AI 气泡内 span#txt 承载文本 + span.caret 光标，光标紧跟文本。\n2) 数据：把回答拆成词块数组（如 ['当然可以。','明天北京','多云转晴，',…]）。\n3) 动画：setInterval 每 220ms 追加一个词块；光标宽 2px 高 1em 背景 --ui-brand，animation blink 1s step-end 无限（50% 时 opacity 0）。\n4) 节奏：播完停留，再清空重播；重播间隔 6 秒。\n5) 自动演示：启动流程包在 if(!window.__uiInteractive) 里；弹窗（interactive=true）里直接显示完整文本，不跑定时器。\n6) 配色：只用 --ui-bg/--ui-surface/--ui-border/--ui-text/--ui-text-dim/--ui-brand。\n7) 坑：追加用 textContent += 累加，避免重复 innerHTML 重建；清空时清掉 interval 防叠加。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#525252}\nbody{margin:0;min-height:100vh;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);display:flex;align-items:center;justify-content:center;padding:20px}\n.thread{width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}\n.who{font-size:11px;color:var(--ui-text-dim);margin:0 0 5px 4px}\n.bubble{background:var(--ui-surface);border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:16px;border-top-left-radius:5px;padding:12px 14px;font-size:13.5px;line-height:1.6;min-height:66px;flex-shrink:0}\n.caret{display:inline-block;width:2px;height:1em;vertical-align:-2px;background:var(--ui-brand);margin-left:1px;animation:blink 1s step-end infinite}\n@keyframes blink{50%{opacity:0}}\n@media (max-height:420px){body{padding:10px}}\n</style></head>\n<body>\n<div class=\"thread\">\n  <p class=\"who\">AI 助手</p>\n  <div class=\"bubble\"><span id=\"txt\"></span><span class=\"caret\" id=\"caret\"></span></div>\n</div>\n<script>\n(function(){\n  var txt=document.getElementById('txt'), caret=document.getElementById('caret');\n  var toks=[\"当然可以。\",\"明天北京\",\"多云转晴，\",\"气温 18–26℃，\",\"风力 3 级，\",\"适合出门，\",\"记得带件外套。\"];\n  var timer=null;\n  function startStream(){ if(timer){clearInterval(timer);timer=null;} txt.textContent=''; var i=0;\n    timer=setInterval(function(){ if(i>=toks.length){ clearInterval(timer); timer=null; return; } txt.textContent+=toks[i++]; },220);\n  }\n  if(!window.__uiInteractive){ startStream(); setInterval(startStream,6000); caret.style.display='inline-block'; }\n  else { txt.textContent=toks.join(''); }\n})();\n</script>\n</body></html>",
+  "inspiration": "",
+  "related": [],
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

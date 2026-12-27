@@ -7,18 +7,17 @@
  * 表单片段在 `fields.tsx`，九段 JSX 在 `sections-*.tsx` —— 每个文件 ≤ 400 行，行为逐条不变。
  */
 import { useEffect, useMemo } from 'react'
-import type { ComponentType, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type {
   HoronKit,
   MaintenanceManual,
   MaintenanceOutcome,
-  MaintenanceResultProps,
-  SelectFieldProps,
   StatusPayload,
-  TextAreaProps,
-  TextFieldProps,
+  WorkspaceRuntime,
   Translate,
 } from '../kit/types.ts'
+import { Field, LocalStatus, SelectField, TextArea, TextField } from '../kit/atoms.tsx'
+import { MaintenanceResult } from '../kit/result.tsx'
 import { createAskActions } from './actions.ts'
 import {
   MAINTENANCE_DELETE_VALUE_KINDS,
@@ -30,33 +29,14 @@ import { buildConfirmPanel, buildWriteFeedback } from './panels.tsx'
 import { useMaintenanceState } from './state.ts'
 import { maintenanceArgs } from './writes.ts'
 
-/** 维护页模型里挂着的共享原子（入口套件里那一份）。 */
-export interface MaintenanceAtoms {
-  readonly Field: ComponentType<{ label?: ReactNode; hint?: ReactNode; children?: ReactNode }>
-  readonly TextField: ComponentType<TextFieldProps>
-  readonly TextArea: ComponentType<TextAreaProps>
-  readonly SelectField: ComponentType<SelectFieldProps>
-  readonly LocalStatus: ComponentType<{ local?: StatusPayload['local']; t: Translate }>
-  readonly MaintenanceResult: ComponentType<MaintenanceResultProps>
-}
-
 /** 维护页模型（`ReturnType<typeof useMaintenanceModel>`）。 */
 export type MaintenanceModel = ReturnType<typeof useMaintenanceModel>
 
 /** 维护页的状态与行为 hook。 */
-export function useMaintenanceModel(kit: HoronKit) {
+export function useMaintenanceModel(kit: HoronKit, showManual: boolean, runtime?: WorkspaceRuntime) {
   const { t, api, maintenanceRun, tokensOf, commandPreview, commandSummary } = kit
-  const atoms: MaintenanceAtoms = {
-    Field: kit.Field,
-    TextField: kit.TextField,
-    TextArea: kit.TextArea,
-    SelectField: kit.SelectField,
-    LocalStatus: kit.LocalStatus,
-    MaintenanceResult: kit.MaintenanceResult,
-  }
   const state = useMaintenanceState()
   const {
-    status,
     setStatus,
     manualName,
     manual,
@@ -99,7 +79,9 @@ export function useMaintenanceModel(kit: HoronKit) {
     writeSection,
     setWriteSection,
   } = state
+  const status = runtime ? runtime.status : state.status
   useEffect(() => {
+    if (runtime) return
     let cancelled = false
     const tick = (): void => {
       api<StatusPayload>('/status')
@@ -114,9 +96,10 @@ export function useMaintenanceModel(kit: HoronKit) {
       cancelled = true
       clearInterval(timer)
     }
-  }, [])
+  }, [runtime !== undefined])
 
   useEffect(() => {
+    if (!showManual) return
     let cancelled = false
     setManual(undefined)
     setManualError(undefined)
@@ -135,7 +118,7 @@ export function useMaintenanceModel(kit: HoronKit) {
     return () => {
       cancelled = true
     }
-  }, [manualName])
+  }, [manualName, showManual])
 
   const setInput = (key: keyof MaintenanceInputs, value: string): void =>
     setInputs((current) => ({ ...current, [key]: value }))
@@ -319,11 +302,11 @@ export function useMaintenanceModel(kit: HoronKit) {
       writeSection,
       writeError,
       writeResult,
-      MaintenanceResult: atoms.MaintenanceResult,
+      MaintenanceResult,
     })
 
   const commandFields = useMemo(
-    () => commandFieldsFor({ t, command, inputs, setInput, TextField: atoms.TextField }),
+    () => commandFieldsFor({ t, command, inputs, setInput, TextField }),
     [command, inputs],
   )
   const adapterOptions = useMemo(() => adapterOptionsFor(t), [])
@@ -333,8 +316,8 @@ export function useMaintenanceModel(kit: HoronKit) {
     setProp,
     setValue,
     setSetValue,
-    TextField: atoms.TextField,
-    SelectField: atoms.SelectField,
+    TextField,
+    SelectField,
   })
 
 
@@ -342,10 +325,16 @@ export function useMaintenanceModel(kit: HoronKit) {
     createAskActions({ t, tokensOf, state, failWrite, askWrite })
 
   return {
-    ...atoms,
+    Field,
+    TextField,
+    TextArea,
+    SelectField,
+    LocalStatus,
+    MaintenanceResult,
     t,
     tokensOf,
     ...state,
+    status,
     askCreateTag,
     askDeleteTag,
     askPlace,

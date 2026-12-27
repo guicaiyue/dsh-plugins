@@ -49,7 +49,8 @@ import { chromium } from 'playwright'
 import { loadManifestsStrict } from './lib.mjs'
 import { listAssetFiles } from './assets.mjs'
 import { prepareHoronRuntime, runtimeEnv, seedDatabase } from '../../packages/dsh-harness/tests/pages/horon-runtime.mjs'
-import { PAGE_CATALOG } from '../../packages/dsh-harness/tests/pages/page-catalog.mjs'
+import { PAGE_CATALOG, isHoronSubpage } from '../../packages/dsh-harness/tests/pages/page-catalog.mjs'
+import { COCKPIT_ACTIVE_KEY, switchPage } from '../design/system/lib/browser.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const PORT = (() => {
@@ -101,7 +102,9 @@ const ALL_PAGES = MANIFESTS.flatMap((module) =>
     marker: `${module.id}:${page.key}`,
   })),
 ).sort((a, b) => a.order - b.order || compareKey(a.key, b.key))
-const EXPECTED_TABS = ALL_PAGES.map((page) => page.label)
+const HORON_SUBPAGE_KEYS = new Set(PAGE_CATALOG.filter(isHoronSubpage).map((page) => page.key))
+const TOP_LEVEL_PAGES = ALL_PAGES.filter((page) => !HORON_SUBPAGE_KEYS.has(page.key))
+const EXPECTED_TABS = TOP_LEVEL_PAGES.map((page) => page.label)
 const EXPECTED_ACTIVE_MODULES = MANIFESTS.map((module) => module.id)
 const EXPECTED_ROWS = [
   'dsh-harness',
@@ -725,7 +728,7 @@ try {
   // 3. 浏览器：一个 client 模块 + 驾驶舱 12 页逐个打开（设计系统 / 架构建模 / 六页 Horon / 凭证库 /
   //    技能 / 技能预设 / 插件更新）。每页断言：data-harness-page 标记唯一、K13 页面目录选择器命中、
   //    文本含标签、该页按需块已请求、本页新增的未捕获异常 / 意外 ≥400 为 0（允许失败白名单为空）。
-  section(`3. 浏览器端（全开）：引导图里只有一个 dsh-harness 模块，驾驶舱 ${EXPECTED_TABS.length} 页逐个打开`)
+  section(`3. 浏览器端（全开）：引导图里只有一个 dsh-harness 模块，驾驶舱 ${ALL_PAGES.length} 页逐个打开`)
   browser = await chromium.launch({ channel: 'chrome', headless: true })
   const allOn = await openCockpit(browser, `http://127.0.0.1:${PORT}/?token=${token}`)
   const bootEntries = await allOn.page.evaluate(() => (window.__DSH_BOOT__?.entries ?? []).filter((entry) => entry.id === 'dsh-harness'))
@@ -738,16 +741,10 @@ try {
   const tabs = await allOn.page.locator('.dwc-tab').allTextContents()
   console.log(`    驾驶舱标签页：${JSON.stringify(tabs)}`)
   check(
-    `驾驶舱出现 ${EXPECTED_TABS.length} 个页面且按 order 顺序（${EXPECTED_TABS.join(' / ')}）`,
+    `驾驶舱出现 ${EXPECTED_TABS.length} 个顶层标签且按 order 顺序（${EXPECTED_TABS.join(' / ')}）`,
     JSON.stringify(tabs) === JSON.stringify(EXPECTED_TABS),
     JSON.stringify(tabs),
   )
-
-  // 点标签：按标签名精确匹配（`技能` 不能误点 `技能预设`）。
-  const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const clickTab = async (label) => {
-    await allOn.page.locator('.dwc-tab', { hasText: new RegExp(`^${escapeRegExp(label)}$`) }).first().click()
-  }
 
   let designText = ''
   const horonTexts = {}
@@ -755,10 +752,9 @@ try {
   for (const page of ALL_PAGES) {
     const errorStart = allOn.errors.length
     const badStart = allOn.badResponses.length
-    await clickTab(page.label)
-    await allOn.page.waitForSelector(`[data-harness-page="${page.marker}"]`, { timeout: 15000 })
-    // 给按需块与页面数据请求一点落地时间；允许失败的资源按同一份空白名单放行。
-    await allOn.page.waitForTimeout(350)
+    // 给按需块与页面数据请求时间，失败请求按同一份空白名单核对。
+    await switchPage(allOn.page, page.key, { timeout: 15000, settleMs: 350 })
+    const activeKey = await allOn.page.evaluate((key) => localStorage.getItem(key), COCKPIT_ACTIVE_KEY)
     const markerCount = await allOn.page.locator(`[data-harness-page="${page.marker}"]`).count()
     const selectorCount = page.selector === null ? 0 : await allOn.page.locator(page.selector).count()
     const text = await allOn.page.locator(`[data-harness-page="${page.marker}"]`).innerText()
@@ -766,6 +762,7 @@ try {
     const pageErrors = allOn.errors.slice(errorStart).filter((item) => !isAllowedConsoleError(item))
     const pageBadResponses = allOn.badResponses.slice(badStart).filter((item) => !isAllowedFailure(item))
     const pass =
+      activeKey === page.key &&
       markerCount === 1 &&
       selectorCount >= 1 &&
       text.includes(page.label) &&
@@ -773,13 +770,14 @@ try {
       pageErrors.length === 0 &&
       pageBadResponses.length === 0
     check(
-      `「${page.label}」页打开：标记 ${page.marker} 唯一 / K13 选择器命中 / 文本含标签 / 按需块 ${page.chunk} 请求到 / 本页 0 未捕获异常`,
+      `「${page.label}」页打开：运行期 key 正确 / 标记 ${page.marker} 唯一 / K13 选择器命中 / 文本含标签 / 按需块 ${page.chunk} 请求到 / 本页 0 未捕获异常`,
       pass,
-      `marker=${markerCount} selector=${selectorCount} text=${text.includes(page.label)} chunk=${chunkRequested} errors=${JSON.stringify(pageErrors)} bad=${JSON.stringify(pageBadResponses)} :: ${text.replace(/\n/g, ' | ').slice(0, 90)}`,
+      `activeKey=${activeKey} marker=${markerCount} selector=${selectorCount} text=${text.includes(page.label)} chunk=${chunkRequested} errors=${JSON.stringify(pageErrors)} bad=${JSON.stringify(pageBadResponses)} :: ${text.replace(/\n/g, ' | ').slice(0, 90)}`,
     )
     pageResults[page.key] = {
       label: page.label,
       marker: page.marker,
+      activeKey,
       selector: page.selector,
       markerCount,
       selectorCount,
@@ -821,8 +819,7 @@ try {
 
   // 交互（宿主那份 React 的 hooks 真在跑）：配置页点「还原」不报错。
   // 这里不点「准备运行时」/写操作（运行时已由 prepareHoronRuntime 准备好；也不该访问真实 ~/.horon）。
-  await clickTab('Horon 配置')
-  await allOn.page.waitForSelector('[data-harness-page="memory:horon-settings"]', { timeout: 15000 })
+  await switchPage(allOn.page, 'horon-settings')
   await allOn.page.waitForFunction(
     () => {
       const root = document.querySelector('[data-harness-page="memory:horon-settings"]')
@@ -835,7 +832,7 @@ try {
   )
   await allOn.page.locator('[data-harness-page="memory:horon-settings"] button', { hasText: '还原' }).click()
   await allOn.page.waitForTimeout(300)
-  const settingsErrors = await allOn.page.locator('[data-harness-page="memory:horon-settings"] .dshhw-error').count()
+  const settingsErrors = await allOn.page.locator('[data-harness-page="memory:horon-settings"] [role="alert"]').count()
   check('配置页点「还原」不报错（页面 useState/useEffect 在宿主 React 上工作）', settingsErrors === 0, `errors=${settingsErrors}`)
 
   const credState = await authedGet('/api/credentials-vaultwarden/state')
@@ -912,19 +909,18 @@ try {
   check('关行后 memory 行状态路由仍匿名 401', memoryStatusOffAnon.status === 401, `status=${memoryStatusOffAnon.status}`)
   check('关行后 memory 行状态路由带会话 cookie 仍 200', memoryStatusOff.status === 200, `status=${memoryStatusOff.status}`)
 
-  const expectedOffTabs = ALL_PAGES.filter((page) => page.moduleId !== 'shell').map((page) => page.label)
+  const expectedOffTabs = TOP_LEVEL_PAGES.filter((page) => page.moduleId !== 'shell').map((page) => page.label)
   const offPage = await openCockpit(browser, `http://127.0.0.1:${PORT}/?token=${token}`)
   const offBootIds = await offPage.page.evaluate(() => (window.__DSH_BOOT__?.entries ?? []).map((entry) => entry.id).filter((id) => String(id).includes('dsh-harness')))
   const offTabs = await offPage.page.locator('.dwc-tab').allTextContents()
   console.log(`    -- 关 shell 行后：标签页 ${JSON.stringify(offTabs)}；dsh-harness boot 条目 ${JSON.stringify(offBootIds)}`)
   check(
-    `设计系统页消失（标签页 = ${expectedOffTabs.length} 个非 shell 模块页，含六页 Horon）`,
+    `设计系统页消失（标签页 = ${expectedOffTabs.length} 个非 shell 模块顶层标签，含 Horon 记忆）`,
     JSON.stringify(offTabs) === JSON.stringify(expectedOffTabs),
     JSON.stringify(offTabs),
   )
   await offPage.page.waitForSelector('[data-harness-page="archify:archify-projects"]', { timeout: 15000 }).catch(() => {})
-  await offPage.page.locator('.dwc-tab', { hasText: 'Horon 记忆' }).first().click()
-  await offPage.page.waitForSelector('[data-harness-page="memory:dsh-horon"]', { timeout: 15000 })
+  await switchPage(offPage.page, 'dsh-horon')
   const offMemoryVisible = await offPage.page.locator('[data-harness-page="memory:dsh-horon"]').count()
   const offMemoryText = await offPage.page.locator('[data-harness-page="memory:dsh-horon"]').innerText()
   const afterOffChunks = pageChunkRequests(offPage.requests)

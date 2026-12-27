@@ -1,0 +1,24 @@
+{
+  "id": "nav-mega-menu",
+  "name": "巨型菜单",
+  "tags": [
+    "导航",
+    "展开"
+  ],
+  "aliases": [
+    "mega menu",
+    "大面板菜单"
+  ],
+  "summary": "点「产品」向下展开两列大面板，多个入口一次看全，箭头翻转、面板滑出。",
+  "usage": "桌面端顶部导航，产品/分类入口超过 6 个、需要分组展示时。",
+  "caution": "选项少于 5 个用普通下拉；移动端改用抽屉或整页列表。",
+  "hint": "点击「产品」展开或收起大面板。",
+  "inspiration": "",
+  "related": [
+    "多级下拉菜单"
+  ],
+  "prompt": "【巨型菜单】目标：点击顶部导航项，向下展开一个两列的大面板，列出多个入口。\n1) 结构：.bar 内放触发按钮（含文字 + 下箭头 svg）与其他普通导航项；下面 .mega 面板内 .cols 两列，每列若干 a 链接。\n2) 展开动画：.mega 默认 max-height:0、opacity:0、overflow:hidden；加 .open 后 max-height:130px、opacity:1，transition 用 max-height .26s ease 与 opacity .2s ease。不要用 display:none 切换。\n3) 箭头：展开时 .caret 旋转 180 度；触发按钮 aria-expanded 同步 true/false，展开态背景用 color-mix(in srgb,var(--ui-brand) 14%,transparent)。\n4) 交互：点触发按钮切换；点外部关闭；Esc 关闭（cursor:pointer）。\n5) 样式：面板链接 12px、--ui-text-dim，悬停 background:color-mix(in srgb,var(--ui-brand) 12%,transparent)。\n6) 自动演示：先展开、停留、再收起，循环播放，包在 if(!window.__uiInteractive){...} 里。\n7) 小视口：@media(max-height:420px) 缩小间距；面板展开后总高需能塞进卡片。\n8) 配色：只用 --ui-* 变量，边框用 --ui-border 或 color-mix 提对比。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#1a7f37;--ui-warn:#9a6700;--ui-danger:#c0392b}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg)}\n.card{width:min(360px,100%);flex-shrink:0;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:14px;padding:16px}\n.bar{display:flex;align-items:center;gap:4px}\n.navbtn,.navlink{appearance:none;border:0;background:transparent;color:var(--ui-text);font-size:13px;padding:8px 10px;border-radius:9px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;flex-shrink:0;font-family:inherit}\n.navbtn:hover,.navlink:hover{background:color-mix(in srgb,var(--ui-text) 7%,transparent)}\n.navbtn[aria-expanded=\"true\"]{background:color-mix(in srgb,var(--ui-brand) 14%,transparent);color:var(--ui-brand)}\n.caret{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}\n.navbtn[aria-expanded=\"true\"] .caret{transform:rotate(180deg)}\n.mega{max-height:0;opacity:0;overflow:hidden;transition:max-height .26s ease,opacity .2s ease;margin-top:2px}\n.mega.open{max-height:130px;opacity:1}\n.cols{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;padding:8px 6px;border-top:1px solid color-mix(in srgb,var(--ui-text) 10%,transparent)}\n.cols a{display:block;font-size:12px;color:var(--ui-text-dim);text-decoration:none;padding:6px 8px;border-radius:7px;cursor:pointer}\n.cols a:hover{background:color-mix(in srgb,var(--ui-brand) 12%,transparent);color:var(--ui-text)}\n@media(max-height:420px){body{padding:10px}.card{padding:10px}.cols{padding:6px 4px}.mega.open{max-height:112px}}\n</style></head>\n<body>\n<div class=\"card\">\n <div class=\"bar\">\n  <button class=\"navbtn\" id=\"pbtn\" aria-haspopup=\"true\" aria-expanded=\"false\">产品 <svg class=\"caret\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 9l6 6 6-6\"/></svg></button>\n  <span class=\"navlink\">方案</span><span class=\"navlink\">价格</span>\n </div>\n <div class=\"mega\" id=\"mega\">\n  <div class=\"cols\">\n   <a href=\"#\">分析看板</a><a href=\"#\">自动化流程</a>\n   <a href=\"#\">实时监控</a><a href=\"#\">权限管理</a>\n   <a href=\"#\">数据接入</a><a href=\"#\">开放接口</a>\n  </div>\n </div>\n</div>\n<script>\n(function(){\n var btn=document.getElementById(\"pbtn\"),mega=document.getElementById(\"mega\");\n var timer=null;\n function set(open){mega.classList.toggle(\"open\",open);btn.setAttribute(\"aria-expanded\",open?\"true\":\"false\");}\n function stop(){if(timer){clearInterval(timer);timer=null;}}\n function start(){stop();set(true);timer=setInterval(function(){set(!mega.classList.contains(\"open\"));},1700);}\n if(!window.__uiInteractive){start();}\n btn.addEventListener(\"click\",function(){stop();set(!mega.classList.contains(\"open\"));});\n document.addEventListener(\"keydown\",function(e){if(e.key===\"Escape\"){set(false);}});\n document.addEventListener(\"click\",function(e){if(!btn.contains(e.target)&&!mega.contains(e.target)){set(false);}});\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

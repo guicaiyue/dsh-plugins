@@ -1,0 +1,27 @@
+{
+  "id": "tip-neo-sticker-toast",
+  "name": "贴纸轻提示",
+  "tags": [
+    "提示",
+    "动画"
+  ],
+  "aliases": [
+    "轻提示",
+    "toast",
+    "贴纸提示",
+    "自动消失"
+  ],
+  "summary": "neo 贴纸风轻提示：白底 3px 黑边 硬阴影 toast，左侧亮黄圆形星标、主副文案与关闭键，底部亮黄轨道里紫色进度条 3 秒走完自动收起，按钮可再弹一次。",
+  "usage": "操作成功反馈、加入收藏、复制完成；需要短促、有性格的确认。",
+  "caution": "重要错误不要用自动消失的 toast；同屏最多一条，连续触发应排队合并。",
+  "hint": "进度条走完自动收起，点\"再弹一次\"重播。",
+  "inspiration": "",
+  "related": [
+    "tip-neo-levelup",
+    "fb-toast-stack"
+  ],
+  "prompt": "【贴纸轻提示】目标：neo 潮牌撞色的轻提示 toast，黑白硬边 + 亮黄星标 + 紫进度条。\n1) 令牌：底 #ffd93d、白、黑 #111、主紫 #7c5cff、撞粉 #ff5d8f；卡 3px 黑边圆角 20、硬阴影 10px 10px 0 #111。\n2) toast：3px 黑边圆角 14、白底、内距 12/13、5px 5px 0 硬阴影、overflow hidden；active translate(3px,3px)。\n3) 图标：40px 圆、3px 黑边、亮黄底、19px 星；文案主 14/800、副 11px/700 次字；右侧 22px 圆形关闭键 hover 淡紫底。\n4) 进度：绝对贴底的 5px 亮黄轨道，内部紫色条 3s linear 从 100%→0（重新触发时先 transition none 复位再开启）。\n5) 出现：从 -16px + scale .9 + opacity 0 弹入，420ms cubic-bezier(.2,.9,.3,1.4)；3.1s 后 display none 收起。\n6) 按钮：整宽 46px 高、3px 黑边圆角 12、粉底白字、4px 4px 0 硬阴影；active translate(4px,4px) 阴影归零；点击重新 show 并自身按压回弹。\n7) 无障碍：toast role=status aria-live polite；关闭键 aria-label。窄高 420px 缩图标到 34px。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Neo · 贴纸轻提示</title>\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#ffd93d;--ui-bg-elev:#fff;--ui-fg:#111;--ui-muted:#555;--ui-hairline:#111;--ui-brand:#7c5cff;--ui-brand-soft:#ff5d8f;--ui-sun:#ffd93d;--ui-ease:cubic-bezier(.2,.9,.3,1.4)}\nbody{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--ui-bg);font-family:\"Inter\",\"PingFang SC\",system-ui,sans-serif;color:var(--ui-fg);padding:24px}\n.card{width:360px;background:var(--ui-bg-elev);border:3px solid var(--ui-fg);border-radius:20px;box-shadow:10px 10px 0 var(--ui-fg);transition:transform .2s,box-shadow .2s}\n.card:hover{transform:translate(-2px,-2px);box-shadow:14px 14px 0 var(--ui-fg)}\nh2{margin:0;font-weight:800;letter-spacing:-.02em}\nbutton{font-family:inherit;cursor:pointer;font-weight:800}\n.tnum{font-variant-numeric:tabular-nums}\n@media (max-height:420px){.sec{display:none}}\n\n.card{padding:18px}\n.toast{position:relative;display:flex;align-items:center;gap:11px;border:3px solid var(--ui-fg);border-radius:14px;background:var(--ui-bg-elev);padding:12px 13px;box-shadow:5px 5px 0 var(--ui-fg);overflow:hidden;transition:transform .2s}\n.toast:active{transform:translate(3px,3px)}\n.ic{width:40px;height:40px;flex-shrink:0;border:3px solid var(--ui-fg);border-radius:50%;background:var(--ui-sun);display:grid;place-items:center;font-size:19px}\n.tx{flex:1;min-width:0}\n.tx b{display:block;font-size:14px}\n.tx span{font-size:11px;font-weight:700;color:var(--ui-muted)}\n.x{border:0;background:transparent;font-size:16px;line-height:1;width:22px;height:22px;border-radius:50%;color:var(--ui-muted);flex-shrink:0}\n.x:hover{background:rgba(246,243,255,.95);color:var(--ui-fg)}\n.prog{position:absolute;left:0;bottom:0;height:5px;width:100%;background:var(--ui-sun)}\n.prog span{display:block;height:100%;width:100%;background:var(--ui-brand)}\n.again{width:100%;height:46px;margin-top:16px;border:3px solid var(--ui-fg);border-radius:12px;background:var(--ui-brand-soft);color:var(--ui-bg-elev);font-size:14px;box-shadow:4px 4px 0 var(--ui-fg);transition:transform .12s,box-shadow .12s}\n.again:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ui-fg)}\n\n</style></head>\n<body>\n\n<article class=\"card\">\n  <div class=\"toast\" id=\"toast\">\n    <div class=\"ic\">★</div>\n    <div class=\"tx\"><b>已加入收藏</b><span>在「我的收藏」随时查看</span></div>\n    <button class=\"x\" aria-label=\"关闭\">×</button>\n    <div class=\"prog\"><span id=\"pg\"></span></div>\n  </div>\n  <button class=\"again\" id=\"again\">再弹一次</button>\n</article>\n\n<script>\n\nconst toast=document.getElementById('toast'),pg=document.getElementById('pg'),again=document.getElementById('again');\nfunction show(){toast.style.display='';toast.animate([{transform:'translateY(-16px) scale(.9)',opacity:0},{transform:'translateY(0) scale(1)',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.9,.3,1.4)'});\n pg.style.transition='none';pg.style.width='100%';void pg.offsetWidth;pg.style.transition='width 3s linear';pg.style.width='0%';\n setTimeout(()=>{toast.style.display='none';},3100);}\nagain.addEventListener('click',()=>{show();again.animate([{transform:'translate(4px,4px)',boxShadow:'0 0 0 var(--ui-fg)'},{transform:'translate(0,0)',boxShadow:'4px 4px 0 var(--ui-fg)'}],{duration:220,easing:'cubic-bezier(.2,.9,.3,1.4)'});});\nshow();\n\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

@@ -96,10 +96,26 @@ test('客户端模块：只用 react 与共享件，页面根挂 .dsh-ds 作用�
   assert.match(page, /className="dsh-pu-cockpit dsh-ds"/)
   assert.match(page, /data-harness-page="distribution:plugin-updater"/)
   assert.match(page, /data-plugin-tab="plugin-updater"/)
-  // 组件类来自 kit；局部布局类仍是旧前缀
-  assert.match(item, /className="ds-card dsh-pu-item"/)
-  assert.match(item, /className="ds-btn ds-btn--primary"/)
-  assert.match(page, /className="ds-btn"/)
+  // 阶段 2 试点：按钮/状态徽标/卡片/空态/加载态/提示走共享组件库（@dsh-harness/ui-react），
+  // 页面不再自己写 .ds-btn / .ds-card 皮肤；局部布局类仍是旧前缀。
+  assert.match(page, /from '@dsh-harness\/ui-react'/)
+  assert.match(page, /<Button/)
+  assert.match(page, /<StatusAlert/)
+  assert.match(page, /<EmptyState/)
+  assert.match(page, /<Loading/)
+  assert.match(item, /from '@dsh-harness\/ui-react'/)
+  assert.match(item, /<Card className="dsh-pu-item">/)
+  assert.match(item, /<Badge tone=/)
+  assert.match(item, /<Button\s+variant="primary"/s)
+  assert.match(item, /data-plugin-action=/)
+  assert.match(item, /className="dsh-pu-row"/)
+  // 页面不再自造按钮/徽标/卡片/提示皮肤（已删）
+  for (const skin of ['dsh-pu-status', 'dsh-pu-notice', 'dsh-pu-empty', 'dsh-pu-loading']) {
+    assert.equal(page.includes(skin), false, `页面组件不再用旧自造皮肤类 ${skin}`)
+    assert.equal(UPDATER_CSS.includes(`.${skin}`), false, `styles.ts 不再保留重复皮肤 .${skin}`)
+  }
+  assert.equal(UPDATER_CSS.includes('.ds-btn'), false, '按钮皮肤由 kit/组件库提供')
+  assert.equal(UPDATER_CSS.includes('.ds-card'), false, '卡片皮肤由 kit/组件库提供')
   // 样式走设计 token，不写死颜色
   assert.match(UPDATER_CSS, /\.dsh-pu\{/)
   assert.match(UPDATER_CSS, /var\(--sp-3\)/)
@@ -423,7 +439,7 @@ test('页面刷新与会话清理：常量 + 更新后刷新契约（运行时�
   assert.match(page, /setStatus\(outcomeToStatus\(outcome, title, t\)\)/)
 })
 
-/** 在 node:vm 里跑真实构建产物（参考 modules/shell/test/shell.page.test.mjs）。 */
+/** 在 node:vm 里跑真实构建产物（状态化迷你 React 渲染器，参考 modules/credentials/test/credentials.client-selfcheck.test.mjs）。 */
 function loadPage({ fetchImpl } = {}) {
   const distFile = path.join(HERE, '..', '..', '..', 'packages/dsh-harness/dist/client.PluginUpdaterPage.js')
   assert.ok(
@@ -437,12 +453,12 @@ function loadPage({ fetchImpl } = {}) {
     clearedIntervals: [],
     timeouts: [],
     listeners: new Map(),
-    setCalls: [],
     fetches: [],
-    cleanups: [],
   }
+  let nextFetch = fetchImpl
   const document = {
     documentElement: { lang: 'zh-CN' },
+    body: {},
     visibilityState: 'visible',
     head: {
       appendChild(node) {
@@ -484,19 +500,71 @@ function loadPage({ fetchImpl } = {}) {
     },
     clearTimeout() {},
   }
+  const DEFAULT_STATE = {
+    schemaVersion: 1,
+    repo: 'guicaiyue/dsh-plugins',
+    checkedAt: '2026-12-23T00:00:00Z',
+    fetchedAt: '2026-12-23T00:00:00Z',
+    fromCache: false,
+    stale: false,
+    rateLimitRemaining: 9,
+    allowPrerelease: false,
+    manager: { available: true, error: null },
+    errors: [],
+    packages: [],
+  }
+  // 有状态迷你 React：useState 的 setter 记下新值并在下一次 settle 重渲染。
+  const instances = new Map()
+  const pending = []
+  let current = null
+  const sameDeps = (a, b) =>
+    Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((value, index) => Object.is(value, b[index]))
+  const hookAt = (initial) => {
+    const inst = current
+    const index = inst.cursor
+    inst.cursor += 1
+    if (!(index in inst.hooks)) inst.hooks[index] = typeof initial === 'function' ? initial() : initial
+    return { inst, index }
+  }
   const React = {
     createElement: (type, props, ...children) => ({ type, props: props ?? {}, children }),
     Fragment: Symbol('Fragment'),
-    useState: (initial) => {
-      const value = typeof initial === 'function' ? initial() : initial
-      return [value, (next) => state.setCalls.push(next)]
+    forwardRef: (render) => (props) => render(props, null),
+    useState(initial) {
+      const { inst, index } = hookAt(initial)
+      const set = (next) => {
+        const value = typeof next === 'function' ? next(inst.hooks[index]) : next
+        inst.hooks[index] = value
+      }
+      return [inst.hooks[index], set]
     },
-    useEffect: (effect) => {
-      const dispose = effect()
-      if (typeof dispose === 'function') state.cleanups.push(dispose)
+    useRef(initial) {
+      const { inst, index } = hookAt(undefined)
+      if (!(index in inst.hooks) || inst.hooks[index] === undefined) inst.hooks[index] = { current: initial }
+      return inst.hooks[index]
     },
-    useCallback: (fn) => fn,
-    useRef: (initial) => ({ current: initial }),
+    useCallback(fn, deps) {
+      const { inst, index } = hookAt(null)
+      const prev = inst.hooks[index]
+      if (prev && sameDeps(prev.deps, deps)) return prev.fn
+      inst.hooks[index] = { fn, deps }
+      return fn
+    },
+    useMemo(fn, deps) {
+      const { inst, index } = hookAt(null)
+      const prev = inst.hooks[index]
+      if (prev && sameDeps(prev.deps, deps)) return prev.value
+      const value = fn()
+      inst.hooks[index] = { value, deps }
+      return value
+    },
+    useEffect(fn, deps) {
+      const { inst, index } = hookAt(null)
+      const prev = inst.hooks[index]
+      if (prev && sameDeps(prev.deps, deps)) return
+      inst.hooks[index] = { deps, cleanup: typeof prev?.cleanup === 'function' ? prev.cleanup : null }
+      pending.push({ inst, index, fn })
+    },
   }
   const jsx = (type, props, key) => ({
     type,
@@ -506,27 +574,42 @@ function loadPage({ fetchImpl } = {}) {
   const jsxRuntime = { jsx, jsxs: jsx, Fragment: React.Fragment }
   const fetchStub = async (url, init) => {
     state.fetches.push({ url, init })
-    if (fetchImpl !== undefined) return fetchImpl(url, init)
+    if (nextFetch !== undefined) return nextFetch(url, init)
     return {
       ok: true,
       status: 200,
-      json: async () => ({
-        ok: true,
-        value: {
-          schemaVersion: 1,
-          repo: 'guicaiyue/dsh-plugins',
-          checkedAt: '2026-12-23T00:00:00Z',
-          fetchedAt: '2026-12-23T00:00:00Z',
-          fromCache: false,
-          stale: false,
-          rateLimitRemaining: 9,
-          allowPrerelease: false,
-          manager: { available: true, error: null },
-          errors: [],
-          packages: [],
-        },
-      }),
+      json: async () => ({ ok: true, value: { ...DEFAULT_STATE } }),
     }
+  }
+  const flush = async () => {
+    for (let i = 0; i < 20; i += 1) {
+      await Promise.resolve()
+      await new Promise((resolve) => setImmediate(resolve))
+    }
+  }
+  const renderNode = (node, nodePath) => {
+    if (node === null || node === undefined || typeof node !== 'object') return node
+    if (Array.isArray(node)) return node.map((child, index) => renderNode(child, `${nodePath}/${index}`))
+    const { type, props, children } = node
+    if (typeof type === 'function') {
+      const key = `${nodePath}:${type.name || 'fn'}`
+      let inst = instances.get(key)
+      if (!inst) {
+        inst = { hooks: [], cursor: 0 }
+        instances.set(key, inst)
+      }
+      inst.cursor = 0
+      const previous = current
+      current = inst
+      let output
+      try {
+        output = type({ ...props, children })
+      } finally {
+        current = previous
+      }
+      return { type, props, children: [renderNode(output, `${key}/out`)] }
+    }
+    return { ...node, props, children: toChildren(children).map((child, index) => renderNode(child, `${nodePath}/i${index}`)) }
   }
   const sandbox = {
     console,
@@ -544,23 +627,87 @@ function loadPage({ fetchImpl } = {}) {
   assert.ok(state.loaded, '块必须调用 window.__ModuleLoader__.load')
   assert.equal(state.loaded.id, 'dsh-harness')
   assert.equal(state.loaded.chunk, 'client.PluginUpdaterPage.js')
+  // 宿主模块表（页面块与共享块都只从这里 require；不内联第二份 React）。
+  const hostRequire = (specifier) => {
+    if (specifier === 'react') return React
+    if (specifier === 'react/jsx-runtime') return jsxRuntime
+    if (specifier === 'react-dom') {
+      return { createPortal: (node) => node }
+    }
+    if (specifier === '@deepseek-ai/dsh-client-ui-primitives') {
+      return {
+        useModalLayer: () => {},
+        useDismissOnOutsidePointer: () => {},
+        focusWithoutRing: () => {},
+        closeTopModal: () => {},
+        isBehindModal: () => false,
+        modalSelector: '',
+      }
+    }
+    throw new Error(`unexpected require('${specifier}')`)
+  }
+  // 两个迁移页共用 `@dsh-harness/ui-react`：tsdown 把它拆成同目录共享块 `client.src.js`，
+  // 页面块用 `deps: ['./client.src.js']` 声明、按宿主加载约定 require 它。
+  let shared = null
+  const loadShared = () => {
+    if (shared !== null) return shared
+    const sharedFile = path.join(path.dirname(distFile), 'client.src.js')
+    assert.ok(
+      fs.existsSync(sharedFile),
+      '缺少 packages/dsh-harness/dist/client.src.js（页面块 deps 声明的共享块）；先跑 `pnpm -s nx run dsh-harness:build`',
+    )
+    let sharedLoaded
+    const sharedSandbox = {
+      console,
+      document,
+      navigator: { language: 'zh-CN' },
+      window: { __ModuleLoader__: { load(entry) { sharedLoaded = entry } } },
+    }
+    vm.createContext(sharedSandbox)
+    vm.runInContext(fs.readFileSync(sharedFile, 'utf8'), sharedSandbox, { filename: 'client.src.js' })
+    assert.ok(sharedLoaded, '共享块必须调用 window.__ModuleLoader__.load')
+    assert.equal(sharedLoaded.id, 'dsh-harness')
+    assert.equal(sharedLoaded.chunk, 'client.src.js')
+    shared = sharedLoaded.factory(hostRequire)
+    return shared
+  }
   const required = []
   const exports = state.loaded.factory((specifier) => {
     required.push(specifier)
-    if (specifier === 'react') return React
-    if (specifier === 'react/jsx-runtime') return jsxRuntime
-    throw new Error(`unexpected require('${specifier}')`)
+    if (specifier === './client.src.js') return loadShared()
+    return hostRequire(specifier)
   })
-  return {
-    state,
-    document,
-    required,
-    exports,
-    render: () => exports.PluginUpdaterPage(),
-    cleanup: () => {
-      for (const dispose of state.cleanups) dispose()
+  const harness = {
+    render() {
+      pending.length = 0
+      const tree = renderNode({ type: exports.PluginUpdaterPage, props: {}, children: [] }, 'root')
+      const effects = pending.slice()
+      pending.length = 0
+      for (const effect of effects) {
+        const hook = effect.inst.hooks[effect.index]
+        if (typeof hook.cleanup === 'function') hook.cleanup()
+        const cleanup = effect.fn()
+        hook.cleanup = typeof cleanup === 'function' ? cleanup : null
+      }
+      return tree
+    },
+    async settle(rounds = 5) {
+      let tree = this.render()
+      for (let i = 0; i < rounds; i += 1) {
+        await flush()
+        tree = this.render()
+      }
+      return tree
+    },
+    cleanup() {
+      for (const inst of instances.values()) {
+        for (const hook of inst.hooks) {
+          if (hook && typeof hook.cleanup === 'function') hook.cleanup()
+        }
+      }
     },
   }
+  return { state, document, required, harness, setFetch(next) { nextFetch = next } }
 }
 
 function toChildren(value) {
@@ -579,19 +726,31 @@ function collect(node, predicate, out = []) {
   return out
 }
 
-test('产物运行时（node:vm）：加载壳、只 require react、首屏、样式注入/清理、5 分钟定时与可见性刷新', async () => {
-  const run = loadPage()
-  // 页面按需块只从宿主模块表取 react，不 require 共享块 / DSH 客户端包
-  assert.deepEqual([...new Set(run.required)].sort(), ['react', 'react/jsx-runtime'])
+function textOf(node) {
+  if (node === null || node === undefined || node === false || node === true) return ''
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(textOf).join('')
+  return toChildren(node.children).map(textOf).join('')
+}
 
-  const tree = run.render()
-  assert.equal(tree.type, 'div')
-  assert.equal(tree.props.className, 'dsh-pu-cockpit dsh-ds')
-  assert.equal(tree.props['data-harness-page'], 'distribution:plugin-updater')
-  const loading = collect(tree, (node) => node.props?.className === 'dsh-pu-loading')
-  assert.equal(loading.length, 1, '首屏只有加载占位')
+test('产物运行时（node:vm）：加载壳、宿主依赖 require 表、首屏、样式注入/清理、5 分钟定时与可见性刷新', async () => {
+  const run = loadPage()
+  // 页面块只 require 宿主模块表与构建器声明的共享块（`./client.src.js` 是 ui-react 的构建产物，
+  // 由它再去 require 宿主的行为层/portal）；不内联第二份 React。
+  assert.deepEqual(
+    [...new Set(run.required)].sort(),
+    ['./client.src.js', 'react', 'react/jsx-runtime'],
+  )
+  assert.deepEqual([...run.state.loaded.deps], ['./client.src.js'])
+
+  const tree = run.harness.render()
+  const root = collect(tree, (node) => node.props?.className === 'dsh-pu-cockpit dsh-ds')[0]
+  assert.equal(root.type, 'div')
+  assert.equal(root.props['data-harness-page'], 'distribution:plugin-updater')
+  const loading = collect(tree, (node) => node.props?.className === 'ds-loading')
+  assert.equal(loading.length, 1, '首屏只有加载占位（共享 Loading）')
   assert.equal(loading[0].props.role, 'status')
-  assert.equal(loading[0].children[0], '检查中…')
+  assert.equal(textOf(loading[0]).includes('检查中…'), true, '加载文案走 translator')
   const tab = collect(tree, (node) => node.props?.['data-plugin-tab'] === 'plugin-updater')
   assert.equal(tab.length, 1, '页面根仍带旧 data-plugin-tab 标记')
 
@@ -602,7 +761,7 @@ test('产物运行时（node:vm）：加载壳、只 require react、首屏、�
   assert.equal(run.state.fetches[0].init.credentials, 'same-origin')
   assert.equal(run.state.fetches[0].init.headers.accept, 'application/json')
 
-  // 样式真的注入：一个 <style data-dsh-plugin-updater>，带 .dsh-pu 规则
+  // 样式真的注入：一个 <style data-dsh-plugin-updater>，带页面布局规则
   assert.equal(run.state.styles.length, 1)
   assert.deepEqual(run.state.styles[0].attributes, { [STYLE_ATTRIBUTE]: '' })
   assert.match(run.state.styles[0].textContent, /\.dsh-pu\{/)
@@ -623,37 +782,71 @@ test('产物运行时（node:vm）：加载壳、只 require react、首屏、�
   assert.equal(run.state.fetches[0].url, '/api/plugin-updater/state')
   assert.equal(run.state.fetches[0].init.cache, 'no-store')
 
-  // 等微任务：状态读取结果写回（setState 拿到 state 对象）
-  await new Promise((resolve) => setImmediate(resolve))
-  assert.equal(
-    run.state.setCalls.some((value) => value !== null && typeof value === 'object' && Array.isArray(value.packages)),
-    true,
-    '状态读取结果交给 setState',
-  )
-  assert.equal(
-    run.state.setCalls.some((value) => value !== null && typeof value === 'object' && value.repo === 'guicaiyue/dsh-plugins'),
-    true,
-  )
+  // 等状态读取结果写回并重渲染：默认状态没有受管包 → 共享空态，不再停在加载占位
+  const ready = await run.harness.settle()
+  assert.ok(textOf(ready).includes('没有可更新的受管条目。'), '状态读取后渲染共享空态文案')
+  assert.equal(collect(ready, (node) => node.props?.className === 'ds-empty').length, 1, '空态用共享 EmptyState')
+  assert.equal(collect(ready, (node) => node.props?.className === 'ds-loading').length, 0, '加载占位已消失')
 
   // 卸载清理：样式移除、定时器清掉、可见性监听解绑
-  run.cleanup()
+  run.harness.cleanup()
   assert.equal(run.state.styles[0].removed, true, '样式在清理时被移除')
   assert.deepEqual(run.state.clearedIntervals, [1])
   assert.equal(run.state.listeners.has('visibilitychange'), false)
 })
 
-test('产物运行时（node:vm）：状态读取失败时把错误消息交给 setState，而不是抛错', async () => {
+test('产物运行时（node:vm）：状态读取失败显示共享 Alert + 重试按钮，点重试后恢复', async () => {
+  let fail = true
   const run = loadPage({
-    fetchImpl: async () => ({ ok: false, status: 503, json: async () => ({}) }),
+    fetchImpl: async () => {
+      if (fail) return { ok: false, status: 503, json: async () => ({}) }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          ok: true,
+          value: {
+            schemaVersion: 1,
+            repo: 'guicaiyue/dsh-plugins',
+            checkedAt: '2026-12-23T00:00:00Z',
+            fetchedAt: '2026-12-23T00:00:00Z',
+            fromCache: false,
+            stale: false,
+            rateLimitRemaining: 9,
+            allowPrerelease: false,
+            manager: { available: true, error: null },
+            errors: [],
+            packages: [],
+          },
+        }),
+      }
+    },
   })
-  const tree = run.render()
-  assert.equal(tree.props['data-harness-page'], 'distribution:plugin-updater')
-  await new Promise((resolve) => setImmediate(resolve))
-  assert.equal(run.state.setCalls.includes('HTTP 503'), true, '错误消息进 setError')
+  const first = run.harness.render()
   assert.equal(
-    run.state.setCalls.some((value) => typeof value === 'function' && value('loading') === 'error'),
-    true,
-    '失败时相位从 loading 落成 error',
+    collect(first, (node) => node.props?.['data-harness-page'] === 'distribution:plugin-updater').length,
+    1,
   )
-  run.cleanup()
+  let tree = await run.harness.settle()
+  const alerts = collect(tree, (node) => node.props?.className === 'ds-alert ds-alert--danger')
+  assert.equal(alerts.length, 1, '失败时显示共享 StatusAlert（danger）')
+  assert.equal(alerts[0].props.role, 'alert')
+  assert.equal(textOf(alerts[0]).includes('读取更新状态失败：HTTP 503'), true, '错误消息进入 Alert 文案')
+  const retry = collect(alerts[0], (node) => node.type === 'button' && textOf(node) === '重试')
+  assert.equal(retry.length, 1, 'Alert 里有重试按钮')
+  const fetchesBefore = run.state.fetches.length
+  assert.equal(
+    run.state.fetches.some((call) => call.url === '/api/plugin-updater/state?refresh=1'),
+    true,
+    '重试按钮走强制刷新（refresh=1）',
+  )
+
+  // 恢复：点重试 → 再次 GET（refresh=1）→ 渲染共享空态，错误提示消失。
+  fail = false
+  retry[0].props.onClick()
+  tree = await run.harness.settle()
+  assert.equal(run.state.fetches.length, fetchesBefore + 1, '点重试后重新请求状态')
+  assert.equal(collect(tree, (node) => node.props?.className === 'ds-alert ds-alert--danger').length, 0, '成功后错误提示消失')
+  assert.ok(textOf(tree).includes('没有可更新的受管条目。'), '成功后渲染共享空态')
+  run.harness.cleanup()
 })

@@ -1,0 +1,27 @@
+{
+  "id": "mask-neo-spotlight",
+  "name": "聚光遮罩",
+  "tags": [
+    "遮罩",
+    "交互"
+  ],
+  "aliases": [
+    "聚光效果",
+    "spotlight",
+    "舞台遮罩",
+    "探索遮罩"
+  ],
+  "summary": "neo 撞色聚光遮罩：黑底上四块亮黄/紫/粉拼色，一枚亮黄描边圆孔以 0 0 0 9999px 黑色外阴影挖洞，随鼠标移动或点击跳到预设位，孔内浮一枚\"彩蛋\"标签。",
+  "usage": "新品揭秘、功能彩蛋、游戏化引导；需要用黑暗掩盖+局部揭示制造好奇。",
+  "caution": "需触屏可用（点击位移）；孔太小或阴影太黑会让人找不准，面积建议 150px 以上。",
+  "hint": "移动鼠标或点击舞台，聚光孔会跟随并跳到预设点。",
+  "inspiration": "",
+  "related": [
+    "mask-neo-glitch",
+    "tip3-coach-bubble"
+  ],
+  "prompt": "【聚光遮罩】目标：neo 撞色的舞台聚光遮罩，黑洞式聚焦 + 亮色拼底 + 硬朗标签。\n1) 令牌：黑 #111、亮黄 #ffd93d、主紫 #7c5cff、撞粉 #ff5d8f、浅紫 #f0ecff；卡 3px 黑边圆角 20、硬阴影 10px 10px 0 #111，内部舞台圆角 16。\n2) 背景：2×2 四块拼色（紫/粉/黄/浅紫），gap 6、内距 6，圆角 10。\n3) 聚光孔：150px 圆、4px 亮黄边、box-shadow:0 0 0 9999px rgba(8,8,12,.82) 形成黑幕挖洞；left/top 百分比定位，.38s cubic-bezier(.2,.9,.3,1.4) 过渡。\n4) 孔内标签：12px/800 亮黄字、黑底、2px 黄边、圆角 6\"彩蛋\"。\n5) 底部提示：11px/800 亮黄字黑底 2px 黄边圆角 8 的小胶囊\"移动或点击探索\"。\n6) 交互：mousemove 让孔跟随光标（限制在 28-72% / 30-70% 内），点击跳到 4 个预设点之一；舞台 cursor crosshair。\n7) 自动演示仅在 !window.__uiInteractive 时每 1.4s 在四点间移动，不移动时不闪。\n8) 无障碍：舞台 role=img + aria-label 说明；装饰不可聚焦；窄高 420px 缩孔到 120px。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Neo · 聚光遮罩</title>\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#ffd93d;--ui-bg-elev:#fff;--ui-fg:#111;--ui-muted:#555;--ui-hairline:#111;--ui-brand:#7c5cff;--ui-brand-soft:#ff5d8f;--ui-sun:#ffd93d;--ui-ease:cubic-bezier(.2,.9,.3,1.4)}\nbody{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--ui-bg);font-family:\"Inter\",\"PingFang SC\",system-ui,sans-serif;color:var(--ui-fg);padding:24px}\n.card{width:360px;background:var(--ui-bg-elev);border:3px solid var(--ui-fg);border-radius:20px;box-shadow:10px 10px 0 var(--ui-fg);transition:transform .2s,box-shadow .2s}\n.card:hover{transform:translate(-2px,-2px);box-shadow:14px 14px 0 var(--ui-fg)}\nh2{margin:0;font-weight:800;letter-spacing:-.02em}\nbutton{font-family:inherit;cursor:pointer;font-weight:800}\n.tnum{font-variant-numeric:tabular-nums}\n@media (max-height:420px){.sec{display:none}}\n\n.stage{position:relative;height:340px;background:var(--ui-fg);overflow:hidden;border-radius:16px;cursor:crosshair}\n.bg{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:6px;padding:6px}\n.bg div{border-radius:10px}\n.bg div:nth-child(1){background:var(--ui-brand)}\n.bg div:nth-child(2){background:var(--ui-brand-soft)}\n.bg div:nth-child(3){background:var(--ui-sun)}\n.bg div:nth-child(4){background:rgba(240,236,255,1)}\n.spot{position:absolute;width:150px;height:150px;border-radius:50%;border:4px solid var(--ui-sun);box-shadow:0 0 0 9999px rgba(8,8,12,.82);left:50%;top:44%;transform:translate(-50%,-50%);transition:left .38s var(--ui-ease),top .38s var(--ui-ease);display:grid;place-items:center;pointer-events:none}\n.spot b{font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--ui-sun);background:var(--ui-fg);padding:3px 8px;border-radius:6px;border:2px solid var(--ui-sun)}\n.hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;font-size:11px;font-weight:800;color:var(--ui-sun);background:var(--ui-fg);border:2px solid var(--ui-sun);border-radius:8px;padding:4px 10px;letter-spacing:.06em}\n\n</style></head>\n<body>\n\n<article class=\"card\" style=\"padding:0\">\n  <div class=\"stage\" id=\"stage\">\n    <div class=\"bg\"><div></div><div></div><div></div><div></div></div>\n    <div class=\"spot\" id=\"spot\"><b>彩蛋</b></div>\n    <span class=\"hint\">移动或点击探索</span>\n  </div>\n</article>\n\n<script>\n\nconst stage=document.getElementById('stage'),spot=document.getElementById('spot');\nfunction move(e){const r=stage.getBoundingClientRect();let x,y;if(e&&e.clientX){x=(e.clientX-r.left)/r.width*100;y=(e.clientY-r.top)/r.height*100;}else{const pts=[[26,32],[70,30],[34,68],[72,64]];const p=pts[Math.floor(Math.random()*4)];x=p[0];y=p[1];}spot.style.left=Math.max(28,Math.min(72,x))+'%';spot.style.top=Math.max(30,Math.min(70,y))+'%';}\nstage.addEventListener('click',move);\nstage.addEventListener('mousemove',e=>{const r=stage.getBoundingClientRect();spot.style.left=((e.clientX-r.left)/r.width*100)+'%';spot.style.top=((e.clientY-r.top)/r.height*100)+'%';});\nif(!window.__uiInteractive){let i=0;const pts=[[30,60],[68,58],[32,36],[70,40]];setInterval(()=>{const p=pts[i++%4];spot.style.left=p[0]+'%';spot.style.top=p[1]+'%';},1400);}\n\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

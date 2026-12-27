@@ -1,0 +1,44 @@
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  height: var(--ds-btn-md-height);
+  padding: 0 var(--ds-btn-md-padx);
+  border-radius: var(--ds-btn-md-radius);
+  font-size: var(--ds-btn-md-fs);
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.ds-btn--sm {
+  height: var(--ds-btn-sm-height);
+  padding: 0 var(--ds-btn-sm-padx);
+  border-radius: var(--ds-btn-sm-radius);
+  font-size: var(--ds-btn-sm-fs);
+}
+
+.ds-btn--ghost {
+  background: transparent;
+  color: var(--text-2);
+}
+
+.ds-btn--primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.ds-drawer {
+  background: var(--bg-elev);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  transition: transform 160ms var(--ease);
+}
+
+.ds-drawer--left {
+  left: 0;
+}
+
+.ds-drawer--right {
+  right: 0;
+}

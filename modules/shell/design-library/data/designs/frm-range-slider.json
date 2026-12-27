@@ -1,0 +1,24 @@
+{
+  "id": "frm-range-slider",
+  "name": "区间滑杆",
+  "tags": [
+    "表单",
+    "交互"
+  ],
+  "aliases": [
+    "range slider",
+    "区间滑块",
+    "dual slider",
+    "价格区间"
+  ],
+  "summary": "双滑块选择价格区间，中间高亮条与两端数值实时联动。",
+  "usage": "筛选价格/面积/时长等连续区间，桌面与移动都可拖动。",
+  "caution": "步长不规则或需要精确录入时，改用两个数字输入框。",
+  "hint": "拖动两端滑块",
+  "inspiration": "",
+  "related": [],
+  "prompt": "【区间滑杆】目标：用两端滑块选择一个数值区间，中间填充条与两端数值实时更新。\n1) 结构：容器 .rng 内放轨道 .track、填充条 .fill 与两个 range 输入叠放。\n2) 样式：轨道高 6px 圆角；两个 range 绝对定位铺满、背景透明、pointer-events:none，仅 ::-webkit-slider-thumb 设 pointer-events:auto 才能拖动。\n3) 联动：任一滑块 input 时，若左值接近右值则互相夹紧（保持至少一个步长差），再按百分比设置 .fill 的 left/right，并更新两端文字。\n4) 触控：容器加 user-select:none 与 touch-action:none，避免拖动时选中文字或触发页面滚动。\n5) 无障碍：两个 range 各带 aria-label「最低价格」「最高价格」，键盘左右键可调。\n6) 配色：只用 --ui-bg/--ui-surface/--ui-border/--ui-text/--ui-text-dim/--ui-brand 这些 CSS 变量上色，不要写死深色背景；父页面会按当前主题注入。\n7) 自动演示：自动循环必须包在 if(!window.__uiInteractive){…} 里；放大弹窗里 window.__uiInteractive===true，不自动跑，保留手动交互。\n8) 无障碍：label 关联输入、有状态控件加 aria-checked/aria-selected/aria-expanded，键盘可达；focus 用 focus({preventScroll:true})。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<style>\n\n:where(:root){--ui-bg:#fafafa;--ui-surface:#ffffff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#16a34a;--ui-warn:#d97706;--ui-danger:#dc2626}\n*{box-sizing:border-box}\nbody{margin:0;min-height:100vh;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);display:flex;align-items:center;justify-content:center;padding:20px}\n.card{width:360px;max-width:100%;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 4%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:16px;padding:20px;box-shadow:0 12px 34px rgba(0,0,0,.12)}\n.ttl{margin:0 0 4px;font-size:15px;font-weight:600;flex:0 0 auto}\n.desc{margin:0 0 14px;font-size:12px;color:var(--ui-text-dim);line-height:1.5}\n@media (max-height:420px){body{padding:10px}.card{padding:13px 15px}.desc{display:none}.ttl{margin-bottom:10px}}\n\n.vals{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--ui-text);margin:6px 2px 14px}\n.vals b{font-size:16px}\n.vals span{color:var(--ui-text-dim)}\n.rng{position:relative;height:34px;display:flex;align-items:center;user-select:none;touch-action:none}\n.track{position:absolute;left:0;right:0;height:6px;border-radius:999px;background:color-mix(in srgb,var(--ui-text) 14%,transparent)}\n.fill{position:absolute;height:6px;border-radius:999px;background:var(--ui-brand);left:20%;right:20%}\n.rng input[type=range]{position:absolute;left:0;width:100%;height:6px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;pointer-events:none;outline:none}\n.rng input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:20px;height:20px;border-radius:50%;background:var(--ui-surface);border:2px solid var(--ui-brand);box-shadow:0 2px 6px rgba(0,0,0,.22);cursor:pointer}\n.rng input[type=range]::-moz-range-thumb{pointer-events:auto;width:18px;height:18px;border-radius:50%;background:var(--ui-surface);border:2px solid var(--ui-brand);cursor:pointer}\n\n</style></head>\n<body>\n<div class=\"card\">\n\n<h3 class=\"ttl\">价格区间</h3>\n<p class=\"desc\">拖动两端滑块，选择你想看的价格范围。</p>\n<div class=\"vals\"><b id=\"loV\">¥200</b><span>至</span><b id=\"hiV\">¥800</b></div>\n<div class=\"rng\">\n <div class=\"track\"></div>\n <div class=\"fill\" id=\"fill\"></div>\n <input type=\"range\" id=\"lo\" min=\"0\" max=\"1000\" step=\"50\" value=\"200\" aria-label=\"最低价格\">\n <input type=\"range\" id=\"hi\" min=\"0\" max=\"1000\" step=\"50\" value=\"800\" aria-label=\"最高价格\">\n</div>\n\n</div>\n<script>\n\n(function(){\n var lo=document.getElementById('lo'),hi=document.getElementById('hi'),fill=document.getElementById('fill');\n var loV=document.getElementById('loV'),hiV=document.getElementById('hiV');\n function upd(){\n   var a=+lo.value,b=+hi.value;\n   if(a>b-50){ if(document.activeElement===lo){ a=b-50; lo.value=a; } else { b=a+50; hi.value=b; } }\n   fill.style.left=(a/1000*100)+'%';\n   fill.style.right=(100-b/1000*100)+'%';\n   loV.textContent='¥'+a; hiV.textContent='¥'+b;\n }\n lo.addEventListener('input',upd); hi.addEventListener('input',upd); upd();\n var timer=null;\n function demo(){ var phase=0; clearInterval(timer); timer=setInterval(function(){ phase++; if(phase%2===1){ lo.value=350; hi.value=650; } else { lo.value=200; hi.value=800; } upd(); },1500); }\n if(!window.__uiInteractive){ setTimeout(demo,500); }\n})();\n\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

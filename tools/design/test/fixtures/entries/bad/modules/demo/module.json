@@ -1,0 +1,11 @@
+{
+  "id": "demo",
+  "pages": [
+    { "key": "missing-marker", "label": "缺标记", "order": 10, "component": "src/client/HomePage.tsx" },
+    { "key": "missing-catalog", "label": "缺目录", "order": 20, "component": "src/client/HomePage.tsx" },
+    { "key": "missing-target", "label": "缺视觉目标", "order": 30, "component": "src/client/HomePage.tsx" },
+    { "key": "label-drift", "label": "标签漂移", "order": 40, "component": "src/client/HomePage.tsx" },
+    { "key": "order-drift", "label": "顺序漂移", "order": 50, "component": "src/client/HomePage.tsx" },
+    { "key": "keyless-target", "label": "缺 key 目标", "order": 60, "component": "src/client/HomePage.tsx" }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "frm-toggle-segmented",
+  "name": "分段切换",
+  "tags": [
+    "表单",
+    "切换"
+  ],
+  "aliases": [
+    "segmented control",
+    "分段控件",
+    "segmented",
+    "切换"
+  ],
+  "summary": "分段控件三选一，白色滑块平滑跟随选中项移动。",
+  "usage": "视图切换、计费周期等 2–4 个互斥选项。",
+  "caution": "选项超过 5 个或语义差异大时，改用标签页或下拉。",
+  "hint": "点击切换分段",
+  "inspiration": "",
+  "related": [],
+  "prompt": "【分段切换】目标：一个分段的单选控件，选中项背后有一块滑块平滑滑过去。\n1) 结构：.seg 相对定位、内含绝对定位的滑块 .ind 和若干等宽按钮，按钮 z-index 高于滑块。\n2) 滑块：根据选中的按钮 offsetLeft / offsetWidth 设置 .ind 的 left 与 width，过渡 0.26 秒带回弹曲线。\n3) 交互：点击按钮切换选中，更新按钮文字颜色与 aria-selected；首帧用 requestAnimationFrame 定位滑块，避免读到 0 宽。\n4) 样式：轨道用低对比底色，滑块用表面色加轻阴影，形成凸起感。\n5) 无障碍：容器 role=tablist，按钮 role=tab 并带 aria-selected。\n6) 配色：只用 --ui-bg/--ui-surface/--ui-border/--ui-text/--ui-text-dim/--ui-brand 这些 CSS 变量上色，不要写死深色背景；父页面会按当前主题注入。\n7) 自动演示：自动循环必须包在 if(!window.__uiInteractive){…} 里；放大弹窗里 window.__uiInteractive===true，不自动跑，保留手动交互。\n8) 无障碍：label 关联输入、有状态控件加 aria-checked/aria-selected/aria-expanded，键盘可达；focus 用 focus({preventScroll:true})。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<style>\n\n:where(:root){--ui-bg:#fafafa;--ui-surface:#ffffff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#16a34a;--ui-warn:#d97706;--ui-danger:#dc2626}\n*{box-sizing:border-box}\nbody{margin:0;min-height:100vh;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);display:flex;align-items:center;justify-content:center;padding:20px}\n.card{width:360px;max-width:100%;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 4%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:16px;padding:20px;box-shadow:0 12px 34px rgba(0,0,0,.12)}\n.ttl{margin:0 0 4px;font-size:15px;font-weight:600;flex:0 0 auto}\n.desc{margin:0 0 14px;font-size:12px;color:var(--ui-text-dim);line-height:1.5}\n@media (max-height:420px){body{padding:10px}.card{padding:13px 15px}.desc{display:none}.ttl{margin-bottom:10px}}\n\n.seg{position:relative;display:flex;background:color-mix(in srgb,var(--ui-text) 8%,transparent);border-radius:12px;padding:4px;margin-top:8px}\n.seg .ind{position:absolute;top:4px;bottom:4px;left:4px;width:33.33%;background:var(--ui-surface);border-radius:9px;box-shadow:0 2px 8px rgba(0,0,0,.14);transition:left .26s cubic-bezier(.2,.9,.3,1.2),width .26s}\n.seg button{position:relative;z-index:1;flex:1;border:0;background:transparent;color:var(--ui-text-dim);font-size:13px;font-family:inherit;padding:9px 0;cursor:pointer;border-radius:9px;flex-shrink:0}\n.seg button.on{color:var(--ui-text);font-weight:600}\n.price{margin:16px 0 0;font-size:14px;color:var(--ui-text-dim)}\n.price b{font-size:26px;color:var(--ui-brand);font-weight:700}\n@media (max-height:420px){.price{margin-top:10px}}\n\n</style></head>\n<body>\n<div class=\"card\">\n\n<h3 class=\"ttl\">计费周期</h3>\n<p class=\"desc\">分段控件，滑块跟随选中项移动。</p>\n<div class=\"seg\" id=\"seg\" role=\"tablist\" aria-label=\"计费周期\">\n <span class=\"ind\" id=\"ind\"></span>\n <button role=\"tab\" aria-selected=\"true\" class=\"on\" data-p=\"39\">月付</button>\n <button role=\"tab\" aria-selected=\"false\" data-p=\"35\">季付</button>\n <button role=\"tab\" aria-selected=\"false\" data-p=\"29\">年付</button>\n</div>\n<p class=\"price\"><b id=\"price\">¥39</b> / 月</p>\n\n</div>\n<script>\n\n(function(){\n var seg=document.getElementById('seg'),ind=document.getElementById('ind'),btns=[].slice.call(seg.querySelectorAll('button')),price=document.getElementById('price');\n function move(btn){ ind.style.left=btn.offsetLeft+'px'; ind.style.width=btn.offsetWidth+'px'; btns.forEach(function(b){ var on=b===btn; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); }); price.textContent='¥'+btn.dataset.p; }\n btns.forEach(function(b){ b.addEventListener('click',function(){ move(b); }); });\n requestAnimationFrame(function(){ move(btns[0]); });\n var timer=null,i=0;\n function demo(){ i=0; clearInterval(timer); timer=setInterval(function(){ i=(i+1)%btns.length; move(btns[i]); },1200); }\n if(!window.__uiInteractive){ setTimeout(demo,700); }\n})();\n\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

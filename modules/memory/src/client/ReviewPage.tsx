@@ -1,24 +1,9 @@
-/**
- * 驾驶舱「审核」页（`cockpit.page` key `horon-review`，order 31，标签「审核」）。
- *
- * 搬自旧控制台 `packages/dsh-horon/web/review-view.js`（旧控制台顶栏模式「审核」）：
- *  - 首屏 `GET /dsh-horon/api/reviews`；列表标题「待审修改（N）」、「刷新」按钮；
- *  - 每条快照一张卡：概念名、角色徽标、「新增节点」/「删除节点」徽标、时间、字段差异
- *    （`修改前` / `修改后`，空值显示「（空）」）、「同意」/「回滚」按钮；
- *  - 点「同意」/「回滚」：按钮禁用 + 备注「处理中…」，成功后备注 `message ?? 已完成` 并
- *    重拉列表（旧视图的 `onChanged` + `refresh`），失败备注错误消息并恢复按钮；
- *  - 列表为空显示「没有待审修改。」；读取失败显示「读取失败：{message}」。
- *  - 旧 `web/api.js` 的 `audit()` 在旧视图里没有 UI，这里做成页头「审计」按钮（POST
- *    `/dsh-horon/api/audit`，结果显示在 `<pre>` 里，失败显示「审计失败：{message}」）。
- *  - 旧视图点概念名会跳到同页的「解剖」视图；驾驶舱里两页独立，概念名只展示（到「解剖」
- *    页按名称 / ID 查）。
- *  - K13 选择器：`.dshhw-page:has(h3:text-is("审核"))`；根元素带 `data-harness-page`。
- */
-import { createElement as h, useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
-import type { HoronKit, ReviewChange, ReviewItem, ReviewResult, Translate } from './kit/types.ts'
+import { Glyph } from './kit/icons.tsx'
+import { Badge, Button, Card, EmptyState, Input, List, ListRow, Loading, StatusAlert, Text } from '@dsh-harness/ui-react'
+import type { HoronKit, ReviewChange, ReviewItem, Translate } from './kit/types.ts'
 
-/** 本页面块自己的套件桥（字面量键，不 import 入口的值，避免拆出无 React 的公共块）。 */
 function kit(): HoronKit {
   const candidate = (globalThis as unknown as Record<string, unknown>).__dshMemoryKit
   if (candidate === undefined || candidate === null) {
@@ -27,7 +12,6 @@ function kit(): HoronKit {
   return candidate as HoronKit
 }
 
-/** 角色 → 文案 key（旧 `review-view.js` 的 `ROLE_TEXT`）。 */
 const ROLE_KEYS: Record<string, string> = {
   plain: 'reviewRolePlain',
   sensor: 'reviewRoleSensor',
@@ -35,25 +19,15 @@ const ROLE_KEYS: Record<string, string> = {
   guard: 'reviewRoleGuard',
 }
 
-/** 字段 → 文案 key（旧 `review-view.js` 的 `FIELD_TEXT`）。 */
 const FIELD_KEYS: Record<string, string> = {
   content: 'reviewFieldContent',
   when_to_read: 'reviewFieldWhenToRead',
 }
 
-/** 一条备注的三种语气（旧 `.review-note` / `.review-note.ok` / `.review-note.error`）。 */
-interface ReviewNote {
-  readonly tone: 'pending' | 'ok' | 'error'
-  readonly text: string
-}
+type ReviewAction = 'approve' | 'rollback'
+type ReviewNote = { readonly tone: 'info' | 'ok' | 'danger'; readonly text: string }
+type AuditState = { readonly status: 'idle' | 'running' | 'ok' | 'error'; readonly text?: string }
 
-/** 页头「审计」的状态。 */
-interface AuditState {
-  readonly status: 'idle' | 'running' | 'ok' | 'error'
-  readonly text?: string
-}
-
-/** 把 `audit` 的返回转成可显示文本（`report` 字符串优先，否则 JSON）。 */
 function auditText(result: unknown): string {
   if (typeof result === 'string') return result
   if (result !== null && typeof result === 'object') {
@@ -67,157 +41,189 @@ function auditText(result: unknown): string {
   }
 }
 
-/** 错误对象 → 文案（旧视图 `error?.message ?? String(error)`）。 */
 function messageOf(caught: unknown): string {
   const message = (caught as { message?: unknown } | null | undefined)?.message
   return message === undefined || message === null ? String(caught) : String(message)
 }
 
-/** 字段值块：空值显示「（空）」，否则 `<pre>`（旧 `textBlock`）。 */
-function textBlock(label: string, value: unknown, t: Translate): ReactElement {
-  const empty = value === null || value === undefined
-  return h(
-    'div',
-    { className: 'dshhw-diff-block' },
-    h('div', { className: 'dshhw-diff-label' }, label),
-    empty
-      ? h('div', { className: 'dshhw-muted' }, t('reviewEmptyValue'))
-      : h('pre', { className: 'dshhw-diff-text' }, String(value)),
+function reviewName(item: ReviewItem): string {
+  return item.concept_name ?? `#${String(item.concept_id)}`
+}
+
+function reviewKey(item: ReviewItem): number | string {
+  return item.concept_id ?? reviewName(item)
+}
+
+function ReviewTime({ value }: { value: string }) {
+  const date = new Date(value)
+  return <time className="dshhw-review-time" dateTime={value} title={value}>
+    {Number.isFinite(date.getTime()) ? date.toLocaleString(undefined, {
+      month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+    }) : value}
+  </time>
+}
+
+function ReviewBadges({ item, t }: { readonly item: ReviewItem; readonly t: Translate }): ReactElement {
+  const roleKey = item.role ? ROLE_KEYS[item.role] : undefined
+  return (
+    <span className="dshhw-review-badges">
+      {item.role ? <Badge>{roleKey ? t(roleKey) : item.role}</Badge> : null}
+      {item.is_creation ? <Badge tone="ok">{t('reviewNewNode')}</Badge> : null}
+      {item.is_deleted ? <Badge tone="danger">{t('reviewDeletedNode')}</Badge> : null}
+    </span>
   )
 }
 
-/** 一条快照的差异块（旧 `reviewCard` 里的 `item.changes.map(...)`）。 */
-function diffBlock(change: ReviewChange, index: number, t: Translate): ReactElement {
-  const field = change.field
-  const fieldText =
-    field === undefined
-      ? ''
-      : FIELD_KEYS[field] === undefined
-        ? field
-        : t(FIELD_KEYS[field] as string)
-  return h(
-    'div',
-    { className: 'dshhw-diff', key: `${String(field ?? 'change')}-${String(index)}` },
-    h('div', { className: 'dshhw-diff-field' }, fieldText),
-    textBlock(t('reviewBefore'), change.original_value, t),
-    textBlock(t('reviewAfter'), change.current_value, t),
-    change.created_at ? h('div', { className: 'dshhw-review-time' }, change.created_at) : null,
-  )
+/** 保留原文，标出首尾相同部分之间的变更范围。按码点比较以免拆开代理对。 */
+function changeRange(value: string, other: string, kind: 'ins' | 'del') {
+  if (value === other || !value) return value
+  const chars = Array.from(value)
+  const peer = Array.from(other)
+  const length = Math.min(chars.length, peer.length)
+  let start = 0
+  let end = 0
+  while (start < length && chars[start] === peer[start]) start++
+  while (end < length - start && chars[chars.length - end - 1] === peer[peer.length - end - 1]) end++
+  const stop = chars.length - end
+  if (stop === start) return value
+  const Mark = kind
+  return <>{chars.slice(0, start).join('')}<Mark>{chars.slice(start, stop).join('')}</Mark>{chars.slice(stop).join('')}</>
 }
 
-/** 一条待审快照的卡片（旧 `reviewCard`）。 */
-function ReviewCard(props: {
-  readonly item: ReviewItem
-  readonly t: Translate
-  readonly consoleApi: HoronKit['consoleApi']
-  readonly onChanged: () => void
+/** 行数相同时逐行对照，避免把两处编辑之间的未改段落也染色。 */
+function changedText(text: string, other: string, kind: 'ins' | 'del') {
+  const lines = text.split('\n')
+  const peer = other.split('\n')
+  if (lines.length !== peer.length || lines.length === 1) return changeRange(text, other, kind)
+  return lines.map((line, i) => <Fragment key={i}>
+    {i > 0 && '\n'}{changeRange(line, peer[i]!, kind)}
+  </Fragment>)
+}
+
+function DiffValue({ label, value, other, kind, t }: {
+  label: string; value: unknown; other: unknown; kind: 'ins' | 'del'; t: Translate
 }): ReactElement {
-  const { item, t, consoleApi, onChanged } = props
-  const [busy, setBusy] = useState(false)
-  const [note, setNote] = useState<ReviewNote | undefined>(undefined)
-
-  const run = async (action: () => Promise<ReviewResult>): Promise<void> => {
-    setBusy(true)
-    setNote({ tone: 'pending', text: t('reviewWorking') })
-    try {
-      const result = await action()
-      setNote({ tone: 'ok', text: result?.message ?? t('reviewDone') })
-      onChanged()
-    } catch (caught) {
-      setNote({ tone: 'error', text: messageOf(caught) })
-    }
-    setBusy(false)
-  }
-
-  const role = item.role
-  const roleText =
-    role === undefined || role === null
-      ? undefined
-      : ROLE_KEYS[role] === undefined
-        ? role
-        : t(ROLE_KEYS[role] as string)
-  const noteClass =
-    note === undefined || note.tone === 'pending'
-      ? 'dshhw-review-note'
-      : `dshhw-review-note dshhw-review-note--${note.tone}`
-
-  return h(
-    'article',
-    { className: 'ds-card dshhw-review-item' },
-    h(
-      'header',
-      { className: 'dshhw-review-head' },
-      h('span', { className: 'dshhw-review-name' }, item.concept_name ?? `#${String(item.concept_id)}`),
-      item.role ? h('span', { className: 'ds-badge' }, roleText) : null,
-      item.is_creation ? h('span', { className: 'ds-badge ds-badge--ok' }, t('reviewNewNode')) : null,
-      item.is_deleted ? h('span', { className: 'ds-badge ds-badge--danger' }, t('reviewDeletedNode')) : null,
-      item.created_at ? h('span', { className: 'dshhw-review-time' }, item.created_at) : null,
-    ),
-    (item.changes ?? []).map((change, index) => diffBlock(change, index, t)),
-    h(
-      'div',
-      { className: 'dshhw-review-actions' },
-      h(
-        'button',
-        {
-          type: 'button',
-          className: 'ds-btn ds-btn--primary',
-          disabled: busy,
-          onClick: () => {
-            void run(() => consoleApi.approve(item.concept_id))
-          },
-        },
-        t('reviewApprove'),
-      ),
-      h(
-        'button',
-        {
-          type: 'button',
-          className: 'ds-btn',
-          disabled: busy,
-          onClick: () => {
-            void run(() => consoleApi.rollback(item.concept_id))
-          },
-        },
-        t('reviewRollback'),
-      ),
-      note === undefined ? null : h('span', { className: noteClass }, note.text),
-    ),
+  return (
+    <div className="dshhw-diff-block" data-kind={kind}>
+      <div className="dshhw-diff-label">{label}</div>
+      {value === null || value === undefined
+        ? <Text as="span" variant="caption" muted className="dshhw-muted">{t('reviewEmptyValue')}</Text>
+        : <pre className="dshhw-diff-text">{changedText(String(value), String(other ?? ''), kind)}</pre>}
+    </div>
   )
 }
 
-/** 驾驶舱「审核」页。 */
-export function ReviewPage(): ReactElement {
+function ReviewDiff({ change, t }: { readonly change: ReviewChange; readonly t: Translate }): ReactElement {
+  const fieldKey = change.field ? FIELD_KEYS[change.field] : undefined
+  return (
+    <div className="dshhw-diff">
+      <div className="dshhw-diff-head">
+        <h4 className="dshhw-diff-field">{fieldKey ? t(fieldKey) : change.field}</h4>
+        {change.created_at ? <ReviewTime value={change.created_at} /> : null}
+      </div>
+      <div className="dshhw-diff-values" data-single={(change.original_value == null) !== (change.current_value == null)}>
+        <DiffValue label={t('reviewBefore')} value={change.original_value} other={change.current_value} kind="del" t={t} />
+        <DiffValue label={t('reviewAfter')} value={change.current_value} other={change.original_value} kind="ins" t={t} />
+      </div>
+    </div>
+  )
+}
+
+export function ReviewPage({ initialId }: { readonly initialId?: number } = {}): ReactElement {
   const { t, consoleApi } = kit()
   const [items, setItems] = useState<ReviewItem[] | undefined>(undefined)
   const [error, setError] = useState<string | undefined>(undefined)
   const [reloadKey, setReloadKey] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [selectedKey, setSelectedKey] = useState<number | string | undefined>(initialId)
+  const [detailOpen, setDetailOpen] = useState(false)
+  const [busy, setBusy] = useState<ReviewAction | undefined>(undefined)
+  const [note, setNote] = useState<ReviewNote | undefined>(undefined)
   const [audit, setAudit] = useState<AuditState>({ status: 'idle' })
+  const listPane = useRef<HTMLElement>(null)
+  const listHeading = useRef<HTMLHeadingElement>(null)
+  const detailHeading = useRef<HTMLHeadingElement>(null)
+  const detailBody = useRef<HTMLDivElement>(null)
+  const backButton = useRef<HTMLButtonElement>(null)
+  const focusList = useRef(false)
+  const initialSelection = useRef(initialId)
+  const [query, setQuery] = useState('')
+  const term = query.trim().toLowerCase()
+  const list = (items ?? []).filter(item => !term || reviewName(item).toLowerCase().includes(term)
+    || String(item.concept_id).includes(term))
+  const selected = list.find((item) => reviewKey(item) === selectedKey) ?? list[0]
+  const currentKey = selected && reviewKey(selected)
+  const hasChanges = selected?.changes?.some(change =>
+    String(change.original_value ?? '') !== String(change.current_value ?? ''))
+  const listLabel = t('reviewHeading', { count: list.length })
 
   useEffect(() => {
     let cancelled = false
-    setError(undefined)
-    consoleApi
-      .reviews()
-      .then((payload) => {
-        if (cancelled) return
-        setItems(Array.isArray(payload) ? payload : [])
-      })
-      .catch((caught: unknown) => {
-        if (cancelled) return
-        setItems(undefined)
-        setError(messageOf(caught))
-      })
+    consoleApi.reviews().then((payload) => {
+      if (cancelled) return
+      const next = Array.isArray(payload) ? payload : []
+      const initial = initialSelection.current
+      initialSelection.current = undefined
+      if (initial !== undefined && next.some((item) => item.concept_id === initial)) setDetailOpen(true)
+      if (next.length === 0) setDetailOpen(false)
+      setItems(next)
+      setSelectedKey((key) => next.some((item) => reviewKey(item) === key) ? key : next[0] && reviewKey(next[0]))
+    }).catch((caught: unknown) => {
+      if (cancelled) return
+      setItems(undefined)
+      setDetailOpen(false)
+      setError(messageOf(caught))
+    }).finally(() => {
+      if (!cancelled) setLoading(false)
+    })
     return () => {
       cancelled = true
     }
-  }, [reloadKey])
+  }, [consoleApi, reloadKey])
 
-  const refresh = (): void => {
+  useEffect(() => {
+    if (detailBody.current) detailBody.current.scrollTop = 0
+    if (detailOpen) listPane.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
+    if (detailOpen && backButton.current?.getClientRects().length) detailHeading.current?.focus()
+  }, [currentKey, detailOpen])
+
+  useEffect(() => {
+    if (detailOpen || !focusList.current) return
+    focusList.current = false
+    const row = listPane.current?.querySelector<HTMLElement>('[aria-selected="true"]')
+    const target = row ?? listHeading.current
+    target?.focus()
+  }, [detailOpen])
+
+  function locateChange() {
+    const body = detailBody.current
+    const mark = body?.querySelector('ins,del')
+    if (!body || !mark) return
+    body.scrollTop += mark.getBoundingClientRect().top - body.getBoundingClientRect().top - body.clientHeight / 3
+  }
+
+  function refresh(): void {
+    setError(undefined)
+    setLoading(true)
     setReloadKey((key) => key + 1)
   }
 
-  const runAudit = async (): Promise<void> => {
+  async function review(action: ReviewAction): Promise<void> {
+    if (busy || loading || selected?.concept_id === undefined) return
+    setBusy(action)
+    setNote({ tone: 'info', text: t('reviewWorking') })
+    try {
+      const result = await consoleApi[action](selected.concept_id)
+      setNote({ tone: 'ok', text: result?.message ?? t('reviewDone') })
+      refresh()
+    } catch (caught) {
+      setNote({ tone: 'danger', text: messageOf(caught) })
+    } finally {
+      setBusy(undefined)
+    }
+  }
+
+  async function runAudit(): Promise<void> {
     setAudit({ status: 'running' })
     try {
       const result = await consoleApi.audit()
@@ -227,80 +233,118 @@ export function ReviewPage(): ReactElement {
     }
   }
 
-  const list = items ?? []
-  const content = (() => {
-    if (error !== undefined) {
-      return h(
-        'div',
-        { className: 'dshhw-placeholder dshhw-placeholder-error' },
-        t('reviewLoadFailed', { message: error }),
-      )
-    }
-    if (items === undefined) return h('div', { className: 'dshhw-placeholder' }, t('reviewLoading'))
-    if (items.length === 0) return h('div', { className: 'dshhw-placeholder' }, t('reviewEmpty'))
-    return h(
-      'div',
-      { className: 'dshhw-review-list' },
-      items.map((item, index) =>
-        h(ReviewCard, {
-          key: `${String(item.concept_id ?? 'review')}-${String(index)}`,
-          item,
-          t,
-          consoleApi,
-          onChanged: refresh,
-        }),
-      ),
-    )
-  })()
-
-  const auditBlock =
-    audit.status === 'idle'
-      ? null
-      : h(
-          'div',
-          { className: 'dshhw-review-audit' },
-          audit.status === 'error'
-            ? h(
-                'span',
-                { className: 'dshhw-review-note dshhw-review-note--error' },
-                t('reviewAuditFailed', { message: audit.text ?? '' }),
-              )
-            : audit.status === 'running'
-              ? h('span', { className: 'dshhw-review-note' }, t('reviewAuditing'))
-              : h('pre', { className: 'dshhw-pre' }, audit.text ?? ''),
-        )
-
-  return h(
-    'div',
-    { className: 'dshhw-page dshhw-review-page dsh-ds', 'data-harness-page': 'memory:horon-review' },
-    h('h3', null, t('reviewTitle')),
-    h(
-      'div',
-      { className: 'dshhw-review-top' },
-      h('h2', { className: 'dshhw-review-heading' }, t('reviewHeading', { count: list.length })),
-      h(
-        'div',
-        { className: 'dshhw-actions' },
-        h(
-          'button',
-          { type: 'button', className: 'ds-btn', onClick: refresh },
-          t('reviewRefresh'),
-        ),
-        h(
-          'button',
-          {
-            type: 'button',
-            className: 'ds-btn',
-            disabled: audit.status === 'running',
-            onClick: () => {
-              void runAudit()
-            },
-          },
-          audit.status === 'running' ? t('reviewAuditing') : t('reviewAudit'),
-        ),
-      ),
-    ),
-    auditBlock,
-    content,
+  return (
+    <div className="dshhw-page dshhw-review-page dsh-ds" data-harness-page="memory:horon-review">
+      <header className="dshhw-review-top">
+        <h3>{t('reviewTitle')}</h3>
+        <Input type="search" aria-label={t('reviewSearch')} placeholder={t('reviewSearch')} value={query}
+          disabled={busy !== undefined} onChange={event => {
+            setQuery(event.target.value)
+            setDetailOpen(false)
+            setNote(undefined)
+          }} />
+        <div className="dshhw-actions">
+          <Button variant="ghost" size="sm" onClick={refresh} title={t('reviewRefresh')} aria-label={t('reviewRefresh')}
+            disabled={loading || busy !== undefined}><Glyph name="refresh" /></Button>
+          <Button size="sm" icon={<Glyph name="audit" />} loading={audit.status === 'running'} onClick={() => { void runAudit() }}>
+            {audit.status === 'running' ? t('reviewAuditing') : t('reviewAudit')}
+          </Button>
+        </div>
+      </header>
+      {audit.status === 'error'
+        ? <StatusAlert tone="danger">{t('reviewAuditFailed', { message: audit.text ?? '' })}</StatusAlert>
+        : audit.status === 'ok'
+          ? <div className="dshhw-review-audit"><pre className="dshhw-pre" tabIndex={0}>{audit.text}</pre></div>
+          : null}
+      {note ? <StatusAlert tone={note.tone}>{note.text}</StatusAlert> : null}
+      <div className="dshhw-review-layout" data-detail-open={detailOpen && !!selected}>
+        <section className="dshhw-review-queue" ref={listPane} aria-busy={loading}>
+          <h2 className="dshhw-review-heading" ref={listHeading} tabIndex={-1}>{listLabel}</h2>
+          {error !== undefined
+            ? <StatusAlert tone="danger">{t('reviewLoadFailed', { message: error })}</StatusAlert>
+            : items === undefined
+              ? <Loading>{t('reviewLoading')}</Loading>
+              : list.length === 0
+                ? <EmptyState title={t(items.length ? 'dissNoMatch' : 'reviewEmpty')} />
+                : <div className="dshhw-review-list">
+                    <List selectable label={listLabel}>
+                      {list.map((item) => (
+                        <ListRow
+                          key={reviewKey(item)}
+                          label={<span title={reviewName(item)}>{reviewName(item)}</span>}
+                          description={item.is_creation || item.is_deleted || item.role !== 'plain'
+                            ? <ReviewBadges item={item} t={t} />
+                            : item.created_at ? <ReviewTime value={item.created_at} /> : undefined}
+                          selected={reviewKey(item) === currentKey}
+                          disabled={busy !== undefined}
+                          onSelect={() => {
+                            if (reviewKey(item) !== currentKey) setNote(undefined)
+                            setSelectedKey(reviewKey(item))
+                            setDetailOpen(true)
+                          }}
+                        />
+                      ))}
+                    </List>
+                  </div>}
+        </section>
+        {selected ? (
+          <section className="dshhw-review-detail">
+            <Button
+              className="dshhw-review-back"
+              variant="ghost"
+              ref={backButton}
+              onClick={() => {
+                focusList.current = true
+                setDetailOpen(false)
+              }}
+            >
+              {t('reviewBackToList')}
+            </Button>
+            <Card
+              className="dshhw-review-item"
+              header={
+                <header className="dshhw-review-head">
+                  <h2 className="dshhw-review-name" ref={detailHeading} tabIndex={-1}>{reviewName(selected)}</h2>
+                  <div className="dshhw-review-meta">
+                    <ReviewBadges item={selected} t={t} />
+                    {selected.created_at && selected.created_at !== selected.changes?.[0]?.created_at ? <ReviewTime value={selected.created_at} /> : null}
+                  </div>
+                </header>
+              }
+            >
+              <div
+                className="dshhw-review-diffs"
+                ref={detailBody}
+                tabIndex={selected.changes?.length ? 0 : undefined}
+              >
+                {(selected.changes ?? []).map((change, index) => (
+                  <ReviewDiff key={`${change.field ?? 'change'}-${index}`} change={change} t={t} />
+                ))}
+              </div>
+              <div className="dshhw-review-actions">
+                {hasChanges && <Button className="dshhw-locate-change" size="sm" variant="ghost"
+                  onClick={locateChange}>{t('reviewLocate')}</Button>}
+                <Button
+                  icon={<Glyph name="check" />} variant="primary"
+                  loading={busy === 'approve'}
+                  disabled={loading || busy !== undefined || selected.concept_id === undefined}
+                  onClick={() => { void review('approve') }}
+                >
+                  {t('reviewApprove')}
+                </Button>
+                <Button
+                  icon={<Glyph name="rollback" />} variant="danger"
+                  loading={busy === 'rollback'}
+                  disabled={loading || busy !== undefined || selected.concept_id === undefined}
+                  onClick={() => { void review('rollback') }}
+                >
+                  {t('reviewRollback')}
+                </Button>
+              </div>
+            </Card>
+          </section>
+        ) : null}
+      </div>
+    </div>
   )
 }

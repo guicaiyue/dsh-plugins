@@ -231,8 +231,10 @@ test('模块宿主行各自注册匿名信息路由（证明补丁行真的装�
   ]) {
     const { ctx, routes } = makeCtx([])
     host.apply(ctx)
-    assert.equal(routes.length, 1)
-    const route = routes[0]
+    // 一行可以注册不止一条路由（shell 行还注册了设计资料库 prefix 路由 `/api/harness/design-library`，
+    // auth: 'required'）；这里按路径挑匿名信息路由，不假设「一行只有一条路由」。
+    const route = routes.find((item) => item.path === expected.path)
+    assert.ok(route, `缺匿名信息路由 ${expected.path}（实际：${routes.map((item) => item.path).join(', ')}）`)
     assert.equal(route.kind, 'exact')
     assert.equal(route.path, expected.path)
     assert.equal(route.auth, 'anonymous')

@@ -23,9 +23,10 @@
   client 不依赖 host，shared 不依赖两侧（`distribution.module.test.mjs` 也断言了这一点）。
 - 浏览器端没有自己的模块入口：页面由 `dsh-harness` 的浏览器入口按需拆成
   `client.PluginUpdaterPage.js` 块；模块没有 `install.ts`（不贡献非页面浏览器代码）。
-  DSH 模块表支持共享块（`deps`），但 harness 自己的 `bundle.test`（每个产物都须 require react）与
-  `entry.test`（假加载器不认 `require('./client.messages.js')`）不放行——所以页面不引 kernel，
-  详见 `translate.ts` 头注释与 `docs/plan/worklog/ds1/BLOCKED.md`。
+  页面用 `@dsh-harness/ui-react` 的共享组件，tsdown 把两页共用的 ui-react 拆成同目录共享块
+  `client.src.js`（页面块 `deps: ['./client.src.js']`，只 require 宿主模块表 + 这个兄弟块）。
+  不引 kernel：文案仍用 `translate.ts`（见其头注释）。共享块在 3080 实测可用，记录在
+  `docs/plan/design-system/PILOT.md`。
 - 页面组件拿不到 props（页面宿主不传）：文案用 `translate.ts`（自实现的极简译者：读同一张
   `src/shared/messages.ts`，取词/插值/未知 key 规则同 kernel `createTranslator`；**不引 kernel**），
   安装走 Host 路由 `/api/plugin-updater/update`，没有旧包的 `remote.pluginManager`。
@@ -64,7 +65,8 @@ pnpm -s nx run contract-guard:verify
 - `test/release-e2e.test.mjs`：本地 HTTP 假 Release 把「检查」与「安装」走通（下载、sha256 校验、
   写回临时安装目录），含 404 / 篡改的反向用例。
 - `test/client-selfcheck.test.mjs`：客户端模块约束、文案键（恰好 50 = 48 + 2、旧 12 键已删）、
-  视图/API 行为，以及 **node:vm 里真跑页面产物**（加载壳、首屏、样式注入与清理、5 分钟定时、可见性刷新）。
+  视图/API 行为，以及 **node:vm 里真跑页面产物**（加载壳、首屏、共享块 `client.src.js` 的 require 表、
+  样式注入与清理、5 分钟定时、可见性刷新、失败重试）。
 - `test/pack.test.mjs`：构建产物（宿主行入口、页面块、exports、冻结标识）。
 - 不启动 DSH、不连网络、不写 `~/.dsh`；假 Release 只绑 `127.0.0.1` 的随机端口。
 - 驾驶舱整包页面测试（K13）只装 `dsh-harness`（旧插件包全删了），本模块页面随 harness 装配并已在

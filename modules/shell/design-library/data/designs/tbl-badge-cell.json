@@ -1,0 +1,23 @@
+{
+  "id": "tbl-badge-cell",
+  "name": "徽标单元格",
+  "tags": [
+    "数据"
+  ],
+  "aliases": [
+    "状态标签",
+    "badge"
+  ],
+  "summary": "状态列用圆点加文字的软底徽标，不同状态不同色相",
+  "usage": "订单/任务状态展示",
+  "caution": "色相不宜超过四种",
+  "hint": "悬停状态徽标看提示",
+  "inspiration": "",
+  "related": [
+    "tbl-progress-cell"
+  ],
+  "prompt": "1. 结构：卡片内 table 3 列（编号/客户/状态），状态列放软底圆角徽标，内含 5px 圆点 + 文字，共四种状态。\n2. CSS：徽标 display:inline-flex、align-items:center、gap 5px、padding 2px 8px、圆角 999px、font-size 10px；用 color-mix 派生底色与文字色（成功/处理中/失败/默认四种，色相分别偏向绿/蓝/红/灰，不写死 hex，用 --ui-brand 与 --ui-text-dim 混合派生）。\n3. 交互：徽标 hover 时显示 title 提示完整说明；行 hover 时徽标轻微加深。\n4. 自动演示：if(!window.__uiInteractive) 每 1400ms 让第 2 行的徽标文字在「处理中→已完成」间切换并做一次 scale 弹动。\n5. 无障碍：徽标加 role=status、颜色不作为唯一信息（同时有文字）。坑：派生色要保证文字对比度；徽标行高要固定避免行高跳动。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg)}\n.card{width:min(348px,calc(100vw - 24px));background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 4%,var(--ui-surface));border:1px solid color-mix(in srgb,var(--ui-text) 13%,transparent);border-radius:14px;padding:12px;box-shadow:0 12px 34px rgba(0,0,0,.10)}\n.head{display:flex;align-items:baseline;justify-content:space-between;margin:0 4px 8px}\n.title{font-size:13px;font-weight:600}\n.sub{font-size:10.5px;color:var(--ui-text-dim)}\ntable{width:100%;border-collapse:collapse;font-size:11.5px;table-layout:fixed}\nth{font-size:10px;font-weight:600;color:var(--ui-text-dim);text-align:left;padding:6px 7px;border-bottom:1px solid color-mix(in srgb,var(--ui-text) 14%,transparent);white-space:nowrap}\ntd{padding:8px 7px;border-bottom:1px solid color-mix(in srgb,var(--ui-text) 7%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.badge{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid transparent;line-height:1.5}\n.badge .d{width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0}\n.badge.a{color:var(--ui-bg);background:var(--ui-brand);border-color:var(--ui-brand)}\n.badge.b{color:var(--ui-brand);background:color-mix(in srgb,var(--ui-brand) 14%,transparent);border-color:color-mix(in srgb,var(--ui-brand) 26%,transparent)}\n.badge.c{color:var(--ui-text-dim);background:color-mix(in srgb,var(--ui-text) 7%,transparent);border-color:color-mix(in srgb,var(--ui-text) 16%,transparent)}\n.badge.d{color:var(--ui-text);background:transparent;border-color:color-mix(in srgb,var(--ui-text) 30%,transparent)}\n.badge.pulse{animation:pl .6s ease}\n@keyframes pl{0%{transform:scale(.9)}60%{transform:scale(1.06)}100%{transform:none}}\n@media (max-height:420px){.card{padding:9px}td{padding:5px 6px}}\n@media (min-height:421px){.card{width:400px;padding:16px}table{font-size:13px}td{padding:11px 9px}.badge{font-size:11px}}\n</style></head>\n<body>\n<div class=\"card\">\n  <div class=\"head\"><span class=\"title\">工单状态</span><span class=\"sub\">状态徽标</span></div>\n  <table>\n    <thead><tr><th style=\"width:48%\">工单</th><th>状态</th><th>优先级</th></tr></thead>\n    <tbody id=\"tb\">\n      <tr><td>登录异常 #2041</td><td><span class=\"badge a\"><span class=\"d\"></span>处理中</span></td><td><span class=\"badge d\">P1</span></td></tr>\n      <tr><td>导出失败 #2042</td><td><span class=\"badge b\"><span class=\"d\"></span>待确认</span></td><td><span class=\"badge d\">P2</span></td></tr>\n      <tr><td>样式错乱 #2043</td><td><span class=\"badge c\"><span class=\"d\"></span>已挂起</span></td><td><span class=\"badge d\">P3</span></td></tr>\n      <tr><td>数据缺失 #2044</td><td><span class=\"badge a\"><span class=\"d\"></span>处理中</span></td><td><span class=\"badge d\">P1</span></td></tr>\n    </tbody>\n  </table>\n</div>\n<script>\n(function(){\n  var badges=[].slice.call(document.querySelectorAll('#tb .badge.a'));\n  var timer=null,step=0;\n  function demo(){\n    var b=badges[step%badges.length];\n    if(b){b.classList.remove('pulse');void b.offsetWidth;b.classList.add('pulse');}\n    step++;\n  }\n  function stop(){if(timer){clearInterval(timer);timer=null;}}\n  function start(){stop();timer=setInterval(demo,1100);}\n  function restart(){if(!window.__uiInteractive){start();}}\n  restart();\n})();\n</script>\n</body></html>\n",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

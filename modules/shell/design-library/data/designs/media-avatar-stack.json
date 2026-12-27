@@ -1,0 +1,26 @@
+{
+  "id": "media-avatar-stack",
+  "name": "头像堆叠",
+  "tags": [
+    "媒体",
+    "交互"
+  ],
+  "aliases": [
+    "头像组",
+    "重叠头像",
+    "参与人头像"
+  ],
+  "summary": "一串圆形头像左右叠在一起，末尾一个加号计数，鼠标移上去整组轻轻扇开。",
+  "usage": "协作者、参与成员、点赞者等多人头像的聚合展示。",
+  "caution": "超过 5 人只露前 5 个再加计数；要逐个查看操作改用「头像列表格」。",
+  "hint": "悬停整组，头像扇开",
+  "inspiration": "",
+  "related": [
+    "头像组悬停",
+    "头像状态"
+  ],
+  "prompt": "【头像堆叠】目标：多个圆形头像负边距叠放，末尾一个「+N」计数，悬停时整组扇开、单个头像上浮。\n1) 结构：.stack 用 display:flex; align-items:center；每个 .ava 40px 圆、border:2px solid var(--ui-surface)、margin-left:-12px（第一个 0），占位用渐变 + 首字母。末尾 .more 同样大小、显示 +12。\n2) 悬停：.stack:hover 或 .open → 所有 .ava 的 margin-left:0，过渡 margin-left .3s ease（整体扇开）；单个 .ava:hover → translateY(-6px) scale(1.08)、z-index 提高，过渡 .2s；cursor:pointer。\n3) 自动演示：仅在 !window.__uiInteractive 时每 2 秒在 .stack 上切换 .open（开 1.2 秒关 0.8 秒），循环；不要调 click。\n4) 无障碍：整组给 role=group aria-label=\"共 N 位参与者\"；单个头像 title 放姓名。\n5) 坑：叠放用 margin-left 负值而不是 position:absolute（absolute 会让顺序/可点击性变乱）；border 颜色用 --ui-surface 才像「挖空」；.ava 必须 flex-shrink:0。\n6) 配色：头像占位渐变各自固定；边框用 --ui-surface；计数圆底用 color-mix(in srgb,var(--ui-text) 10%,var(--ui-surface))，文字 --ui-text-dim；卡片底 color-mix(in srgb,var(--ui-text) 4%,var(--ui-surface))。\n7) 小屏：@media (max-height:420px) 头像缩到 34px、负边距 -10px。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){\n  --ui-bg:#fafafa; --ui-surface:#fff; --ui-surface-2:#f2f2f2;\n  --ui-border:#e5e5e5; --ui-text:#171717; --ui-text-dim:#737373;\n  --ui-brand:#171717; --ui-success:#16a34a; --ui-warn:#d97706; --ui-danger:#dc2626;\n}\nhtml,body{margin:0}\nbody{min-height:100vh;display:flex;align-items:center;justify-content:center;\n  font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;\n  color:var(--ui-text);background:var(--ui-bg);\n  background:radial-gradient(720px 400px at 25% 0%,color-mix(in srgb,var(--ui-brand) 9%,transparent),transparent 60%),var(--ui-bg);\n  padding:16px}\n.card{width:360px;max-width:100%;padding:16px;border-radius:16px;\n  background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 4%,var(--ui-surface));\n  border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);\n  box-shadow:0 14px 40px rgba(0,0,0,.10)}\n.title{font-size:13px;font-weight:600;margin-bottom:14px}\n.stack{display:flex;align-items:center;padding-left:12px}\n.ava{flex-shrink:0;width:42px;height:42px;border-radius:50%;margin-left:-14px;\n  border:2px solid var(--ui-surface);display:flex;align-items:center;justify-content:center;\n  color:#fff;font-size:14px;font-weight:600;cursor:pointer;position:relative;\n  transition:margin-left .3s ease,transform .2s ease}\n.ava:first-child{margin-left:0}\n.stack:hover .ava,.stack.open .ava{margin-left:-2px}\n.ava:hover{transform:translateY(-6px) scale(1.08);z-index:6}\n.a1{background:linear-gradient(140deg,#7aa2ff,#4a63c9)}\n.a2{background:linear-gradient(140deg,#ffb37a,#e0703a)}\n.a3{background:linear-gradient(140deg,#7ee0a8,#2f9a63)}\n.a4{background:linear-gradient(140deg,#f19ad8,#b84e9f)}\n.a5{background:linear-gradient(140deg,#ffd86e,#d99a2b)}\n.more{flex-shrink:0;width:42px;height:42px;border-radius:50%;margin-left:-14px;\n  border:2px solid var(--ui-surface);display:flex;align-items:center;justify-content:center;\n  font-size:11px;font-weight:700;color:var(--ui-text-dim);cursor:pointer;\n  background:color-mix(in srgb,var(--ui-text) 10%,var(--ui-surface));transition:margin-left .3s ease}\n.stack:hover .more,.stack.open .more{margin-left:-2px}\n.meta{margin-top:14px;font-size:11px;color:var(--ui-text-dim)}\n@media (max-height:420px){\n  body{padding:10px}.card{padding:12px;border-radius:12px}\n  .ava,.more{width:36px;height:36px;font-size:12px}\n  .title{margin-bottom:10px}.meta{margin-top:10px}\n}\n</style></head>\n<body>\n<div class=\"card\">\n  <div class=\"title\">项目成员</div>\n  <div class=\"stack\" id=\"stack\" role=\"group\" aria-label=\"共 12 位参与者\">\n    <div class=\"ava a1\" title=\"林\">林</div>\n    <div class=\"ava a2\" title=\"周\">周</div>\n    <div class=\"ava a3\" title=\"陈\">陈</div>\n    <div class=\"ava a4\" title=\"黄\">黄</div>\n    <div class=\"ava a5\" title=\"吴\">吴</div>\n    <div class=\"more\" title=\"还有 7 人\">+7</div>\n  </div>\n  <div class=\"meta\">12 人参与 · 悬停查看</div>\n</div>\n<script>\n(function(){\n  var stack=document.getElementById('stack'), timer=null, on=false;\n  function toggle(){ on=!on; stack.classList.toggle('open',on); timer=setTimeout(toggle, on?1200:800); }\n  function stop(){ if(timer){clearTimeout(timer);timer=null;} }\n  function restart(){ if (!window.__uiInteractive){ stop(); on=false; stack.classList.remove('open'); timer=setTimeout(toggle,700); } }\n  restart();\n  stack.addEventListener('mouseenter',function(){ stop(); stack.classList.add('open'); });\n  stack.addEventListener('mouseleave',function(){ stack.classList.remove('open'); });\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

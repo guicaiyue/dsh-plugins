@@ -1,0 +1,24 @@
+{
+  "id": "tip2-announce",
+  "name": "公告滚动条",
+  "tags": [
+    "提示",
+    "动画"
+  ],
+  "aliases": [
+    "跑马灯公告",
+    "通知横条"
+  ],
+  "summary": "一条细横条循环滚动多条公告文案，悬停暂停滚动，右侧可一键关闭。",
+  "usage": "全局公告、活动通知、版本更新提醒等低优先级信息。",
+  "caution": "重要或需确认的信息不要用滚动条，会被用户忽略。",
+  "hint": "鼠标移到横条上可暂停滚动。",
+  "inspiration": "",
+  "related": [
+    "用量提醒卡"
+  ],
+  "prompt": "【公告滚动条】目标：公告文案横向无缝滚动，鼠标悬停暂停，点关闭按钮收起整条。\n1) 结构：.nb 横条（左侧 .tag「公告」、中间 .vp 视口、右侧关闭按钮）；.vp 内 .tk 轨道放两份完全相同的文案拼接实现无缝。\n2) 滚动：tk.animate([{transform:'translateX(0)'},{transform:'translateX(-50%)'}],{duration:9000,iterations:Infinity,easing:'linear'})。\n3) 悬停：.nb mouseenter 时把动画 playState 设为 'paused'，mouseleave 恢复 'running'。\n4) 关闭：点关闭按钮后 .nb 高度归 0、opacity 归 0（transition .25s），1.4 秒后恢复显示。\n5) 配色：条底 color-mix(in srgb,var(--ui-brand) 10%,var(--ui-surface))，标签 var(--ui-brand) 文字 + 淡底，正文 var(--ui-text)。\n6) 小视口：@media(max-height:420px) 隐藏标签，只保留滚动体。\n7) 自动演示：包在 if(!window.__uiInteractive) 里启动滚动并每 5 秒自动收起再展开一次；手动模式常驻。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>公告滚动条</title>\n<style>\n\n*{box-sizing:border-box}\n:where(:root){\n  --ui-bg:#fafafa;--ui-surface:#ffffff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;\n  --ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;\n  --ui-success:#16a34a;--ui-warn:#d97706;--ui-danger:#dc2626;\n}\nbody{\n  margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;\n  padding:18px;background:var(--ui-bg);color:var(--ui-text);\n  font-family:-apple-system,\"Segoe UI\",\"Microsoft YaHei\",system-ui,sans-serif;\n  -webkit-font-smoothing:antialiased;\n}\n.card{\n  width:360px;max-width:100%;background:var(--ui-surface);\n  background:color-mix(in srgb,var(--ui-text) 2.5%,var(--ui-surface));\n  border:1px solid var(--ui-border);\n  border-color:color-mix(in srgb,var(--ui-text) 13%,transparent);\n  border-radius:16px;padding:16px;\n  box-shadow:0 12px 34px color-mix(in srgb,var(--ui-text) 10%,transparent);\n}\nbutton{font-family:inherit}\n@media(max-height:420px){\n  body{padding:10px}\n  .card{padding:12px;border-radius:13px}\n}\n\n\n.nb{display:flex;align-items:center;gap:8px;height:34px;padding:0 8px 0 10px;border-radius:9px;overflow:hidden;\n  background:color-mix(in srgb,var(--ui-brand) 10%,var(--ui-surface));\n  transition:height .25s,opacity .25s,padding .25s}\n.nb.off{height:0;opacity:0;padding-top:0;padding-bottom:0}\n.tag{flex:0 0 auto;font-size:9.5px;padding:3px 7px;border-radius:5px;color:var(--ui-brand);\n  background:color-mix(in srgb,var(--ui-brand) 16%,transparent)}\n.vp{flex:1 1 auto;min-width:0;overflow:hidden}\n.tk{display:flex;width:max-content;will-change:transform}\n.tk span{font-size:11.5px;color:var(--ui-text);white-space:nowrap;padding-right:28px}\n.cl{flex:0 0 auto;border:0;background:transparent;cursor:pointer;color:var(--ui-text-dim);padding:3px;border-radius:6px}\n.cl:hover{background:color-mix(in srgb,var(--ui-text) 10%,transparent)}\n.cl svg{display:block;width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}\n@media(max-height:420px){.tag{display:none}}\n\n</style>\n</head>\n<body>\n<div class=\"card\">\n  <div class=\"nb\" id=\"nb\">\n    <span class=\"tag\">公告</span>\n    <div class=\"vp\"><div class=\"tk\" id=\"tk\">\n      <span>新版编辑器已上线，支持多人协同与历史版本对比</span>\n      <span>本周六 22:00–23:00 进行例行维护，期间接口只读</span>\n      <span>新版编辑器已上线，支持多人协同与历史版本对比</span>\n      <span>本周六 22:00–23:00 进行例行维护，期间接口只读</span>\n    </div></div>\n    <button class=\"cl\" id=\"cl\" type=\"button\" aria-label=\"关闭公告\"><svg viewBox=\"0 0 24 24\"><path d=\"M7 7l10 10M17 7L7 17\"/></svg></button>\n  </div>\n</div>\n<script>\n\n(function(){\n  var nb=document.getElementById('nb'),tk=document.getElementById('tk'),cl=document.getElementById('cl');\n  var anim=null;var timers=[];\n  function T(f,ms){timers.push(setTimeout(f,ms));}\n  try{anim=tk.animate([{transform:'translateX(0)'},{transform:'translateX(-50%)'}],\n    {duration:9000,iterations:Infinity,easing:'linear'});}catch(e){}\n  nb.addEventListener('mouseenter',function(){if(anim)anim.playState='paused';});\n  nb.addEventListener('mouseleave',function(){if(anim)anim.playState='running';});\n  cl.addEventListener('click',function(){nb.classList.add('off');});\n  function cycle(){\n    nb.classList.remove('off');\n    T(function(){nb.classList.add('off');T(cycle,1500);},5000);\n  }\n  if(!window.__uiInteractive){T(cycle,400);}\n})();\n\n</script>\n</body>\n</html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

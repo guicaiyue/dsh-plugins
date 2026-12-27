@@ -1,0 +1,24 @@
+{
+  "id": "nav-sidebar-tree",
+  "name": "树形侧栏",
+  "tags": [
+    "导航",
+    "层级"
+  ],
+  "aliases": [
+    "tree nav",
+    "树状导航"
+  ],
+  "summary": "可展开收起的树形侧栏，父级箭头旋转、子项缩进，点击展开收起。",
+  "usage": "后台/文档站需要展示层级结构的侧边导航，深度 2–3 层。",
+  "caution": "层级超过 3 层或节点很多改用可搜索树；平铺少量入口用普通侧栏。",
+  "hint": "点击父级展开或收起子项。",
+  "inspiration": "",
+  "related": [
+    "带角标侧栏"
+  ],
+  "prompt": "【树形侧栏】目标：侧边栏里有可展开的父节点与缩进子节点。\n1) 结构：.tree 内多个 .node；每个 node = 一行 button.row（含箭头 svg + 文字）+ .kids 容器（若干子 button.row.leaf）。\n2) 展开动画：.kids 默认 max-height:0、overflow:hidden；父 node 加 .open 后 max-height:70px，transition:max-height .26s ease。箭头 .caret 默认朝右，.open 时 transform:rotate(90deg)。\n3) 样式：行高约 30px、圆角 8px、12.5px 字；叶节点 color:var(--ui-text-dim) 且 padding-left:26px 缩进；悬停 background:color-mix(in srgb,var(--ui-text) 7%,transparent)。\n4) 交互：点父行切换 .open 并同步 aria-expanded；叶节点点击高亮（主色文字 + 淡底）；cursor:pointer。\n5) 自动演示：交替展开/收起第一个父节点，循环，包在 if(!window.__uiInteractive){...} 里。\n6) 无障碍：容器 role=tree，父行 aria-expanded，子项 role=treeitem。\n7) 小视口：@media(max-height:420px) 缩小行高与内边距。\n8) 配色：只用 --ui-* 变量。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#1a7f37;--ui-warn:#9a6700;--ui-danger:#c0392b}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg)}\n.card{width:min(360px,100%);flex-shrink:0;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:14px;padding:16px}\n.node{margin-bottom:2px}\n.row{display:flex;align-items:center;gap:7px;width:100%;appearance:none;border:0;background:transparent;font-size:12.5px;color:var(--ui-text);padding:6px 8px;border-radius:8px;cursor:pointer;text-align:left;font-family:inherit;transition:background .15s}\n.row:hover{background:color-mix(in srgb,var(--ui-text) 7%,transparent)}\n.leaf{color:var(--ui-text-dim);padding-left:26px}\n.leaf.on{color:var(--ui-brand);background:color-mix(in srgb,var(--ui-brand) 10%,transparent)}\n.caret{width:9px;height:9px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s;flex-shrink:0}\n.node.open>.row .caret{transform:rotate(90deg)}\n.kids{overflow:hidden;max-height:0;transition:max-height .26s ease}\n.node.open .kids{max-height:70px}\n@media(max-height:420px){body{padding:10px}.card{padding:10px}.row{padding:5px 8px}}\n</style></head>\n<body>\n<div class=\"card\">\n <div class=\"tree\" role=\"tree\" aria-label=\"侧栏导航\">\n  <div class=\"node open\">\n   <button class=\"row\" aria-expanded=\"true\"><svg class=\"caret\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 6l6 6-6 6\"/></svg><span>设计</span></button>\n   <div class=\"kids\"><button class=\"row leaf on\" role=\"treeitem\">组件</button><button class=\"row leaf\" role=\"treeitem\">图标</button></div>\n  </div>\n  <div class=\"node\">\n   <button class=\"row\" aria-expanded=\"false\"><svg class=\"caret\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 6l6 6-6 6\"/></svg><span>开发</span></button>\n   <div class=\"kids\"><button class=\"row leaf\" role=\"treeitem\">前端</button><button class=\"row leaf\" role=\"treeitem\">接口</button></div>\n  </div>\n </div>\n</div>\n<script>\n(function(){\n var nodes=[].slice.call(document.querySelectorAll(\".node\"));\n var parents=[].slice.call(document.querySelectorAll(\".node>.row\"));\n var timer=null;\n function toggle(row){var node=row.parentNode;var open=!node.classList.contains(\"open\");node.classList.toggle(\"open\",open);row.setAttribute(\"aria-expanded\",open?\"true\":\"false\");}\n parents.forEach(function(r){r.addEventListener(\"click\",function(){if(timer){clearInterval(timer);timer=null;}toggle(r);});});\n [].slice.call(document.querySelectorAll(\".leaf\")).forEach(function(l){l.addEventListener(\"click\",function(){document.querySelectorAll(\".leaf\").forEach(function(x){x.classList.remove(\"on\");});l.classList.add(\"on\");});});\n if(!window.__uiInteractive){timer=setInterval(function(){toggle(parents[0]);},1600);}\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

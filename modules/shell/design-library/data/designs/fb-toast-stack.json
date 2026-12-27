@@ -1,0 +1,24 @@
+{
+  "id": "fb-toast-stack",
+  "name": "堆叠提示",
+  "tags": [
+    "提示",
+    "动画"
+  ],
+  "aliases": [
+    "toast",
+    "通知堆叠"
+  ],
+  "summary": "新通知从顶部滑入并堆叠，最多保留两条，停留后自动收起。",
+  "usage": "操作反馈、后台任务完成、轻量消息提醒。",
+  "caution": "需要用户立即决策或阻断操作时改用弹窗。",
+  "hint": "点击「发出通知」查看堆叠与自动收起",
+  "inspiration": "",
+  "related": [
+    "底部操作条"
+  ],
+  "prompt": "【堆叠提示】目标：点击按钮后新通知从顶部滑入，最多同时显示两条，停留约 2.6 秒自动收起。\n1) 结构：.card 内 .top（标题 + 主按钮）与 .stack 纵向列表；单条 .toast 由状态圆点、单行文本、关闭按钮组成。\n2) 动画：入场 opacity 0→1、translateY(-10px)→0、scale(.96)→1，220ms cubic-bezier(.2,.8,.2,1)；退场 180ms 上移淡出；超过两条移除最旧一条。\n3) 交互：点击主按钮生成通知；点关闭按钮立即收起；通知文本单行省略。\n4) 无障碍：.stack 加 aria-live=polite，关闭按钮加 aria-label；点击目标 cursor:pointer。\n5) 坑：容器不要用 overflow:auto；最多两条避免卡片被撑破；window.__uiInteractive 为 true 时不要启动定时器。\n6) 配色：只用 --ui-bg / --ui-surface / --ui-border / --ui-text / --ui-text-dim / --ui-brand，圆点用品牌色。\n7) 自动演示：包在 if(!window.__uiInteractive){...} 里，直接调用生成通知的业务函数，不派发合成点击。\n8) 适用：操作反馈、后台任务完成；不适合需要立即决策的阻断场景。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<style>\n*{box-sizing:border-box}\n:where(:root){\n  --ui-bg:#fafafa; --ui-surface:#ffffff; --ui-text:#171717;\n  --ui-text-dim:#737373; --ui-border:#e5e5e5; --ui-brand:#171717;\n}\nhtml,body{margin:0}\nbody{min-height:100vh;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);display:flex;align-items:center;justify-content:center;padding:16px}\n.card{width:100%;max-width:360px;background:var(--ui-surface);border:1px solid var(--ui-border);border-radius:16px;padding:16px;position:relative;overflow:hidden;box-shadow:0 20px 50px color-mix(in srgb,var(--ui-text) 10%,transparent)}\nh2{margin:0;font-size:14px;font-weight:650;letter-spacing:.01em}\n.desc{margin:6px 0 0;font-size:11px;line-height:1.6;color:var(--ui-text-dim)}\nbutton{font-family:inherit}\n.btn{appearance:none;border:1px solid var(--ui-border);background:var(--ui-surface);color:var(--ui-text);font-size:11.5px;padding:7px 11px;border-radius:9px;cursor:pointer;transition:background .18s,transform .18s,border-color .18s;flex-shrink:0}\n.btn:hover{background:color-mix(in srgb,var(--ui-text) 6%,var(--ui-surface))}\n.btn.primary{background:var(--ui-brand);border-color:var(--ui-brand);color:var(--ui-bg)}\n.btn.primary:hover{filter:brightness(1.08)}\n.btn:active,.pressing{transform:scale(.96)}\n.btn:disabled{opacity:.5;cursor:default}\n@media (max-height:420px){body{padding:10px}.card{padding:12px}.desc{display:none}}\n\n.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0}\n.stack{display:flex;flex-direction:column;gap:6px;margin-top:10px;min-height:82px}\n.toast{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:10px;background:color-mix(in srgb,var(--ui-text) 4%,var(--ui-surface));border:1px solid color-mix(in srgb,var(--ui-text) 12%,transparent);font-size:11px;line-height:1.4;flex-shrink:0}\n.toast .dot{width:7px;height:7px;border-radius:50%;background:var(--ui-brand);flex-shrink:0}\n.toast .msg{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.toast .x{appearance:none;border:0;background:transparent;color:var(--ui-text-dim);font-size:14px;line-height:1;cursor:pointer;padding:0 2px;flex-shrink:0}\n.toast .x:hover{color:var(--ui-text)}\n\n</style>\n</head>\n<body>\n<div class=\"card\">\n  <div class=\"top\"><h2>堆叠提示</h2><button class=\"btn primary\" id=\"add\">发出通知</button></div>\n  <p class=\"desc\">新通知从顶部滑入，最多保留两条，停留后自动收起。</p>\n  <div class=\"stack\" id=\"stack\" aria-live=\"polite\"></div>\n</div>\n<script>\n(function(){\n  var stack=document.getElementById('stack'), add=document.getElementById('add');\n  var msgs=['草稿已自动保存','收到 1 条新评论','导出任务已完成'];\n  var n=0;\n  function dismiss(el){\n    if(!el||!el.parentNode) return;\n    var a=el.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-8px) scale(.96)'}],{duration:180,easing:'ease'});\n    a.onfinish=function(){ if(el.parentNode) el.remove(); };\n  }\n  function push(){\n    var el=document.createElement('div'); el.className='toast';\n    el.innerHTML='<span class=\"dot\"></span><span class=\"msg\">'+msgs[n%msgs.length]+'</span><button class=\"x\" aria-label=\"关闭通知\">×</button>';\n    n++;\n    el.querySelector('.x').addEventListener('click',function(){ dismiss(el); });\n    stack.appendChild(el);\n    if(stack.children.length>2) dismiss(stack.firstElementChild);\n    el.animate([{opacity:0,transform:'translateY(-10px) scale(.96)'},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'});\n    setTimeout(function(){ dismiss(el); },2600);\n  }\n  add.addEventListener('click',push);\n  if(!window.__uiInteractive){ push(); setInterval(push,1600); }\n})();\n</script>\n</body>\n</html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

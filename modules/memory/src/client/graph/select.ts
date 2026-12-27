@@ -1,11 +1,4 @@
-/**
- * 图谱页的派生计算（逐字搬自旧包 `client.js` 的 `tagCounts` / `stats` / `queryTokens` /
- * `visibleIds` / 标签候选与避免重叠的标签布局）。
- *
- * 纯函数，页面用 `useMemo` 包（与旧包一致），可单独测试。
- */
-import { GRAPH_VIEW_W } from './data.ts'
-import type { GraphData, GraphLabel, GraphLayout, PlacedNode } from './data.ts'
+import type { GraphData } from './data.ts'
 
 /** `tagCounts`：Tag 成员数降序、同名按字典序（旧包同值）。 */
 export function computeTagCounts(data: GraphData | undefined): Array<[string, number]> {
@@ -85,85 +78,4 @@ export function computeVisibleIds(
     ids.add(node.id)
   }
   return ids
-}
-
-/** 标签候选排序用的中间形状。 */
-export interface LabelCandidate {
-  readonly node: PlacedNode
-  readonly isFocus: boolean
-  readonly isHub: boolean
-  readonly priority: number
-}
-
-/** 挑出要显示名字的节点（hubs / 选中 / 悬浮 / 搜索命中，旧包 `labelCandidates`）。 */
-export function buildLabelCandidates(
-  visibleNodes: readonly PlacedNode[],
-  layer: GraphLayout,
-  focusId: number | undefined,
-  selectedId: number | undefined,
-  hasQuery: boolean,
-): LabelCandidate[] {
-  const candidates: LabelCandidate[] = []
-  for (const node of visibleNodes) {
-    const isFocus = node.id === focusId || node.id === selectedId
-    const isHub = layer.hubIds.has(node.id)
-    const isSearch = hasQuery
-    if (!isFocus && !isHub && !isSearch) continue
-    candidates.push({
-      node,
-      isFocus,
-      isHub,
-      priority: isFocus ? 3 : isHub ? 2 : 1,
-    })
-  }
-  candidates.sort(
-    (a, b) =>
-      b.priority - a.priority ||
-      b.node.hubSize - a.node.hubSize ||
-      b.node.degree - a.node.degree ||
-      a.node.id - b.node.id,
-  )
-  return candidates
-}
-
-/** 避免重叠后真正渲染的标签（旧包 GraphPage 里 labels 的循环，逐字同值）。 */
-export function buildGraphLabels(
-  candidates: readonly LabelCandidate[],
-  hasQuery: boolean,
-): GraphLabel[] {
-  const placedBoxes: Array<{ x0: number; y0: number; x1: number; y1: number }> = []
-  const labels: GraphLabel[] = []
-  const maxLabels = hasQuery ? 80 : 200
-  for (const candidate of candidates) {
-    if (labels.length >= maxLabels && !candidate.isFocus) continue
-    const node = candidate.node
-    const text = node.name.length > 18 ? `${node.name.slice(0, 17)}…` : node.name
-    const fontSize = candidate.isHub && !candidate.isFocus ? 12 : 11
-    let width = 0
-    for (const character of text) {
-      width += (character.codePointAt(0) ?? 0) > 0x2e80 ? fontSize : fontSize * 0.6
-    }
-    const x0 = Math.max(2, Math.min(GRAPH_VIEW_W - width - 2, node.x - width / 2))
-    const y0 = node.y + node.r + 4
-    const box = { x0, y0, x1: x0 + width, y1: y0 + fontSize + 2 }
-    const overlaps = placedBoxes.some(
-      (placed) =>
-        box.x0 < placed.x1 + 2 &&
-        box.x1 > placed.x0 - 2 &&
-        box.y0 < placed.y1 + 2 &&
-        box.y1 > placed.y0 - 2,
-    )
-    if (!candidate.isFocus && overlaps) continue
-    placedBoxes.push(box)
-    labels.push({
-      node,
-      text,
-      fontSize,
-      isHub: candidate.isHub,
-      isFocus: candidate.isFocus,
-      x: x0,
-      y: y0 + fontSize,
-    })
-  }
-  return labels
 }

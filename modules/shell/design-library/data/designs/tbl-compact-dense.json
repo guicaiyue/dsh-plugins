@@ -1,0 +1,24 @@
+{
+  "id": "tbl-compact-dense",
+  "name": "紧凑密集行",
+  "tags": [
+    "数据",
+    "布局"
+  ],
+  "aliases": [
+    "密集表格",
+    "dense table"
+  ],
+  "summary": "行高压到极低、字号偏小，一屏塞下更多记录",
+  "usage": "运营后台看大量数据",
+  "caution": "信息密度高，移动端慎用",
+  "hint": "悬停查看行序号",
+  "inspiration": "",
+  "related": [
+    "tbl-row-hover"
+  ],
+  "prompt": "1. 结构：卡片内 table 8 行，列：序号、名称、数值、状态；行高极小。\n2. CSS：td 字号 10.5px、padding 3px 6px、line-height 1.25；th 字号 9.5px、字重 600、sticky top:0、背景 var(--ui-surface)、下边框 1px；斑马纹 tr:nth-child(even) background:color-mix(var(--ui-text) 3%,transparent)；状态用小圆点表示（6px 圆），行 hover 时行号列变品牌色。\n3. 交互：hover 行时显示右侧微弱底色，行号加粗。\n4. 自动演示：if(!window.__uiInteractive) 每 700ms 给下一行加一次短暂 .flash 类（背景闪一下）。\n5. 无障碍：表格用 scope=col 表头；小字号下保证对比度≥4.5:1。坑：@media(max-height:420px) 时隐藏第 6 行以后的 tr，避免溢出；不要用 margin 撑行。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg)}\n.card{flex-shrink:0;width:min(348px,calc(100vw - 24px));background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 4%,var(--ui-surface));border:1px solid color-mix(in srgb,var(--ui-text) 13%,transparent);border-radius:13px;padding:10px 10px 6px;box-shadow:0 12px 34px rgba(0,0,0,.10)}\n.head{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 6px}\n.title{font-size:12.5px;font-weight:600}\n.sub{font-size:10px;color:var(--ui-text-dim)}\ntable{width:100%;border-collapse:collapse;font-size:10.5px;table-layout:fixed}\nth{text-align:left;font-weight:600;font-size:9.5px;letter-spacing:.02em;color:var(--ui-text-dim);padding:4px 5px;border-bottom:1px solid color-mix(in srgb,var(--ui-text) 14%,transparent);white-space:nowrap}\nth.r{text-align:right}\ntd{padding:4px 5px;border-bottom:1px solid color-mix(in srgb,var(--ui-text) 6%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .12s}\ntd.r{text-align:right;font-variant-numeric:tabular-nums}\ntbody tr:nth-child(even) td{background:color-mix(in srgb,var(--ui-text) 3%,transparent)}\ntbody tr.hl td{background:color-mix(in srgb,var(--ui-brand) 13%,transparent)}\n.tag{font-size:8.5px;padding:0 4px;border-radius:4px;color:var(--ui-brand);background:color-mix(in srgb,var(--ui-brand) 12%,transparent)}\n.tag.g{color:var(--ui-text-dim);background:color-mix(in srgb,var(--ui-text) 8%,transparent)}\n@media (max-height:420px){.card{padding:7px 8px 4px}td{padding:3px 4px}tbody tr:nth-child(n+7){display:none}}\n@media (min-height:421px){.card{width:430px;padding:16px}table{font-size:12.5px}td,th{padding:7px 8px}}\n</style></head>\n<body>\n<div class=\"card\">\n  <div class=\"head\"><span class=\"title\">交易明细</span><span class=\"sub\">紧凑视图 · 8 条</span></div>\n  <table>\n    <thead><tr><th style=\"width:34%\">时间</th><th>渠道</th><th>类型</th><th class=\"r\" style=\"width:26%\">金额</th></tr></thead>\n    <tbody id=\"tb\">\n      <tr><td>10:24:01</td><td>微信</td><td><span class=\"tag\">收款</span></td><td class=\"r\">+ 128.00</td></tr>\n      <tr><td>10:21:47</td><td>支付宝</td><td><span class=\"tag g\">退款</span></td><td class=\"r\">− 36.00</td></tr>\n      <tr><td>10:18:33</td><td>银行卡</td><td><span class=\"tag\">收款</span></td><td class=\"r\">+ 2 400.00</td></tr>\n      <tr><td>10:15:09</td><td>微信</td><td><span class=\"tag\">收款</span></td><td class=\"r\">+ 58.50</td></tr>\n      <tr><td>10:11:52</td><td>余额</td><td><span class=\"tag g\">提现</span></td><td class=\"r\">− 500.00</td></tr>\n      <tr><td>10:08:16</td><td>支付宝</td><td><span class=\"tag\">收款</span></td><td class=\"r\">+ 19.90</td></tr>\n      <tr><td>10:04:40</td><td>微信</td><td><span class=\"tag g\">退款</span></td><td class=\"r\">− 12.00</td></tr>\n      <tr><td>10:01:02</td><td>银行卡</td><td><span class=\"tag\">收款</span></td><td class=\"r\">+ 860.00</td></tr>\n    </tbody>\n  </table>\n</div>\n<script>\n(function(){\n  var rows=[].slice.call(document.querySelectorAll('#tb tr'));\n  var i=-1,timer=null;\n  function light(n){\n    rows.forEach(function(r){r.classList.remove('hl');});\n    if(rows[n]){rows[n].classList.add('hl');}\n  }\n  function demo(){i=(i+1)%rows.length;light(i);}\n  function stop(){if(timer){clearInterval(timer);timer=null;}}\n  function start(){stop();timer=setInterval(demo,900);}\n  function restart(){if(!window.__uiInteractive){start();}}\n  restart();\n  rows.forEach(function(r,n){\n    r.addEventListener('mouseenter',function(){light(n);});\n    r.addEventListener('mouseleave',function(){if(window.__uiInteractive){r.classList.remove('hl');}});\n  });\n})();\n</script>\n</body></html>\n",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

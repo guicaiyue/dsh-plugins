@@ -3,9 +3,14 @@
  *
  * 只读：列表只有 `key`/`kind`/`updatedAt`，详情对话框只拿非秘密摘要（`hasKey`/`hasEnv`/`envNames`）；
  * 不提供写路由与按钮（本版本就这口径，旧包一致）。
+ *
+ * 阶段 2 试点（DSG4）：表格/按钮/加载/空态/提示改用共享组件（Table / Button / Loading /
+ * EmptyState / StatusAlert）。
  */
-import { errorText, formatTime } from './view.ts'
+import { Button, EmptyState, Loading, StatusAlert, Table } from '@dsh-harness/ui-react'
+import type { TableColumn } from '@dsh-harness/ui-react'
 import type { ReactNode } from 'react'
+import { errorText, formatTime } from './view.ts'
 import type { Translate } from './translate.ts'
 import type { RecordItem } from './types.ts'
 import type { VaultController } from './useVault.ts'
@@ -18,78 +23,61 @@ export interface RecordsPanelProps {
 export function RecordsPanel({ t, vault }: RecordsPanelProps) {
   const { records, recordsPhase, recordsError, refreshing } = vault
 
-  const cell = (labelKey: string, content: ReactNode, extraClass?: string) => (
-    <div className={`dsh-cv-cell${extraClass === undefined ? '' : ` ${extraClass}`}`} role="cell">
-      <span className="dsh-cv-cell-label">{t(labelKey)}</span>
-      {content}
-    </div>
-  )
-
-  const renderRow = (item: RecordItem) => {
-    const key = String(item.key)
-    return (
-      <div key={key} className="dsh-cv-trow" role="row">
-        {cell('colKey', <span className="dsh-cv-key">{key}</span>)}
-        {cell('colKind', <span className="dsh-cv-mono">{typeof item.kind === 'string' ? item.kind : t('unknown')}</span>)}
-        {cell('colUpdated', <span className="dsh-cv-muted">{formatTime(item.updatedAt, t, 'unknown')}</span>)}
-        <div className="dsh-cv-cell dsh-cv-actions-cell" role="cell">
-          <span className="dsh-cv-cell-label">{t('colActions')}</span>
-          <button
-            type="button"
-            className="dsh-cv-link"
-            aria-label={t('recordViewLabel', { key })}
-            onClick={() => void vault.openRecord(key)}
-          >
-            {t('viewRecord')}
-          </button>
-        </div>
-      </div>
-    )
-  }
+  const columns: TableColumn<RecordItem>[] = [
+    {
+      key: 'key',
+      header: t('colKey'),
+      render: (item) => <span className="dsh-cv-key">{String(item.key)}</span>,
+    },
+    {
+      key: 'kind',
+      header: t('colKind'),
+      render: (item) => (
+        <span className="dsh-cv-mono">{typeof item.kind === 'string' ? item.kind : t('unknown')}</span>
+      ),
+    },
+    {
+      key: 'updated',
+      header: t('colUpdated'),
+      render: (item) => <span className="dsh-cv-muted">{formatTime(item.updatedAt, t, 'unknown')}</span>,
+    },
+    {
+      key: 'actions',
+      header: t('colActions'),
+      render: (item) => {
+        const key = String(item.key)
+        return (
+          <div className="dsh-cv-row-actions">
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={t('recordViewLabel', { key })}
+              onClick={() => void vault.openRecord(key)}
+            >
+              {t('viewRecord')}
+            </Button>
+          </div>
+        )
+      },
+    },
+  ]
 
   let body: ReactNode
   if (records === null && (recordsPhase === 'loading' || recordsPhase === 'idle')) {
-    body = (
-      <div className="dsh-cv-empty" aria-busy="true">
-        <p className="dsh-cv-empty-hint">{t('loading')}</p>
-      </div>
-    )
+    body = <Loading>{t('loading')}</Loading>
   } else if (records === null) {
     body = (
-      <div className="dsh-cv-empty" role="alert">
-        <p className="dsh-cv-field-error">{t('recordsLoadFailed', { message: errorText(recordsError, t) })}</p>
-        <button type="button" className="ds-btn" onClick={() => void vault.refreshRecords()}>
-          {t('retry')}
-        </button>
-      </div>
+      <StatusAlert
+        tone="danger"
+        action={<Button onClick={() => void vault.refreshRecords()}>{t('retry')}</Button>}
+      >
+        {t('recordsLoadFailed', { message: errorText(recordsError, t) })}
+      </StatusAlert>
     )
   } else if (records.length === 0) {
-    body = (
-      <div className="dsh-cv-empty">
-        <p className="dsh-cv-empty-title">{t('privateEmptyTitle')}</p>
-        <p className="dsh-cv-empty-hint">{t('privateEmptyHint')}</p>
-      </div>
-    )
+    body = <EmptyState title={t('privateEmptyTitle')} description={t('privateEmptyHint')} />
   } else {
-    body = (
-      <div className="dsh-cv-table dsh-cv-table-records" role="table" aria-label={t('tabPrivate')}>
-        <div className="dsh-cv-thead" role="row">
-          <div className="dsh-cv-cell" role="columnheader">
-            {t('colKey')}
-          </div>
-          <div className="dsh-cv-cell" role="columnheader">
-            {t('colKind')}
-          </div>
-          <div className="dsh-cv-cell" role="columnheader">
-            {t('colUpdated')}
-          </div>
-          <div className="dsh-cv-cell dsh-cv-actions-cell" role="columnheader">
-            {t('colActions')}
-          </div>
-        </div>
-        {records.map(renderRow)}
-      </div>
-    )
+    body = <Table columns={columns} rows={records} rowKey={(item) => String(item.key)} label={t('tabPrivate')} />
   }
 
   return (
@@ -97,29 +85,25 @@ export function RecordsPanel({ t, vault }: RecordsPanelProps) {
       className="dsh-cv-panel"
       role="tabpanel"
       id="dsh-cv-panel-private"
-      aria-labelledby="dsh-cv-tab-private"
+      aria-label={t('tabPrivate')}
       tabIndex={0}
     >
-      <div className="dsh-cv-banner dsh-cv-banner-info">
-        <span className="dsh-cv-banner-text">{t('privateIntro')}</span>
-      </div>
+      <StatusAlert tone="info">{t('privateIntro')}</StatusAlert>
       {recordsError !== null && records !== null ? (
-        <div className="dsh-cv-banner dsh-cv-banner-error" role="alert">
-          <span className="dsh-cv-banner-text">{t('recordsLoadFailed', { message: errorText(recordsError, t) })}</span>
-          <button type="button" className="ds-btn" onClick={() => void vault.refreshRecords()}>
-            {t('retry')}
-          </button>
-        </div>
+        <StatusAlert
+          tone="danger"
+          action={<Button onClick={() => void vault.refreshRecords()}>{t('retry')}</Button>}
+        >
+          {t('recordsLoadFailed', { message: errorText(recordsError, t) })}
+        </StatusAlert>
       ) : null}
       <div className="dsh-cv-toolbar">
-        <button
-          type="button"
-          className="ds-btn"
-          disabled={refreshing || recordsPhase === 'loading'}
+        <Button
+          loading={refreshing || recordsPhase === 'loading'}
           onClick={() => void vault.refreshRecords()}
         >
           {t('refreshList')}
-        </button>
+        </Button>
       </div>
       {body}
     </div>

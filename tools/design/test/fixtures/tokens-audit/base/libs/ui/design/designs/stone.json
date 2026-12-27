@@ -1,0 +1,52 @@
+{
+  "id": "stone",
+  "name": "Stone",
+  "desc": "fixture design",
+  "palette": {
+    "light": {
+      "bg": "#ffffff",
+      "bg-elev": "#f5f5f5",
+      "bg-menu": "#fafafa",
+      "border": "#cccccc",
+      "text": "#111111",
+      "text-2": "#333333",
+      "text-3": "#555555",
+      "accent": "#1a4d8f",
+      "on-accent": "#ffffff",
+      "danger": "#b00020",
+      "ok": "#1b6e3c",
+      "warn": "#8a5a00"
+    },
+    "dark": {
+      "bg": "#121212",
+      "bg-elev": "#1e1e1e",
+      "bg-menu": "#181818",
+      "border": "#3a3a3a",
+      "text": "#f5f5f5",
+      "text-2": "#d0d0d0",
+      "text-3": "#a8a8a8",
+      "accent": "#8ab4f8",
+      "on-accent": "#0b1b33",
+      "danger": "#ff6b6b",
+      "ok": "#4ade80",
+      "warn": "#fbbf24"
+    }
+  },
+  "scales": {
+    "fs": { "xs": "11px", "sm": "13px", "md": "15px" },
+    "radius": { "xs": "4px", "sm": "6px", "md": "8px", "pill": "999px" },
+    "space": { "1": "4px", "2": "8px", "3": "12px" },
+    "ctl": { "sm": "24px", "md": "28px" }
+  },
+  "recipes": {
+    "button": {
+      "sm": { "height": "sm", "radius": "xs", "fs": "xs", "padx": "1" },
+      "md": { "height": "md", "radius": "sm", "fs": "sm", "padx": "2" }
+    }
+  },
+  "passthrough": {
+    "any": { "--font-sans": "system-ui, sans-serif", "--ease": "ease" },
+    "light": { "--shadow": "0 1px 2px #0000001a" },
+    "dark": { "--shadow": "0 1px 2px #00000066" }
+  }
+}

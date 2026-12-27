@@ -58,7 +58,8 @@ function valueText(sf, text, node) {
   return { text: SENTINEL, dynamic: [[node.getStart(sf), node.getEnd(sf)]] }
 }
 
-function unwrap(node) {
+/** Unwrap parentheses / `as` / `satisfies` around an expression. */
+export function unwrapExpression(node) {
   let current = node
   while (
     current &&
@@ -72,13 +73,13 @@ function unwrap(node) {
 }
 
 function styleObject(expression, resolve) {
-  const value = unwrap(expression)
+  const value = unwrapExpression(expression)
   if (!value) return null
   if (ts.isObjectLiteralExpression(value)) return value
   if (ts.isIdentifier(value) && resolve) {
     const initializer = resolve(value.text)
     if (initializer) {
-      const resolved = unwrap(initializer)
+      const resolved = unwrapExpression(initializer)
       if (ts.isObjectLiteralExpression(resolved)) return resolved
     }
   }
@@ -89,7 +90,7 @@ function styleObject(expression, resolve) {
  * CSS blocks for one style object. Returns `[]` when no property name reads as a
  * CSS property, so unrelated objects are never mistaken for styles.
  */
-function objectBlocks(sf, text, object) {
+export function styleObjectBlocks(sf, text, object) {
   const properties = object.properties.filter((property) => ts.isPropertyAssignment(property))
   const named = properties
     .map((property) => ({ property, name: propertyName(sf, property.name) }))
@@ -128,5 +129,5 @@ export function jsxBlocks(sf, text, node, resolve) {
   if (!initializer || !ts.isJsxExpression(initializer) || !initializer.expression) return []
   const object = styleObject(initializer.expression, resolve)
   if (!object) return []
-  return objectBlocks(sf, text, object)
+  return styleObjectBlocks(sf, text, object)
 }

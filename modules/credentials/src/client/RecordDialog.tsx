@@ -3,9 +3,11 @@
  *
  * 只显示非秘密摘要（`hasKey` / `hasEnv` / `envNames`），并明确写着只读；加载中与读取失败各有一态，
  * 失败给「重试」，不给假的空内容。
+ *
+ * 阶段 2 试点（DSG4）：对话框/加载/错误/按钮改用共享组件（Dialog / Loading / StatusAlert / Button）。
  */
+import { Button, Dialog, Loading, StatusAlert } from '@dsh-harness/ui-react'
 import type { ReactNode } from 'react'
-import { Modal } from './Modal.tsx'
 import { dialogErrorText, formatTime } from './view.ts'
 import type { Translate } from './translate.ts'
 import type { VaultController } from './useVault.ts'
@@ -21,19 +23,15 @@ export function RecordDialog({ t, vault }: RecordDialogProps) {
 
   let content: ReactNode
   if (dialog.loading === true) {
-    content = (
-      <p className="dsh-cv-muted" aria-busy="true">
-        {t('detailLoading')}
-      </p>
-    )
+    content = <Loading>{t('detailLoading')}</Loading>
   } else if (dialog.error !== null && dialog.error !== undefined) {
     content = (
-      <div className="dsh-cv-empty" role="alert">
-        <p className="dsh-cv-field-error">{t('detailLoadFailed', { message: dialogErrorText(dialog.error, t) })}</p>
-        <button type="button" className="ds-btn" onClick={() => void vault.openRecord(dialog.key)}>
-          {t('retry')}
-        </button>
-      </div>
+      <StatusAlert
+        tone="danger"
+        action={<Button onClick={() => void vault.openRecord(dialog.key)}>{t('retry')}</Button>}
+      >
+        {t('detailLoadFailed', { message: dialogErrorText(dialog.error, t) })}
+      </StatusAlert>
     )
   } else {
     const detail = dialog.detail && typeof dialog.detail === 'object' ? dialog.detail : {}
@@ -63,19 +61,19 @@ export function RecordDialog({ t, vault }: RecordDialogProps) {
   }
 
   return (
-    <Modal
+    <Dialog
+      open
       title={t('recordTitle')}
-      labelledBy="dsh-cv-dialog-title"
-      t={t}
+      closeLabel={t('close')}
       onClose={vault.closeDialog}
-      footer={[
-        <button key="close" type="button" className="ds-btn" onClick={vault.closeDialog}>
-          {t('close')}
-        </button>,
-      ]}
+      footer={(
+        <Button onClick={vault.closeDialog}>{t('close')}</Button>
+      )}
     >
-      {content}
-      <p className="dsh-cv-hint">{t('recordReadonly')}</p>
-    </Modal>
+      <div className="dsh-cv-stack">
+        {content}
+        <p className="dsh-cv-hint">{t('recordReadonly')}</p>
+      </div>
+    </Dialog>
   )
 }

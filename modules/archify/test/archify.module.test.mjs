@@ -32,7 +32,8 @@ test('module.json：模块 id / 宿主行 / 页面 key、标签、order 与冻�
   assert.deepEqual(manifest.client.inject, ['slots', 'locale'])
   const component = readText('modules/' + MODULE_ID + '/' + page.component)
   assert.ok(component.includes('export function ' + page.export + '('), '组件缺少导出 ' + page.export)
-  // K13 的页面选择器是 `.dap-page`（搬来的页面根元素），根上带 data-harness-page 标记。
+  // K13 的页面选择器自阶段 5 起用稳定锚 `[data-harness-page="archify:archify-projects"]`
+  // （页面根元素），不再依赖 `.dap-page` 类名；根上仍须保留 data-harness-page 标记。
   const pageSource = readText('modules/' + MODULE_ID + '/src/client/page.tsx')
   assert.ok(pageSource.includes('className="dap-page dsh-ds"'), '页面根元素丢了 .dap-page')
   assert.ok(
@@ -59,7 +60,7 @@ test('K13 页面 baseline 里 archify 那一页保持 key / 标签 / order', () 
   assert.ok(page, 'baseline 缺 archify-projects 页')
   assert.equal(page.label, '架构建模')
   assert.equal(page.declaredOrder, 16)
-  assert.equal(page.selector, '.dap-page')
+  assert.equal(page.selector, '[data-harness-page="archify:archify-projects"]')
 })
 
 test('冻结标识（contract-guard）值不变：路由前缀 / 数据目录 / 页面 key / preset id', () => {

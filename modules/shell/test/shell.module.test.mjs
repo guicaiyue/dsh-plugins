@@ -17,6 +17,10 @@ const readJson = (rel) => JSON.parse(readText(rel))
 const manifest = readJson('modules/shell/module.json')
 const page = manifest.pages[0]
 const pageSource = fs.readFileSync(path.join(moduleDir, page.component), 'utf8')
+/** 去掉块注释与行注释（保留字符串里的 `//`），用来区分「代码里不许有」与「注释里解释为什么」 */
+const stripComments = (source) =>
+  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
+const pageCode = stripComments(pageSource)
 
 test('module.json 与目录名一致；宿主行仍是 harness-shell，页面是 design-system', () => {
   assert.equal(manifest.id, MODULE_ID)
@@ -42,31 +46,90 @@ test('module.json 与目录名一致；宿主行仍是 harness-shell，页面是
   assert.equal(manifest.client.slot, 'cockpit.page')
 })
 
-test('页面组件：导出、根标记、只用共享件 @dsh-harness/ui，不 import 旧插件包', () => {
+test('页面组件：导出、根标记、只 import react / ui-react 与本地 design 模块，不 import 旧插件包', () => {
   assert.ok(pageSource.includes('export function DesignSystemPage('), '组件导出名与清单一致')
   assert.ok(
     pageSource.includes('data-harness-page="shell:design-system"'),
     '页面根元素标记是「模块 id:页面 key」',
   )
   assert.ok(pageSource.includes("className=\"dsh-ds dsg-root\""), '页面根带 .dsh-ds 作用域与 .dsg-root')
-  assert.ok(pageSource.includes('data-dsh-design-system=""'), '陈列页根属性（K13 页面基线按它找元素）')
+  assert.ok(pageSource.includes('data-dsh-design-system=""'), '页面根属性（K13 页面基线按它找元素）')
 
-  // 设计数据来自共享件，而不是页面里写死样式
-  assert.match(pageSource, /from '@dsh-harness\/ui'/)
-  for (const symbol of ['DESIGN_CSS', 'GALLERY_HTML', 'PAGE_CSS', 'DESIGN_META']) {
-    assert.ok(pageSource.includes(symbol), `页面用到 @dsh-harness/ui 的 ${symbol}`)
+  // 页面是按需块：四视图（主题 / 组件 / 设计库 / 规范与检查）+ 共享组件库 `@dsh-harness/ui-react`。
+  // 主题/选择器/状态在入口里，经运行时桥取（不能共享模块：构建会产出共享块并让入口多一条同步
+  // require，冻结的 packages/dsh-harness/test/entry.test.mjs 会红）。旧的陈列 HTML / gallery 入口不再用。
+  for (const gone of ['GALLERY_HTML', '@dsh-harness/ui/gallery', 'dangerouslySetInnerHTML']) {
+    assert.ok(!pageSource.includes(gone), `页面不再使用旧的 ${gone}`)
   }
-  assert.ok(pageSource.includes('setDesignId('), '切换走共享件的 store')
-  assert.ok(pageSource.includes('subscribeDesign('), '订阅走共享件的 store')
-  assert.doesNotMatch(pageSource, /localStorage/, '页面不自己读写 localStorage')
+  // 旧的全局 PAGE_CSS 不再用；页面自有布局 CSS 叫 DESIGN_PAGE_CSS（ 避免子串误判）。
+  assert.doesNotMatch(pageSource, /\bPAGE_CSS\b/, '页面不再使用旧的 PAGE_CSS')
+  assert.match(pageSource, /from '@dsh-harness\/ui-react'/, '页面用共享组件库（Tabs 等）')
+  assert.ok(pageSource.includes('data-dsh-design-system-page'), '页面样式节点仍用独立属性（与入口基础样式区分）')
+  assert.ok(pageSource.includes('DESIGN_PAGE_CSS'), '页面样式来自 design/styles.ts（页面自有布局 CSS）')
+  for (const symbol of ['DESIGN_CSS', 'DESIGN_META', 'HOST_TOKENS', 'setDesignId', 'subscribeDesign']) {
+    assert.ok(!pageSource.includes(symbol), `页面不再直接使用 ${symbol}（在入口里）`)
+  }
+  assert.ok(!pageSource.includes("from '@dsh-harness/ui'"), '页面不 import @dsh-harness/ui 根入口')
+  assert.ok(!pageSource.includes('@dsh-harness/ui/theme'), '页面不 import @dsh-harness/ui/theme（避免与入口共享模块）')
+  assert.doesNotMatch(pageCode, /localStorage/, '页面不自己读写 localStorage')
+  assert.ok(
+    pageSource.includes("Symbol.for('dsh-harness.theme.bridge')"),
+    '页面按运行时桥的 key 取入口的选择器组件与文案',
+  )
+  const themeConstants = readText('modules/shell/src/client/theme/constants.ts')
+  assert.ok(
+    themeConstants.includes("Symbol.for('dsh-harness.theme.bridge')"),
+    '入口与页面用同一个桥 key（不能共享模块，只能同值）',
+  )
+  assert.match(themeConstants, /THEME_BASE_STYLE_ATTR = 'data-dsh-design-base'/, '入口基础样式属性避开页面标记')
+  assert.ok(!themeConstants.includes('data-dsh-design-system'), '入口主题模块不含页面标记（bundle.test 入口禁串）')
 
   // 依赖方向：模块只依赖 react 与 type:shared 的共享件
   const imports = [...pageSource.matchAll(/from '([^']+)'/g)].map((match) => match[1])
-  assert.deepEqual(imports.sort(), ['@dsh-harness/ui', 'react'], '页面只 import react 与 @dsh-harness/ui')
+  assert.deepEqual(
+    [...new Set(imports)].sort(),
+    [
+      './design/bridge.ts',
+      './design/constants.ts',
+      './design/styles.ts',
+      './design/tokens.ts',
+      './design/views/ComponentsView.tsx',
+      './design/views/LibraryView.tsx',
+      './design/views/SpecView.tsx',
+      './design/views/ThemeView.tsx',
+      '@dsh-harness/ui-react',
+      'react',
+    ],
+    '页面只 import react、@dsh-harness/ui-react 与本地 design 模块',
+  )
   for (const rel of ['src/host/index.ts', 'src/host/skill.ts', 'src/client/DesignSystemPage.tsx']) {
     const source = fs.readFileSync(path.join(moduleDir, rel), 'utf8')
     assert.doesNotMatch(source, /from ['"][^'"]*packages\/dsh-/, `${rel} 不 import 旧插件包`)
     assert.doesNotMatch(source, /from ['"]dsh-design-system/, `${rel} 不 import 旧插件包`)
+  }
+
+  // design 模块的约束：四视图都在模块内；不 import 入口主题/旧图库；不读写 localStorage；
+  // 不手写原生控件（由 lint 兜底，这里也做一层源码断言）；桥 key 只在根页面出现一次。
+  const designFiles = ['src/client/design']
+    .flatMap((dir) => fs.readdirSync(path.join(moduleDir, dir), { withFileTypes: true })
+      .flatMap((entry) => {
+        const rel = path.join(dir, entry.name)
+        if (entry.isDirectory()) {
+          return fs.readdirSync(path.join(moduleDir, rel)).map((child) => path.join(rel, child))
+        }
+        return [rel]
+      }))
+    .filter((rel) => /\.(ts|tsx)$/.test(rel))
+  assert.ok(designFiles.length >= 12, 'design 目录应有根模块与四个视图（至少 12 个源文件）')
+  for (const rel of designFiles) {
+    const source = fs.readFileSync(path.join(moduleDir, rel), 'utf8')
+    const code = stripComments(source)
+    assert.doesNotMatch(code, /from ['"]@dsh-harness\/ui(?:\/theme|\/gallery)?['"]/, `${rel} 不 import @dsh-harness/ui`)
+    assert.doesNotMatch(code, /\.\.\/theme\//, `${rel} 不 import 入口 theme 模块`)
+    assert.doesNotMatch(code, /localStorage/, `${rel} 不读写 localStorage`)
+    assert.ok(!code.includes("Symbol.for('dsh-harness.theme.bridge')"), `${rel} 不自己定义桥 key（根页面统一）`)
+    assert.doesNotMatch(code, /<(?:button|input|select|textarea)[\s>]/, `${rel} 不手写原生控件（用 @dsh-harness/ui-react）`)
+    assert.doesNotMatch(code, /role=["']dialog["']/, `${rel} 不自造对话框（用 Dialog / ConfirmDialog）`)
   }
 })
 
@@ -77,7 +140,8 @@ test('页面 key / 标签 / 顺序与 K13 页面基线和 K10 契约守卫一致
   assert.equal(designSystem.position, 0, '设计系统是第一个标签页')
   assert.equal(designSystem.label, page.label)
   assert.equal(designSystem.declaredOrder, page.order)
-  assert.equal(designSystem.selector, '.dsg-root[data-dsh-design-system]', '页面基线按这个选择器找根元素')
+  assert.equal(designSystem.selector, '[data-harness-page="shell:design-system"]', '页面基线按这个选择器找根元素（K13 基线，页面根带该属性）')
+  assert.ok(pageSource.includes('data-harness-page="shell:design-system"'), '页面根带基线选择器用的属性')
 
   const identifiers = readJson('tools/contract-guard/identifiers.json')
   const keyEntry = identifiers.immutable.find((entry) => entry.id === 'cockpit.page.design-system')

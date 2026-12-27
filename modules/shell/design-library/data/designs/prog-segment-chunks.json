@@ -1,0 +1,22 @@
+{
+  "id": "prog-segment-chunks",
+  "name": "分块进度",
+  "tags": [
+    "进度",
+    "加载"
+  ],
+  "aliases": [
+    "格子进度",
+    "分片进度"
+  ],
+  "summary": "轨道切成八格，随传输进度逐格点亮。",
+  "usage": "分片上传、分段下载、关卡推进等离散进度。",
+  "caution": "连续平滑进度用普通条形，分块会显得跳。",
+  "hint": "八格逐块点亮，循环演示",
+  "inspiration": "",
+  "related": [],
+  "prompt": "【分块进度】目标：把进度拆成 8 个离散格子。\n1) 结构：顶部「传输分块」+ 大号百分比，下面 8 个等高 flex 格子（gap 6px），再一行小字说明。\n2) 动画：rAF 3.6 秒从 0 到 100%，每格阈值 12.5%，点亮时背景换 --ui-brand 并加 3px 品牌色外圈，transition .25s。\n3) 交互：纯展示；到顶停 1.5 秒后归零重播。\n4) 配色：只用 --ui-* 变量（:where(:root) 给浅色中性回退），不写死深色，轨道用 color-mix(in srgb,var(--ui-text) 9%,var(--ui-surface))。\n5) 自动演示：动画启动包在 if(!window.__uiInteractive) 里，卡片预览循环播放，放大弹窗内不自动跑。\n6) 布局：360px 宽卡片，body min-height:100vh 且 flex 居中，@media (max-height:420px) 压缩留白；flex 子项加 flex-shrink:0。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#2f9e63;--ui-warn:#c98a12;--ui-danger:#d34646}\nbody>*{flex-shrink:0}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--ui-bg);color:var(--ui-text);font-family:'Segoe UI',system-ui,'Microsoft YaHei',sans-serif;padding:18px}\n.card{width:360px;max-width:100%;padding:20px;border-radius:16px;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 2%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);box-shadow:0 14px 34px color-mix(in srgb,var(--ui-text) 9%,transparent)}\n.row{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--ui-text-dim);margin-bottom:12px}\n.row b{font-size:24px;color:var(--ui-text);font-weight:600;font-variant-numeric:tabular-nums}\n.chunks{display:flex;gap:6px;margin-bottom:12px}\n.chunks i{flex:1 1 0;min-width:0;height:34px;border-radius:8px;background:color-mix(in srgb,var(--ui-text) 8%,var(--ui-surface));border:1px solid color-mix(in srgb,var(--ui-text) 10%,transparent);transition:background .25s,box-shadow .25s,border-color .25s}\n.chunks i.on{background:var(--ui-brand);border-color:var(--ui-brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--ui-brand) 18%,transparent)}\n.last{display:flex;justify-content:space-between;font-size:11px;color:var(--ui-text-dim)}\n@media (max-height:420px){body{padding:10px}.card{padding:13px 14px;border-radius:12px}.sub{display:none}}\n</style></head>\n<body>\n<div class=\"card\">\n<div class=\"row\"><span>传输分块</span><b id=\"pct\">0%</b></div>\n<div class=\"chunks\" id=\"chunks\"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>\n<div class=\"last\"><span>8 个分片 · 并行校验</span><span>加密通道</span></div>\n</div>\n<script>\n(function(){\n  var cells=[].slice.call(document.querySelectorAll('#chunks i'));\n  var pct=document.getElementById('pct');\n  function set(p){\n    pct.textContent=Math.round(p)+'%';\n    var n=Math.floor(p/12.5+1e-6);\n    cells.forEach(function(c,i){ c.classList.toggle('on',i<n); });\n  }\n  var dur=3600, hold=1500, t0=null;\n  function frame(t){\n    if(t0===null) t0=t;\n    var k=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-k,3);\n    set(100*e);\n    if(k<1){ requestAnimationFrame(frame); }\n    else { setTimeout(function(){ t0=null; set(0); requestAnimationFrame(frame); },hold); }\n  }\n  if(!window.__uiInteractive){ requestAnimationFrame(frame); }\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

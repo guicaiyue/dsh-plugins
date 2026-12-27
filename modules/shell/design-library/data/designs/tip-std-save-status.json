@@ -1,0 +1,27 @@
+{
+  "id": "tip-std-save-status",
+  "name": "保存状态提示",
+  "tags": [
+    "提示",
+    "加载"
+  ],
+  "aliases": [
+    "自动保存",
+    "save status",
+    "保存中",
+    "文档状态"
+  ],
+  "summary": "文档顶部的自动保存状态：文件名左侧图标，右侧胶囊在\"已保存/未保存/保存中…\"间切换，点编辑后经历红点未保存、旋转保存中、绿点已保存，并刷新最后更新时间。",
+  "usage": "在线文档、笔记、表单编辑器的保存反馈；需要让用户对数据安全放心。",
+  "caution": "必须有真实保存结果驱动，不能只做动画；断网时应显示离线未保存而非假装成功。",
+  "hint": "点\"编辑\"观察三种状态依次切换并更新时间。",
+  "inspiration": "",
+  "related": [
+    "tip-std-field-error",
+    "fb-status-pill"
+  ],
+  "prompt": "【保存状态提示】目标：studio 极简的文档保存状态条，用一枚胶囊讲清三态。\n1) 令牌：底 #f6f5f2、卡白、细线 #e9e7e1、主字 #141414、次字 #8a8780、强调 #ff5a3c、成功绿 rgba(62,207,142,.4)、近白 rgba(250,249,246,.9)；圆角 22、阴影 0 1px 2px rgba(20,18,14,.04)。\n2) 顶部：左侧 30px 圆角 8 图标块（浅灰底深灰 MD）+ 文件名 14/600 单行省略；右侧 27px 胶囊。\n3) 胶囊三态：已保存=绿点 + 绿字 + 淡绿底边；未保存=强调色点与字 + 浅红底；保存中=透明小圆环（1.6px 描边，顶边透明）0.8s 旋转。\n4) 正文：四条 11px 高灰条宽度 92/78/85/54%，间距 10，模拟文档。\n5) 底部：细分隔线，左\"最后更新 10:24\"11.5px 次字，右黑底白字\"编辑\"按钮 34px 高圆角 10，active scale .96。\n6) 流程：点编辑→立即\"未保存\"（红）→700ms\"保存中…\"（旋转）→1900ms\"已保存\"（绿并弹一下 280ms）。\n7) 无障碍：胶囊 aria-live polite，状态文字可读；配色不单独承担语义（文字同步）。\n8) 窄高 420px 隐藏正文灰条。\n9) 保存失败时胶囊转红并显示「保存失败」+ 重试，绝不与成功态混用，避免用户误以为数据已存。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Studio · 保存状态提示</title>\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#f6f5f2;--ui-bg-elev:#fff;--ui-fg:#141414;--ui-muted:#8a8780;--ui-hairline:#e9e7e1;--ui-brand:#ff5a3c;--ui-brand-soft:#fff5f2;--ui-ease:cubic-bezier(.2,.8,.2,1)}\nbody{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--ui-bg);font-family:\"Inter\",\"PingFang SC\",\"Microsoft YaHei\",system-ui,sans-serif;color:var(--ui-fg);padding:24px}\n.card{width:360px;background:var(--ui-bg-elev);border:1px solid var(--ui-hairline);border-radius:22px;box-shadow:0 1px 2px rgba(20,18,14,.04);transition:transform .35s var(--ui-ease),box-shadow .35s var(--ui-ease)}\n.card:hover{transform:translateY(-3px);box-shadow:0 18px 40px -18px rgba(20,18,14,.28)}\nh2{margin:0;font-size:21px;font-weight:600;letter-spacing:-.01em}\n.tnum{font-variant-numeric:tabular-nums}\nbutton{font-family:inherit;cursor:pointer}\n@media (max-height:420px){.sec{display:none}}\n\n.card{padding:16px 18px 18px}\n.top{display:flex;align-items:center;justify-content:space-between;gap:10px}\n.doc{display:flex;align-items:center;gap:9px;min-width:0}\n.doc .ic{width:30px;height:30px;border-radius:8px;background:rgba(236,235,230,1);display:grid;place-items:center;font-size:12px;font-weight:600;color:rgba(95,92,85,1);flex-shrink:0}\n.doc b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.pill{display:inline-flex;align-items:center;gap:7px;height:27px;padding:0 11px;border-radius:999px;background:rgba(250,249,246,.9);border:1px solid var(--ui-hairline);font-size:11.5px;color:var(--ui-muted);flex-shrink:0;transition:color .2s,background .2s,border-color .2s}\n.pill .dot{width:6px;height:6px;border-radius:50%;background:rgba(62,207,142,1);transition:background .2s}\n.pill.saving .dot{background:transparent;border:1.6px solid var(--ui-muted);border-top-color:transparent;width:11px;height:11px;animation:sp .8s linear infinite}\n.pill.dirty{color:var(--ui-brand);border-color:rgba(247,211,202,.9);background:rgba(255,245,242,1)}\n.pill.dirty .dot{background:var(--ui-brand)}\n.pill.saved{color:rgba(47,158,111,1);border-color:rgba(62,207,142,.4);background:rgba(62,207,142,.08)}\n@keyframes sp{to{transform:rotate(360deg)}}\n.lines{margin:16px 0 4px;display:flex;flex-direction:column;gap:10px}\n.ln{height:11px;border-radius:6px;background:rgba(236,235,230,1)}\n.ln:nth-child(1){width:92%}.ln:nth-child(2){width:78%}.ln:nth-child(3){width:85%}.ln:nth-child(4){width:54%}\n.foot{display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:13px;border-top:1px solid var(--ui-hairline)}\n.foot span{font-size:11.5px;color:var(--ui-muted)}\n.edit{height:34px;padding:0 16px;border-radius:10px;border:1px solid var(--ui-fg);background:var(--ui-fg);color:var(--ui-bg-elev);font-size:12.5px;transition:transform .15s}\n.edit:active{transform:scale(.96)}\n\n</style></head>\n<body>\n\n<article class=\"card\">\n  <div class=\"top\">\n    <div class=\"doc\"><span class=\"ic\">MD</span><b>品牌视觉手册</b></div>\n    <span class=\"pill saved\" id=\"pill\"><span class=\"dot\"></span><span id=\"pt\">已保存</span></span>\n  </div>\n  <div class=\"lines\"><div class=\"ln\"></div><div class=\"ln\"></div><div class=\"ln\"></div><div class=\"ln\"></div></div>\n  <div class=\"foot\"><span id=\"up\">最后更新 10:24</span><button class=\"edit\" id=\"edit\">编辑</button></div>\n</article>\n\n<script>\n\nconst pill=document.getElementById('pill'),pt=document.getElementById('pt'),up=document.getElementById('up'),edit=document.getElementById('edit');\nfunction state(cls,txt){pill.className='pill '+cls;pt.textContent=txt;}\nedit.addEventListener('click',()=>{\n  state('dirty','未保存');\n  setTimeout(()=>state('saving','保存中…'),700);\n  setTimeout(()=>{state('saved','已保存');const d=new Date();up.textContent='最后更新 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');pill.animate([{transform:'scale(1)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:280,easing:'cubic-bezier(.2,.8,.2,1)'});},1900);\n});\nif(!window.__uiInteractive){setTimeout(()=>edit.click(),900);}\n\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

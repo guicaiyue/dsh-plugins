@@ -1,0 +1,27 @@
+{
+  "id": "int-neo-spring-switch",
+  "name": "弹性撞色开关",
+  "tags": [
+    "交互",
+    "切换"
+  ],
+  "aliases": [
+    "潮牌开关",
+    "spring switch",
+    "弹性开关",
+    "撞色拨钮"
+  ],
+  "summary": "neo 硬边开关组，点击后旋钮弹性滑过、轨道切换成紫/粉撞色，配厚阴影与按压位移，手感强烈；适合设置页、功能开关、偏好面板。",
+  "usage": "设置页功能开关、通知/主题等偏好切换、活动报名勾选。",
+  "caution": "一屏开关建议不超过 6 个；极简风格产品若追求克制，撞色会偏重。",
+  "hint": "轻点任一开关看旋钮弹性滑过",
+  "inspiration": "",
+  "related": [
+    "开关切换",
+    "弹性开关"
+  ],
+  "prompt": "【弹性撞色开关】目标：360px 卡片内做一组 neo 硬边开关列表，三行设置项，切换时旋钮弹性滑过、轨道变撞色，并给到回弹手感。\n风格令牌：亮黄底 #ffd93d、白卡 3px 黑边 #111、硬阴影 10px 10px 0 #111；卡圆角 20、内件 10~12；撞色紫 #7c5cff/粉 #ff5d8f；字重 800、数字 tabular-nums；回弹 cubic-bezier(.2,.9,.3,1.4)，位移 120~200ms、落位 420~500ms；颜色仅在 :where(:root) 定义，非 root 一律 var()。\n结构层次：卡片白底，上 16 下 8 内边距、3px 黑边、圆角 20、硬阴影 10/10。顶栏左 15px/800 标题“偏好设置”，右浅紫底黑边小徽标“3 项”(10px/800、圆角 8、紫字)。三行设置项各 14px 上下内边距、底部 2px 黑色虚线分隔（最后一行无）：左侧 14px/800 主标签 + 11px/600 灰色副说明；右侧 64×34 开关。\n开关细节：轨道 3px 黑边、圆角 999、白底、3 3 0 硬阴影；旋钮 24px 圆形、3px 黑边、白底，绝对定位 left:3/top:3（用负 margin 抵消边框），transition transform 320ms cubic-bezier(.2,.9,.3,1.4)。开启态 .on：轨道底色变紫 #7c5cff（第二项用粉色变体 .pink → #ff5d8f），旋钮 translateX(30px) 并变亮黄 #ffd93d，黑白撞色对比强烈。\n动效与交互：点击开关切换 .on 与 aria-checked；旋钮用 el.animate 补一段弹性关键帧（scale 1.25 → .92 → 1，340ms 同缓动）加强过冲；轨道背景 200ms 平滑过渡。开关 active 时 translate(2px,2px) 收缩阴影。所有开关 cursor:pointer、:focus-visible 2px 紫环。\n无障碍：每个开关 role=\"switch\"、aria-checked 与视觉同步、带 aria-label；底部 11px/700 灰字操作提示；窄高 420px 收紧行距并隐藏提示。整体保持硬边、厚阴影、撞色三要素，不得改成圆润拟物风。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>弹性撞色开关</title>\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#ffd93d;--ui-bg-elev:#ffffff;--ui-fg:#111111;--ui-muted:#5b5b5b;--ui-hairline:#111111;--ui-brand:#7c5cff;--ui-brand-soft:#efeaff;--neo-pink:#ff5d8f;--neo-sun:#ffd93d;--neo-shadow:#111111}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--ui-bg);color:var(--ui-fg);font-family:\"Inter\",\"PingFang SC\",system-ui,sans-serif}\n.card{width:min(360px,calc(100vw - 32px));background:var(--ui-bg-elev);border:3px solid var(--ui-hairline);border-radius:20px;padding:16px 16px 8px;box-shadow:10px 10px 0 var(--neo-shadow)}\n.head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}\n.head b{font-size:15px;font-weight:800;letter-spacing:-.02em}\n.chip{font-size:10px;font-weight:800;letter-spacing:.08em;background:var(--ui-brand-soft);border:2.5px solid var(--ui-hairline);border-radius:8px;padding:2px 7px;color:var(--ui-brand)}\n.item{display:flex;align-items:center;justify-content:space-between;padding:14px 2px;border-bottom:2px dashed var(--ui-hairline)}\n.item:last-child{border-bottom:0}\n.lbl b{display:block;font-size:14px;font-weight:800}\n.lbl span{font-size:11px;font-weight:600;color:var(--ui-muted)}\n.sw{position:relative;width:64px;height:34px;flex-shrink:0;border:3px solid var(--ui-hairline);border-radius:999px;background:var(--ui-bg-elev);cursor:pointer;padding:0;transition:background .2s;box-shadow:3px 3px 0 var(--neo-shadow)}\n.sw:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--neo-shadow)}\n.sw:focus-visible{outline:2px solid var(--ui-brand);outline-offset:2px}\n.knob{position:absolute;left:3px;top:3px;width:24px;height:24px;background:var(--ui-bg-elev);border:3px solid var(--ui-hairline);border-radius:50%;transition:transform .32s cubic-bezier(.2,.9,.3,1.4);box-sizing:content-box;margin:-3px}\n.sw.on{background:var(--ui-brand)}\n.sw.on .knob{transform:translateX(30px);background:var(--neo-sun)}\n.sw.on.pink{background:var(--neo-pink)}\n.tip{margin:10px 2px 6px;font-size:11px;font-weight:700;color:var(--ui-muted)}\n@media (max-height:420px){.item{padding:9px 2px}.tip{display:none}}\n</style></head>\n<body>\n<article class=\"card\">\n  <div class=\"head\"><b>偏好设置</b><span class=\"chip\">3 项</span></div>\n  <div class=\"item\"><div class=\"lbl\"><b>深色模式</b><span>夜间自动切换暗色主题</span></div><button class=\"sw on\" role=\"switch\" aria-checked=\"true\" aria-label=\"深色模式\"><span class=\"knob\"></span></button></div>\n  <div class=\"item\"><div class=\"lbl\"><b>推送通知</b><span>新消息即时提醒</span></div><button class=\"sw on pink\" role=\"switch\" aria-checked=\"true\" aria-label=\"推送通知\"><span class=\"knob\"></span></button></div>\n  <div class=\"item\"><div class=\"lbl\"><b>自动播放</b><span>进入页面即播放动效</span></div><button class=\"sw\" role=\"switch\" aria-checked=\"false\" aria-label=\"自动播放\"><span class=\"knob\"></span></button></div>\n  <div class=\"tip\">轻点开关，看旋钮弹性滑过并撞色</div>\n</article>\n<script>\n(function(){\n  var sws=[].slice.call(document.querySelectorAll('.sw'));\n  sws.forEach(function(sw){\n    sw.addEventListener('click',function(){\n      var on=!sw.classList.contains('on');\n      sw.classList.toggle('on',on);\n      sw.setAttribute('aria-checked',on?'true':'false');\n      var knob=sw.querySelector('.knob');\n      if(knob.getAnimations){try{knob.getAnimations().forEach(function(a){a.cancel()})}catch(e){}}\n      knob.animate([\n        {transform:on?'translateX(30px) scale(1.25)':'translateX(0) scale(1.25)'},\n        {transform:on?'translateX(30px) scale(.92)':'translateX(0) scale(.92)',offset:.7},\n        {transform:on?'translateX(30px) scale(1)':'translateX(0) scale(1)'}\n      ],{duration:340,easing:'cubic-bezier(.2,.9,.3,1.4)'});\n    });\n  });\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

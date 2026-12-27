@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-12-23T07:27:41.300Z",
+  "recordedAt": "2026-12-26T08:21:42.993Z",
   "dshVersion": "0.3.0-rc.1",
   "dshHome": "/home/xirizhi/work/tmp/2026-12-23/iso-k13/home",
   "port": 13187,
@@ -20,8 +20,9 @@
         "key": "design-system",
         "label": "设计系统",
         "plugin": "dsh-harness",
-        "selector": ".dsg-root[data-dsh-design-system]",
+        "selector": "[data-harness-page=\"shell:design-system\"]",
         "declaredOrder": 5,
+        "module": "modules/shell",
         "source": "modules/shell/module.json:22"
       },
       {
@@ -29,8 +30,9 @@
         "key": "archify-projects",
         "label": "架构建模",
         "plugin": "dsh-harness",
-        "selector": ".dap-page",
+        "selector": "[data-harness-page=\"archify:archify-projects\"]",
         "declaredOrder": 16,
+        "module": "modules/archify",
         "source": "modules/archify/module.json:16"
       },
       {
@@ -38,8 +40,9 @@
         "key": "dsh-horon",
         "label": "Horon 记忆",
         "plugin": "dsh-harness",
-        "selector": ".dshhw-page:has(h3:text-is(\"Horon 记忆\"))",
+        "selector": "[data-harness-page=\"memory:dsh-horon\"]",
         "declaredOrder": 20,
+        "module": "modules/memory",
         "source": "modules/memory/module.json:16"
       },
       {
@@ -47,8 +50,9 @@
         "key": "horon-graph",
         "label": "Horon 图谱",
         "plugin": "dsh-harness",
-        "selector": ".dshhw-graph-page",
+        "selector": "[data-harness-page=\"memory:horon-graph\"]",
         "declaredOrder": 22,
+        "module": "modules/memory",
         "source": "modules/memory/module.json:23"
       },
       {
@@ -56,8 +60,9 @@
         "key": "horon-settings",
         "label": "Horon 配置",
         "plugin": "dsh-harness",
-        "selector": ".dshhw-page:has(h3:text-is(\"Horon 配置\"))",
+        "selector": "[data-harness-page=\"memory:horon-settings\"]",
         "declaredOrder": 25,
+        "module": "modules/memory",
         "source": "modules/memory/module.json:30"
       },
       {
@@ -65,8 +70,9 @@
         "key": "credentials-vaultwarden",
         "label": "凭证库",
         "plugin": "dsh-harness",
-        "selector": ".dsh-cv-page",
+        "selector": "[data-harness-page=\"credentials:credentials-vaultwarden\"]",
         "declaredOrder": 30,
+        "module": "modules/credentials",
         "source": "modules/credentials/module.json:22"
       },
       {
@@ -74,35 +80,39 @@
         "key": "horon-maintenance",
         "label": "Horon 维护",
         "plugin": "dsh-harness",
-        "selector": ".dshhw-page:has(h3:text-is(\"Horon 维护\"))",
+        "selector": "[data-harness-page=\"memory:horon-maintenance\"]",
         "declaredOrder": 30,
+        "module": "modules/memory",
         "source": "modules/memory/module.json:37"
       },
       {
+        "position": 7,
         "key": "horon-review",
         "label": "审核",
         "plugin": "dsh-harness",
-        "selector": ".dshhw-page:has(h3:text-is(\"审核\"))",
+        "selector": "[data-harness-page=\"memory:horon-review\"]",
         "declaredOrder": 31,
-        "source": "modules/memory/module.json:44",
-        "position": 7
+        "module": "modules/memory",
+        "source": "modules/memory/module.json:44"
       },
       {
+        "position": 8,
         "key": "horon-dissection",
         "label": "解剖",
         "plugin": "dsh-harness",
-        "selector": ".dshhw-page:has(h3:text-is(\"解剖\"))",
+        "selector": "[data-harness-page=\"memory:horon-dissection\"]",
         "declaredOrder": 32,
-        "source": "modules/memory/module.json:51",
-        "position": 8
+        "module": "modules/memory",
+        "source": "modules/memory/module.json:51"
       },
       {
         "position": 9,
         "key": "context-domains",
         "label": "技能",
         "plugin": "dsh-harness",
-        "selector": ".cdx-page:has(.cdx-list)",
+        "selector": "[data-harness-page=\"context-domains:context-domains\"]",
         "declaredOrder": 35,
+        "module": "modules/context-domains",
         "source": "modules/context-domains/module.json:16"
       },
       {
@@ -110,8 +120,9 @@
         "key": "context-domains-presets",
         "label": "技能预设",
         "plugin": "dsh-harness",
-        "selector": ".cdx-page:has(button:has-text(\"新建预设\"))",
+        "selector": "[data-harness-page=\"context-domains:context-domains-presets\"]",
         "declaredOrder": 36,
+        "module": "modules/context-domains",
         "source": "modules/context-domains/module.json:23"
       },
       {
@@ -119,8 +130,9 @@
         "key": "plugin-updater",
         "label": "插件更新",
         "plugin": "dsh-harness",
-        "selector": ".dsh-pu-cockpit [data-plugin-tab=\"plugin-updater\"]",
+        "selector": "[data-harness-page=\"distribution:plugin-updater\"]",
         "declaredOrder": 40,
+        "module": "modules/distribution",
         "source": "modules/distribution/module.json:16"
       }
     ]

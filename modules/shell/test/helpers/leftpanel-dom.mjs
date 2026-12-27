@@ -21,10 +21,28 @@ export const MIRROR_KEY = 'dsh-leftpanel:hidden'
 export const COLLECTION_MIRROR_KEY = 'dsh-leftpanel:collection'
 export const STATE_PATH = '/api/left-panel/state'
 
+/**
+ * 最小选择器匹配：逗号列表、属性、类、标签，加上 `:not(...)` 与 `:disabled`
+ * —— 够 `behavior.ts` 的可聚焦元素判定（`button:not(:disabled)` 那一串）在这份
+ * 夹具里按真实浏览器语义走。
+ */
 function matchesSelector(element, selector) {
-  let rest = String(selector).trim()
-  const attrPattern = /\[([a-zA-Z0-9_-]+)(?:=["']?([^"'\]]*)["']?)?\]/g
+  return String(selector)
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part !== '')
+    .some((part) => matchesSimple(element, part))
+}
+
+function matchesSimple(element, selector) {
+  let rest = selector
   let match
+  // 先摘掉 `:not(...)`（可嵌套 `:not(:disabled)` 这种一层）。
+  const nots = []
+  const notPattern = /:not\(([^()]*)\)/g
+  while ((match = notPattern.exec(rest)) !== null) nots.push(match[1])
+  rest = rest.replace(notPattern, '')
+  const attrPattern = /\[([a-zA-Z0-9_-]+)(?:=["']?([^"'\]]*)["']?)?\]/g
   while ((match = attrPattern.exec(rest)) !== null) {
     const value = element.getAttribute(match[1])
     if (match[2] === undefined) {
@@ -34,6 +52,21 @@ function matchesSelector(element, selector) {
     }
   }
   rest = rest.replace(attrPattern, '')
+  for (const inner of nots) {
+    if (matchesSelector(element, inner)) return false
+  }
+  // 剩下的伪类只认 `:disabled`（有 disabled 属性即命中）；别的伪类不在这份夹具的范围里。
+  const pseudos = []
+  const pseudoPattern = /:([a-zA-Z-]+)/g
+  while ((match = pseudoPattern.exec(rest)) !== null) pseudos.push(match[1])
+  rest = rest.replace(pseudoPattern, '')
+  for (const name of pseudos) {
+    if (name === 'disabled') {
+      if (!element.hasAttribute('disabled')) return false
+    } else {
+      return false
+    }
+  }
   if (rest.startsWith('.')) {
     const own = String(element.className ?? '').split(/\s+/).filter(Boolean)
     return rest.slice(1).split('.').every((name) => own.includes(name))
@@ -180,7 +213,15 @@ export class Element {
     this.dispatchEvent({ type: 'click' })
   }
   focus() {
+    // 真浏览器里 `focus()` 会改 `document.activeElement`；行为层（焦点进入/归还、
+    // Tab 循环）靠它判断焦点在不在浮层里，所以夹具必须跟上。
+    if (this.ownerDocument !== null && this.ownerDocument !== undefined) this.ownerDocument.activeElement = this
     this.dispatchEvent({ type: 'focus' })
+  }
+  /** 记录滚动（`reveal()` 只在有它时滚动；测试看有没有传 behavior）。 */
+  scrollIntoView(options) {
+    this.scrollCalls = this.scrollCalls ?? []
+    this.scrollCalls.push(options ?? null)
   }
   setAttribute(key, value) {
     this.attributes.set(key, String(value))
@@ -253,6 +294,8 @@ function createDocument(nav, options) {
     body,
     documentElement,
     head,
+    // 初始焦点：不是任何控件（`focusQuietly` / `restore` 之前的捕获目标）。
+    activeElement: body,
     createElement(tag) {
       const node = new Element(tag, documentStub)
       node.ownerDocument = documentStub
@@ -286,6 +329,12 @@ function createDocument(nav, options) {
     __listeners: docListeners,
     __menuItems: menuItems,
   }
+  // 外壳侧栏是宿主文档里的节点：`focus()` 要靠 ownerDocument 记 activeElement。
+  const attach = (node) => {
+    node.ownerDocument = documentStub
+    for (const child of node.children) attach(child)
+  }
+  attach(nav)
   return { documentStub, body, documentElement, styles, docListeners }
 }
 
@@ -353,6 +402,9 @@ export function createEnv(options = {}) {
     innerHeight: 900,
     addEventListener: () => {},
     removeEventListener: () => {},
+  }
+  if (options.reducedMotion === true) {
+    windowStub.matchMedia = (query) => ({ matches: query === '(prefers-reduced-motion: reduce)', media: query })
   }
   if (options.rail === true) {
     nav.getBoundingClientRect = () => ({ x: 0, y: 100, width: 64, height: 36, top: 100, right: 64, bottom: 136, left: 0 })

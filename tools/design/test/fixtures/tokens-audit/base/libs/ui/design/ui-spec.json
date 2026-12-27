@@ -1,0 +1,42 @@
+{
+  "name": "tokens-audit fixture",
+  "themes": ["light", "dark"],
+  "roles": {
+    "color": {
+      "bg": "页面底色",
+      "bg-elev": "浮层底色",
+      "bg-menu": "菜单底色",
+      "border": "边框",
+      "text": "正文",
+      "text-2": "次级文字",
+      "text-3": "三级文字",
+      "accent": "强调色",
+      "on-accent": "强调色上的文字",
+      "danger": "危险",
+      "ok": "成功",
+      "warn": "警告"
+    }
+  },
+  "scales": {
+    "fs": { "var": "fs", "steps": ["xs", "sm", "md"] },
+    "radius": { "var": "r", "steps": ["xs", "sm", "md", "pill"] },
+    "space": { "var": "sp", "steps": ["1", "2", "3"] },
+    "ctl": { "var": "ctl", "steps": ["sm", "md"] }
+  },
+  "components": {
+    "button": {
+      "tier": "core",
+      "desc": "按钮",
+      "class": "ds-btn",
+      "variants": ["neutral", "ghost", "primary"],
+      "sizes": ["sm", "md"],
+      "slots": { "height": "ctl", "radius": "radius", "fs": "fs", "padx": "space" }
+    },
+    "drawer": {
+      "tier": "optional",
+      "desc": "抽屉",
+      "class": "ds-drawer",
+      "variants": ["left", "right", "bottom"]
+    }
+  }
+}

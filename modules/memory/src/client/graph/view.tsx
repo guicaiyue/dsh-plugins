@@ -1,13 +1,31 @@
 /**
- * Horon 图谱页的三个视图片段（逐字搬自旧包 `client.js` 的 `GraphLegendIcon`、filterBar、
- * `legend` 与 detail 段）。
+ * Horon 图谱页的三个视图片段（旧包 `client.js` 的 `GraphLegendIcon`、filterBar、`legend` 与
+ * detail 段）。
  *
- * 这些都由 `GraphPage.tsx` 调用（同一个页面块）：页面负责状态、请求与标签候选计算，
- * 这里只把元素树拼出来，DOM 类名 / 文本 / aria 与旧包逐字一致。
+ * 这些都由 `GraphPage.tsx` 调用（共享块里的 React 组件）：页面负责状态和请求，
+ * 这里只把元素树拼出来。迁移（DSG6 阶段 4）：过滤条走 ui-react `Field` + `Input` / `Select` /
+ * `Checkbox`，详情面板走 `Card` + `Badge` + `Button` + `StatusAlert`；图例与 SVG 画布是本模块
+ * 特有的绘图/统计视图，保留 `.dshhw-graph-*` 类与 SVG 结构（K13 / 测试 / 样式都认这套）。
  */
-import { createElement as h } from 'react'
-import type { ComponentType, Dispatch, ReactElement, SetStateAction } from 'react'
-import type { FieldProps, MaintenanceOutcome, MaintenanceResultProps, Translate } from '../kit/types.ts'
+import { createElement as h, useEffect, useState } from 'react'
+import type { Dispatch, ReactElement, SetStateAction } from 'react'
+import {
+  Badge,
+  Button,
+  Card,
+  Checkbox,
+  Field,
+  Input,
+  Select,
+  StatusAlert,
+  Collapsible,
+  IconButton,
+  Loading,
+} from '@dsh-harness/ui-react'
+import type { ConsoleApi, Translate } from '../kit/types.ts'
+import { Glyph } from '../kit/icons.tsx'
+import { ConceptBody } from '../kit/ConceptBody.tsx'
+import { roleText } from '../dissection/model.ts'
 import {
   GRAPH_ACTIVE_COLOR,
   GRAPH_ROLE_COLORS,
@@ -17,15 +35,7 @@ import {
 } from './data.ts'
 import type { GraphRole, RawGraphNode } from './data.ts'
 
-/** 图谱页「读取正文」的状态（旧包 `readState` 的形状）。 */
-export interface GraphReadState {
-  readonly id: number
-  readonly loading: boolean
-  readonly result: MaintenanceOutcome | undefined
-  readonly error: string | undefined
-}
-
-/** 图例图标（旧包 `GraphLegendIcon`）：按角色画小图形，点亮态用品牌色。 */
+/** 图例图标（旧包 `GraphLegendIcon`）：按角色画小图形，点亮态用强调色。 */
 export function GraphLegendIcon({
   role,
   active,
@@ -146,10 +156,9 @@ export function buildGraphLegend(stats: GraphStatValues, t: Translate): ReactEle
   )
 }
 
-/** 过滤条的参数（页面状态 + setter + Field 原子）。 */
+/** 过滤条的参数（页面状态 + setters）。 */
 export interface GraphFilterArgs {
   readonly t: Translate
-  readonly Field: ComponentType<FieldProps>
   readonly query: string
   readonly setQuery: Dispatch<SetStateAction<string>>
   readonly tagFilter: string
@@ -165,7 +174,6 @@ export interface GraphFilterArgs {
 export function buildGraphFilters(args: GraphFilterArgs): ReactElement {
   const {
     t,
-    Field,
     query,
     setQuery,
     tagFilter,
@@ -179,24 +187,20 @@ export function buildGraphFilters(args: GraphFilterArgs): ReactElement {
   return h(
     'div',
     { className: 'dshhw-graph-filters' },
-    h(
-      Field,
-      { label: t('graphSearch') },
-      h('input', {
-        className: 'dshhw-input',
+    h(Field, {
+      label: t('graphSearch'),
+      children: h(Input, {
         value: query,
         placeholder: t('graphSearchPlaceholder'),
         spellCheck: false,
         onChange: (event: { target: { value: string } }) => setQuery(event.target.value),
       }),
-    ),
-    h(
-      Field,
-      { label: t('graphTag') },
-      h(
-        'select',
+    }),
+    h(Field, {
+      label: t('graphTag'),
+      children: h(
+        Select,
         {
-          className: 'dshhw-input',
           value: tagFilter,
           onChange: (event: { target: { value: string } }) => setTagFilter(event.target.value),
         },
@@ -205,49 +209,55 @@ export function buildGraphFilters(args: GraphFilterArgs): ReactElement {
           h('option', { key: tag, value: tag }, `${tag} (${members})`),
         ),
       ),
-    ),
-    h(
-      Field,
-      { label: t('graphRole') },
-      h(
-        'select',
+    }),
+    h(Field, {
+      label: t('graphRole'),
+      children: h(
+        Select,
         {
-          className: 'dshhw-input',
           value: roleFilter,
           onChange: (event: { target: { value: string } }) => setRoleFilter(event.target.value),
         },
         h('option', { value: '' }, t('graphRoleAll')),
         GRAPH_ROLES.map((role) => h('option', { key: role, value: role }, graphRoleLabel(role, t))),
       ),
-    ),
-    h(
-      'label',
-      { className: 'dshhw-check' },
-      h('input', {
-        type: 'checkbox',
-        checked: showTagLinks,
-        onChange: (event: { target: { checked: boolean } }) => setShowTagLinks(event.target.checked),
-      }),
-      t('graphShowTagLinks'),
-    ),
+    }),
+    h(Checkbox, {
+      checked: showTagLinks,
+      onChange: setShowTagLinks,
+      label: t('graphShowTagLinks'),
+    }),
   )
 }
 
 /** 节点详情面板的参数。 */
 export interface GraphDetailArgs {
   readonly t: Translate
-  readonly selected: RawGraphNode | undefined
-  readonly readState: GraphReadState | undefined
-  readonly MaintenanceResult: ComponentType<MaintenanceResultProps>
-  readonly readBody: () => void
+  readonly selected: RawGraphNode
+  readonly consoleApi: ConsoleApi
+  readonly onInspect: ((id: number) => void) | undefined
   readonly closeDetail: () => void
 }
 
-/** 节点详情（旧包 `detail` 段：字段表 + 读取正文 + 关闭）。 */
-export function buildGraphDetail(args: GraphDetailArgs): ReactElement | null {
-  const { t, selected, readState, MaintenanceResult, readBody, closeDetail } = args
-  if (selected === undefined) return null
-  const activeRead = readState !== undefined && readState.id === selected.id ? readState : undefined
+/** 只读取选中节点。更换节点、关闭侧栏或刷新时撤销过期请求。 */
+export function GraphDetail({ t, selected, consoleApi, onInspect, closeDetail }: GraphDetailArgs) {
+  const [expanded, setExpanded] = useState(false)
+  const [revision, setRevision] = useState(0)
+  const [read, setRead] = useState<{ id: number; content?: string; error?: string }>()
+  useEffect(() => {
+    const abort = new AbortController()
+    const id = selected.id
+    setRead(undefined)
+    void consoleApi.concept(id, abort.signal).then(detail => {
+      if (abort.signal.aborted) return
+      if (!detail || (detail.id !== undefined && detail.id !== id)) throw new Error(t('workspaceUnknown'))
+      setRead({ id, content: typeof detail.content === 'string' && detail.content.trim()
+        ? detail.content : t('dissNoContent') })
+    }).catch((error: unknown) => {
+      if (!abort.signal.aborted) setRead({ id, error: error instanceof Error ? error.message : String(error) })
+    })
+    return () => abort.abort()
+  }, [consoleApi, selected, revision, t])
   const detailRows: ReactElement[] = [
     h('dt', { key: 'k-id' }, t('graphDetailId')),
     h('dd', { key: 'v-id' }, String(selected.id)),
@@ -262,7 +272,7 @@ export function buildGraphDetail(args: GraphDetailArgs): ReactElement | null {
         : h(
             'div',
             { className: 'dshhw-graph-tags' },
-            selected.tags.map((tag) => h('span', { key: tag, className: 'ds-badge' }, tag)),
+            selected.tags.map((tag) => h(Badge, { key: tag, children: h('span', { className: 'dshhw-tag-name' }, tag) })),
           ),
     ),
     h('dt', { key: 'k-when' }, t('graphDetailWhenToRead')),
@@ -298,38 +308,28 @@ export function buildGraphDetail(args: GraphDetailArgs): ReactElement | null {
       h('dd', { key: 'v-activation' }, String(selected.activation_type)),
     )
   }
-  return h(
-    'div',
-    { className: 'dshhw-graph-detail' },
-    h(
-      'div',
-      { className: 'dshhw-graph-detail-head' },
-      h('h4', null, selected.name),
-      h(
-        'button',
-        { type: 'button', className: 'ds-btn', onClick: closeDetail },
-        t('graphDetailClose'),
-      ),
-    ),
-    h('dl', { className: 'dshhw-graph-detail-grid' }, detailRows),
-    h(
-      'div',
-      { className: 'dshhw-graph-detail-actions' },
-      h(
-        'button',
-        {
-          type: 'button',
-          className: 'ds-btn ds-btn--primary',
-          disabled: activeRead?.loading === true,
-          onClick: readBody,
-        },
-        activeRead?.loading === true ? t('graphReading') : t('graphReadBody'),
-      ),
-    ),
-    h('div', { className: 'dshhw-hint' }, t('graphReadNote')),
-    activeRead?.error === undefined
-      ? null
-      : h('div', { className: 'dshhw-error' }, t('graphReadFailed', { message: activeRead.error })),
-    h(MaintenanceResult, { result: activeRead?.result, t }),
-  )
+  return <Card className="dshhw-graph-detail" header={
+    <div className="dshhw-graph-detail-head">
+      <h4>{selected.name}</h4>
+      <IconButton size="sm" label={t('graphDetailClose')} icon={<Glyph name="close" />} onClick={closeDetail} />
+    </div>
+  }>
+    <div className="dshhw-graph-summary">
+      <Badge tone={selected.is_active ? 'ok' : 'neutral'}>{roleText(t, selected.role)}</Badge>
+      <span>#{selected.id}</span>
+      <span>{graphFormatBytes(selected.byte_size)}</span>
+      {onInspect && <Button size="sm" variant="ghost" icon={<Glyph name="inspect" />}
+        onClick={() => onInspect(selected.id)}>{t('workspaceDetail')}</Button>}
+    </div>
+    <div className="dshhw-graph-reader" tabIndex={0}>
+      {read?.id !== selected.id ? <Loading>{t('graphReading')}</Loading>
+        : read.error !== undefined ? <>
+          <StatusAlert tone="danger">{t('graphReadFailed', { message: read.error })}</StatusAlert>
+          <Button size="sm" onClick={() => setRevision(value => value + 1)}>{t('graphRetry')}</Button>
+        </> : <ConceptBody content={read.content ?? ''} />}
+      <Collapsible title={t('graphDetail')} open={expanded} onToggle={setExpanded}>
+        <dl className="dshhw-graph-detail-grid">{detailRows}</dl>
+      </Collapsible>
+    </div>
+  </Card>
 }

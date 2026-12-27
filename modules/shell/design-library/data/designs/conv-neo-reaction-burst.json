@@ -1,0 +1,27 @@
+{
+  "id": "conv-neo-reaction-burst",
+  "name": "表情回弹条",
+  "tags": [
+    "对话",
+    "按钮"
+  ],
+  "aliases": [
+    "表情回应",
+    "reaction bar",
+    "快捷表情",
+    "emoji 回弹"
+  ],
+  "summary": "neo 撞色消息卡下的表情回应条：三个带硬阴影的胶囊表情按钮，点按放大回弹并浮起一枚大 emoji 与方形星屑，计数同步增减。",
+  "usage": "聊天消息点赞/表情回应、社群互动、直播弹幕快捷反应；需要即时反馈的轻互动。",
+  "caution": "单条消息表情不超过 6 个；计数变化必须与点亮状态一致，避免重复累加。",
+  "hint": "点表情胶囊：变大回弹、浮起 emoji 并溅星屑。",
+  "inspiration": "",
+  "related": [
+    "conv3-reaction-pop",
+    "conv-neo-voice-note"
+  ],
+  "prompt": "【表情回弹条】目标：neo 撞色风格的聊天表情回应，白底 3px 黑边气泡 + 亮黄底卡 + 紫粉撞色。\n1) 令牌：底 #ffd93d、白、黑 #111、主紫 #7c5cff、撞粉 #ff5d8f；卡 3px 黑边圆角 20、硬阴影 10px 10px 0 #111。\n2) 消息气泡：3px 黑边圆角 16、左下角 4px、内距 12/14、字号 14/600 行高 1.5、5px 5px 0 硬阴影；左下用 7px 三角伪元素做对话尾巴。上方发送者 11px/800 大写字母距 .08em 紫字。\n3) 表情条：flex 换行、间距 8、距气泡 20；每枚胶囊 3px 黑边、999 圆角、白底、内距 5/11、3px 3px 0 硬阴影；内含 17px emoji 与 13px/800 tabular 计数。\n4) 交互：点击切换 .on（亮黄底），计数 +1/-1；胶囊用 WAAPI 300ms 放大到 1.18 再回 1（cubic-bezier(.2,.9,.3,1.4)）；active translate(3px,3px) 阴影归零。\n5) 点亮特效：从胶囊顶部浮起一枚 30px 大 emoji，.8s 上移 66px 同时放大后淡出；并溅 6 个 8px 粉方星屑，向四周 30px 旋转飞散、.55s 消失。\n6) 所有粒子 pointer-events:none，动画结束移除节点。\n7) 无障碍：胶囊 aria-pressed 同步；emoji 加 aria-label。窄高 420px 允许气泡换行收缩。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Neo · 表情回弹条</title>\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#ffd93d;--ui-bg-elev:#fff;--ui-fg:#111;--ui-muted:#555;--ui-hairline:#111;--ui-brand:#7c5cff;--ui-brand-soft:#ff5d8f;--ui-sun:#ffd93d;--ui-ease:cubic-bezier(.2,.9,.3,1.4)}\nbody{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--ui-bg);font-family:\"Inter\",\"PingFang SC\",system-ui,sans-serif;color:var(--ui-fg);padding:24px}\n.card{width:360px;background:var(--ui-bg-elev);border:3px solid var(--ui-fg);border-radius:20px;box-shadow:10px 10px 0 var(--ui-fg);transition:transform .2s,box-shadow .2s}\n.card:hover{transform:translate(-2px,-2px);box-shadow:14px 14px 0 var(--ui-fg)}\nh2{margin:0;font-weight:800;letter-spacing:-.02em}\nbutton{font-family:inherit;cursor:pointer;font-weight:800}\n.tnum{font-variant-numeric:tabular-nums}\n@media (max-height:420px){.sec{display:none}}\n\n.card{padding:16px}\n.bubble{position:relative;border:3px solid var(--ui-fg);border-radius:16px;border-bottom-left-radius:4px;background:var(--ui-bg-elev);padding:12px 14px;font-size:14px;font-weight:600;line-height:1.5;box-shadow:5px 5px 0 var(--ui-fg)}\n.bubble:after{content:\"\";position:absolute;left:-3px;bottom:-14px;width:0;height:0;border:7px solid transparent;border-top-color:var(--ui-fg);transform:rotate(45deg)}\n.who{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--ui-brand);margin-bottom:8px;text-transform:uppercase}\n.reacts{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}\n.chip{position:relative;display:flex;align-items:center;gap:5px;border:3px solid var(--ui-fg);border-radius:999px;background:var(--ui-bg-elev);padding:5px 11px 5px 8px;font-size:14px;box-shadow:3px 3px 0 var(--ui-fg);transition:transform .12s,box-shadow .12s,background .15s}\n.chip:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ui-fg)}\n.chip .e{font-size:17px;line-height:1}\n.chip .c{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}\n.chip.on{background:var(--ui-sun)}\n.fly{position:absolute;left:50%;top:-6px;font-size:30px;pointer-events:none;transform:translateX(-50%);animation:rise .8s ease-out forwards}\n@keyframes rise{0%{opacity:1;transform:translate(-50%,0) scale(.6)}60%{opacity:1;transform:translate(-50%,-40px) scale(1.3)}100%{opacity:0;transform:translate(-50%,-66px) scale(.8)}}\n.spark{position:absolute;width:8px;height:8px;background:var(--ui-brand-soft);border-radius:2px;pointer-events:none;animation:pop .55s ease-out forwards}\n@keyframes pop{to{transform:translate(var(--dx),var(--dy)) rotate(90deg) scale(0);opacity:0}}\n\n</style></head>\n<body>\n\n<article class=\"card\">\n  <div class=\"bubble\"><div class=\"who\">林夏</div>周五那场露天电影还去吗？听说下雨改到周六了 🌧️</div>\n  <div class=\"reacts\" id=\"reacts\">\n    <button class=\"chip on\" data-e=\"👍\"><span class=\"e\">👍</span><span class=\"c\">12</span></button>\n    <button class=\"chip\" data-e=\"🔥\"><span class=\"e\">🔥</span><span class=\"c\">5</span></button>\n    <button class=\"chip\" data-e=\"😂\"><span class=\"e\">😂</span><span class=\"c\">3</span></button>\n    <button class=\"chip\" data-e=\"💜\"><span class=\"e\">💜</span><span class=\"c\">8</span></button>\n  </div>\n</article>\n\n<script>\n\ndocument.querySelectorAll('.chip').forEach(chip=>chip.addEventListener('click',()=>{\n  const on=chip.classList.toggle('on');const c=chip.querySelector('.c');let n=+c.textContent+(on?1:-1);c.textContent=n;\n  chip.animate([{transform:'scale(1)'},{transform:'scale(1.18)'},{transform:'scale(1)'}],{duration:300,easing:'cubic-bezier(.2,.9,.3,1.4)'});\n  if(on){const f=document.createElement('span');f.className='fly';f.textContent=chip.dataset.e;chip.appendChild(f);setTimeout(()=>f.remove(),820);\n   const b=chip.getBoundingClientRect();for(let i=0;i<6;i++){const s=document.createElement('span');s.className='spark';s.style.left='50%';s.style.top='6px';const a=i/6*6.283;s.style.setProperty('--dx',Math.cos(a)*30+'px');s.style.setProperty('--dy',Math.sin(a)*30+'px');chip.appendChild(s);setTimeout(()=>s.remove(),560);}}\n}));\n\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

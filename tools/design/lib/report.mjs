@@ -38,6 +38,7 @@ export const RULE_DESCRIPTIONS = {
   'no-inline-style-literal': '行内样式里的静态字面量应抽成 class',
   'no-tw-arbitrary': 'Tailwind 任意值写法（w-[320px] 等）',
   'no-fixed-width': '写死的固定宽度应改成 max-width / 百分比 / flex',
+  'no-shared-override': '业务样式不得覆盖 .ds-* 共享控件外观或局部重定义角色/阶梯变量',
 }
 
 /** Confidence from which a finding is reported as "automatically fixable". */
@@ -163,8 +164,7 @@ export function summarize(issues, minConfidence = FIX_CONFIDENCE) {
   for (const issue of source) {
     const rule = String(issue?.rule ?? 'unknown')
     byRule[rule] = (byRule[rule] ?? 0) + 1
-    const match = String(issue?.file ?? '').match(/^packages\/([^/]+)/)
-    const pkg = match ? `packages/${match[1]}` : 'other'
+    const pkg = packageOf(issue?.file) || 'other'
     byPackage[pkg] = (byPackage[pkg] ?? 0) + 1
   }
   return {
@@ -205,6 +205,7 @@ export function renderJson(result, options = {}) {
   if (result.omitted) payload.omitted = result.omitted
   if (options.allow) payload.allow = options.allow
   if (options.baseline) payload.baseline = options.baseline
+  if (options.adoption) payload.adoption = options.adoption
   const duplicates = duplicateComponents(result.issues)
   if (duplicates.length) payload.duplicates = duplicates
   payload.issues = (result.issues ?? []).map((issue) => ({ ...issue }))
@@ -333,6 +334,69 @@ export function renderMarkdown(result, options = {}) {
 
   if (result.omitted) {
     lines.push(`> 另有 ${result.omitted} 条违规因 --max 未列出（计数仍完整）。`, '')
+  }
+
+  if (options.adoption) {
+    const adoption = options.adoption
+    const totals = adoption.totals ?? {}
+    lines.push('## @dsh-harness/ui-react 采用', '')
+    lines.push('| 指标 | 数值 |', '|---|---|')
+    lines.push(`| 组件契约总数 | ${numberOr(adoption.contractCount, 0)} |`)
+    lines.push(
+      `| 导入 ui-react 的文件 | ${numberOr(totals.importingFiles, 0)} / ${numberOr(totals.files, 0)} |`,
+    )
+    lines.push(
+      `| 使用中的模块 | ${numberOr(totals.modulesUsing, 0)} / ${numberOr(totals.modules, 0)} |`,
+    )
+    lines.push(
+      `| 已迁移页面（页面组件直接 import） | ${numberOr(totals.migratedPages, 0)} / ${numberOr(totals.pages, 0)} |`,
+    )
+    lines.push(`| 已用契约 | ${numberOr(totals.contracts, 0)} |`)
+    lines.push(`| 未映射到契约的导入符号 | ${numberOr(totals.unmappedSymbols, 0)} |`)
+    lines.push(`| 覆盖共享控件告警（no-shared-override） | ${numberOr(totals.overrideFindings, 0)} |`)
+    lines.push('')
+    const rows = Object.values(adoption.modules ?? {}).filter(
+      (item) => item.importingFiles > 0 || item.pages.length > 0,
+    )
+    if (rows.length) {
+      lines.push('| 模块 | 导入文件 | 契约 | 页面（已迁移/总数） | 未迁移页面 | 覆盖告警 |', '|---|---|---|---|---|---|')
+      for (const item of rows) {
+        lines.push(
+          `| \`${escapeCell(item.module)}\` | ${item.importingFiles}/${item.files} | ${
+            item.contracts.length
+          } | ${item.migratedPages.length}/${item.pages.length} | ${
+            item.unmigratedPages.length ? item.unmigratedPages.map((key) => `\`${key}\``).join('、') : '—'
+          } | ${item.overrideFindings} |`,
+        )
+      }
+      lines.push('')
+    }
+    const unmapped = [
+      ...new Set(
+        Object.values(adoption.modules ?? {}).flatMap((item) => item.unmappedSymbols ?? []),
+      ),
+    ].sort()
+    if (unmapped.length) {
+      lines.push(
+        `> 未映射到 ${numberOr(adoption.contractCount, 0)} 项契约的导入符号（组件库有导出但契约未登记，或为类型/工具）：${unmapped
+          .map((name) => `\`${name}\``)
+          .join('、')}`,
+        '',
+      )
+    } else if (numberOr(adoption.contractCount, 0) > 0) {
+      lines.push(
+        `> 所有导入符号都能映射到 ${numberOr(adoption.contractCount, 0)} 项组件契约中的一项。`,
+        '',
+      )
+    }
+    const unused = [
+      ...new Set(
+        Object.values(adoption.modules ?? {}).flatMap((item) => item.unusedSymbols ?? []),
+      ),
+    ].sort()
+    if (unused.length) {
+      lines.push(`> 导入了但文件内未引用的符号：${unused.map((name) => `\`${name}\``).join('、')}`, '')
+    }
   }
 
   lines.push('## 命令', '')
@@ -466,6 +530,15 @@ export function renderAgent(result, options = {}) {
         currentTotal: options.baseline.currentTotal,
         increased: options.baseline.increased,
         decreased: options.baseline.decreased,
+      }),
+    )
+  }
+  if (options.adoption) {
+    lines.push(
+      JSON.stringify({
+        type: 'adoption',
+        contractCount: numberOr(options.adoption.contractCount, 0),
+        totals: options.adoption.totals ?? {},
       }),
     )
   }

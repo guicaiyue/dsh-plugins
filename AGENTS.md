@@ -16,7 +16,12 @@ ME4 删掉最后一个旧包 `packages/dsh-horon`（`packages/` 下只剩 `dsh-h
 - `modules/shell`（Nx 项目 `mod-shell`）：外壳 —— 驾驶舱（左侧入口 id `cockpit` + 标签页，页面来自各模块
   `module.json` 的 `pages` 是唯一真源；旧插件 `cockpit.page` 槽只作显式兼容扩展，同 key 时注册表页优先、槽页被忽略并 warn，模块停用后槽页不残留）、左侧面板（宿主行
   `harness-leftpanel`，路由 `/api/left-panel/state`，数据 `$DSH_HOME/left-panel.json`、两个浏览器镜像键）、
-  「设计系统」陈列页（`cockpit.page` key `design-system`，order 5）与 `dsh-design` skill。
+  「设计系统」页（`cockpit.page` key `design-system`，order 5；主题/组件/设计库/规范与检查四视图）、全局主题
+  （根入口 `@dsh-harness/ui/theme` + 宿主 `theme` 服务覆盖 + 设置 → 通用 `dsh-design-theme` 选择器）、
+  `dsh-design` skill，以及**设计资料库**：上游 974 条只读数据在 `modules/shell/design-library/`（构建拷到
+  `lib/modules/shell/assets/design-library/`），宿主路由前缀 `/api/harness/design-library`（`auth: 'required'`）、
+  agent 工具 `design_library`（动态 `ctx.inject(['tools'])`）、用户数据 `$DSH_HOME/design-library/records/<id>.json`
+  （只有增改删才写，记录 version+revision，读/检索不落盘；旧库 `$DSH_HOME/storages/ui-design-pro/` 可显式导入）。
 - `modules/context-domains`（`mod-context-domains`）：环境调控模块 —— 技能目录与级别、插件启停、技能预设与会话
   选择、压缩阈值计数；页面 key `context-domains` / `context-domains-presets`，路由前缀 `/context-domains/api`，
   数据目录 `$DSH_HOME/context-domains/`。
@@ -38,9 +43,14 @@ ME4 删掉最后一个旧包 `packages/dsh-horon`（`packages/` 下只剩 `dsh-h
   Vaultwarden（数据目录 `$DSH_HOME/state/credentials-vaultwarden/`）；驾驶舱「凭证库」页 key
   `credentials-vaultwarden`（order 30），路由前缀 `/api/credentials-vaultwarden`。
 - `libs/ui`（`@dsh-harness/ui`）：设计系统共享件 —— cosyee 规范（`design/ui-spec.json` + 三套设计
-  stone/mist/paper）、`.ds-*` kit（`spec/kit.css`）、作用域 token 与陈列页 HTML 的生成物、当前设计 id 的读写
-  （唯一持久化键 `dsh-design-system:design`），以及作者侧脚本（`scripts/{spec,kit-types,syntax-check}.mjs`）。
-  `tools/design` 的 `DESIGN_SYSTEM_DIR` 指它。
+  stone/mist/paper）、`.ds-*` kit（`spec/kit.css`，构建期限定到 `.dsh-ds` 子树与 `dsh-ds-*` 动画名）、
+  两份生成物（`@dsh-harness/ui/theme` 轻量主题入口：`DESIGN_CSS`/`HOST_TOKENS`/`THEME_ROW_CSS` 与当前设计 id 读写；
+  `@dsh-harness/ui/gallery` 按需的陈列 HTML/PAGE_CSS）、唯一持久化键 `dsh-design-system:design`，以及作者侧脚本
+  （`scripts/{spec,kit-types,syntax-check,scoped-kit}.mjs`、`build.mjs`）。`tools/design` 的 `DESIGN_SYSTEM_DIR` 指它。
+- `libs/ui-react`（`@dsh-harness/ui-react`，Nx 项目 `ui-react`）：共享生产组件库 —— 包装 `ui-spec.json` 的 51 项
+  组件契约（`src/contracts.json`，43 ready + 8 planned），外观走 `.ds-*` kit，行为复用宿主
+  `@deepseek-ai/dsh-client-ui-primitives`（`useModalLayer` 等）；`@dsh-harness/ui-react/styles` 是限域到
+  `.dsh-ds` 的补充 CSS（由根入口并入常驻基础样式）。业务页只 import 根入口，不要自己重造按钮/弹窗/表单。
 - `libs/kernel`（`@dsh-harness/kernel`）与 `libs/dsh-api`（`@dsh-harness/dsh-api`）：共享内核（数据目录、原子写、
   鉴权闸、文案）与 DSH 接口类型 / 接口清单。
 

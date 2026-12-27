@@ -1,0 +1,22 @@
+{
+  "id": "prog-linear-glow",
+  "name": "光带进度",
+  "tags": [
+    "进度",
+    "动画"
+  ],
+  "aliases": [
+    "发光进度条",
+    "光点进度"
+  ],
+  "summary": "细长光带推进，末端光点跟随并带柔光。",
+  "usage": "渲染、导出、AI 生成等强调科技感的进度。",
+  "caution": "正式后台报表用普通条形，光效会干扰读数。",
+  "hint": "光带自动推进，循环演示",
+  "inspiration": "",
+  "related": [],
+  "prompt": "【光带进度】目标：细条 + 跟随光点。\n1) 结构：顶部大号百分比 + 状态字；12px 高轨道，内部渐变填充层；末端 14px 圆形光点绝对定位跟随。\n2) 动画：rAF 4.2 秒 easeOut 0→100%，条宽与光点 left 同步；光点用 box-shadow 柔光 1.2 秒呼吸；底部小字显示帧数与剩余秒。\n3) 交互：纯展示；到顶停 1.6 秒后归零重播。\n4) 配色：只用 --ui-* 变量（:where(:root) 给浅色中性回退），不写死深色，轨道用 color-mix(in srgb,var(--ui-text) 9%,var(--ui-surface))。\n5) 自动演示：启动包在 if(!window.__uiInteractive) 里，卡片预览循环，放大弹窗内不自动跑。\n6) 布局：360px 宽卡片，body min-height:100vh flex 居中，@media (max-height:420px) 压缩留白；flex 子项加 flex-shrink:0。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#2f9e63;--ui-warn:#c98a12;--ui-danger:#d34646}\nbody>*{flex-shrink:0}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--ui-bg);color:var(--ui-text);font-family:'Segoe UI',system-ui,'Microsoft YaHei',sans-serif;padding:18px}\n.card{width:360px;max-width:100%;padding:20px;border-radius:16px;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 2%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);box-shadow:0 14px 34px color-mix(in srgb,var(--ui-text) 9%,transparent)}\n.row{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}\n.row b{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}\n.row span{font-size:11px;color:var(--ui-text-dim)}\n.tk{position:relative;height:12px;border-radius:99px;background:color-mix(in srgb,var(--ui-text) 9%,var(--ui-surface))}\n.tk i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;background:linear-gradient(90deg,var(--ui-brand),var(--ui-success))}\n.dot{position:absolute;top:50%;left:0;width:14px;height:14px;border-radius:50%;background:var(--ui-bg);border:3px solid var(--ui-success);transform:translate(-50%,-50%);box-shadow:0 0 12px color-mix(in srgb,var(--ui-success) 65%,transparent);animation:glow 1.2s ease-in-out infinite}\n@keyframes glow{0%,100%{box-shadow:0 0 6px color-mix(in srgb,var(--ui-success) 35%,transparent)}50%{box-shadow:0 0 18px color-mix(in srgb,var(--ui-success) 70%,transparent)}}\n.meta{display:flex;justify-content:space-between;margin-top:11px;font-size:11px;color:var(--ui-text-dim);font-variant-numeric:tabular-nums}\n@media (max-height:420px){body{padding:10px}.card{padding:13px 14px;border-radius:12px}.sub{display:none}}\n</style></head>\n<body>\n<div class=\"card\">\n<div class=\"row\"><b id=\"pct\">0%</b><span id=\"st\">渲染中</span></div>\n<div class=\"tk\"><i id=\"bar\"></i><span id=\"dot\" class=\"dot\"></span></div>\n<div class=\"meta\"><span id=\"frame\">帧 0 / 240</span><span id=\"eta\">剩余 4 秒</span></div>\n</div>\n<script>\n(function(){\n  var bar=document.getElementById('bar'), dot=document.getElementById('dot');\n  var pct=document.getElementById('pct'), frame=document.getElementById('frame'), eta=document.getElementById('eta');\n  var dur=4200, hold=1600, t0=null;\n  function set(k,e){\n    pct.textContent=Math.round(e*100)+'%';\n    bar.style.width=(e*100)+'%';\n    dot.style.left=(e*100)+'%';\n    frame.textContent='帧 '+Math.round(240*e)+' / 240';\n    eta.textContent='剩余 '+Math.max(0,Math.ceil((1-k)*4))+' 秒';\n  }\n  function frameFn(t){\n    if(t0===null) t0=t;\n    var k=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-k,3);\n    set(k,e);\n    if(k<1){ requestAnimationFrame(frameFn); }\n    else { setTimeout(function(){ t0=null; set(0,0); requestAnimationFrame(frameFn); },hold); }\n  }\n  if(!window.__uiInteractive){ requestAnimationFrame(frameFn); }\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

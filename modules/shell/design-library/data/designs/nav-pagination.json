@@ -1,0 +1,24 @@
+{
+  "id": "nav-pagination",
+  "name": "紧凑分页器",
+  "tags": [
+    "导航",
+    "分页"
+  ],
+  "aliases": [
+    "pagination",
+    "页码条"
+  ],
+  "summary": "上一页/页码/下一页，当前页高亮，中间页码自动省略成…，窗口随当前页移动。",
+  "usage": "列表、表格、搜索结果底部的翻页，总页数较多时压缩页码。",
+  "caution": "只有一页时隐藏分页；移动端优先用「加载更多」或无限滚动。",
+  "hint": "点页码或左右箭头翻页，中间页会省略成…。",
+  "inspiration": "",
+  "related": [
+    "滚动高亮目录"
+  ],
+  "prompt": "【紧凑分页器】目标：底部一排页码，当前页高亮，中间页码过多时用 … 折叠。\n1) 结构：.pg 横向 flex，含「上一页」按钮、若干页码按钮、省略号 span、「下一页」按钮。\n2) 页码窗口：总页数 N、当前页 cur。cur<=3 显示 1,2,3,4,…,N；cur>=N-2 显示 1,…,N-3,N-2,N-1,N；其余显示 1,…,cur-1,cur,cur+1,…,N。\n3) 样式：按钮最小 28×28、圆角 8px、边框用 color-mix(in srgb,var(--ui-text) 13%,transparent)；当前页 .on 用 --ui-brand 背景 + --ui-bg 文字 + font-weight:700；悬停用 color-mix(in srgb,var(--ui-text) 8%,transparent)。\n4) 交互：点页码切换当前页，点箭头 cur+/-1 并夹在 1..N；每次重渲染后给当前页 el.animate 一个轻微缩放。\n5) 自动演示：每 1.2 秒 cur 前进一页，到末页回到第 1 页，包在 if(!window.__uiInteractive){...} 里。\n6) 无障碍：nav 加 aria-label=\"分页\"，当前页 aria-current=\"page\"，箭头有 aria-label。\n7) 小视口：@media(max-height:420px) 缩小按钮尺寸与间距。\n8) 配色：只用 --ui-* 变量。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#1a7f37;--ui-warn:#9a6700;--ui-danger:#c0392b}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg)}\n.card{width:min(360px,100%);flex-shrink:0;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:14px;padding:16px}\n.pg{display:flex;align-items:center;gap:5px;justify-content:center}\n.pgb,.num{appearance:none;border:1px solid color-mix(in srgb,var(--ui-text) 13%,transparent);background:transparent;color:var(--ui-text-dim);min-width:28px;height:28px;border-radius:8px;font-size:12.5px;cursor:pointer;padding:0 6px;font-family:inherit;transition:background .15s,color .15s}\n.num.on{background:var(--ui-brand);border-color:var(--ui-brand);color:var(--ui-bg);font-weight:700}\n.pgb:hover,.num:not(.on):hover{background:color-mix(in srgb,var(--ui-text) 8%,transparent);color:var(--ui-text)}\n.dots{color:var(--ui-text-dim);font-size:12px;padding:0 2px}\n@media(max-height:420px){body{padding:10px}.card{padding:12px 10px}.pgb,.num{min-width:25px;height:25px;font-size:12px}}\n</style></head>\n<body>\n<div class=\"card\">\n <nav class=\"pg\" id=\"pg\" aria-label=\"分页\"></nav>\n</div>\n<script>\n(function(){\n var pg=document.getElementById(\"pg\");var N=8,cur=1,timer=null;\n function pages(){if(cur<=3){return[1,2,3,4,\"\\u2026\",N];}if(cur>=N-2){return[1,\"\\u2026\",N-3,N-2,N-1,N];}return[1,\"\\u2026\",cur-1,cur,cur+1,\"\\u2026\",N];}\n function build(){var list=pages();var h='<button class=\"pgb\" data-d=\"prev\" aria-label=\"上一页\">&lsaquo;</button>';\n  list.forEach(function(p){if(p===\"\\u2026\"){h+='<span class=\"dots\">\\u2026</span>';}else{h+='<button class=\"num'+(p===cur?\" on\":\"\")+'\" data-p=\"'+p+'\"'+(p===cur?' aria-current=\"page\"':'')+'>'+p+'</button>';}});\n  h+='<button class=\"pgb\" data-d=\"next\" aria-label=\"下一页\">&rsaquo;</button>';pg.innerHTML=h;bind();}\n function go(n){cur=Math.max(1,Math.min(N,n));build();var on=pg.querySelector(\".num.on\");if(on){on.animate([{transform:\"scale(.85)\"},{transform:\"scale(1)\"}],{duration:220,easing:\"ease-out\"});}}\n function bind(){[].slice.call(pg.querySelectorAll(\"button\")).forEach(function(b){b.addEventListener(\"click\",function(){if(b.dataset.d===\"prev\"){go(cur-1);}else if(b.dataset.d===\"next\"){go(cur+1);}else{go(parseInt(b.dataset.p,10));}});});}\n function start(){go(1);timer=setInterval(function(){go(cur>=N?1:cur+1);},1200);}\n if(!window.__uiInteractive){start();} else {go(1);}\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

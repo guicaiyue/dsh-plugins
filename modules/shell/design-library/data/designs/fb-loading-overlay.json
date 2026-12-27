@@ -1,0 +1,24 @@
+{
+  "id": "fb-loading-overlay",
+  "name": "加载遮罩",
+  "tags": [
+    "加载",
+    "遮罩"
+  ],
+  "aliases": [
+    "loading overlay",
+    "刷新遮罩"
+  ],
+  "summary": "半透明遮罩覆盖卡片内容，中心旋转指示器提示刷新中。",
+  "usage": "局部数据刷新、提交等待、防止重复操作。",
+  "caution": "全屏级等待改用全屏加载；超过 10 秒提供取消。",
+  "hint": "点击「刷新数据」查看遮罩与旋转指示",
+  "inspiration": "",
+  "related": [
+    "按钮加载"
+  ],
+  "prompt": "【加载遮罩】目标：刷新数据时在卡片内盖一层半透明模糊遮罩，中心显示旋转圆环，1.4 秒后数字更新并撤罩。\n1) 结构：卡片内标题、说明、2×2 数据小卡、刷新按钮；.ov 绝对定位 inset:0，内含 .spin 圆环。\n2) 动画：遮罩 opacity 0→1，200ms；圆环 rotate 0→360deg，800ms linear 无限循环；撤罩反向。\n3) 交互：刷新期间按钮 disabled，遮罩拦截点击；完成后更新数字并恢复按钮。\n4) 无障碍：遮罩 aria-hidden，真实状态由按钮文案与数字承担；遮罩 pointer-events 仅在显示时开启。\n5) 坑：圆环旋转动画在撤罩时要 cancel，否则会一直空转；半透明底必须用 --ui-bg 混合而不是写死黑色。\n6) 配色：遮罩 color-mix(in srgb,var(--ui-bg) 60%,transparent) + blur，圆环用 --ui-brand。\n7) 自动演示：包在 if(!window.__uiInteractive){...} 里，0.7 秒首次刷新，之后每 3.2 秒刷新一次。\n8) 适用：局部刷新与防重复提交；全屏等待改用全屏加载。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<style>\n*{box-sizing:border-box}\n:where(:root){\n  --ui-bg:#fafafa; --ui-surface:#ffffff; --ui-text:#171717;\n  --ui-text-dim:#737373; --ui-border:#e5e5e5; --ui-brand:#171717;\n}\nhtml,body{margin:0}\nbody{min-height:100vh;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);display:flex;align-items:center;justify-content:center;padding:16px}\n.card{width:100%;max-width:360px;background:var(--ui-surface);border:1px solid var(--ui-border);border-radius:16px;padding:16px;position:relative;overflow:hidden;box-shadow:0 20px 50px color-mix(in srgb,var(--ui-text) 10%,transparent)}\nh2{margin:0;font-size:14px;font-weight:650;letter-spacing:.01em}\n.desc{margin:6px 0 0;font-size:11px;line-height:1.6;color:var(--ui-text-dim)}\nbutton{font-family:inherit}\n.btn{appearance:none;border:1px solid var(--ui-border);background:var(--ui-surface);color:var(--ui-text);font-size:11.5px;padding:7px 11px;border-radius:9px;cursor:pointer;transition:background .18s,transform .18s,border-color .18s;flex-shrink:0}\n.btn:hover{background:color-mix(in srgb,var(--ui-text) 6%,var(--ui-surface))}\n.btn.primary{background:var(--ui-brand);border-color:var(--ui-brand);color:var(--ui-bg)}\n.btn.primary:hover{filter:brightness(1.08)}\n.btn:active,.pressing{transform:scale(.96)}\n.btn:disabled{opacity:.5;cursor:default}\n@media (max-height:420px){body{padding:10px}.card{padding:12px}.desc{display:none}}\n\n.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}\n.stat{border:1px solid var(--ui-border);border-radius:10px;padding:8px 9px;background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface))}\n.stat b{display:block;font-size:15px;font-variant-numeric:tabular-nums;line-height:1.2}\n.stat span{font-size:10px;color:var(--ui-text-dim)}\n.foot{display:flex;justify-content:flex-end;margin-top:11px;flex-shrink:0}\n.ov{position:absolute;inset:0;background:color-mix(in srgb,var(--ui-bg) 60%,transparent);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:3}\n.ov.show{opacity:1;pointer-events:auto}\n.spin{width:26px;height:26px;border-radius:50%;border:2.5px solid color-mix(in srgb,var(--ui-brand) 25%,transparent);border-top-color:var(--ui-brand)}\n\n</style>\n</head>\n<body>\n<div class=\"card\">\n  <h2>项目概览</h2>\n  <p class=\"desc\">刷新时遮罩内容，避免重复操作。</p>\n  <div class=\"statgrid\">\n    <div class=\"stat\"><b id=\"s1\">24</b><span>进行中</span></div>\n    <div class=\"stat\"><b id=\"s2\">7</b><span>待评审</span></div>\n  </div>\n  <div class=\"foot\"><button class=\"btn primary\" id=\"refresh\">刷新数据</button></div>\n  <div class=\"ov\" id=\"ov\" aria-hidden=\"true\"><div class=\"spin\" id=\"spin\"></div></div>\n</div>\n<script>\n(function(){\n  var ov=document.getElementById('ov'), spin=document.getElementById('spin');\n  var btn=document.getElementById('refresh'), s1=document.getElementById('s1'), s2=document.getElementById('s2');\n  var spinAnim=null, n=24;\n  function show(){\n    ov.classList.add('show');\n    if(spinAnim) spinAnim.cancel();\n    spinAnim=spin.animate([{transform:'rotate(0)'},{transform:'rotate(360deg)'}],{duration:800,easing:'linear',iterations:Infinity});\n  }\n  function hide(){ ov.classList.remove('show'); if(spinAnim){ spinAnim.cancel(); spinAnim=null; } }\n  function refresh(){\n    if(ov.classList.contains('show')) return;\n    btn.disabled=true; show();\n    setTimeout(function(){\n      n+=1;\n      s1.textContent=n;\n      s2.textContent=(n%9)+2;\n      hide();\n      btn.disabled=false;\n    },1400);\n  }\n  btn.addEventListener('click',refresh);\n  if(!window.__uiInteractive){ setTimeout(refresh,700); setInterval(refresh,3200); }\n})();\n</script>\n</body>\n</html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

@@ -4,10 +4,26 @@
  * 数据全部走插件自己的 HTTP 路由；有任务在跑时 2.5s 轮询，跑完自动停 ——
  * 不新增 WebSocket、不新增宿主契约。所有动作都有「进行中」状态与错误回执，
  * 失败不吞。
+ *
+ * 界面骨架走 `@dsh-harness/ui-react`（Button / IconButton / Card / EmptyState /
+ * StatusAlert / Tabs / Progress / Spinner / Textarea …）；本文件只留页面布局与
+ * 业务状态机。根组件保持 `className="dap-page dsh-ds"` + `data-harness-page` 钩子。
  */
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { CSSProperties, ReactElement } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ReactElement, ReactNode } from 'react'
+import {
+  Button,
+  Card,
+  EmptyState,
+  IconButton,
+  Progress,
+  Spinner,
+  StatusAlert,
+  Tabs,
+  Textarea,
+} from '@dsh-harness/ui-react'
+import type { TabItem } from '@dsh-harness/ui-react'
 import { ROUTES } from '../shared/protocol.js'
 import type {
   AskValue,
@@ -44,6 +60,7 @@ import {
   clockText,
   type DiagramDraft,
 } from './components.js'
+import { readHostAppearance, syncPreviewTheme } from './preview-theme.js'
 import type { Translate } from './panel.js'
 
 /** 页面状态。 */
@@ -71,6 +88,9 @@ type Screen = 'atlas' | 'wb'
 
 /** 右栏页签。 */
 type Tab = 'info' | 'qa'
+
+/** 页面根节点（宿主 `.dsh-ds` 作用域）；预览主题从这里读角色变量。 */
+const PAGE_ROOT_SELECTOR = '[data-harness-page="archify:archify-projects"]'
 
 /** 页面组件。 */
 export function StudioPage({ t }: { t: Translate }): ReactElement {
@@ -347,35 +367,35 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
       <div className="dap-page dsh-ds" data-harness-page="archify:archify-projects">
         <header className="dap-head">
           <div>
-            <button className="ds-btn ds-btn--ghost ds-btn--sm" onClick={() => setScreen('atlas')}>
+            <Button variant="ghost" size="sm" onClick={() => setScreen('atlas')}>
               ← {t('action.back')}
-            </button>
+            </Button>
             <h1 className="dap-head__title dap-head__title--spaced">{project.name}</h1>
             <p className="dap-head__sub">{project.repoPath}</p>
           </div>
           <div className="dap-head__actions">
-            <button
+            <IconButton
               className="dap-iconbtn"
+              label={t('action.settings')}
+              icon={<GearIcon />}
+              size="sm"
               onClick={() => setDialog('settings')}
-              title={t('action.settings')}
-              aria-label={t('action.settings')}
-            >
-              <GearIcon />
-            </button>
-            <button
-              className="ds-btn ds-btn--sm ds-btn--primary"
+            />
+            <Button
+              size="sm"
+              variant="primary"
               onClick={() => void runUpdate(project)}
               disabled={busy !== null || isRunning(project)}
             >
               {t('action.update')}
-            </button>
+            </Button>
           </div>
         </header>
         <div className="dap-scroll dap-scroll--wb">
           {notice !== null ? (
-            <p className={notice.error ? 'dap-notice dap-notice--error' : 'dap-notice'}>
+            <StatusAlert className="dap-notice" tone={notice.error ? 'danger' : 'info'}>
               {notice.text}
-            </p>
+            </StatusAlert>
           ) : null}
           <Workbench
             t={t}
@@ -428,74 +448,71 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
           <p className="dap-head__sub">{t('page.subtitle')}</p>
         </div>
         <div className="dap-head__actions">
-          <button
+          <IconButton
             className="dap-iconbtn"
+            label={t('action.settings')}
+            icon={<GearIcon />}
+            size="sm"
             onClick={() => setDialog('settings')}
-            title={t('action.settings')}
-            aria-label={t('action.settings')}
-          >
-            <GearIcon />
-          </button>
-          <button
-            className="ds-btn ds-btn--sm"
+          />
+          <Button
+            size="sm"
             onClick={() => void updateAll()}
             disabled={busy !== null || state.projects.length === 0}
           >
             {t('action.updateAll')}
-          </button>
-          <button
-            className="ds-btn ds-btn--sm ds-btn--primary"
-            onClick={() => setDialog('project')}
-          >
+          </Button>
+          <Button size="sm" variant="primary" onClick={() => setDialog('project')}>
             + {t('action.add')}
-          </button>
+          </Button>
         </div>
       </header>
       <div className="dap-scroll">
         {notice !== null ? (
-          <p className={notice.error ? 'dap-notice dap-notice--error' : 'dap-notice'}>
+          <StatusAlert className="dap-notice" tone={notice.error ? 'danger' : 'info'}>
             {notice.text}
-          </p>
+          </StatusAlert>
         ) : null}
         {state.error !== null ? (
-          <p className="dap-notice dap-notice--error">{state.error}</p>
+          <StatusAlert className="dap-notice" tone="danger">
+            {state.error}
+          </StatusAlert>
         ) : null}
         {state.projects.length === 0 && !state.loading ? (
-          <div className="dap-empty">
-            <div className="dap-empty__title">{t('empty.title')}</div>
-            <div className="dap-empty__body">{t('empty.body')}</div>
-            <button
-              className="ds-btn ds-btn--sm ds-btn--primary"
-              onClick={() => setDialog('project')}
-            >
-              {t('empty.action')}
-            </button>
-          </div>
+          <EmptyState
+            title={t('empty.title')}
+            description={t('empty.body')}
+            action={
+              <Button size="sm" variant="primary" onClick={() => setDialog('project')}>
+                {t('empty.action')}
+              </Button>
+            }
+          />
         ) : (
           <>
             <div className="dap-stats">
-              <div className="dap-stat">
+              <Card className="dap-stat">
                 <div className="dap-stat__k">{t('stat.repos')}</div>
                 <div className="dap-stat__v">{state.projects.length}</div>
-              </div>
-              <div className="dap-stat">
+              </Card>
+              <Card className="dap-stat">
                 <div className="dap-stat__k">{t('stat.concepts')}</div>
                 <div className="dap-stat__v">
                   {state.projects.reduce((sum, item) => sum + item.concepts.length, 0)}
                 </div>
-              </div>
-              <div className="dap-stat">
+              </Card>
+              <Card className="dap-stat">
                 <div className="dap-stat__k">{t('stat.diagrams')}</div>
                 <div className="dap-stat__v">
                   {state.projects.reduce((sum, item) => sum + allDiagrams(item).length, 0)}
                 </div>
-              </div>
-              <div className="dap-stat">
+              </Card>
+              <Card className="dap-stat">
                 <div className="dap-stat__k">{t('stat.running')}</div>
                 <div className="dap-stat__v">
                   {state.projects.filter((item) => isRunning(item)).length}
                 </div>
-              </div>
+              </Card>
             </div>
             <div className="dap-atlas">
               {state.projects.map((item) => (
@@ -556,8 +573,8 @@ function AtlasCard({
   const running = isRunning(project)
   const tree = project.git.tree
   return (
-    <article
-      className="ds-card dap-tile"
+    <Card
+      className="dap-tile"
       role="button"
       tabIndex={0}
       onClick={onOpen}
@@ -568,7 +585,7 @@ function AtlasCard({
       <div className="dap-tile__top">
         <div className="dap-repo">
           <Dot tone={running ? 'run' : stale ? 'warn' : 'ok'} />
-          <div style={{ minWidth: 0 }}>
+          <div className="dap-repo__text">
             <div className="dap-repo__name">{project.name}</div>
             <div className="dap-repo__path">{project.repoPath}</div>
           </div>
@@ -611,20 +628,20 @@ function AtlasCard({
               )}`}
           {project.usageTotal > 0 ? ` · ${formatTokens(project.usageTotal)} tokens` : ''}
         </span>
-        <button
-          className="ds-btn ds-btn--sm"
+        <Button
+          size="sm"
           onClick={(event) => {
             event.stopPropagation()
             onUpdate()
           }}
         >
           {t('action.update')}
-        </button>
+        </Button>
       </div>
       {busy === `update:${project.id}` ? (
         <span className="dap-hint">{t('notice.running')}</span>
       ) : null}
-    </article>
+    </Card>
   )
 }
 
@@ -674,6 +691,10 @@ function Workbench({
   const thread = project.qa.filter((entry) => entry.diagramId === diagram?.id)
 
   const tree = project.git.tree
+  const panelTabs: readonly TabItem[] = [
+    { value: 'info', label: t('field.status') },
+    { value: 'qa', label: thread.length > 0 ? `${t('qa.title')} ${thread.length}` : t('qa.title') },
+  ]
   return (
     <>
       <div className="dap-chips dap-chips--spaced">
@@ -731,13 +752,14 @@ function Workbench({
                   </a>
                 </>
               ) : null}
-              <button
-                className="ds-btn ds-btn--ghost ds-btn--sm"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={onRegenerate}
                 disabled={busy !== null}
               >
                 {t('action.regenerate')}
-              </button>
+              </Button>
             </div>
           </div>
           <div className="dap-stage">
@@ -749,52 +771,51 @@ function Workbench({
                   </span>
                   <span>{diagram.title}</span>
                 </div>
-                <iframe
-                  className="dap-iframe"
-                  title={diagram.title}
-                  src={ROUTES.artifact(diagram.htmlPath)}
-                  sandbox="allow-scripts allow-same-origin"
-                  onLoad={(event) => hideArtifactHeader(event.currentTarget)}
-                />
+                <ArtifactFrame title={diagram.title} htmlPath={diagram.htmlPath} />
               </div>
             ) : (
               <div className="dap-frame">
-                <div className="dap-empty">
-                  <div className="dap-empty__title">
-                    {diagram === undefined
+                <EmptyState
+                  title={
+                    diagram === undefined
                       ? t('status.none')
-                      : t(`status.${diagram.status}` as never)}
-                  </div>
-                  {diagram?.error != null ? (
-                    <div className="dap-empty__body">{diagram.error}</div>
-                  ) : (
-                    <div className="dap-empty__body">{t('notice.running')}</div>
-                  )}
-                  <button
-                    className="ds-btn ds-btn--sm ds-btn--primary"
-                    onClick={onRegenerate}
-                    disabled={busy !== null}
-                  >
-                    {t('action.regenerate')}
-                  </button>
-                </div>
+                      : t(`status.${diagram.status}` as never)
+                  }
+                  description={
+                    diagram?.error != null ? diagram.error : t('notice.running')
+                  }
+                  action={
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={onRegenerate}
+                      disabled={busy !== null}
+                    >
+                      {t('action.regenerate')}
+                    </Button>
+                  }
+                />
               </div>
             )}
             {children.length > 0 ? (
               <div className="dap-insets">
                 {children.map((child) => (
-                  <button
+                  <Button
                     key={child.id}
-                    className={child.id === diagram?.id ? 'dap-inset dap-inset--on' : 'dap-inset'}
+                    className="dap-inset"
+                    variant="ghost"
+                    size="sm"
+                    icon={
+                      <Dot
+                        tone={
+                          child.status === 'ready' ? 'ok' : child.status === 'failed' ? 'err' : 'run'
+                        }
+                      />
+                    }
                     onClick={() => onSelect(child.id)}
                   >
-                    <Dot
-                      tone={
-                        child.status === 'ready' ? 'ok' : child.status === 'failed' ? 'err' : 'run'
-                      }
-                    />
                     <span className="dap-inset__name">{child.title}</span>
-                  </button>
+                  </Button>
                 ))}
               </div>
             ) : null}
@@ -802,29 +823,20 @@ function Workbench({
         </div>
 
         <div className="dap-panel">
-          <div className="dap-tabs">
-            <button
-              className={tab === 'info' ? 'dap-tab dap-tab--on' : 'dap-tab'}
-              onClick={() => onTab('info')}
-            >
-              {t('field.status')}
-            </button>
-            <button
-              className={tab === 'qa' ? 'dap-tab dap-tab--on' : 'dap-tab'}
-              onClick={() => onTab('qa')}
-            >
-              {t('qa.title')}
-              {thread.length > 0 ? ` ${thread.length}` : ''}
-            </button>
-          </div>
+          <Tabs
+            label={t('tab.info')}
+            items={panelTabs}
+            value={tab}
+            onChange={(value) => onTab(value === 'qa' ? 'qa' : 'info')}
+          />
           {tab === 'info' ? (
             <div className="dap-insp">
               {diagram === undefined ? (
                 <p className="dap-hint">{t('status.none')}</p>
               ) : (
                 <>
-                  <div className="dap-field">
-                    <span className="dap-field__label">{t('field.status')}</span>
+                  <div className="dap-group">
+                    <span className="dap-group__label">{t('field.status')}</span>
                     <div className="dap-chips">
                       <Chip
                         tone={
@@ -846,13 +858,14 @@ function Workbench({
                     </div>
                   </div>
                   {diagram.kind === 'custom' ? (
-                    <div className="dap-field">
-                      <span className="dap-field__label">{t('field.prompt')}</span>
+                    <div className="dap-group">
+                      <span className="dap-group__label">{t('field.prompt')}</span>
                       <div className="dap-box">
                         {diagram.prompt ?? t('status.none')}
                         <div className="dap-box__meta">
-                          <button
-                            className="ds-btn ds-btn--ghost ds-btn--sm"
+                          <Button
+                            variant="ghost"
+                            size="sm"
                             onClick={() =>
                               onPersistence(
                                 diagram.persistence === 'permanent' ? 'temporary' : 'permanent',
@@ -863,23 +876,26 @@ function Workbench({
                             {diagram.persistence === 'permanent'
                               ? t('persistence.temporary')
                               : t('persistence.permanent')}
-                          </button>
-                          <button
-                            className="ds-btn ds-btn--ghost ds-btn--sm"
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
                             onClick={onDelete}
                             disabled={busy !== null}
                           >
                             {t('action.delete')}
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     </div>
                   ) : null}
                   {diagram.error !== null ? (
-                    <p className="dap-notice dap-notice--error">{diagram.error}</p>
+                    <StatusAlert className="dap-notice" tone="danger">
+                      {diagram.error}
+                    </StatusAlert>
                   ) : null}
-                  <div className="dap-field">
-                    <span className="dap-field__label">{t('field.branch')}</span>
+                  <div className="dap-group">
+                    <span className="dap-group__label">{t('field.branch')}</span>
                     <div className="dap-chips">
                       <Chip dot>{diagram.branch ?? project.git.branch ?? t('git.noRepo')}</Chip>
                       {diagram.tree !== null ? (
@@ -892,8 +908,8 @@ function Workbench({
                       ) : null}
                     </div>
                   </div>
-                  <div className="dap-field">
-                    <span className="dap-field__label">{t('field.concepts')}</span>
+                  <div className="dap-group">
+                    <span className="dap-group__label">{t('field.concepts')}</span>
                     <div className="dap-chips">
                       {diagram.conceptIds.length === 0
                         ? project.concepts
@@ -905,20 +921,20 @@ function Workbench({
                           })}
                     </div>
                   </div>
-                  <div className="dap-field">
-                    <span className="dap-field__label">{t('progress.title')}</span>
+                  <div className="dap-group">
+                    <span className="dap-group__label">{t('progress.title')}</span>
                     <TodoList
                       t={t}
                       todos={project.lastRun?.todos ?? []}
                       status={project.lastRun?.status ?? null}
                     />
                   </div>
-                  <div className="dap-field">
-                    <span className="dap-field__label">{t('usage.title')}</span>
+                  <div className="dap-group">
+                    <span className="dap-group__label">{t('usage.title')}</span>
                     <UsageBlock t={t} project={project} pricing={pricing} />
                   </div>
-                  <div className="dap-field">
-                    <span className="dap-field__label">{t('run.history')}</span>
+                  <div className="dap-group">
+                    <span className="dap-group__label">{t('run.history')}</span>
                     <div className="dap-hint">
                       {project.runs
                         .slice(-3)
@@ -952,20 +968,20 @@ function Workbench({
                           <Chip tone="ok">{t('qa.applied')}</Chip>
                         ) : (
                           <>
-                            <button
-                              className="ds-btn ds-btn--sm"
+                            <Button
+                              size="sm"
                               onClick={() => onQa(entry.id, 'merge')}
                               disabled={busy !== null}
                             >
                               {t('action.merge')}
-                            </button>
-                            <button
-                              className="ds-btn ds-btn--sm"
+                            </Button>
+                            <Button
+                              size="sm"
                               onClick={() => onQa(entry.id, 'child')}
                               disabled={busy !== null}
                             >
                               {t('action.child')}
-                            </button>
+                            </Button>
                           </>
                         )}
                       </div>
@@ -974,19 +990,24 @@ function Workbench({
                 ))}
               </div>
               <div className="dap-ask">
-                <textarea
-                  value={question}
-                  placeholder={t('qa.placeholder')}
-                  onChange={(event) => onQuestion(event.target.value)}
-                  disabled={busy === 'ask'}
-                />
-                <button
-                  className="ds-btn ds-btn--sm ds-btn--primary"
+                <div className="dap-ask__field">
+                  <Textarea
+                    value={question}
+                    rows={3}
+                    placeholder={t('qa.placeholder')}
+                    aria-label={t('qa.title')}
+                    onChange={(event) => onQuestion(event.target.value)}
+                    disabled={busy === 'ask'}
+                  />
+                </div>
+                <Button
+                  size="sm"
+                  variant="primary"
                   onClick={onAsk}
                   disabled={busy !== null || question.trim().length === 0}
                 >
                   {busy === 'ask' ? t('qa.working') : t('action.send')}
-                </button>
+                </Button>
               </div>
               <p className="dap-hint dap-qa__hint">{t('qa.mergeHint')}</p>
             </>
@@ -994,6 +1015,58 @@ function Workbench({
         </div>
       </div>
     </>
+  )
+}
+
+/**
+ * 内嵌成品预览：iframe 的初始 `?theme=` 取挂载时的宿主明暗（只在图切换时重算，不因轮询重载）；
+ * load 后去掉成品页头，并把宿主当前设计与明暗同步进 iframe —— 之后宿主明暗 / 设计变化
+ * 由 MutationObserver 直接改 iframe 内 DOM，不换 src、不打断用户在产物里的操作。
+ */
+function ArtifactFrame({
+  title,
+  htmlPath,
+}: {
+  title: string
+  htmlPath: string
+}): ReactElement {
+  const frameRef = useRef<HTMLIFrameElement>(null)
+  const src = useMemo(
+    () => `${ROUTES.artifact(htmlPath)}?theme=${readHostAppearance().mode}`,
+    [htmlPath],
+  )
+  const sync = useCallback((): void => {
+    const frame = frameRef.current
+    if (frame === null) return
+    syncPreviewTheme(frame, document.querySelector(PAGE_ROOT_SELECTOR))
+  }, [])
+  useEffect(() => {
+    if (typeof MutationObserver === 'undefined') return undefined
+    const observer = new MutationObserver(() => sync())
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-ds-design'],
+    })
+    if (document.body !== null) {
+      observer.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['data-ds-dark-theme'],
+      })
+    }
+    return () => observer.disconnect()
+  }, [sync])
+  return (
+    <iframe
+      ref={frameRef}
+      className="dap-iframe"
+      title={title}
+      src={src}
+      sandbox="allow-scripts allow-same-origin"
+      onLoad={(event) => {
+        hideArtifactHeader(event.currentTarget)
+        sync()
+      }}
+    />
   )
 }
 
@@ -1018,36 +1091,56 @@ export function ThumbStrip({
   const childrenOf = (id: string): readonly DiagramState[] =>
     custom.filter((item) => item.parentId === id)
 
+  /** tab 里的标签：状态点 + 图名 + 「临时」小签；子图缩进、第一张自定义图前加分隔。 */
+  const label = (diagram: DiagramState, child: boolean, group: boolean): ReactNode => {
+    const tone = diagram.status === 'ready' ? 'ok' : diagram.status === 'failed' ? 'err' : 'warn'
+    const classes = [
+      'dap-tabitem',
+      child ? 'dap-tabitem--child' : '',
+      group ? 'dap-tabitem--group' : '',
+    ]
+      .filter((part) => part.length > 0)
+      .join(' ')
+    return (
+      <span className={classes} title={`${diagram.title} · ${t(`status.${diagram.status}` as never)}`}>
+        <Dot tone={tone} />
+        <span className="dap-tabitem__name">{diagram.title}</span>
+        {diagram.persistence === 'temporary' ? (
+          <span className="dap-tabitem__temp">{t('persistence.temporaryShort')}</span>
+        ) : null}
+      </span>
+    )
+  }
+
+  const items: TabItem[] = []
+  for (const item of defaults) {
+    items.push({ value: item.id, label: label(item, false, false) })
+  }
+  roots.forEach((item, index) => {
+    items.push({ value: item.id, label: label(item, false, index === 0 && defaults.length > 0) })
+    for (const child of childrenOf(item.id)) {
+      items.push({ value: child.id, label: label(child, true, false) })
+    }
+  })
+
   return (
-    <div className="dap-strip" role="tablist" aria-label={t('page.title')}>
-      {defaults.map((item) => (
-        <Thumb
-          key={item.id}
-          t={t}
-          diagram={item}
-          active={item.id === selectedId}
-          onSelect={onSelect}
-        />
-      ))}
-      {roots.length > 0 ? <span className="dap-strip__sep" aria-hidden="true" /> : null}
-      {roots.map((item) => (
-        <Fragment key={item.id}>
-          <Thumb t={t} diagram={item} active={item.id === selectedId} onSelect={onSelect} />
-          {childrenOf(item.id).map((child) => (
-            <Thumb
-              key={child.id}
-              t={t}
-              diagram={child}
-              active={child.id === selectedId}
-              child
-              onSelect={onSelect}
-            />
-          ))}
-        </Fragment>
-      ))}
-      <button className="dap-strip__new" onClick={onNewDiagram} title={t('action.newDiagram')}>
+    <div className="dap-strip">
+      <Tabs
+        className="dap-strip__tabs"
+        label={t('page.title')}
+        items={items}
+        value={selectedId ?? ''}
+        onChange={onSelect}
+      />
+      <Button
+        className="dap-strip__new"
+        variant="ghost"
+        size="sm"
+        onClick={onNewDiagram}
+        title={t('action.newDiagram')}
+      >
         ＋ {t('action.newDiagram')}
-      </button>
+      </Button>
     </div>
   )
 }
@@ -1072,45 +1165,6 @@ export function hideArtifactHeader(frame: HTMLIFrameElement): void {
   } catch {
     // 跨域或沙箱拦截：保留成品原样
   }
-}
-
-/**
- * 一个图名 tab：只有文字，没有缩略图。
- *
- * 之前用 0.25 倍 iframe 做真预览，一条占 91px，把图片本身压下去；改成纯文字后
- * 整条 32px，状态用一个 5px 圆点表达，临时图挂一个小标签。
- */
-function Thumb({
-  t,
-  diagram,
-  active,
-  child = false,
-  onSelect,
-}: {
-  t: Translate
-  diagram: DiagramState
-  active: boolean
-  child?: boolean
-  onSelect: (id: string) => void
-}): ReactElement {
-  const tone = diagram.status === 'ready' ? 'ok' : diagram.status === 'failed' ? 'err' : 'warn'
-  return (
-    <button
-      className={['dap-tabitem', active ? 'dap-tabitem--on' : '', child ? 'dap-tabitem--child' : '']
-        .filter((part) => part.length > 0)
-        .join(' ')}
-      role="tab"
-      aria-selected={active}
-      onClick={() => onSelect(diagram.id)}
-      title={`${diagram.title} · ${t(`status.${diagram.status}` as never)}`}
-    >
-      <Dot tone={tone} />
-      <span className="dap-tabitem__name">{diagram.title}</span>
-      {diagram.persistence === 'temporary' ? (
-        <span className="dap-tabitem__tag">{t('persistence.temporaryShort')}</span>
-      ) : null}
-    </button>
-  )
 }
 
 function messageOf(err: unknown): string {
@@ -1141,7 +1195,7 @@ function RunBar({ t, project }: { t: Translate; project: Project }): ReactElemen
 
   return (
     <div className="dap-runbar">
-      <span className="dap-spinner" aria-hidden="true" />
+      <Spinner size="sm" label="" />
       <b>{t('runbar.running')}</b>
       <span className="dap-runbar__step">
         {t('runbar.step', { step: current?.content ?? todos[0]?.content ?? t('runbar.unknown') })}
@@ -1149,9 +1203,7 @@ function RunBar({ t, project }: { t: Translate; project: Project }): ReactElemen
       </span>
       {todos.length > 0 ? (
         <>
-          <span className="dap-runbar__bar">
-            <i style={{ '--dap-bar-w': `${percent}%` } as CSSProperties} />
-          </span>
+          <Progress className="dap-runbar__bar" value={percent} label={t('runbar.running')} />
           <span className="dap-runbar__pct">{percent}%</span>
         </>
       ) : null}
@@ -1194,7 +1246,7 @@ export function TodoList({
             {todo.status === 'completed' ? (
               '✓'
             ) : todo.status === 'in_progress' ? (
-              <span className="dap-spinner" />
+              <Spinner size="sm" label="" />
             ) : (
               '○'
             )}

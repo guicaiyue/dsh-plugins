@@ -1,0 +1,24 @@
+{
+  "id": "nav-sidebar-badge",
+  "name": "带角标侧栏",
+  "tags": [
+    "导航",
+    "布局"
+  ],
+  "aliases": [
+    "sidebar badge",
+    "角标导航"
+  ],
+  "summary": "侧边导航每项带数字角标，重要项用主色角标，选中项高亮，一眼看清待办量。",
+  "usage": "后台/邮件/通知类侧边栏，需要在入口上显示未读或待处理数量。",
+  "caution": "数字动辄成百上千时用「99+」；角标过多会显乱，只给关键项加。",
+  "hint": "点击切换选中项，重要项角标会用主色。",
+  "inspiration": "",
+  "related": [
+    "树形侧栏"
+  ],
+  "prompt": "【带角标侧栏】目标：一列侧边导航，每项右侧带数字角标，选中项高亮。\n1) 结构：.side 内多个 button.it，每个含图标 svg + .lbl 文字 + .badge 数字；无数量项不加 badge。\n2) 样式：行 padding 8px 10px、圆角 9px、12.5px；默认 --ui-text-dim，选中 .on 用 --ui-brand 文字 + background:color-mix(in srgb,var(--ui-brand) 11%,transparent) 且加粗。\n3) 角标：min-width:18px、高 18px、圆角 9px、10px 加粗；普通灰底，.hot 或选中项用 --ui-brand 底 + --ui-bg 文字。\n4) 交互：点击切换选中；cursor:pointer；重要角标加载时可用 el.animate 轻微脉动一下。\n5) 自动演示：每 1.2 秒切换选中项并循环，包在 if(!window.__uiInteractive){...} 里。\n6) 无障碍：nav aria-label；角标数值用 aria-label 说明（如「3 条未读」）。\n7) 小视口：@media(max-height:420px) 缩小行内边距。\n8) 配色：只用 --ui-* 变量。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#1a7f37;--ui-warn:#9a6700;--ui-danger:#c0392b}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg)}\n.card{width:min(360px,100%);flex-shrink:0;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:14px;padding:16px}\n.side{display:flex;flex-direction:column;gap:2px}\n.it{display:flex;align-items:center;gap:9px;appearance:none;border:0;background:transparent;font-size:12.5px;color:var(--ui-text-dim);padding:8px 10px;border-radius:9px;cursor:pointer;font-family:inherit;position:relative;transition:background .15s,color .15s}\n.it:hover{background:color-mix(in srgb,var(--ui-text) 7%,transparent)}\n.it svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}\n.it .lbl{flex:1;text-align:left}\n.it.on{color:var(--ui-brand);background:color-mix(in srgb,var(--ui-brand) 11%,transparent);font-weight:600}\n.badge{font-size:10px;font-weight:700;min-width:18px;height:18px;padding:0 5px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--ui-text) 12%,transparent);color:var(--ui-text-dim);flex-shrink:0}\n.badge.hot{background:var(--ui-brand);color:var(--ui-bg)}\n.it.on .badge{background:var(--ui-brand);color:var(--ui-bg)}\n@media(max-height:420px){body{padding:10px}.card{padding:10px}.it{padding:6px 10px}}\n</style></head>\n<body>\n<div class=\"card\">\n <nav class=\"side\" aria-label=\"侧边导航\">\n  <button class=\"it on\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 6h16v12H4z\"/><path d=\"M4 10h16\"/></svg><span class=\"lbl\">收件箱</span><span class=\"badge\">3</span></button>\n  <button class=\"it\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 9a6 6 0 0112 0v6l-2 3H8l-2-3z\"/><path d=\"M10 20h4\"/></svg><span class=\"lbl\">通知</span><span class=\"badge hot\" aria-label=\"12 条未读\">12</span></button>\n  <button class=\"it\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 4h9l3 3v13H6z\"/><path d=\"M9 11h6M9 15h6\"/></svg><span class=\"lbl\">草稿</span></button>\n  <button class=\"it\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h16v13H4z\"/><path d=\"M4 7l2-3h12l2 3\"/></svg><span class=\"lbl\">归档</span><span class=\"badge\">28</span></button>\n </nav>\n</div>\n<script>\n(function(){\n var items=[].slice.call(document.querySelectorAll(\".it\"));var i=0,timer=null;\n function select(k){i=k;items.forEach(function(t,j){t.classList.toggle(\"on\",j===k);});}\n function start(){select(0);timer=setInterval(function(){select((i+1)%items.length);},1200);}\n if(!window.__uiInteractive){start();} else {select(0);}\n items.forEach(function(t,k){t.addEventListener(\"click\",function(){if(timer){clearInterval(timer);timer=null;}select(k);});});\n var hot=document.querySelector(\".badge.hot\");if(hot){hot.animate([{transform:\"scale(1)\"},{transform:\"scale(1.18)\"},{transform:\"scale(1)\"}],{duration:700,iterations:2});}\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

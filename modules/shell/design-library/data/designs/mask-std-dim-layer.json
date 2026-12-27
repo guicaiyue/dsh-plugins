@@ -1,0 +1,27 @@
+{
+  "id": "mask-std-dim-layer",
+  "name": "内容压暗层",
+  "tags": [
+    "遮罩",
+    "弹窗"
+  ],
+  "aliases": [
+    "压暗遮罩",
+    "dim overlay",
+    "预览遮罩",
+    "背景变暗"
+  ],
+  "summary": "极简压暗遮罩：文章预览上覆盖 56% 深色层，中央一枚毛玻璃胶囊提示\"点击任意处关闭\"，点击或 Esc 淡出露出内容，右下浮出\"重新查看预览\"。",
+  "usage": "内容预览、图片放大前的背景压暗、引导用户聚焦局部；需要轻量而不是全屏弹窗。",
+  "caution": "遮罩内不应放复杂操作；深色底上文字必须够亮，避免纯黑死板。",
+  "hint": "点遮罩或按 Esc 关闭，再点按钮可恢复。",
+  "inspiration": "",
+  "related": [
+    "mask-std-loading-veil",
+    "mask3-frost-sheet"
+  ],
+  "prompt": "【内容压暗层】目标：studio 极简的半透明压暗遮罩，让用户先看到内容轮廓再决定是否关闭。\n1) 令牌：底 #f6f5f2、卡白、细线 #e9e7e1、主字 #141414、次字 #8a8780；圆角 22、阴影 0 1px 2px rgba(20,18,14,.04)。\n2) 舞台：360 宽、360 高、overflow hidden；内部 mock 文章：118px 渐变封面、64% 宽标题条、两条正文条与两枚 52px 灰块，全部用中性灰阶（#e6dfd2→#9a8e78 渐变、#ecebe6 等）。\n3) 遮罩：绝对铺满、rgba(20,18,14,.56) 深色、grid 居中、cursor pointer、.35s cubic-bezier(.2,.8,.2,1) 透明度过渡。\n4) 胶囊：rgba(255,255,255,.14) 底 + 1px 40% 白边 + blur(6px)，白字 12.5px，内距 10/15，999 圆角；左侧 6px 白点以 1.4s 明暗呼吸。\n5) 关闭：点遮罩加 .off（opacity 0、pointer-events none）淡出；右下浮出 34px 胶囊\"重新查看预览\"（白底细线，active scale .96）。\n6) 键盘：Esc 关闭；按钮 aria-label。\n7) 动效 200-350ms；窄高 420px 舞台降为 300px。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Studio · 内容压暗层</title>\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#f6f5f2;--ui-bg-elev:#fff;--ui-fg:#141414;--ui-muted:#8a8780;--ui-hairline:#e9e7e1;--ui-brand:#ff5a3c;--ui-brand-soft:#fff5f2;--ui-ease:cubic-bezier(.2,.8,.2,1)}\nbody{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--ui-bg);font-family:\"Inter\",\"PingFang SC\",\"Microsoft YaHei\",system-ui,sans-serif;color:var(--ui-fg);padding:24px}\n.card{width:360px;background:var(--ui-bg-elev);border:1px solid var(--ui-hairline);border-radius:22px;box-shadow:0 1px 2px rgba(20,18,14,.04);transition:transform .35s var(--ui-ease),box-shadow .35s var(--ui-ease)}\n.card:hover{transform:translateY(-3px);box-shadow:0 18px 40px -18px rgba(20,18,14,.28)}\nh2{margin:0;font-size:21px;font-weight:600;letter-spacing:-.01em}\n.tnum{font-variant-numeric:tabular-nums}\nbutton{font-family:inherit;cursor:pointer}\n@media (max-height:420px){.sec{display:none}}\n\n.stage{position:relative;height:360px;overflow:hidden;border-radius:22px}\n.mock{padding:18px;display:flex;flex-direction:column;gap:13px}\n.mcover{height:118px;border-radius:13px;background:linear-gradient(140deg,rgba(230,223,210,1),rgba(194,184,166,1) 55%,rgba(154,142,120,1))}\n.mt{height:19px;width:64%;border-radius:6px;background:rgba(220,214,200,1)}\n.ml{height:11px;border-radius:6px;background:rgba(236,235,230,1)}\n.ml.s{width:46%}\n.mrow{display:flex;gap:10px;margin-top:4px}\n.mbox{flex:1;height:52px;border-radius:10px;background:rgba(241,239,233,1);border:1px solid var(--ui-hairline)}\n.veil{position:absolute;inset:0;background:rgba(20,18,14,.56);display:grid;place-items:center;cursor:pointer;transition:opacity .35s var(--ui-ease);z-index:2}\n.veil.off{opacity:0;pointer-events:none}\n.pill{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4);color:var(--ui-bg-elev);backdrop-filter:blur(6px);padding:10px 15px;border-radius:999px;font-size:12.5px;letter-spacing:.02em}\n.pill i{width:6px;height:6px;border-radius:50%;background:var(--ui-bg-elev);animation:bl 1.4s var(--ui-ease) infinite}\n@keyframes bl{0%,100%{opacity:.3}50%{opacity:1}}\n.again{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;height:34px;padding:0 15px;border-radius:999px;border:1px solid var(--ui-hairline);background:var(--ui-bg-elev);font-size:12.5px;color:var(--ui-fg);opacity:0;pointer-events:none;transition:opacity .3s,transform .2s}\n.again.show{opacity:1;pointer-events:auto}\n.again:hover{background:rgba(250,249,246,.9)}\n.again:active{transform:translateX(-50%) scale(.96)}\n\n</style></head>\n<body>\n\n<article class=\"card stage\">\n  <div class=\"mock\">\n    <div class=\"mcover\"></div>\n    <div class=\"mt\"></div>\n    <div class=\"ml\"></div><div class=\"ml s\"></div>\n    <div class=\"mrow\"><div class=\"mbox\"></div><div class=\"mbox\"></div></div>\n  </div>\n  <div class=\"veil\" id=\"veil\"><div class=\"pill\"><i></i>点击任意处关闭预览</div></div>\n  <button class=\"again\" id=\"again\">重新查看预览</button>\n</article>\n\n<script>\n\nconst veil=document.getElementById('veil'),again=document.getElementById('again');\nveil.addEventListener('click',()=>{veil.classList.add('off');again.classList.add('show');});\nagain.addEventListener('click',()=>{veil.classList.remove('off');again.classList.remove('show');});\ndocument.addEventListener('keydown',e=>{if(e.key==='Escape'){veil.classList.add('off');again.classList.add('show');}});\n\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

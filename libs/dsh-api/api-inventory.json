@@ -28,21 +28,21 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 71,
+    "total": 73,
     "counts": {
       "service": 31,
-      "inject": 19,
-      "event": 13,
+      "inject": 20,
+      "event": 14,
       "slot": 8,
       "page": 0
     }
   },
   "names": {
-    "total": 37,
+    "total": 39,
     "counts": {
       "service": 16,
-      "inject": 8,
-      "event": 9,
+      "inject": 9,
+      "event": 10,
       "slot": 4,
       "page": 0
     }
@@ -284,6 +284,12 @@
     },
     {
       "kind": "inject",
+      "name": "theme",
+      "file": "modules/shell/src/client/theme/state.ts",
+      "line": 374
+    },
+    {
+      "kind": "inject",
       "name": "tools",
       "file": "modules/distribution/src/host/index.ts",
       "line": 91
@@ -334,7 +340,7 @@
       "kind": "inject",
       "name": "webServer",
       "file": "modules/shell/src/host/index.ts",
-      "line": 23
+      "line": 30
     },
     {
       "kind": "inject",
@@ -413,6 +419,12 @@
       "name": "session/event",
       "file": "modules/memory/src/host/hooks.ts",
       "line": 148
+    },
+    {
+      "kind": "event",
+      "name": "theme/change",
+      "file": "modules/shell/src/client/theme/state.ts",
+      "line": 211
     },
     {
       "kind": "event",

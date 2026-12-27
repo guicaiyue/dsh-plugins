@@ -4,7 +4,7 @@
  * 硬约束（旧包 AGENTS.md）：行必须在 `buildRow()` 时就带 `aria-label` —— 外壳靠
  * 「`nav` 下的行都有可访问名」认行列表，匿名行会让判据失效、行刚插进去就被自己拆掉。
  */
-import { COLLECTION_ATTR } from './constants.ts'
+import { CARD_ID, COLLECTION_ATTR } from './constants.ts'
 import { chevronGlyph, collectionGlyph } from './glyphs.ts'
 import type { PanelEntry, Translate } from './types.ts'
 
@@ -24,6 +24,7 @@ export function buildCollectionRow(deps: RowDeps): HTMLElement {
   row.setAttribute(COLLECTION_ATTR, '')
   row.setAttribute('aria-haspopup', 'dialog')
   row.setAttribute('aria-expanded', 'false')
+  row.setAttribute('aria-controls', CARD_ID)
   // 第一帧就带名字：`findRowList` 靠「所有按钮都有可访问名的 <nav>」认行列表。
   row.setAttribute('aria-label', deps.translate('collectionNav'))
 

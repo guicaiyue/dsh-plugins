@@ -14,10 +14,17 @@
  * 直接渲染在调用处、不 portal，DOM 上从 `body` 的子节点变成页面根 / 弹窗节点的子节点。
  * 旧样式里 `.cdx-page{container-type:inline-size}` 会把 `fixed` 子节点框进页面盒子（布局包含），
  * 这条样式没人用（整份 CSS 没有 `@container`），已顺手删掉，遮罩重新贴视口。
+ *
+ * 焦点与键盘（DSG6 阶段 4 补）：弹层打开时把焦点移进去（`[data-autofocus]` → 首个可聚焦 →
+ * 弹层自身）、`Tab`/`Shift+Tab` 在弹层内循环、`Escape` 关闭、关闭后把焦点还给打开前的元素；
+ * 标题 `h3` 带 id，弹层用 `aria-labelledby` 关联它（不再只有 `aria-label="阅读 <名字>"`）。
+ * 这套焦点语义与宿主 `useModalLayer` / `@dsh-harness/ui-react/behavior` 对齐，但入口块不能
+ * import ui-react（见 `kit/focus.ts` 的说明），所以是本地的 `kit/focus.ts` 实现。
  */
 
-import { Fragment, useMemo, useRef } from 'react'
+import { Fragment, useEffect, useId, useMemo, useRef } from 'react'
 import type { ReactElement, SyntheticEvent } from 'react'
+import { focusInitial, trapTabKey } from './focus.ts'
 import { inlineTokens, parseFrontmatter, parseMarkdown } from './markdown.ts'
 import type { MarkdownBlock } from './markdown.ts'
 import type { ReaderState } from './types.ts'
@@ -88,9 +95,33 @@ function blockNode(block: MarkdownBlock): ReactElement {
   )
 }
 
-/** SKILL.md 阅读弹层。`reader === null` 时不渲染；否则 portal 到 `document.body`。 */
+/** SKILL.md 阅读弹层。`reader === null` 时不渲染；否则渲染在调用处（不 portal，见文件头）。 */
 export function SkillReaderModal({ reader, setReader }: SkillReaderModalProps): ReactElement | null {
   const bodyRef = useRef<HTMLDivElement | null>(null)
+  const modalRef = useRef<HTMLDivElement | null>(null)
+  const titleId = useId()
+  const open = reader !== null
+  useEffect(() => {
+    if (!open) return
+    const root = modalRef.current
+    if (root === null) return
+    const previous =
+      typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null)
+    focusInitial(root)
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setReader(null)
+        return
+      }
+      trapTabKey(event, root)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      if (previous !== null && typeof previous.focus === 'function') previous.focus()
+    }
+  }, [open, setReader])
   const doc = useMemo(() => {
     if (reader === null || reader.content === '') return null
     const { meta, body } = parseFrontmatter(reader.content)
@@ -104,10 +135,17 @@ export function SkillReaderModal({ reader, setReader }: SkillReaderModalProps): 
 
   return (
     <div className="cdx-scrim dsh-ds" role="presentation" onMouseDown={onScrimDown}>
-      <div className="cdx-modal cdx-modal-read" role="dialog" aria-modal="true" aria-label={`阅读 ${reader.name}`}>
+      <div
+        ref={modalRef}
+        className="cdx-modal cdx-modal-read"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+      >
         <div className="cdx-modal-hd">
           <div className="cdx-read-hd">
-            <h3 className="cdx-modal-title">{reader.name}</h3>
+            <h3 id={titleId} className="cdx-modal-title">{reader.name}</h3>
             {reader.path !== '' ? (
               <span className="cdx-read-sub" title={reader.path}>
                 {reader.path}

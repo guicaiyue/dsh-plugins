@@ -1,4 +1,5 @@
-# design
+# 设计
 
-- 设计系统：`libs/ui` 的规范与三套设计（stone / mist / paper）、`.ds-*` kit → [design-system](./design-system.md)
-- 门禁：`lint:design`、baseline 检查与 token 审计都在 `pnpm run verify` 里 → [design-system](./design-system.md)
+- [主题与样式](./design-system.md) 查生成物、换肤、陈列页和设计检查。
+- [React 组件](./ui-react.md) 查契约、导入、弹窗作用域与验证。
+- [设计资料库](./library.md) 查内置资产、检索、预览、记录冲突和旧库导入。

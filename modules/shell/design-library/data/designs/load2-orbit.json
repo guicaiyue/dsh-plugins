@@ -1,0 +1,25 @@
+{
+  "id": "load2-orbit",
+  "name": "轨道环绕",
+  "tags": [
+    "加载",
+    "动画"
+  ],
+  "aliases": [
+    "行星加载",
+    "双环旋转"
+  ],
+  "summary": "两颗小圆点在内圈与虚线外环上反向环绕，中心圆核轻微呼吸，等待感轻盈。",
+  "usage": "AI 生成结果、模型推理待响应的等待占位。",
+  "caution": "旋转动画幅度小，弱视用户可能看不到，需配文字或百分比。",
+  "hint": "观察两颗圆点沿虚线反向环绕。",
+  "inspiration": "",
+  "related": [
+    "柱条脉冲",
+    "环形计数加载"
+  ],
+  "prompt": "【轨道环绕】目标：内圈与虚线外环上各有一颗小圆点沿圆周反向环绕，中心圆核做呼吸缩放。\n1) 结构：.orb（84×84）内含 .r1/.r2 两个整圆容器（各自带一颗 .dot）与 .core 中心圆。\n2) 旋转：对 .r1 调用 el.animate([{transform:'rotate(0)'},{transform:'rotate(360deg)'}],{duration:1400,iterations:Infinity,easing:'linear'})；.r2 用 2100ms 且 direction:'reverse'。\n3) 呼吸：.core 在 scale(1) 与 scale(1.16) 之间 1.2 秒来回（easing ease-in-out，iterations Infinity）。\n4) 视觉：.r1 用 1px 实线边，.r2 用 1px dashed 边，颜色取 color-mix(in srgb,var(--ui-text) 16%,transparent)；圆点 var(--ui-brand)。\n5) 文案：下方「正在载入模型…」配细进度占位，不写假百分比。\n6) 小视口：@media(max-height:420px) 容器缩到 74px。\n7) 自动演示：包在 if(!window.__uiInteractive) 里启动；手动模式不启动动画只保留静态。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>轨道环绕</title>\n<style>\n\n*{box-sizing:border-box}\n:where(:root){\n  --ui-bg:#fafafa;--ui-surface:#ffffff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;\n  --ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;\n  --ui-success:#16a34a;--ui-warn:#d97706;--ui-danger:#dc2626;\n}\nbody{\n  margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;\n  padding:18px;background:var(--ui-bg);color:var(--ui-text);\n  font-family:-apple-system,\"Segoe UI\",\"Microsoft YaHei\",system-ui,sans-serif;\n  -webkit-font-smoothing:antialiased;\n}\n.card{\n  width:360px;max-width:100%;background:var(--ui-surface);\n  background:color-mix(in srgb,var(--ui-text) 2.5%,var(--ui-surface));\n  border:1px solid var(--ui-border);\n  border-color:color-mix(in srgb,var(--ui-text) 13%,transparent);\n  border-radius:16px;padding:16px;\n  box-shadow:0 12px 34px color-mix(in srgb,var(--ui-text) 10%,transparent);\n}\nbutton{font-family:inherit}\n@media(max-height:420px){\n  body{padding:10px}\n  .card{padding:12px;border-radius:13px}\n}\n\n\n.center{display:flex;flex-direction:column;align-items:center;gap:10px}\n.orb{position:relative;width:84px;height:84px;cursor:pointer}\n.orb .r1,.orb .r2{position:absolute;inset:0;border-radius:50%}\n.orb .r1{border:1px solid color-mix(in srgb,var(--ui-text) 16%,transparent)}\n.orb .r2{inset:-8px;border:1px dashed color-mix(in srgb,var(--ui-text) 22%,transparent)}\n.orb .dot{position:absolute;top:-3px;left:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:var(--ui-brand)}\n.orb .r2 .dot{background:color-mix(in srgb,var(--ui-brand) 65%,var(--ui-text));width:5px;height:5px;top:-2.5px;left:calc(50% - 2.5px)}\n.orb .core{position:absolute;top:50%;left:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;\n  background:color-mix(in srgb,var(--ui-brand) 22%,transparent);border:1px solid color-mix(in srgb,var(--ui-brand) 55%,transparent)}\n.cap{font-size:11.5px;color:var(--ui-text-dim)}\n@media(max-height:420px){.orb{width:74px;height:74px}}\n\n</style>\n</head>\n<body>\n<div class=\"card\">\n  <div class=\"center\">\n    <div class=\"orb\" aria-hidden=\"true\">\n      <span class=\"r1\"><span class=\"dot\"></span></span>\n      <span class=\"r2\"><span class=\"dot\"></span></span>\n      <span class=\"core\"></span>\n    </div>\n    <div class=\"cap\" id=\"cap\">正在载入模型…</div>\n  </div>\n</div>\n<script>\n\n(function(){\n  var orb=document.querySelector('.orb'),r1=document.querySelector('.orb .r1'),r2=document.querySelector('.orb .r2'),core=document.querySelector('.orb .core');\n  var anims=[];\n  function start(){\n    anims.forEach(function(a){try{a.cancel();}catch(e){}});anims=[];\n    try{\n      anims.push(r1.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:1400,iterations:Infinity,easing:'linear'}));\n      anims.push(r2.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:2100,iterations:Infinity,direction:'reverse',easing:'linear'}));\n      anims.push(core.animate([{transform:'scale(1)'},{transform:'scale(1.16)'},{transform:'scale(1)'}],{duration:1200,iterations:Infinity,easing:'ease-in-out'}));\n    }catch(e){}\n  }\n  orb.addEventListener('click',start);\n  if(!window.__uiInteractive){start();}\n})();\n\n</script>\n</body>\n</html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

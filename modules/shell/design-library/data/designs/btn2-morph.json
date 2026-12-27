@@ -1,0 +1,24 @@
+{
+  "id": "btn2-morph",
+  "name": "成功变形按钮",
+  "tags": [
+    "按钮",
+    "切换"
+  ],
+  "aliases": [
+    "保存反馈按钮",
+    "变形提交"
+  ],
+  "summary": "点击保存后按钮收窄并转圈，成功后变成对勾和「已保存」，片刻再恢复原状。",
+  "usage": "表单保存、设置提交等需要即时成功反馈的单次操作。",
+  "caution": "请求可能失败时必须补失败态与重试，不能只演成功。",
+  "hint": "点击按钮查看保存中的形变与成功反馈。",
+  "inspiration": "",
+  "related": [
+    "按钮加载"
+  ],
+  "prompt": "【成功变形按钮】目标：点击「保存更改」后按钮收窄、显示转圈；约 0.9 秒成功，按钮变成成功色 + 对勾 + 「已保存」，2 秒后恢复初始。\n1) 结构：按钮 .save 内 .spin（转圈）、.tick（对勾 SVG）、.tx 文案；默认只显示 .tx。\n2) 状态：idle → saving（.saving 显示转圈、禁用重复点击、min-width 收窄）→ done（.done 背景成功色、显示对勾、文案「已保存」）→ 2 秒回 idle。\n3) 动画：min-width 与背景用 transition；转圈用 CSS keyframes；对勾用 SVG 描边。\n4) 交互：cursor:pointer，saving 时 pointer-events 视觉上禁用。\n5) 配色：主色 var(--ui-brand) 底 + var(--ui-bg) 文字；成功态用 var(--ui-success)。\n6) 自动演示：包在 if(!window.__uiInteractive) 里，用 __uiDemoCursor 移到按钮 → press → release → 触发保存 → 2.2 秒后复位循环。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>成功变形按钮</title>\n<style>\n\n*{box-sizing:border-box}\n:where(:root){\n  --ui-bg:#fafafa;--ui-surface:#ffffff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;\n  --ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;\n  --ui-success:#16a34a;--ui-warn:#d97706;--ui-danger:#dc2626;\n}\nbody{\n  margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;\n  padding:18px;background:var(--ui-bg);color:var(--ui-text);\n  font-family:-apple-system,\"Segoe UI\",\"Microsoft YaHei\",system-ui,sans-serif;\n  -webkit-font-smoothing:antialiased;\n}\n.card{\n  width:360px;max-width:100%;background:var(--ui-surface);\n  background:color-mix(in srgb,var(--ui-text) 2.5%,var(--ui-surface));\n  border:1px solid var(--ui-border);\n  border-color:color-mix(in srgb,var(--ui-text) 13%,transparent);\n  border-radius:16px;padding:16px;\n  box-shadow:0 12px 34px color-mix(in srgb,var(--ui-text) 10%,transparent);\n}\nbutton{font-family:inherit}\n@media(max-height:420px){\n  body{padding:10px}\n  .card{padding:12px;border-radius:13px}\n}\n\n\n.center{display:flex;flex-direction:column;align-items:center;gap:10px}\n.save{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;min-width:132px;padding:0 20px;\n  border-radius:11px;border:0;cursor:pointer;background:var(--ui-brand);color:var(--ui-bg);\n  font-size:13px;font-weight:600;transition:min-width .25s,background .2s}\n.save .spin{width:15px;height:15px;border-radius:50%;display:none;\n  border:2px solid color-mix(in srgb,var(--ui-bg) 45%,transparent);border-top-color:var(--ui-bg);animation:spin .7s linear infinite}\n.save .tick{width:16px;height:16px;display:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}\n.save.saving{min-width:112px;pointer-events:none}\n.save.saving .spin{display:block}\n.save.done{background:var(--ui-success);color:var(--ui-bg)}\n.save.done .tick{display:block}\n@keyframes spin{to{transform:rotate(360deg)}}\n.cap{font-size:10.5px;color:var(--ui-text-dim)}\n@media(max-height:420px){.save{height:40px}}\n\n</style>\n</head>\n<body>\n<div class=\"card\">\n  <div class=\"center\">\n    <button class=\"save\" id=\"save\" type=\"button\">\n      <span class=\"spin\" aria-hidden=\"true\"></span>\n      <svg class=\"tick\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5.5 12.5l4.2 4.1 8.8-9.6\"/></svg>\n      <span class=\"tx\" id=\"tx\">保存更改</span>\n    </button>\n    <div class=\"cap\" id=\"cap\">点击后即时给出成功反馈</div>\n  </div>\n</div>\n<script>\n\n(function(){\n  var btn=document.getElementById('save'),tx=document.getElementById('tx'),cap=document.getElementById('cap');\n  var busy=false;var timers=[];\n  function T(f,ms){timers.push(setTimeout(f,ms));}\n  function idle(){btn.classList.remove('saving','done');tx.textContent='保存更改';cap.textContent='点击后即时给出成功反馈';busy=false;}\n  function save(){\n    if(busy)return;busy=true;\n    btn.classList.add('saving');tx.textContent='保存中…';cap.textContent='正在写入，请稍候';\n    T(function(){\n      btn.classList.remove('saving');btn.classList.add('done');tx.textContent='已保存';cap.textContent='保存成功';\n      T(idle,2000);\n    },900);\n  }\n  btn.addEventListener('click',save);\n  var cur=(typeof window.__uiDemoCursor==='function')?window.__uiDemoCursor():null;\n  function cycle(){\n    idle();\n    if(cur){if(cur.el)cur.el.classList.add('show');cur.moveTo(btn);T(function(){cur.press();T(function(){cur.release();save();T(cycle,2400);},200);},520);}\n    else{save();T(cycle,2400);}\n  }\n  if(!window.__uiInteractive){T(cycle,500);}\n})();\n\n</script>\n</body>\n</html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

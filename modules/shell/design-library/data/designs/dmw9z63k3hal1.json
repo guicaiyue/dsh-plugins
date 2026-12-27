@@ -1,0 +1,21 @@
+{
+  "id": "dmw9z63k3hal1",
+  "name": "微光文字",
+  "tags": [
+    "动画",
+    "加载"
+  ],
+  "aliases": [],
+  "summary": "文字表面有一道高光从左往右反复扫过，像光在字上流动；用于「正在生成」这类等待状态。和骨架屏不同——它扫的是文字本身，不是占位块。",
+  "usage": "AI 已开始吐字但内容还在生成时；一行标题/说明的「生成中」提示，文字本身需要保持可读的场景。",
+  "caution": "正文超过 3 行别用（整段扫光晃眼），改用「骨架屏加载」；需要精确阅读的最终文案、以及读屏为主的场景要配静态文字兜底。",
+  "hint": "高光每 2.6 秒扫一轮 · 正文行负延迟错开 · 浅色/深色/纸质都保持可读",
+  "inspiration": "",
+  "related": [
+    "骨架屏加载"
+  ],
+  "prompt": "【微光文字】目标：文字本身带一道高光从左扫到右，用来表示「内容正在生成」。\n\n**和「骨架屏加载」的区别**：那是结构占位块（数据还没到、块还没内容），本项是文字已经存在、只是还在生成/强调中——两者可以前后衔接（先生成文字再微光），但不要用微光文字去替代占位块。\n\n1) 结构：.panel（圆角 14px、padding 17px 18px、宽 min(340px,100%)）里两行文本：.title（13.5px / 600）与 .desc（12.5px / 1.6 行高）。两行都挂 .shimmer。\n\n2) 核心 CSS：background-image 用三段线性渐变（暗部 → var(--ui-text) 100% → 暗部），background-size:400% 100%，-webkit-background-clip:text + background-clip:text + -webkit-text-fill-color:transparent，让文字本身成为渐变的裁剪蒙版。\n\n3) 动画：keyframes 0% background-position:100% 0 → 100% background-position:0 0，2.6 秒 linear infinite，高光从右向左扫过（视觉上是亮带从左进入）。正文行加 animation-delay:-0.9s、duration:3.1s，两行高光错开，不会同时闪。\n\n4) 可读性（最关键）：暗部亮度用 --sb 变量控制（标题 58%、正文 44%），高光用 var(--ui-text) 100%。暗部低于 40% 时在深色/纸质主题会淡到读不了；高光和暗部差小于 20% 时又看不出扫光。别在正文用 30% 以下的暗部。\n\n5) 坑：-webkit-text-fill-color:transparent 会把整行都变成渐变填充，无法只让一部分字发光（要局部发光就再包一层 span 单独挂类）；浅色主题 --ui-surface 与 --ui-bg 同为白，面板底要叠 color-mix(in srgb,var(--ui-text) 4%,var(--ui-bg))，边框用 color-mix(in srgb,var(--ui-text) 14%,transparent)；给 .shimmer 保留一句 color 兜底，gradient 不支持时不至于变成隐形字。\n\n6) 无障碍：容器 role=\"status\" aria-live=\"polite\" + aria-label=\"正在生成…\"，扫光纯装饰；prefers-reduced-motion 下取消 background-image、把 -webkit-text-fill-color 还原成 currentColor，只留纯文字。\n\n7) 配色：只用 --ui-*；渐变里的亮暗都从 --ui-text 派生（color-mix 控比例），这样浅色（近黑字）、深色（近白字）、纸质（棕黑字）三套主题都成立。\n\n8) 使用场景：AI 已经开始吐字但内容还在生成时、或需要强调「生成中」的一行标题/说明。正文超过 3 行改用「骨架屏加载」。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\nbody{margin:0;min-height:100vh;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);background:radial-gradient(720px 400px at 20% -10%,color-mix(in srgb,var(--ui-brand) 10%,transparent),transparent 62%),var(--ui-bg);display:flex;align-items:center;justify-content:center;padding:22px;overflow:hidden}\n.panel{width:min(340px,100%);padding:17px 18px;border-radius:14px;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 4%,var(--ui-bg));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);display:flex;flex-direction:column;gap:9px}\n.title{font-size:13.5px;font-weight:600;line-height:1.5}\n.desc{margin:0;font-size:12.5px;line-height:1.6}\n.shimmer{\n  --sb:58%;\n  color:color-mix(in srgb,var(--ui-text) 55%,transparent);\n  background-image:linear-gradient(90deg,\n    color-mix(in srgb,var(--ui-text) var(--sb),transparent) 25%,\n    var(--ui-text) 37%,\n    color-mix(in srgb,var(--ui-text) var(--sb),transparent) 63%);\n  background-size:400% 100%;\n  -webkit-background-clip:text;\n  background-clip:text;\n  -webkit-text-fill-color:transparent;\n  animation:shine 2.6s linear infinite;\n}\n.desc.shimmer{--sb:44%;animation-delay:-0.9s;animation-duration:3.1s}\n@keyframes shine{0%{background-position:100% 0}100%{background-position:0 0}}\n@media (prefers-reduced-motion:reduce){\n  .shimmer{-webkit-text-fill-color:currentColor;background-image:none;color:var(--ui-text);animation:none}\n  .desc.shimmer{color:var(--ui-text-dim)}\n}\n@media (max-height:420px){\n  body{padding:8px}\n  .panel{padding:14px 15px;gap:8px}\n  .title{font-size:13px}\n  .desc{font-size:12px;line-height:1.55}\n}\n</style></head>\n<body>\n<div class=\"panel\" role=\"status\" aria-live=\"polite\" aria-label=\"正在生成周报摘要\">\n  <div class=\"title shimmer\">正在生成周报摘要…</div>\n  <p class=\"desc shimmer\">把 3 份会议记录压缩成 5 条要点，并标出需要你确认的待办事项。</p>\n</div>\n</body></html>\n",
+  "createdAt": 1794271911555,
+  "updatedAt": 1794685283853
+}

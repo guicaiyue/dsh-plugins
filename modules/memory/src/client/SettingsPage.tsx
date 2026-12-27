@@ -11,9 +11,14 @@
  * （`editable === false`）显示 `editBlocked` 提示。K13 基线按
  * `.dshhw-page:has(h3:text-is("Horon 配置"))` 找它。
  */
-import { createElement as h, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactElement } from 'react'
+import { Button, SettingsGroup, StatusAlert, Text } from '@dsh-harness/ui-react'
 import type { ConfigPayload, HoronKit, LocalState, OutboundState, StatusPayload } from './kit/types.ts'
+import type { WorkspaceRuntime } from './kit/types.ts'
+import { LocalStatus } from './kit/atoms.tsx'
+import { SettingsDisclosure, SettingsInput } from './settings/fields.tsx'
+import { ModelSettings } from './settings/models.tsx'
 
 /** 本页面块自己的套件桥（字面量键，不 import 入口的值，避免拆出无 React 的公共块）。 */
 function kit(): HoronKit {
@@ -25,13 +30,15 @@ function kit(): HoronKit {
 }
 
 /** 驾驶舱「Horon 配置」页。 */
-export function SettingsPage(): ReactElement {
-  const { t, api, LocalStatus, TextField, SelectField } = kit()
+export function SettingsPage({ runtime }: { runtime?: WorkspaceRuntime } = {}): ReactElement {
+  const { t, api } = kit()
   const [data, setData] = useState<ConfigPayload | undefined>(undefined)
   const [draft, setDraft] = useState<Record<string, string> | undefined>(undefined)
   const [initial, setInitial] = useState<Record<string, string> | undefined>(undefined)
-  const [status, setStatus] = useState<StatusPayload | undefined>(undefined)
-  const [busy, setBusy] = useState(false)
+  const [pageStatus, setStatus] = useState<StatusPayload | undefined>(undefined)
+  const status = runtime ? runtime.status : pageStatus
+  const [pending, setPending] = useState<'save' | 'prepare' | undefined>(undefined)
+  const busy = pending !== undefined
   const [error, setError] = useState<string | undefined>(undefined)
   const [notice, setNotice] = useState<string | undefined>(undefined)
 
@@ -54,6 +61,7 @@ export function SettingsPage(): ReactElement {
 
   useEffect(() => {
     let cancelled = false
+    if (runtime) return
     const tick = (): void => {
       api<StatusPayload>('/status')
         .then((payload) => {
@@ -67,14 +75,14 @@ export function SettingsPage(): ReactElement {
       cancelled = true
       clearInterval(timer)
     }
-  }, [])
+  }, [runtime !== undefined])
 
   const update = (patch: Record<string, string>): void =>
     setDraft((current) => ({ ...current, ...patch }))
 
   const save = async (): Promise<void> => {
     if (draft === undefined) return
-    setBusy(true)
+    setPending('save')
     setError(undefined)
     setNotice(undefined)
     try {
@@ -84,231 +92,101 @@ export function SettingsPage(): ReactElement {
     } catch (caught) {
       setError((caught as Error).message)
     } finally {
-      setBusy(false)
+      setPending(undefined)
     }
   }
 
   const prepare = async (): Promise<void> => {
-    setBusy(true)
+    setPending('prepare')
     setError(undefined)
     setNotice(undefined)
     try {
       const local = await api<LocalState>('/prepare', { method: 'POST', body: { config: draft } })
-      setStatus((current) => ({ ...(current ?? {}), local }))
+      if (runtime) runtime.update(local)
+      else setStatus((current) => ({ ...(current ?? {}), local }))
     } catch (caught) {
       setError((caught as Error).message)
     } finally {
-      setBusy(false)
+      setPending(undefined)
     }
   }
 
-  if (draft === undefined) {
-    return h(
-      'div',
-      { className: 'dshhw-page dsh-ds', 'data-harness-page': 'memory:horon-settings' },
-      h('h3', null, t('sectionTitle')),
-      h('div', { className: 'dshhw-note' }, error ?? t('loading')),
-    )
-  }
-
   const resolved = data?.resolved ?? {}
+  const defaultDataDir = resolved.dataDir ?? data?.defaultDataDir ?? ''
   const local = status?.local ?? data?.local
-  // 三个模型服务的外发状态：`/status` 每 3 秒刷新；`/config` 首屏也带一份，status 还没到的时候先显示它。
-  const embeddingNow = status?.outbound?.embedding ?? status?.embedding ?? (data?.embedding as OutboundState | undefined)
-  const namerNow = status?.outbound?.namer
-  const jevNow = status?.outbound?.jev
-  const stateLine = (
-    now: OutboundState | undefined,
-    remoteKey: string,
-    noKeyKey: string,
-    offKey: string,
-    baseUrl: string,
-  ): string =>
-    now?.mode === 'remote'
-      ? now.configured === true
-        ? t(remoteKey, { baseUrl })
-        : t(noKeyKey)
-      : t(offKey)
-  const embeddingLine = stateLine(
-    embeddingNow,
-    'embeddingStateRemote',
-    'embeddingNoKey',
-    'embeddingStateOff',
-    draft.HORON_EMBEDDING_BASE_URL || 'https://openrouter.ai/api/v1',
-  )
-  const namerLine = stateLine(
-    namerNow,
-    'namerStateRemote',
-    'namerNoKey',
-    'namerStateOff',
-    draft.HORON_NAMER_BASE_URL || 'https://openrouter.ai/api/v1',
-  )
-  const jevLine = stateLine(
-    jevNow,
-    'jevStateRemote',
-    'jevNoKey',
-    'jevStateOff',
-    draft.HORON_JEV_BASE_URL || 'https://openrouter.ai/api/alpha',
-  )
-  return h(
-    'div',
-    { className: 'dshhw-page dsh-ds', 'data-harness-page': 'memory:horon-settings' },
-    h('h3', null, t('sectionTitle')),
-    h(LocalStatus, { local, t }),
-    h(
-      'div',
-      { className: 'dshhw-section' },
-      h('h4', null, t('paths')),
-      h('div', { className: 'dshhw-note' }, t('pathsHint')),
-      h(TextField, {
-        label: t('dataDir'),
-        value: draft.dataDir,
-        placeholder: resolved.dataDir ?? data?.defaultDataDir ?? '',
-        hint: t('dataDirHint', { def: resolved.dataDir ?? data?.defaultDataDir ?? '' }),
-        onChange: (value: string) => update({ dataDir: value }),
-      }),
-      h(TextField, {
-        label: t('proxy'),
-        value: draft.proxy,
-        placeholder: data?.defaultProxy ?? '',
-        hint: t('proxyHint'),
-        onChange: (value: string) => update({ proxy: value }),
-      }),
-      h(
-        'div',
-        { className: 'dshhw-hint' },
-        `${t('applied')}: ${resolved.dbFile ?? ''} · ${resolved.envFile ?? ''} · ${resolved.root ?? ''}`,
-      ),
-      h('h4', { style: { marginTop: '10px' } }, t('models')),
-      h('div', { className: 'dshhw-note' }, t('modelsHint')),
-      h(SelectField, {
-        label: t('embeddingMode'),
-        value: draft.embeddingMode ?? 'off',
-        hint: t('embeddingModeHint'),
-        options: [
-          { value: 'off', label: t('embeddingOff') },
-          { value: 'remote', label: t('embeddingRemote') },
-        ],
-        onChange: (value: string) => update({ embeddingMode: value }),
-      }),
-      embeddingLine === undefined ? null : h('div', { className: 'dshhw-hint' }, embeddingLine),
-      embeddingNow?.degraded === true && embeddingNow.lastError
-        ? h('div', { className: 'dshhw-warn' }, t('embeddingDegraded', { message: embeddingNow.lastError }))
-        : null,
-      h(SelectField, {
-        label: t('namerMode'),
-        value: draft.namerMode ?? 'off',
-        hint: t('namerModeHint'),
-        options: [
-          { value: 'off', label: t('namerOff') },
-          { value: 'remote', label: t('namerRemote') },
-        ],
-        onChange: (value: string) => update({ namerMode: value }),
-      }),
-      h('div', { className: 'dshhw-hint' }, namerLine),
-      namerNow?.degraded === true && namerNow.lastError
-        ? h('div', { className: 'dshhw-warn' }, t('namerDegraded', { message: namerNow.lastError }))
-        : null,
-      h(SelectField, {
-        label: t('jevMode'),
-        value: draft.jevMode ?? 'off',
-        hint: t('jevModeHint'),
-        options: [
-          { value: 'off', label: t('jevOff') },
-          { value: 'remote', label: t('jevRemote') },
-        ],
-        onChange: (value: string) => update({ jevMode: value }),
-      }),
-      h('div', { className: 'dshhw-hint' }, jevLine),
-      jevNow?.degraded === true && jevNow.lastError
-        ? h('div', { className: 'dshhw-warn' }, t('jevDegraded', { message: jevNow.lastError }))
-        : null,
-      h(TextField, {
-        label: t('envEmbeddingBase'),
-        value: draft.HORON_EMBEDDING_BASE_URL,
-        placeholder: 'https://openrouter.ai/api/v1',
-        onChange: (value: string) => update({ HORON_EMBEDDING_BASE_URL: value }),
-      }),
-      h(TextField, {
-        label: t('envEmbeddingModel'),
-        value: draft.HORON_EMBEDDING_MODEL,
-        placeholder: 'qwen/qwen3-embedding-8b',
-        hint: t('embeddingHint'),
-        onChange: (value: string) => update({ HORON_EMBEDDING_MODEL: value }),
-      }),
-      h(TextField, {
-        label: t('envEmbeddingDimensions'),
-        value: draft.HORON_EMBEDDING_DIMENSIONS,
-        placeholder: '1024',
-        onChange: (value: string) => update({ HORON_EMBEDDING_DIMENSIONS: value }),
-      }),
-      h(TextField, {
-        label: t('envNamerBase'),
-        value: draft.HORON_NAMER_BASE_URL,
-        placeholder: 'https://openrouter.ai/api/v1',
-        onChange: (value: string) => update({ HORON_NAMER_BASE_URL: value }),
-      }),
-      h(TextField, {
-        label: t('envNamerModel'),
-        value: draft.HORON_NAMER_MODEL,
-        placeholder: 'openai/gpt-6-luna',
-        onChange: (value: string) => update({ HORON_NAMER_MODEL: value }),
-      }),
-      h(TextField, {
-        label: t('envJevBase'),
-        value: draft.HORON_JEV_BASE_URL,
-        placeholder: 'https://openrouter.ai/api/alpha',
-        onChange: (value: string) => update({ HORON_JEV_BASE_URL: value }),
-      }),
-      h(TextField, {
-        label: t('envJevModel'),
-        value: draft.HORON_JEV_MODEL,
-        placeholder: 'perplexity/pplx-decider-v1.2',
-        onChange: (value: string) => update({ HORON_JEV_MODEL: value }),
-      }),
-      h('div', { className: 'dshhw-note' }, t('saveNote')),
-      h(
-        'div',
-        { className: 'dshhw-actions' },
-        h(
-          'button',
-          {
-            type: 'button',
-            className: 'ds-btn ds-btn--primary',
-            disabled: busy || data?.editable === false,
-            onClick: () => {
-              void save()
-            },
-          },
-          busy ? t('saving') : t('save'),
-        ),
-        h(
-          'button',
-          {
-            type: 'button',
-            className: 'ds-btn',
-            disabled: busy || initial === undefined,
-            onClick: () => setDraft({ ...initial }),
-          },
-          t('reset'),
-        ),
-        h('span', { className: 'dshhw-spacer' }),
-        h(
-          'button',
-          {
-            type: 'button',
-            className: 'ds-btn',
-            disabled: busy,
-            onClick: () => {
-              void prepare()
-            },
-          },
-          busy ? t('saving') : t('localPrepare'),
-        ),
-      ),
-      data?.editable === false ? h('div', { className: 'dshhw-warn' }, t('editBlocked')) : null,
-      notice === undefined ? null : h('div', { className: 'dshhw-ok' }, notice),
-      error === undefined ? null : h('div', { className: 'dshhw-error' }, t('error', { message: error })),
-    ),
+  return (
+    <div className="dshhw-page dsh-ds" data-harness-page="memory:horon-settings">
+      <header className="dshhw-settings-header">
+        <div className="dshhw-settings-toolbar">
+          <h3>{t('sectionTitle')}</h3>
+          {draft === undefined ? null : (
+            <div className="dshhw-actions">
+              <Button disabled={busy || initial === undefined} onClick={() => setDraft({ ...initial })}>
+                {t('reset')}
+              </Button>
+              <Button
+                variant="primary"
+                loading={pending === 'save'}
+                disabled={busy || data?.editable === false}
+                onClick={() => void save()}
+              >
+                {pending === 'save' ? t('saving') : t('save')}
+              </Button>
+            </div>
+          )}
+        </div>
+        {data?.editable === false ? <StatusAlert tone="warn">{t('editBlocked')}</StatusAlert> : null}
+        {notice === undefined ? null : <StatusAlert tone="ok">{notice}</StatusAlert>}
+        {error === undefined ? null : <StatusAlert tone="danger">{t('error', { message: error })}</StatusAlert>}
+      </header>
+      {draft === undefined ? (
+        error === undefined ? <Text as="div" variant="caption" muted>{t('loading')}</Text> : null
+      ) : (
+        <>
+          <div className="dshhw-settings-runtime">
+            <Text variant="caption" muted>{t('saveNote')}</Text>
+            {(!runtime || !local?.ready) && <LocalStatus local={local} t={t} />}
+            <Button
+              loading={pending === 'prepare'}
+              disabled={busy}
+              onClick={() => void prepare()}
+            >
+              {t('localPrepare')}
+            </Button>
+          </div>
+          <SettingsDisclosure title={t('paths')} initiallyOpen>
+            <SettingsGroup description={t('pathsHint')}>
+              <SettingsInput
+                label={t('dataDir')}
+                value={draft.dataDir}
+                placeholder={defaultDataDir}
+                hint={t('dataDirHint', { def: defaultDataDir })}
+                onChange={(value) => update({ dataDir: value })}
+              />
+              <SettingsInput
+                label={t('proxy')}
+                value={draft.proxy}
+                placeholder={data?.defaultProxy ?? ''}
+                hint={t('proxyHint')}
+                onChange={(value) => update({ proxy: value })}
+              />
+              <Text as="div" variant="caption" muted>
+                {`${t('applied')}: ${resolved.dbFile ?? ''} · ${resolved.envFile ?? ''} · ${resolved.root ?? ''}`}
+              </Text>
+            </SettingsGroup>
+          </SettingsDisclosure>
+          <ModelSettings
+            draft={draft}
+            states={{
+              embedding: status?.outbound?.embedding ?? status?.embedding ?? (data?.embedding as OutboundState | undefined),
+              namer: status?.outbound?.namer,
+              jev: status?.outbound?.jev,
+            }}
+            update={update}
+            t={t}
+          />
+        </>
+      )}
+    </div>
   )
 }

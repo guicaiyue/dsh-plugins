@@ -1,0 +1,25 @@
+{
+  "id": "nav-tabs-underline",
+  "name": "滑动下划线标签",
+  "tags": [
+    "导航",
+    "切换"
+  ],
+  "aliases": [
+    "underline tabs",
+    "下划线切换"
+  ],
+  "summary": "标签页底部下划线随选中项平滑滑动，切换对应内容，适合 3–7 个同级页面。",
+  "usage": "桌面/平板的内容分区切换，标签数量 3–7 个且宽度接近。",
+  "caution": "超过 7 个改用可滚动标签；需要并列对比时改用分段控件。",
+  "hint": "点击标签，下划线会滑到选中项并切换内容。",
+  "inspiration": "",
+  "related": [
+    "胶囊标签组",
+    "滑动分段器"
+  ],
+  "prompt": "【滑动下划线标签】目标：一排标签，选中项底部有一条会滑动的下划线。\n1) 结构：.tabs 内若干 button.tab 加一个绝对定位的 .ink 下划线；下面 .pane 显示当前内容。\n2) 下划线：.ink position:absolute、bottom:-1px、height:2px、background:var(--ui-brand)、border-radius:2px；left 与 width 由 JS 读取当前 tab 相对 .tabs 的 offsetLeft / offsetWidth 设置，过渡 transition:left .28s cubic-bezier(.2,.8,.2,1),width .28s 同曲线。\n3) 样式：tab 等分 flex:1、无边框、13px、默认 --ui-text-dim；选中 .on 用 --ui-text 且 font-weight:600。\n4) 交互：点击切换选中，同步下方 .pane 文案与 aria-selected；cursor:pointer。\n5) 首帧：等布局完成后（requestAnimationFrame 或 300ms 后）再定位下划线；读 offsetWidth 为 0 时直接 return 重试。\n6) 自动演示：每 1.1 秒切到下一个标签，包在 if(!window.__uiInteractive){...} 里。\n7) 无障碍：role=tablist/tab，选中项 aria-selected=\"true\"。\n8) 配色：只用 --ui-* 变量。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#1a7f37;--ui-warn:#9a6700;--ui-danger:#c0392b}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg)}\n.card{width:min(360px,100%);flex-shrink:0;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:14px;padding:16px}\n.tabs{position:relative;display:flex;border-bottom:1px solid color-mix(in srgb,var(--ui-text) 12%,transparent)}\n.tab{flex:1;appearance:none;background:none;border:0;padding:9px 0 10px;font-size:13px;color:var(--ui-text-dim);cursor:pointer;font-family:inherit;transition:color .18s}\n.tab.on{color:var(--ui-text);font-weight:600}\n.ink{position:absolute;bottom:-1px;height:2px;background:var(--ui-brand);border-radius:2px;transition:left .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1)}\n.pane{margin:12px 2px 0;font-size:12px;color:var(--ui-text-dim);min-height:34px;line-height:1.7}\n@media(max-height:420px){body{padding:10px}.card{padding:10px}.pane{margin-top:8px;min-height:26px}}\n</style></head>\n<body>\n<div class=\"card\">\n <div class=\"tabs\" role=\"tablist\" aria-label=\"视图\">\n  <button class=\"tab on\" role=\"tab\" aria-selected=\"true\">首页</button>\n  <button class=\"tab\" role=\"tab\" aria-selected=\"false\">发现</button>\n  <button class=\"tab\" role=\"tab\" aria-selected=\"false\">关注</button>\n  <button class=\"tab\" role=\"tab\" aria-selected=\"false\">我的</button>\n  <span class=\"ink\" id=\"ink\"></span>\n </div>\n <p class=\"pane\" id=\"pane\">为你推荐的今日精选内容，保持更新。</p>\n</div>\n<script>\n(function(){\n var tabs=[].slice.call(document.querySelectorAll(\".tab\")),ink=document.getElementById(\"ink\"),pane=document.getElementById(\"pane\");\n var txt=[\"为你推荐的今日精选内容，保持更新。\",\"附近与你关注领域的新动态。\",\"你订阅作者的最新文章。\",\"个人资料与收藏记录。\"];\n var i=0,timer=null;\n function place(){var t=tabs[i];if(!t||!t.offsetWidth){return;}ink.style.left=t.offsetLeft+\"px\";ink.style.width=t.offsetWidth+\"px\";}\n function select(k){i=k;tabs.forEach(function(t,j){t.classList.toggle(\"on\",j===k);t.setAttribute(\"aria-selected\",j===k?\"true\":\"false\");});pane.textContent=txt[k];place();}\n function start(){select(0);timer=setInterval(function(){select((i+1)%tabs.length);},1100);}\n if(!window.__uiInteractive){start();} else {setTimeout(place,60);}\n tabs.forEach(function(t,k){t.addEventListener(\"click\",function(){if(timer){clearInterval(timer);timer=null;}select(k);});});\n window.addEventListener(\"resize\",place);\n setTimeout(place,120);\n})();\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

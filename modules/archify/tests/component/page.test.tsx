@@ -156,9 +156,10 @@ describe('StudioPage', () => {
     fireEvent.click(container.querySelector('.dap-tile') as Element)
     expect((await screen.findAllByText('项目结构图')).length).toBeGreaterThan(0)
     const iframe = container.querySelector('iframe')
-    expect(iframe?.getAttribute('src')).toBe(
-      '/dsh-archify-projects/artifact/prj_1/.archify/s/a.html',
-    )
+    // 成品预览带 `?theme=`（挂载时的宿主明暗），路径本身仍是产物地址
+    const src = new URL(iframe?.getAttribute('src') ?? '', 'http://localhost')
+    expect(src.pathname).toBe('/dsh-archify-projects/artifact/prj_1/.archify/s/a.html')
+    expect(src.searchParams.get('theme')).toBe('light')
     expect(screen.getAllByText('台账').length).toBeGreaterThan(0)
   })
 
@@ -239,7 +240,8 @@ describe('StudioPage', () => {
     fireEvent.change(screen.getByPlaceholderText(DICT.zh['field.promptPlaceholder'] ?? ''), {
       target: { value: '画调用链' },
     })
-    fireEvent.click(screen.getByRole('button', { name: DICT.zh['persistence.temporary'] ?? '' }))
+    // 时效是分段控件（role=tab），不再是自造按钮
+    fireEvent.click(screen.getByRole('tab', { name: DICT.zh['persistence.temporary'] ?? '' }))
     fireEvent.click(screen.getByRole('button', { name: DICT.zh['action.submit'] ?? '' }))
 
     await waitFor(() => {
@@ -265,7 +267,9 @@ describe('StudioPage', () => {
     stubFetch({ [ROUTES.projects]: { projects: [project], workspacePath: '/ws' } })
     const { container } = render(<StudioPage t={t} />)
     fireEvent.click(await screen.findByText('演示仓库'))
-    const tabs = await screen.findAllByRole('tab')
+    // 图名 tab 条在 .dap-strip 里；右栏还有「状态 / 提问」两个页签，这里只看图名条
+    await screen.findAllByRole('tab')
+    const tabs = [...container.querySelectorAll('.dap-strip [role="tab"]')]
     expect(tabs.map((tab) => tab.textContent)).toEqual(['项目结构图', '领域图'])
     // 纯文字 tab：条高不应超过 40px，也不再渲染缩略图 iframe
     expect(container.querySelectorAll('.dap-thumbcard, .dap-thumbcard__preview')).toHaveLength(0)
@@ -340,9 +344,7 @@ describe('StudioPage', () => {
     })
     const { container } = render(<StudioPage t={t} />)
     fireEvent.click(await screen.findByText('演示仓库'))
-    fireEvent.click(
-      await screen.findByRole('button', { name: new RegExp(DICT.zh['tab.qa'] ?? '') }),
-    )
+    fireEvent.click(await screen.findByRole('tab', { name: new RegExp(DICT.zh['tab.qa'] ?? '') }))
     expect(screen.getByText('路由失败会怎样？')).toBeTruthy()
     expect(screen.getByText('会 warn 并跳过。')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: DICT.zh['action.merge'] ?? '' }))

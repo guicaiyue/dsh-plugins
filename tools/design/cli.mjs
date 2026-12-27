@@ -7,6 +7,7 @@
  *   node tools/design/cli.mjs fix --all|--affected|--project <dir> [--write] [--rules=a,b] [--json]
  *   node tools/design/cli.mjs baseline [--update [--force]] [--project <dir>] [--json]
  *   node tools/design/cli.mjs report [--format=markdown|sarif|json|agent] [--out <file>] [--max N]
+ *   node tools/design/cli.mjs entries [--check] [--json] [--root <dir>]
  *   node tools/design/cli.mjs model [--out <file>]
  *
  * Everything is repo-relative: `--project` is resolved against the current
@@ -68,6 +69,8 @@ import {
   writeBaseline,
 } from './lib/baseline.mjs'
 import { FORMATS, render, summarize } from './lib/report.mjs'
+import { checkEntries, formatEntries } from './lib/entries.mjs'
+import { uiReactAdoption } from './lib/adoption.mjs'
 
 const DESIGN_SYSTEM_DIR = path.join(REPO_ROOT, 'libs', 'ui')
 const SKIP_DIRS = new Set(['node_modules', '.git', '.nx', '.cache', 'coverage', '.turbo'])
@@ -108,7 +111,7 @@ function emit(text, stream = process.stdout) {
 // Argument parsing
 // ---------------------------------------------------------------------------
 
-const VALUE_FLAGS = new Set(['project', 'format', 'max', 'out', 'rules', 'min-confidence'])
+const VALUE_FLAGS = new Set(['project', 'format', 'max', 'out', 'rules', 'min-confidence', 'root'])
 const BOOLEAN_FLAGS = new Set([
   'all',
   'affected',
@@ -661,19 +664,41 @@ async function cmdLint(flags) {
         }
       : undefined
 
-  const text = render(result, {
+  let text = render(result, {
     format: format === 'md' ? 'markdown' : format,
     max: flags.max,
     allow: allowInfo,
     baseline: comparison,
   })
+
+  // `lint --all` also gates entry consistency: module.json pages, the K13
+  // catalog, page markers and visual targets must agree. Structured output
+  // (json/sarif) keeps stdout valid and sends the entries report to stderr.
+  let entriesFail = false
+  let entriesCount = 0
+  let entriesSummary = ''
+  if (selection.scope === 'all') {
+    const entries = await checkEntries({ root: REPO_ROOT })
+    if (!entries.ok) {
+      entriesFail = true
+      entriesCount = entries.issues.length + entries.errors.length
+      entriesSummary = formatEntries(entries)
+    }
+  }
+  if (entriesFail) {
+    if (format === 'json' || format === 'sarif') emit(entriesSummary, process.stderr)
+    else text = `${text}\n\n${entriesSummary}`
+  }
   emit(text)
 
   for (const error of scanResult.errors)
     emit(`提示：跳过 ${error.file}（${error.error}）`, process.stderr)
   if (allow.error) emit(`提示：${allow.error}`, process.stderr)
-  if (policy.fail) emit(`✖ lint 失败：${policy.reason}`, process.stderr)
-  return policy.fail ? 1 : 0
+  const reasons = []
+  if (policy.fail) reasons.push(policy.reason)
+  if (entriesFail && flags.fail) reasons.push(`入口一致性 ${entriesCount} 项未通过`)
+  if (reasons.length) emit(`✖ lint 失败：${reasons.join('；')}`, process.stderr)
+  return reasons.length ? 1 : 0
 }
 
 // ---------------------------------------------------------------------------
@@ -1043,12 +1068,16 @@ async function cmdReport(flags) {
           entries: allow.entries,
         }
       : undefined
+  // DSG7 §1.4: persist the `@dsh-harness/ui-react` adoption view in the report
+  // (imports → 51 contracts, per-module, and the page-level migration state).
+  const adoption = uiReactAdoption({ root: REPO_ROOT, findings: allow.kept })
 
   const text = render(result, {
     format: format === 'md' ? 'markdown' : format,
     max: flags.max,
     allow: allowInfo,
     baseline: comparison,
+    adoption,
   })
 
   if (typeof flags.out === 'string' && flags.out) {
@@ -1062,6 +1091,32 @@ async function cmdReport(flags) {
   }
   emit(text)
   return 0
+}
+
+// ---------------------------------------------------------------------------
+// entries
+// ---------------------------------------------------------------------------
+
+/**
+ * Entry consistency: module.json pages ↔ root markers ↔ K13 page catalog ↔
+ * visual targets. `--check` is the default (and the only mode); exit 1 when any
+ * surface disagrees.
+ */
+async function cmdEntries(flags) {
+  const root =
+    typeof flags.root === 'string' && flags.root
+      ? path.resolve(process.cwd(), flags.root)
+      : REPO_ROOT
+  const result = await checkEntries({ root })
+  const json = flags.json === true || String(flags.format ?? '').toLowerCase() === 'json'
+  if (json) {
+    emit(JSON.stringify(result, null, 2))
+    // stdout stays machine-readable; the human summary goes to stderr.
+    if (!result.ok) emit(formatEntries(result), process.stderr)
+  } else {
+    emit(formatEntries(result))
+  }
+  return result.ok ? 0 : 1
 }
 
 // ---------------------------------------------------------------------------
@@ -1120,6 +1175,7 @@ export const USAGE = `tools/design —— DSH 设计检查器
   node tools/design/cli.mjs ${CLI.fix}
   node tools/design/cli.mjs ${CLI.baseline}
   node tools/design/cli.mjs ${CLI.report}
+  node tools/design/cli.mjs entries [--check] [--json] [--root <dir>]
   node tools/design/cli.mjs ${CLI.model}
 
 lint    --all（默认）| --affected（git merge-base origin/main）| --project <dir>（可重复）
@@ -1131,10 +1187,14 @@ fix     默认 dry-run（打印 unified diff，不写盘）；--write 才落盘�
 baseline 无 --update：比对 design/lint-baseline.json，有新增退 1；--check：有新增或陈旧条目退 1（CI 用）；
         --update：写入当前计数（放宽已有条目要再加 --force，放宽须显式）
 report  --format（默认 markdown）| --out <file>；内容同 lint 的统计口径
+entries 入口一致性：module.json pages ↔ data-harness-page 根标记 ↔ K13 page-catalog ↔
+        visual/targets.json（按 key / module / label / order 比对）；--check 为默认；
+        --root <dir> 指向同布局的测试目录；不一致退 1
 model   --out <file>（默认 libs/ui/design/model.json）；--check 校验是否过期
 
 退出码：0 通过 / 1 策略失败（lint --fail、基线新增、fix 回归）/ 2 用法或内部错误。
-扫描面：packages/<name>、libs/ui（src/**）、modules/<id>（src/client/**）；每个项目一份基线。
+lint --all 会顺带跑 entries 检查：条目不一致时 --fail 退 1；JSON/SARIF 输出保持合法（entries 报告走 stderr）。
+扫描面：packages/<name>、libs/<name>（当前 libs/ui、libs/ui-react，src/**）、modules/<id>（src/client/**）；每个项目一份基线。
 生成物（lib/**、dist/**、generated/**、panel/index.html 等）不扫也不改。`
 
 async function dispatch(command, flags) {
@@ -1147,6 +1207,8 @@ async function dispatch(command, flags) {
       return cmdBaseline(flags)
     case 'report':
       return cmdReport(flags)
+    case 'entries':
+      return cmdEntries(flags)
     case 'model':
       return cmdModel(flags)
     case 'help':

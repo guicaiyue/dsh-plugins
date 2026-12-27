@@ -1,0 +1,27 @@
+{
+  "id": "dash-kpi-row",
+  "name": "KPI 横排条",
+  "tags": [
+    "数据",
+    "布局"
+  ],
+  "aliases": [
+    "指标横排",
+    "kpi row",
+    "紧凑指标条"
+  ],
+  "summary": "五个小指标一字排开，用竖线分隔，逐个点亮并在下方给出涨跌，省高度又比表格轻。",
+  "usage": "看板顶部或页面头部要横向铺 4–6 个轻量指标、且高度受限时。",
+  "caution": "指标带长名称或多位小数时挤不下，改用「迷你数据表」；需要趋势就换「指标趋势」。",
+  "hint": "自动演示：逐个点亮各列",
+  "inspiration": "",
+  "related": [
+    "指标总览卡",
+    "迷你数据表",
+    "指标趋势"
+  ],
+  "prompt": "【KPI 横排条】目标：一条 360px 宽的横排卡片，5 个指标用竖分隔线隔开。\n1) 结构：.card 内 display:flex，5 个 .kpi 等分（flex:1，flex-shrink:0），每个 .kpi 内三行：名称 10.5px 次要色、数值 18px/700 tabular-nums、涨跌 9.5px。除第一个外每个 .kpi 加 border-left:1px solid（color-mix(in srgb,var(--ui-text) 12%,transparent)），padding 左右 8px。\n2) 动画：各数字用 rAF 从 0 滚动到目标（1 秒，千分位）；自动演示按列依次给 .kpi 加 .on 类（背景 color-mix(in srgb,var(--ui-brand) 10%,transparent) 淡入，0.35s），每 0.9 秒切换一列。\n3) 数据：今日订单 1,284(+8.2%) / 客单价 ¥86(-1.4%) / 转化率 3.2%(+0.4) / 退款 12(-2) / 评分 4.8(+0.1)；涨用 var(--ui-success)，跌用 var(--ui-danger)。\n4) 自动演示包在 if(!window.__uiInteractive) 内；配色只用 --ui-* 变量，卡片底用 color-mix 拉开层次。\n5) 适配：@media (max-height:420px) 名称行可隐藏、数值降到 15px。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f5f5f5;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#15803d;--ui-warn:#b45309;--ui-danger:#b91c1c}\nhtml,body{margin:0}\nbody{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);background:radial-gradient(720px 400px at 74% -12%,color-mix(in srgb,var(--ui-brand) 10%,transparent),transparent 64%),var(--ui-bg)}\n.card{width:360px;max-width:100%;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:16px;padding:16px;box-shadow:0 18px 48px color-mix(in srgb,var(--ui-text) 12%,transparent)}\n.card>*{flex-shrink:0}\n.num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}\n.dim{color:var(--ui-text-dim)}\n@media (max-height:420px){body{padding:6px}.card{padding:11px;border-radius:12px}}\n.card{display:flex;align-items:stretch;gap:0;padding:14px 12px}\n.kpi{flex:1 1 0;min-width:0;padding:4px 8px;border-radius:9px;transition:background .35s;display:flex;flex-direction:column;gap:3px}\n.kpi+.kpi{border-left:1px solid color-mix(in srgb,var(--ui-text) 12%,transparent);border-radius:0}\n.kpi.on{background:color-mix(in srgb,var(--ui-brand) 10%,transparent)}\n.k{font-size:10.5px;color:var(--ui-text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.val{font-size:18px;font-weight:700;line-height:1.15}\n.d{font-size:9.5px;font-weight:600}\n.up{color:var(--ui-success)}.down{color:var(--ui-danger)}\n@media (max-height:420px){.k{display:none}.val{font-size:15px}}\n\n</style></head>\n<body>\n<div class=\"card\" id=\"row\">\n  <div class=\"kpi\"><div class=\"k\">今日订单</div><div class=\"val num\" data-to=\"1284\" data-pre=\"\">0</div><div class=\"d up\">+8.2%</div></div>\n  <div class=\"kpi\"><div class=\"k\">客单价</div><div class=\"val num\" data-to=\"86\" data-pre=\"&yen;\">0</div><div class=\"d down\">-1.4%</div></div>\n  <div class=\"kpi\"><div class=\"k\">转化率</div><div class=\"val num\" data-to=\"3.2\" data-pre=\"\">0</div><div class=\"d up\">+0.4</div></div>\n  <div class=\"kpi\"><div class=\"k\">退款</div><div class=\"val num\" data-to=\"12\" data-pre=\"\">0</div><div class=\"d down\">-2</div></div>\n  <div class=\"kpi\"><div class=\"k\">评分</div><div class=\"val num\" data-to=\"4.8\" data-pre=\"\">0</div><div class=\"d up\">+0.1</div></div>\n</div>\n<script>\n\nfunction nf(v){return Math.round(v).toLocaleString('en-US');}\nfunction roll(el,to,dur,fmt){var from=parseFloat(el.getAttribute('data-v')||'0')||0;el.setAttribute('data-v',to);var t0=null;function step(t){if(t0===null)t0=t;var p=Math.min(1,(t-t0)/dur);var e=1-Math.pow(1-p,3);var v=from+(to-from)*e;el.textContent=fmt?fmt(v):nf(v);if(p<1)requestAnimationFrame(step);}requestAnimationFrame(step);}\nfunction grow(el,to,dur,delay){if(el.animate){el.animate([{width:'0%'},{width:to+'%'}],{duration:dur,easing:'cubic-bezier(.2,.8,.2,1)',delay:delay||0,fill:'both'});}else{el.style.width=to+'%';}}\n\nvar vals=[].slice.call(document.querySelectorAll('.val')),\n    kpis=[].slice.call(document.querySelectorAll('.kpi')), i=0;\nfunction fill(){\n  vals.forEach(function(el){\n    var to=+el.getAttribute('data-to'), pre=el.getAttribute('data-pre')||'';\n    roll(el,to,1000,function(n){var s=(to%1?n.toFixed(1):nf(n));return pre+s;});\n  });\n}\nfunction tick(){ kpis.forEach(function(k,j){k.classList.toggle('on',j===i);}); i=(i+1)%kpis.length; }\nif(!window.__uiInteractive){ setTimeout(fill,300); setTimeout(function(){tick();setInterval(tick,900);},600); }\nelse { fill(); tick(); }\n\n</script>\n</body></html>",
+  "createdAt": 1796990000000,
+  "updatedAt": 1797000000000
+}

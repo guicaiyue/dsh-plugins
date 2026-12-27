@@ -6,6 +6,7 @@
  */
 import { createElement as h } from 'react'
 import type { ReactElement } from 'react'
+import { Badge, Button, StatusAlert, Text } from '@dsh-harness/ui-react'
 import type { MaintenanceModel } from './model.ts'
 
 /** 最近维护操作段。 */
@@ -14,25 +15,22 @@ export function HistorySection({ m }: { readonly m: MaintenanceModel }): ReactEl
   return h(
     'div',
     { className: 'dshhw-section' },
-    h('h4', null, t('maintHistory')),
-    h('div', { className: 'dshhw-note' }, t('maintHistoryNote')),
+    h(Text, { as: 'div', variant: 'caption', muted: true }, t('maintHistoryNote')),
     history.length === 0
       ? null
       : h(
           'div',
           { className: 'dshhw-actions' },
           h(
-            'button',
+            Button,
             {
-              type: 'button',
-              className: 'ds-btn',
               onClick: () => setHistory([]),
             },
             t('maintHistoryClear'),
           ),
         ),
     history.length === 0
-      ? h('div', { className: 'dshhw-hint' }, t('maintHistoryEmpty'))
+      ? h(Text, { as: 'div', variant: 'caption', muted: true }, t('maintHistoryEmpty'))
       : h(
           'div',
           { className: 'dshhw-history' },
@@ -41,18 +39,17 @@ export function HistorySection({ m }: { readonly m: MaintenanceModel }): ReactEl
               'div',
               { key: entry.id, className: 'dshhw-history-item' },
               h('span', { className: 'dshhw-history-time' }, entry.at),
-              h(
-                'span',
-                { className: entry.ok ? 'dshhw-ok' : 'dshhw-warn' },
-                entry.timedOut
+              h(Badge, {
+                tone: entry.ok ? 'ok' : 'warn',
+                children: entry.timedOut
                   ? t('maintHistoryTimeout')
                   : entry.ok
                     ? t('maintHistoryOk')
                     : t('maintHistoryFailed'),
-              ),
+              }),
               h('span', { className: 'dshhw-history-exit' }, t('maintHistoryExit', { code: entry.code })),
               h('span', { className: 'dshhw-history-cmd' }, entry.summary),
-              entry.error === undefined ? null : h('div', { className: 'dshhw-error' }, entry.error),
+              entry.error === undefined ? null : h(StatusAlert, { tone: 'danger' }, entry.error),
             ),
           ),
         ),

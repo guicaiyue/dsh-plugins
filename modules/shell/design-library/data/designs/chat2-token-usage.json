@@ -1,0 +1,23 @@
+{
+  "id": "chat2-token-usage",
+  "name": "用量统计",
+  "tags": [
+    "对话",
+    "数据"
+  ],
+  "aliases": [
+    "token 消耗",
+    "上下文占用",
+    "usage"
+  ],
+  "summary": "对话底部一条细进度条和数字，显示本次用了多少 token、占上下文多少，悬停看明细。",
+  "usage": "面向开发者或专业用户，展示 token 与上下文消耗。",
+  "caution": "普通消费者界面可隐藏；占比过高时应提示压缩上下文。",
+  "hint": "悬停查看 token 明细",
+  "prompt": "【用量统计】目标：对话底部细进度条 + 数字，悬停展开用量明细。\n1) 结构：.usage 内一行（「上下文 12,480 / 32,000」+ 百分比）+ .track>.fill 细进度条 + 悬停 .pop 明细。\n2) 进度条：高 4px 圆角、轨道 color-mix(in srgb,var(--ui-text) 10%,transparent)、填充 --ui-brand 按占比宽度。\n3) 明细：.pop 默认隐藏，悬停 .usage 时淡入（opacity 0→1、translateY 6px→0，.2s），列出输入 8,200 / 输出 4,280 / 剩余 19,520，等宽数字。\n4) 百分比按 token/上限 计算并显示一位小数。\n5) 自动演示：包在 if(!window.__uiInteractive) 里，每 3 秒循环展开收起明细。\n6) 配色：只用 --ui-bg/--ui-surface/--ui-border/--ui-text/--ui-text-dim/--ui-brand。\n7) 坑：数字用 tabular-nums 对齐；进度条填充宽度用内联 style 设百分比；明细卡要盖在进度条上方不遮挡。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#525252}\nbody{margin:0;min-height:100vh;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);display:flex;align-items:center;justify-content:center;padding:20px}\n.card{width:100%;max-width:340px;background:var(--ui-surface);border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:9px;position:relative}\n.msg{font-size:13px;line-height:1.6;flex-shrink:0}\n.usage{position:relative;cursor:pointer}\n.line{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ui-text-dim);margin-bottom:5px;font-variant-numeric:tabular-nums}\n.line b{color:var(--ui-text);font-weight:600}\n.track{height:4px;border-radius:999px;background:color-mix(in srgb,var(--ui-text) 10%,transparent);overflow:hidden}\n.fill{height:100%;border-radius:999px;background:var(--ui-brand);transition:width .3s}\n.pop{position:absolute;left:0;right:0;bottom:calc(100% + 8px);background:var(--ui-surface);border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 16%,transparent);border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.16);padding:9px 12px;opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .2s,transform .2s;z-index:5}\n.usage.open .pop{opacity:1;transform:translateY(0);pointer-events:auto}\n.prow{display:flex;justify-content:space-between;font-size:11.5px;padding:2px 0;color:var(--ui-text-dim);font-variant-numeric:tabular-nums}\n.prow b{color:var(--ui-text);font-weight:500}\n@media (max-height:420px){body{padding:10px}.card{padding:11px}}\n</style></head>\n<body>\n<div class=\"card\">\n  <div class=\"msg\">已根据你的设置生成了本周任务清单，包含 12 项待办。</div>\n  <div class=\"usage\" id=\"usage\">\n    <div class=\"line\"><span>上下文 <b>12,480</b> / 32,000</span><span id=\"pct\">39.0%</span></div>\n    <div class=\"track\"><div class=\"fill\" id=\"fill\" style=\"width:39%\"></div></div>\n    <div class=\"pop\">\n      <div class=\"prow\"><span>输入 token</span><b>8,200</b></div>\n      <div class=\"prow\"><span>输出 token</span><b>4,280</b></div>\n      <div class=\"prow\"><span>剩余额度</span><b>19,520</b></div>\n    </div>\n  </div>\n</div>\n<script>\n(function(){\n  var usage=document.getElementById('usage');\n  function setOpen(v){ usage.classList.toggle('open',v); }\n  usage.addEventListener('mouseenter',function(){ setOpen(true); });\n  usage.addEventListener('mouseleave',function(){ setOpen(false); });\n  usage.addEventListener('click',function(){ setOpen(!usage.classList.contains('open')); });\n  if(!window.__uiInteractive){ function loop(){ setOpen(true); setTimeout(function(){ setOpen(false); },1800);} loop(); setInterval(loop,3400); }\n})();\n</script>\n</body></html>",
+  "inspiration": "",
+  "related": [],
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

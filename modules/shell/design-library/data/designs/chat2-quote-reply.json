@@ -1,0 +1,23 @@
+{
+  "id": "chat2-quote-reply",
+  "name": "引用回复",
+  "tags": [
+    "对话",
+    "层级"
+  ],
+  "aliases": [
+    "回复引用",
+    "引用条",
+    "quote"
+  ],
+  "summary": "回复时在上方带一条引用条，显示被引用的原话和作者，一眼看出在接哪句。",
+  "usage": "多轮对话或群聊里，针对某条具体消息作答时。",
+  "caution": "线上一对一问答不必引用；引用过长只留首行并加省略。",
+  "hint": "引用条显示被回复的原文，会闪一下定位",
+  "prompt": "【引用回复】目标：AI 回复气泡顶部嵌一条引用条，指向用户之前的消息。\n1) 结构：对话流先放用户原消息 #orig，再放 AI 气泡；AI 气泡内 .quote（左侧 3px 竖条 + 作者名 + 原文一行）再接回复正文。\n2) 引用条：底色 color-mix(in srgb,var(--ui-brand) 8%,transparent)、左侧竖条 --ui-brand、圆角 8px、字号 12px、原文 --ui-text-dim 单行 ellipsis。\n3) 定位：点引用条高亮原消息；实现用给 #orig 加 .hl 类，transition background .3s 过渡到 color-mix(in srgb,var(--ui-brand) 16%,transparent)，0.8 秒后移除。\n4) 自动演示：包在 if(!window.__uiInteractive) 里，每 3 秒循环给引用条和原消息闪一次高亮。\n5) 交互：引用条 cursor:pointer；真实点击触发同样高亮。\n6) 配色：只用 --ui-bg/--ui-surface/--ui-border/--ui-text/--ui-text-dim/--ui-brand。\n7) 坑：正文和引用条都 flex-shrink:0，长文本单行截断用 text-overflow:ellipsis。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#525252}\nbody{margin:0;min-height:100vh;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);display:flex;align-items:center;justify-content:center;padding:20px}\n.thread{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}\n.row{display:flex;flex-shrink:0}\n.row.user{justify-content:flex-end}\n.bubble{max-width:82%;padding:10px 14px;border-radius:16px;font-size:13.5px;line-height:1.55;flex-shrink:0;transition:background .3s}\n.user .bubble{background:var(--ui-brand);color:var(--ui-bg);border-bottom-right-radius:5px}\n#orig.hl{background:color-mix(in srgb,var(--ui-brand) 62%,var(--ui-text))}\n.ai .bubble{background:var(--ui-surface);border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-bottom-left-radius:5px}\n.quote{display:flex;gap:8px;padding:8px 10px;margin-bottom:9px;border-radius:8px;background:color-mix(in srgb,var(--ui-brand) 8%,transparent);cursor:pointer;flex-shrink:0;overflow:hidden}\n.qbar{width:3px;border-radius:2px;background:var(--ui-brand);flex-shrink:0}\n.quote .qtext{min-width:0}\n.quote b{font-size:11px;color:var(--ui-brand)}\n.quote p{margin:2px 0 0;font-size:12px;color:var(--ui-text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n@media (max-height:420px){body{padding:10px}.thread{gap:8px}}\n</style></head>\n<body>\n<div class=\"thread\">\n  <div class=\"row user\"><div class=\"bubble\" id=\"orig\">上次说的预算大概控制在多少来着？</div></div>\n  <div class=\"row ai\"><div class=\"bubble\">\n    <div class=\"quote\" id=\"quote\"><span class=\"qbar\"></span><div class=\"qtext\"><b>你</b><p>上次说的预算大概控制在多少来着？</p></div></div>\n    你说预算在 5 万以内，那我按这个范围帮你挑几款。\n  </div></div>\n</div>\n<script>\n(function(){\n  var orig=document.getElementById('orig'), quote=document.getElementById('quote');\n  function flash(){ orig.classList.add('hl'); quote.style.boxShadow='0 0 0 2px color-mix(in srgb,var(--ui-brand) 45%,transparent)'; setTimeout(function(){ orig.classList.remove('hl'); quote.style.boxShadow='none'; },700); }\n  if(!window.__uiInteractive){ flash(); setInterval(flash,3000); }\n  quote.addEventListener('click',flash);\n})();\n</script>\n</body></html>",
+  "inspiration": "",
+  "related": [],
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

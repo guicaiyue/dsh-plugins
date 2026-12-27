@@ -53,11 +53,19 @@ pnpm exec playwright test
 
 ## 文件
 
-- `pages.spec.mjs` — 17 条测试：1 条「page-catalog 与 baseline 一致」（双源防漂移）+ 1 条「驾驶舱标签与
-  baseline 一致（顺序 / key / 标签）」+ 12 条「页面可打开：<标签>（<key>）」+ 1 条「默认装配自洽」
-  （只装 `dsh-harness`、内置 `credentials` 行被 bundle 补丁停用、启动日志无 `did not activate` /
-  `has been registered`、`GET /api/harness/registry` 里 `harness-credentials` 行 ACTIVE）+ 1 条「凭证库页
-  （默认装配 + 假 Vaultwarden）」（状态徽章「已连接」、连接设置对话框有假账号与地址）+ 1 条汇总。
+- `pages.spec.mjs` — 基线一致性（`page-catalog.mjs` ↔ `baseline.json`）+ 驾驶舱标签与 baseline 一致 +
+  12 条「页面可打开：<标签>（<key>）」+ 默认装配自洽（只装 `dsh-harness`、内置 `credentials` 行被补丁
+  停用、启动日志无 `did not activate` / `has been registered`、registry 里 `harness-credentials` ACTIVE）+
+  凭证库页（默认装配 + 假 Vaultwarden）+ 逐页汇总 + **设计系统矩阵**（3 设计 × 2 明暗 × 12 页 + 汇总，
+  见下节）+ **行为场景**（明暗切换、冷启动直达、离开设计页样式不消失、跨窗口同步、弹窗内切主题、键盘、
+  窄面板 390px、第三方 `--dsw-*` 共存、设计资料 503）+ **首屏网络**（设计页 / 冷启动直达业务页）。
+  矩阵 / 行为 / 首屏结果写 `iso-k13/artifacts/{matrix,behavior,first-screen}.json`，`afterAll` 导出到
+  `docs/plan/design-system/evidence/constraints/k13/`。
+- `matrix-targets.mjs` — 矩阵的期望值与探针（动态 import `tools/design/system/lib/design-data.mjs`，
+  不抄第二份数值表）：`REPRESENTATIVE_PROBES`（12 个 `.ds-*`/`.ds-*__*` 探针：button / button-primary /
+  input / select / card / badge / chip / tabs-tab / list-item / switch / alert / checkbox）、
+  `PAGE_ELEMENT_REQUIREMENTS`（每页默认状态必须出现的代表元素下限 + 数据到达等待选择器 `ready`）、
+  `PENDING_MIGRATION`（**已清空**：阶段 4 迁移完成，新未迁移页才登记到这里）。
 - `start-dsh.mjs` — 启动脚本（也被 spec import）。可单独跑：`node packages/dsh-harness/tests/pages/start-dsh.mjs`（起好后 Ctrl+C 清理；`--keep` 保留隔离目录）。
 - `mock-vaultwarden.mjs` — 本机假 Vaultwarden（HTTPS 包装），mock 模块是 `modules/credentials/test/mock-vault.mjs`。
 - `page-catalog.mjs` — 12 个页面的 key / 标签 / 选择器（首次录 baseline 时用来把标签对上 key）与允许失败白名单。
@@ -66,43 +74,75 @@ pnpm exec playwright test
 ## baseline.json
 
 首次跑（没有 `baseline.json`）或 `K13_UPDATE_BASELINE=1` 时，`beforeAll` 会实测一遍：
-逐个点标签，用 `page-catalog.mjs` 的选择器把「标签 → key」对上，记下运行期的位置、标签、
-宿主 `data-plugin`、选择器，写进 `baseline.json`。之后每次跑：
+核对驾驶舱顶层标签，再逐一打开目录中的 12 个页面，验证页面根标记和驾驶舱 key，
+记录页面目录和实测的宿主 `data-plugin`。之后每次跑：
 
 - 「page-catalog 与 baseline 一致」：`page-catalog.mjs` 的页面目录（key / 顺序 / 标签 / 选择器）与
   `baseline.json` 的 `cockpit.pages` **逐条相等**；`DEFAULT_ALLOWED_FAILURES` 与
   `baseline.json` 的 `allowedFailures`（method / 路径 / 状态码 / why）也逐条相等。改目录或白名单只改一处
   就会红，避免双源漂移。
-- 「驾驶舱标签与 baseline 一致」：标签数组（顺序）必须逐项相等；**并逐个点开标签，从驾驶舱自己的
+- 「驾驶舱标签与 baseline 一致」：7 个顶层标签的顺序必须逐项相等；**并逐个点开标签，从驾驶舱自己的
   `localStorage['dsh-cockpit:active']` 读运行期 key**，与 baseline 的 key（顺序）逐条相等。
   不一致时输出期望/实际、缺失页面（标签 + key）、多出标签，以及每个位置的 baseline key vs 运行期 key
   —— **缺页、key 改名都会点名是哪个页面**。
-- 每个页面的测试用 baseline 里该页的 `label` 找标签、`selector` 等根元素、`plugin` 对宿主包装，
-  并断言点开后 `localStorage['dsh-cockpit:active']` 就是 baseline 的 key。
+- 每个页面的测试用 baseline 中的 `selector` 等根元素、`plugin` 核对宿主包装。Horon 子页从「Horon 记忆」
+  进入，使用工作台导航，窄屏使用导航抽屉。子页的根标记和驾驶舱记录均保留各自的 key。
+  每个 Horon 视图最多显示一个主按钮，维护页默认显示节点浏览，点开「说明书」后才显示手册。
 
 `baseline.json` 里 `recordedAt` / `dshHome` / `dshVersion` 只是录制时的元数据，**不参与任何对比**；
 参与对比的是 `cockpit.entry`、`cockpit.pages`（key / position / label / plugin / selector）与
 `allowedFailures`。
 
-当前基线（2026-12-23，DSH 0.3.0-rc.1，zh-CN）：
+当前基线（2026-12-23 首录，2026-12-26 把 12 页根选择器统一成稳定锚 `[data-harness-page="<模块>:<页>"]` 后重录；DSH 0.3.0-rc.1，zh-CN）：
 
-| # | key | 标签 | 宿主插件 | 根元素选择器 |
+| # | key | 标签 | 宿主插件（模块） | 根元素选择器 |
 | --- | --- | --- | --- | --- |
-| 0 | design-system | 设计系统 | dsh-harness（模块 `shell`） | `.dsg-root[data-dsh-design-system]` |
-| 1 | archify-projects | 架构建模 | dsh-harness（模块 `archify`） | `.dap-page` |
-| 2 | dsh-horon | Horon 记忆 | dsh-harness（模块 `memory`） | `.dshhw-page:has(h3:text-is("Horon 记忆"))` |
-| 3 | horon-graph | Horon 图谱 | dsh-harness（模块 `memory`） | `.dshhw-graph-page` |
-| 4 | horon-settings | Horon 配置 | dsh-harness（模块 `memory`） | `.dshhw-page:has(h3:text-is("Horon 配置"))` |
-| 5 | credentials-vaultwarden | 凭证库 | dsh-harness（模块 `credentials`） | `.dsh-cv-page` |
-| 6 | horon-maintenance | Horon 维护 | dsh-harness（模块 `memory`） | `.dshhw-page:has(h3:text-is("Horon 维护"))` |
-| 7 | horon-review | 审核 | dsh-harness（模块 `memory`） | `.dshhw-page:has(h3:text-is("审核"))` |
-| 8 | horon-dissection | 解剖 | dsh-harness（模块 `memory`） | `.dshhw-page:has(h3:text-is("解剖"))` |
-| 9 | context-domains | 技能 | dsh-harness（模块 `context-domains`） | `.cdx-page:has(.cdx-list)` |
-| 10 | context-domains-presets | 技能预设 | dsh-harness（模块 `context-domains`） | `.cdx-page:has(button:has-text("新建预设"))` |
-| 11 | plugin-updater | 插件更新 | dsh-harness（模块 `distribution`） | `.dsh-pu-cockpit [data-plugin-tab="plugin-updater"]` |
+| 0 | design-system | 设计系统 | dsh-harness（`modules/shell`） | `[data-harness-page="shell:design-system"]` |
+| 1 | archify-projects | 架构建模 | dsh-harness（`modules/archify`） | `[data-harness-page="archify:archify-projects"]` |
+| 2 | dsh-horon | Horon 记忆 | dsh-harness（`modules/memory`） | `[data-harness-page="memory:dsh-horon"]` |
+| 3 | horon-graph | Horon 图谱 | dsh-harness（`modules/memory`） | `[data-harness-page="memory:horon-graph"]` |
+| 4 | horon-settings | Horon 配置 | dsh-harness（`modules/memory`） | `[data-harness-page="memory:horon-settings"]` |
+| 5 | credentials-vaultwarden | 凭证库 | dsh-harness（`modules/credentials`） | `[data-harness-page="credentials:credentials-vaultwarden"]` |
+| 6 | horon-maintenance | Horon 维护 | dsh-harness（`modules/memory`） | `[data-harness-page="memory:horon-maintenance"]` |
+| 7 | horon-review | 审核 | dsh-harness（`modules/memory`） | `[data-harness-page="memory:horon-review"]` |
+| 8 | horon-dissection | 解剖 | dsh-harness（`modules/memory`） | `[data-harness-page="memory:horon-dissection"]` |
+| 9 | context-domains | 技能 | dsh-harness（`modules/context-domains`） | `[data-harness-page="context-domains:context-domains"]` |
+| 10 | context-domains-presets | 技能预设 | dsh-harness（`modules/context-domains`） | `[data-harness-page="context-domains:context-domains-presets"]` |
+| 11 | plugin-updater | 插件更新 | dsh-harness（`modules/distribution`） | `[data-harness-page="distribution:plugin-updater"]` |
 
 顺序 = 各登记里的 `order` 升序（5 / 16 / 20 / 22 / 25 / 30 / 30 / 31 / 32 / 35 / 36 / 40），
 两个 30 实测是「凭证库」在「Horon 维护」前（按 `label.localeCompare` 的 zh 结果）。
+
+## 设计系统矩阵与行为场景（K13）
+
+- **矩阵**（`makeMatrixTest`）：3 设计 × 2 明暗 × 12 页 = 72 组合全跑。每页断言：页根
+  `[data-harness-page="<模块>:<页>"]` 且 class 含 `.dsh-ds`；`html[data-ds-design]` /
+  `html[data-ds-theme-source]` / `body[data-ds-dark-theme]`；页面根 20 个角色 token + 24 个阶梯 token
+  与 `expectedDesign(design, mode)` 一致；宿主 `--dsw-*` 可比项一致（`color-mix(...)` 跳过并记数）。
+  最近一次全量（2026-12-26 20:4x）：**35 passed / 0 failed，6.0 分钟**；72/72 组合；12 探针 × 12 页 ×
+  6 组合 = **864 条代表元素记录（命中 324 / 缺失 540）**；12 页 required 每组合 46 条（共 **276 条，全过**）。
+- **代表元素（硬断言）**：命中 `.ds-*` 探针就按 `expectedComponent(design, component, size)`
+  （`ui-spec.json` slots + `designs/*.json` recipes）逐项比 height / borderRadius / fontSize / paddingX。
+  `PENDING_MIGRATION` **已清空**（阶段 4 已把 12 页迁到 `@dsh-harness/ui-react`），所以 12 页的命中元素
+  全是硬断言；switch 与 alert 没有 recipe（ui-spec 无 slots / designs 无 recipe），只做存在性断言。
+  新增的 `checkbox` 探针指到 `.ds-checkbox__box`（圆角在该元素上，recipe 是 `--r-sm`），`alert` 探针是
+  `.ds-alert`。
+- **每页必需代表元素**（`matrix-targets.mjs` 的 `PAGE_ELEMENT_REQUIREMENTS`，按 `page.key` 登记）：
+  `required` 是「探针名 → 最少命中数」，缺了就是硬失败（`required-element`，消息里点名页 + 探针 + 期望/实际）。
+  命中数按**匹配元素总数**（`matching`，含 disabled / `.is-*` 状态类：空库下解剖页的「解剖」按钮因概念 ID
+  为空而 disabled，但组件确实渲染了；recipe 样式断言另只对 clean 元素生效，`clean` 计数另记）；
+  `ready` 是数据到达的等待选择器（任一可见就继续，最多等 8 秒），避免把加载态当缺口。清单只钉 K13 隔离
+  实例**默认渲染状态**一定出现的元素（K13 的 Horon 库为空、archify 无项目、context-domains 无预设，所以
+  审核卡片 / 图谱详情 / 解剖邻居 / 预设行等「有数据才出现」的元素不在 required，那些状态由迁移证据
+  `evidence/migrate-*` 与模块测试覆盖）。
+- **设计资料 503 行为**（`design-library-503`）：首屏（主题视图）0 条资料库请求；切到「设计库」才发 1 条
+  `/list?offset=0&limit=24`（不预取 get/preview）；`/list` 503 → 「列表读取失败」+ `[data-action="retry-list"]`，
+  点重试恢复（列表回来、错误态消失）；点条目 + 预览 → 沙箱 iframe 起来后把 `/preview` 翻 503 再点
+  「重新加载预览」→ 旧 iframe 从 DOM 移除、显示「预览读取失败」+ 重试，重试后 iframe 回来；业务页根与 token
+  不受影响。预览 iframe 内第三方 demo HTML 的 console 错误（`about:srcdoc`）与被 CSP 拦掉的外链请求
+  不算本应用错误，其余控制台错误 / 失败请求照常断言 0。
+- **首屏网络**：设计页首屏不请求任何 `/api/harness/design-library/*`（含 `/list`）、不请求资料详情、不加载
+  其他页面块；冷启动直达业务页不加载设计页块。Horon 总览不提前加载五个工具页，重开驾驶舱恢复图谱子页。请求证据会移除登录 token。
 
 ## 白名单（allowedFailures）
 

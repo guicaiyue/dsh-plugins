@@ -1,0 +1,24 @@
+/*
+ * 外观主题选择行（设置 → 通用 / 设计系统页页头共用）。
+ *
+ * 从 gallery.css 拆出来：设置项在没有打开设计系统页时也要有样式，所以它随根入口的
+ * 基础样式一起常驻，而不是跟 PAGE_CSS 一起按页注入。选择器限定到 `.dsh-ds` 子树，
+ * 页面外不泄漏（与 kit 同样的隔离口径）。
+ */
+.dsh-ds .dsg-set-row{container:dsg-set/inline-size;display:flex;flex-direction:column;gap:8px;padding:16px 0;border-bottom:.5px solid var(--dsw-alias-border-l2);font-family:var(--font-sans);font-size:13px;line-height:1.55;color:var(--text);}
+.dsh-ds .dsg-set-head{display:flex;flex-direction:column;gap:2px;}
+.dsh-ds .dsg-set-title{font-size:14px;line-height:22px;color:var(--dsw-alias-label-primary);}
+.dsh-ds .dsg-set-desc{font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary);}
+.dsh-ds .dsg-set-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+@container dsg-set (max-width:359px){.dsh-ds .dsg-set-cards{grid-template-columns:minmax(0,1fr);}}
+.dsh-ds .dsg-set-card{position:relative;box-sizing:border-box;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 24px 10px 12px;border:.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-module-platform);font:inherit;font-size:13px;line-height:18px;color:var(--dsw-alias-label-primary);text-align:left;cursor:pointer;}
+@media (hover:hover){.dsh-ds .dsg-set-card:hover:not(.is-selected){background:var(--dsw-alias-interactive-bg-hover);}}
+.dsh-ds .dsg-set-card.is-selected{border-color:var(--dsw-alias-appearance-selected-border);background:var(--dsw-alias-appearance-selected-fill);}
+.dsh-ds .dsg-set-swatch{flex:none;width:36px;height:36px;border-radius:var(--dsw-radius-sm);border:1px solid var(--dsw-alias-border-l2);box-sizing:border-box;}
+.dsh-ds .dsg-set-card-main{min-width:0;display:flex;flex-direction:column;gap:2px;}
+.dsh-ds .dsg-set-card-name{font-size:13px;line-height:18px;font-weight:500;}
+.dsh-ds .dsg-set-card-desc{font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.dsh-ds .dsg-set-check{position:absolute;top:8px;right:8px;width:16px;height:16px;border-radius:999px;background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-primary-foreground);font-size:11px;line-height:16px;text-align:center;}
+.dsh-ds .dsg-set-status{font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary);}
+.dsh-ds .dsg-set-status strong{font-weight:500;color:var(--dsw-alias-label-primary);}
+.dsh-ds .dsg-set-status.is-error{color:var(--danger);}

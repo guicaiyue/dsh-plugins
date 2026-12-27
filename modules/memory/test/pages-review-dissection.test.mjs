@@ -71,18 +71,23 @@ async function mountPage(runtime, chunk, exportName) {
 function button(node, text) {
   const found = findAll(
     node,
-    (item) => item.type === 'button' && textOf(item).includes(text),
+    (item) => item.type === 'button' && (textOf(item).includes(text) || item.props['aria-label'] === text),
   )[0]
   assert.ok(found, `找不到按钮：${text}`)
   return found
 }
 
-/** 按字段 label 文案找 `.dshhw-field`。 */
+/** 类名 token 包含（共享组件类与模块钩子类混在同一 `className` 上）。 */
+function hasClass(node, token) {
+  return String(node.props?.className ?? '').split(/\s+/).includes(token)
+}
+
+/** 按字段 label 文案找 `.ds-field`（ui-react `Field` 渲染的字段壳）。 */
 function field(node, labelText) {
   const found = findAll(
     node,
     (item) =>
-      item.props?.className === 'dshhw-field' &&
+      hasClass(item, 'ds-field') &&
       findAll(item, (inner) => inner.type === 'label' && textOf(inner).includes(labelText)).length > 0,
   )[0]
   assert.ok(found, `找不到字段：${labelText}`)
@@ -143,7 +148,15 @@ const REVIEWS = [
   },
 ]
 
-test('审核页：挂载渲染（.dshhw-review-page + 页面标记）、待审列表、差异块与徽标', async (t) => {
+function reviewRows(runtime) {
+  return findAll(tree(runtime), (node) => node.props?.role === 'option')
+}
+
+function reviewDetail(runtime) {
+  return findAll(tree(runtime), (node) => hasClass(node, 'dshhw-review-item'))[0]
+}
+
+test('审核页：待审列表只呈现当前差异，可选另一项或返回列表', async (t) => {
   const runtime = makeRuntime({ 'GET /reviews': json(REVIEWS) })
   const handle = await mountPage(runtime, 'client.ReviewPage.js', 'ReviewPage')
   t.after(() => handle.dispose())
@@ -152,41 +165,90 @@ test('审核页：挂载渲染（.dshhw-review-page + 页面标记）、待审�
   assert.ok(root, '根元素是 .dshhw-page.dshhw-review-page.dsh-ds（设计系统作用域）')
   assert.equal(root.props['data-harness-page'], 'memory:horon-review', '页面标记是「模块 id:页面 key」')
   assert.equal(textOf(findAll(tree(runtime), (node) => node.type === 'h3')[0]), '审核')
-  assert.equal(textOf(findAll(tree(runtime), (node) => node.type === 'h2')[0]), '待审修改（2）')
+  const list = findAll(tree(runtime), (node) => node.props?.role === 'listbox')[0]
+  assert.equal(list.props['aria-label'], '待审修改（2）')
+  assert.deepEqual(reviewRows(runtime).map((row) => row.props['aria-selected']), [true, false])
+  assert.match(textOf(reviewRows(runtime)[0]), /alpha.*知识.*新增节点/)
+  assert.match(textOf(reviewRows(runtime)[1]), /beta.*守卫.*删除节点/)
+  assert.equal(findAll(tree(runtime), (node) => hasClass(node, 'dshhw-review-item')).length, 1)
 
-  const cards = findAll(tree(runtime), (node) => node.props?.className === 'ds-card dshhw-review-item')
-  assert.equal(cards.length, 2, '两条待审快照各一张卡')
-  const names = findAll(tree(runtime), (node) => node.props?.className === 'dshhw-review-name').map(textOf)
-  assert.deepEqual(names, ['alpha', 'beta'])
-  const badges = findAll(tree(runtime), (node) => String(node.props?.className ?? '').startsWith('ds-badge')).map(textOf)
-  assert.ok(badges.includes('知识'), 'plain 角色徽标「知识」')
-  assert.ok(badges.includes('新增节点'), '新增节点徽标')
-  assert.ok(badges.includes('守卫'), 'guard 角色徽标「守卫」')
-  assert.ok(badges.includes('删除节点'), '删除节点徽标')
+  const texts = (className) => findAll(tree(runtime), (node) => hasClass(node, className)).map(textOf)
+  assert.deepEqual(texts('dshhw-review-name'), ['alpha'])
+  assert.deepEqual(texts('dshhw-diff-field'), ['正文'])
+  assert.deepEqual(texts('dshhw-diff-label'), ['修改前', '修改后'])
+  assert.deepEqual(texts('dshhw-diff-text'), ['new body'])
+  assert.deepEqual(texts('dshhw-muted'), ['（空）'])
+  assert.ok(texts('dshhw-review-time').length >= 1)
+  assert.equal(findAll(tree(runtime), (node) => hasClass(node, 'ds-btn--primary')).length, 1)
+  assert.ok(hasClass(button(reviewDetail(runtime), '回滚'), 'ds-btn--danger'))
 
-  // 字段差异：正文 / 书腰字段名、修改前 / 修改后、空值显示「（空）」。
-  const fields = findAll(tree(runtime), (node) => node.props?.className === 'dshhw-diff-field').map(textOf)
-  assert.deepEqual(fields, ['正文', '书腰（when_to_read）'])
-  const labels = findAll(tree(runtime), (node) => node.props?.className === 'dshhw-diff-label').map(textOf)
-  assert.deepEqual(labels, ['修改前', '修改后', '修改前', '修改后'])
-  const preTexts = findAll(tree(runtime), (node) => node.props?.className === 'dshhw-diff-text').map(textOf)
-  assert.deepEqual(preTexts, ['new body', 'old hint', ''], '非空值进 <pre>；空串按旧口径也进 <pre>')
-  const muted = findAll(tree(runtime), (node) => node.props?.className === 'dshhw-muted').map(textOf)
-  assert.deepEqual(muted, ['（空）'], 'null 原文显示「（空）」')
-  assert.ok(findAll(cards[0], (node) => node.props?.className === 'dshhw-review-time').length >= 1, '时间显示在卡片里')
+  await click(runtime, reviewRows(runtime)[1])
+  assert.deepEqual(reviewRows(runtime).map((row) => row.props['aria-selected']), [false, true])
+  assert.deepEqual(texts('dshhw-review-name'), ['beta'])
+  assert.deepEqual(texts('dshhw-diff-field'), ['书腰（when_to_read）'])
+  assert.deepEqual(texts('dshhw-diff-text'), ['old hint', ''], '空串按旧口径进 <pre>')
+  const detailOpen = () => findAll(tree(runtime), (node) => hasClass(node, 'dshhw-review-layout'))[0].props['data-detail-open']
+  assert.equal(detailOpen(), true)
+  await click(runtime, findAll(tree(runtime), (node) => hasClass(node, 'dshhw-review-back'))[0])
+  assert.equal(detailOpen(), false)
+  assert.equal(consoleCalls(runtime).filter((call) => call.method === 'GET').length, 1, '切换详情沿用首次读取的数据')
+})
 
-  // 每条卡都有「同意」「回滚」两个按钮。
-  for (const card of cards) {
-    assert.ok(button(card, '同意'))
-    assert.ok(button(card, '回滚'))
-  }
-  assert.equal(consoleCalls(runtime).filter((call) => call.method === 'GET').length, 1, '首屏只 GET 一次 reviews')
+test('审核页：高亮改动范围时保留完整原文和 Unicode 字符', async (t) => {
+  const change = { field: 'content', original_value: 'a😀x', current_value: 'a😁x' }
+  const runtime = makeRuntime({ 'GET /reviews': json([{ concept_id: 7, changes: [change] }]) })
+  const handle = await mountPage(runtime, 'client.ReviewPage.js', 'ReviewPage')
+  t.after(() => handle.dispose())
+  assert.deepEqual(findAll(tree(runtime), node => node.type === 'pre').map(textOf), ['a😀x', 'a😁x'])
+  assert.deepEqual(findAll(tree(runtime), node => node.type === 'del' || node.type === 'ins').map(textOf), ['😀', '😁'])
+})
+
+test('审核页：筛选标题与 ID；无结果时收起详情，分散改动保留中间原文', async (t) => {
+  const original_value = 'one 1\nunchanged\ntwo 2'
+  const current_value = 'one 3\nunchanged\ntwo 4'
+  const runtime = makeRuntime({ 'GET /reviews': json([...REVIEWS, {
+    concept_id: 42, concept_name: 'Sample', changes: [{ field: 'content', original_value, current_value }],
+  }]) })
+  const handle = await mountPage(runtime, 'client.ReviewPage.js', 'ReviewPage')
+  t.after(() => handle.dispose())
+  const search = query => change(runtime, findAll(tree(runtime), node => node.type === 'input' && node.props.type === 'search')[0], query)
+  await search('sample')
+  assert.equal(reviewRows(runtime).length, 1)
+  await click(runtime, reviewRows(runtime)[0])
+  assert.deepEqual(findAll(tree(runtime), node => node.type === 'pre').map(textOf), [original_value, current_value])
+  assert.deepEqual(findAll(tree(runtime), node => node.type === 'del' || node.type === 'ins').map(textOf), ['1', '2', '3', '4'])
+  await search('nothing')
+  assert.equal(reviewRows(runtime).length, 0)
+  assert.equal(reviewDetail(runtime), undefined)
+  await search('42')
+  assert.match(textOf(reviewDetail(runtime)), /Sample/)
+  assert.equal(consoleCalls(runtime).length, 1)
+})
+
+test('审核页：从总览直达当前待审项，已处理项退回队列', async (t) => {
+  const runtime = makeRuntime({ 'GET /reviews': json(REVIEWS) })
+  const handle = installEntry(runtime)
+  t.after(() => handle.dispose())
+  await settleMore(runtime)
+  const { ReviewPage } = runtime.loadFile('client.ReviewPage.js').exports
+  const detailOpen = () => findAll(tree(runtime), (node) => hasClass(node, 'dshhw-review-layout'))[0].props['data-detail-open']
+
+  runtime.mountComponent(ReviewPage, { initialId: 2 })
+  await settleMore(runtime)
+  assert.equal(detailOpen(), true)
+  assert.match(textOf(reviewDetail(runtime)), /beta/)
+
+  runtime.unmountPage()
+  runtime.mountComponent(ReviewPage, { initialId: 99 })
+  await settleMore(runtime)
+  assert.equal(detailOpen(), false)
+  assert.match(textOf(reviewDetail(runtime)), /alpha/)
 })
 
 test('审核页：同意 / 回滚（成功备注与重拉、失败备注与按钮恢复）、刷新、审计', async (t) => {
   let approveCalls = 0
   const runtime = makeRuntime({
-    'GET /reviews': json(REVIEWS),
+    'GET /reviews': () => json(REVIEWS.slice(approveCalls > 0 ? 1 : 0)),
     'POST /reviews/1/approve': () => {
       approveCalls += 1
       return json({ message: '已同意' })
@@ -199,25 +261,24 @@ test('审核页：同意 / 回滚（成功备注与重拉、失败备注与按�
 
   // 同意：POST approve → 备注 message → 重拉列表（旧 refresh）。
   const reviewsBefore = consoleCalls(runtime).filter((call) => call.method === 'GET' && call.path === '/reviews').length
-  await click(runtime, button(findAll(tree(runtime), (node) => node.props?.className === 'ds-card dshhw-review-item')[0], '同意'))
+  await click(runtime, button(reviewDetail(runtime), '同意'))
   assert.equal(approveCalls, 1, '点「同意」POST /reviews/1/approve')
   const approveCall = consoleCalls(runtime).find((call) => call.method === 'POST')
   assert.equal(approveCall.path, '/reviews/1/approve')
   const reviewsAfter = consoleCalls(runtime).filter((call) => call.method === 'GET' && call.path === '/reviews').length
   assert.ok(reviewsAfter > reviewsBefore, '同意成功后重拉 reviews 列表')
-  const okNote = findAll(tree(runtime), (node) => node.props?.className === 'dshhw-review-note dshhw-review-note--ok')[0]
+  const okNote = findAll(tree(runtime), (node) => hasClass(node, 'ds-alert--ok'))[0]
   assert.ok(okNote, '成功后备注带 ok 语气')
   assert.equal(textOf(okNote), '已同意', '备注显示返回的 message')
-  const firstCardButtons = findAll(
-    findAll(tree(runtime), (node) => node.props?.className === 'ds-card dshhw-review-item')[0],
-    (node) => node.type === 'button',
-  )
-  assert.ok(firstCardButtons.every((item) => item.props?.disabled === false), '完成后按钮恢复可点')
+  assert.equal(reviewRows(runtime).length, 1, '列表移除已经同意的快照')
+  assert.equal(reviewRows(runtime)[0].props['aria-selected'], true, '自动选择下一项')
+  assert.match(textOf(reviewDetail(runtime)), /beta/)
+  assert.equal(button(reviewDetail(runtime), '同意').props.disabled, false, '完成后按钮恢复可点')
 
   // 回滚失败：详情错误进备注（error 语气），按钮恢复，且不重拉列表。
   const reviewsAfterApprove = consoleCalls(runtime).filter((call) => call.method === 'GET' && call.path === '/reviews').length
-  await click(runtime, button(findAll(tree(runtime), (node) => node.props?.className === 'ds-card dshhw-review-item')[1], '回滚'))
-  const failedNote = findAll(tree(runtime), (node) => node.props?.className === 'dshhw-review-note dshhw-review-note--error')[0]
+  await click(runtime, button(reviewDetail(runtime), '回滚'))
+  const failedNote = findAll(tree(runtime), (node) => hasClass(node, 'ds-alert--danger'))[0]
   assert.ok(failedNote, '失败后备注带 error 语气')
   assert.equal(textOf(failedNote), 'rollback boom')
   assert.equal(
@@ -225,19 +286,20 @@ test('审核页：同意 / 回滚（成功备注与重拉、失败备注与按�
     reviewsAfterApprove,
     '失败不重拉列表',
   )
-  const secondCard = findAll(tree(runtime), (node) => node.props?.className === 'ds-card dshhw-review-item')[1]
+  const secondCard = reviewDetail(runtime)
   assert.ok(
     findAll(secondCard, (node) => node.type === 'button').every((item) => item.props?.disabled === false),
     '失败后按钮恢复可点',
   )
 
-  // 刷新：GET reviews 再拉一次。
+  // 刷新：GET reviews 再拉一次，并保留仍在队列里的选中项。
   await click(runtime, button(tree(runtime), '刷新'))
   assert.equal(
     consoleCalls(runtime).filter((call) => call.method === 'GET' && call.path === '/reviews').length,
     reviewsAfterApprove + 1,
     '点「刷新」重拉 reviews',
   )
+  assert.equal(reviewRows(runtime)[0].props['aria-selected'], true)
 
   // 审计：POST /audit，结果进 <pre>。
   await click(runtime, button(tree(runtime), '审计'))
@@ -265,8 +327,8 @@ test('审核页：空列表、读取失败与审计失败', async (t) => {
   const failing = makeRuntime({ 'GET /reviews': json({ detail: 'reviews boom' }, 500) })
   const failHandle = await mountPage(failing, 'client.ReviewPage.js', 'ReviewPage')
   t.after(() => failHandle.dispose())
-  const errorNode = findAll(failing.mini.tree, (node) => node.props?.className === 'dshhw-placeholder dshhw-placeholder-error')[0]
-  assert.ok(errorNode, '读取失败用 .dshhw-placeholder.dshhw-placeholder-error')
+  const errorNode = findAll(failing.mini.tree, (node) => hasClass(node, 'ds-alert--danger'))[0]
+  assert.ok(errorNode, '读取失败用 .ds-alert--danger')
   assert.equal(textOf(errorNode), '读取失败：reviews boom')
   assert.equal(findAll(failing.mini.tree, (node) => node.props?.className === 'ds-card dshhw-review-item').length, 0)
   failing.unmountPage()
@@ -280,7 +342,7 @@ test('审核页：空列表、读取失败与审计失败', async (t) => {
   await click(auditFailing, button(tree(auditFailing), '审计'))
   const auditError = findAll(
     tree(auditFailing),
-    (node) => node.props?.className === 'dshhw-review-note dshhw-review-note--error',
+    (node) => hasClass(node, 'ds-alert--danger'),
   ).map(textOf)
   assert.ok(auditError.includes('审计失败：audit boom'), `审计失败文案：${JSON.stringify(auditError)}`)
 })
@@ -361,7 +423,7 @@ test('解剖页：挂载渲染（.dshhw-dissection-page + 页面标记）、会�
   const searchCall = consoleCalls(runtime).find((call) => call.path.startsWith('/concepts/search'))
   assert.ok(searchCall, '输入后 GET /concepts/search')
   assert.match(searchCall.path, /q=alpha/)
-  const items = findAll(tree(runtime), (node) => node.props?.className === 'ds-menu__item dshhw-search-item')
+  const items = findAll(tree(runtime), (node) => hasClass(node, 'dshhw-search-item'))
   assert.equal(items.length, 2, '两条搜索结果')
   assert.match(textOf(items[0]), /alpha/)
   assert.match(textOf(items[0]), /alpha snippet/)
@@ -401,11 +463,11 @@ test('解剖页：详情展示（徽标 / 何时该读 / 别名 / 正文 / 元�
   assert.ok(badges.includes('# T') && badges.includes('# U'), 'Tag 徽标带 # 前缀')
 
   // 主区：何时该读、别名、正文、元信息 dl。
-  const whenBox = findAll(tree(runtime), (node) => node.props?.className === 'dshhw-when-box')[0]
+  const whenBox = findAll(tree(runtime), (node) => hasClass(node, 'dshhw-when-box'))[0]
   assert.ok(whenBox, '何时该读框')
   assert.match(textOf(whenBox), /何时该读/)
   assert.match(textOf(whenBox), /when alpha/)
-  assert.match(textOf(findAll(tree(runtime), (node) => node.props?.className === 'dshhw-aliases')[0]), /别名：a1、a2/)
+  assert.match(textOf(findAll(tree(runtime), (node) => hasClass(node, 'dshhw-aliases'))[0]), /别名：a1、a2/)
   assert.equal(textOf(findAll(tree(runtime), (node) => node.props?.className === 'dshhw-concept-content')[0]), 'alpha body')
   const metaLabels = findAll(tree(runtime), (node) => node.type === 'dt').map(textOf)
   assert.deepEqual(metaLabels, ['生命周期', '激活类型', '激活规则', '点火', '体积'])
@@ -443,9 +505,9 @@ test('解剖页：详情展示（徽标 / 何时该读 / 别名 / 正文 / 元�
   // 点邻居条目：再解剖（GET neighborhood/6，带当前会话）。
   const neighborButton = findAll(
     tree(runtime),
-    (node) => node.type === 'button' && textOf(node).includes('neighbor'),
+    (node) => hasClass(node, 'dshhw-neighbor-item') && textOf(node).includes('neighbor'),
   )[0]
-  assert.ok(neighborButton, '侧栏邻居条目是按钮')
+  assert.ok(neighborButton, '侧栏邻居条目是列表项（ds-list__item）')
   await click(runtime, neighborButton)
   assert.ok(
     consoleCalls(runtime).some((call) => call.path.startsWith('/neighborhood/6')),
@@ -522,7 +584,7 @@ test('解剖页：没有相关时显示关系占位、guard 状态用放行/拦�
   failNeighborhood = true
   await change(runtime, control(tree(runtime), '概念 ID（按 ID 解剖）'), '7')
   await click(runtime, button(tree(runtime), '解剖'))
-  const errorNode = findAll(tree(runtime), (node) => node.props?.className === 'dshhw-placeholder dshhw-placeholder-error')[0]
+  const errorNode = findAll(tree(runtime), (node) => hasClass(node, 'ds-alert--danger'))[0]
   assert.ok(errorNode, '读取失败占位')
   assert.equal(textOf(errorNode), '读取失败：nb boom')
 })
@@ -546,8 +608,8 @@ test('解剖页：搜索无匹配 / 搜索失败 / 会话列表失败退回离�
 
   mode = 'fail'
   await typeSearch(runtime, 'boom')
-  const searchError = findAll(tree(runtime), (node) => node.props?.className === 'dshhw-search-empty dshhw-search-empty--error')[0]
-  assert.ok(searchError, '搜索失败用 error 样式')
+  const searchError = findAll(tree(runtime), (node) => hasClass(node, 'ds-alert--danger'))[0]
+  assert.ok(searchError, '搜索失败用 .ds-alert--danger')
   assert.equal(textOf(searchError), '搜索失败：search boom')
 
   // Enter：用上一次的结果打开第一条；Escape：清空输入与结果。
@@ -565,7 +627,7 @@ test('解剖页：搜索无匹配 / 搜索失败 / 会话列表失败退回离�
   inputAgain.props.onKeyDown(fakeEvent({ key: 'Escape' }))
   await settleMore(runtime)
   assert.equal(control(tree(runtime), '搜索概念').props.value, '', 'Escape 清空搜索词')
-  assert.equal(findAll(tree(runtime), (node) => node.props?.className === 'ds-menu__item dshhw-search-item').length, 0)
+  assert.equal(findAll(tree(runtime), (node) => hasClass(node, 'dshhw-search-item')).length, 0)
 
   // 会话列表失败：提示 + 退回离线 devonly（不阻塞搜索 / 解剖）。
   const noSessions = makeRuntime({
@@ -574,8 +636,8 @@ test('解剖页：搜索无匹配 / 搜索失败 / 会话列表失败退回离�
   })
   const noSessionHandle = await mountPage(noSessions, 'client.DissectionPage.js', 'DissectionPage')
   t.after(() => noSessionHandle.dispose())
-  const warn = findAll(tree(noSessions), (node) => node.props?.className === 'dshhw-warn')[0]
-  assert.ok(warn, '会话列表失败的 warn 提示')
+  const warn = findAll(tree(noSessions), (node) => hasClass(node, 'ds-alert--warn'))[0]
+  assert.ok(warn, '会话列表失败的 warn 提示（ds-alert--warn）')
   assert.equal(textOf(warn), '读取会话列表失败：sessions boom')
   assert.equal(control(tree(noSessions), '会话', 'select').props.value, 'devonly')
   await change(noSessions, control(tree(noSessions), '概念 ID（按 ID 解剖）'), '9')

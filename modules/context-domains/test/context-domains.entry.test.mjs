@@ -136,7 +136,11 @@ test('入口安装：样式注入 + 两处会话插槽（id / order 冻结）+ �
   assert.equal(style.dataset.plugin, 'context-domains')
   assert.match(style.textContent, /\.cdx-page\{display:flex/, '整块旧样式都在')
   assert.match(style.textContent, /\.ds-list \.cdx-preset-item/, '样式引用设计系统 kit 类（.ds-list 的条目）')
-  assert.match(style.textContent, /--dsw-alias-label-primary/, '颜色走角色变量，不写死色值')
+  assert.match(style.textContent, /var\(--text\)/, '颜色走角色变量（--text 等），不写死色值')
+  assert.doesNotMatch(style.textContent, /var\(--dsw-alias-/, '不再引用宿主 --dsw-alias-* 别名')
+  assert.doesNotMatch(style.textContent, /#[0-9a-fA-F]{3,8}\b/, '不写死色值')
+  assert.match(style.textContent, /@media \(prefers-reduced-motion: reduce\)/, 'reduced-motion 降级')
+  assert.match(style.textContent, /\.cdx-md\{scroll-behavior:auto\}/, '阅读正文的平滑滚动在 reduced-motion 下关掉')
 
   // 两处会话插槽
   const hero = host.entryOf({ name: 'conversation.hero.options', id: 'context-domains.skill-preset' })

@@ -1,41 +1,140 @@
 {
-  "version": 1,
-  "note": "7 个 DSH 前端页面检查目标，全部来自装配包 dsh-harness（SH5 起外壳：驾驶舱 / 设计系统页 / 左栏菜单；OLD3 起架构建模、技能、插件更新三页随 harness 模块装配；ME4 起 Horon 记忆页也在 modules/memory，旧包 dsh-horon 已删）。DSH Web 是单页应用，这些页面目前挂在 / 的驾驶舱标签或设置弹窗里，没有独立 URL；route 只是占位，实际运行前请按你的 DSH 版本调整，或给条目加可选的 click / waitFor 选择器（见 README）。",
+  "version": 2,
+  "generatedBy": "node tools/design/visual/targets.mjs --write",
+  "source": "modules/*/module.json（tools/design/system/lib/design-data.mjs loadPages）",
+  "note": "DSH Web 是单页应用，12 个页面挂在 / 的驾驶舱标签里，route 只是占位；selector 是页面根标记 [data-harness-page=\"<module>:<key>\"]（等号右侧的值也保存在 marker 字段）。本文件由 modules/*/module.json 生成（node tools/design/visual/targets.mjs --write），不要手改。",
+  "coverage": {
+    "pages": 12,
+    "modules": 6,
+    "byModule": {
+      "archify": 1,
+      "context-domains": 2,
+      "credentials": 1,
+      "distribution": 1,
+      "memory": 6,
+      "shell": 1
+    }
+  },
   "targets": [
     {
-      "package": "dsh-harness",
+      "key": "design-system",
+      "module": "shell",
+      "label": "设计系统",
+      "order": 5,
+      "selector": "[data-harness-page=\"shell:design-system\"]",
+      "marker": "shell:design-system",
       "route": "/",
-      "label": "驾驶舱"
+      "package": "dsh-harness"
     },
     {
-      "package": "dsh-harness",
+      "key": "archify-projects",
+      "module": "archify",
+      "label": "架构建模",
+      "order": 16,
+      "selector": "[data-harness-page=\"archify:archify-projects\"]",
+      "marker": "archify:archify-projects",
       "route": "/",
-      "label": "Horon 记忆"
+      "package": "dsh-harness"
     },
     {
-      "package": "dsh-harness",
+      "key": "dsh-horon",
+      "module": "memory",
+      "label": "Horon 记忆",
+      "order": 20,
+      "selector": "[data-harness-page=\"memory:dsh-horon\"]",
+      "marker": "memory:dsh-horon",
       "route": "/",
-      "label": "架构建模"
+      "package": "dsh-harness"
     },
     {
-      "package": "dsh-harness",
+      "key": "horon-graph",
+      "module": "memory",
+      "label": "Horon 图谱",
+      "order": 22,
+      "selector": "[data-harness-page=\"memory:horon-graph\"]",
+      "marker": "memory:horon-graph",
       "route": "/",
-      "label": "凭证库"
+      "package": "dsh-harness"
     },
     {
-      "package": "dsh-harness",
+      "key": "horon-settings",
+      "module": "memory",
+      "label": "Horon 配置",
+      "order": 25,
+      "selector": "[data-harness-page=\"memory:horon-settings\"]",
+      "marker": "memory:horon-settings",
       "route": "/",
-      "label": "插件更新"
+      "package": "dsh-harness"
     },
     {
-      "package": "dsh-harness",
+      "key": "credentials-vaultwarden",
+      "module": "credentials",
+      "label": "凭证库",
+      "order": 30,
+      "selector": "[data-harness-page=\"credentials:credentials-vaultwarden\"]",
+      "marker": "credentials:credentials-vaultwarden",
       "route": "/",
-      "label": "技能 / 技能预设"
+      "package": "dsh-harness"
     },
     {
-      "package": "dsh-harness",
+      "key": "horon-maintenance",
+      "module": "memory",
+      "label": "Horon 维护",
+      "order": 30,
+      "selector": "[data-harness-page=\"memory:horon-maintenance\"]",
+      "marker": "memory:horon-maintenance",
       "route": "/",
-      "label": "左栏菜单（设置）"
+      "package": "dsh-harness"
+    },
+    {
+      "key": "horon-review",
+      "module": "memory",
+      "label": "审核",
+      "order": 31,
+      "selector": "[data-harness-page=\"memory:horon-review\"]",
+      "marker": "memory:horon-review",
+      "route": "/",
+      "package": "dsh-harness"
+    },
+    {
+      "key": "horon-dissection",
+      "module": "memory",
+      "label": "解剖",
+      "order": 32,
+      "selector": "[data-harness-page=\"memory:horon-dissection\"]",
+      "marker": "memory:horon-dissection",
+      "route": "/",
+      "package": "dsh-harness"
+    },
+    {
+      "key": "context-domains",
+      "module": "context-domains",
+      "label": "技能",
+      "order": 35,
+      "selector": "[data-harness-page=\"context-domains:context-domains\"]",
+      "marker": "context-domains:context-domains",
+      "route": "/",
+      "package": "dsh-harness"
+    },
+    {
+      "key": "context-domains-presets",
+      "module": "context-domains",
+      "label": "技能预设",
+      "order": 36,
+      "selector": "[data-harness-page=\"context-domains:context-domains-presets\"]",
+      "marker": "context-domains:context-domains-presets",
+      "route": "/",
+      "package": "dsh-harness"
+    },
+    {
+      "key": "plugin-updater",
+      "module": "distribution",
+      "label": "插件更新",
+      "order": 40,
+      "selector": "[data-harness-page=\"distribution:plugin-updater\"]",
+      "marker": "distribution:plugin-updater",
+      "route": "/",
+      "package": "dsh-harness"
     }
   ]
 }

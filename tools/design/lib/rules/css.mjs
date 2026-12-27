@@ -15,7 +15,11 @@
 import { nearestRole } from '../map/color.mjs'
 import { nearestStep, onScale } from '../map/scale.mjs'
 import { classBlock, isComponentSegment, lastSegment, nearestComponent } from '../map/class.mjs'
+import { isEntryContributionFile } from '../entry-contributions.mjs'
+import { isSynthesizedKind } from '../extract/css.mjs'
 import {
+  CONTROL_TAGS,
+  DIALOG_ROLES,
   colorContext,
   colorLiterals,
   declarationsOf,
@@ -23,6 +27,7 @@ import {
   hasMath,
   hasSentinel,
   isControlSelector,
+  isDesignSystemFile,
   isFallback,
   lengthTokens,
   rulesOf,
@@ -42,6 +47,21 @@ const WIDTH_PROPS = new Set(['width', 'min-width', 'flex-basis', 'inline-size'])
 /** `--fs-lg` → `var(--fs-lg)`: every scale suggestion is a real CSS value. */
 function cssVar(name) {
   return `var(${name})`
+}
+
+/**
+ * Bare numbers on synthesized blocks are px: React's `fontSize: 13` and
+ * `borderRadius: 10` (and the equivalent DOM/attribute literal) mean `13px` /
+ * `10px`. CSS declarations never get this treatment — a unitless `font-size` is
+ * invalid there, not a px value.
+ */
+function barePxTokens(block, decl, value) {
+  if (!isSynthesizedKind(block.kind)) return []
+  if (decl.prop !== 'font-size' && !RADIUS_PROP.test(decl.prop)) return []
+  if (!/^-?(?:\d*\.\d+|\d+)$/.test(value.text)) return []
+  const px = Number.parseFloat(value.text)
+  if (!Number.isFinite(px)) return []
+  return [{ text: value.text, start: 0, end: value.text.length, px }]
 }
 
 /** `ΔE-ok2 …；候选：role·mode（tier，ΔE …） / …` for messages. */
@@ -81,7 +101,16 @@ function evidenceText(role) {
 export function noRawColor(ctx) {
   const findings = []
   for (const block of ctx.blocks ?? []) {
-    if (!block || block.kind === 'jsx') continue
+    // `jsx` style objects are `no-inline-style-literal`'s surface; `element`
+    // blocks carry no declaration.
+    if (!block || block.kind === 'jsx' || block.kind === 'element') continue
+    const synthesized = isSynthesizedKind(block.kind)
+    const surfaceNote =
+      block.kind === 'attr'
+        ? '；呈现属性不支持 var()，把这条颜色移到 class 声明里（或 fill="currentColor"）'
+        : block.kind === 'dom'
+          ? '；DOM 写入不自动修改，改走组件或 class'
+          : ''
     for (const decl of declarationsOf(block)) {
       const value = valueOf(block, decl)
       if (!value) continue
@@ -111,8 +140,8 @@ export function noRawColor(ctx) {
             rule: 'no-raw-color',
             message: `${decl.prop}: 写死兜底色 ${literal.text}（var() 缺省值）${evidence}`,
             suggestion: named
-              ? `兜底字面量结构性合法：需要跟随主题时去掉兜底只用 ${role.suggestion}，或在 design/lint-allow.json 登记例外`
-              : '兜底字面量结构性合法：保留兜底，或在 design/lint-allow.json 登记例外',
+              ? `兜底字面量结构性合法：需要跟随主题时去掉兜底只用 ${role.suggestion}，或在 design/lint-allow.json 登记例外${surfaceNote}`
+              : `兜底字面量结构性合法：保留兜底，或在 design/lint-allow.json 登记例外${surfaceNote}`,
             confidence: role.role ? Math.min(0.75, Math.max(0.62, role.confidence)) : 0.62,
             fixable: false,
             tier: role.tier,
@@ -133,6 +162,7 @@ export function noRawColor(ctx) {
         context.gradient ||
         role.alpha < 0.95
       const canEdit =
+        !synthesized &&
         Boolean(role.role) &&
         (role.tier === 'exact' || role.tier === 'near') &&
         role.alpha >= 0.95 &&
@@ -149,10 +179,10 @@ export function noRawColor(ctx) {
           suggestion: named
             ? `改用角色变量 ${role.suggestion}（${roleText}）${
                 suggestionOnly ? '；复合颜色/渐变/半透明只作建议，不自动修改' : ''
-              }`
+              }${surfaceNote}`
             : `改用角色变量（没有足够接近的角色，先确认语义再改）${
                 suggestionOnly ? '；复合颜色/渐变/半透明只作建议，不自动修改' : ''
-              }`,
+              }${surfaceNote}`,
           confidence: role.confidence,
           fixable: canEdit,
           tier: role.tier,
@@ -185,13 +215,14 @@ export function fsOnScale(ctx) {
   const findings = []
 
   for (const block of ctx.blocks ?? []) {
-    if (!block || block.kind === 'jsx') continue
+    if (!block || block.kind === 'element') continue
     for (const decl of declarationsOf(block)) {
       if (decl.prop !== 'font-size' && decl.prop !== 'font') continue
       const value = valueOf(block, decl)
       if (!value || hasMath(value.text) || hasSentinel(value.text)) continue
 
-      const tokens = lengthTokens(value.text)
+      let tokens = lengthTokens(value.text)
+      if (!tokens.length) tokens = barePxTokens(block, decl, value)
       if (!tokens.length) continue
       const token = decl.prop === 'font' ? fontSizeToken(value.text, tokens) : tokens[0]
       if (!token || token.px === 0) continue
@@ -201,15 +232,15 @@ export function fsOnScale(ctx) {
       if (!near) continue
       const local = value.start + token.start
       const onlyToken = tokens.length === 1
+      const editable = !isSynthesizedKind(block.kind) && (onlyToken || decl.prop === 'font')
       findings.push(
         violation(ctx, block, local, {
           rule: 'fs-on-scale',
           message: `字号 ${token.text} 不在阶梯内`,
           suggestion: `改用 ${cssVar(near.varName)}（${near.value}，差 ${near.delta}px）`,
           confidence: near.confidence,
-          fixable: onlyToken || decl.prop === 'font',
-          edit:
-            onlyToken || decl.prop === 'font'
+          fixable: editable,
+          edit: editable
               ? {
                   start: fileOffset(block, local),
                   end: fileOffset(block, local + token.text.length),
@@ -250,13 +281,14 @@ export function radiusOnScale(ctx) {
   const findings = []
 
   for (const block of ctx.blocks ?? []) {
-    if (!block || block.kind === 'jsx') continue
+    if (!block || block.kind === 'element') continue
     for (const decl of declarationsOf(block)) {
       if (!RADIUS_PROP.test(decl.prop)) continue
       const value = valueOf(block, decl)
       if (!value || hasMath(value.text) || hasSentinel(value.text)) continue
 
-      const tokens = lengthTokens(value.text)
+      let tokens = lengthTokens(value.text)
+      if (!tokens.length) tokens = barePxTokens(block, decl, value)
       if (!tokens.length) continue
       for (const token of tokens) {
         if (token.px === 0 || token.px >= 99) continue
@@ -264,7 +296,7 @@ export function radiusOnScale(ctx) {
         const near = nearestStep(scale, token.px)
         if (!near) break
         const local = value.start + token.start
-        const single = tokens.length === 1
+        const single = !isSynthesizedKind(block.kind) && tokens.length === 1
         findings.push(
           violation(ctx, block, local, {
             rule: 'radius-on-scale',
@@ -340,49 +372,141 @@ export function ctlOnScale(ctx) {
   return findings
 }
 
+/** `@dsh-harness/ui-react` component a raw control maps to (suggestion only). */
+const CONTROL_COMPONENT = {
+  button: 'Button',
+  input: 'Input',
+  select: 'Select',
+  textarea: 'Textarea',
+}
+
 /**
- * `no-custom-component`: a rule defines a class that imitates a kit component
- * (last segment `btn` / `card` / `chip` / …) but is not a kit class.
+ * Files that legitimately own their elements:
+ *
+ * - vanilla-DOM adapters (the left panel DOM layer, the harness page host, the
+ *   `src/client/entry` boot file);
+ * - **entry-level permanent contributions** — files reachable from a module's
+ *   `src/client/install.ts` static-import closure that are not page components
+ *   (shell's `cockpit/` `theme/` `leftpanel/`, context-domains' `install.ts`
+ *   `SkillDock.tsx` `SkillPresetHeroOption.tsx` `kit/*`, memory's `install.ts`
+ *   `kit/*`, and any future module with the same layout — see
+ *   `lib/entry-contributions.mjs`).
+ *
+ * Why: those files are bundled into the harness **entry chunk** `dist/client.js`,
+ * which may only `require` the host's react (frozen constraint in
+ * `packages/dsh-harness/test/entry.test.mjs`); they cannot import
+ * `@dsh-harness/ui-react` page components, and the `.ds-*` kit classes they use
+ * are the shared appearance. React pages must not write raw controls. Page
+ * blocks (SkillsPage / SkillPresetManagerPage / memory's six pages /
+ * `DesignSystemPage.tsx` and its `design/**`) are still judged.
+ */
+function isDomAdapterFile(file) {
+  const path = String(file ?? '')
+  if (/\/(?:leftpanel|host)\//.test(path) || /\/src\/client\/entry\//.test(path)) return true
+  return isEntryContributionFile(path)
+}
+
+function uiReactHint(component, extra = '') {
+  return `改用 @dsh-harness/ui-react 的 ${component}（import { ${component} } from '@dsh-harness/ui-react'）${extra}`
+}
+
+/**
+ * `no-custom-component`: a self-made control or component class — a rule that
+ * defines a class imitating a kit component (last segment `btn` / `card` /
+ * `chip` / …), a raw `<button>`/`<input>`/`<select>`/`<textarea>`, a
+ * `role="dialog"` container, a React `createElement('button')` call, or a
+ * `className` carrying a component noun.
  *
  * Reported once per file and class; the suggestion is a *candidate* only,
  * because choosing the component is a design decision (`fixable: false`).
+ * `libs/ui*` is the design system itself; DOM adapters (`leftpanel/`, host
+ * entry, `src/client/entry`) and **entry-level permanent contributions**
+ * (anything reachable from a module's `src/client/install.ts` static-import
+ * closure that is not a page — see `../entry-contributions.mjs`) are bundled
+ * into the harness entry chunk and cannot import ui-react page components, so
+ * neither is reported. Page blocks stay under the rule.
  *
  * @param {import('../contracts.mjs').RuleContext} ctx
  * @returns {import('../contracts.mjs').Violation[]}
  */
 export function noCustomComponent(ctx) {
+  if (isDesignSystemFile(ctx.file)) return []
   const findings = []
   const seen = new Set()
   const kit = new Set(ctx.model?.kitClasses ?? [])
+  const elementsAllowed = !isDomAdapterFile(ctx.file)
+
+  const reportClass = (block, local, name) => {
+    // One finding per self-made component, not per modifier: a block like
+    // `.dap-btn` with `--primary` / `--sm` / `__icon` rules is one class to
+    // replace, and the first rule that defines it is its definition.
+    const owner = classBlock(name)
+    if (name.startsWith('ds-') || kit.has(name) || seen.has(owner)) return
+    if (!isComponentSegment(lastSegment(name))) return
+    seen.add(owner)
+
+    const candidate = nearestComponent(ctx.model ?? {}, name)
+    findings.push(
+      violation(ctx, block, local, {
+        rule: 'no-custom-component',
+        message: `自造组件类 .${name}`,
+        suggestion: candidate.className
+          ? `改用 .${candidate.className} 组件类（或 @dsh-harness/ui-react 组件）${
+              candidate.known ? '' : '；规范里还没有，先补 ui-spec + kit.css'
+            }`
+          : '改用 .ds-* 组件类或 @dsh-harness/ui-react 组件；规范里没有就先补规范',
+        confidence: candidate.confidence,
+        fixable: false,
+      }),
+    )
+  }
 
   for (const block of ctx.blocks ?? []) {
-    if (!block || block.kind === 'jsx') continue
-    for (const rule of rulesOf(block)) {
-      for (const match of rule.selector.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) {
-        const name = match[1]
-        // One finding per self-made component, not per modifier: a block like
-        // `.dap-btn` with `--primary` / `--sm` / `__icon` rules is one class to
-        // replace, and the first rule that defines it is its definition.
-        const owner = classBlock(name)
-        if (name.startsWith('ds-') || kit.has(name) || seen.has(owner)) continue
-        if (!isComponentSegment(lastSegment(name))) continue
-        seen.add(owner)
-
-        const candidate = nearestComponent(ctx.model ?? {}, name)
-        const local = rule.start + match.index
+    if (!block) continue
+    if (block.kind === 'element') {
+      if (!elementsAllowed) continue
+      const fact = block.element ?? {}
+      const tag = String(fact.tag ?? '')
+      const isControl = CONTROL_TAGS.has(tag)
+      if (fact.className) {
+        // A raw control is already reported as an element; its class would be
+        // the same element twice.
+        if (isControl) continue
+        for (const token of String(fact.className).split(/\s+/)) {
+          if (token) reportClass(block, 0, token)
+        }
+        continue
+      }
+      if (isControl) {
+        const component = CONTROL_COMPONENT[tag] ?? 'Button'
         findings.push(
-          violation(ctx, block, local, {
+          violation(ctx, block, 0, {
             rule: 'no-custom-component',
-            message: `自造组件类 .${name}`,
-            suggestion: candidate.className
-              ? `改用 .${candidate.className} 组件类${
-                  candidate.known ? '' : '（规范里还没有，先补 ui-spec + kit.css）'
-                }`
-              : '改用 .ds-* 组件类；规范里没有就先补规范',
-            confidence: candidate.confidence,
+            message: `业务自造控件 <${tag}>`,
+            suggestion: uiReactHint(component, '；不要直接写原生控件'),
+            confidence: 0.75,
             fixable: false,
           }),
         )
+        continue
+      }
+      if (fact.role && DIALOG_ROLES.has(fact.role)) {
+        findings.push(
+          violation(ctx, block, 0, {
+            rule: 'no-custom-component',
+            message: `业务自造弹层 role="${fact.role}"`,
+            suggestion: uiReactHint('Dialog', '（或 ConfirmDialog）；不要手写 role="dialog" 容器'),
+            confidence: 0.7,
+            fixable: false,
+          }),
+        )
+      }
+      continue
+    }
+    if (isSynthesizedKind(block.kind)) continue
+    for (const rule of rulesOf(block)) {
+      for (const match of rule.selector.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) {
+        reportClass(block, rule.start + match.index, match[1])
       }
     }
   }

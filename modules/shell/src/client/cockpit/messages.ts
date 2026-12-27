@@ -6,25 +6,18 @@
  *   1. 注册到 DSH 的 locale 服务（`ctx.locale.register(ns, { zh, en })`），由宿主按当前语言取；
  *   2. 在没有 locale 服务时（单测 / 降级）用内核的 `createTranslator` 做兜底。
  *
- * 文案值搬自旧包 `packages/dsh-cockpit/client.js`，一个字符都没改。
  */
 import type { MessageCatalog } from '@dsh-harness/kernel/browser'
 
 export const COCKPIT_MESSAGES: MessageCatalog = Object.freeze({
   nav: { zh: '驾驶舱', en: 'Cockpit' },
   title: { zh: '驾驶舱', en: 'Cockpit' },
-  eyebrow: { zh: '工作台', en: 'Workspace' },
-  subtitle: {
-    zh: '各插件的页面集中在这里；点标签切换，页面保持独立。',
-    en: 'Plugin pages collected in one place; switch tabs without leaving the cockpit.',
-  },
   tabsLabel: { zh: '驾驶舱页面', en: 'Cockpit pages' },
   emptyTitle: { zh: '还没有可显示的页面', en: 'No pages to show yet' },
   emptyHint: {
     zh: '安装带页面的插件后会自动出现在这里，例如 Horon 记忆、架构建模、凭证库、插件更新。',
     en: 'Pages appear here automatically when a plugin registers one, such as Horon memory, Archify projects, the credential vault, or plugin updates.',
   },
-  pageCount: { zh: '{count} 个页面', en: '{count} pages' },
   loading: { zh: '正在读取页面清单…', en: 'Reading the page manifest…' },
   loadFailed: { zh: '读不到页面清单', en: 'Could not read the page manifest' },
   loadFailedHint: {

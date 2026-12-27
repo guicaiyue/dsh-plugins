@@ -30,6 +30,11 @@ import {
 const panels = (...ids) => ids.map((id, order) => ({ id, label: id[0].toUpperCase() + id.slice(1), order }))
 const rowsOf = (...ids) => ids.map((id) => id[0].toUpperCase() + id.slice(1))
 
+/** 类名单词判定：migrate-shell 之后本模块钩子（`.lp-*`）与共享 kit 类名（`.ds-*`）同挂一个元素。 */
+const hasClass = (node, name) => String(node.props?.className ?? '').split(' ').includes(name)
+/** DOM 元素的类名分词（同一份夹具里 DOM 元素直接带 `className` 字符串）。 */
+const classTokens = (element) => String(element?.className ?? '').split(/\s+/).filter(Boolean)
+
 /** 一个跟着 POST 走的假宿主：把补丁合并进 doc，像真宿主一样回整份文档。 */
 function fakeHost(initial = {}) {
   const doc = {
@@ -280,7 +285,7 @@ test('卡片逐行铺两列（不是列优先），溢出的动作条目排在�
         rows: ids.map((_, index) => `P${index}`),
       },
       async (run) => {
-        const columns = run.card().firstElementChild.children
+        const columns = run.card().querySelector('.lp-fly-cols').children
         const left = columns[0].children.map((item) => item.getAttribute('data-id'))
         const right = columns[1].children.map((item) => item.getAttribute('data-id'))
         assert.deepEqual(left, ids.filter((_, index) => index % 2 === 0), `左列（${count} 行）`)
@@ -306,7 +311,7 @@ test('外壳「更多」的条目进卡片第二层（接在面板后面），�
     },
     async (run) => {
       await run.wait(80)
-      const columns = run.card().firstElementChild.children
+      const columns = run.card().querySelector('.lp-fly-cols').children
       const left = columns[0].children
       const right = columns[1].children
       const reading = []
@@ -646,7 +651,7 @@ test('设置页：失效记录列出来，清除只留还活着的 id；没有�
       assert.equal(stale.length, 1, '失效记录列出来')
       assert.ok(findAll(stale[0], (node) => node.children?.includes('ghost')).length > 0)
 
-      const clear = findAll(stale[0], (node) => node.props?.className === 'lp-act')[0]
+      const clear = findAll(stale[0], (node) => hasClass(node, 'lp-act'))[0]
       assert.ok(clear)
       clear.props.onClick()
       await run.flush()
@@ -661,7 +666,7 @@ test('设置页：失效记录列出来，清除只留还活着的 id；没有�
     const tree = run.renderSection()
     const panelsSection = findAll(tree, (node) => node.props?.['data-section'] === 'panels')[0]
     assert.ok(panelsSection)
-    assert.equal(findAll(panelsSection, (node) => node.props?.className === 'lp-empty').length, 1, '没有面板时显示空态')
+    assert.equal(findAll(panelsSection, (node) => hasClass(node, 'lp-empty')).length, 1, '没有面板时显示空态')
     assert.equal(findAll(tree, (node) => node.props?.['data-section'] === 'fixed').length, 1, '固定控件照常列出')
   })
 })
@@ -759,9 +764,21 @@ test('样式：一条 <style>、带隐藏规则与集合/卡片规则、无远�
     assert.match(css, /\.lp-coll\b/)
     assert.match(css, /\.lp-fly\b/)
     assert.match(css, /\.lp-fly-cols\b/)
-    assert.match(css, /\.lp-panel\{border/, '设置页容器保留自己的规则')
+    assert.match(css, /\.lp-panel\{[^}]*overflow:hidden/, '设置页容器保留自己的布局规则（卡片外观来自 ds-card）')
     assert.doesNotMatch(css, /\.lp-panel\{[^}]*position:fixed/, '设置页容器不能变成浮层')
     assert.match(css, /\.lp-fly\{position:fixed/, '浮层自己拥有 fixed 定位')
+    assert.doesNotMatch(css, /\.lp-switch|\.lp-knob/, '开关皮肤来自共享 kit 的 ds-switch（不再自带）')
+    assert.match(css, /\.lp-fly\[hidden\]\{display:none\}/, 'ds-menu 的 display 会盖掉 [hidden]，这条必须留着')
+    assert.match(
+      css,
+      /@media \(prefers-reduced-motion:reduce\)\{\.lp-coll,\.lp-coll-chev\{transition:none\}\}/,
+      '模块自己的过渡在减少动效下关掉（ds-* 由 kit 的规则兜）',
+    )
+    // 颜色只认角色变量；唯一的例外是外壳拥有的行列表节点（不在 `.dsh-ds` 子树里），
+    // 它走「角色变量 → 宿主 token」的回退链。
+    assert.match(css, /\[data-dsh-leftpanel-pinned\]\{[^}]*--dsw-alias-bg-module-platform/, '外壳节点按回退链取色')
+    const withoutPinned = css.replace(/\[data-dsh-leftpanel-pinned\]\{[^}]*\}/, '')
+    assert.doesNotMatch(withoutPinned, /--dsw-/, '其余规则一律用角色变量，不再依赖宿主 token')
     assert.doesNotMatch(css, /@import/)
     assert.doesNotMatch(css, /url\(\s*['"]?https?:/)
     assert.equal(style.getAttribute('data-plugin'), 'dsh-leftpanel')
@@ -842,7 +859,273 @@ test('选中的面板被打开走 layout；设置页渲染的树里带集合开�
       const fixedRows = findAll(findAll(tree, (node) => node.props?.['data-section'] === 'fixed')[0], (node) => node.props?.className === 'lp-row')
       assert.equal(fixedRows.length, 5, '五个固定控件只列不给开关')
       assert.equal(findAll(fixedRows[0], (node) => node.props?.role === 'switch').length, 0)
-      assert.equal(findAll(tree, (node) => node.props?.className === 'lp-note').length, 1, '说明块还在')
+      assert.equal(findAll(tree, (node) => hasClass(node, 'lp-note')).length, 1, '说明块还在')
+      assert.ok(hasClass(findAll(tree, (node) => hasClass(node, 'lp-note'))[0], 'ds-card'), '说明块用共享卡片 ds-card')
     },
   )
+})
+
+// ── DSG6 阶段 4（migrate-shell）：浮层语义 + 共享 kit ───────────────────
+
+test('卡片：弹层语义（role=dialog / aria-modal / 标题关联 / tabindex=-1）与共享 kit 类名', async () => {
+  await withLeftpanel(
+    {
+      entries: panels('plugins', 'schedules'),
+      rows: rowsOf('plugins', 'schedules'),
+      collection: { enabled: true, selectedId: 'plugins' },
+    },
+    async (run) => {
+      const row = run.collectionRow()
+      const card = run.card()
+      assert.equal(card.getAttribute('role'), 'dialog')
+      assert.equal(card.getAttribute('aria-modal'), 'true', '浮层按模态对话框播报')
+      assert.equal(card.getAttribute('tabindex'), '-1', '浮层自己可聚焦（没有子项时 Tab 圈仍有着落）')
+      assert.equal(card.getAttribute('id'), 'dsh-leftpanel-card')
+      assert.equal(row.getAttribute('aria-controls'), 'dsh-leftpanel-card', '行指向它控制的浮层')
+      assert.equal(row.getAttribute('aria-haspopup'), 'dialog')
+      const titleId = card.getAttribute('aria-labelledby')
+      assert.ok(titleId, '要有标题关联')
+      const title = card.querySelector('.lp-fly-title')
+      assert.ok(title, '读屏标题元素在（视觉上藏起来）')
+      assert.equal(title.getAttribute('id'), titleId, 'aria-labelledby 指向它')
+      assert.equal(title.tagName, 'H2')
+      assert.equal(title.textContent, '集合', '标题复用 locale 的 collectionNav（不新增文案键）')
+      assert.equal(run.card().hidden, true, '点开前是关着的')
+
+      assert.ok(classTokens(card).includes('lp-fly'), '冻结的 .lp-fly 钩子还在')
+      assert.ok(classTokens(card).includes('dsh-ds'), '带设计变量作用域')
+      // kit 的浮层规则是 `.dsh-ds .ds-menu`：作用域要挂在祖先上，`ds-menu` 在卡片内层
+      // （同挂一个元素不匹配——卡片挂 body 下，外面没有 `.dsh-ds` 子树）。
+      const menu = card.querySelector('.ds-menu')
+      assert.ok(menu, '浮层外观来自共享 ds-menu')
+      assert.ok(classTokens(menu).includes('lp-fly-menu'))
+      assert.equal(menu.firstElementChild, title, '标题在菜单结构最前（两列条目与底部提示照原结构排）')
+      assert.equal(card.firstElementChild, menu, '卡片里就是这层菜单（定位壳只留 fixed）')
+      const items = card.querySelectorAll('.lp-fly-item')
+      assert.equal(items.length, 2, '两个面板条目')
+      for (const item of items) assert.ok(classTokens(item).includes('ds-menu__item'), '条目外观来自 ds-menu__item')
+      const selected = items.find((item) => item.getAttribute('data-id') === 'plugins')
+      assert.ok(selected)
+      assert.equal(selected.getAttribute('data-state'), 'checked', '选中项用 kit 菜单的已选中态')
+      assert.equal(selected.getAttribute('data-selected'), 'true', '模块自己的选中钩子还在')
+      const notSelected = items.find((item) => item.getAttribute('data-id') === 'schedules')
+      assert.equal(notSelected.getAttribute('data-state'), null)
+      assert.equal(notSelected.getAttribute('data-selected'), null)
+      assert.ok(card.querySelectorAll('.ds-kbd').length >= 1, '底部键帽用共享 ds-kbd')
+      assert.match(run.styles[0].textContent, /\.lp-fly-title\{position:absolute;width:1px/, '标题视觉上藏起来')
+    },
+  )
+})
+
+test('卡片：点击/键盘打开把焦点移进浮层；Esc 关掉把焦点还给行，且不会立刻重开', async () => {
+  const host = fakeHost({ collection: { enabled: true, selectedId: null } })
+  await withLeftpanel(
+    {
+      entries: panels('plugins', 'schedules'),
+      rows: rowsOf('plugins', 'schedules'),
+      collection: { enabled: true, selectedId: null },
+      fetchImpl: host.fetchImpl,
+    },
+    async (run) => {
+      await run.flush()
+      const row = run.collectionRow()
+      const card = run.card()
+      const items = card.querySelectorAll('.lp-fly-item')
+      assert.equal(run.documentStub.activeElement, run.body, '打开前焦点在 body')
+
+      row.click()
+      assert.equal(card.hidden, false)
+      assert.equal(row.getAttribute('aria-expanded'), 'true')
+      assert.equal(run.documentStub.activeElement, items[0], '点击打开 → 焦点移进浮层第一项')
+      assert.equal(items[0].getAttribute('data-focus'), 'true')
+
+      // Esc：关掉 + 焦点回行；「聚焦即打开」被压住，卡片不会弹回来
+      card.dispatchEvent({ type: 'keydown', key: 'Escape', preventDefault() {} })
+      assert.equal(card.hidden, true)
+      assert.equal(row.getAttribute('aria-expanded'), 'false')
+      assert.equal(run.documentStub.activeElement, row, '焦点还给行')
+      assert.equal(items[0].hasAttribute('data-focus'), false, '关掉时清掉键盘高亮')
+
+      // 行上再按 ↓ 重新打开：焦点与高亮都回到第一项
+      row.dispatchEvent({ type: 'keydown', key: 'ArrowDown', preventDefault() {} })
+      assert.equal(card.hidden, false)
+      assert.equal(run.documentStub.activeElement, items[0])
+      assert.equal(items[0].getAttribute('data-focus'), 'true')
+
+      // 换焦点再回到行：抑制只压住程序化还焦点那一次，之后「聚焦即打开」照常
+      const otherRow = run.nav.children.find((node) => node !== row && node.getAttribute('aria-label') === 'Schedules')
+      otherRow.focus()
+      card.dispatchEvent({ type: 'keydown', key: 'Escape', preventDefault() {} })
+      otherRow.focus()
+      row.focus()
+      assert.equal(card.hidden, false, '行重新拿到焦点仍能打开卡片')
+      assert.equal(run.documentStub.activeElement, items[0], '焦点跟着进浮层')
+    },
+  )
+})
+
+test('卡片：悬停打开不抢焦点；指针离开延迟关闭不挪焦点；点外面只关卡片', async () => {
+  const host = fakeHost({ collection: { enabled: true, selectedId: null } })
+  await withLeftpanel(
+    {
+      entries: panels('plugins', 'schedules'),
+      rows: rowsOf('plugins', 'schedules'),
+      collection: { enabled: true, selectedId: null },
+      fetchImpl: host.fetchImpl,
+    },
+    async (run) => {
+      await run.flush()
+      const row = run.collectionRow()
+      const card = run.card()
+      const other = run.nav.children.find((node) => node.getAttribute('aria-label') === 'Schedules')
+      other.focus()
+
+      row.dispatchEvent({ type: 'pointerenter' })
+      assert.equal(card.hidden, false, '悬停打开')
+      assert.equal(run.documentStub.activeElement, other, '悬停不抢焦点（别打断正在别处输入的人）')
+      assert.equal(card.querySelector('.lp-fly-item').getAttribute('data-focus'), 'true', '高亮仍落第一项，箭头可接着走')
+
+      card.dispatchEvent({ type: 'pointerleave' })
+      await run.wait(220)
+      assert.equal(card.hidden, true, '指针离开延迟后关掉')
+      assert.equal(run.documentStub.activeElement, other, '关掉不挪焦点')
+
+      row.dispatchEvent({ type: 'pointerenter' })
+      assert.equal(card.hidden, false)
+      run.documentStub.dispatchEvent({ type: 'pointerdown', target: run.body })
+      assert.equal(card.hidden, true, '点外面关掉')
+      assert.equal(run.documentStub.activeElement, other, '点外面不抢焦点')
+    },
+  )
+})
+
+test('卡片：Tab / Shift+Tab 在浮层内循环（弹层焦点圈），不在边缘时不拦截', async () => {
+  const host = fakeHost({ collection: { enabled: true, selectedId: null } })
+  await withLeftpanel(
+    {
+      entries: panels('plugins', 'schedules'),
+      rows: rowsOf('plugins', 'schedules'),
+      collection: { enabled: true, selectedId: null },
+      fetchImpl: host.fetchImpl,
+    },
+    async (run) => {
+      await run.flush()
+      const row = run.collectionRow()
+      const card = run.card()
+      const items = card.querySelectorAll('.lp-fly-item')
+      assert.equal(items.length, 2, '两个可聚焦项')
+      row.click()
+      assert.equal(run.documentStub.activeElement, items[0])
+
+      const press = (key, shiftKey) => {
+        let prevented = 0
+        card.dispatchEvent({ type: 'keydown', key, shiftKey, preventDefault() { prevented += 1 } })
+        return prevented
+      }
+      assert.equal(press('Tab', false), 0, '首项不是末项 → 交给浏览器正常走')
+      items[1].focus()
+      assert.equal(press('Tab', false), 1)
+      assert.equal(run.documentStub.activeElement, items[0], '末项 Tab 回绕到首项')
+      items[0].focus()
+      assert.equal(press('Tab', true), 1)
+      assert.equal(run.documentStub.activeElement, items[1], '首项 Shift+Tab 回绕到末项')
+      // 焦点停在卡片本身（tabindex=-1）：Tab 进首项、Shift+Tab 进末项
+      card.focus()
+      assert.equal(press('Tab', false), 1)
+      assert.equal(run.documentStub.activeElement, items[0])
+      card.focus()
+      assert.equal(press('Tab', true), 1)
+      assert.equal(run.documentStub.activeElement, items[1])
+    },
+  )
+})
+
+test('卡片：键盘环把高亮行滚进视口（默认 smooth；prefers-reduced-motion 时不传 smooth）', async () => {
+  const base = {
+    entries: panels('plugins', 'schedules'),
+    rows: rowsOf('plugins', 'schedules'),
+    collection: { enabled: true, selectedId: null },
+  }
+  await withLeftpanel(base, async (run) => {
+    await run.flush()
+    run.collectionRow().click()
+    const card = run.card()
+    const items = card.querySelectorAll('.lp-fly-item')
+    card.dispatchEvent({ type: 'keydown', key: 'ArrowDown', preventDefault() {} })
+    assert.equal(items[1].scrollCalls?.length, 1, '移动键盘高亮就把目标行滚进视口')
+    assert.deepEqual(items[1].scrollCalls[0], { block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+  })
+  await withLeftpanel({ ...base, reducedMotion: true }, async (run) => {
+    await run.flush()
+    run.collectionRow().click()
+    const card = run.card()
+    const items = card.querySelectorAll('.lp-fly-item')
+    card.dispatchEvent({ type: 'keydown', key: 'ArrowDown', preventDefault() {} })
+    assert.equal(items[1].scrollCalls?.length, 1)
+    assert.equal(items[1].scrollCalls[0].behavior, undefined, 'prefers-reduced-motion 时不传 smooth')
+    assert.equal(items[1].scrollCalls[0].block, 'nearest')
+  })
+})
+
+test('设置页：重复皮肤用共享 kit（ds-switch / ds-btn / ds-badge / ds-card / ds-alert / ds-empty），模块钩子保留', async () => {
+  // 宿主读失败 → 顶部错误提示条
+  await withLeftpanel(
+    {
+      entries: panels('plugins', 'schedules'),
+      rows: rowsOf('plugins', 'schedules'),
+      collection: { enabled: false, selectedId: null },
+      fetchImpl: () => Promise.reject(new Error('down')),
+    },
+    async (run) => {
+      await run.flush()
+      assert.equal(run.snapshot().error, 'load')
+      const tree = run.renderSection()
+      assert.ok(findAll(tree, (node) => node.props?.className === 'lp-root dsh-ds')[0], '设置页根保留 .lp-root.dsh-ds 作用域')
+
+      const alert = findAll(tree, (node) => hasClass(node, 'lp-err'))[0]
+      assert.ok(alert, '错误提示条还在')
+      assert.ok(hasClass(alert, 'ds-alert') && hasClass(alert, 'ds-alert--danger'), '提示条用共享 ds-alert')
+      assert.equal(alert.props.role, 'alert')
+      assert.equal(findAll(alert, (node) => hasClass(node, 'ds-alert__text')).length, 1, '正文结构照 StatusAlert')
+
+      const switches = findAll(tree, (node) => typeof node.props?.onToggle === 'function')
+      assert.ok(switches.length >= 2, '集合开关 + 面板开关')
+      for (const sw of switches) {
+        // 开关是函数组件：展开一次看它画出来的按钮（树本身只到 `<Switch>` 元素为止）。
+        const button = sw.type(sw.props)
+        assert.equal(button.props.className, 'ds-switch', '开关外观全交给 ds-switch（不再自己写 lp-switch/lp-knob）')
+        assert.equal(button.props.role, 'switch')
+        assert.equal(button.props['aria-checked'], sw.props.checked ? 'true' : 'false')
+        assert.equal(button.props['data-state'], sw.props.checked ? 'checked' : 'unchecked')
+        assert.equal(button.props['aria-label'], sw.props.label, '可访问名仍是真实文案')
+        assert.equal(findAll(button, (node) => node.props?.className === 'ds-switch__thumb').length, 1, '滑块用 ds-switch__thumb')
+      }
+
+      const reset = findAll(tree, (node) => hasClass(node, 'lp-act'))[0]
+      assert.ok(reset, '复位按钮还在')
+      assert.ok(hasClass(reset, 'ds-btn'), '按钮外观用共享 ds-btn')
+      assert.ok(hasClass(reset, 'ds-btn--sm') && hasClass(reset, 'ds-btn--neutral'))
+
+      const hiddenBadge = findAll(tree, (node) => hasClass(node, 'lp-state') && node.props?.['data-tone'] === 'hidden')[0]
+      assert.ok(hiddenBadge)
+      assert.ok(hasClass(hiddenBadge, 'ds-badge') && hasClass(hiddenBadge, 'ds-badge--warn'), '隐藏态徽标用 ds-badge--warn')
+      const shownBadge = findAll(tree, (node) => hasClass(node, 'lp-state') && node.props?.['data-tone'] === 'shown')[0]
+      assert.ok(shownBadge)
+      assert.ok(hasClass(shownBadge, 'ds-badge'))
+      assert.equal(hasClass(shownBadge, 'ds-badge--warn'), false)
+
+      const panelBoxes = findAll(tree, (node) => hasClass(node, 'lp-panel'))
+      assert.ok(panelBoxes.length >= 1)
+      for (const panelBox of panelBoxes) assert.ok(hasClass(panelBox, 'ds-card'), '面板容器用共享 ds-card')
+      const note = findAll(tree, (node) => hasClass(node, 'lp-note'))[0]
+      assert.ok(hasClass(note, 'ds-card'), '说明块用共享 ds-card')
+    },
+  )
+
+  await withLeftpanel({ entries: [], rows: [], collection: { enabled: false, selectedId: null } }, async (run) => {
+    const empty = findAll(run.renderSection(), (node) => hasClass(node, 'lp-empty'))[0]
+    assert.ok(empty)
+    assert.ok(hasClass(empty, 'ds-empty'), '空态用共享 ds-empty')
+    assert.equal(findAll(empty, (node) => node.props?.className === 'ds-empty__text').length, 1)
+  })
 })

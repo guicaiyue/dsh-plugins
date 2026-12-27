@@ -1,0 +1,28 @@
+{
+  "id": "dash-gauge",
+  "name": "半圆仪表盘",
+  "tags": [
+    "数据",
+    "动画"
+  ],
+  "aliases": [
+    "仪表盘",
+    "gauge",
+    "指针表",
+    "速度表"
+  ],
+  "summary": "半圆刻度盘上一根指针来回摆动，彩色弧随数值伸缩，中间给出当前百分比和档位。",
+  "usage": "展示 0–100 的单一比率（负载、健康度、完成度），需要直观感受处于低/中/高档时。",
+  "caution": "多指标并列别用多个仪表，改用「迷你柱状」；精确到小数请旁边补数字。",
+  "hint": "自动演示：指针在低到高区间摆动",
+  "inspiration": "",
+  "related": [
+    "目标达成卡",
+    "分段环",
+    "迷你柱状"
+  ],
+  "prompt": "【半圆仪表盘】目标：360px 宽卡片画一个半圆仪表，指针随数值摆动。\n1) 结构：inline SVG viewBox 0 0 200 120。半圆弧半径 80、圆心 (100,100)，路径 M20,100 A80,80 0 0 1 180,100。底弧 stroke 12px color-mix(in srgb,var(--ui-text) 12%,transparent)、圆头；进度弧同路径 stroke 12px var(--ui-brand)，用 stroke-dasharray=弧长(约251.3)、dashoffset=弧长*(1-值/100)。指针为一条从圆心向上（到 y=32）的线，包在 <g> 里用 transform rotate((值-50)/100*180) 旋转，transform-origin 设 100px 100px；圆心画 r=6 圆点。\n2) 中心读数用绝对定位 HTML：大号 30px/700 百分比 + 下方 10px「CPU 负载」。底部三档文字 低/中/高，10px 次要色，左中右排布。\n3) 动画：数值与指针、进度弧同步过渡（值 30↔85 之间缓动摆动，每 2.6 秒换一个目标，过渡 .9 秒 cubic-bezier(.3,.8,.2,1)）。\n4) 自动演示包在 if(!window.__uiInteractive) 内；配色只用 --ui-* 变量，禁写死深色。\n5) 适配：@media (max-height:420px) 整体高度降到 96。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-surface-2:#f5f5f5;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;--ui-success:#15803d;--ui-warn:#b45309;--ui-danger:#b91c1c}\nhtml,body{margin:0}\nbody{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);background:radial-gradient(720px 400px at 74% -12%,color-mix(in srgb,var(--ui-brand) 10%,transparent),transparent 64%),var(--ui-bg)}\n.card{width:360px;max-width:100%;background:var(--ui-surface);background:color-mix(in srgb,var(--ui-text) 3%,var(--ui-surface));border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:16px;padding:16px;box-shadow:0 18px 48px color-mix(in srgb,var(--ui-text) 12%,transparent)}\n.card>*{flex-shrink:0}\n.num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}\n.dim{color:var(--ui-text-dim)}\n@media (max-height:420px){body{padding:6px}.card{padding:11px;border-radius:12px}}\n.card{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 14px}\n.gwrap{position:relative;width:200px;height:112px}\nsvg{width:200px;height:112px;display:block}\n.gval{position:absolute;left:0;right:0;bottom:6px;text-align:center}\n.gval .n{font-size:30px;font-weight:700;line-height:1}\n.gval .p{font-size:14px;font-weight:700;color:var(--ui-text-dim)}\n.gval .lb{font-size:10px;color:var(--ui-text-dim);margin-top:2px}\n.scale{display:flex;justify-content:space-between;width:184px;font-size:10px;color:var(--ui-text-dim);margin-top:-4px}\n\n</style></head>\n<body>\n<div class=\"card\">\n  <div class=\"gwrap\">\n    <svg viewBox=\"0 0 200 120\" aria-hidden=\"true\">\n      <path d=\"M20,100 A80,80 0 0 1 180,100\" fill=\"none\" stroke=\"color-mix(in srgb,var(--ui-text) 12%,transparent)\" stroke-width=\"12\" stroke-linecap=\"round\"/>\n      <path id=\"arc\" d=\"M20,100 A80,80 0 0 1 180,100\" fill=\"none\" stroke=\"var(--ui-brand)\" stroke-width=\"12\" stroke-linecap=\"round\"/>\n      <g id=\"needle\" style=\"transform-origin:100px 100px\">\n        <line x1=\"100\" y1=\"100\" x2=\"100\" y2=\"34\" stroke=\"var(--ui-text)\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n        <circle cx=\"100\" cy=\"100\" r=\"6.5\" fill=\"var(--ui-text)\"/>\n        <circle cx=\"100\" cy=\"100\" r=\"3\" fill=\"var(--ui-surface)\"/>\n      </g>\n    </svg>\n    <div class=\"gval\"><span class=\"n num\" id=\"v\">0</span><span class=\"p\">%</span><div class=\"lb\">CPU 负载</div></div>\n  </div>\n  <div class=\"scale\"><span>低</span><span>中</span><span>高</span></div>\n</div>\n<script>\n\nfunction nf(v){return Math.round(v).toLocaleString('en-US');}\nfunction roll(el,to,dur,fmt){var from=parseFloat(el.getAttribute('data-v')||'0')||0;el.setAttribute('data-v',to);var t0=null;function step(t){if(t0===null)t0=t;var p=Math.min(1,(t-t0)/dur);var e=1-Math.pow(1-p,3);var v=from+(to-from)*e;el.textContent=fmt?fmt(v):nf(v);if(p<1)requestAnimationFrame(step);}requestAnimationFrame(step);}\nfunction grow(el,to,dur,delay){if(el.animate){el.animate([{width:'0%'},{width:to+'%'}],{duration:dur,easing:'cubic-bezier(.2,.8,.2,1)',delay:delay||0,fill:'both'});}else{el.style.width=to+'%';}}\n\nvar arc=document.getElementById('arc'), needle=document.getElementById('needle'), v=document.getElementById('v');\nvar LEN=Math.PI*80, cur=68, targets=[68,42,85,58], ti=0;\narc.style.strokeDasharray=LEN;\nfunction apply(val,anim){\n  var t=anim===false?'none':'.9s cubic-bezier(.3,.8,.2,1)';\n  arc.style.transition='stroke-dashoffset '+t;\n  needle.style.transition='transform '+t;\n  arc.style.strokeDashoffset=LEN*(1-val/100);\n  needle.style.transform='rotate('+((val-50)/100*180)+'deg)';\n  v.setAttribute('data-v',v.getAttribute('data-v')||'0');\n  roll(v,val,anim===false?0:900,function(n){return Math.round(n);});\n  cur=val;\n}\nif(!window.__uiInteractive){\n  setTimeout(function(){apply(68);},300);\n  setInterval(function(){ti=(ti+1)%targets.length;apply(targets[ti]);},2600);\n} else { apply(68); }\n\n</script>\n</body></html>",
+  "createdAt": 1796990000000,
+  "updatedAt": 1797000000000
+}

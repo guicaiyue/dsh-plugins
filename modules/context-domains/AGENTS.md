@@ -11,8 +11,17 @@
    **技能预设**（名字 + 说明 + 保留名单，仅限制 skill）与**会话→预设选择**（`sessionPresets`）。
    隐藏统一用 agent scope 同名 stub（`src/host/preset-hide.ts`）。
    **不要再引入工具拦截；也别把「域」换个名字加回来**（「领域」概念 v0.5 已整体移除）。
-3. **样式走设计系统**：页面根加 `.dsh-ds`；组件用 `.ds-*`；尺寸用 `--fs-*` / `--r-*` / `--sp-*` /
-   `--ctl-*`；颜色用角色变量或宿主 `--dsw-alias-*`；禁止硬编码颜色。改样式跑 `pnpm lint:design`。
+3. **样式走设计系统**：页面根加 `.dsh-ds`；页面块（`SkillsPage` / `SkillPresetManagerPage` /
+   `PresetEditor` / `skills-sections` / `skills-controls`）的按钮、输入、下拉、开关、勾选、卡片、徽标、
+   提示条、空态、骨架一律用 `@dsh-harness/ui-react` 根入口组件，**不要再手写 `.ds-*` 控件皮肤**；
+   颜色只引角色变量（`--bg/--text/--accent/--danger/--warn/--border/…`），**不再引 `--dsw-alias-*`**，
+   禁止硬编码颜色；尺寸用 `--fs-*` / `--r-*` / `--sp-*` / `--ctl-*`；`src/client/styles.ts` 只留布局与业务类
+   （`.cdx-*`，末段不得是 `.ds-*`）。
+   **入口级常驻贡献**（`install.ts` / `SkillDock.tsx` / `SkillPresetHeroOption.tsx` /
+   `kit/SkillReaderModal.tsx` 及它们用到的 `kit/focus.ts`）受冻结的
+   `packages/dsh-harness/test/entry.test.mjs` 限制，不能 import `@dsh-harness/ui-react`，保持原生元素 +
+   `.ds-*` kit 类；这些文件的 `no-custom-component` 由阶段 5 的入口豁免
+   （`tools/design/lib/entry-contributions.mjs`）覆盖。改样式跑 `pnpm lint:design`。
 4. **降级必须说出来**：skill 服务不可见、目录没读完、项目级被隐藏，都要在 `/catalog` 或页面上如实显示。
 
 ## 边界

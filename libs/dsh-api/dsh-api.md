@@ -10,8 +10,8 @@
 
 - 扫描根：`packages/`、`modules/`、`libs/`
 - 不存在的根（跳过）：无
-- 使用处总数：**71**（service 31 · inject 19 · event 13 · slot 8 · page 0）
-- 去重后名字数：**37**（service 16 · inject 8 · event 9 · slot 4 · page 0；按 kind 分别去重，同名跨 kind 各算一次）
+- 使用处总数：**73**（service 31 · inject 20 · event 14 · slot 8 · page 0）
+- 去重后名字数：**39**（service 16 · inject 9 · event 10 · slot 4 · page 0；按 kind 分别去重，同名跨 kind 各算一次）
 
 ## 判定规则
 
@@ -61,7 +61,7 @@
 
 ## inject（`ctx.inject([...])` 与插件 `inject` 声明）
 
-共 8 个名字、19 处使用：
+共 9 个名字、20 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
@@ -71,12 +71,13 @@
 | `pluginManager` | `modules/distribution/src/host/index.ts:46` |
 | `skills` | `modules/memory/src/host/skills.ts:276` |
 | `systemPrompt` | `modules/memory/src/host/harness.ts:16` |
+| `theme` | `modules/shell/src/client/theme/state.ts:374` |
 | `tools` | `modules/distribution/src/host/index.ts:91`<br>`modules/memory/src/host/harness.ts:15`<br>`packages/dsh-harness/src/index.ts:138` |
-| `webServer` | `modules/archify/src/host/index.ts:32`<br>`modules/archify/src/host/index.ts:89`<br>`modules/context-domains/src/host/index.ts:26`<br>`modules/memory/src/host/index.ts:34`<br>`modules/memory/src/host/index.ts:89`<br>`modules/shell/src/host/index.ts:23`<br>`modules/shell/src/host/leftpanel.ts:17`<br>`packages/dsh-harness/src/index.ts:36` |
+| `webServer` | `modules/archify/src/host/index.ts:32`<br>`modules/archify/src/host/index.ts:89`<br>`modules/context-domains/src/host/index.ts:26`<br>`modules/memory/src/host/index.ts:34`<br>`modules/memory/src/host/index.ts:89`<br>`modules/shell/src/host/index.ts:30`<br>`modules/shell/src/host/leftpanel.ts:17`<br>`packages/dsh-harness/src/index.ts:36` |
 
 ## event（`ctx.on('…')` / 注入子 ctx 的 `.on('…')`）
 
-共 9 个名字、13 处使用：
+共 10 个名字、14 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
@@ -87,6 +88,7 @@
 | `credentials/reference-updated` | `modules/memory/src/host/index.ts:177` |
 | `loader/volatile-update` | `modules/credentials/src/host/index.ts:77` |
 | `session/event` | `modules/memory/src/host/hooks.ts:148` |
+| `theme/change` | `modules/shell/src/client/theme/state.ts:211` |
 | `tools/post-execute` | `modules/memory/src/host/hooks.ts:241` |
 | `tools/pre-execute` | `modules/memory/src/host/hooks.ts:207` |
 

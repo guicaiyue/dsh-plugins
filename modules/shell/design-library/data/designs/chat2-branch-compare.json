@@ -1,0 +1,23 @@
+{
+  "id": "chat2-branch-compare",
+  "name": "分支对比",
+  "tags": [
+    "对话",
+    "切换"
+  ],
+  "aliases": [
+    "回答对比",
+    "branch",
+    "多版本"
+  ],
+  "summary": "同一条提问生成了两个回答，用顶部「回答 1 / 回答 2」来回切换对比，再选用一条。",
+  "usage": "重新生成后想比较不同回答，或需要多版本对照时。",
+  "caution": "屏幕窄时不要并排，改成分段切换；分支超过三个改用列表。",
+  "hint": "点分段切换两个回答对比",
+  "prompt": "【分支对比】目标：同一问题两个回答用分段按钮切换查看，并可选用其一。\n1) 结构：.seg（两个分段「回答 1 / 回答 2」）+ .bodyc（当前回答正文）+ 底部「选用此回答」按钮。\n2) 分段：.seg 内两个 button，选中项底色 --ui-brand 文字 --ui-bg，未选中透明；滑动/淡入切换正文（opacity .2s + translateY 6px）。\n3) 切换：点分段或左右箭头切换，正文内容随之替换；aria-selected 同步。\n4) 选用：点底部按钮后显示「已选用回答 N」，按钮短暂高亮。\n5) 自动演示：包在 if(!window.__uiInteractive) 里，每 2 秒在回答 1/2 间切换一次。\n6) 配色：只用 --ui-bg/--ui-surface/--ui-border/--ui-text/--ui-text-dim/--ui-brand。\n7) 坑：正文切换不要用 display:none 硬切，用透明度+位移过渡更顺；分段按钮 cursor:pointer。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#525252}\nbody{margin:0;min-height:100vh;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);display:flex;align-items:center;justify-content:center;padding:20px}\n.card{width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}\n.seg{display:flex;gap:4px;background:color-mix(in srgb,var(--ui-text) 7%,var(--ui-surface));border-radius:10px;padding:3px;flex-shrink:0}\n.seg button{flex:1;border:0;background:transparent;color:var(--ui-text-dim);font-size:12px;padding:6px 0;border-radius:8px;cursor:pointer;transition:.18s}\n.seg button.on{background:var(--ui-brand);color:var(--ui-bg)}\n.bodyc{background:var(--ui-surface);border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 14%,transparent);border-radius:14px;padding:13px 14px;font-size:13px;line-height:1.65;min-height:96px;transition:opacity .2s,transform .2s}\n.bodyc.fade{opacity:0;transform:translateY(6px)}\n.pick{border:1px solid var(--ui-border);border-color:color-mix(in srgb,var(--ui-text) 16%,transparent);background:var(--ui-surface);color:var(--ui-text);font-size:12.5px;padding:8px 14px;border-radius:10px;cursor:pointer;align-self:flex-start;transition:.18s}\n.pick.sel{background:var(--ui-brand);color:var(--ui-bg);border-color:var(--ui-brand)}\n@media (max-height:420px){body{padding:10px}.bodyc{min-height:70px;font-size:12px}}\n</style></head>\n<body>\n<div class=\"card\">\n  <div class=\"seg\" id=\"seg\"><button class=\"on\" data-i=\"0\">回答 1</button><button data-i=\"1\">回答 2</button></div>\n  <div class=\"bodyc\" id=\"bodyc\"></div>\n  <button class=\"pick\" id=\"pick\">选用此回答</button>\n</div>\n<script>\n(function(){\n  var seg=document.getElementById('seg'), bodyc=document.getElementById('bodyc'), pick=document.getElementById('pick');\n  var bts=seg.querySelectorAll('button');\n  var txt=[\"简洁版：重启路由器通常能解决大多数网络超时。\",\"详细版：网络超时多由 DNS 解析或链路抖动引起，先重启路由器；无效再更换 DNS 为 1.1.1.1；仍不行检查网线接触。\"];\n  var cur=0;\n  function render(i,fade){ cur=i; bts.forEach(function(b,k){ b.classList.toggle('on',k===i); b.setAttribute('aria-selected',k===i?'true':'false'); }); if(fade){ bodyc.classList.add('fade'); setTimeout(function(){ bodyc.textContent=txt[i]; bodyc.classList.remove('fade'); },160); } else { bodyc.textContent=txt[i]; } pick.classList.remove('sel'); pick.textContent='选用此回答'; }\n  bts.forEach(function(b){ b.addEventListener('click',function(){ render(+b.getAttribute('data-i'),true); }); });\n  pick.addEventListener('click',function(){ pick.classList.add('sel'); pick.textContent='已选用回答 '+(cur+1); });\n  render(0,false);\n  if(!window.__uiInteractive){ setInterval(function(){ render(cur===0?1:0,true); },2000); }\n})();\n</script>\n</body></html>",
+  "inspiration": "",
+  "related": [],
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

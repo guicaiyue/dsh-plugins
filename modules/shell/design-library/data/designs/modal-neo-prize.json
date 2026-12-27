@@ -1,0 +1,27 @@
+{
+  "id": "modal-neo-prize",
+  "name": "中奖弹窗",
+  "tags": [
+    "弹窗",
+    "提示"
+  ],
+  "aliases": [
+    "抽奖结果",
+    "红包弹窗",
+    "prize modal",
+    "中奖提示"
+  ],
+  "summary": "neo 撞色中奖弹窗：亮黄票券（两侧半圆缺口）上大号金额 ¥88.00，下方有效期说明与编号，底部\"再来一次/查看钱包\"硬阴影按钮，出现与点击都有星屑飞溅。",
+  "usage": "抽奖、红包、优惠券到账、盲盒结果；需要强惊喜感与即时动作。",
+  "caution": "金额与有效期必须真实；频繁弹出会招反感，应限频且可关闭。",
+  "hint": "点\"再来一次\"会刷新金额并爆出星屑。",
+  "inspiration": "",
+  "related": [
+    "modal-neo-signup",
+    "fb-confetti-burst"
+  ],
+  "prompt": "【中奖弹窗】目标：neo 潮牌撞色的抽奖结果弹窗，票券造型 + 大金额 + 星屑。\n1) 令牌：底 #ffd93d、白、黑 #111、主紫 #7c5cff、撞粉 #ff5d8f；卡 3px 黑边圆角 20、硬阴影 10px 10px 0 #111。\n2) 票券：3px 黑边圆角 14、亮黄底、内距 16/12、5px 5px 0 硬阴影；左右各一个 22px 圆形缺口（白底 3px 黑边圆，居中切在边缘，形成票券撕口）。\n3) 内容：11px/800 大写字母距 .16em 的\"恭喜中奖\"；52px/800 金额 ¥88.00（¥ 用小号上标、小数 20px）；13/700 说明\"随机红包 · 已存入余额\"。\n4) 票券下：12/600 次字有效期说明，11px/800 字距 .12em 编号胶囊（白底 3px 黑边圆角 8）。\n5) 按钮：两枚 46px 高 3px 黑边圆角 12、白底、4px 4px 0 硬阴影；主按钮粉底白字；active translate(4px,4px) 阴影归零。\n6) 星屑：16 枚 10px 方块（四色循环、2px 黑边），从金额位置向四周 60-100px 飞散并旋转 180° 缩小消失，.9s ease-out；出现时 600ms 后自动爆一次。\n7) \"再来一次\"点击刷新随机金额 + 重新爆星屑。\n8) 无障碍：金额 aria-live polite；装饰粒子 pointer-events:none。窄高 420px 缩金额到 40px。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Neo · 中奖弹窗</title>\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#ffd93d;--ui-bg-elev:#fff;--ui-fg:#111;--ui-muted:#555;--ui-hairline:#111;--ui-brand:#7c5cff;--ui-brand-soft:#ff5d8f;--ui-sun:#ffd93d;--ui-ease:cubic-bezier(.2,.9,.3,1.4)}\nbody{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--ui-bg);font-family:\"Inter\",\"PingFang SC\",system-ui,sans-serif;color:var(--ui-fg);padding:24px}\n.card{width:360px;background:var(--ui-bg-elev);border:3px solid var(--ui-fg);border-radius:20px;box-shadow:10px 10px 0 var(--ui-fg);transition:transform .2s,box-shadow .2s}\n.card:hover{transform:translate(-2px,-2px);box-shadow:14px 14px 0 var(--ui-fg)}\nh2{margin:0;font-weight:800;letter-spacing:-.02em}\nbutton{font-family:inherit;cursor:pointer;font-weight:800}\n.tnum{font-variant-numeric:tabular-nums}\n@media (max-height:420px){.sec{display:none}}\n\n.dlg{padding:22px 18px 18px;text-align:center;position:relative;overflow:hidden}\n.ticket{border:3px solid var(--ui-fg);border-radius:14px;background:var(--ui-sun);padding:16px 12px;box-shadow:5px 5px 0 var(--ui-fg);position:relative}\n.ticket:before,.ticket:after{content:\"\";position:absolute;top:50%;width:22px;height:22px;border:3px solid var(--ui-fg);border-radius:50%;background:var(--ui-bg-elev);transform:translateY(-50%)}\n.ticket:before{left:-13px}.ticket:after{right:-13px}\n.lbl{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}\n.amt{font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:1.05;margin:6px 0 2px}\n.amt small{font-size:22px;vertical-align:top}\n.cn{font-size:13px;font-weight:700}\n.tips{font-size:12px;font-weight:600;color:var(--ui-muted);margin:14px 0 2px}\n.code{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.12em;background:var(--ui-bg-elev);border:3px solid var(--ui-fg);border-radius:8px;padding:5px 12px;margin-top:10px}\n.acts{display:flex;gap:8px;margin-top:16px}\n.btn{flex:1;height:46px;border:3px solid var(--ui-fg);border-radius:12px;font-size:14px;box-shadow:4px 4px 0 var(--ui-fg);transition:transform .12s,box-shadow .12s;background:var(--ui-bg-elev)}\n.btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ui-fg)}\n.btn.main{background:var(--ui-brand-soft);color:var(--ui-bg-elev)}\n.spark{position:absolute;width:10px;height:10px;pointer-events:none;border:2px solid var(--ui-fg);animation:pop .9s ease-out forwards}\n@keyframes pop{to{transform:translate(var(--dx),var(--dy)) rotate(180deg) scale(.2);opacity:0}}\n\n</style></head>\n<body>\n\n<article class=\"card dlg\" id=\"dlg\">\n  <div class=\"ticket\">\n    <div class=\"lbl\">恭喜中奖</div>\n    <div class=\"amt\"><small>¥</small>88<span style=\"font-size:20px\">.00</span></div>\n    <div class=\"cn\">随机红包 · 已存入余额</div>\n  </div>\n  <p class=\"tips\">有效期 7 天，可提现或抵扣下次订单</p>\n  <span class=\"code\">NO. 8F2K-88</span>\n  <div class=\"acts\"><button class=\"btn\" id=\"again\">再来一次</button><button class=\"btn main\">查看钱包</button></div>\n</article>\n\n<script>\n\nconst dlg=document.getElementById('dlg');\nfunction burst(){const cols=['var(--ui-brand)','var(--ui-brand-soft)','var(--ui-sun)','var(--ui-bg-elev)'];\n for(let i=0;i<16;i++){const s=document.createElement('span');s.className='spark';s.style.left='50%';s.style.top='34%';s.style.background=cols[i%4];const a=i/16*6.283;s.style.setProperty('--dx',Math.cos(a)*(60+Math.random()*40)+'px');s.style.setProperty('--dy',Math.sin(a)*(60+Math.random()*40)+'px');dlg.appendChild(s);setTimeout(()=>s.remove(),950);}}\ndocument.getElementById('again').addEventListener('click',e=>{\n const b=e.currentTarget;b.animate([{transform:'translate(4px,4px)',boxShadow:'0 0 0 var(--ui-fg)'},{transform:'translate(0,0)',boxShadow:'4px 4px 0 var(--ui-fg)'}],{duration:220,easing:'cubic-bezier(.2,.9,.3,1.4)'});\n const amt=document.querySelector('.amt');amt.textContent='¥'+ (Math.floor(Math.random()*90)+5) +'.00';burst();});\nif(!window.__uiInteractive){setTimeout(burst,600);}\n\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

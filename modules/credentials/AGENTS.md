@@ -13,7 +13,7 @@
 | 后端 | `src/host/backends.ts` | `local` = DSH 内置 `LocalCredentialProvider`（`ctx.isolate('credentials')` 子 fiber）；`vaultwarden` = 旧包 `provider.js` 原样搬迁 |
 | 页面 API | `src/host/page-api.ts` | 8 条 `/api/credentials-vaultwarden/*` 路由背后的 `status/refresh/setReadOnly/listCredentials/revealCredential/createCredential/updateCredential/deleteCredential/listPrivateRecords/getPrivateRecord`；只有 `vaultwarden` 后端有这些方法 |
 | 旧包逻辑 | `src/host/lib/**` | 配置、加密（PBKDF2 / EncString type 2）、session（登录/sync/冲突重试/legacy 迁移）、codec、policy、record、vault client、http 路由（原样搬迁，行为契约不变） |
-| 页面 | `src/client/**` | `CredentialsPage.tsx` 容器 + `CredentialsPanel` / `RecordsPanel` / `CredentialDialogs` / `RecordDialog` / `SettingsDialog` / `Modal` + `useVault` / `useVaultDialog` + `view.ts` / `api.ts` / `styles.ts` / `translate.ts` |
+| 页面 | `src/client/**` | `CredentialsPage.tsx` 容器 + `CredentialsPanel` / `RecordsPanel` / `CredentialDialogs` / `RecordDialog` / `SettingsDialog` + `useVault` / `useVaultDialog` + `view.ts` / `api.ts` / `styles.ts` / `translate.ts`；交互件用 `@dsh-harness/ui-react`（自造 `Modal.tsx` 已删） |
 | 文案 | `src/shared/messages.ts` | `zh`（键集真源）/`en`（`Record<MessageKey, string>`，TS 检查键集一致）；旧 `locale/*.json` 随旧包删除，这里成了唯一真源 |
 
 ## 边界
@@ -27,7 +27,11 @@
 - 页面只登记到 `cockpit.page` 插槽（`module.json.client.slot`）；不要注册侧栏入口、主面板或
   `settings.section`（连接设置在页内对话框里，和旧包一致）。
 - 浏览器端没有自己的模块：页面挂在 `dsh-harness` 根行的浏览器模块下，按需块 `client.CredentialsPage.js`。
-  页面代码只 `require('react')` / `require('react/jsx-runtime')`，不引 `@deepseek-ai/*`、不引共享块。
+  页面代码用 `@dsh-harness/ui-react` 的共享组件（不手写 role/aria-modal/键盘循环，不自己造按钮/弹窗/表单）；
+  页面块只 require 宿主模块表（`react` / `react/jsx-runtime`）与构建器声明的同目录共享块
+  `./client.src.js`（两页共用的 ui-react；`deps` 字段声明），共享块再 require 宿主表里的
+  `react-dom` / `@deepseek-ai/dsh-client-ui-primitives`；不内联第二份 React，也不引 kernel。
+  共享块在 3080 实测可用，记录在 `docs/plan/design-system/PILOT.md`。
 - 宿主入口可重入：初始化在 `apply` 里、副作用包在 `ctx.effect`，模块顶层只放常量。
 
 ## 对外标识（发布后不能改；`tools/contract-guard/identifiers.json` 守着）
@@ -75,7 +79,9 @@
 5. 本地校验与错误码映射在 `src/client/view.ts`（`validateKey/Value/Description`、`ERROR_KEYS` → 文案键、
    `errorText` 带 code 后缀）；服务端的错误码映射在 `src/host/lib/http.ts` 的 `mapPageError`。
 6. 文案走 `createCredentialsTranslate()`（按 `<html lang>` / `navigator.language` 取语，缺省中文），
-   `.tsx` 里不写死中文；样式在 `src/client/styles.ts`（旧 `.dsh-cv-*` 前缀 + 宿主 `--dsw-alias-*` 变量），
+   `.tsx` 里不写死中文；样式在 `src/client/styles.ts`（`.dsh-cv-*` 只剩布局 + 设计系统角色变量
+   `--text`/`--text-2`/`--accent`/`--danger`/`--sp-*`/`--fs-*`/`--r-*`，不再用宿主 `--dsw-alias-*` 别名；
+   按钮/卡片/徽标/弹窗/表单/表格/设置行的皮肤来自 `@dsh-harness/ui-react`），
    页面 `useEffect` 注入 `<style data-dsh-credentials-vaultwarden>`、卸载移除。
 7. 搜索只匹配 `key`/`description`（永不匹配值）；只读/后端未就绪时新增/编辑/删除禁用并带 `title` 说明，
    显示/复制不受影响；列表读取失败给错误 + 重试，不伪装空状态。
@@ -118,6 +124,10 @@ pnpm agent:verify                                # 全仓库门禁 + 基线
   K13 页面测试也从这里读它。
 - 页面测试分两类：纯逻辑直接 import `src/client/*.ts`；行为用 `node:vm` 跑构建产物
   `packages/dsh-harness/dist/client.CredentialsPage.js`（旧 `ui-selfcheck` 10 条行为的搬迁 + 新页面测试）。
+  共享组件的行为由假宿主补：`useModalLayer` 的 keydown/Escape 与焦点恢复、`react-dom` 的 portal、
+  共享块 `dist/client.src.js` 的 require 表；新增覆盖：字段错误关联（`aria-invalid` + `aria-describedby`
+  + `role=alert`）、提交中禁用（保存/取消/关闭 + Escape 被拦）、对话框关闭后焦点回到打开前元素、
+  模态与标签栏的 role/aria 配对。
 - K13 整包页面测试（Playwright，`packages/dsh-harness/tests/pages/`）只装 `dsh-harness`；用户层补丁给
   `harness-credentials` 配假 Vaultwarden（`backend: vaultwarden` + 三字段）。需要 `packages/dsh-harness` 构建产物。
 - 删掉这个模块：`pnpm nx g tools:remove-module credentials`（会一并重生成装配产物）。

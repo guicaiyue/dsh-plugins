@@ -1,0 +1,24 @@
+{
+  "id": "btn2-icon-swap",
+  "name": "图标切换按钮",
+  "tags": [
+    "按钮",
+    "切换"
+  ],
+  "aliases": [
+    "播放暂停按钮",
+    "图标变形"
+  ],
+  "summary": "圆形播放键点击后图标从三角旋转换成双竖条，标注同步切换播放与暂停。",
+  "usage": "音频、视频、动画预览的播放控制。",
+  "caution": "需要精确进度的播放器应搭配进度条，单按钮不足以控制。",
+  "hint": "点击按钮切换播放与暂停图标。",
+  "inspiration": "",
+  "related": [
+    "按钮组"
+  ],
+  "prompt": "【图标切换按钮】目标：圆形按钮点击时，三角形图标旋转缩淡、双竖条图标从旋转态归位，文案在「已暂停/播放中」间切换。\n1) 结构：.pp 圆形按钮内含两个 SVG：.play（三角）与 .pause（两条竖条），下方 .cap 文案。\n2) 动画：两个图标绝对定位；播放态默认显示 play；点击加 .on 后 play 变 opacity:0 + rotate(90deg) scale(.6)，pause 从 rotate(-90deg) scale(.6) 归位到 1。transition 约 0.26 秒。\n3) 交互：点击切换，aria-pressed 同步；cursor:pointer；按下 scale(.94)。\n4) 配色：底用 color-mix(text 5%) + surface，图标 currentColor 跟随 --ui-text；不要写死白/黑。\n5) 自动演示：包在 if(!window.__uiInteractive) 里，每 1.4 秒切换一次。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>图标切换按钮</title>\n<style>\n\n*{box-sizing:border-box}\n:where(:root){\n  --ui-bg:#fafafa;--ui-surface:#ffffff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;\n  --ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;\n  --ui-success:#16a34a;--ui-warn:#d97706;--ui-danger:#dc2626;\n}\nbody{\n  margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;\n  padding:18px;background:var(--ui-bg);color:var(--ui-text);\n  font-family:-apple-system,\"Segoe UI\",\"Microsoft YaHei\",system-ui,sans-serif;\n  -webkit-font-smoothing:antialiased;\n}\n.card{\n  width:360px;max-width:100%;background:var(--ui-surface);\n  background:color-mix(in srgb,var(--ui-text) 2.5%,var(--ui-surface));\n  border:1px solid var(--ui-border);\n  border-color:color-mix(in srgb,var(--ui-text) 13%,transparent);\n  border-radius:16px;padding:16px;\n  box-shadow:0 12px 34px color-mix(in srgb,var(--ui-text) 10%,transparent);\n}\nbutton{font-family:inherit}\n@media(max-height:420px){\n  body{padding:10px}\n  .card{padding:12px;border-radius:13px}\n}\n\n\n.center{display:flex;flex-direction:column;align-items:center;gap:10px}\n.pp{width:64px;height:64px;border-radius:50%;position:relative;cursor:pointer;\n  border:1px solid color-mix(in srgb,var(--ui-text) 16%,transparent);\n  background:color-mix(in srgb,var(--ui-text) 5%,var(--ui-surface));color:var(--ui-text);\n  display:flex;align-items:center;justify-content:center;transition:transform .18s,background .2s}\n.pp:hover{background:color-mix(in srgb,var(--ui-text) 9%,var(--ui-surface))}\n.pp:active{transform:scale(.94)}\n.pp svg{position:absolute;width:26px;height:26px;fill:currentColor;transition:transform .26s,opacity .22s}\n.pp .pause{opacity:0;transform:rotate(-90deg) scale(.6)}\n.pp.on .play{opacity:0;transform:rotate(90deg) scale(.6)}\n.pp.on .pause{opacity:1;transform:rotate(0) scale(1)}\n.cap{font-size:11.5px;color:var(--ui-text-dim)}\n@media(max-height:420px){.pp{width:54px;height:54px}}\n\n</style>\n</head>\n<body>\n<div class=\"card\">\n  <div class=\"center\">\n    <button class=\"pp\" id=\"pp\" type=\"button\" aria-pressed=\"false\" aria-label=\"播放\">\n      <svg class=\"play\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 5.5l11 6.5-11 6.5z\"/></svg>\n      <svg class=\"pause\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"7\" y=\"5\" width=\"3.4\" height=\"14\" rx=\"1\"/><rect x=\"13.6\" y=\"5\" width=\"3.4\" height=\"14\" rx=\"1\"/></svg>\n    </button>\n    <div class=\"cap\" id=\"cap\">已暂停</div>\n  </div>\n</div>\n<script>\n\n(function(){\n  var btn=document.getElementById('pp'),cap=document.getElementById('cap');\n  var on=false;var timers=[];\n  function T(f,ms){timers.push(setTimeout(f,ms));}\n  function toggle(){\n    on=!on;btn.classList.toggle('on',on);\n    btn.setAttribute('aria-pressed',on?'true':'false');\n    btn.setAttribute('aria-label',on?'暂停':'播放');\n    cap.textContent=on?'播放中':'已暂停';\n  }\n  btn.addEventListener('click',toggle);\n  function cycle(){toggle();T(cycle,1400);}\n  if(!window.__uiInteractive){T(cycle,700);}\n})();\n\n</script>\n</body>\n</html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

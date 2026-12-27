@@ -1,0 +1,25 @@
+{
+  "id": "btn2-double",
+  "name": "二次确认按钮",
+  "tags": [
+    "按钮",
+    "交互"
+  ],
+  "aliases": [
+    "再次点击确认",
+    "内联确认"
+  ],
+  "summary": "首次点击按钮变成「再次点击确认」并倒数 3 秒，二次点击才真正执行删除。",
+  "usage": "轻量不可逆操作，不想弹窗打断时的内联确认。",
+  "caution": "高风险删除仍需弹窗列出影响范围；倒数期间要能按 Esc 取消。",
+  "hint": "点一次进入确认态，3 秒内再点一次执行。",
+  "inspiration": "",
+  "related": [
+    "长按确认按钮",
+    "居中弹窗"
+  ],
+  "prompt": "【二次确认按钮】目标：第一次点击按钮进入确认态（文案「再次点击确认(3)」+ 底部倒计时条），3 秒内再点一次执行删除；超时自动复原。\n1) 结构：.del 按钮内含 .bar2 底部细条与文案 span。\n2) 状态：idle → pending（背景变危险色实底、文案倒数、底部条 scaleX 从 1 到 0，用 requestAnimationFrame 按 3 秒推进）→ done（成功色 + 「已删除」）。\n3) 交互：pending 时再点触发完成；3 秒结束未点则回 idle；cursor:pointer。\n4) 无障碍：pending 时把 aria-live 文案更新为「请再次确认」。\n5) 配色：危险态用 --ui-danger（实底时文字用 var(--ui-bg)），完成态 --ui-success。\n6) 自动演示：包在 if(!window.__uiInteractive) 里，点一次进入 pending，0.9 秒后再点完成，停 1.6 秒复位。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>二次确认按钮</title>\n<style>\n\n*{box-sizing:border-box}\n:where(:root){\n  --ui-bg:#fafafa;--ui-surface:#ffffff;--ui-surface-2:#f2f2f2;--ui-border:#e5e5e5;\n  --ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#171717;\n  --ui-success:#16a34a;--ui-warn:#d97706;--ui-danger:#dc2626;\n}\nbody{\n  margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;\n  padding:18px;background:var(--ui-bg);color:var(--ui-text);\n  font-family:-apple-system,\"Segoe UI\",\"Microsoft YaHei\",system-ui,sans-serif;\n  -webkit-font-smoothing:antialiased;\n}\n.card{\n  width:360px;max-width:100%;background:var(--ui-surface);\n  background:color-mix(in srgb,var(--ui-text) 2.5%,var(--ui-surface));\n  border:1px solid var(--ui-border);\n  border-color:color-mix(in srgb,var(--ui-text) 13%,transparent);\n  border-radius:16px;padding:16px;\n  box-shadow:0 12px 34px color-mix(in srgb,var(--ui-text) 10%,transparent);\n}\nbutton{font-family:inherit}\n@media(max-height:420px){\n  body{padding:10px}\n  .card{padding:12px;border-radius:13px}\n}\n\n\n.center{display:flex;flex-direction:column;align-items:center;gap:10px}\n.del{position:relative;overflow:hidden;height:46px;min-width:150px;padding:0 20px;border-radius:11px;cursor:pointer;\n  border:1px solid color-mix(in srgb,var(--ui-danger) 55%,transparent);\n  background:color-mix(in srgb,var(--ui-danger) 12%,transparent);color:var(--ui-danger);\n  font-size:13px;font-weight:600;transition:background .2s,color .2s,border-color .2s}\n.del.pending{background:var(--ui-danger);color:var(--ui-bg);border-color:transparent}\n.del.done{background:color-mix(in srgb,var(--ui-success) 18%,transparent);color:var(--ui-success);border-color:transparent}\n.del .bar2{position:absolute;left:0;bottom:0;height:3px;width:100%;transform-origin:left;transform:scaleX(1);\n  background:color-mix(in srgb,var(--ui-bg) 55%,transparent);display:none}\n.del.pending .bar2{display:block}\n.cap{font-size:10.5px;color:var(--ui-text-dim)}\n@media(max-height:420px){.del{height:42px}}\n\n</style>\n</head>\n<body>\n<div class=\"card\">\n  <div class=\"center\">\n    <button class=\"del\" id=\"del\" type=\"button\"><span class=\"bar2\" id=\"bar2\"></span><span id=\"tx\">删除项目</span></button>\n    <div class=\"cap\" id=\"cap\">此操作不可撤销</div>\n  </div>\n  <div id=\"live\" aria-live=\"polite\" style=\"position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)\"></div>\n</div>\n<script>\n\n(function(){\n  var btn=document.getElementById('del'),tx=document.getElementById('tx'),cap=document.getElementById('cap'),bar2=document.getElementById('bar2'),live=document.getElementById('live');\n  var state='idle',t0=0,raf=null;var timers=[];\n  function T(f,ms){timers.push(setTimeout(f,ms));}\n  function idle(){state='idle';btn.classList.remove('pending','done');tx.textContent='删除项目';cap.textContent='此操作不可撤销';bar2.style.transform='scaleX(1)';}\n  function pending(){\n    state='pending';btn.classList.add('pending');tx.textContent='再次点击确认(3)';cap.textContent='3 秒内再次点击';\n    live.textContent='请再次点击确认';\n    t0=performance.now();\n    (function step(t){\n      if(state!=='pending')return;\n      var p=Math.max(0,1-(t-t0)/3000);\n      bar2.style.transform='scaleX('+p+')';\n      tx.textContent='再次点击确认('+Math.ceil(p*3)+')';\n      if(p<=0){idle();return;}\n      raf=requestAnimationFrame(step);\n    })(performance.now());\n  }\n  function done(){state='done';cancelAnimationFrame(raf);btn.classList.remove('pending');btn.classList.add('done');tx.textContent='已删除';cap.textContent='已于刚刚删除';live.textContent='已删除';}\n  btn.addEventListener('click',function(){\n    if(state==='idle')pending();\n    else if(state==='pending')done();\n  });\n  function cycle(){idle();T(function(){pending();T(function(){done();T(cycle,1600);},900);},400);}\n  if(!window.__uiInteractive){T(cycle,500);}\n})();\n\n</script>\n</body>\n</html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

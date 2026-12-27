@@ -1,0 +1,23 @@
+{
+  "id": "chat2-empty-conversation",
+  "name": "空对话态",
+  "tags": [
+    "对话",
+    "布局"
+  ],
+  "aliases": [
+    "空状态",
+    "empty state",
+    "无消息"
+  ],
+  "summary": "还没开始聊天时的空白引导：一个对话气泡图标、一句说明和一个开始按钮，居中留白。",
+  "usage": "新会话没有任何消息时的占位引导页。",
+  "caution": "与欢迎卡片二选一，别叠用；有历史消息就不要再显示空态。",
+  "hint": "点开始按钮进入输入",
+  "prompt": "【空对话态】目标：无消息时居中的空状态引导。\n1) 结构：竖向居中的 .empty，包含大圆图标（对话气泡 SVG）+ 标题「还没有对话」+ 说明「从一个问题开始吧」+ 主按钮「开始新对话」。\n2) 图标：64px 圆形底 color-mix(in srgb,var(--ui-brand) 12%,transparent)，内嵌 30px 气泡 SVG，--ui-brand 描边。\n3) 按钮：--ui-brand 底、--ui-bg 文字、圆角 10px、padding 10px 20px、cursor:pointer；按下 transform:scale(.96)。\n4) 交互：点按钮给按钮一个按下反馈，并在按钮下方淡入一行「准备就绪，说点什么吧」小字。\n5) 自动演示：包在 if(!window.__uiInteractive) 里，每 2.5 秒模拟一次按下按钮（业务函数 press()，不调 el.click()），展示反馈。\n6) 配色：只用 --ui-bg/--ui-surface/--ui-border/--ui-text/--ui-text-dim/--ui-brand。\n7) 坑：整体居中要留足上下留白；按钮内文字与图标垂直居中；小视口下缩小图标。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#fff;--ui-border:#e5e5e5;--ui-text:#171717;--ui-text-dim:#737373;--ui-brand:#525252}\nbody{margin:0;min-height:100vh;font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;color:var(--ui-text);background:var(--ui-bg);display:flex;align-items:center;justify-content:center;padding:20px}\n.empty{width:100%;max-width:320px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}\n.ic{width:64px;height:64px;border-radius:50%;background:color-mix(in srgb,var(--ui-brand) 12%,transparent);display:flex;align-items:center;justify-content:center;flex-shrink:0}\n.ic svg{width:30px;height:30px;fill:none;stroke:var(--ui-brand);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}\nh3{margin:0;font-size:15px;color:var(--ui-text)}\np{margin:0;font-size:12px;color:var(--ui-text-dim);line-height:1.6}\n.btn{border:0;background:var(--ui-brand);color:var(--ui-bg);font-size:13px;font-weight:600;padding:10px 20px;border-radius:10px;cursor:pointer;transition:transform .12s;flex-shrink:0}\n.btn.pressing{transform:scale(.95)}\n.tip{font-size:11.5px;color:var(--ui-brand);opacity:0;transition:opacity .25s;height:14px}\n.tip.show{opacity:1}\n@media (max-height:420px){body{padding:10px}.ic{width:48px;height:48px}.empty{gap:9px}}\n</style></head>\n<body>\n<div class=\"empty\">\n  <div class=\"ic\"><svg viewBox=\"0 0 24 24\"><path d=\"M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.6-.7L3 21l1.8-5.3A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z\"/></svg></div>\n  <h3>还没有对话</h3>\n  <p>从一个问题开始吧，我会尽力帮你。</p>\n  <button class=\"btn\" id=\"btn\">开始新对话</button>\n  <div class=\"tip\" id=\"tip\">准备就绪，说点什么吧</div>\n</div>\n<script>\n(function(){\n  var btn=document.getElementById('btn'), tip=document.getElementById('tip');\n  function press(){ btn.classList.add('pressing'); tip.classList.add('show'); setTimeout(function(){ btn.classList.remove('pressing'); },140); setTimeout(function(){ tip.classList.remove('show'); },1500); }\n  btn.addEventListener('click',press);\n  if(!window.__uiInteractive){ press(); setInterval(press,2500); }\n})();\n</script>\n</body></html>",
+  "inspiration": "",
+  "related": [],
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

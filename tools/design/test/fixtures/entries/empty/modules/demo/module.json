@@ -1,0 +1,4 @@
+{
+  "id": "demo",
+  "pages": [{ "key": "only-page", "label": "仅页面", "order": 10, "component": "src/client/Page.tsx" }]
+}

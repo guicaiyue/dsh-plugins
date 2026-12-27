@@ -1,0 +1,26 @@
+{
+  "id": "motion2-text-shimmer",
+  "name": "标题流光",
+  "tags": [
+    "动画",
+    "交互"
+  ],
+  "aliases": [
+    "文字扫光",
+    "标题高光",
+    "text shimmer",
+    "渐变流动标题"
+  ],
+  "summary": "大标题表面有一道亮光从左往右缓缓扫过，扫完停一会儿再来一次，底色保持可读。",
+  "usage": "营销首屏主标题、发布页、活动页的强调标题，一般整页只有一处。",
+  "caution": "正文、长段落不要用；浅色主题下高光过强会花，低端设备长时间发光也显廉价。",
+  "hint": "看标题上的光每 2.4 秒扫过一次",
+  "inspiration": "",
+  "related": [
+    "微光文字"
+  ],
+  "prompt": "【标题流光】目标：大标题文字内部有一道偏品牌色的高光，从左往右扫过整行（约 1.4 秒），结束后停约 0.9 秒再来一次；文字本身始终保持正文色可读。\\n1) 结构：.stage > .kicker（小标签）+ h1（两行文案）+ p（一行说明）。\\n2) 文字填充：h1 用 background-image: linear-gradient(100deg, var(--ui-text) 34%, color-mix(in srgb,var(--ui-brand) 70%,#fff) 48%, var(--ui-text) 62%)；background-size:220% 100%；-webkit-background-clip:text；background-clip:text；color:transparent。\\n3) 动画：rAF 写 style.backgroundPosition，位置从 135% 0 到 -35% 0，ease 用 1-cos(πk)/2（两端慢中间快），单次 1.4 秒；用 setTimeout 隔 0.9 秒启动下一轮。\\n4) 自动演示：整段包在 if(!window.__uiInteractive) 里，弹窗里停在静态渐变上（首帧位置 60% 0，仍看得出标题质感）。\\n5) 降级：prefers-reduced-motion 下只设一次 backgroundPosition:60% 0，不启 rAF。\\n6) 无障碍：h1 用真实文本节点；color:transparent 会被强制颜色模式吃掉，加 @media (forced-colors: active){h1{color:var(--ui-text);background:none}}。\\n7) 坑：background-clip:text 必须带 -webkit- 前缀才能在 Chromium 生效；不要把渐变写在 h1 的子 span 上（高光会被截断），整行一个渐变层；行高给 1.18，避免背景裁到字的下缘。\\n8) 配色：只用 --ui-*；高光色是 brand 混白（深色主题下自然变亮），底色用 --ui-text；小标签用 brand。\\n9) 尺寸：卡片 320 宽、h1 24px；@media (min-height:421px) 420 宽、h1 40px、说明 14px；@media (max-height:420px) h1 18px、说明隐藏。",
+  "demoHtml": "<!doctype html>\n<html lang=\"zh\"><head><meta charset=\"utf-8\">\n<title>motion</title>\n<style>\n*{box-sizing:border-box}\n:where(:root){--ui-bg:#fafafa;--ui-surface:#ffffff;--ui-surface-2:#f2f2f2;--ui-border:#e4e4e4;--ui-text:#18181b;--ui-text-dim:#71717a;--ui-brand:#18181b;--ui-success:#15803d;--ui-warn:#b45309;--ui-danger:#b91c1c}\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px;background:var(--ui-bg);color:var(--ui-text);font-family:\"Segoe UI\",system-ui,\"Microsoft YaHei\",sans-serif;-webkit-font-smoothing:antialiased}\n\n.stage{width:100%;max-width:324px;display:flex;flex-direction:column;gap:7px}\n.kicker{align-self:flex-start;font-size:9.5px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;color:var(--ui-brand);padding:3px 7px;border-radius:5px;background:color-mix(in srgb,var(--ui-brand) 12%,transparent)}\nh1{margin:0;font-size:26px;line-height:1.18;letter-spacing:-.02em;font-weight:700;\n  background-image:linear-gradient(100deg,var(--ui-text) 34%,color-mix(in srgb,var(--ui-brand) 66%,#fff) 48%,var(--ui-text) 62%);\n  background-size:220% 100%;background-position:60% 0;\n  -webkit-background-clip:text;background-clip:text;color:transparent;\n  -webkit-text-fill-color:transparent;will-change:background-position}\np{margin:2px 0 0;font-size:11px;line-height:1.6;color:var(--ui-text-dim);max-width:30ch}\n.rule{height:1px;margin-top:8px;background:color-mix(in srgb,var(--ui-text) 14%,transparent)}\n@media (min-height:421px){\n  .stage{max-width:440px;gap:11px}\n  .kicker{font-size:12px;padding:4px 10px;border-radius:7px}\n  h1{font-size:44px;line-height:1.16}\n  p{font-size:14px;max-width:34ch}\n  .rule{margin-top:14px}\n}\n@media (max-height:420px){\n  body{padding:9px}\n  .stage{max-width:300px;gap:5px}\n  .kicker{font-size:8px;padding:2px 5px}\n  h1{font-size:19px;line-height:1.2}\n  p{display:none}\n  .rule{margin-top:5px}\n}\n@media (forced-colors: active){h1{color:var(--ui-text);background:none}}\n\n</style></head>\n<body>\n\n<div class=\"stage\">\n  <div class=\"kicker\">2026 春季发布</div>\n  <h1>把界面做成<br>顺手的样子</h1>\n  <p>一套能跟着主题走的组件与动效，今天开始用。</p>\n  <div class=\"rule\"></div>\n</div>\n\n<script>\n\n(function(){\n  var h1=document.querySelector('h1');\n  function reduced(){return window.matchMedia('(prefers-reduced-motion: reduce)').matches}\n  if(reduced()||window.__uiInteractive)return;\n  var stopped=false;\n  function sweep(){\n    if(stopped||window.__uiInteractive)return;\n    var t0=performance.now(),dur=1400;\n    function frame(now){\n      if(stopped)return;\n      var k=Math.min(1,(now-t0)/dur);\n      var e=(1-Math.cos(Math.PI*k))/2;\n      var pos=135-170*e;\n      h1.style.backgroundPosition=pos.toFixed(2)+'% 0';\n      if(k<1)requestAnimationFrame(frame);\n      else setTimeout(function(){\n        if(stopped)return;\n        h1.animate([{backgroundPosition:pos.toFixed(2)+'% 0'},{backgroundPosition:'60% 0'}],\n          {duration:420,easing:'ease-out'});\n        setTimeout(sweep,900);\n      },0);\n    }\n    requestAnimationFrame(frame);\n  }\n  document.addEventListener('pointerdown',function(){stopped=true},{passive:true});\n  setTimeout(sweep,420);\n})();\n\n</script>\n</body></html>",
+  "createdAt": 1797000000000,
+  "updatedAt": 1797000000000
+}

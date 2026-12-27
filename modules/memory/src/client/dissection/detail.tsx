@@ -1,41 +1,35 @@
-/**
- * 解剖详情渲染（搬自旧 `packages/dsh-horon/web/dissection-view.js` 的 `render` 与条目组件）。
- *
- * 逐条保留：
- *   - 头部：`← 图谱` 返回按钮、概念名、角色徽标、状态徽标（sensor/logic 通电/熄灭，guard 放行/拦截）、Tag 徽标；
- *   - 主区：`何时该读` 框、`别名：a、b`、正文 `<pre>`（空显示「（无正文）」）、元信息 dl
- *     （生命周期 / 激活类型 / 激活规则 / 点火 / 体积）、组合成员、传感器钩子、工具守卫、抑制关系；
- *   - 侧栏：`读完常接着读`、`读完什么常来读它`、`电路邻居`；都没有时显示 `关系` +
- *     「这个节点还没有电路邻居或阅读路径。」；
- *   - 邻居条目：概念名 + `when_to_read` + 角色 / 状态 / `权重 x.xx`，点击再解剖。
- * 类名从旧 `.view-*` / `.concept-*` / `.dissection-*` 等改成 `.dshhw-*`，DS 组件类照旧。
- */
+/** 共享节点阅读器，关联列表与主区分别滚动。 */
 import { createElement as h, Fragment } from 'react'
 import type { ReactElement, ReactNode } from 'react'
+import { Badge, Button, List, ListRow, Text } from '@dsh-harness/ui-react'
 import type {
   DissectionDetailProps,
   FocalDetail,
   NeighborItem,
   Translate,
 } from '../kit/types.ts'
-import { formatBytes, neighborMeta, roleText, roleTone, stateText } from './model.ts'
+import { ConceptBody } from '../kit/ConceptBody.tsx'
+import { formatBytes, neighborMeta, roleText, stateText } from './model.ts'
+
+/** 角色 → `Badge` 语气（旧 `roleBadge` 的 `ds-badge--*` 后辍）。 */
+function roleBadgeTone(role: string | undefined): 'neutral' | 'accent' | 'warn' | 'danger' {
+  if (role === 'sensor') return 'accent'
+  if (role === 'logic') return 'warn'
+  if (role === 'guard') return 'danger'
+  return 'neutral'
+}
 
 /** 角色徽标（旧 `roleBadge`）。 */
 function roleBadge(t: Translate, role: string | undefined): ReactElement {
-  return h(
-    'span',
-    { className: `ds-badge${roleTone(role)}` },
-    roleText(t, role),
-  )
+  return h(Badge, { tone: roleBadgeTone(role), children: roleText(t, role) })
 }
 
 /** 状态徽标（旧 `stateBadge`）。 */
 function stateBadge(t: Translate, role: string | undefined, active: unknown): ReactElement {
-  return h(
-    'span',
-    { className: `ds-badge${Number(active) ? ' ds-badge--ok' : ''}` },
-    stateText(t, role, active),
-  )
+  return h(Badge, {
+    tone: Number(active) ? 'ok' : 'neutral',
+    children: stateText(t, role, active),
+  })
 }
 
 /** 侧栏 / 主区的小节（旧 `section(title, ...children)`）。 */
@@ -43,37 +37,30 @@ function section(title: string, ...children: ReactNode[]): ReactElement {
   return h('section', { className: 'dshhw-panel-section' }, h('h2', null, title), ...children)
 }
 
-/** 一条邻居 / 相关节点（旧 `neighborItem`）。 */
+/** 一条邻居 / 相关节点（旧 `neighborItem` → ui-react `ListRow`）。 */
 function neighborItem(t: Translate, item: NeighborItem, onOpen: DissectionDetailProps['onOpen'], key: string): ReactElement {
   const id = item.concept_id ?? item.id
   const name = item.concept_name ?? item.name
   const meta = neighborMeta(t, item)
-  return h(
-    'button',
-    {
-      key,
-      type: 'button',
-      className: 'ds-list__item',
-      onClick: () => {
-        onOpen(id)
-      },
-    },
-    h(
-      'span',
-      { className: 'dshhw-link-body' },
-      h('span', { className: 'ds-list__text' }, name),
-      item.when_to_read
+  return h(ListRow, {
+    key,
+    className: 'dshhw-neighbor-item',
+    label: h('span', { title: name }, name),
+    description:
+      item.when_to_read || meta.length > 0
         ? h(
-            'span',
-            { className: 'ds-text ds-text--caption ds-text--muted ds-list__text' },
-            item.when_to_read,
+            Fragment,
+            null,
+            item.when_to_read
+              ? h('span', { className: 'dshhw-link-when', title: item.when_to_read }, item.when_to_read)
+              : null,
+            meta.length > 0 ? h('span', null, meta.join(' · ')) : null,
           )
-        : null,
-      meta.length > 0
-        ? h('span', { className: 'ds-text ds-text--caption ds-text--muted' }, meta.join(' · '))
-        : null,
-    ),
-  )
+        : undefined,
+    onSelect: () => {
+      onOpen(id)
+    },
+  })
 }
 
 /** 邻居列表（旧 `neighborList`）。 */
@@ -84,8 +71,8 @@ function neighborList(
   prefix: string,
 ): ReactElement {
   return h(
-    'div',
-    { className: 'ds-list' },
+    List,
+    null,
     items.map((item, index) =>
       neighborItem(t, item, onOpen, `${prefix}-${String(item.concept_id ?? item.id ?? index)}-${String(index)}`),
     ),
@@ -184,7 +171,12 @@ function relatedSections(t: Translate, nb: DissectionDetailProps['nb'], detail: 
     related.push(section(t('dissNeighbors'), neighborList(t, nb.neighbors ?? [], onOpen, 'neighbor')))
   }
   if (related.length === 0) {
-    related.push(section(t('dissRelations'), h('p', { className: 'dshhw-muted' }, t('dissNoRelations'))))
+    related.push(
+      section(
+        t('dissRelations'),
+        h(Text, { as: 'p', variant: 'caption', muted: true, className: 'dshhw-muted' }, t('dissNoRelations')),
+      ),
+    )
   }
   return related
 }
@@ -203,7 +195,7 @@ export function DissectionDetail({ nb, t, onOpen, onBack }: DissectionDetailProp
   const header = h(
     'header',
     { className: 'dshhw-concept-head' },
-    h('button', { type: 'button', className: 'ds-btn ds-btn--ghost', onClick: onBack }, t('dissBack')),
+    h(Button, { variant: 'ghost', size: 'sm', onClick: onBack }, t('dissBack')),
     h('h1', { className: 'dshhw-concept-title' }, title),
     h(
       'div',
@@ -211,7 +203,7 @@ export function DissectionDetail({ nb, t, onOpen, onBack }: DissectionDetailProp
       roleBadge(t, detail.role),
       stateBadge(t, detail.role, detail.is_active),
       (detail.tags ?? []).map((tag, index) =>
-        h('span', { className: 'ds-badge', key: `tag-${String(index)}-${tag}` }, `# ${tag}`),
+        h(Badge, { key: `tag-${String(index)}-${tag}`, children: `# ${tag}` }),
       ),
     ),
   )
@@ -220,17 +212,16 @@ export function DissectionDetail({ nb, t, onOpen, onBack }: DissectionDetailProp
     'article',
     { className: 'dshhw-dissection-main ds-split__main' },
     detail.when_to_read
+      ? h('div', { className: 'dshhw-when-box' }, h('strong', null, t('dissWhenToRead')), detail.when_to_read)
+      : null,
+    h(ConceptBody, { content: detail.content || t('dissNoContent') }),
+    aliases.length > 0
       ? h(
-          'div',
-          { className: 'dshhw-when-box' },
-          h('span', { className: 'dshhw-when-label' }, t('dissWhenToRead')),
-          h('p', null, detail.when_to_read),
+          Text,
+          { as: 'p', variant: 'caption', muted: true, className: 'dshhw-aliases' },
+          t('dissAliases', { names: aliases.join('、') }),
         )
       : null,
-    aliases.length > 0
-      ? h('p', { className: 'dshhw-aliases' }, t('dissAliases', { names: aliases.join('、') }))
-      : null,
-    h('pre', { className: 'dshhw-concept-content' }, detail.content || t('dissNoContent')),
     meta.length > 0
       ? h(
           'dl',

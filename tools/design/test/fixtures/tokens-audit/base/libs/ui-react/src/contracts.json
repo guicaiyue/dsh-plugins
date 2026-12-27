@@ -1,0 +1,7 @@
+{
+  "contracts": [
+    { "name": "button", "class": "ds-btn", "tier": "core", "status": "ready" },
+    { "name": "drawer", "class": "ds-drawer", "tier": "optional", "status": "ready" }
+  ],
+  "kitGaps": []
+}
