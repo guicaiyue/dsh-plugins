@@ -1,8 +1,8 @@
 /**
- * 新会话 hero 行的「技能预设」下拉（搬自旧包 `client.js` 的 `SkillPresetHeroOption`；
+ * 新会话 hero 行的「会话技能名单」下拉（搬自旧包 `client.js` 的 `SkillPresetHeroOption`；
  * 插槽 `conversation.hero.options`，id `context-domains.skill-preset`，order 20）。
  *
- * 只做一件事：给当前会话选一个技能预设（写 `session → preset`，走 `POST /session-preset`）。
+ * 只做一件事：给当前会话选一个会话技能名单（写 `session → preset`，走 `POST /session-preset`）。
  * 选了之后该会话里只有预设保留名单里的 skill 可见（软隐藏，文件不动）。
  *
  * 行为与旧包一致：没有 `sessionId` 就不渲染；列表跟 `data.selected` 走；保存失败只在
@@ -29,7 +29,7 @@ function optionLabel(preset: PresetView): string {
   return `${preset.name}（保留 ${String(total)}${extra}）`
 }
 
-/** 新会话 hero 行的技能预设下拉。 */
+/** 新会话 hero 行的会话技能名单下拉。 */
 export function SkillPresetHeroOption({ sessionId }: SkillPresetHeroOptionProps): ReactElement | null {
   const [data, setData] = useState<PresetList | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -75,17 +75,17 @@ export function SkillPresetHeroOption({ sessionId }: SkillPresetHeroOptionProps)
   return (
     <span
       className="cdx-hero-preset dsh-ds"
-      title="技能预设只保留勾选的 skill；该会话其余 skill 都不在模型目录与 skill 工具里（文件仍在盘上，扫描能扫到）"
+      title="为当前会话选择模型技能保留名单。实际可用项还受 DSH Preset 和全局技能设置影响。"
     >
-      <span>技能预设</span>
+      <span>会话技能名单</span>
       <select
         className="ds-select ds-select--sm cdx-fit-select"
-        aria-label="技能预设"
+        aria-label="会话技能名单"
         value={selected}
         disabled={busy}
         onChange={(event) => void change(event)}
       >
-        <option value="">不限制</option>
+        <option value="">使用会话默认技能</option>
         {presets.map((preset) => (
           <option key={preset.id} value={preset.id}>
             {optionLabel(preset)}

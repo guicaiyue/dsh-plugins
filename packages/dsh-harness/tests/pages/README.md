@@ -112,7 +112,7 @@ pnpm exec playwright test
 | 12 | plugin-updater | 插件更新 | dsh-harness（`modules/distribution`） | `[data-harness-page="distribution:plugin-updater"]` |
 
 按清单 `order` 升序，同 order 按 key 升序。浏览器先打开「Preset」列表中的 `[data-preset-management]`
-「管理技能」菜单，再用 `[data-profile-view]` 定位「全局技能与插件」或「技能预设」。
+「环境设置」菜单，再用 `[data-profile-view]` 定位「全局技能与插件」或「会话技能名单」。
 
 ## 设计系统矩阵与行为场景（K13）
 

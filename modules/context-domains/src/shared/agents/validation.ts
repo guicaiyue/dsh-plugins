@@ -94,9 +94,9 @@ export function validateAgentDefinition(input: unknown): {
   const persona = object(root.persona, 'persona', ['prefix', 'suffix'])
   const prefix = str(persona.prefix, 'persona.prefix', PERSONA_MAX_BYTES)
   const suffix = str(persona.suffix, 'persona.suffix', PERSONA_MAX_BYTES)
-  if (prefix.trim() === '') issue('persona.prefix', '请填写开场指令。', 'incomplete')
+  if (prefix.trim() === '') issue('persona.prefix', '请填写主要指令。', 'incomplete')
   if (new TextEncoder().encode(prefix + suffix).length > PERSONA_MAX_BYTES) {
-    shape('persona', '两段指令合计不能超过 16 KiB。')
+    shape('persona', '主要指令和补充指令合计不能超过 16 KiB。')
   }
   for (const [part, value] of Object.entries({ prefix, suffix })) {
     const matches = value.matchAll(/\{\{(.*?)\}\}/gs)

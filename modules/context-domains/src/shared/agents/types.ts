@@ -66,6 +66,12 @@ export interface AgentSkillOption {
   hidden: boolean
 }
 
+export interface AgentPresetComponent {
+  name: string
+  entryId?: string
+  status: 'ready' | 'disabled' | 'unavailable' | 'declared' | 'conditional' | 'pending' | 'loading' | 'failed' | 'unloading'
+}
+
 export interface AgentPresetSummary {
   id: string
   name: string
@@ -73,7 +79,8 @@ export interface AgentPresetSummary {
   source: 'builtin' | 'external' | 'harness'
   status: 'ready' | 'broken' | 'pending' | 'unknown'
   importable: boolean
-  components?: { name: string; status: 'ready' | 'disabled' | 'unavailable' }[]
+  isDefault?: boolean
+  components?: AgentPresetComponent[]
 }
 
 export interface AgentCapabilities {

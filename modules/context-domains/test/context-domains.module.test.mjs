@@ -46,15 +46,15 @@ test('module.json：一行宿主 harness-context（dsh-harness/context）和三�
     fs.existsSync(path.join(moduleDir, row.entry ?? 'src/host/index.ts')),
     `宿主入口不存在：${row.entry}`,
   )
-  // 两个页面：key / 标签 / order 对旧包 `cockpit.page` 槽冻结（K13 / K10 认这套）。
+  // 页面 key、标签和顺序用于 cockpit.page 槽和页面验证。
   assert.deepEqual(
     manifest.pages.map((page) => [page.key, page.label, page.order, page.export]),
     [
-      ['context-domains', '技能', 35, 'SkillsPage'],
-      ['context-domains-presets', '技能预设', 36, 'SkillPresetManagerPage'],
+      ['context-domains', '全局技能与插件', 35, 'SkillsPage'],
+      ['context-domains-presets', '会话技能名单', 36, 'SkillPresetManagerPage'],
       ['context-domains-agents', 'Preset', 37, 'default'],
     ],
-    '技能、技能预设和 Preset 页的 key、标签及顺序',
+    '全局技能与插件、会话技能名单和 Preset 页的 key、标签及顺序',
   )
   for (const page of manifest.pages) {
     assert.ok(fs.existsSync(path.join(moduleDir, page.component)), `页面组件不存在：${page.component}`)

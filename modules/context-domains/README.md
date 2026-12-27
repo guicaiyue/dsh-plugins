@@ -7,7 +7,7 @@
 - 路由：一条 **prefix** 路由 `auth: 'required'`，前缀 `/context-domains/api`
 - 数据目录为 `$DSH_HOME/context-domains/`。技能及压缩配置留在 `state.json`，停用技能留在
   `disabled/<root>/<name>/`，自定义 Preset 的草稿和历史版本按 DSH Profile 存入 `agents.json`。
-- 驾驶舱顶层提供「Preset」。「管理技能」菜单可打开「全局技能与插件」和「技能预设」。
+- 驾驶舱顶层提供「Preset」。「环境设置」菜单可打开「全局技能与插件」和「会话技能名单」。
 - 测试：`test/*.test.mjs`（`node --test`，不起 DSH）；`test/_http-harness.mjs` 是共用夹具
 
 ## 目录（按职责拆，单文件 ≤ 400 行）
@@ -28,12 +28,26 @@
 | `src/shared/agents/` | Preset 定义、诊断、校验及浏览器共用的数据形状 |
 | `src/host/agents/` | 宿主目录和授权验证、原生 DSH Preset 编译、草稿存储、版本注册及运行观察 |
 
+## 全局技能与插件
+
+在「环境设置」中打开「全局技能与插件」，调整技能来源、插件启停和压缩预算。用户级技能开关移动
+`$DSH_HOME/skills` 或 `~/.agents/skills` 下的目录，共用这些目录的 DSH Profile 会看到同样的文件变化。
+插件开关由宿主写入当前 DSH Profile。预设级隐藏名单保存在 `$DSH_HOME/context-domains/state.json`，
+对当前宿主中加载了对应预设级技能的会话生效，包括内置和自定义 Preset。隐藏只影响模型发现和调用。
+
+## 会话技能名单
+
+会话技能名单是可复用的模型技能保留名单，定义和会话选择保存在同一份 `state.json` 中，由共用 `$DSH_HOME`
+的 Profile 共享。在新会话发送首条消息前可为该会话选择名单。在自定义 Preset 的「技能」分组中可复制
+名单快照，编辑会话技能名单会更新选用它的会话，已经复制到自定义 Preset 的快照可按需重新复制。会话同时使用两份名单时，模型只看到二者共有、该会话原本
+可用且未全局隐藏的技能。技能文件和用户手动调用资格保留。
+
 ## 自定义 Preset
 
 DSH Profile 是当前 DSH 进程加载宿主与插件的运行环境，页面只读显示其名称。「我的 Preset」管理该环境中的自定义草稿与历史版本，
 「DSH Preset」查看当前宿主注册表，包括宿主自带的 Preset 和已注册的自定义版本。
 
-在「我的 Preset」中新建草稿，设置用途、指令、模型、上下文和工具。保存后预览，确认差异再启用。
+在「我的 Preset」中新建草稿，设置用途、系统提示词、模型、上下文和工具。系统提示词中的主要指令写任务目标和交付要求，补充指令写输出格式等追加要求。DSH 将它们与宿主身份、运行规则和工具说明等系统段一起传给模型。保存后预览，确认差异再启用。
 供子会话使用的版本须先启用，才能添加到主会话使用的 Preset 的委派名单。主会话在指定工作区或绝对目录下创建，
 首条消息由用户发送。模型用 DSH 原生 `subagent` 工具创建子会话。试跑提供发给指定父会话的委派文本，
 父会话实际创建子会话后可在运行检查中查看。
@@ -92,7 +106,7 @@ pnpm agent:verify                                   # 全仓门禁
 | --- | --- |
 | `install.ts` | 浏览器入口：装样式（幂等 `<style data-plugin>`）与登记会话级贡献 |
 | `SkillsPage.tsx` | 「技能」页：状态、请求与布局（`Input` 搜索、`EmptyState`、`Skeleton`、`StatusAlert`） |
-| `SkillPresetManagerPage.tsx` | 「技能预设」页：列表 + 编辑器切换、保存 / 删除、错误条与提示条 |
+| `SkillPresetManagerPage.tsx` | 「会话技能名单」页：列表 + 编辑器切换、保存 / 删除、错误条与提示条 |
 | `PresetEditor.tsx` | 预设编辑器（`Card` / `Field` / `Input` / `Checkbox` / `Badge` / `Button`），校验态经 `errorId` / `nameInvalid` 接进 `Input` |
 | `agents/` | 「Preset」页，包含草稿编辑、启用确认、启动和运行检查 |
 | `skills-sections.tsx` | 四段列表（用户 / 插件 / 预设 / 项目级）：`Badge` / `Button` / `Select` / `Switch` |

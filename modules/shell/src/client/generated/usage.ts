@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-27T11:05:34.306Z
-// gitHead: e75a4cd
-// digest: e1de1316bccfc51c1a87a8fe2aef191e8c294805f27344b07a17b7facf37d219（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-27T12:04:01.679Z
+// gitHead: 5f6ba80
+// digest: 27f1f7e41ac64ff5f54e9140a60c5586604367328502fd5e60820de7b12ef41e（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2026-12-27T11:05:34.306Z"
-export const USAGE_GIT_HEAD = "e75a4cd"
+export const USAGE_GENERATED_AT = "2026-12-27T12:04:01.679Z"
+export const USAGE_GIT_HEAD = "5f6ba80"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -1086,7 +1086,7 @@ export const USAGE = {
       "module": "context-domains",
       "moduleName": "ContextDomains",
       "key": "context-domains",
-      "label": "技能",
+      "label": "全局技能与插件",
       "order": 35,
       "component": "src/client/SkillsPage.tsx",
       "marker": "context-domains:context-domains",
@@ -1190,7 +1190,7 @@ export const USAGE = {
       "module": "context-domains",
       "moduleName": "ContextDomains",
       "key": "context-domains-presets",
-      "label": "技能预设",
+      "label": "会话技能名单",
       "order": 36,
       "component": "src/client/SkillPresetManagerPage.tsx",
       "marker": "context-domains:context-domains-presets",
@@ -1460,7 +1460,7 @@ export const USAGE = {
         {
           "signal": "<style>",
           "file": "modules/context-domains/src/client/agents/AgentsPage.tsx",
-          "line": 184
+          "line": 190
         }
       ],
       "styleInjectionCount": 1,

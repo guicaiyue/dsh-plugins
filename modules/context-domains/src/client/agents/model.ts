@@ -1,8 +1,10 @@
 import type { AgentDefinition, AgentDiagnostic, AgentDetail, AgentModel, AgentRef, AgentUsage } from '../../shared/agents/types.ts'
 
+export const PROMPT_PART_LABELS = { prefix: '主要指令', suffix: '补充指令' }
+
 export const SECTIONS = [
   { key: 'basic', label: '基本信息', description: '名称、职责与使用入口' },
-  { key: 'persona', label: '身份指令', description: '开场指令与补充约束' },
+  { key: 'persona', label: '系统提示词', description: '设置模型在此 Preset 下遵循的指令' },
   { key: 'model', label: '模型', description: '会话如何选择模型和推理强度' },
   { key: 'tools', label: '工具', description: '配置模型可请求的原生工具' },
   { key: 'skills', label: '技能', description: '技能工具与模型可见的目录' },
@@ -31,9 +33,9 @@ export function fieldId(path: string): string {
 export function labelOf(path: string): string {
   const labels: Record<string, string> = {
     id: '稳定 ID', name: '显示名称', description: '职责说明', usage: '用途',
-    persona: '身份指令', 'persona.prefix': '开场指令', 'persona.suffix': '补充约束',
+    persona: '系统提示词', 'persona.prefix': PROMPT_PART_LABELS.prefix, 'persona.suffix': PROMPT_PART_LABELS.suffix,
     model: '模型策略', 'model.provider': '提供者', 'model.model': '模型', 'model.effort': '推理强度',
-    tools: '原生工具', skills: '技能模式', 'skills.keep': '技能保留名单', 'skills.source': '技能预设',
+    tools: '原生工具', skills: '技能模式', 'skills.keep': '技能保留名单', 'skills.source': '会话技能名单',
     context: '上下文', 'context.instructions': '用户与目录指令', 'context.time': '时间信息',
     'context.optionalRuntime': '可选运行时上下文', delegation: '委派',
     'delegation.children': '可调用子版本', 'delegation.default': '默认子版本',

@@ -3,7 +3,7 @@ import { useId, useRef, useState } from 'react'
 import type { AgentCatalog, AgentDefinition, AgentDiagnostic, AgentEvidence } from '../../shared/agents/types.ts'
 import { PERSONA_MAX_BYTES } from '../../shared/agents/validation.ts'
 import { EvidenceList, TechnicalDetails } from './AgentEvidence.tsx'
-import { fieldError, fieldId, modelLabel, suggestId } from './model.ts'
+import { fieldError, fieldId, modelLabel, PROMPT_PART_LABELS, suggestId } from './model.ts'
 
 export interface EditingProps {
   definition: AgentDefinition
@@ -62,7 +62,10 @@ export function BasicSection({ definition, change, diagnostics, locked }: Editin
 }
 
 type PersonaPart = 'prefix' | 'suffix'
-const PERSONA_LABELS: Record<PersonaPart, string> = { prefix: '开场指令', suffix: '补充约束' }
+const PROMPT_PART_HINTS: Record<PersonaPart, string> = {
+  prefix: '放在 DSH 内置的工具等说明之前。',
+  suffix: '放在 DSH 内置的工具等说明之后。',
+}
 
 export function PersonaSection({ definition, change, diagnostics, catalog, sources }: EditingProps & { sources: readonly AgentEvidence[] }) {
   const [expanded, setExpanded] = useState<PersonaPart | null>(null)
@@ -89,7 +92,7 @@ export function PersonaSection({ definition, change, diagnostics, catalog, sourc
   const byteCount = new TextEncoder().encode(definition.persona.prefix + definition.persona.suffix).length
   const byteError = fieldError(diagnostics.filter((item) => item.path === 'persona'), 'persona')
   const variableActions = (part: PersonaPart) => (
-    <div className="cdx-agent-actions" aria-label={`${PERSONA_LABELS[part]}变量`}>
+    <div className="cdx-agent-actions" aria-label={`${PROMPT_PART_LABELS[part]}变量`}>
       <span className="cdx-agent-muted">插入变量</span>
       {variables.length === 0 && <span className="cdx-agent-muted">未读取变量能力</span>}
       {variables.map((variable) => <Button key={variable} size="sm" onClick={() => insert(variable)}>{`{{${variable}}}`}</Button>)}
@@ -102,15 +105,15 @@ export function PersonaSection({ definition, change, diagnostics, catalog, sourc
 
   return (
     <div className="cdx-agent-flow">
-      <p className="cdx-agent-muted">指令不会授予工具或执行权限。</p>
+      <p className="cdx-agent-muted">使用此 Preset 的会话在每步调用模型前，由 DSH 将这两段与宿主的其他说明一起组装成系统提示词。工具和执行权限由宿主管理。</p>
       {(['prefix', 'suffix'] as const).map((part) => (
         <div className="cdx-agent-stack" key={part}>
-          <Field id={fieldId(`persona.${part}`)} label={PERSONA_LABELS[part]} error={fieldError(diagnostics, `persona.${part}`)} required={part === 'prefix'}>
+          <Field id={fieldId(`persona.${part}`)} label={PROMPT_PART_LABELS[part]} hint={PROMPT_PART_HINTS[part]} error={fieldError(diagnostics, `persona.${part}`)} required={part === 'prefix'}>
             <Textarea ref={part === 'prefix' ? prefixRef : suffixRef} rows={part === 'prefix' ? 7 : 4} value={definition.persona[part]} onFocus={() => setActivePart(part)} onChange={(event) => update(part, event.currentTarget.value)} placeholder={part === 'prefix' ? '定义工作目标和交付格式' : '补充边界、习惯或例外'} />
           </Field>
           <div className="cdx-agent-line">
             {activePart === part && variableActions(part)}
-            <Button variant="ghost" size="sm" onClick={() => setExpanded(part)}>展开{PERSONA_LABELS[part]}</Button>
+            <Button variant="ghost" size="sm" onClick={() => setExpanded(part)}>展开{PROMPT_PART_LABELS[part]}</Button>
           </div>
         </div>
       ))}
@@ -119,16 +122,16 @@ export function PersonaSection({ definition, change, diagnostics, catalog, sourc
       <TechnicalDetails title="预览指令与来源">
         <div className="cdx-agent-stack">
           <p className="cdx-agent-muted">启动后才可确定的模型变量会保留原样。</p>
-          <strong>开场指令</strong>
+          <strong>{PROMPT_PART_LABELS.prefix}</strong>
           <pre className="cdx-agent-pre">{resolve(definition.persona.prefix) || '空'}</pre>
-          <strong>补充约束</strong>
+          <strong>{PROMPT_PART_LABELS.suffix}</strong>
           <pre className="cdx-agent-pre">{resolve(definition.persona.suffix) || '空'}</pre>
           <EvidenceList items={sources.filter((item) => item.path.startsWith('persona') || item.path.startsWith('context'))} />
         </div>
       </TechnicalDetails>
-      <Dialog open={expanded !== null} onClose={() => setExpanded(null)} title={expanded ? PERSONA_LABELS[expanded] : '身份指令'} size="xl" bodyClassName="cdx-agent-dialog-copy" footer={<Button onClick={() => setExpanded(null)}>完成</Button>}>
+      <Dialog open={expanded !== null} onClose={() => setExpanded(null)} title={expanded ? PROMPT_PART_LABELS[expanded] : '系统提示词'} size="xl" bodyClassName="cdx-agent-dialog-copy" footer={<Button onClick={() => setExpanded(null)}>完成</Button>}>
         {expanded && <div className="cdx-agent-stack">
-          <Field label={PERSONA_LABELS[expanded]} error={fieldError(diagnostics, `persona.${expanded}`)}>
+          <Field label={PROMPT_PART_LABELS[expanded]} hint={PROMPT_PART_HINTS[expanded]} error={fieldError(diagnostics, `persona.${expanded}`)}>
             <Textarea modalAutofocus ref={expandedRef} rows={15} value={definition.persona[expanded]} onChange={(event) => update(expanded, event.currentTarget.value)} />
           </Field>
           {variableActions(expanded)}

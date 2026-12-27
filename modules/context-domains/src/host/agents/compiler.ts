@@ -118,7 +118,7 @@ export function reportSources(definition: AgentDefinition, options: CompileOptio
     path, source, detail, status: unknown ? 'unknown' : 'expected',
   })
   return [
-    evidence('persona', 'dsh-persona', '在系统提示中注册配置的前缀与后缀。'),
+    evidence('persona', 'dsh-persona', '将主要指令和补充指令加入系统提示词。'),
     evidence('context.instructions', 'dsh-agent-instructions', definition.context.instructions ? '按实际目录加载用户与项目指令。' : '本组合未装配目录指令行。'),
     evidence('context.time', 'dsh-time-context', definition.context.time ? '启用时间上下文。' : '本组合未装配时间上下文。'),
     evidence('context.optionalRuntime', 'dsh-system-prompt', definition.context.optionalRuntime ? '允许可选运行时上下文。' : '抑制可选运行时上下文。必需项仍可出现。'),

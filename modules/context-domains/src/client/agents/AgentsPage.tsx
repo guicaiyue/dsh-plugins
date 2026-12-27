@@ -56,6 +56,12 @@ export function AgentsPage() {
   const [failure, setFailure] = useState<{ error: string; retry?: () => void } | null>(null)
   const opener = useRef<AbortController | null>(null)
   const sequence = useRef(0)
+  const page = useRef<HTMLDivElement>(null)
+  const inspecting = overlay?.kind === 'inspect'
+
+  useEffect(() => {
+    if (page.current) page.current.scrollTop = 0
+  }, [selection, inspecting, filters.tab])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -180,7 +186,7 @@ export function AgentsPage() {
   const inspector = overlay?.kind === 'inspect' ? overlay : null
 
   return (
-    <div className="dsh-ds cdx-agents" data-harness-page="context-domains:context-domains-agents" data-testid="agents-page">
+    <div ref={page} tabIndex={0} role="region" aria-label="Preset" className="dsh-ds cdx-agents" data-harness-page="context-domains:context-domains-agents" data-testid="agents-page">
       <style>{AGENT_CSS}</style>
       <main className="cdx-agent-content">
         {notice && <StatusAlert tone="ok">{notice}</StatusAlert>}

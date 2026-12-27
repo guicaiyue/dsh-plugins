@@ -14,14 +14,14 @@
   "pages": [
     {
       "key": "context-domains",
-      "label": "技能",
+      "label": "全局技能与插件",
       "order": 35,
       "component": "src/client/SkillsPage.tsx",
       "export": "SkillsPage"
     },
     {
       "key": "context-domains-presets",
-      "label": "技能预设",
+      "label": "会话技能名单",
       "order": 36,
       "component": "src/client/SkillPresetManagerPage.tsx",
       "export": "SkillPresetManagerPage"

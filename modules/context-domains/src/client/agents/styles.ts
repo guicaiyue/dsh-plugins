@@ -1,8 +1,13 @@
 export const AGENT_CSS = `
 .cdx-agents {
   container: cdx-agents / inline-size;
+  flex: 1 1 0;
   box-sizing: border-box;
   width: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  block-size: 100%;
+  overflow: auto;
   color: var(--text);
   font-size: var(--fs-sm);
   line-height: var(--lh);
@@ -29,14 +34,14 @@ export const AGENT_CSS = `
   gap: var(--sp-3) var(--sp-5);
 }
 .cdx-agent-head h1, .cdx-agent-head h2, .cdx-agent-section h2,
-.cdx-agent-copy h3, .cdx-agent-copy h4 {
+.cdx-agent-copy h3, .cdx-agent-copy h4, .cdx-agent-dialog-copy h3 {
   margin: 0;
   color: var(--text);
   font-weight: 650;
 }
 .cdx-agent-head h1 { font-size: var(--fs-xl); }
 .cdx-agent-head h2, .cdx-agent-section h2 { font-size: var(--fs-lg); }
-.cdx-agent-copy h3, .cdx-agent-copy h4 { font-size: var(--fs-sm); }
+.cdx-agent-copy h3, .cdx-agent-copy h4, .cdx-agent-dialog-copy h3 { font-size: var(--fs-sm); }
 .cdx-agent-muted, .cdx-agent-time { color: var(--text-2); }
 .cdx-agent-muted { margin: 0; }
 .cdx-agent-time { font-size: var(--fs-xs); }
@@ -167,6 +172,7 @@ export const AGENT_CSS = `
   .cdx-agent-nav-select { display: grid; }
   .cdx-agent-operate { position: static; }
   .cdx-agent-diff-row { grid-template-columns: minmax(0, 1fr); }
+  .cdx-agent-inspection-row { grid-template-columns: minmax(0, 1fr); }
 }
 @container cdx-agents (max-width: 469px) {
   .cdx-agent-pairs { grid-template-columns: minmax(0, 1fr); }

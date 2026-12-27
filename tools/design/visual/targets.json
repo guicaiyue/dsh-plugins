@@ -109,7 +109,7 @@
     {
       "key": "context-domains",
       "module": "context-domains",
-      "label": "技能",
+      "label": "全局技能与插件",
       "order": 35,
       "selector": "[data-harness-page=\"context-domains:context-domains\"]",
       "marker": "context-domains:context-domains",
@@ -119,7 +119,7 @@
     {
       "key": "context-domains-presets",
       "module": "context-domains",
-      "label": "技能预设",
+      "label": "会话技能名单",
       "order": 36,
       "selector": "[data-harness-page=\"context-domains:context-domains-presets\"]",
       "marker": "context-domains:context-domains-presets",

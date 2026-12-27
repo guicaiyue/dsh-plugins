@@ -12,6 +12,7 @@ import { createAgentRequests, trackAgentLaunch } from '../src/host/agents/reques
 import { prepareAgentService } from '../src/host/agents/service.ts'
 import { createPresetMasker } from '../src/host/preset-hide.ts'
 import { createAgentHandlers } from '../src/host/http/agents.ts'
+import { readAgentCatalog } from '../src/host/agents/catalog.ts'
 
 const childRef = { id: 'review', version: 1 }
 const draft = (overrides = {}) => ({
@@ -32,7 +33,8 @@ async function temporary(t) {
 async function packageFixture(dir, runtimeVersion) {
   const packages = [
     'dsh', 'dsh-tool-registry-native', 'dsh-persona', 'dsh-agent-instructions',
-    'dsh-tool-fs', 'dsh-tool-fs-search', 'dsh-tool-subagent',
+    'dsh-tool-fs', 'dsh-tool-fs-search', 'dsh-tool-subagent', 'dsh-compaction-basic',
+    'dsh-command-compact', 'dsh-compaction-tool-result-pruner',
   ]
   for (const name of packages) {
     const path = join(dir, 'node_modules', '@deepseek-ai', name)
@@ -58,6 +60,16 @@ function host(dir, extra = {}) {
         if (!registered.has(id)) throw new Error('missing')
         return { id, ...(lifecycle.broken ? { broken: '/hidden/path from private fixture' } : {}) }
       },
+      async compositionInventory() {
+        const rows = (plugins, parent = '') => plugins.flatMap((plugin) => {
+          const entryId = parent + plugin.id
+          return plugin.group ? rows(plugin.config, entryId + ':')
+            : [{ entryId, moduleName: plugin.name, enabled: true, fiberState: 2, config: plugin.config }]
+        })
+        return [...registered.values()].map((preset) => ({
+          id: preset.id, name: preset.name, description: preset.description, isDefault: false, rows: rows(preset.plugins),
+        }))
+      },
       composedPreset() { return null },
     },
     ...extra,
@@ -74,6 +86,63 @@ function start(ctx, file) {
   const prepared = prepareAgentService(ctx, working, file)
   return prepared.start(createPresetMasker({ ctx, store: working, managedKeep: prepared.managedKeep }))
 }
+
+test('DSH Preset catalog projects the ordered native inventory and excludes raw configuration and diagnostics', async (t) => {
+  const root = await temporary(t)
+  const { ctx } = host(root, {
+    agentPresets: {
+      async compositionInventory() {
+        return [
+          {
+            id: 'standard', isDefault: true, name: 'Standard',
+            rows: [
+              { entryId: 'group:read', moduleName: '@deepseek-ai/dsh-tool-fs', enabled: true, fiberState: 2, config: { token: 'private-token' } },
+              { entryId: 'disabled', moduleName: '@deepseek-ai/dsh-tool-bash', enabled: false, fiberState: 2 },
+              { entryId: null, moduleName: 'host-tool', enabled: 'conditional', condition: 'private-condition' },
+              { entryId: null, moduleName: 'host-tool', enabled: true },
+              ...[0, 1, 3, 4, 5, 9].map((fiberState) => ({ moduleName: 'host-tool', enabled: true, fiberState })),
+              { entryId: '/private/path', moduleName: 'host-tool/sub.path', enabled: true },
+              { moduleName: 'file:///private/secret.js', enabled: true },
+            ],
+          },
+          { id: 'ptc', isDefault: false, rows: [] },
+          { id: 'broken', broken: 'private-error', rows: [] },
+        ]
+      },
+    },
+  })
+  const { view } = await readAgentCatalog(ctx, emptyDocument(), new Set())
+  assert.deepEqual(view.presets[0], {
+    id: 'standard', name: 'Standard', description: '', isDefault: true, source: 'builtin', status: 'ready', importable: true,
+    components: [
+      { name: '@deepseek-ai/dsh-tool-fs', entryId: 'group:read', status: 'ready' },
+      { name: '@deepseek-ai/dsh-tool-bash', entryId: 'disabled', status: 'disabled' },
+      ...['conditional', 'declared', 'pending', 'loading', 'failed', 'unavailable', 'unloading', 'unavailable']
+        .map((status) => ({ name: 'host-tool', status })),
+      { name: 'host-tool/sub.path', status: 'declared' },
+    ],
+  })
+  assert.deepEqual(view.presets[1].components, [])
+  assert.equal(view.presets[1].source, 'builtin')
+  assert.equal(view.presets[2].status, 'broken')
+  assert.equal(view.presets[2].components, undefined)
+  assert.doesNotMatch(JSON.stringify(view), /private/)
+})
+
+test('DSH Preset catalog falls back to registration metadata when composition is unavailable', async (t) => {
+  const root = await temporary(t)
+  const { ctx } = host(root, {
+    agentPresets: {
+      async compositionInventory() { throw new Error('private-error') },
+      async list() { return [{ id: 'standard', name: 'Standard' }] },
+    },
+  })
+  const { view } = await readAgentCatalog(ctx, emptyDocument(), new Set())
+  assert.equal(view.presets[0].id, 'standard')
+  assert.equal(view.presets[0].components, undefined)
+  assert.ok(view.diagnostics.some((row) => row.code === 'preset-composition-unavailable'))
+  assert.doesNotMatch(JSON.stringify(view), /private-error/)
+})
 
 test('shared Agent validator normalizes order and rejects unsafe structure and unknown variable groups', () => {
   assert.deepEqual(validateAgentDefinition(draft()).definition?.tools, ['glob', 'read'])
@@ -173,6 +242,16 @@ test('pending publication is isolated from broken/foreign registration; history 
   }
   assert.deepEqual([...reopened.registered.keys()], ['hc-review-v1', 'hc-review-v4'])
   assert.equal((await history.detail('review')).archived, true)
+  const { presets } = await history.catalog()
+  assert.deepEqual(presets.map(({ id, source }) => ({ id, source })), [
+    { id: 'hc-review-v1', source: 'harness' }, { id: 'hc-review-v4', source: 'harness' },
+  ])
+  for (const preset of presets) {
+    assert.ok(preset.components.some(({ entryId, name, status }) => entryId === 'compaction:compaction-basic' &&
+      name === '@deepseek-ai/dsh-compaction-basic' && status === 'ready'))
+    assert.ok(preset.components.every(({ name }) => name !== 'cordis:group'))
+  }
+  assert.doesNotMatch(JSON.stringify(presets), /Use {{model}}/)
   for (const dispose of reopened.lifecycle.disposed) dispose?.()
   for (const dispose of fake.lifecycle.disposed) dispose?.()
 })

@@ -424,10 +424,10 @@
         /[&<>"']/g,
         (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
       )
-    const groups = ['基本信息', '身份指令', '模型', '工具', '技能', '上下文', '委派']
+    const groups = ['基本信息', '系统提示词', '模型', '工具', '技能', '上下文', '委派']
     const fields = [
       ['name', 'primary', 'child', 'desc'],
-      ['prompt'],
+      ['prompt', 'supplement'],
       ['model'],
       ['tools'],
       ['mode', 'skills'],
@@ -449,6 +449,7 @@
         primary: true,
         child: false,
         prompt: '遵守仓库规范。完成变更后请代码评审独立检查。',
+        supplement: '',
         model: '跟随默认',
         tools: ['read', 'glob', 'grep', 'edit'],
         mode: 'pick',
@@ -465,6 +466,7 @@
         primary: false,
         child: true,
         prompt: '审查本次差异，给出文件位置、问题依据和风险。',
+        supplement: '',
         model: '跟随默认',
         tools: ['read', 'glob', 'grep'],
         mode: 'off',
@@ -539,7 +541,7 @@
     function issues() {
       const a = []
       if (!d.name.trim() || (!d.primary && !d.child)) a.push('请填写名称并选择用途')
-      if (!d.prompt.trim()) a.push('请填写身份指令')
+      if (!d.prompt.trim()) a.push('请填写主要指令')
       if (d.primary && d.spawn && !d.target) a.push('请选择默认子会话 Preset')
       if (d.primary && d.spawn && ix === 1) a.push('评审示例不能调用自身')
       return a
@@ -561,10 +563,10 @@
       })
       const descriptions = [
         '用途只影响 Harness 入口。原生 DSH 仍可能列出所有已注册版本。',
-        '写清工作目标、限制和交付格式。指令不能授予工具权限。',
+        '使用此 Preset 的会话会在模型调用前组装系统提示词。填写工作目标、规则和交付格式。',
         '示例模型用于预览联动，未连接提供者。',
         '按需选择能力。审批与沙箱继续由 DSH 管理。',
-        '勾选项影响模型看到的目录。文件仍在原位置。',
+        '此处设置当前 Preset 的模型技能。会话也选了技能名单时，模型仅看到两边都保留且未全局隐藏的技能。',
         '以下开关仅控制本组合提供的来源。',
         '独立会话，共用工作目录，最多一层。',
       ]
@@ -576,7 +578,9 @@
           check('primary', '用于直接开启主会话', '主会话入口') +
           check('child', '用于委派创建子会话', '委派入口')
       if (tab === 1)
-        html += input('prompt', '开场指令', 8) + '<small>其他来源 · 宿主身份、运行规则和工具说明</small>'
+        html += input('prompt', '主要指令', 8) +
+          input('supplement', '补充指令', 4) +
+          '<small>DSH 将主要指令和补充指令放在内置工具等说明的前后。其他系统段继续按 DSH 设置组装。</small>'
       if (tab === 2)
         html +=
           select('model', '模型选择', {

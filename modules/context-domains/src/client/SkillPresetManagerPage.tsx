@@ -1,8 +1,8 @@
 /**
- * 驾驶舱「技能预设」页（`cockpit.page` key `context-domains-presets`，order 36，标签「技能预设」）。
+ * 驾驶舱「会话技能名单」页（`cockpit.page` key `context-domains-presets`，order 36，标签「会话技能名单」）。
  *
  * 搬自旧包 `packages/dsh-context-domains/client.js` 的 `SkillPresetManagerPage`：
- * 新建 / 编辑 / 删除技能预设（名字 + 说明 + 保留名单），只限制 skill —— 保留名单里的 skill
+ * 新建 / 编辑 / 删除会话技能名单（名字 + 说明 + 保留名单），只限制 skill —— 保留名单里的 skill
  * 在该会话可见，其余用户 / 插件 / 预设 / 项目级 skill 全部软隐藏（文件不动）。
  *
  * 拆分：编辑卡片在 `PresetEditor.tsx`（全受控），这里只留状态、请求与列表。
@@ -30,7 +30,7 @@ export const PRESET_ERROR_ID = 'cdx-preset-error'
 /** 名称为空时的校验文案（页面错误条与名称字段的 `aria-invalid` 共用）。 */
 export const PRESET_NAME_EMPTY = '预设名称不能为空'
 
-/** 驾驶舱「技能预设」页。 */
+/** 驾驶舱「会话技能名单」页。 */
 export function SkillPresetManagerPage(): ReactElement {
   const kit = presetKit()
   const [skills, setSkills] = useState<readonly PresetSkill[]>([])
@@ -105,7 +105,7 @@ export function SkillPresetManagerPage(): ReactElement {
       })
       setDraft(null)
       setError(null)
-      setNotice(`已保存技能预设「${draft.name.trim()}」`)
+      setNotice(`已保存会话技能名单「${draft.name.trim()}」`)
       await load()
     } catch (cause) {
       setError(kit.describeCause(cause))
@@ -118,7 +118,7 @@ export function SkillPresetManagerPage(): ReactElement {
     if (
       typeof window !== 'undefined' &&
       typeof window.confirm === 'function' &&
-      !window.confirm(`删除技能预设「${preset.name}」？`)
+      !window.confirm(`删除会话技能名单「${preset.name}」？`)
     ) {
       return
     }
@@ -126,7 +126,7 @@ export function SkillPresetManagerPage(): ReactElement {
     try {
       await kit.call('/presets/delete', { id: preset.id })
       setError(null)
-      setNotice(`已删除技能预设「${preset.name}」`)
+      setNotice(`已删除会话技能名单「${preset.name}」`)
       if (draft?.id === preset.id) setDraft(null)
       await load()
     } catch (cause) {
@@ -147,9 +147,9 @@ export function SkillPresetManagerPage(): ReactElement {
     <div className="cdx-page dsh-ds" data-harness-page="context-domains:context-domains-presets">
       <div className="cdx-head">
         <div className="cdx-head-main">
-          <h2 className="cdx-title">技能预设</h2>
+          <h2 className="cdx-title">会话技能名单</h2>
           <p className="cdx-sub">
-            预设只限制 skill：新建会话时在顶部选一个，会话里只保留预设勾选的 skill；其余 skill 不会出现在该会话 agent 的 skill 目录和 skill 工具里（软隐藏，文件仍在盘上可扫描）。
+            在新会话发首条消息前选择一份保留名单，限制该会话中模型可见和可调用的技能。也可以在自定义 Preset 的「技能」中复制名单快照。
           </p>
         </div>
         {draft === null ? (
@@ -162,7 +162,7 @@ export function SkillPresetManagerPage(): ReactElement {
               返回 Preset
             </Button>
             <Button variant="primary" size="sm" onClick={openNew}>
-              新建预设
+              新建名单
             </Button>
           </div>
         ) : null}
@@ -215,7 +215,7 @@ export function SkillPresetManagerPage(): ReactElement {
       {loading && presets.length === 0 ? (
         <EmptyState title="读取中…" />
       ) : presets.length === 0 ? (
-        <EmptyState title="还没有技能预设。点「新建预设」创建第一个。" />
+        <EmptyState title="还没有会话技能名单。点「新建名单」创建第一个。" />
       ) : (
         <div className="ds-list cdx-preset-list" role="list">
           {presets.map((preset) => {
@@ -251,7 +251,7 @@ export function SkillPresetManagerPage(): ReactElement {
                   {total > 0 ? (
                     <p className="cdx-preset-hidden">{`保留：${keep.join('、')}`}</p>
                   ) : (
-                    <p className="cdx-preset-hidden">不保留任何 skill：会话里的 skill 会全部被隐藏</p>
+                    <p className="cdx-preset-hidden">模型可见技能为 0 项</p>
                   )}
                 </div>
                 <div className="cdx-preset-actions">

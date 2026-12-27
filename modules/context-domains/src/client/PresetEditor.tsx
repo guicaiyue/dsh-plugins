@@ -1,5 +1,5 @@
 /**
- * 「技能预设」页的编辑卡片（搬自旧包 `client.js` 的 `editor` + `pickRow`）。
+ * 「会话技能名单」页的编辑卡片（搬自旧包 `client.js` 的 `editor` + `pickRow`）。
  *
  * 新建 / 编辑共用：名称、可选说明、以及「要保留的 skill」勾选清单（按「标准会话可见」与
  * 「只在特定会话 preset 可见」两组分开，非标准的那组带一句解释）。勾选即保留，未勾选的
@@ -128,7 +128,7 @@ export function PresetEditor({
       </Field>
       <Field
         label={`要保留的 skill（已选 ${String(draft.keep.length)} 条 · 标准会话可见 ${String(standardCount)} 条）`}
-        hint="勾选的名字会被保留；没有勾选的（用户级 / 插件级 / 预设级 / 项目级）都会从该会话 agent 的目录和 skill 工具里隐藏（软隐藏，文件不动）。标了「非标准」的 skill 在标准模式会话里本来就看不到。"
+        hint="只保留会话中已有且勾选的模型技能。技能文件保留在原处，用户仍可手动调用允许手动调用的技能。"
       >
         <Input
           size="sm"

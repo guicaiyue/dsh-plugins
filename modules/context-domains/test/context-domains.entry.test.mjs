@@ -4,7 +4,7 @@
 //     （id `context-domains.skill-preset`、order 20）、`conversation.session.header.utilities`
 //     （id `context-domains.skill-dock`、order -20）；两处插槽登记都可清理；
 //   - 三个驾驶舱页面走模块清单（`cockpit.page` key `context-domains` / `context-domains-presets`，
-//     标签「技能」/「技能预设」，order 35 / 36），按需块只在页面真的被渲染时才加载；
+//     标签「全局技能与插件」/「会话技能名单」，order 35 / 36），按需块只在页面真的被渲染时才加载；
 //   - 两个插槽组件本身的行为：技能弹窗读 `/catalog` 列项目 skill + token 估算、Escape 关掉；
 //     hero 下拉读 `/presets?sessionId=` 并写 `POST /session-preset`。
 //
@@ -157,9 +157,9 @@ test('入口安装：样式注入 + 两处会话插槽（id / order 冻结）+ �
   const byKey = new Map(pages.map((entry) => [entry.options.key, entry]))
   assert.deepEqual([...byKey.keys()].sort(), ['context-domains', 'context-domains-agents', 'context-domains-presets'])
   assert.equal(byKey.get('context-domains').options.order, 35)
-  assert.equal(byKey.get('context-domains').options.label(), '技能')
+  assert.equal(byKey.get('context-domains').options.label(), '全局技能与插件')
   assert.equal(byKey.get('context-domains-presets').options.order, 36)
-  assert.equal(byKey.get('context-domains-presets').options.label(), '技能预设')
+  assert.equal(byKey.get('context-domains-presets').options.label(), '会话技能名单')
   assert.equal(byKey.get('context-domains-agents').options.order, 37)
   assert.equal(byKey.get('context-domains-agents').options.label(), 'Preset')
 })
@@ -295,13 +295,13 @@ test('hero 下拉（新会话插槽）：读 /presets?sessionId=、选项文案�
   await settle(host.runtime)
   const root = findAll(host.runtime.mini.tree, (node) => node.props?.className === 'cdx-hero-preset dsh-ds')[0]
   assert.ok(root, 'hero 行的技能预设包在 .cdx-hero-preset.dsh-ds 里')
-  assert.match(textOf(root), /技能预设/)
+  assert.match(textOf(root), /会话技能名单/)
   const select = findAll(root, (node) => node.type === 'select')[0]
-  assert.equal(select.props['aria-label'], '技能预设')
+  assert.equal(select.props['aria-label'], '会话技能名单')
   assert.equal(select.props.value, 'p1', '当前选择来自 data.selected')
   assert.deepEqual(
     findAll(select, (node) => node.type === 'option').map(textOf),
-    ['不限制', '精简模式（保留 2 · 标准可见 1）', '全隐藏（保留 0 · 全部隐藏）'],
+    ['使用会话默认技能', '精简模式（保留 2 · 标准可见 1）', '全隐藏（保留 0 · 全部隐藏）'],
   )
 
   select.props.onChange(fakeEvent({ target: { value: 'p2' } }))

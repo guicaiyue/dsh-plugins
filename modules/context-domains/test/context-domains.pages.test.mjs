@@ -166,8 +166,9 @@ test('技能页渲染：根带 .dsh-ds 与页面标记，四段列表 / 计数 /
   assert.equal(root.props['data-harness-page'], 'context-domains:context-domains', '页面标记是「模块 id:页面 key」')
 
   const title = findAll(tree(runtime), (node) => node.props?.className === 'cdx-title')[0]
-  assert.equal(textOf(title), '技能')
-  const sub = textOf(findAll(tree(runtime), (node) => node.props?.className === 'cdx-sub')[0])
+  assert.equal(textOf(title), '全局技能与插件')
+  const sub = findAll(tree(runtime), (node) => node.props?.className === 'cdx-sub')
+    .map(textOf).find((text) => text.includes('用户 2')) ?? ''
   assert.match(sub, /用户 2 · 插件 1 · 预设 1/)
   assert.match(sub, /已关 1/, '已关闭的用户级 skill 数进副标题')
   assert.equal(
@@ -616,7 +617,7 @@ test('改动失败：POST 报错时在页内 cdx-error 里说出来并给「重�
   assert.equal(textOf(retry), '重试')
 })
 
-/* ------------------------------------------------------ 技能预设页 */
+/* ------------------------------------------------------ 会话技能名单页 */
 
 const PRESETS = [
   {
@@ -660,10 +661,10 @@ test('预设页渲染：标题 / 新建按钮 / 列表徽标（保留 N、标准
   const runtime = await mountPresets({})
   const root = findAll(tree(runtime), (node) => node.props?.className === 'cdx-page dsh-ds')[0]
   assert.equal(root.props['data-harness-page'], 'context-domains:context-domains-presets')
-  assert.equal(textOf(findAll(tree(runtime), (node) => node.props?.className === 'cdx-title')[0]), '技能预设')
+  assert.equal(textOf(findAll(tree(runtime), (node) => node.props?.className === 'cdx-title')[0]), '会话技能名单')
   assert.ok(
-    findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '新建预设')[0],
-    '页头有「新建预设」',
+    findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '新建名单')[0],
+    '页头有「新建名单」',
   )
   const items = findAll(tree(runtime), (node) => String(node.props?.className ?? '').includes('cdx-preset-item'))
   assert.equal(items.length, 3)
@@ -686,14 +687,14 @@ test('预设页新建：打开编辑卡片、填名称/说明、勾选保留 →
   const runtime = await mountPresets({
     'POST /presets/save': ok({ id: 'p4' }),
   })
-  findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '新建预设')[0].props.onClick()
+  findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '新建名单')[0].props.onClick()
   await settle(runtime)
   const editor = findAll(tree(runtime), (node) => node.props?.className === 'ds-card cdx-panel')[0]
-  assert.ok(editor, '点「新建预设」出编辑卡片')
+  assert.ok(editor, '点「新建名单」出编辑卡片')
   assert.equal(
-    findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '新建预设').length,
+    findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '新建名单').length,
     0,
-    '编辑中不再显示「新建预设」',
+    '编辑中不再显示「新建名单」',
   )
 
   const nameInput = findAll(editor, (node) => node.props?.placeholder === '例如：精简模式 / 研究模式')[0]
@@ -741,13 +742,13 @@ test('预设页新建：打开编辑卡片、填名称/说明、勾选保留 →
   )
   assert.match(
     textOf(alertsOf(tree(runtime), 'info', 'status')[0]),
-    /已保存技能预设「研究模式」/,
+    /已保存会话技能名单「研究模式」/,
   )
 })
 
 test('预设页新建：名称为空时不发请求，只报「预设名称不能为空」', async () => {
   const runtime = await mountPresets({ 'POST /presets/save': ok({ id: 'p4' }) })
-  findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '新建预设')[0].props.onClick()
+  findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '新建名单')[0].props.onClick()
   await settle(runtime)
   findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '保存')[0].props.onClick()
   await settle(runtime)
@@ -840,13 +841,13 @@ test('预设页删除：confirm 取消就不删；确认后 POST /presets/delete
   assert.deepEqual(bodyOf(post), { id: 'p1' })
   assert.match(
     textOf(alertsOf(tree(runtime), 'info', 'status')[0]),
-    /已删除技能预设「精简模式」/,
+    /已删除会话技能名单「精简模式」/,
   )
 })
 
 test('预设页筛选：只筛勾选清单，非标准组带解释；没有匹配给提示', async () => {
   const runtime = await mountPresets({})
-  findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '新建预设')[0].props.onClick()
+  findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '新建名单')[0].props.onClick()
   await settle(runtime)
   const filter = findAll(tree(runtime), (node) => node.props?.['aria-label'] === '筛选 skill')[0]
   filter.props.onChange(fakeEvent({ target: { value: 'scoped' } }))
@@ -879,7 +880,7 @@ test('预设页读取失败：报错条带「知道了」；保存失败留在�
   await settle(runtime)
   runtime.mountPage('client.SkillPresetManagerPage.js', 'SkillPresetManagerPage')
   await settle(runtime)
-  findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '新建预设')[0].props.onClick()
+  findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '新建名单')[0].props.onClick()
   await settle(runtime)
   const nameInput = findAll(
     tree(runtime),
@@ -909,7 +910,7 @@ test('预设页提交中：取消/保存禁用、保存 aria-busy；失败后卡
       return failed(400, '名字被占了')
     },
   })
-  findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '新建预设')[0].props.onClick()
+  findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '新建名单')[0].props.onClick()
   await settle(runtime)
   findAll(tree(runtime), (node) => node.props?.placeholder === '例如：精简模式 / 研究模式')[0].props.onChange(
     fakeEvent({ target: { value: '重复的' } }),
@@ -980,7 +981,7 @@ test('迁移收口：两页的按钮 / 输入 / 下拉 / 勾选都来自 @dsh-ha
 
   const presetsRuntime = await mountPresets({})
   assertSharedControls(tree(presetsRuntime), '预设页列表')
-  findAll(tree(presetsRuntime), (node) => node.type === 'button' && textOf(node) === '新建预设')[0].props.onClick()
+  findAll(tree(presetsRuntime), (node) => node.type === 'button' && textOf(node) === '新建名单')[0].props.onClick()
   await settle(presetsRuntime)
   assertSharedControls(tree(presetsRuntime), '预设页编辑卡片')
   assert.ok(

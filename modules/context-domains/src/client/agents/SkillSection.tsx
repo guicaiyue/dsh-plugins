@@ -104,10 +104,10 @@ export function SkillSection({ definition, catalog, change, onRescan, rescanning
           <p role="status" className="cdx-agent-muted">已发现 {skills.length} 项 · 命中 {rows.length} 项{selection ? ` · 已保留 ${keep.length} 项` : ''}</p>
           {catalog?.skillsComplete !== true && <StatusAlert tone="warn">技能目录尚不完整，草稿中的技能会保留。项目来源可能要等到启动后才能确定。</StatusAlert>}
           {selection && keep.length === 0 && <StatusAlert tone="info">模型目录为空。用户仍可能手动调用技能。</StatusAlert>}
-          {selection && <p className="cdx-agent-muted">如会话同时使用技能预设，模型目录取两份保留名单的交集，再排除全局隐藏项。</p>}
-          {selection && <SettingsGroup title="从技能预设复制" description="复制时保存一份名单快照。上游变化可以复核后重新导入。">
+          {selection && <p className="cdx-agent-muted">会话另选名单时，模型只能看到并调用两份名单都保留且未被全局隐藏的技能。</p>}
+          {selection && <SettingsGroup title="从会话技能名单复制" description="复制时保存一份名单快照。源名单变化后，可以复核并重新导入。">
             <div className="cdx-agent-actions">
-              <Select aria-label="要复制的技能预设" placeholder="选择技能预设" value={presetId} options={(catalog?.skillPresets ?? []).map((item) => ({ value: item.id, label: item.name }))} onChange={(event) => setPresetId(event.currentTarget.value)} />
+              <Select aria-label="要复制的会话技能名单" placeholder="选择名单" value={presetId} options={(catalog?.skillPresets ?? []).map((item) => ({ value: item.id, label: item.name }))} onChange={(event) => setPresetId(event.currentTarget.value)} />
               <Button size="sm" disabled={preset === undefined} onClick={() => { if (preset) setCopied(preset) }}>比较后复制</Button>
               {stale && <Button size="sm" onClick={() => {
                 const current = catalog?.skillPresets.find((item) => item.id === selection.source?.id)
@@ -140,7 +140,7 @@ export function SkillSection({ definition, catalog, change, onRescan, rescanning
         </>
       )}
       <ReadSkill skill={reader} onClose={() => setReader(null)} />
-      <Dialog open={copied !== null} onClose={() => setCopied(null)} title="复制技能预设快照" size="md" bodyClassName="cdx-agent-dialog-copy" footer={<>
+      <Dialog open={copied !== null} onClose={() => setCopied(null)} title="复制会话技能名单快照" size="md" bodyClassName="cdx-agent-dialog-copy" footer={<>
         <Button modalAutofocus onClick={() => setCopied(null)}>取消</Button>
         <Button variant="primary" onClick={() => {
           if (copied) change({ skills: { mode: 'pick', keep: [...copied.keep], source: { id: copied.id, digest: copied.digest } } })

@@ -77,8 +77,8 @@ test('Preset 页面保存修订后预览启用，以摘要与请求 ID 确认版
   assert.match(textOf(runtime.mini.tree), /当前 DSH Profile：web/)
   find(runtime, (node) => node.type === 'button' && textOf(node).endsWith('新建 Preset'))
   const selected = []
-  for (const [label, key] of [['全局技能与插件', 'context-domains'], ['技能预设', 'context-domains-presets']]) {
-    await click(runtime, '管理技能')
+  for (const [label, key] of [['全局技能与插件', 'context-domains'], ['会话技能名单', 'context-domains-presets']]) {
+    await click(runtime, '环境设置')
     const wrapper = find(runtime, (node) => node.props['data-preset-management'] === true)
     find(runtime, (node) => node.props['data-profile-view'] === key)
     wrapper.props.ref.current.dispatchEvent = (event) => {
@@ -124,6 +124,40 @@ test('按名称筛选后的工具勾选仅修改命中项，保留隐藏的已�
   await click(runtime, '保存草稿')
   assert.equal(saved.expectedRevision, 5)
   assert.deepEqual(saved.definition.tools, ['grep', 'read'])
+})
+
+test('DSH Preset 组成显示插件行状态，并区分已知为空和登记异常', async () => {
+  const presets = [
+    {
+      id: 'standard', name: '标准', source: 'builtin', status: 'ready', importable: false, isDefault: true, description: '',
+      components: [
+        { name: '@deepseek-ai/dsh-tool-fs', entryId: 'tool-fs', status: 'ready' },
+        { name: 'optional-tool', status: 'disabled' },
+        { name: '@deepseek-ai/dsh-persona', status: 'declared' },
+      ],
+    },
+    { id: 'empty', name: '空组成', source: 'external', status: 'ready', importable: false, description: '', components: [] },
+    { id: 'broken', name: '异常组成', source: 'external', status: 'broken', importable: false, description: '' },
+  ]
+  const runtime = makePage(undefined, { ...fixture, presets })
+  await settle(runtime)
+  await click(runtime, 'DSH Preset')
+  const open = async (name) => {
+    const article = find(runtime, (node) => node.props.role === 'article' && node.props['aria-label'] === name)
+    findAll(article, (node) => node.type === 'button' && textOf(node) === '查看组成')[0].props.onClick(fakeEvent())
+    await settle(runtime)
+    const dialog = find(runtime, (node) => node.props.role === 'dialog')
+    const content = textOf(dialog)
+    findAll(dialog, (node) => node.type === 'button' && textOf(node) === '关闭')[0].props.onClick(fakeEvent())
+    await settle(runtime)
+    return content
+  }
+  assert.match(textOf(runtime.mini.tree), /3 项插件 · 已加载 1 项 · 已停用 1 项 · 已声明 1 项/)
+  const standardComposition = await open('标准')
+  assert.match(standardComposition, /DSH 内置.*文件工具.*@deepseek-ai\/dsh-tool-fs.*tool-fs.*已加载.*optional-tool.*已停用.*系统提示词.*@deepseek-ai\/dsh-persona.*已声明/)
+  assert.match(standardComposition, /会话实际可用的工具和执行权限由宿主在运行时裁定/)
+  assert.match(await open('空组成'), /此 Preset 没有插件行/)
+  assert.match(await open('异常组成'), /宿主登记异常，无法读取插件组成/)
 })
 
 test('修订冲突展示两份草稿，保留编辑中的本地文本', async () => {
@@ -182,7 +216,8 @@ test('代拟草稿导入先在浏览器校验，显式保存才写入模型代�
   await settle(runtime)
   await click(runtime, '打开导入草稿')
   assert.equal(runtime.fetches.filter((call) => call.url === prefix + 'save').length, 0)
-  await click(runtime, '身份指令')
+  await click(runtime, '系统提示词')
+  assert.match(textOf(runtime.mini.tree), /每步调用模型前/)
   assert.equal(find(runtime, (node) => node.props.id === 'cdx-agent-field-persona-prefix').props.value, '<b>文本</b>')
   await click(runtime, '保存草稿')
   assert.equal(submitted.source, 'agent')

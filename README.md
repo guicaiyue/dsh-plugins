@@ -22,7 +22,7 @@ M4 从本仓移出。旧仓 [`guicaiyue/dsh-mobile-plugin`](https://github.com/g
 | --- | --- | --- |
 | [`packages/dsh-harness`](packages/dsh-harness) | `dsh-harness` | 装配包：一个 `dsh.bundle.patch` 插入所有模块宿主行，一个浏览器入口（`dsh-harness/client`）把模块页面登记进驾驶舱；补丁/exports/`src/generated/modules.ts` 由 `modules/*/module.json` 生成 |
 | [`modules/shell`](modules/shell) | Nx 项目 `mod-shell` | 外壳：驾驶舱（左侧入口 `cockpit` + 标签页；模块 `pages` 是唯一真源，旧插件 `cockpit.page` 槽只作兼容扩展，同 key 注册表优先）、左侧面板（路由 `/api/left-panel/state`、数据 `$DSH_HOME/left-panel.json`）、「设计系统」陈列页（key `design-system`，order 5）与 `dsh-design` skill |
-| [`modules/context-domains`](modules/context-domains) | `mod-context-domains` | 环境调控：驾驶舱「Preset」管理当前 DSH Profile 下的会话预设，二级入口管理全局技能与插件、技能预设及压缩阈值。路由前缀 `/context-domains/api` |
+| [`modules/context-domains`](modules/context-domains) | `mod-context-domains` | 环境调控：驾驶舱「Preset」管理当前 DSH Profile 下的会话预设，环境设置提供「全局技能与插件」和「会话技能名单」，压缩阈值在「全局技能与插件」设置。路由前缀 `/context-domains/api` |
 | [`modules/archify`](modules/archify) | `mod-archify` | 架构建模：代码库项目台账、Git 感知、archify agent 出图；页面 key `archify-projects`，路由前缀 `/dsh-archify-projects` |
 | [`modules/distribution`](modules/distribution) | `mod-distribution` | 分发：驾驶舱「插件更新」页（key `plugin-updater`）+ `harness-distribution` 宿主行；只做自更新（受管清单只有 `dsh-harness`） |
 | [`modules/credentials`](modules/credentials) | `mod-credentials` | 凭证：常开门面行 `harness-credentials` 按行配置切后端（默认 `local` 用 DSH 内置 provider；`backend: vaultwarden` 且配齐 `serverUrl`/`account`/`password` 才切 Vaultwarden；bundle 补丁用 `disableRows` 停用内置 `credentials` 行）+ 驾驶舱「凭证库」页（key `credentials-vaultwarden`，order 30），路由前缀 `/api/credentials-vaultwarden` |

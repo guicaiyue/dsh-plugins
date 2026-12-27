@@ -2,17 +2,20 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, isAbsolute, join } from 'node:path'
-import type { AgentCatalog, AgentDiagnostic, AgentModel, AgentModelOption, AgentSkillOption, AgentPresetSummary } from '../../shared/agents/types.ts'
+import type { AgentCatalog, AgentDiagnostic, AgentModel, AgentModelOption, AgentSkillOption, AgentPresetComponent, AgentPresetSummary } from '../../shared/agents/types.ts'
 import { PERSONA_VARIABLES } from '../../shared/agents/validation.ts'
 import { readSkills, type CatalogSkill } from '../catalog.ts'
 import type { StoreDocument } from '../store.ts'
 import { serviceOf, type HostCtx } from '../types.ts'
 import type { AgentDirectory } from './access.ts'
 import { nativeToolOptions, NATIVE_PACKAGE, type CompileOptions } from './compiler.ts'
-import { nativeController, nativeLlm, nativePresets, stillModel, type NativeInventory, type NativeSelection } from './native.ts'
+import { nativeController, nativeLlm, nativePresets, stillModel, type NativeInventory, type NativePresets, type NativeSelection } from './native.ts'
 import { AgentError } from './errors.ts'
 
-const DEFAULT_PRESETS = new Set(['standard', 'chat', 'minimal', 'plan', 'full'])
+const DEFAULT_PRESETS = new Set(['standard', 'chat', 'minimal', 'plan', 'full', 'ptc', 'cordis'])
+const PLUGIN_SPECIFIER = /^(?:@[a-z\d_-][a-z\d._-]*\/)?[a-z\d_-][a-z\d._-]*(?:\/[a-z\d_-][a-z\d._-]*)*$/i
+const PLUGIN_ENTRY_ID = /^[a-z\d_-]+(?:[.:][a-z\d_-]+)*$/i
+const FIBER_STATUS: readonly AgentPresetComponent['status'][] = ['pending', 'loading', 'ready', 'failed', 'unavailable', 'unloading']
 const REVIEWED_NATIVE_ALLOW = '0.3.0-rc.4'
 const REVIEWED_SCOPED_RESTRICT = '0.3.0-rc.1'
 const REVIEWED_MODULES = [
@@ -147,6 +150,39 @@ async function skillDirectory(ctx: HostCtx, cwd: string | undefined) {
   }
 }
 
+async function presetDirectory(service: NativePresets | undefined): Promise<{
+  items: NativeInventory[] | undefined
+  hasInventory: boolean
+}> {
+  try {
+    if (typeof service?.compositionInventory === 'function') {
+      return { items: await service.compositionInventory(), hasInventory: true }
+    }
+  } catch { /* fall back to registration metadata */ }
+  try {
+    return { items: await service?.list?.(), hasInventory: false }
+  } catch {
+    return { items: undefined, hasInventory: false }
+  }
+}
+
+function presetComponents(item: NativeInventory): AgentPresetComponent[] | undefined {
+  if (!item.rows || (item.broken && item.rows.length === 0)) return undefined
+  const components = item.rows.flatMap((row): AgentPresetComponent[] => {
+    if (typeof row.moduleName !== 'string' || row.moduleName.length > 256 || !PLUGIN_SPECIFIER.test(row.moduleName)) return []
+    const status = row.enabled === false ? 'disabled' : row.enabled === 'conditional' ? 'conditional'
+      : row.fiberState === undefined && row.enabled === true ? 'declared'
+      : FIBER_STATUS[row.fiberState ?? -1] ?? 'unavailable'
+    return [{
+      name: row.moduleName,
+      ...(typeof row.entryId === 'string' && row.entryId.length <= 160 && PLUGIN_ENTRY_ID.test(row.entryId)
+        ? { entryId: row.entryId } : {}),
+      status,
+    }]
+  })
+  return components.length > 0 || item.rows.length === 0 ? components : undefined
+}
+
 export async function readAgentCatalog(
   ctx: HostCtx,
   state: StoreDocument,
@@ -182,21 +218,20 @@ export async function readAgentCatalog(
   const [models, skills, metadata] = await Promise.all([
     includeDirectory || route ? modelOptions(ctx, route).catch(() => []) : Promise.resolve([]),
     includeDirectory ? skillDirectory(ctx, dirs) : Promise.resolve({ available: false, complete: false, items: [] }),
-    includeDirectory ? (service?.compositionInventory?.() ?? service?.list?.())?.catch(() => undefined) : undefined,
+    includeDirectory ? presetDirectory(service) : undefined,
   ])
   if (includeDirectory && !skills.complete) warn('skills', 'incomplete-skill-directory', '当前技能目录不完整，保留已有选择。')
-  if (includeDirectory && service && metadata === undefined) warn('host', 'presets-unavailable', 'DSH Preset 清单暂不可读。')
-  const presets: AgentPresetSummary[] = (metadata ?? []).map((item: NativeInventory): AgentPresetSummary => {
+  if (includeDirectory && service && metadata?.items === undefined) warn('host', 'presets-unavailable', 'DSH Preset 清单暂不可读。')
+  if (metadata?.items && !metadata.hasInventory) warn('host', 'preset-composition-unavailable', '宿主只返回了 DSH Preset 登记信息。')
+  const presets: AgentPresetSummary[] = (metadata?.items ?? []).map((item): AgentPresetSummary => {
     const source = owned.has(item.id) ? 'harness' : DEFAULT_PRESETS.has(item.id) ? 'builtin' : 'external'
-    const components: AgentPresetSummary['components'] = item.rows?.flatMap((row) => {
-      if (typeof row.moduleName !== 'string' || !/^(?:@[a-z0-9_-]+\/)?[a-z0-9_-]+(?:\/[a-z0-9_-]+)*$/.test(row.moduleName)) return []
-      return [{ name: row.moduleName, status: row.enabled === false ? 'disabled' : row.fiberState === 2 ? 'ready' : 'unavailable' }]
-    })
+    const components = presetComponents(item)
     return {
       id: item.id, name: item.name?.slice(0, 100) ?? item.id,
       description: item.description?.slice(0, 500) ?? '',
       source, status: item.broken ? 'broken' : 'ready',
       importable: source === 'harness' || (!item.broken && components?.some((row) => row.status === 'ready' && row.name.startsWith(NATIVE_PACKAGE)) === true),
+      ...(typeof item.isDefault === 'boolean' ? { isDefault: item.isDefault } : {}),
       ...(components ? { components } : {}),
     }
   })

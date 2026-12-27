@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import type { AgentCatalog, AgentListItem, AgentPresetSummary } from '../../shared/agents/types.ts'
 import { Diagnostics, LoadingAgents, ReadError, TechnicalDetails } from './AgentEvidence.tsx'
 import { formatDate } from './api.ts'
-import { modelLabel, SKILL_LABELS, usageLabel } from './model.ts'
+import { modelLabel, usageLabel } from './model.ts'
 import { toolLabel } from './ToolSection.tsx'
 
 export interface Filters {
@@ -18,7 +18,7 @@ export const DEFAULT_FILTERS: Filters = { tab: 'mine', query: '', usage: '', sta
 const TABS = [{ value: 'mine', label: '我的 Preset' }, { value: 'host', label: 'DSH Preset' }]
 const MANAGEMENT_ITEMS = [
   { value: 'context-domains', label: <span data-profile-view="context-domains">全局技能与插件</span> },
-  { value: 'context-domains-presets', label: <span data-profile-view="context-domains-presets">技能预设</span> },
+  { value: 'context-domains-presets', label: <span data-profile-view="context-domains-presets">会话技能名单</span> },
 ]
 const USAGE_OPTIONS = [
   { value: '', label: '所有用途' }, { value: 'primary', label: '主会话' }, { value: 'child', label: '子会话' }, { value: 'both', label: '主会话与子会话' },
@@ -33,6 +33,75 @@ const HOST_STATE_OPTIONS = [
 ]
 const HOST_STATUS = { ready: '可用', broken: '异常', pending: '检查中', unknown: '未读取' }
 const HOST_SOURCE = { builtin: 'DSH 内置', external: '外部插件', harness: 'Harness 已启用版本' }
+const COMPONENT_STATUS = {
+  ready: { label: '已加载', tone: 'ok' },
+  disabled: { label: '已停用', tone: 'neutral' },
+  declared: { label: '已声明', tone: 'neutral' },
+  conditional: { label: '按条件加载', tone: 'neutral' },
+  pending: { label: '等待加载', tone: 'warn' },
+  loading: { label: '正在加载', tone: 'warn' },
+  unloading: { label: '正在卸载', tone: 'warn' },
+  failed: { label: '加载失败', tone: 'danger' },
+  unavailable: { label: '状态未知', tone: 'warn' },
+} as const
+
+const COMPONENT_PURPOSE = new Map([
+  ['@deepseek-ai/dsh-persona', '系统提示词'],
+  ['@deepseek-ai/dsh-agent-instructions', '目录指令'],
+  ['@deepseek-ai/dsh-time-context', '时间信息'],
+  ['@deepseek-ai/dsh-tool-registry-native', '原生工具注册'],
+  ['@deepseek-ai/dsh-tool-fs', '文件工具'],
+  ['@deepseek-ai/dsh-tool-fs-search', '文件搜索'],
+  ['@deepseek-ai/dsh-tool-bash', 'Bash 命令'],
+  ['@deepseek-ai/dsh-tool-pwsh', 'PowerShell 命令'],
+  ['@deepseek-ai/dsh-tool-skill', '技能工具'],
+  ['@deepseek-ai/dsh-skill-filesystem', '读取技能文件'],
+  ['@deepseek-ai/dsh-tool-subagent', '子会话委派'],
+  ['@deepseek-ai/dsh-compaction-basic', '上下文压缩'],
+])
+
+function compositionSummary(preset: AgentPresetSummary): string {
+  if (preset.components === undefined) {
+    if (preset.status === 'broken') return '宿主登记异常，无法读取插件组成。'
+    if (preset.status === 'pending') return '宿主正在检查，尚未返回插件组成。'
+    return '宿主未提供插件组成。'
+  }
+  const counts = new Map<string, number>()
+  for (const { status } of preset.components) counts.set(status, (counts.get(status) ?? 0) + 1)
+  const summary = [`${preset.components.length} 项插件`]
+  for (const [status, { label }] of Object.entries(COMPONENT_STATUS)) {
+    const count = counts.get(status)
+    if (count !== undefined) summary.push(`${label} ${count} 项`)
+  }
+  return summary.join(' · ')
+}
+
+function PresetComponents({ preset }: { preset: AgentPresetSummary }) {
+  return <section className="cdx-agent-stack" aria-labelledby="cdx-agent-components-title">
+    <h3 id="cdx-agent-components-title">插件组成</h3>
+    <p className="cdx-agent-muted">这里显示 Preset 装配的插件。会话实际可用的工具和执行权限由宿主在运行时裁定。</p>
+    {preset.components?.some((row) => row.status === 'declared') && <p className="cdx-agent-muted">「已声明」表示宿主已登记该插件行，尚未报告加载状态。</p>}
+    {preset.components === undefined
+      ? <StatusAlert tone="warn">{compositionSummary(preset)}</StatusAlert>
+      : preset.components.length === 0
+        ? <p className="cdx-agent-muted">此 Preset 没有插件行。</p>
+        : <ul className="cdx-agent-entries" aria-label="插件行">
+          {preset.components.map(({ name, entryId, status }, index) => {
+            const state = COMPONENT_STATUS[status]
+            const purpose = COMPONENT_PURPOSE.get(name)
+            return <li key={`${entryId ?? name}:${index}`} className="cdx-agent-line">
+              <div className="cdx-agent-lead">
+                {purpose && <strong>{purpose}</strong>}
+                <code className="cdx-agent-code">{name}</code>
+                {entryId && entryId !== name && <span className="cdx-agent-muted">行 ID <code className="cdx-agent-code">{entryId}</code></span>}
+              </div>
+              <Badge tone={state.tone}>{state.label}</Badge>
+            </li>
+          })}
+        </ul>}
+  </section>
+}
+
 export type RowAction = 'edit' | 'launch' | 'trial' | 'inspect' | 'copy' | 'versions' | 'archive' | 'restore' | 'delete'
 
 interface AgentListProps {
@@ -168,12 +237,13 @@ export function AgentList(props: AgentListProps) {
         </div>} />
   else if (count > 0) content = host ? (
     <div className="cdx-agent-stack">
-      {presets.map((item) => <Card key={item.id} className="cdx-agent-stack">
+      {presets.map((item) => <Card key={item.id} role="article" className="cdx-agent-stack" aria-label={item.name}>
         <div className="cdx-agent-line">
           <div className="cdx-agent-list-title"><strong>{item.name}</strong><code className="cdx-agent-code">{item.id}</code></div>
-          <div className="cdx-agent-actions"><Badge>{HOST_SOURCE[item.source]}</Badge><Badge tone={item.status === 'ready' ? 'ok' : item.status === 'broken' ? 'danger' : 'warn'}>{HOST_STATUS[item.status]}</Badge></div>
+          <div className="cdx-agent-actions">{item.isDefault && <Badge tone="accent">默认</Badge>}<Badge>{HOST_SOURCE[item.source]}</Badge><Badge tone={item.status === 'ready' ? 'ok' : item.status === 'broken' ? 'danger' : 'warn'}>{HOST_STATUS[item.status]}</Badge></div>
         </div>
         {item.description && <p className="cdx-agent-muted">{item.description}</p>}
+        <p className="cdx-agent-muted">{compositionSummary(item)}</p>
         <div className="cdx-agent-actions">
           <Button size="sm" onClick={() => { setPreset(item); setImportingPreset(false); setImportId(''); setImportError(null) }}>查看组成</Button>
           {item.importable && <Button size="sm" variant="ghost" onClick={() => { setPreset(item); setImportingPreset(true); setImportId(''); setImportError(null) }}>复制支持项</Button>}
@@ -191,7 +261,7 @@ export function AgentList(props: AgentListProps) {
         </div>
         <div className="cdx-agent-actions">
           <div ref={management} data-preset-management>
-            <Menu label="管理技能" trigger="管理技能" align="start" variant="ghost" items={MANAGEMENT_ITEMS} onSelect={(key) => {
+            <Menu label="环境设置" trigger="环境设置" align="start" variant="ghost" items={MANAGEMENT_ITEMS} onSelect={(key) => {
               management.current?.dispatchEvent(new CustomEvent('dsh-cockpit:profile-view', { bubbles: true, detail: key }))
             }} />
           </div>
@@ -229,14 +299,16 @@ export function AgentList(props: AgentListProps) {
       </>}>
         {preset && <div className="cdx-agent-flow">
           <dl className="cdx-agent-detail-pair">
-            <div><dt>Preset</dt><dd>{preset.name}</dd></div>
+            <div><dt>Preset</dt><dd>{preset.name}{preset.isDefault && <> <Badge tone="accent">默认</Badge></>}</dd></div>
             <div><dt>ID</dt><dd><code className="cdx-agent-code">{preset.id}</code></dd></div>
             <div><dt>来源</dt><dd>{HOST_SOURCE[preset.source]}</dd></div>
             <div><dt>注册状态</dt><dd>{HOST_STATUS[preset.status]}</dd></div>
           </dl>
           {preset.description && <p className="cdx-agent-muted">{preset.description}</p>}
-          <p className="cdx-agent-muted">仅显示宿主公开的安全组成摘要。可验证的配置项会复制为一份新草稿。</p>
-          {importingPreset && <Field label="新 Preset ID" required error={importError}><Input maxLength={48} value={importId} onChange={(event) => setImportId(event.currentTarget.value)} placeholder="例如，review-copy" autoCapitalize="none" /></Field>}
+          {importingPreset ? <>
+            <p className="cdx-agent-muted">可验证的配置项会复制为一份新草稿。</p>
+            <Field label="新 Preset ID" required error={importError}><Input maxLength={48} value={importId} onChange={(event) => setImportId(event.currentTarget.value)} placeholder="例如，review-copy" autoCapitalize="none" /></Field>
+          </> : <PresetComponents preset={preset} />}
         </div>}
       </Dialog>
     </div>

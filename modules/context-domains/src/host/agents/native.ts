@@ -26,7 +26,13 @@ export interface NativePresetMetadata {
 }
 
 export interface NativeInventory extends NativePresetMetadata {
-  rows?: Array<{ moduleName?: string; enabled?: boolean; fiberState?: number }>
+  isDefault?: boolean
+  rows?: ReadonlyArray<{
+    entryId?: string | null
+    moduleName?: string
+    enabled?: boolean | 'conditional'
+    fiberState?: number
+  }>
 }
 
 export interface NativePresets {

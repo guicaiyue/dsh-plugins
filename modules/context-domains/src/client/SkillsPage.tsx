@@ -250,7 +250,10 @@ export function SkillsPage(): ReactElement {
     <div className="cdx-page dsh-ds" data-harness-page="context-domains:context-domains">
       <div className="cdx-head">
         <div className="cdx-head-main">
-          <h2 className="cdx-title">技能</h2>
+          <h2 className="cdx-title">全局技能与插件</h2>
+          <p className="cdx-sub">
+            用户技能开关修改共享技能目录，插件开关写入当前 DSH Profile。隐藏预设级技能会对加载该技能的会话生效，包括使用内置或自定义 Preset 的会话。
+          </p>
           <p className="cdx-sub">
             {`用户 ${String(kit.levelCount(view.counts, 'user'))} · 插件 ${String(kit.levelCount(view.counts, 'plugin'))} · 预设 ${String(kit.levelCount(view.counts, 'preset'))}`}
             {view.userDisabled.length > 0 ? ` · 已关 ${String(view.userDisabled.length)}` : ''}

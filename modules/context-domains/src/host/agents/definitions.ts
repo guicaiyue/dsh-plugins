@@ -139,7 +139,7 @@ export function createAgentDefinitions(ctx: HostCtx, store: AgentStore, profile:
       definition,
       diagnostics: [{
         severity: 'info', code: 'import-supported-rows', path: 'definition',
-        message: '已建议宿主组件对应的只读工具、目录指令、时间和技能选项。请检查每个选择并填写自己的开场指令。',
+        message: '已建议宿主组件对应的只读工具、目录指令、时间和技能选项。请检查每个选择并填写自己的主要指令。',
       }],
     }
   }

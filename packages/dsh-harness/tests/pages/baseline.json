@@ -107,7 +107,7 @@
       },
       {
         "key": "context-domains",
-        "label": "技能",
+        "label": "全局技能与插件",
         "declaredOrder": 35,
         "module": "modules/context-domains",
         "plugin": "dsh-harness",
@@ -117,7 +117,7 @@
       },
       {
         "key": "context-domains-presets",
-        "label": "技能预设",
+        "label": "会话技能名单",
         "declaredOrder": 36,
         "module": "modules/context-domains",
         "plugin": "dsh-harness",
