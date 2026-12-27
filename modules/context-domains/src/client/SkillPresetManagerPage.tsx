@@ -153,9 +153,18 @@ export function SkillPresetManagerPage(): ReactElement {
           </p>
         </div>
         {draft === null ? (
-          <Button variant="primary" size="sm" onClick={openNew}>
-            新建预设
-          </Button>
+          <div className="cdx-preset-actions">
+            <Button size="sm" variant="ghost" data-profile-view="context-domains-agents"
+              onClick={(event) => event.currentTarget.dispatchEvent(new CustomEvent('dsh-cockpit:profile-view', {
+                bubbles: true,
+                detail: 'context-domains-agents',
+              }))}>
+              返回 Preset
+            </Button>
+            <Button variant="primary" size="sm" onClick={openNew}>
+              新建预设
+            </Button>
+          </div>
         ) : null}
       </div>
       {error !== null ? (

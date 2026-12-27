@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-27T06:06:21.605Z
-// gitHead: 5df8818
-// digest: 7fb048445203842acc52da9ed164006ecf44791ab996014f5961f6ca2148aa69（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-27T11:05:34.306Z
+// gitHead: e75a4cd
+// digest: e1de1316bccfc51c1a87a8fe2aef191e8c294805f27344b07a17b7facf37d219（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2026-12-27T06:06:21.605Z"
-export const USAGE_GIT_HEAD = "5df8818"
+export const USAGE_GENERATED_AT = "2026-12-27T11:05:34.306Z"
+export const USAGE_GIT_HEAD = "e75a4cd"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -1278,6 +1278,200 @@ export const USAGE = {
       ]
     },
     {
+      "module": "context-domains",
+      "moduleName": "ContextDomains",
+      "key": "context-domains-agents",
+      "label": "Preset",
+      "order": 37,
+      "component": "src/client/agents/AgentsPage.tsx",
+      "marker": "context-domains:context-domains-agents",
+      "entry": "modules/context-domains/src/client/agents/AgentsPage.tsx",
+      "files": [
+        "modules/context-domains/src/client/agents/AgentEditor.tsx",
+        "modules/context-domains/src/client/agents/AgentEvidence.tsx",
+        "modules/context-domains/src/client/agents/AgentImport.tsx",
+        "modules/context-domains/src/client/agents/AgentInspect.tsx",
+        "modules/context-domains/src/client/agents/AgentList.tsx",
+        "modules/context-domains/src/client/agents/AgentVersions.tsx",
+        "modules/context-domains/src/client/agents/AgentsPage.tsx",
+        "modules/context-domains/src/client/agents/DelegationSection.tsx",
+        "modules/context-domains/src/client/agents/IdentitySections.tsx",
+        "modules/context-domains/src/client/agents/SessionDialogs.tsx",
+        "modules/context-domains/src/client/agents/SkillSection.tsx",
+        "modules/context-domains/src/client/agents/ToolSection.tsx",
+        "modules/context-domains/src/client/agents/api.ts",
+        "modules/context-domains/src/client/agents/memory.ts",
+        "modules/context-domains/src/client/agents/model.ts",
+        "modules/context-domains/src/client/agents/styles.ts",
+        "modules/context-domains/src/client/agents/useAgentEditor.ts",
+        "modules/context-domains/src/client/kit/SkillReaderModal.tsx",
+        "modules/context-domains/src/client/kit/constants.ts",
+        "modules/context-domains/src/client/kit/focus.ts",
+        "modules/context-domains/src/client/kit/index.ts",
+        "modules/context-domains/src/client/kit/markdown.ts",
+        "modules/context-domains/src/client/kit/request.ts",
+        "modules/context-domains/src/client/kit/types.ts",
+        "modules/context-domains/src/shared/agents/types.ts",
+        "modules/context-domains/src/shared/agents/validation.ts"
+      ],
+      "fileCount": 26,
+      "sharedComponents": [
+        {
+          "name": "Badge",
+          "file": "modules/context-domains/src/client/agents/AgentEditor.tsx",
+          "line": 1
+        },
+        {
+          "name": "Breadcrumb",
+          "file": "modules/context-domains/src/client/agents/AgentEditor.tsx",
+          "line": 1
+        },
+        {
+          "name": "Button",
+          "file": "modules/context-domains/src/client/agents/AgentEditor.tsx",
+          "line": 1
+        },
+        {
+          "name": "Card",
+          "file": "modules/context-domains/src/client/agents/AgentEditor.tsx",
+          "line": 1
+        },
+        {
+          "name": "Dialog",
+          "file": "modules/context-domains/src/client/agents/AgentEditor.tsx",
+          "line": 1
+        },
+        {
+          "name": "Drawer",
+          "file": "modules/context-domains/src/client/agents/AgentEditor.tsx",
+          "line": 1
+        },
+        {
+          "name": "Field",
+          "file": "modules/context-domains/src/client/agents/AgentEditor.tsx",
+          "line": 1
+        },
+        {
+          "name": "Select",
+          "file": "modules/context-domains/src/client/agents/AgentEditor.tsx",
+          "line": 1
+        },
+        {
+          "name": "StatusAlert",
+          "file": "modules/context-domains/src/client/agents/AgentEditor.tsx",
+          "line": 1
+        },
+        {
+          "name": "Collapsible",
+          "file": "modules/context-domains/src/client/agents/AgentEvidence.tsx",
+          "line": 1
+        },
+        {
+          "name": "EmptyState",
+          "file": "modules/context-domains/src/client/agents/AgentEvidence.tsx",
+          "line": 1
+        },
+        {
+          "name": "Skeleton",
+          "file": "modules/context-domains/src/client/agents/AgentEvidence.tsx",
+          "line": 1
+        },
+        {
+          "name": "Textarea",
+          "file": "modules/context-domains/src/client/agents/AgentImport.tsx",
+          "line": 1
+        },
+        {
+          "name": "Checkbox",
+          "file": "modules/context-domains/src/client/agents/AgentInspect.tsx",
+          "line": 1
+        },
+        {
+          "name": "Input",
+          "file": "modules/context-domains/src/client/agents/AgentInspect.tsx",
+          "line": 1
+        },
+        {
+          "name": "Filter",
+          "file": "modules/context-domains/src/client/agents/AgentList.tsx",
+          "line": 1
+        },
+        {
+          "name": "Menu",
+          "file": "modules/context-domains/src/client/agents/AgentList.tsx",
+          "line": 1
+        },
+        {
+          "name": "Table",
+          "file": "modules/context-domains/src/client/agents/AgentList.tsx",
+          "line": 1
+        },
+        {
+          "name": "Tabs",
+          "file": "modules/context-domains/src/client/agents/AgentList.tsx",
+          "line": 1
+        },
+        {
+          "name": "Radio",
+          "file": "modules/context-domains/src/client/agents/DelegationSection.tsx",
+          "line": 1
+        },
+        {
+          "name": "SettingsGroup",
+          "file": "modules/context-domains/src/client/agents/DelegationSection.tsx",
+          "line": 1
+        },
+        {
+          "name": "ConfirmDialog",
+          "file": "modules/context-domains/src/client/agents/IdentitySections.tsx",
+          "line": 1
+        },
+        {
+          "name": "SettingsRow",
+          "file": "modules/context-domains/src/client/agents/IdentitySections.tsx",
+          "line": 1
+        },
+        {
+          "name": "Popover",
+          "file": "modules/context-domains/src/client/agents/ToolSection.tsx",
+          "line": 1
+        }
+      ],
+      "sharedComponentCount": 24,
+      "customControls": [
+        {
+          "tag": "<button>",
+          "file": "modules/context-domains/src/client/kit/SkillReaderModal.tsx",
+          "line": 157
+        },
+        {
+          "tag": "<button>",
+          "file": "modules/context-domains/src/client/kit/SkillReaderModal.tsx",
+          "line": 165
+        },
+        {
+          "tag": "<button>",
+          "file": "modules/context-domains/src/client/kit/SkillReaderModal.tsx",
+          "line": 195
+        }
+      ],
+      "customControlCount": 3,
+      "styleInjections": [
+        {
+          "signal": "<style>",
+          "file": "modules/context-domains/src/client/agents/AgentsPage.tsx",
+          "line": 184
+        }
+      ],
+      "styleInjectionCount": 1,
+      "legacySignals": [],
+      "legacySignalCount": 0,
+      "migration": [
+        "自造控件 <button>×3 → 改用 @dsh-harness/ui-react 对应组件",
+        "页面自注入样式 ×1 → 核对是否仍需要（改用组件类或入口常驻基础样式）"
+      ]
+    },
+    {
       "module": "distribution",
       "moduleName": "Distribution",
       "key": "plugin-updater",
@@ -1349,17 +1543,17 @@ export const USAGE = {
     }
   ],
   "totals": {
-    "pages": 12,
-    "sharedComponentRefs": 159,
-    "pagesWithSharedComponents": 12,
+    "pages": 13,
+    "sharedComponentRefs": 183,
+    "pagesWithSharedComponents": 13,
     "pagesWithoutSharedComponents": [],
-    "customControlCount": 6,
-    "pagesWithCustomControls": 2,
-    "styleInjectionCount": 9,
-    "pagesWithStyleInjection": 4,
+    "customControlCount": 9,
+    "pagesWithCustomControls": 3,
+    "styleInjectionCount": 10,
+    "pagesWithStyleInjection": 5,
     "legacySignalCount": 2,
     "pagesWithLegacySignals": 1,
-    "migrationPageCount": 6,
-    "migrationItemCount": 6
+    "migrationPageCount": 7,
+    "migrationItemCount": 8
   }
 } as const

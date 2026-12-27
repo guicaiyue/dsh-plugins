@@ -43,17 +43,17 @@ export function BasicSection({ definition, change, diagnostics, locked }: Editin
         </Field>
       </div>
       <Field id={fieldId('description')} label="职责说明" error={fieldError(diagnostics, 'description')} hint={`${definition.description.length} / 500 字符`}>
-        <Textarea maxLength={500} rows={3} placeholder="说明这个 Agent 负责什么" value={definition.description} onChange={(event) => change({ description: event.currentTarget.value })} />
+        <Textarea maxLength={500} rows={3} placeholder="说明这个 Preset 用于什么任务" value={definition.description} onChange={(event) => change({ description: event.currentTarget.value })} />
       </Field>
       <fieldset className="cdx-agent-group" aria-describedby={usageError ? 'cdx-agent-usage-error' : undefined} aria-invalid={usageError ? true : undefined}>
         <legend>用途</legend>
-        <Checkbox id={fieldId('usage')} checked={primary} onChange={setPrimary} label="用户可直接开启会话" />
-        <Checkbox checked={child} onChange={setChild} label="可被主代理调用" />
+        <Checkbox id={fieldId('usage')} checked={primary} onChange={setPrimary} label="用于直接开启主会话" />
+        <Checkbox checked={child} onChange={setChild} label="用于委派创建子会话" />
         {usageError && <StatusAlert tone="danger"><span id="cdx-agent-usage-error">{usageError}</span></StatusAlert>}
-        {primary && child && <p className="cdx-agent-muted">直接开启时跟随宿主默认模型，由主代理委派时跟随父会话模型。固定模型按所选路由验证。</p>}
+        {primary && child && <p className="cdx-agent-muted">直接开启时跟随宿主默认模型，由主会话委派时跟随父会话模型。固定模型按所选路由验证。</p>}
         {child && <p className="cdx-agent-muted">此限制只适用于 Harness。DSH 原生列表仍可能显示该版本。</p>}
       </fieldset>
-      <ConfirmDialog open={confirmOff} title="移除主用途和子代理配置？" description="当前草稿中的可调用名单和默认子版本将一并移除。" confirmLabel="移除主用途" onCancel={() => setConfirmOff(false)} onConfirm={() => {
+      <ConfirmDialog open={confirmOff} title="关闭主会话用途和委派配置？" description="当前草稿中的可调用名单和默认子版本将一并移除。" confirmLabel="关闭主会话用途" onCancel={() => setConfirmOff(false)} onConfirm={() => {
         change({ usage: definition.usage.filter((item) => item !== 'primary'), delegation: { mode: 'off' } })
         setConfirmOff(false)
       }} />
@@ -148,7 +148,7 @@ export function ModelSection({ definition, catalog, change, diagnostics }: Editi
   const providerModels = models.filter((item) => item.provider === fixed?.provider)
   const model = providerModels.find((item) => item.model === fixed?.model)
   const fixedUnavailable = isChild && catalog?.capabilities.fixedChildModel !== true
-  const reason = fixedUnavailable ? '宿主尚未确认委派模型授权。子用途可跟随父会话模型。' : catalog === null ? '尚未读取模型目录。' : models.length === 0 ? '当前没有满足用途授权的模型。' : null
+  const reason = fixedUnavailable ? '宿主尚未确认委派模型授权。子会话可跟随父会话模型。' : catalog === null ? '尚未读取模型目录。' : models.length === 0 ? '当前没有满足用途授权的模型。' : null
   const providerValue = fixed?.provider ?? ''
   const modelValue = fixed?.model ?? ''
   const effortValue = fixed?.effort ?? ''
@@ -171,7 +171,7 @@ export function ModelSection({ definition, catalog, change, diagnostics }: Editi
       {fixed === null ? (
         <SettingsGroup title="跟随规则">
           {definition.usage.includes('primary') && <SettingsRow label="直接开启会话" hint="使用启动时的宿主默认模型。"><Badge>{catalog?.defaultModel ? modelLabel({ mode: 'fixed', ...catalog.defaultModel }) : '默认模型未读取'}</Badge></SettingsRow>}
-          {isChild && <SettingsRow label="通过主代理委派" hint="使用调用时父会话的模型路由。"><Badge>继承父会话</Badge></SettingsRow>}
+          {isChild && <SettingsRow label="通过主会话委派" hint="使用调用时父会话的模型路由。"><Badge>继承父会话</Badge></SettingsRow>}
         </SettingsGroup>
       ) : (
         <div className="cdx-agent-stack">

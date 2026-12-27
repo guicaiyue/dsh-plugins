@@ -129,7 +129,7 @@
     {
       "key": "context-domains-agents",
       "module": "context-domains",
-      "label": "Agent",
+      "label": "Preset",
       "order": 37,
       "selector": "[data-harness-page=\"context-domains:context-domains-agents\"]",
       "marker": "context-domains:context-domains-agents",

@@ -62,7 +62,7 @@ export function createAgentDefinitions(ctx: HostCtx, store: AgentStore, profile:
 
   async function save(input: unknown, expectedRevision: number, source: AgentSource): Promise<AgentSaveResult> {
     const { definition, diagnostics } = validateAgentDefinition(input)
-    if (!definition) throw badAgentRequest(diagnostics.find((row) => row.code === 'invalid-field')?.message ?? 'Agent 配置结构无效。')
+    if (!definition) throw badAgentRequest(diagnostics.find((row) => row.code === 'invalid-field')?.message ?? 'Preset 配置结构无效。')
     return store.mutate(profile, (data) => {
       const existing = data.entries.find((row) => row.id === definition.id)
       const updatedAt = new Date().toISOString()
@@ -74,7 +74,7 @@ export function createAgentDefinitions(ctx: HostCtx, store: AgentStore, profile:
         existing.updatedAt = updatedAt
         return { id: definition.id, revision: existing.revision, draft: definition, diagnostics }
       }
-      if (expectedRevision !== 0) throw new AgentError(409, 'revision-conflict', '此 Agent 草稿已变更。')
+      if (expectedRevision !== 0) throw new AgentError(409, 'revision-conflict', '此 Preset 草稿已变更。')
       data.entries.push({
         id: definition.id, revision: 1, draft: definition, activeVersion: null, nextVersion: 1,
         versions: [], archived: false, source, updatedAt,
@@ -89,7 +89,7 @@ export function createAgentDefinitions(ctx: HostCtx, store: AgentStore, profile:
       assertRevision(data, entry, expectedRevision)
       if (action === 'delete') {
         if (entry.versions.length !== 0 || entry.nextVersion !== 1) {
-          throw new AgentError(409, 'agent-in-use', '此 Agent 已分配持久版本，历史依赖仍须保留。请使用归档。')
+          throw new AgentError(409, 'agent-in-use', '此 Preset 已分配持久版本，历史依赖仍须保留。请使用归档。')
         }
         data.entries = data.entries.filter((item) => item !== entry)
         return
@@ -118,9 +118,9 @@ export function createAgentDefinitions(ctx: HostCtx, store: AgentStore, profile:
     }
     const rows = await nativePresets(ctx)?.compositionInventory?.().catch(() => undefined)
     const preset = rows?.find((row) => row.id === presetId)
-    if (!preset) throw new AgentError(404, 'preset-not-found', '没有找到此宿主预设。')
+    if (!preset) throw new AgentError(404, 'preset-not-found', '没有找到此 DSH Preset。')
     if (!AGENT_ID.test(preset.id) || preset.broken || !preset.rows?.length) {
-      throw new AgentError(422, 'import-unavailable', '此预设的宿主组件未验证。')
+      throw new AgentError(422, 'import-unavailable', '此 DSH Preset 的宿主组件未验证。')
     }
     const active = new Set(preset.rows.filter((row) => row.enabled === true && row.fiberState === 2).map((row) => row.moduleName))
     const definition = newAgentDefinition()

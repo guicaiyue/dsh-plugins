@@ -48,7 +48,7 @@ import { copyFile, cp, mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { COCKPIT_ENTRY, DEFAULT_ALLOWED_FAILURES, HORON_OVERVIEW, PAGE_CATALOG, isHoronSubpage } from './page-catalog.mjs'
+import { COCKPIT_ENTRY, DEFAULT_ALLOWED_FAILURES, HORON_OVERVIEW, PAGE_CATALOG, PRESET_OVERVIEW, isPresetSubpage, isTopLevelPage } from './page-catalog.mjs'
 import {
   CLEAN_ELEMENT_FILTER,
   MATRIX_MODES,
@@ -379,6 +379,10 @@ async function openCatalogPage(page, entry) {
       await workspace.locator('[data-horon-menu]').click({ timeout: 10_000 })
       await page.getByRole('dialog').locator(selector).click({ timeout: 10_000 })
     }
+  } else if (isPresetSubpage(target)) {
+    await clickCockpitTab(page, PRESET_OVERVIEW.label)
+    await page.locator('[data-preset-management] button').first().click({ timeout: 10_000 })
+    await page.locator(`[data-profile-view="${target.key}"]`).click({ timeout: 10_000 })
   } else {
     await clickCockpitTab(page, target.label)
   }
@@ -634,7 +638,7 @@ async function discoverBaseline(tokenUrl) {
   try {
     await openCockpit(page, tokenUrl)
     const tabs = await readTabs(page)
-    const topPages = PAGE_CATALOG.filter((entry) => !isHoronSubpage(entry))
+    const topPages = PAGE_CATALOG.filter(isTopLevelPage)
     expect(tabs).toEqual(topPages.map((entry) => entry.label))
     const pages = []
     for (const [position, entry] of PAGE_CATALOG.entries()) {
@@ -842,7 +846,7 @@ test('驾驶舱标签与 baseline 一致（顺序 / key / 标签）', async ({ b
   try {
     await openCockpit(page, state.env.tokenUrl)
     const tabs = await readTabs(page)
-    const topPages = state.baseline.cockpit.pages.filter((entry) => !isHoronSubpage(entry))
+    const topPages = state.baseline.cockpit.pages.filter(isTopLevelPage)
     const expectedLabels = topPages.map((entry) => entry.label)
     const expectedKeys = topPages.map((entry) => entry.key)
 
@@ -912,6 +916,10 @@ for (const pageSpec of TEST_PAGES) {
       const startedAt = performance.now()
       await openCatalogPage(page, entry)
       expect(await readActiveKey(page), `页面「${entry.label}」的运行期 key`).toBe(entry.key)
+      if (isPresetSubpage(entry)) {
+        await expect(page.locator('.dwc-tab[aria-selected="true"]')).toHaveText(PRESET_OVERVIEW.label)
+        await expect(page.locator(entry.selector).locator(`[data-profile-view="${PRESET_OVERVIEW.key}"]`)).toBeVisible()
+      }
       const durationMs = Math.round(performance.now() - startedAt)
 
       const wrapper = page.locator(
@@ -2559,7 +2567,7 @@ test('首屏网络：Horon 总览按需加载，重新打开保留图谱子页',
   }
 })
 
-test('Agent 草稿审查、启用和窄屏编辑', async ({ browser }) => {
+test('Preset 草稿审查、启用和窄屏编辑', async ({ browser }) => {
   const context = await newThemedContext(browser, { design: 'stone', mode: 'light' })
   const page = await context.newPage()
   const rec = attachRecorders(page)
@@ -2567,11 +2575,21 @@ test('Agent 草稿审查、启用和窄屏编辑', async ({ browser }) => {
   try {
     await openCockpit(page, state.env.tokenUrl, { activeKey: 'context-domains-agents' })
     const agentPage = page.getByTestId('agents-page')
-    await agentPage.getByRole('button', { name: '新建 Agent', exact: true }).click()
+    const skillsPage = PAGE_CATALOG.find((entry) => entry.key === 'context-domains')
+    await openCatalogPage(page, skillsPage)
+    const skillsRoot = page.locator(skillsPage.selector)
+    await skillsRoot.getByRole('button', { name: '返回 Preset' }).click()
+    await expect(agentPage.getByTestId('agents-list')).toBeVisible()
+    await expect(skillsRoot).toHaveCount(0)
+    await expect(page.locator(`[data-cockpit-page="${PRESET_OVERVIEW.key}"]`)).toBeFocused()
+    expect(await readActiveKey(page)).toBe(PRESET_OVERVIEW.key)
+    await agentPage.getByRole('button', { name: '新建 Preset', exact: true }).click()
     const editor = agentPage.getByTestId('agents-editor')
     await editor.getByLabel('显示名称').fill(name)
     await editor.getByLabel('稳定 ID').fill('k13-helper')
     await editor.getByLabel('职责说明').fill('验证从草稿审查到启用。')
+    await editor.getByRole('navigation', { name: '配置分组' }).getByRole('button', { name: /^身份指令/ }).click()
+    await editor.getByRole('textbox', { name: '开场指令' }).fill('阅读用户输入并按优先级列出待核对事项。')
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(editor.getByRole('button', { name: '预览并启用' })).toBeVisible()
     await page.screenshot({ path: path.join(ISO_ARTIFACTS, AGENT_EVIDENCE[1]) })
@@ -2584,15 +2602,17 @@ test('Agent 草稿审查、启用和窄屏编辑', async ({ browser }) => {
     await expect(editor.getByText('已启用 v1', { exact: true })).toBeVisible()
     await editor.getByRole('button', { name: '返回列表' }).click()
     const list = agentPage.getByTestId('agents-list')
-    await expect(list.getByText(name, { exact: true })).toBeVisible()
-    await list.getByRole('button', { name: '新建会话', exact: true }).click()
+    const presetRow = list.getByRole('table', { name: '我的 Preset', exact: true })
+      .getByRole('row').filter({ has: page.getByText(name, { exact: true }) })
+    await expect(presetRow).toBeVisible()
+    await presetRow.getByRole('button', { name: '新建会话', exact: true }).click()
     const launch = page.getByRole('dialog', { name: '新建会话' })
-    await launch.getByLabel('工作目录').fill(ISO_ROOT)
+    await launch.getByRole('textbox', { name: '工作目录' }).fill(ISO_ROOT)
     const launched = page.waitForResponse((response) => new URL(response.url()).pathname === '/context-domains/api/agents/launch')
     await launch.getByRole('button', { name: '创建空会话' }).click()
     const outcome = await (await launched).json()
     expect(outcome).toMatchObject({ ok: true, value: { status: 'ready', presetId: 'hc-k13-helper-v1' } })
-    expectCleanRecording(rec, 'Agent 草稿、启用和窄屏')
+    expectCleanRecording(rec, 'Preset 草稿、启用和窄屏')
     mergeBehavior('agent-activation', { version: 1, launch: 'ready', narrowViewport: 390, screenshots: AGENT_EVIDENCE })
   } finally {
     await context.close().catch(() => {})

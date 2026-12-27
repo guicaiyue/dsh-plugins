@@ -90,8 +90,8 @@ function runInventory(args) {
 // 生成物（usage / catalog）与生成器
 // ---------------------------------------------------------------------------
 
-test('生成物：12 页、设计系统页已迁到共享组件（无自造控件 / 无旧皮肤），51 项契约 43 ready + 8 planned', () => {
-  assert.equal(USAGE.totals.pages, 12, '12 个模块页')
+test('生成物：13 页、设计系统页使用共享组件，51 项契约 43 ready + 8 planned', () => {
+  assert.equal(USAGE.totals.pages, 13, '13 个模块页')
   const page = USAGE.pages.find((entry) => entry.key === 'design-system')
   assert.ok(page, 'usage 里有设计系统页')
   assert.equal(page.marker, 'shell:design-system')

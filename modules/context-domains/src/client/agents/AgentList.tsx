@@ -1,5 +1,5 @@
 import { Badge, Button, Card, Dialog, EmptyState, Field, Filter, Input, Menu, Select, StatusAlert, Table, Tabs } from '@dsh-harness/ui-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { AgentCatalog, AgentListItem, AgentPresetSummary } from '../../shared/agents/types.ts'
 import { Diagnostics, LoadingAgents, ReadError, TechnicalDetails } from './AgentEvidence.tsx'
@@ -15,9 +15,13 @@ export interface Filters {
 }
 
 export const DEFAULT_FILTERS: Filters = { tab: 'mine', query: '', usage: '', status: '' }
-const TABS = [{ value: 'mine', label: '我的 Agent' }, { value: 'host', label: 'DSH 预设' }]
+const TABS = [{ value: 'mine', label: '我的 Preset' }, { value: 'host', label: 'DSH Preset' }]
+const MANAGEMENT_ITEMS = [
+  { value: 'context-domains', label: <span data-profile-view="context-domains">全局技能与插件</span> },
+  { value: 'context-domains-presets', label: <span data-profile-view="context-domains-presets">技能预设</span> },
+]
 const USAGE_OPTIONS = [
-  { value: '', label: '所有用途' }, { value: 'primary', label: '主用途' }, { value: 'child', label: '子用途' }, { value: 'both', label: '主、子用途' },
+  { value: '', label: '所有用途' }, { value: 'primary', label: '主会话' }, { value: 'child', label: '子会话' }, { value: 'both', label: '主会话与子会话' },
 ]
 const STATE_OPTIONS = [
   { value: '', label: '所有状态' }, { value: 'draft', label: '草稿' }, { value: 'ready', label: '已启用' },
@@ -89,10 +93,10 @@ function MainActions({ row, onAction }: { row: AgentListItem; onAction: AgentLis
 
 function RowIdentity({ row }: { row: AgentListItem }) {
   return <div className="cdx-agent-list-title">
-    <strong>{row.name || '未命名 Agent'}</strong>
+    <strong>{row.name || '未命名 Preset'}</strong>
     <code className="cdx-agent-code">{row.id}</code>
     {row.description && <span className="cdx-agent-muted">{row.description}</span>}
-    {row.source === 'agent' && <div className="cdx-agent-row"><Badge tone="accent">由 Agent 创建</Badge><span className="cdx-agent-time">{formatDate(row.updatedAt)}</span></div>}
+    {row.source === 'agent' && <div className="cdx-agent-row"><Badge tone="accent">模型代拟</Badge><span className="cdx-agent-time">{formatDate(row.updatedAt)}</span></div>}
   </div>
 }
 
@@ -107,8 +111,8 @@ function OwnRows({ rows, onAction }: { rows: readonly AgentListItem[]; onAction:
   const status = (row: AgentListItem) => { const item = statusOf(row); return <Badge tone={item.tone}>{item.label}</Badge> }
   const usage = (row: AgentListItem) => <div className="cdx-agent-lead"><span>{usageLabel(row.usage)}</span><span className="cdx-agent-muted">{row.activeVersion === null ? '未启用' : `v${row.activeVersion}`}</span></div>
   return <>
-    <Table className="cdx-agent-table" label="我的 Agent" rows={rows} rowKey={(row) => row.id} columns={[
-      { key: 'agent', header: 'Agent / 职责', render: (row) => <RowIdentity row={row} /> },
+    <Table className="cdx-agent-table" label="我的 Preset" rows={rows} rowKey={(row) => row.id} columns={[
+      { key: 'profile', header: 'Preset / 职责', render: (row) => <RowIdentity row={row} /> },
       { key: 'usage', header: '用途 / 版本', render: usage },
       { key: 'model', header: '模型策略', render: (row) => modelLabel(row.model) },
       { key: 'capabilities', header: '能力', render: (row) => <RowAbilities row={row} /> },
@@ -136,6 +140,7 @@ export function AgentList(props: AgentListProps) {
   const [importing, setImporting] = useState(false)
   const [importError, setImportError] = useState<string | null>(null)
   const [importingPreset, setImportingPreset] = useState(false)
+  const management = useRef<HTMLDivElement>(null)
   const query = filters.query.toLocaleLowerCase().trim()
   const host = filters.tab === 'host'
   const own = rows.filter((row) => (
@@ -152,12 +157,12 @@ export function AgentList(props: AgentListProps) {
   const error = host ? catalogError : listError
   let content: ReactNode = null
 
-  if (loading && !ready) content = <LoadingAgents label={host ? '正在读取 DSH 预设…' : '正在读取我的 Agent…'} />
+  if (loading && !ready) content = <LoadingAgents label={host ? '正在读取 DSH Preset…' : '正在读取我的 Preset…'} />
   else if (ready && count === 0) content = hasFilter
     ? <EmptyState title="没有匹配的结果" description="调整筛选以查找其他配置。" action={<Button onClick={clear}>清除筛选</Button>} />
     : host
-      ? <EmptyState title="暂无可读的 DSH 预设" description="宿主注册表可用后，刷新查看组成。" />
-      : <EmptyState title="还没有自定义 Agent" description="配置可直接开启会话的主 Agent，或供主 Agent 委派的独立子 Agent。" action={<div className="cdx-agent-actions">
+      ? <EmptyState title="暂无可读的 DSH Preset" description="宿主注册表可用后，刷新查看组成。" />
+      : <EmptyState title="还没有自定义 Preset" description="为主会话或委派任务配置模型、指令和工具。" action={<div className="cdx-agent-actions">
           <Button variant="primary" onClick={() => onNew()}>从空白开始</Button>
           <Button onClick={() => onNew(true)}>创建一个只读评审示例</Button>
         </div>} />
@@ -180,15 +185,27 @@ export function AgentList(props: AgentListProps) {
   return (
     <div className="cdx-agent-flow" data-testid="agents-list">
       <header className="cdx-agent-head">
-        <div className="cdx-agent-lead"><h1>Agent</h1><p className="cdx-agent-muted">配置主会话和独立子代理，查看启用版本与实际运行证据。</p></div>
-        <div className="cdx-agent-actions"><Button variant="ghost" onClick={onPaste}>导入草稿</Button><Button onClick={onInspect}>运行检查</Button><Button variant="primary" icon={<span>+</span>} onClick={() => onNew()}>新建 Agent</Button></div>
+        <div className="cdx-agent-lead">
+          <h1>Preset</h1>
+          <p className="cdx-agent-muted">{catalog ? <>当前 DSH Profile：<strong>{catalog.capabilities.profile}</strong>。</> : null} 已启用的自定义版本可供主会话或子会话使用。</p>
+        </div>
+        <div className="cdx-agent-actions">
+          <div ref={management} data-preset-management>
+            <Menu label="管理技能" trigger="管理技能" align="start" variant="ghost" items={MANAGEMENT_ITEMS} onSelect={(key) => {
+              management.current?.dispatchEvent(new CustomEvent('dsh-cockpit:profile-view', { bubbles: true, detail: key }))
+            }} />
+          </div>
+          <Button variant="ghost" onClick={onPaste}>导入草稿</Button>
+          <Button onClick={onInspect}>运行检查</Button>
+          <Button variant="primary" icon={<span>+</span>} onClick={() => onNew()}>新建 Preset</Button>
+        </div>
       </header>
-      <Tabs label="Agent 列表视图" items={TABS} value={filters.tab} onChange={(tab) => onFilters({ ...DEFAULT_FILTERS, tab })} />
-      <Filter label="筛选 Agent" actions={<>
+      <Tabs label="Preset 列表视图" items={TABS} value={filters.tab} onChange={(tab) => onFilters({ ...DEFAULT_FILTERS, tab })} />
+      <Filter label={host ? '筛选 DSH Preset' : '筛选 Preset'} actions={<>
         {hasFilter && <Button variant="ghost" size="sm" onClick={clear}>清除筛选</Button>}
         <Button size="sm" loading={loading} onClick={refresh}>刷新列表</Button>
       </>}>
-        <Input type="search" aria-label="搜索 Agent" placeholder={host ? '搜索预设名称或 ID' : '搜索名称、ID、职责或工具'} value={filters.query} onChange={(event) => update({ query: event.currentTarget.value })} className="cdx-agent-filter-text" />
+        <Input type="search" aria-label={host ? '搜索 DSH Preset' : '搜索 Preset'} placeholder={host ? '搜索 Preset 名称或 ID' : '搜索名称、ID、职责或工具'} value={filters.query} onChange={(event) => update({ query: event.currentTarget.value })} className="cdx-agent-filter-text" />
         {!host && <Select className="cdx-agent-filter-choice" aria-label="用途筛选" options={USAGE_OPTIONS} value={filters.usage} onChange={(event) => update({ usage: event.currentTarget.value })} />}
         <Select className="cdx-agent-filter-choice" aria-label="状态筛选" options={host ? HOST_STATE_OPTIONS : STATE_OPTIONS} value={filters.status} onChange={(event) => update({ status: event.currentTarget.value })} />
       </Filter>
@@ -196,12 +213,12 @@ export function AgentList(props: AgentListProps) {
         <span className="cdx-agent-muted">{count} 项{hasFilter ? '符合筛选' : ''}</span>
         {!host && loaded && <span className="cdx-agent-time">更新于 {formatDate(loaded)}</span>}
       </div>}
-      {error && <ReadError title={host ? 'DSH 预设读取失败' : 'Agent 列表读取失败'} message={error} retry={refresh} />}
+      {error && <ReadError title={host ? 'DSH Preset 读取失败' : 'Preset 列表读取失败'} message={error} retry={refresh} />}
       {!host && catalogError && <StatusAlert tone="warn" title="宿主能力暂不可读">{catalogError}</StatusAlert>}
-      {catalog?.capabilities.registration === false && <StatusAlert tone="warn" title="宿主 Agent 注册服务不可用">你仍可编辑和保存草稿。启用和运行等服务恢复后可重试。</StatusAlert>}
+      {catalog?.capabilities.registration === false && <StatusAlert tone="warn" title="DSH Preset 注册服务不可用">你仍可编辑和保存草稿。启用和运行等服务恢复后可重试。</StatusAlert>}
       {host && catalog && catalog.diagnostics.length > 0 && <TechnicalDetails title="宿主能力与诊断"><Diagnostics items={catalog.diagnostics} /></TechnicalDetails>}
       {content}
-      <Dialog open={preset !== null} onClose={() => setPreset(null)} title={importingPreset ? '复制预设支持项' : 'DSH 预设组成'} size="lg" busy={importing} bodyClassName="cdx-agent-dialog-copy" footer={<>
+      <Dialog open={preset !== null} onClose={() => setPreset(null)} title={importingPreset ? '复制 Preset 支持项' : 'DSH Preset 组成'} size="lg" busy={importing} bodyClassName="cdx-agent-dialog-copy" footer={<>
         <Button variant="ghost" modalAutofocus disabled={importing} onClick={() => setPreset(null)}>关闭</Button>
         {preset?.importable && <Button variant="primary" loading={importing} disabled={importingPreset && !importId.trim()} onClick={() => {
           if (!importingPreset) { setImportingPreset(true); return }
@@ -212,14 +229,14 @@ export function AgentList(props: AgentListProps) {
       </>}>
         {preset && <div className="cdx-agent-flow">
           <dl className="cdx-agent-detail-pair">
-            <div><dt>预设</dt><dd>{preset.name}</dd></div>
+            <div><dt>Preset</dt><dd>{preset.name}</dd></div>
             <div><dt>ID</dt><dd><code className="cdx-agent-code">{preset.id}</code></dd></div>
             <div><dt>来源</dt><dd>{HOST_SOURCE[preset.source]}</dd></div>
             <div><dt>注册状态</dt><dd>{HOST_STATUS[preset.status]}</dd></div>
           </dl>
           {preset.description && <p className="cdx-agent-muted">{preset.description}</p>}
           <p className="cdx-agent-muted">仅显示宿主公开的安全组成摘要。可验证的配置项会复制为一份新草稿。</p>
-          {importingPreset && <Field label="新 Agent ID" required error={importError}><Input maxLength={48} value={importId} onChange={(event) => setImportId(event.currentTarget.value)} placeholder="例如，review-copy" autoCapitalize="none" /></Field>}
+          {importingPreset && <Field label="新 Preset ID" required error={importError}><Input maxLength={48} value={importId} onChange={(event) => setImportId(event.currentTarget.value)} placeholder="例如，review-copy" autoCapitalize="none" /></Field>}
         </div>}
       </Dialog>
     </div>

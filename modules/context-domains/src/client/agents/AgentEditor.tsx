@@ -70,7 +70,7 @@ export function AgentEditor(props: EditorProps) {
   const active = detail ? activeOf(detail) : undefined
   const sources = preview?.sources ?? []
   const locked = editor.locked
-  const agentName = definition.name.trim() || '新建 Agent'
+  const agentName = definition.name.trim() || '新建 Preset'
   const oldDefinition = active
   const currentSection = SECTIONS.find((item) => item.key === section)!
   const derived = ['skill', 'subagent'].filter((tool) => tool === 'skill' ? definition.skills.mode !== 'off' : definition.delegation.mode === 'spawn')
@@ -123,7 +123,7 @@ export function AgentEditor(props: EditorProps) {
 
   return (
     <div className="cdx-agent-flow" data-testid="agents-editor">
-      <Breadcrumb items={[{ label: 'Agent', onClick: confirmClose }, { label: agentName, current: true }]} />
+      <Breadcrumb items={[{ label: 'Preset', onClick: confirmClose }, { label: agentName, current: true }]} />
       <header className="cdx-agent-head">
         <div className="cdx-agent-lead">
           <h1>{agentName}</h1>
@@ -209,7 +209,7 @@ export function AgentEditor(props: EditorProps) {
         </footer>
       </section>}
       <Drawer open={summary} onClose={() => setSummary(false)} title="草稿预计">{summaryView}</Drawer>
-      <Dialog open={diffOpen} onClose={() => setDiffOpen(false)} title={seed.detail?.source === 'agent' ? 'Agent 创建的草稿差异' : '全部配置差异'} size="xl" bodyClassName="cdx-agent-dialog-copy" footer={<Button modalAutofocus onClick={() => setDiffOpen(false)}>返回编辑</Button>}>
+      <Dialog open={diffOpen} onClose={() => setDiffOpen(false)} title={seed.detail?.source === 'agent' ? '模型代拟草稿的差异' : '全部配置差异'} size="xl" bodyClassName="cdx-agent-dialog-copy" footer={<Button modalAutofocus onClick={() => setDiffOpen(false)}>返回编辑</Button>}>
         <DifferenceList items={difference(oldDefinition, definition)} onLocate={onLocate} />
       </Dialog>
       <Dialog open={leave} onClose={() => setLeave(false)} title="保存草稿后离开？" description="当前修改还有未保存的内容。" busy={busy === 'save'} bodyClassName="cdx-agent-dialog-copy" footer={<>

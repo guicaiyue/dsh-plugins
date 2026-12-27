@@ -65,17 +65,17 @@ export function registerHttp(ctx: HostCtx, deps: HttpDeps): HttpSurface {
       const route = url.pathname.slice(PREFIX.length) || '/'
       agentRoute = route === '/agents' || route.startsWith('/agents/')
       if (agentRoute && !isAgentOwner(peer)) {
-        fail(res, 403, 'agent-owner-required', '只有宿主所有者可以访问自定义 Agent。')
+        fail(res, 403, 'agent-owner-required', '只有宿主所有者可以访问自定义 Preset。')
         return
       }
       if (agentRoute && request.method === 'POST' && !isAgentSameOrigin(request)) {
-        fail(res, 403, 'origin-forbidden', '自定义 Agent 写入仅接受同源请求。')
+        fail(res, 403, 'origin-forbidden', '自定义 Preset 写入仅接受同源请求。')
         return
       }
       const key = `${request.method ?? 'GET'} ${route}`
       const handler = handlers[key]
       if (handler === undefined) {
-        fail(res, 404, 'not-found', agentRoute ? '找不到 Agent 接口。' : `no route for ${key}`)
+        fail(res, 404, 'not-found', agentRoute ? '找不到 Preset 接口。' : `no route for ${key}`)
         return
       }
       const body = request.method === 'POST' ? await readJson(request, agentRoute ? parseAgentJson : undefined) : {}
@@ -86,7 +86,7 @@ export function registerHttp(ctx: HostCtx, deps: HttpDeps): HttpSurface {
         : 500
       if (agentRoute) {
         fail(res, status, status === 500 ? 'internal' : 'bad-request',
-          status === 413 ? 'Agent 请求体过大。' : status === 400 ? 'Agent 请求格式无效。' : '无法处理自定义 Agent 请求。')
+          status === 413 ? 'Preset 请求体过大。' : status === 400 ? 'Preset 请求格式无效。' : '无法处理自定义 Preset 请求。')
         return
       }
       log('warn', `${request.method ?? 'GET'} ${request.url ?? '/'} failed: ${(error as Error)?.message ?? String(error)}`)

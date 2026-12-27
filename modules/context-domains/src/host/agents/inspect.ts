@@ -82,7 +82,7 @@ export function createAgentInspector(
     const recorded = agent?.session && nativePresets(ctx)?.presetForSession?.(agent.session) || observed?.presetId || null
     const parent = agent?.session?.header?.parentSession ?? observed?.parentSessionId ?? null
     const snapshot = agent ? composedVersion(ctx, registry, agent) : recorded ? stored.get(recorded) : undefined
-    if (!snapshot) throw new AgentError(404, 'agent-session-not-found', '找不到可检查的 Agent 会话。')
+    if (!snapshot) throw new AgentError(404, 'agent-session-not-found', '找不到可检查的会话。')
     const id = snapshot.definition.id
     const diagnostics: AgentInspection['diagnostics'] = []
     const tools = agent ? nativeTools(ctx)?.getAll?.(agent)?.map((tool) => tool.name).sort() ?? [] : []

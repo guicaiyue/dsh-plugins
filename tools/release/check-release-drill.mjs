@@ -44,7 +44,7 @@ import {
   assertIsolated,
   COCKPIT_ENTRY,
 } from './lib/drill.mjs'
-import { DEFAULT_ALLOWED_FAILURES, PAGE_CATALOG, isHoronSubpage } from '../../packages/dsh-harness/tests/pages/page-catalog.mjs'
+import { DEFAULT_ALLOWED_FAILURES, PAGE_CATALOG, isTopLevelPage } from '../../packages/dsh-harness/tests/pages/page-catalog.mjs'
 
 const UPDATER_PAGE = PAGE_CATALOG.find((entry) => entry.key === 'plugin-updater')
 const PLUGIN_UPDATER_LABEL = UPDATER_PAGE.label
@@ -685,7 +685,7 @@ async function drillB(stub, releaseUrl01, releaseUrl02) {
       const page = browser.page
       await openCockpit(page, dsh.tokenUrl)
       const result = await walkPages(page, PAGE_CATALOG, { allowed: DEFAULT_ALLOWED_FAILURES })
-      const expectedLabels = PAGE_CATALOG.filter((entry) => !isHoronSubpage(entry)).map((entry) => entry.label)
+      const expectedLabels = PAGE_CATALOG.filter(isTopLevelPage).map((entry) => entry.label)
       check(
         'B36 驾驶舱顶层标签与页面目录一致（顺序 / 标签）',
         JSON.stringify(result.tabs) === JSON.stringify(expectedLabels),

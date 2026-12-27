@@ -2,7 +2,7 @@
 <html lang="zh-CN">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Agent 配置 · 离线交互样稿</title>
+  <title>Preset 配置 · 离线交互样稿</title>
   <style>
     :root {
       --ink: #182521;
@@ -392,7 +392,7 @@
         >
           <rect x="3" y="3" width="18" height="18" rx="5" />
           <path d="M7 9h10M7 15h10M10 6v6m4 0v6" /></svg></span
-      ><strong>驾驶舱</strong><small>/</small> Agent <span class="grow"></span
+      ><strong>驾驶舱</strong><small>/</small> Preset <small>DSH Profile · web</small><span class="grow"></span
       ><span class="tag">离线样稿</span><small>仅用示例数据，刷新重置</small>
     </div>
   </header>
@@ -403,7 +403,7 @@
       ><select aria-label="切换示例" id="examples">
         <option value="0">开发助手</option>
         <option value="1">代码评审</option></select
-      ><button id="new">新建</button><button id="inspect">运行检查</button>
+      ><button id="new">新建 Preset</button><button id="inspect">运行检查</button>
     </div>
     <div class="grid">
       <nav aria-label="配置分组"></nav>
@@ -424,7 +424,7 @@
         /[&<>"']/g,
         (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
       )
-    const groups = ['基本信息', '身份指令', '模型', '工具', '技能', '上下文', '子代理']
+    const groups = ['基本信息', '身份指令', '模型', '工具', '技能', '上下文', '委派']
     const fields = [
       ['name', 'primary', 'child', 'desc'],
       ['prompt'],
@@ -540,7 +540,7 @@
       const a = []
       if (!d.name.trim() || (!d.primary && !d.child)) a.push('请填写名称并选择用途')
       if (!d.prompt.trim()) a.push('请填写身份指令')
-      if (d.primary && d.spawn && !d.target) a.push('请选择默认子代理')
+      if (d.primary && d.spawn && !d.target) a.push('请选择默认子会话 Preset')
       if (d.primary && d.spawn && ix === 1) a.push('评审示例不能调用自身')
       return a
     }
@@ -573,8 +573,8 @@
         html +=
           input('name', '名称') +
           input('desc', '职责说明', 2) +
-          check('primary', '用户可直接开启会话', '主代理入口') +
-          check('child', '可被主代理调用', '子代理入口')
+          check('primary', '用于直接开启主会话', '主会话入口') +
+          check('child', '用于委派创建子会话', '委派入口')
       if (tab === 1)
         html += input('prompt', '开场指令', 8) + '<small>其他来源 · 宿主身份、运行规则和工具说明</small>'
       if (tab === 2)
@@ -605,7 +605,7 @@
           '<div class="note">记忆钩子、审批与共享压缩预算由宿主决定。</div>'
       if (tab === 6)
         html += d.primary
-          ? check('spawn', '允许创建子代理', '通过 spawn 创建独立上下文') +
+          ? check('spawn', '允许创建子会话', '通过 spawn 创建独立上下文') +
             (d.spawn ? check('target', '代码评审 · v1', '默认调用 · 不带父会话历史', '', ix === 1) : '')
           : '<p>只有主用途可配置委派。请在基本信息中选择用途。</p>'
       $('#form').innerHTML = html
@@ -635,7 +635,7 @@
         '</div>' +
         kv('技能', d.mode === 'pick' ? d.skills.length + ' 项' : d.mode === 'off' ? '关闭' : '跟随目录') +
         kv('目录指令', d.rules ? '开启' : '关闭') +
-        kv('默认子代理', t.includes('subagent') ? '代码评审 v1' : '无') +
+        kv('默认子会话 Preset', t.includes('subagent') ? '代码评审 v1' : '无') +
         [
           ...issues(),
           ...(t.includes('bash') ? ['终端也能写入文件。'] : []),
@@ -731,7 +731,7 @@
         kv('变更分组', delta.join('、')) +
           kv('原工具', old ? allTools(old).join(', ') || '无' : '未启用') +
           kv('新工具', allTools(d).join(', ') || '无') +
-          '<div class="note">旧会话和已固定的子代理引用继续使用原版本。</div>',
+          '<div class="note">旧会话和已固定的子会话 Preset 引用继续使用原版本。</div>',
         '模拟启用',
         () => {
           active[ix] = copy(d)

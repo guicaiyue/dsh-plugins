@@ -17,13 +17,13 @@ export function registerAgentConfigTool(ctx: HostCtx, agents: AgentServiceLike):
     if (!tools?.register) return
     const effect = () => tools.register({
       name: AGENT_CONFIG_TOOL,
-      description: 'List or describe custom Agent versions, validate a proposed configuration, or produce a draft for the user to import. This tool cannot modify configuration.',
+      description: 'List or describe custom Preset versions, validate a proposed configuration, or produce a draft for the user to import. This tool cannot modify configuration.',
       parameters: {
         type: 'object',
         properties: {
           action: { type: 'string', enum: ['list', 'describe', 'preview', 'save_draft'] },
           id: { type: 'string' },
-          definition: { type: 'object', description: 'A declarative Agent configuration object.' },
+          definition: { type: 'object', description: 'A declarative custom Preset definition.' },
         },
         required: ['action'],
         additionalProperties: false,
@@ -47,14 +47,14 @@ export function registerAgentConfigTool(ctx: HostCtx, agents: AgentServiceLike):
             const { diff: _diff, ...preview } = await agents.preview(args.definition)
             const value = args.action === 'preview' ? preview : {
               ...preview, definition: validateAgentDefinition(args.definition).definition, persisted: false, source: 'agent',
-              message: '此宿主未向模型工具授予写入权限。把配置交给用户在 Agent 页面导入草稿。',
+              message: '此宿主未向模型工具授予写入权限。把配置交给用户在 Preset 页面导入草稿。',
             }
             return JSON.stringify({ ok: true, value })
           }
           throw badAgentRequest('操作必须为 list、describe、preview 或 save_draft。')
         } catch (error) {
           const failure = error instanceof AgentError ? { code: error.code, message: error.message } : {
-            code: 'internal', message: '当前无法处理 Agent 配置。',
+            code: 'internal', message: '当前无法处理 Preset 配置。',
           }
           return JSON.stringify({ ok: false, error: failure })
         }

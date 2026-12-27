@@ -62,7 +62,7 @@ async function input(runtime, id, value) {
   await settle(runtime)
 }
 
-test('Agent 页面保存修订后预览启用，以摘要与请求 ID 确认版本', async () => {
+test('Preset 页面保存修订后预览启用，以摘要与请求 ID 确认版本', async () => {
   let saved
   const runtime = makePage((endpoint, body) => {
     if (endpoint === 'save') {
@@ -73,8 +73,25 @@ test('Agent 页面保存修订后预览启用，以摘要与请求 ID 确认版�
     if (endpoint === 'activate') return wire({ version: 1, revision: 2, presetId: 'hc-code-review-v1', status: 'ready' })
   })
   await settle(runtime)
-  assert.match(textOf(runtime.mini.tree), /还没有自定义 Agent/)
+  assert.match(textOf(runtime.mini.tree), /还没有自定义 Preset/)
+  assert.match(textOf(runtime.mini.tree), /当前 DSH Profile：web/)
+  find(runtime, (node) => node.type === 'button' && textOf(node).endsWith('新建 Preset'))
+  const selected = []
+  for (const [label, key] of [['全局技能与插件', 'context-domains'], ['技能预设', 'context-domains-presets']]) {
+    await click(runtime, '管理技能')
+    const wrapper = find(runtime, (node) => node.props['data-preset-management'] === true)
+    find(runtime, (node) => node.props['data-profile-view'] === key)
+    wrapper.props.ref.current.dispatchEvent = (event) => {
+      selected.push({ type: event.type, bubbles: event.bubbles, key: event.detail })
+    }
+    await click(runtime, label)
+  }
+  assert.deepEqual(selected, [
+    { type: 'dsh-cockpit:profile-view', bubbles: true, key: 'context-domains' },
+    { type: 'dsh-cockpit:profile-view', bubbles: true, key: 'context-domains-presets' },
+  ])
   await click(runtime, '创建一个只读评审示例')
+  assert.equal(findAll(runtime.mini.tree, (node) => node.props['data-preset-management'] === true).length, 0)
   await click(runtime, '预览并启用')
   assert.equal(bodyOf(runtime.fetches.find((call) => call.url === prefix + 'save')).expectedRevision, 0)
   find(runtime, (node) => node.props['data-testid'] === 'agents-review')
@@ -115,7 +132,7 @@ test('修订冲突展示两份草稿，保留编辑中的本地文本', async ()
     if (endpoint === 'list') return wire([summary])
     if (endpoint === 'save') {
       conflict = true
-      return rejected(409, 'revision-conflict', '此 Agent 草稿已变更。')
+      return rejected(409, 'revision-conflict', '此 Preset 草稿已变更。')
     }
     if (endpoint.startsWith('detail?') && conflict) {
       return wire({ ...summary, revision: 6, draft: { ...example, name: '远端文本' }, versions: [], references: [], diagnostics: [] })
@@ -150,7 +167,7 @@ test('注册服务降级时草稿仍可保存，启用审查不提供启用动�
   assert.equal(findAll(runtime.mini.tree, (node) => node.type === 'button' && textOf(node) === '启用 v1').length, 0)
 })
 
-test('代拟草稿导入先在浏览器校验，显式保存才写 Agent 来源', async () => {
+test('代拟草稿导入先在浏览器校验，显式保存才写入模型代拟的来源字段', async () => {
   let submitted
   const runtime = makePage((endpoint, body) => {
     if (endpoint === 'save') {

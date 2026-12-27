@@ -264,6 +264,13 @@ export function SkillsPage(): ReactElement {
         )}
       </div>
       <div className="cdx-toolbar">
+        <Button size="sm" variant="ghost" data-profile-view="context-domains-agents"
+          onClick={(event) => event.currentTarget.dispatchEvent(new CustomEvent('dsh-cockpit:profile-view', {
+            bubbles: true,
+            detail: 'context-domains-agents',
+          }))}>
+          返回 Preset
+        </Button>
         <div className="cdx-search">
           <Input
             className="cdx-search-input"

@@ -26,7 +26,7 @@ function checkedRows(entry: AgentInspection, detail?: AgentDetail): CheckLine[] 
   const skillDegraded = entry.diagnostics.some((item) => item.code === 'incomplete-skill-directory')
   const expectedVersion = entry.currentVersion === null ? '无当前启用版本' : `v${entry.currentVersion}`
   return [
-    { label: '定义版本', expected: expectedVersion, current: `v${entry.version}`, evidence: live ? '当前 Agent 的已装配版本' : '会话记录的历史版本', changed: entry.version !== entry.currentVersion },
+    { label: '定义版本', expected: expectedVersion, current: `v${entry.version}`, evidence: live ? '当前会话装配的版本' : '会话记录的历史版本', changed: entry.version !== entry.currentVersion },
     { label: '组合', expected: entry.recordedPresetId || '未记录', current: live ? entry.presetId : '未采集', evidence: live ? '当前原生 preset' : '会话选择记录', changed: live && entry.recordedPresetId !== null && entry.presetId !== entry.recordedPresetId },
     { label: '模型', expected: expectedModel, current: actualModel, evidence: live ? '宿主当前模型路由' : '历史实例没有实时路由', changed: entry.diagnostics.some((item) => item.code === 'model-difference') },
     { label: '工具', expected: entry.expectedTools.join('、') || '无', current: live ? entry.tools.join('、') || '无可见工具' : '未采集', evidence: live ? '当前原生工具表' : '历史会话只提供定义预期值', changed: live && !hasSameTools(entry.expectedTools, entry.tools) },
@@ -108,7 +108,7 @@ export function AgentInspect({ id, first, rows, onBack }: {
       </header>
       {listError && <ReadError title="会话列表读取失败" message={listError} retry={retry} />}
       <div className="cdx-agent-pairs">
-        <Field label="选择会话或子实例" hint={items.length === 0 ? '尚未发现运行中的匹配实例。' : undefined}>
+        <Field label="选择会话" hint={items.length === 0 ? '尚未发现运行中的匹配会话。' : undefined}>
           <Select value={selected} placeholder="选择实例" options={options} onChange={(event) => choose(event.currentTarget.value)} />
         </Field>
         <Field label="按会话 ID 查询" hint="历史实例也可按 ID 核对。">
@@ -130,7 +130,7 @@ export function AgentInspect({ id, first, rows, onBack }: {
             <Button size="sm" onClick={() => setCannotOpen(!openSession(active.sessionId, active.parentSessionId ?? undefined))}>回到会话</Button>
           </div>
           {cannotOpen && <StatusAlert tone="info">当前客户端无法直接打开会话。<CopyText label="复制会话 ID" value={active.sessionId} /></StatusAlert>}
-          {active.currentVersion !== null && active.version !== active.currentVersion && <StatusAlert tone="info">当前模板为 v{active.currentVersion}，会话保留 v{active.version}。如需使用新版本，可回到 Agent 列表新建会话。</StatusAlert>}
+          {active.currentVersion !== null && active.version !== active.currentVersion && <StatusAlert tone="info">当前启用版本为 v{active.currentVersion}，会话保留 v{active.version}。如需使用新版本，可回到 Preset 列表新建会话。</StatusAlert>}
         </Card>
         <div className="cdx-agent-line"><h2>模板与实例</h2><Checkbox label="只看差异" checked={onlyChanged} onChange={setOnlyChanged} /></div>
         {checks.length === 0 && <EmptyState title="已采集字段没有差异" />}
@@ -143,9 +143,9 @@ export function AgentInspect({ id, first, rows, onBack }: {
           </div>
         </Card>)}
         <Diagnostics items={active.diagnostics} />
-        {active.status === 'live' && active.parentSessionId === null && <Card title="子实例" className="cdx-agent-stack">
-          {active.children.length === 0 ? <p className="cdx-agent-muted">尚未发现子代理实例。主会话调用委派工具后刷新查看。</p> : active.children.map((child) => <div key={child.sessionId} className="cdx-agent-line">
-            <span>{labelOf(child)}</span><Button size="sm" onClick={() => choose(child.sessionId)}>检查子实例</Button>
+        {active.status === 'live' && active.parentSessionId === null && <Card title="子会话" className="cdx-agent-stack">
+          {active.children.length === 0 ? <p className="cdx-agent-muted">尚未发现子会话。主会话调用委派工具后刷新查看。</p> : active.children.map((child) => <div key={child.sessionId} className="cdx-agent-line">
+            <span>{labelOf(child)}</span><Button size="sm" onClick={() => choose(child.sessionId)}>检查子会话</Button>
           </div>)}
         </Card>}
         {active.parentSessionId && <Button size="sm" onClick={() => choose(active.parentSessionId!)}>查看父会话</Button>}

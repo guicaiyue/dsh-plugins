@@ -1,13 +1,13 @@
 # K13 · 整包页面测试（Playwright）
 
-**只装**外壳的现役装配——装配包 `dsh-harness`（驾驶舱、左侧面板与 12 个模块页面：设计系统、架构建模、
-Memory 六页、凭证库、技能 / 技能预设、插件更新）——打开 DSH 的驾驶舱、逐个点开每个页面，断言它没崩。
+只安装 `dsh-harness`，打开 DSH 驾驶舱并逐页验证设计系统、架构建模、Horon 六页、凭证库、
+Preset 及其两个管理页和插件更新，共 13 个模块页面。
 这是合包后界面搬运的第一把尺子：装配出错、页面白屏、控制台报错、请求 4xx/5xx，都会在这里红。
 
 历史：SH5 删掉旧 `dsh-cockpit` / `dsh-leftpanel` / `dsh-design-system` 三包；OLD3 又删掉已搬进模块的
 `dsh-context-domains` / `dsh-archify-projects` / `dsh-plugin-updater`；CR2 搬完凭证库页并删掉最后一个旧包
 `dsh-credentials-vaultwarden`；ME4 又删掉最后一个旧包 `dsh-horon`（Memory 六页搬进 `modules/memory`）——
-`packages/` 下再也没有别的插件包，12 个页面全部随 `dsh-harness` 的模块清单装配。
+`packages/` 下再也没有别的插件包，所有页面随 `dsh-harness` 的模块清单装配。
 
 ## 怎么跑
 
@@ -56,7 +56,7 @@ pnpm exec playwright test
 - `pages.spec.mjs` — 基线一致性（`page-catalog.mjs` ↔ `baseline.json`）+ 驾驶舱标签与 baseline 一致 +
   12 条「页面可打开：<标签>（<key>）」+ 默认装配自洽（只装 `dsh-harness`、内置 `credentials` 行被补丁
   停用、启动日志无 `did not activate` / `has been registered`、registry 里 `harness-credentials` ACTIVE）+
-  凭证库页（默认装配 + 假 Vaultwarden）+ 逐页汇总 + **设计系统矩阵**（3 设计 × 2 明暗 × 12 页 + 汇总，
+  凭证库页（默认装配 + 假 Vaultwarden）+ 逐页汇总 + **设计系统矩阵**（3 设计 × 2 明暗 × 13 页 + 汇总，
   见下节）+ **行为场景**（明暗切换、冷启动直达、离开设计页样式不消失、跨窗口同步、弹窗内切主题、键盘、
   窄面板 390px、第三方 `--dsw-*` 共存、设计资料 503）+ **首屏网络**（设计页 / 冷启动直达业务页）。
   矩阵 / 行为 / 首屏结果写 `iso-k13/artifacts/{matrix,behavior,first-screen}.json`，`afterAll` 导出到
@@ -108,14 +108,15 @@ pnpm exec playwright test
 | 8 | horon-dissection | 解剖 | dsh-harness（`modules/memory`） | `[data-harness-page="memory:horon-dissection"]` |
 | 9 | context-domains | 技能 | dsh-harness（`modules/context-domains`） | `[data-harness-page="context-domains:context-domains"]` |
 | 10 | context-domains-presets | 技能预设 | dsh-harness（`modules/context-domains`） | `[data-harness-page="context-domains:context-domains-presets"]` |
-| 11 | plugin-updater | 插件更新 | dsh-harness（`modules/distribution`） | `[data-harness-page="distribution:plugin-updater"]` |
+| 11 | context-domains-agents | Preset | dsh-harness（`modules/context-domains`） | `[data-harness-page="context-domains:context-domains-agents"]` |
+| 12 | plugin-updater | 插件更新 | dsh-harness（`modules/distribution`） | `[data-harness-page="distribution:plugin-updater"]` |
 
-顺序 = 各登记里的 `order` 升序（5 / 16 / 20 / 22 / 25 / 30 / 30 / 31 / 32 / 35 / 36 / 40），
-两个 30 实测是「凭证库」在「Horon 维护」前（按 `label.localeCompare` 的 zh 结果）。
+按清单 `order` 升序，同 order 按 key 升序。浏览器先打开「Preset」列表中的 `[data-preset-management]`
+「管理技能」菜单，再用 `[data-profile-view]` 定位「全局技能与插件」或「技能预设」。
 
 ## 设计系统矩阵与行为场景（K13）
 
-- **矩阵**（`makeMatrixTest`）：3 设计 × 2 明暗 × 12 页 = 72 组合全跑。每页断言：页根
+- **矩阵**（`makeMatrixTest`）：3 设计 × 2 明暗 × 13 页 = 78 组合全跑。每页断言：页根
   `[data-harness-page="<模块>:<页>"]` 且 class 含 `.dsh-ds`；`html[data-ds-design]` /
   `html[data-ds-theme-source]` / `body[data-ds-dark-theme]`；页面根 20 个角色 token + 24 个阶梯 token
   与 `expectedDesign(design, mode)` 一致；宿主 `--dsw-*` 可比项一致（`color-mix(...)` 跳过并记数）。

@@ -2,7 +2,7 @@
   "$schema": "../../tools/harness-manifest/module.schema.json",
   "id": "context-domains",
   "name": "ContextDomains",
-  "description": "环境调控模块：技能与技能预设、插件启停、压缩预算和自定义主/子 Agent。会话插槽提供技能预设选择与技能弹层。路由前缀 /context-domains/api，数据目录 $DSH_HOME/context-domains/。",
+  "description": "环境调控模块：管理当前 DSH Profile 中供主会话与子会话使用的 Preset，以及技能目录、插件启停和压缩预算。路由前缀 /context-domains/api，数据目录 $DSH_HOME/context-domains/。",
   "hostRows": [
     {
       "subpath": "context",
@@ -28,7 +28,7 @@
     },
     {
       "key": "context-domains-agents",
-      "label": "Agent",
+      "label": "Preset",
       "order": 37,
       "component": "src/client/agents/AgentsPage.tsx",
       "export": "default"

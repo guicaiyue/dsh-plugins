@@ -174,7 +174,7 @@ export function TrialDialog({ version, onClose, onInspect, copyAvailable }: Sess
         {error && <ReadError title="委派请求准备失败" message={error} retry={confirm && parent ? () => void confirmTrial() : undefined} />}
         {readError && <ReadError title="父会话读取失败" message={readError} retry={() => setAttempt((n) => n + 1)} />}
         {trial ? <>
-          <StatusAlert tone="info" title="等待主代理调用">在下方复制委派请求，粘贴到选中的父会话并发送。子实例创建后会出现在运行检查。</StatusAlert>
+          <StatusAlert tone="info" title="等待父会话委派">在下方复制委派请求，粘贴到选中的父会话并发送。子会话创建后会出现在运行检查。</StatusAlert>
           <pre className="cdx-agent-pre">{trial.message}</pre>
           <CopyText value={trial.message} label="复制委派请求" />
           {cannotOpen && <StatusAlert tone="info" title="无法直接打开宿主会话"><SessionId value={trial.parentSessionId} /></StatusAlert>}
@@ -196,7 +196,7 @@ export function TrialDialog({ version, onClose, onInspect, copyAvailable }: Sess
             <Select modalAutofocus value={selected} placeholder="请选择父会话" options={available.map((item) => ({ value: item.session.sessionId, label: `${item.parent?.name || item.session.id} · v${item.session.version} · ${item.session.sessionId.slice(-12)}` }))} onChange={(event) => setSelected(event.currentTarget.value)} />
           </Field>}
           {available.length > 0 && <Field label="试跑任务" required>
-            <Textarea rows={5} value={prompt} maxLength={4000} onChange={(event) => setPrompt(event.currentTarget.value)} placeholder="说明要交给子代理的具体任务" />
+            <Textarea rows={5} value={prompt} maxLength={4000} onChange={(event) => setPrompt(event.currentTarget.value)} placeholder="说明要委派的具体任务" />
           </Field>}
         </>}
       </div>

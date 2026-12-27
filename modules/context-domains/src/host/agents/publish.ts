@@ -104,14 +104,14 @@ export function createAgentPublisher(
     const current = await store.view(profile)
     const entry = readEntry(current, id)
     assertRevision(current, entry, expectedRevision)
-    if (entry.archived) throw new AgentError(409, 'agent-archived', '请先恢复归档的 Agent。')
+    if (entry.archived) throw new AgentError(409, 'agent-archived', '请先恢复归档的 Preset。')
     const { preview: reviewed, stable, normalized, usedDependencies } = await plan(entry.draft, current)
     if (reviewed.digest !== digest) throw new AgentError(409, 'stale-preview', '草稿、依赖或宿主能力已变化，请重新预览。')
     if (!normalized || reviewed.diagnostics.some((row) => row.severity === 'error')) {
       throw new AgentError(422, 'invalid-agent-definition', '预览仍有问题，请修复后再启用。')
     }
     const service = nativePresets(ctx)
-    if (typeof service?.register !== 'function') throw new AgentError(503, 'host-unavailable', '原生 Agent 注册服务暂不可用。')
+    if (typeof service?.register !== 'function') throw new AgentError(503, 'host-unavailable', 'DSH Preset 注册服务暂不可用。')
     const timestamp = new Date().toISOString()
     const token = randomUUID()
     const assertDependencies = (data: AgentProfile) => {
@@ -169,7 +169,7 @@ export function createAgentPublisher(
         }
       }).catch(() => undefined)
       if (error instanceof AgentError) throw error
-      throw new AgentError(422, 'publication-failed', '未能启用此 Agent 版本。')
+      throw new AgentError(422, 'publication-failed', '未能启用此 Preset 版本。')
     }
   }
 

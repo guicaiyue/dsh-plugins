@@ -34,20 +34,27 @@ void test('createTranslator：默认 zh，中英可切换，未知 key 返回 ke
   assert.ok(translator.keys().includes('page.design-system.title'))
 })
 
-void test('共享表覆盖现有 10 个 cockpit.page 页面的中英标题', () => {
+void test('共享表覆盖现有 13 个 cockpit.page 页面的中英标题', () => {
   const expected = [
     ['page.archify-projects.title', '架构建模', 'Archify'],
     ['page.context-domains.title', '技能', 'Skills'],
     ['page.context-domains-presets.title', '技能预设', 'Skill presets'],
+    ['page.context-domains-agents.title', 'Preset', 'Presets'],
     ['page.credentials-vaultwarden.title', '凭证库', 'Credential vault'],
     ['page.design-system.title', '设计系统', 'Design system'],
     ['page.dsh-horon.title', 'Horon 记忆', 'Horon Memory'],
     ['page.horon-graph.title', 'Horon 图谱', 'Horon graph'],
     ['page.horon-maintenance.title', 'Horon 维护', 'Horon maintenance'],
     ['page.horon-settings.title', 'Horon 配置', 'Horon settings'],
+    ['page.horon-review.title', '审核', 'Review'],
+    ['page.horon-dissection.title', '解剖', 'Dissection'],
     ['page.plugin-updater.title', '插件更新', 'Plugin updates'],
   ] as const
   const translator = createTranslator()
+  assert.deepEqual(
+    translator.keys().filter((key) => /^page\..+\.title$/.test(key)).sort(),
+    expected.map(([key]) => key).sort(),
+  )
   for (const [key, zh, en] of expected) {
     assert.equal(translator.t(key), zh, `${key} zh`)
     assert.equal(translator.t(key, { locale: 'en' }), en, `${key} en`)

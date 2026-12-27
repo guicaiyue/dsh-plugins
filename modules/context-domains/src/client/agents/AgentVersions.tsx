@@ -39,7 +39,7 @@ export function AgentVersions({ detail, onClose, onRestore, onReload, onLaunch, 
   return <>
     <Drawer open onClose={onClose} title="版本记录" description={`${detail.name || detail.id} · ${detail.id}`} width="lg" bodyClassName="cdx-agent-dialog-copy">
       <div className="cdx-agent-flow">
-        {detail.archived && <StatusAlert tone="warn">已归档。新建和新引用入口已关闭，历史会话及原生预设仍可保留。</StatusAlert>}
+        {detail.archived && <StatusAlert tone="warn">已归档。新建和新引用入口已关闭，历史会话及DSH Preset 仍可保留。</StatusAlert>}
         <Diagnostics items={detail.diagnostics.filter((item) => item.path === 'host')} />
         {detail.versions.length === 0 ? <EmptyState title="还没有启用版本" description={`当前为草稿 · 修订 ${detail.revision}`} /> : (
           [...detail.versions].sort((a, b) => b.version - a.version).map((item) => (
@@ -86,7 +86,7 @@ export function AgentVersions({ detail, onClose, onRestore, onReload, onLaunch, 
 }
 
 export type ChangeAction = 'archive' | 'restore' | 'delete'
-const ACTION_LABEL = { archive: '归档 Agent', restore: '取消归档', delete: '删除草稿' }
+const ACTION_LABEL = { archive: '归档 Preset', restore: '取消归档', delete: '删除草稿' }
 export function AgentChangeDialog({ action, detail, sessions, sessionError, onClose, onDone, onReload }: {
   action: ChangeAction
   detail: AgentDetail

@@ -52,9 +52,9 @@ test('module.json：一行宿主 harness-context（dsh-harness/context）和三�
     [
       ['context-domains', '技能', 35, 'SkillsPage'],
       ['context-domains-presets', '技能预设', 36, 'SkillPresetManagerPage'],
-      ['context-domains-agents', 'Agent', 37, 'default'],
+      ['context-domains-agents', 'Preset', 37, 'default'],
     ],
-    '技能、技能预设和 Agent 页的 key、标签及顺序',
+    '技能、技能预设和 Preset 页的 key、标签及顺序',
   )
   for (const page of manifest.pages) {
     assert.ok(fs.existsSync(path.join(moduleDir, page.component)), `页面组件不存在：${page.component}`)

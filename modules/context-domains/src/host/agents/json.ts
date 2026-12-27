@@ -7,7 +7,7 @@ export function parseAgentJson(text: string): unknown {
     if (char === '{' || char === '[') {
       keyExpected = char === '{'
       stack.push(keyExpected ? new Set<string>() : null)
-      if (stack.length > 64) throw new SyntaxError('Agent JSON nesting exceeds the limit')
+      if (stack.length > 64) throw new SyntaxError('Preset JSON nesting exceeds the limit')
     } else if (char === '}' || char === ']') {
       stack.pop()
       keyExpected = false
@@ -22,7 +22,7 @@ export function parseAgentJson(text: string): unknown {
       if (keyExpected) {
         const key = JSON.parse(text.slice(start, index + 1)) as string
         const current = stack.at(-1)
-        if (current?.has(key)) throw new SyntaxError('Agent JSON contains a duplicate field')
+        if (current?.has(key)) throw new SyntaxError('Preset JSON contains a duplicate field')
         current?.add(key)
         keyExpected = false
       }

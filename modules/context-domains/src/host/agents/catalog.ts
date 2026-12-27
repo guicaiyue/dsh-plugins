@@ -165,7 +165,7 @@ export async function readAgentCatalog(
   const warn = (path: string, code: string, message: string) => {
     diagnostics.push({ severity: 'warning', path, code, message })
   }
-  if (!hasRegistry) warn('host', 'host-unavailable', '当前宿主没有原生 Agent 注册服务。')
+  if (!hasRegistry) warn('host', 'host-unavailable', '当前宿主没有 DSH Preset 注册服务。')
   else if (!build.supported) warn('host', 'native-tool-allow-unavailable', '当前宿主尚未验证原生工具限制。请使用已验证的 DSH 0.3.0-rc.1 或 rc.4 宿主。')
   if (build.policy === 'scoped-restrict') warn('tools', 'scope-restriction', '此宿主按会话限制继承工具，并在发送前核对已捕获的实际工具。多出同作用域注册工具时会停止该轮次。')
   const capabilities: AgentCatalog['capabilities'] = {
@@ -185,7 +185,7 @@ export async function readAgentCatalog(
     includeDirectory ? (service?.compositionInventory?.() ?? service?.list?.())?.catch(() => undefined) : undefined,
   ])
   if (includeDirectory && !skills.complete) warn('skills', 'incomplete-skill-directory', '当前技能目录不完整，保留已有选择。')
-  if (includeDirectory && service && metadata === undefined) warn('host', 'presets-unavailable', '宿主预设清单暂不可读。')
+  if (includeDirectory && service && metadata === undefined) warn('host', 'presets-unavailable', 'DSH Preset 清单暂不可读。')
   const presets: AgentPresetSummary[] = (metadata ?? []).map((item: NativeInventory): AgentPresetSummary => {
     const source = owned.has(item.id) ? 'harness' : DEFAULT_PRESETS.has(item.id) ? 'builtin' : 'external'
     const components: AgentPresetSummary['components'] = item.rows?.flatMap((row) => {

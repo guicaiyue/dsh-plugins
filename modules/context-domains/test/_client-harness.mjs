@@ -521,6 +521,7 @@ export function createRuntime(options = {}) {
       return fetchImpl(String(url), init)
     },
     AbortController,
+    CustomEvent,
     DOMException,
     TextEncoder,
     URLSearchParams,

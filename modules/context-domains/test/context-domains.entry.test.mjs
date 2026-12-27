@@ -3,7 +3,7 @@
 //   - install(ctx) 装了三件事：样式（幂等 + 卸载摘掉）、`conversation.hero.options`
 //     （id `context-domains.skill-preset`、order 20）、`conversation.session.header.utilities`
 //     （id `context-domains.skill-dock`、order -20）；两处插槽登记都可清理；
-//   - 两个驾驶舱页面走模块清单（`cockpit.page` key `context-domains` / `context-domains-presets`，
+//   - 三个驾驶舱页面走模块清单（`cockpit.page` key `context-domains` / `context-domains-presets`，
 //     标签「技能」/「技能预设」，order 35 / 36），按需块只在页面真的被渲染时才加载；
 //   - 两个插槽组件本身的行为：技能弹窗读 `/catalog` 列项目 skill + token 估算、Escape 关掉；
 //     hero 下拉读 `/presets?sessionId=` 并写 `POST /session-preset`。
@@ -122,7 +122,7 @@ function mountEntry(handlers) {
   }
 }
 
-test('入口安装：样式注入 + 两处会话插槽（id / order 冻结）+ 两个页面登记（key / 标签 / order）', async () => {
+test('入口安装：样式注入 + 两处会话插槽（id / order 冻结）+ 三个页面登记（key / 标签 / order）', async () => {
   const host = mountEntry({})
   await settle(host.runtime)
 
@@ -152,7 +152,7 @@ test('入口安装：样式注入 + 两处会话插槽（id / order 冻结）+ �
   assert.ok(dock, '会话头登记在 conversation.session.header.utilities（id context-domains.skill-dock）')
   assert.equal(dock.options.order, -20, 'order -20（在折叠按钮 -10 左边，冻结）')
 
-  // 两个驾驶舱页面（走模块清单，由入口按活跃模块登记）
+  // 三个驾驶舱页面（走模块清单，由入口按活跃模块登记）
   const pages = host.entries.filter((entry) => entry.options?.name === 'cockpit.page')
   const byKey = new Map(pages.map((entry) => [entry.options.key, entry]))
   assert.deepEqual([...byKey.keys()].sort(), ['context-domains', 'context-domains-agents', 'context-domains-presets'])
@@ -161,10 +161,10 @@ test('入口安装：样式注入 + 两处会话插槽（id / order 冻结）+ �
   assert.equal(byKey.get('context-domains-presets').options.order, 36)
   assert.equal(byKey.get('context-domains-presets').options.label(), '技能预设')
   assert.equal(byKey.get('context-domains-agents').options.order, 37)
-  assert.equal(byKey.get('context-domains-agents').options.label(), 'Agent')
+  assert.equal(byKey.get('context-domains-agents').options.label(), 'Preset')
 })
 
-test('卸载清理：样式摘掉、两处插槽与两个页面登记都撤掉（入口可重入）', async () => {
+test('卸载清理：样式摘掉、两处插槽与三个页面登记都撤掉（入口可重入）', async () => {
   const host = mountEntry({})
   await settle(host.runtime)
   const ourStyle = () =>
@@ -183,7 +183,7 @@ test('卸载清理：样式摘掉、两处插槽与两个页面登记都撤掉�
   assert.equal(
     host.entries.filter((entry) => entry.options?.name === 'cockpit.page' && entry.options.key.startsWith('context-domains')).length,
     0,
-    '两个驾驶舱页面登记撤掉',
+    '三个驾驶舱页面登记撤掉',
   )
 
   // 入口可重入：再次 apply 后共享套件重新发布，样式与登记各回一份

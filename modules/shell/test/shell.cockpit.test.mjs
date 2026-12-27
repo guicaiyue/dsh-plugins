@@ -142,7 +142,7 @@ function expectedLabelsFor(payload, lang) {
 }
 
 function expectedPresentedPages(payload) {
-  const pages = expectedPages(payload)
+  const pages = expectedPages(payload).filter((page) => page.moduleId !== 'context-domains' || page.key === 'context-domains-agents')
   if (!pages.some((page) => page.moduleId === 'memory' && page.key === 'dsh-horon')) {
     return pages
   }
@@ -209,6 +209,8 @@ function loadBundle(options = {}) {
     Fragment: Symbol('Fragment'),
     useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
     useRef: (initial) => ({ current: initial }),
+    useCallback: (callback) => callback,
+    useMemo: (create) => create(),
     useEffect: (effect) => {
       const dispose = effect()
       if (typeof dispose === 'function') componentEffects.push(dispose)
@@ -757,6 +759,17 @@ test('构建产物：点开标签用 renderSlot 按 entryKey 渲染；记住的�
   const active = tabsOf(child.render(() => null)).find(tab => tab.props['aria-selected'] === 'true')
   assert.equal(active.props['data-cockpit-page'], 'dsh-horon', '旧图谱标签进入 Horon 工作台')
   assert.equal(child.storage.get(ACTIVE_KEY), 'horon-graph', '工作台挂载前保留原子页 key')
+
+  for (const key of ['context-domains', 'context-domains-presets']) {
+    const legacy = loadBundle({ registry: payload, stored: key })
+    await settle()
+    const slots = []
+    const tree = legacy.render((_slot, _owner, options) => slots.push(options.entryKey))
+    const selectedPreset = tabsOf(tree).find((tab) => tab.props['aria-selected'] === 'true')
+    assert.equal(selectedPreset.props['data-cockpit-page'], 'context-domains-agents')
+    assert.deepEqual(slots, [key], '只加载旧 key 指定的管理页面')
+    assert.equal(legacy.storage.get(ACTIVE_KEY), key)
+  }
 
   // 记住的 key 不在清单里 → 退回第一页
   const stale = loadBundle({ registry: payload, stored: 'gone' })

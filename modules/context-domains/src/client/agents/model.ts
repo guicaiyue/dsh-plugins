@@ -7,7 +7,7 @@ export const SECTIONS = [
   { key: 'tools', label: '工具', description: '配置模型可请求的原生工具' },
   { key: 'skills', label: '技能', description: '技能工具与模型可见的目录' },
   { key: 'context', label: '上下文', description: '选择此组合提供的上下文来源' },
-  { key: 'delegation', label: '子代理', description: '选择可独立执行任务的子版本' },
+  { key: 'delegation', label: '委派', description: '选择可独立执行任务的子版本' },
 ] as const
 export type AgentSection = typeof SECTIONS[number]['key']
 
@@ -35,7 +35,7 @@ export function labelOf(path: string): string {
     model: '模型策略', 'model.provider': '提供者', 'model.model': '模型', 'model.effort': '推理强度',
     tools: '原生工具', skills: '技能模式', 'skills.keep': '技能保留名单', 'skills.source': '技能预设',
     context: '上下文', 'context.instructions': '用户与目录指令', 'context.time': '时间信息',
-    'context.optionalRuntime': '可选运行时上下文', delegation: '子代理',
+    'context.optionalRuntime': '可选运行时上下文', delegation: '委派',
     'delegation.children': '可调用子版本', 'delegation.default': '默认子版本',
     compaction: '压缩', policy: '审批与沙箱', memory: '记忆',
   }
@@ -43,9 +43,9 @@ export function labelOf(path: string): string {
 }
 
 export function usageLabel(usage: readonly AgentUsage[]): string {
-  if (usage.length === 2) return '主、子用途'
-  if (usage.includes('primary')) return '主用途'
-  if (usage.includes('child')) return '子用途'
+  if (usage.length === 2) return '主会话与子会话'
+  if (usage.includes('primary')) return '主会话'
+  if (usage.includes('child')) return '子会话'
   return '用途待填写'
 }
 

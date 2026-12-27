@@ -141,7 +141,7 @@ for (const route of routes) ctx.effect(() => ctx.webServer.register(route))
 
 ### 5. 共享文案（`locale.ts`）
 
-- `KERNEL_MESSAGES`：中英两语（DSH 内置 locale id 是 `zh` / `en`），覆盖现有 10 个
+- `KERNEL_MESSAGES`：中英两语（DSH 内置 locale id 是 `zh` / `en`），覆盖现有 13 个
   `cockpit.page` 页面的标题（`page.<key>.title`）与常用操作词（`common.*`）。
 - `createTranslator({ locale, catalog })`：`t(key, { locale, params })`；未知 key 返回 key 本身，
   不抛错；空译文回落到另一语言；`{name}` 占位符插值；`normalizeLocale('zh-CN') → 'zh'`。

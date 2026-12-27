@@ -7,7 +7,7 @@ import { fieldId } from './model.ts'
 const TOOL_LABELS: Record<string, string> = {
   read: '读取文件', read_image: '读取图片', write: '覆盖文件', edit: '修改文件',
   apply_patch: '应用补丁', glob: '按名称搜索文件', grep: '搜索文本内容', bash: '运行 Bash', pwsh: '运行 PowerShell',
-  shell: '运行终端命令', skill: '调用技能', subagent: '委派给子代理', run_code: '运行 PTC 代码',
+  shell: '运行终端命令', skill: '调用技能', subagent: '委派子任务', run_code: '运行 PTC 代码',
 }
 const TOOL_GROUPS = [
   { key: 'files', label: '文件系统' }, { key: 'search', label: '搜索' },
@@ -67,7 +67,7 @@ export function ToolSection({ definition, catalog, change, activeTools, onOpenSk
         const eligible = rows.filter((tool) => tool.available && tool.category !== 'derived').map((tool) => tool.name)
         const checked = eligible.filter((name) => selected.has(name)).length
         return (
-          <SettingsGroup key={group.key} title={group.label} description={group.key === 'derived' ? '由技能与子代理配置生成。' : `已选 ${rows.filter((tool) => selected.has(tool.name)).length} / ${rows.length}`}>
+          <SettingsGroup key={group.key} title={group.label} description={group.key === 'derived' ? '由技能与委派配置生成。' : `已选 ${rows.filter((tool) => selected.has(tool.name)).length} / ${rows.length}`}>
             {eligible.length > 0 && <Checkbox checked={eligible.length === checked} indeterminate={checked > 0 && checked < eligible.length} label={`${group.label}：选中当前筛选的 ${eligible.length} 项`} onChange={(next) => setTools(eligible, next)} />}
             <ul className="cdx-agent-entries">
               {rows.map((tool) => (

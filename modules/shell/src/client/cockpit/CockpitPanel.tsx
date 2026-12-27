@@ -19,7 +19,7 @@
  * tabindex 与左右键切换）在本文件里按 WAI-ARIA tabs 模式实现；页面特有自己的排版与
  * 布局仍在 `styles.ts`。冻结的 `.dwc-*` 类名保留为钩子。
  */
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { PanelIcon } from './PanelIcon.tsx'
 import type { CockpitStore } from './store.ts'
@@ -42,15 +42,14 @@ export interface CockpitPanelProps {
   readonly renderSlot?: RenderSlot | undefined
 }
 
-/**
- * Horon 的页面清单保留全部旧 key 供兼容和按需块使用，驾驶舱展示只保留一个入口。
- * 工作台内部的二级导航负责图谱、配置、维护、审核和解剖，避免用户在顶层标签间来回
- * 切换。其它模块仍按清单逐页展示。
- */
-function presentedPages(pages: readonly CockpitPage[]): CockpitPage[] {
+const PRESET_KEY = 'context-domains-agents'
+const PRESET_MANAGEMENT_KEYS = new Set(['context-domains', 'context-domains-presets'])
+const PRESET_VIEW_EVENT = 'dsh-cockpit:profile-view'
+
+function presentedPages(pages: readonly CockpitPage[], presetViews: readonly CockpitPage[]): CockpitPage[] {
   const hasHoronWorkspace = pages.some((page) => page.moduleId === 'memory' && page.key === 'dsh-horon')
-  if (!hasHoronWorkspace) return [...pages]
-  return pages.filter((page) => page.moduleId !== 'memory' || page.key === 'dsh-horon')
+  return pages.filter((page) => !presetViews.includes(page)
+    && (!hasHoronWorkspace || page.moduleId !== 'memory' || page.key === 'dsh-horon'))
 }
 
 function fallbackTranslate(key: string, vars?: Readonly<Record<string, string | number>>): string {
@@ -61,21 +60,41 @@ export function CockpitPanel(props: CockpitPanelProps) {
   const t = typeof props.t === 'function' ? props.t : fallbackTranslate
   const store = props.store
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
-  const pages = presentedPages(snapshot.pages)
+  const preset = snapshot.pages.find((page) => page.moduleId === 'context-domains' && page.key === PRESET_KEY)
+  const presetViews = useMemo(() => preset === undefined ? [] : snapshot.pages.filter(
+    (page) => page.moduleId === preset.moduleId && PRESET_MANAGEMENT_KEYS.has(page.key),
+  ), [preset, snapshot.pages])
+  const pages = presentedPages(snapshot.pages, presetViews)
   const [stored, setStored] = useState<string | null>(() => readStoredActive())
-  const child = snapshot.pages.some((page) => page.moduleId === 'memory' && page.key === stored)
+  const presetView = presetViews.find((page) => page.key === stored)
+  const horonChild = snapshot.pages.some((page) => page.moduleId === 'memory' && page.key === stored)
     && !pages.some((page) => page.key === stored)
-  const active = resolveActiveKey(pages, child ? 'dsh-horon' : stored)
+  const active = resolveActiveKey(pages, presetView ? PRESET_KEY : horonChild ? 'dsh-horon' : stored)
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const rootRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
-    if (active !== null && active !== stored) setStored(active)
-  }, [active, stored])
+    if (presetView === undefined && active !== null && active !== stored) setStored(active)
+  }, [active, presetView, stored])
 
-  const select = (key: string) => {
+  const select = useCallback((key: string) => {
     setStored(key)
     storeActive(key)
-  }
+  }, [])
+
+  useEffect(() => {
+    const root = rootRef.current
+    if (root === null || preset === undefined || active !== preset.key) return
+    const navigate = (event: Event): void => {
+      const key: unknown = (event as CustomEvent<unknown>).detail
+      if (typeof key === 'string' && (key === preset.key || presetViews.some((page) => page.key === key))) {
+        root.querySelector<HTMLButtonElement>('[data-cockpit-page="context-domains-agents"]')?.focus({ preventScroll: true })
+        select(key)
+      }
+    }
+    root.addEventListener(PRESET_VIEW_EVENT, navigate)
+    return () => root.removeEventListener(PRESET_VIEW_EVENT, navigate)
+  }, [active, preset, presetViews, select])
 
   /**
    * 标签栏键盘：左右/上下箭头移到相邻页、Home/End 到首尾（到边界回绕），自动激活
@@ -98,7 +117,7 @@ export function CockpitPanel(props: CockpitPanelProps) {
     tabRefs.current[next]?.focus()
   }
 
-  const activePage: CockpitPage | undefined = pages.find((page) => page.key === active)
+  const activePage = presetView ?? pages.find((page) => page.key === active)
 
   const renderPage = (): ReactNode => {
     if (activePage === undefined) return null
@@ -168,7 +187,7 @@ export function CockpitPanel(props: CockpitPanelProps) {
   })()
 
   return (
-    <div className="dwc-root dsh-ds" aria-label={t('title')} role="region" data-dsh-cockpit="">
+    <div ref={rootRef} className="dwc-root dsh-ds" aria-label={t('title')} role="region" data-dsh-cockpit="">
       {body}
     </div>
   )

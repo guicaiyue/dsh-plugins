@@ -105,7 +105,7 @@ export function buildNativePreset(definition: AgentDefinition, version: number, 
       allowedAgentPresets: delegation.children.map((child) => presetIdOf(child.id, child.version)),
     }))
   }
-  const usage = definition.usage.map((kind) => kind === 'primary' ? '主用途' : '子用途').join(' / ')
+  const usage = definition.usage.map((kind) => kind === 'primary' ? '主会话' : '子会话').join(' / ')
   return {
     id: presetIdOf(definition.id, version),
     name: `${definition.name} · v${version} · ${usage}`,
@@ -124,7 +124,7 @@ export function reportSources(definition: AgentDefinition, options: CompileOptio
     evidence('context.optionalRuntime', 'dsh-system-prompt', definition.context.optionalRuntime ? '允许可选运行时上下文。' : '抑制可选运行时上下文。必需项仍可出现。'),
     evidence('tools', 'dsh-tool-registry-native', '使用当前作用域的原生工具允许名单。宿主沙箱与审批独立生效。'),
     evidence('skills', 'dsh-tool-skill', definition.skills.mode === 'off' ? '本组合关闭技能工具。' : '技能目录由实际来源、目录和会话遮罩共同决定。'),
-    evidence('model', 'dsh-agent', definition.model.mode === 'fixed' ? '固定模型通过 Harness 新建会话时设置。' : '主会话使用宿主默认，子代理继承父会话路由。'),
+    evidence('model', 'dsh-agent', definition.model.mode === 'fixed' ? '固定模型通过 Harness 新建会话时设置。' : '主会话使用宿主默认，子会话继承父会话路由。'),
     evidence('memory', 'harness-memory', '记忆与其他消息注入取决于宿主钩子和历史。', true),
     evidence('compaction', 'dsh-compaction-basic', options.compaction ? '装配隔离压缩组，预算来自宿主。' : '当前宿主未验证可用的压缩组。', !options.compaction),
     evidence('delegation', 'dsh-tool-subagent', definition.delegation.mode === 'off' ? '本组合未装配委派入口。' : '使用原生 spawn 在当前工作目录新建独立子会话。'),
@@ -155,7 +155,7 @@ export function compileAgent(
 
   if (!catalog.capabilities.registration) {
     const reason = catalog.diagnostics.find((item) => item.path === 'host')
-    report('error', 'host', reason?.code ?? 'host-unavailable', reason?.message ?? '当前宿主没有可用的原生 Agent 注册服务。')
+    report('error', 'host', reason?.code ?? 'host-unavailable', reason?.message ?? '当前宿主没有可用的 DSH Preset 注册服务。')
   }
   for (const name of definition.tools) {
     if (!catalog.tools.some((option) => option.name === name && option.available && option.category !== 'derived')) {
@@ -171,7 +171,7 @@ export function compileAgent(
       report('error', 'model', 'unsupported-model', '当前宿主未验证该模型路由或推理等级。')
     }
     if (definition.usage.includes('child') && (!catalog.capabilities.fixedChildModel || !match?.child)) {
-      report('error', 'model', 'unverified-child-route', '宿主无法持续核对固定子代理路由的授权，请选择继承。')
+      report('error', 'model', 'unverified-child-route', '宿主无法持续核对子会话固定模型路由的授权，请选择继承。')
     }
   }
   if (definition.skills.mode !== 'off' && !catalog.skillsComplete) {
@@ -202,7 +202,7 @@ export function compileAgent(
     }
     childModels.push(JSON.stringify(dependency.definition.model))
   }
-  if (new Set(childModels).size > 1) report('error', 'delegation.children', 'mixed-child-routes', '子代理须使用相同模型策略。')
+  if (new Set(childModels).size > 1) report('error', 'delegation.children', 'mixed-child-routes', '供子会话使用的版本须采用相同的模型策略。')
   if (childModels.some((route) => route !== '{"mode":"inherit"}')) {
     report('error', 'delegation.children', 'unverified-child-route', '当前仅开放继承父路由的子版本。')
   }

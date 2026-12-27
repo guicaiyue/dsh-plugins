@@ -18,7 +18,7 @@ export function createAgentRequests() {
       if (previous.digest !== digest) throw new AgentError(409, 'request-conflict', '此请求 ID 已用于不同的请求内容。')
       return previous.result as Promise<T>
     }
-    if (records.size >= limit) throw new AgentError(503, 'requests-busy', 'Agent 请求过多，请稍后重试。')
+    if (records.size >= limit) throw new AgentError(503, 'requests-busy', 'Preset 请求过多，请稍后重试。')
     const record = { digest, result: Promise.resolve<unknown>(undefined), finished: false, expires: 0 }
     const result = Promise.resolve().then(run).finally(() => {
       record.finished = true

@@ -49,7 +49,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
       await masker.attachLive()
     }
     const install = (scoped: HostCtx) => {
-      void recover(scoped).catch(() => ctx.logger?.warn?.('[context-domains] 无法读取或恢复 Agent 历史配置。'))
+      void recover(scoped).catch(() => ctx.logger?.warn?.('[context-domains] 无法读取或恢复 Preset 历史配置。'))
     }
     if (ctx.inject) ctx.inject(['agentPresets'], install)
     else install(ctx)

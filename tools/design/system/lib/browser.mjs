@@ -41,6 +41,7 @@ export const COCKPIT_ROOT = '.dwc-root'
 export const COCKPIT_TAB = '.dwc-tab'
 export const COCKPIT_CONTENT = '.dwc-content'
 const HORON_OVERVIEW = 'dsh-horon'
+const PRESET_OVERVIEW = 'context-domains-agents'
 
 /** 设计系统页/业务页共用的角色变量（读计算样式用）。 */
 export const ROLE_VARS = [
@@ -235,7 +236,9 @@ export async function currentPageMarker(page) {
 }
 
 function cockpitPageKey(pageInfo) {
-  return pageInfo.moduleId === 'memory' ? HORON_OVERVIEW : pageInfo.key
+  if (pageInfo.moduleId === 'memory') return HORON_OVERVIEW
+  if (pageInfo.moduleId === 'context-domains') return PRESET_OVERVIEW
+  return pageInfo.key
 }
 
 async function clickHoronView(page, key, timeout) {
@@ -252,7 +255,7 @@ async function clickHoronView(page, key, timeout) {
   await page.locator('[role="dialog"]:visible').locator(selector).click({ timeout })
 }
 
-/** 走驾驶舱可见导航。Horon 的工作台子页在「Horon 记忆」内切换。 */
+/** 走驾驶舱可见导航，工作台子页在各自的顶层标签内打开。 */
 export async function activateCockpitPage(page, key, options = {}) {
   const pageInfo = pageByKey(key)
   const tabKey = cockpitPageKey(pageInfo)
@@ -269,6 +272,9 @@ export async function activateCockpitPage(page, key, options = {}) {
   }
   if (pageInfo.moduleId === 'memory') {
     await clickHoronView(page, key, timeout)
+  } else if (tabKey !== key) {
+    await page.locator(COCKPIT_CONTENT).locator('[data-preset-management] button').first().click({ timeout })
+    await page.locator(`[data-profile-view="${key}"]`).click({ timeout })
   }
 }
 

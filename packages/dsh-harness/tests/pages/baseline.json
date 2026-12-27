@@ -127,7 +127,7 @@
       },
       {
         "key": "context-domains-agents",
-        "label": "Agent",
+        "label": "Preset",
         "declaredOrder": 37,
         "module": "modules/context-domains",
         "plugin": "dsh-harness",

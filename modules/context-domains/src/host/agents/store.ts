@@ -64,7 +64,7 @@ interface AgentDocument {
 const SCHEMA_VERSION = 1
 
 function brokenFile(): AgentError {
-  return new AgentError(503, 'agent-store-unreadable', '无法读取 Agent 配置文件，原文件已保留。')
+  return new AgentError(503, 'agent-store-unreadable', '无法读取 Preset 配置文件，原文件已保留。')
 }
 
 function freshDocument(): AgentDocument {
@@ -178,14 +178,14 @@ export function createAgentStore(file: string, write = writeJsonFile) {
     const run = async (): Promise<T> => {
       await mkdir(dirname(file), { recursive: true, mode: 0o700 })
       const lock = await open(lockFile, 'wx', 0o600).catch((error: NodeJS.ErrnoException) => {
-        if (error.code === 'EEXIST') throw new AgentError(409, 'agent-store-busy', '另一个进程正在写入 Agent 配置，或上次写入的锁需要恢复。')
-        throw new AgentError(503, 'agent-store-write-failed', '无法锁定 Agent 配置文件。')
+        if (error.code === 'EEXIST') throw new AgentError(409, 'agent-store-busy', '另一个进程正在写入 Preset 配置，或上次写入的锁需要恢复。')
+        throw new AgentError(503, 'agent-store-write-failed', '无法锁定 Preset 配置文件。')
       })
       try {
         await lock.writeFile(JSON.stringify({ pid: process.pid, createdAt: new Date().toISOString() }))
         const doc = await read()
         if (doc.schemaVersion > SCHEMA_VERSION) {
-          throw new AgentError(409, 'agent-store-read-only', 'Agent 文件版本高于当前支持版本，仅可读取。')
+          throw new AgentError(409, 'agent-store-read-only', 'Preset 配置文件的格式版本高于当前支持版本，仅可读取。')
         }
         const data = (doc.profiles[profile] ??= { entries: [], pending: [] })
         const result = update(data)
@@ -193,7 +193,7 @@ export function createAgentStore(file: string, write = writeJsonFile) {
         try {
           await write(file, doc, { mode: 0o600 })
         } catch {
-          throw new AgentError(503, 'agent-store-write-failed', '无法写入 Agent 配置，原文件已保留。')
+          throw new AgentError(503, 'agent-store-write-failed', '无法写入 Preset 配置，原文件已保留。')
         }
         return result
       } finally {
@@ -213,21 +213,21 @@ export type AgentStore = ReturnType<typeof createAgentStore>
 
 export function readEntry(profile: AgentProfile, id: string): StoredAgent {
   const entry = profile.entries.find((item) => item.id === id)
-  if (!entry) throw new AgentError(404, 'agent-not-found', '没有找到此 Agent。')
+  if (!entry) throw new AgentError(404, 'agent-not-found', '没有找到此 Preset。')
   return entry
 }
 
 export function assertRevision(profile: AgentProfile, entry: StoredAgent, expectedRevision: number): void {
   if (entry.revision !== expectedRevision) {
-    throw new AgentError(409, 'revision-conflict', '此 Agent 已更改，请重新读取后比较差异。')
+    throw new AgentError(409, 'revision-conflict', '此 Preset 已更改，请重新读取后比较差异。')
   }
   if (profile.pending.some((item) => item.id === entry.id)) {
-    throw new AgentError(409, 'agent-publishing', '此 Agent 正在启用新版本。')
+    throw new AgentError(409, 'agent-publishing', '此 Preset 正在启用新版本。')
   }
 }
 
 export function storedVersion(entry: StoredAgent, version: number): StoredVersion {
   const snapshot = entry.versions.find((item) => item.version === version)
-  if (!snapshot) throw new AgentError(404, 'agent-version-not-found', '没有找到此 Agent 版本。')
+  if (!snapshot) throw new AgentError(404, 'agent-version-not-found', '没有找到此 Preset 版本。')
   return snapshot
 }

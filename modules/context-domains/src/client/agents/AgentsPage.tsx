@@ -133,7 +133,7 @@ export function AgentsPage() {
     const controller = new AbortController()
     opener.current = controller
     setFailure(null)
-    setPendingLabel('正在读取 Agent 详情…')
+    setPendingLabel('正在读取 Preset 详情…')
     const run = async () => {
       try {
         const detail = await agentRequest<AgentDetail>(detailEndpoint(id), undefined, controller.signal)
@@ -185,7 +185,7 @@ export function AgentsPage() {
       <main className="cdx-agent-content">
         {notice && <StatusAlert tone="ok">{notice}</StatusAlert>}
         {pendingLabel && <LoadingAgents label={pendingLabel} />}
-        {failure && <ReadError title="Agent 操作未完成" message={failure.error} retry={failure.retry} />}
+        {failure && <ReadError title="Preset 操作未完成" message={failure.error} retry={failure.retry} />}
         <div className="cdx-agent-flow" hidden={inspector !== null}>
           {selection ? <>
             {selection.seed.diagnostics && selection.seed.detail === null && <Diagnostics items={selection.seed.diagnostics} />}
@@ -212,7 +212,7 @@ export function AgentsPage() {
         onDone={() => {
           closeOverlay()
           refresh()
-          setNotice(change.kind === 'archive' ? 'Agent 已归档。' : change.kind === 'restore' ? '已取消归档。' : '草稿已删除。')
+          setNotice(change.kind === 'archive' ? 'Preset 已归档。' : change.kind === 'restore' ? '已取消归档。' : '草稿已删除。')
         }} />}
       {overlay?.kind === 'launch' && <LaunchDialog version={overlay.version} onClose={closeOverlay} onInspect={(sessionId) => openInspect(overlay.version.definition.id, sessionId || undefined)} />}
       {overlay?.kind === 'trial' && <TrialDialog version={overlay.version} onClose={closeOverlay} copyAvailable={catalog?.capabilities.trial === 'copy'} onInspect={(sessionId) => openInspect(undefined, sessionId)} />}

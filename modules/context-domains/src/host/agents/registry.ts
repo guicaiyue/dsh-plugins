@@ -29,10 +29,10 @@ export function createAgentRegistry(ctx: HostCtx) {
     if (!entry?.release || stopped) throw unavailableAgentHost('此版本尚未装配。')
     try {
       const service = nativePresets(ctx)
-      if (!service?.resolve) throw unavailableAgentHost('原生 Agent 注册服务暂不可用。')
+      if (!service?.resolve) throw unavailableAgentHost('DSH Preset 注册服务暂不可用。')
       const result = await service.resolve(version.presetId)
       if (!result || result.id !== version.presetId || result.broken) {
-        throw new AgentError(422, 'broken-preset', '宿主未能装配此 Agent 版本。')
+        throw new AgentError(422, 'broken-preset', '宿主未能装配此 Preset 版本。')
       }
       const composition = service.inspectCompositions?.().find((item) => item.id === version.presetId)
       if (composition) {
@@ -49,7 +49,7 @@ export function createAgentRegistry(ctx: HostCtx) {
     } catch (error) {
       entry.state = error instanceof AgentError && error.status === 503 ? 'unavailable' : 'broken'
       if (error instanceof AgentError) throw error
-      throw new AgentError(422, 'broken-preset', '无法验证此 Agent 版本的宿主装配。')
+      throw new AgentError(422, 'broken-preset', '无法验证此 Preset 版本的宿主装配。')
     }
   }
 
@@ -60,14 +60,14 @@ export function createAgentRegistry(ctx: HostCtx) {
   }
 
   async function register(version: StoredVersion): Promise<void> {
-    if (stopped) throw unavailableAgentHost('Agent 版本正在卸载。')
+    if (stopped) throw unavailableAgentHost('Preset 版本正在卸载。')
     if (owned.has(version.presetId)) return
     const entry: OwnedPreset = { version, state: 'pending' }
     owned.set(version.presetId, entry)
     try {
       const service = nativePresets(ctx)
       if (typeof service?.register !== 'function' || typeof service.resolve !== 'function') {
-        throw unavailableAgentHost('原生 Agent 注册服务暂不可用。')
+        throw unavailableAgentHost('DSH Preset 注册服务暂不可用。')
       }
       if (version.compilerVersion !== AGENT_COMPILER_VERSION) {
         throw new AgentError(422, 'unsupported-compiler', '此版本的编译规则当前不可用。')
@@ -84,12 +84,12 @@ export function createAgentRegistry(ctx: HostCtx) {
         const off = await service.register(preset)
         if (stopped || owned.get(version.presetId) !== entry) {
           await off()
-          throw unavailableAgentHost('Agent 版本正在卸载。')
+          throw unavailableAgentHost('Preset 版本正在卸载。')
         }
         entry.release = off
       } catch (error) {
         if (error instanceof AgentError) throw error
-        throw new AgentError(409, 'preset-conflict', '无法取得此预设标识，可能已被宿主其他声明占用。')
+        throw new AgentError(409, 'preset-conflict', '无法注册此 DSH Preset 标识，可能已被宿主其他声明占用。')
       }
     } catch (error) {
       entry.state = error instanceof AgentError && error.status === 503 ? 'unavailable' : 'broken'
@@ -100,7 +100,7 @@ export function createAgentRegistry(ctx: HostCtx) {
   async function requireReady(version: StoredVersion): Promise<void> {
     if (stopped || !owned.has(version.presetId)) throw unavailableAgentHost('此版本正在恢复或无法装配。')
     const current = status(version.presetId)
-    if (current === 'broken') throw new AgentError(422, 'broken-preset', '宿主未能装配此 Agent 版本。')
+    if (current === 'broken') throw new AgentError(422, 'broken-preset', '宿主未能装配此 Preset 版本。')
     await verify(version)
   }
 
@@ -119,7 +119,7 @@ export function createAgentRegistry(ctx: HostCtx) {
         }
         await register(version)
       } catch {
-        ctx.logger?.warn?.('[context-domains] Agent 历史版本无法恢复。')
+        ctx.logger?.warn?.('[context-domains] Preset 历史版本无法恢复。')
       }
     }
     // Do not wait on the Loader from this module's activation.

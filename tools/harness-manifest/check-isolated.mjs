@@ -49,7 +49,7 @@ import { chromium } from 'playwright'
 import { loadManifestsStrict } from './lib.mjs'
 import { listAssetFiles } from './assets.mjs'
 import { prepareHoronRuntime, runtimeEnv, seedDatabase } from '../../packages/dsh-harness/tests/pages/horon-runtime.mjs'
-import { PAGE_CATALOG, isHoronSubpage } from '../../packages/dsh-harness/tests/pages/page-catalog.mjs'
+import { PAGE_CATALOG, isTopLevelPage } from '../../packages/dsh-harness/tests/pages/page-catalog.mjs'
 import { COCKPIT_ACTIVE_KEY, switchPage } from '../design/system/lib/browser.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -102,8 +102,8 @@ const ALL_PAGES = MANIFESTS.flatMap((module) =>
     marker: `${module.id}:${page.key}`,
   })),
 ).sort((a, b) => a.order - b.order || compareKey(a.key, b.key))
-const HORON_SUBPAGE_KEYS = new Set(PAGE_CATALOG.filter(isHoronSubpage).map((page) => page.key))
-const TOP_LEVEL_PAGES = ALL_PAGES.filter((page) => !HORON_SUBPAGE_KEYS.has(page.key))
+const TOP_LEVEL_KEYS = new Set(PAGE_CATALOG.filter(isTopLevelPage).map((page) => page.key))
+const TOP_LEVEL_PAGES = ALL_PAGES.filter((page) => TOP_LEVEL_KEYS.has(page.key))
 const EXPECTED_TABS = TOP_LEVEL_PAGES.map((page) => page.label)
 const EXPECTED_ACTIVE_MODULES = MANIFESTS.map((module) => module.id)
 const EXPECTED_ROWS = [
@@ -813,7 +813,7 @@ try {
       )
     }
   }
-  console.log(`    12 页文本摘要：${JSON.stringify(Object.fromEntries(Object.entries(pageResults).map(([key, item]) => [key, item.text.slice(0, 60)])))}`)
+  console.log(`    ${ALL_PAGES.length} 页文本摘要：${JSON.stringify(Object.fromEntries(Object.entries(pageResults).map(([key, item]) => [key, item.text.slice(0, 60)])))}`)
   const firstDesign = pageResults['design-system']
   if (firstDesign !== undefined) console.log(`    设计系统页文本：${firstDesign.text.slice(0, 120)}`)
 
@@ -852,10 +852,10 @@ try {
   )
 
   const afterHoronChunks = pageChunkRequests(allOn.requests)
-  console.log(`    逐个打开 12 页后已请求的页面块：${JSON.stringify(afterHoronChunks)}`)
+  console.log(`    逐个打开 ${ALL_PAGES.length} 页后已请求的页面块：${JSON.stringify(afterHoronChunks)}`)
   const expectedChunks = ALL_PAGES.map((page) => page.chunk)
   check(
-    '12 页的按需块都请求到了，没有别的页面块',
+    `${ALL_PAGES.length} 页的按需块都已请求`,
     expectedChunks.every((chunk) => afterHoronChunks.some((url) => url.endsWith(chunk))) &&
       afterHoronChunks.every((url) => expectedChunks.some((chunk) => url.endsWith(chunk))),
     JSON.stringify(afterHoronChunks),

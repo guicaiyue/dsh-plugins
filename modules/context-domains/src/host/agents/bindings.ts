@@ -22,7 +22,7 @@ function enforceSnapshot(expected: readonly string[], context: SnapshotContext):
   const actual = context.toolStep.declarations.map((item) => item.name).sort()
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
     throw new AgentError(422, 'unexpected-tool-snapshot',
-      '会话的原生工具与此 Agent 版本不一致，已停止该轮次。请在运行检查中核对工具来源。')
+      '会话的原生工具与此 Preset 版本不一致，已停止该轮次。请在运行检查中核对工具来源。')
   }
 }
 

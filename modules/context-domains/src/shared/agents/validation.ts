@@ -71,7 +71,7 @@ export function validateAgentDefinition(input: unknown): {
   const ref = (value: unknown, path: string): AgentRef => {
     const row = object(value, path, ['id', 'version'])
     if (!isAgentId(row.id) || !validVersion(row.version)) {
-      shape(path, '须选择一个有版本的 Agent。')
+      shape(path, '须选择一个有版本的 Preset。')
       return { id: '', version: 1 }
     }
     return { id: row.id, version: row.version }
@@ -86,7 +86,7 @@ export function validateAgentDefinition(input: unknown): {
   if (name === '') issue('name', '请填写显示名。', 'incomplete')
   const usage = array(root.usage, 'usage', 2).filter((item): item is 'primary' | 'child' => {
     if (item === 'primary' || item === 'child') return true
-    shape('usage', '用途须为主代理或子代理。')
+    shape('usage', '请选择主会话、子会话或两者。')
     return false
   })
   if (usage.length === 0) issue('usage', '至少选择一种用途。', 'incomplete')

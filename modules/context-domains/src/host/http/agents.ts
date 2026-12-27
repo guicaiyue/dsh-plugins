@@ -10,7 +10,7 @@ import { fail, ok } from './types.ts'
 export const AGENTS_API_PREFIX = '/context-domains/api/agents'
 
 function id(value: unknown): string {
-  if (!isAgentId(value)) throw badAgentRequest('Agent ID 格式无效。')
+  if (!isAgentId(value)) throw badAgentRequest('Preset ID 格式无效。')
   return value
 }
 
@@ -22,12 +22,12 @@ function identifier(value: unknown): string {
 }
 
 function version(value: unknown): number {
-  if (!validVersion(value)) throw badAgentRequest('Agent 版本号无效。')
+  if (!validVersion(value)) throw badAgentRequest('Preset 版本号无效。')
   return value
 }
 
 function ref(value: unknown): AgentRef {
-  if (!isRecord(value)) throw badAgentRequest('请选择 Agent 版本。')
+  if (!isRecord(value)) throw badAgentRequest('请选择 Preset 版本。')
   return { id: id(value.id), version: version(value.version) }
 }
 
@@ -61,11 +61,11 @@ export function createAgentHandlers(ctx: HostCtx, service: AgentService | undefi
     task: (url: URL, body: Record<string, unknown>) => unknown | Promise<unknown>,
   ): HttpHandler => async (req, res, url, raw, peer) => {
     if (!isAgentOwner(peer)) {
-      fail(res, 403, 'agent-owner-required', '只有宿主所有者可以访问自定义 Agent。')
+      fail(res, 403, 'agent-owner-required', '只有宿主所有者可以访问自定义 Preset。')
       return
     }
     if (req.method === 'POST' && !isAgentSameOrigin(req)) {
-      fail(res, 403, 'origin-forbidden', '自定义 Agent 写入仅接受同源请求。')
+      fail(res, 403, 'origin-forbidden', '自定义 Preset 写入仅接受同源请求。')
       return
     }
     try {
@@ -73,7 +73,7 @@ export function createAgentHandlers(ctx: HostCtx, service: AgentService | undefi
       ok(res, await task(url, raw))
     } catch (error) {
       if (error instanceof AgentError) fail(res, error.status, error.code, error.message)
-      else fail(res, 500, 'internal', '无法处理自定义 Agent 请求。')
+      else fail(res, 500, 'internal', '无法处理自定义 Preset 请求。')
     }
   }
 

@@ -145,7 +145,7 @@ export const PAGE_CATALOG = [
   },
   {
     key: 'context-domains-agents',
-    label: 'Agent',
+    label: 'Preset',
     declaredOrder: 37,
     module: 'modules/context-domains',
     plugin: 'dsh-harness',
@@ -164,9 +164,18 @@ export const PAGE_CATALOG = [
 ]
 
 export const HORON_OVERVIEW = PAGE_CATALOG.find((entry) => entry.key === 'dsh-horon')
+export const PRESET_OVERVIEW = PAGE_CATALOG.find((entry) => entry.key === 'context-domains-agents')
 
 export function isHoronSubpage(entry) {
   return entry.module === HORON_OVERVIEW.module && entry.key !== HORON_OVERVIEW.key
+}
+
+export function isPresetSubpage(entry) {
+  return entry.module === PRESET_OVERVIEW.module && entry.key !== PRESET_OVERVIEW.key
+}
+
+export function isTopLevelPage(entry) {
+  return !isPresetSubpage(entry) && !isHoronSubpage(entry)
 }
 
 /**

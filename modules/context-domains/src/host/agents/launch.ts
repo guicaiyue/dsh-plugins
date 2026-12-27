@@ -41,7 +41,7 @@ export function createAgentLauncher(ctx: HostCtx, store: AgentStore, profile: st
     const entry = readEntry(state, ref.id)
     const version = storedVersion(entry, ref.version)
     if (entry.archived) throw new AgentError(409, 'agent-archived', '归档版本不能从此入口新建会话。')
-    if (!version.definition.usage.includes('primary')) throw new AgentError(422, 'primary-not-allowed', '此版本未配置主代理用途。')
+    if (!version.definition.usage.includes('primary')) throw new AgentError(422, 'primary-not-allowed', '此版本未配置主会话用途。')
     await registry.requireReady(version)
     await verifyChildren(version)
     const controller = nativeController(ctx)

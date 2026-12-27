@@ -163,8 +163,9 @@ pnpm -s release:drill             # 发布演练 A+B（桩只在 127.0.0.1；132
 
 - 内核只做「读行状态 + 快照」；数据目录、原子写、鉴权闸、文案、包内定位由后续 `libs/kernel`（K4）补。
 - 页面只登记到 `cockpit.page`；驾驶舱（`modules/shell`）在 SH5 起由本装配包提供，页面清单来自各模块
-  `module.json`（当前 12 页：设计系统 5、架构建模 16、memory 六页 Horon 记忆/图谱/配置/维护/审核/解剖
-  20/22/25/30/31/32、凭证库 30、技能/技能预设 35/36、插件更新 40）；旧插件的页面仍走同一个槽、由驾驶舱
+  `module.json`（设计系统 5、架构建模 16、memory 六页 Horon 记忆/图谱/配置/维护/审核/解剖
+  20/22/25/30/31/32、凭证库 30、全局技能与插件 35、技能预设 36、Preset 37、插件更新 40）。
+  驾驶舱将全局技能与插件、技能预设放在「Preset」下。旧插件的页面仍走同一个槽、由驾驶舱
   双来源接住（ME4 删掉最后一个旧包 `dsh-horon` 后没有旧插件包了，双来源留着给独立插件）。
 - `package.json` 目前没有 `dependencies`/`devDependencies`：新包加依赖需要动根 `pnpm-lock.yaml`，
   不在 K6 地界（见 `docs/plan/worklog/k6/BLOCKED.md`）。构建用的 `tsdown`/`typescript`/`react`
