@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, isAbsolute, join } from 'node:path'
+import { registeredPresetOwner } from '@dsh-harness/kernel/host'
 import type { AgentCatalog, AgentDiagnostic, AgentModel, AgentModelOption, AgentSkillOption, AgentPresetComponent, AgentPresetSummary } from '../../shared/agents/types.ts'
 import { PERSONA_VARIABLES } from '../../shared/agents/validation.ts'
 import { readSkills, type CatalogSkill } from '../catalog.ts'
@@ -195,24 +196,6 @@ function presetComponents(item: NativeInventory): AgentPresetComponent[] | undef
   return components.length > 0 || item.rows.length === 0 ? components : undefined
 }
 
-function pluginPresetOwner(
-  components: AgentPresetComponent[] | undefined,
-  plugins: readonly PluginInfo[],
-): PluginInfo | undefined {
-  if (!components) return undefined
-  const tokens = components.flatMap((row) => `${row.entryId ?? ''} ${row.name}`.toLocaleLowerCase()
-    .split(/[^a-z0-9]+/).filter((token) => token.length >= 4))
-  return plugins
-    .filter((plugin) => plugin.enabled !== false && plugin.moduleName?.startsWith('dsh-harness/'))
-    .map((plugin) => {
-      const id = `${plugin.entryId ?? ''} ${plugin.moduleName ?? ''}`.toLocaleLowerCase()
-      const token = id.split(/[^a-z0-9]+/).filter((item) => item.length >= 4)
-        .find((item) => tokens.includes(item))
-      return token ? { plugin, token } : undefined
-    })
-    .find((item) => item !== undefined)?.plugin
-}
-
 export async function readAgentCatalog(
   ctx: HostCtx,
   state: StoreDocument,
@@ -257,15 +240,15 @@ export async function readAgentCatalog(
     if (includeDirectory && service && metadata?.items === undefined) warn('host', 'presets-unavailable', 'DSH Preset 清单暂不可读。')
     if (metadata?.items && !metadata.hasInventory) warn('host', 'preset-composition-unavailable', '宿主只返回了 DSH Preset 登记信息。')
     const presets: AgentPresetSummary[] = (metadata?.items ?? []).map((item): AgentPresetSummary => {
-      const source = owned.has(item.id) ? 'harness' : DEFAULT_PRESETS.has(item.id) ? 'builtin' : 'external'
       const components = presetComponents(item)
-      const owner = source === 'external' ? pluginPresetOwner(components, plugins?.infos ?? []) : undefined
+      const owner = registeredPresetOwner(ctx, item.id)
+      const source = owned.has(item.id) ? 'harness' : DEFAULT_PRESETS.has(item.id) ? 'builtin' : owner ? 'plugin' : 'external'
       return {
         id: item.id, name: item.name?.slice(0, 100) ?? item.id,
         description: item.description?.slice(0, 500) ?? '',
         source, status: item.broken ? 'broken' : 'ready',
-        category: source === 'harness' ? 'custom' : owner ? 'plugin' : 'system',
-        ...(owner?.moduleName ? { owner: owner.moduleName } : {}),
+        category: source === 'harness' ? 'custom' : source === 'plugin' ? 'plugin' : 'system',
+        ...(source === 'plugin' && owner ? { owner } : {}),
         importable: source === 'harness' || (!item.broken && components?.some((row) => row.status === 'ready' && row.name.startsWith(NATIVE_PACKAGE)) === true),
         ...(typeof item.isDefault === 'boolean' ? { isDefault: item.isDefault } : {}),
         ...(components ? { components } : {}),

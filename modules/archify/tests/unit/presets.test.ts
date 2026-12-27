@@ -8,6 +8,7 @@
  */
 
 import { describe, expect, test, vi } from 'vitest'
+import { registeredPresetOwner } from '@dsh-harness/kernel/host'
 import {
   ASK_PRESET_ID,
   PRESET_ID,
@@ -82,10 +83,12 @@ describe('archifyPresetDefinitions', () => {
 describe('registerArchifyPresets', () => {
   function fakeCtx() {
     const cleanups: Array<() => void> = []
+    const root = { [Symbol.for('cordis.root')]: {} }
     return {
       cleanups,
       ctx: {
-        inject: (_deps: readonly string[], fn: (scoped: unknown) => void) => fn(fakeScoped(cleanups)),
+        ...root,
+        inject: (_deps: readonly string[], fn: (scoped: unknown) => void) => fn({ ...root, ...fakeScoped(cleanups) }),
       } as never,
     }
   }
@@ -134,9 +137,11 @@ describe('registerArchifyPresets', () => {
     registerArchifyPresets(ctx, { bundledSkillDir: '/pkg/skills', warn, resolve: () => fake.presets })
     await flush()
     expect(fake.registered.map((item) => item.id)).toEqual(['archify-projects', 'archify-projects-ask'])
+    expect(registeredPresetOwner(ctx, PRESET_ID)).toBe('dsh-harness/archify')
     expect(warn).not.toHaveBeenCalled()
     for (const cleanup of cleanups) cleanup()
     expect(fake.unregister).toHaveBeenCalledTimes(2)
+    expect(registeredPresetOwner(ctx, PRESET_ID)).toBeUndefined()
   })
 
   test('同名 preset 已存在（旧包共存）时跳过并告警，不重复注册', async () => {
@@ -146,6 +151,8 @@ describe('registerArchifyPresets', () => {
     registerArchifyPresets(ctx, { bundledSkillDir: '/pkg/skills', warn, resolve: () => fake.presets })
     await flush()
     expect(fake.registered.map((item) => item.id)).toEqual(['archify-projects-ask'])
+    expect(registeredPresetOwner(ctx, PRESET_ID)).toBeUndefined()
+    expect(registeredPresetOwner(ctx, ASK_PRESET_ID)).toBe('dsh-harness/archify')
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('已存在'))
   })
 
@@ -166,5 +173,23 @@ describe('registerArchifyPresets', () => {
     await flush()
     expect(register).toHaveBeenCalledTimes(2)
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('Duplicate agent preset'))
+    expect(registeredPresetOwner(ctx, PRESET_ID)).toBeUndefined()
+    expect(registeredPresetOwner(ctx, ASK_PRESET_ID)).toBe('dsh-harness/archify')
+  })
+
+  test('注入作用域在注册完成前释放时，注销迟到的注册且不记录所有权', async () => {
+    const { ctx, cleanups } = fakeCtx()
+    let finishRegistration!: (off: () => Promise<void>) => void
+    const pending = new Promise<() => Promise<void>>((resolve) => { finishRegistration = resolve })
+    const register = vi.fn(() => pending)
+    const unregister = vi.fn(async () => {})
+    registerArchifyPresets(ctx, { bundledSkillDir: '/pkg/skills', warn: vi.fn(), resolve: () => ({ register }) })
+    expect(registeredPresetOwner(ctx, PRESET_ID)).toBeUndefined()
+    for (const cleanup of cleanups) cleanup()
+    finishRegistration(unregister)
+    await flush()
+    expect(register).toHaveBeenCalledTimes(1)
+    expect(unregister).toHaveBeenCalledOnce()
+    expect(registeredPresetOwner(ctx, PRESET_ID)).toBeUndefined()
   })
 })

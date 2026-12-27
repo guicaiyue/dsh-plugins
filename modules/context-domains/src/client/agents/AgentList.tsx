@@ -10,6 +10,13 @@ import { AgentUsageDialog } from './AgentUsageDialog.tsx'
 import { CopyPresetGuide, compositionSummary, PresetComponents } from './PresetComponents.tsx'
 import { ToolInventory } from './ToolInventory.tsx'
 
+const TABS = [
+  { value: 'mine', label: '我的 Preset' },
+  { value: 'host', label: 'DSH 系统与其它插件' },
+  { value: 'plugin', label: '定制' },
+] as const
+type PresetTab = typeof TABS[number]['value']
+
 export interface Filters {
   tab: string
   query: string
@@ -18,7 +25,6 @@ export interface Filters {
 }
 
 export const DEFAULT_FILTERS: Filters = { tab: 'mine', query: '', usage: '', status: '' }
-const TABS = [{ value: 'mine', label: '我的 Preset' }, { value: 'host', label: 'DSH Preset' }]
 const INVENTORY_VIEW = 'tool-inventory'
 const MANAGEMENT_ITEMS = [
   { value: INVENTORY_VIEW, label: '工具与来源目录' },
@@ -37,12 +43,23 @@ const HOST_STATE_OPTIONS = [
   { value: 'pending', label: '检查中' }, { value: 'unknown', label: '未读取' },
 ]
 const HOST_STATUS = { ready: '可用', broken: '异常', pending: '检查中', unknown: '未读取' }
-const HOST_SOURCE = { builtin: 'DSH 内置', external: '外部插件', harness: 'Harness 已启用版本' }
-const PRESET_CATEGORY = {
-  custom: { label: '使用方自定义', description: '你或模型代拟后保存的 Preset。' },
-  system: { label: 'DSH 系统与其它插件', description: 'DSH 宿主和未能确认为本项目插件的外部 Preset。' },
-  plugin: { label: '本项目插件', description: '由 dsh-harness 业务插件提供的 Preset，例如 Archify 图谱和 Archify 问答。' },
-} as const
+function presetTab(preset: AgentPresetSummary): PresetTab {
+  if (preset.category === 'custom' || preset.source === 'harness') return 'mine'
+  if (preset.category === 'plugin' || preset.source === 'plugin') return 'plugin'
+  return 'host'
+}
+
+function PresetBadges({ preset }: { preset: AgentPresetSummary }) {
+  const tab = presetTab(preset)
+  const source = tab === 'mine' ? 'Harness 已启用版本' : tab === 'plugin' ? '定制' : preset.source === 'builtin' ? 'DSH 内置' : '外部插件'
+  return <>
+    {preset.isDefault && <Badge tone="accent">默认</Badge>}
+    {preset.owner && <Badge>{preset.owner}</Badge>}
+    <Badge>{source}</Badge>
+    <Badge tone={preset.status === 'ready' ? 'ok' : preset.status === 'broken' ? 'danger' : 'warn'}>{HOST_STATUS[preset.status]}</Badge>
+  </>
+}
+
 export type RowAction = 'edit' | 'launch' | 'trial' | 'inspect' | 'copy' | 'versions' | 'archive' | 'restore' | 'delete'
 
 interface AgentListProps {
@@ -143,34 +160,25 @@ function OwnRows({ rows, onAction }: { rows: readonly AgentListItem[]; onAction:
   </>
 }
 
-function PresetGroup({ category, presets, onOpen, onCopy }: {
-  category: keyof typeof PRESET_CATEGORY
+function PresetCards({ presets, onOpen, onCopy }: {
   presets: readonly AgentPresetSummary[]
   onOpen: (preset: AgentPresetSummary) => void
   onCopy: (preset: AgentPresetSummary) => void
 }) {
-  if (presets.length === 0) return null
-  const meta = PRESET_CATEGORY[category]
-  return <section className="cdx-agent-preset-group" aria-labelledby={`cdx-agent-preset-group-${category}`}>
-    <div className="cdx-agent-section-title">
-      <h2 id={`cdx-agent-preset-group-${category}`}>{meta.label}<span className="cdx-agent-count"> · {presets.length}</span></h2>
-      <p className="cdx-agent-muted">{meta.description}</p>
-    </div>
-    <div className="cdx-agent-stack">
-      {presets.map((item) => <Card key={item.id} role="article" className="cdx-agent-stack" aria-label={item.name}>
-        <div className="cdx-agent-line">
-          <div className="cdx-agent-list-title"><strong>{item.name}</strong><code className="cdx-agent-code">{item.id}</code></div>
-          <div className="cdx-agent-actions">{item.isDefault && <Badge tone="accent">默认</Badge>}{item.owner && <Badge>{item.owner}</Badge>}<Badge>{HOST_SOURCE[item.source]}</Badge><Badge tone={item.status === 'ready' ? 'ok' : item.status === 'broken' ? 'danger' : 'warn'}>{HOST_STATUS[item.status]}</Badge></div>
-        </div>
-        {item.description && <p className="cdx-agent-muted">{item.description}</p>}
-        <p className="cdx-agent-muted">{compositionSummary(item)}</p>
-        <div className="cdx-agent-actions">
-          <Button size="sm" onClick={() => onOpen(item)}>查看组成</Button>
-          {item.importable && <Button size="sm" variant="ghost" onClick={() => onCopy(item)}>复制支持项</Button>}
-        </div>
-      </Card>)}
-    </div>
-  </section>
+  return <div className="cdx-agent-stack">
+    {presets.map((item) => <Card key={item.id} role="article" className="cdx-agent-stack" aria-label={item.name}>
+      <div className="cdx-agent-line">
+        <div className="cdx-agent-list-title"><strong>{item.name}</strong><code className="cdx-agent-code">{item.id}</code></div>
+        <div className="cdx-agent-actions"><PresetBadges preset={item} /></div>
+      </div>
+      {item.description && <p className="cdx-agent-muted">{item.description}</p>}
+      <p className="cdx-agent-muted">{compositionSummary(item)}</p>
+      <div className="cdx-agent-actions">
+        <Button size="sm" onClick={() => onOpen(item)}>查看组成</Button>
+        {item.importable && <Button size="sm" variant="ghost" onClick={() => onCopy(item)}>复制支持项</Button>}
+      </div>
+    </Card>)}
+  </div>
 }
 
 export function AgentList(props: AgentListProps) {
@@ -184,46 +192,52 @@ export function AgentList(props: AgentListProps) {
   const [inventoryOpen, setInventoryOpen] = useState(false)
   const management = useRef<HTMLDivElement>(null)
   const query = filters.query.toLocaleLowerCase().trim()
-  const host = filters.tab === 'host'
-  const own = rows.filter((row) => (
-    `${row.name} ${row.id} ${row.description} ${(row.tools ?? []).map((name) => `${name} ${toolLabel(name)}`).join(' ')}`.toLocaleLowerCase().includes(query)
-      && (!filters.usage || (filters.usage === 'both' ? row.usage.length === 2 : row.usage.length === 1 && row.usage[0] === filters.usage))
+  const tab = TABS.find((item) => item.value === filters.tab) ?? TABS[0]
+  const mine = tab.value === 'mine'
+  const eligibleRows = rows.filter((row) => (
+    (!filters.usage || (filters.usage === 'both' ? row.usage.length === 2 : row.usage.length === 1 && row.usage[0] === filters.usage))
       && hasStatus(row, filters.status)
   ))
-  const presets = (catalog?.presets ?? []).filter((item) => `${item.name} ${item.id} ${item.description}`.toLocaleLowerCase().includes(query) && (!filters.status || item.status === filters.status))
-  const count = host ? presets.length : own.length
+  const own = eligibleRows.filter((row) =>
+    `${row.name} ${row.id} ${row.description} ${(row.tools ?? []).map((name) => `${name} ${toolLabel(name)}`).join(' ')}`.toLocaleLowerCase().includes(query),
+  )
+  const presets = (catalog?.presets ?? []).filter((item) => {
+    if (presetTab(item) !== tab.value || !`${item.name} ${item.id} ${item.description} ${item.owner ?? ''}`.toLocaleLowerCase().includes(query)) return false
+    if (!mine) return !filters.status || item.status === filters.status
+    if (!filters.status && !filters.usage) return true
+    const definitionId = /^hc-(.+)-v[1-9]\d*$/.exec(item.id)?.[1]
+    return eligibleRows.some((row) => row.id === definitionId)
+  })
+  const count = mine ? own.length : presets.length
   const hasFilter = Boolean(filters.query || filters.usage || filters.status)
+  const countLabel = mine && presets.length > 0
+    ? `${count} 项配置 · ${presets.length} 个已注册版本`
+    : `${count} 项${hasFilter ? '符合筛选' : ''}`
   const update = (patch: Partial<Filters>) => onFilters({ ...filters, ...patch })
-  const ready = host ? catalog !== null : loaded !== undefined
+  const ready = mine ? loaded !== undefined : catalog !== null
   const clear = () => update({ query: '', usage: '', status: '' })
-  const error = host ? catalogError : listError
+  const error = mine ? listError : catalogError
+  const cards = <PresetCards presets={presets}
+    onOpen={(item) => { setPreset(item); setImportingPreset(false); setImportId(''); setImportError(null) }}
+    onCopy={(item) => { setPreset(item); setImportingPreset(true); setImportId(''); setImportError(null) }} />
   let content: ReactNode = null
 
-  if (loading && !ready) content = <LoadingAgents label={host ? '正在读取 DSH Preset…' : '正在读取我的 Preset…'} />
-  else if (ready && count === 0) content = hasFilter
+  if (loading && !ready) content = <LoadingAgents label={`正在读取${tab.label}…`} />
+  else if (ready && count === 0 && presets.length === 0) content = hasFilter
     ? <EmptyState title="没有匹配的结果" description="调整筛选以查找其他配置。" action={<Button onClick={clear}>清除筛选</Button>} />
-    : host
-      ? <EmptyState title="暂无可读的 DSH Preset" description="宿主注册表可用后，刷新查看组成。" />
-      : <EmptyState title="还没有自定义 Preset" description="为主会话或委派任务配置模型、指令和工具。" action={<div className="cdx-agent-actions">
+    : tab.value === 'host'
+      ? <EmptyState title="暂无系统或外部插件 Preset" description="宿主注册表可用后，刷新查看组成。" />
+      : tab.value === 'plugin'
+        ? <EmptyState title="暂无定制 Preset" description="定制模块注册 Preset 后会显示在这里。" />
+        : <EmptyState title="还没有自定义 Preset" description="为主会话或委派任务配置模型、指令和工具。" action={<div className="cdx-agent-actions">
           <Button variant="primary" onClick={() => setChoosingUsage(true)}>从空白开始</Button>
           <Button onClick={() => onNew('example')}>创建一个只读评审示例</Button>
         </div>} />
-  else if (count > 0) content = host ? (() => {
-    const grouped = (['system', 'plugin'] as const).map((category) => ({
-      category, presets: presets.filter((item) => (item.category ?? 'system') === category),
-    }))
-    return <div className="cdx-agent-flow">
-      {grouped.map((group) => <PresetGroup key={group.category} {...group}
-        onOpen={(item) => { setPreset(item); setImportingPreset(false); setImportId(''); setImportError(null) }}
-        onCopy={(item) => { setPreset(item); setImportingPreset(true); setImportId(''); setImportError(null) }} />)}
-    </div>
-  })() : <section className="cdx-agent-preset-group" aria-labelledby="cdx-agent-preset-group-custom">
-    <div className="cdx-agent-section-title">
-      <h2 id="cdx-agent-preset-group-custom">{PRESET_CATEGORY.custom.label}<span className="cdx-agent-count"> · {own.length}</span></h2>
-      <p className="cdx-agent-muted">{PRESET_CATEGORY.custom.description}</p>
-    </div>
-    <OwnRows rows={own} onAction={onAction} />
-  </section>
+  else if (mine) content = <>
+    {own.length > 0 && <OwnRows rows={own} onAction={onAction} />}
+    {presets.length > 0 && <TechnicalDetails title="已注册版本">{cards}</TechnicalDetails>}
+  </>
+  else if (presets.length > 0) content = cards
 
   return (
     <div className="cdx-agent-flow" data-testid="agents-list">
@@ -244,23 +258,25 @@ export function AgentList(props: AgentListProps) {
           <Button variant="primary" icon={<span>+</span>} onClick={() => setChoosingUsage(true)}>新建 Preset</Button>
         </div>
       </header>
-      <Tabs label="Preset 列表视图" items={TABS} value={filters.tab} onChange={(tab) => onFilters({ ...DEFAULT_FILTERS, tab })} />
-      <Filter label={host ? '筛选 DSH Preset' : '筛选 Preset'} actions={<>
+      <Tabs className="cdx-agent-tabs" label="Preset 列表视图" items={TABS} value={tab.value} onChange={(value) => {
+        if (value !== tab.value) onFilters({ ...DEFAULT_FILTERS, tab: value })
+      }} />
+      <Filter label={`筛选${tab.label}`} actions={<>
         {hasFilter && <Button variant="ghost" size="sm" onClick={clear}>清除筛选</Button>}
         <Button size="sm" loading={loading} onClick={refresh}>刷新列表</Button>
       </>}>
-        <Input type="search" aria-label={host ? '搜索 DSH Preset' : '搜索 Preset'} placeholder={host ? '搜索 Preset 名称或 ID' : '搜索名称、ID、职责或工具'} value={filters.query} onChange={(event) => update({ query: event.currentTarget.value })} className="cdx-agent-filter-text" />
-        {!host && <Select className="cdx-agent-filter-choice" aria-label="用途筛选" options={USAGE_OPTIONS} value={filters.usage} onChange={(event) => update({ usage: event.currentTarget.value })} />}
-        <Select className="cdx-agent-filter-choice" aria-label="状态筛选" options={host ? HOST_STATE_OPTIONS : STATE_OPTIONS} value={filters.status} onChange={(event) => update({ status: event.currentTarget.value })} />
+        <Input type="search" aria-label={`搜索${tab.label}`} placeholder={mine ? '搜索名称、ID、职责或工具' : '搜索名称、ID 或来源'} value={filters.query} onChange={(event) => update({ query: event.currentTarget.value })} className="cdx-agent-filter-text" />
+        {mine && <Select className="cdx-agent-filter-choice" aria-label="用途筛选" options={USAGE_OPTIONS} value={filters.usage} onChange={(event) => update({ usage: event.currentTarget.value })} />}
+        <Select className="cdx-agent-filter-choice" aria-label="状态筛选" options={mine ? STATE_OPTIONS : HOST_STATE_OPTIONS} value={filters.status} onChange={(event) => update({ status: event.currentTarget.value })} />
       </Filter>
       {ready && <div className="cdx-agent-line" role="status">
-        <span className="cdx-agent-muted">{count} 项{hasFilter ? '符合筛选' : ''}</span>
-        {!host && loaded && <span className="cdx-agent-time">更新于 {formatDate(loaded)}</span>}
+        <span className="cdx-agent-muted">{countLabel}</span>
+        {mine && loaded && <span className="cdx-agent-time">更新于 {formatDate(loaded)}</span>}
       </div>}
-      {error && <ReadError title={host ? 'DSH Preset 读取失败' : 'Preset 列表读取失败'} message={error} retry={refresh} />}
-      {!host && catalogError && <StatusAlert tone="warn" title="宿主能力暂不可读">{catalogError}</StatusAlert>}
+      {error && <ReadError title={`${tab.label}读取失败`} message={error} retry={refresh} />}
+      {mine && catalogError && <StatusAlert tone="warn" title="宿主能力暂不可读">{catalogError}</StatusAlert>}
       {catalog?.capabilities.registration === false && <StatusAlert tone="warn" title="DSH Preset 注册服务不可用">你仍可编辑和保存草稿。启用和运行等服务恢复后可重试。</StatusAlert>}
-      {host && catalog && catalog.diagnostics.length > 0 && <TechnicalDetails title="宿主能力与诊断"><Diagnostics items={catalog.diagnostics} /></TechnicalDetails>}
+      {!mine && catalog && catalog.diagnostics.length > 0 && <TechnicalDetails title="宿主能力与诊断"><Diagnostics items={catalog.diagnostics} /></TechnicalDetails>}
       {content}
       {choosingUsage && <AgentUsageDialog onClose={() => setChoosingUsage(false)} onChoose={(usage) => {
         setChoosingUsage(false)
@@ -286,9 +302,7 @@ export function AgentList(props: AgentListProps) {
           <div className="cdx-agent-row">
             <strong>{preset.name}</strong>
             {preset.id !== preset.name && <code className="cdx-agent-code">{preset.id}</code>}
-            {preset.isDefault && <Badge tone="accent">默认</Badge>}
-            <Badge>{HOST_SOURCE[preset.source]}</Badge>
-            <Badge tone={preset.status === 'ready' ? 'ok' : preset.status === 'broken' ? 'danger' : 'warn'}>{HOST_STATUS[preset.status]}</Badge>
+            <PresetBadges preset={preset} />
           </div>
           {importingPreset ? <>
             <CopyPresetGuide source={preset.source} />

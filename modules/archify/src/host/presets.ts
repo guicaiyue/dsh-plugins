@@ -18,6 +18,7 @@
  * 这里先 `list()` 查重再注册；并发撞车（register 抛 Duplicate）也只记一条 warn，
  * 不让宿主行失败。
  */
+import { recordPresetOwner } from '@dsh-harness/kernel/host'
 import { serviceOf, type HostContext } from './context.js'
 
 /** 与本机 `@deepseek-ai/dsh-agent-preset` 同形的声明（只列本模块用到的字段）。 */
@@ -145,12 +146,25 @@ export function registerArchifyPresets(ctx: HostContext, options: RegisterPreset
   }
   const definitions = archifyPresetDefinitions(options.bundledSkillDir)
   let disposed = false
-  const disposers: Array<() => Promise<void>> = []
+  const stopInjections = new Set<() => void>()
   const resolve = options.resolve ?? serviceOf
 
   const install = (scoped: HostContext): void => {
+    if (disposed) return
     const agentPresets = resolve(scoped, 'agentPresets') as AgentPresetRegistrarLike | undefined
     if (agentPresets === undefined || typeof agentPresets.register !== 'function') return
+    let stopped = false
+    const disposers: Array<() => Promise<void>> = []
+    const stop = () => {
+      stopped = true
+      stopInjections.delete(stop)
+      for (const off of disposers.splice(0)) {
+        void off().catch((error: unknown) => options.warn(`注销 archify preset 失败：${String(error)}`))
+      }
+    }
+    stopInjections.add(stop)
+    scoped.effect?.(() => stop, 'archify: presets')
+
     const run = async (): Promise<void> => {
       let existing: readonly { readonly id?: unknown }[] = []
       try {
@@ -160,14 +174,22 @@ export function registerArchifyPresets(ctx: HostContext, options: RegisterPreset
       }
       const taken = new Set(existing.map((item) => item.id))
       for (const definition of definitions) {
+        if (stopped) return
         if (taken.has(definition.id)) {
           options.warn(`preset ${definition.id} 已存在（旧包共存或重复装载），跳过注册`)
           continue
         }
         try {
           const off = await agentPresets.register(definition)
-          if (disposed) await off()
-          else disposers.push(off)
+          if (stopped) {
+            await off()
+            return
+          }
+          const forget = recordPresetOwner(scoped, definition.id, 'dsh-harness/archify')
+          disposers.push(async () => {
+            forget()
+            await off()
+          })
         } catch (error) {
           options.warn(
             `注册 preset ${definition.id} 失败：${error instanceof Error ? error.message : String(error)}`,
@@ -178,12 +200,6 @@ export function registerArchifyPresets(ctx: HostContext, options: RegisterPreset
     void run().catch((error: unknown) => {
       options.warn(`注册 archify preset 失败：${error instanceof Error ? error.message : String(error)}`)
     })
-    scoped.effect?.(
-      () => () => {
-        for (const off of disposers.splice(0)) void off()
-      },
-      'archify: presets',
-    )
   }
 
   // `inject` 拿不到服务时回调不会执行（老宿主），与旧包「preset 行由宿主装配」一致。
@@ -196,6 +212,6 @@ export function registerArchifyPresets(ctx: HostContext, options: RegisterPreset
 
   return () => {
     disposed = true
-    for (const off of disposers.splice(0)) void off()
+    for (const stop of stopInjections) stop()
   }
 }

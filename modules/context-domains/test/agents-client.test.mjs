@@ -152,7 +152,7 @@ test('DSH Preset 组成显示插件行状态，并区分已知为空和登记异
     { name: 'present', source: 'tool-present', category: 'files', available: true, writes: false },
   ] })
   await settle(runtime)
-  await click(runtime, 'DSH Preset')
+  await click(runtime, 'DSH 系统与其它插件')
   const open = async (name, check) => {
     const article = find(runtime, (node) => node.props.role === 'article' && node.props['aria-label'] === name)
     findAll(article, (node) => node.type === 'button' && textOf(node) === '查看组成')[0].props.onClick(fakeEvent())
@@ -189,23 +189,98 @@ test('DSH Preset 组成显示插件行状态，并区分已知为空和登记异
   assert.match(await open('异常组成'), /宿主登记异常，无法读取插件组成/)
 })
 
-test('DSH Preset 按使用方、系统与本项目插件分组显示', async () => {
+test('三个 Preset 标签页独立筛选，定制来源在卡片与弹窗中一致', async () => {
   const presets = [
-    { id: 'standard', name: '标准', source: 'builtin', category: 'system', status: 'ready', importable: false, description: '', components: [] },
-    { id: 'archify-projects', name: 'Archify 图谱', source: 'external', category: 'plugin', owner: 'dsh-harness/archify', status: 'ready', importable: false, description: '', components: [] },
+    { id: 'standard', name: '标准', source: 'builtin', category: 'system', status: 'ready', importable: true, description: '', components: [] },
+    { id: 'external-tools', name: '外部工具', source: 'external', category: 'system', status: 'pending', importable: false, description: '', components: [] },
+    { id: 'archify-projects', name: 'Archify 图谱', source: 'external', category: 'plugin', owner: 'dsh-harness/archify', status: 'ready', importable: true, description: '', components: [] },
+    { id: 'archify-ask', name: 'Archify 问答', source: 'plugin', owner: 'dsh-harness/archify', status: 'broken', importable: false, description: '', components: [] },
+    { id: 'hc-code-review-v1', name: '评审注册版本', source: 'harness', category: 'custom', status: 'ready', importable: true, description: '' },
   ]
-  const runtime = makePage(undefined, { ...fixture, presets })
+  const runtime = makePage((endpoint) => endpoint === 'list' ? wire([summary]) : undefined, { ...fixture, presets })
+  const page = () => textOf(runtime.mini.tree)
+  const cards = () => findAll(runtime.mini.tree, (node) => node.props.role === 'article')
+  const names = () => cards().map((node) => node.props['aria-label'])
+  const count = () => textOf(find(runtime, (node) => node.props.role === 'status'))
   await settle(runtime)
-  await click(runtime, 'DSH Preset')
-  const page = textOf(runtime.mini.tree)
-  assert.match(page, /DSH 系统与其它插件 · 1/)
-  assert.match(page, /本项目插件 · 1/)
-  assert.match(page, /Archify 图谱/)
-  assert.match(page, /dsh-harness\/archify/)
+  assert.deepEqual(findAll(runtime.mini.tree, (node) => node.props.role === 'tab').map(textOf), ['我的 Preset', 'DSH 系统与其它插件', '定制'])
+  assert.match(page(), /代码评审/)
+  assert.doesNotMatch(page(), /评审注册版本/)
+  assert.match(count(), /1 项/)
 
-  const customRuntime = makePage((endpoint) => endpoint === 'list' ? wire([summary]) : undefined, { ...fixture, presets: [] })
-  await settle(customRuntime)
-  assert.match(textOf(customRuntime.mini.tree), /使用方自定义 · 1/)
+  await click(runtime, 'DSH 系统与其它插件')
+  assert.deepEqual(names(), ['标准', '外部工具'])
+  assert.match(textOf(cards()[1]), /外部插件/)
+  assert.match(count(), /2 项/)
+  await input(runtime, '状态筛选', 'pending')
+  assert.deepEqual(names(), ['外部工具'])
+  assert.match(count(), /1 项符合筛选/)
+
+  await click(runtime, '定制')
+  assert.deepEqual(names(), ['Archify 图谱', 'Archify 问答'])
+  assert.match(count(), /2 项/)
+  for (const card of cards()) {
+    assert.match(textOf(card), /dsh-harness\/archify.*定制/)
+    assert.doesNotMatch(textOf(card), /外部插件/)
+  }
+  const dialog = () => textOf(find(runtime, (node) => node.props.role === 'dialog'))
+  const open = findAll(cards()[0], (node) => node.type === 'button' && textOf(node) === '查看组成')[0]
+  open.props.onClick(fakeEvent())
+  await settle(runtime)
+  assert.match(dialog(), /dsh-harness\/archify.*定制/)
+  assert.doesNotMatch(dialog(), /外部插件/)
+  const copy = findAll(find(runtime, (node) => node.props.role === 'dialog'), (node) => node.type === 'button' && textOf(node) === '复制支持项')[0]
+  copy.props.onClick(fakeEvent())
+  await settle(runtime)
+  assert.match(dialog(), /dsh-harness\/archify.*定制.*用副本调整配置/)
+  assert.doesNotMatch(dialog(), /外部插件/)
+  await click(runtime, '关闭')
+
+  await input(runtime, '搜索定制', 'dsh-harness/archify')
+  assert.deepEqual(names(), ['Archify 图谱', 'Archify 问答'])
+  await input(runtime, '状态筛选', 'broken')
+  assert.deepEqual(names(), ['Archify 问答'])
+  await input(runtime, '搜索定制', '标准')
+  assert.match(page(), /没有匹配的结果/)
+  assert.match(count(), /0 项符合筛选/)
+  await click(runtime, '我的 Preset')
+  assert.match(page(), /代码评审/)
+  assert.match(count(), /1 项/)
+})
+
+test('我的 Preset 可展开已注册版本，查看组成和复制版本配置', async () => {
+  const runtime = makePage((endpoint) => endpoint === 'list' ? wire([{ ...summary, activeVersion: 1, status: 'ready' }]) : undefined, {
+    ...fixture,
+    presets: [{ id: 'hc-code-review-v1', name: '评审注册版本', source: 'harness', category: 'custom', status: 'ready', importable: true, description: '', components: [] }],
+  })
+  const tree = () => textOf(runtime.mini.tree)
+  const dialog = () => textOf(find(runtime, (node) => node.props.role === 'dialog'))
+  await settle(runtime)
+  assert.doesNotMatch(tree(), /评审注册版本/)
+  await click(runtime, '已注册版本')
+  assert.match(tree(), /1 项配置 · 1 个已注册版本.*评审注册版本.*Harness 已启用版本/)
+  await click(runtime, '查看组成')
+  assert.match(dialog(), /Harness 已启用版本.*此 Preset 没有插件行/)
+  await click(runtime, '复制支持项')
+  assert.match(dialog(), /Harness 已启用版本.*复制已启用版本的配置/)
+  await click(runtime, '关闭')
+  await input(runtime, '用途筛选', 'primary')
+  assert.match(tree(), /没有匹配的结果/)
+  assert.doesNotMatch(tree(), /已注册版本/)
+  await input(runtime, '用途筛选', '')
+  await input(runtime, '搜索我的 Preset', 'hc-code-review-v1')
+  assert.match(tree(), /0 项配置 · 1 个已注册版本/)
+  if (!button(runtime, '已注册版本').props['aria-expanded']) await click(runtime, '已注册版本')
+  assert.match(tree(), /评审注册版本/)
+  await input(runtime, '搜索我的 Preset', '无关')
+  assert.doesNotMatch(tree(), /已注册版本/)
+})
+
+test('定制没有注册项时显示单独的空态', async () => {
+  const runtime = makePage(undefined, fixture)
+  await settle(runtime)
+  await click(runtime, '定制')
+  assert.match(textOf(runtime.mini.tree), /0 项.*暂无定制 Preset/)
 })
 
 test('先选子会话用途，再编辑草稿，保存时无需父会话 ID', async () => {

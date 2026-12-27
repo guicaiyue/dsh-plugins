@@ -3,6 +3,7 @@ import { mkdtemp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import test from 'node:test'
+import { recordPresetOwner } from '@dsh-harness/kernel/host'
 import { emptyDocument } from '../src/host/store.ts'
 import { validateAgentDefinition } from '../src/shared/agents/validation.ts'
 import { buildNativePreset, expectedTools } from '../src/host/agents/compiler.ts'
@@ -128,6 +129,46 @@ test('DSH Preset catalog projects the ordered native inventory and excludes raw 
   assert.equal(view.presets[2].status, 'broken')
   assert.equal(view.presets[2].components, undefined)
   assert.doesNotMatch(JSON.stringify(view), /private/)
+})
+
+test('DSH Preset catalog uses recorded ownership across Cordis contexts in the same host', async (t) => {
+  const root = await temporary(t)
+  const cordisRoot = {}
+  const row = (entryId, moduleName) => ({ entryId, moduleName, enabled: true, fiberState: 2 })
+  const filesystem = '@deepseek-ai/dsh-skill-filesystem'
+  const rows = [row('archify-skill', filesystem)]
+  const { ctx } = host(root, {
+    agentPresets: { async compositionInventory() {
+      return [
+        { id: 'archify-projects', rows },
+        { id: 'archify-projects-ask', rows: [row('archify-skill-ask', filesystem)] },
+        { id: 'hc-review-v1', rows },
+        { id: 'third-party-archify', rows },
+        { id: 'third-party-time', rows: [row('time-context', '@deepseek-ai/dsh-time-context')] },
+        { id: 'third-party-harness', rows: [row('harness-context', 'third-party-harness/context')] },
+      ]
+    } },
+  })
+  const rootKey = Symbol.for('cordis.root')
+  ctx[rootKey] = cordisRoot
+  const archify = { [rootKey]: cordisRoot }
+  const stop = recordPresetOwner(archify, 'archify-projects', 'dsh-harness/archify')
+  t.after(recordPresetOwner(archify, 'archify-projects-ask', 'dsh-harness/archify'))
+  const { view } = await readAgentCatalog(ctx, emptyDocument(), new Set(['hc-review-v1']))
+  assert.deepEqual(view.presets.map(({ source, category, owner, importable }) => [source, category, owner, importable]), [
+    ['plugin', 'plugin', 'dsh-harness/archify', true],
+    ['plugin', 'plugin', 'dsh-harness/archify', true],
+    ['harness', 'custom', undefined, true],
+    ['external', 'system', undefined, true],
+    ['external', 'system', undefined, true],
+    ['external', 'system', undefined, false],
+  ])
+  stop()
+  const { view: replaced } = await readAgentCatalog(ctx, emptyDocument(), new Set())
+  assert.equal(replaced.presets[0].source, 'external')
+  assert.equal(replaced.presets[0].owner, undefined)
+  const { view: anotherHost } = await readAgentCatalog({ ...ctx, [rootKey]: {} }, emptyDocument(), new Set())
+  assert.equal(anotherHost.presets[1].source, 'external')
 })
 
 test('DSH Preset catalog falls back to registration metadata when composition is unavailable', async (t) => {
