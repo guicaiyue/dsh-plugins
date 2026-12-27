@@ -130,7 +130,7 @@ function RowIdentity({ row }: { row: AgentListItem }) {
 function RowAbilities({ row }: { row: AgentListItem }) {
   return <div className="cdx-agent-lead">
     <span>{row.tools?.length === undefined ? '工具未读取' : `${row.tools.length} 个工具`} · {row.skillsMode === 'all' ? '跟随技能目录' : row.skillCount === undefined ? '技能未读取' : `${row.skillCount} 项技能`}</span>
-    <span className="cdx-agent-muted">{row.childCount === undefined ? '子引用未读取' : `${row.childCount} 个子引用`}</span>
+    {Boolean(row.childCount) && <span className="cdx-agent-muted">{row.childCount} 个旧版固定引用</span>}
   </div>
 }
 
@@ -165,18 +165,20 @@ function PresetCards({ presets, onOpen, onCopy }: {
   onOpen: (preset: AgentPresetSummary) => void
   onCopy: (preset: AgentPresetSummary) => void
 }) {
-  return <div className="cdx-agent-stack">
-    {presets.map((item) => <Card key={item.id} role="article" className="cdx-agent-stack" aria-label={item.name}>
+  return <div className="cdx-agent-preset-cards">
+    {presets.map((item) => <Card key={item.id} role="article" className="cdx-agent-preset-summary" aria-label={item.name}>
       <div className="cdx-agent-line">
-        <div className="cdx-agent-list-title"><strong>{item.name}</strong><code className="cdx-agent-code">{item.id}</code></div>
+        <div className="cdx-agent-list-title"><strong>{item.name}</strong>{item.id !== item.name && <code className="cdx-agent-code">{item.id}</code>}</div>
         <div className="cdx-agent-actions"><PresetBadges preset={item} /></div>
       </div>
       {item.description && <p className="cdx-agent-muted">{item.description}</p>}
-      <p className="cdx-agent-muted">{compositionSummary(item)}</p>
-      <div className="cdx-agent-actions">
-        <Button size="sm" onClick={() => onOpen(item)}>查看组成</Button>
-        {item.importable && <Button size="sm" variant="ghost" onClick={() => onCopy(item)}>复制支持项</Button>}
-      </div>
+      <footer className="cdx-agent-line">
+        <span className="cdx-agent-muted">{compositionSummary(item)}</span>
+        <div className="cdx-agent-actions">
+          <Button size="sm" onClick={() => onOpen(item)}>查看组成</Button>
+          {item.importable && <Button size="sm" variant="ghost" onClick={() => onCopy(item)}>复制支持项</Button>}
+        </div>
+      </footer>
     </Card>)}
   </div>
 }

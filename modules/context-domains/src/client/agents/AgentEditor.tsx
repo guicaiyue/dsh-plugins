@@ -1,8 +1,11 @@
 import { Badge, Breadcrumb, Button, Card, Dialog, Drawer, Field, Select, StatusAlert } from '@dsh-harness/ui-react'
 import { useEffect, useRef, useState } from 'react'
+import { PRESET_SUBAGENT_TOOL } from '../../shared/agents/types.ts'
 import type { AgentCatalog, AgentDefinition, AgentDiagnostic, AgentListItem } from '../../shared/agents/types.ts'
 import { CopyText, Diagnostics, DifferenceList, EvidenceList, ReadError, TechnicalDetails } from './AgentEvidence.tsx'
 import { BasicSection, ContextSection, ModelSection, PersonaSection } from './IdentitySections.tsx'
+import { PluginSection } from './PluginSection.tsx'
+import { replacePluginSelections, withAbilitySelections } from './plugin-selection.ts'
 import { ToolSection } from './ToolSection.tsx'
 import { SkillSection } from './SkillSection.tsx'
 import { DelegationSection } from './DelegationSection.tsx'
@@ -30,8 +33,34 @@ interface EditorProps {
   onTrial: (id: string, version: number) => void
 }
 
-function Summary({ definition, tools, diagnostics, onLocate, error, retry }: {
+function ChildSummary({ definition, catalog, rows }: {
   definition: AgentDefinition
+  catalog: AgentCatalog | null
+  rows: readonly AgentListItem[]
+}) {
+  const scope = definition.childScope
+  const allowed = catalog?.dynamicChildren?.filter((item) => item.id !== definition.id &&
+    (item.scope.mode === 'global' || item.scope.parents.includes(`custom:${definition.id}`)))
+  const parentLabel = (key: string) => key.startsWith('dsh:')
+    ? catalog?.presets.find((preset) => preset.id === key.slice(4))?.name ?? key
+    : rows.find((row) => row.id === key.slice(7))?.name ?? key
+  return <>
+    {definition.usage.includes('child') && <div><dt>子 Preset 可见范围</dt><dd>{
+      !scope ? '沿用旧版固定引用' : scope.mode === 'global' ? '全局' :
+        `局部 · ${scope.parents.map(parentLabel).join('、') || '未绑定主 Preset'}`
+    }</dd></div>}
+    {definition.usage.includes('primary') && <>
+      <div><dt>动态子 Preset</dt><dd>{allowed ? `${allowed.length} 个可用` : '宿主目录暂不可用'}</dd></div>
+      {definition.delegation.mode === 'native' && <div><dt>DSH 默认子代理</dt><dd>启用</dd></div>}
+      {definition.delegation.mode === 'spawn' && <div><dt>固定子版本引用</dt><dd>{definition.delegation.children.map(refValue).join('、') || '待配置'}</dd></div>}
+    </>}
+  </>
+}
+
+function Summary({ definition, catalog, rows, tools, diagnostics, onLocate, error, retry }: {
+  definition: AgentDefinition
+  catalog: AgentCatalog | null
+  rows: readonly AgentListItem[]
   tools: readonly string[]
   diagnostics: readonly AgentDiagnostic[]
   onLocate: (path: string) => void
@@ -45,9 +74,10 @@ function Summary({ definition, tools, diagnostics, onLocate, error, retry }: {
       <dl className="cdx-agent-detail-pair">
         <div><dt>用途</dt><dd>{usageLabel(definition.usage)}</dd></div>
         <div><dt>模型</dt><dd>{modelLabel(definition.model)}</dd></div>
+        {definition.plugins && <div><dt>插件来源</dt><dd>{definition.plugins.filter((source) => source.enabled).map((source) => source.entryId).join('、') || '无'}</dd></div>}
         <div><dt>工具</dt><dd>{tools.length} 项{tools.length ? ` · ${tools.join('、')}` : ''}</dd></div>
         <div><dt>技能</dt><dd>{SKILL_LABELS[definition.skills.mode]}{definition.skills.mode === 'pick' ? ` · ${definition.skills.keep.length} 项` : ''}</dd></div>
-        <div><dt>委派</dt><dd>{definition.delegation.mode === 'spawn' ? `${definition.delegation.children.length} 个子引用` : '关闭'}</dd></div>
+        <ChildSummary definition={definition} catalog={catalog} rows={rows} />
       </dl>
       {first && <StatusAlert tone={first.severity === 'error' ? 'danger' : 'warn'} title={`${actionable.length} 项待核对`} action={groupOf(first.path) ? <Button size="sm" variant="ghost" onClick={() => onLocate(first.path)}>定位</Button> : undefined}>{first.message}</StatusAlert>}
       {error && <ReadError title="暂未取得宿主预览" message={error} retry={retry} />}
@@ -58,7 +88,7 @@ function Summary({ definition, tools, diagnostics, onLocate, error, retry }: {
 export function AgentEditor(props: EditorProps) {
   const { seed, catalog, rows, scope, catalogBusy, catalogError, setScope, refreshCatalog, onUpdate, onSnapshot, onBack, onCopy, onVersions, onInspect, onLaunch, onTrial } = props
   const editor = useAgentEditor(seed, scope, onUpdate)
-  const [section, setSection] = useState<AgentSection>(seed.section ?? 'basic')
+  const [section, setSection] = useState<AgentSection>(seed.section ?? (seed.detail ? 'basic' : 'plugins'))
   const [summary, setSummary] = useState(false)
   const [diffOpen, setDiffOpen] = useState(seed.detail?.source === 'agent')
   const [leave, setLeave] = useState(false)
@@ -66,6 +96,7 @@ export function AgentEditor(props: EditorProps) {
   const [copyPending, setCopyPending] = useState(false)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const previousReview = useRef(false)
+  const usageAffectedChildConfig = useRef(false)
   const { definition, diagnostics, detail, preview, status, busy, review } = editor
   const active = detail ? activeOf(detail) : undefined
   const sources = preview?.sources ?? []
@@ -73,7 +104,11 @@ export function AgentEditor(props: EditorProps) {
   const agentName = definition.name.trim() || '新建 Preset'
   const oldDefinition = active
   const currentSection = SECTIONS.find((item) => item.key === section)!
-  const derived = ['skill', 'subagent'].filter((tool) => tool === 'skill' ? definition.skills.mode !== 'off' : definition.delegation.mode === 'spawn')
+  const derived = [
+    ...(definition.skills.mode === 'off' ? [] : ['skill']),
+    ...(definition.delegation.mode !== 'off' ? ['subagent'] : []),
+    ...(definition.usage.includes('primary') && catalog?.dynamicChildren !== undefined ? [PRESET_SUBAGENT_TOOL] : []),
+  ]
   const projectedTools = preview?.derivedTools ?? [...new Set([...definition.tools, ...derived])]
   const activeVersion = editor.activation?.version ?? detail?.activeVersion
   const blocking = diagnostics.filter((item) => item.severity === 'error')
@@ -97,9 +132,22 @@ export function AgentEditor(props: EditorProps) {
     onSnapshot({ definition, detail, revision: editor.revision, baseline: editor.saved, diagnostics: editor.saveDiagnostics, section, ...(seed.source ? { source: seed.source } : {}) }, editor.dirty)
   }, [definition, detail, editor.revision, editor.saved, editor.saveDiagnostics, editor.dirty, section, seed.source, onSnapshot])
 
-  const input = { definition, change: editor.change, diagnostics, catalog }
+  useEffect(() => { usageAffectedChildConfig.current = false }, [editor.saved])
+  const change = (patch: Partial<AgentDefinition>) => {
+    if (section === 'basic' && patch.usage && ('childScope' in patch || 'delegation' in patch)) {
+      usageAffectedChildConfig.current = true
+    }
+    editor.change('plugins' in patch ? patch : withAbilitySelections(definition, catalog, patch))
+  }
+  const input = { definition, change, diagnostics, catalog }
   const sectionView = () => {
     switch (section) {
+      case 'plugins': return <PluginSection {...input} openSkills={() => {
+        if (catalog?.capabilities.skillPick && definition.skills.mode === 'off') {
+          input.change({ skills: { mode: 'pick', keep: [] } })
+        }
+        setSection('skills')
+      }} openTools={() => setSection('tools')} />
       case 'basic': return <BasicSection {...input} locked={locked} />
       case 'persona': return <PersonaSection {...input} sources={sources} />
       case 'model': return <ModelSection {...input} />
@@ -109,7 +157,7 @@ export function AgentEditor(props: EditorProps) {
       case 'delegation': return <DelegationSection {...input} rows={rows} />
     }
   }
-  const summaryView = <Summary definition={definition} tools={projectedTools} diagnostics={diagnostics} onLocate={onLocate} error={editor.previewError} retry={editor.retryPreview} />
+  const summaryView = <Summary definition={definition} catalog={catalog} rows={rows} tools={projectedTools} diagnostics={diagnostics} onLocate={onLocate} error={editor.previewError} retry={editor.retryPreview} />
   const confirmClose = () => editor.dirty ? setLeave(true) : onBack()
   const currentStatus = status && !review && <ReadError title={status.operation === 'review' ? '无法完成启用预览' : '草稿保存失败'} message={status.message} retry={status.operation === 'review' ? () => void editor.save('review') : () => void editor.save()} />
   const activateBlocked = catalog?.capabilities.registration !== true || review?.preview.diagnostics.some((item) => item.severity === 'error') === true
@@ -172,10 +220,19 @@ export function AgentEditor(props: EditorProps) {
         </div>
         <footer className="cdx-agent-operate">
           <Button variant="ghost" size="sm" onClick={() => {
-            const paths = section === 'basic' ? (['name', 'description', 'usage'] as const) : [section] as const
+            if (section === 'plugins') {
+              editor.change(replacePluginSelections(definition, editor.saved.plugins, catalog))
+              return
+            }
+            const usageChanged = definition.usage.length !== editor.saved.usage.length ||
+              definition.usage.some((usage) => !editor.saved.usage.includes(usage))
+            const paths = section === 'basic' ? (['name', 'description', 'usage',
+              ...(usageChanged || usageAffectedChildConfig.current ? ['delegation', 'childScope'] as const : [])] as const)
+              : section === 'delegation' ? (['delegation', 'childScope'] as const) : [section] as const
             const patch: Partial<AgentDefinition> = {}
             for (const path of paths) Object.assign(patch, { [path]: editor.saved[path] })
-            editor.change(patch)
+            input.change(patch)
+            if (section === 'basic') usageAffectedChildConfig.current = false
           }} disabled={busy !== null}>恢复本组</Button>
           <Button variant="ghost" size="sm" onClick={() => setDiffOpen(true)}>查看全部差异</Button>
           <Button className="cdx-agent-summary-trigger" size="sm" onClick={() => setSummary(true)}>草稿预计{issueCount > 0 && ` · ${issueCount} 项`}</Button>
@@ -193,8 +250,9 @@ export function AgentEditor(props: EditorProps) {
         <Card className="cdx-agent-stack">
           <div className="cdx-agent-row"><Badge tone="accent">{usageLabel(review.definition.usage)}</Badge><Badge>{modelLabel(review.definition.model)}</Badge><Badge>{SKILL_LABELS[review.definition.skills.mode]}</Badge></div>
           <dl className="cdx-agent-detail-pair">
+            {review.definition.plugins && <div><dt>插件来源</dt><dd>{review.definition.plugins.filter((source) => source.enabled).map((source) => source.entryId).join('、') || '无'}</dd></div>}
             <div><dt>预计工具</dt><dd>{review.preview.derivedTools.join('、') || '无'}</dd></div>
-            <div><dt>子版本引用</dt><dd>{review.preview.dependencies.map(refValue).join('、') || '无'}</dd></div>
+            <ChildSummary definition={review.definition} catalog={catalog} rows={rows} />
           </dl>
         </Card>
         <Diagnostics items={review.preview.diagnostics} locate={onLocate} />

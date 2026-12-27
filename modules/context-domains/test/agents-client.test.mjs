@@ -51,7 +51,7 @@ function find(runtime, predicate) {
   return match
 }
 function button(runtime, name) {
-  return find(runtime, (node) => node.type === 'button' && (textOf(node) === name || node.props['aria-label'] === name))
+  return find(runtime, (node) => node.type === 'button' && (textOf(node) === name || node.props['aria-label'] === name || node.props['aria-label']?.startsWith(name + '（')))
 }
 async function click(runtime, name) {
   button(runtime, name).props.onClick(fakeEvent())
@@ -131,10 +131,114 @@ test('按名称筛选后的工具勾选仅修改命中项，保留隐藏的已�
   assert.deepEqual(saved.definition.tools, ['grep', 'read'])
 })
 
+test('新 Preset 先选插件来源，单独选择的 MCP 工具与技能保留', async () => {
+  const skill = { modelInvocable: true, userInvocable: true, hidden: false, description: '', observedIn: ['profile'] }
+  const catalog = {
+    ...fixture,
+    plugins: [
+      { entryId: 'memory', moduleName: 'dsh-harness/memory', status: 'enabled', selectable: true },
+      { entryId: 'shell', moduleName: 'dsh-harness/shell', status: 'enabled', selectable: true },
+      { entryId: 'context', moduleName: 'dsh-harness/context', status: 'enabled', selectable: true },
+      { entryId: 'distribution', moduleName: 'dsh-harness/distribution', status: 'enabled', selectable: false },
+    ],
+    skills: [
+      { ...skill, name: 'memory-skill', level: 'plugin', source: 'dsh-harness/memory', entryId: 'memory' },
+      { ...skill, name: 'other-skill', level: 'user', source: 'user-dsh' },
+    ],
+    tools: [
+      { name: 'design_library', category: 'other', source: 'dsh-harness/shell', sourceKind: 'plugin', control: 'allow', entryId: 'shell', available: true, writes: true, reason: '可创建、修改和删除用户资料。' },
+      { name: 'agent_config', category: 'other', source: 'dsh-harness/context', sourceKind: 'plugin', control: 'allow', entryId: 'context', available: true, writes: false, reason: '可以生成草稿提案。' },
+      { name: 'plugin_updater', category: 'other', source: 'dsh-harness/distribution', sourceKind: 'plugin', control: 'observe', entryId: 'distribution', available: false, writes: false, reason: '仅供观察。' },
+      { name: 'horon', category: 'other', source: 'dsh-harness/memory', sourceKind: 'plugin', control: 'allow', entryId: 'memory', available: true, writes: false },
+      { name: 'mcp__desk__Query', category: 'other', source: 'desk', sourceKind: 'mcp', control: 'allow', mcpServer: 'desk', available: true, writes: false },
+      { name: 'mcp__other__Query', category: 'other', source: 'other', sourceKind: 'mcp', control: 'allow', mcpServer: 'other', available: true, writes: false },
+    ],
+    toolInventory: {
+      complete: true, observedCount: 3, scopes: [], mcpAvailable: true, contributions: [],
+      mcpServers: ['desk', 'other'].map((name) => ({ name, state: 'connected', configured: true, tools: ['mcp__' + name + '__Query'] })),
+    },
+  }
+  let saved
+  const runtime = makePage((endpoint, body) => {
+    if (endpoint !== 'save') return undefined
+    saved = body.definition
+    return wire({ id: saved.id, revision: 1, draft: saved, diagnostics: [] })
+  }, catalog)
+  const matching = (label) => findAll(runtime.mini.tree, (node) => node.type === 'label' && textOf(node) === label)
+  const checkbox = (label) => {
+    const container = matching(label)[0]
+    assert.ok(container, 'Expected checkbox ' + label)
+    return findAll(container, (element) => element.type === 'input')[0]
+  }
+  const check = async (label, checked) => {
+    checkbox(label).props.onChange(fakeEvent({ target: { checked } }))
+    await settle(runtime)
+  }
+  await settle(runtime)
+  await click(runtime, '从空白开始')
+  await click(runtime, '继续编辑')
+  assert.match(textOf(runtime.mini.tree), /design_library · 可写入 · 可创建、修改和删除用户资料/)
+  assert.match(textOf(runtime.mini.tree), /agent_config · 只读 · 可以生成草稿提案/)
+  assert.match(textOf(runtime.mini.tree), /仅观察 1 项工具plugin_updater · 仅供观察/)
+  await check('dsh-harness/shell', true)
+  await check('dsh-harness/context', true)
+  await click(runtime, '选择技能')
+  assert.equal(matching('memory-skill').length, 0)
+  await check('other-skill', true)
+  await click(runtime, '插件')
+  await click(runtime, '选择宿主与 MCP 工具')
+  assert.equal(matching('horon').length, 0)
+  await input(runtime, '工具来源类型', 'mcp')
+  await input(runtime, 'MCP 服务', 'desk')
+  assert.equal(matching('mcp__other__Query').length, 0)
+  await check('mcp__desk__Query', true)
+  await click(runtime, '插件')
+  await check('dsh-harness/memory', true)
+  await click(runtime, '技能')
+  assert.equal(checkbox('memory-skill').props.checked, true)
+  await check('other-skill', true)
+  await click(runtime, '工具')
+  assert.equal(checkbox('horon').props.checked, true)
+  assert.equal(checkbox('design_library').props.checked, true)
+  assert.equal(checkbox('agent_config').props.checked, true)
+  await check('design_library', false)
+  await check('horon', false)
+  await click(runtime, '插件')
+  await check('dsh-harness/memory', false)
+  await click(runtime, '技能')
+  assert.equal(matching('memory-skill').length, 0)
+  assert.equal(checkbox('other-skill').props.checked, true)
+  await click(runtime, '插件')
+  await check('dsh-harness/memory', true)
+  await click(runtime, '基本信息')
+  await input(runtime, 'cdx-agent-field-name', 'Plugin test')
+  await click(runtime, '系统提示词')
+  await input(runtime, 'cdx-agent-field-persona-prefix', 'Use selected capabilities.')
+  await click(runtime, '保存草稿')
+  assert.deepEqual(saved.plugins, [
+    { entryId: 'context', enabled: true, skills: [], tools: ['agent_config'] },
+    { entryId: 'memory', enabled: true, skills: ['memory-skill'], tools: [] },
+    { entryId: 'shell', enabled: true, skills: [], tools: [] },
+  ])
+  assert.deepEqual(saved.skills, { mode: 'pick', keep: ['memory-skill', 'other-skill'] })
+  assert.deepEqual(saved.tools, ['agent_config', 'mcp__desk__Query'])
+})
+
 test('DSH Preset 组成显示插件行状态，并区分已知为空和登记异常', async () => {
   const presets = [
     {
       id: 'standard', name: '标准', source: 'builtin', status: 'ready', importable: true, isDefault: true, description: '',
+      composition: {
+        skills: [
+          { name: 'user-skill', level: 'user', source: 'filesystem', state: 'listed', userInvocable: true },
+          { name: 'hidden-skill', level: 'preset', source: 'filesystem', state: 'hidden', userInvocable: false },
+        ],
+        skillsComplete: false, toolsComplete: true, mcpAvailable: true,
+        tools: [{ name: 'mcp__desk__Query', source: 'desk', mcpServer: 'desk', sourceKind: 'mcp', sourceEvidence: 'inferred' }],
+        mcpServers: [{ name: 'desk', state: 'connected', configured: true, tools: ['mcp__desk__Query'] }],
+      },
+      childPresets: [{ presetId: 'hc-test-v1', name: '评审子版本', version: 1, scope: 'local' }],
+      childPresetAvailability: 'available',
       components: [
         { name: '@deepseek-ai/dsh-tool-fs', entryId: 'tool-fs', status: 'ready' },
         { name: 'optional-tool', status: 'disabled' },
@@ -164,8 +268,24 @@ test('DSH Preset 组成显示插件行状态，并区分已知为空和登记异
     await settle(runtime)
     return content
   }
-  assert.match(textOf(runtime.mini.tree), /5 项插件 · 已加载 3 项 · 已停用 1 项 · 已声明 1 项/)
+  assert.match(textOf(runtime.mini.tree), /5 项插件/)
   const standardComposition = await open('标准', async () => {
+    const select = async (section) => {
+      const option = find(runtime, (node) => node.props.role === 'option' && textOf(node).startsWith(section))
+      option.props.onClick(fakeEvent())
+      await settle(runtime)
+      return textOf(find(runtime, (node) => node.props.role === 'dialog'))
+    }
+    assert.match(await select('技能'), /技能证据不完整.*user-skill.*目录可见.*hidden-skill.*模型不可见/)
+    await input(runtime, '搜索组成中的技能', 'not-found')
+    assert.match(textOf(find(runtime, (node) => node.props.role === 'dialog')), /没有匹配的技能/)
+    await input(runtime, '搜索组成中的技能', '')
+    assert.match(await select('MCP'), /desk · 已连接 · 1 个工具.*mcp__desk__Query/)
+    assert.match(await select('工具'), /preset_subagent.*会话预期.*mcp__desk__Query/)
+    assert.match(await select('子 Preset'), /评审子版本.*hc-test-v1.*局部.*v1/)
+    await select('插件')
+    const plugins = textOf(find(runtime, (node) => node.props.role === 'dialog'))
+    assert.match(plugins, /DSH 内置.*指令与上下文.*系统提示词.*@deepseek-ai\/dsh-persona.*已声明.*原生工具.*文件工具.*@deepseek-ai\/dsh-tool-fs.*tool-fs.*已加载.*可提取设置.*网页搜索与获取.*当前不可选.*交付文件.*到副本设置.*其他插件/)
     await input(runtime, '搜索插件组成', '原生 工具 tool-fs')
     let content = textOf(find(runtime, (node) => node.props.role === 'dialog'))
     assert.match(content, /显示 1 \/ 5 项.*文件工具.*已加载/)
@@ -183,7 +303,7 @@ test('DSH Preset 组成显示插件行状态，并区分已知为空和登记异
     await settle(runtime)
     assert.match(textOf(find(runtime, (node) => node.props.role === 'dialog')), /用副本调整配置.*提取只读工具/)
   })
-  assert.match(standardComposition, /DSH 内置.*指令与上下文.*系统提示词.*@deepseek-ai\/dsh-persona.*已声明.*原生工具.*文件工具.*@deepseek-ai\/dsh-tool-fs.*tool-fs.*已加载.*可提取设置.*网页搜索与获取.*当前不可选.*交付文件.*到副本设置.*其他插件/)
+  assert.match(standardComposition, /5 项插件 · 已加载 3 项 · 已停用 1 项 · 已声明 1 项/)
   assert.match(standardComposition, /实际工具及权限由宿主在运行时决定/)
   assert.match(await open('空组成'), /此 Preset 没有插件行/)
   assert.match(await open('异常组成'), /宿主登记异常，无法读取插件组成/)
@@ -292,11 +412,13 @@ test('先选子会话用途，再编辑草稿，保存时无需父会话 ID', as
   })
   await settle(runtime)
   await click(runtime, '从空白开始')
-  assert.match(textOf(runtime.mini.tree), /可先独立启用子版本，再添加到一个或多个主会话 Preset 的委派名单/)
+  assert.match(textOf(runtime.mini.tree), /启用前选择全局可见或绑定到指定主 Preset/)
   const child = find(runtime, (node) => node.type === 'input' && node.props.type === 'radio' && node.props.value === 'child')
   child.props.onChange(fakeEvent())
   await settle(runtime)
   await click(runtime, '继续编辑')
+  assert.equal(find(runtime, (node) => node.props['aria-current'] === 'page' && textOf(node) === '插件').type, 'button')
+  await click(runtime, '基本信息')
   await input(runtime, 'cdx-agent-field-name', 'Reviewer')
   find(runtime, (node) => node.type === 'button' && node.props['aria-label']?.startsWith('系统提示词')).props.onClick(fakeEvent())
   await settle(runtime)
@@ -369,4 +491,48 @@ test('代拟草稿导入先在浏览器校验，显式保存才写入模型代�
   await click(runtime, '保存草稿')
   assert.equal(submitted.source, 'agent')
   assert.equal(submitted.definition.persona.prefix, '<b>文本</b>')
+})
+
+test('恢复基本信息会一并恢复因用途修改而清空的子 Preset 绑定', async () => {
+  const draft = { ...example, childScope: { mode: 'local', parents: ['dsh:standard'] } }
+  let saved
+  const catalog = {
+    ...fixture,
+    presets: [{ id: 'standard', name: '标准', category: 'system', status: 'ready' }],
+    dynamicChildren: [
+      { id: 'global-child', scope: { mode: 'global' } },
+      { id: 'unrelated-child', scope: { mode: 'local', parents: ['dsh:standard'] } },
+    ],
+  }
+  const runtime = makePage((endpoint, body) => {
+    if (endpoint === 'list') return wire([summary])
+    if (endpoint.startsWith('detail?')) return wire({ ...summary, revision: saved ? 6 : summary.revision, draft: saved ?? draft, versions: [], references: [], diagnostics: [] })
+    if (endpoint === 'save') {
+      saved = body.definition
+      return wire({ id: draft.id, revision: 6, draft: saved, diagnostics: [] })
+    }
+  }, catalog)
+  const usage = (label) => {
+    const node = find(runtime, (node) => node.type === 'label' && textOf(node) === label)
+    return findAll(node, (item) => item.type === 'input')[0]
+  }
+  const setUsage = async (label, checked) => {
+    usage(label).props.onChange(fakeEvent({ target: { checked } }))
+    await settle(runtime)
+  }
+  await settle(runtime)
+  await click(runtime, '编辑 代码评审')
+  assert.match(textOf(runtime.mini.tree), /子 Preset 可见范围局部 · 标准/)
+  await setUsage('用于直接开启主会话', true)
+  assert.match(textOf(runtime.mini.tree), /动态子 Preset1 个可用/)
+  await setUsage('用于委派创建子会话', false)
+  assert.doesNotMatch(textOf(runtime.mini.tree), /子 Preset 可见范围局部/)
+  await click(runtime, '恢复本组')
+  assert.match(textOf(runtime.mini.tree), /子 Preset 可见范围局部 · 标准/)
+  await input(runtime, 'cdx-agent-field-name', '修改后的评审')
+  await click(runtime, '预览并启用')
+  assert.deepEqual(saved.usage, ['child'])
+  assert.deepEqual(saved.childScope, draft.childScope)
+  const review = find(runtime, (node) => node.props['data-testid'] === 'agents-review')
+  assert.match(textOf(review), /子 Preset 可见范围局部 · 标准/)
 })

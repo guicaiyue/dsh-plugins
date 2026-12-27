@@ -249,7 +249,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 114
+        "line": 118
       },
       "match": "['\"]GET /agents/sessions['\"]",
       "immutable": true,
@@ -262,7 +262,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 115
+        "line": 123
       },
       "match": "['\"]GET /agents/inspect['\"]",
       "immutable": true,
@@ -288,12 +288,25 @@
       "kind": "tool-name",
       "source": {
         "file": "modules/context-domains/src/host/agents/tool.ts",
-        "line": 11
+        "line": 12
       },
       "match": "['\"]agent_config['\"]",
       "immutable": true,
       "why": "其他 Agent 按名调配置工具读取、预览与保存草稿。",
       "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
+    },
+    {
+      "id": "tool.preset_subagent",
+      "value": "preset_subagent",
+      "kind": "tool-name",
+      "source": {
+        "file": "modules/context-domains/src/shared/agents/types.ts",
+        "line": 2
+      },
+      "match": "['\"]preset_subagent['\"]",
+      "immutable": true,
+      "why": "主会话按此工具名列出并调用全局或绑定到当前主 Preset 的子 Preset。",
+      "verification": "contract-guard 校验声明位置与字面量，实测见 docs/plan/agent-customization/evidence/child-preset-spawn.mjs。"
     },
     {
       "id": "route.horon.prefix",

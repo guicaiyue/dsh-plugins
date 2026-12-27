@@ -214,13 +214,14 @@ test('生成器收尾文案：测试数从 verify-baseline.json 现算，待改�
   assert.match(red, /生成器不代写 tools\/baseline\/verify-baseline\.json 与 K13 baseline\.json/)
   assert.doesNotMatch(red, /等 M2|八旧包|10 个包/)
 
-  const green = renderNextSteps({
+  const green = (count) => renderNextSteps({
     moduleId: 'x',
     pageKey: 'harness-x',
     baseline: note,
-    check: { ok: true, count: 12, issues: [], files: [], commands: [] },
+    check: { ok: true, count, issues: [], files: [], commands: [] },
   })
-  assert.match(green, /pages:check ok：13 页与 page-catalog\.mjs \/ baseline\.json 一致/)
+  assert.match(green(13), /pages:check ok：13 页与 page-catalog\.mjs \/ baseline\.json 一致/)
+  assert.match(green(12), /pages:check ok：12 页与 page-catalog\.mjs \/ baseline\.json 一致/)
 
   // 真实仓库：数字确实来自 verify-baseline.json，而不是代码里写死的常量。
   const realBaseline = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'tools/baseline/verify-baseline.json'), 'utf8'))

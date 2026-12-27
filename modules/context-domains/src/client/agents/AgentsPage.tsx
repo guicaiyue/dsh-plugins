@@ -26,7 +26,7 @@ type DetailAction = Exclude<RowAction, 'inspect'>
 
 function exampleAgent(): AgentDefinition {
   return {
-    ...newAgentDefinition(), id: 'code-review', name: '代码评审', usage: ['child'],
+    ...newAgentDefinition(), id: 'code-review', name: '代码评审', usage: ['child'], plugins: [], childScope: { mode: 'local', parents: [] },
     description: '检查给定变更，按严重度报告问题与依据。',
     persona: { prefix: '独立审阅变更，引用文件与行号。先列出可采取行动的问题，再说明检查范围和未验证项。', suffix: '' },
     tools: ['glob', 'grep', 'read'],
@@ -113,13 +113,17 @@ export function AgentsPage() {
   const onNew = (choice: AgentUsage[] | 'example'): void => {
     opener.current?.abort()
     setPendingLabel('')
-    openDraft({ definition: choice === 'example' ? exampleAgent() : { ...newAgentDefinition(), usage: choice }, detail: null })
+    openDraft({ definition: choice === 'example' ? exampleAgent() : {
+      ...newAgentDefinition(), usage: choice, plugins: [],
+      ...(choice.includes('child') ? { childScope: { mode: 'local', parents: [] } }
+        : { delegation: { mode: 'native', maxDepth: 1 } }),
+    }, detail: null })
   }
   const onCopy = (definition: AgentDefinition): void => {
     const suffix = '-copy'
     const target = definition.id.slice(0, 48 - suffix.length).replace(/-+$/, '')
     const id = target ? `${target}${suffix}` : ''
-    openDraft({ definition: { ...definition, id, name: definition.name ? `${definition.name.slice(0, 58)}（副本）` : '', delegation: { mode: 'off' } }, detail: null })
+    openDraft({ definition: { ...definition, id, name: definition.name ? `${definition.name.slice(0, 58)}（副本）` : '', delegation: { mode: 'off' }, ...(definition.usage.includes('child') ? { childScope: { mode: 'local', parents: [] } } : {}) }, detail: null })
   }
   const closeOverlay = (): void => { opener.current?.abort(); setPendingLabel(''); setOverlay(null) }
   const openInspect = (id?: string, sessionId?: string): void => {

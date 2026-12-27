@@ -1,6 +1,7 @@
-import { Badge, Collapsible, EmptyState, Filter, Input, Select, StatusAlert } from '@dsh-harness/ui-react'
+import { Badge, Collapsible, EmptyState, Filter, Input, List, ListRow, Select, StatusAlert } from '@dsh-harness/ui-react'
 import { useState } from 'react'
 import type { AgentCatalog, AgentPresetComponent, AgentPresetSummary } from '../../shared/agents/types.ts'
+import { PresetCapabilities } from './PresetCapabilities.tsx'
 
 const COMPONENT_STATUS = {
   ready: { label: '已加载', tone: 'ok' },
@@ -81,7 +82,7 @@ function adjustmentLabel(preset: AgentPresetSummary, row: AgentPresetComponent, 
   return '到副本设置'
 }
 
-export function compositionSummary(preset: AgentPresetSummary): string {
+function pluginSummary(preset: AgentPresetSummary): string {
   if (preset.components === undefined) {
     if (preset.status === 'broken') return '宿主登记异常，无法读取插件组成。'
     if (preset.status === 'pending') return '宿主正在检查，尚未返回插件组成。'
@@ -97,12 +98,74 @@ export function compositionSummary(preset: AgentPresetSummary): string {
   return summary.join(' · ')
 }
 
+const VIEWS = [
+  { id: 'overview', label: '概览' },
+  { id: 'plugins', label: '插件' },
+  { id: 'skills', label: '技能' },
+  { id: 'tools', label: '工具' },
+  { id: 'mcp', label: 'MCP' },
+  { id: 'children', label: '子 Preset' },
+] as const
+
+type View = typeof VIEWS[number]['id']
+
+function compositionCounts(preset: AgentPresetSummary): Record<View, number | undefined> {
+  const scope = preset.composition
+  return {
+    overview: undefined, plugins: preset.components?.length, skills: scope?.skills.length,
+    tools: scope?.tools.length, mcp: scope?.mcpServers.length,
+    children: preset.childPresets?.length,
+  }
+}
+
+export function compositionSummary(preset: AgentPresetSummary): string {
+  const counts = compositionCounts(preset)
+  const scoped = preset.composition
+  return [
+    counts.plugins === undefined ? '插件组成未读取' : `${counts.plugins} 项插件`,
+    scoped && (scoped.skillsComplete || scoped.skills.length) ? `${counts.skills} 项技能` : undefined,
+    scoped && (scoped.toolsComplete || scoped.tools.length) ? `${counts.tools} 个工具` : undefined,
+    counts.mcp ? `${counts.mcp} 个 MCP 服务` : undefined,
+    counts.children ? `${counts.children} 个子 Preset` : undefined,
+  ].filter(Boolean).join(' · ')
+}
+
 export function PresetComponents({ preset, catalog }: { preset: AgentPresetSummary; catalog: AgentCatalog | null }) {
+  const [view, setView] = useState<View>('overview')
+  const counts = compositionCounts(preset)
+  return <section className="cdx-agent-composition-layout" aria-label="Preset 组成">
+    <nav className="cdx-agent-composition-nav" aria-label="组成分类">
+      <List label="组成分类" selectable>
+        {VIEWS.map(({ id, label }) => <ListRow key={id} label={label} meta={counts[id]} selected={id === view} onSelect={() => setView(id)} />)}
+      </List>
+    </nav>
+    <div className="cdx-agent-composition-select">
+      <Select aria-label="组成分类" options={VIEWS.map(({ id, label }) => ({ value: id, label }))}
+        value={view} onChange={(event) => setView(event.currentTarget.value as View)} />
+    </div>
+    <div className="cdx-agent-composition-panel" aria-label={VIEWS.find((item) => item.id === view)?.label}>
+      {view === 'overview' && <div className="cdx-agent-stack">
+        <h3>概览</h3>
+        {preset.description && <p>{preset.description}</p>}
+        {preset.components === undefined ? <StatusAlert tone="warn">{pluginSummary(preset)}</StatusAlert>
+          : <p>{preset.components.length ? pluginSummary(preset) : '此 Preset 没有插件行。'}</p>}
+        {preset.composition ? <p className="cdx-agent-muted">
+          {compositionSummary(preset)}
+        </p> : <StatusAlert tone="warn">尚未读到此 Preset 的作用域，无法确认其中的技能、工具或 MCP 服务。</StatusAlert>}
+        <p className="cdx-agent-muted">目录只展示此 Preset 作用域中的观察结果。实际工具及权限由宿主在运行时决定。</p>
+      </div>}
+      {view === 'plugins' && <PresetPlugins preset={preset} catalog={catalog} />}
+      {view !== 'overview' && view !== 'plugins' && <PresetCapabilities key={view} preset={preset} catalog={catalog} view={view} />}
+    </div>
+  </section>
+}
+
+function PresetPlugins({ preset, catalog }: { preset: AgentPresetSummary; catalog: AgentCatalog | null }) {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('')
   const [expanded, setExpanded] = useState<Partial<Record<Group, boolean>>>({})
   const components = preset.components
-  if (components === undefined) return <StatusAlert tone="warn">{compositionSummary(preset)}</StatusAlert>
+  if (components === undefined) return <StatusAlert tone="warn">{pluginSummary(preset)}</StatusAlert>
   if (components.length === 0) return <p className="cdx-agent-muted">此 Preset 没有插件行。</p>
 
   const terms = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean)

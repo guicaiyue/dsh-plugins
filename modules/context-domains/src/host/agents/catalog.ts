@@ -3,21 +3,22 @@ import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, isAbsolute, join } from 'node:path'
 import { registeredPresetOwner } from '@dsh-harness/kernel/host'
-import type { AgentCatalog, AgentDiagnostic, AgentModel, AgentModelOption, AgentSkillOption, AgentPresetComponent, AgentPresetSummary } from '../../shared/agents/types.ts'
-import { PERSONA_VARIABLES } from '../../shared/agents/validation.ts'
+import type { AgentCatalog, AgentDefinition, AgentDiagnostic, AgentModel, AgentModelOption, AgentSkillOption, AgentPresetComponent, AgentPresetSummary } from '../../shared/agents/types.ts'
+import { PERSONA_VARIABLES, PLUGIN_ENTRY_ID } from '../../shared/agents/validation.ts'
 import { readSkills, type CatalogSkill } from '../catalog.ts'
 import { listPluginInfos, matchPlugin, type PluginInfo } from '../plugins.ts'
 import { readToolInventory } from './tool-inventory.ts'
+import { readPresetCompositions } from './preset-composition.ts'
 import type { StoreDocument } from '../store.ts'
 import { serviceOf, type HostCtx } from '../types.ts'
 import type { AgentDirectory } from './access.ts'
 import { extraNativeTools, NATIVE_PACKAGE, type CompileOptions } from './compiler.ts'
-import { nativeController, nativeLlm, nativePresets, stillModel, type NativeInventory, type NativePresets, type NativeSelection } from './native.ts'
+import { childSpawnBackend, nativeController, nativeLlm, nativePresets, stillModel, type NativeInventory, type NativePresets, type NativeSelection } from './native.ts'
 import { AgentError } from './errors.ts'
+import { presetPluginOptions } from './plugin-sources.ts'
 
 const DEFAULT_PRESETS = new Set(['standard', 'chat', 'minimal', 'plan', 'full', 'ptc', 'cordis'])
 const PLUGIN_SPECIFIER = /^(?:@[a-z\d_-][a-z\d._-]*\/)?[a-z\d_-][a-z\d._-]*(?:\/[a-z\d_-][a-z\d._-]*)*$/i
-const PLUGIN_ENTRY_ID = /^[a-z\d_-]+(?:[.:][a-z\d_-]+)*$/i
 const FIBER_STATUS: readonly AgentPresetComponent['status'][] = ['pending', 'loading', 'ready', 'failed', 'unavailable', 'unloading']
 const REVIEWED_NATIVE_ALLOW = '0.3.0-rc.4'
 const REVIEWED_SCOPED_RESTRICT = '0.3.0-rc.1'
@@ -133,7 +134,7 @@ export function projectSkillRows(
     const plugin = item.level === 'plugin' ? matchPlugin(item.provider, plugins, overrides) : undefined
     return {
       name: item.name, description: item.description.slice(0, 500),
-      source: plugin?.moduleName ?? (item.provider || item.origin || item.level),
+      source: plugin?.moduleName ?? (item.origin || item.provider || item.level),
       level: item.level, modelInvocable: item.modelInvocable,
       userInvocable: item.userInvocable, hidden: item.level === 'preset' && hidden.has(item.name),
       ...(item.provider ? { provider: item.provider } : {}),
@@ -203,6 +204,8 @@ export async function readAgentCatalog(
   directory?: AgentDirectory,
   includeDirectory = true,
   route?: Extract<AgentModel, { mode: 'fixed' }>,
+  includePluginSources = includeDirectory,
+  definitions?: ReadonlyMap<string, AgentDefinition>,
 ): Promise<{ view: AgentCatalog; build: ReturnType<typeof nativeBuild> }> {
   const build = nativeBuild(ctx)
   const service = nativePresets(ctx)
@@ -222,6 +225,7 @@ export async function readAgentCatalog(
     launch: registration && generationObservability && typeof nativeController(ctx)?.create === 'function',
     inspection: generationObservability,
     trial: registration && generationObservability && Boolean(serviceOf(ctx, 'subagents')) ? 'copy' : 'unavailable',
+    dynamicDelegation: generationObservability && Boolean(childSpawnBackend(ctx)),
     skillPick: build.supported && generationObservability && typeof ctx.on === 'function' &&
       typeof nativeSkill?.snapshot === 'function' && typeof nativeSkill.get === 'function' && typeof nativeSkill.register === 'function',
     fixedChildModel: false, toolPolicy: build.policy, variables: PERSONA_VARIABLES.slice(),
@@ -230,13 +234,19 @@ export async function readAgentCatalog(
   const dirs = includeDirectory ? await catalogCwd(ctx, directory) : undefined
   const lease = includeDirectory ? await acquireStandardScope(service) : undefined
   try {
-    const [models, skills, metadata, plugins] = await Promise.all([
+    const [models, scopedSkills, metadata, plugins, profileSkills] = await Promise.all([
       includeDirectory || route ? modelOptions(ctx, route).catch(() => []) : Promise.resolve([]),
       includeDirectory ? skillDirectory(ctx, dirs, lease?.key) : Promise.resolve({ available: false, complete: false, items: [] }),
       includeDirectory ? presetDirectory(service) : undefined,
-      includeDirectory ? listPluginInfos(ctx) : undefined,
+      includePluginSources ? listPluginInfos(ctx) : undefined,
+      includePluginSources && (!includeDirectory || lease) ? skillDirectory(ctx, dirs) : undefined,
     ])
-    if (includeDirectory && !skills.complete) warn('skills', 'incomplete-skill-directory', '当前技能目录不完整，保留已有选择。')
+    const skills = profileSkills ?? scopedSkills
+    const scopedOnly = profileSkills ? scopedSkills.items.filter((item) =>
+      !profileSkills.items.some((profile) => profile.name === item.name)) : []
+    const skillRows = projectSkillRows([...skills.items, ...scopedOnly], new Set(state.hiddenPresetSkills), plugins?.infos, state.providerPlugins)
+    if (includePluginSources && plugins?.available !== true) warn('plugins', 'plugin-directory-unavailable', '当前宿主插件行目录不可读。')
+    if (includeDirectory && (!scopedSkills.complete || !skills.complete)) warn('skills', 'incomplete-skill-directory', '当前技能目录不完整，保留已有选择。')
     if (includeDirectory && service && metadata?.items === undefined) warn('host', 'presets-unavailable', 'DSH Preset 清单暂不可读。')
     if (metadata?.items && !metadata.hasInventory) warn('host', 'preset-composition-unavailable', '宿主只返回了 DSH Preset 登记信息。')
     const presets: AgentPresetSummary[] = (metadata?.items ?? []).map((item): AgentPresetSummary => {
@@ -262,11 +272,21 @@ export async function readAgentCatalog(
     if (includeDirectory && !toolDirectory.toolInventory.complete) {
       warn('tools', 'incomplete-tool-directory', '部分宿主工具作用域暂不可读。')
     }
+    if (includeDirectory && definitions) await readPresetCompositions(ctx, presets, {
+      ...(dirs ? { cwd: dirs } : {}),
+      ...(lease ? { standardScope: lease.key, standardSkills: scopedSkills } : {}),
+      hidden: new Set(state.hiddenPresetSkills),
+      definitions,
+      toolPolicy: build.policy,
+      plugins: plugins?.infos ?? [],
+      overrides: state.providerPlugins ?? {},
+    })
     return {
       build, view: {
         capabilities, models, defaultModel, presets, diagnostics, ...toolDirectory,
-        skills: projectSkillRows(skills.items, new Set(state.hiddenPresetSkills), plugins?.infos, state.providerPlugins),
-        skillsComplete: skills.complete && skills.available,
+        skills: skillRows,
+        ...(includePluginSources ? { plugins: presetPluginOptions(plugins?.infos ?? [], skillRows, toolDirectory.tools, capabilities.skillPick) } : {}),
+        skillsComplete: skills.complete && skills.available && (!includeDirectory || scopedSkills.complete),
         skillPresets: (state.skillPresets ?? []).map((preset) => {
           const keep = [...(preset.keep ?? [])].sort()
           return { id: preset.id, name: preset.name, keep, digest: agentDigest(keep) }

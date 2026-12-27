@@ -2,6 +2,7 @@ import { isAgentId, isRecord, validateAgentDefinition } from '../../shared/agent
 import type { AgentPreview } from '../../shared/agents/types.ts'
 import { serviceOf, type HostCtx } from '../types.ts'
 import { AgentError, badAgentRequest } from './errors.ts'
+import type { NativeAgent } from './native.ts'
 interface AgentServiceLike {
   list(): Promise<readonly { id: string; activeVersion: number | null; usage: readonly string[]; status: string }[]>
   detail(id: string): Promise<{ id: string; activeVersion: number | null; usage: readonly string[]; status: string; archived: boolean; versions: readonly { version: number; presetId: string; status: string }[] }>
@@ -10,7 +11,19 @@ interface AgentServiceLike {
 
 export const AGENT_CONFIG_TOOL = 'agent_config'
 
-export function registerAgentConfigTool(ctx: HostCtx, agents: AgentServiceLike): void {
+interface ConfigVisibility {
+  visible: ReadonlyMap<string, number>
+  entries: ReadonlyMap<string, {
+    activeVersion: number | null
+    activeScoped: boolean
+    scopedVersions: ReadonlySet<number>
+  }>
+}
+
+export function registerAgentConfigTool(
+  ctx: HostCtx, agents: AgentServiceLike,
+  visibility: (agent?: NativeAgent) => Promise<ConfigVisibility>,
+): void {
   const inject = ctx.inject?.bind(ctx)
   const install = (scoped: HostCtx) => {
     const tools = serviceOf<{ register(definition: unknown): () => void }>(scoped, 'tools')
@@ -29,21 +42,39 @@ export function registerAgentConfigTool(ctx: HostCtx, agents: AgentServiceLike):
         additionalProperties: false,
       },
       output: { schema: { type: 'string' }, render: (_args: unknown, value: unknown) => [{ type: 'text', text: String(value) }] },
-      async execute(args: unknown): Promise<string> {
+      async execute(args: unknown, exec?: { agent?: NativeAgent }): Promise<string> {
         try {
           if (!isRecord(args)) throw badAgentRequest('请传入操作参数。')
           if (args.action === 'list') {
-            const list = (await agents.list()).map(({ id, activeVersion, usage, status }) => ({ id, activeVersion, usage, status }))
+            const { visible, entries } = await visibility(exec?.agent)
+            const list = (await agents.list()).flatMap(({ id, activeVersion, usage, status }) => {
+              const entry = entries.get(id)
+              if (!entry || entry.activeVersion !== activeVersion) return []
+              if (!entry.activeScoped) return [{ id, activeVersion, usage, status }]
+              const version = visible.get(id)
+              return version === activeVersion ? [{ id, activeVersion, usage: ['child'], status }] : []
+            })
             return JSON.stringify({ ok: true, value: list })
           }
           if (args.action === 'describe' && isAgentId(args.id)) {
+            const { visible, entries } = await visibility(exec?.agent)
+            const entry = entries.get(args.id)
+            const unavailable = () => new AgentError(404, 'agent-not-found', '找不到此 Preset。')
+            const allowed = visible.get(args.id)
+            if (!entry || (entry.activeScoped && allowed === undefined)) throw unavailable()
             const { id, activeVersion, usage, status, versions, archived } = await agents.detail(args.id)
+            if (entry.activeVersion !== activeVersion) throw unavailable()
             return JSON.stringify({
-              ok: true, value: { id, activeVersion, usage, status, archived,
-                versions: versions.map(({ version, presetId, status }) => ({ version, presetId, status })) },
+              ok: true, value: { id, activeVersion, usage: entry.activeScoped ? ['child'] : usage, status, archived,
+                versions: versions.filter((row) => !entry.scopedVersions.has(row.version) || row.version === allowed)
+                  .map(({ version, presetId, status }) => ({ version, presetId, status })) },
             })
           }
           if (args.action === 'preview' || args.action === 'save_draft') {
+            const { definition } = validateAgentDefinition(args.definition)
+            if (definition?.delegation.mode === 'spawn') {
+              throw badAgentRequest('已有固定引用请通过驾驶舱检查。')
+            }
             const { diff: _diff, ...preview } = await agents.preview(args.definition)
             const value = args.action === 'preview' ? preview : {
               ...preview, definition: validateAgentDefinition(args.definition).definition, persisted: false, source: 'agent',

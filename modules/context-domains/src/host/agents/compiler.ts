@@ -1,6 +1,8 @@
 import type {
   AgentCatalog, AgentDefinition, AgentDiagnostic, AgentEvidence, AgentPreview, AgentRef,
 } from '../../shared/agents/types.ts'
+import { PRESET_SUBAGENT_TOOL } from '../../shared/agents/types.ts'
+import { verifyPluginSelections } from './plugin-sources.ts'
 import { validateAgentDefinition } from '../../shared/agents/validation.ts'
 
 export const AGENT_COMPILER_VERSION = 1
@@ -72,7 +74,7 @@ export function expectedTools(definition: AgentDefinition): string[] {
   return [
     ...definition.tools,
     ...(definition.skills.mode === 'off' ? [] : ['skill']),
-    ...(definition.delegation.mode === 'spawn' ? ['subagent'] : []),
+    ...(definition.delegation.mode !== 'off' ? ['subagent'] : []),
   ].sort()
 }
 
@@ -83,7 +85,9 @@ export function buildNativePreset(definition: AgentDefinition, version: number, 
       prefix: definition.persona.prefix, suffix: [definition.persona.suffix, options.delegationGuide].filter(Boolean).join('\n\n'), complete: false,
       includeRuntimeContext: definition.context.optionalRuntime,
     }),
-    row('tool-registry-native', { allow: expectedTools(definition) }),
+    row('tool-registry-native', {
+      allow: [...expectedTools(definition), ...(definition.usage.includes('primary') ? [PRESET_SUBAGENT_TOOL] : [])].sort(),
+    }),
   ]
   if (definition.context.instructions) plugins.push(row('agent-instructions', { maxBytes: 65536 }))
   if (definition.context.time) plugins.push(row('time-context'))
@@ -114,6 +118,11 @@ export function buildNativePreset(definition: AgentDefinition, version: number, 
     })
   }
   const delegation = definition.delegation
+  if (delegation.mode === 'native') {
+    plugins.push(row('tool-subagent', {
+      provider: 'spawn', toolName: 'subagent', modelSelection: false, modelDiscovery: false, maxDepth: 1,
+    }))
+  }
   if (delegation.mode === 'spawn' && delegation.default !== null) {
     plugins.push(row('tool-subagent', {
       provider: 'spawn', toolName: 'subagent', modelSelection: false, modelDiscovery: false,
@@ -138,6 +147,8 @@ export function reportSources(definition: AgentDefinition, options: CompileOptio
     evidence('context.instructions', 'dsh-agent-instructions', definition.context.instructions ? '按实际目录加载用户与项目指令。' : '本组合未装配目录指令行。'),
     evidence('context.time', 'dsh-time-context', definition.context.time ? '启用时间上下文。' : '本组合未装配时间上下文。'),
     evidence('context.optionalRuntime', 'dsh-system-prompt', definition.context.optionalRuntime ? '允许可选运行时上下文。' : '抑制可选运行时上下文。必需项仍可出现。'),
+    ...(definition.plugins ?? []).filter((source) => source.enabled).map((source) =>
+      evidence('plugins', source.entryId, '复用当前 Profile 已加载来源的所选能力。实际工具与技能取决于会话作用域。')),
     evidence('tools', 'dsh-tool-registry-native', '使用当前作用域的原生工具允许名单。宿主沙箱与审批独立生效。'),
     evidence('skills', 'dsh-tool-skill', definition.skills.mode === 'off' ? '本组合关闭技能工具。' : '技能目录由实际来源、目录和会话遮罩共同决定。'),
     evidence('model', 'dsh-agent', definition.model.mode === 'fixed' ? '固定模型通过 Harness 新建会话时设置。' : '主会话使用宿主默认，子会话继承父会话路由。'),
@@ -169,6 +180,7 @@ export function compileAgent(
     diagnostics.push({ severity, path, code, message })
   if (!definition) return { definition, diagnostics, dependencies: [], derivedTools: [], sources: [], diff: [] }
 
+  verifyPluginSelections(definition, catalog, report)
   if (!catalog.capabilities.registration) {
     const reason = catalog.diagnostics.find((item) => item.path === 'host')
     report('error', 'host', reason?.code ?? 'host-unavailable', reason?.message ?? '当前宿主没有可用的 DSH Preset 注册服务。')
@@ -221,6 +233,9 @@ export function compileAgent(
     if (dependency.definition.delegation.mode !== 'off') {
       report('error', 'delegation.children', 'delegation-depth', `子版本 ${ref.id} · v${ref.version} 仍可继续委派。`)
     }
+    if (dependency.definition.childScope) {
+      report('error', 'delegation.children', 'scoped-child-reference', '已配置可见范围的子 Preset 通过动态入口调用。请移除此固定引用。')
+    }
     childModels.push(JSON.stringify(dependency.definition.model))
   }
   if (new Set(childModels).size > 1) report('error', 'delegation.children', 'mixed-child-routes', '供子会话使用的版本须采用相同的模型策略。')
@@ -234,7 +249,7 @@ export function compileAgent(
       ['context.time', 'time-context', definition.context.time],
       ['skills', 'tool-skill', definition.skills.mode !== 'off'],
       ['skills', 'skill-filesystem', definition.skills.mode !== 'off'],
-      ['delegation', 'tool-subagent', requested.length > 0],
+      ['delegation', 'tool-subagent', definition.delegation.mode !== 'off'],
     ] as const) {
       if (required && !modules.has(module)) report('error', path, 'unsupported-module', `未验证宿主组件 ${module}。`)
     }
@@ -242,5 +257,7 @@ export function compileAgent(
   const diff = (Object.keys(definition) as (keyof AgentDefinition)[])
     .filter((path) => JSON.stringify(previous?.[path]) !== JSON.stringify(definition[path]))
     .map((path) => ({ path, previous: previous?.[path] ?? null, value: definition[path] }))
-  return { definition, diagnostics, dependencies: requested, derivedTools: expectedTools(definition), sources: reportSources(definition, options), diff }
+  const derivedTools = expectedTools(definition)
+  if (catalog.capabilities.dynamicDelegation && definition.usage.includes('primary')) derivedTools.push(PRESET_SUBAGENT_TOOL)
+  return { definition, diagnostics, dependencies: requested, derivedTools: derivedTools.sort(), sources: reportSources(definition, options), diff }
 }

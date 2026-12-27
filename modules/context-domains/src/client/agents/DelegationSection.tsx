@@ -3,6 +3,7 @@ import { useEffect, useId, useState } from 'react'
 import type { AgentDetail, AgentListItem, AgentRef, AgentVersion } from '../../shared/agents/types.ts'
 import { DifferenceList, LoadingAgents, ReadError, TechnicalDetails } from './AgentEvidence.tsx'
 import { agentRequest, detailEndpoint, errorMessage } from './api.ts'
+import { ChildVisibilitySection } from './ChildVisibilitySection.tsx'
 import type { EditingProps } from './IdentitySections.tsx'
 import { difference, fieldError, fieldId, modelLabel, refValue, SKILL_LABELS } from './model.ts'
 
@@ -16,12 +17,13 @@ function blockReason(row: AgentDetail, version: AgentVersion, owner: string): st
   if (row.id === owner) return '不能选择自身版本。'
   if (row.archived) return '定义已归档。'
   if (!version.definition.usage.includes('child')) return '未启用子会话用途。'
+  if (version.definition.childScope) return '此版本通过可见范围动态分发。'
   if (version.definition.delegation.mode !== 'off') return '该版本还能继续委派，超出一层深度。'
   if (version.status !== 'ready') return '该版本尚未通过宿主注册检查。'
   return undefined
 }
 
-export function DelegationSection({ definition, change, diagnostics, rows }: EditingProps & { rows: readonly AgentListItem[] }) {
+export function DelegationSection({ definition, change, diagnostics, rows, catalog }: EditingProps & { rows: readonly AgentListItem[] }) {
   const [details, setDetails] = useState<AgentDetail[] | null>(null)
   const [issues, setIssues] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -82,9 +84,12 @@ export function DelegationSection({ definition, change, diagnostics, rows }: Edi
 
   return (
     <div className="cdx-agent-flow">
-      {canDelegate && <p className="cdx-agent-muted">仅在需要把任务分给独立子会话时启用。子会话共用主会话的工作目录，任务由主会话转交，委派最多一层。</p>}
-      <Checkbox id={fieldId('delegation')} label="启用委派" checked={enabled !== null} disabled={!canDelegate && enabled === null} onChange={(next) => change({ delegation: next ? { mode: 'spawn', children: [], default: null, maxDepth: 1 } : { mode: 'off' } })} />
-      {!canDelegate && <p className="cdx-agent-muted">{definition.usage.includes('child') ? '此 Preset 可被主会话调用，不能再向下委派。启用后，在调用方的主会话 Preset 中添加此版本。' : '允许用于主会话后，可以配置委派。'}</p>}
+      <ChildVisibilitySection definition={definition} change={change} diagnostics={diagnostics} catalog={catalog} rows={rows} />
+      {canDelegate && !enabled && <Checkbox id={fieldId('delegation')} label="启用 DSH 默认子代理"
+        checked={definition.delegation.mode === 'native'}
+        onChange={(next) => change({ delegation: next ? { mode: 'native', maxDepth: 1 } : { mode: 'off' } })} />}
+      {enabled && <Checkbox id={fieldId('delegation')} label="保留旧版固定委派"
+        checked onChange={(next) => { if (!next) change({ delegation: { mode: 'native', maxDepth: 1 } }) }} />}
       {enabled && (
         <SettingsGroup title="可调用的子版本" description="引用固定的已启用版本。其他版本发布后，由你确认是否更新引用。">
           {details === null && !issues && <LoadingAgents label="正在读取可用子版本…" />}
@@ -132,7 +137,7 @@ export function DelegationSection({ definition, change, diagnostics, rows }: Edi
         </SettingsGroup>
       )}
       <TechnicalDetails title="原生委派如何使用上下文">
-        <p className="cdx-agent-muted">这里使用 spawn，子会话拥有独立配置和对话。DSH 的 fork 会继承已完成轮次，而且不能指定独立的 preset。关闭本组会移除当前组合的 subagent 工具入口。</p>
+        <p className="cdx-agent-muted">这里使用 spawn，子会话拥有独立配置和对话。DSH 的 fork 会继承已完成轮次，而且不能指定独立的 preset。默认子代理和自定义子 Preset 各有调用入口。</p>
       </TechnicalDetails>
       <Dialog open={upgrade !== null} onClose={() => setUpgrade(null)} title="比较子版本" size="xl" bodyClassName="cdx-agent-dialog-copy" footer={<>
         <Button modalAutofocus onClick={() => setUpgrade(null)}>取消</Button>

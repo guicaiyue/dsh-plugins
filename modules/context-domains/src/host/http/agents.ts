@@ -108,10 +108,18 @@ export function createAgentHandlers(ctx: HostCtx, service: AgentService | undefi
         service.launch(requestId, target, await resolveAgentDirectory(ctx, directoryInput)))
     }),
     'POST /agents/try-child': handle((_url, body) => {
+      if (body.parent === undefined) {
+        const args = [identifier(body.parentSessionId), ref(body.child), prompt(body.prompt)] as const
+        return service.once('try-child', identifier(body.requestId), args, () => service.dynamicTrial(...args))
+      }
       const args = [identifier(body.parentSessionId), ref(body.parent), ref(body.child), prompt(body.prompt)] as const
       return service.once('try-child', identifier(body.requestId), args, () => service.trial(...args))
     }),
-    'GET /agents/sessions': handle(() => service.sessions()),
+    'GET /agents/sessions': handle((url) => {
+      const child = url.searchParams.get('child')
+      return child === null ? service.sessions()
+        : service.trialParents({ id: id(child), version: version(Number(url.searchParams.get('version'))) })
+    }),
     'GET /agents/inspect': handle((url) => service.inspect(identifier(url.searchParams.get('sessionId')))),
   }
 }

@@ -3,13 +3,14 @@ import type { AgentDefinition, AgentDiagnostic, AgentDetail, AgentModel, AgentRe
 export const PROMPT_PART_LABELS = { prefix: '主要指令', suffix: '补充指令' }
 
 export const SECTIONS = [
+  { key: 'plugins', label: '插件', description: '选择来源，再调整随附的技能与工具' },
   { key: 'basic', label: '基本信息', description: '名称、职责与使用入口' },
   { key: 'persona', label: '系统提示词', description: '设置模型在此 Preset 下遵循的指令' },
   { key: 'model', label: '模型', description: '会话如何选择模型和推理强度' },
   { key: 'tools', label: '工具', description: '配置模型可请求的工具' },
   { key: 'skills', label: '技能', description: '技能工具与模型可见的目录' },
   { key: 'context', label: '上下文', description: '选择此组合提供的上下文来源' },
-  { key: 'delegation', label: '委派', description: '选择可独立执行任务的子版本' },
+  { key: 'delegation', label: '子 Preset', description: '设置子 Preset 的可见范围与主会话可用的委派入口' },
 ] as const
 export type AgentSection = typeof SECTIONS[number]['key']
 
@@ -18,6 +19,7 @@ export const SKILL_LABELS = { off: '技能关闭', all: '跟随可见目录', pi
 
 export function groupOf(path: string): AgentSection | undefined {
   const key = path.split(/[.\[]/, 1)[0]
+  if (key === 'childScope') return 'delegation'
   if (BASIC_PATHS.some((field) => field === key)) return 'basic'
   return SECTIONS.find((section) => section.key === key)?.key
 }
@@ -35,9 +37,10 @@ export function labelOf(path: string): string {
     id: '稳定 ID', name: '显示名称', description: '职责说明', usage: '用途',
     persona: '系统提示词', 'persona.prefix': PROMPT_PART_LABELS.prefix, 'persona.suffix': PROMPT_PART_LABELS.suffix,
     model: '模型策略', 'model.provider': '提供者', 'model.model': '模型', 'model.effort': '推理强度',
-    tools: '工具', skills: '技能模式', 'skills.keep': '技能保留名单', 'skills.source': '会话技能名单',
+    plugins: '插件来源', tools: '工具', skills: '技能模式', 'skills.keep': '技能保留名单', 'skills.source': '会话技能名单',
     context: '上下文', 'context.instructions': '用户与目录指令', 'context.time': '时间信息',
-    'context.optionalRuntime': '可选运行时上下文', delegation: '委派',
+    'context.optionalRuntime': '可选运行时上下文', delegation: '子 Preset',
+    childScope: '子 Preset 可见范围', 'childScope.parents': '允许调用的主 Preset',
     'delegation.children': '可调用子版本', 'delegation.default': '默认子版本',
     compaction: '压缩', policy: '审批与沙箱', memory: '记忆',
   }
@@ -76,7 +79,7 @@ export function equivalent(first: AgentDefinition | undefined, second: AgentDefi
 }
 
 export function difference(before: AgentDefinition | undefined, after: AgentDefinition): { path: string; previous: unknown; value: unknown }[] {
-  const paths: (keyof AgentDefinition)[] = ['id', 'name', 'description', 'usage', 'persona', 'model', 'tools', 'skills', 'context', 'delegation']
+  const paths: (keyof AgentDefinition)[] = ['id', 'name', 'description', 'usage', 'persona', 'model', 'plugins', 'tools', 'skills', 'context', 'delegation', 'childScope']
   return paths.flatMap((path) => {
     const previous = before?.[path]
     const value = after[path]
@@ -99,6 +102,11 @@ export function diffValue(value: unknown): string {
   if (Array.isArray(value) && value.every((item) => typeof item === 'string')) return value.join('、') || '无'
   if (typeof value === 'object' && 'mode' in value) {
     if ('model' in value) return modelLabel(value as AgentModel)
+    if (value.mode === 'global') return '全局'
+    if (value.mode === 'local' && 'parents' in value && Array.isArray(value.parents)) {
+      return `局部 · ${value.parents.join('、') || '未绑定主 Preset'}`
+    }
+    if (value.mode === 'native') return 'DSH 默认子代理'
     if (value.mode === 'inherit') return '跟随默认'
     if (value.mode === 'all') return '跟随可见目录'
     if (value.mode === 'off') return '关闭'

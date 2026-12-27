@@ -33,17 +33,16 @@
   "context": {"instructions": true, "time": false, "optionalRuntime": true},
   "tools": ["read", "glob", "grep"],
   "skills": {"mode": "off"},
-  "delegation": {"mode": "off"}
+  "delegation": {"mode": "off"},
+  "childScope": {"mode": "local", "parents": ["dsh:standard", "custom:developer"]}
 }
 ```
 
-主定义用不同 id、name、persona，usage 改为 ["primary"]。以下对象替换 delegation，编译后自动补 subagent，无需重复勾选。
+主定义用不同 id、name、persona，usage 改为 ["primary"]，移除 childScope。以下 delegation 配置编译为 DSH 默认子代理入口。
 
 ```json
 {
-  "mode": "spawn",
-  "children": [{"id":"review","version":1}],
-  "default": {"id":"review","version":1},
+  "mode": "native",
   "maxDepth": 1
 }
 ```
@@ -57,7 +56,9 @@
 | context | instructions 控制本组合的 agent-instructions 行，time 控制 time-context 行。optionalRuntime 控制 persona.includeRuntimeContext。必需项、其他注入与历史明确列出 |
 | tools | 原生工具名去重集合。空数组合法。仅接受 catalog 中有审核映射的名字。skill 和委派入口由对应配置派生 |
 | skills | off 不装工具与文件来源。all 跟随已启用来源。pick 带 keep 数组，空数组表示模型目录全隐藏。引用现有技能预设时复制 keep 快照，记录来源 ID 和摘要，后续同步要确认 |
-| delegation | off 省略委派入口。spawn 要求非空子引用、默认值属于名单，引用均已启用且允许 child。第一期深度上限为 1，不允许自引用、循环或选中能继续委派的子版本 |
+| delegation | off 不装配默认子代理。native 装配 DSH 默认 spawn。历史 spawn 保留非空固定引用和名单内的默认版本。装配深度为 1 |
+| childScope | 可选。global 向当前 Profile 支持委派的主会话开放，local 通过 `dsh:<注册 ID>` 和 `custom:<逻辑 ID>` 绑定指定主 Preset。缺省兼容历史固定引用 |
+| plugins | 当前 Profile 的已选插件行、来源状态和所选技能、工具名称。旧定义可以省略此字段 |
 
 长度和上限属于产品建议，非 DSH 限制。禁止无法识别的字段、重复键歧义、路径作为 ID、模块名、插件源码、原始 YAML 和可执行表达式。指令只作文本传递，不能拼到配置源码。禁止从内置 preset 无审查复制条件代码。
 
@@ -77,7 +78,12 @@
 | 原生工具 | 始终装 dsh-tool-registry-native，显式 allow 包含用户工具与派生入口。按需加 dsh-tool-fs，显式写 read、readImage、write、edit、applyPatch。搜索装 dsh-tool-fs-search，显式 sampleOverCapGlobResults=false | 只开 read 时其他四项均 false。shell 按平台仅挂 bash 或 pwsh，提示其写能力。未知工具、PTC 或多个根注册表不自动转换 |
 | Skill | all 和 pick 加 dsh-tool-skill 及 dsh-skill-filesystem。packaged 来源须在当前宿主可用。pick 复用本仓 agent scope 遮罩 | 显示缺失、同名胜者变化、目录不全。全局隐藏始终有效。避免搬文件、关插件或改写全局 skill |
 | 压缩 | 复用本版本 standard 已验证的 compaction 隔离组结构，按映射写明提供者、消费者和 isolate。核对现有预算接管结果 | 引擎未就绪显示未验证。不要在页面提供伪独立阈值 |
-| 委派 | spawn 加 dsh-tool-subagent，设置 provider、toolName、maxDepth、agentPreset、allowedAgentPresets。将子版本与职责摘要写入主代理委派说明 | 不挂 fork、workflow、其他未选委派工具。子版本 broken 阻止启动。不要用未知名称的服务层直调绕过校验 |
+| 默认委派 | native 挂 dsh-tool-subagent，配置 spawn 和深度 1。历史 spawn 继续使用固定 agentPreset 和 allowedAgentPresets | 固定引用所需版本注册失败时，其父版本不可从 Harness 入口启动 |
+| 动态委派 | 作用域内注册 `preset_subagent`，按当前启用且注册就绪的子版本列表和职责调用 DSH 管理的 spawn | 原生默认 `subagent` 保留。父子各自有作用域，继续委派、越权目标与过期版本在调用点拒绝 |
+
+### 动态委派的授权
+
+`preset_subagent` 从真实工具调用上下文取得父实例，同时核对其在线身份、宿主当前组合 ID、父关系与深度。全局候选、局部绑定和原生后端能力在每次调用时决议。只允许已启用、未归档且注册就绪的子版本，选择后复核版本与父组合。宿主执行原生工具管道和启动管理，接收原取消信号，子级使用父目录和继承模型，不接受模型、目录或提供者参数。自定义主组合额外放行这个工具名，在线实例通过原生作用域限制排除继承的同名工具。动态入口仍核对本模块登记的定义身份。外部主组合保留宿主根工具表，例如 rc.4 默认 chat 的网页工具允许名单。老固定引用对指定历史版本继续有效。其他已配置入口、审批和沙箱由宿主负责。
 
 ### 模型与子代理参数
 
@@ -112,13 +118,14 @@
 | POST /activate | id、expectedRevision、digest、requestId | version、presetId、revision、注册状态 |
 | POST /archive、/restore、/delete | id、expectedRevision | 状态、引用报告或删除确认 |
 | POST /launch | id、version、requestId、cwd 或 workspaceId | sessionId、presetId、绑定检查结果。只创建空会话 |
-| POST /try-child | parentSessionId、父子版本、prompt、requestId | 原生 activation 名称，关联到子会话时再显示子 ID |
+| GET /sessions | 可选 child 与 version | 缺省返回 Harness 会话。带子版本参数时筛选动态试跑可用的在线空闲父会话 |
+| POST /try-child | parentSessionId、child、prompt、requestId。历史固定引用另传 parent | 校验后返回待用户发送的委派文本 |
 | GET /inspect | sessionId | 当前实例、父关系、记录与装配 ID、版本、模型、工具、技能、来源、证据时间和缺失原因 |
 
 启动和试跑请求按调用身份、操作和 requestId 去重。同键不同内容拒绝。缓存进行中与已完成结果，异常中断后标记结果未知，先查会话再决定是否重试。工作区由宿主验证，禁止任意目录读取接口。拒绝异源写入。查看会话和试跑都要验证调用者有权访问该会话，不能仅凭传入 ID。无法确认访问边界时禁用。不得日志记录指令、提示、令牌、凭证或完整路径。
 
-试跑须核对父在线、空闲、属当前用户、当前装配允许目标、深度与路由仍有效。经宿主支持的工具管道执行固定 subagent 调用，保留审批、取消、通知与错误。不能把实验中直接调用 definition.execute 的方式用于生产。宿主没有可授权的工具执行上下文时，改为复制委派请求到指定主会话，由用户发送；显示“等待主代理调用”，不得伪报成功。
+试跑核对父在线、空闲及当前授权后，返回供用户在该主会话中发送的文本。动态试跑同时附启用版本号，启动前版本更新会要求重新列出。HTTP 入口不执行工具。
 
-拟新增 agent_config 工具只公开 list、describe、preview、save_draft，标记草稿来源，复用同一 DTO、校验、版本冲突和审计。写入仅限明确授权范围，原生审批不可用时只读并返回可导入的结构化草稿。不得改已启用版本、profile、全局模型、现有插件开关或调用启动接口。
+`agent_config` 提供 list、describe、preview、save_draft。模型读取按真实调用者筛选带可见范围的子 Preset，仅列可见的当前启用版本。历史固定引用通过驾驶舱审查。工具只返回信息或可导入的草稿，保存与启用由拥有者操作。
 
 错误映射建议为 400 无效输入，403 无权操作，404 找不到资源，409 revision/stale-preview/in-use，422 broken/unsupported/missing-dependency，503 host-unavailable。部分成功必须保留已创建的 ID 供恢复。启动后核对失败不发 prompt，不再自动创建。

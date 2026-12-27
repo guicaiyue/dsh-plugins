@@ -12,6 +12,8 @@ paths:
 
 - `modules/context-domains/src/host/runtime.ts` 先读现有 store，初始化预算、技能遮罩与 HTTP。agent/created 等待 attach，存活会话用 attachLive 补挂，disposed 和 effect 负责回收。技能预设由会话 ID 查询，定义见[技能](../plugins/context-domains.md)。
 - [双会话探针](../../plan/agent-customization/evidence/probe.mjs)在相同 DSH preset 上调用本仓 createPresetMasker。目标会话的 hide-me 变成 modelInvocable=false，userInvocable=true。另一会话仍是 true、true。disposeAll 后目标恢复。仅测技能定义及作用域，未执行斜杠命令。
+- 新建自定义 Preset 时，先选择当前 Profile 已加载的来源。可用的关联技能与已审核工具默认加入，可逐项取消。关闭来源会撤回关联能力，宿主继续管理 Profile 插件开关、执行审批和全局钩子。用户和项目技能、符合条件的 MCP 工具可独立选择。
+- DSH 0.3.0-rc.4 可按名放行已启用的第一方来源在 Profile 注册的 `horon`、`design_library`、`agent_config`。三者分别可读写记忆与项目知识、检索和增改删用户设计资料、只读查看或预览 Preset 并生成导入提案。来源由工具名和活动插件行推定。插件更新工具仅供观察。
 - 同一探针调用 systemPrompt.assemble。模型工具只列 subagent 时，还能看到宿主身份、工作目录和审批上下文。插件清单、当前注册表、组装结果、实际请求要分开判断。
 - `modules/memory/src/host/hooks.ts` 的 agent/pre-step 在 next 后给 enter 决策追加消息，子代理不加首次提醒。这个阶段工具快照已捕获，详见[步骤时序](../../plan/agent-customization/loading.md)。
 

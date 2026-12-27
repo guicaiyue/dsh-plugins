@@ -1,6 +1,6 @@
 import { Badge, Button, Dialog, EmptyState, Field, Input, Radio, Select, StatusAlert, Textarea } from '@dsh-harness/ui-react'
 import { useEffect, useId, useRef, useState } from 'react'
-import type { AgentDetail, AgentLaunchResult, AgentRef, AgentSessionSummary, AgentTrialResult, AgentVersion } from '../../shared/agents/types.ts'
+import type { AgentChildTrialParent, AgentDetail, AgentLaunchResult, AgentRef, AgentSessionSummary, AgentTrialResult, AgentVersion } from '../../shared/agents/types.ts'
 import { CopyText, Diagnostics, LoadingAgents, ReadError, TechnicalDetails } from './AgentEvidence.tsx'
 import { agentRequest, detailEndpoint, errorCode, errorMessage, errorStatus, openSession, requestId, workspaceOptions } from './api.ts'
 import { modelLabel, refValue } from './model.ts'
@@ -29,7 +29,7 @@ export function LaunchDialog({ version, onClose, onInspect }: SessionDialogProps
   const definition = version.definition
   const tools = [...definition.tools]
   if (definition.skills.mode !== 'off') tools.push('skill')
-  if (definition.delegation.mode === 'spawn') tools.push('subagent')
+  if (definition.delegation.mode !== 'off') tools.push('subagent')
   const target = mode === 'cwd' ? directory.trim() : workspace
   const run = async (): Promise<void> => {
     if (lock.current || !target || launch || failure?.unknown) return
@@ -100,6 +100,8 @@ function checkingParent(session: AgentSessionSummary, child: AgentRef, detail?: 
 
 export function TrialDialog({ version, onClose, onInspect, copyAvailable }: SessionDialogProps & { copyAvailable: boolean }) {
   const child = { id: version.definition.id, version: version.version }
+  const dynamic = version.definition.childScope !== undefined
+  const [dynamicParents, setDynamicParents] = useState<AgentChildTrialParent[]>([])
   const [sessions, setSessions] = useState<AgentSessionSummary[] | null>(null)
   const [parents, setParents] = useState<AgentDetail[]>([])
   const [reading, setReading] = useState(true)
@@ -118,7 +120,14 @@ export function TrialDialog({ version, onClose, onInspect, copyAvailable }: Sess
     const controller = new AbortController()
     setReading(true)
     setReadError('')
-    void agentRequest<AgentSessionSummary[]>('sessions', undefined, controller.signal).then(async (list) => {
+    const read = async () => {
+      if (dynamic) {
+        const query = new URLSearchParams({ child: child.id, version: String(child.version) })
+        const list = await agentRequest<AgentChildTrialParent[]>(`sessions?${query}`, undefined, controller.signal)
+        if (!controller.signal.aborted) setDynamicParents(list)
+        return
+      }
+      const list = await agentRequest<AgentSessionSummary[]>('sessions', undefined, controller.signal)
       const mains = list.filter((item) => item.parentSessionId === null)
       const ids = [...new Set(mains.map((item) => item.id))]
       const values = await Promise.allSettled(ids.map((id) => agentRequest<AgentDetail>(detailEndpoint(id), undefined, controller.signal)))
@@ -126,20 +135,24 @@ export function TrialDialog({ version, onClose, onInspect, copyAvailable }: Sess
       setParents(values.flatMap((entry) => entry.status === 'fulfilled' ? [entry.value] : []))
       setSessions(mains)
       if (values.some((entry) => entry.status === 'rejected')) setReadError('部分父版本暂未读取。')
-    }).catch((cause: unknown) => {
+    }
+    void read().catch((cause: unknown) => {
       if (!controller.signal.aborted) setReadError(errorMessage(cause))
     }).finally(() => {
       if (!controller.signal.aborted) setReading(false)
     })
     return () => controller.abort()
-  }, [attempt])
+  }, [attempt, dynamic, child.id, child.version])
 
   const candidates = (sessions ?? []).map((session) => {
     const parent = parents.find((item) => item.id === session.id)
     return { session, parent, reason: checkingParent(session, child, parent) }
   })
-  const available = candidates.filter((item) => !item.reason)
-  const parent = available.find((item) => item.session.sessionId === selected)
+  const available = dynamic ? dynamicParents : candidates.filter((item) => !item.reason).map(({ session, parent }) => ({
+    sessionId: session.sessionId, presetId: session.presetId,
+    label: `${parent?.name || session.id} · v${session.version}`, parent: { id: session.id, version: session.version },
+  }))
+  const parent = available.find((item) => item.sessionId === selected)
   const confirmTrial = async (): Promise<void> => {
     if (lock.current || !parent || !prompt.trim()) return
     lock.current = true
@@ -147,8 +160,8 @@ export function TrialDialog({ version, onClose, onInspect, copyAvailable }: Sess
     setError('')
     try {
       const value = await agentRequest<AgentTrialResult>('try-child', {
-        parentSessionId: parent.session.sessionId,
-        parent: { id: parent.session.id, version: parent.session.version },
+        parentSessionId: parent.sessionId,
+        ...(!dynamic ? { parent: parent.parent } : {}),
         child, prompt, requestId: requestId(),
       })
       setTrial(value)
@@ -166,7 +179,7 @@ export function TrialDialog({ version, onClose, onInspect, copyAvailable }: Sess
       {!confirm && !trial && copyAvailable && <Button variant="primary" disabled={!parent || !prompt.trim() || reading} onClick={() => setConfirm(true)}>核对试跑任务</Button>}
       {confirm && !trial && <Button disabled={busy} onClick={() => setConfirm(false)}>返回修改</Button>}
       {confirm && !trial && <Button variant="primary" loading={busy} disabled={!parent || reading} onClick={() => void confirmTrial()}>准备委派请求</Button>}
-      {trial && <Button onClick={() => onInspect(trial.parentSessionId)}>检查父会话</Button>}
+      {trial && parent?.parent && <Button onClick={() => onInspect(trial.parentSessionId)}>检查父会话</Button>}
       {trial && <Button variant="primary" onClick={() => setCannotOpen(!openSession(trial.parentSessionId))}>打开父会话</Button>}
     </>}>
       <div className="cdx-agent-flow" data-testid="agents-trial">
@@ -181,10 +194,10 @@ export function TrialDialog({ version, onClose, onInspect, copyAvailable }: Sess
         </> : confirm ? <>
           <StatusAlert tone="warn" title="请核对发送内容">在父会话发送后，委派可能消耗模型额度，使用工作目录并向父会话返回通知。若子工具可写，可能修改文件。</StatusAlert>
           <div><strong>任务原文</strong><pre className="cdx-agent-pre">{prompt}</pre></div>
-          {parent && <p className="cdx-agent-muted">父版本 {parent.parent?.name || parent.session.id} · v{parent.session.version} · {parent.session.sessionId.slice(-12)}</p>}
+          {parent && <p className="cdx-agent-muted">父会话 {parent.label} · {parent.sessionId.slice(-12)}</p>}
         </> : <>
           {reading && <LoadingAgents label="正在检查可用父会话…" />}
-          {!reading && !readError && available.length === 0 && <EmptyState title="暂无合适的父会话" description="请在主会话 Preset 的委派名单中添加此子版本，启用主版本并开启主会话。待主会话空闲后刷新。" action={<Button onClick={() => setAttempt((n) => n + 1)}>刷新父会话</Button>} />}
+          {!reading && !readError && available.length === 0 && <EmptyState title="暂无合适的父会话" description={dynamic ? '打开一个符合可见范围、且宿主开放子 Preset 工具的主会话，待其空闲后刷新。此处匹配当前启用的子版本。' : '请在主会话 Preset 的委派名单中添加此子版本，启用主版本并开启主会话。待主会话空闲后刷新。'} action={<Button onClick={() => setAttempt((n) => n + 1)}>刷新父会话</Button>} />}
           {candidates.length > 0 && <TechnicalDetails title="查看可用条件">
             <ul className="cdx-agent-entries">
               {candidates.map((item) => <li key={item.session.sessionId}>
@@ -193,7 +206,7 @@ export function TrialDialog({ version, onClose, onInspect, copyAvailable }: Sess
             </ul>
           </TechnicalDetails>}
           {available.length > 0 && <Field label="在线父会话" required hint="从允许这个子版本的空闲会话中选择。">
-            <Select modalAutofocus value={selected} placeholder="请选择父会话" options={available.map((item) => ({ value: item.session.sessionId, label: `${item.parent?.name || item.session.id} · v${item.session.version} · ${item.session.sessionId.slice(-12)}` }))} onChange={(event) => setSelected(event.currentTarget.value)} />
+            <Select modalAutofocus value={selected} placeholder="请选择父会话" options={available.map((item) => ({ value: item.sessionId, label: `${item.label} · ${item.sessionId.slice(-12)}` }))} onChange={(event) => setSelected(event.currentTarget.value)} />
           </Field>}
           {available.length > 0 && <Field label="试跑任务" required>
             <Textarea rows={5} value={prompt} maxLength={4000} onChange={(event) => setPrompt(event.currentTarget.value)} placeholder="说明要委派的具体任务" />

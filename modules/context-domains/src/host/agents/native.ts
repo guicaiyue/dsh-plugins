@@ -69,8 +69,40 @@ export const nativeAgents = (ctx: HostCtx) => serviceOf<{
   list?(): NativeAgent[]
 }>(ctx, 'agents')
 export const nativeTools = (ctx: HostCtx) => serviceOf<{
+  get?(name: string, scope?: object): unknown
+  register?(definition: unknown): () => void
+  registrations?: { get(name: string, scope?: object): unknown }
   getAll?(scope?: object): ReadonlyArray<{ name: string }>
 }>(ctx, 'tools')
+
+export const nativeSubagents = (ctx: HostCtx) => serviceOf<{
+  getProvider?(name: string): {
+    inheritsParentContext?: boolean
+    continuable?: boolean
+    capabilities?: { agentPreset?: boolean; depthLimit?: boolean }
+  }
+  resolveMaxDepth?(configured?: number): number | undefined
+  startActivation?(spec: {
+    provider: 'spawn'
+    parent: NativeAgent
+    agentPreset: string
+    maxDepth: number
+    label: string
+    prompt: { type: 'text'; text: string }[]
+    signal: AbortSignal
+    delivery: 'parent'
+  }): Promise<{ childId: string; name: string }>
+}>(ctx, 'subagents')
+export function childSpawnBackend(ctx: HostCtx) {
+  const service = nativeSubagents(ctx)
+  const provider = service?.getProvider?.('spawn')
+  const depth = service?.resolveMaxDepth?.()
+  if (provider?.inheritsParentContext !== false || provider.continuable !== true ||
+      provider.capabilities?.agentPreset !== true || provider.capabilities.depthLimit !== true ||
+      typeof depth !== 'number' || depth < 1 || !service?.startActivation) return undefined
+  return { provider, start: service.startActivation.bind(service) }
+}
+
 export const nativeController = (ctx: HostCtx) => serviceOf<{
   create?(input: { agentPreset: string; cwd?: string; workspaceId?: string }): Promise<{ sessionId: string }>
 }>(ctx, 'sessionController')

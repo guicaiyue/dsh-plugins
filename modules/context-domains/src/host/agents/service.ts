@@ -1,6 +1,6 @@
 import type { PresetMasker } from '../preset-hide.ts'
 import type { ContextDomainsStore } from '../store.ts'
-import type { AgentCatalog, AgentRef } from '../../shared/agents/types.ts'
+import type { AgentCatalog, AgentPresetSummary, AgentRef } from '../../shared/agents/types.ts'
 import type { AgentLike, HostCtx } from '../types.ts'
 import { agentsFile } from '../paths.ts'
 import type { AgentDirectory } from './access.ts'
@@ -19,6 +19,19 @@ import { createStepObserver } from './step-observer.ts'
 import { readToolInventory } from './tool-inventory.ts'
 import { AgentError } from './errors.ts'
 import { registerAgentConfigTool } from './tool.ts'
+import { createChildDelegation } from './children.ts'
+
+function childAvailability(
+  preset: AgentPresetSummary, hostVersion: string, hasBackend: boolean, observed?: 'available' | 'blocked',
+): NonNullable<AgentPresetSummary['childPresetAvailability']> {
+  if (!hasBackend || preset.status === 'broken') return 'blocked'
+  if (observed) return observed
+  if (preset.category === 'custom') return 'available'
+  if (hostVersion === '0.3.0-rc.4' && preset.id === 'chat' && preset.source === 'builtin') return 'blocked'
+  if (['0.3.0-rc.1', '0.3.0-rc.4'].includes(hostVersion) && preset.source === 'builtin' &&
+      ['standard', 'minimal', 'chat', 'ptc'].includes(preset.id)) return 'available'
+  return 'unverified'
+}
 
 export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, file = agentsFile()) {
   const store = createAgentStore(file)
@@ -26,7 +39,8 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
   const registry = createAgentRegistry(ctx)
   const definitions = createAgentDefinitions(ctx, store, profile, registry)
   const publisher = createAgentPublisher(ctx, state, store, profile, registry)
-  const launcher = createAgentLauncher(ctx, store, profile, registry)
+  const children = createChildDelegation(ctx, store, profile, registry)
+  const launcher = createAgentLauncher(ctx, store, profile, registry, children.attached)
   const once = createAgentRequests()
   const stepObserver = createStepObserver()
 
@@ -34,10 +48,36 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
     const agent = sessionId ? nativeAgents(ctx)?.get?.(sessionId) : undefined
     if (sessionId && !agent) throw new AgentError(404, 'agent-session-not-found', '找不到运行中的会话。')
     const data = await store.view(profile)
-    const { view, build } = await readAgentCatalog(ctx, state.document(), new Set(data.entries
-      .flatMap((row) => row.versions.map((version) => version.presetId))), directory)
+    const versions = new Map(data.entries.flatMap((row) => row.versions.map((version) => [version.presetId, version] as const)))
+    const presetDefinitions = new Map([...versions].map(([id, version]) => [id, version.definition] as const))
+    const { view, build } = await readAgentCatalog(
+      ctx, state.document(), new Set(versions.keys()), directory, undefined, undefined, undefined, presetDefinitions,
+    )
+    const hasBackend = Boolean(children.backend())
+    if (hasBackend) view.dynamicChildren = children.configured(data)
+    const observed = children.observedAvailability()
+    for (const preset of view.presets) {
+      const main = versions.get(preset.id)
+      if (main && !main.definition.usage.includes('primary')) continue
+      preset.childPresetAvailability = childAvailability(preset, build.hostVersion, hasBackend, observed.get(preset.id))
+      const candidates = preset.childPresetAvailability === 'available'
+        ? children.visible(view.dynamicChildren ?? [], main
+          ? { key: `custom:${main.definition.id}`, id: main.definition.id }
+          : { key: `dsh:${preset.id}` }) : []
+      const fixed = (main?.dependencies ?? []).flatMap((ref) => {
+        const entry = data.entries.find((row) => row.id === ref.id)
+        const version = entry?.versions.find((row) => row.version === ref.version)
+        return version && registry.status(version.presetId) === 'ready'
+          ? [{ presetId: version.presetId, name: version.definition.name, version: version.version, scope: 'fixed' as const }] : []
+      })
+      preset.childPresets = [...new Map([...candidates, ...fixed].map((item) =>
+        [item.presetId, {
+          presetId: item.presetId, name: item.name, version: item.version,
+          scope: item.scope === 'fixed' ? item.scope : item.scope.mode,
+        }])).values()]
+    }
     if (agent) {
-      const current = await readToolInventory(ctx, build, { agent, presets: view.presets })
+      const current = await readToolInventory(ctx, build, { agent, presets: view.presets, hasOwnedDelegation: children.attached })
       const observed = stepObserver.get(agent)
       view.sessionContext = {
         sessionId: agent.id, tools: current.tools, complete: current.toolInventory.complete,
@@ -54,44 +94,72 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
   }
 
   function start(masker: PresetMasker) {
-    const inspector = createAgentInspector(ctx, registry, store, profile, state, masker, stepObserver)
+    const inspector = createAgentInspector(ctx, registry, store, profile, state, masker, stepObserver, children.attached)
     const launch = (request: string, target: AgentRef, dir: AgentDirectory) =>
       trackAgentLaunch(store, profile, request, { target, dir }, () => launcher.launch(target, dir))
-    const service = { ...definitions, ...publisher, ...launcher, launch, ...inspector, catalog, once }
+    const service = {
+      ...definitions, ...publisher, ...launcher, launch, ...inspector, catalog, once,
+      dynamicTrial: children.trial, trialParents: children.trialParents,
+    }
+    const bindings = createScopedToolBindings(ctx, registry, children.attached)
+    const policy = () => nativeBuild(ctx).policy
+    const legacyTools = () => policy() === 'scoped-restrict'
+    const attach = (agent: NativeAgent | undefined) => {
+      const current = policy()
+      if (current !== 'unavailable') bindings.attach(agent, current === 'scoped-restrict')
+      try { children.attach(agent) } catch {
+        ctx.logger?.warn?.('[context-domains] 无法在当前会话注册子 Preset 工具。')
+      }
+    }
+    const attachLive = () => {
+      for (const agent of nativeAgents(ctx)?.list?.() ?? []) {
+        try { attach(agent) } catch {
+          ctx.logger?.warn?.('[context-domains] 无法为现有 Preset 会话补全工具作用域。')
+        }
+      }
+    }
     const recover = async (declaration: HostCtx) => {
       if (!nativePresets(declaration)?.register) return
       const data = await recoverAgentPublications(store, profile).catch(() => store.view(profile))
       await registry.recover(data)
       await masker.attachLive()
+      attachLive()
     }
     const install = (scoped: HostCtx) => {
       void recover(scoped).catch(() => ctx.logger?.warn?.('[context-domains] 无法读取或恢复 Preset 历史配置。'))
     }
     if (ctx.inject) ctx.inject(['agentPresets'], install)
     else install(ctx)
-    const bindings = createScopedToolBindings(ctx, registry)
-    const legacyTools = () => nativeBuild(ctx).policy === 'scoped-restrict'
     ctx.effect?.(() => () => {
       bindings.clear()
+      children.dispose()
       registry.dispose()
     }, 'context-domains: Agent versions')
 
     ctx.on?.('agent/created', ({ agent }: { agent?: NativeAgent }) => {
-      if (legacyTools()) bindings.attach(agent)
+      attach(agent)
     })
     ctx.on?.('agent/disposed', ({ agent }: { agent?: NativeAgent }) => {
-      if (agent) bindings.detach(agent.id)
+      if (agent) {
+        bindings.detach(agent.id)
+        children.detach(agent)
+      }
       stepObserver.clear(agent)
     })
     ctx.on?.('agent-preset/selected', (sessionId: unknown) => {
       if (typeof sessionId !== 'string') return
       const agent = nativeAgents(ctx)?.get?.(sessionId)
       stepObserver.clear(agent)
-      if (legacyTools()) {
-        try { bindings.attach(agent) } catch { /* frozen snapshot validation guards the next request */ }
+      try { attach(agent) } catch {
+        ctx.logger?.warn?.('[context-domains] 无法在切换后的 Preset 会话绑定工具作用域。')
       }
       void masker.attach(agent)
     })
+    ctx.on?.('subagent/provider-added', attachLive)
+    ctx.on?.('subagent/provider-removed', (provider: unknown) => {
+      if (provider === 'spawn') children.clear()
+    })
+    attachLive()
     ctx.on?.('system-prompt/assemble', (_presentation: unknown, context: Parameters<typeof bindings.check>[0], next: (() => Promise<unknown>) | undefined) => {
       if (legacyTools()) bindings.check(context)
       stepObserver.capture(context)
@@ -99,6 +167,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
     })
     ctx.on?.('agent/pre-step', async ({ agent }: { agent?: NativeAgent }, next: (() => Promise<unknown>) | undefined) => {
       if (!next) return undefined
+      attach(agent)
       if (managedKeep(agent) !== undefined && !await masker.attachManaged(agent)) {
         return { kind: 'reject' }
       }
@@ -106,7 +175,16 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
       stepObserver.record(agent, decision)
       return decision
     }, { prepend: true })
-    registerAgentConfigTool(ctx, service)
+    registerAgentConfigTool(ctx, service, async (agent) => {
+      const data = await store.view(profile)
+      const visible = children.modelVisibility(data, agent)
+      const entries = new Map(data.entries.map((item) => {
+        const scopedVersions = new Set(item.versions.filter((version) => version.definition.childScope).map((version) => version.version))
+        const activeScoped = item.activeVersion === null ? Boolean(item.draft.childScope) : scopedVersions.has(item.activeVersion)
+        return [item.id, { activeVersion: item.activeVersion, activeScoped, scopedVersions }] as const
+      }))
+      return { visible, entries }
+    })
     return service
   }
   return { start, managedKeep }

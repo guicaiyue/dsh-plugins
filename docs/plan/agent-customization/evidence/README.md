@@ -42,3 +42,51 @@ done
 ## 未覆盖范围
 
 手调工具定义跳过了完整请求管道。阻断创建不覆盖成功交付、审批、真实模型路由、费用、压缩、历史非空的 fork 或子级冷恢复。本实验不能证明完整产品已经可用。待验收行为见[测试计划](../acceptance.md)。
+
+## MCP 工具与独立技能
+
+使用 DSH 0.3.0-rc.4 的独立安装目录，复跑 [mcp-preset.mjs](mcp-preset.mjs)。脚本自建空 HOME、DSH_HOME、工作目录与两个本地技能，并用 [MCP 夹具](mcp-preset-fixture.cjs) 注册两个无副作用的工具。
+
+```bash
+set -o pipefail
+node docs/plan/agent-customization/evidence/mcp-preset.mjs /path/to/dsh/node_modules/@deepseek-ai | sed -n '/^LAB/p'
+```
+
+通过时输出 `LAB PASS true`。目录列出两个 MCP 工具及两个技能。所启用的主 Preset 只放行选中的 MCP 工具及派生的 `skill` 和 `preset_subagent`，模型只可发现选中的技能。真实请求在宿主的发送事件中被探针阻截。
+
+## 动态子 Preset 与原生 spawn
+
+[child-preset-spawn.mjs](child-preset-spawn.mjs) 已在 npm 发布的 DSH 0.3.0-rc.1 和 rc.4 上通过。使用对应版本独立安装目录，从仓库根执行。
+
+```bash
+set -o pipefail
+env -i PATH="$PATH" CI=1 node docs/plan/agent-customization/evidence/child-preset-spawn.mjs \
+  /path/to/dsh/node_modules/@deepseek-ai | grep '^Verified '
+```
+
+脚本直接装配本仓 Context Domains 服务，在临时 HOME、DSH_HOME 和目录内启动随机回环端口。它核对 standard 与自定义主会话实际工具表同时包含默认 `subagent` 和 `preset_subagent`。探针使用真实原生 spawn 得到活动与真实子会话 ID，验证独立历史、父 ID、cwd、深度和子工具表，并验证局部绑定、越权拒绝、归档与重新启用、旧显式版本拒绝，以及 `agent_config` 的模型侧范围。已打开的父会话可看到发布变化。两版的 standard、minimal 都在原生工具表提供动态入口。PTC 根只列 `run_code`，受控入口在 PTC 内层注册。rc.1 的 chat 能看到动态入口，rc.4 的默认 chat 根只开放网页工具，目录据此标为不可用。探针同时注册了同名 Profile 工具，自定义主会话仍使用自己的定义，原生默认 spawn 创建的子实例看不到同名 Profile 工具。通过隔离宿主插件管理器卸载 spawn 提供者后，正在运行的自定义主组合仍排除同名 Profile 工具，而其他主组合作用域的 Profile 工具照常保留。
+
+探针直接调用已登记的工具定义，并在宿主步骤前拦截模型执行，请求计数为零。它覆盖工具表、作用域校验和成功创建，尚未覆盖模型如何选工具、完整执行管道、实际审批裁决、结果送达或子会话冷恢复。
+
+## 整包回环验收
+
+[installed.mjs](installed.mjs) 使用本地 `dsh-harness.tgz`，通过 DSH CLI 安装到临时 Web Profile。验收在 npm 发布的 DSH 0.3.0-rc.1 和 rc.4 上分别通过了 fresh 与 cold。以下 Bash 命令只启用隔离网络命名空间的回环接口。每个宿主版本用独立目录。原始日志可能含宿主登录链接，请保留在权限受限的临时目录。
+
+```bash
+set -euo pipefail
+umask 077
+base=/absolute/path/to/dsh/node_modules/@deepseek-ai
+tarball=/absolute/path/to/dsh-harness.tgz
+lab=$(mktemp -d)
+node_bin=$(node -p process.execPath)
+script="$PWD/docs/plan/agent-customization/evidence/installed.mjs"
+unshare -Urn sh -eu -c '
+  ip link set lo up
+  for mode in fresh cold; do
+    env -i PATH="$PATH" CI=1 "$1" "$2" "$3" "$4/state" "$5" "$mode" >"$4/$mode.log" 2>&1
+    grep "^installed Agent probe PASS " "$4/$mode.log"
+  done
+' sh "$node_bin" "$script" "$base" "$lab" "$tarball"
+```
+
+fresh 保留旧版固定名单的原生 `subagent` 验收。动态用例由回环 HTTP 模型先发 `preset_subagent` 的 list，再使用返回的局部子 Preset ID 发 spawn。测试核对名单不含绑定到其他主 Preset 的条目、父子工具表、子会话目录与独立对话，以及子模型回答实际出现在父模型的后续请求中。cold 以新宿主进程打开同一批数据，检查两组父子会话的 Preset 与父子关系，并确认动态父会话仍能读到此前的子代理结果。临时数据目录中的 `result.json` 和 `cold.json` 记录相关会话和请求断言。

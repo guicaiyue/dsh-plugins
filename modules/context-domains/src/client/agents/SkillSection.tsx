@@ -1,5 +1,7 @@
 import { Badge, Button, Checkbox, Dialog, EmptyState, Field, Filter, Input, Radio, Select, SettingsGroup, StatusAlert } from '@dsh-harness/ui-react'
 import { useEffect, useId, useRef, useState } from 'react'
+import { pluginSkillEntry } from '../../shared/agents/plugin-sources.ts'
+import { pluginIncluded } from './plugin-selection.ts'
 import type { AgentCatalog, AgentSkillOption } from '../../shared/agents/types.ts'
 import type { SkillRead } from '../kit/types.ts'
 import { LoadingAgents, ReadError, TechnicalDetails } from './AgentEvidence.tsx'
@@ -52,9 +54,12 @@ export function SkillSection({ definition, catalog, change, onRescan, rescanning
   const [directory, setDirectory] = useState(scope)
   const seen = useRef(new Map<string, string>())
   const [changedSources, setChangedSources] = useState<string[]>([])
-  const skills = catalog?.skills ?? []
   const selection = definition.skills.mode === 'pick' ? definition.skills : null
   const keep = selection?.keep ?? []
+  const eligible = (skill: AgentSkillOption) => skill.modelInvocable && !skill.hidden &&
+    pluginIncluded(definition, pluginSkillEntry(skill), false)
+  const skills = (catalog?.skills ?? []).filter((skill) =>
+    pluginIncluded(definition, pluginSkillEntry(skill), keep.includes(skill.name)))
   const names = new Set(skills.map((skill) => skill.name))
   const rows = skills.filter((skill) => (!level || skill.level === level) && matchesInventoryQuery(query, [
     skill.name, skill.description, skill.source, skill.provider, skill.entryId, skill.moduleName,
@@ -85,8 +90,9 @@ export function SkillSection({ definition, catalog, change, onRescan, rescanning
       <fieldset className="cdx-agent-group">
         <legend>技能模式</legend>
         <Radio name={groupName} id={fieldId('skills')} value="off" label="关闭技能工具与目录注入" checked={definition.skills.mode === 'off'} onChange={() => change({ skills: { mode: 'off' } })} />
-        <Radio name={groupName} value="all" label="跟随可见目录" checked={definition.skills.mode === 'all'} onChange={() => change({ skills: { mode: 'all' } })} />
-        <Radio name={groupName} value="pick" label="只保留选中项" checked={selection !== null} disabled={catalog?.capabilities.skillPick !== true && selection === null} onChange={() => change({ skills: { mode: 'pick', keep: [] } })} />
+        <Radio name={groupName} value="all" label="跟随可见目录" disabled={definition.plugins?.some((source) => source.enabled) === true} checked={definition.skills.mode === 'all'} onChange={() => change({ skills: { mode: 'all' } })} />
+        <Radio name={groupName} value="pick" label="只保留选中项" checked={selection !== null} disabled={catalog?.capabilities.skillPick !== true && selection === null} onChange={() => { if (!selection) change({ skills: { mode: 'pick', keep: [] } }) }} />
+        {definition.plugins?.some((source) => source.enabled) && <p className="cdx-agent-muted">使用插件来源时，可逐项保留技能，或关闭技能工具及内置目录。关闭技能工具不会移除宿主插件另行登记的工具或钩子。</p>}
         {catalog?.capabilities.skillPick !== true && <p className="cdx-agent-muted">宿主尚未确认首次请求前的技能遮罩能力，保留名单目前无法启用。</p>}
       </fieldset>
       {definition.skills.mode === 'off' ? (
@@ -110,7 +116,7 @@ export function SkillSection({ definition, catalog, change, onRescan, rescanning
           {catalog?.skillsComplete !== true && <StatusAlert tone="warn">技能目录尚不完整，草稿中的技能会保留。项目来源可能要等到启动后才能确定。</StatusAlert>}
           {selection && keep.length === 0 && <StatusAlert tone="info">模型目录为空。用户仍可能手动调用技能。</StatusAlert>}
           {selection && <p className="cdx-agent-muted">会话另选名单时，模型只能看到并调用两份名单都保留且未被全局隐藏的技能。</p>}
-          {selection && <SettingsGroup title="从会话技能名单复制" description="复制时保存一份名单快照。源名单变化后，可以复核并重新导入。">
+          {selection && <SettingsGroup title="从会话技能名单复制" description="复制时保留符合当前插件来源的技能。源名单变化后，可以复核并重新导入。">
             <div className="cdx-agent-actions">
               <Select aria-label="要复制的会话技能名单" placeholder="选择名单" value={presetId} options={(catalog?.skillPresets ?? []).map((item) => ({ value: item.id, label: item.name }))} onChange={(event) => setPresetId(event.currentTarget.value)} />
               <Button size="sm" disabled={preset === undefined} onClick={() => { if (preset) setCopied(preset) }}>比较后复制</Button>
@@ -125,7 +131,7 @@ export function SkillSection({ definition, catalog, change, onRescan, rescanning
             {rows.map((skill) => (
               <li className="cdx-agent-stack" key={`${skill.name}-${skill.source}`}>
                 <div className="cdx-agent-line">
-                  {selection ? <Checkbox checked={keep.includes(skill.name)} label={skill.name} onChange={(next) => updateKeep(skill.name, next)} /> : <strong>{skill.name}</strong>}
+                  {selection ? <Checkbox checked={keep.includes(skill.name)} label={skill.name} disabled={!keep.includes(skill.name) && !eligible(skill)} onChange={(next) => updateKeep(skill.name, next)} /> : <strong>{skill.name}</strong>}
                   <div className="cdx-agent-actions">
                     <Badge>{LEVELS.find((option) => option.value === skill.level)?.label ?? skill.level}</Badge>
                     {skill.hidden ? <Badge tone="warn">全局隐藏</Badge> : !skill.modelInvocable && <Badge>模型不可调用</Badge>}
@@ -157,7 +163,8 @@ export function SkillSection({ definition, catalog, change, onRescan, rescanning
       <Dialog open={copied !== null} onClose={() => setCopied(null)} title="复制会话技能名单快照" size="md" bodyClassName="cdx-agent-dialog-copy" footer={<>
         <Button modalAutofocus onClick={() => setCopied(null)}>取消</Button>
         <Button variant="primary" onClick={() => {
-          if (copied) change({ skills: { mode: 'pick', keep: [...copied.keep], source: { id: copied.id, digest: copied.digest } } })
+          if (copied) change({ skills: { mode: 'pick', keep: copied.keep.filter((name) =>
+            !(catalog?.skills ?? []).some((skill) => skill.name === name && !pluginIncluded(definition, pluginSkillEntry(skill), false))), source: { id: copied.id, digest: copied.digest } } })
           setCopied(null)
         }}>复制快照</Button>
       </>}>

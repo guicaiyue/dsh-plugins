@@ -1,4 +1,4 @@
-import { newAgentDefinition, type AgentDetail, type AgentDiagnostic, type AgentListItem, type AgentSaveResult, type AgentSource } from '../../shared/agents/types.ts'
+import { newAgentDefinition, type AgentDefinition, type AgentDetail, type AgentDiagnostic, type AgentListItem, type AgentSaveResult, type AgentSource } from '../../shared/agents/types.ts'
 import { AGENT_ID, validateAgentDefinition } from '../../shared/agents/validation.ts'
 import type { HostCtx } from '../types.ts'
 import { agentDigest } from './catalog.ts'
@@ -110,7 +110,10 @@ export function createAgentDefinitions(ctx: HostCtx, store: AgentStore, profile:
     const data = await store.view(profile)
     const previous = data.entries.flatMap((entry) => entry.versions).find((item) => item.presetId === presetId)
     if (previous) {
-      const definition = { ...structuredClone(previous.definition), id, delegation: { mode: 'off' as const } }
+      const definition: AgentDefinition = {
+        ...structuredClone(previous.definition), id, delegation: { mode: 'off' },
+        ...(previous.definition.usage.includes('child') ? { childScope: { mode: 'local', parents: [] } } : {}),
+      }
       const diagnostics: AgentDiagnostic[] = previous.dependencies.length === 0 ? [] : [
         { severity: 'info', code: 'import-delegation-skipped', path: 'delegation', message: '请为副本重新确认委派名单。' },
       ]

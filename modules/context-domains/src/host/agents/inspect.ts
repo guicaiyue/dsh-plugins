@@ -4,6 +4,7 @@ import type { PresetMasker } from '../preset-hide.ts'
 import type { ContextDomainsStore } from '../store.ts'
 import { serviceOf, type HostCtx } from '../types.ts'
 import { nativeBuild, projectSkillRows } from './catalog.ts'
+import { PRESET_SUBAGENT_TOOL } from '../../shared/agents/types.ts'
 import { expectedTools, reportSources } from './compiler.ts'
 import { AgentError } from './errors.ts'
 import { nativeAgents, nativePresets, stillModel, type NativeAgent, type NativeSelection } from './native.ts'
@@ -62,6 +63,7 @@ export function createAgentInspector(
   state: ContextDomainsStore,
   masker: PresetMasker,
   stepObserver: ReturnType<typeof createStepObserver>,
+  dynamicTool: (agent: NativeAgent) => boolean,
 ) {
   function sessions(): AgentSessionSummary[] {
     const result: AgentSessionSummary[] = []
@@ -89,13 +91,13 @@ export function createAgentInspector(
     const id = snapshot.definition.id
     const diagnostics: AgentInspection['diagnostics'] = []
     const build = nativeBuild(ctx)
-    const current = agent ? await readToolInventory(ctx, build, { agent }) : undefined
+    const current = agent ? await readToolInventory(ctx, build, { agent, hasOwnedDelegation: dynamicTool }) : undefined
     const step = agent ? stepObserver.get(agent) : undefined
     const tools = current?.tools.map((tool) => tool.name).sort() ?? []
     if (current && !current.toolInventory.complete) {
       diagnostics.push({ severity: 'warning', code: 'tools-unavailable', path: 'tools', message: '当前会话的工具注册表暂不可读。' })
     }
-    const expected = expectedTools(snapshot.definition)
+    const expected = [...expectedTools(snapshot.definition), ...(agent && dynamicTool(agent) ? [PRESET_SUBAGENT_TOOL] : [])].sort()
     if (current?.toolInventory.complete && JSON.stringify(tools) !== JSON.stringify(expected)) {
       diagnostics.push({ severity: 'warning', code: 'tool-difference', path: 'tools', message: '当前工具表与版本预期存在差异。' })
     }

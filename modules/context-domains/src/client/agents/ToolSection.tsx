@@ -1,5 +1,7 @@
 import { Badge, Button, Checkbox, Dialog, EmptyState, Filter, Input, Select, SettingsGroup, StatusAlert } from '@dsh-harness/ui-react'
 import { useState } from 'react'
+import { pluginToolEntry } from '../../shared/agents/plugin-sources.ts'
+import { pluginIncluded } from './plugin-selection.ts'
 import type { AgentToolOption } from '../../shared/agents/types.ts'
 import type { EditingProps } from './IdentitySections.tsx'
 import { fieldId } from './model.ts'
@@ -30,18 +32,23 @@ export function ToolSection({ definition, catalog, change, activeTools, onOpenSk
   const [view, setView] = useState('all')
   const [source, setSource] = useState('')
   const [showInventory, setShowInventory] = useState(false)
-  const tools = catalog?.tools ?? []
+  const [server, setServer] = useState('')
   const selected = new Set(definition.tools)
+  const tools = (catalog?.tools ?? []).filter((tool) =>
+    pluginIncluded(definition, pluginToolEntry(tool), selected.has(tool.name)))
+  const choose = (tool: AgentToolOption): boolean =>
+    canChooseTool(tool) && pluginIncluded(definition, pluginToolEntry(tool), false)
+  const mcpServers = catalog?.toolInventory?.mcpServers ?? []
   const changeSet = new Set([...activeTools, ...definition.tools].filter((name) => selected.has(name) !== activeTools.includes(name)))
   const match = (tool: AgentToolOption): boolean => {
-    if (view === 'manual' && !canChooseTool(tool)) return false
+    if (view === 'manual' && !choose(tool)) return false
     if (view === 'selected' && !(selected.has(tool.name) || derivedTools.includes(tool.name))) return false
     if (view === 'derived' && !isDerivedTool(tool)) return false
-    if (view === 'readonly' && (canChooseTool(tool) || isDerivedTool(tool))) return false
+    if (view === 'readonly' && (choose(tool) || isDerivedTool(tool))) return false
     if (view === 'observed' && !isObservedTool(tool)) return false
     if (view === 'candidate' && isObservedTool(tool)) return false
     if (view === 'changed' && !changeSet.has(tool.name)) return false
-    return (!source || (tool.sourceKind ?? 'unknown') === source) && matchesTool(tool, query)
+    return (!server || tool.mcpServer === server) && (!source || (tool.sourceKind ?? 'unknown') === source) && matchesTool(tool, query)
   }
   const unresolved = definition.tools.filter((name) => !tools.some((option) => option.name === name))
   const visible = tools.filter(match)
@@ -59,10 +66,13 @@ export function ToolSection({ definition, catalog, change, activeTools, onOpenSk
     <div className="cdx-agent-flow">
       <Filter label="筛选工具" actions={<><Button size="sm" onClick={() => setShowInventory(true)}>环境目录</Button><Button variant="ghost" size="sm" disabled={selected.size === 0} onClick={() => change({ tools: [] })}>清空已选</Button></>}>
         <Input id={fieldId('tools')} type="search" value={query} onChange={(event) => setQuery(String(event.currentTarget.value ?? ''))} aria-label="搜索工具" placeholder="工具原名、用途或来源" className="cdx-agent-filter-text" />
-        <Select className="cdx-agent-filter-choice" aria-label="工具来源类型" options={TOOL_SOURCES} value={source} onChange={(event) => setSource(event.currentTarget.value)} />
+        <Select className="cdx-agent-filter-choice" aria-label="工具来源类型" options={TOOL_SOURCES} value={source} onChange={(event) => { setSource(event.currentTarget.value); setServer('') }} />
         <Select className="cdx-agent-filter-choice" aria-label="工具可选状态" options={TOOL_VIEWS} value={view} onChange={(event) => setView(event.currentTarget.value)} />
       </Filter>
-      {catalog && <InventoryStatus catalog={catalog} detail={`可勾选 ${tools.filter(canChooseTool).length} 项 · 已勾选 ${selected.size} 项${query || source || view !== 'all' ? ` · 命中 ${visible.length} 项` : ''}`} />}
+      {catalog && <InventoryStatus catalog={catalog} detail={`可勾选 ${tools.filter(choose).length} 项 · 已勾选 ${selected.size} 项${query || source || server || view !== 'all' ? ` · 命中 ${visible.length} 项` : ''}`} />}
+      {source === 'mcp' && mcpServers.length > 0 && <Select aria-label="MCP 服务" value={server} onChange={(event) => setServer(event.currentTarget.value)} options={[
+        { value: '', label: '所有 MCP 服务' }, ...mcpServers.map((row) => ({ value: row.name, label: `${row.name} · ${row.state}` })),
+      ]} />}
       {source === 'mcp' && <p className="cdx-agent-muted">
         {catalog?.toolInventory?.mcpAvailable === true && catalog.toolInventory.mcpServers.length === 0 && '当前宿主未发现 MCP 服务器。'}
         {MCP_RELATION}
@@ -72,7 +82,7 @@ export function ToolSection({ definition, catalog, change, activeTools, onOpenSk
       {TOOL_GROUPS.map((group) => {
         const rows = visible.filter((tool) => tool.category === group.key)
         if (rows.length === 0) return null
-        const eligible = rows.filter(canChooseTool).map((tool) => tool.name)
+        const eligible = rows.filter(choose).map((tool) => tool.name)
         const checked = eligible.filter((name) => selected.has(name)).length
         return (
           <SettingsGroup key={group.key} title={group.label} description={group.key === 'derived' ? '由技能与委派配置生成。' : undefined}>
@@ -83,7 +93,7 @@ export function ToolSection({ definition, catalog, change, activeTools, onOpenSk
                   <div className="cdx-agent-line">
                     <div className="cdx-agent-stack">
                       <div className="cdx-agent-actions">
-                        {!isDerivedTool(tool) && (canChooseTool(tool) || selected.has(tool.name)) ? (
+                        {!isDerivedTool(tool) && (choose(tool) || selected.has(tool.name)) ? (
                           <Checkbox label={<code className="cdx-agent-code">{tool.name}</code>} checked={selected.has(tool.name)} onChange={(next) => setTools([tool.name], next)} />
                         ) : <code className="cdx-agent-code">{tool.name}</code>}
                         {toolLabel(tool.name) !== tool.name && <span className="cdx-agent-muted">{toolLabel(tool.name)}</span>}
@@ -95,14 +105,14 @@ export function ToolSection({ definition, catalog, change, activeTools, onOpenSk
                       {tool.writes && <Badge tone="warn">可写入</Badge>}
                       {isDerivedTool(tool) ? <>
                         <Badge>{derivedTools.includes(tool.name) ? '已派生' : '未派生'}</Badge>
-                        <Button size="sm" variant="ghost" onClick={tool.name === 'skill' ? onOpenSkills : onOpenDelegation}>{tool.name === 'skill' ? '配置技能' : '配置委派'}</Button>
-                      </> : (!canChooseTool(tool) || tool.control === 'allow') && <Badge tone={canChooseTool(tool) ? 'ok' : 'neutral'}>{toolAvailability(tool)}</Badge>}
+                        <Button size="sm" variant="ghost" onClick={tool.name === 'skill' ? onOpenSkills : onOpenDelegation}>{tool.name === 'skill' ? '配置技能' : '配置子 Preset'}</Button>
+                      </> : (!choose(tool) || tool.control === 'allow') && <Badge tone={choose(tool) ? 'ok' : 'neutral'}>{toolAvailability(tool)}</Badge>}
                     </div>
                   </div>
                   {tool.description && <p className="cdx-agent-muted">{tool.description}</p>}
-                  {(tool.reason || !canChooseTool(tool) && !isDerivedTool(tool)) && <p className="cdx-agent-muted">{tool.reason ?? '当前宿主未开放该工具的 Preset 配置。'}</p>}
+                  {(tool.reason || !choose(tool) && !isDerivedTool(tool)) && <p className="cdx-agent-muted">{tool.reason ?? '当前宿主未开放该工具的 Preset 配置。'}</p>}
                   {tool.name === 'skill' && <p className="cdx-agent-muted">技能目录由独立的上下文注入提供。只限制工具调用时，目录或用户手动调用仍可能可用。</p>}
-                  {tool.control === 'allow' && <p className="cdx-agent-muted">加入名单后，工具仍须由来源插件或服务注册，宿主在调用时检查执行权限。</p>}
+                  {tool.control === 'allow' && <p className="cdx-agent-muted">加入名单后，工具仍须由来源插件或服务注册，宿主在调用时检查执行权限。取消此工具后，插件的技能和全局钩子仍可能可用。</p>}
                 </li>
               ))}
             </ul>

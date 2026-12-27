@@ -49,7 +49,7 @@ export function createAgentPublisher(
     const owned = new Set(data.entries.flatMap((item) => item.versions.map((version) => version.presetId)))
     const input = validateAgentDefinition(definition).definition
     const route = input?.model.mode === 'fixed' ? input.model : undefined
-    const stable = await readAgentCatalog(ctx, state.document(), owned, undefined, false, route)
+    const stable = await readAgentCatalog(ctx, state.document(), owned, undefined, false, route, Boolean(input?.plugins?.length))
     const visible = directory ? await readAgentCatalog(ctx, state.document(), owned, directory, true, route) : stable
     const dependencies: CompileDependency[] = []
     for (const entry of data.entries) {
@@ -83,6 +83,8 @@ export function createAgentPublisher(
         .map(({ name, available, source, control }) => [name, available, source, control]),
       models: compiled.definition?.model.mode === 'fixed' ? stable.view.models : [],
       defaults: compiled.definition?.model.mode === 'inherit' ? stable.view.defaultModel : null,
+      plugins: stable.view.plugins?.filter(({ entryId }) => compiled.definition?.plugins?.some((plugin) => plugin.entryId === entryId))
+        .map(({ entryId, moduleName, status }) => [entryId, moduleName, status]),
       modules: [...stable.build.modules].sort(),
       platform: stable.build.options.platformTool, compaction: stable.build.options.compaction,
       packaged: stable.build.options.packagedSkillDir !== undefined,

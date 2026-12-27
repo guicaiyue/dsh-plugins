@@ -19,18 +19,21 @@ export function BasicSection({ definition, change, diagnostics, locked }: Editin
   const primary = definition.usage.includes('primary')
   const child = definition.usage.includes('child')
   const setPrimary = (next: boolean): void => {
-    if (!next && definition.delegation.mode === 'spawn') {
+    if (!next && definition.delegation.mode !== 'off') {
       setConfirmOff('remove-primary')
       return
     }
     change({ usage: next ? [...definition.usage, 'primary'] : definition.usage.filter((item) => item !== 'primary') })
   }
   const setChild = (next: boolean): void => {
-    if (next && definition.delegation.mode === 'spawn') {
+    if (next && definition.delegation.mode !== 'off') {
       setConfirmOff('add-child')
       return
     }
-    change({ usage: next ? [...definition.usage, 'child'] : definition.usage.filter((item) => item !== 'child') })
+    change({
+      usage: next ? [...definition.usage, 'child'] : definition.usage.filter((item) => item !== 'child'),
+      childScope: next ? { mode: 'local', parents: [] } : undefined,
+    })
   }
 
   return (
@@ -67,7 +70,10 @@ export function BasicSection({ definition, change, diagnostics, locked }: Editin
         onCancel={() => setConfirmOff(null)} onConfirm={() => {
           if (confirmOff === null) return
           const usage = confirmOff === 'add-child' ? [...definition.usage, 'child' as const] : definition.usage.filter((item) => item !== 'primary')
-          change({ usage, delegation: { mode: 'off' } })
+          change({
+            usage, delegation: { mode: 'off' },
+            ...(confirmOff === 'add-child' ? { childScope: { mode: 'local', parents: [] } } : {}),
+          })
           setConfirmOff(null)
         }} />
     </div>

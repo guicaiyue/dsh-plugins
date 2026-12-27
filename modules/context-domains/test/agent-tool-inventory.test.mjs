@@ -9,6 +9,16 @@ const build = {
 }
 const definitions = (...names) => names.map((name) => ({ name, description: 'private-tool-description' }))
 
+test('the reserved delegation tool is observed only in a session with a verified registration', async () => {
+  const agent = { id: 'verified-session', ctx: {} }
+  const ctx = { get: (name) => name === 'tools' ? { getAll: () => definitions('glob', 'preset_subagent') } : undefined }
+  const toolList = async (hasOwnedDelegation) => (await readToolInventory(ctx, build, {
+    agent, hasOwnedDelegation,
+  })).tools.filter((tool) => tool.observedIn?.includes('当前会话')).map(({ name }) => name).sort()
+  assert.deepEqual(await toolList(() => false), ['glob'])
+  assert.deepEqual(await toolList((scope) => scope === agent), ['glob', 'preset_subagent'])
+})
+
 test('inventory counts observed names and keeps exact control distinct from source inference', async () => {
   const key = {}
   const agent = { id: 'private-session-id', ctx: {} }
@@ -116,4 +126,51 @@ test('step observer retains tool names and safe source metadata for successfully
   assert.doesNotMatch(JSON.stringify(observation), /private/)
   observer.clear(agent)
   assert.equal(observer.get(agent), undefined)
+})
+
+test('only active first-party sources observed in Profile may contribute the reviewed design and Preset tools', async () => {
+  const pluginInfos = [
+    { entryId: 'include:harness-shell', moduleName: 'dsh-harness/shell', enabled: true },
+    { entryId: 'include:harness-context', moduleName: 'dsh-harness/context', enabled: true },
+    { entryId: 'include:harness-distribution', moduleName: 'dsh-harness/distribution', enabled: true },
+  ]
+  const ctx = { get: (name) => name === 'tools' ? {
+    getAll: () => definitions('design_library', 'agent_config', 'plugin_updater'),
+  } : undefined }
+  const options = { full: false, pluginInfos }
+  const inventory = await readToolInventory(ctx, build, options)
+  const tool = (name) => inventory.tools.find((row) => row.name === name)
+  assert.equal(tool('design_library').control, 'allow')
+  assert.equal(tool('design_library').writes, true)
+  assert.match(tool('design_library').reason, /创建、修改和删除用户资料/)
+  assert.equal(tool('agent_config').control, 'allow')
+  assert.equal(tool('agent_config').writes, false)
+  assert.match(tool('agent_config').reason, /提案不写入配置/)
+  assert.equal(tool('plugin_updater').control, 'observe')
+  assert.equal(tool('plugin_updater').available, false)
+  const older = await readToolInventory(ctx, { ...build, policy: 'scoped-restrict' }, options)
+  assert.ok(older.tools.filter(({ name }) => ['design_library', 'agent_config'].includes(name)).every(({ control }) => control === 'observe'))
+  const unverified = await readToolInventory(ctx, build, { full: false, pluginInfos: [
+    { entryId: 'include:harness-shell', moduleName: 'third-party/shell', enabled: true },
+    { entryId: 'include:harness-context', moduleName: 'dsh-harness/context', enabled: false },
+  ] })
+  assert.ok(unverified.tools.filter(({ name }) => ['design_library', 'agent_config'].includes(name)).every(({ control }) => control === 'observe'))
+})
+
+test('lightweight previews resolve reviewed Profile tool sources without Horon or a supplied plugin directory', async () => {
+  let pluginReads = 0
+  const plugins = [
+    { entryId: 'include:harness-shell', moduleName: 'dsh-harness/shell', enabled: true },
+    { entryId: 'include:harness-context', moduleName: 'dsh-harness/context', enabled: true },
+  ]
+  const ctx = { get: (service) => ({
+    tools: { getAll: () => definitions('design_library', 'agent_config') },
+    pluginManager: { listPlugins: () => { pluginReads++; return plugins } },
+  })[service] }
+  const { tools } = await readToolInventory(ctx, build, { full: false })
+  assert.equal(pluginReads, 1)
+  assert.deepEqual(tools.filter(({ control }) => control === 'allow').map(({ name, entryId }) => [name, entryId]), [
+    ['agent_config', 'include:harness-context'],
+    ['design_library', 'include:harness-shell'],
+  ])
 })

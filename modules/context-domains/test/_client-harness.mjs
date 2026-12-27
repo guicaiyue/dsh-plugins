@@ -218,11 +218,12 @@ function createMiniReact(document) {
   const Fragment = Symbol('Fragment')
   const FORWARD_REF = Symbol('ForwardRef')
 
-  function instanceOf(id) {
+  function instanceOf(id, type) {
     let instance = instances.get(id)
-    if (instance === undefined) {
+    if (instance?.type !== type) {
+      for (const hook of instance?.hooks ?? []) hook.cleanup?.()
       instanceSeq += 1
-      instance = { id, uid: instanceSeq, hooks: [], cursor: 0 }
+      instance = { id, type, uid: instanceSeq, hooks: [], cursor: 0 }
       instances.set(id, instance)
     }
     return instance
@@ -324,22 +325,22 @@ function createMiniReact(document) {
     const { type, props } = node
     if (type === Fragment) return renderNode(props.children, `${id}.f`)
     if (typeof type === 'function') {
-      const instance = instanceOf(id)
+      const instance = instanceOf(id, type)
       instance.cursor = 0
       const previous = active
       active = instance
       const output = type(props)
       active = previous
-      return renderNode(output, `${id}>`)
+      return renderNode(output, `${id}@${instance.uid}>`)
     }
     if (type !== null && typeof type === 'object' && type.$$typeof === FORWARD_REF) {
-      const instance = instanceOf(id)
+      const instance = instanceOf(id, type)
       instance.cursor = 0
       const previous = active
       active = instance
       const output = type.render(props, props.ref ?? null)
       active = previous
-      return renderNode(output, `${id}>`)
+      return renderNode(output, `${id}@${instance.uid}>`)
     }
     const children = renderNode(props.children, `${id}>`)
     const host = createHostNode(type, props, children, document)

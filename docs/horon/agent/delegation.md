@@ -2,6 +2,8 @@
 paths:
   - modules/archify/src/host/runner.ts
   - docs/plan/agent-customization/evidence/probe.mjs
+  - modules/context-domains/src/host/agents/children.ts
+  - docs/plan/agent-customization/evidence/child-preset-spawn.mjs
 ---
 
 # 如何识别真正的主会话和受管子代理
@@ -15,6 +17,12 @@ paths:
 - 主会话用 probe-main，只见 subagent。直接把 probe-child 传给普通 create 也可成功。标注子用途不能阻止 DSH 其他入口创建主会话。
 - spawn 工具配置默认 probe-child 加同名单。调用时不填 agent_preset 得 probe-child，显式选 standard 报 INVALID_ARGS。直接调用服务不经过工具默认值，省略时拿到父组合，显式选 probe-child 得 read 和 skill。
 - fork 保留父组合，另指定 preset 报 UNSUPPORTED_CAPABILITY。探针使用空会话，历史轮次边界的依据见[源码对照](../../plan/agent-customization/loading.md)。
+
+## Context Domains 的动态子 Preset
+
+主会话作用域可注册 `preset_subagent`。工具从真实调用者定位在线主实例与实际装配，按当前 Profile 的启用版本和范围列出角色，并以原生受管 spawn 启动。全局角色适用于可用主会话，局部角色仅对绑定的原生注册 ID 或自定义逻辑 ID 可见。局部范围同样用于模型侧 `agent_config` 的读取。DSH 默认子代理和历史固定引用保留自己的入口。子实例共用父目录、拥有独立对话并继承父模型配置。子用途和可见范围在 Harness 入口执行，DSH 原生会话选择器仍可列出历史版本。
+
+发行版 rc.1 与 rc.4 的独立实验确认 standard 和自定义主会话工具表、实际受管子会话及作用域。请求发送前拦截，模型请求数为零。 [复跑与边界](../../plan/agent-customization/evidence/README.md#动态子-preset-与原生-spawn)
 
 ## 踩坑
 

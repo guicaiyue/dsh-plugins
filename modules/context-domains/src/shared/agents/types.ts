@@ -1,4 +1,5 @@
 export type AgentUsage = 'primary' | 'child'
+export const PRESET_SUBAGENT_TOOL = 'preset_subagent'
 
 export interface AgentRef {
   id: string
@@ -15,7 +16,33 @@ export type AgentSkills =
 
 export type AgentDelegation =
   | { mode: 'off' }
+  | { mode: 'native'; maxDepth: 1 }
   | { mode: 'spawn'; children: AgentRef[]; default: AgentRef | null; maxDepth: 1 }
+
+export type AgentChildScope =
+  | { mode: 'global' }
+  | { mode: 'local'; parents: string[] }
+
+export interface AgentChildOption extends AgentRef {
+  presetId: string
+  name: string
+  description: string
+  scope: AgentChildScope
+}
+
+export interface AgentChildTrialParent {
+  sessionId: string
+  presetId: string
+  label: string
+  parent?: AgentRef
+}
+
+export interface AgentPluginSelection {
+  entryId: string
+  enabled: boolean
+  skills: string[]
+  tools: string[]
+}
 
 export interface AgentDefinition {
   id: string
@@ -26,8 +53,10 @@ export interface AgentDefinition {
   model: AgentModel
   context: { instructions: boolean; time: boolean; optionalRuntime: boolean }
   tools: string[]
+  plugins?: AgentPluginSelection[] | undefined
   skills: AgentSkills
   delegation: AgentDelegation
+  childScope?: AgentChildScope | undefined
 }
 
 export interface AgentDiagnostic {
@@ -109,6 +138,21 @@ export interface AgentPresetComponent {
   status: 'ready' | 'disabled' | 'unavailable' | 'declared' | 'conditional' | 'pending' | 'loading' | 'failed' | 'unloading'
 }
 
+export interface AgentPresetComposition {
+  skills: {
+    name: string
+    source: string
+    level: AgentSkillOption['level']
+    state: 'listed' | 'hidden' | 'uncertain'
+    userInvocable: boolean
+  }[]
+  skillsComplete: boolean
+  tools: Pick<AgentToolOption, 'name' | 'source' | 'sourceKind' | 'sourceEvidence' | 'mcpServer'>[]
+  toolsComplete: boolean
+  mcpServers: AgentMcpServer[]
+  mcpAvailable: boolean
+}
+
 export interface AgentPresetSummary {
   id: string
   name: string
@@ -120,6 +164,9 @@ export interface AgentPresetSummary {
   importable: boolean
   isDefault?: boolean
   components?: AgentPresetComponent[]
+  composition?: AgentPresetComposition
+  childPresetAvailability?: 'available' | 'blocked' | 'unverified'
+  childPresets?: { presetId: string; name: string; version: number; scope: 'global' | 'local' | 'fixed' }[]
 }
 
 export interface AgentCapabilities {
@@ -131,8 +178,17 @@ export interface AgentCapabilities {
   trial: 'copy' | 'unavailable'
   skillPick: boolean
   fixedChildModel: boolean
+  dynamicDelegation?: boolean
   toolPolicy?: 'native-allow' | 'scoped-restrict' | 'unavailable'
   variables: string[]
+}
+
+export interface AgentPluginOption {
+  entryId: string
+  moduleName: string
+  status: 'enabled' | 'disabled' | 'unknown'
+  selectable: boolean
+  reason?: string
 }
 
 export interface AgentCatalog {
@@ -140,6 +196,7 @@ export interface AgentCatalog {
   models: AgentModelOption[]
   defaultModel: { provider: string; model: string; effort?: string } | null
   tools: AgentToolOption[]
+  plugins?: AgentPluginOption[]
   toolInventory?: AgentToolInventory
   sessionContext?: {
     sessionId: string
@@ -152,6 +209,7 @@ export interface AgentCatalog {
   skillsComplete: boolean
   skillPresets: { id: string; name: string; keep: string[]; digest: string }[]
   presets: AgentPresetSummary[]
+  dynamicChildren?: AgentChildOption[]
   diagnostics: AgentDiagnostic[]
 }
 

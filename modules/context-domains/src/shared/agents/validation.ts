@@ -3,6 +3,7 @@ import type { AgentDefinition, AgentDiagnostic, AgentRef } from './types.ts'
 export const AGENT_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 export const PERSONA_MAX_BYTES = 16 * 1024
 export const PERSONA_VARIABLES = ['model', 'provider']
+export const PLUGIN_ENTRY_ID = /^[a-z\d_-]+(?:[.:][a-z\d_-]+)*$/i
 const ROUTE_PART = /^[a-zA-Z0-9][a-zA-Z0-9_.:/@+ -]{0,127}$/
 type ObjectValue = Record<string, unknown>
 
@@ -78,7 +79,7 @@ export function validateAgentDefinition(input: unknown): {
   }
 
   const root = object(input, 'definition', [
-    'id', 'name', 'description', 'usage', 'persona', 'model', 'context', 'tools', 'skills', 'delegation',
+    'id', 'name', 'description', 'usage', 'persona', 'model', 'context', 'tools', 'plugins', 'skills', 'delegation', 'childScope',
   ])
   const id = str(root.id, 'id', 48)
   if (!isAgentId(id)) shape('id', 'ID 须使用小写字母、数字和单连字符，最多 48 字符。')
@@ -134,7 +135,8 @@ export function validateAgentDefinition(input: unknown): {
   } else if (skillObject.mode !== 'off') shape('skills.mode', '请选择技能模式。')
 
   const delegationObject = object(root.delegation, 'delegation', isRecord(root.delegation) && root.delegation.mode === 'spawn'
-    ? ['mode', 'children', 'default', 'maxDepth'] : ['mode'])
+    ? ['mode', 'children', 'default', 'maxDepth']
+    : isRecord(root.delegation) && root.delegation.mode === 'native' ? ['mode', 'maxDepth'] : ['mode'])
   let delegation: AgentDefinition['delegation'] = { mode: 'off' }
   if (delegationObject.mode === 'spawn') {
     const children = array(delegationObject.children, 'delegation.children', 32)
@@ -151,7 +153,43 @@ export function validateAgentDefinition(input: unknown): {
     if (children.some((item) => item.id === id)) issue('delegation.children', '不能委派给自身的任何版本。', 'self-reference')
     if (usage.includes('child')) issue('delegation', '供委派的版本不能继续委派。', 'delegation-depth')
     delegation = { mode: 'spawn', children, default: defaultChild, maxDepth: 1 }
+  } else if (delegationObject.mode === 'native') {
+    if (delegationObject.maxDepth !== 1) shape('delegation.maxDepth', '最多支持一层委派。')
+    if (!usage.includes('primary') || usage.includes('child')) issue('delegation', '原生委派仅用于主会话 Preset。', 'delegation-depth')
+    delegation = { mode: 'native', maxDepth: 1 }
   } else if (delegationObject.mode !== 'off') shape('delegation.mode', '请选择委派模式。')
+
+  const plugins = root.plugins === undefined ? undefined : array(root.plugins, 'plugins', 128).map((item, index) => {
+    const path = `plugins.${index}`
+    const source = object(item, path, ['entryId', 'enabled', 'skills', 'tools'])
+    const entryId = str(source.entryId, `${path}.entryId`, 160)
+    if (!PLUGIN_ENTRY_ID.test(entryId)) shape(path, '插件行 ID 无效。')
+    return {
+      entryId, enabled: bool(source.enabled, `${path}.enabled`),
+      skills: names(source.skills, `${path}.skills`, 512),
+      tools: names(source.tools, `${path}.tools`, 64, /^[a-zA-Z0-9_-]{1,64}$/),
+    }
+  }).sort((a, b) => a.entryId.localeCompare(b.entryId))
+  if (plugins && new Set(plugins.map(({ entryId }) => entryId)).size !== plugins.length) {
+    shape('plugins', '插件行名单包含重复项。')
+  }
+
+  let childScope: AgentDefinition['childScope']
+  if (root.childScope !== undefined) {
+    const scope = object(root.childScope, 'childScope', isRecord(root.childScope) && root.childScope.mode === 'local'
+      ? ['mode', 'parents'] : ['mode'])
+    if (!usage.includes('child')) issue('childScope', '只有子会话用途可以设置可见范围。')
+    if (scope.mode === 'global') childScope = { mode: 'global' }
+    else if (scope.mode === 'local') {
+      const parents = names(scope.parents, 'childScope.parents', 64, /^(?:custom:[a-z0-9]+(?:-[a-z0-9]+)*|dsh:[a-zA-Z0-9._-]{1,150})$/)
+      if (parents.some((parent) => parent.startsWith('custom:') && !isAgentId(parent.slice(7)))) {
+        shape('childScope.parents', '主 Preset 标识无效。')
+      }
+      if (!parents.length) issue('childScope.parents', '请绑定至少一个主 Preset。', 'incomplete')
+      if (parents.includes(`custom:${id}`)) issue('childScope.parents', '不能绑定自身。', 'self-reference')
+      childScope = { mode: 'local', parents }
+    } else shape('childScope.mode', '请选择子 Preset 的可见范围。')
+  }
 
   const normalized: AgentDefinition = {
     id, name, description: str(root.description, 'description', 500).trim(),
@@ -161,7 +199,9 @@ export function validateAgentDefinition(input: unknown): {
       time: bool(context.time, 'context.time'),
       optionalRuntime: bool(context.optionalRuntime, 'context.optionalRuntime'),
     },
-    tools: names(root.tools, 'tools', 64, /^[a-zA-Z0-9_-]{1,64}$/), skills, delegation,
+    tools: names(root.tools, 'tools', 64, /^[a-zA-Z0-9_-]{1,64}$/),
+    ...(plugins === undefined ? {} : { plugins }), skills, delegation,
+    ...(childScope ? { childScope } : {}),
   }
   return { definition: validShape ? normalized : null, diagnostics }
 }

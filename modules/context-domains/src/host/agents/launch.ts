@@ -2,11 +2,12 @@ import type { AgentLaunchResult, AgentRef, AgentTrialResult } from '../../shared
 import { isRecord } from '../../shared/agents/validation.ts'
 import type { HostCtx } from '../types.ts'
 import type { AgentDirectory } from './access.ts'
+import { PRESET_SUBAGENT_TOOL } from '../../shared/agents/types.ts'
 import { validateRoute } from './catalog.ts'
 import { expectedTools, presetIdOf } from './compiler.ts'
 import { AgentError, unavailableAgentHost } from './errors.ts'
 import { composedVersion } from './inspect.ts'
-import { nativeAgents, nativeController, nativeTools, stillModel } from './native.ts'
+import { nativeAgents, nativeController, nativeTools, stillModel, type NativeAgent } from './native.ts'
 import type { AgentRegistry } from './registry.ts'
 import { readEntry, storedVersion, type AgentStore, type StoredVersion } from './store.ts'
 
@@ -24,7 +25,9 @@ function possiblePartialId(error: unknown): string | undefined {
     ? data.sessionId : undefined
 }
 
-export function createAgentLauncher(ctx: HostCtx, store: AgentStore, profile: string, registry: AgentRegistry) {
+export function createAgentLauncher(
+  ctx: HostCtx, store: AgentStore, profile: string, registry: AgentRegistry, dynamicTool: (agent: NativeAgent) => boolean,
+) {
   async function verifyChildren(version: StoredVersion): Promise<void> {
     const data = await store.view(profile)
     for (const reference of version.dependencies) {
@@ -69,7 +72,8 @@ export function createAgentLauncher(ctx: HostCtx, store: AgentStore, profile: st
           return partial(sessionId, version.presetId, '会话已创建，实际模型与选定路由不同。')
         }
       }
-      const tools = nativeTools(ctx)?.getAll?.(agent)?.map((item) => item.name).sort()
+      const tools = nativeTools(ctx)?.getAll?.(agent)?.map((item) => item.name)
+        .filter((name) => name !== PRESET_SUBAGENT_TOOL || !dynamicTool(agent)).sort()
       if (JSON.stringify(tools) !== JSON.stringify(expectedTools(version.definition))) {
         return partial(sessionId, version.presetId, '会话已创建，当前工具表与版本预期存在差异。')
       }

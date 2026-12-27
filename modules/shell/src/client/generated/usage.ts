@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-27T13:09:20.282Z
-// gitHead: 79d2289
-// digest: 241beed01c515ce1f962e5ab3cc6be8c1c42506abe7b67eeab68d49bee80aab6（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-27T17:27:01.739Z
+// gitHead: 7f33299
+// digest: 534f7b53815f10abf31d284c7df7c30d2e23cde71c8ef306ea3d08d36b59a722（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2026-12-27T13:09:20.282Z"
-export const USAGE_GIT_HEAD = "79d2289"
+export const USAGE_GENERATED_AT = "2026-12-27T17:27:01.739Z"
+export const USAGE_GIT_HEAD = "7f33299"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -1307,8 +1307,11 @@ export const USAGE = {
         "modules/context-domains/src/client/agents/AgentUsageDialog.tsx",
         "modules/context-domains/src/client/agents/AgentVersions.tsx",
         "modules/context-domains/src/client/agents/AgentsPage.tsx",
+        "modules/context-domains/src/client/agents/ChildVisibilitySection.tsx",
         "modules/context-domains/src/client/agents/DelegationSection.tsx",
         "modules/context-domains/src/client/agents/IdentitySections.tsx",
+        "modules/context-domains/src/client/agents/PluginSection.tsx",
+        "modules/context-domains/src/client/agents/PresetCapabilities.tsx",
         "modules/context-domains/src/client/agents/PresetComponents.tsx",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx",
         "modules/context-domains/src/client/agents/SkillSection.tsx",
@@ -1317,6 +1320,7 @@ export const USAGE = {
         "modules/context-domains/src/client/agents/api.ts",
         "modules/context-domains/src/client/agents/memory.ts",
         "modules/context-domains/src/client/agents/model.ts",
+        "modules/context-domains/src/client/agents/plugin-selection.ts",
         "modules/context-domains/src/client/agents/styles.ts",
         "modules/context-domains/src/client/agents/tool-inventory.ts",
         "modules/context-domains/src/client/agents/useAgentEditor.ts",
@@ -1327,10 +1331,11 @@ export const USAGE = {
         "modules/context-domains/src/client/kit/markdown.ts",
         "modules/context-domains/src/client/kit/request.ts",
         "modules/context-domains/src/client/kit/types.ts",
+        "modules/context-domains/src/shared/agents/plugin-sources.ts",
         "modules/context-domains/src/shared/agents/types.ts",
         "modules/context-domains/src/shared/agents/validation.ts"
       ],
-      "fileCount": 30,
+      "fileCount": 35,
       "sharedComponents": [
         {
           "name": "Badge",
@@ -1434,7 +1439,7 @@ export const USAGE = {
         },
         {
           "name": "SettingsGroup",
-          "file": "modules/context-domains/src/client/agents/DelegationSection.tsx",
+          "file": "modules/context-domains/src/client/agents/ChildVisibilitySection.tsx",
           "line": 1
         },
         {
@@ -1446,9 +1451,19 @@ export const USAGE = {
           "name": "SettingsRow",
           "file": "modules/context-domains/src/client/agents/IdentitySections.tsx",
           "line": 1
+        },
+        {
+          "name": "List",
+          "file": "modules/context-domains/src/client/agents/PresetComponents.tsx",
+          "line": 1
+        },
+        {
+          "name": "ListRow",
+          "file": "modules/context-domains/src/client/agents/PresetComponents.tsx",
+          "line": 1
         }
       ],
-      "sharedComponentCount": 23,
+      "sharedComponentCount": 25,
       "customControls": [
         {
           "tag": "<button>",
@@ -1471,7 +1486,7 @@ export const USAGE = {
         {
           "signal": "<style>",
           "file": "modules/context-domains/src/client/agents/AgentsPage.tsx",
-          "line": 190
+          "line": 194
         }
       ],
       "styleInjectionCount": 1,
@@ -1555,7 +1570,7 @@ export const USAGE = {
   ],
   "totals": {
     "pages": 13,
-    "sharedComponentRefs": 184,
+    "sharedComponentRefs": 186,
     "pagesWithSharedComponents": 13,
     "pagesWithoutSharedComponents": [],
     "customControlCount": 9,

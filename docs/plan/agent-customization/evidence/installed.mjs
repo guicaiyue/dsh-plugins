@@ -19,6 +19,12 @@ const childPrompt = 'fixture-independent-child-47dc'
 const childFixture = 'fixture-local-file-read-47dc'
 const allSkillsPrompt = 'fixture-leave-skills-unfiltered-47dc'
 const coldPrompt = 'fixture-after-restart-47dc'
+const dynamicHistory = 'fixture-dynamic-parent-history-47dc'
+const dynamicCurrent = 'fixture-dynamic-parent-current-47dc'
+const dynamicCold = 'fixture-dynamic-after-restart-47dc'
+const dynamicTask = 'fixture-dynamic-child-task-47dc'
+const dynamicResult = 'fixture-dynamic-child-result-47dc'
+const dynamicTool = 'preset_subagent'
 const keepSkill = 'fixture-keep-skill'
 const hideSkill = 'fixture-hide-skill'
 const evidence = { version, mode, requests: [] }
@@ -38,6 +44,9 @@ const text = (value) => ({ type: 'text', text: value })
 const tool = (name, id, input) => ({ type: 'tool_use', name, id, input })
 let delegated = false
 let readRequested = false
+let dynamicListed = false
+let dynamicSpawned = false
+let dynamicDelivered = false
 const model = await startModel(async (request, res) => {
   assert.ok(['fixture-inherit', 'fixture-fixed'].includes(request.model))
   const payload = JSON.stringify(request)
@@ -52,12 +61,20 @@ const model = await startModel(async (request, res) => {
     hasParentCurrent: payload.includes(parentCurrent),
     hasChildPrompt: payload.includes(childPrompt),
     readFixture: payload.includes(childFixture),
+    hasDynamicHistory: payload.includes(dynamicHistory),
+    hasDynamicCurrent: payload.includes(dynamicCurrent),
+    hasDynamicTask: payload.includes(dynamicTask),
+    hasDynamicResult: payload.includes(dynamicResult),
   })
   if (child) {
     assert.equal(request.model, 'fixture-inherit')
     assert.deepEqual(names, ['glob', 'grep', 'read', 'skill'])
     assert.deepEqual(skills, [keepSkill], 'selected skills should constrain the first child request')
     assert.ok(payload.includes('Fixture child instructions'))
+    if (payload.includes(dynamicTask)) {
+      assert.ok(!payload.includes(dynamicHistory) && !payload.includes(dynamicCurrent), 'spawn must have independent conversation history')
+      return reply(res, text(dynamicResult))
+    }
     assert.ok(payload.includes(childPrompt))
     assert.ok(!payload.includes(parentHistory) && !payload.includes(parentCurrent))
     if (!readRequested && mode === 'fresh') {
@@ -69,14 +86,30 @@ const model = await startModel(async (request, res) => {
   }
   if (payload.includes(allSkillsPrompt)) {
     assert.equal(request.model, 'fixture-fixed')
-    assert.deepEqual(names, ['skill'])
+    assert.deepEqual(names, [dynamicTool, 'skill'])
     assert.deepEqual(skills, [keepSkill, hideSkill], 'child skill restriction should leave the other session intact')
     return reply(res, text('Fixture fixed model result.'))
   }
   assert.equal(request.model, 'fixture-inherit')
-  assert.deepEqual(names, ['subagent'])
+  assert.deepEqual(names, [dynamicTool, 'subagent'])
   assert.deepEqual(skills, [])
   assert.ok(payload.includes('Fixture parent instructions'))
+  if (payload.includes(dynamicCurrent) && mode === 'fresh') {
+    if (!dynamicListed) {
+      dynamicListed = true
+      return reply(res, tool(dynamicTool, 'fixture-list', { action: 'list' }))
+    }
+    if (!dynamicSpawned) {
+      assert.ok(payload.includes('fixture-dynamic-review'), 'parent should receive the locally bound choice')
+      assert.ok(!payload.includes('fixture-private-review'), 'parent should not receive an unrelated local choice')
+      dynamicSpawned = true
+      return reply(res, tool(dynamicTool, 'fixture-spawn', {
+        action: 'spawn', id: 'fixture-dynamic-review', version: 1, prompt: dynamicTask,
+      }))
+    }
+    if (payload.includes(dynamicResult)) dynamicDelivered = true
+    return reply(res, text('Fixture dynamic parent result.'))
+  }
   if (payload.includes(parentCurrent) && !delegated && mode === 'fresh') {
     delegated = true
     return reply(res, tool('subagent', 'fixture-delegate', {
@@ -232,7 +265,7 @@ try {
       assert.equal((await api('/launch', { ...parentRef, requestId: 'launch-parent', cwd })).sessionId, launch.sessionId)
       assert.equal(calls.length, 0)
       const parentAgent = ctx.agents.get(launch.sessionId)
-      assert.deepEqual(tools(parentAgent), ['subagent'], `main tool list: ${JSON.stringify(tools(parentAgent))}`)
+      assert.deepEqual(tools(parentAgent), [dynamicTool, 'subagent'], `main tool list: ${JSON.stringify(tools(parentAgent))}`)
       assert.equal((await api('/inspect?sessionId=' + launch.sessionId)).presetId, parent.presetId)
       await submit(launch.sessionId, parentHistory, 'parent-history')
       await eventually(() => calls.length > 0 && parentAgent.status === 'idle', 'completed parent history')
@@ -264,6 +297,37 @@ try {
       assert.equal(newer.version, 2)
       assert.equal(ctx.agentPresets.composedPreset(parentAgent.ctx), parent.presetId)
       await api('/archive', { id: 'review', expectedRevision: newer.revision })
+
+      const dynamicParent = await publish(definition('dynamic-main', 'primary', {
+        delegation: { mode: 'native', maxDepth: 1 },
+      }))
+      const dynamicChild = await publish(definition('fixture-dynamic-review', 'child', {
+        childScope: { mode: 'local', parents: ['custom:dynamic-main'] },
+        skills: { mode: 'pick', keep: [keepSkill] },
+      }))
+      await publish(definition('fixture-private-review', 'child', {
+        childScope: { mode: 'local', parents: ['custom:dev-helper'] },
+      }))
+      const dynamicLaunch = await api('/launch', {
+        id: 'dynamic-main', version: dynamicParent.version, requestId: 'launch-dynamic', cwd,
+      })
+      const dynamicAgent = ctx.agents.get(dynamicLaunch.sessionId)
+      assert.deepEqual(tools(dynamicAgent), [dynamicTool, 'subagent'])
+      const beforeDynamic = calls.length
+      await submit(dynamicAgent.id, dynamicHistory, 'dynamic-history')
+      await eventually(() => calls.length > beforeDynamic && dynamicAgent.status === 'idle', 'completed dynamic parent history')
+      await submit(dynamicAgent.id, dynamicCurrent, 'dynamic-delegation')
+      await eventually(() => dynamicDelivered && dynamicAgent.status === 'idle' &&
+        terminal.find(item => item.parentSessionId === dynamicAgent.id), 'dynamic child result delivered to parent')
+      assert.equal(childCreated.preset, dynamicChild.presetId)
+      assert.equal(childCreated.dirMatches, true)
+      assert.deepEqual(childCreated.tools, ['glob', 'grep', 'read', 'skill'])
+      assert.ok(calls.some(call => call.hasDynamicTask && !call.hasDynamicHistory && !call.hasDynamicCurrent))
+      assert.ok(calls.some(call => call.hasDynamicResult && call.hasDynamicHistory && call.hasDynamicCurrent))
+      assert.equal((await api('/inspect?sessionId=' + childCreated.id)).parentSessionId, dynamicAgent.id)
+      assert.ok((await api('/inspect?sessionId=' + dynamicAgent.id)).children.some(item => item.sessionId === childCreated.id))
+      evidence.dynamic = { parent: { id: dynamicAgent.id, preset: dynamicLaunch.presetId }, child: childCreated,
+        completion: terminal.find(item => item.parentSessionId === dynamicAgent.id) }
       await writeFile(outputFile, JSON.stringify(evidence, null, 2) + '\n')
     } else {
       const prior = JSON.parse(await readFile(outputFile, 'utf8'))
@@ -279,7 +343,23 @@ try {
       await submit(parent.sessionId, coldPrompt, 'restored-parent')
       await eventually(() => calls.length > 0 && ctx.agents.get(parent.sessionId).status === 'idle', 'restored parent request')
       assert.ok(calls[0].hasParentHistory && calls[0].hasParentCurrent)
-      await writeFile(join(root, 'cold.json'), JSON.stringify({ version, parent: parent.presetId, child: child.presetId, restoredIds: [parent.sessionId, child.sessionId], requests: calls }, null, 2) + '\n')
+      await ctx.sessionController.rename({ sessionId: prior.dynamic.parent.id, title: 'Restored dynamic fixture parent' })
+      const dynamicParent = await api('/inspect?sessionId=' + prior.dynamic.parent.id)
+      const dynamicChild = await api('/inspect?sessionId=' + prior.dynamic.child.id)
+      assert.equal(dynamicParent.presetId, prior.dynamic.parent.preset)
+      assert.equal(dynamicChild.presetId, prior.dynamic.child.preset)
+      assert.equal(dynamicChild.parentSessionId, dynamicParent.sessionId)
+      const beforeDynamic = calls.length
+      await submit(dynamicParent.sessionId, dynamicCold, 'restored-dynamic-parent')
+      await eventually(() => calls.length > beforeDynamic &&
+        ctx.agents.get(dynamicParent.sessionId).status === 'idle', 'restored dynamic parent request')
+      assert.ok(calls[beforeDynamic].hasDynamicHistory && calls[beforeDynamic].hasDynamicCurrent &&
+        calls[beforeDynamic].hasDynamicResult)
+      const restoredIds = [parent.sessionId, child.sessionId, dynamicParent.sessionId, dynamicChild.sessionId]
+      await writeFile(join(root, 'cold.json'), JSON.stringify({
+        version, parent: parent.presetId, child: child.presetId,
+        dynamicParent: dynamicParent.presetId, dynamicChild: dynamicChild.presetId, restoredIds, requests: calls,
+      }, null, 2) + '\n')
     }
     console.log('installed Agent probe PASS', mode, version)
   } catch (error) {

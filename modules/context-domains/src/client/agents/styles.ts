@@ -159,7 +159,18 @@ export const AGENT_CSS = `
   line-height: var(--lh);
 }
 .cdx-agent-composition { display: grid; gap: var(--sp-2); min-width: 0; }
+.cdx-agent-composition-layout { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
+.cdx-agent-composition-panel { min-width: 0; }
+.cdx-agent-composition-select { display: none; }
+.cdx-agent-preset-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--sp-3); }
+.cdx-agent-preset-summary { display: grid; gap: var(--sp-2); align-content: start; min-width: 0; }
+.cdx-agent-preset-summary footer { align-items: center; }
 .cdx-agent-composition .cdx-agent-entries > li { padding-block: var(--sp-2); }
+@media (max-width: 640px) {
+  .cdx-agent-composition-layout { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
+  .cdx-agent-composition-nav { display: none; }
+  .cdx-agent-composition-select { display: block; }
+}
 .cdx-agent-usage-option { display: grid; gap: var(--sp-1); }
 .cdx-agent-usage-option > p { padding-inline-start: var(--sp-5); }
 .cdx-agent-emphasis { color: var(--text); font-weight: 650; }
