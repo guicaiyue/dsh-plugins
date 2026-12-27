@@ -10,8 +10,8 @@
 
 - 扫描根：`packages/`、`modules/`、`libs/`
 - 不存在的根（跳过）：无
-- 使用处总数：**102**（service 50 · inject 23 · event 21 · slot 8 · page 0）
-- 去重后名字数：**50**（service 22 · inject 12 · event 12 · slot 4 · page 0；按 kind 分别去重，同名跨 kind 各算一次）
+- 使用处总数：**103**（service 51 · inject 23 · event 21 · slot 8 · page 0）
+- 去重后名字数：**51**（service 23 · inject 12 · event 12 · slot 4 · page 0；按 kind 分别去重，同名跨 kind 各算一次）
 
 ## 判定规则
 
@@ -38,32 +38,33 @@
 
 ## service（`ctx.get('…')` / `serviceOf(ctx, '…')`）
 
-共 22 个名字、50 处使用：
+共 23 个名字、51 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `agentDefaultModel` | `modules/archify/src/host/runner.ts:1237`<br>`modules/context-domains/src/host/agents/catalog.ts:203` |
-| `agentPresets` | `modules/archify/src/host/runner.ts:383`<br>`modules/archify/src/host/runner.ts:1208`<br>`modules/context-domains/src/host/agents/native.ts:59`<br>`modules/context-domains/src/host/catalog.ts:123` |
-| `agents` | `modules/archify/src/host/index.ts:65`<br>`modules/archify/src/host/runner.ts:342`<br>`modules/archify/src/host/runner.ts:382`<br>`modules/archify/src/host/runner.ts:818`<br>`modules/archify/src/host/runner.ts:1207`<br>`modules/context-domains/src/host/agents/native.ts:64`<br>`modules/context-domains/src/host/preset-hide.ts:307`<br>`modules/context-domains/src/host/projects.ts:42` |
+| `agentDefaultModel` | `modules/archify/src/host/runner.ts:1237`<br>`modules/context-domains/src/host/agents/catalog.ts:253` |
+| `agentPresets` | `modules/archify/src/host/runner.ts:383`<br>`modules/archify/src/host/runner.ts:1208`<br>`modules/context-domains/src/host/agents/native.ts:65`<br>`modules/context-domains/src/host/catalog.ts:123` |
+| `agents` | `modules/archify/src/host/index.ts:65`<br>`modules/archify/src/host/runner.ts:342`<br>`modules/archify/src/host/runner.ts:382`<br>`modules/archify/src/host/runner.ts:818`<br>`modules/archify/src/host/runner.ts:1207`<br>`modules/context-domains/src/host/agents/native.ts:70`<br>`modules/context-domains/src/host/preset-hide.ts:307`<br>`modules/context-domains/src/host/projects.ts:42` |
 | `configEditor` | `modules/memory/src/host/config.ts:181` |
 | `connection` | `modules/archify/src/host/http.ts:146`<br>`modules/context-domains/src/host/http/router.ts:42` |
 | `harness` | `modules/shell/src/host/harness-self-check.ts:55` |
 | `layout` | `modules/shell/src/client/leftpanel/mount.ts:78` |
-| `llm` | `modules/context-domains/src/host/agents/native.ts:60`<br>`modules/context-domains/src/host/compaction.ts:144` |
+| `llm` | `modules/context-domains/src/host/agents/native.ts:66`<br>`modules/context-domains/src/host/compaction.ts:144` |
 | `loader` | `packages/dsh-harness/src/kernel.ts:130` |
 | `locale` | `modules/shell/src/client/leftpanel/mount.ts:77` |
+| `mcpManager` | `modules/context-domains/src/host/agents/tool-inventory.ts:70` |
 | `pluginManager` | `modules/context-domains/src/host/plugins.ts:86`<br>`modules/context-domains/src/host/plugins.ts:106` |
-| `profileContext` | `modules/context-domains/src/host/agents/catalog.ts:27`<br>`modules/context-domains/src/host/agents/catalog.ts:35` |
-| `sessionController` | `modules/archify/src/host/index.ts:65`<br>`modules/archify/src/host/models.ts:34`<br>`modules/archify/src/host/runner.ts:314`<br>`modules/context-domains/src/host/agents/native.ts:70` |
+| `profileContext` | `modules/context-domains/src/host/agents/catalog.ts:33`<br>`modules/context-domains/src/host/agents/catalog.ts:41` |
+| `sessionController` | `modules/archify/src/host/index.ts:65`<br>`modules/archify/src/host/models.ts:34`<br>`modules/archify/src/host/runner.ts:314`<br>`modules/context-domains/src/host/agents/native.ts:76` |
 | `sessionProjections` | `modules/archify/src/host/runner.ts:979`<br>`modules/archify/src/host/runner.ts:1006` |
-| `sessionQuery` | `modules/context-domains/src/host/agents/inspect.ts:27` |
-| `skills` | `modules/context-domains/src/host/agents/catalog.ts:163`<br>`modules/context-domains/src/host/catalog.ts:74`<br>`modules/context-domains/src/host/http/skills.ts:60`<br>`modules/context-domains/src/host/preset-hide.ts:206` |
+| `sessionQuery` | `modules/context-domains/src/host/agents/inspect.ts:29` |
+| `skills` | `modules/context-domains/src/host/agents/catalog.ts:211`<br>`modules/context-domains/src/host/catalog.ts:74`<br>`modules/context-domains/src/host/http/skills.ts:60`<br>`modules/context-domains/src/host/preset-hide.ts:206` |
 | `slots` | `modules/shell/src/client/leftpanel/mount.ts:76` |
-| `subagents` | `modules/context-domains/src/host/agents/catalog.ts:175` |
-| `systemPrompt` | `modules/context-domains/src/host/agents/catalog.ts:61` |
-| `tools` | `modules/context-domains/src/host/agents/bindings.ts:41`<br>`modules/context-domains/src/host/agents/catalog.ts:60`<br>`modules/context-domains/src/host/agents/native.ts:67`<br>`modules/context-domains/src/host/agents/tool.ts:16` |
-| `workingDirectory` | `modules/context-domains/src/host/agents/inspect.ts:119`<br>`modules/context-domains/src/host/preset-hide.ts:221` |
-| `workspaceRegistry` | `modules/archify/src/host/workspace.ts:34`<br>`modules/context-domains/src/host/agents/access.ts:50`<br>`modules/context-domains/src/host/agents/catalog.ts:133` |
+| `subagents` | `modules/context-domains/src/host/agents/catalog.ts:223` |
+| `systemPrompt` | `modules/context-domains/src/host/agents/catalog.ts:67` |
+| `tools` | `modules/context-domains/src/host/agents/bindings.ts:41`<br>`modules/context-domains/src/host/agents/catalog.ts:66`<br>`modules/context-domains/src/host/agents/native.ts:73`<br>`modules/context-domains/src/host/agents/tool.ts:16` |
+| `workingDirectory` | `modules/context-domains/src/host/agents/inspect.ts:131`<br>`modules/context-domains/src/host/preset-hide.ts:221` |
+| `workspaceRegistry` | `modules/archify/src/host/workspace.ts:34`<br>`modules/context-domains/src/host/agents/access.ts:50`<br>`modules/context-domains/src/host/agents/catalog.ts:149` |
 
 ## inject（`ctx.inject([...])` 与插件 `inject` 声明）
 
@@ -71,7 +72,7 @@
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `agentPresets` | `modules/context-domains/src/host/agents/service.ts:54` |
+| `agentPresets` | `modules/context-domains/src/host/agents/service.ts:70` |
 | `connection` | `modules/credentials/src/host/lib/http.ts:326`<br>`modules/distribution/src/host/http.ts:126`<br>`modules/memory/src/host/index.ts:89` |
 | `credentials` | `modules/memory/src/host/index.ts:173` |
 | `harness` | `libs/kernel/src/self-check.ts:283` |
@@ -90,15 +91,15 @@
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `agent-preset/selected` | `modules/context-domains/src/host/agents/service.ts:69` |
-| `agent/created` | `modules/context-domains/src/host/agents/service.ts:63`<br>`modules/context-domains/src/host/projects.ts:37`<br>`modules/context-domains/src/host/runtime.ts:39`<br>`modules/memory/src/host/hooks.ts:141` |
-| `agent/disposed` | `modules/context-domains/src/host/agents/service.ts:66`<br>`modules/context-domains/src/host/projects.ts:38`<br>`modules/context-domains/src/host/runtime.ts:43`<br>`modules/memory/src/host/hooks.ts:161` |
-| `agent/pre-step` | `modules/context-domains/src/host/agents/service.ts:81`<br>`modules/memory/src/host/hooks.ts:171` |
+| `agent-preset/selected` | `modules/context-domains/src/host/agents/service.ts:86` |
+| `agent/created` | `modules/context-domains/src/host/agents/service.ts:79`<br>`modules/context-domains/src/host/projects.ts:37`<br>`modules/context-domains/src/host/runtime.ts:39`<br>`modules/memory/src/host/hooks.ts:141` |
+| `agent/disposed` | `modules/context-domains/src/host/agents/service.ts:82`<br>`modules/context-domains/src/host/projects.ts:38`<br>`modules/context-domains/src/host/runtime.ts:43`<br>`modules/memory/src/host/hooks.ts:161` |
+| `agent/pre-step` | `modules/context-domains/src/host/agents/service.ts:100`<br>`modules/memory/src/host/hooks.ts:171` |
 | `agent/turn-stopping` | `modules/memory/src/host/hooks.ts:272` |
 | `credentials/reference-updated` | `modules/memory/src/host/index.ts:177` |
 | `loader/volatile-update` | `modules/credentials/src/host/index.ts:77` |
 | `session/event` | `modules/context-domains/src/host/agents/bindings.ts:63`<br>`modules/memory/src/host/hooks.ts:148` |
-| `system-prompt/assemble` | `modules/context-domains/src/host/agents/bindings.ts:57`<br>`modules/context-domains/src/host/agents/service.ts:77` |
+| `system-prompt/assemble` | `modules/context-domains/src/host/agents/bindings.ts:57`<br>`modules/context-domains/src/host/agents/service.ts:95` |
 | `theme/change` | `modules/shell/src/client/theme/state.ts:211` |
 | `tools/post-execute` | `modules/memory/src/host/hooks.ts:241` |
 | `tools/pre-execute` | `modules/memory/src/host/hooks.ts:207` |

@@ -72,7 +72,7 @@ export function LaunchDialog({ version, onClose, onInspect }: SessionDialogProps
           </Field> : options.length > 0 ? <Field label="工作区" required>
             <Select value={workspace} placeholder="选择工作区" options={options.map((item) => ({ value: item.workspaceId, label: item.title || item.workspaceId }))} onChange={(event) => setWorkspace(event.currentTarget.value)} />
           </Field> : <StatusAlert tone="info">宿主尚未提供可选工作区。你可以改为指定工作目录。</StatusAlert>}
-          <StatusAlert tone="info">仅创建空会话。目录规则、审批和沙箱在实际运行时由宿主确定。</StatusAlert>
+          <StatusAlert tone="info">你将在选定目录中开启主会话，并在打开后发送首条消息。目录规则、审批和沙箱由宿主在运行时确定。</StatusAlert>
         </>}
         {failure && <StatusAlert tone="danger" title={failure.unknown ? '创建结果未知' : '会话未创建'} action={failure.unknown ? <Button size="sm" onClick={() => onInspect('')}>检查已有会话</Button> : undefined}>{failure.message}</StatusAlert>}
         {launch && <>
@@ -184,7 +184,7 @@ export function TrialDialog({ version, onClose, onInspect, copyAvailable }: Sess
           {parent && <p className="cdx-agent-muted">父版本 {parent.parent?.name || parent.session.id} · v{parent.session.version} · {parent.session.sessionId.slice(-12)}</p>}
         </> : <>
           {reading && <LoadingAgents label="正在检查可用父会话…" />}
-          {!reading && !readError && available.length === 0 && <EmptyState title="暂无合适的父会话" description="请先启动一个允许此子版本的主会话，等它空闲后刷新。" action={<Button onClick={() => setAttempt((n) => n + 1)}>刷新父会话</Button>} />}
+          {!reading && !readError && available.length === 0 && <EmptyState title="暂无合适的父会话" description="请在主会话 Preset 的委派名单中添加此子版本，启用主版本并开启主会话。待主会话空闲后刷新。" action={<Button onClick={() => setAttempt((n) => n + 1)}>刷新父会话</Button>} />}
           {candidates.length > 0 && <TechnicalDetails title="查看可用条件">
             <ul className="cdx-agent-entries">
               {candidates.map((item) => <li key={item.session.sessionId}>

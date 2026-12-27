@@ -18,6 +18,7 @@ export interface StoredVersion {
   compilerVersion: number
   hostVersion: string
   compaction: boolean
+  inheritedTools?: string[]
   delegationGuide?: string
 }
 
@@ -75,8 +76,7 @@ function validDefinition(input: unknown, id: string, published = false): boolean
   const result = validateAgentDefinition(input)
   if (result.definition?.id !== id) return false
   if (!published) return true
-  return !result.diagnostics.some((item) => item.severity === 'error') &&
-    result.definition.tools.every((tool) => nativeToolOptions.some((option) => option.name === tool))
+  return !result.diagnostics.some((item) => item.severity === 'error')
 }
 
 function validStoredVersion(raw: unknown, id: string): raw is StoredVersion {
@@ -90,6 +90,10 @@ function validStoredVersion(raw: unknown, id: string): raw is StoredVersion {
     (raw.source !== 'agent' && raw.source !== 'human')) return false
   if (raw.compilerVersion !== AGENT_COMPILER_VERSION) return true
   const definition = raw.definition as AgentDefinition
+  const inherited = definition.tools.filter((name) => !nativeToolOptions.some((option) => option.name === name)).sort()
+  const recorded = raw.inheritedTools ?? []
+  if (!Array.isArray(recorded) || recorded.length !== inherited.length ||
+    inherited.some((name, index) => (name !== 'horon' && !name.startsWith('mcp__')) || name !== recorded[index])) return false
   const expected = definition.delegation.mode === 'spawn' ? definition.delegation.children : []
   return raw.dependencies.length === expected.length && expected.every((ref) =>
     (raw.dependencies as AgentRef[]).some((item) => ref.id === item.id && ref.version === item.version))

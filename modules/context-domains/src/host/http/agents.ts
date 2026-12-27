@@ -80,8 +80,8 @@ export function createAgentHandlers(ctx: HostCtx, service: AgentService | undefi
   return {
     'GET /agents/catalog': handle(async (url) => {
       const session = url.searchParams.get('sessionId')
-      if (session !== null) await service.inspect(identifier(session))
-      return service.catalog()
+      if (session === null) return service.catalog()
+      return service.catalog(undefined, identifier(session))
     }),
     'POST /agents/catalog': handle(async (_url, body) => service.catalog(await directory(body))),
     'GET /agents/list': handle(() => service.list()),

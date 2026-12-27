@@ -28,9 +28,9 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 102,
+    "total": 103,
     "counts": {
-      "service": 50,
+      "service": 51,
       "inject": 23,
       "event": 21,
       "slot": 8,
@@ -38,9 +38,9 @@
     }
   },
   "names": {
-    "total": 50,
+    "total": 51,
     "counts": {
-      "service": 22,
+      "service": 23,
       "inject": 12,
       "event": 12,
       "slot": 4,
@@ -58,7 +58,7 @@
       "kind": "service",
       "name": "agentDefaultModel",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 203
+      "line": 253
     },
     {
       "kind": "service",
@@ -76,7 +76,7 @@
       "kind": "service",
       "name": "agentPresets",
       "file": "modules/context-domains/src/host/agents/native.ts",
-      "line": 59
+      "line": 65
     },
     {
       "kind": "service",
@@ -118,7 +118,7 @@
       "kind": "service",
       "name": "agents",
       "file": "modules/context-domains/src/host/agents/native.ts",
-      "line": 64
+      "line": 70
     },
     {
       "kind": "service",
@@ -166,7 +166,7 @@
       "kind": "service",
       "name": "llm",
       "file": "modules/context-domains/src/host/agents/native.ts",
-      "line": 60
+      "line": 66
     },
     {
       "kind": "service",
@@ -188,6 +188,12 @@
     },
     {
       "kind": "service",
+      "name": "mcpManager",
+      "file": "modules/context-domains/src/host/agents/tool-inventory.ts",
+      "line": 70
+    },
+    {
+      "kind": "service",
       "name": "pluginManager",
       "file": "modules/context-domains/src/host/plugins.ts",
       "line": 86
@@ -202,13 +208,13 @@
       "kind": "service",
       "name": "profileContext",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 27
+      "line": 33
     },
     {
       "kind": "service",
       "name": "profileContext",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 35
+      "line": 41
     },
     {
       "kind": "service",
@@ -232,7 +238,7 @@
       "kind": "service",
       "name": "sessionController",
       "file": "modules/context-domains/src/host/agents/native.ts",
-      "line": 70
+      "line": 76
     },
     {
       "kind": "service",
@@ -250,13 +256,13 @@
       "kind": "service",
       "name": "sessionQuery",
       "file": "modules/context-domains/src/host/agents/inspect.ts",
-      "line": 27
+      "line": 29
     },
     {
       "kind": "service",
       "name": "skills",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 163
+      "line": 211
     },
     {
       "kind": "service",
@@ -286,13 +292,13 @@
       "kind": "service",
       "name": "subagents",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 175
+      "line": 223
     },
     {
       "kind": "service",
       "name": "systemPrompt",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 61
+      "line": 67
     },
     {
       "kind": "service",
@@ -304,13 +310,13 @@
       "kind": "service",
       "name": "tools",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 60
+      "line": 66
     },
     {
       "kind": "service",
       "name": "tools",
       "file": "modules/context-domains/src/host/agents/native.ts",
-      "line": 67
+      "line": 73
     },
     {
       "kind": "service",
@@ -322,7 +328,7 @@
       "kind": "service",
       "name": "workingDirectory",
       "file": "modules/context-domains/src/host/agents/inspect.ts",
-      "line": 119
+      "line": 131
     },
     {
       "kind": "service",
@@ -346,13 +352,13 @@
       "kind": "service",
       "name": "workspaceRegistry",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 133
+      "line": 149
     },
     {
       "kind": "inject",
       "name": "agentPresets",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 54
+      "line": 70
     },
     {
       "kind": "inject",
@@ -490,13 +496,13 @@
       "kind": "event",
       "name": "agent-preset/selected",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 69
+      "line": 86
     },
     {
       "kind": "event",
       "name": "agent/created",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 63
+      "line": 79
     },
     {
       "kind": "event",
@@ -520,7 +526,7 @@
       "kind": "event",
       "name": "agent/disposed",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 66
+      "line": 82
     },
     {
       "kind": "event",
@@ -544,7 +550,7 @@
       "kind": "event",
       "name": "agent/pre-step",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 81
+      "line": 100
     },
     {
       "kind": "event",
@@ -592,7 +598,7 @@
       "kind": "event",
       "name": "system-prompt/assemble",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 77
+      "line": 95
     },
     {
       "kind": "event",

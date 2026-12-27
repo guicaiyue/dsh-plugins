@@ -395,8 +395,13 @@ test('预设级软隐藏：关掉时 POST /preset-skills/toggle 并提示「文�
   )
 })
 
-test('插件启停：点开关 POST /plugins/toggle（带 provider/entryId/moduleName）；未匹配组用下拉 /plugins/link', async () => {
+test('关闭插件前可查看关联能力并取消，确认后才写入；未匹配组可绑定插件', async () => {
   const runtime = await mountSkills({
+    'GET /agents/catalog': ok({
+      tools: [{ name: 'plugin_lookup', source: 'mod-a', entryId: 'e-a' }, { name: 'other_tool', source: 'mod-a', entryId: 'e-other' }],
+      skills: [],
+      toolInventory: { complete: false, contributions: [{ name: 'profile-note', source: 'mod-a', scope: '宿主', detail: '添加上下文提醒' }] },
+    }),
     'POST /plugins/toggle': ok({ pending: true }),
     'POST /plugins/link': ok(undefined),
   })
@@ -405,6 +410,18 @@ test('插件启停：点开关 POST /plugins/toggle（带 provider/entryId/modul
     (node) => node.props?.role === 'switch' && node.props?.['aria-label'] === '关闭插件 plugin-a',
   )[0]
   pluginSwitch.props.onClick(fakeEvent({ target: {} }))
+  await settle(runtime)
+  assert.equal(runtime.fetches.some((call) => call.url === '/context-domains/api/plugins/toggle'), false)
+  const dialog = findAll(tree(runtime), (node) => node.props.role === 'dialog')[0]
+  const impact = textOf(dialog)
+  assert.match(impact, /plug-skill.*plugin_lookup.*profile-note.*证据尚不完整/)
+  assert.doesNotMatch(impact, /other_tool/)
+  findAll(dialog, (node) => node.type === 'button' && textOf(node) === '取消')[0].props.onClick(fakeEvent())
+  await settle(runtime)
+  assert.equal(runtime.fetches.some((call) => call.url === '/context-domains/api/plugins/toggle'), false)
+  pluginSwitch.props.onClick(fakeEvent({ target: {} }))
+  await settle(runtime)
+  findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '确认关闭插件')[0].props.onClick(fakeEvent())
   await settle(runtime)
   const toggle = runtime.fetches.find((call) => call.url === '/context-domains/api/plugins/toggle')
   assert.deepEqual(bodyOf(toggle), {

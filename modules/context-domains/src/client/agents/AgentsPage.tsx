@@ -1,7 +1,7 @@
 import { StatusAlert } from '@dsh-harness/ui-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { newAgentDefinition } from '../../shared/agents/types.ts'
-import type { AgentCatalog, AgentDefinition, AgentDetail, AgentDiagnostic, AgentListItem, AgentPresetSummary, AgentSessionSummary, AgentVersion } from '../../shared/agents/types.ts'
+import type { AgentCatalog, AgentDefinition, AgentDetail, AgentDiagnostic, AgentListItem, AgentPresetSummary, AgentSessionSummary, AgentUsage, AgentVersion } from '../../shared/agents/types.ts'
 import { Diagnostics, LoadingAgents, ReadError } from './AgentEvidence.tsx'
 import { AgentEditor } from './AgentEditor.tsx'
 import { AgentList, DEFAULT_FILTERS } from './AgentList.tsx'
@@ -110,10 +110,10 @@ export function AgentsPage() {
     setOverlay(null)
     setFailure(null)
   }
-  const onNew = (example = false): void => {
+  const onNew = (choice: AgentUsage[] | 'example'): void => {
     opener.current?.abort()
     setPendingLabel('')
-    openDraft({ definition: example ? exampleAgent() : newAgentDefinition(), detail: null })
+    openDraft({ definition: choice === 'example' ? exampleAgent() : { ...newAgentDefinition(), usage: choice }, detail: null })
   }
   const onCopy = (definition: AgentDefinition): void => {
     const suffix = '-copy'

@@ -1,22 +1,24 @@
-import { Badge, Button, Checkbox, EmptyState, Filter, Input, Popover, SettingsGroup, StatusAlert } from '@dsh-harness/ui-react'
+import { Badge, Button, Checkbox, Dialog, EmptyState, Filter, Input, Select, SettingsGroup, StatusAlert } from '@dsh-harness/ui-react'
 import { useState } from 'react'
 import type { AgentToolOption } from '../../shared/agents/types.ts'
 import type { EditingProps } from './IdentitySections.tsx'
 import { fieldId } from './model.ts'
+import { InventoryStatus, MCP_RELATION, TOOL_SOURCES, ToolInventory, ToolOrigin } from './ToolInventory.tsx'
+import { canChooseTool, isDerivedTool, isObservedTool, matchesTool, toolAvailability, toolLabel } from './tool-inventory.ts'
 
-const TOOL_LABELS: Record<string, string> = {
-  read: '读取文件', read_image: '读取图片', write: '覆盖文件', edit: '修改文件',
-  apply_patch: '应用补丁', glob: '按名称搜索文件', grep: '搜索文本内容', bash: '运行 Bash', pwsh: '运行 PowerShell',
-  shell: '运行终端命令', skill: '调用技能', subagent: '委派子任务', run_code: '运行 PTC 代码',
-}
+export { toolLabel } from './tool-inventory.ts'
+
+const TOOL_VIEWS = [
+  { value: 'all', label: '全部' }, { value: 'manual', label: '可勾选' },
+  { value: 'selected', label: '已勾选或派生' }, { value: 'derived', label: '由配置派生' },
+  { value: 'readonly', label: '不可勾选' }, { value: 'changed', label: '只有改动' },
+  { value: 'observed', label: '已观测注册' }, { value: 'candidate', label: '仅配置候选' },
+]
 const TOOL_GROUPS = [
   { key: 'files', label: '文件系统' }, { key: 'search', label: '搜索' },
   { key: 'terminal', label: '终端' }, { key: 'derived', label: '派生入口' },
+  { key: 'other', label: '其他宿主工具' },
 ] as const
-
-export function toolLabel(name: string): string {
-  return TOOL_LABELS[name] ?? name
-}
 
 export function ToolSection({ definition, catalog, change, activeTools, onOpenSkills, onOpenDelegation, derivedTools }: EditingProps & {
   activeTools: readonly string[]
@@ -25,16 +27,21 @@ export function ToolSection({ definition, catalog, change, activeTools, onOpenSk
   derivedTools: readonly string[]
 }) {
   const [query, setQuery] = useState('')
-  const [onlyChanged, setOnlyChanged] = useState(false)
-  const [onlySelected, setOnlySelected] = useState(false)
+  const [view, setView] = useState('all')
+  const [source, setSource] = useState('')
+  const [showInventory, setShowInventory] = useState(false)
   const tools = catalog?.tools ?? []
   const selected = new Set(definition.tools)
   const changeSet = new Set([...activeTools, ...definition.tools].filter((name) => selected.has(name) !== activeTools.includes(name)))
   const match = (tool: AgentToolOption): boolean => {
-    const enabled = selected.has(tool.name) || derivedTools.includes(tool.name)
-    return (!onlyChanged || changeSet.has(tool.name))
-      && (!onlySelected || enabled)
-      && `${toolLabel(tool.name)} ${tool.name} ${tool.source}`.toLocaleLowerCase().includes(String(query).trim().toLocaleLowerCase())
+    if (view === 'manual' && !canChooseTool(tool)) return false
+    if (view === 'selected' && !(selected.has(tool.name) || derivedTools.includes(tool.name))) return false
+    if (view === 'derived' && !isDerivedTool(tool)) return false
+    if (view === 'readonly' && (canChooseTool(tool) || isDerivedTool(tool))) return false
+    if (view === 'observed' && !isObservedTool(tool)) return false
+    if (view === 'candidate' && isObservedTool(tool)) return false
+    if (view === 'changed' && !changeSet.has(tool.name)) return false
+    return (!source || (tool.sourceKind ?? 'unknown') === source) && matchesTool(tool, query)
   }
   const unresolved = definition.tools.filter((name) => !tools.some((option) => option.name === name))
   const visible = tools.filter(match)
@@ -50,48 +57,52 @@ export function ToolSection({ definition, catalog, change, activeTools, onOpenSk
 
   return (
     <div className="cdx-agent-flow">
-      <Filter label="筛选工具" actions={<Button variant="ghost" size="sm" onClick={() => change({ tools: [] })}>恢复默认</Button>}>
-        <Input id={fieldId('tools')} type="search" value={query} onChange={(event) => setQuery(String(event.currentTarget.value ?? ''))} aria-label="搜索工具" placeholder="搜索工具名称或用途" className="cdx-agent-filter-text" />
-        <Checkbox label="只看改动" checked={onlyChanged} onChange={setOnlyChanged} />
-        <Checkbox label="仅看已选" checked={onlySelected} onChange={setOnlySelected} />
+      <Filter label="筛选工具" actions={<><Button size="sm" onClick={() => setShowInventory(true)}>环境目录</Button><Button variant="ghost" size="sm" disabled={selected.size === 0} onClick={() => change({ tools: [] })}>清空已选</Button></>}>
+        <Input id={fieldId('tools')} type="search" value={query} onChange={(event) => setQuery(String(event.currentTarget.value ?? ''))} aria-label="搜索工具" placeholder="工具原名、用途或来源" className="cdx-agent-filter-text" />
+        <Select className="cdx-agent-filter-choice" aria-label="工具来源类型" options={TOOL_SOURCES} value={source} onChange={(event) => setSource(event.currentTarget.value)} />
+        <Select className="cdx-agent-filter-choice" aria-label="工具可选状态" options={TOOL_VIEWS} value={view} onChange={(event) => setView(event.currentTarget.value)} />
       </Filter>
-      <div className="cdx-agent-line">
-        <span className="cdx-agent-muted" role="status">已选 {selected.size} 项 · 命中 {visible.length} 项</span>
-        {selected.size === 0 && <Badge>零手动工具</Badge>}
-      </div>
+      {catalog && <InventoryStatus catalog={catalog} detail={`可勾选 ${tools.filter(canChooseTool).length} 项 · 已勾选 ${selected.size} 项${query || source || view !== 'all' ? ` · 命中 ${visible.length} 项` : ''}`} />}
+      {source === 'mcp' && <p className="cdx-agent-muted">
+        {catalog?.toolInventory?.mcpAvailable === true && catalog.toolInventory.mcpServers.length === 0 && '当前宿主未发现 MCP 服务器。'}
+        {MCP_RELATION}
+      </p>}
       {shell && <StatusAlert tone="warn">终端也能写入文件，取消编辑工具不会阻止终端写入。</StatusAlert>}
       {catalog === null && <StatusAlert tone="warn">工具目录尚未读取。草稿中的选择会保留。</StatusAlert>}
       {TOOL_GROUPS.map((group) => {
         const rows = visible.filter((tool) => tool.category === group.key)
         if (rows.length === 0) return null
-        const eligible = rows.filter((tool) => tool.available && tool.category !== 'derived').map((tool) => tool.name)
+        const eligible = rows.filter(canChooseTool).map((tool) => tool.name)
         const checked = eligible.filter((name) => selected.has(name)).length
         return (
-          <SettingsGroup key={group.key} title={group.label} description={group.key === 'derived' ? '由技能与委派配置生成。' : `已选 ${rows.filter((tool) => selected.has(tool.name)).length} / ${rows.length}`}>
+          <SettingsGroup key={group.key} title={group.label} description={group.key === 'derived' ? '由技能与委派配置生成。' : undefined}>
             {eligible.length > 0 && <Checkbox checked={eligible.length === checked} indeterminate={checked > 0 && checked < eligible.length} label={`${group.label}：选中当前筛选的 ${eligible.length} 项`} onChange={(next) => setTools(eligible, next)} />}
             <ul className="cdx-agent-entries">
               {rows.map((tool) => (
                 <li key={tool.name} className="cdx-agent-stack">
                   <div className="cdx-agent-line">
-                    {tool.category === 'derived' ? (
-                      <Button size="sm" variant="ghost" onClick={tool.name === 'skill' ? onOpenSkills : onOpenDelegation}>{toolLabel(tool.name)}</Button>
-                    ) : (
-                      <Checkbox label={toolLabel(tool.name)} checked={selected.has(tool.name)} disabled={!tool.available && !selected.has(tool.name)} onChange={(next) => setTools([tool.name], next)} />
-                    )}
-                    <div className="cdx-agent-row">
-                      <code className="cdx-agent-code">{tool.name}</code>
+                    <div className="cdx-agent-stack">
+                      <div className="cdx-agent-actions">
+                        {!isDerivedTool(tool) && (canChooseTool(tool) || selected.has(tool.name)) ? (
+                          <Checkbox label={<code className="cdx-agent-code">{tool.name}</code>} checked={selected.has(tool.name)} onChange={(next) => setTools([tool.name], next)} />
+                        ) : <code className="cdx-agent-code">{tool.name}</code>}
+                        {toolLabel(tool.name) !== tool.name && <span className="cdx-agent-muted">{toolLabel(tool.name)}</span>}
+                      </div>
+                      <ToolOrigin tool={tool} />
+                    </div>
+                    <div className="cdx-agent-actions">
+                      {catalog?.toolInventory && !isObservedTool(tool) && <Badge>仅配置候选</Badge>}
                       {tool.writes && <Badge tone="warn">可写入</Badge>}
-                      {!tool.available ? <Badge tone="warn">不可用</Badge> : tool.category === 'derived' ? <Badge>{derivedTools.includes(tool.name) ? '已派生' : '未派生'}</Badge> : null}
-                      <Popover variant="ghost" size="sm" align="end" label={`${toolLabel(tool.name)}的来源与限制`} trigger="详情">
-                        <div className="cdx-agent-stack">
-                          <strong>{toolLabel(tool.name)}</strong>
-                          <p className="cdx-agent-muted">提供者 <code className="cdx-agent-code">{tool.source}</code></p>
-                          <p className="cdx-agent-muted">工具能否执行由宿主在调用时裁决。</p>
-                        </div>
-                      </Popover>
+                      {isDerivedTool(tool) ? <>
+                        <Badge>{derivedTools.includes(tool.name) ? '已派生' : '未派生'}</Badge>
+                        <Button size="sm" variant="ghost" onClick={tool.name === 'skill' ? onOpenSkills : onOpenDelegation}>{tool.name === 'skill' ? '配置技能' : '配置委派'}</Button>
+                      </> : (!canChooseTool(tool) || tool.control === 'allow') && <Badge tone={canChooseTool(tool) ? 'ok' : 'neutral'}>{toolAvailability(tool)}</Badge>}
                     </div>
                   </div>
-                  {tool.reason && <p className="cdx-agent-muted">{tool.reason}</p>}
+                  {tool.description && <p className="cdx-agent-muted">{tool.description}</p>}
+                  {(tool.reason || !canChooseTool(tool) && !isDerivedTool(tool)) && <p className="cdx-agent-muted">{tool.reason ?? '当前宿主未开放该工具的 Preset 配置。'}</p>}
+                  {tool.name === 'skill' && <p className="cdx-agent-muted">技能目录由独立的上下文注入提供。只限制工具调用时，目录或用户手动调用仍可能可用。</p>}
+                  {tool.control === 'allow' && <p className="cdx-agent-muted">加入名单后，工具仍须由来源插件或服务注册，宿主在调用时检查执行权限。</p>}
                 </li>
               ))}
             </ul>
@@ -99,6 +110,10 @@ export function ToolSection({ definition, catalog, change, activeTools, onOpenSk
         )
       })}
       {visible.length === 0 && catalog && <EmptyState title="没有匹配的工具" description="修改搜索或筛选条件查看其他工具。" />}
+      {showInventory && <Dialog open onClose={() => setShowInventory(false)} title="环境目录" bodyClassName="cdx-agent-dialog-copy" description="工具勾选适用于新版本。来源插件启停影响当前 DSH Profile。" size="lg" footer={<Button modalAutofocus onClick={() => setShowInventory(false)}>关闭</Button>}>
+        <ToolInventory catalog={catalog} />
+
+      </Dialog>}
       {unresolved.length > 0 && <SettingsGroup title="未解析的工具" description="草稿值已保留。可移除后从目录选择替代工具。">
         {unresolved.map((name) => <div key={name} className="cdx-agent-line"><code className="cdx-agent-code">{name}</code><Button size="sm" onClick={() => setTools([name], false)}>移除 {name}</Button></div>)}
       </SettingsGroup>}

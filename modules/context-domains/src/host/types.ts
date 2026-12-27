@@ -89,7 +89,7 @@ export interface HostCtx {
   get?(name: string): unknown
   // Cordis 的事件都是「一个有字段的对象」；宿主侧只按事件名各自取字段，这里不细分
   // （别人怎么传都行，真正的取值在监听器里显式收窄）。
-  on?(event: string, handler: (...args: any[]) => unknown): unknown
+  on?(event: string, handler: (...args: any[]) => unknown, options?: { prepend?: boolean }): unknown
   inject?(names: string[], callback: (ctx: HostCtx) => unknown): unknown
   effect?(fn: () => (() => void) | void, label?: string): unknown
 }

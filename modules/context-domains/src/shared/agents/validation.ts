@@ -61,10 +61,10 @@ export function validateAgentDefinition(input: unknown): {
     }
     return value
   }
-  const names = (value: unknown, path: string, limit: number): string[] => {
+  const names = (value: unknown, path: string, limit: number, pattern = /^[a-z0-9][a-z0-9_-]*$/): string[] => {
     const items = array(value, path, limit)
     const result = items.map((item, index) => str(item, `${path}.${index}`, 160))
-    if (result.some((item) => !/^[a-z0-9][a-z0-9_-]*$/.test(item))) shape(path, '名单包含无效名称。')
+    if (result.some((item) => !pattern.test(item))) shape(path, '名单包含无效名称。')
     if (new Set(result).size !== result.length) shape(path, '名单包含重复项。')
     return result.sort()
   }
@@ -161,7 +161,7 @@ export function validateAgentDefinition(input: unknown): {
       time: bool(context.time, 'context.time'),
       optionalRuntime: bool(context.optionalRuntime, 'context.optionalRuntime'),
     },
-    tools: names(root.tools, 'tools', 64), skills, delegation,
+    tools: names(root.tools, 'tools', 64, /^[a-zA-Z0-9_-]{1,64}$/), skills, delegation,
   }
   return { definition: validShape ? normalized : null, diagnostics }
 }

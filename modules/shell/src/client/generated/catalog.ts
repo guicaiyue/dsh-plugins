@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-27T12:04:01.679Z
-// gitHead: 5f6ba80
-// digest: 65212fbce1f7f2b277074e8fe2cc509b495b2a8e65c3a0f3efe1c79ffdfce06e（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-27T13:09:20.282Z
+// gitHead: 79d2289
+// digest: a9a6dafa9b868074b7ddbfe8982bb9627144231f8534c12144808033ef3c2254（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const CATALOG_SCHEMA_VERSION = 1
-export const CATALOG_GENERATED_AT = "2026-12-27T12:04:01.679Z"
-export const CATALOG_GIT_HEAD = "5f6ba80"
+export const CATALOG_GENERATED_AT = "2026-12-27T13:09:20.282Z"
+export const CATALOG_GIT_HEAD = "79d2289"
 export const CATALOG_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const CATALOG = {
   "activeDesign": "stone",
@@ -1401,12 +1401,14 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentImport.tsx:1",
         "modules/context-domains/src/client/agents/AgentInspect.tsx:1",
         "modules/context-domains/src/client/agents/AgentList.tsx:1",
+        "modules/context-domains/src/client/agents/AgentUsageDialog.tsx:1",
         "modules/context-domains/src/client/agents/AgentVersions.tsx:1",
         "modules/context-domains/src/client/agents/DelegationSection.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx:1",
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
+        "modules/context-domains/src/client/PluginImpactDialog.tsx:1",
         "modules/context-domains/src/client/PresetEditor.tsx:18",
         "modules/context-domains/src/client/SkillPresetManagerPage.tsx:19",
         "modules/context-domains/src/client/skills-sections.tsx:13",
@@ -1541,8 +1543,10 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentInspect.tsx:1",
         "modules/context-domains/src/client/agents/AgentList.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
+        "modules/context-domains/src/client/agents/PresetComponents.tsx:1",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx:1",
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
+        "modules/context-domains/src/client/agents/ToolInventory.tsx:1",
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
         "modules/context-domains/src/client/PresetEditor.tsx:18",
         "modules/context-domains/src/client/SkillsPage.tsx:19",
@@ -1612,8 +1616,11 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentList.tsx:1",
         "modules/context-domains/src/client/agents/DelegationSection.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
+        "modules/context-domains/src/client/agents/PresetComponents.tsx:1",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx:1",
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
+        "modules/context-domains/src/client/agents/ToolInventory.tsx:1",
+        "modules/context-domains/src/client/agents/ToolSection.tsx:1",
         "modules/context-domains/src/client/skills-sections.tsx:13",
         "modules/memory/src/client/DissectionPage.tsx:18",
         "modules/memory/src/client/graph/view.tsx:12",
@@ -1671,6 +1678,7 @@ export const CATALOG = {
         "checked"
       ],
       "refs": [
+        "modules/context-domains/src/client/agents/AgentUsageDialog.tsx:1",
         "modules/context-domains/src/client/agents/DelegationSection.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx:1",
@@ -1811,8 +1819,10 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentVersions.tsx:1",
         "modules/context-domains/src/client/agents/DelegationSection.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
+        "modules/context-domains/src/client/agents/PresetComponents.tsx:1",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx:1",
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
+        "modules/context-domains/src/client/agents/ToolInventory.tsx:1",
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
         "modules/context-domains/src/client/PresetEditor.tsx:18",
         "modules/context-domains/src/client/SkillPresetManagerPage.tsx:19",
@@ -2051,9 +2061,7 @@ export const CATALOG = {
       "states": [
         "open"
       ],
-      "refs": [
-        "modules/context-domains/src/client/agents/ToolSection.tsx:1"
-      ],
+      "refs": [],
       "alternatives": []
     },
     {
@@ -2103,11 +2111,14 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentEditor.tsx:1",
         "modules/context-domains/src/client/agents/AgentImport.tsx:1",
         "modules/context-domains/src/client/agents/AgentList.tsx:1",
+        "modules/context-domains/src/client/agents/AgentUsageDialog.tsx:1",
         "modules/context-domains/src/client/agents/AgentVersions.tsx:1",
         "modules/context-domains/src/client/agents/DelegationSection.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx:1",
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
+        "modules/context-domains/src/client/agents/ToolSection.tsx:1",
+        "modules/context-domains/src/client/PluginImpactDialog.tsx:1",
         "modules/credentials/src/client/CredentialDialogs.tsx:19",
         "modules/credentials/src/client/RecordDialog.tsx:9",
         "modules/credentials/src/client/SettingsDialog.tsx:14"
@@ -2160,6 +2171,7 @@ export const CATALOG = {
       ],
       "refs": [
         "modules/context-domains/src/client/agents/AgentEvidence.tsx:1",
+        "modules/context-domains/src/client/agents/PresetComponents.tsx:1",
         "modules/memory/src/client/graph/view.tsx:12",
         "modules/memory/src/client/settings/fields.tsx:3"
       ],
@@ -2351,9 +2363,12 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentVersions.tsx:1",
         "modules/context-domains/src/client/agents/DelegationSection.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
+        "modules/context-domains/src/client/agents/PresetComponents.tsx:1",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx:1",
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
+        "modules/context-domains/src/client/agents/ToolInventory.tsx:1",
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
+        "modules/context-domains/src/client/PluginImpactDialog.tsx:1",
         "modules/context-domains/src/client/SkillPresetManagerPage.tsx:19",
         "modules/context-domains/src/client/SkillsPage.tsx:19",
         "modules/credentials/src/client/CredentialDialogs.tsx:19",
@@ -2431,8 +2446,10 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentList.tsx:1",
         "modules/context-domains/src/client/agents/AgentVersions.tsx:1",
         "modules/context-domains/src/client/agents/DelegationSection.tsx:1",
+        "modules/context-domains/src/client/agents/PresetComponents.tsx:1",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx:1",
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
+        "modules/context-domains/src/client/agents/ToolInventory.tsx:1",
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
         "modules/context-domains/src/client/SkillPresetManagerPage.tsx:19",
         "modules/context-domains/src/client/SkillsPage.tsx:19",

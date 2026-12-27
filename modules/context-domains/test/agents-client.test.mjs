@@ -90,6 +90,11 @@ test('Preset 页面保存修订后预览启用，以摘要与请求 ID 确认版
     { type: 'dsh-cockpit:profile-view', bubbles: true, key: 'context-domains' },
     { type: 'dsh-cockpit:profile-view', bubbles: true, key: 'context-domains-presets' },
   ])
+  await click(runtime, '环境设置')
+  await click(runtime, '工具与来源目录')
+  find(runtime, (node) => node.props.role === 'dialog')
+  assert.match(textOf(runtime.mini.tree), /无宿主注册表证据/)
+  await click(runtime, '关闭')
   await click(runtime, '创建一个只读评审示例')
   assert.equal(findAll(runtime.mini.tree, (node) => node.props['data-preset-management'] === true).length, 0)
   await click(runtime, '预览并启用')
@@ -129,35 +134,83 @@ test('按名称筛选后的工具勾选仅修改命中项，保留隐藏的已�
 test('DSH Preset 组成显示插件行状态，并区分已知为空和登记异常', async () => {
   const presets = [
     {
-      id: 'standard', name: '标准', source: 'builtin', status: 'ready', importable: false, isDefault: true, description: '',
+      id: 'standard', name: '标准', source: 'builtin', status: 'ready', importable: true, isDefault: true, description: '',
       components: [
         { name: '@deepseek-ai/dsh-tool-fs', entryId: 'tool-fs', status: 'ready' },
         { name: 'optional-tool', status: 'disabled' },
+        { name: '@deepseek-ai/dsh-tool-web', status: 'ready' },
+        { name: '@deepseek-ai/dsh-tool-present', status: 'ready' },
         { name: '@deepseek-ai/dsh-persona', status: 'declared' },
       ],
     },
     { id: 'empty', name: '空组成', source: 'external', status: 'ready', importable: false, description: '', components: [] },
     { id: 'broken', name: '异常组成', source: 'external', status: 'broken', importable: false, description: '' },
   ]
-  const runtime = makePage(undefined, { ...fixture, presets })
+  const runtime = makePage(undefined, { ...fixture, presets, tools: [
+    ...fixture.tools,
+    { name: 'web_search', source: 'tool-web', category: 'search', available: false, writes: false },
+    { name: 'present', source: 'tool-present', category: 'files', available: true, writes: false },
+  ] })
   await settle(runtime)
   await click(runtime, 'DSH Preset')
-  const open = async (name) => {
+  const open = async (name, check) => {
     const article = find(runtime, (node) => node.props.role === 'article' && node.props['aria-label'] === name)
     findAll(article, (node) => node.type === 'button' && textOf(node) === '查看组成')[0].props.onClick(fakeEvent())
     await settle(runtime)
     const dialog = find(runtime, (node) => node.props.role === 'dialog')
     const content = textOf(dialog)
-    findAll(dialog, (node) => node.type === 'button' && textOf(node) === '关闭')[0].props.onClick(fakeEvent())
+    await check?.(dialog)
+    findAll(find(runtime, (node) => node.props.role === 'dialog'), (node) => node.type === 'button' && textOf(node) === '关闭')[0].props.onClick(fakeEvent())
     await settle(runtime)
     return content
   }
-  assert.match(textOf(runtime.mini.tree), /3 项插件 · 已加载 1 项 · 已停用 1 项 · 已声明 1 项/)
-  const standardComposition = await open('标准')
-  assert.match(standardComposition, /DSH 内置.*文件工具.*@deepseek-ai\/dsh-tool-fs.*tool-fs.*已加载.*optional-tool.*已停用.*系统提示词.*@deepseek-ai\/dsh-persona.*已声明/)
-  assert.match(standardComposition, /会话实际可用的工具和执行权限由宿主在运行时裁定/)
+  assert.match(textOf(runtime.mini.tree), /5 项插件 · 已加载 3 项 · 已停用 1 项 · 已声明 1 项/)
+  const standardComposition = await open('标准', async () => {
+    await input(runtime, '搜索插件组成', '原生 工具 tool-fs')
+    let content = textOf(find(runtime, (node) => node.props.role === 'dialog'))
+    assert.match(content, /显示 1 \/ 5 项.*文件工具.*已加载/)
+    assert.doesNotMatch(content, /optional-tool|@deepseek-ai\/dsh-persona/)
+    await input(runtime, '插件行状态', 'disabled')
+    content = textOf(find(runtime, (node) => node.props.role === 'dialog'))
+    assert.match(content, /没有匹配的插件行/)
+    await input(runtime, '搜索插件组成', '')
+    content = textOf(find(runtime, (node) => node.props.role === 'dialog'))
+    assert.match(content, /显示 1 \/ 5 项.*optional-tool.*已停用/)
+    const composition = find(runtime, (node) => node.props.role === 'dialog')
+    const copy = findAll(composition, (node) => node.type === 'button' && textOf(node) === '复制支持项')[0]
+    assert.ok(copy)
+    copy.props.onClick(fakeEvent())
+    await settle(runtime)
+    assert.match(textOf(find(runtime, (node) => node.props.role === 'dialog')), /用副本调整配置.*提取只读工具/)
+  })
+  assert.match(standardComposition, /DSH 内置.*指令与上下文.*系统提示词.*@deepseek-ai\/dsh-persona.*已声明.*原生工具.*文件工具.*@deepseek-ai\/dsh-tool-fs.*tool-fs.*已加载.*可提取设置.*网页搜索与获取.*当前不可选.*交付文件.*到副本设置.*其他插件/)
+  assert.match(standardComposition, /实际工具及权限由宿主在运行时决定/)
   assert.match(await open('空组成'), /此 Preset 没有插件行/)
   assert.match(await open('异常组成'), /宿主登记异常，无法读取插件组成/)
+})
+
+test('先选子会话用途，再编辑草稿，保存时无需父会话 ID', async () => {
+  let saved
+  const runtime = makePage((endpoint, body) => {
+    if (endpoint !== 'save') return undefined
+    saved = body
+    return wire({ id: body.definition.id, revision: 1, draft: body.definition, diagnostics: [] })
+  })
+  await settle(runtime)
+  await click(runtime, '从空白开始')
+  assert.match(textOf(runtime.mini.tree), /可先独立启用子版本，再添加到一个或多个主会话 Preset 的委派名单/)
+  const child = find(runtime, (node) => node.type === 'input' && node.props.type === 'radio' && node.props.value === 'child')
+  child.props.onChange(fakeEvent())
+  await settle(runtime)
+  await click(runtime, '继续编辑')
+  await input(runtime, 'cdx-agent-field-name', 'Reviewer')
+  find(runtime, (node) => node.type === 'button' && node.props['aria-label']?.startsWith('系统提示词')).props.onClick(fakeEvent())
+  await settle(runtime)
+  await input(runtime, 'cdx-agent-field-persona-prefix', 'Review the supplied changes.')
+  await click(runtime, '保存草稿')
+  assert.deepEqual(saved.definition.usage, ['child'])
+  assert.deepEqual(saved.definition.delegation, { mode: 'off' })
+  assert.deepEqual(Object.keys(saved).sort(), ['definition', 'expectedRevision'])
 })
 
 test('修订冲突展示两份草稿，保留编辑中的本地文本', async () => {

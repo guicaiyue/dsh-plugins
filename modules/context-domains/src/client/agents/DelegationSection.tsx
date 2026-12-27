@@ -82,9 +82,9 @@ export function DelegationSection({ definition, change, diagnostics, rows }: Edi
 
   return (
     <div className="cdx-agent-flow">
-      <div className="cdx-agent-row"><Badge>独立会话</Badge><Badge>不继承父对话</Badge><Badge>共用工作目录</Badge><Badge>最多一层</Badge></div>
+      {canDelegate && <p className="cdx-agent-muted">仅在需要把任务分给独立子会话时启用。子会话共用主会话的工作目录，任务由主会话转交，委派最多一层。</p>}
       <Checkbox id={fieldId('delegation')} label="启用委派" checked={enabled !== null} disabled={!canDelegate && enabled === null} onChange={(next) => change({ delegation: next ? { mode: 'spawn', children: [], default: null, maxDepth: 1 } : { mode: 'off' } })} />
-      {!canDelegate && <p className="cdx-agent-muted">{definition.usage.includes('child') ? '可被委派的配置不能继续委派。同时用于主会话和子会话时，委派深度也限一层。' : '允许用于主会话后，可以配置委派。'}</p>}
+      {!canDelegate && <p className="cdx-agent-muted">{definition.usage.includes('child') ? '此 Preset 可被主会话调用，不能再向下委派。启用后，在调用方的主会话 Preset 中添加此版本。' : '允许用于主会话后，可以配置委派。'}</p>}
       {enabled && (
         <SettingsGroup title="可调用的子版本" description="引用固定的已启用版本。其他版本发布后，由你确认是否更新引用。">
           {details === null && !issues && <LoadingAgents label="正在读取可用子版本…" />}
@@ -93,7 +93,7 @@ export function DelegationSection({ definition, change, diagnostics, rows }: Edi
             <Select id={fieldId('delegation.children')} aria-label="选择可用子版本" placeholder="选择子版本" value={selection} onChange={(event) => setSelection(event.currentTarget.value)} options={choices.map((item) => ({ value: refValue(item.ref), label: `${item.version.definition.name} · v${item.ref.version} · ${item.ref.id}` }))} disabled={choices.length === 0} />
           <Button onClick={append} disabled={choices.every((item) => refValue(item.ref) !== selection)}>添加子会话 Preset</Button>
           </div>
-          {children.length === 0 && <EmptyState title="请添加一个可用于子会话的 Preset" description="先启用一个可用于子会话的版本，即可把它添加到名单。" />}
+          {children.length === 0 && <EmptyState title="请添加一个可用于子会话的 Preset" description="先启用一个可用于子会话的版本，再回到这份主会话草稿添加它。启用主会话的新版本后，新开的会话即可委派。" />}
           {children.length > 0 && <fieldset className="cdx-agent-group">
             <legend>默认子版本</legend>
             <p className="cdx-agent-muted">省略角色参数时，原生委派工具会使用默认版本。</p>

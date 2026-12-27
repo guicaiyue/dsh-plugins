@@ -2,7 +2,7 @@ import { newAgentDefinition, type AgentDetail, type AgentDiagnostic, type AgentL
 import { AGENT_ID, validateAgentDefinition } from '../../shared/agents/validation.ts'
 import type { HostCtx } from '../types.ts'
 import { agentDigest } from './catalog.ts'
-import { nativeToolOptions, NATIVE_PACKAGE } from './compiler.ts'
+import { baseNativeTools, NATIVE_PACKAGE } from './compiler.ts'
 import { AgentError, badAgentRequest } from './errors.ts'
 import { nativePresets } from './native.ts'
 import type { AgentRegistry } from './registry.ts'
@@ -129,7 +129,7 @@ export function createAgentDefinitions(ctx: HostCtx, store: AgentStore, profile:
     definition.description = (preset.description ?? '').slice(0, 500)
     definition.context.instructions = active.has(NATIVE_PACKAGE + 'agent-instructions')
     definition.context.time = active.has(NATIVE_PACKAGE + 'time-context')
-    definition.tools = nativeToolOptions.filter((row) => (
+    definition.tools = baseNativeTools.filter((row) => (
       !row.writes && row.name !== 'read_image' && active.has(NATIVE_PACKAGE + row.source)
     )).map((row) => row.name)
     if (active.has(NATIVE_PACKAGE + 'skill-filesystem') && active.has(NATIVE_PACKAGE + 'tool-skill')) {

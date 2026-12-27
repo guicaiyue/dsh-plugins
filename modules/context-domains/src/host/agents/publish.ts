@@ -79,7 +79,8 @@ export function createAgentPublisher(
     const digest = agentDigest({
       compiler: AGENT_COMPILER_VERSION, definition: compiled.definition,
       capabilities: stable.view.capabilities,
-      tools: stable.view.tools.map(({ name, available }) => [name, available]),
+      tools: stable.view.tools.filter(({ name }) => compiled.definition?.tools.includes(name))
+        .map(({ name, available, source, control }) => [name, available, source, control]),
       models: compiled.definition?.model.mode === 'fixed' ? stable.view.models : [],
       defaults: compiled.definition?.model.mode === 'inherit' ? stable.view.defaultModel : null,
       modules: [...stable.build.modules].sort(),
@@ -130,11 +131,14 @@ export function createAgentPublisher(
       const guide = usedDependencies.flatMap((dep) => dep ? [
         `${dep.presetId}: ${dep.definition.name}. ${dep.definition.description}`.replace(/[{}]/g, ''),
       ] : [])
+      const inheritedTools = normalized.tools.filter((name) =>
+        stable.view.tools.some((option) => option.name === name && option.control === 'allow'))
       const snapshot: StoredVersion = {
         version: number, presetId: presetIdOf(id, number), definition: normalized,
         dependencies: reviewed.dependencies, digest, createdAt: timestamp, source: fresh.source,
         compilerVersion: AGENT_COMPILER_VERSION, hostVersion: stable.view.capabilities.hostVersion,
         compaction: stable.build.options.compaction,
+        ...(inheritedTools.length > 0 ? { inheritedTools } : {}),
         ...(guide.length > 0 ? { delegationGuide: `Available child roles:\n${guide.join('\n')}` } : {}),
       }
       data.pending.push({ id, token, pid: process.pid, entryRevision: fresh.revision, version: snapshot })

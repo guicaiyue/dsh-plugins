@@ -2,6 +2,7 @@ import { Badge, Button, Checkbox, ConfirmDialog, Dialog, Field, Input, Radio, Se
 import { useId, useRef, useState } from 'react'
 import type { AgentCatalog, AgentDefinition, AgentDiagnostic, AgentEvidence } from '../../shared/agents/types.ts'
 import { PERSONA_MAX_BYTES } from '../../shared/agents/validation.ts'
+import { BOTH_HINT, CHILD_HINT, PRIMARY_HINT } from './AgentUsageDialog.tsx'
 import { EvidenceList, TechnicalDetails } from './AgentEvidence.tsx'
 import { fieldError, fieldId, modelLabel, PROMPT_PART_LABELS, suggestId } from './model.ts'
 
@@ -13,18 +14,22 @@ export interface EditingProps {
 }
 
 export function BasicSection({ definition, change, diagnostics, locked }: EditingProps & { locked: boolean }) {
-  const [confirmOff, setConfirmOff] = useState(false)
+  const [confirmOff, setConfirmOff] = useState<'remove-primary' | 'add-child' | null>(null)
   const usageError = fieldError(diagnostics, 'usage')
   const primary = definition.usage.includes('primary')
   const child = definition.usage.includes('child')
   const setPrimary = (next: boolean): void => {
     if (!next && definition.delegation.mode === 'spawn') {
-      setConfirmOff(true)
+      setConfirmOff('remove-primary')
       return
     }
     change({ usage: next ? [...definition.usage, 'primary'] : definition.usage.filter((item) => item !== 'primary') })
   }
   const setChild = (next: boolean): void => {
+    if (next && definition.delegation.mode === 'spawn') {
+      setConfirmOff('add-child')
+      return
+    }
     change({ usage: next ? [...definition.usage, 'child'] : definition.usage.filter((item) => item !== 'child') })
   }
 
@@ -48,15 +53,23 @@ export function BasicSection({ definition, change, diagnostics, locked }: Editin
       <fieldset className="cdx-agent-group" aria-describedby={usageError ? 'cdx-agent-usage-error' : undefined} aria-invalid={usageError ? true : undefined}>
         <legend>用途</legend>
         <Checkbox id={fieldId('usage')} checked={primary} onChange={setPrimary} label="用于直接开启主会话" />
+        <p className="cdx-agent-muted">{PRIMARY_HINT}</p>
         <Checkbox checked={child} onChange={setChild} label="用于委派创建子会话" />
+        <p className="cdx-agent-muted">{CHILD_HINT}</p>
         {usageError && <StatusAlert tone="danger"><span id="cdx-agent-usage-error">{usageError}</span></StatusAlert>}
-        {primary && child && <p className="cdx-agent-muted">直接开启时跟随宿主默认模型，由主会话委派时跟随父会话模型。固定模型按所选路由验证。</p>}
-        {child && <p className="cdx-agent-muted">此限制只适用于 Harness。DSH 原生列表仍可能显示该版本。</p>}
+        {primary && child && <p className="cdx-agent-muted">{BOTH_HINT}</p>}
+        {child && !primary && <p className="cdx-agent-muted">此版本的主会话启动入口由 Harness 按用途控制。DSH 原生列表仍可能显示该版本。</p>}
       </fieldset>
-      <ConfirmDialog open={confirmOff} title="关闭主会话用途和委派配置？" description="当前草稿中的可调用名单和默认子版本将一并移除。" confirmLabel="关闭主会话用途" onCancel={() => setConfirmOff(false)} onConfirm={() => {
-        change({ usage: definition.usage.filter((item) => item !== 'primary'), delegation: { mode: 'off' } })
-        setConfirmOff(false)
-      }} />
+      <ConfirmDialog open={confirmOff !== null}
+        title={confirmOff === 'add-child' ? '添加子会话用途并关闭委派？' : '关闭主会话用途和委派配置？'}
+        description="当前草稿中的可调用名单和默认子版本将一并移除。"
+        confirmLabel={confirmOff === 'add-child' ? '添加子会话用途' : '关闭主会话用途'}
+        onCancel={() => setConfirmOff(null)} onConfirm={() => {
+          if (confirmOff === null) return
+          const usage = confirmOff === 'add-child' ? [...definition.usage, 'child' as const] : definition.usage.filter((item) => item !== 'primary')
+          change({ usage, delegation: { mode: 'off' } })
+          setConfirmOff(null)
+        }} />
     </div>
   )
 }

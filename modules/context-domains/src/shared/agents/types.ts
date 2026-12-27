@@ -49,11 +49,44 @@ export interface AgentModelOption {
 
 export interface AgentToolOption {
   name: string
-  category: 'files' | 'search' | 'terminal' | 'derived'
+  category: 'files' | 'search' | 'terminal' | 'derived' | 'other'
   source: string
   available: boolean
   writes: boolean
   reason?: string
+  observedIn?: string[]
+  sourceKind?: 'native' | 'plugin' | 'mcp' | 'unknown'
+  sourceEvidence?: 'assembly' | 'inferred'
+  entryId?: string
+  mcpServer?: string
+  control?: 'assemble' | 'allow' | 'derived' | 'observe'
+  description?: string
+}
+
+export interface AgentMcpServer {
+  name: string
+  state: string
+  configured: boolean
+  toolCount?: number
+  tools: string[]
+}
+
+export interface AgentContextContribution {
+  name: string
+  source: string
+  scope: string
+  control: string
+  detail: string
+  status?: 'observed' | 'expected' | 'unknown'
+}
+
+export interface AgentToolInventory {
+  complete: boolean
+  observedCount: number
+  scopes: string[]
+  mcpAvailable: boolean
+  mcpServers: AgentMcpServer[]
+  contributions: AgentContextContribution[]
 }
 
 export interface AgentSkillOption {
@@ -64,6 +97,10 @@ export interface AgentSkillOption {
   modelInvocable: boolean
   userInvocable: boolean
   hidden: boolean
+  provider?: string
+  entryId?: string
+  moduleName?: string
+  observedIn?: string[]
 }
 
 export interface AgentPresetComponent {
@@ -101,6 +138,14 @@ export interface AgentCatalog {
   models: AgentModelOption[]
   defaultModel: { provider: string; model: string; effort?: string } | null
   tools: AgentToolOption[]
+  toolInventory?: AgentToolInventory
+  sessionContext?: {
+    sessionId: string
+    tools: AgentToolOption[]
+    complete: boolean
+    step?: { tools: string[]; observedAt: string }
+    contributions: AgentContextContribution[]
+  }
   skills: AgentSkillOption[]
   skillsComplete: boolean
   skillPresets: { id: string; name: string; keep: string[]; digest: string }[]
@@ -197,6 +242,9 @@ export interface AgentInspection extends AgentSessionSummary {
   model: { provider: string; model: string; effort?: string } | null
   tools: string[]
   expectedTools: string[]
+  toolDetails?: AgentToolOption[]
+  contributions?: AgentContextContribution[]
+  step?: { tools: string[]; observedAt: string }
   skills: AgentSkillOption[]
   sources: AgentEvidence[]
   children: AgentSessionSummary[]

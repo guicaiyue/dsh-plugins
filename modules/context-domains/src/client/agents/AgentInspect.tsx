@@ -1,9 +1,10 @@
 import { Badge, Button, Card, Checkbox, EmptyState, Field, Input, Select, StatusAlert } from '@dsh-harness/ui-react'
 import { useEffect, useState } from 'react'
-import type { AgentDetail, AgentInspection, AgentListItem, AgentSessionSummary } from '../../shared/agents/types.ts'
+import type { AgentCatalog, AgentDetail, AgentInspection, AgentListItem, AgentSessionSummary } from '../../shared/agents/types.ts'
 import { CopyText, Diagnostics, EvidenceList, LoadingAgents, ReadError, TechnicalDetails } from './AgentEvidence.tsx'
-import { agentRequest, detailEndpoint, errorMessage, formatDate, openSession } from './api.ts'
+import { agentRequest, detailEndpoint, errorCode, errorMessage, formatDate, openSession } from './api.ts'
 import { modelLabel, SKILL_LABELS } from './model.ts'
+import { ContextContributions, InventoryTools } from './ToolInventory.tsx'
 
 interface CheckLine {
   label: string
@@ -29,10 +30,10 @@ function checkedRows(entry: AgentInspection, detail?: AgentDetail): CheckLine[] 
     { label: '定义版本', expected: expectedVersion, current: `v${entry.version}`, evidence: live ? '当前会话装配的版本' : '会话记录的历史版本', changed: entry.version !== entry.currentVersion },
     { label: '组合', expected: entry.recordedPresetId || '未记录', current: live ? entry.presetId : '未采集', evidence: live ? '当前原生 preset' : '会话选择记录', changed: live && entry.recordedPresetId !== null && entry.presetId !== entry.recordedPresetId },
     { label: '模型', expected: expectedModel, current: actualModel, evidence: live ? '宿主当前模型路由' : '历史实例没有实时路由', changed: entry.diagnostics.some((item) => item.code === 'model-difference') },
-    { label: '工具', expected: entry.expectedTools.join('、') || '无', current: live ? entry.tools.join('、') || '无可见工具' : '未采集', evidence: live ? '当前原生工具表' : '历史会话只提供定义预期值', changed: live && !hasSameTools(entry.expectedTools, entry.tools) },
+    { label: '工具', expected: entry.expectedTools.join('、') || '无', current: live ? entry.tools.join('、') || '无可见工具' : '未采集', evidence: live ? '当前会话作用域的工具注册表' : '历史会话只提供定义预期值', changed: live && !hasSameTools(entry.expectedTools, entry.tools) },
     { label: '模型技能目录', expected: version ? SKILL_LABELS[version.skills.mode] : '未读取', current: !live ? '未采集' : skillDegraded && skills.length === 0 ? '目录未读全' : skills.map((item) => item.name).join('、') || '没有可见技能', evidence: skillDegraded ? '当前作用域 · 部分读取' : live ? '当前实例作用域目录' : '历史会话未采集目录', changed: Boolean(live && version?.skills.mode === 'pick' && skills.some((item) => !version.skills.mode || version.skills.mode === 'pick' && !version.skills.keep.includes(item.name))) },
     { label: '父子上下文', expected: entry.parentSessionId ? '独立子会话 · spawn' : '独立主会话', current: entry.parentSessionId ? `父会话 ${entry.parentSessionId}` : '无父会话记录', evidence: '会话头父关系', changed: false },
-    { label: '实际模型请求', expected: '运行时证据', current: '未采集', evidence: '未保存请求正文或 Token 估算', changed: false },
+    { label: '模型步骤的工具名单', expected: entry.expectedTools.join('、') || '无', current: entry.step ? entry.step.tools.join('、') || '无' : '未采集', evidence: entry.step ? `最近观测于 ${formatDate(entry.step.observedAt)}` : '尚无模型步骤证据', changed: entry.step !== undefined && !hasSameTools(entry.expectedTools, entry.step.tools) },
   ]
 }
 
@@ -47,6 +48,7 @@ export function AgentInspect({ id, first, rows, onBack }: {
   const [listError, setListError] = useState('')
   const [selected, setSelected] = useState(first ?? '')
   const [searchId, setSearchId] = useState('')
+  const [sessionContext, setSessionContext] = useState<AgentCatalog['sessionContext']>()
   const [entry, setEntry] = useState<AgentInspection | null>(null)
   const [detail, setDetail] = useState<AgentDetail | undefined>(undefined)
   const [busy, setBusy] = useState(false)
@@ -75,6 +77,7 @@ export function AgentInspect({ id, first, rows, onBack }: {
     const controller = new AbortController()
     setBusy(true)
     setEntryError('')
+    setSessionContext(undefined)
     const endpoint = `inspect?${new URLSearchParams({ sessionId: selected })}`
     void agentRequest<AgentInspection>(endpoint, undefined, controller.signal).then(async (data) => {
       if (controller.signal.aborted) return
@@ -82,14 +85,28 @@ export function AgentInspect({ id, first, rows, onBack }: {
       setDetail(undefined)
       const loaded = await agentRequest<AgentDetail>(detailEndpoint(data.id), undefined, controller.signal).catch(() => undefined)
       if (!controller.signal.aborted) setDetail(loaded)
-    }).catch((cause: unknown) => {
-      if (!controller.signal.aborted) setEntryError(errorMessage(cause))
+    }).catch(async (cause: unknown) => {
+      if (controller.signal.aborted) return
+      if (errorCode(cause) !== 'agent-session-not-found') {
+        setEntryError(errorMessage(cause))
+        return
+      }
+      try {
+        const catalog = await agentRequest<AgentCatalog>(`catalog?${new URLSearchParams({ sessionId: selected })}`, undefined, controller.signal)
+        if (controller.signal.aborted) return
+        if (!catalog.sessionContext) throw new Error('宿主未返回该会话的能力证据。')
+        setEntry(null)
+        setSessionContext(catalog.sessionContext)
+      } catch (catalogError) {
+        if (!controller.signal.aborted) setEntryError(errorMessage(catalogError))
+      }
     }).finally(() => {
       if (!controller.signal.aborted) setBusy(false)
     })
     return () => controller.abort()
   }, [selected, attempt])
 
+  const context = sessionContext?.sessionId === selected ? sessionContext : undefined
   const active = entry?.sessionId === selected ? entry : null
   const items = (sessions ?? []).filter((item) => id === undefined || item.id === id)
   const labelOf = (summary: AgentSessionSummary): string => {
@@ -111,14 +128,34 @@ export function AgentInspect({ id, first, rows, onBack }: {
         <Field label="选择会话" hint={items.length === 0 ? '尚未发现运行中的匹配会话。' : undefined}>
           <Select value={selected} placeholder="选择实例" options={options} onChange={(event) => choose(event.currentTarget.value)} />
         </Field>
-        <Field label="按会话 ID 查询" hint="历史实例也可按 ID 核对。">
-          <Input value={searchId} onChange={(event) => setSearchId(event.currentTarget.value)} spellCheck={false} placeholder="粘贴会话 ID" onKeyDown={(event) => { if (event.key === 'Enter') choose(searchId.trim()) }} />
+        <Field label="按会话 ID 查询" hint="支持正在运行的普通 DSH 会话，以及带历史记录的自定义 Preset 会话。">
+          <Input value={searchId} onChange={(event) => setSearchId(event.currentTarget.value ?? '')} spellCheck={false} placeholder="粘贴会话 ID" onKeyDown={(event) => { if (event.key === 'Enter' && searchId.trim()) { if (searchId.trim() === selected) retry(); else choose(searchId.trim()) } }} />
         </Field>
       </div>
       <div className="cdx-agent-actions"><Button size="sm" disabled={!searchId.trim()} onClick={() => { if (searchId.trim() === selected) retry(); else choose(searchId.trim()) }}>查询会话</Button></div>
       {entryError && <ReadError title="检查结果暂不可用" message={entryError} retry={retry} />}
-      {busy && active === null && <LoadingAgents label="正在读取所选实例…" />}
+      {busy && active === null && context === undefined && <LoadingAgents label="正在读取所选实例…" />}
       {!selected && !listError && <EmptyState title={sessions === null ? '正在读取会话' : '请选择要检查的实例'} description="从运行中的会话选择，或输入此前的会话 ID。" />}
+      {context && <>
+        <Card title="会话能力" className="cdx-agent-stack">
+          <code className="cdx-agent-code">{context.sessionId}</code>
+          <Button size="sm" onClick={() => setCannotOpen(!openSession(context.sessionId))}>回到会话</Button>
+          {cannotOpen && <StatusAlert tone="info">当前客户端无法直接打开会话。<CopyText label="复制会话 ID" value={context.sessionId} /></StatusAlert>}
+          {!context.complete && <StatusAlert tone="warn">会话工具注册表未读取完整。</StatusAlert>}
+        </Card>
+        <Card title="模型步骤的工具名单" className="cdx-agent-stack">
+          {context.step ? <>
+            <p className="cdx-agent-muted">最近观测于 {formatDate(context.step.observedAt)}</p>
+            <p>{context.step.tools.join('、') || '没有工具'}</p>
+          </> : <p className="cdx-agent-muted">尚无模型步骤证据。发送消息后可刷新查看。</p>}
+        </Card>
+        <Card title="会话工具注册表" className="cdx-agent-stack">
+          {context.tools.length ? <InventoryTools tools={context.tools} allowConfigured={false} /> : <p className="cdx-agent-muted">当前未发现已注册工具。</p>}
+        </Card>
+        {context.contributions.length > 0 && <Card title="技能与上下文注入" className="cdx-agent-stack">
+          <ContextContributions items={context.contributions} />
+        </Card>}
+      </>}
       {active && <>
         <Card className="cdx-agent-stack">
           <div className="cdx-agent-line">
@@ -149,9 +186,15 @@ export function AgentInspect({ id, first, rows, onBack }: {
           </div>)}
         </Card>}
         {active.parentSessionId && <Button size="sm" onClick={() => choose(active.parentSessionId!)}>查看父会话</Button>}
+        {Boolean(active.toolDetails?.length) && <TechnicalDetails title="会话工具与来源">
+          <InventoryTools tools={active.toolDetails ?? []} allowConfigured={false} />
+        </TechnicalDetails>}
+        {Boolean(active.contributions?.length) && <TechnicalDetails title="技能与上下文注入">
+          <ContextContributions items={active.contributions ?? []} />
+        </TechnicalDetails>}
         {active.skills.length > 0 && <TechnicalDetails title="技能命中与来源">
           <ul className="cdx-agent-entries">{active.skills.map((skill) => <li key={`${skill.name}-${skill.source}`} className="cdx-agent-line">
-            <span>{skill.name}</span><code className="cdx-agent-code">{skill.source}</code>
+            <code className="cdx-agent-code">{skill.name}</code><span className="cdx-agent-muted">{skill.source}{skill.entryId && ` · ${skill.entryId}`}</span>
             <Badge>{skill.hidden ? '已隐藏' : skill.modelInvocable ? '模型可见' : '模型不可调用'}</Badge>
           </li>)}</ul>
         </TechnicalDetails>}

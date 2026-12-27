@@ -149,10 +149,18 @@ export const AGENT_CSS = `
 .cdx-agent-diff-row > div > p { margin-block: 0 var(--sp-1); }
 .cdx-agent-inspection-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .cdx-agent-skeleton { min-block-size: calc(var(--sp-6) * 4); }
-.cdx-agents .cdx-agent-filter-text { flex: 1 1 12rem; width: auto; }
-.cdx-agents .cdx-agent-filter-choice { flex: 0 1 auto; width: auto; }
+:is(.cdx-agents, .cdx-agent-dialog-copy) .cdx-agent-filter-text { flex: 1 1 12rem; width: auto; }
+:is(.cdx-agents, .cdx-agent-dialog-copy) .cdx-agent-filter-choice { flex: 0 1 auto; width: auto; }
 .cdx-agent-limited { max-block-size: 24rem; overflow: auto; }
-.cdx-agent-dialog-copy { overflow-wrap: anywhere; }
+.cdx-agent-dialog-copy {
+  overflow-wrap: anywhere;
+  font-size: var(--fs-sm);
+  line-height: var(--lh);
+}
+.cdx-agent-composition { display: grid; gap: var(--sp-2); min-width: 0; }
+.cdx-agent-composition .cdx-agent-entries > li { padding-block: var(--sp-2); }
+.cdx-agent-usage-option { display: grid; gap: var(--sp-1); }
+.cdx-agent-usage-option > p { padding-inline-start: var(--sp-5); }
 .cdx-agent-emphasis { color: var(--text); font-weight: 650; }
 @container cdx-agents (min-width: 1080px) {
   .cdx-agent-grid {

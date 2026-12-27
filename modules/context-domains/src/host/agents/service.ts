@@ -1,6 +1,6 @@
 import type { PresetMasker } from '../preset-hide.ts'
 import type { ContextDomainsStore } from '../store.ts'
-import type { AgentRef } from '../../shared/agents/types.ts'
+import type { AgentCatalog, AgentRef } from '../../shared/agents/types.ts'
 import type { AgentLike, HostCtx } from '../types.ts'
 import { agentsFile } from '../paths.ts'
 import type { AgentDirectory } from './access.ts'
@@ -15,6 +15,9 @@ import { createAgentPublisher, recoverAgentPublications } from './publish.ts'
 import { createAgentRegistry } from './registry.ts'
 import { createAgentRequests, trackAgentLaunch } from './requests.ts'
 import { createAgentStore } from './store.ts'
+import { createStepObserver } from './step-observer.ts'
+import { readToolInventory } from './tool-inventory.ts'
+import { AgentError } from './errors.ts'
 import { registerAgentConfigTool } from './tool.ts'
 
 export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, file = agentsFile()) {
@@ -25,11 +28,24 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
   const publisher = createAgentPublisher(ctx, state, store, profile, registry)
   const launcher = createAgentLauncher(ctx, store, profile, registry)
   const once = createAgentRequests()
+  const stepObserver = createStepObserver()
 
-  const catalog = async (directory?: AgentDirectory) => {
+  const catalog = async (directory?: AgentDirectory, sessionId?: string): Promise<AgentCatalog> => {
+    const agent = sessionId ? nativeAgents(ctx)?.get?.(sessionId) : undefined
+    if (sessionId && !agent) throw new AgentError(404, 'agent-session-not-found', '找不到运行中的会话。')
     const data = await store.view(profile)
-    return (await readAgentCatalog(ctx, state.document(), new Set(data.entries
-      .flatMap((row) => row.versions.map((version) => version.presetId))), directory)).view
+    const { view, build } = await readAgentCatalog(ctx, state.document(), new Set(data.entries
+      .flatMap((row) => row.versions.map((version) => version.presetId))), directory)
+    if (agent) {
+      const current = await readToolInventory(ctx, build, { agent, presets: view.presets })
+      const observed = stepObserver.get(agent)
+      view.sessionContext = {
+        sessionId: agent.id, tools: current.tools, complete: current.toolInventory.complete,
+        contributions: [...current.toolInventory.contributions, ...observed?.contributions ?? []],
+        ...(observed ? { step: observed.step } : {}),
+      }
+    }
+    return view
   }
 
   const managedKeep = (agent: AgentLike | undefined): readonly string[] | undefined => {
@@ -38,7 +54,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
   }
 
   function start(masker: PresetMasker) {
-    const inspector = createAgentInspector(ctx, registry, store, profile, state, masker)
+    const inspector = createAgentInspector(ctx, registry, store, profile, state, masker, stepObserver)
     const launch = (request: string, target: AgentRef, dir: AgentDirectory) =>
       trackAgentLaunch(store, profile, request, { target, dir }, () => launcher.launch(target, dir))
     const service = { ...definitions, ...publisher, ...launcher, launch, ...inspector, catalog, once }
@@ -65,10 +81,12 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
     })
     ctx.on?.('agent/disposed', ({ agent }: { agent?: NativeAgent }) => {
       if (agent) bindings.detach(agent.id)
+      stepObserver.clear(agent)
     })
     ctx.on?.('agent-preset/selected', (sessionId: unknown) => {
       if (typeof sessionId !== 'string') return
       const agent = nativeAgents(ctx)?.get?.(sessionId)
+      stepObserver.clear(agent)
       if (legacyTools()) {
         try { bindings.attach(agent) } catch { /* frozen snapshot validation guards the next request */ }
       }
@@ -76,6 +94,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
     })
     ctx.on?.('system-prompt/assemble', (_presentation: unknown, context: Parameters<typeof bindings.check>[0], next: (() => Promise<unknown>) | undefined) => {
       if (legacyTools()) bindings.check(context)
+      stepObserver.capture(context)
       return next?.()
     })
     ctx.on?.('agent/pre-step', async ({ agent }: { agent?: NativeAgent }, next: (() => Promise<unknown>) | undefined) => {
@@ -83,8 +102,10 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
       if (managedKeep(agent) !== undefined && !await masker.attachManaged(agent)) {
         return { kind: 'reject' }
       }
-      return next()
-    })
+      const decision = await next()
+      stepObserver.record(agent, decision)
+      return decision
+    }, { prepend: true })
     registerAgentConfigTool(ctx, service)
     return service
   }

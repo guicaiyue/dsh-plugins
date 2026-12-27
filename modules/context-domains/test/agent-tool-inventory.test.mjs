@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createStepObserver } from '../src/host/agents/step-observer.ts'
+import { readToolInventory } from '../src/host/agents/tool-inventory.ts'
+
+const build = {
+  supported: true, policy: 'native-allow', modules: new Set(['tool-fs', 'tool-present', 'tool-skill']),
+  options: { platformTool: 'bash', compaction: false },
+}
+const definitions = (...names) => names.map((name) => ({ name, description: 'private-tool-description' }))
+
+test('inventory counts observed names and keeps exact control distinct from source inference', async () => {
+  const key = {}
+  const agent = { id: 'private-session-id', ctx: {} }
+  let releases = 0
+  const services = {
+    tools: { getAll(scope) {
+      if (scope === key) return definitions('read', 'skill', 'subagent', 'subagent_fork', 'unknown', 'mcp__desk__scoped')
+      if (scope === agent) return definitions('read', 'session_tool', 'horon')
+      return definitions('horon', 'mcp__desk__Query', 'mcp__offline__Call', 'mcp__ambigu_ous__Call', 'profile_other')
+    } },
+    agentPresets: {
+      async acquireScope(id) {
+        assert.equal(id, 'standard')
+        return { key, async [Symbol.asyncDispose]() { releases++ } }
+      },
+      composedPreset() { return 'standard' },
+    },
+    agents: { list: () => [agent] },
+    pluginManager: { listPlugins: async () => [
+      { entryId: 'include:harness-memory', moduleName: 'dsh-harness/memory', enabled: true, config: { secret: 'private-plugin-config' } },
+    ] },
+    mcpManager: { list: () => [
+      { name: 'desk', configured: true, authorization: { token: 'private-oauth' }, status: { state: 'connected', toolCount: 2 } },
+      { name: 'offline', configured: true, status: { state: 'failed', lastError: 'private-error' } },
+      ...['ambigu.ous', 'ambigu_ous'].map((name) => ({ name, configured: true, status: { state: 'connected' } })),
+    ] },
+  }
+  const ctx = { get: (name) => services[name] }
+  const presets = [{ id: 'standard', components: [
+    { name: '@deepseek-ai/dsh-tool-fs', entryId: 'fs', status: 'ready' },
+    ...['tool-subagent', 'tool-subagent-fork'].map((entryId) =>
+      ({ name: '@deepseek-ai/dsh-tool-subagent', entryId, status: 'ready' })),
+  ] }]
+  const directory = await readToolInventory(ctx, build, { presets })
+  const row = (name) => directory.tools.find((tool) => tool.name === name)
+  assert.equal(releases, 1)
+  assert.equal(directory.toolInventory.complete, true)
+  assert.equal(directory.toolInventory.observedCount, 12)
+  assert.equal(row('present').observedIn, undefined)
+  assert.equal(row('read').entryId, 'fs')
+  assert.equal(row('subagent').entryId, 'tool-subagent')
+  assert.equal(row('subagent_fork').entryId, 'tool-subagent-fork')
+  assert.equal(row('unknown').control, 'observe')
+  assert.equal(row('mcp__desk__Query').control, 'allow')
+  assert.equal(row('mcp__desk__Query').sourceEvidence, 'inferred')
+  assert.equal(row('mcp__desk__scoped').control, 'observe')
+  assert.equal(row('mcp__offline__Call').available, false)
+  assert.equal(row('mcp__ambigu_ous__Call').available, false)
+  assert.equal(row('horon').control, 'allow')
+  assert.equal(row('horon').entryId, 'include:harness-memory')
+  assert.equal(row('horon').sourceEvidence, 'inferred')
+  assert.equal(row('session_tool').available, false)
+  assert.equal(directory.toolInventory.contributions.some((entry) => entry.name === 'horon-project'), true)
+  assert.doesNotMatch(JSON.stringify(directory), /private-.*?["]/)
+  const session = await readToolInventory(ctx, build, { agent, presets })
+  assert.deepEqual(session.toolInventory.scopes, ['当前会话'])
+  const scopedHoron = session.tools.find(({ name }) => name === 'horon')
+  assert.equal(scopedHoron.sourceEvidence, 'inferred')
+  assert.equal(scopedHoron.entryId, 'include:harness-memory')
+  assert.equal(scopedHoron.available, false)
+  assert.equal(session.tools.some(({ name }) => name === 'mcp__desk__Query'), false)
+  const compact = await readToolInventory(ctx, build, { full: false })
+  assert.equal(releases, 1)
+  assert.deepEqual(compact.toolInventory.scopes, ['profile'])
+  assert.equal(compact.tools.find(({ name }) => name === 'mcp__desk__Query').available, true)
+  const unsupported = await readToolInventory(ctx, { ...build, policy: 'scoped-restrict' }, { full: false })
+  assert.equal(unsupported.tools.find(({ name }) => name === 'mcp__desk__Query').available, false)
+  assert.equal(unsupported.tools.find(({ name }) => name === 'horon').available, false)
+  assert.equal(unsupported.tools.find(({ name }) => name === 'present').available, false)
+})
+
+test('failed registry reads and leases report incomplete discovery without fabricating tools', async () => {
+  const ctx = { get(name) {
+    if (name === 'tools') return { getAll: () => { throw Error('private registry failure') } }
+    if (name === 'agentPresets') return { acquireScope: async () => { throw Error('private lease failure') } }
+  } }
+  const directory = await readToolInventory(ctx, build)
+  assert.equal(directory.toolInventory.complete, false)
+  assert.equal(directory.toolInventory.observedCount, 0)
+  assert.deepEqual(directory.toolInventory.scopes, [])
+  assert.equal(directory.toolInventory.mcpAvailable, false)
+  assert.equal(directory.tools.some(({ observedIn }) => observedIn?.length), false)
+  assert.doesNotMatch(JSON.stringify(directory), /private/)
+})
+
+test('step observer retains tool names and safe source metadata for successfully preprocessed steps only', () => {
+  const observer = createStepObserver()
+  const agent = { id: 'session' }
+  observer.capture({ agent, toolStep: { declarations: definitions('read') } })
+  observer.record(agent, { kind: 'reject' })
+  assert.equal(observer.get(agent), undefined)
+  observer.capture({ agent, toolStep: { declarations: definitions('read', 'mcp__desk__Query') } })
+  observer.record(agent, {
+    kind: 'enter',
+    messages: [
+      { source: { kind: 'skill-catalog', entries: ['private-catalog-description'] }, content: 'private-content' },
+      { source: { kind: 'skill-invocation', name: 'horon-project' } },
+      { source: { kind: 'horon', summary: 'private-summary' } },
+      { source: { kind: 'user' }, content: 'private-user' },
+    ],
+  })
+  const observation = observer.get(agent)
+  assert.deepEqual(observation.step.tools, ['mcp__desk__Query', 'read'])
+  assert.deepEqual(observation.contributions.map(({ name }) => name), ['skill-catalog', 'skill-invocation · horon-project', 'Horon 提醒'])
+  assert.doesNotMatch(JSON.stringify(observation), /private/)
+  observer.clear(agent)
+  assert.equal(observer.get(agent), undefined)
+})

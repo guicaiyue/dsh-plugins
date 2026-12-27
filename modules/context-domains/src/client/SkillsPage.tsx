@@ -21,6 +21,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { Catalog, CompactionStatus, LevelFilter, ReaderState } from './kit/types.ts'
 import { skillsKit } from './skills-kit.ts'
+import { PluginImpactDialog } from './PluginImpactDialog.tsx'
 import { CompactionCounter, LevelChips } from './skills-controls.tsx'
 import { legacyLangOf, legacyNoteText } from './legacy-copy.ts'
 import { PluginSection, PresetSection, ProjectSection, UserSection } from './skills-sections.tsx'
@@ -42,6 +43,7 @@ export function SkillsPage(): ReactElement {
   const [query, setQuery] = useState('')
   const [level, setLevel] = useState<LevelFilter>('all')
   const [busy, setBusy] = useState<Record<string, boolean | undefined>>({})
+  const [reviewPlugin, setReviewPlugin] = useState<PluginTarget | null>(null)
   const [reader, setReader] = useState<ReaderState | null>(null)
   const gate = useRef(0)
 
@@ -180,12 +182,18 @@ export function SkillsPage(): ReactElement {
   const view = deriveSkillsView(catalog, query, level)
   const data = view.data
   const compaction = data.compaction
+  const reviewed = reviewPlugin === null ? null : data.pluginGroups?.find((group) => (
+    group.entryId === reviewPlugin.entryId && group.provider === reviewPlugin.provider
+  )) ?? null
   const actions: SectionActions = {
     busy,
     onRead: (name, cwd) => void openSkill(name, cwd),
     onToggleSkill: (root, name, enabled) => void toggleSkill(root, name, enabled),
     onTogglePresetHide: (name, visible) => void togglePresetHide(name, visible),
-    onTogglePlugin: (group, enabled) => void togglePlugin(group, enabled),
+    onTogglePlugin: (group, enabled) => {
+      if (enabled) void togglePlugin(group, true)
+      else setReviewPlugin(group)
+    },
     onLinkPlugin: (provider, entryId) => void linkPlugin(provider, entryId),
   }
   const hiddenProject = data.hiddenProject ?? 0
@@ -344,6 +352,10 @@ export function SkillsPage(): ReactElement {
       {degraded.length > 0 ? (
         <p className="cdx-note">{`预设级遮罩降级：${degraded.join('；')}`}</p>
       ) : null}
+      {reviewed && <PluginImpactDialog group={reviewed} onClose={() => setReviewPlugin(null)} onConfirm={(group) => {
+        setReviewPlugin(null)
+        void togglePlugin(group, false)
+      }} />}
       <kit.SkillReaderModal reader={reader} setReader={setReader} />
     </div>
   )

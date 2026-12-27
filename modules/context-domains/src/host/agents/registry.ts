@@ -1,6 +1,6 @@
 import type { AgentRegistrationState } from '../../shared/agents/types.ts'
 import type { HostCtx } from '../types.ts'
-import { AGENT_COMPILER_VERSION, buildNativePreset, NATIVE_PACKAGE, presetIdOf } from './compiler.ts'
+import { AGENT_COMPILER_VERSION, baseNativeTools, buildNativePreset, NATIVE_PACKAGE, presetIdOf } from './compiler.ts'
 import { nativeBuild } from './catalog.ts'
 import { AgentError, unavailableAgentHost } from './errors.ts'
 import { nativePresets } from './native.ts'
@@ -77,7 +77,8 @@ export function createAgentRegistry(ctx: HostCtx) {
       if (version.definition.tools.some((tool) => (tool === 'bash' || tool === 'pwsh') && tool !== build.options.platformTool)) {
         throw new AgentError(422, 'unsupported-platform', '此版本的终端工具不适用于当前宿主平台。')
       }
-      if (!build.supported) {
+      const requiresNativeAllow = version.definition.tools.some((name) => !baseNativeTools.some((tool) => tool.name === name))
+      if (!build.supported || (requiresNativeAllow && build.policy !== 'native-allow')) {
         throw new AgentError(422, 'native-tool-allow-unavailable', '当前宿主尚未验证全层原生工具允许名单。')
       }
       try {

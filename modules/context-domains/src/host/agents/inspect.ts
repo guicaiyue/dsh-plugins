@@ -6,9 +6,11 @@ import { serviceOf, type HostCtx } from '../types.ts'
 import { nativeBuild, projectSkillRows } from './catalog.ts'
 import { expectedTools, reportSources } from './compiler.ts'
 import { AgentError } from './errors.ts'
-import { nativeAgents, nativePresets, nativeTools, stillModel, type NativeAgent, type NativeSelection } from './native.ts'
+import { nativeAgents, nativePresets, stillModel, type NativeAgent, type NativeSelection } from './native.ts'
 import type { AgentRegistry } from './registry.ts'
 import type { AgentStore, StoredVersion } from './store.ts'
+import type { createStepObserver } from './step-observer.ts'
+import { readToolInventory } from './tool-inventory.ts'
 
 interface ObservedValues {
   agentPreset?: unknown
@@ -59,6 +61,7 @@ export function createAgentInspector(
   profile: string,
   state: ContextDomainsStore,
   masker: PresetMasker,
+  stepObserver: ReturnType<typeof createStepObserver>,
 ) {
   function sessions(): AgentSessionSummary[] {
     const result: AgentSessionSummary[] = []
@@ -85,9 +88,15 @@ export function createAgentInspector(
     if (!snapshot) throw new AgentError(404, 'agent-session-not-found', '找不到可检查的会话。')
     const id = snapshot.definition.id
     const diagnostics: AgentInspection['diagnostics'] = []
-    const tools = agent ? nativeTools(ctx)?.getAll?.(agent)?.map((tool) => tool.name).sort() ?? [] : []
+    const build = nativeBuild(ctx)
+    const current = agent ? await readToolInventory(ctx, build, { agent }) : undefined
+    const step = agent ? stepObserver.get(agent) : undefined
+    const tools = current?.tools.map((tool) => tool.name).sort() ?? []
+    if (current && !current.toolInventory.complete) {
+      diagnostics.push({ severity: 'warning', code: 'tools-unavailable', path: 'tools', message: '当前会话的工具注册表暂不可读。' })
+    }
     const expected = expectedTools(snapshot.definition)
-    if (agent && JSON.stringify(tools) !== JSON.stringify(expected)) {
+    if (current?.toolInventory.complete && JSON.stringify(tools) !== JSON.stringify(expected)) {
       diagnostics.push({ severity: 'warning', code: 'tool-difference', path: 'tools', message: '当前工具表与版本预期存在差异。' })
     }
     const model = agent ? stillModel(agent.model?.current?.()) : observed?.model ?? null
@@ -97,7 +106,7 @@ export function createAgentInspector(
         diagnostics.push({ severity: 'warning', code: 'model-difference', path: 'model', message: '会话模型已偏离该版本的固定选择。' })
       }
     }
-    const sources = reportSources(snapshot.definition, { ...nativeBuild(ctx).options, compaction: snapshot.compaction })
+    const sources = reportSources(snapshot.definition, { ...build.options, compaction: snapshot.compaction })
     sources.push({
       path: 'assembly', source: 'dsh-agent-preset',
       status: agent ? 'observed' : 'unknown', detail: agent ? '使用当前组合代际。' : '只读取已保存的选择记录。',
@@ -109,7 +118,10 @@ export function createAgentInspector(
         sources.push({ path: 'assembly.modules', source: name, status: 'observed', detail: '当前组合的活动组件。' })
       }
     }
-    sources.push({ path: 'request', source: 'dsh-agent-loop', status: 'unknown', detail: '未采集实际模型请求。' })
+    sources.push({
+      path: 'request', source: 'dsh-agent-loop', status: step ? 'observed' : 'unknown',
+      detail: step ? '已观测最近一次通过预处理的步骤工具声明。' : '尚未观测会话的步骤工具声明。',
+    })
     let skills: AgentInspection['skills'] = []
     if (agent?.ctx && snapshot.definition.skills.mode !== 'off') {
       try {
@@ -152,6 +164,9 @@ export function createAgentInspector(
       ...(observed?.outcome ? { outcome: observed.outcome } : {}),
       recordedPresetId: recorded, currentVersion: data.entries.find((entry) => entry.id === id)?.activeVersion ?? null,
       model, tools, expectedTools: expected, skills, sources,
+      ...(current ? { toolDetails: current.tools } : {}),
+      ...(step ? { step: step.step } : {}),
+      ...(current || step ? { contributions: [...current?.toolInventory.contributions ?? [], ...step?.contributions ?? []] } : {}),
       children,
       observedAt: new Date().toISOString(), diagnostics,
     }

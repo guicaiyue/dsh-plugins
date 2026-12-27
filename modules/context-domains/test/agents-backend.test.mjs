@@ -322,3 +322,35 @@ test('agent HTTP handlers reject unauthorized or cross-origin callers before tou
   assert.equal(allowed.status, 200)
   assert.equal(writes, 1)
 })
+
+test('activation and recovery keep the exact inherited tool name and reject session-only choices', async (t) => {
+  const root = await temporary(t)
+  await packageFixture(root, '0.3.0-rc.4')
+  const file = join(root, 'agents.json')
+  const name = 'mcp__test__Lookup'
+  const installed = {
+    tools: { getAll: (scope) => [{ name: scope ? 'session_only' : name }] },
+    mcpManager: { list: () => [{ name: 'test', configured: true, status: { state: 'connected' } }] },
+  }
+  const runtime = host(root, installed)
+  const service = start(runtime.ctx, file)
+  const chosen = draft({ tools: [name] })
+  const saved = await service.save(chosen, 0, 'human')
+  const rejected = await service.preview({ ...chosen, tools: ['session_only'] })
+  assert.equal(rejected.diagnostics.some(({ code }) => code === 'unsupported-tool'), true)
+  const preview = await service.preview(chosen)
+  assert.deepEqual(preview.diagnostics.filter(({ severity }) => severity === 'error'), [])
+  const version = await service.activate('review', saved.revision, preview.digest)
+  const allow = (runtime) => runtime.registered.get(version.presetId).plugins.find(({ id }) => id === 'tool-registry-native').config.allow
+  assert.deepEqual(allow(runtime), [name])
+  assert.equal(runtime.registered.get(version.presetId).plugins.some(({ name }) => name.includes('mcp')), false)
+  const restored = host(root, installed)
+  const restoredService = start(restored.ctx, file)
+  let detail = await restoredService.detail('review')
+  for (let attempt = 0; attempt < 20 && detail.status !== 'ready'; attempt++) {
+    await new Promise((resolve) => setImmediate(resolve))
+    detail = await restoredService.detail('review')
+  }
+  assert.equal(detail.status, 'ready')
+  assert.deepEqual(allow(restored), [name])
+})

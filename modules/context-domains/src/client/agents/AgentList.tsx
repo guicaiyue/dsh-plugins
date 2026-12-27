@@ -1,11 +1,14 @@
 import { Badge, Button, Card, Dialog, EmptyState, Field, Filter, Input, Menu, Select, StatusAlert, Table, Tabs } from '@dsh-harness/ui-react'
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { AgentCatalog, AgentListItem, AgentPresetSummary } from '../../shared/agents/types.ts'
+import type { AgentCatalog, AgentListItem, AgentPresetSummary, AgentUsage } from '../../shared/agents/types.ts'
 import { Diagnostics, LoadingAgents, ReadError, TechnicalDetails } from './AgentEvidence.tsx'
 import { formatDate } from './api.ts'
 import { modelLabel, usageLabel } from './model.ts'
 import { toolLabel } from './ToolSection.tsx'
+import { AgentUsageDialog } from './AgentUsageDialog.tsx'
+import { CopyPresetGuide, compositionSummary, PresetComponents } from './PresetComponents.tsx'
+import { ToolInventory } from './ToolInventory.tsx'
 
 export interface Filters {
   tab: string
@@ -16,7 +19,9 @@ export interface Filters {
 
 export const DEFAULT_FILTERS: Filters = { tab: 'mine', query: '', usage: '', status: '' }
 const TABS = [{ value: 'mine', label: '我的 Preset' }, { value: 'host', label: 'DSH Preset' }]
+const INVENTORY_VIEW = 'tool-inventory'
 const MANAGEMENT_ITEMS = [
+  { value: INVENTORY_VIEW, label: '工具与来源目录' },
   { value: 'context-domains', label: <span data-profile-view="context-domains">全局技能与插件</span> },
   { value: 'context-domains-presets', label: <span data-profile-view="context-domains-presets">会话技能名单</span> },
 ]
@@ -33,75 +38,6 @@ const HOST_STATE_OPTIONS = [
 ]
 const HOST_STATUS = { ready: '可用', broken: '异常', pending: '检查中', unknown: '未读取' }
 const HOST_SOURCE = { builtin: 'DSH 内置', external: '外部插件', harness: 'Harness 已启用版本' }
-const COMPONENT_STATUS = {
-  ready: { label: '已加载', tone: 'ok' },
-  disabled: { label: '已停用', tone: 'neutral' },
-  declared: { label: '已声明', tone: 'neutral' },
-  conditional: { label: '按条件加载', tone: 'neutral' },
-  pending: { label: '等待加载', tone: 'warn' },
-  loading: { label: '正在加载', tone: 'warn' },
-  unloading: { label: '正在卸载', tone: 'warn' },
-  failed: { label: '加载失败', tone: 'danger' },
-  unavailable: { label: '状态未知', tone: 'warn' },
-} as const
-
-const COMPONENT_PURPOSE = new Map([
-  ['@deepseek-ai/dsh-persona', '系统提示词'],
-  ['@deepseek-ai/dsh-agent-instructions', '目录指令'],
-  ['@deepseek-ai/dsh-time-context', '时间信息'],
-  ['@deepseek-ai/dsh-tool-registry-native', '原生工具注册'],
-  ['@deepseek-ai/dsh-tool-fs', '文件工具'],
-  ['@deepseek-ai/dsh-tool-fs-search', '文件搜索'],
-  ['@deepseek-ai/dsh-tool-bash', 'Bash 命令'],
-  ['@deepseek-ai/dsh-tool-pwsh', 'PowerShell 命令'],
-  ['@deepseek-ai/dsh-tool-skill', '技能工具'],
-  ['@deepseek-ai/dsh-skill-filesystem', '读取技能文件'],
-  ['@deepseek-ai/dsh-tool-subagent', '子会话委派'],
-  ['@deepseek-ai/dsh-compaction-basic', '上下文压缩'],
-])
-
-function compositionSummary(preset: AgentPresetSummary): string {
-  if (preset.components === undefined) {
-    if (preset.status === 'broken') return '宿主登记异常，无法读取插件组成。'
-    if (preset.status === 'pending') return '宿主正在检查，尚未返回插件组成。'
-    return '宿主未提供插件组成。'
-  }
-  const counts = new Map<string, number>()
-  for (const { status } of preset.components) counts.set(status, (counts.get(status) ?? 0) + 1)
-  const summary = [`${preset.components.length} 项插件`]
-  for (const [status, { label }] of Object.entries(COMPONENT_STATUS)) {
-    const count = counts.get(status)
-    if (count !== undefined) summary.push(`${label} ${count} 项`)
-  }
-  return summary.join(' · ')
-}
-
-function PresetComponents({ preset }: { preset: AgentPresetSummary }) {
-  return <section className="cdx-agent-stack" aria-labelledby="cdx-agent-components-title">
-    <h3 id="cdx-agent-components-title">插件组成</h3>
-    <p className="cdx-agent-muted">这里显示 Preset 装配的插件。会话实际可用的工具和执行权限由宿主在运行时裁定。</p>
-    {preset.components?.some((row) => row.status === 'declared') && <p className="cdx-agent-muted">「已声明」表示宿主已登记该插件行，尚未报告加载状态。</p>}
-    {preset.components === undefined
-      ? <StatusAlert tone="warn">{compositionSummary(preset)}</StatusAlert>
-      : preset.components.length === 0
-        ? <p className="cdx-agent-muted">此 Preset 没有插件行。</p>
-        : <ul className="cdx-agent-entries" aria-label="插件行">
-          {preset.components.map(({ name, entryId, status }, index) => {
-            const state = COMPONENT_STATUS[status]
-            const purpose = COMPONENT_PURPOSE.get(name)
-            return <li key={`${entryId ?? name}:${index}`} className="cdx-agent-line">
-              <div className="cdx-agent-lead">
-                {purpose && <strong>{purpose}</strong>}
-                <code className="cdx-agent-code">{name}</code>
-                {entryId && entryId !== name && <span className="cdx-agent-muted">行 ID <code className="cdx-agent-code">{entryId}</code></span>}
-              </div>
-              <Badge tone={state.tone}>{state.label}</Badge>
-            </li>
-          })}
-        </ul>}
-  </section>
-}
-
 export type RowAction = 'edit' | 'launch' | 'trial' | 'inspect' | 'copy' | 'versions' | 'archive' | 'restore' | 'delete'
 
 interface AgentListProps {
@@ -114,7 +50,7 @@ interface AgentListProps {
   loading: boolean
   loaded: string | undefined
   refresh: () => void
-  onNew: (example?: boolean) => void
+  onNew: (choice: AgentUsage[] | 'example') => void
   onPaste: () => void
   onInspect: () => void
   onAction: (action: RowAction, row: AgentListItem) => void
@@ -209,6 +145,8 @@ export function AgentList(props: AgentListProps) {
   const [importing, setImporting] = useState(false)
   const [importError, setImportError] = useState<string | null>(null)
   const [importingPreset, setImportingPreset] = useState(false)
+  const [choosingUsage, setChoosingUsage] = useState(false)
+  const [inventoryOpen, setInventoryOpen] = useState(false)
   const management = useRef<HTMLDivElement>(null)
   const query = filters.query.toLocaleLowerCase().trim()
   const host = filters.tab === 'host'
@@ -232,8 +170,8 @@ export function AgentList(props: AgentListProps) {
     : host
       ? <EmptyState title="暂无可读的 DSH Preset" description="宿主注册表可用后，刷新查看组成。" />
       : <EmptyState title="还没有自定义 Preset" description="为主会话或委派任务配置模型、指令和工具。" action={<div className="cdx-agent-actions">
-          <Button variant="primary" onClick={() => onNew()}>从空白开始</Button>
-          <Button onClick={() => onNew(true)}>创建一个只读评审示例</Button>
+          <Button variant="primary" onClick={() => setChoosingUsage(true)}>从空白开始</Button>
+          <Button onClick={() => onNew('example')}>创建一个只读评审示例</Button>
         </div>} />
   else if (count > 0) content = host ? (
     <div className="cdx-agent-stack">
@@ -262,12 +200,13 @@ export function AgentList(props: AgentListProps) {
         <div className="cdx-agent-actions">
           <div ref={management} data-preset-management>
             <Menu label="环境设置" trigger="环境设置" align="start" variant="ghost" items={MANAGEMENT_ITEMS} onSelect={(key) => {
+              if (key === INVENTORY_VIEW) { setInventoryOpen(true); return }
               management.current?.dispatchEvent(new CustomEvent('dsh-cockpit:profile-view', { bubbles: true, detail: key }))
             }} />
           </div>
           <Button variant="ghost" onClick={onPaste}>导入草稿</Button>
           <Button onClick={onInspect}>运行检查</Button>
-          <Button variant="primary" icon={<span>+</span>} onClick={() => onNew()}>新建 Preset</Button>
+          <Button variant="primary" icon={<span>+</span>} onClick={() => setChoosingUsage(true)}>新建 Preset</Button>
         </div>
       </header>
       <Tabs label="Preset 列表视图" items={TABS} value={filters.tab} onChange={(tab) => onFilters({ ...DEFAULT_FILTERS, tab })} />
@@ -288,7 +227,18 @@ export function AgentList(props: AgentListProps) {
       {catalog?.capabilities.registration === false && <StatusAlert tone="warn" title="DSH Preset 注册服务不可用">你仍可编辑和保存草稿。启用和运行等服务恢复后可重试。</StatusAlert>}
       {host && catalog && catalog.diagnostics.length > 0 && <TechnicalDetails title="宿主能力与诊断"><Diagnostics items={catalog.diagnostics} /></TechnicalDetails>}
       {content}
-      <Dialog open={preset !== null} onClose={() => setPreset(null)} title={importingPreset ? '复制 Preset 支持项' : 'DSH Preset 组成'} size="lg" busy={importing} bodyClassName="cdx-agent-dialog-copy" footer={<>
+      {choosingUsage && <AgentUsageDialog onClose={() => setChoosingUsage(false)} onChoose={(usage) => {
+        setChoosingUsage(false)
+        onNew(usage)
+      }} />}
+      {inventoryOpen && <Dialog open title="工具与来源目录" size="xl" bodyClassName="cdx-agent-dialog-copy" onClose={() => setInventoryOpen(false)} footer={<>
+        <Button variant="ghost" modalAutofocus onClick={() => setInventoryOpen(false)}>关闭</Button>
+        <Button loading={loading} onClick={refresh}>刷新目录</Button>
+      </>}>
+        {catalogError && <StatusAlert tone="warn">{catalogError}</StatusAlert>}
+        <ToolInventory catalog={catalog} />
+      </Dialog>}
+      <Dialog open={preset !== null} onClose={() => setPreset(null)} title={importingPreset ? '复制 Preset 支持项' : 'DSH Preset 组成'} size={importingPreset ? 'lg' : 'xl'} busy={importing} bodyClassName="cdx-agent-dialog-copy" footer={<>
         <Button variant="ghost" modalAutofocus disabled={importing} onClick={() => setPreset(null)}>关闭</Button>
         {preset?.importable && <Button variant="primary" loading={importing} disabled={importingPreset && !importId.trim()} onClick={() => {
           if (!importingPreset) { setImportingPreset(true); return }
@@ -297,18 +247,18 @@ export function AgentList(props: AgentListProps) {
           void onImport(preset, importId.trim()).then(() => setPreset(null), (cause: unknown) => setImportError(cause instanceof Error ? cause.message : '读取支持项失败。')).finally(() => setImporting(false))
         }}>{importingPreset ? '打开复制草稿' : '复制支持项'}</Button>}
       </>}>
-        {preset && <div className="cdx-agent-flow">
-          <dl className="cdx-agent-detail-pair">
-            <div><dt>Preset</dt><dd>{preset.name}{preset.isDefault && <> <Badge tone="accent">默认</Badge></>}</dd></div>
-            <div><dt>ID</dt><dd><code className="cdx-agent-code">{preset.id}</code></dd></div>
-            <div><dt>来源</dt><dd>{HOST_SOURCE[preset.source]}</dd></div>
-            <div><dt>注册状态</dt><dd>{HOST_STATUS[preset.status]}</dd></div>
-          </dl>
-          {preset.description && <p className="cdx-agent-muted">{preset.description}</p>}
+        {preset && <div className="cdx-agent-stack">
+          <div className="cdx-agent-row">
+            <strong>{preset.name}</strong>
+            {preset.id !== preset.name && <code className="cdx-agent-code">{preset.id}</code>}
+            {preset.isDefault && <Badge tone="accent">默认</Badge>}
+            <Badge>{HOST_SOURCE[preset.source]}</Badge>
+            <Badge tone={preset.status === 'ready' ? 'ok' : preset.status === 'broken' ? 'danger' : 'warn'}>{HOST_STATUS[preset.status]}</Badge>
+          </div>
           {importingPreset ? <>
-            <p className="cdx-agent-muted">可验证的配置项会复制为一份新草稿。</p>
+            <CopyPresetGuide source={preset.source} />
             <Field label="新 Preset ID" required error={importError}><Input maxLength={48} value={importId} onChange={(event) => setImportId(event.currentTarget.value)} placeholder="例如，review-copy" autoCapitalize="none" /></Field>
-          </> : <PresetComponents preset={preset} />}
+          </> : <PresetComponents key={preset.id} preset={preset} catalog={catalog} />}
         </div>}
       </Dialog>
     </div>

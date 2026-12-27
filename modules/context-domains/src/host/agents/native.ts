@@ -69,7 +69,7 @@ export const nativeAgents = (ctx: HostCtx) => serviceOf<{
   list?(): NativeAgent[]
 }>(ctx, 'agents')
 export const nativeTools = (ctx: HostCtx) => serviceOf<{
-  getAll?(agent: NativeAgent): ReadonlyArray<{ name: string }>
+  getAll?(scope?: object): ReadonlyArray<{ name: string }>
 }>(ctx, 'tools')
 export const nativeController = (ctx: HostCtx) => serviceOf<{
   create?(input: { agentPreset: string; cwd?: string; workspaceId?: string }): Promise<{ sessionId: string }>

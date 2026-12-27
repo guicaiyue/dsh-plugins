@@ -40,6 +40,14 @@ export interface CompileDependency {
 
 export const presetIdOf = (id: string, version: number): string => `hc-${id}-v${version}`
 
+export const extraNativeTools = [
+  { name: 'present', source: 'tool-present', category: 'files', writes: false, description: '向用户交付已有文件。' },
+  { name: 'ask_user_question', source: 'tool-ask-user', category: 'other', writes: false, description: '向用户提出问题并等待回答。' },
+  { name: 'todo_write', source: 'tool-todo', category: 'other', writes: true, description: '更新会话任务清单。' },
+  { name: 'web_search', source: 'tool-web', category: 'search', writes: false, description: '使用宿主配置的网页搜索服务。' },
+  { name: 'web_fetch', source: 'tool-web', category: 'search', writes: false, description: '使用宿主配置的网页获取服务。' },
+] as const
+
 const fsTools = [
   ['read', 'read'],
   ['read_image', 'readImage'],
@@ -48,11 +56,13 @@ const fsTools = [
   ['apply_patch', 'applyPatch'],
 ] as const
 
-export const nativeToolOptions = [
+export const baseNativeTools = [
   ...fsTools.map(([name]) => ({ name, category: 'files' as const, source: 'tool-fs', writes: ['write', 'edit', 'apply_patch'].includes(name) })),
   ...['glob', 'grep'].map((name) => ({ name, category: 'search' as const, source: 'tool-fs-search', writes: false })),
   ...['bash', 'pwsh'].map((name) => ({ name, category: 'terminal' as const, source: `tool-${name}`, writes: true })),
 ]
+
+export const nativeToolOptions = [...baseNativeTools, ...extraNativeTools]
 
 const row = (id: string, config?: Record<string, unknown>): PresetRow => ({
   id, name: NATIVE_PACKAGE + id, ...(config === undefined ? {} : { config }),
@@ -82,6 +92,12 @@ export function buildNativePreset(definition: AgentDefinition, version: number, 
   }
   if (selected.has('glob') || selected.has('grep')) plugins.push(row('tool-fs-search', { sampleOverCapGlobResults: false }))
   if (selected.has(options.platformTool)) plugins.push(row(`tool-${options.platformTool}`))
+  if (selected.has('present')) plugins.push(row('tool-present'))
+  if (selected.has('ask_user_question')) plugins.push(row('tool-ask-user'))
+  if (selected.has('todo_write')) plugins.push(row('tool-todo', { allowParallelInProgress: true, reminder: { enabled: false } }))
+  if (selected.has('web_search') || selected.has('web_fetch')) {
+    plugins.push(row('tool-web', { search: selected.has('web_search'), fetch: selected.has('web_fetch') }))
+  }
   if (definition.skills.mode !== 'off') {
     plugins.push(row('skill-filesystem', {
       ...(options.packagedSkillDir === undefined ? {} : { customSkillDirs: [options.packagedSkillDir] }),
@@ -158,8 +174,13 @@ export function compileAgent(
     report('error', 'host', reason?.code ?? 'host-unavailable', reason?.message ?? '当前宿主没有可用的 DSH Preset 注册服务。')
   }
   for (const name of definition.tools) {
-    if (!catalog.tools.some((option) => option.name === name && option.available && option.category !== 'derived')) {
+    const choice = catalog.tools.find((option) => option.name === name)
+    if (!choice?.available || choice.category === 'derived' || choice.control === 'observe') {
       report('error', 'tools', 'unsupported-tool', `当前宿主未提供已审核的工具映射：${name}。`)
+    } else if (choice.control === 'allow') {
+      report('warning', 'tools', 'inherited-tool', `${name} 按名称放行 Profile 注册的工具。来源依据名称与当前服务推定，宿主和提供者决定其权限与副作用。`)
+    } else if (name === 'web_search' || name === 'web_fetch') {
+      report('warning', 'tools', 'route-dependent-tool', `${name} 仅在会话的模型路由具备可用的网页服务时出现。`)
     }
   }
   if (definition.tools.includes(options.platformTool)) report('warning', 'tools', 'terminal-writes', '终端可以写入文件，关闭编辑工具不会收紧终端的写入权限。')

@@ -2,10 +2,12 @@ import { Badge, Button, Checkbox, Dialog, EmptyState, Field, Filter, Input, Radi
 import { useEffect, useId, useRef, useState } from 'react'
 import type { AgentCatalog, AgentSkillOption } from '../../shared/agents/types.ts'
 import type { SkillRead } from '../kit/types.ts'
-import { LoadingAgents, ReadError } from './AgentEvidence.tsx'
+import { LoadingAgents, ReadError, TechnicalDetails } from './AgentEvidence.tsx'
 import { contextRequest, errorMessage } from './api.ts'
 import type { EditingProps } from './IdentitySections.tsx'
 import { fieldId } from './model.ts'
+import { ContextContributions } from './ToolInventory.tsx'
+import { matchesInventoryQuery } from './tool-inventory.ts'
 
 const LEVELS = [
   { value: '', label: '所有来源' }, { value: 'user', label: '用户' }, { value: 'plugin', label: '插件' },
@@ -54,7 +56,10 @@ export function SkillSection({ definition, catalog, change, onRescan, rescanning
   const selection = definition.skills.mode === 'pick' ? definition.skills : null
   const keep = selection?.keep ?? []
   const names = new Set(skills.map((skill) => skill.name))
-  const rows = skills.filter((skill) => (!level || skill.level === level) && `${skill.name} ${skill.description}`.toLocaleLowerCase().includes(String(query).toLocaleLowerCase().trim()))
+  const rows = skills.filter((skill) => (!level || skill.level === level) && matchesInventoryQuery(query, [
+    skill.name, skill.description, skill.source, skill.provider, skill.entryId, skill.moduleName,
+  ]))
+  const contributions = catalog?.toolInventory?.contributions ?? []
   const stale = selection?.source && catalog?.skillPresets.find((preset) => preset.id === selection.source?.id)?.digest !== selection.source.digest
   const missing = keep.filter((name) => !names.has(name))
   const preset = catalog?.skillPresets.find((item) => item.id === presetId)
@@ -79,13 +84,13 @@ export function SkillSection({ definition, catalog, change, onRescan, rescanning
     <div className="cdx-agent-flow">
       <fieldset className="cdx-agent-group">
         <legend>技能模式</legend>
-        <Radio name={groupName} id={fieldId('skills')} value="off" label="关闭技能工具" checked={definition.skills.mode === 'off'} onChange={() => change({ skills: { mode: 'off' } })} />
+        <Radio name={groupName} id={fieldId('skills')} value="off" label="关闭技能工具与目录注入" checked={definition.skills.mode === 'off'} onChange={() => change({ skills: { mode: 'off' } })} />
         <Radio name={groupName} value="all" label="跟随可见目录" checked={definition.skills.mode === 'all'} onChange={() => change({ skills: { mode: 'all' } })} />
         <Radio name={groupName} value="pick" label="只保留选中项" checked={selection !== null} disabled={catalog?.capabilities.skillPick !== true && selection === null} onChange={() => change({ skills: { mode: 'pick', keep: [] } })} />
         {catalog?.capabilities.skillPick !== true && <p className="cdx-agent-muted">宿主尚未确认首次请求前的技能遮罩能力，保留名单目前无法启用。</p>}
       </fieldset>
       {definition.skills.mode === 'off' ? (
-        <p className="cdx-agent-muted">此组合省略技能工具与技能文件来源。文件可见性仍由宿主执行环境决定。</p>
+        <StatusAlert tone="info">此 Preset 不装配技能工具和内置技能目录。独立插件仍可能发出技能提醒，提醒中出现技能名只表示引用。文件可见性由宿主执行环境决定。</StatusAlert>
       ) : (
         <>
           <div className="cdx-agent-stack">
@@ -98,7 +103,7 @@ export function SkillSection({ definition, catalog, change, onRescan, rescanning
             </div>
           </div>
           <Filter label="筛选技能" actions={<Button size="sm" loading={rescanning} onClick={onRescan}>重新扫描</Button>}>
-            <Input type="search" aria-label="搜索技能" placeholder="搜索技能名称或说明" className="cdx-agent-filter-text" value={query} onChange={(event) => setQuery(String(event.currentTarget.value ?? ''))} />
+            <Input type="search" aria-label="搜索技能" placeholder="技能名称、说明或来源" className="cdx-agent-filter-text" value={query} onChange={(event) => setQuery(String(event.currentTarget.value ?? ''))} />
             <Select aria-label="技能来源" value={level} options={LEVELS} onChange={(event) => setLevel(event.currentTarget.value)} />
           </Filter>
           <p role="status" className="cdx-agent-muted">已发现 {skills.length} 项 · 命中 {rows.length} 项{selection ? ` · 已保留 ${keep.length} 项` : ''}</p>
@@ -129,7 +134,12 @@ export function SkillSection({ definition, catalog, change, onRescan, rescanning
                   </div>
                 </div>
                 {skill.description && <p className="cdx-agent-muted">{skill.description}</p>}
-                <code className="cdx-agent-code">{skill.source}</code>
+                <p className="cdx-agent-muted">
+                  来源 <code className="cdx-agent-code">{skill.source}</code>
+                  {skill.provider && skill.provider !== skill.source && <> · 提供者 <code className="cdx-agent-code">{skill.provider}</code></>}
+                  {skill.entryId && <> · 插件行 <code className="cdx-agent-code">{skill.entryId}</code></>}
+                </p>
+                {Boolean(skill.observedIn?.length) && <p className="cdx-agent-muted">观测于 {skill.observedIn?.join('、')}</p>}
                 {changedSources.includes(skill.name) && keep.includes(skill.name) && <StatusAlert tone="warn" title="所选技能的命中来源已变化" action={<Button size="sm" onClick={() => setChangedSources((items) => items.filter((name) => name !== skill.name))}>确认当前来源</Button>}>{skill.source}</StatusAlert>}
               </li>
             ))}
@@ -139,6 +149,10 @@ export function SkillSection({ definition, catalog, change, onRescan, rescanning
           </SettingsGroup>}
         </>
       )}
+      {contributions.length > 0 && <TechnicalDetails title="技能与上下文注入">
+        <p className="cdx-agent-muted">宿主已登记的能力。具体会话的作用域和采集结果见运行检查。</p>
+        <ContextContributions items={contributions} />
+      </TechnicalDetails>}
       <ReadSkill skill={reader} onClose={() => setReader(null)} />
       <Dialog open={copied !== null} onClose={() => setCopied(null)} title="复制会话技能名单快照" size="md" bodyClassName="cdx-agent-dialog-copy" footer={<>
         <Button modalAutofocus onClick={() => setCopied(null)}>取消</Button>
