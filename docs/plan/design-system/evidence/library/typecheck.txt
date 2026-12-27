@@ -1,0 +1,2 @@
+$ pnpm -s exec tsc -p modules/shell/tsconfig.json --noEmit
+exit=0 (no diagnostics)

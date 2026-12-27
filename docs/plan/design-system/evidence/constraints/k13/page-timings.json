@@ -1,0 +1,122 @@
+{
+  "recordedAt": "2026-12-27T07:29:09.538Z",
+  "pages": [
+    {
+      "key": "design-system",
+      "label": "设计系统",
+      "durationMs": 248,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedRequests": 0,
+      "whitelisted": []
+    },
+    {
+      "key": "archify-projects",
+      "label": "架构建模",
+      "durationMs": 194,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedRequests": 0,
+      "whitelisted": []
+    },
+    {
+      "key": "dsh-horon",
+      "label": "Horon 记忆",
+      "durationMs": 307,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedRequests": 0,
+      "whitelisted": []
+    },
+    {
+      "key": "horon-graph",
+      "label": "Horon 图谱",
+      "durationMs": 351,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedRequests": 0,
+      "whitelisted": []
+    },
+    {
+      "key": "horon-settings",
+      "label": "Horon 配置",
+      "durationMs": 369,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedRequests": 0,
+      "whitelisted": []
+    },
+    {
+      "key": "credentials-vaultwarden",
+      "label": "凭证库",
+      "durationMs": 197,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedRequests": 0,
+      "whitelisted": []
+    },
+    {
+      "key": "horon-maintenance",
+      "label": "Horon 维护",
+      "durationMs": 354,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedRequests": 0,
+      "whitelisted": []
+    },
+    {
+      "key": "horon-review",
+      "label": "审核",
+      "durationMs": 354,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedRequests": 0,
+      "whitelisted": []
+    },
+    {
+      "key": "horon-dissection",
+      "label": "解剖",
+      "durationMs": 369,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedRequests": 0,
+      "whitelisted": []
+    },
+    {
+      "key": "context-domains",
+      "label": "技能",
+      "durationMs": 194,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedRequests": 0,
+      "whitelisted": []
+    },
+    {
+      "key": "context-domains-presets",
+      "label": "技能预设",
+      "durationMs": 223,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedRequests": 0,
+      "whitelisted": []
+    },
+    {
+      "key": "context-domains-agents",
+      "label": "Agent",
+      "durationMs": 206,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedRequests": 0,
+      "whitelisted": []
+    },
+    {
+      "key": "plugin-updater",
+      "label": "插件更新",
+      "durationMs": 221,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedRequests": 0,
+      "whitelisted": []
+    }
+  ]
+}

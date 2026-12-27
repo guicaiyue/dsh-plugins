@@ -6,10 +6,11 @@
 ## 四条硬约束（从旧包 `AGENTS.md` 原样接手）
 
 1. **改宿主代码（`src/host/**`）或 `module.json` → 必须重启 dsh。** 只改浏览器代码走客户端热更。
-2. **插件只做这些事**：压缩阈值、用户 skill 目录搬运（关=搬到 disabled 目录、开=搬回）、
+2. **模块负责环境调控和声明式 Agent 配置**：压缩阈值、用户 skill 目录搬运（关=搬到 disabled 目录、开=搬回）、
    插件启停（`pluginManager.setPluginEnabled`）、预设级 skill 的全局软隐藏名单、
    **技能预设**（名字 + 说明 + 保留名单，仅限制 skill）与**会话→预设选择**（`sessionPresets`）。
-   隐藏统一用 agent scope 同名 stub（`src/host/preset-hide.ts`）。
+   隐藏统一用 agent scope 同名 stub（`src/host/preset-hide.ts`）。Agent 配置允许装配审核过的 DSH 原生
+   preset、启动主会话、观察主子实例和管理不可变版本。调用权和执行审批沿用 DSH 宿主。
    **不要再引入工具拦截；也别把「域」换个名字加回来**（「领域」概念 v0.5 已整体移除）。
 3. **样式走设计系统**：页面根加 `.dsh-ds`；页面块（`SkillsPage` / `SkillPresetManagerPage` /
    `PresetEditor` / `skills-sections` / `skills-controls`）的按钮、输入、下拉、开关、勾选、卡片、徽标、
@@ -47,7 +48,8 @@
 | 状态文件 | `$DSH_HOME/context-domains/state.json`（v7 文档；旧 `domains` / `sessions` 读取时丢弃） | `src/host/paths.ts` + `src/host/store.ts` |
 | disabled 目录 | `$DSH_HOME/context-domains/disabled/<root>/<name>/`（`root` = `dsh` \| `agents`） | `src/host/skills.ts` |
 | 用户 skill 根 | `$DSH_HOME/skills`（dsh）、`~/.agents/skills`（agents） | `src/host/skills.ts` |
-| 页面 key | `context-domains`、`context-domains-presets`（CT2 加，必须保持旧值） | `module.json` `pages[].key` |
+| 页面 key | `context-domains`、`context-domains-presets`、`context-domains-agents` | `module.json` `pages[].key` |
+| Agent 配置 | `/context-domains/api/agents`、`$DSH_HOME/context-domains/agents.json`、`agent_config` | `src/host/http/agents.ts`、`src/host/paths.ts`、`src/host/agents/tool.ts` |
 | 浏览器存储键、locale 命名空间与 key | 见 `src/client/**` 与 `locale/*.json`（CT2 从旧包搬入，不改；旧包已删） | `src/client/**`（CT2） |
 
 `tools/contract-guard/identifiers.json` 里 context-domains 的条目：搬文件后 `source.file:line`

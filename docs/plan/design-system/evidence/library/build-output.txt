@@ -1,0 +1,97 @@
+ℹ tsdown v0.23.10 powered by rolldown v1.5.0
+ℹ config file: /home/xirizhi/Projects/dsh-plugins/packages/dsh-harness/tsdown.host.config.mjs 
+ℹ entry: src/index.ts, ../../modules/archify/src/host/index.ts, ../../modules/context-domains/src/host/index.ts, ../../modules/credentials/src/host/index.ts, ../../modules/distribution/src/host/index.ts, ../../modules/memory/src/host/index.ts, ../../modules/shell/src/host/index.ts, ../../modules/shell/src/host/leftpanel.ts
+ℹ target: es2022
+ℹ tsconfig: tsconfig.json
+ℹ Build start
+ℹ Hint: consider adding deps.onlyBundle option to avoid unintended bundling of dependencies, or set deps.onlyBundle: false to disable this hint.
+See more at https://tsdown.dev/options/dependencies#deps-onlybundle
+Detected dependencies in bundle:
+- @deepseek-ai/cosmokit
+- @deepseek-ai/schemastery
+- @deepseek-ai/dsh-launch-environment
+- yaml
+- @opentelemetry/api
+- @opentelemetry/resources
+- @opentelemetry/core
+- @opentelemetry/semantic-conventions
+- @opentelemetry/sdk-trace
+ℹ lib/modules/credentials/credentials.js               451.46 kB │ gzip: 110.45 kB
+ℹ lib/modules/memory/memory.js                         138.10 kB │ gzip:  44.17 kB
+ℹ lib/modules/archify/archify.js                       136.65 kB │ gzip:  43.16 kB
+ℹ lib/modules/shell/shell.js                           101.14 kB │ gzip:  30.34 kB
+ℹ lib/modules/context-domains/context.js                90.88 kB │ gzip:  29.12 kB
+ℹ lib/modules/distribution/distribution.js              42.29 kB │ gzip:  13.71 kB
+ℹ lib/index.js                                          35.64 kB │ gzip:  12.91 kB
+ℹ lib/modules/shell/leftpanel.js                        10.10 kB │ gzip:   4.73 kB
+ℹ lib/modules/credentials/credentials.js.map           861.27 kB │ gzip: 192.10 kB
+ℹ lib/chunks/tracing-b8693a26.js.map                   795.01 kB │ gzip: 144.06 kB
+ℹ lib/chunks/tracing-b8693a26.js                       595.33 kB │ gzip: 106.09 kB
+ℹ lib/modules/archify/archify.js.map                   279.87 kB │ gzip:  79.19 kB
+ℹ lib/modules/memory/memory.js.map                     278.81 kB │ gzip:  79.88 kB
+ℹ lib/modules/shell/shell.js.map                       197.09 kB │ gzip:  52.95 kB
+ℹ lib/modules/context-domains/context.js.map           186.10 kB │ gzip:  53.71 kB
+ℹ lib/chunks/esm-93aa09fb.js.map                        83.88 kB │ gzip:  18.45 kB
+ℹ lib/modules/distribution/distribution.js.map          79.35 kB │ gzip:  23.22 kB
+ℹ lib/index.js.map                                      69.09 kB │ gzip:  21.44 kB
+ℹ lib/chunks/esm-93aa09fb.js                            45.35 kB │ gzip:  10.49 kB
+ℹ lib/chunks/src-2103b990.js.map                        30.50 kB │ gzip:  10.15 kB
+ℹ lib/modules/shell/leftpanel.js.map                    18.17 kB │ gzip:   7.31 kB
+ℹ lib/chunks/self-check-3ad8b375.js.map                 16.25 kB │ gzip:   5.70 kB
+ℹ lib/chunks/src-2103b990.js                             9.17 kB │ gzip:   3.44 kB
+ℹ lib/chunks/atomic-json-8bb7b0c1.js.map                 7.73 kB │ gzip:   3.25 kB
+ℹ lib/chunks/self-check-3ad8b375.js                      7.63 kB │ gzip:   3.04 kB
+ℹ lib/chunks/data-dir-671b59c7.js.map                    4.80 kB │ gzip:   2.04 kB
+ℹ lib/chunks/atomic-json-8bb7b0c1.js                     4.14 kB │ gzip:   2.00 kB
+ℹ lib/chunks/data-dir-671b59c7.js                        2.25 kB │ gzip:   1.20 kB
+ℹ lib/chunks/rolldown-runtime-7d9ad4d0.js                2.25 kB │ gzip:   0.96 kB
+ℹ lib/chunks/getMachineId-win-d117cf88.js.map            1.81 kB │ gzip:   0.98 kB
+ℹ lib/chunks/getMachineId-darwin-46e82661.js.map         1.65 kB │ gzip:   0.86 kB
+ℹ lib/chunks/getMachineId-bsd-6fc6e127.js.map            1.59 kB │ gzip:   0.78 kB
+ℹ lib/chunks/getMachineId-win-d117cf88.js                1.54 kB │ gzip:   0.83 kB
+ℹ lib/chunks/getMachineId-bsd-6fc6e127.js                1.38 kB │ gzip:   0.66 kB
+ℹ lib/chunks/getMachineId-linux-9d335a6a.js.map          1.35 kB │ gzip:   0.75 kB
+ℹ lib/chunks/getMachineId-darwin-46e82661.js             1.18 kB │ gzip:   0.64 kB
+ℹ lib/chunks/getMachineId-linux-9d335a6a.js              1.16 kB │ gzip:   0.61 kB
+ℹ lib/chunks/getMachineId-unsupported-9dbac53e.js.map    0.88 kB │ gzip:   0.53 kB
+ℹ lib/chunks/execAsync-1afa440d.js                       0.79 kB │ gzip:   0.43 kB
+ℹ lib/chunks/getMachineId-unsupported-9dbac53e.js        0.79 kB │ gzip:   0.45 kB
+ℹ lib/chunks/execAsync-1afa440d.js.map                   0.78 kB │ gzip:   0.49 kB
+ℹ 41 files, total: 4.60 MB
+✔ Build complete in 356ms
+ℹ tsdown v0.23.10 powered by rolldown v1.5.0
+ℹ config file: /home/xirizhi/Projects/dsh-plugins/packages/dsh-harness/tsdown.client.config.mjs 
+ℹ entry: src/client/entry.tsx
+ℹ target: es2022
+ℹ tsconfig: tsconfig.json
+ℹ Build start
+ℹ dist/client.js                             494.30 kB │ gzip: 119.37 kB
+ℹ dist/client.js.map                           1.43 MB
+ℹ dist/client.CredentialsPage.js.map         295.81 kB │ gzip:  43.98 kB
+ℹ dist/client.DesignSystemPage.js.map        270.40 kB │ gzip:  16.90 kB
+ℹ dist/client.ArchifyPage.js.map             259.03 kB │ gzip:  39.02 kB
+ℹ dist/client.MaintenancePage.js.map         157.64 kB │ gzip:  23.43 kB
+ℹ dist/client.GraphPage.js.map               119.81 kB │ gzip:  20.54 kB
+ℹ dist/client.SkillsPage.js.map              116.39 kB │ gzip:  19.55 kB
+ℹ dist/client.CredentialsPage.js             104.01 kB │ gzip:  24.37 kB
+ℹ dist/client.PluginUpdaterPage.js.map        88.40 kB │ gzip:  18.27 kB
+ℹ dist/client.DesignSystemPage.js             80.67 kB │ gzip:  10.59 kB
+ℹ dist/client.ArchifyPage.js                  71.90 kB │ gzip:  15.82 kB
+ℹ dist/client.DissectionPage.js.map           61.94 kB │ gzip:  11.77 kB
+ℹ dist/client.SkillPresetManagerPage.js.map   52.94 kB │ gzip:   9.03 kB
+ℹ dist/client.MaintenancePage.js              52.30 kB │ gzip:  12.07 kB
+ℹ dist/client.SkillsPage.js                   35.56 kB │ gzip:   9.27 kB
+ℹ dist/client.GraphPage.js                    34.78 kB │ gzip:   9.84 kB
+ℹ dist/client.PluginUpdaterPage.js            32.30 kB │ gzip:  10.04 kB
+ℹ dist/client.SettingsPage.js.map             32.16 kB │ gzip:   5.65 kB
+ℹ dist/client.ReviewPage.js.map               27.99 kB │ gzip:   6.08 kB
+ℹ dist/client.DissectionPage.js               20.72 kB │ gzip:   6.25 kB
+ℹ dist/client.SkillPresetManagerPage.js       16.86 kB │ gzip:   4.67 kB
+ℹ dist/client.SettingsPage.js                 10.35 kB │ gzip:   3.04 kB
+ℹ dist/client.ReviewPage.js                    9.74 kB │ gzip:   3.44 kB
+ℹ dist/client.ConsolePage.js.map               8.20 kB │ gzip:   2.68 kB
+ℹ dist/client.ConsolePage.js                   3.30 kB │ gzip:   1.75 kB
+ℹ 26 files, total: 3.89 MB
+✔ Build complete in 339ms
+harness build ok: lib/index.js + 7 个模块行入口；dist 入口 client.js + 块 client.ArchifyPage.js, client.ConsolePage.js, client.CredentialsPage.js, client.DesignSystemPage.js, client.DissectionPage.js, client.GraphPage.js, client.MaintenancePage.js, client.PluginUpdaterPage.js, client.ReviewPage.js, client.SettingsPage.js, client.SkillPresetManagerPage.js, client.SkillsPage.js；页面 12 个，require.async 12 处
+harness build ok: 模块资产 1094 个文件 → lib/modules/<id>/assets/

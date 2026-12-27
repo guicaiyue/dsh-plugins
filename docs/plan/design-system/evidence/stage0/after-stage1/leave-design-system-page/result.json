@@ -1,0 +1,546 @@
+{
+  "case": "leave-design-system-page",
+  "title": "进入设计系统页后再切到业务页，样式/变量必须还在",
+  "scheme": [
+    "docs/plan/dsh-design-system.md · 已核实的缺口 第 1 条（DesignSystemPage 挂载时才 initDesign 并注入 DESIGN_CSS/PAGE_CSS，离开即删除）",
+    "docs/plan/dsh-design-system.md · 一套规范，两条使用路径 → 1. 启动时使主题生效（第 2 条作用域基础样式常驻；第 5 条：离开设计页只卸载该页专用内容）"
+  ],
+  "startedAt": "2026-12-26T08:02:53.472Z",
+  "durationMs": 6420,
+  "passed": true,
+  "failedAssertions": [],
+  "checks": [
+    {
+      "id": "design-page-root:--bg",
+      "description": "design-page-root 上的 --bg 应为设计值",
+      "expected": "#fcfcfb",
+      "actual": "#fcfcfb",
+      "kind": "color",
+      "severity": "assert",
+      "pass": true
+    },
+    {
+      "id": "design-page-root:--text",
+      "description": "design-page-root 上的 --text 应为设计值",
+      "expected": "#1d1c1a",
+      "actual": "#1d1c1a",
+      "kind": "color",
+      "severity": "assert",
+      "pass": true
+    },
+    {
+      "id": "design-sheet-on-design-page",
+      "description": "设计系统页上存在设计样式节点（旧 data-dsh-design-system 或阶段 1 的 data-dsh-design-base）",
+      "expected": true,
+      "actual": true,
+      "kind": "string",
+      "severity": "evidence",
+      "pass": true,
+      "note": "阶段 1 后基础样式由根入口常驻（data-dsh-design-base）；两个标签任一存在即算在，只作证据记录"
+    },
+    {
+      "id": "after-leave-marker",
+      "description": "切换后的页面根是插件更新页",
+      "expected": "distribution:plugin-updater",
+      "actual": "distribution:plugin-updater",
+      "kind": "string",
+      "severity": "assert",
+      "pass": true
+    },
+    {
+      "id": "after-leave-has-ds",
+      "description": "页面根仍带 .dsh-ds",
+      "expected": true,
+      "actual": true,
+      "kind": "string",
+      "severity": "assert",
+      "pass": true
+    },
+    {
+      "id": "design-sheet-after-leave",
+      "description": "离开设计系统页后样式节点仍在（当前实现会被移除）",
+      "expected": true,
+      "actual": true,
+      "kind": "string",
+      "severity": "evidence",
+      "pass": true,
+      "note": "旧标签或阶段 1 的 data-dsh-design-base 任一仍在即算在；只记录现状，硬断言在下面的变量/计算样式上"
+    },
+    {
+      "id": "after-leave-root:--bg",
+      "description": "after-leave-root 上的 --bg 应为设计值",
+      "expected": "#fcfcfb",
+      "actual": "#fcfcfb",
+      "kind": "color",
+      "severity": "assert",
+      "pass": true
+    },
+    {
+      "id": "after-leave-root:--bg-elev",
+      "description": "after-leave-root 上的 --bg-elev 应为设计值",
+      "expected": "#ffffff",
+      "actual": "#ffffff",
+      "kind": "color",
+      "severity": "assert",
+      "pass": true
+    },
+    {
+      "id": "after-leave-root:--text",
+      "description": "after-leave-root 上的 --text 应为设计值",
+      "expected": "#1d1c1a",
+      "actual": "#1d1c1a",
+      "kind": "color",
+      "severity": "assert",
+      "pass": true
+    },
+    {
+      "id": "after-leave-root:--accent",
+      "description": "after-leave-root 上的 --accent 应为设计值",
+      "expected": "#2b2723",
+      "actual": "#2b2723",
+      "kind": "color",
+      "severity": "assert",
+      "pass": true
+    },
+    {
+      "id": "after-leave-root:--border",
+      "description": "after-leave-root 上的 --border 应为设计值",
+      "expected": "#e7e5e1",
+      "actual": "#e7e5e1",
+      "kind": "color",
+      "severity": "assert",
+      "pass": true
+    },
+    {
+      "id": "after-leave-root:--fs-sm",
+      "description": "after-leave-root 上的 --fs-sm 应为设计值",
+      "expected": "13px",
+      "actual": "13px",
+      "kind": "length",
+      "severity": "assert",
+      "pass": true
+    },
+    {
+      "id": "after-leave-root:--fs-md",
+      "description": "after-leave-root 上的 --fs-md 应为设计值",
+      "expected": "14px",
+      "actual": "14px",
+      "kind": "length",
+      "severity": "assert",
+      "pass": true
+    },
+    {
+      "id": "after-leave-root:--sp-3",
+      "description": "after-leave-root 上的 --sp-3 应为设计值",
+      "expected": "12px",
+      "actual": "12px",
+      "kind": "length",
+      "severity": "assert",
+      "pass": true
+    },
+    {
+      "id": "after-leave-content:color",
+      "description": "after-leave-content 的 color 应等于期望值",
+      "expected": "#1d1c1a",
+      "actual": "rgb(29, 28, 26)",
+      "kind": "color",
+      "severity": "assert",
+      "pass": true
+    },
+    {
+      "id": "after-leave-title:fontSize",
+      "description": "after-leave-title 的 fontSize 应等于期望值",
+      "expected": "14px",
+      "actual": "14px",
+      "kind": "length",
+      "severity": "assert",
+      "pass": true
+    },
+    {
+      "id": "after-leave-ds-btn:borderRadius",
+      "description": "after-leave-ds-btn 的 borderRadius 应等于期望值",
+      "expected": "999px",
+      "actual": "999px",
+      "kind": "length",
+      "severity": "assert",
+      "pass": true
+    },
+    {
+      "id": "after-leave-ds-btn:fontSize",
+      "description": "after-leave-ds-btn 的 fontSize 应等于期望值",
+      "expected": "11px",
+      "actual": "11px",
+      "kind": "length",
+      "severity": "assert",
+      "pass": true
+    },
+    {
+      "id": "after-leave-ds-btn:height",
+      "description": "after-leave-ds-btn 的 height 应等于期望值",
+      "expected": "28px",
+      "actual": "28px",
+      "kind": "length",
+      "severity": "assert",
+      "pass": true
+    },
+    {
+      "id": "after-leave-ds-btn:color",
+      "description": "after-leave-ds-btn 的 color 应等于期望值",
+      "expected": "#1d1c1a",
+      "actual": "rgb(29, 28, 26)",
+      "kind": "color",
+      "severity": "assert",
+      "pass": true
+    }
+  ],
+  "evidence": {
+    "onDesignSystemPage": {
+      "page": {
+        "marker": "shell:design-system",
+        "className": "dsh-ds dsg-root",
+        "hasDsClass": true,
+        "vars": {
+          "--bg": "#fcfcfb",
+          "--bg-elev": "#ffffff",
+          "--bg-input": "#ffffff",
+          "--border": "#e7e5e1",
+          "--border-strong": "#d6d3ce",
+          "--text": "#1d1c1a",
+          "--text-2": "#4a4845",
+          "--text-3": "#6b6864",
+          "--accent": "#2b2723",
+          "--on-accent": "#f6f2ec",
+          "--fs-3xs": "10.5px",
+          "--fs-2xs": "11px",
+          "--fs-xs": "12px",
+          "--fs-sm": "13px",
+          "--fs-md": "14px",
+          "--fs-lg": "16px",
+          "--fs-xl": "20px",
+          "--r-xs": "4px",
+          "--r-sm": "6px",
+          "--r-md": "10px",
+          "--r-lg": "14px",
+          "--r-xl": "20px",
+          "--r-pill": "999px",
+          "--sp-1": "4px",
+          "--sp-2": "8px",
+          "--sp-3": "12px",
+          "--sp-4": "16px",
+          "--sp-5": "24px",
+          "--sp-6": "32px",
+          "--ctl-xs": "20px",
+          "--ctl-sm": "24px",
+          "--ctl-md": "28px",
+          "--ctl-lg": "32px",
+          "--ctl-xl": "36px"
+        },
+        "computed": {
+          "color": "rgb(29, 28, 26)",
+          "backgroundColor": "rgb(252, 252, 251)",
+          "fontSize": "13px"
+        }
+      },
+      "designStyle": {
+        "present": false,
+        "length": 0
+      },
+      "designBaseStyle": {
+        "present": true,
+        "length": 130097
+      },
+      "designStyleAny": {
+        "present": true,
+        "length": 130097
+      },
+      "styleTags": [
+        {
+          "attrs": [
+            "data-dsh-design-base"
+          ],
+          "length": 130097
+        },
+        {
+          "attrs": [
+            "data-dsh-harness-cockpit"
+          ],
+          "length": 2928
+        },
+        {
+          "attrs": [
+            "data-dsh-design-system-page"
+          ],
+          "length": 4088
+        }
+      ],
+      "html": {
+        "design": "stone",
+        "themeSource": "light",
+        "bodyDark": false
+      }
+    },
+    "afterLeaving": {
+      "page": {
+        "marker": "distribution:plugin-updater",
+        "className": "dsh-pu-cockpit dsh-ds",
+        "hasDsClass": true,
+        "vars": {
+          "--bg": "#fcfcfb",
+          "--bg-elev": "#ffffff",
+          "--bg-input": "#ffffff",
+          "--border": "#e7e5e1",
+          "--border-strong": "#d6d3ce",
+          "--text": "#1d1c1a",
+          "--text-2": "#4a4845",
+          "--text-3": "#6b6864",
+          "--accent": "#2b2723",
+          "--on-accent": "#f6f2ec",
+          "--fs-3xs": "10.5px",
+          "--fs-2xs": "11px",
+          "--fs-xs": "12px",
+          "--fs-sm": "13px",
+          "--fs-md": "14px",
+          "--fs-lg": "16px",
+          "--fs-xl": "20px",
+          "--r-xs": "4px",
+          "--r-sm": "6px",
+          "--r-md": "10px",
+          "--r-lg": "14px",
+          "--r-xl": "20px",
+          "--r-pill": "999px",
+          "--sp-1": "4px",
+          "--sp-2": "8px",
+          "--sp-3": "12px",
+          "--sp-4": "16px",
+          "--sp-5": "24px",
+          "--sp-6": "32px",
+          "--ctl-xs": "20px",
+          "--ctl-sm": "24px",
+          "--ctl-md": "28px",
+          "--ctl-lg": "32px",
+          "--ctl-xl": "36px"
+        },
+        "computed": {
+          "color": "rgb(29, 28, 26)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "fontSize": "13px"
+        }
+      },
+      "designStyle": {
+        "present": false,
+        "length": 0
+      },
+      "designBaseStyle": {
+        "present": true,
+        "length": 130097
+      },
+      "designStyleAny": {
+        "present": true,
+        "length": 130097
+      },
+      "styleTags": [
+        {
+          "attrs": [
+            "data-dsh-design-base"
+          ],
+          "length": 130097
+        },
+        {
+          "attrs": [
+            "data-dsh-harness-cockpit"
+          ],
+          "length": 2928
+        },
+        {
+          "attrs": [
+            "data-dsh-plugin-updater"
+          ],
+          "length": 2519
+        }
+      ],
+      "html": {
+        "design": "stone",
+        "themeSource": "light",
+        "bodyDark": false
+      },
+      "elements": {
+        "content": {
+          "found": true,
+          "vars": {
+            "--bg": "#fcfcfb",
+            "--bg-elev": "#ffffff",
+            "--bg-input": "#ffffff",
+            "--border": "#e7e5e1",
+            "--border-strong": "#d6d3ce",
+            "--text": "#1d1c1a",
+            "--text-2": "#4a4845",
+            "--text-3": "#6b6864",
+            "--accent": "#2b2723",
+            "--on-accent": "#f6f2ec"
+          },
+          "computed": {
+            "color": "rgb(29, 28, 26)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "fontSize": "13px",
+            "height": "199.797px",
+            "borderRadius": "0px",
+            "padding": "0px 0px 8px",
+            "fontWeight": "400"
+          }
+        },
+        "title": {
+          "found": true,
+          "vars": {
+            "--bg": "#fcfcfb",
+            "--bg-elev": "#ffffff",
+            "--bg-input": "#ffffff",
+            "--border": "#e7e5e1",
+            "--border-strong": "#d6d3ce",
+            "--text": "#1d1c1a",
+            "--text-2": "#4a4845",
+            "--text-3": "#6b6864",
+            "--accent": "#2b2723",
+            "--on-accent": "#f6f2ec"
+          },
+          "computed": {
+            "color": "rgb(29, 28, 26)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "fontSize": "14px",
+            "height": "21px",
+            "borderRadius": "0px",
+            "padding": "0px",
+            "fontWeight": "600"
+          }
+        },
+        "button": {
+          "found": true,
+          "vars": {
+            "--bg": "#fcfcfb",
+            "--bg-elev": "#ffffff",
+            "--bg-input": "#ffffff",
+            "--border": "#e7e5e1",
+            "--border-strong": "#d6d3ce",
+            "--text": "#1d1c1a",
+            "--text-2": "#4a4845",
+            "--text-3": "#6b6864",
+            "--accent": "#2b2723",
+            "--on-accent": "#f6f2ec"
+          },
+          "computed": {
+            "color": "rgb(29, 28, 26)",
+            "backgroundColor": "color(srgb 0.113725 0.109804 0.101961 / 0.04)",
+            "fontSize": "11px",
+            "height": "28px",
+            "borderRadius": "999px",
+            "padding": "0px 32px",
+            "fontWeight": "500"
+          }
+        }
+      }
+    },
+    "dsBtnExpectation": {
+      "source": "libs/ui/design/designs/stone.json recipes.button.md + ui-spec.json slots",
+      "size": "md",
+      "slots": {
+        "height": {
+          "step": "md",
+          "value": "28px",
+          "token": "--ctl-md"
+        },
+        "radius": {
+          "step": "pill",
+          "value": "999px",
+          "token": "--r-pill"
+        },
+        "fs": {
+          "step": "2xs",
+          "value": "11px",
+          "token": "--fs-2xs"
+        },
+        "padx": {
+          "step": "6",
+          "value": "32px",
+          "token": "--sp-6"
+        }
+      },
+      "height": "28px",
+      "borderRadius": "999px",
+      "fontSize": "11px"
+    },
+    "consoleErrors": []
+  },
+  "screenshots": [
+    "docs/plan/design-system/evidence/stage0/after-stage1/leave-design-system-page/01-design-system-page.png",
+    "docs/plan/design-system/evidence/stage0/after-stage1/leave-design-system-page/02-plugin-updater-after-leave.png",
+    "docs/plan/design-system/evidence/stage0/after-stage1/leave-design-system-page/03-plugin-updater-content-after-leave.png"
+  ],
+  "consoleErrors": [],
+  "error": null,
+  "env": {
+    "baseUrl": "http://127.0.0.1:3080",
+    "node": "v26.15.1",
+    "gitHead": "5df8818",
+    "fingerprint": {
+      "packages/dsh-harness/dist/client.js": {
+        "exists": true,
+        "bytes": 494299,
+        "mtime": "2026-12-26T07:55:18.450Z",
+        "sha256": "962a1bfdf5ccfc33"
+      },
+      "packages/dsh-harness/dist/client.DesignSystemPage.js": {
+        "exists": true,
+        "bytes": 80671,
+        "mtime": "2026-12-26T07:55:18.450Z",
+        "sha256": "0da8eaa20ece6366"
+      },
+      "packages/dsh-harness/dist/client.CredentialsPage.js": {
+        "exists": true,
+        "bytes": 104012,
+        "mtime": "2026-12-26T07:55:18.450Z",
+        "sha256": "892337c9c99db505"
+      },
+      "packages/dsh-harness/dist/client.PluginUpdaterPage.js": {
+        "exists": true,
+        "bytes": 45301,
+        "mtime": "2026-12-26T07:55:18.450Z",
+        "sha256": "7992b1d7b5940bc6"
+      },
+      "libs/ui/src/generated/design-data.ts": {
+        "exists": true,
+        "bytes": 77362,
+        "mtime": "2026-12-26T06:52:46.503Z",
+        "sha256": "ab68244406f922e0"
+      },
+      "libs/ui/design/active.json": {
+        "exists": true,
+        "bytes": 20,
+        "mtime": "2026-12-25T16:18:43.230Z",
+        "sha256": "f0c1b4136c0d4664"
+      },
+      "libs/ui/design/dsh-map.json": {
+        "exists": true,
+        "bytes": 6396,
+        "mtime": "2026-12-25T16:18:43.230Z",
+        "sha256": "6be824ddda4b2888"
+      },
+      "modules/shell/src/client/DesignSystemPage.tsx": {
+        "exists": true,
+        "bytes": 3424,
+        "mtime": "2026-12-26T07:03:35.250Z",
+        "sha256": "663c4e149588a563"
+      },
+      "modules/shell/src/client/install.ts": {
+        "exists": true,
+        "bytes": 2424,
+        "mtime": "2026-12-26T07:05:07.428Z",
+        "sha256": "b5dad0c73b14b842"
+      },
+      "packages/dsh-harness/src/client/entry/apply.ts": {
+        "exists": true,
+        "bytes": 8674,
+        "mtime": "2026-12-25T16:18:43.249Z",
+        "sha256": "fc4f8d1f32634969"
+      }
+    }
+  }
+}

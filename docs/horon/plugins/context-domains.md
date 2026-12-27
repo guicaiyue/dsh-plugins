@@ -3,21 +3,20 @@ paths:
   - modules/context-domains
 ---
 
-# 上下文领域（模块 `context-domains`）
+# 技能不可见时如何定位
 
 ## 概要
-- `modules/context-domains`（`mod-context-domains`，宿主行 `harness-context`）：早期「领域」概念已移除；现做四件事 —— 列 skill、控制 skill 可见性、技能预设与会话选择、压缩阈值（`modules/context-domains/module.json`）。
-- 路由前缀 `/context-domains/api`（`src/host/index.ts:13`）；状态文件 `$DSH_HOME/context-domains/state.json`（单文档 v7，`src/host/paths.ts:22-24`）；旧文档的 `domains` / `sessions` 读取时丢弃、不迁移（`src/host/store.ts:7`）。
-- 页面 `context-domains`（「技能」，35）与 `context-domains-presets`（「技能预设」，36）；会话插槽 `context-domains.skill-preset`（20）与 `context-domains.skill-dock`（-20）（`module.json`）。
-- skill 级别按来源分 `user` / `plugin` / `preset` / `project`（`src/host/catalog.ts:13,105-106`），认不出来源按 plugin。
-- 用户级开关 = 把目录搬进 `$DSH_HOME/context-domains/disabled/<rootKey>/<name>` 再搬回（`src/host/skills.ts:1-8`；用户根 `~/.dsh/skills` 与 `~/.agents/skills`）——不在根下就不会被扫到。
-- 预设级 / 插件级整组是软隐藏：给每个 live agent 重投同名 runtime stub，只把 `invocation.modelInvocable` 改成 false，其余（含 content）照抄（`src/host/preset-hide.ts:21,99-108`）——目录与 `skill` 工具看不到，`/名字` 仍拿真实正文，磁盘文件不动。
-- 压缩阈值以 10 万 token 为步进（`src/host/compaction.ts:25,34`），运行期改写 `modelPolicies`，下一轮生效。
+`modules/context-domains/module.json` 声明技能、技能预设两页和会话插槽。接口前缀 `/context-domains/api`。以下源码相对 `modules/context-domains/src/host/`。
+
+先用 `catalog.ts` 判定来源，再查对应入口。
+
+- 用户级开关 `/skills/toggle` 在用户根和 `$DSH_HOME/context-domains/disabled/<rootKey>/<name>` 之间移动目录。用户根为 `$DSH_HOME/skills` 和 `~/.agents/skills`（`skills.ts:29-38`）。
+- 插件开关 `/plugins/toggle` 调用 `pluginManager.setPluginEnabled`。拒绝或被更高优先级配置覆盖时返回 409，检查错误码 `plugin-toggle-failed` 或 `plugin-toggle-overridden`（`http/skills.ts:108-138`）。
+- 预设级全局隐藏名单只遮预设级 skill。会话选中的技能预设按 `keep` 保留名单筛选用户、插件、预设、项目四级。两组隐藏目标取并集，`shadowSkill` 在 agent 作用域重投同名定义，仅关闭模型调用，保留正文与原用户调用设置（`preset-hide.ts:38-114,198-219`）。
 
 ## 踩坑
-- 不要按旧笔记找 `tools.restrict` / `tools.guard` / `managedPresets` / `managesPreset`：随「领域」一起删了。
-- `disabled/` 跟 `DSH_HOME` 走：换 `DSH_HOME` 就看不到另一份关掉的用户 skill。
-- 页面依赖 `.dsh-ds` 与 `libs/ui` 的 `.ds-*` kit，`pnpm lint:design` 会扫。
+- 文件还在且用户可调用，模型却看不到时，核对 `$DSH_HOME/context-domains/state.json` 的 `sessionPresets` 和 `skillPresets`。旧预设字段 `hidden` 按保留名单读取（`test/store.test.mjs:66`、`test/preset-hide.test.mjs:118-127`，相对模块根）。
+- 压缩预算默认 50 万，范围 20 万至 1000 万。UI 步长 10 万，`clampBudgetTokens` 按千位取整（`compaction.ts:23-39`）。
 
 ## 关键变更
-- 移除「领域」：skill 可见性由 preset 组合、运行时注册与磁盘根决定，领域层既遮不干净也加不了东西；软隐藏不改文件、不改 preset 声明，是用 agent scope stub 做的最小干预。
+`220c921` 中的压缩预算随状态保存，运行时通过 `modelPolicies` 应用，避免改写各 preset 文件（`compaction.ts:1-18`）。

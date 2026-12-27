@@ -23,3 +23,7 @@ export function dataDir(env: Readonly<Record<string, string | undefined>> = proc
 export function stateFile(env: Readonly<Record<string, string | undefined>> = process.env): string {
   return path.join(dataDir(env), 'state.json')
 }
+
+export function agentsFile(env: Readonly<Record<string, string | undefined>> = process.env): string {
+  return path.join(dataDir(env), 'agents.json')
+}

@@ -1,0 +1,245 @@
+import assert from 'node:assert/strict'
+import { mkdtemp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import test from 'node:test'
+import { emptyDocument } from '../src/host/store.ts'
+import { validateAgentDefinition } from '../src/shared/agents/validation.ts'
+import { buildNativePreset, expectedTools } from '../src/host/agents/compiler.ts'
+import { parseAgentJson } from '../src/host/agents/json.ts'
+import { createAgentStore } from '../src/host/agents/store.ts'
+import { createAgentRequests, trackAgentLaunch } from '../src/host/agents/requests.ts'
+import { prepareAgentService } from '../src/host/agents/service.ts'
+import { createPresetMasker } from '../src/host/preset-hide.ts'
+import { createAgentHandlers } from '../src/host/http/agents.ts'
+
+const childRef = { id: 'review', version: 1 }
+const draft = (overrides = {}) => ({
+  id: 'review', name: ' Review ', description: 'Review changes.', usage: ['child'],
+  persona: { prefix: 'Use {{model}}.', suffix: '' }, model: { mode: 'inherit' },
+  context: { instructions: true, time: false, optionalRuntime: true },
+  tools: ['read', 'glob'], skills: { mode: 'off' }, delegation: { mode: 'off' }, ...overrides,
+})
+const working = { document: emptyDocument }
+const owner = { principal: { kind: 'owner' } }
+
+async function temporary(t) {
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-agent-test-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  return dir
+}
+
+async function packageFixture(dir, runtimeVersion) {
+  const packages = [
+    'dsh', 'dsh-tool-registry-native', 'dsh-persona', 'dsh-agent-instructions',
+    'dsh-tool-fs', 'dsh-tool-fs-search', 'dsh-tool-subagent',
+  ]
+  for (const name of packages) {
+    const path = join(dir, 'node_modules', '@deepseek-ai', name)
+    await mkdir(path, { recursive: true })
+    await writeFile(join(path, 'index.js'), '')
+    await writeFile(join(path, 'package.json'), JSON.stringify({ name, version: runtimeVersion, main: 'index.js' }))
+  }
+}
+
+function host(dir, extra = {}) {
+  const registered = new Map()
+  const foreign = new Set()
+  const lifecycle = { released: [], disposed: [], events: new Map(), broken: false }
+  const services = {
+    profileContext: { installAnchor: join(dir, 'anchor.js'), name: 'web' },
+    agentPresets: {
+      async register(preset) {
+        if (registered.has(preset.id) || foreign.has(preset.id)) throw new Error('duplicate')
+        registered.set(preset.id, preset)
+        return async () => { lifecycle.released.push(preset.id); registered.delete(preset.id) }
+      },
+      async resolve(id) {
+        if (!registered.has(id)) throw new Error('missing')
+        return { id, ...(lifecycle.broken ? { broken: '/hidden/path from private fixture' } : {}) }
+      },
+      composedPreset() { return null },
+    },
+    ...extra,
+  }
+  const ctx = {
+    get(name) { return services[name] },
+    effect(init) { lifecycle.disposed.push(init()) },
+    on(name, cb) { lifecycle.events.set(name, cb) },
+  }
+  return { ctx, lifecycle, registered, foreign }
+}
+
+function start(ctx, file) {
+  const prepared = prepareAgentService(ctx, working, file)
+  return prepared.start(createPresetMasker({ ctx, store: working, managedKeep: prepared.managedKeep }))
+}
+
+test('shared Agent validator normalizes order and rejects unsafe structure and unknown variable groups', () => {
+  assert.deepEqual(validateAgentDefinition(draft()).definition?.tools, ['glob', 'read'])
+  const skipped = validateAgentDefinition(draft({
+    usage: [], persona: { prefix: 'Use {{ provider }} and {{something}}.', suffix: '' },
+  }))
+  assert.ok(skipped.definition)
+  assert.deepEqual(skipped.diagnostics.map((item) => item.path), ['usage', 'persona.prefix'])
+  assert.equal(validateAgentDefinition(draft({ plugins: [{ name: 'raw-code' }] })).definition, null)
+  assert.equal(validateAgentDefinition(draft({ id: '../secret' })).definition, null)
+  assert.equal(validateAgentDefinition(draft({ persona: { prefix: '界'.repeat(6000), suffix: '' } })).definition, null)
+  assert.throws(() => parseAgentJson(String.raw`{"model":"first","\u006dodel":"second"}`), /duplicate/)
+  assert.deepEqual(parseAgentJson('{"tools":[{"id":"a"},{"id":"b"}],"persona":"\\\"quoted\\\""}'),
+    { tools: [{ id: 'a' }, { id: 'b' }], persona: '"quoted"' })
+})
+
+test('native tool root has explicit allow including zero tools and requested derived entries only', () => {
+  const options = { platformTool: 'bash', compaction: true }
+  const baseline = draft({ tools: ['read'] })
+  const preset = buildNativePreset(baseline, 12, options)
+  assert.deepEqual(preset.plugins.find((item) => item.id === 'tool-registry-native').config, { allow: ['read'] })
+  assert.deepEqual(preset.plugins.find((item) => item.id === 'tool-fs').config,
+    { read: true, readImage: false, write: false, edit: false, applyPatch: false })
+  const noTools = buildNativePreset(draft({ tools: [] }), 1, options)
+  assert.deepEqual(noTools.plugins.find((item) => item.id === 'tool-registry-native').config, { allow: [] })
+  const definition = draft({
+    tools: [], skills: { mode: 'pick', keep: [] },
+    delegation: { mode: 'spawn', maxDepth: 1, children: [childRef], default: childRef },
+  })
+  const delegating = buildNativePreset(definition, 1, options)
+  assert.deepEqual(expectedTools(definition), ['skill', 'subagent'])
+  assert.deepEqual(delegating.plugins.find((item) => item.id === 'tool-subagent').config, {
+    provider: 'spawn', toolName: 'subagent', modelSelection: false, modelDiscovery: false,
+    maxDepth: 1, agentPreset: 'hc-review-v1', allowedAgentPresets: ['hc-review-v1'],
+  })
+  assert.deepEqual(preset.plugins.find((item) => item.id === 'compaction').isolate, { compaction: true, toolResultPruner: true })
+})
+
+test('preview is pure, store is optimistic and per profile, older host keeps drafts editable', async (t) => {
+  const root = await temporary(t)
+  await packageFixture(root, '0.3.0-rc.1')
+  const { ctx, registered } = host(root)
+  const file = join(root, 'agents.json')
+  const service = start(ctx, file)
+  const preview = await service.preview(draft())
+  assert.equal(preview.diagnostics.find((item) => item.path === 'host').code, 'native-tool-allow-unavailable')
+  assert.deepEqual(preview, await service.preview(draft()))
+  await assert.rejects(stat(file), { code: 'ENOENT' })
+  const saved = await service.save(draft(), 0, 'human')
+  const saves = await Promise.allSettled([service.save(draft({ name: 'first' }), 1, 'human'), service.save(draft({ name: 'second' }), 1, 'human')])
+  assert.equal(saves.filter((result) => result.status === 'fulfilled').length, 1)
+  assert.equal(saves.find((result) => result.status === 'rejected').reason.code, 'revision-conflict')
+  assert.equal(saved.revision, 1)
+  assert.equal((await stat(file)).mode & 0o777, 0o600)
+  assert.deepEqual((await createAgentStore(file).view('other')).entries, [])
+  const latest = await service.detail('review')
+  await assert.rejects(() => service.activate('review', latest.revision, preview.digest), { code: 'stale-preview' })
+  await assert.rejects(async () => {
+    const attempt = await service.preview(latest.draft)
+    await service.activate('review', latest.revision, attempt.digest)
+  }, { code: 'invalid-agent-definition' })
+  assert.equal(registered.size, 0)
+})
+
+test('pending publication is isolated from broken/foreign registration; history and gaps survive', async (t) => {
+  const root = await temporary(t)
+  await packageFixture(root, '0.3.0-rc.4')
+  const fake = host(root)
+  const file = join(root, 'agents.json')
+  const service = start(fake.ctx, file)
+  const enable = async (id) => {
+    const { draft, revision } = await service.detail(id)
+    return service.activate(id, revision, (await service.preview(draft)).digest)
+  }
+  await service.save(draft(), 0, 'human')
+  assert.equal((await enable('review')).version, 1)
+  fake.foreign.add('hc-review-v2')
+  await assert.rejects(() => enable('review'), { code: 'preset-conflict' })
+  assert.ok(fake.foreign.has('hc-review-v2'))
+  assert.deepEqual(fake.lifecycle.released, [])
+  fake.lifecycle.broken = true
+  await assert.rejects(() => enable('review'), { code: 'broken-preset' })
+  assert.deepEqual(fake.lifecycle.released, ['hc-review-v3'])
+  fake.lifecycle.broken = false
+  assert.equal((await enable('review')).version, 4)
+  assert.equal((await service.detail('review')).activeVersion, 4)
+  const next = await service.save(draft({ id: 'lead', name: 'Lead', usage: ['primary'], tools: [],
+    delegation: { mode: 'spawn', children: [childRef], default: childRef, maxDepth: 1 } }), 0, 'human')
+  const ready = await service.preview(next.draft)
+  const old = await service.detail('review')
+  await service.change('review', old.revision, 'archive')
+  await assert.rejects(() => service.activate('lead', next.revision, ready.digest), { code: 'stale-preview' })
+  const reopened = host(root)
+  const history = start(reopened.ctx, file)
+  for (let i = 0; i < 100 && !reopened.registered.has('hc-review-v4'); i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 1))
+  }
+  assert.deepEqual([...reopened.registered.keys()], ['hc-review-v1', 'hc-review-v4'])
+  assert.equal((await history.detail('review')).archived, true)
+  for (const dispose of reopened.lifecycle.disposed) dispose?.()
+  for (const dispose of fake.lifecycle.disposed) dispose?.()
+})
+
+test('Agent storage preserves future/damaged files and original bytes on failed atomic rename', async (t) => {
+  const root = await temporary(t)
+  const file = join(root, 'agents.json')
+  const store = createAgentStore(file)
+  await store.mutate('web', () => null)
+  const good = await readFile(file, 'utf8')
+  const { writeJsonFile } = await import('@dsh-harness/kernel')
+  const broken = createAgentStore(file, (file, doc) => writeJsonFile(file, doc, { beforeRename() { throw new Error('failed') } }))
+  await assert.rejects(() => broken.mutate('web', () => null), { code: 'agent-store-write-failed' })
+  assert.equal(await readFile(file, 'utf8'), good)
+  assert.deepEqual(await readdir(root), ['agents.json'])
+  await writeFile(file + '.lock', '{"pid":1234}')
+  await assert.rejects(() => store.mutate('web', () => null), { code: 'agent-store-busy' })
+  await rm(file + '.lock')
+  const future = good.replace('"schemaVersion": 1', '"schemaVersion": 42')
+  await writeFile(file, future)
+  await assert.rejects(() => store.mutate('web', () => null), { code: 'agent-store-read-only' })
+  assert.equal(await readFile(file, 'utf8'), future)
+  await writeFile(file, '{broken')
+  await assert.rejects(() => store.view('web'), { code: 'agent-store-unreadable' })
+  assert.equal(await readFile(file, 'utf8'), '{broken')
+})
+
+test('launch receipts prevent replay across service lifetimes and leave interrupted outcome unknown', async (t) => {
+  const root = await temporary(t)
+  const file = join(root, 'agents.json')
+  const store = createAgentStore(file)
+  const result = { sessionId: 'session-a', presetId: 'hc-review-v1', status: 'ready', diagnostics: [] }
+  let starts = 0
+  const launch = async () => { starts += 1; return result }
+  assert.deepEqual(await trackAgentLaunch(store, 'web', 'req-a', { cwd: '/local/directory' }, launch), result)
+  assert.deepEqual(await trackAgentLaunch(createAgentStore(file), 'web', 'req-a', { cwd: '/local/directory' }, launch), result)
+  await assert.rejects(() => trackAgentLaunch(store, 'web', 'req-a', { cwd: '/other' }, launch), { code: 'request-conflict' })
+  await assert.rejects(() => trackAgentLaunch(store, 'web', 'req-b', {}, async () => { throw new Error('crash') }))
+  await assert.rejects(() => trackAgentLaunch(store, 'web', 'req-b', {}, launch), { code: 'launch-unknown' })
+  assert.equal(starts, 1)
+  assert.doesNotMatch(await readFile(file, 'utf8'), /req-a|local\/directory/)
+  const once = createAgentRequests()
+  const a = once('try', 'identity', { prompt: 'private input' }, () => Promise.resolve('ready'))
+  const b = once('try', 'identity', { prompt: 'private input' }, () => Promise.resolve('duplicate'))
+  assert.equal(a, b)
+  assert.throws(() => once('try', 'identity', { prompt: 'changed' }, () => Promise.resolve('wrong')), { code: 'request-conflict' })
+})
+
+test('agent HTTP handlers reject unauthorized or cross-origin callers before touching state', async () => {
+  let writes = 0
+  const post = createAgentHandlers({}, { async save() { writes += 1; return { ok: true } } })['POST /agents/save']
+  const response = () => ({
+    status: 200, body: null,
+    writeHead(status) { this.status = status },
+    end(body) { this.body = JSON.parse(body) },
+  })
+  const req = { method: 'POST', headers: {} }
+  const url = new URL('http://localhost/context-domains/api/agents/save')
+  const body = { definition: draft(), expectedRevision: 0 }
+  const denied = response()
+  await post(req, denied, url, body, { principal: { kind: 'share-viewer' } })
+  assert.equal(denied.status, 403)
+  const foreign = response()
+  await post({ ...req, headers: { 'sec-fetch-site': 'cross-site' } }, foreign, url, body, owner)
+  assert.equal(foreign.status, 403)
+  const allowed = response()
+  await post(req, allowed, url, body, owner)
+  assert.equal(allowed.status, 200)
+  assert.equal(writes, 1)
+})

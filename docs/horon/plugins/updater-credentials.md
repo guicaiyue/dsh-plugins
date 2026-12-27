@@ -4,24 +4,22 @@ paths:
   - modules/credentials
 ---
 
-# 更新器与凭证（模块 `distribution` / `credentials`）
+# 自更新判错与凭证回退
 
 ## 概要
-**`modules/distribution`**（`mod-distribution`，宿主行 `harness-distribution`）
-- 只做**自更新**：受管条目只有合包 `dsh-harness`（`src/host/config.ts:5-27`），其它条目被忽略并 warn。
-- 路由 `/api/plugin-updater/state`、`/update`（`src/shared/constants.ts:16,19`）、工具 `plugin_updater`（`constants.ts:22`）、页面 `plugin-updater`。
-- 安装目标只认版本化资产 `dsh-harness-<version>.tgz`（标签前缀 `dsh-harness-v`），稳定别名 `dsh-harness.tgz` 不是安装目标。`installBundle` 把可预期拒绝折成结果（`application: 'failed'` + `error`），更新链路按结果判失败。
+**自更新**（`modules/distribution`）
+- `src/host/config.ts` 仅管理 `dsh-harness`。用 `/api/plugin-updater/state?refresh=1` 强制检查，`POST /api/plugin-updater/update` 触发安装，工具名 `plugin_updater`（`src/shared/constants.ts:15-22`）。
+- 版本标签下优先选 `dsh-harness-<version>.tgz`，缺失时解析器仍接受稳定别名（`src/shared/releases.ts:100-114`）。发布时必须提供两份资产，见[发布规则](../workspace/release.md)。
+- `src/host/updater.ts:389-447` 拒绝覆盖本地路径安装，更新已装包时保留启停状态。`installFailureOf` 检查结果中的 failed、cancelled 或缺 application 却带错误对象的情况（同文件 183-203 行）。
 
-**`modules/credentials`**（`mod-credentials`，宿主行 `harness-credentials`）
-- 常开门面行占住 `credentials` 服务名，按行配置 `backend` 切后端：默认 `local`（`src/host/index.ts:31`）用 DSH 内置 `LocalCredentialProvider`（`$DSH_HOME/.credentials.yaml`）；显式 `backend: vaultwarden` 且 `serverUrl` / `account` / `password` 齐全才切——「Vaultwarden 默认关」的口径。
-- 行配置四个字段全 `.volatile()`，改配置不重启这一行（`src/host/index.ts:41,80`）；Vaultwarden 数据目录 `$DSH_HOME/state/credentials-vaultwarden/`（`src/host/lib/config.ts:104`），旧 `.credentials.yaml` 只读迁移。
-- bundle 补丁用 `disableRows` 停用内置 `credentials` 行，用户层不写 `disabled: true`。
+**凭证**（`modules/credentials`）
+- `module.json` 用 `disableRows` 停用内置行，由 `harness-credentials` 提供 `credentials` 服务。默认 local 读写 `$DSH_HOME/.credentials.yaml`。选择 vaultwarden 还需 serverUrl、account、password（`src/host/backends.ts:121-132`）。
+- `src/host/index.ts:41-46,77-82` 将四项配置声明为 volatile，监听变更并让门面切换后端。两端记录空间独立。
 
 ## 踩坑
-- 回退 Vaultwarden：把 `backend` 改回 `local`（或删掉那三个字段）即可，行本身常开；旧「停用/卸载整个 bundle」的说法属于旧包形态。
-- 更新器按稳定别名装会被判 `already-installed`：始终用版本化 URL。
-- 凭证只支持 PBKDF2-HMAC-SHA256（KDF type 0），不支持 Argon2id（`src/host/lib/crypto/kdf.ts:4`）。
-- 密码明文在 profile 的 `cordis.patch.yml`，`--dump-config` 可见。
+- 安装调用正常返回也可能失败。HTTP 响应看 `ok` 和 `value.results` 的逐项状态（`modules/distribution/src/host/http.ts:109-111`）。
+- 回退请设置 `backend: local`。只删连接字段会使 Vaultwarden 初始化失败。热切换失败保留原后端并记录 `backendError`，冷启动无后端时报告 `CREDENTIALS_NO_BACKEND`。仅停用门面行会让补丁仍禁用内置行。
+- profile 的 password 会出现在 `dsh --dump-config` 输出中，排障分享前先脱敏（`modules/credentials/README.md:75-76`）。
 
 ## 关键变更
-- 更新器从「管理八个插件」收敛成「只更新本合包」；凭证从「替换 provider 的独立插件」变成「常开门面行 + 可切后端」，回退语义唯一。
+`7033be6` 引入常开门面。`modules/credentials/src/host/facade.ts:4-17,178-215` 将写入和切换串行化，先换委托再释放旧后端，避免处理中途失去 provider。

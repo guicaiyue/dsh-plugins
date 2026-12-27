@@ -64,7 +64,7 @@ import {
 } from './matrix-targets.mjs'
 import {
   assertIsolatedHome,
-  DSH_VERSION,
+  dshVersion,
   ISO_ARTIFACTS,
   ISO_DSH_HOME,
   ISO_ROOT,
@@ -106,8 +106,9 @@ const DESIGN_KEY_STORAGE = DESIGN_STORAGE_KEY
 // 设计系统页自己的页面级样式节点属性（入口常驻基础样式用 `data-dsh-design-base`，两者不冲突）。
 const DESIGN_PAGE_STYLE_ATTR = 'data-dsh-design-system-page'
 // K13 证据目录：artifacts 通过时会被清掉，所以 afterAll 在清理前把汇总 JSON 导出到这里。
-const EVIDENCE_DIR = path.join(WORKTREE_ROOT, 'docs/plan/design-system/evidence/constraints/k13')
+const EVIDENCE_DIR = process.env.K13_EVIDENCE_DIR ?? path.join(WORKTREE_ROOT, 'docs/plan/design-system/evidence/constraints/k13')
 const MATRIX_DIR = path.join(ISO_ARTIFACTS, 'matrix')
+const AGENT_EVIDENCE = ['agent-review.png', 'agent-editor-narrow.png']
 // 矩阵/行为场景在模块加载时从 module.json 派生页面与设计清单（不硬编码 12 页 / 3 设计）。
 const MATRIX_PAGES = matrixPages()
 const MATRIX_DESIGNS = matrixDesigns()
@@ -139,7 +140,7 @@ function readBaselineFile() {
 
 const initialBaseline = readBaselineFile()
 // 每个页面的测试在模块加载时生成：baseline 存在就用 baseline 的页面，否则用目录（首次跑会写 baseline）。
-const TEST_PAGES = (initialBaseline?.cockpit?.pages?.length ? initialBaseline.cockpit.pages : PAGE_CATALOG).map(
+const TEST_PAGES = (!UPDATE_BASELINE && initialBaseline?.cockpit?.pages?.length ? initialBaseline.cockpit.pages : PAGE_CATALOG).map(
   (page) => ({ key: page.key, label: page.label }),
 )
 
@@ -612,7 +613,7 @@ function analyzeFirstScreenRequests(urls, { activePageKey }) {
 async function exportEvidenceArtifacts() {
   await mkdir(EVIDENCE_DIR, { recursive: true })
   const copied = []
-  for (const name of ['matrix.json', 'behavior.json', 'first-screen.json', 'page-timings.json']) {
+  for (const name of ['matrix.json', 'behavior.json', 'first-screen.json', 'page-timings.json', ...AGENT_EVIDENCE]) {
     const source = path.join(ISO_ARTIFACTS, name)
     if (!existsSync(source)) continue
     await copyFile(source, path.join(EVIDENCE_DIR, name))
@@ -645,7 +646,7 @@ async function discoverBaseline(tokenUrl) {
     const baseline = {
       schemaVersion: 1,
       recordedAt: new Date().toISOString(),
-      dshVersion: DSH_VERSION,
+      dshVersion: dshVersion(),
       dshHome: ISO_DSH_HOME,
       port: PORT,
       cockpit: { entry: COCKPIT_ENTRY, pages },
@@ -1401,7 +1402,7 @@ for (const design of MATRIX_DESIGNS) {
   }
 }
 
-test('矩阵汇总：72 组合全覆盖、无失败组合、必需代表元素齐全，并列出代表元素缺口', async () => {
+test('矩阵汇总：所有设计、明暗及页面组合通过，并列出代表元素缺口', async () => {
   test.setTimeout(60_000)
   const expectedCombos = MATRIX_DESIGNS.length * MATRIX_MODES.length * MATRIX_PAGES.length
   const parts = []
@@ -2553,6 +2554,46 @@ test('首屏网络：Horon 总览按需加载，重新打开保留图谱子页',
     await expect(reopened.locator('.dwc-tab[aria-selected="true"]')).toHaveAttribute('data-cockpit-page', 'dsh-horon')
     expectCleanRecording(rec, 'Horon 总览和图谱')
     expectCleanRecording(next, '重新打开 Horon 图谱')
+  } finally {
+    await context.close().catch(() => {})
+  }
+})
+
+test('Agent 草稿审查、启用和窄屏编辑', async ({ browser }) => {
+  const context = await newThemedContext(browser, { design: 'stone', mode: 'light' })
+  const page = await context.newPage()
+  const rec = attachRecorders(page)
+  const name = '隔离验收助手'
+  try {
+    await openCockpit(page, state.env.tokenUrl, { activeKey: 'context-domains-agents' })
+    const agentPage = page.getByTestId('agents-page')
+    await agentPage.getByRole('button', { name: '新建 Agent', exact: true }).click()
+    const editor = agentPage.getByTestId('agents-editor')
+    await editor.getByLabel('显示名称').fill(name)
+    await editor.getByLabel('稳定 ID').fill('k13-helper')
+    await editor.getByLabel('职责说明').fill('验证从草稿审查到启用。')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(editor.getByRole('button', { name: '预览并启用' })).toBeVisible()
+    await page.screenshot({ path: path.join(ISO_ARTIFACTS, AGENT_EVIDENCE[1]) })
+    await page.setViewportSize(VIEWPORT)
+    await editor.getByRole('button', { name: '预览并启用' }).click()
+    const review = agentPage.getByTestId('agents-review')
+    await expect(review.getByRole('heading', { name: '启用 v1 前的审查' })).toBeFocused()
+    await page.screenshot({ path: path.join(ISO_ARTIFACTS, AGENT_EVIDENCE[0]) })
+    await review.getByRole('button', { name: '启用 v1', exact: true }).click()
+    await expect(editor.getByText('已启用 v1', { exact: true })).toBeVisible()
+    await editor.getByRole('button', { name: '返回列表' }).click()
+    const list = agentPage.getByTestId('agents-list')
+    await expect(list.getByText(name, { exact: true })).toBeVisible()
+    await list.getByRole('button', { name: '新建会话', exact: true }).click()
+    const launch = page.getByRole('dialog', { name: '新建会话' })
+    await launch.getByLabel('工作目录').fill(ISO_ROOT)
+    const launched = page.waitForResponse((response) => new URL(response.url()).pathname === '/context-domains/api/agents/launch')
+    await launch.getByRole('button', { name: '创建空会话' }).click()
+    const outcome = await (await launched).json()
+    expect(outcome).toMatchObject({ ok: true, value: { status: 'ready', presetId: 'hc-k13-helper-v1' } })
+    expectCleanRecording(rec, 'Agent 草稿、启用和窄屏')
+    mergeBehavior('agent-activation', { version: 1, launch: 'ready', narrowViewport: 390, screenshots: AGENT_EVIDENCE })
   } finally {
     await context.close().catch(() => {})
   }

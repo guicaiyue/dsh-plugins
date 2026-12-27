@@ -1,0 +1,173 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { bodyOf, createRuntime, fakeEvent, findAll, installEntry, settle, textOf } from './_client-harness.mjs'
+
+const prefix = '/context-domains/api/agents/'
+const wire = (value) => ({ ok: true, status: 200, json: async () => ({ ok: true, value }) })
+const rejected = (status, code, message) => ({ ok: false, status, json: async () => ({ ok: false, error: { code, message } }) })
+const tools = [
+  { name: 'read', category: 'files', source: 'tool-fs', available: true, writes: false },
+  { name: 'write', category: 'files', source: 'tool-fs', available: true, writes: true },
+  { name: 'glob', category: 'search', source: 'tool-fs-search', available: true, writes: false },
+  { name: 'grep', category: 'search', source: 'tool-fs-search', available: true, writes: false },
+]
+const fixture = {
+  defaultModel: null, models: [], skills: [], skillPresets: [], presets: [], diagnostics: [],
+  tools, skillsComplete: true,
+  capabilities: { hostVersion: 'fixture', profile: 'web', registration: true, launch: true, inspection: true, trial: 'copy', skillPick: true, fixedChildModel: false, variables: ['model', 'provider'] },
+}
+const example = {
+  id: 'code-review', name: '代码评审', description: '检查给定变更，按严重度报告问题与依据。', usage: ['child'],
+  persona: { prefix: '<b>文本</b>', suffix: '' }, model: { mode: 'inherit' },
+  context: { instructions: true, time: false, optionalRuntime: true },
+  tools: ['read'], skills: { mode: 'off' }, delegation: { mode: 'off' },
+}
+const summary = {
+  id: example.id, name: example.name, description: example.description, usage: example.usage, revision: 5,
+  activeVersion: null, nextVersion: 1, archived: false, source: 'human', updatedAt: '2026-12-27T00:00:00.000Z',
+  status: 'draft', hasChanges: true, model: example.model, tools: example.tools, skillsMode: 'off', skillCount: 0, childCount: 0, activeUsage: [],
+}
+
+function makePage(handler, catalog = fixture) {
+  const runtime = createRuntime({ fetch: async (url, init) => {
+    if (!url.startsWith(prefix)) return wire({})
+    const endpoint = url.slice(prefix.length)
+    const body = bodyOf({ init })
+    const custom = await handler?.(endpoint, body, init)
+    if (custom !== undefined) return custom
+    if (endpoint === 'list') return wire([])
+    if (endpoint === 'catalog') return wire(catalog)
+    if (endpoint === 'preview') return wire({ digest: 'd'.repeat(64), derivedTools: body.definition.tools, sources: [], dependencies: [], diff: [], diagnostics: [] })
+    if (endpoint.startsWith('detail?')) return wire({ ...summary, draft: example, versions: [], references: [], diagnostics: [] })
+    throw new Error(`unexpected endpoint ${endpoint}`)
+  } })
+  installEntry(runtime)
+  runtime.mountPage('client.AgentsPage.js', 'default')
+  return runtime
+}
+function find(runtime, predicate) {
+  const match = findAll(runtime.mini.tree, predicate)[0]
+  assert.ok(match, 'missing expected view element')
+  return match
+}
+function button(runtime, name) {
+  return find(runtime, (node) => node.type === 'button' && (textOf(node) === name || node.props['aria-label'] === name))
+}
+async function click(runtime, name) {
+  button(runtime, name).props.onClick(fakeEvent())
+  await settle(runtime)
+}
+async function input(runtime, id, value) {
+  find(runtime, (node) => node.props.id === id || node.props['aria-label'] === id).props.onChange(fakeEvent({ target: { value } }))
+  await settle(runtime)
+}
+
+test('Agent 页面保存修订后预览启用，以摘要与请求 ID 确认版本', async () => {
+  let saved
+  const runtime = makePage((endpoint, body) => {
+    if (endpoint === 'save') {
+      saved = body.definition
+      return wire({ id: saved.id, revision: 1, draft: saved, diagnostics: [] })
+    }
+    if (endpoint.startsWith('detail?') && saved) return wire({ ...summary, revision: 1, draft: saved, versions: [], references: [], diagnostics: [] })
+    if (endpoint === 'activate') return wire({ version: 1, revision: 2, presetId: 'hc-code-review-v1', status: 'ready' })
+  })
+  await settle(runtime)
+  assert.match(textOf(runtime.mini.tree), /还没有自定义 Agent/)
+  await click(runtime, '创建一个只读评审示例')
+  await click(runtime, '预览并启用')
+  assert.equal(bodyOf(runtime.fetches.find((call) => call.url === prefix + 'save')).expectedRevision, 0)
+  find(runtime, (node) => node.props['data-testid'] === 'agents-review')
+  await click(runtime, '启用 v1')
+  const request = bodyOf(runtime.fetches.find((call) => call.url === prefix + 'activate'))
+  assert.equal(request.id, 'code-review')
+  assert.equal(request.expectedRevision, 1)
+  assert.equal(request.digest, 'd'.repeat(64))
+  assert.match(request.requestId, /^[a-f\d-]{32,36}$/)
+  assert.match(textOf(runtime.mini.tree), /v1 已启用/)
+})
+
+test('按名称筛选后的工具勾选仅修改命中项，保留隐藏的已选项', async () => {
+  let saved
+  const runtime = makePage((endpoint, body) => {
+    if (endpoint === 'list') return wire([summary])
+    if (endpoint === 'save') {
+      saved = body
+      return wire({ id: example.id, revision: 6, draft: body.definition, diagnostics: [] })
+    }
+  })
+  await settle(runtime)
+  await click(runtime, '编辑 代码评审')
+  await click(runtime, '工具')
+  await input(runtime, '搜索工具', 'grep')
+  const label = find(runtime, (node) => node.type === 'label' && textOf(node) === '搜索：选中当前筛选的 1 项')
+  const checkbox = findAll(label, (node) => node.type === 'input')[0]
+  checkbox.props.onChange(fakeEvent({ target: { checked: true } }))
+  await settle(runtime)
+  await click(runtime, '保存草稿')
+  assert.equal(saved.expectedRevision, 5)
+  assert.deepEqual(saved.definition.tools, ['grep', 'read'])
+})
+
+test('修订冲突展示两份草稿，保留编辑中的本地文本', async () => {
+  let conflict = false
+  const runtime = makePage((endpoint) => {
+    if (endpoint === 'list') return wire([summary])
+    if (endpoint === 'save') {
+      conflict = true
+      return rejected(409, 'revision-conflict', '此 Agent 草稿已变更。')
+    }
+    if (endpoint.startsWith('detail?') && conflict) {
+      return wire({ ...summary, revision: 6, draft: { ...example, name: '远端文本' }, versions: [], references: [], diagnostics: [] })
+    }
+  })
+  await settle(runtime)
+  await click(runtime, '编辑 代码评审')
+  await input(runtime, 'cdx-agent-field-name', '本地文本')
+  await click(runtime, '保存草稿')
+  assert.match(textOf(runtime.mini.tree), /服务器草稿有更新/)
+  assert.match(textOf(runtime.mini.tree), /远端文本/)
+  assert.equal(find(runtime, (node) => node.props.id === 'cdx-agent-field-name').props.value, '本地文本')
+  await click(runtime, '载入服务器草稿')
+  assert.equal(find(runtime, (node) => node.props.id === 'cdx-agent-field-name').props.value, '远端文本')
+})
+
+test('注册服务降级时草稿仍可保存，启用审查不提供启用动作', async () => {
+  let saved
+  const catalog = { ...fixture, capabilities: { ...fixture.capabilities, registration: false } }
+  const runtime = makePage((endpoint, body) => {
+    if (endpoint === 'save') {
+      saved = body.definition
+      return wire({ id: saved.id, revision: 1, draft: saved, diagnostics: [] })
+    }
+    if (endpoint.startsWith('detail?') && saved) return wire({ ...summary, revision: 1, draft: saved, versions: [], references: [], diagnostics: [] })
+  }, catalog)
+  await settle(runtime)
+  await click(runtime, '创建一个只读评审示例')
+  await click(runtime, '预览并启用')
+  assert.ok(saved)
+  assert.match(textOf(runtime.mini.tree), /宿主注册服务尚不可用/)
+  assert.equal(findAll(runtime.mini.tree, (node) => node.type === 'button' && textOf(node) === '启用 v1').length, 0)
+})
+
+test('代拟草稿导入先在浏览器校验，显式保存才写 Agent 来源', async () => {
+  let submitted
+  const runtime = makePage((endpoint, body) => {
+    if (endpoint === 'save') {
+      submitted = body
+      return wire({ id: example.id, revision: 1, draft: body.definition, diagnostics: [] })
+    }
+  })
+  await settle(runtime)
+  await click(runtime, '导入草稿')
+  const textarea = () => find(runtime, (node) => node.type === 'textarea')
+  textarea().props.onChange(fakeEvent({ target: { value: JSON.stringify({ ok: true, value: { definition: example, source: 'agent' } }) } }))
+  await settle(runtime)
+  await click(runtime, '打开导入草稿')
+  assert.equal(runtime.fetches.filter((call) => call.url === prefix + 'save').length, 0)
+  await click(runtime, '身份指令')
+  assert.equal(find(runtime, (node) => node.props.id === 'cdx-agent-field-persona-prefix').props.value, '<b>文本</b>')
+  await click(runtime, '保存草稿')
+  assert.equal(submitted.source, 'agent')
+  assert.equal(submitted.definition.persona.prefix, '<b>文本</b>')
+})

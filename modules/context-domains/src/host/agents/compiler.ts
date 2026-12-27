@@ -1,0 +1,225 @@
+import type {
+  AgentCatalog, AgentDefinition, AgentDiagnostic, AgentEvidence, AgentPreview, AgentRef,
+} from '../../shared/agents/types.ts'
+import { validateAgentDefinition } from '../../shared/agents/validation.ts'
+
+export const AGENT_COMPILER_VERSION = 1
+export const NATIVE_PACKAGE = '@deepseek-ai/dsh-'
+
+export interface PresetRow {
+  id: string
+  name: string
+  config?: Record<string, unknown> | PresetRow[]
+  group?: boolean
+  isolate?: Record<string, boolean>
+}
+
+export interface NativePreset {
+  id: string
+  name: string
+  description: string
+  order: number
+  plugins: PresetRow[]
+}
+
+export interface CompileOptions {
+  platformTool: 'bash' | 'pwsh'
+  packagedSkillDir?: string
+  compaction: boolean
+  delegationGuide?: string
+}
+
+export interface CompileDependency {
+  ref: AgentRef
+  presetId: string
+  digest: string
+  definition: AgentDefinition
+  ready: boolean
+  archived: boolean
+}
+
+export const presetIdOf = (id: string, version: number): string => `hc-${id}-v${version}`
+
+const fsTools = [
+  ['read', 'read'],
+  ['read_image', 'readImage'],
+  ['write', 'write'],
+  ['edit', 'edit'],
+  ['apply_patch', 'applyPatch'],
+] as const
+
+export const nativeToolOptions = [
+  ...fsTools.map(([name]) => ({ name, category: 'files' as const, source: 'tool-fs', writes: ['write', 'edit', 'apply_patch'].includes(name) })),
+  ...['glob', 'grep'].map((name) => ({ name, category: 'search' as const, source: 'tool-fs-search', writes: false })),
+  ...['bash', 'pwsh'].map((name) => ({ name, category: 'terminal' as const, source: `tool-${name}`, writes: true })),
+]
+
+const row = (id: string, config?: Record<string, unknown>): PresetRow => ({
+  id, name: NATIVE_PACKAGE + id, ...(config === undefined ? {} : { config }),
+})
+
+export function expectedTools(definition: AgentDefinition): string[] {
+  return [
+    ...definition.tools,
+    ...(definition.skills.mode === 'off' ? [] : ['skill']),
+    ...(definition.delegation.mode === 'spawn' ? ['subagent'] : []),
+  ].sort()
+}
+
+export function buildNativePreset(definition: AgentDefinition, version: number, options: CompileOptions): NativePreset {
+  const selected = new Set(definition.tools)
+  const plugins: PresetRow[] = [
+    row('persona', {
+      prefix: definition.persona.prefix, suffix: [definition.persona.suffix, options.delegationGuide].filter(Boolean).join('\n\n'), complete: false,
+      includeRuntimeContext: definition.context.optionalRuntime,
+    }),
+    row('tool-registry-native', { allow: expectedTools(definition) }),
+  ]
+  if (definition.context.instructions) plugins.push(row('agent-instructions', { maxBytes: 65536 }))
+  if (definition.context.time) plugins.push(row('time-context'))
+  if (fsTools.some(([name]) => selected.has(name))) {
+    plugins.push(row('tool-fs', Object.fromEntries(fsTools.map(([name, field]) => [field, selected.has(name)]))))
+  }
+  if (selected.has('glob') || selected.has('grep')) plugins.push(row('tool-fs-search', { sampleOverCapGlobResults: false }))
+  if (selected.has(options.platformTool)) plugins.push(row(`tool-${options.platformTool}`))
+  if (definition.skills.mode !== 'off') {
+    plugins.push(row('skill-filesystem', {
+      ...(options.packagedSkillDir === undefined ? {} : { customSkillDirs: [options.packagedSkillDir] }),
+    }), row('tool-skill'))
+  }
+  if (options.compaction) {
+    plugins.push({
+      id: 'compaction', name: 'cordis:group', group: true,
+      isolate: { compaction: true, toolResultPruner: true },
+      config: [
+        row('compaction-basic'), row('command-compact'),
+        row('compaction-tool-result-pruner', { thresholdChars: 8192, headChars: 4096, tailChars: 1024 }),
+      ],
+    })
+  }
+  const delegation = definition.delegation
+  if (delegation.mode === 'spawn' && delegation.default !== null) {
+    plugins.push(row('tool-subagent', {
+      provider: 'spawn', toolName: 'subagent', modelSelection: false, modelDiscovery: false,
+      maxDepth: 1, agentPreset: presetIdOf(delegation.default.id, delegation.default.version),
+      allowedAgentPresets: delegation.children.map((child) => presetIdOf(child.id, child.version)),
+    }))
+  }
+  const usage = definition.usage.map((kind) => kind === 'primary' ? '主用途' : '子用途').join(' / ')
+  return {
+    id: presetIdOf(definition.id, version),
+    name: `${definition.name} · v${version} · ${usage}`,
+    description: definition.description, order: 100, plugins,
+  }
+}
+
+export function reportSources(definition: AgentDefinition, options: CompileOptions): AgentEvidence[] {
+  const evidence = (path: string, source: string, detail: string, unknown = false): AgentEvidence => ({
+    path, source, detail, status: unknown ? 'unknown' : 'expected',
+  })
+  return [
+    evidence('persona', 'dsh-persona', '在系统提示中注册配置的前缀与后缀。'),
+    evidence('context.instructions', 'dsh-agent-instructions', definition.context.instructions ? '按实际目录加载用户与项目指令。' : '本组合未装配目录指令行。'),
+    evidence('context.time', 'dsh-time-context', definition.context.time ? '启用时间上下文。' : '本组合未装配时间上下文。'),
+    evidence('context.optionalRuntime', 'dsh-system-prompt', definition.context.optionalRuntime ? '允许可选运行时上下文。' : '抑制可选运行时上下文。必需项仍可出现。'),
+    evidence('tools', 'dsh-tool-registry-native', '使用当前作用域的原生工具允许名单。宿主沙箱与审批独立生效。'),
+    evidence('skills', 'dsh-tool-skill', definition.skills.mode === 'off' ? '本组合关闭技能工具。' : '技能目录由实际来源、目录和会话遮罩共同决定。'),
+    evidence('model', 'dsh-agent', definition.model.mode === 'fixed' ? '固定模型通过 Harness 新建会话时设置。' : '主会话使用宿主默认，子代理继承父会话路由。'),
+    evidence('memory', 'harness-memory', '记忆与其他消息注入取决于宿主钩子和历史。', true),
+    evidence('compaction', 'dsh-compaction-basic', options.compaction ? '装配隔离压缩组，预算来自宿主。' : '当前宿主未验证可用的压缩组。', !options.compaction),
+    evidence('delegation', 'dsh-tool-subagent', definition.delegation.mode === 'off' ? '本组合未装配委派入口。' : '使用原生 spawn 在当前工作目录新建独立子会话。'),
+  ]
+}
+
+export interface CompileResult {
+  definition: AgentDefinition | null
+  dependencies: AgentRef[]
+  diagnostics: AgentDiagnostic[]
+  derivedTools: string[]
+  sources: AgentEvidence[]
+  diff: AgentPreview['diff']
+}
+
+export function compileAgent(
+  input: unknown,
+  catalog: AgentCatalog,
+  dependencies: CompileDependency[],
+  options: CompileOptions,
+  previous?: AgentDefinition,
+  modules?: ReadonlySet<string>,
+): CompileResult {
+  const { definition, diagnostics } = validateAgentDefinition(input)
+  const report = (severity: AgentDiagnostic['severity'], path: string, code: string, message: string) =>
+    diagnostics.push({ severity, path, code, message })
+  if (!definition) return { definition, diagnostics, dependencies: [], derivedTools: [], sources: [], diff: [] }
+
+  if (!catalog.capabilities.registration) {
+    const reason = catalog.diagnostics.find((item) => item.path === 'host')
+    report('error', 'host', reason?.code ?? 'host-unavailable', reason?.message ?? '当前宿主没有可用的原生 Agent 注册服务。')
+  }
+  for (const name of definition.tools) {
+    if (!catalog.tools.some((option) => option.name === name && option.available && option.category !== 'derived')) {
+      report('error', 'tools', 'unsupported-tool', `当前宿主未提供已审核的工具映射：${name}。`)
+    }
+  }
+  if (definition.tools.includes(options.platformTool)) report('warning', 'tools', 'terminal-writes', '终端可以写入文件，关闭编辑工具不会收紧终端的写入权限。')
+
+  const model = definition.model
+  if (model.mode === 'fixed') {
+    const match = catalog.models.find((option) => option.provider === model.provider && option.model === model.model)
+    if (!match || !match.primary || (model.effort && !match.efforts.includes(model.effort))) {
+      report('error', 'model', 'unsupported-model', '当前宿主未验证该模型路由或推理等级。')
+    }
+    if (definition.usage.includes('child') && (!catalog.capabilities.fixedChildModel || !match?.child)) {
+      report('error', 'model', 'unverified-child-route', '宿主无法持续核对固定子代理路由的授权，请选择继承。')
+    }
+  }
+  if (definition.skills.mode !== 'off' && !catalog.skillsComplete) {
+    report('warning', 'skills', 'incomplete-skill-directory', '预览的技能目录可能不全，启动后按实际作用域核对。')
+  }
+  if (definition.skills.mode === 'pick') {
+    if (!catalog.capabilities.skillPick) report('error', 'skills', 'skill-filter-unavailable', '当前宿主未验证技能遮罩顺序。')
+    const source = definition.skills.source
+    if (source && catalog.skillPresets.find((item) => item.id === source.id)?.digest !== source.digest) {
+      report('warning', 'skills.source', 'skill-preset-changed', '来源预设已变动，仍使用草稿中的名单快照。')
+    }
+    if (catalog.skillsComplete) {
+      for (const name of definition.skills.keep) {
+        if (!catalog.skills.some((item) => item.name === name)) report('warning', 'skills.keep', 'skill-not-discovered', `当前目录未发现 ${name}。`)
+      }
+    }
+  }
+  const requested = definition.delegation.mode === 'spawn' ? definition.delegation.children : []
+  const childModels: string[] = []
+  for (const ref of requested) {
+    const dependency = dependencies.find((item) => item.ref.id === ref.id && item.ref.version === ref.version)
+    if (!dependency || (!dependency.ready || dependency.archived) || !dependency.definition.usage.includes('child')) {
+      report('error', 'delegation.children', 'missing-dependency', `子版本 ${ref.id} · v${ref.version} 不可供新引用。`)
+      continue
+    }
+    if (dependency.definition.delegation.mode !== 'off') {
+      report('error', 'delegation.children', 'delegation-depth', `子版本 ${ref.id} · v${ref.version} 仍可继续委派。`)
+    }
+    childModels.push(JSON.stringify(dependency.definition.model))
+  }
+  if (new Set(childModels).size > 1) report('error', 'delegation.children', 'mixed-child-routes', '子代理须使用相同模型策略。')
+  if (childModels.some((route) => route !== '{"mode":"inherit"}')) {
+    report('error', 'delegation.children', 'unverified-child-route', '当前仅开放继承父路由的子版本。')
+  }
+  if (modules && catalog.capabilities.registration) {
+    for (const [path, module, required] of [
+      ['persona', 'persona', true], ['tools', 'tool-registry-native', true],
+      ['context.instructions', 'agent-instructions', definition.context.instructions],
+      ['context.time', 'time-context', definition.context.time],
+      ['skills', 'tool-skill', definition.skills.mode !== 'off'],
+      ['skills', 'skill-filesystem', definition.skills.mode !== 'off'],
+      ['delegation', 'tool-subagent', requested.length > 0],
+    ] as const) {
+      if (required && !modules.has(module)) report('error', path, 'unsupported-module', `未验证宿主组件 ${module}。`)
+    }
+  }
+  const diff = (Object.keys(definition) as (keyof AgentDefinition)[])
+    .filter((path) => JSON.stringify(previous?.[path]) !== JSON.stringify(definition[path]))
+    .map((path) => ({ path, previous: previous?.[path] ?? null, value: definition[path] }))
+  return { definition, diagnostics, dependencies: requested, derivedTools: expectedTools(definition), sources: reportSources(definition, options), diff }
+}

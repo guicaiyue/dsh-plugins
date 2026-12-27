@@ -11,9 +11,9 @@
  * 于是模型看不到它；stub 保留真实 content，用户 `/name` 仍可用；磁盘上的 SKILL.md
  * 一行没动，主动扫描（ls / find / grep / read）照样找得到它。
  */
-import { skillLevel, type SkillSummaryLike } from './catalog.ts'
+import { skillLevel, type SkillSnapshot, type SkillSummaryLike } from './catalog.ts'
 import type { StoreDocument } from './store.ts'
-import { loggerOf, type AgentLike, type HostCtx, type LoggerLike } from './types.ts'
+import { loggerOf, serviceOf, type AgentLike, type HostCtx, type LoggerLike } from './types.ts'
 
 /** skill 名语法与 DSH 保持一致：小写 kebab-case。 */
 export const PRESET_SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -137,6 +137,7 @@ export interface PresetMasker {
   readonly entries: Map<string, MaskerEntry>
   attach(agent: AgentLike | undefined): Promise<unknown>
   detach(id: string): Promise<unknown>
+  attachManaged(agent: AgentLike | undefined): Promise<boolean>
   attachLive(): Promise<unknown>
   applyAll(): Promise<void>
   disposeAll(): void
@@ -147,16 +148,19 @@ interface SkillsLookupService {
   list(options: unknown): Promise<ReadonlyArray<SkillSummaryLike>>
   get(name: string, options: unknown): Promise<ShadowSkillDefinition | undefined>
   register(definition: unknown): unknown
+  snapshot?(options: unknown): Promise<SkillSnapshot>
 }
 
 export function createPresetMasker({
   ctx,
   store,
   logger,
+  managedKeep,
 }: {
   readonly ctx: HostCtx
   readonly store: { document(): StoreDocument }
   readonly logger?: LoggerLike | undefined
+  readonly managedKeep?: (agent: AgentLike | undefined) => readonly string[] | undefined
 }): PresetMasker {
   const log = loggerOf(logger)
   /** agentId → { agent, disposers, queue, degraded } */
@@ -194,9 +198,11 @@ export function createPresetMasker({
   async function apply(entry: MaskerEntry): Promise<MaskerEntry> {
     revoke(entry)
     entry.degraded = []
+    delete entry.error
     const globalHidden = hiddenNames()
     const preset = sessionPresetOf(store.document(), entry.agent?.id ?? '')
-    if (globalHidden.size === 0 && !preset.active) return entry
+    const managed = managedKeep?.(entry.agent)
+    if (globalHidden.size === 0 && !preset.active && managed === undefined) return entry
     const skills = entry.agent?.ctx?.get?.('skills') as Partial<SkillsLookupService> | undefined
     if (
       skills === undefined ||
@@ -209,35 +215,61 @@ export function createPresetMasker({
       return entry
     }
     const session = entry.agent?.session
-    const cwd = session?.header?.cwd ?? session?.meta?.cwd
-    const lookup = typeof cwd === 'string' && cwd !== '' ? { scope: entry.agent, cwd } : { scope: entry.agent }
+    const working = serviceOf<{
+      host?(input: AgentLike['session']): { id?: string; cwd?: string } | undefined
+      ensure?(agent: AgentLike): Promise<string>
+    }>(ctx, 'workingDirectory')
+    const host = session && working?.host?.(session)
+    let cwd = host?.cwd ?? session?.header?.cwd ?? session?.meta?.cwd
+    if (managed !== undefined && !host && entry.agent && working?.ensure) {
+      try { cwd = await working.ensure(entry.agent) } catch {
+        entry.degraded.push('无法确认当前工作目录')
+        return entry
+      }
+    }
+    const lookup = {
+      scope: entry.agent,
+      ...(typeof cwd === 'string' && cwd !== '' ? { cwd } : {}),
+      ...(host?.id ? { host: host.id } : {}),
+    }
     try {
-      const summaries = await skills.list(lookup)
+      const snapshot = managed === undefined ? undefined : await skills.snapshot?.(lookup)
+      if (managed !== undefined && snapshot?.complete !== true) {
+        entry.degraded.push('无法确认模型技能目录完整性')
+        return entry
+      }
+      const summaries = snapshot?.skills ?? await skills.list(lookup)
       const targets = new Set(planHiddenTargets(summaries, globalHidden))
-      if (preset.active) {
-        for (const name of planPresetTargets(summaries, new Set(preset.keep))) targets.add(name)
+      const keep = managed !== undefined
+        ? managed.filter((name) => !preset.active || preset.keep.includes(name))
+        : preset.active ? preset.keep : undefined
+      if (keep !== undefined) {
+        for (const name of planPresetTargets(summaries, keep)) targets.add(name)
       }
       const stubs: Array<ReturnType<typeof shadowSkill>> = []
       for (const name of targets) {
         try {
           const definition = await skills.get(name, lookup)
           if (definition !== undefined) stubs.push(shadowSkill(definition))
+          else if (managed !== undefined) entry.degraded.push('技能来源在查找时发生变化')
         } catch (error) {
-          entry.degraded.push(`读取 ${name} 失败: ${(error as Error)?.message ?? String(error)}`)
+          entry.degraded.push(managed === undefined ? `读取 ${name} 失败: ${(error as Error)?.message ?? String(error)}` : '无法读取技能来源')
         }
       }
+      if (entries.get(entry.agent?.id ?? '') !== entry || managedKeep?.(entry.agent) !== managed) return entry
       for (const stub of stubs) {
         try {
           const dispose = skills.register(stub)
           if (typeof dispose === 'function') entry.disposers.push(dispose as () => void)
+          else if (managed !== undefined) entry.degraded.push('宿主没有返回技能遮罩的释放句柄')
         } catch (error) {
           entry.degraded.push(`遮罩 ${stub.name} 失败: ${(error as Error)?.message ?? String(error)}`)
-          log('warn', `preset mask for ${stub.name} failed: ${(error as Error)?.message ?? String(error)}`)
+          if (managed === undefined) log('warn', `preset mask for ${stub.name} failed: ${(error as Error)?.message ?? String(error)}`)
         }
       }
     } catch (error) {
       entry.degraded.push(`读取会话 skill 目录失败: ${(error as Error)?.message ?? String(error)}`)
-      log('warn', `preset mask read failed: ${(error as Error)?.message ?? String(error)}`)
+      if (managed === undefined) log('warn', `preset mask read failed: ${(error as Error)?.message ?? String(error)}`)
     }
     return entry
   }
@@ -253,6 +285,11 @@ export function createPresetMasker({
       entry.agent = agent
     }
     return enqueue(entry, () => apply(entry))
+  }
+
+  const attachManaged = async (agent: AgentLike | undefined): Promise<boolean> => {
+    const entry = await attach(agent) as MaskerEntry | undefined
+    return Boolean(entry && !entry.error && entry.degraded.length === 0)
   }
 
   const detach = (id: string): Promise<unknown> => {
@@ -299,5 +336,5 @@ export function createPresetMasker({
     return { agents: entries.size, masked, degraded }
   }
 
-  return { entries, attach, detach, attachLive, applyAll, disposeAll, status }
+  return { entries, attach, attachManaged, detach, attachLive, applyAll, disposeAll, status }
 }

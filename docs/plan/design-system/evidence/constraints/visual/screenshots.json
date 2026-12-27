@@ -1,0 +1,879 @@
+{
+  "tool": "tools/design/visual/check.mjs",
+  "generatedAt": "2026-12-26T12:51:13.358Z",
+  "note": "PNG 在 tools/design/visual/out/screenshots/<design>__<mode>/<key>.png（tools/design/visual/out/ 被 .gitignore 忽略，不进仓）；本清单记录 72 张截图的路径、字节数、sha256 前 16 位与基线状态。",
+  "counts": {
+    "expected": 72,
+    "produced": 72,
+    "new": 72,
+    "pass": 0,
+    "diff": 0,
+    "updated": 0
+  },
+  "screenshots": [
+    {
+      "design": "stone",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__light/design-system.png",
+      "bytes": 167220,
+      "sha256": "a911fbfebc206b24",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__light/design-system.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__light/archify-projects.png",
+      "bytes": 103841,
+      "sha256": "84ca58fd2091fe71",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__light/archify-projects.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__light/dsh-horon.png",
+      "bytes": 72692,
+      "sha256": "2040634f64431416",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__light/dsh-horon.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__light/horon-graph.png",
+      "bytes": 595204,
+      "sha256": "429cd2d3f9a069a2",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__light/horon-graph.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__light/horon-settings.png",
+      "bytes": 159329,
+      "sha256": "dbadc908fadda711",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__light/horon-settings.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__light/credentials-vaultwarden.png",
+      "bytes": 99285,
+      "sha256": "bebe8ebed8ecbaf5",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__light/credentials-vaultwarden.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__light/horon-maintenance.png",
+      "bytes": 157960,
+      "sha256": "162905a692ae2cf3",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__light/horon-maintenance.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__light/horon-review.png",
+      "bytes": 196230,
+      "sha256": "a02baa57a795a839",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__light/horon-review.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__light/horon-dissection.png",
+      "bytes": 74596,
+      "sha256": "99ccecced70bc067",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__light/horon-dissection.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__light/context-domains.png",
+      "bytes": 121833,
+      "sha256": "5d39f2db4c8db007",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__light/context-domains.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__light/context-domains-presets.png",
+      "bytes": 78880,
+      "sha256": "e3470f5f1b0e33f8",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__light/context-domains-presets.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__light/plugin-updater.png",
+      "bytes": 91762,
+      "sha256": "22f297ff9e17b1b6",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__light/plugin-updater.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__dark/design-system.png",
+      "bytes": 167758,
+      "sha256": "5284734469bb40f3",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__dark/design-system.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__dark/archify-projects.png",
+      "bytes": 103930,
+      "sha256": "212182bd9045d493",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__dark/archify-projects.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__dark/dsh-horon.png",
+      "bytes": 72902,
+      "sha256": "5c1dc86bac399d70",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__dark/dsh-horon.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__dark/horon-graph.png",
+      "bytes": 582591,
+      "sha256": "bc18d1b68cbca1b8",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__dark/horon-graph.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__dark/horon-settings.png",
+      "bytes": 158177,
+      "sha256": "579c53123d8b1588",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__dark/horon-settings.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__dark/credentials-vaultwarden.png",
+      "bytes": 99702,
+      "sha256": "f45d65bb2c9b15b8",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__dark/credentials-vaultwarden.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__dark/horon-maintenance.png",
+      "bytes": 158244,
+      "sha256": "fa24a26c1e64f3c8",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__dark/horon-maintenance.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__dark/horon-review.png",
+      "bytes": 197197,
+      "sha256": "152f85c0ee76898a",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__dark/horon-review.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__dark/horon-dissection.png",
+      "bytes": 74964,
+      "sha256": "9a6a01c6f2fff321",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__dark/horon-dissection.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__dark/context-domains.png",
+      "bytes": 123410,
+      "sha256": "7927d1c122448f38",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__dark/context-domains.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__dark/context-domains-presets.png",
+      "bytes": 78758,
+      "sha256": "b7e26eec78e00748",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__dark/context-domains-presets.png"
+      }
+    },
+    {
+      "design": "stone",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/stone__dark/plugin-updater.png",
+      "bytes": 91835,
+      "sha256": "31e947ed3539b945",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/stone__dark/plugin-updater.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__light/design-system.png",
+      "bytes": 162201,
+      "sha256": "60812ad3bb5cd869",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__light/design-system.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__light/archify-projects.png",
+      "bytes": 100879,
+      "sha256": "c8e638d6b8d84ebd",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__light/archify-projects.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__light/dsh-horon.png",
+      "bytes": 71941,
+      "sha256": "77acbf51a8265a67",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__light/dsh-horon.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__light/horon-graph.png",
+      "bytes": 632571,
+      "sha256": "94a0077583983f7b",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__light/horon-graph.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__light/horon-settings.png",
+      "bytes": 158220,
+      "sha256": "add7632e2f1b0f16",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__light/horon-settings.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__light/credentials-vaultwarden.png",
+      "bytes": 98405,
+      "sha256": "d87855cee3ea7484",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__light/credentials-vaultwarden.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__light/horon-maintenance.png",
+      "bytes": 156740,
+      "sha256": "f3d0aa151d8373a8",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__light/horon-maintenance.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__light/horon-review.png",
+      "bytes": 196564,
+      "sha256": "057b5b24233e232e",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__light/horon-review.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__light/horon-dissection.png",
+      "bytes": 75383,
+      "sha256": "e31c965ca2802c52",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__light/horon-dissection.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__light/context-domains.png",
+      "bytes": 124032,
+      "sha256": "038686ac1ccbc4ca",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__light/context-domains.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__light/context-domains-presets.png",
+      "bytes": 77830,
+      "sha256": "91548cdbcf57346c",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__light/context-domains-presets.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__light/plugin-updater.png",
+      "bytes": 91153,
+      "sha256": "403571dba12b05e0",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__light/plugin-updater.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__dark/design-system.png",
+      "bytes": 162680,
+      "sha256": "d19d94cd18b5ab3f",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__dark/design-system.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__dark/archify-projects.png",
+      "bytes": 100858,
+      "sha256": "1e76c4636d286da0",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__dark/archify-projects.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__dark/dsh-horon.png",
+      "bytes": 72196,
+      "sha256": "a68fe1219c20fd46",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__dark/dsh-horon.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__dark/horon-graph.png",
+      "bytes": 611746,
+      "sha256": "6f76beeace9bebc1",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__dark/horon-graph.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__dark/horon-settings.png",
+      "bytes": 157564,
+      "sha256": "505a49f7b648ecc1",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__dark/horon-settings.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__dark/credentials-vaultwarden.png",
+      "bytes": 98377,
+      "sha256": "d7c9534063241001",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__dark/credentials-vaultwarden.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__dark/horon-maintenance.png",
+      "bytes": 156603,
+      "sha256": "518ff3306f51d1c4",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__dark/horon-maintenance.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__dark/horon-review.png",
+      "bytes": 196148,
+      "sha256": "5518ccdd6035eb43",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__dark/horon-review.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__dark/horon-dissection.png",
+      "bytes": 75626,
+      "sha256": "a6e4e916ccd58ed4",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__dark/horon-dissection.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__dark/context-domains.png",
+      "bytes": 124977,
+      "sha256": "42a5aae0cbaf7602",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__dark/context-domains.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__dark/context-domains-presets.png",
+      "bytes": 77875,
+      "sha256": "8a54224d187f874a",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__dark/context-domains-presets.png"
+      }
+    },
+    {
+      "design": "mist",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/mist__dark/plugin-updater.png",
+      "bytes": 91188,
+      "sha256": "e09e71877dd761e0",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/mist__dark/plugin-updater.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__light/design-system.png",
+      "bytes": 168947,
+      "sha256": "0cb8b12510158986",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__light/design-system.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__light/archify-projects.png",
+      "bytes": 112914,
+      "sha256": "3c193306dcb5c5fd",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__light/archify-projects.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__light/dsh-horon.png",
+      "bytes": 75142,
+      "sha256": "eb17f8d632e85888",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__light/dsh-horon.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__light/horon-graph.png",
+      "bytes": 636723,
+      "sha256": "51a61f1839a8dd03",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__light/horon-graph.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__light/horon-settings.png",
+      "bytes": 159322,
+      "sha256": "eaf2beaa77ddcbc0",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__light/horon-settings.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__light/credentials-vaultwarden.png",
+      "bytes": 103672,
+      "sha256": "781718f01a5d5c22",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__light/credentials-vaultwarden.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__light/horon-maintenance.png",
+      "bytes": 166194,
+      "sha256": "9463747271fa4509",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__light/horon-maintenance.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__light/horon-review.png",
+      "bytes": 217101,
+      "sha256": "eead57cc8229daba",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__light/horon-review.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__light/horon-dissection.png",
+      "bytes": 78778,
+      "sha256": "62b603ae64713ca9",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__light/horon-dissection.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__light/context-domains.png",
+      "bytes": 138982,
+      "sha256": "be8495df24b80786",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__light/context-domains.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__light/context-domains-presets.png",
+      "bytes": 83340,
+      "sha256": "fc06b5c2e120c3c0",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__light/context-domains-presets.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "light",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__light/plugin-updater.png",
+      "bytes": 96689,
+      "sha256": "f64dd478fa43ce43",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__light/plugin-updater.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__dark/design-system.png",
+      "bytes": 168266,
+      "sha256": "034f4168ccafd38a",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__dark/design-system.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__dark/archify-projects.png",
+      "bytes": 112373,
+      "sha256": "35c60d210a3cf5d7",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__dark/archify-projects.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__dark/dsh-horon.png",
+      "bytes": 75089,
+      "sha256": "611db5e64ddabd83",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__dark/dsh-horon.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__dark/horon-graph.png",
+      "bytes": 619593,
+      "sha256": "90ee742502acbfc3",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__dark/horon-graph.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__dark/horon-settings.png",
+      "bytes": 158999,
+      "sha256": "c85d27f9949e1f18",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__dark/horon-settings.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__dark/credentials-vaultwarden.png",
+      "bytes": 103719,
+      "sha256": "57a561740b2fc679",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__dark/credentials-vaultwarden.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__dark/horon-maintenance.png",
+      "bytes": 167161,
+      "sha256": "4068e9c18fe9ed89",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__dark/horon-maintenance.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__dark/horon-review.png",
+      "bytes": 217215,
+      "sha256": "414e95225d4e584d",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__dark/horon-review.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__dark/horon-dissection.png",
+      "bytes": 78821,
+      "sha256": "d875fe39c525d071",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__dark/horon-dissection.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__dark/context-domains.png",
+      "bytes": 139877,
+      "sha256": "68a2f0a7c5532f40",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__dark/context-domains.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__dark/context-domains-presets.png",
+      "bytes": 83316,
+      "sha256": "16b65b664fd98426",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__dark/context-domains-presets.png"
+      }
+    },
+    {
+      "design": "paper",
+      "mode": "dark",
+      "viewport": "1440x900",
+      "path": "tools/design/visual/out/screenshots/paper__dark/plugin-updater.png",
+      "bytes": 96669,
+      "sha256": "6500477eb8eace11",
+      "baseline": {
+        "status": "new",
+        "path": "tools/design/visual/baseline/paper__dark/plugin-updater.png"
+      }
+    }
+  ]
+}

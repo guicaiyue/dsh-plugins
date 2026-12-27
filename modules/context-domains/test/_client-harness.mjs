@@ -522,6 +522,9 @@ export function createRuntime(options = {}) {
     },
     AbortController,
     DOMException,
+    TextEncoder,
+    URLSearchParams,
+    crypto: globalThis.crypto,
     setTimeout,
     clearTimeout,
   }

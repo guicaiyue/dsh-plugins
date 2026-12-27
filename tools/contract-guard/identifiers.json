@@ -54,12 +54,246 @@
       "kind": "http-route-prefix",
       "source": {
         "file": "modules/context-domains/src/host/http/types.ts",
-        "line": 15
+        "line": 16
       },
       "match": "['\"]/context-domains/api['\"]",
       "immutable": true,
       "why": "上下文域 Host 路由前缀；浏览器端与设置页所有请求依赖它，改前缀会让现有客户端全部落空。",
       "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；实现见 modules/context-domains/src/host/http/types.ts（PREFIX），运行时证据见 docs/dsh-0.3-compat.md「已做的运行验证」（health/catalog 200）。"
+    },
+    {
+      "id": "route.context-domains.agents.prefix",
+      "value": "/context-domains/api/agents",
+      "kind": "http-route-prefix",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 10
+      },
+      "match": "['\"]/context-domains/api/agents['\"]",
+      "immutable": true,
+      "why": "驾驶舱 Agent 页按此子树访问配置与会话。",
+      "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
+    },
+    {
+      "id": "route.context-domains.agents.get.catalog",
+      "value": "GET /agents/catalog",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 81
+      },
+      "match": "['\"]GET /agents/catalog['\"]",
+      "immutable": true,
+      "why": "驾驶舱 Agent 页通过 /context-domains/api 与此处理方法和相对路径拼接调用。",
+      "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
+    },
+    {
+      "id": "route.context-domains.agents.post.catalog",
+      "value": "POST /agents/catalog",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 86
+      },
+      "match": "['\"]POST /agents/catalog['\"]",
+      "immutable": true,
+      "why": "驾驶舱 Agent 页通过 /context-domains/api 与此处理方法和相对路径拼接调用。",
+      "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
+    },
+    {
+      "id": "route.context-domains.agents.get.list",
+      "value": "GET /agents/list",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 87
+      },
+      "match": "['\"]GET /agents/list['\"]",
+      "immutable": true,
+      "why": "驾驶舱 Agent 页通过 /context-domains/api 与此处理方法和相对路径拼接调用。",
+      "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
+    },
+    {
+      "id": "route.context-domains.agents.get.detail",
+      "value": "GET /agents/detail",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 88
+      },
+      "match": "['\"]GET /agents/detail['\"]",
+      "immutable": true,
+      "why": "驾驶舱 Agent 页通过 /context-domains/api 与此处理方法和相对路径拼接调用。",
+      "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
+    },
+    {
+      "id": "route.context-domains.agents.post.preview",
+      "value": "POST /agents/preview",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 92
+      },
+      "match": "['\"]POST /agents/preview['\"]",
+      "immutable": true,
+      "why": "驾驶舱 Agent 页通过 /context-domains/api 与此处理方法和相对路径拼接调用。",
+      "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
+    },
+    {
+      "id": "route.context-domains.agents.post.save",
+      "value": "POST /agents/save",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 93
+      },
+      "match": "['\"]POST /agents/save['\"]",
+      "immutable": true,
+      "why": "驾驶舱 Agent 页通过 /context-domains/api 与此处理方法和相对路径拼接调用。",
+      "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
+    },
+    {
+      "id": "route.context-domains.agents.post.import",
+      "value": "POST /agents/import",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 94
+      },
+      "match": "['\"]POST /agents/import['\"]",
+      "immutable": true,
+      "why": "驾驶舱 Agent 页通过 /context-domains/api 与此处理方法和相对路径拼接调用。",
+      "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
+    },
+    {
+      "id": "route.context-domains.agents.post.activate",
+      "value": "POST /agents/activate",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 95
+      },
+      "match": "['\"]POST /agents/activate['\"]",
+      "immutable": true,
+      "why": "驾驶舱 Agent 页通过 /context-domains/api 与此处理方法和相对路径拼接调用。",
+      "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
+    },
+    {
+      "id": "route.context-domains.agents.post.archive",
+      "value": "POST /agents/archive",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 99
+      },
+      "match": "['\"]POST /agents/archive['\"]",
+      "immutable": true,
+      "why": "驾驶舱 Agent 页通过 /context-domains/api 与此处理方法和相对路径拼接调用。",
+      "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
+    },
+    {
+      "id": "route.context-domains.agents.post.restore",
+      "value": "POST /agents/restore",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 100
+      },
+      "match": "['\"]POST /agents/restore['\"]",
+      "immutable": true,
+      "why": "驾驶舱 Agent 页通过 /context-domains/api 与此处理方法和相对路径拼接调用。",
+      "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
+    },
+    {
+      "id": "route.context-domains.agents.post.delete",
+      "value": "POST /agents/delete",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 102
+      },
+      "match": "['\"]POST /agents/delete['\"]",
+      "immutable": true,
+      "why": "驾驶舱 Agent 页通过 /context-domains/api 与此处理方法和相对路径拼接调用。",
+      "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
+    },
+    {
+      "id": "route.context-domains.agents.post.launch",
+      "value": "POST /agents/launch",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 103
+      },
+      "match": "['\"]POST /agents/launch['\"]",
+      "immutable": true,
+      "why": "驾驶舱 Agent 页通过 /context-domains/api 与此处理方法和相对路径拼接调用。",
+      "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
+    },
+    {
+      "id": "route.context-domains.agents.post.try-child",
+      "value": "POST /agents/try-child",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 110
+      },
+      "match": "['\"]POST /agents/try-child['\"]",
+      "immutable": true,
+      "why": "驾驶舱 Agent 页通过 /context-domains/api 与此处理方法和相对路径拼接调用。",
+      "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
+    },
+    {
+      "id": "route.context-domains.agents.get.sessions",
+      "value": "GET /agents/sessions",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 114
+      },
+      "match": "['\"]GET /agents/sessions['\"]",
+      "immutable": true,
+      "why": "驾驶舱 Agent 页通过 /context-domains/api 与此处理方法和相对路径拼接调用。",
+      "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
+    },
+    {
+      "id": "route.context-domains.agents.get.inspect",
+      "value": "GET /agents/inspect",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 115
+      },
+      "match": "['\"]GET /agents/inspect['\"]",
+      "immutable": true,
+      "why": "驾驶舱 Agent 页通过 /context-domains/api 与此处理方法和相对路径拼接调用。",
+      "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
+    },
+    {
+      "id": "data.context-domains.agents",
+      "value": "$DSH_HOME/context-domains/agents.json",
+      "kind": "data-path",
+      "source": {
+        "file": "modules/context-domains/src/host/paths.ts",
+        "line": 28
+      },
+      "match": "['\"]agents.json['\"]",
+      "immutable": true,
+      "why": "保存 Agent 草稿、固定版本、版本引用与归档状态，历史会话依赖固定版本恢复。",
+      "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
+    },
+    {
+      "id": "tool.agent_config",
+      "value": "agent_config",
+      "kind": "tool-name",
+      "source": {
+        "file": "modules/context-domains/src/host/agents/tool.ts",
+        "line": 11
+      },
+      "match": "['\"]agent_config['\"]",
+      "immutable": true,
+      "why": "其他 Agent 按名调配置工具读取、预览与保存草稿。",
+      "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
     },
     {
       "id": "route.horon.prefix",
@@ -411,6 +645,19 @@
       "immutable": true,
       "why": "驾驶舱技能预设页面 key；dsh-cockpit:active 记录它，改名会让已选标签失效。",
       "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；页面登记在 modules/context-domains/module.json 的 pages（key context-domains-presets），组件见 modules/context-domains/src/client/SkillPresetManagerPage.tsx。"
+    },
+    {
+      "id": "cockpit.page.context-domains-agents",
+      "value": "context-domains-agents",
+      "kind": "cockpit-page-key",
+      "source": {
+        "file": "modules/context-domains/module.json",
+        "line": 30
+      },
+      "match": "['\"]context-domains-agents['\"]",
+      "immutable": true,
+      "why": "驾驶舱 Agent 页的持久化标签 key。",
+      "verification": "contract-guard: check.mjs 校验声明源码行。K13 逐页打开时校验 key、标签与页面根标记。"
     },
     {
       "id": "cockpit.page.horon",

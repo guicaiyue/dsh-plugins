@@ -3,25 +3,29 @@ paths:
   - package.json
   - pnpm-workspace.yaml
   - nx.json
-  - modules
-  - libs
-  - tools
+  - tools/eslint.boundaries.config.mjs
+  - tools/check-workspace-protocol.mjs
+  - tools/agent
+  - tools/contract-guard
+  - libs/dsh-api
 ---
 
-# monorepo 与验证
+# 工作区与验证范围
 
 ## 概要
-- 工作区（`pnpm-workspace.yaml:1-5`）收 `packages/*`（只剩装配包 `dsh-harness`）、`modules/*`（六个业务模块）、`libs/*` 与 `tools/generators`；M4 移出移动端后不再有 `apps/*`。`nodeLinker: hoisted`（`pnpm-workspace.yaml:13`）保留：模块没有自己的 `package.json`，`@dsh-harness/*`、`@types/node` 等靠根 `node_modules` 的扁平树解析（已不是 RN 的理由）。根 `pnpm install` 维护唯一锁文件。
-- Nx 项目名 = 目录名，各目录 `project.json` 必须保留（CI、缓存、affected 依赖它）。验证入口：`pnpm run verify`（`nx run-many -t verify lint:design` + `tools/design/cli.mjs baseline --check` + `tokens.mjs audit`）、`pnpm run verify:affected`、`pnpm nx run <目录>:verify`（单包）；`verify:all` 再跑 `pack-check`。
-- 边界：`modules/README.md` 与 `tools/eslint.boundaries.config.mjs` 规定模块只许依赖 `type:shared`（`libs/*`、`@dsh-harness/*`），模块之间、模块与独立插件包之间不许互相 import；入口 `pnpm run lint:boundaries`。
-- 运行时依赖禁用 `workspace:*`：`tools/check-workspace-protocol.mjs`；共享代码要发布成独立包或构建时内联。
-- `pnpm run check:dsh-compat` → `tools/check-dsh-compat.mjs`；全仓门禁 `pnpm agent:verify`。
-- `libs/` 是共享件：`kernel`（数据目录、原子写、鉴权闸、文案）、`dsh-api`（DSH 接口类型）、`ui`（设计系统）；`tools/` 只放共享脚本与配置。
+根 `package.json` 的 `engines` 和 `packageManager` 指定 Node 下限和 pnpm 版本。根目录执行 `pnpm install`，共用 `pnpm-lock.yaml`。`pnpm-workspace.yaml:9-13` 保留扁平依赖树，`modules/*` 没有独立的包清单。
+
+按改动选检查，具体组合见根 `package.json:8-24`。
+
+- 单模块用 `pnpm -s nx run mod-memory:verify` 等。项目名查各自 `project.json` 的 `name`，业务模块统一用 `mod-<id>`。装配验证用 `dsh-harness:verify`。
+- `pnpm run verify` 跑工作区 verify、设计 lint、设计基线、token 审计与 tracer。`verify:affected` 对受影响项目加 pack-check，后面的基线、审计与 tracer 仍会执行。
+- 对外标识查 `tools/contract-guard/identifiers.json`。`pnpm -s nx run contract-guard:verify` 同时校验源码与报告。宿主兼容性另有 `pnpm run check:dsh-compat`。
+- `pnpm agent:verify` 的 nx-verify 步骤默认优先采用测试基线里的项目名单。传 `--all-projects` 扩到所有带 verify 的项目，契约守卫单独执行（`tools/agent/lib/verify.mjs:182-193`）。
 
 ## 踩坑
-- 删 `project.json` 不只是丢一个文件：Nx 不再认识该目录，根 CI 与缓存一起失效。
-- `workspace:*` 在仓库内能跑，装进用户 profile 时才炸；`tools/check-workspace-protocol.mjs` 是唯一拦点。
-- 别按合包前的路径找插件：业务模块在 `modules/`、共享件在 `libs/`（`AGENTS.md`）。
+- `pnpm run verify:all` 的任务是 verify、pack-check 与 tracer。需要设计检查时仍要核对 `verify` 覆盖的步骤。
+- `pnpm run lint:boundaries` 检查依赖方向。装配包、业务模块与共享库的工作区源码依赖只允许指向 `type:shared`，跨模块共用代码放 `libs/`（`tools/eslint.boundaries.config.mjs:53-75`）。
+- `tools/check-workspace-protocol.mjs:8-25` 扫描 `packages/*` 的 dependencies、peerDependencies、optionalDependencies，拒绝 `workspace:`。开发依赖可用。
 
 ## 关键变更
-- 合包后 12 个驾驶舱页与宿主行由 `modules/*/module.json` 生成装配产物（`pnpm -s nx run dsh-harness:manifest:write`），不再手写补丁行与 exports。
+移动端移出后仍保留 `nodeLinker: hoisted`，原因是模块需要解析根依赖。见 `6282afb` 与 `docs/plan/checks/m4/CHECK.md` 的 MB3 验证。

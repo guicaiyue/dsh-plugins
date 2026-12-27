@@ -1,0 +1,577 @@
+✔ uiReactAdoption: imports map to contracts, pages to migration state (46.140654ms)
+✔ uiReactAdoption: a missing contracts.json is reported, not thrown (1.287514ms)
+✔ report: adoption section renders in markdown / json / agent only when passed (5.997984ms)
+✔ report: byPackage groups modules and libs, not only packages/* (0.254843ms)
+✔ uiReactAdoption: the real repo reports all 12 pages and the 51 contracts (196.374451ms)
+✔ parseColor: all 148 named colours, case-insensitive, keywords excluded (4.506139ms)
+✔ parseColor: lab() and lch() convert CIE Lab (D50) into sRGB (1.030569ms)
+✔ parseColor: color(display-p3) converts through linear light and clamps (0.751265ms)
+✔ parseColors: color-mix returns component colours; parseColor returns the first (0.3776ms)
+✔ light-dark: parseColors returns both branches, parseColor the first concrete one (0.12695ms)
+✔ relative colours: no concrete colour, and no crash on malformed input (0.219516ms)
+✔ colorLiterals: color-mix/light-dark surface inner literals, var() is never a colour (0.72904ms)
+✔ colorLiterals: relative colours, named colours, url/strings/comments (0.290628ms)
+✔ colorContext: compound colour constructs, masked strings/url/comments (0.718539ms)
+✔ colorDistance is ΔE-ok2: chroma axes weigh ×2 and JND is 0.02 (0.388065ms)
+✔ nearestRole: exact tier, continuous confidence and the top two candidates (0.805496ms)
+✔ nearestRole: near tier inside 2.5 JND, unsafe beyond it (0.36726ms)
+✔ nearestRole: alpha dampens confidence without changing the distance tier (0.45116ms)
+✔ nearestRole: unparsable colours and empty models degrade to an empty result (0.113491ms)
+✔ no-raw-color: named/lab/lch/display-p3 literals are reported; exact named is fixable (15.827556ms)
+✔ no-raw-color: near opaque is fixable; compound/translucent stay suggestion-only (3.6958ms)
+✔ no-raw-color: var() inside color-mix/relative is not a literal; clean values stay clean (4.842648ms)
+✔ no-raw-color: var() fallback is reported with ΔE/candidates but never fixed (3.930763ms)
+✔ no-custom-component: raw controls, dialog role and component classes in JSX (16.776863ms)
+✔ no-custom-component: React createElement/h is a control, document.createElement is not (9.818445ms)
+✔ no-custom-component: libs/ui* and entry-level contribution paths are out of scope (11.011211ms)
+✔ no-custom-component: every module install.ts closure is an entry contribution, pages are not (10.725488ms)
+✔ entry contributions: derived from the install.ts static-import closure minus module.json pages (0.605485ms)
+✔ no-raw-color: DOM writes, presentation attributes and innerHTML style (8.701752ms)
+✔ no-raw-color: SVG presentation attributes (JSX) are scanned and never edited (1.165107ms)
+✔ no-inline-style-literal: JSX style objects and DOM writes; attrs stay out (4.84743ms)
+✔ fs-on-scale / radius-on-scale: bare numbers on synthesized blocks are px (6.296468ms)
+✔ no-shared-override: .ds-* appearance overrides vs layout wrappers (2.593751ms)
+✔ no-shared-override: theme roots, --dsw-*, allow comment and ancestors are exempt (0.947807ms)
+✔ no-shared-override: JSX style objects and DOM setProperty redefinition (2.599256ms)
+✔ no-shared-override: only business files are in scope (6.949516ms)
+✔ extraction: synthesized blocks carry a line but no editable range (2.828461ms)
+✔ no-shared-override: rule description and registry are wired (1.132111ms)
+✔ entries: a consistent root passes (all three surfaces agree) (4.755953ms)
+✔ entries: every disagreement between the surfaces is reported (1.71028ms)
+✔ entries: missing catalog / targets files are errors, not per-page noise (0.492016ms)
+✔ entries: CLI --check is the default, --json prints the result, exit 1 on failure (566.005386ms)
+✔ entries: CLI human output lists each issue and exits 1 (183.194728ms)
+✔ entries: the real repo is consistent and lint --all --json stays valid (615.058412ms)
+✔ css file: one block covering the whole file (1.658086ms)
+✔ template literal: contiguous slice, absolute offset, real line (12.471836ms)
+✔ template literal with expressions: sentinel text + absolute dynamic ranges (1.774134ms)
+✔ array join: one block per element, each a verbatim slice (4.343606ms)
+✔ style.textContent: inline literal keeps the real offsets (1.224051ms)
+✔ JSX style={{…}}: one synthesized declaration per property (4.890776ms)
+✔ non-CSS strings are not extracted (2.014014ms)
+✔ discover: the workspace frontend set (18.424448ms)
+✔ real clients: every frontend file yields CSS blocks (302.17472ms)
+ℹ extracted 201 files
+0		libs/ui-react/src/behavior/aria.ts
+0		libs/ui-react/src/behavior/dialog.ts
+0		libs/ui-react/src/behavior/focus.ts
+0		libs/ui-react/src/behavior/index.ts
+0		libs/ui-react/src/behavior/keyboard.ts
+0		libs/ui-react/src/behavior/motion.ts
+2	element	libs/ui-react/src/components/Avatar.tsx
+0		libs/ui-react/src/components/Badge.tsx
+6	element	libs/ui-react/src/components/Breadcrumb.tsx
+3	element	libs/ui-react/src/components/Button.tsx
+3	element	libs/ui-react/src/components/Card.tsx
+4	element	libs/ui-react/src/components/Checkbox.tsx
+8	element	libs/ui-react/src/components/Chip.tsx
+4	element	libs/ui-react/src/components/Collapsible.tsx
+1	element	libs/ui-react/src/components/ConfirmDialog.tsx
+7	element	libs/ui-react/src/components/Dialog.tsx
+0		libs/ui-react/src/components/Divider.tsx
+7	element	libs/ui-react/src/components/Drawer.tsx
+4	element	libs/ui-react/src/components/EmptyState.tsx
+3	element	libs/ui-react/src/components/Field.tsx
+2	element	libs/ui-react/src/components/Filter.tsx
+2	element	libs/ui-react/src/components/IconButton.tsx
+3	element	libs/ui-react/src/components/Input.tsx
+0		libs/ui-react/src/components/Kbd.tsx
+2	element	libs/ui-react/src/components/Layout.tsx
+0		libs/ui-react/src/components/Link.tsx
+4	element	libs/ui-react/src/components/List.tsx
+2	element	libs/ui-react/src/components/ListDetail.tsx
+1	element	libs/ui-react/src/components/Loading.tsx
+2	element	libs/ui-react/src/components/Menu.tsx
+7	element	libs/ui-react/src/components/Pagination.tsx
+1	element	libs/ui-react/src/components/Popover.tsx
+1	element	libs/ui-react/src/components/Progress.tsx
+4	element	libs/ui-react/src/components/Radio.tsx
+1	element	libs/ui-react/src/components/SegmentedControl.tsx
+1	element	libs/ui-react/src/components/Select.tsx
+7	element	libs/ui-react/src/components/SettingsGroup.tsx
+0		libs/ui-react/src/components/Skeleton.tsx
+0		libs/ui-react/src/components/Spinner.tsx
+4	element	libs/ui-react/src/components/StatusAlert.tsx
+4	element	libs/ui-react/src/components/Switch.tsx
+1	element	libs/ui-react/src/components/Table.tsx
+1	element	libs/ui-react/src/components/Tabs.tsx
+0		libs/ui-react/src/components/Text.tsx
+1	element	libs/ui-react/src/components/Textarea.tsx
+4	element	libs/ui-react/src/components/Toast.tsx
+1	element	libs/ui-react/src/components/ToggleGroup.tsx
+1	element	libs/ui-react/src/components/Tooltip.tsx
+0		libs/ui-react/src/components/index.ts
+0		libs/ui-react/src/cx.ts
+0		libs/ui-react/src/index.ts
+2	template,dom	libs/ui-react/src/styles.ts
+0		libs/ui-react/src/use-reduced-motion.ts
+0		libs/ui/src/gallery.ts
+0		libs/ui/src/index.ts
+0		libs/ui/src/store.ts
+0		libs/ui/src/theme.ts
+0		libs/ui/src/types.ts
+0		modules/archify/src/client/ArchifyPage.tsx
+0		modules/archify/src/client/api.ts
+38	element,attr	modules/archify/src/client/components.tsx
+0		modules/archify/src/client/i18n.ts
+0		modules/archify/src/client/install.ts
+0		modules/archify/src/client/locale.ts
+0		modules/archify/src/client/messages-en.ts
+0		modules/archify/src/client/messages-zh.ts
+100	element,inline	modules/archify/src/client/page.tsx
+3	jsx,attr	modules/archify/src/client/panel.tsx
+0		modules/archify/src/client/preview-theme.ts
+1	template	modules/archify/src/client/styles.ts
+10	element	modules/context-domains/src/client/PresetEditor.tsx
+21	element,attr	modules/context-domains/src/client/SkillDock.tsx
+4	element	modules/context-domains/src/client/SkillPresetHeroOption.tsx
+14	element	modules/context-domains/src/client/SkillPresetManagerPage.tsx
+14	element	modules/context-domains/src/client/SkillsPage.tsx
+0		modules/context-domains/src/client/install.ts
+23	element	modules/context-domains/src/client/kit/SkillReaderModal.tsx
+0		modules/context-domains/src/client/kit/constants.ts
+0		modules/context-domains/src/client/kit/focus.ts
+0		modules/context-domains/src/client/kit/index.ts
+0		modules/context-domains/src/client/kit/markdown.ts
+0		modules/context-domains/src/client/kit/request.ts
+0		modules/context-domains/src/client/kit/types.ts
+0		modules/context-domains/src/client/legacy-copy.ts
+0		modules/context-domains/src/client/preset-kit.ts
+5	element	modules/context-domains/src/client/skills-controls.tsx
+0		modules/context-domains/src/client/skills-kit.ts
+28	element	modules/context-domains/src/client/skills-sections.tsx
+0		modules/context-domains/src/client/skills-view.ts
+1	template	modules/context-domains/src/client/styles.ts
+22	element	modules/credentials/src/client/CredentialDialogs.tsx
+11	element	modules/credentials/src/client/CredentialsPage.tsx
+14	element	modules/credentials/src/client/CredentialsPanel.tsx
+14	element	modules/credentials/src/client/RecordDialog.tsx
+6	element	modules/credentials/src/client/RecordsPanel.tsx
+2	element	modules/credentials/src/client/SettingsDialog.tsx
+0		modules/credentials/src/client/api.ts
+1	template	modules/credentials/src/client/styles.ts
+0		modules/credentials/src/client/translate.ts
+0		modules/credentials/src/client/types.ts
+0		modules/credentials/src/client/useVault.ts
+0		modules/credentials/src/client/useVaultDialog.ts
+0		modules/credentials/src/client/view.ts
+14	element	modules/distribution/src/client/PluginUpdaterPage.tsx
+15	element	modules/distribution/src/client/UpdaterItem.tsx
+0		modules/distribution/src/client/api.ts
+1	template	modules/distribution/src/client/styles.ts
+0		modules/distribution/src/client/translate.ts
+0		modules/distribution/src/client/view.ts
+2	element	modules/memory/src/client/ConsolePage.tsx
+2	element	modules/memory/src/client/DissectionPage.tsx
+6	element	modules/memory/src/client/GraphPage.tsx
+1	element	modules/memory/src/client/MaintenancePage.tsx
+17	element	modules/memory/src/client/ReviewPage.tsx
+5	element	modules/memory/src/client/SettingsPage.tsx
+16	element	modules/memory/src/client/dissection/detail.tsx
+0		modules/memory/src/client/dissection/model.ts
+15	element,jsx	modules/memory/src/client/graph/canvas.tsx
+0		modules/memory/src/client/graph/data.ts
+0		modules/memory/src/client/graph/select.ts
+16	element	modules/memory/src/client/graph/view.tsx
+0		modules/memory/src/client/install.ts
+0		modules/memory/src/client/kit/api.ts
+0		modules/memory/src/client/kit/atoms.tsx
+0		modules/memory/src/client/kit/commands.ts
+0		modules/memory/src/client/kit/console-api.ts
+0		modules/memory/src/client/kit/index.ts
+0		modules/memory/src/client/kit/messages-en.ts
+0		modules/memory/src/client/kit/messages-zh.ts
+2	element	modules/memory/src/client/kit/result.tsx
+0		modules/memory/src/client/kit/translate.ts
+0		modules/memory/src/client/kit/types.ts
+0		modules/memory/src/client/maintenance/actions.ts
+0		modules/memory/src/client/maintenance/constants.ts
+0		modules/memory/src/client/maintenance/fields.tsx
+0		modules/memory/src/client/maintenance/model.ts
+2	element	modules/memory/src/client/maintenance/panels.tsx
+5	element	modules/memory/src/client/maintenance/sections-edges.tsx
+4	element	modules/memory/src/client/maintenance/sections-edit.tsx
+7	element	modules/memory/src/client/maintenance/sections-history.tsx
+5	element	modules/memory/src/client/maintenance/sections-manual.tsx
+3	element	modules/memory/src/client/maintenance/sections-nodes.tsx
+4	element	modules/memory/src/client/maintenance/sections-tags.tsx
+0		modules/memory/src/client/maintenance/state.ts
+0		modules/memory/src/client/maintenance/writes.ts
+1	template	modules/memory/src/client/styles.ts
+12	element	modules/shell/src/client/DesignSystemPage.tsx
+20	element	modules/shell/src/client/cockpit/CockpitPanel.tsx
+7	attr	modules/shell/src/client/cockpit/PanelIcon.tsx
+0		modules/shell/src/client/cockpit/constants.ts
+0		modules/shell/src/client/cockpit/index.ts
+0		modules/shell/src/client/cockpit/install.ts
+0		modules/shell/src/client/cockpit/messages.ts
+0		modules/shell/src/client/cockpit/pages.ts
+0		modules/shell/src/client/cockpit/registry.ts
+0		modules/shell/src/client/cockpit/store.ts
+1	template	modules/shell/src/client/cockpit/styles.ts
+0		modules/shell/src/client/design/api.ts
+0		modules/shell/src/client/design/bridge.ts
+0		modules/shell/src/client/design/constants.ts
+0		modules/shell/src/client/design/sandbox.ts
+0		modules/shell/src/client/design/state.ts
+1	template	modules/shell/src/client/design/styles.ts
+0		modules/shell/src/client/design/tokens.ts
+95	element	modules/shell/src/client/design/views/ComponentDemos.tsx
+37	element	modules/shell/src/client/design/views/ComponentsView.tsx
+61	element	modules/shell/src/client/design/views/LibraryView.tsx
+74	element	modules/shell/src/client/design/views/SpecView.tsx
+48	element	modules/shell/src/client/design/views/ThemeView.tsx
+0		modules/shell/src/client/install.ts
+0		modules/shell/src/client/leftpanel/behavior.ts
+3	dom	modules/shell/src/client/leftpanel/collection-card.ts
+0		modules/shell/src/client/leftpanel/collection-row.ts
+0		modules/shell/src/client/leftpanel/collection.ts
+0		modules/shell/src/client/leftpanel/constants.ts
+0		modules/shell/src/client/leftpanel/dom.ts
+0		modules/shell/src/client/leftpanel/glyphs.ts
+0		modules/shell/src/client/leftpanel/host-bridge.ts
+0		modules/shell/src/client/leftpanel/index.ts
+0		modules/shell/src/client/leftpanel/messages.ts
+0		modules/shell/src/client/leftpanel/mirror.ts
+0		modules/shell/src/client/leftpanel/mount.ts
+0		modules/shell/src/client/leftpanel/overflow.ts
+0		modules/shell/src/client/leftpanel/services.ts
+59	element	modules/shell/src/client/leftpanel/settings.ts
+0		modules/shell/src/client/leftpanel/state.ts
+61	array	modules/shell/src/client/leftpanel/styles.ts
+0		modules/shell/src/client/leftpanel/types.ts
+14	element,jsx	modules/shell/src/client/theme/DesignThemeSelector.tsx
+0		modules/shell/src/client/theme/constants.ts
+0		modules/shell/src/client/theme/install.ts
+0		modules/shell/src/client/theme/messages.ts
+0		modules/shell/src/client/theme/state.ts
+0		packages/dsh-harness/src/client/entry.tsx
+0		packages/dsh-harness/src/client/entry/apply.ts
+0		packages/dsh-harness/src/client/entry/labels.ts
+0		packages/dsh-harness/src/client/entry/page-host.tsx
+0		packages/dsh-harness/src/client/entry/pages.ts
+0		packages/dsh-harness/src/client/entry/types.ts
+0		packages/dsh-harness/src/client/virtual-harness-client-modules.d.ts
+0		packages/dsh-harness/src/client/virtual-harness-pages.d.ts
+✔ changedLines: skips an edit outside the diff and keeps one inside (2.031708ms)
+✔ policy: suggest skips no-fixed-width and keeps fs-on-scale (0.334735ms)
+✔ policy: no-raw-color auto only for exact tier or opaque single-literal near (0.474395ms)
+✔ idempotence: applying the plan and re-planning yields zero edits (35.690035ms)
+✔ atomicWrite: writes content, preserves mode, and leaves no temp files (1.424424ms)
+✔ planFixes: static edits are applied at their absolute offsets (3.097518ms)
+✔ planFixes: no surviving edit returns the original text unchanged (0.204178ms)
+✔ buildEdits: rejects findings that must never be auto-written (0.178759ms)
+✔ planFixes: edits touching a dynamic span are skipped, static ones still apply (7.35697ms)
+✔ applyEdits: the later of two overlapping edits is dropped (0.17141ms)
+✔ normalizeRuleFilter: documented shorthands expand to rule ids (0.201504ms)
+✔ countApplied: per-rule tallies of an applied plan (0.171598ms)
+✔ unifiedDiff: exact hunk for a one-line replacement (0.375644ms)
+✔ unifiedDiff: unchanged text produces no diff at all (0.210817ms)
+✔ unifiedDiff: distant changes become separate hunks (0.390635ms)
+✔ unifiedDiff: pure insertion reports an empty old range (0.180393ms)
+✔ splitLines: trailing newline never produces a phantom line (0.051401ms)
+✔ countsOf: groups findings by package, non-package files land in `other` (0.194505ms)
+✔ compare: increases and decreases are reported per package+rule (0.22053ms)
+✔ compare: a new finding is an increase; equal counts are not (0.125197ms)
+✔ baseline file: write/read roundtrip and missing file (0.394346ms)
+✔ mergeScoped: only the scanned packages are rewritten (0.089352ms)
+✔ scopedPackagesOf / summaryOf / isIsoDate (0.370016ms)
+✔ summarize: aggregates ignore confidence for counts, apply it for fixable (0.307556ms)
+✔ renderMarkdown: totals, tables, fixable count, hints and allowlist section (0.737969ms)
+✔ renderMarkdown: a display cap never changes a count (0.209649ms)
+✔ renderSarif: valid 2.1.0 skeleton with one rule descriptor per rule (0.368784ms)
+✔ renderAgent: JSON lines an agent can parse one by one (0.194321ms)
+✔ renderJson: totals, stats and baseline/allow sections survive stable stringify (0.279167ms)
+✔ render: dispatch + unknown format error (0.44673ms)
+✔ parseArgs: repeatable --project, boolean flags, --flag=value (0.213714ms)
+✔ applyAllowlist: valid entries exempt one finding each, in file/line order (0.626333ms)
+✔ scan + buildResult: real files produce a LintResult with full aggregates (26.909035ms)
+✔ cli lint --project <fixture> --json --fail: violations → exit 1 (249.788974ms)
+✔ cli lint --project <clean fixture> --json --fail: exit 0, no findings (210.389311ms)
+✔ cli lint --project . from a package cwd reports repo-relative paths (Nx flow) (279.236886ms)
+✔ cli lint/fix skip generated paths even when pointed at them directly (401.570137ms)
+✔ cli lint --format=agent|sarif --max: parseable, capped, counts intact (452.743323ms)
+✔ cli fix --dry-run: prints a diff, writes nothing (214.276983ms)
+✔ cli fix --write: writes, is idempotent, and keeps counts from rising (861.780739ms)
+✔ cli baseline: compare renders JSON; --update writes and --force is required to loosen (1086.336567ms)
+✔ cli report --format=markdown --out: writes the report file (314.935828ms)
+✔ cli model --out: writes the machine model (187.838425ms)
+✔ cli: unknown command and bad flag exit 2 (546.616761ms)
+✔ duplicateComponents: the same custom component in two packages is a promotion candidate (0.295144ms)
+✔ registry: every contract rule is implemented, in order (1.554353ms)
+✔ runRules: empty / malformed input is empty, not a throw (6.360737ms)
+✔ determinism: two runs over the same blocks are identical (4.853403ms)
+✔ no-raw-color: direct literals map to a role and carry an applicable edit (4.612426ms)
+✔ no-raw-color: a half-transparent shadow is low confidence and never auto-fixed (1.624498ms)
+✔ no-raw-color: var() fallbacks are reported but unfixable, in the 0.6–0.8 band (1.540089ms)
+✔ no-raw-color: one finding per declaration; a multi-colour value gets no edit (1.265145ms)
+✔ no-raw-color: var(), transparent/currentColor, url(#id) and strings are clean (1.339189ms)
+✔ no-raw-color: oklch literals are scanned; off-palette colours get low confidence (1.325341ms)
+✔ fs-on-scale: on-scale clean, off-scale nearest step with edit (1.105713ms)
+✔ radius-on-scale: on-scale clean, off-scale nearest, multi-value not editable (0.947225ms)
+✔ ctl-on-scale: only control selectors, only off-scale, static only (0.851942ms)
+✔ no-fixed-width: threshold 200px, static only, never auto-fixed (0.681813ms)
+✔ no-custom-component: one finding per self-made component, kit classes skipped (0.6119ms)
+✔ no-inline-style-literal: JSX colour + size literals, dynamic/zero/unitless skipped (10.926394ms)
+✔ no-tw-arbitrary: className arbitrary values found; CSS text is not (3.352708ms)
+✔ dynamic templates: sentinel values are skipped and later offsets stay correct (2.174988ms)
+✔ map/color: parseColor understands hex, rgb, hsl, oklch and alpha (0.473114ms)
+✔ map/color: OKLCH + distance (0.283777ms)
+✔ map/color: nearestRole searches both modes and flags off-palette colours (0.58397ms)
+✔ map/scale: toPx / formatPx / onScale (0.165002ms)
+✔ map/scale: nearestStep picks the nearest step, ties go smaller, var name from the scale (0.146033ms)
+✔ map/class: class block + last segment + component candidate (0.156183ms)
+✔ all fixtures: every finding satisfies the Violation contract (7.70888ms)
+✔ real repo: counts by rule / file / package over every frontend file (379.059281ms)
+ℹ total: 0 over 201 files
+ℹ byRule: {}
+ℹ byFile:
+0	libs/ui-react/src/behavior/aria.ts
+0	libs/ui-react/src/behavior/dialog.ts
+0	libs/ui-react/src/behavior/focus.ts
+0	libs/ui-react/src/behavior/index.ts
+0	libs/ui-react/src/behavior/keyboard.ts
+0	libs/ui-react/src/behavior/motion.ts
+0	libs/ui-react/src/components/Avatar.tsx
+0	libs/ui-react/src/components/Badge.tsx
+0	libs/ui-react/src/components/Breadcrumb.tsx
+0	libs/ui-react/src/components/Button.tsx
+0	libs/ui-react/src/components/Card.tsx
+0	libs/ui-react/src/components/Checkbox.tsx
+0	libs/ui-react/src/components/Chip.tsx
+0	libs/ui-react/src/components/Collapsible.tsx
+0	libs/ui-react/src/components/ConfirmDialog.tsx
+0	libs/ui-react/src/components/Dialog.tsx
+0	libs/ui-react/src/components/Divider.tsx
+0	libs/ui-react/src/components/Drawer.tsx
+0	libs/ui-react/src/components/EmptyState.tsx
+0	libs/ui-react/src/components/Field.tsx
+0	libs/ui-react/src/components/Filter.tsx
+0	libs/ui-react/src/components/IconButton.tsx
+0	libs/ui-react/src/components/Input.tsx
+0	libs/ui-react/src/components/Kbd.tsx
+0	libs/ui-react/src/components/Layout.tsx
+0	libs/ui-react/src/components/Link.tsx
+0	libs/ui-react/src/components/List.tsx
+0	libs/ui-react/src/components/ListDetail.tsx
+0	libs/ui-react/src/components/Loading.tsx
+0	libs/ui-react/src/components/Menu.tsx
+0	libs/ui-react/src/components/Pagination.tsx
+0	libs/ui-react/src/components/Popover.tsx
+0	libs/ui-react/src/components/Progress.tsx
+0	libs/ui-react/src/components/Radio.tsx
+0	libs/ui-react/src/components/SegmentedControl.tsx
+0	libs/ui-react/src/components/Select.tsx
+0	libs/ui-react/src/components/SettingsGroup.tsx
+0	libs/ui-react/src/components/Skeleton.tsx
+0	libs/ui-react/src/components/Spinner.tsx
+0	libs/ui-react/src/components/StatusAlert.tsx
+0	libs/ui-react/src/components/Switch.tsx
+0	libs/ui-react/src/components/Table.tsx
+0	libs/ui-react/src/components/Tabs.tsx
+0	libs/ui-react/src/components/Text.tsx
+0	libs/ui-react/src/components/Textarea.tsx
+0	libs/ui-react/src/components/Toast.tsx
+0	libs/ui-react/src/components/ToggleGroup.tsx
+0	libs/ui-react/src/components/Tooltip.tsx
+0	libs/ui-react/src/components/index.ts
+0	libs/ui-react/src/cx.ts
+0	libs/ui-react/src/index.ts
+0	libs/ui-react/src/styles.ts
+0	libs/ui-react/src/use-reduced-motion.ts
+0	libs/ui/src/gallery.ts
+0	libs/ui/src/index.ts
+0	libs/ui/src/store.ts
+0	libs/ui/src/theme.ts
+0	libs/ui/src/types.ts
+0	modules/archify/src/client/ArchifyPage.tsx
+0	modules/archify/src/client/api.ts
+0	modules/archify/src/client/components.tsx
+0	modules/archify/src/client/i18n.ts
+0	modules/archify/src/client/install.ts
+0	modules/archify/src/client/locale.ts
+0	modules/archify/src/client/messages-en.ts
+0	modules/archify/src/client/messages-zh.ts
+0	modules/archify/src/client/page.tsx
+0	modules/archify/src/client/panel.tsx
+0	modules/archify/src/client/preview-theme.ts
+0	modules/archify/src/client/styles.ts
+0	modules/context-domains/src/client/PresetEditor.tsx
+0	modules/context-domains/src/client/SkillDock.tsx
+0	modules/context-domains/src/client/SkillPresetHeroOption.tsx
+0	modules/context-domains/src/client/SkillPresetManagerPage.tsx
+0	modules/context-domains/src/client/SkillsPage.tsx
+0	modules/context-domains/src/client/install.ts
+0	modules/context-domains/src/client/kit/SkillReaderModal.tsx
+0	modules/context-domains/src/client/kit/constants.ts
+0	modules/context-domains/src/client/kit/focus.ts
+0	modules/context-domains/src/client/kit/index.ts
+0	modules/context-domains/src/client/kit/markdown.ts
+0	modules/context-domains/src/client/kit/request.ts
+0	modules/context-domains/src/client/kit/types.ts
+0	modules/context-domains/src/client/legacy-copy.ts
+0	modules/context-domains/src/client/preset-kit.ts
+0	modules/context-domains/src/client/skills-controls.tsx
+0	modules/context-domains/src/client/skills-kit.ts
+0	modules/context-domains/src/client/skills-sections.tsx
+0	modules/context-domains/src/client/skills-view.ts
+0	modules/context-domains/src/client/styles.ts
+0	modules/credentials/src/client/CredentialDialogs.tsx
+0	modules/credentials/src/client/CredentialsPage.tsx
+0	modules/credentials/src/client/CredentialsPanel.tsx
+0	modules/credentials/src/client/RecordDialog.tsx
+0	modules/credentials/src/client/RecordsPanel.tsx
+0	modules/credentials/src/client/SettingsDialog.tsx
+0	modules/credentials/src/client/api.ts
+0	modules/credentials/src/client/styles.ts
+0	modules/credentials/src/client/translate.ts
+0	modules/credentials/src/client/types.ts
+0	modules/credentials/src/client/useVault.ts
+0	modules/credentials/src/client/useVaultDialog.ts
+0	modules/credentials/src/client/view.ts
+0	modules/distribution/src/client/PluginUpdaterPage.tsx
+0	modules/distribution/src/client/UpdaterItem.tsx
+0	modules/distribution/src/client/api.ts
+0	modules/distribution/src/client/styles.ts
+0	modules/distribution/src/client/translate.ts
+0	modules/distribution/src/client/view.ts
+0	modules/memory/src/client/ConsolePage.tsx
+0	modules/memory/src/client/DissectionPage.tsx
+0	modules/memory/src/client/GraphPage.tsx
+0	modules/memory/src/client/MaintenancePage.tsx
+0	modules/memory/src/client/ReviewPage.tsx
+0	modules/memory/src/client/SettingsPage.tsx
+0	modules/memory/src/client/dissection/detail.tsx
+0	modules/memory/src/client/dissection/model.ts
+0	modules/memory/src/client/graph/canvas.tsx
+0	modules/memory/src/client/graph/data.ts
+0	modules/memory/src/client/graph/select.ts
+0	modules/memory/src/client/graph/view.tsx
+0	modules/memory/src/client/install.ts
+0	modules/memory/src/client/kit/api.ts
+0	modules/memory/src/client/kit/atoms.tsx
+0	modules/memory/src/client/kit/commands.ts
+0	modules/memory/src/client/kit/console-api.ts
+0	modules/memory/src/client/kit/index.ts
+0	modules/memory/src/client/kit/messages-en.ts
+0	modules/memory/src/client/kit/messages-zh.ts
+0	modules/memory/src/client/kit/result.tsx
+0	modules/memory/src/client/kit/translate.ts
+0	modules/memory/src/client/kit/types.ts
+0	modules/memory/src/client/maintenance/actions.ts
+0	modules/memory/src/client/maintenance/constants.ts
+0	modules/memory/src/client/maintenance/fields.tsx
+0	modules/memory/src/client/maintenance/model.ts
+0	modules/memory/src/client/maintenance/panels.tsx
+0	modules/memory/src/client/maintenance/sections-edges.tsx
+0	modules/memory/src/client/maintenance/sections-edit.tsx
+0	modules/memory/src/client/maintenance/sections-history.tsx
+0	modules/memory/src/client/maintenance/sections-manual.tsx
+0	modules/memory/src/client/maintenance/sections-nodes.tsx
+0	modules/memory/src/client/maintenance/sections-tags.tsx
+0	modules/memory/src/client/maintenance/state.ts
+0	modules/memory/src/client/maintenance/writes.ts
+0	modules/memory/src/client/styles.ts
+0	modules/shell/src/client/DesignSystemPage.tsx
+0	modules/shell/src/client/cockpit/CockpitPanel.tsx
+0	modules/shell/src/client/cockpit/PanelIcon.tsx
+0	modules/shell/src/client/cockpit/constants.ts
+0	modules/shell/src/client/cockpit/index.ts
+0	modules/shell/src/client/cockpit/install.ts
+0	modules/shell/src/client/cockpit/messages.ts
+0	modules/shell/src/client/cockpit/pages.ts
+0	modules/shell/src/client/cockpit/registry.ts
+0	modules/shell/src/client/cockpit/store.ts
+0	modules/shell/src/client/cockpit/styles.ts
+0	modules/shell/src/client/design/api.ts
+0	modules/shell/src/client/design/bridge.ts
+0	modules/shell/src/client/design/constants.ts
+0	modules/shell/src/client/design/sandbox.ts
+0	modules/shell/src/client/design/state.ts
+0	modules/shell/src/client/design/styles.ts
+0	modules/shell/src/client/design/tokens.ts
+0	modules/shell/src/client/design/views/ComponentDemos.tsx
+0	modules/shell/src/client/design/views/ComponentsView.tsx
+0	modules/shell/src/client/design/views/LibraryView.tsx
+0	modules/shell/src/client/design/views/SpecView.tsx
+0	modules/shell/src/client/design/views/ThemeView.tsx
+0	modules/shell/src/client/install.ts
+0	modules/shell/src/client/leftpanel/behavior.ts
+0	modules/shell/src/client/leftpanel/collection-card.ts
+0	modules/shell/src/client/leftpanel/collection-row.ts
+0	modules/shell/src/client/leftpanel/collection.ts
+0	modules/shell/src/client/leftpanel/constants.ts
+0	modules/shell/src/client/leftpanel/dom.ts
+0	modules/shell/src/client/leftpanel/glyphs.ts
+0	modules/shell/src/client/leftpanel/host-bridge.ts
+0	modules/shell/src/client/leftpanel/index.ts
+0	modules/shell/src/client/leftpanel/messages.ts
+0	modules/shell/src/client/leftpanel/mirror.ts
+0	modules/shell/src/client/leftpanel/mount.ts
+0	modules/shell/src/client/leftpanel/overflow.ts
+0	modules/shell/src/client/leftpanel/services.ts
+0	modules/shell/src/client/leftpanel/settings.ts
+0	modules/shell/src/client/leftpanel/state.ts
+0	modules/shell/src/client/leftpanel/styles.ts
+0	modules/shell/src/client/leftpanel/types.ts
+0	modules/shell/src/client/theme/DesignThemeSelector.tsx
+0	modules/shell/src/client/theme/constants.ts
+0	modules/shell/src/client/theme/install.ts
+0	modules/shell/src/client/theme/messages.ts
+0	modules/shell/src/client/theme/state.ts
+0	packages/dsh-harness/src/client/entry.tsx
+0	packages/dsh-harness/src/client/entry/apply.ts
+0	packages/dsh-harness/src/client/entry/labels.ts
+0	packages/dsh-harness/src/client/entry/page-host.tsx
+0	packages/dsh-harness/src/client/entry/pages.ts
+0	packages/dsh-harness/src/client/entry/types.ts
+0	packages/dsh-harness/src/client/virtual-harness-client-modules.d.ts
+0	packages/dsh-harness/src/client/virtual-harness-pages.d.ts
+ℹ byPackage: {"libs/ui-react":0,"libs/ui":0,"modules/archify":0,"modules/context-domains":0,"modules/credentials":0,"modules/distribution":0,"modules/memory":0,"modules/shell":0,"packages/dsh-harness":0}
+✔ tokens-audit: clean fixture passes and reports every section (47.690046ms)
+✔ tokens-audit: resolveUIReactCss imports UI_REACT_CSS from styles.ts (1.276929ms)
+✔ tokens-audit: model-only call keeps new sections unchecked (back-compat) (1.162504ms)
+✔ tokens-audit: a spec role missing in a design is an error (7.058688ms)
+✔ tokens-audit: a spec scale step missing in a design is an error (4.823911ms)
+✔ tokens-audit: dsh-map alias to an unknown role is an error (6.293193ms)
+✔ tokens-audit: dsh-map unknown radius step and bad mix pct are errors (5.173437ms)
+✔ tokens-audit: a non-allowlisted kit colour literal is an error (4.560093ms)
+✔ tokens-audit: the allowlisted white switch thumb is a warning, not an error (3.610374ms)
+✔ tokens-audit: a UI_REACT_CSS colour literal is an error (5.280659ms)
+✔ tokens-audit: unevaluated template interpolation in UI_REACT_CSS is an error (4.991653ms)
+✔ tokens-audit: kit undefined role/scale variables are errors (4.509855ms)
+✔ tokens-audit: kit undefined non-role variable is only a warning (4.20449ms)
+✔ tokens-audit: kit base class missing without a declared gap is an error (4.733375ms)
+✔ tokens-audit: a declared planned kit gap is not an error (2.876907ms)
+✔ tokens-audit: a declared ready kit gap must be covered by UI_REACT_CSS (2.746732ms)
+✔ tokens-audit: a ready kit gap covered by UI_REACT_CSS is not an error (3.416298ms)
+✔ tokens-audit: a component slot referencing an unknown scale is an error (2.204743ms)
+✔ tokens-audit: implementing drawer--bottom clears the variant warning (2.133626ms)
+✔ tokens-audit: stale design/model.json is a warning, not an error (2.626979ms)
+✔ tokens-audit: theme drift is a warning, not an error (2.232314ms)
+✔ tokens-audit: HOST_TOKENS drift is a warning, not an error (2.043126ms)
+✔ tokens-audit: a missing styles.ts is a warning and the audit still passes (1.650596ms)
+✔ tokens-audit: UI_REACT_CSS helper classes are aggregated into one warning (2.395606ms)
+✔ tokens-audit: unmapped roles and radius steps are warnings (2.737724ms)
+✔ contrastRatio: WCAG black/white extremes and invalid input (1.249339ms)
+✔ auditTokens: reports missing role values per design and mode (1.727454ms)
+✔ auditTokens: passes a good palette and fails text/non-text contrast thresholds (1.014473ms)
+✔ auditTokens: compares scale step names when per-design scales exist (0.62132ms)
+✔ auditTokens: current model has full role parity and emits every contrast check (0.354603ms)
+✔ toDtcg: DTCG-like color/dimension tokens with light/dark under $extensions (2.888935ms)
+✔ adoptionReport: counts tokens, raw colors, ds classes and custom classes per package (10.888696ms)
+✔ buildTargetManifest：12 页 / 6 模块，按 order 升序，字段齐全 (9.825661ms)
+✔ targets.json 与 module.json 现算结果完全一致（第三处入口一致性） (1.187485ms)
+✔ compareTargets：缺页 / 多页 / 字段变更都能报出来 (0.539752ms)
+✔ buildTargetManifestFromPages：重复 key / 缺 moduleId / 缺 key 直接报错 (0.443362ms)
+✔ parseTargetsDocument：页面目标缺 module/label/order 报错；旧路由目标兼容 (0.232244ms)
+✔ targets.mjs CLI：--check 通过；缺页/多页文件 --check 退出 1；--stdout 输出 12 页 (330.871584ms)
+✔ expect.mjs：期望值由设计数据/recipes 现算（不抄颜色表） (25.072578ms)
+ℹ tests 162
+ℹ suites 0
+ℹ pass 162
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5162.583935

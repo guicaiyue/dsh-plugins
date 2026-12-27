@@ -343,8 +343,8 @@ test('请求形状：GET 带 accept、POST 带 JSON body、失败抛 error.messa
 const distDir = path.join(rootDir, 'packages/dsh-harness/dist')
 const manifest = readJson('modules/context-domains/module.json')
 
-test('清单里的两个页面各有自己的按需块，块里导出清单写的组件名', () => {
-  assert.equal(manifest.pages.length, 2)
+test('清单里的页面各有自己的按需块，块里导出清单写的组件名', () => {
+  assert.equal(manifest.pages.length, 3)
   const entry = fs.readFileSync(path.join(distDir, 'client.js'), 'utf8')
   for (const page of manifest.pages) {
     const chunk = `client.${path.basename(page.component).replace(/\.[^.]+$/, '')}.js`
@@ -394,7 +394,7 @@ test('产物没有公共块：入口只从宿主模块表取 react，页面块�
     assert.ok(users.length > 0, `${chunk} 必须被某个页面块 require（共享块不能是没人引用的孤儿）`)
     assert.ok(!requiresOf('client.js').includes(`./${chunk}`), `入口不许 require 共享块 ${chunk}（首屏只引入口）`)
   }
-  // 本模块两个页面：依赖只有 react / react/jsx-runtime / ./client.src.js（ui-react 共享库）。
+  // 本模块页面：依赖只有 react / react/jsx-runtime / ./client.src.js（ui-react 共享库）。
   const ourPages = manifest.pages.map((page) => `client.${path.basename(page.component).replace(/\.[^.]+$/, '')}.js`)
   for (const chunk of ourPages) {
     assert.deepEqual(

@@ -28,21 +28,21 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 73,
+    "total": 102,
     "counts": {
-      "service": 31,
-      "inject": 20,
-      "event": 14,
+      "service": 50,
+      "inject": 23,
+      "event": 21,
       "slot": 8,
       "page": 0
     }
   },
   "names": {
-    "total": 39,
+    "total": 50,
     "counts": {
-      "service": 16,
-      "inject": 9,
-      "event": 10,
+      "service": 22,
+      "inject": 12,
+      "event": 12,
       "slot": 4,
       "page": 0
     }
@@ -56,6 +56,12 @@
     },
     {
       "kind": "service",
+      "name": "agentDefaultModel",
+      "file": "modules/context-domains/src/host/agents/catalog.ts",
+      "line": 203
+    },
+    {
+      "kind": "service",
       "name": "agentPresets",
       "file": "modules/archify/src/host/runner.ts",
       "line": 383
@@ -65,6 +71,12 @@
       "name": "agentPresets",
       "file": "modules/archify/src/host/runner.ts",
       "line": 1208
+    },
+    {
+      "kind": "service",
+      "name": "agentPresets",
+      "file": "modules/context-domains/src/host/agents/native.ts",
+      "line": 59
     },
     {
       "kind": "service",
@@ -105,8 +117,14 @@
     {
       "kind": "service",
       "name": "agents",
+      "file": "modules/context-domains/src/host/agents/native.ts",
+      "line": 64
+    },
+    {
+      "kind": "service",
+      "name": "agents",
       "file": "modules/context-domains/src/host/preset-hide.ts",
-      "line": 270
+      "line": 307
     },
     {
       "kind": "service",
@@ -130,7 +148,7 @@
       "kind": "service",
       "name": "connection",
       "file": "modules/context-domains/src/host/http/router.ts",
-      "line": 39
+      "line": 42
     },
     {
       "kind": "service",
@@ -143,6 +161,12 @@
       "name": "layout",
       "file": "modules/shell/src/client/leftpanel/mount.ts",
       "line": 78
+    },
+    {
+      "kind": "service",
+      "name": "llm",
+      "file": "modules/context-domains/src/host/agents/native.ts",
+      "line": 60
     },
     {
       "kind": "service",
@@ -176,6 +200,18 @@
     },
     {
       "kind": "service",
+      "name": "profileContext",
+      "file": "modules/context-domains/src/host/agents/catalog.ts",
+      "line": 27
+    },
+    {
+      "kind": "service",
+      "name": "profileContext",
+      "file": "modules/context-domains/src/host/agents/catalog.ts",
+      "line": 35
+    },
+    {
+      "kind": "service",
       "name": "sessionController",
       "file": "modules/archify/src/host/index.ts",
       "line": 65
@@ -194,6 +230,12 @@
     },
     {
       "kind": "service",
+      "name": "sessionController",
+      "file": "modules/context-domains/src/host/agents/native.ts",
+      "line": 70
+    },
+    {
+      "kind": "service",
       "name": "sessionProjections",
       "file": "modules/archify/src/host/runner.ts",
       "line": 979
@@ -203,6 +245,18 @@
       "name": "sessionProjections",
       "file": "modules/archify/src/host/runner.ts",
       "line": 1006
+    },
+    {
+      "kind": "service",
+      "name": "sessionQuery",
+      "file": "modules/context-domains/src/host/agents/inspect.ts",
+      "line": 27
+    },
+    {
+      "kind": "service",
+      "name": "skills",
+      "file": "modules/context-domains/src/host/agents/catalog.ts",
+      "line": 163
     },
     {
       "kind": "service",
@@ -220,7 +274,7 @@
       "kind": "service",
       "name": "skills",
       "file": "modules/context-domains/src/host/preset-hide.ts",
-      "line": 200
+      "line": 206
     },
     {
       "kind": "service",
@@ -230,9 +284,75 @@
     },
     {
       "kind": "service",
+      "name": "subagents",
+      "file": "modules/context-domains/src/host/agents/catalog.ts",
+      "line": 175
+    },
+    {
+      "kind": "service",
+      "name": "systemPrompt",
+      "file": "modules/context-domains/src/host/agents/catalog.ts",
+      "line": 61
+    },
+    {
+      "kind": "service",
+      "name": "tools",
+      "file": "modules/context-domains/src/host/agents/bindings.ts",
+      "line": 41
+    },
+    {
+      "kind": "service",
+      "name": "tools",
+      "file": "modules/context-domains/src/host/agents/catalog.ts",
+      "line": 60
+    },
+    {
+      "kind": "service",
+      "name": "tools",
+      "file": "modules/context-domains/src/host/agents/native.ts",
+      "line": 67
+    },
+    {
+      "kind": "service",
+      "name": "tools",
+      "file": "modules/context-domains/src/host/agents/tool.ts",
+      "line": 16
+    },
+    {
+      "kind": "service",
+      "name": "workingDirectory",
+      "file": "modules/context-domains/src/host/agents/inspect.ts",
+      "line": 119
+    },
+    {
+      "kind": "service",
+      "name": "workingDirectory",
+      "file": "modules/context-domains/src/host/preset-hide.ts",
+      "line": 221
+    },
+    {
+      "kind": "service",
       "name": "workspaceRegistry",
       "file": "modules/archify/src/host/workspace.ts",
       "line": 34
+    },
+    {
+      "kind": "service",
+      "name": "workspaceRegistry",
+      "file": "modules/context-domains/src/host/agents/access.ts",
+      "line": 50
+    },
+    {
+      "kind": "service",
+      "name": "workspaceRegistry",
+      "file": "modules/context-domains/src/host/agents/catalog.ts",
+      "line": 133
+    },
+    {
+      "kind": "inject",
+      "name": "agentPresets",
+      "file": "modules/context-domains/src/host/agents/service.ts",
+      "line": 54
     },
     {
       "kind": "inject",
@@ -308,6 +428,12 @@
     },
     {
       "kind": "inject",
+      "name": "uiWorkspace",
+      "file": "modules/context-domains/src/client/install.ts",
+      "line": 63
+    },
+    {
+      "kind": "inject",
       "name": "webServer",
       "file": "modules/archify/src/host/index.ts",
       "line": 32
@@ -355,6 +481,24 @@
       "line": 36
     },
     {
+      "kind": "inject",
+      "name": "workspaces",
+      "file": "modules/context-domains/src/client/install.ts",
+      "line": 69
+    },
+    {
+      "kind": "event",
+      "name": "agent-preset/selected",
+      "file": "modules/context-domains/src/host/agents/service.ts",
+      "line": 69
+    },
+    {
+      "kind": "event",
+      "name": "agent/created",
+      "file": "modules/context-domains/src/host/agents/service.ts",
+      "line": 63
+    },
+    {
       "kind": "event",
       "name": "agent/created",
       "file": "modules/context-domains/src/host/projects.ts",
@@ -364,13 +508,19 @@
       "kind": "event",
       "name": "agent/created",
       "file": "modules/context-domains/src/host/runtime.ts",
-      "line": 36
+      "line": 39
     },
     {
       "kind": "event",
       "name": "agent/created",
       "file": "modules/memory/src/host/hooks.ts",
       "line": 141
+    },
+    {
+      "kind": "event",
+      "name": "agent/disposed",
+      "file": "modules/context-domains/src/host/agents/service.ts",
+      "line": 66
     },
     {
       "kind": "event",
@@ -382,13 +532,19 @@
       "kind": "event",
       "name": "agent/disposed",
       "file": "modules/context-domains/src/host/runtime.ts",
-      "line": 40
+      "line": 43
     },
     {
       "kind": "event",
       "name": "agent/disposed",
       "file": "modules/memory/src/host/hooks.ts",
       "line": 161
+    },
+    {
+      "kind": "event",
+      "name": "agent/pre-step",
+      "file": "modules/context-domains/src/host/agents/service.ts",
+      "line": 81
     },
     {
       "kind": "event",
@@ -417,8 +573,26 @@
     {
       "kind": "event",
       "name": "session/event",
+      "file": "modules/context-domains/src/host/agents/bindings.ts",
+      "line": 63
+    },
+    {
+      "kind": "event",
+      "name": "session/event",
       "file": "modules/memory/src/host/hooks.ts",
       "line": 148
+    },
+    {
+      "kind": "event",
+      "name": "system-prompt/assemble",
+      "file": "modules/context-domains/src/host/agents/bindings.ts",
+      "line": 57
+    },
+    {
+      "kind": "event",
+      "name": "system-prompt/assemble",
+      "file": "modules/context-domains/src/host/agents/service.ts",
+      "line": 77
     },
     {
       "kind": "event",
@@ -442,25 +616,25 @@
       "kind": "slot",
       "name": "conversation.hero.options",
       "file": "modules/context-domains/src/client/install.ts",
-      "line": 63
+      "line": 93
     },
     {
       "kind": "slot",
       "name": "conversation.hero.options",
       "file": "modules/context-domains/src/client/install.ts",
-      "line": 65
+      "line": 95
     },
     {
       "kind": "slot",
       "name": "conversation.session.header.utilities",
       "file": "modules/context-domains/src/client/install.ts",
-      "line": 76
+      "line": 106
     },
     {
       "kind": "slot",
       "name": "conversation.session.header.utilities",
       "file": "modules/context-domains/src/client/install.ts",
-      "line": 78
+      "line": 108
     },
     {
       "kind": "slot",

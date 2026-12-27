@@ -1,5 +1,5 @@
 /**
- * tools/design/visual 的目标清单（12 页，来自 modules/*\/module.json）与期望样式推导测试。
+ * tools/design/visual 的目标清单（来自 modules/*\/module.json）与期望样式推导测试。
  *
  * Run with: node --test tools/design/test/visual-targets.test.mjs
  *
@@ -44,10 +44,10 @@ function writeTempTargets(document) {
   return file
 }
 
-test('buildTargetManifest：12 页 / 6 模块，按 order 升序，字段齐全', () => {
+test('buildTargetManifest：13 页 / 6 模块，按 order 升序，字段齐全', () => {
   const manifest = buildTargetManifest()
   const pages = loadPages()
-  assert.equal(pages.length, 12, 'modules/*/module.json 当前应有 12 页')
+  assert.equal(pages.length, 13, 'modules/*/module.json 当前应有 13 页')
   assert.equal(manifest.version, 2)
   assert.equal(manifest.targets.length, pages.length)
   assert.equal(manifest.coverage.pages, pages.length)
@@ -139,8 +139,8 @@ test('compareTargets：缺页 / 多页 / 字段变更都能报出来', () => {
 
   const same = compareTargets(manifest, full)
   assert.equal(same.ok, true)
-  assert.equal(same.expectedCount, 12)
-  assert.equal(same.actualCount, 12)
+  assert.equal(same.expectedCount, full.length)
+  assert.equal(same.actualCount, full.length)
 })
 
 test('buildTargetManifestFromPages：重复 key / 缺 moduleId / 缺 key 直接报错', () => {
@@ -185,10 +185,10 @@ test('parseTargetsDocument：页面目标缺 module/label/order 报错；旧路�
   assert.equal(minimal.targets[0].route, '/')
 })
 
-test('targets.mjs CLI：--check 通过；缺页/多页文件 --check 退出 1；--stdout 输出 12 页', () => {
+test('targets.mjs CLI：--check 通过；缺页/多页文件 --check 退出 1；--stdout 输出 13 页', () => {
   const ok = runTargetsCli(['--check'])
   assert.equal(ok.status, 0, ok.stderr)
-  assert.match(ok.stdout, /一致：12 页/)
+  assert.match(ok.stdout, /一致：13 页/)
 
   const manifest = buildTargetManifest()
   const missingFile = writeTempTargets({
@@ -215,8 +215,8 @@ test('targets.mjs CLI：--check 通过；缺页/多页文件 --check 退出 1；
   const stdout = runTargetsCli(['--stdout'])
   assert.equal(stdout.status, 0, stdout.stderr)
   const parsed = JSON.parse(stdout.stdout)
-  assert.equal(parsed.targets.length, 12)
-  assert.equal(parsed.coverage.pages, 12)
+  assert.equal(parsed.targets.length, 13)
+  assert.equal(parsed.coverage.pages, parsed.targets.length)
 })
 
 test('expect.mjs：期望值由设计数据/recipes 现算（不抄颜色表）', () => {

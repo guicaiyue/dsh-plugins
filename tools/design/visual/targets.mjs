@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tools/design/visual/targets.mjs —— 视觉检查目标（12 页）的唯一生成器 / 校验器
+// tools/design/visual/targets.mjs —— 视觉检查目标的唯一生成器 / 校验器
 //
 // 目标清单来自 `modules/*/module.json` 的 `pages[]`（经 tools/design/system/lib/design-data.mjs
 // 的 loadPages() 只读复用），不是手写第二份页面表。模块加页/改标签/改 order 后跑：
@@ -44,7 +44,7 @@ const HELP = `用法：
 `
 
 const NOTE =
-  'DSH Web 是单页应用，12 个页面挂在 / 的驾驶舱标签里，route 只是占位；selector 是页面根标记 '
+  'DSH Web 是单页应用，页面挂在 / 的驾驶舱标签里，route 只是占位；selector 是页面根标记 '
   + '[data-harness-page="<module>:<key>"]（等号右侧的值也保存在 marker 字段）。本文件由 '
   + 'modules/*/module.json 生成（node tools/design/visual/targets.mjs --write），不要手改。'
 

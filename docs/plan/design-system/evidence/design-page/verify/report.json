@@ -1,0 +1,1664 @@
+{
+  "startedAt": "2026-12-26T10:48:12.054Z",
+  "head": "5df8818",
+  "fingerprintStart": {
+    "packages/dsh-harness/dist/client.js": {
+      "exists": true,
+      "bytes": 478702,
+      "mtime": "2026-12-26T10:47:55.900Z",
+      "sha256": "33d97dbb864b9cd7"
+    },
+    "packages/dsh-harness/dist/client.DesignSystemPage.js": {
+      "exists": true,
+      "bytes": 283878,
+      "mtime": "2026-12-26T10:47:55.900Z",
+      "sha256": "4bd7f9a4466057e0"
+    },
+    "packages/dsh-harness/dist/client.CredentialsPage.js": {
+      "exists": true,
+      "bytes": 88982,
+      "mtime": "2026-12-26T10:47:55.900Z",
+      "sha256": "c6d1d9d8ce6864ea"
+    },
+    "packages/dsh-harness/dist/client.PluginUpdaterPage.js": {
+      "exists": true,
+      "bytes": 32187,
+      "mtime": "2026-12-26T10:47:55.900Z",
+      "sha256": "927cd8a210e51d57"
+    },
+    "libs/ui/src/generated/design-data.ts": {
+      "exists": true,
+      "bytes": 77362,
+      "mtime": "2026-12-26T06:52:46.503Z",
+      "sha256": "ab68244406f922e0"
+    },
+    "libs/ui/design/active.json": {
+      "exists": true,
+      "bytes": 20,
+      "mtime": "2026-12-25T16:18:43.230Z",
+      "sha256": "f0c1b4136c0d4664"
+    },
+    "libs/ui/design/dsh-map.json": {
+      "exists": true,
+      "bytes": 6396,
+      "mtime": "2026-12-25T16:18:43.230Z",
+      "sha256": "6be824ddda4b2888"
+    },
+    "modules/shell/src/client/DesignSystemPage.tsx": {
+      "exists": true,
+      "bytes": 5323,
+      "mtime": "2026-12-26T09:06:27.280Z",
+      "sha256": "efd64b660df6988a"
+    },
+    "modules/shell/src/client/install.ts": {
+      "exists": true,
+      "bytes": 2424,
+      "mtime": "2026-12-26T07:05:07.428Z",
+      "sha256": "b5dad0c73b14b842"
+    },
+    "packages/dsh-harness/src/client/entry/apply.ts": {
+      "exists": true,
+      "bytes": 8674,
+      "mtime": "2026-12-25T16:18:43.249Z",
+      "sha256": "fc4f8d1f32634969"
+    }
+  },
+  "checks": [
+    {
+      "id": "firstScreen.marker",
+      "expected": "shell:design-system",
+      "actual": "shell:design-system",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "firstScreen.rootClass",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "dsh-ds dsg-root"
+    },
+    {
+      "id": "firstScreen.tabs",
+      "expected": [
+        "主题",
+        "组件",
+        "设计库",
+        "规范与检查"
+      ],
+      "actual": [
+        "主题",
+        "组件",
+        "设计库",
+        "规范与检查"
+      ],
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "firstScreen.defaultView",
+      "expected": "theme",
+      "actual": "theme",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "firstScreen.panels",
+      "expected": [
+        {
+          "id": "theme",
+          "hidden": false
+        },
+        {
+          "id": "components",
+          "hidden": true
+        },
+        {
+          "id": "library",
+          "hidden": true
+        },
+        {
+          "id": "spec",
+          "hidden": true
+        }
+      ],
+      "actual": [
+        {
+          "id": "theme",
+          "hidden": false
+        },
+        {
+          "id": "components",
+          "hidden": true
+        },
+        {
+          "id": "library",
+          "hidden": true
+        },
+        {
+          "id": "spec",
+          "hidden": true
+        }
+      ],
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "firstScreen.selectorPresent",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "主题视图复用设置页同一个选择器（data-dsh-theme-row=\"page\"）"
+    },
+    {
+      "id": "firstScreen.themeStatus",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "暖石墨浅色已连接"
+    },
+    {
+      "id": "firstScreen.pageStyle",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "firstScreen.baseStyle",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "length=130097"
+    },
+    {
+      "id": "firstScreen.noLibraryRequests",
+      "expected": [],
+      "actual": [],
+      "pass": true,
+      "detail": "首屏（主题视图）不请求资料库"
+    },
+    {
+      "id": "components.view",
+      "expected": "components",
+      "actual": "components",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "components.catalogueRows",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "rows=51"
+    },
+    {
+      "id": "library.firstLoadOnlyList",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "[\"/list?offset=0&limit=24\"]"
+    },
+    {
+      "id": "library.firstLoadNoDetail",
+      "expected": false,
+      "actual": false,
+      "pass": true,
+      "detail": "[\"/list?offset=0&limit=24\"]"
+    },
+    {
+      "id": "library.rowsVisible",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "rows=24"
+    },
+    {
+      "id": "spec.usageFresh",
+      "expected": "false",
+      "actual": "false",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "spec.generatedAt",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "生成于 2026-12-26 18:47 · 24 小时内生成"
+    },
+    {
+      "id": "spec.rules",
+      "expected": 15,
+      "actual": 15,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "spec.roles",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "roles=20"
+    },
+    {
+      "id": "spec.patterns",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "patterns=6"
+    },
+    {
+      "id": "spec.kitGaps",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "gaps=15"
+    },
+    {
+      "id": "spec.maintainFlow",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "1契约真源是 libs/ui/design/ui-spec.json；src/contracts.json 只是映射，改契约先改 ui-spec再同步生成（不要"
+    },
+    {
+      "id": "spec.usageTableHasDesignSystem",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "spec.usageCommands",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "spec.noLibraryRequests",
+      "expected": [],
+      "actual": [],
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mobile.theme.view",
+      "expected": "theme",
+      "actual": "theme",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mobile.components.view",
+      "expected": "components",
+      "actual": "components",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mobile.library.view",
+      "expected": "library",
+      "actual": "library",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mobile.spec.view",
+      "expected": "spec",
+      "actual": "spec",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.stone.light.settingsClick",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "clicked=1 closed=clicked"
+    },
+    {
+      "id": "designs.stone.light.currentDesign",
+      "expected": "stone",
+      "actual": "stone",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.stone.light.currentScheme",
+      "expected": "light",
+      "actual": "light",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.stone.light.previewDesign",
+      "expected": "stone",
+      "actual": "stone",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.stone.light.previewMode",
+      "expected": "light",
+      "actual": "light",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.stone.light.bg",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "expected=#fcfcfb actual=#fcfcfb"
+    },
+    {
+      "id": "designs.stone.light.text",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "expected=#1d1c1a actual=#1d1c1a"
+    },
+    {
+      "id": "designs.stone.light.accent",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "expected=#2b2723 actual=#2b2723"
+    },
+    {
+      "id": "designs.stone.light.tokenRow",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "{\"name\":\"--bg\",\"value\":\"#fcfcfb\",\"design\":null}"
+    },
+    {
+      "id": "designs.stone.light.htmlDesign",
+      "expected": "stone",
+      "actual": "stone",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.stone.light.stored",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "stored=null（stone 是默认设计，没写存储时为空）"
+    },
+    {
+      "id": "designs.stone.dark.settingsClick",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "clicked=1 closed=clicked"
+    },
+    {
+      "id": "designs.stone.dark.currentDesign",
+      "expected": "stone",
+      "actual": "stone",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.stone.dark.currentScheme",
+      "expected": "dark",
+      "actual": "dark",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.stone.dark.previewDesign",
+      "expected": "stone",
+      "actual": "stone",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.stone.dark.previewMode",
+      "expected": "dark",
+      "actual": "dark",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.stone.dark.bg",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "expected=#1b1916 actual=#1b1916"
+    },
+    {
+      "id": "designs.stone.dark.text",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "expected=#ece9e5 actual=#ece9e5"
+    },
+    {
+      "id": "designs.stone.dark.accent",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "expected=#e8e2d8 actual=#e8e2d8"
+    },
+    {
+      "id": "designs.stone.dark.tokenRow",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "{\"name\":\"--bg\",\"value\":\"#1b1916\",\"design\":null}"
+    },
+    {
+      "id": "designs.stone.dark.htmlDesign",
+      "expected": "stone",
+      "actual": "stone",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.stone.dark.stored",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "stored=null（stone 是默认设计，没写存储时为空）"
+    },
+    {
+      "id": "designs.paper.light.settingsClick",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "clicked=1 closed=clicked"
+    },
+    {
+      "id": "designs.paper.light.currentDesign",
+      "expected": "paper",
+      "actual": "paper",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.paper.light.currentScheme",
+      "expected": "light",
+      "actual": "light",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.paper.light.previewDesign",
+      "expected": "paper",
+      "actual": "paper",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.paper.light.previewMode",
+      "expected": "light",
+      "actual": "light",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.paper.light.bg",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "expected=#f6f1e8 actual=#f6f1e8"
+    },
+    {
+      "id": "designs.paper.light.text",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "expected=#2a241c actual=#2a241c"
+    },
+    {
+      "id": "designs.paper.light.accent",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "expected=#a85c24 actual=#a85c24"
+    },
+    {
+      "id": "designs.paper.light.tokenRow",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "{\"name\":\"--bg\",\"value\":\"#f6f1e8\",\"design\":null}"
+    },
+    {
+      "id": "designs.paper.light.htmlDesign",
+      "expected": "paper",
+      "actual": "paper",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.paper.light.stored",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "stored=\"paper\"（stone 是默认设计，没写存储时为空）"
+    },
+    {
+      "id": "designs.paper.dark.settingsClick",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "clicked=1 closed=clicked"
+    },
+    {
+      "id": "designs.paper.dark.currentDesign",
+      "expected": "paper",
+      "actual": "paper",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.paper.dark.currentScheme",
+      "expected": "dark",
+      "actual": "dark",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.paper.dark.previewDesign",
+      "expected": "paper",
+      "actual": "paper",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.paper.dark.previewMode",
+      "expected": "dark",
+      "actual": "dark",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.paper.dark.bg",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "expected=#1e1c19 actual=#1e1c19"
+    },
+    {
+      "id": "designs.paper.dark.text",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "expected=#f1ece4 actual=#f1ece4"
+    },
+    {
+      "id": "designs.paper.dark.accent",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "expected=#e0a96d actual=#e0a96d"
+    },
+    {
+      "id": "designs.paper.dark.tokenRow",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "{\"name\":\"--bg\",\"value\":\"#1e1c19\",\"design\":null}"
+    },
+    {
+      "id": "designs.paper.dark.htmlDesign",
+      "expected": "paper",
+      "actual": "paper",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.paper.dark.stored",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "stored=\"paper\"（stone 是默认设计，没写存储时为空）"
+    },
+    {
+      "id": "designs.mist.light.settingsClick",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "clicked=1 closed=clicked"
+    },
+    {
+      "id": "designs.mist.light.currentDesign",
+      "expected": "mist",
+      "actual": "mist",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.mist.light.currentScheme",
+      "expected": "light",
+      "actual": "light",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.mist.light.previewDesign",
+      "expected": "mist",
+      "actual": "mist",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.mist.light.previewMode",
+      "expected": "light",
+      "actual": "light",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.mist.light.bg",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "expected=#f7f8fa actual=#f7f8fa"
+    },
+    {
+      "id": "designs.mist.light.text",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "expected=#161a20 actual=#161a20"
+    },
+    {
+      "id": "designs.mist.light.accent",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "expected=#2f5fb3 actual=#2f5fb3"
+    },
+    {
+      "id": "designs.mist.light.tokenRow",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "{\"name\":\"--bg\",\"value\":\"#f7f8fa\",\"design\":null}"
+    },
+    {
+      "id": "designs.mist.light.htmlDesign",
+      "expected": "mist",
+      "actual": "mist",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.mist.light.stored",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "stored=\"mist\"（stone 是默认设计，没写存储时为空）"
+    },
+    {
+      "id": "designs.mist.dark.settingsClick",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "clicked=1 closed=clicked"
+    },
+    {
+      "id": "designs.mist.dark.currentDesign",
+      "expected": "mist",
+      "actual": "mist",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.mist.dark.currentScheme",
+      "expected": "dark",
+      "actual": "dark",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.mist.dark.previewDesign",
+      "expected": "mist",
+      "actual": "mist",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.mist.dark.previewMode",
+      "expected": "dark",
+      "actual": "dark",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.mist.dark.bg",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "expected=#15181c actual=#15181c"
+    },
+    {
+      "id": "designs.mist.dark.text",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "expected=#e6e9ee actual=#e6e9ee"
+    },
+    {
+      "id": "designs.mist.dark.accent",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "expected=#9db8e8 actual=#9db8e8"
+    },
+    {
+      "id": "designs.mist.dark.tokenRow",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "{\"name\":\"--bg\",\"value\":\"#15181c\",\"design\":null}"
+    },
+    {
+      "id": "designs.mist.dark.htmlDesign",
+      "expected": "mist",
+      "actual": "mist",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designs.mist.dark.stored",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "stored=\"mist\"（stone 是默认设计，没写存储时为空）"
+    },
+    {
+      "id": "preview.beforeGlobal",
+      "expected": "stone",
+      "actual": "stone",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "preview.candidate",
+      "expected": "paper",
+      "actual": "paper",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "preview.bgPaper",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "actual=#f6f1e8"
+    },
+    {
+      "id": "preview.globalUnchanged",
+      "expected": "stone",
+      "actual": "stone",
+      "pass": true,
+      "detail": "局部试色不写全局 html 属性"
+    },
+    {
+      "id": "preview.storedUnchanged",
+      "expected": "stone",
+      "actual": "stone",
+      "pass": true,
+      "detail": "局部试色不写存储"
+    },
+    {
+      "id": "preview.applyEnabled",
+      "expected": false,
+      "actual": false,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "preview.applyHtml",
+      "expected": "paper",
+      "actual": "paper",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "preview.applyStored",
+      "expected": "paper",
+      "actual": "paper",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "preview.applyDisabled",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "应用后与全局一致，按钮禁用"
+    },
+    {
+      "id": "preview.applyNote",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "应用后页面出现「已应用」提示"
+    },
+    {
+      "id": "preview.restored",
+      "expected": "stone",
+      "actual": "stone",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "library.statePreserved",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "切走再切回保留列表"
+    },
+    {
+      "id": "library.tagChip",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "library.tagFilterRequest",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "[\"/list?tag=%E4%BA%A4%E4%BA%92&offset=0&limit=24\"]"
+    },
+    {
+      "id": "library.searchRequest",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "[\"/list?q=%E6%8C%89%E9%92%AE&offset=0&limit=24\"]"
+    },
+    {
+      "id": "library.searchNoDetail",
+      "expected": false,
+      "actual": false,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "library.searchSummary",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "共 237 条匹配 / 库内 974 条 · 第 1 / 10 页 · 关键字"
+    },
+    {
+      "id": "library.searchRows",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "rows=24"
+    },
+    {
+      "id": "library.selectCallsGet",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "[\"/get?id=btn-neo-sticker\"]"
+    },
+    {
+      "id": "library.detailLoaded",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "{\"id\":\"btn-neo-sticker\",\"revision\":0,\"source\":\"builtin\",\"review\":\"reviewed\"}"
+    },
+    {
+      "id": "library.detailPrompt",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "promptChars=1351"
+    },
+    {
+      "id": "library.detailNoAutoPreview",
+      "expected": false,
+      "actual": false,
+      "pass": true,
+      "detail": "详情加载不自动执行预览"
+    },
+    {
+      "id": "library.previewCallsPreview",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "[\"/preview?id=btn-neo-sticker\"]"
+    },
+    {
+      "id": "sandbox.iframePresent",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "sandbox.attr",
+      "expected": "allow-scripts",
+      "actual": "allow-scripts",
+      "pass": true,
+      "detail": "sandbox 只有 allow-scripts（无 allow-same-origin / allow-popups / allow-top-navigation）"
+    },
+    {
+      "id": "sandbox.noSameOriginInAttr",
+      "expected": false,
+      "actual": false,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "sandbox.cspMeta",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "sandbox.cspDefaultNone",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "sandbox.cspScriptInline",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "sandbox.cspConnectNone",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "sandbox.cspFormNone",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "sandbox.cspFrameNone",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "sandbox.cspBaseNone",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "sandbox.rootTokenBlock",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "sandbox.designTokenInjected",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "sandbox.noAllowSameOriginInSrcDoc",
+      "expected": false,
+      "actual": false,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "sandbox.frameWrap",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "network.noExternalBeforeProbe",
+      "expected": [],
+      "actual": [],
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "network.noPopupBeforeProbe",
+      "expected": [],
+      "actual": [],
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "network.mainNavStableBeforeProbe",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "frameProbe.originOpaque",
+      "expected": "null",
+      "actual": "null",
+      "pass": true,
+      "detail": "无 allow-same-origin → opaque origin"
+    },
+    {
+      "id": "frameProbe.localStorageBlocked",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "blocked:SecurityError"
+    },
+    {
+      "id": "frameProbe.fetchBlocked",
+      "expected": "blocked",
+      "actual": "blocked",
+      "pass": true,
+      "detail": "CSP connect-src none 拦住外联"
+    },
+    {
+      "id": "frameProbe.popupBlocked",
+      "expected": "null",
+      "actual": "null",
+      "pass": true,
+      "detail": "无 allow-popups → window.open 返回 null"
+    },
+    {
+      "id": "frameProbe.topLocationBlocked",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "blocked:SecurityError"
+    },
+    {
+      "id": "frameProbe.locationHref",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "about:srcdoc"
+    },
+    {
+      "id": "network.noExternalResponses",
+      "expected": [],
+      "actual": [],
+      "pass": true,
+      "detail": "沙箱探针期间没有任何外部响应落地"
+    },
+    {
+      "id": "network.popups",
+      "expected": [],
+      "actual": [],
+      "pass": true,
+      "detail": "沙箱与页面均未开弹窗"
+    },
+    {
+      "id": "network.mainNavStable",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": "主框架未跳转"
+    },
+    {
+      "id": "degrade503.noIframeAfterFailure",
+      "expected": false,
+      "actual": false,
+      "pass": true,
+      "detail": "预览失败不保留旧 iframe"
+    },
+    {
+      "id": "degrade503.previewError",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "沙箱预览预览沙箱预览读取失败authentication unavailable重试点击「预览沙箱」读取宿主 /preview：已审内容放进只给 allow-scripts 的 iframe；未审内容只展示源码、不执行。"
+    },
+    {
+      "id": "degrade503.serverMessage",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "沙箱预览预览沙箱预览读取失败authentication unavailable重试点击「预览沙箱」读取宿主 /preview：已审内容放进只给 allow-scripts 的 iframe；未审内容只展示源码、不执行。"
+    },
+    {
+      "id": "degrade503.retryVisible",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "degrade503.retryRecovers",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "unauth.realHostProbe",
+      "expected": 401,
+      "actual": 401,
+      "pass": true,
+      "detail": "body=unauthorized"
+    },
+    {
+      "id": "unauth.realHostBody",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "unauthorized"
+    },
+    {
+      "id": "unauth.formError",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "未授权：资料库接口需要登录凭据。请在已登录 DSH 的窗口重新打开本页。"
+    },
+    {
+      "id": "unauth.dialogStaysOpen",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "401 后不关表单"
+    },
+    {
+      "id": "unauth.draftKept",
+      "expected": "E2E 临时设计 s121",
+      "actual": "E2E 临时设计 s121",
+      "pass": true,
+      "detail": "401 后草稿保留"
+    },
+    {
+      "id": "unauth.notCreated",
+      "expected": false,
+      "actual": false,
+      "pass": true,
+      "detail": "401 后没有新条目"
+    },
+    {
+      "id": "create.notice",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "已新建「E2E 临时设计 s121」（id e2e-dsg5-my4as121，rev 1）。"
+    },
+    {
+      "id": "create.detailSelected",
+      "expected": "e2e-dsg5-my4as121",
+      "actual": "e2e-dsg5-my4as121",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "create.revision",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "create.reviewUnreviewed",
+      "expected": "unreviewed",
+      "actual": "unreviewed",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "create.inList",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "rows=24"
+    },
+    {
+      "id": "unreviewed.noIframe",
+      "expected": false,
+      "actual": false,
+      "pass": true,
+      "detail": "未审不建 iframe"
+    },
+    {
+      "id": "unreviewed.sourceShown",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "只展示源码文本"
+    },
+    {
+      "id": "unreviewed.warnReadonly",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "沙箱预览重新加载预览未审 · 只读源码88 字节 · rev 1 · source未审内容只读未审示例不执行脚本：不生成 srcdoc、不渲染 iframe，只展示源码。复制源码含脚本：是 · 含表单：否 · 含内联处理器：否 · 外链 0"
+    },
+    {
+      "id": "unreviewed.scriptNotExecuted",
+      "expected": false,
+      "actual": false,
+      "pass": true,
+      "detail": "示例里的脚本没有执行"
+    },
+    {
+      "id": "unreviewed.previewFetched",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "[\"/preview?id=e2e-dsg5-my4as121\"]"
+    },
+    {
+      "id": "edit.notice",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "已保存「E2E 临时设计 s121·改」（rev 2）。"
+    },
+    {
+      "id": "edit.revision",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "edit.listName",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "rows=24"
+    },
+    {
+      "id": "conflict.formConflict",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "版本冲突：期望 revision 2，当前是 3；请刷新后重试"
+    },
+    {
+      "id": "conflict.dialogStaysOpen",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "conflict.draftKept",
+      "expected": "E2E 临时设计 s121·冲突重试",
+      "actual": "E2E 临时设计 s121·冲突重试",
+      "pass": true,
+      "detail": "冲突后草稿保留"
+    },
+    {
+      "id": "conflict.revisionUnchanged",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "conflict.retryNotice",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "已用最新版本保存「E2E 临时设计 s121·冲突重试」（rev 3）。"
+    },
+    {
+      "id": "conflict.retryRevision",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "conflict.retryName",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "rows=24"
+    },
+    {
+      "id": "conflict.discardCloses",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "conflict.discardRevision",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "conflict.discardKeepsLibraryName",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "rows=24"
+    },
+    {
+      "id": "delete.ackChecked",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "勾选「我确认删除这条设计」"
+    },
+    {
+      "id": "delete.confirmTitle",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "删除「E2E 临时设计 s121·冲突重试」？"
+    },
+    {
+      "id": "delete.conflictDialogClosed",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "delete.conflictMessage",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "冲突后显示未删除并说明当前版本"
+    },
+    {
+      "id": "delete.conflictStillInList",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "冲突不改数据"
+    },
+    {
+      "id": "delete.conflictRevision",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "delete.ackChecked",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "勾选「我确认删除这条设计」"
+    },
+    {
+      "id": "delete.undoBanner",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "已删除「E2E 临时设计 s121·冲突重试」（删除前版本 rev 3）。撤销会用相同 id 新建并恢复完整字段。撤销删除忽略"
+    },
+    {
+      "id": "delete.hiddenFromList",
+      "expected": false,
+      "actual": false,
+      "pass": true,
+      "detail": "rows=24"
+    },
+    {
+      "id": "delete.detailCleared",
+      "expected": null,
+      "actual": null,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "undo.notice",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "已撤销删除：用相同 id 恢复「E2E 临时设计 s121·冲突重试」（rev 5）。"
+    },
+    {
+      "id": "undo.detailId",
+      "expected": "e2e-dsg5-my4as121",
+      "actual": "e2e-dsg5-my4as121",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "undo.revision",
+      "expected": 5,
+      "actual": 5,
+      "pass": true,
+      "detail": "删除 +1，同 id 重建再 +1"
+    },
+    {
+      "id": "undo.inList",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "rows=24"
+    },
+    {
+      "id": "delete.ackChecked",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "勾选「我确认删除这条设计」"
+    },
+    {
+      "id": "cleanup.deletedFromList",
+      "expected": false,
+      "actual": false,
+      "pass": true,
+      "detail": "rows=24"
+    },
+    {
+      "id": "cleanup.recordFileRemoved",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "cleanup.statusUserRecordsZero",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": "{\"userRecords\":0,\"deletions\":1,\"visibleTotal\":974}"
+    },
+    {
+      "id": "console.noUnexpectedErrors",
+      "expected": [],
+      "actual": [],
+      "pass": true,
+      "detail": "只忽略伪造 401/409/503、沙箱探针 CSP 拦截与 navigate-to 告警"
+    }
+  ],
+  "shots": [
+    "docs/plan/design-system/evidence/design-page/verify/view-theme-1440.png",
+    "docs/plan/design-system/evidence/design-page/verify/view-components-1440.png",
+    "docs/plan/design-system/evidence/design-page/verify/view-library-1440.png",
+    "docs/plan/design-system/evidence/design-page/verify/view-spec-1440.png",
+    "docs/plan/design-system/evidence/design-page/verify/view-theme-390.png",
+    "docs/plan/design-system/evidence/design-page/verify/view-components-390.png",
+    "docs/plan/design-system/evidence/design-page/verify/view-library-390.png",
+    "docs/plan/design-system/evidence/design-page/verify/view-spec-390.png",
+    "docs/plan/design-system/evidence/design-page/verify/design-stone-light.png",
+    "docs/plan/design-system/evidence/design-page/verify/design-stone-dark.png",
+    "docs/plan/design-system/evidence/design-page/verify/design-paper-light.png",
+    "docs/plan/design-system/evidence/design-page/verify/design-paper-dark.png",
+    "docs/plan/design-system/evidence/design-page/verify/design-mist-light.png",
+    "docs/plan/design-system/evidence/design-page/verify/design-mist-dark.png",
+    "docs/plan/design-system/evidence/design-page/verify/theme-local-preview-paper.png",
+    "docs/plan/design-system/evidence/design-page/verify/library-tag-filter.png",
+    "docs/plan/design-system/evidence/design-page/verify/library-search.png",
+    "docs/plan/design-system/evidence/design-page/verify/library-detail.png",
+    "docs/plan/design-system/evidence/design-page/verify/library-sandbox-preview.png",
+    "docs/plan/design-system/evidence/design-page/verify/library-preview-503.png",
+    "docs/plan/design-system/evidence/design-page/verify/library-create-401.png",
+    "docs/plan/design-system/evidence/design-page/verify/library-unreviewed-source.png",
+    "docs/plan/design-system/evidence/design-page/verify/library-edit-conflict.png",
+    "docs/plan/design-system/evidence/design-page/verify/library-undo-banner.png"
+  ],
+  "notes": [
+    "外部请求尝试（应被 CSP/沙箱拦住，均无响应）：[]",
+    "已清理临时条目记录文件：/data/dsh/design-library/records/e2e-dsg5-my4as121.json",
+    "Chromium 不支持 CSP navigate-to 指令（宿主 PREVIEW_CSP 仍带它），会打一条无害告警；沙箱已禁用顶层导航，实际拦得住。"
+  ],
+  "network": {
+    "totalRequests": 197,
+    "libraryCalls": [
+      "/list?offset=0&limit=24",
+      "/list?tag=%E4%BA%A4%E4%BA%92&offset=0&limit=24",
+      "/list?q=%E6%8C%89%E9%92%AE&offset=0&limit=24",
+      "/get?id=btn-neo-sticker",
+      "/preview?id=btn-neo-sticker",
+      "/create",
+      "/get?id=e2e-dsg5-my4as121",
+      "/preview?id=e2e-dsg5-my4as121",
+      "/update",
+      "/delete",
+      "/status"
+    ],
+    "externalRequests": [],
+    "externalResponses": [],
+    "externalFailed": [],
+    "popups": [],
+    "mainNavigations": [
+      "http://127.0.0.1:3080/"
+    ],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Unrecognized Content-Security-Policy directive 'navigate-to'.",
+      "Connecting to 'https://example.com/dsg5-probe' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked.",
+      "Fetch API cannot load https://example.com/dsg5-probe. Refused to connect because it violates the document's Content Security Policy.",
+      "Blocked opening 'https://example.com/dsg5-popup' in a new window because the request was made in a sandboxed frame whose 'allow-popups' permission is not set.",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Unrecognized Content-Security-Policy directive 'navigate-to'.",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 409 (Conflict)",
+      "Failed to load resource: the server responded with a status of 409 (Conflict)",
+      "Failed to load resource: the server responded with a status of 409 (Conflict)"
+    ],
+    "expectedConsole": [
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Unrecognized Content-Security-Policy directive 'navigate-to'.",
+      "Connecting to 'https://example.com/dsg5-probe' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked.",
+      "Fetch API cannot load https://example.com/dsg5-probe. Refused to connect because it violates the document's Content Security Policy.",
+      "Blocked opening 'https://example.com/dsg5-popup' in a new window because the request was made in a sandboxed frame whose 'allow-popups' permission is not set.",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Unrecognized Content-Security-Policy directive 'navigate-to'.",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 409 (Conflict)",
+      "Failed to load resource: the server responded with a status of 409 (Conflict)",
+      "Failed to load resource: the server responded with a status of 409 (Conflict)"
+    ],
+    "unexpectedConsole": []
+  },
+  "cleanup": {
+    "recordsDir": "/data/dsh/design-library/records",
+    "statusAfterDelete": {
+      "userRecords": 0,
+      "deletions": 1
+    },
+    "recordFileRemoved": true,
+    "statusAfterFileRemoval": {
+      "userRecords": 0,
+      "deletions": 1,
+      "visibleTotal": 974
+    }
+  },
+  "frameProbe": {
+    "origin": "null",
+    "locationHref": "about:srcdoc",
+    "localStorage": "blocked:SecurityError",
+    "fetch": "blocked",
+    "popup": "null",
+    "topLocation": "blocked:SecurityError"
+  },
+  "unauthProbe": {
+    "status": 401,
+    "body": "unauthorized"
+  },
+  "fingerprintEnd": {
+    "packages/dsh-harness/dist/client.js": {
+      "exists": true,
+      "bytes": 478702,
+      "mtime": "2026-12-26T10:47:55.900Z",
+      "sha256": "33d97dbb864b9cd7"
+    },
+    "packages/dsh-harness/dist/client.DesignSystemPage.js": {
+      "exists": true,
+      "bytes": 283878,
+      "mtime": "2026-12-26T10:47:55.900Z",
+      "sha256": "4bd7f9a4466057e0"
+    },
+    "packages/dsh-harness/dist/client.CredentialsPage.js": {
+      "exists": true,
+      "bytes": 88982,
+      "mtime": "2026-12-26T10:47:55.900Z",
+      "sha256": "c6d1d9d8ce6864ea"
+    },
+    "packages/dsh-harness/dist/client.PluginUpdaterPage.js": {
+      "exists": true,
+      "bytes": 32187,
+      "mtime": "2026-12-26T10:47:55.900Z",
+      "sha256": "927cd8a210e51d57"
+    },
+    "libs/ui/src/generated/design-data.ts": {
+      "exists": true,
+      "bytes": 77362,
+      "mtime": "2026-12-26T06:52:46.503Z",
+      "sha256": "ab68244406f922e0"
+    },
+    "libs/ui/design/active.json": {
+      "exists": true,
+      "bytes": 20,
+      "mtime": "2026-12-25T16:18:43.230Z",
+      "sha256": "f0c1b4136c0d4664"
+    },
+    "libs/ui/design/dsh-map.json": {
+      "exists": true,
+      "bytes": 6396,
+      "mtime": "2026-12-25T16:18:43.230Z",
+      "sha256": "6be824ddda4b2888"
+    },
+    "modules/shell/src/client/DesignSystemPage.tsx": {
+      "exists": true,
+      "bytes": 5323,
+      "mtime": "2026-12-26T09:06:27.280Z",
+      "sha256": "efd64b660df6988a"
+    },
+    "modules/shell/src/client/install.ts": {
+      "exists": true,
+      "bytes": 2424,
+      "mtime": "2026-12-26T07:05:07.428Z",
+      "sha256": "b5dad0c73b14b842"
+    },
+    "packages/dsh-harness/src/client/entry/apply.ts": {
+      "exists": true,
+      "bytes": 8674,
+      "mtime": "2026-12-25T16:18:43.249Z",
+      "sha256": "fc4f8d1f32634969"
+    }
+  },
+  "fingerprintStable": true,
+  "finishedAt": "2026-12-26T10:49:55.860Z",
+  "passed": true,
+  "passedCount": 197,
+  "total": 197
+}

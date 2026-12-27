@@ -2,23 +2,21 @@
 paths:
   - .github/workflows/release.yml
   - tools/release
+  - tools/harness-manifest/assemble-horon.mjs
   - packages/dsh-harness/package.json
+  - docs/migration-from-eight-plugins.md
 ---
 
-# 发版
+# 发布与安装验证
 
 ## 概要
-- 只发一个包：`release.yml` 的触发标签只有 `dsh-harness-v<version>`（`.github/workflows/release.yml:27`），其它标签都不触发；标签必须与 `packages/dsh-harness/package.json` 的 version 一致（`tools/release/check-tag.mjs`）。
-- 资产挂在版本化 Release `dsh-harness-v<version>` 上：`dsh-harness-<version>.tgz`（分发模块的更新安装目标）、`dsh-harness.tgz`（稳定别名）、`SHA256SUMS.txt`（`release.yml:101-127`）。安装地址用 `releases/download/dsh-harness-v<version>/dsh-harness.tgz`，不要用 `releases/latest/download/...`。
-- **不发 npm、不做市场条目**（`AGENTS.md` 规则 5/6，2026-12 决定）：`release.yml` 没有 `npm publish` 步骤，仓库里也没有 `scripts/market-submit.sh`。
-- 本地自证（脚本在 `tools/release/`）：`release:pack`（构建 + `npm pack` + 资产校验）、`release:probe`、`release:tag-check`、`release:tarball-check`、`release:migration-check`（旧八插件 → 卸旧 → 装 `dsh-harness`，带 `--reverse`）、`release:drill`（按 Release 地址装 + K13 整包页面测试）。
-- 移动端（宿主插件 / App / 面板）已在 M4 从本仓移出（旧仓停在 `870edc60` 合并前快照；M4 迁移分支 `m4/mobile-back` 未推 origin，2026-12-26 已删），本仓不再有 `release-app.yml` 等移动 workflow。
-- 当前已发布状态：`dsh-harness-v0.1.0`（2026-12-25，标签 `a2a7f58`；release workflow run 51719938458；资产与校验记录在 `docs/plan/checks/g3/CHECK.md`）。
+- 仅发布 `dsh-harness` 到 GitHub Release。`pnpm -s release:tag-check dsh-harness-v<version>` 核对装配包版本。推送只用这个版本标签。手动触发时勾选 `dry_run`，生成校验和后跳过创建 Release 和下载验证（`.github/workflows/release.yml:24-36,156-190`）。
+- 按 `modules/memory/horon.lock.json` 准备对应提交的干净源码，用 `node tools/harness-manifest/assemble-horon.mjs --repo <Horon目录>` 组装。工作流接着执行 `pnpm run verify`、`pnpm -s release:pack` 和 `pnpm -s release:probe`（`release.yml:108-143`）。
+- 手装用 `releases/download/dsh-harness-v<version>/dsh-harness.tgz`。同一版本还要提供更新器优先使用的 `dsh-harness-<version>.tgz` 和 `SHA256SUMS.txt`。发坏后升版本，保留旧标签（根 `AGENTS.md` 规则 3–7）。
 
 ## 踩坑
-- 不要删标签重建：旧 Release 会变成 untagged draft，稳定别名地址 404。发坏了 bump 下一个版本再发。
-- 改分发模块（`modules/distribution`）或发版流程时，资产名必须保持 `dsh-harness-<version>.tgz` 与 `dsh-harness.tgz`、标签 `dsh-harness-v<version>`，否则自更新的 Release 检查与升级同时失效（`AGENTS.md` 规则 7）。
-- 标签版本与包内 version 不一致会直接失败：先改 version 再打标签。
+- 构建通过仍可能缺发布资产。`tools/release/pack.mjs:54-70,118-139` 检查构建目录和压缩包内的实际条目。缺 Horon 运行时或手册时先查组装步骤，再查资产清单。
+- `release:probe` 检查解包后的安装布局。实际隔离安装用 `release:tarball-check`，验证 Python 准备和工具调用用 `release:runtime-check`。旧八包升级看 `docs/migration-from-eight-plugins.md` 与 `release:migration-check`，模拟发布地址安装和自更新用 `release:drill`（根 `package.json:18-25`）。
 
 ## 关键变更
-- 合包后收敛成单包单标签：`release.yml` 只认 `dsh-harness-v*`，不再有 `<包目录>-v<version>` 多包发布、`<包目录>-latest` 别名 Release 与市场条目（`AGENTS.md` 规则 3/4/5）。
+首版 `dsh-harness-v0.1.0` 的标签、资产校验与隔离安装证据保存在 `docs/plan/checks/g3/CHECK.md`。

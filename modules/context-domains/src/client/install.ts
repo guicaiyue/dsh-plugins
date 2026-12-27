@@ -41,6 +41,13 @@ export interface ContextDomainsSlots {
 export interface ContextDomainsClientCtx {
   readonly slots: ContextDomainsSlots
   effect(fn: () => (() => void) | void, label?: string): unknown
+  inject?(services: string[], install: (scope: AgentClientServices) => void): unknown
+}
+
+interface AgentClientServices {
+  readonly uiWorkspace?: { openSession(target: string | { childSessionId: string; parentSessionId: string; mode: 'unknown' }): void }
+  readonly workspaces?: { list: { getSnapshot(): { items: readonly { workspaceId: string; title: string }[] } } }
+  effect(fn: () => (() => void) | void, label?: string): unknown
 }
 
 /** 插槽登记返回的释放句柄（`slots.inject` 的返回值原样挂到 effect 清理上）。 */
@@ -51,9 +58,32 @@ function asCleanup(value: unknown): () => void {
 /** 模块浏览器贡献安装器：样式 + 两个会话插槽（页面由模块清单懒加载）。 */
 export function install(ctx: ContextDomainsClientCtx): void {
   ctx.effect(() => installStyles(), 'context-domains: styles')
+  let workspace: AgentClientServices['uiWorkspace']
+  let workspaces: AgentClientServices['workspaces']
+  ctx.inject?.(['uiWorkspace'], (scope) => {
+    scope.effect(() => {
+      workspace = scope.uiWorkspace
+      return () => { workspace = undefined }
+    }, 'context-domains: session navigation')
+  })
+  ctx.inject?.(['workspaces'], (scope) => {
+    scope.effect(() => {
+      workspaces = scope.workspaces
+      return () => { workspaces = undefined }
+    }, 'context-domains: workspace options')
+  })
   // 套件（请求 / 口径 / 阅读弹层）随入口发布，两个页面块在运行时从这里取（见 `kit/index.ts`）
   ctx.effect(() => {
-    publishKit(CONTEXT_DOMAINS_KIT)
+    publishKit({
+      ...CONTEXT_DOMAINS_KIT,
+      openSession(id, parentSessionId) {
+        if (!workspace) return false
+        workspace.openSession(parentSessionId ? { childSessionId: id, parentSessionId, mode: 'unknown' } : id)
+        return true
+      },
+      workspaces: () => workspaces?.list.getSnapshot().items ?? [],
+      agentPageMemory: {},
+    })
     return () => publishKit(null)
   }, 'context-domains: kit')
   // 新会话 hero 行：技能预设下拉（只限制 skill；选了之后写 session → preset）

@@ -15,19 +15,27 @@ function isRecord(value: unknown): value is JsonRecord {
   return typeof value === 'object' && value !== null
 }
 
-function errorMessageOf(payload: unknown): string | undefined {
+function responseError(payload: unknown): JsonRecord | undefined {
   if (!isRecord(payload)) return undefined
-  const error = payload.error
-  if (!isRecord(error)) return undefined
-  const message = error.message
-  return typeof message === 'string' && message !== '' ? message : undefined
+  return isRecord(payload.error) ? payload.error : undefined
+}
+
+export class ContextDomainsRequestError extends Error {
+  readonly status: number
+  readonly code: string | undefined
+
+  constructor(message: string, status: number, code?: string) {
+    super(message)
+    this.status = status
+    this.code = code
+  }
 }
 
 /**
  * 发一次请求。`body` 省略时是 GET（只带 accept），否则 POST JSON。
  * 非 2xx 或 `ok !== true` 一律抛 `Error(message)`：页面直接把消息显示出来。
  */
-export async function call<T>(path: string, body?: unknown): Promise<T> {
+export async function call<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const init: RequestInit =
     body === undefined
       ? { headers: { accept: 'application/json' } }
@@ -36,11 +44,15 @@ export async function call<T>(path: string, body?: unknown): Promise<T> {
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(body),
         }
+  if (signal !== undefined) init.signal = signal
   const response = await fetch(`${API_PREFIX}${path}`, init)
   const payload: unknown = await response.json().catch(() => null)
   const ok = isRecord(payload) && payload.ok === true
   if (!response.ok || !ok) {
-    throw new Error(errorMessageOf(payload) ?? `HTTP ${String(response.status)}`)
+    const error = responseError(payload)
+    const message = typeof error?.message === 'string' && error.message !== '' ? error.message : `HTTP ${response.status}`
+    const code = typeof error?.code === 'string' ? error.code : undefined
+    throw new ContextDomainsRequestError(message, response.status, code)
   }
   return (payload as { value: T }).value
 }

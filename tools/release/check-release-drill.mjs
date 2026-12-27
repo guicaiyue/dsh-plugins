@@ -5,11 +5,11 @@
 //   A. 按 Release 地址装：本地 HTTP 桩按 GitHub Release 路径形状提供
 //      `…/releases/download/dsh-harness-v0.1.0/{dsh-harness-0.1.0.tgz,dsh-harness.tgz}`；
 //      全新隔离 DSH 用真实 `dsh plugin --profile web add <release-url>` 装 0.1.0，起 DSH 核版本；
-//      再用 `K13_PACKAGE_SOURCE=<release-url>` 跑**整包页面测试**（K13 17 条，12 页逐个打开）。
+//      再用 `K13_PACKAGE_SOURCE=<release-url>` 跑整包页面测试。
 //   B. 更新链路：隔离 DSH 的 `harness-distribution` 用户层配置把 `apiBase` 指向本地 mock GitHub API；
 //      依次验证：mock 返回 500（stale/错误态不崩）→ 资产版本号对不上（更新失败、仍是 0.1.0）→
 //      资产 404（更新失败）→ 资产是真正的 0.2.0 tarball（`POST /api/plugin-updater/update` 装成 0.2.0）；
-//      重启后 installedVersion 0.2.0、`/context-domains/api/health` 版本 0.2.0、12 页仍全开；
+//      重启后 installedVersion 0.2.0、`/context-domains/api/health` 版本 0.2.0、驾驶舱各页仍全开。
 //      **升级后 Horon 复验**：`horon` 工具 login/create_concept/read_concept 真跑、技能 `horon-cli`+
 //      `horon-project` 真注册且正文来自运行时手册、`/dsh-horon/api/reviews` 真列表、approve / rollback
 //      按库里的真快照核对效果、旧静态控制台 `/dsh-horon/` 必须 404。
@@ -287,9 +287,10 @@ async function drillA(stub, releaseUrl01) {
   })
   await fsp.writeFile(k13Log, `${k13.stdout}\n${k13.stderr}`, 'utf8').catch(() => {})
   const out = `${k13.stdout}\n${k13.stderr}`
+  const expected = Number(/\bRunning (\d+) tests?\b/.exec(out)?.[1] ?? '0')
   const passed = Number(/\b(\d+)\s+passed\b/.exec(out)?.[1] ?? '0')
   check('A9 K13 整包页面测试退出码 0', k13.code === 0, `exit=${k13.code}`)
-  check('A10 K13 17 passed（12 页逐个打开 + 装配自洽 + 凭证页等）', passed === 17, `passed=${passed}`)
+  check('A10 K13 所有整包页面测试通过', expected >= PAGE_CATALOG.length && passed === expected, `passed=${passed}/${expected}`)
   check('A11 K13 输出没有 failed', !/\b\d+\s+failed\b/.test(out), '')
   check('A12 K13 后端口释放', await waitPortFree(PORT_A2), `port ${PORT_A2}（K13 afterAll 收尾）`)
   await fsp.writeFile(path.join(aRoot, 'k13-summary.txt'), `exit=${k13.code} passed=${passed}\n`, 'utf8')
@@ -691,8 +692,8 @@ async function drillB(stub, releaseUrl01, releaseUrl02) {
         `tabs=${JSON.stringify(result.tabs)}`,
       )
       check(
-        'B37 12 页逐个打开，运行期 key 逐条对得上',
-        result.opened.length === 12 && result.opened.every((entry, index) => entry.activeKey === PAGE_CATALOG[index].key),
+        'B37 逐个打开全部页面，核对运行期 key',
+        result.opened.length === PAGE_CATALOG.length && result.opened.every((entry, index) => entry.activeKey === PAGE_CATALOG[index].key),
         result.opened.map((entry) => `${entry.key}:${String(entry.activeKey)}`).join(' '),
       )
       const bad = result.failures.filter(
@@ -703,12 +704,12 @@ async function drillB(stub, releaseUrl01, releaseUrl02) {
           entry.unexpectedRequestFailures.length > 0,
       )
       check(
-        'B38 12 页 0 未预期 console error / 4xx/5xx / 网络失败（只放行 4 条 horon 503/404）',
+        'B38 全部页面无未预期的控制台错误和网络失败',
         bad.length === 0,
         bad.length === 0 ? '' : JSON.stringify(bad).slice(0, 600),
       )
       const slowest = result.opened.reduce((max, entry) => Math.max(max, entry.ms), 0)
-      console.log(`   12 页打开耗时（最大）：${slowest}ms`)
+      console.log(`   ${PAGE_CATALOG.length} 页打开耗时（最大）：${slowest}ms`)
     } finally {
       await browser.close()
     }

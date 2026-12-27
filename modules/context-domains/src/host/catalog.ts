@@ -69,11 +69,11 @@ export interface PresetsServiceLike {
 /** skill 目录。scope 省略=只看全局层；传 agent/preset scope 才包含该层。 */
 export async function readSkills(
   ctx: HostCtx,
-  { scope, cwd, signal }: { readonly scope?: unknown; readonly cwd?: string; readonly signal?: unknown } = {},
+  { scope, cwd, host, signal }: { readonly scope?: unknown; readonly cwd?: string; readonly host?: string; readonly signal?: unknown } = {},
 ): Promise<{ available: boolean; complete: boolean; items: CatalogSkill[] }> {
   const skills = serviceOf<SkillsReaderLike>(ctx, 'skills')
   if (skills === undefined) return { available: false, complete: false, items: [] }
-  const snapshot = await skills.snapshot({ scope, cwd, signal })
+  const snapshot = await skills.snapshot({ scope, cwd, host, signal })
   const items = (snapshot.skills ?? []).map((skill) => {
     const description = typeof skill.description === 'string' ? skill.description : ''
     const whenToUse = typeof skill.whenToUse === 'string' ? skill.whenToUse : ''

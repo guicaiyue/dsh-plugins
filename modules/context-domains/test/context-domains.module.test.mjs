@@ -35,7 +35,7 @@ function sourceFiles(dir = path.join(moduleDir, 'src')) {
 
 const manifest = readJson(`modules/${MODULE_ID}/module.json`)
 
-test('module.json：一行宿主 harness-context（dsh-harness/context）+ 两个驾驶舱页面（CT2）', () => {
+test('module.json：一行宿主 harness-context（dsh-harness/context）和三个驾驶舱页面', () => {
   assert.equal(manifest.id, MODULE_ID, '模块 id 必须等于目录名')
   assert.equal(manifest.hostRows.length, 1, '宿主侧只有一行（旧包就是一个可单独开关的插件）')
   const row = manifest.hostRows[0]
@@ -52,8 +52,9 @@ test('module.json：一行宿主 harness-context（dsh-harness/context）+ 两�
     [
       ['context-domains', '技能', 35, 'SkillsPage'],
       ['context-domains-presets', '技能预设', 36, 'SkillPresetManagerPage'],
+      ['context-domains-agents', 'Agent', 37, 'default'],
     ],
-    '页面 key / 标签 / order 必须与旧包一致（context-domains 35 技能、context-domains-presets 36 技能预设）',
+    '技能、技能预设和 Agent 页的 key、标签及顺序',
   )
   for (const page of manifest.pages) {
     assert.ok(fs.existsSync(path.join(moduleDir, page.component)), `页面组件不存在：${page.component}`)

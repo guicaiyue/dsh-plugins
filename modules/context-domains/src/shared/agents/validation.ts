@@ -1,0 +1,167 @@
+import type { AgentDefinition, AgentDiagnostic, AgentRef } from './types.ts'
+
+export const AGENT_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+export const PERSONA_MAX_BYTES = 16 * 1024
+export const PERSONA_VARIABLES = ['model', 'provider']
+const ROUTE_PART = /^[a-zA-Z0-9][a-zA-Z0-9_.:/@+ -]{0,127}$/
+type ObjectValue = Record<string, unknown>
+
+export function isAgentId(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 48 && AGENT_ID.test(value)
+}
+
+export function isRecord(value: unknown): value is ObjectValue {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+export function validVersion(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 1
+}
+
+export function agentRefKey(ref: AgentRef): string {
+  return `${ref.id}@${ref.version}`
+}
+
+export function validateAgentDefinition(input: unknown): {
+  definition: AgentDefinition | null
+  diagnostics: AgentDiagnostic[]
+} {
+  const diagnostics: AgentDiagnostic[] = []
+  let validShape = true
+  const issue = (path: string, message: string, code = 'invalid-field') => {
+    diagnostics.push({ severity: 'error', path, code, message })
+  }
+  const shape = (path: string, message: string) => {
+    validShape = false
+    issue(path, message)
+  }
+  const object = (value: unknown, path: string, allowed: readonly string[]): ObjectValue => {
+    if (!isRecord(value)) {
+      shape(path, '应为对象。')
+      return {}
+    }
+    if (Object.keys(value).some((key) => !allowed.includes(key))) shape(path, '对象含有未支持的字段。')
+    return value
+  }
+  const str = (value: unknown, path: string, limit: number): string => {
+    if (typeof value !== 'string' || value.length > limit || value.includes('\u0000')) {
+      shape(path, `应为不超过 ${limit} 字符的文本。`)
+      return ''
+    }
+    return value
+  }
+  const bool = (value: unknown, path: string) => {
+    if (typeof value !== 'boolean') shape(path, '应为布尔值。')
+    return value === true
+  }
+  const array = (value: unknown, path: string, limit: number): unknown[] => {
+    if (!Array.isArray(value) || value.length > limit) {
+      shape(path, `应为不超过 ${limit} 项的列表。`)
+      return []
+    }
+    return value
+  }
+  const names = (value: unknown, path: string, limit: number): string[] => {
+    const items = array(value, path, limit)
+    const result = items.map((item, index) => str(item, `${path}.${index}`, 160))
+    if (result.some((item) => !/^[a-z0-9][a-z0-9_-]*$/.test(item))) shape(path, '名单包含无效名称。')
+    if (new Set(result).size !== result.length) shape(path, '名单包含重复项。')
+    return result.sort()
+  }
+  const ref = (value: unknown, path: string): AgentRef => {
+    const row = object(value, path, ['id', 'version'])
+    if (!isAgentId(row.id) || !validVersion(row.version)) {
+      shape(path, '须选择一个有版本的 Agent。')
+      return { id: '', version: 1 }
+    }
+    return { id: row.id, version: row.version }
+  }
+
+  const root = object(input, 'definition', [
+    'id', 'name', 'description', 'usage', 'persona', 'model', 'context', 'tools', 'skills', 'delegation',
+  ])
+  const id = str(root.id, 'id', 48)
+  if (!isAgentId(id)) shape('id', 'ID 须使用小写字母、数字和单连字符，最多 48 字符。')
+  const name = str(root.name, 'name', 64).trim()
+  if (name === '') issue('name', '请填写显示名。', 'incomplete')
+  const usage = array(root.usage, 'usage', 2).filter((item): item is 'primary' | 'child' => {
+    if (item === 'primary' || item === 'child') return true
+    shape('usage', '用途须为主代理或子代理。')
+    return false
+  })
+  if (usage.length === 0) issue('usage', '至少选择一种用途。', 'incomplete')
+  if (new Set(usage).size !== usage.length) shape('usage', '名单包含重复项。')
+  const persona = object(root.persona, 'persona', ['prefix', 'suffix'])
+  const prefix = str(persona.prefix, 'persona.prefix', PERSONA_MAX_BYTES)
+  const suffix = str(persona.suffix, 'persona.suffix', PERSONA_MAX_BYTES)
+  if (prefix.trim() === '') issue('persona.prefix', '请填写开场指令。', 'incomplete')
+  if (new TextEncoder().encode(prefix + suffix).length > PERSONA_MAX_BYTES) {
+    shape('persona', '两段指令合计不能超过 16 KiB。')
+  }
+  for (const [part, value] of Object.entries({ prefix, suffix })) {
+    const matches = value.matchAll(/\{\{(.*?)\}\}/gs)
+    if ([...matches].some((match) => !PERSONA_VARIABLES.includes(match[1] ?? ''))) {
+      issue(`persona.${part}`, '仅支持 {{model}} 和 {{provider}} 变量。', 'unknown-variable')
+    }
+  }
+  const modelObject = object(root.model, 'model', isRecord(root.model) && root.model.mode === 'fixed'
+    ? ['mode', 'provider', 'model', 'effort'] : ['mode'])
+  let model: AgentDefinition['model'] = { mode: 'inherit' }
+  if (modelObject.mode === 'fixed') {
+    const provider = str(modelObject.provider, 'model.provider', 128)
+    const modelId = str(modelObject.model, 'model.model', 128)
+    const effort = modelObject.effort === undefined ? '' : str(modelObject.effort, 'model.effort', 128)
+    for (const [field, value] of Object.entries({ provider, model: modelId, effort })) {
+      if (value && !ROUTE_PART.test(value)) shape(`model.${field}`, '模型路由格式无效。')
+    }
+    if (!provider || !modelId) issue('model', '请选择提供者和模型。', 'incomplete')
+    model = { mode: 'fixed', provider, model: modelId, ...(effort ? { effort } : {}) }
+  } else if (modelObject.mode !== 'inherit') shape('model.mode', '请选择模型模式。')
+  const context = object(root.context, 'context', ['instructions', 'time', 'optionalRuntime'])
+  const skillObject = object(root.skills, 'skills', isRecord(root.skills) && root.skills.mode === 'pick'
+    ? ['mode', 'keep', 'source'] : ['mode'])
+  let skills: AgentDefinition['skills'] = { mode: 'off' }
+  if (skillObject.mode === 'all') skills = { mode: 'all' }
+  else if (skillObject.mode === 'pick') {
+    skills = { mode: 'pick', keep: names(skillObject.keep, 'skills.keep', 512) }
+    if (skillObject.source !== undefined) {
+      const source = object(skillObject.source, 'skills.source', ['id', 'digest'])
+      const sourceId = str(source.id, 'skills.source.id', 160)
+      const digest = str(source.digest, 'skills.source.digest', 64)
+      if (!sourceId || !/^[a-f0-9]{64}$/.test(digest)) shape('skills.source', '技能预设来源无效。')
+      else skills.source = { id: sourceId, digest }
+    }
+  } else if (skillObject.mode !== 'off') shape('skills.mode', '请选择技能模式。')
+
+  const delegationObject = object(root.delegation, 'delegation', isRecord(root.delegation) && root.delegation.mode === 'spawn'
+    ? ['mode', 'children', 'default', 'maxDepth'] : ['mode'])
+  let delegation: AgentDefinition['delegation'] = { mode: 'off' }
+  if (delegationObject.mode === 'spawn') {
+    const children = array(delegationObject.children, 'delegation.children', 32)
+      .map((item, index) => ref(item, `delegation.children.${index}`))
+      .sort((a, b) => agentRefKey(a).localeCompare(agentRefKey(b)))
+    const defaultChild = delegationObject.default == null ? null : ref(delegationObject.default, 'delegation.default')
+    const keys = new Set(children.map(agentRefKey))
+    if (keys.size !== children.length) shape('delegation.children', '子版本名单包含重复项。')
+    if (children.length === 0) issue('delegation.children', '请至少选择一个子版本。', 'incomplete')
+    if (defaultChild === null || !keys.has(agentRefKey(defaultChild))) {
+      issue('delegation.default', '请从已选子版本中选择默认版本。', 'incomplete')
+    }
+    if (delegationObject.maxDepth !== 1) shape('delegation.maxDepth', '最多支持一层委派。')
+    if (children.some((item) => item.id === id)) issue('delegation.children', '不能委派给自身的任何版本。', 'self-reference')
+    if (usage.includes('child')) issue('delegation', '供委派的版本不能继续委派。', 'delegation-depth')
+    delegation = { mode: 'spawn', children, default: defaultChild, maxDepth: 1 }
+  } else if (delegationObject.mode !== 'off') shape('delegation.mode', '请选择委派模式。')
+
+  const normalized: AgentDefinition = {
+    id, name, description: str(root.description, 'description', 500).trim(),
+    usage: usage.sort(), persona: { prefix, suffix }, model,
+    context: {
+      instructions: bool(context.instructions, 'context.instructions'),
+      time: bool(context.time, 'context.time'),
+      optionalRuntime: bool(context.optionalRuntime, 'context.optionalRuntime'),
+    },
+    tools: names(root.tools, 'tools', 64), skills, delegation,
+  }
+  return { definition: validShape ? normalized : null, diagnostics }
+}

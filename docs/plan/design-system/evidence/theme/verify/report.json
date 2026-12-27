@@ -1,0 +1,713 @@
+{
+  "startedAt": "2026-12-26T08:14:27.054Z",
+  "checks": [
+    {
+      "id": "initial.stored",
+      "expected": null,
+      "actual": null,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "initial.htmlAttr",
+      "expected": "stone",
+      "actual": "stone",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "initial.bodyDark",
+      "expected": false,
+      "actual": false,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "initial.baseStyle",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "initial.tokens",
+      "expected": {
+        "--bg": "#fcfcfb",
+        "--bg-elev": "#ffffff",
+        "--text": "#1d1c1a",
+        "--text-2": "#4a4845",
+        "--accent": "#2b2723",
+        "--border": "#e7e5e1",
+        "--fs-sm": "13px",
+        "--fs-md": "14px",
+        "--r-md": "10px",
+        "--sp-3": "12px"
+      },
+      "actual": {
+        "--bg": "#fcfcfb",
+        "--bg-elev": "#ffffff",
+        "--text": "#1d1c1a",
+        "--text-2": "#4a4845",
+        "--accent": "#2b2723",
+        "--border": "#e7e5e1",
+        "--fs-sm": "13px",
+        "--fs-md": "14px",
+        "--r-md": "10px",
+        "--sp-3": "12px"
+      },
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "initial.btn",
+      "expected": {
+        "borderRadius": "999px",
+        "fontSize": "11px",
+        "height": "28px",
+        "color": "rgb(29, 28, 26)"
+      },
+      "actual": {
+        "borderRadius": "999px",
+        "fontSize": "11px",
+        "height": "28px",
+        "color": "rgb(29, 28, 26)"
+      },
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "initial.hostTokens",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "{\"--dsw-alias-bg-base\":{\"expected\":\"#fcfcfb\",\"actual\":\"#fcfcfb\",\"pass\":true},\"--dsw-alias-bg-layer-1\":{\"expected\":\"#ffffff\",\"actual\":\"#ffffff\",\"pass\":true},\"--dsw-alias-bg-module-platform\":{\"expected\":\"#f5f4f2\",\"actual\":\"#f5f4f2\",\"pass\":true},\"--dsw-alias-border-l1\":{\"expected\":\"#e7e5e1\",\"actual\":\"#e7e5e1\",\"pass\":true},\"--dsw-alias-brand-primary\":{\"expected\":\"#2b2723\",\"actual\":\"#2b2723\",\"pass\":true},\"--dsw-alias-label-primary\":{\"expected\":\"#1d1c1a\",\"actual\":\"#1d1c1a\",\"pass\":true},\"--dsw-alias-settings-card-fill\":{\"expected\":\"#ffffff\",\"actual\":\"#ffffff\",\"pass\":true},\"--dsw-radius-panel\":{\"expected\":\"20px\",\"actual\":\"20px\",\"pass\":true},\"--dsw-focus-ring-color\":{\"expected\":\"#2b2723\",\"actual\":\"#2b2723\",\"pass\":true}}"
+    },
+    {
+      "id": "settings.cards",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "settings.selectedStone",
+      "expected": "stone",
+      "actual": "stone",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "settings.dialogOpen",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "settings.statusStone",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "当前主题：暖石墨 · 浅色 · 深浅色跟随 DSH 主题"
+    },
+    {
+      "id": "paper.stored",
+      "expected": "paper",
+      "actual": "paper",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper.htmlAttr",
+      "expected": "paper",
+      "actual": "paper",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper.tokens",
+      "expected": {
+        "--bg": "#f6f1e8",
+        "--bg-elev": "#fffdf8",
+        "--text": "#2a241c",
+        "--text-2": "#5a5145",
+        "--accent": "#a85c24",
+        "--border": "#e2d9ca",
+        "--fs-sm": "13.5px",
+        "--fs-md": "15px",
+        "--r-md": "14px",
+        "--sp-3": "12px"
+      },
+      "actual": {
+        "--bg": "#f6f1e8",
+        "--bg-elev": "#fffdf8",
+        "--text": "#2a241c",
+        "--text-2": "#5a5145",
+        "--accent": "#a85c24",
+        "--border": "#e2d9ca",
+        "--fs-sm": "13.5px",
+        "--fs-md": "15px",
+        "--r-md": "14px",
+        "--sp-3": "12px"
+      },
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper.btn",
+      "expected": {
+        "borderRadius": "999px",
+        "fontSize": "12.5px",
+        "height": "34px",
+        "color": "rgb(42, 36, 28)"
+      },
+      "actual": {
+        "borderRadius": "999px",
+        "fontSize": "12.5px",
+        "height": "34px",
+        "color": "rgb(42, 36, 28)"
+      },
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper.hostTokens",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "{\"--dsw-alias-bg-base\":{\"expected\":\"#f6f1e8\",\"actual\":\"#f6f1e8\",\"pass\":true},\"--dsw-alias-bg-layer-1\":{\"expected\":\"#fffdf8\",\"actual\":\"#fffdf8\",\"pass\":true},\"--dsw-alias-bg-module-platform\":{\"expected\":\"#ede6d9\",\"actual\":\"#ede6d9\",\"pass\":true},\"--dsw-alias-border-l1\":{\"expected\":\"#e2d9ca\",\"actual\":\"#e2d9ca\",\"pass\":true},\"--dsw-alias-brand-primary\":{\"expected\":\"#a85c24\",\"actual\":\"#a85c24\",\"pass\":true},\"--dsw-alias-label-primary\":{\"expected\":\"#2a241c\",\"actual\":\"#2a241c\",\"pass\":true},\"--dsw-alias-settings-card-fill\":{\"expected\":\"#fffdf8\",\"actual\":\"#fffdf8\",\"pass\":true},\"--dsw-radius-panel\":{\"expected\":\"26px\",\"actual\":\"26px\",\"pass\":true},\"--dsw-focus-ring-color\":{\"expected\":\"#a85c24\",\"actual\":\"#a85c24\",\"pass\":true}}"
+    },
+    {
+      "id": "paper.dialogStaysOpen",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper.selectedCard",
+      "expected": "paper",
+      "actual": "paper",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper.status",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "当前主题：纸本 · 浅色 · 深浅色跟随 DSH 主题"
+    },
+    {
+      "id": "dark.appearanceButton",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "dark.bodyDark",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "dark.designUnchanged",
+      "expected": "paper",
+      "actual": "paper",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "dark.tokens",
+      "expected": {
+        "--bg": "#1e1c19",
+        "--bg-elev": "#292622",
+        "--text": "#f1ece4",
+        "--text-2": "#c7c0b5",
+        "--accent": "#e0a96d",
+        "--border": "#3a3631",
+        "--fs-sm": "13.5px",
+        "--fs-md": "15px",
+        "--r-md": "14px",
+        "--sp-3": "12px"
+      },
+      "actual": {
+        "--bg": "#1e1c19",
+        "--bg-elev": "#292622",
+        "--text": "#f1ece4",
+        "--text-2": "#c7c0b5",
+        "--accent": "#e0a96d",
+        "--border": "#3a3631",
+        "--fs-sm": "13.5px",
+        "--fs-md": "15px",
+        "--r-md": "14px",
+        "--sp-3": "12px"
+      },
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "dark.btn",
+      "expected": {
+        "borderRadius": "999px",
+        "fontSize": "12.5px",
+        "height": "34px",
+        "color": "rgb(241, 236, 228)"
+      },
+      "actual": {
+        "borderRadius": "999px",
+        "fontSize": "12.5px",
+        "height": "34px",
+        "color": "rgb(241, 236, 228)"
+      },
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "dark.hostTokens",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "{\"--dsw-alias-bg-base\":{\"expected\":\"#1e1c19\",\"actual\":\"#1e1c19\",\"pass\":true},\"--dsw-alias-bg-layer-1\":{\"expected\":\"#292622\",\"actual\":\"#292622\",\"pass\":true},\"--dsw-alias-bg-module-platform\":{\"expected\":\"#171512\",\"actual\":\"#171512\",\"pass\":true},\"--dsw-alias-border-l1\":{\"expected\":\"#3a3631\",\"actual\":\"#3a3631\",\"pass\":true},\"--dsw-alias-brand-primary\":{\"expected\":\"#e0a96d\",\"actual\":\"#e0a96d\",\"pass\":true},\"--dsw-alias-label-primary\":{\"expected\":\"#f1ece4\",\"actual\":\"#f1ece4\",\"pass\":true},\"--dsw-alias-settings-card-fill\":{\"expected\":\"#292622\",\"actual\":\"#292622\",\"pass\":true},\"--dsw-radius-panel\":{\"expected\":\"26px\",\"actual\":\"26px\",\"pass\":true},\"--dsw-focus-ring-color\":{\"expected\":\"#e0a96d\",\"actual\":\"#e0a96d\",\"pass\":true}}"
+    },
+    {
+      "id": "dark.status",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "当前主题：纸本 · 深色 · 深浅色跟随 DSH 主题"
+    },
+    {
+      "id": "dark.dialogStaysOpen",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "cross.secondFollowsDesign",
+      "expected": "paper",
+      "actual": "paper",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "cross.secondBodyDark",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "cross.secondTokens",
+      "expected": {
+        "--bg": "#1e1c19",
+        "--bg-elev": "#292622",
+        "--text": "#f1ece4",
+        "--text-2": "#c7c0b5",
+        "--accent": "#e0a96d",
+        "--border": "#3a3631",
+        "--fs-sm": "13.5px",
+        "--fs-md": "15px",
+        "--r-md": "14px",
+        "--sp-3": "12px"
+      },
+      "actual": {
+        "--bg": "#1e1c19",
+        "--bg-elev": "#292622",
+        "--text": "#f1ece4",
+        "--text-2": "#c7c0b5",
+        "--accent": "#e0a96d",
+        "--border": "#3a3631",
+        "--fs-sm": "13.5px",
+        "--fs-md": "15px",
+        "--r-md": "14px",
+        "--sp-3": "12px"
+      },
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "cross.secondHostTokens",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "{\"--dsw-alias-bg-base\":{\"expected\":\"#1e1c19\",\"actual\":\"#1e1c19\",\"pass\":true},\"--dsw-alias-bg-layer-1\":{\"expected\":\"#292622\",\"actual\":\"#292622\",\"pass\":true},\"--dsw-alias-bg-module-platform\":{\"expected\":\"#171512\",\"actual\":\"#171512\",\"pass\":true},\"--dsw-alias-border-l1\":{\"expected\":\"#3a3631\",\"actual\":\"#3a3631\",\"pass\":true},\"--dsw-alias-brand-primary\":{\"expected\":\"#e0a96d\",\"actual\":\"#e0a96d\",\"pass\":true},\"--dsw-alias-label-primary\":{\"expected\":\"#f1ece4\",\"actual\":\"#f1ece4\",\"pass\":true},\"--dsw-alias-settings-card-fill\":{\"expected\":\"#292622\",\"actual\":\"#292622\",\"pass\":true},\"--dsw-radius-panel\":{\"expected\":\"26px\",\"actual\":\"26px\",\"pass\":true},\"--dsw-focus-ring-color\":{\"expected\":\"#e0a96d\",\"actual\":\"#e0a96d\",\"pass\":true}}"
+    },
+    {
+      "id": "cross.firstFollowsDesign",
+      "expected": "stone",
+      "actual": "stone",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "cross.firstStored",
+      "expected": "stone",
+      "actual": "stone",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "cross.firstTokens",
+      "expected": {
+        "--bg": "#1b1916",
+        "--bg-elev": "#24221f",
+        "--text": "#ece9e5",
+        "--text-2": "#bcb8b4",
+        "--accent": "#e8e2d8",
+        "--border": "#2e2b28",
+        "--fs-sm": "13px",
+        "--fs-md": "14px",
+        "--r-md": "10px",
+        "--sp-3": "12px"
+      },
+      "actual": {
+        "--bg": "#1b1916",
+        "--bg-elev": "#24221f",
+        "--text": "#ece9e5",
+        "--text-2": "#bcb8b4",
+        "--accent": "#e8e2d8",
+        "--border": "#2e2b28",
+        "--fs-sm": "13px",
+        "--fs-md": "14px",
+        "--r-md": "10px",
+        "--sp-3": "12px"
+      },
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "cross.firstHostTokens",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "{\"--dsw-alias-bg-base\":{\"expected\":\"#1b1916\",\"actual\":\"#1b1916\",\"pass\":true},\"--dsw-alias-bg-layer-1\":{\"expected\":\"#24221f\",\"actual\":\"#24221f\",\"pass\":true},\"--dsw-alias-bg-module-platform\":{\"expected\":\"#141210\",\"actual\":\"#141210\",\"pass\":true},\"--dsw-alias-border-l1\":{\"expected\":\"#2e2b28\",\"actual\":\"#2e2b28\",\"pass\":true},\"--dsw-alias-brand-primary\":{\"expected\":\"#e8e2d8\",\"actual\":\"#e8e2d8\",\"pass\":true},\"--dsw-alias-label-primary\":{\"expected\":\"#ece9e5\",\"actual\":\"#ece9e5\",\"pass\":true},\"--dsw-alias-settings-card-fill\":{\"expected\":\"#24221f\",\"actual\":\"#24221f\",\"pass\":true},\"--dsw-radius-panel\":{\"expected\":\"20px\",\"actual\":\"20px\",\"pass\":true},\"--dsw-focus-ring-color\":{\"expected\":\"#e8e2d8\",\"actual\":\"#e8e2d8\",\"pass\":true}}"
+    },
+    {
+      "id": "cross.firstDialogStaysOpen",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "cross.firstSelectedCard",
+      "expected": "stone",
+      "actual": "stone",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "cross.firstStatus",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "当前主题：暖石墨 · 深色 · 深浅色跟随 DSH 主题"
+    },
+    {
+      "id": "settings.close",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "{\"closed\":\"clicked\",\"visibleDialogs\":0,\"themeRowVisible\":false}"
+    },
+    {
+      "id": "draft.firstFollowsPaper",
+      "expected": "paper",
+      "actual": "paper",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "draft.composerKept",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "before=\"草稿保留测试-draft-keep\" after=\"草稿保留测试-draft-keep\""
+    },
+    {
+      "id": "dialog.scrollKept",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "before={\"top\":240,\"tag\":\"DIV\",\"cls\":\"VOzbGW_options\"} after=240"
+    },
+    {
+      "id": "restore.bodyLight",
+      "expected": false,
+      "actual": false,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "restore.tokens",
+      "expected": {
+        "--bg": "#fcfcfb",
+        "--bg-elev": "#ffffff",
+        "--text": "#1d1c1a",
+        "--text-2": "#4a4845",
+        "--accent": "#2b2723",
+        "--border": "#e7e5e1",
+        "--fs-sm": "13px",
+        "--fs-md": "14px",
+        "--r-md": "10px",
+        "--sp-3": "12px"
+      },
+      "actual": {
+        "--bg": "#fcfcfb",
+        "--bg-elev": "#ffffff",
+        "--text": "#1d1c1a",
+        "--text-2": "#4a4845",
+        "--accent": "#2b2723",
+        "--border": "#e7e5e1",
+        "--fs-sm": "13px",
+        "--fs-md": "14px",
+        "--r-md": "10px",
+        "--sp-3": "12px"
+      },
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "direct.marker",
+      "expected": "distribution:plugin-updater",
+      "actual": "distribution:plugin-updater",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "direct.hasDs",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "direct.designPageNotMounted",
+      "expected": false,
+      "actual": false,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "direct.htmlAttr",
+      "expected": "paper",
+      "actual": "paper",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "direct.tokens",
+      "expected": {
+        "--bg": "#f6f1e8",
+        "--bg-elev": "#fffdf8",
+        "--text": "#2a241c",
+        "--text-2": "#5a5145",
+        "--accent": "#a85c24",
+        "--border": "#e2d9ca",
+        "--fs-sm": "13.5px",
+        "--fs-md": "15px",
+        "--r-md": "14px",
+        "--sp-3": "12px"
+      },
+      "actual": {
+        "--bg": "#f6f1e8",
+        "--bg-elev": "#fffdf8",
+        "--text": "#2a241c",
+        "--text-2": "#5a5145",
+        "--accent": "#a85c24",
+        "--border": "#e2d9ca",
+        "--fs-sm": "13.5px",
+        "--fs-md": "15px",
+        "--r-md": "14px",
+        "--sp-3": "12px"
+      },
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "direct.btn",
+      "expected": {
+        "borderRadius": "999px",
+        "fontSize": "12.5px",
+        "height": "34px",
+        "color": "rgb(42, 36, 28)"
+      },
+      "actual": {
+        "borderRadius": "999px",
+        "fontSize": "12.5px",
+        "height": "34px",
+        "color": "rgb(42, 36, 28)"
+      },
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "direct.baseStyle",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "length=130097"
+    },
+    {
+      "id": "designPage.mounted",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designPage.root",
+      "expected": "dsh-ds dsg-root",
+      "actual": "dsh-ds dsg-root",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designPage.tokens",
+      "expected": "#f6f1e8",
+      "actual": "#f6f1e8",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designPage.selector",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designPage.pageStyle",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "designPage.baseStyle",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "afterLeave.tokens",
+      "expected": {
+        "--bg": "#f6f1e8",
+        "--bg-elev": "#fffdf8",
+        "--text": "#2a241c",
+        "--text-2": "#5a5145",
+        "--accent": "#a85c24",
+        "--border": "#e2d9ca",
+        "--fs-sm": "13.5px",
+        "--fs-md": "15px",
+        "--r-md": "14px",
+        "--sp-3": "12px"
+      },
+      "actual": {
+        "--bg": "#f6f1e8",
+        "--bg-elev": "#fffdf8",
+        "--text": "#2a241c",
+        "--text-2": "#5a5145",
+        "--accent": "#a85c24",
+        "--border": "#e2d9ca",
+        "--fs-sm": "13.5px",
+        "--fs-md": "15px",
+        "--r-md": "14px",
+        "--sp-3": "12px"
+      },
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "afterLeave.btn",
+      "expected": {
+        "borderRadius": "999px",
+        "fontSize": "12.5px",
+        "height": "34px",
+        "color": "rgb(42, 36, 28)"
+      },
+      "actual": {
+        "borderRadius": "999px",
+        "fontSize": "12.5px",
+        "height": "34px",
+        "color": "rgb(42, 36, 28)"
+      },
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "afterLeave.baseStyle",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "afterLeave.designPageStyleRemoved",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "afterLeave.designPageUnmounted",
+      "expected": false,
+      "actual": false,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "isolation.insideStyled",
+      "expected": {
+        "borderRadius": "999px",
+        "fontSize": "12.5px",
+        "height": "34px"
+      },
+      "actual": {
+        "borderRadius": "999px",
+        "fontSize": "12.5px",
+        "height": "34px"
+      },
+      "pass": true,
+      "detail": "outside={\"borderRadius\":\"0px\",\"fontSize\":\"13.3333px\",\"height\":\"21px\"}"
+    },
+    {
+      "id": "isolation.outsideNotKit",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": "{\"borderRadius\":\"0px\",\"fontSize\":\"13.3333px\",\"height\":\"21px\"}"
+    },
+    {
+      "id": "consoleErrors",
+      "expected": [],
+      "actual": [],
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "shots": [
+    "docs/plan/design-system/evidence/theme/verify/01-settings-stone-light.png",
+    "docs/plan/design-system/evidence/theme/verify/02-settings-paper-light.png",
+    "docs/plan/design-system/evidence/theme/verify/03-settings-paper-dark.png",
+    "docs/plan/design-system/evidence/theme/verify/04-second-window-paper-dark.png",
+    "docs/plan/design-system/evidence/theme/verify/05-first-window-stone-dark-after-crosswindow.png",
+    "docs/plan/design-system/evidence/theme/verify/06-home-draft-kept-after-theme-switch.png",
+    "docs/plan/design-system/evidence/theme/verify/07-business-direct-paper-light.png",
+    "docs/plan/design-system/evidence/theme/verify/08-design-page-paper-light.png",
+    "docs/plan/design-system/evidence/theme/verify/09-business-after-leave-paper-light.png"
+  ],
+  "notes": [
+    "settings close: clicked",
+    "settings scrollTop before={\"top\":240,\"tag\":\"DIV\",\"cls\":\"VOzbGW_options\"} after=240"
+  ],
+  "finishedAt": "2026-12-26T08:14:56.780Z",
+  "passed": true,
+  "passedCount": 65,
+  "total": 65
+}

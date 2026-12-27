@@ -3,31 +3,28 @@ paths:
   - modules
   - libs
   - packages/dsh-harness
+  - tools/contract-guard/identifiers.json
 ---
 
-# 插件清单（合包现状）
+# 模块、宿主行与页面对照
 
 ## 概要
-装配包 `dsh-harness`（`packages/dsh-harness`，`dsh.bundle.patch` = `cordis.patch.yml`）把六个模块的宿主行插进 DSH 并登记页面；Nx 项目名均为 `mod-<id>`；清单是 `modules/*/module.json`，页面/行状态读根行 `GET /api/harness/registry`（`packages/dsh-harness/src/index.ts:6`）。
+装配包 `packages/dsh-harness` 提供根行 `dsh-harness` 和浏览器入口 `dsh-harness/client`。按下表的模块名进入 `modules/<id>/module.json` 查 `hostRows[].entry` 与 `pages[].component`，验证项目名为 `mod-<id>`。
 
-| 模块 | 宿主行 | 驾驶舱页 |
+| 模块 | 宿主行 | 页面 key |
 | --- | --- | --- |
-| `modules/shell` | `harness-shell`、`harness-leftpanel` | `design-system` |
-| `modules/archify` | `harness-archify` | `archify-projects` |
-| `modules/memory` | `harness-memory` | 六页（见 `horon.md`） |
-| `modules/credentials` | `harness-credentials` | `credentials-vaultwarden` |
-| `modules/distribution` | `harness-distribution` | `plugin-updater` |
-| `modules/context-domains` | `harness-context` | `context-domains`、`context-domains-presets` |
+| shell | harness-shell、harness-leftpanel | design-system |
+| archify | harness-archify | archify-projects |
+| memory | harness-memory | dsh-horon、horon-graph、horon-settings、horon-maintenance、horon-review、horon-dissection |
+| credentials | harness-credentials | credentials-vaultwarden |
+| distribution | harness-distribution | plugin-updater |
+| context-domains | harness-context | context-domains、context-domains-presets |
 
-- 页面 order 与排序见 `cockpit-pages.md`，各模块详情见同目录叶子。
-- archify 的台账 / preset / skill 隔离见 `archify.md`。
-- 共享库（`type:shared`）：`libs/kernel`、`libs/dsh-api`、`libs/ui`。
-- 移动端（宿主插件、`apps/*`、`tailcat-host/` 与 `protocol` 等共享包）已在 M4 从本仓移出；旧仓 `~/Projects/dsh-mobile-plugin` 停在合并前快照 `870edc60`（M4 迁移分支 `m4/mobile-back` 未推 origin，2026-12-26 已删）。本仓只装 `dsh-harness`。
-- 对外标识契约冻结在 `tools/contract-guard/identifiers.json`（改完跑 `contract-guard:verify`）。
+共享能力按目录找。`libs/kernel/src` 提供行状态、数据目录、原子写、路由鉴权和追踪，`libs/dsh-api` 放宿主接口清单，`libs/ui` 生成主题与陈列数据，`libs/ui-react` 提供生产组件。
 
 ## 踩坑
-- 模块之间、模块与独立插件包之间不能互相 import；共享逻辑放 `libs/`。
-- 改 `module.json` 后要重生成装配产物（`nx run dsh-harness:manifest:write`），否则补丁行与页面清单还是旧的。
+- 区分模块 id、宿主行 id 与页面 key。比如技能页对应 `harness-context`，在注册表的 `activeModules` 里要查 `context-domains`。行状态判断见 [装配](../workspace/assembly.md)。
+- 旧插件名仍出现在路由、存储键和页面 key 中。迁移对照见 `docs/migration-from-eight-plugins.md`，改名之前先查 `tools/contract-guard/identifiers.json`。
 
 ## 关键变更
-- 八个独立插件合并成一个装配包 + 六个模块；旧包在 SH5 / OLD3 / CR2 / ME4 逐个删除（行 id 对照见 `AGENTS.md`）。
+八个旧插件的代码已并入六个模块。旧包与新目录对照见根 `README.md:3-16`。

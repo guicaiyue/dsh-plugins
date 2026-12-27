@@ -1,5 +1,5 @@
 /**
- * K13 · 72 组合矩阵的期望值与代表元素探针（只读复用 `tools/design/system/lib/design-data.mjs`）。
+ * K13 · 设计、明暗与页面矩阵的期望值与代表元素探针（只读复用 `tools/design/system/lib/design-data.mjs`）。
  *
  * 四个原则：
  *   1. **页面清单不硬编码**：从 `modules/<id>/module.json` 的 `pages[]` 派生（`design-data.mjs` 的
@@ -155,6 +155,10 @@ export const PAGE_ELEMENT_REQUIREMENTS = {
   'context-domains-presets': {
     // 空预设时是 EmptyState + 页头「新建预设」主按钮；有预设时是 `.cdx-preset-item` 行 + 徽标。
     ready: ['.cdx-preset-item', '.ds-empty'],
+    required: { button: 1, 'button-primary': 1 },
+  },
+  'context-domains-agents': {
+    ready: ['[data-testid="agents-list"]', '.ds-empty'],
     required: { button: 1, 'button-primary': 1 },
   },
   'credentials-vaultwarden': {

@@ -11,7 +11,7 @@
 //   5. HTTP：`/dsh-horon/_dsh/{status,graph,maintenance/manual}`、`/dsh-horon/api/{sessions,reviews,
 //      concepts/search,concepts/<id>,neighborhood/<id>}`、`POST /dsh-horon/api/{audit,reviews/<id>/
 //      approve,reviews/<id>/rollback}` 全 200 且数据正确；**`/dsh-horon/` 404**（旧静态控制台已删）；
-//   6. K13：`K13_PACKAGE_SOURCE=<tgz>` 跑 17 条页面测试（12 页，白名单 0 条）。
+//   6. K13：`K13_PACKAGE_SOURCE=<tgz>` 跑整包页面测试。
 //
 // 坐标（都可覆盖）：端口 13264（K13 用 13265）；隔离根 /home/xirizhi/work/tmp/2026-12-23/iso-h1/runtime。
 // 隔离：`DSH_HOME` 与 `HOME` 都钉到隔离目录（脚本自己钉，并核对子进程真的拿到）；不碰 `~/.dsh` /
@@ -26,6 +26,7 @@ import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { authenticate, prepareHoronRuntime, runtimeEnv, seedDatabase } from '../../packages/dsh-harness/tests/pages/horon-runtime.mjs'
+import { PAGE_CATALOG } from '../../packages/dsh-harness/tests/pages/page-catalog.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 // 隔离根可用环境变量覆盖（并行检查时各用各的目录，避免互删）；默认仍在 /home/xirizhi/work/tmp 下。
@@ -1367,8 +1368,9 @@ fs.writeFileSync(process.argv[4], JSON.stringify({ skills, results, config: over
         timeout: 1_800_000,
       },
     )
-    const summary = /(\d+) passed/.exec(k13.stdout ?? '')
-    check('K13 发布态 17 条全过（12 页，白名单 0 条）', k13.status === 0 && summary !== null && Number(summary[1]) === 17, summary === null ? '没解析到 N passed' : `${summary[1]} passed`)
+    const expected = Number(/\bRunning (\d+) tests?\b/.exec(k13.stdout ?? '')?.[1] ?? '0')
+    const passed = Number(/\b(\d+) passed\b/.exec(k13.stdout ?? '')?.[1] ?? '0')
+    check('K13 发布态所有整包页面测试通过', k13.status === 0 && expected >= PAGE_CATALOG.length && passed === expected, `passed=${passed}/${expected}`)
     check(`K13 端口 ${args.k13Port} 已释放`, portFree(args.k13Port))
   }
 } catch (error) {

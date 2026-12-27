@@ -1,14 +1,13 @@
 # modules/context-domains（环境调控 · 宿主侧）
 
-旧包 `packages/dsh-context-domains` 的**宿主半边**搬进这里的 M2 模块：skill 目录与级别、
-用户 skill 目录搬运、插件启停、预设级 skill 软隐藏、技能预设 / 会话预设、压缩阈值计数器。
+环境调控模块负责技能、插件启停、会话技能预设、压缩预算与自定义主/子 Agent。
 
 - 单一真源：`module.json`（字段见 `tools/harness-manifest/module.schema.json`）
 - 宿主行：`harness-context`（行名 `dsh-harness/context`，入口 `src/host/index.ts`）
 - 路由：一条 **prefix** 路由 `auth: 'required'`，前缀 `/context-domains/api`
-- 数据目录：`$DSH_HOME/context-domains/`（`state.json`、`disabled/<root>/<name>/`）——**不是**
-  内核给新模块的默认目录 `$DSH_HOME/dsh-harness/modules/<id>/`：旧数据在这里，冻结不改
-- 页面（驾驶舱「技能」+「技能预设」两个 key）在 CT2 加；CT1 期间 `pages` 为空
+- 数据目录为 `$DSH_HOME/context-domains/`。技能及压缩配置留在 `state.json`，停用技能留在
+  `disabled/<root>/<name>/`，自定义 Agent 的各 profile 草稿和历史版本存入 `agents.json`。
+- 驾驶舱提供「技能」「技能预设」和「Agent」三页。
 - 测试：`test/*.test.mjs`（`node --test`，不起 DSH）；`test/_http-harness.mjs` 是共用夹具
 
 ## 目录（按职责拆，单文件 ≤ 400 行）
@@ -26,6 +25,33 @@
 | `src/host/preset-hide.ts` | 软隐藏：agent scope 同名 `modelInvocable:false` stub |
 | `src/host/projects.ts` | 会话 → cwd（项目级 skill 按 cwd 读） |
 | `src/host/http/*.ts` | 路由表、鉴权闸、catalog 与各个 POST 处理器 |
+| `src/shared/agents/` | Agent 定义、诊断、校验及浏览器共用的数据形状 |
+| `src/host/agents/` | 宿主目录和授权验证、原生 preset 编译、草稿存储、版本注册及运行观察 |
+
+## 自定义 Agent
+
+在「Agent」页新建草稿，设置用途、指令、模型、上下文和工具。保存后预览，确认差异再启用。
+子用途的版本须先启用，主 Agent 才能把该版本添加到委派名单。主会话在指定工作区或绝对目录下创建，
+首条消息由用户发送。模型用 DSH 原生 `subagent` 工具启动新的子实例。试跑提供发给指定父会话的委派文本，
+父会话实际创建子级后可在运行检查中查看。
+
+启用产生如 `hc-review-v1` 的版本 ID，既有会话和委派引用保留原版本。回退时将旧内容复制成草稿，
+重新预览并启用会产生新版本。归档会隐藏 Harness 的新启动和新引用入口，原生 DSH 选择器仍可列出历史版本。
+停用 `harness-context` 会隐藏三个驾驶舱页面并释放注册。恢复旧会话需要原版本注册，因此再次启动时应保留
+`agents.json` 和声明引用的版本。
+
+管理 API 继承 `auth: 'required'`，校验宿主的 owner Peer，并拒绝浏览器的异源写入。工作区通过宿主注册表验证。
+Agent 定义只能装配审核过的原生能力，实际执行仍按宿主审批和沙箱策略。模型路由、技能可见性及工具快照
+分别由预览与运行检查给出来源。模型工具 `agent_config` 的动作限制详见[实现和验收记录](../../docs/plan/agent-customization/README.md)。
+
+| 方法 | `/context-domains/api/agents` 下的路径与用途 |
+| --- | --- |
+| GET | `/catalog` 查看可用能力，`/list` 和 `/detail` 读定义与版本 |
+| GET | `/sessions` 列出可检查实例，`/inspect` 按会话 ID 查看装配与运行证据 |
+| POST | `/import` 从受支持的宿主 preset 提取草稿，`/preview` 查看摘要和诊断 |
+| POST | `/save` 保存草稿，`/activate` 按预览摘要启用新版本 |
+| POST | `/archive` 归档，`/restore` 恢复，`/delete` 删除从未启用的草稿 |
+| POST | `/launch` 创建空主会话，`/try-child` 为明确指定的父会话生成委派请求 |
 
 ## 接口（冻结，一个字都不能改）
 
@@ -61,10 +87,11 @@ pnpm agent:verify                                   # 全仓门禁
 
 | 文件 | 职责 |
 | --- | --- |
-| `install.ts` | 浏览器入口：装样式（幂等 `<style data-plugin>`）+ 注册驾驶舱两页与入口级贡献 |
+| `install.ts` | 浏览器入口：装样式（幂等 `<style data-plugin>`）与登记会话级贡献 |
 | `SkillsPage.tsx` | 「技能」页：状态、请求与布局（`Input` 搜索、`EmptyState`、`Skeleton`、`StatusAlert`） |
 | `SkillPresetManagerPage.tsx` | 「技能预设」页：列表 + 编辑器切换、保存 / 删除、错误条与提示条 |
 | `PresetEditor.tsx` | 预设编辑器（`Card` / `Field` / `Input` / `Checkbox` / `Badge` / `Button`），校验态经 `errorId` / `nameInvalid` 接进 `Input` |
+| `agents/` | 「Agent」页，包含草稿编辑、启用确认、启动和运行检查 |
 | `skills-sections.tsx` | 四段列表（用户 / 插件 / 预设 / 项目级）：`Badge` / `Button` / `Select` / `Switch` |
 | `skills-controls.tsx` | 页头压缩计数器（`IconButton`）与级别筛选（`Chip`） |
 | `styles.ts` | **只留布局与业务类**（`.cdx-*`）；颜色全走角色变量，无 `--dsw-alias-*`、无 hex |

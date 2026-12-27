@@ -220,7 +220,7 @@ test('生成器收尾文案：测试数从 verify-baseline.json 现算，待改�
     baseline: note,
     check: { ok: true, count: 12, issues: [], files: [], commands: [] },
   })
-  assert.match(green, /pages:check ok：12 页与 page-catalog\.mjs \/ baseline\.json 一致/)
+  assert.match(green, /pages:check ok：13 页与 page-catalog\.mjs \/ baseline\.json 一致/)
 
   // 真实仓库：数字确实来自 verify-baseline.json，而不是代码里写死的常量。
   const realBaseline = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'tools/baseline/verify-baseline.json'), 'utf8'))

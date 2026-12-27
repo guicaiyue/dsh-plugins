@@ -1,0 +1,12 @@
+Token 审计：3 个设计，20 个角色，66 项对比
+✔ 主题/模式值齐全，阶梯名一致
+提示：已登记例外：spec/kit.css:574 background: #fff（.ds-switch.ds-switch--ok:is([aria-checked="true"], [data-state="checked"], .is-checked) .ds-switch__thumb）（成功态开关的白色拇指：--ok 底色在三个设计里都偏亮，--on-accent 在深色设计下是深色；角色里没有「成功底色上的前景白」）
+提示：角色没有被 dsh-map.json 映射到宿主 token（只在 kit 内部使用）：dot-attention, dot-running, new-chat
+提示：圆角步骤没有被 dsh-map.json 映射到宿主 token：pill
+提示：spec/kit.css:1298 使用了未定义的变量 --ease-out（没有回退值）
+提示：spec/kit.css:1298 使用了未定义的变量 --ease-out（没有回退值）
+提示：组件 drawer 声明了变体 bottom，但 kit.css 与 UI_REACT_CSS 都没有 .ds-drawer--bottom
+提示：UI_REACT_CSS 有 18 个类不在 kit.css、也不属于 ui-spec 组件基类或缺类登记（辅助/组合类）：ds-filter, ds-filter__actions, ds-filter__fields, ds-loading, ds-loading__text, ds-menu-anchor, ds-menu-anchor--end, ds-settings-group, ds-settings-group__body, ds-settings-group__desc, ds-settings-group__title, ds-settings-row__control, ds-settings-row__hint, ds-settings-row__main, ds-switch-field, ds-switch-field__label, ds-table-wrap, ds-tooltip-anchor
+✔ 对比度 66/66 项达标
+扩展检查：源一致性 0 错；kit.css 颜色字面量 0（已登记例外 1）；UI_REACT_CSS 颜色字面量 0；kit 缺类 15（已登记 15）、UI_REACT_CSS 辅助类 18；model.json 最新；design-theme.ts 最新
+✔ Token 审计通过

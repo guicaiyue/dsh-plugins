@@ -1,0 +1,36 @@
+{
+  "ok": true,
+  "assetsDir": "/home/xirizhi/Projects/dsh-plugins/modules/shell/design-library",
+  "errors": [],
+  "warnings": [
+    "上游数据里有 34 条 related 引用解析不到（样本：搜索结果页、展开行、手风琴说明、指标卡、统计指标卡、排行柱列、time-line 指标、分段进度推进）",
+    "970 个 demo 含 <script>（已审内置内容，预览时由 UI 用 sandbox+CSP 隔离）",
+    "3 个 demo 含外链（预览 CSP 默认 connect/外联为 none，外链不会加载）"
+  ],
+  "stats": {
+    "assetsDir": "/home/xirizhi/Projects/dsh-plugins/modules/shell/design-library",
+    "indexVersion": 2,
+    "indexUpdatedAt": 1797000000000,
+    "indexEntries": 974,
+    "detailFiles": 974,
+    "designsParsed": 974,
+    "tagCount": 26,
+    "synonymGroups": 52,
+    "guideBytes": 35444,
+    "licenseOk": true,
+    "provenanceCommit": "3f86dcbacb64a381cac963ea01d7cd69b4ada8ad",
+    "mismatched": 0,
+    "relatedRefs": 1312,
+    "relatedResolvedById": 606,
+    "relatedResolvedByName": 672,
+    "relatedUnresolved": 34,
+    "demosWithScript": 970,
+    "demosWithExternalUrls": 3,
+    "demosWithInlineHandler": 3,
+    "maxPromptBytes": 8314,
+    "maxDemoBytes": 21066,
+    "maxNameLength": 20,
+    "maxSummaryLength": 131,
+    "checksumsVerified": true
+  }
+}

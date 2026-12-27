@@ -1,0 +1,181 @@
+{
+  "suite": "stage0",
+  "startedAt": "2026-12-26T07:08:08.491Z",
+  "durationMs": 27869,
+  "passed": false,
+  "total": 3,
+  "passedCount": 0,
+  "failedCount": 3,
+  "cases": [
+    {
+      "case": "business-page-direct",
+      "title": "业务页直达缺样式（不打开设计系统页，直达「插件更新」）",
+      "passed": false,
+      "failedAssertions": [
+        "page-root:--bg",
+        "page-root:--bg-elev",
+        "page-root:--text",
+        "page-root:--accent",
+        "page-root:--border",
+        "page-root:--fs-sm",
+        "page-root:--fs-md",
+        "page-root:--sp-3",
+        "updater-content:color",
+        "updater-title:fontSize",
+        "ds-btn:borderRadius",
+        "ds-btn:fontSize",
+        "ds-btn:height",
+        "ds-btn:color"
+      ],
+      "checks": {
+        "total": 17,
+        "passed": 3,
+        "failed": 14,
+        "evidence": 0
+      },
+      "screenshots": [
+        "docs/plan/design-system/evidence/stage0/business-page-direct/01-plugin-updater-direct.png",
+        "docs/plan/design-system/evidence/stage0/business-page-direct/02-plugin-updater-content.png"
+      ],
+      "error": null,
+      "exitCode": 1,
+      "resultFile": "docs/plan/design-system/evidence/stage0/business-page-direct/result.json"
+    },
+    {
+      "case": "leave-design-system-page",
+      "title": "进入设计系统页后再切到业务页，样式/变量必须还在",
+      "passed": false,
+      "failedAssertions": [
+        "after-leave-root:--bg",
+        "after-leave-root:--bg-elev",
+        "after-leave-root:--text",
+        "after-leave-root:--accent",
+        "after-leave-root:--border",
+        "after-leave-root:--fs-sm",
+        "after-leave-root:--fs-md",
+        "after-leave-root:--sp-3",
+        "after-leave-content:color",
+        "after-leave-title:fontSize",
+        "after-leave-ds-btn:borderRadius",
+        "after-leave-ds-btn:fontSize",
+        "after-leave-ds-btn:height",
+        "after-leave-ds-btn:color"
+      ],
+      "checks": {
+        "total": 20,
+        "passed": 4,
+        "failed": 14,
+        "evidence": 2
+      },
+      "screenshots": [
+        "docs/plan/design-system/evidence/stage0/leave-design-system-page/01-design-system-page.png",
+        "docs/plan/design-system/evidence/stage0/leave-design-system-page/02-plugin-updater-after-leave.png",
+        "docs/plan/design-system/evidence/stage0/leave-design-system-page/03-plugin-updater-content-after-leave.png"
+      ],
+      "error": null,
+      "exitCode": 1,
+      "resultFile": "docs/plan/design-system/evidence/stage0/leave-design-system-page/result.json"
+    },
+    {
+      "case": "host-theme-not-applied",
+      "title": "选择 paper 后宿主原生界面（--dsw-* / 计算背景色）必须跟着变",
+      "passed": false,
+      "failedAssertions": [
+        "cold:html-design-attr",
+        "cold:host-body:--dsw-alias-bg-base",
+        "cold:host-body:--dsw-alias-bg-layer-1",
+        "cold:host-body:--dsw-alias-border-l1",
+        "cold:host-body:--dsw-alias-brand-primary",
+        "cold:host-body:--dsw-radius-panel",
+        "cold:body-computed-background",
+        "cold:host-sidebar:--dsw-alias-bg-base",
+        "design-page:host-body:--dsw-alias-bg-base",
+        "design-page:host-body:--dsw-alias-brand-primary",
+        "business-page:host-body:--dsw-alias-bg-base",
+        "business-page:host-body:--dsw-alias-brand-primary"
+      ],
+      "checks": {
+        "total": 14,
+        "passed": 2,
+        "failed": 12,
+        "evidence": 0
+      },
+      "screenshots": [
+        "docs/plan/design-system/evidence/stage0/host-theme-not-applied/01-home-default-stone.png",
+        "docs/plan/design-system/evidence/stage0/host-theme-not-applied/02-home-after-reload-paper.png",
+        "docs/plan/design-system/evidence/stage0/host-theme-not-applied/03-design-system-paper.png",
+        "docs/plan/design-system/evidence/stage0/host-theme-not-applied/04-plugin-updater-paper.png"
+      ],
+      "error": null,
+      "exitCode": 1,
+      "resultFile": "docs/plan/design-system/evidence/stage0/host-theme-not-applied/result.json"
+    }
+  ],
+  "env": {
+    "baseUrl": "http://127.0.0.1:3080",
+    "node": "v26.15.1",
+    "gitHead": "5df8818",
+    "fingerprint": {
+      "packages/dsh-harness/dist/client.js": {
+        "exists": true,
+        "bytes": 295620,
+        "mtime": "2026-12-26T06:30:31.573Z",
+        "sha256": "e92f26759d91b830"
+      },
+      "packages/dsh-harness/dist/client.DesignSystemPage.js": {
+        "exists": true,
+        "bytes": 214249,
+        "mtime": "2026-12-26T06:30:31.573Z",
+        "sha256": "805e89bdb7389510"
+      },
+      "packages/dsh-harness/dist/client.CredentialsPage.js": {
+        "exists": true,
+        "bytes": 104012,
+        "mtime": "2026-12-26T06:30:31.573Z",
+        "sha256": "892337c9c99db505"
+      },
+      "packages/dsh-harness/dist/client.PluginUpdaterPage.js": {
+        "exists": true,
+        "bytes": 32296,
+        "mtime": "2026-12-26T06:30:31.573Z",
+        "sha256": "b6f0110a81f3a6d3"
+      },
+      "libs/ui/src/generated/design-data.ts": {
+        "exists": true,
+        "bytes": 77362,
+        "mtime": "2026-12-26T06:52:46.503Z",
+        "sha256": "ab68244406f922e0"
+      },
+      "libs/ui/design/active.json": {
+        "exists": true,
+        "bytes": 20,
+        "mtime": "2026-12-25T16:18:43.230Z",
+        "sha256": "f0c1b4136c0d4664"
+      },
+      "libs/ui/design/dsh-map.json": {
+        "exists": true,
+        "bytes": 6396,
+        "mtime": "2026-12-25T16:18:43.230Z",
+        "sha256": "6be824ddda4b2888"
+      },
+      "modules/shell/src/client/DesignSystemPage.tsx": {
+        "exists": true,
+        "bytes": 3424,
+        "mtime": "2026-12-26T07:03:35.250Z",
+        "sha256": "663c4e149588a563"
+      },
+      "modules/shell/src/client/install.ts": {
+        "exists": true,
+        "bytes": 2424,
+        "mtime": "2026-12-26T07:05:07.428Z",
+        "sha256": "b5dad0c73b14b842"
+      },
+      "packages/dsh-harness/src/client/entry/apply.ts": {
+        "exists": true,
+        "bytes": 8674,
+        "mtime": "2026-12-25T16:18:43.249Z",
+        "sha256": "fc4f8d1f32634969"
+      }
+    }
+  }
+}

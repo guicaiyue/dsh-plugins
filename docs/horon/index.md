@@ -1,5 +1,6 @@
 # 项目知识索引
 
-- 工程：monorepo、验证入口、模块边界、只发一个包 → [workspace](./workspace/index.md)
-- 插件：装配包与六个模块、驾驶舱页、上下文领域、Horon、更新器与凭证 → [plugins](./plugins/index.md)
-- 设计系统：`libs/ui` 的三套设计、`.ds-*` kit 与门禁 → [design](./design/index.md)
+- [工程](./workspace/index.md) 覆盖 Nx 验证、模块装配、诊断、GitHub Release 和项目记忆读写。
+- [插件](./plugins/index.md) 覆盖六模块、驾驶舱、左侧面板、架构建模、技能、Horon 图谱、自更新和凭证。
+- [Agent](./agent/index.md) 查 DSH 加载、主子会话、上下文与隔离复验。
+- [设计](./design/index.md) 覆盖全局主题、React 组件、样式检查和设计资料库。

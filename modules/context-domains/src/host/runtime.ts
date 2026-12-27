@@ -4,6 +4,7 @@
  * 入口可重入：所有副作用都在 `createRuntime` 里建，注册与定时器都挂到 `ctx.effect`，
  * 卸载/热更时由 Cordis 统一撤（压缩预算还回原生 config、遮罩 stub 全撤、路由注销）。
  */
+import { prepareAgentService } from './agents/service.ts'
 import { createCompactionBudget } from './compaction.ts'
 import { normalizeConfig } from './config.ts'
 import { registerHttp } from './http/router.ts'
@@ -26,8 +27,10 @@ export async function createRuntime(ctx: HostCtx, rawConfig: unknown): Promise<R
   await store.load()
 
   const budget = createCompactionBudget({ ctx, store, logger: ctx.logger })
-  const presetMasker = createPresetMasker({ ctx, store, logger: ctx.logger })
-  const http = registerHttp(ctx, { store, config, budget, presetMasker, logger: ctx.logger })
+  const agentRuntime = prepareAgentService(ctx, store)
+  const presetMasker = createPresetMasker({ ctx, store, logger: ctx.logger, managedKeep: agentRuntime.managedKeep })
+  const agents = agentRuntime.start(presetMasker)
+  const http = registerHttp(ctx, { store, config, budget, presetMasker, agents, logger: ctx.logger })
 
   // 压缩阈值接管：引擎随 preset 懒挂载，所以启动 + 每 4s 扫一次（见 compaction.ts）
   ctx.effect?.(() => budget.start(), 'context-domains: compaction budget')

@@ -1,0 +1,77 @@
+(node:1055436) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/Projects/dsh-plugins/modules/shell/src/host/design-library.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/Projects/dsh-plugins/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 注册：prefix 路由 auth required、两个 effect 标签、tools 动态注入一次 (11.034564ms)
+✔ 鉴权闸：没有 peer → 401 纯文本 unauthorized；带 peer 才进业务（整棵子树都过闸） (4.658131ms)
+✔ 读接口：list/get/preview/tags/guide/status 的形状与字段隔离、404/400 (14.405274ms)
+✔ 写接口：create → update（嵌套 patch / 平铺字段）→ delete → 404，以及冲突与校验 (9.179847ms)
+✔ 批量删除：{ids} 与 {items} 两种入口，汇报 deleted/missing/conflicts；超 200 → 400 (17.47878ms)
+✔ POST /import：旧库缺失 404、成功计数、非法 source/overwrite 400 (7.948669ms)
+✔ 协议：未知路径 404、方法不匹配 405+allow、坏 JSON 400、非对象 body 400、超 2MB 413 (5.952574ms)
+✔ 工具 design_library：与 HTTP 共用同一实例；search/get/preview/tags/guide/status/create/update/delete 往返 (7.985732ms)
+✔ 注册容错：无 inject / scoped 无 tools / 无 webServer / register 抛错都不抛，只 warn (2.476089ms)
+(node:1055437) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/Projects/dsh-plugins/modules/shell/src/host/design-library/sanitize.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/Projects/dsh-plugins/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 读路径（list/get/preview/tags/guide/status）不创建用户目录、不写任何文件 (25.182436ms)
+✔ create：显式/自动 id、字段归一、重名/重 id/非法字段、记录文件 0600 与原子写 (7.83297ms)
+✔ update：修改内置条目变未审、revision 递增、expectedRevision 冲突、related/name 校验 (15.430429ms)
+✔ 并发：同 revision 只有一个成功；无 expectedRevision / 不同 id 的串行写入全部保留 (14.48044ms)
+✔ 半写失败：旧记录保持、内存状态不变、不留 tmp；重试成功 (3.468145ms)
+✔ 重启与损坏记录：新版实例恢复编辑/删除；坏 JSON、未知 version、id 不符、隐藏/临时文件都被跳过 (4.479008ms)
+✔ 内置库升级：用户编辑仍覆盖、删除仍墓碑、新内置出现、用户自己的记录保留 (4.667569ms)
+✔ 删除与批量删除：tombstone、墓碑 id 可复用/复活、批量上限 200、missing/conflicts 汇报 (12.977367ms)
+✔ import：旧库 v2（designs/ + deleted.json）与 v1（designs.json 单文件）、跳过规则与 overwrite (8.23067ms)
+✔ related 解析（id / 名字 / 解析不到）与详情形状、status 与资产不可用路径 (1.778145ms)
+✔ 无资产目录（assetsDir 指向不存在的目录）与创建/更新输入的时间戳都由宿主决定 (0.508967ms)
+(node:1055438) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/Projects/dsh-plugins/modules/shell/src/host/design-library/assets.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/Projects/dsh-plugins/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ splitTerms：中文长词 2 字滑窗、停用词过滤、同义词表里的词不滑窗 (1.417323ms)
+✔ parseSynonymGroups / expandTerms：原词 1.0、同义词 0.6，重叠词取最大权重 (0.284456ms)
+✔ 字段权重：名字命中 > 说明命中；强字段（名字/别名/标签）优先；同分按 createdAt、id 稳定 (6.279539ms)
+✔ 同义词扩展让没写「对话框」的弹窗设计也能被搜到 (0.176566ms)
+✔ bigram 兜底：词面全不命中时用相邻字重合度（> 0.2）返回候选 (0.274634ms)
+✔ 无 query：mode all，按 createdAt 倒序（用户新建议的排前面），tag 过滤仍生效 (0.1413ms)
+✔ 真实资产：974 条索引分页并集 = 索引全集、无重复、顺序稳定、limit 默认 24 上限 200 (37.846658ms)
+✔ 真实资产：中文检索、同义词、无结果不崩、非法参数拒绝 (92.960062ms)
+✔ 可选语义重排：默认配置关闭、没显式启用/注册就解析不到适配器（不联网、不接进本地检索） (0.3244ms)
+(node:1055444) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/Projects/dsh-plugins/modules/shell/src/host/design-library/assets.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/Projects/dsh-plugins/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 真实资产：974 条通过、0 不一致、统计与固定来源/校验和全部对上 (284.814644ms)
+✔ 夹具：合法 3 条通过；校验和、许可、PROVENANCE 计数都参与判定 (5.612662ms)
+✔ 篡改夹具：索引/详情不一致、缺详情、孤儿详情、计数不符、commit 不符、校验和不对都 ok:false (27.92553ms)
+✔ CLI：无参数跑真实资产 exit 0；传入篡改目录 exit 1 且 stdout 是 JSON 报告 (787.148669ms)
+(node:1055447) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/Projects/dsh-plugins/modules/shell/src/host/harness-self-check.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/Projects/dsh-plugins/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 正常：假 harness 有 rows 与 pages → 两条都 ok（根行 ACTIVE、页面数 > 0） (1.521274ms)
+✔ 失败：根行不 active → root-row ok:false（整体不通过），detail 带 fiber 状态 (0.25443ms)
+✔ 失败：驾驶舱页面数为 0 → cockpit-pages ok:false (0.287279ms)
+✔ skipped：没有 harness 服务 / 没有 rows / 没有 modules → 跳过，不算失败也不抛错 (0.456216ms)
+✔ 假 harness 若有行列表但没有模块清单：只跳过页面那条，根行照常判定 (0.156464ms)
+✔ 假 harness 登记：apply 后 captured.id === shell，check() 形状合法且能跑出结果 (1.758931ms)
+✔ 没有 get / inject 的 ctx（只测路由的桩）：apply 不抛错，自检登记静默跳过 (0.4116ms)
+✔ moduleId 兜底：id 不是 harness-shell 时按 moduleId=shell 找到根行 (0.167002ms)
+(node:1055451) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/xirizhi/Projects/dsh-plugins/modules/shell/src/host/index.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/xirizhi/Projects/dsh-plugins/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 宿主行：导出名与 inject 不变，匿名信息路由 /api/harness/shell/info 仍注册 (2.890171ms)
+✔ 宿主行：apply 时把 dsh-design 注册进 skills 服务（provider 供应同一份 SKILL.md） (10.239409ms)
+✔ 缺 skill 文件 / 没有 inject 能力时静默不注册，不抛错 (0.682184ms)
+✔ parseSkill：frontmatter 解析与坏文件拒绝 (1.961382ms)
+ℹ tests 45
+ℹ suites 0
+ℹ pass 45
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1323.643927

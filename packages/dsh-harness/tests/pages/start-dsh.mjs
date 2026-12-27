@@ -67,7 +67,9 @@ export const DSH_BIN = envPath(
   'K13_DSH_BIN',
   '/home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js',
 )
-export const DSH_VERSION = '0.3.0-rc.1'
+export function dshVersion() {
+  return JSON.parse(readFileSync(path.join(DSH_BIN, '../../package.json'), 'utf8')).version
+}
 export const HOST = '127.0.0.1'
 export const PORT = (() => {
   const raw = process.env.K13_PORT

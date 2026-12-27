@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Agent 配置 · 离线交互样稿</title>
+  <style>
+    :root {
+      --ink: #182521;
+      --muted: #5d6a65;
+      --line: #dfe5e1;
+      --accent: #116448;
+      --soft: #e5f2eb;
+      --paper: white;
+      --bg: #f5f7f5;
+      --warn: #95521b;
+      --warm: #fff4df;
+      --r: 10px;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--bg);
+      font:
+        14px/1.6 system-ui,
+        'PingFang SC',
+        sans-serif;
+    }
+    main,
+    header > div {
+      max-width: 1220px;
+      margin: auto;
+      padding: 0 28px;
+    }
+    header {
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+    }
+    header > div,
+    .bar,
+    .line,
+    footer,
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header > div {
+      min-height: 60px;
+      padding-block: 10px;
+    }
+    .mark {
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+    }
+    .grow {
+      flex: 1;
+    }
+    small,
+    .sub,
+    p {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    p {
+      margin: 5px 0 18px;
+    }
+    .bar {
+      margin: 28px 0 20px;
+    }
+    h1,
+    h2,
+    h3 {
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+    h1 {
+      font-size: 23px;
+    }
+    h2 {
+      font-size: 18px;
+    }
+    h3 {
+      font-size: 14px;
+    }
+    button,
+    select,
+    input,
+    textarea {
+      font: inherit;
+      color: inherit;
+      border: 1px solid #ccd5cf;
+      background: var(--paper);
+      border-radius: 7px;
+      padding: 8px 12px;
+      max-width: 100%;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button {
+      font-weight: 550;
+    }
+    button:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    button:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+    .primary,
+    .primary:hover {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+    .tag {
+      color: var(--accent);
+      background: var(--soft);
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible {
+      outline: 3px solid #3c997b;
+      outline-offset: 2px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 176px minmax(0, 1fr) 270px;
+      align-items: start;
+      gap: 18px;
+    }
+    nav {
+      display: grid;
+      gap: 4px;
+    }
+    nav button {
+      border: 1px solid transparent;
+      background: transparent;
+      text-align: left;
+      padding: 11px;
+    }
+    nav button span {
+      display: inline-block;
+      width: 29px;
+      color: var(--muted);
+      font:
+        12px ui-monospace,
+        monospace;
+    }
+    nav .on {
+      background: var(--soft);
+      color: var(--accent);
+    }
+    nav .on span {
+      color: inherit;
+    }
+    section,
+    aside,
+    .foot {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      padding: 24px;
+    }
+    section {
+      min-height: 443px;
+    }
+    aside {
+      padding: 20px;
+    }
+    aside h3 {
+      margin-bottom: 15px;
+    }
+    .line {
+      border-top: 1px solid var(--line);
+      padding: 15px 0;
+      gap: 9px;
+    }
+    .line:last-child {
+      padding-bottom: 0;
+    }
+    .line > div {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .line small {
+      display: block;
+      margin-top: 3px;
+    }
+    input[type='checkbox'],
+    input[type='radio'] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--accent);
+      margin: 0 4px 0 0;
+      vertical-align: middle;
+    }
+    label {
+      cursor: pointer;
+    }
+    label.field {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 17px;
+    }
+    .field > * {
+      display: block;
+      width: 100%;
+      font-weight: 400;
+      margin-top: 6px;
+    }
+    textarea {
+      resize: vertical;
+    }
+    code {
+      font:
+        12px ui-monospace,
+        monospace;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+    .note {
+      font-size: 13px;
+      background: var(--warm);
+      color: var(--warn);
+      padding: 12px;
+      border-radius: 7px;
+      margin-top: 16px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 7px 0 13px;
+    }
+    .chips code {
+      padding: 4px 7px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+    }
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: baseline;
+      margin: 11px 0;
+      overflow-wrap: anywhere;
+    }
+    .kv span {
+      color: var(--muted);
+      flex: none;
+    }
+    .kv b {
+      font-weight: 550;
+      text-align: right;
+    }
+    .foot {
+      margin: 18px 0 35px;
+      padding: 14px 18px;
+      position: sticky;
+      bottom: 8px;
+      box-shadow: 0 4px 16px #162c2210;
+    }
+    dialog {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      color: inherit;
+      background: var(--paper);
+      width: min(510px, 94vw);
+      padding: 24px;
+      overflow-wrap: anywhere;
+    }
+    dialog::backdrop {
+      background: #12251e55;
+    }
+    dialog .actions {
+      justify-content: flex-end;
+      margin-top: 20px;
+    }
+    #summary h3 {
+      overflow-wrap: anywhere;
+    }
+    #title {
+      overflow-wrap: anywhere;
+    }
+    #count {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    #status {
+      font-size: 13px;
+      color: var(--accent);
+    }
+    @media (max-width: 980px) {
+      .grid {
+        grid-template-columns: 145px minmax(0, 1fr);
+      }
+      aside {
+        grid-column: 2;
+      }
+      .foot {
+        position: static;
+      }
+    }
+    @media (max-width: 680px) {
+      main,
+      header > div {
+        padding-inline: 14px;
+      }
+      .grid {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+      nav {
+        display: flex;
+        overflow: auto;
+      }
+      nav button {
+        flex-shrink: 0;
+        padding: 7px 10px;
+      }
+      nav button span {
+        display: none;
+      }
+      section,
+      aside {
+        padding: 17px;
+        min-height: auto;
+      }
+      .bar {
+        margin: 16px 0;
+      }
+      h1 {
+        font-size: 19px;
+      }
+      .foot {
+        padding: 12px;
+      }
+      .foot .grow {
+        flex-basis: 100%;
+      }
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ink: #edf4ef;
+        --muted: #b1bfb9;
+        --line: #364740;
+        --accent: #8bddb4;
+        --soft: #233f32;
+        --paper: #18241f;
+        --bg: #101914;
+        --warm: #412f1a;
+        --warn: #f8ce97;
+      }
+      button,
+      select,
+      input,
+      textarea {
+        border-color: #506158;
+      }
+      .primary,
+      .primary:hover {
+        color: #11291e;
+      }
+    }
+  </style>
+  <header>
+    <div>
+      <span class="mark"
+        ><svg
+          width="25"
+          height="25"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+        >
+          <rect x="3" y="3" width="18" height="18" rx="5" />
+          <path d="M7 9h10M7 15h10M10 6v6m4 0v6" /></svg></span
+      ><strong>驾驶舱</strong><small>/</small> Agent <span class="grow"></span
+      ><span class="tag">离线样稿</span><small>仅用示例数据，刷新重置</small>
+    </div>
+  </header>
+  <main>
+    <div class="bar">
+      <h1 id="title"></h1>
+      <span class="tag" id="version"></span><span class="grow"></span
+      ><select aria-label="切换示例" id="examples">
+        <option value="0">开发助手</option>
+        <option value="1">代码评审</option></select
+      ><button id="new">新建</button><button id="inspect">运行检查</button>
+    </div>
+    <div class="grid">
+      <nav aria-label="配置分组"></nav>
+      <section id="form"></section>
+      <aside id="summary"></aside>
+    </div>
+    <footer class="foot">
+      <button id="reset">还原此组</button><span class="grow" role="status" id="status"></span
+      ><button id="save">保存草稿</button><button class="primary" id="review">预览并启用</button>
+    </footer>
+  </main>
+  <dialog id="modal" aria-labelledby="caption"></dialog>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      copy = structuredClone
+    const esc = (x) =>
+      String(x).replace(
+        /[&<>"']/g,
+        (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+      )
+    const groups = ['基本信息', '身份指令', '模型', '工具', '技能', '上下文', '子代理']
+    const fields = [
+      ['name', 'primary', 'child', 'desc'],
+      ['prompt'],
+      ['model'],
+      ['tools'],
+      ['mode', 'skills'],
+      ['rules', 'time', 'optional'],
+      ['spawn', 'target'],
+    ]
+    const tools = {
+      read: ['读取文件', '读取指定路径的内容'],
+      glob: ['文件搜索', '按路径模式查找文件'],
+      grep: ['内容搜索', '查找代码中的文本'],
+      write: ['写入文件', '可创建或覆盖文件'],
+      edit: ['修改文件', '可替换已有内容'],
+      bash: ['终端', '可执行命令，也能写入文件'],
+    }
+    const seeds = [
+      {
+        name: '开发助手',
+        desc: '实现变更，按需请求独立检查',
+        primary: true,
+        child: false,
+        prompt: '遵守仓库规范。完成变更后请代码评审独立检查。',
+        model: '跟随默认',
+        tools: ['read', 'glob', 'grep', 'edit'],
+        mode: 'pick',
+        skills: ['dsh-design'],
+        rules: true,
+        time: false,
+        optional: true,
+        spawn: true,
+        target: true,
+      },
+      {
+        name: '代码评审',
+        desc: '独立审查差异与回归风险',
+        primary: false,
+        child: true,
+        prompt: '审查本次差异，给出文件位置、问题依据和风险。',
+        model: '跟随默认',
+        tools: ['read', 'glob', 'grep'],
+        mode: 'off',
+        skills: [],
+        rules: true,
+        time: false,
+        optional: true,
+        spawn: false,
+        target: false,
+      },
+    ]
+    let drafts = copy(seeds),
+      active = copy(seeds),
+      versions = [1, 1],
+      ix = 0,
+      tab = 3,
+      d = copy(drafts[0])
+    const el = (tag, text) => {
+      const n = document.createElement(tag)
+      n.textContent = text
+      return n
+    }
+    function change(i) {
+      ix = i
+      d = copy(drafts[ix])
+      $('#examples').value = ix
+      tab = 0
+      draw()
+    }
+    const check = (key, title, help, arr = '', disabled = false) =>
+      '<label class="line"><input type="checkbox" data-key="' +
+      key +
+      '" data-array="' +
+      arr +
+      '" ' +
+      ((arr ? d[arr].includes(key) : d[key]) ? 'checked ' : '') +
+      (disabled ? 'disabled' : '') +
+      '><div><strong>' +
+      esc(title) +
+      '</strong><small>' +
+      esc(help) +
+      '</small></div>' +
+      (arr ? '<code>' + key + '</code>' : '') +
+      '</label>'
+    const input = (key, label, rows = 0) =>
+      '<label class="field">' +
+      label +
+      (rows
+        ? '<textarea rows="' + rows + '" data-key="' + key + '">' + esc(d[key]) + '</textarea>'
+        : '<input data-key="' + key + '" value="' + esc(d[key]) + '" maxlength="64">') +
+      '</label>'
+    const select = (key, label, options) =>
+      '<label class="field">' +
+      label +
+      '<select data-key="' +
+      key +
+      '">' +
+      Object.entries(options)
+        .map(
+          ([v, t]) =>
+            '<option value="' + v + '" ' + (d[key] === v ? 'selected' : '') + '>' + t + '</option>',
+        )
+        .join('') +
+      '</select></label>'
+    const kv = (key, value) => '<div class="kv"><span>' + key + '</span><b>' + esc(value) + '</b></div>'
+    const hasSkill = (x) => x.mode !== 'off'
+    const allTools = (x) => [
+      ...x.tools,
+      ...(hasSkill(x) ? ['skill'] : []),
+      ...(x.primary && x.spawn && x.target ? ['subagent'] : []),
+    ]
+    function issues() {
+      const a = []
+      if (!d.name.trim() || (!d.primary && !d.child)) a.push('请填写名称并选择用途')
+      if (!d.prompt.trim()) a.push('请填写身份指令')
+      if (d.primary && d.spawn && !d.target) a.push('请选择默认子代理')
+      if (d.primary && d.spawn && ix === 1) a.push('评审示例不能调用自身')
+      return a
+    }
+    function draw() {
+      const nav = $('nav')
+      nav.replaceChildren()
+      groups.forEach((g, i) => {
+        const b = el('button', g)
+        b.prepend(el('span', '0' + (i + 1)))
+        b.className = tab === i ? 'on' : ''
+        if (tab === i) b.setAttribute('aria-current', 'page')
+        b.onclick = () => {
+          tab = i
+          draw()
+          $('nav .on').focus({ preventScroll: true })
+        }
+        nav.append(b)
+      })
+      const descriptions = [
+        '用途只影响 Harness 入口。原生 DSH 仍可能列出所有已注册版本。',
+        '写清工作目标、限制和交付格式。指令不能授予工具权限。',
+        '示例模型用于预览联动，未连接提供者。',
+        '按需选择能力。审批与沙箱继续由 DSH 管理。',
+        '勾选项影响模型看到的目录。文件仍在原位置。',
+        '以下开关仅控制本组合提供的来源。',
+        '独立会话，共用工作目录，最多一层。',
+      ]
+      let html = '<h2>' + groups[tab] + '</h2><p>' + descriptions[tab] + '</p>'
+      if (tab === 0)
+        html +=
+          input('name', '名称') +
+          input('desc', '职责说明', 2) +
+          check('primary', '用户可直接开启会话', '主代理入口') +
+          check('child', '可被主代理调用', '子代理入口')
+      if (tab === 1)
+        html += input('prompt', '开场指令', 8) + '<small>其他来源 · 宿主身份、运行规则和工具说明</small>'
+      if (tab === 2)
+        html +=
+          select('model', '模型选择', {
+            跟随默认: '跟随默认',
+            '示例模型 A': '固定 · 示例模型 A',
+            '示例模型 B': '固定 · 示例模型 B',
+          }) + '<p>跟随默认时，主入口使用宿主默认模型，子入口继承父会话模型。固定模型需要验证路由授权。</p>'
+      if (tab === 3)
+        html +=
+          Object.entries(tools)
+            .map(([k, v]) => check(k, ...v, 'tools'))
+            .join('') + '<p>技能与委派工具由对应分组自动添加。</p>'
+      if (tab === 4)
+        html +=
+          select('mode', '目录策略', { off: '关闭技能工具', all: '跟随可见目录', pick: '只保留选中项' }) +
+          (d.mode === 'pick'
+            ? ['dsh-design', 'horon-project', 'archify']
+                .map((k, i) => check(k, k, ['组件规范', '项目知识', '架构分析'][i], 'skills'))
+                .join('')
+            : '')
+      if (tab === 5)
+        html +=
+          check('rules', '用户与目录指令', '启动时按目录发现') +
+          check('time', '时间信息', '来自 time-context') +
+          check('optional', '可选运行时上下文', '关闭不影响必需项') +
+          '<div class="note">记忆钩子、审批与共享压缩预算由宿主决定。</div>'
+      if (tab === 6)
+        html += d.primary
+          ? check('spawn', '允许创建子代理', '通过 spawn 创建独立上下文') +
+            (d.spawn ? check('target', '代码评审 · v1', '默认调用 · 不带父会话历史', '', ix === 1) : '')
+          : '<p>只有主用途可配置委派。请在基本信息中选择用途。</p>'
+      $('#form').innerHTML = html
+      summary()
+    }
+    function summary(msg) {
+      const v = versions[ix],
+        dirty = JSON.stringify(d) !== JSON.stringify(drafts[ix])
+      $('#title').textContent = d.name || '未命名'
+      $('#version').textContent = v ? '已启用 v' + v : '草稿'
+      $('#inspect').disabled = !seeds[ix]
+      $('#status').textContent =
+        msg ||
+        (dirty
+          ? '尚未保存'
+          : JSON.stringify(active[ix]) !== JSON.stringify(d)
+            ? '草稿有修改'
+            : '与启用版一致')
+      const t = allTools(d)
+      $('#summary').innerHTML =
+        '<h3>草稿预计</h3>' +
+        kv('用途', [d.primary ? '主' : '', d.child ? '子' : ''].filter(Boolean).join(' · ') || '未选择') +
+        kv('模型', d.model) +
+        kv('工具', t.length + ' 项') +
+        '<div class="chips">' +
+        t.map((k) => '<code>' + k + '</code>').join('') +
+        '</div>' +
+        kv('技能', d.mode === 'pick' ? d.skills.length + ' 项' : d.mode === 'off' ? '关闭' : '跟随目录') +
+        kv('目录指令', d.rules ? '开启' : '关闭') +
+        kv('默认子代理', t.includes('subagent') ? '代码评审 v1' : '无') +
+        [
+          ...issues(),
+          ...(t.includes('bash') ? ['终端也能写入文件。'] : []),
+          ...(d.mode === 'pick' && !d.skills.length ? ['模型目录为空，用户仍可能手动调用。'] : []),
+          ...(d.time && !d.optional ? ['时间信息可能受到抑制。'] : []),
+        ]
+          .map((x) => '<div class="note">' + x + '</div>')
+          .join('')
+    }
+    $('#form').oninput = (e) => {
+      const x = e.target,
+        k = x.dataset.key,
+        a = x.dataset.array
+      if (!k) return
+      if (a) d[a] = x.checked ? [...d[a], k] : d[a].filter((y) => y !== k)
+      else d[k] = x.type === 'checkbox' ? x.checked : x.value
+      if (['mode', 'spawn'].includes(k)) {
+        draw()
+        $('[data-key=' + k + ']').focus()
+      } else summary()
+    }
+    const modal = $('#modal')
+    function show(title, body, ok, fn) {
+      modal.innerHTML =
+        '<h2 id="caption">' +
+        title +
+        '</h2><p>离线模拟 · 不写入 DSH</p>' +
+        body +
+        '<div class="actions"><button id="close">' +
+        (ok ? '取消' : '关闭') +
+        '</button>' +
+        (ok ? '<button id="ok" class="primary">' + ok + '</button>' : '') +
+        '</div>'
+      $('#close').onclick = () => modal.close()
+      if (ok)
+        $('#ok').onclick = () => {
+          modal.close()
+          fn()
+        }
+      modal.showModal()
+    }
+    function guard(fn) {
+      if (JSON.stringify(d) === JSON.stringify(drafts[ix])) fn()
+      else show('放弃未保存的修改？', '已保存草稿仍保留。', '放弃并继续', fn)
+    }
+    $('#examples').onchange = (e) => {
+      const n = Number(e.target.value)
+      e.target.value = ix
+      guard(() => change(n))
+    }
+    $('#new').onclick = () =>
+      guard(() => {
+        const n = drafts.length
+        drafts.push({
+          ...copy(seeds[1]),
+          name: '',
+          primary: true,
+          child: false,
+          desc: '',
+          prompt: '',
+          tools: [],
+        })
+        versions[n] = 0
+        $('#examples').add(new Option('新草稿 ' + (n - 1), n))
+        change(n)
+      })
+    $('#reset').onclick = () => {
+      for (const k of fields[tab]) d[k] = copy((active[ix] || drafts[ix])[k])
+      draw()
+    }
+    function save() {
+      drafts[ix] = copy(d)
+      $('#examples').options[ix].textContent = d.name || '未命名'
+      summary('已保存在本页，刷新重置')
+    }
+    $('#save').onclick = save
+    $('#review').onclick = () => {
+      if (issues().length)
+        return show(
+          '请先修复',
+          issues()
+            .map((x) => '<p>' + x + '</p>')
+            .join(''),
+        )
+      const old = active[ix],
+        delta = groups.filter((_, i) =>
+          fields[i].some((k) => JSON.stringify(old?.[k]) !== JSON.stringify(d[k])),
+        )
+      if (!delta.length) return show('配置没有变化', '当前草稿与已启用版本一致。')
+      save()
+      show(
+        '启用 ' + esc(d.name) + ' · v' + (versions[ix] + 1),
+        kv('变更分组', delta.join('、')) +
+          kv('原工具', old ? allTools(old).join(', ') || '无' : '未启用') +
+          kv('新工具', allTools(d).join(', ') || '无') +
+          '<div class="note">旧会话和已固定的子代理引用继续使用原版本。</div>',
+        '模拟启用',
+        () => {
+          active[ix] = copy(d)
+          versions[ix]++
+          summary('已模拟启用，旧实例保持原配置')
+        },
+      )
+    }
+    $('#inspect').onclick = () =>
+      show(
+        '运行检查 · 示例实例',
+        kv('会话', ix ? '评审 02 · 父会话 01' : '开发 01 · 主会话') +
+          kv('当前启用', 'v' + versions[ix]) +
+          kv('运行实例', 'v1') +
+          kv('实际工具', allTools(seeds[ix]).join(', ')) +
+          kv('当前草稿', allTools(d).join(', ') || '无') +
+          kv('完整模型请求', '未采集') +
+          '<p>本页的实例固定使用初始示例，修改草稿不会改变它。</p>',
+      )
+    draw()
+  </script>
+</html>

@@ -155,11 +155,13 @@ test('入口安装：样式注入 + 两处会话插槽（id / order 冻结）+ �
   // 两个驾驶舱页面（走模块清单，由入口按活跃模块登记）
   const pages = host.entries.filter((entry) => entry.options?.name === 'cockpit.page')
   const byKey = new Map(pages.map((entry) => [entry.options.key, entry]))
-  assert.deepEqual([...byKey.keys()].sort(), ['context-domains', 'context-domains-presets'])
+  assert.deepEqual([...byKey.keys()].sort(), ['context-domains', 'context-domains-agents', 'context-domains-presets'])
   assert.equal(byKey.get('context-domains').options.order, 35)
   assert.equal(byKey.get('context-domains').options.label(), '技能')
   assert.equal(byKey.get('context-domains-presets').options.order, 36)
   assert.equal(byKey.get('context-domains-presets').options.label(), '技能预设')
+  assert.equal(byKey.get('context-domains-agents').options.order, 37)
+  assert.equal(byKey.get('context-domains-agents').options.label(), 'Agent')
 })
 
 test('卸载清理：样式摘掉、两处插槽与两个页面登记都撤掉（入口可重入）', async () => {
@@ -170,7 +172,7 @@ test('卸载清理：样式摘掉、两处插槽与两个页面登记都撤掉�
   assert.ok(ourStyle(), '装好时有本模块的样式标签')
   assert.ok(host.entryOf({ id: 'context-domains.skill-preset' }))
   assert.ok(host.entryOf({ id: 'context-domains.skill-dock' }))
-  assert.equal(host.entries.filter((entry) => entry.options?.name === 'cockpit.page').length, 2)
+  assert.equal(host.entries.filter((entry) => entry.options?.name === 'cockpit.page').length, 3)
 
   assert.equal(typeof host.runtime.sandbox.__dshContextDomainsKit, 'object', '装好时入口把共享套件挂到沙箱全局键')
   host.dispose()

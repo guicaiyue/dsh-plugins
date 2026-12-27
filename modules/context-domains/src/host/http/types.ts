@@ -6,6 +6,7 @@
  * 写响应复用共享内核的 `writeNodeJson`（它先写 `no-store`，再由传入的头覆盖 content-type）。
  */
 import { writeNodeJson, type NodeRequestLike, type NodeResponseLike } from '@dsh-harness/kernel'
+import type { AgentService } from '../agents/service.ts'
 import type { CompactionBudget } from '../compaction.ts'
 import type { PresetMasker } from '../preset-hide.ts'
 import type { ContextDomainsStore } from '../store.ts'
@@ -26,6 +27,7 @@ export interface HttpDeps {
   readonly budget?: CompactionBudget | undefined
   readonly presetMasker?: PresetMasker | undefined
   readonly logger?: LoggerLike | undefined
+  readonly agents?: AgentService | undefined
 }
 
 /** node 风格请求的最小形状：多了 async 迭代（读 body 用）。 */
@@ -45,6 +47,7 @@ export type HttpHandler = (
   res: HttpResponse,
   url: URL,
   body: Record<string, unknown>,
+  peer?: unknown,
 ) => Promise<unknown>
 
 export type HandlerMap = Record<string, HttpHandler>
@@ -72,7 +75,7 @@ function chunkToBuffer(chunk: unknown): Buffer {
 }
 
 /** 读 JSON 请求体：空体 = `{}`；超 512 KiB → 413；不是合法 JSON → 400。 */
-export async function readJson(req: HttpRequest): Promise<Record<string, unknown>> {
+export async function readJson(req: HttpRequest, parse: (text: string) => unknown = JSON.parse): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = []
   let size = 0
   const iterate = req[Symbol.asyncIterator]
@@ -89,7 +92,7 @@ export async function readJson(req: HttpRequest): Promise<Record<string, unknown
   if (text === '') return {}
   try {
     // 原样透传解析结果：非对象 body 后续按「字段缺失」处理（与旧包一致）。
-    return JSON.parse(text) as Record<string, unknown>
+    return parse(text) as Record<string, unknown>
   } catch {
     throw httpError('body is not valid JSON', 400)
   }

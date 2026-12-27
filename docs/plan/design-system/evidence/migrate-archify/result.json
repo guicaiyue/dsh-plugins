@@ -1,0 +1,6054 @@
+{
+  "stage": "DSG6/migrate-archify",
+  "startedAt": "2026-12-26T11:07:28.801Z",
+  "durationMs": 160000,
+  "designs": [
+    "stone",
+    "mist",
+    "paper"
+  ],
+  "modes": [
+    "light",
+    "dark"
+  ],
+  "passed": 840,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "stone-light/atlas/marker",
+      "expected": "archify:archify-projects",
+      "actual": "archify:archify-projects",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/root-class",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/design-attr",
+      "expected": "stone",
+      "actual": "stone",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/dark",
+      "expected": false,
+      "actual": false,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/title",
+      "expected": "架构建模",
+      "actual": "架构建模",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/role--bg",
+      "expected": "#fcfcfb",
+      "actual": "#fcfcfb",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/role--bg-elev",
+      "expected": "#ffffff",
+      "actual": "#ffffff",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/role--bg-input",
+      "expected": "#ffffff",
+      "actual": "#ffffff",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/role--border",
+      "expected": "#e7e5e1",
+      "actual": "#e7e5e1",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/role--border-strong",
+      "expected": "#d6d3ce",
+      "actual": "#d6d3ce",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/role--text",
+      "expected": "#1d1c1a",
+      "actual": "#1d1c1a",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/role--text-2",
+      "expected": "#4a4845",
+      "actual": "#4a4845",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/role--text-3",
+      "expected": "#6b6864",
+      "actual": "#6b6864",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/role--accent",
+      "expected": "#2b2723",
+      "actual": "#2b2723",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/role--on-accent",
+      "expected": "#f6f2ec",
+      "actual": "#f6f2ec",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/role--ok",
+      "expected": "#1c9c68",
+      "actual": "#1c9c68",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/role--warn",
+      "expected": "#a86400",
+      "actual": "#a86400",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/role--danger",
+      "expected": "#dc2f3f",
+      "actual": "#dc2f3f",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/role--dot-running",
+      "expected": "#0f9d63",
+      "actual": "#0f9d63",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/tiles",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/stat-cards",
+      "expected": 4,
+      "actual": 4,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/shared-btn",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/shared-badge",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/shared-card",
+      "expected": 7,
+      "actual": 7,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/shared-icon-btn",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/btn-sm-height",
+      "expected": "36px",
+      "actual": "36px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/btn-sm-radius",
+      "expected": "4px",
+      "actual": "4px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/btn-sm-fs",
+      "expected": "11px",
+      "actual": "11px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/empty-absent",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/atlas/alert-absent",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/frame-loaded",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/frame-theme",
+      "expected": "light",
+      "actual": "light",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/frame-preset",
+      "expected": "signal-flow",
+      "actual": "signal-flow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/frame-api-apply",
+      "expected": "function",
+      "actual": "function",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/frame-compact-header",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/frame-embed-absent",
+      "expected": null,
+      "actual": null,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/frame-src-theme",
+      "expected": "light",
+      "actual": "light",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/frame-src-embed",
+      "expected": null,
+      "actual": null,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/frame-style-count",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/frame-style-design",
+      "expected": "stone",
+      "actual": "stone",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/frame-style-has-rule",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/frame-style-has-preset-rule",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/frame-style-has-host-var",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/frame-bg",
+      "expected": "#fcfcfb",
+      "actual": "#fcfcfb",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/frame-panel",
+      "expected": "#ffffff",
+      "actual": "#ffffff",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/frame-text",
+      "expected": "#1d1c1a",
+      "actual": "#1d1c1a",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/frame-arrow",
+      "expected": "#2b2723",
+      "actual": "#2b2723",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/frame-mask",
+      "expected": "#fcfcfb",
+      "actual": "#fcfcfb",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/frame-title",
+      "expected": "演示仓库 Architecture",
+      "actual": "演示仓库 Architecture",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/strip-tabs",
+      "expected": 4,
+      "actual": 4,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/panel-tabs",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/shared-tabs",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/insets",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/viewer-links",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/wb/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/toggle/theme",
+      "expected": "dark",
+      "actual": "dark",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/toggle/src-unchanged",
+      "expected": "/dsh-archify-projects/artifact/prj_1/.archify/structure/a.html?theme=light",
+      "actual": "/dsh-archify-projects/artifact/prj_1/.archify/structure/a.html?theme=light",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/toggle/preset",
+      "expected": "signal-flow",
+      "actual": "signal-flow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/toggle/style-has-rule",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/toggle/bg",
+      "expected": "#1b1916",
+      "actual": "#1b1916",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/toggle/panel",
+      "expected": "#24221f",
+      "actual": "#24221f",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/toggle/text",
+      "expected": "#ece9e5",
+      "actual": "#ece9e5",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/qa/messages",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/qa/messages",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/qa/bubbles",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/qa/actions",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/qa/textarea",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/qa/send-disabled-empty",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/qa/active-tab",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/newdiagram/title",
+      "expected": "新建图",
+      "actual": "新建图",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/newdiagram/aria-modal",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/newdiagram/scrim",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/newdiagram/stack",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/newdiagram/fields",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/newdiagram/textarea",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/newdiagram/seg",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/newdiagram/chips",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/newdiagram/tabs",
+      "expected": 4,
+      "actual": 4,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/newdiagram/autofocus-textarea",
+      "expected": "textarea",
+      "actual": "textarea",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/newdiagram/autofocus-inside",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/newdiagram/auto-hint",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/newdiagram/close-label",
+      "expected": "关闭",
+      "actual": "关闭",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/newdiagram/submit-disabled-empty",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/newdiagram/radius-token",
+      "expected": "14px",
+      "actual": "14px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/newdiagram/sequence-fit",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/newdiagram/sequence-chip",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/settings/title",
+      "expected": "设置",
+      "actual": "设置",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/settings/aria-modal",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/settings/fields",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/settings/select",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/settings/no-input",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/settings/no-textarea",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/settings/autofocus-select",
+      "expected": "select",
+      "actual": "select",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/settings/close-label",
+      "expected": "关闭",
+      "actual": "关闭",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/settings/hint",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/settings/selected-desc",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/settings/options",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/project/title",
+      "expected": "新增项目",
+      "actual": "新增项目",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/project/aria-modal",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/project/fields",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/project/inputs",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/project/autofocus-input",
+      "expected": "input",
+      "actual": "input",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/project/autofocus-inside",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/project/close-label",
+      "expected": "关闭",
+      "actual": "关闭",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/project/path-invalid",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/project/path-describedby",
+      "expected": "_r_2t_-error",
+      "actual": "_r_2t_-error",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/project/path-error-text",
+      "expected": "请填写代码库路径",
+      "actual": "请填写代码库路径",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/project/focus-returned",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/project/busy-aria-busy",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/project/busy-submit-disabled",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/project/busy-cancel-disabled",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/project/busy-esc-blocked",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/project/error-dialog-kept",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/project/error-notice",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/project/error-busy-cleared",
+      "expected": null,
+      "actual": null,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/empty/title",
+      "expected": "还没有项目",
+      "actual": "还没有项目",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/empty/shared",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/empty/action-btn",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/empty/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/empty/role-bg",
+      "expected": "#fcfcfb",
+      "actual": "#fcfcfb",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/error/notice-text",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/error/alert-count",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/error/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/error/role-bg",
+      "expected": "#fcfcfb",
+      "actual": "#fcfcfb",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/running/runbar",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/running/progress",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/running/spinner",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/running/step",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/running/pct",
+      "expected": "33%",
+      "actual": "33%",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/running/todos",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/running/todo-done",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/running/todo-now",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/running/viewer-empty",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/running/viewer-spinner",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/running/shared-progress",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/running/shared-spinner",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/running/role-accent",
+      "expected": "#2b2723",
+      "actual": "#2b2723",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/console-errors",
+      "expected": [],
+      "actual": [],
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-light/console-503-count",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/marker",
+      "expected": "archify:archify-projects",
+      "actual": "archify:archify-projects",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/root-class",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/design-attr",
+      "expected": "stone",
+      "actual": "stone",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/dark",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/title",
+      "expected": "架构建模",
+      "actual": "架构建模",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/role--bg",
+      "expected": "#1b1916",
+      "actual": "#1b1916",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/role--bg-elev",
+      "expected": "#24221f",
+      "actual": "#24221f",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/role--bg-input",
+      "expected": "#262320",
+      "actual": "#262320",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/role--border",
+      "expected": "#2e2b28",
+      "actual": "#2e2b28",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/role--border-strong",
+      "expected": "#43403c",
+      "actual": "#43403c",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/role--text",
+      "expected": "#ece9e5",
+      "actual": "#ece9e5",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/role--text-2",
+      "expected": "#bcb8b4",
+      "actual": "#bcb8b4",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/role--text-3",
+      "expected": "#99958f",
+      "actual": "#99958f",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/role--accent",
+      "expected": "#e8e2d8",
+      "actual": "#e8e2d8",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/role--on-accent",
+      "expected": "#1b1916",
+      "actual": "#1b1916",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/role--ok",
+      "expected": "#3ddc97",
+      "actual": "#3ddc97",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/role--warn",
+      "expected": "#f5a524",
+      "actual": "#f5a524",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/role--danger",
+      "expected": "#ff5d5d",
+      "actual": "#ff5d5d",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/role--dot-running",
+      "expected": "#3ddc97",
+      "actual": "#3ddc97",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/tiles",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/stat-cards",
+      "expected": 4,
+      "actual": 4,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/shared-btn",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/shared-badge",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/shared-card",
+      "expected": 7,
+      "actual": 7,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/shared-icon-btn",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/btn-sm-height",
+      "expected": "36px",
+      "actual": "36px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/btn-sm-radius",
+      "expected": "4px",
+      "actual": "4px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/btn-sm-fs",
+      "expected": "11px",
+      "actual": "11px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/empty-absent",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/atlas/alert-absent",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/frame-loaded",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/frame-theme",
+      "expected": "dark",
+      "actual": "dark",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/frame-preset",
+      "expected": "signal-flow",
+      "actual": "signal-flow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/frame-api-apply",
+      "expected": "function",
+      "actual": "function",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/frame-compact-header",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/frame-embed-absent",
+      "expected": null,
+      "actual": null,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/frame-src-theme",
+      "expected": "dark",
+      "actual": "dark",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/frame-src-embed",
+      "expected": null,
+      "actual": null,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/frame-style-count",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/frame-style-design",
+      "expected": "stone",
+      "actual": "stone",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/frame-style-has-rule",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/frame-style-has-preset-rule",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/frame-style-has-host-var",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/frame-bg",
+      "expected": "#1b1916",
+      "actual": "#1b1916",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/frame-panel",
+      "expected": "#24221f",
+      "actual": "#24221f",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/frame-text",
+      "expected": "#ece9e5",
+      "actual": "#ece9e5",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/frame-arrow",
+      "expected": "#e8e2d8",
+      "actual": "#e8e2d8",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/frame-mask",
+      "expected": "#1b1916",
+      "actual": "#1b1916",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/frame-title",
+      "expected": "演示仓库 Architecture",
+      "actual": "演示仓库 Architecture",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/strip-tabs",
+      "expected": 4,
+      "actual": 4,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/panel-tabs",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/shared-tabs",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/insets",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/viewer-links",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/wb/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/toggle/theme",
+      "expected": "light",
+      "actual": "light",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/toggle/src-unchanged",
+      "expected": "/dsh-archify-projects/artifact/prj_1/.archify/structure/a.html?theme=dark",
+      "actual": "/dsh-archify-projects/artifact/prj_1/.archify/structure/a.html?theme=dark",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/toggle/preset",
+      "expected": "signal-flow",
+      "actual": "signal-flow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/toggle/style-has-rule",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/toggle/bg",
+      "expected": "#fcfcfb",
+      "actual": "#fcfcfb",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/toggle/panel",
+      "expected": "#ffffff",
+      "actual": "#ffffff",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/toggle/text",
+      "expected": "#1d1c1a",
+      "actual": "#1d1c1a",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/qa/messages",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/qa/messages",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/qa/bubbles",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/qa/actions",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/qa/textarea",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/qa/send-disabled-empty",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/qa/active-tab",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/newdiagram/title",
+      "expected": "新建图",
+      "actual": "新建图",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/newdiagram/aria-modal",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/newdiagram/scrim",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/newdiagram/stack",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/newdiagram/fields",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/newdiagram/textarea",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/newdiagram/seg",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/newdiagram/chips",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/newdiagram/tabs",
+      "expected": 4,
+      "actual": 4,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/newdiagram/autofocus-textarea",
+      "expected": "textarea",
+      "actual": "textarea",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/newdiagram/autofocus-inside",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/newdiagram/auto-hint",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/newdiagram/close-label",
+      "expected": "关闭",
+      "actual": "关闭",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/newdiagram/submit-disabled-empty",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/newdiagram/radius-token",
+      "expected": "14px",
+      "actual": "14px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/newdiagram/sequence-fit",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/newdiagram/sequence-chip",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/settings/title",
+      "expected": "设置",
+      "actual": "设置",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/settings/aria-modal",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/settings/fields",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/settings/select",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/settings/no-input",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/settings/no-textarea",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/settings/autofocus-select",
+      "expected": "select",
+      "actual": "select",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/settings/close-label",
+      "expected": "关闭",
+      "actual": "关闭",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/settings/hint",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/settings/selected-desc",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/settings/options",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/project/title",
+      "expected": "新增项目",
+      "actual": "新增项目",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/project/aria-modal",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/project/fields",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/project/inputs",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/project/autofocus-input",
+      "expected": "input",
+      "actual": "input",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/project/autofocus-inside",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/project/close-label",
+      "expected": "关闭",
+      "actual": "关闭",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/project/path-invalid",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/project/path-describedby",
+      "expected": "_r_2t_-error",
+      "actual": "_r_2t_-error",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/project/path-error-text",
+      "expected": "请填写代码库路径",
+      "actual": "请填写代码库路径",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/project/focus-returned",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/project/busy-aria-busy",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/project/busy-submit-disabled",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/project/busy-cancel-disabled",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/project/busy-esc-blocked",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/project/error-dialog-kept",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/project/error-notice",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/project/error-busy-cleared",
+      "expected": null,
+      "actual": null,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/empty/title",
+      "expected": "还没有项目",
+      "actual": "还没有项目",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/empty/shared",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/empty/action-btn",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/empty/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/empty/role-bg",
+      "expected": "#1b1916",
+      "actual": "#1b1916",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/error/notice-text",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/error/alert-count",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/error/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/error/role-bg",
+      "expected": "#1b1916",
+      "actual": "#1b1916",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/running/runbar",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/running/progress",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/running/spinner",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/running/step",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/running/pct",
+      "expected": "33%",
+      "actual": "33%",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/running/todos",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/running/todo-done",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/running/todo-now",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/running/viewer-empty",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/running/viewer-spinner",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/running/shared-progress",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/running/shared-spinner",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/running/role-accent",
+      "expected": "#e8e2d8",
+      "actual": "#e8e2d8",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/console-errors",
+      "expected": [],
+      "actual": [],
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "stone-dark/console-503-count",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/marker",
+      "expected": "archify:archify-projects",
+      "actual": "archify:archify-projects",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/root-class",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/design-attr",
+      "expected": "mist",
+      "actual": "mist",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/dark",
+      "expected": false,
+      "actual": false,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/title",
+      "expected": "架构建模",
+      "actual": "架构建模",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/role--bg",
+      "expected": "#f7f8fa",
+      "actual": "#f7f8fa",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/role--bg-elev",
+      "expected": "#ffffff",
+      "actual": "#ffffff",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/role--bg-input",
+      "expected": "#ffffff",
+      "actual": "#ffffff",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/role--border",
+      "expected": "#e1e5ea",
+      "actual": "#e1e5ea",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/role--border-strong",
+      "expected": "#c9d0da",
+      "actual": "#c9d0da",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/role--text",
+      "expected": "#161a20",
+      "actual": "#161a20",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/role--text-2",
+      "expected": "#444b55",
+      "actual": "#444b55",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/role--text-3",
+      "expected": "#616a76",
+      "actual": "#616a76",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/role--accent",
+      "expected": "#2f5fb3",
+      "actual": "#2f5fb3",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/role--on-accent",
+      "expected": "#ffffff",
+      "actual": "#ffffff",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/role--ok",
+      "expected": "#11935f",
+      "actual": "#11935f",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/role--warn",
+      "expected": "#a06400",
+      "actual": "#a06400",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/role--danger",
+      "expected": "#cf3442",
+      "actual": "#cf3442",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/role--dot-running",
+      "expected": "#11935f",
+      "actual": "#11935f",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/tiles",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/stat-cards",
+      "expected": 4,
+      "actual": 4,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/shared-btn",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/shared-badge",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/shared-card",
+      "expected": 7,
+      "actual": 7,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/shared-icon-btn",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/btn-sm-height",
+      "expected": "26px",
+      "actual": "26px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/btn-sm-radius",
+      "expected": "4px",
+      "actual": "4px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/btn-sm-fs",
+      "expected": "11px",
+      "actual": "11px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/empty-absent",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/atlas/alert-absent",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/frame-loaded",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/frame-theme",
+      "expected": "light",
+      "actual": "light",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/frame-preset",
+      "expected": "signal-flow",
+      "actual": "signal-flow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/frame-api-apply",
+      "expected": "function",
+      "actual": "function",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/frame-compact-header",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/frame-embed-absent",
+      "expected": null,
+      "actual": null,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/frame-src-theme",
+      "expected": "light",
+      "actual": "light",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/frame-src-embed",
+      "expected": null,
+      "actual": null,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/frame-style-count",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/frame-style-design",
+      "expected": "mist",
+      "actual": "mist",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/frame-style-has-rule",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/frame-style-has-preset-rule",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/frame-style-has-host-var",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/frame-bg",
+      "expected": "#f7f8fa",
+      "actual": "#f7f8fa",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/frame-panel",
+      "expected": "#ffffff",
+      "actual": "#ffffff",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/frame-text",
+      "expected": "#161a20",
+      "actual": "#161a20",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/frame-arrow",
+      "expected": "#2f5fb3",
+      "actual": "#2f5fb3",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/frame-mask",
+      "expected": "#f7f8fa",
+      "actual": "#f7f8fa",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/frame-title",
+      "expected": "演示仓库 Architecture",
+      "actual": "演示仓库 Architecture",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/strip-tabs",
+      "expected": 4,
+      "actual": 4,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/panel-tabs",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/shared-tabs",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/insets",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/viewer-links",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/wb/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/toggle/theme",
+      "expected": "dark",
+      "actual": "dark",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/toggle/src-unchanged",
+      "expected": "/dsh-archify-projects/artifact/prj_1/.archify/structure/a.html?theme=light",
+      "actual": "/dsh-archify-projects/artifact/prj_1/.archify/structure/a.html?theme=light",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/toggle/preset",
+      "expected": "signal-flow",
+      "actual": "signal-flow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/toggle/style-has-rule",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/toggle/bg",
+      "expected": "#15181c",
+      "actual": "#15181c",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/toggle/panel",
+      "expected": "#1d2127",
+      "actual": "#1d2127",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/toggle/text",
+      "expected": "#e6e9ee",
+      "actual": "#e6e9ee",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/qa/messages",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/qa/messages",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/qa/bubbles",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/qa/actions",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/qa/textarea",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/qa/send-disabled-empty",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/qa/active-tab",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/newdiagram/title",
+      "expected": "新建图",
+      "actual": "新建图",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/newdiagram/aria-modal",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/newdiagram/scrim",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/newdiagram/stack",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/newdiagram/fields",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/newdiagram/textarea",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/newdiagram/seg",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/newdiagram/chips",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/newdiagram/tabs",
+      "expected": 4,
+      "actual": 4,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/newdiagram/autofocus-textarea",
+      "expected": "textarea",
+      "actual": "textarea",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/newdiagram/autofocus-inside",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/newdiagram/auto-hint",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/newdiagram/close-label",
+      "expected": "关闭",
+      "actual": "关闭",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/newdiagram/submit-disabled-empty",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/newdiagram/radius-token",
+      "expected": "8px",
+      "actual": "8px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/newdiagram/sequence-fit",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/newdiagram/sequence-chip",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/settings/title",
+      "expected": "设置",
+      "actual": "设置",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/settings/aria-modal",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/settings/fields",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/settings/select",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/settings/no-input",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/settings/no-textarea",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/settings/autofocus-select",
+      "expected": "select",
+      "actual": "select",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/settings/close-label",
+      "expected": "关闭",
+      "actual": "关闭",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/settings/hint",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/settings/selected-desc",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/settings/options",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/project/title",
+      "expected": "新增项目",
+      "actual": "新增项目",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/project/aria-modal",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/project/fields",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/project/inputs",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/project/autofocus-input",
+      "expected": "input",
+      "actual": "input",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/project/autofocus-inside",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/project/close-label",
+      "expected": "关闭",
+      "actual": "关闭",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/project/path-invalid",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/project/path-describedby",
+      "expected": "_r_2t_-error",
+      "actual": "_r_2t_-error",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/project/path-error-text",
+      "expected": "请填写代码库路径",
+      "actual": "请填写代码库路径",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/project/focus-returned",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/project/busy-aria-busy",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/project/busy-submit-disabled",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/project/busy-cancel-disabled",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/project/busy-esc-blocked",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/project/error-dialog-kept",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/project/error-notice",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/project/error-busy-cleared",
+      "expected": null,
+      "actual": null,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/empty/title",
+      "expected": "还没有项目",
+      "actual": "还没有项目",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/empty/shared",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/empty/action-btn",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/empty/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/empty/role-bg",
+      "expected": "#f7f8fa",
+      "actual": "#f7f8fa",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/error/notice-text",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/error/alert-count",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/error/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/error/role-bg",
+      "expected": "#f7f8fa",
+      "actual": "#f7f8fa",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/running/runbar",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/running/progress",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/running/spinner",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/running/step",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/running/pct",
+      "expected": "33%",
+      "actual": "33%",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/running/todos",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/running/todo-done",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/running/todo-now",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/running/viewer-empty",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/running/viewer-spinner",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/running/shared-progress",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/running/shared-spinner",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/running/role-accent",
+      "expected": "#2f5fb3",
+      "actual": "#2f5fb3",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/console-errors",
+      "expected": [],
+      "actual": [],
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-light/console-503-count",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/marker",
+      "expected": "archify:archify-projects",
+      "actual": "archify:archify-projects",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/root-class",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/design-attr",
+      "expected": "mist",
+      "actual": "mist",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/dark",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/title",
+      "expected": "架构建模",
+      "actual": "架构建模",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/role--bg",
+      "expected": "#15181c",
+      "actual": "#15181c",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/role--bg-elev",
+      "expected": "#1d2127",
+      "actual": "#1d2127",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/role--bg-input",
+      "expected": "#20252b",
+      "actual": "#20252b",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/role--border",
+      "expected": "#272c33",
+      "actual": "#272c33",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/role--border-strong",
+      "expected": "#3b424c",
+      "actual": "#3b424c",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/role--text",
+      "expected": "#e6e9ee",
+      "actual": "#e6e9ee",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/role--text-2",
+      "expected": "#b2b8c2",
+      "actual": "#b2b8c2",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/role--text-3",
+      "expected": "#8a919c",
+      "actual": "#8a919c",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/role--accent",
+      "expected": "#9db8e8",
+      "actual": "#9db8e8",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/role--on-accent",
+      "expected": "#10141a",
+      "actual": "#10141a",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/role--ok",
+      "expected": "#4fc99a",
+      "actual": "#4fc99a",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/role--warn",
+      "expected": "#e8a93a",
+      "actual": "#e8a93a",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/role--danger",
+      "expected": "#f06a6a",
+      "actual": "#f06a6a",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/role--dot-running",
+      "expected": "#4fc99a",
+      "actual": "#4fc99a",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/tiles",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/stat-cards",
+      "expected": 4,
+      "actual": 4,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/shared-btn",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/shared-badge",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/shared-card",
+      "expected": 7,
+      "actual": 7,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/shared-icon-btn",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/btn-sm-height",
+      "expected": "26px",
+      "actual": "26px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/btn-sm-radius",
+      "expected": "4px",
+      "actual": "4px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/btn-sm-fs",
+      "expected": "11px",
+      "actual": "11px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/empty-absent",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/atlas/alert-absent",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/frame-loaded",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/frame-theme",
+      "expected": "dark",
+      "actual": "dark",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/frame-preset",
+      "expected": "signal-flow",
+      "actual": "signal-flow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/frame-api-apply",
+      "expected": "function",
+      "actual": "function",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/frame-compact-header",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/frame-embed-absent",
+      "expected": null,
+      "actual": null,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/frame-src-theme",
+      "expected": "dark",
+      "actual": "dark",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/frame-src-embed",
+      "expected": null,
+      "actual": null,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/frame-style-count",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/frame-style-design",
+      "expected": "mist",
+      "actual": "mist",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/frame-style-has-rule",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/frame-style-has-preset-rule",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/frame-style-has-host-var",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/frame-bg",
+      "expected": "#15181c",
+      "actual": "#15181c",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/frame-panel",
+      "expected": "#1d2127",
+      "actual": "#1d2127",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/frame-text",
+      "expected": "#e6e9ee",
+      "actual": "#e6e9ee",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/frame-arrow",
+      "expected": "#9db8e8",
+      "actual": "#9db8e8",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/frame-mask",
+      "expected": "#15181c",
+      "actual": "#15181c",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/frame-title",
+      "expected": "演示仓库 Architecture",
+      "actual": "演示仓库 Architecture",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/strip-tabs",
+      "expected": 4,
+      "actual": 4,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/panel-tabs",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/shared-tabs",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/insets",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/viewer-links",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/wb/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/toggle/theme",
+      "expected": "light",
+      "actual": "light",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/toggle/src-unchanged",
+      "expected": "/dsh-archify-projects/artifact/prj_1/.archify/structure/a.html?theme=dark",
+      "actual": "/dsh-archify-projects/artifact/prj_1/.archify/structure/a.html?theme=dark",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/toggle/preset",
+      "expected": "signal-flow",
+      "actual": "signal-flow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/toggle/style-has-rule",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/toggle/bg",
+      "expected": "#f7f8fa",
+      "actual": "#f7f8fa",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/toggle/panel",
+      "expected": "#ffffff",
+      "actual": "#ffffff",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/toggle/text",
+      "expected": "#161a20",
+      "actual": "#161a20",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/qa/messages",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/qa/messages",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/qa/bubbles",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/qa/actions",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/qa/textarea",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/qa/send-disabled-empty",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/qa/active-tab",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/newdiagram/title",
+      "expected": "新建图",
+      "actual": "新建图",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/newdiagram/aria-modal",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/newdiagram/scrim",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/newdiagram/stack",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/newdiagram/fields",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/newdiagram/textarea",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/newdiagram/seg",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/newdiagram/chips",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/newdiagram/tabs",
+      "expected": 4,
+      "actual": 4,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/newdiagram/autofocus-textarea",
+      "expected": "textarea",
+      "actual": "textarea",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/newdiagram/autofocus-inside",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/newdiagram/auto-hint",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/newdiagram/close-label",
+      "expected": "关闭",
+      "actual": "关闭",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/newdiagram/submit-disabled-empty",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/newdiagram/radius-token",
+      "expected": "8px",
+      "actual": "8px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/newdiagram/sequence-fit",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/newdiagram/sequence-chip",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/settings/title",
+      "expected": "设置",
+      "actual": "设置",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/settings/aria-modal",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/settings/fields",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/settings/select",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/settings/no-input",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/settings/no-textarea",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/settings/autofocus-select",
+      "expected": "select",
+      "actual": "select",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/settings/close-label",
+      "expected": "关闭",
+      "actual": "关闭",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/settings/hint",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/settings/selected-desc",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/settings/options",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/project/title",
+      "expected": "新增项目",
+      "actual": "新增项目",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/project/aria-modal",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/project/fields",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/project/inputs",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/project/autofocus-input",
+      "expected": "input",
+      "actual": "input",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/project/autofocus-inside",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/project/close-label",
+      "expected": "关闭",
+      "actual": "关闭",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/project/path-invalid",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/project/path-describedby",
+      "expected": "_r_2t_-error",
+      "actual": "_r_2t_-error",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/project/path-error-text",
+      "expected": "请填写代码库路径",
+      "actual": "请填写代码库路径",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/project/focus-returned",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/project/busy-aria-busy",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/project/busy-submit-disabled",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/project/busy-cancel-disabled",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/project/busy-esc-blocked",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/project/error-dialog-kept",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/project/error-notice",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/project/error-busy-cleared",
+      "expected": null,
+      "actual": null,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/empty/title",
+      "expected": "还没有项目",
+      "actual": "还没有项目",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/empty/shared",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/empty/action-btn",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/empty/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/empty/role-bg",
+      "expected": "#15181c",
+      "actual": "#15181c",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/error/notice-text",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/error/alert-count",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/error/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/error/role-bg",
+      "expected": "#15181c",
+      "actual": "#15181c",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/running/runbar",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/running/progress",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/running/spinner",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/running/step",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/running/pct",
+      "expected": "33%",
+      "actual": "33%",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/running/todos",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/running/todo-done",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/running/todo-now",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/running/viewer-empty",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/running/viewer-spinner",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/running/shared-progress",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/running/shared-spinner",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/running/role-accent",
+      "expected": "#9db8e8",
+      "actual": "#9db8e8",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/console-errors",
+      "expected": [],
+      "actual": [],
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "mist-dark/console-503-count",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/marker",
+      "expected": "archify:archify-projects",
+      "actual": "archify:archify-projects",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/root-class",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/design-attr",
+      "expected": "paper",
+      "actual": "paper",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/dark",
+      "expected": false,
+      "actual": false,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/title",
+      "expected": "架构建模",
+      "actual": "架构建模",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/role--bg",
+      "expected": "#f6f1e8",
+      "actual": "#f6f1e8",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/role--bg-elev",
+      "expected": "#fffdf8",
+      "actual": "#fffdf8",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/role--bg-input",
+      "expected": "#fffdf8",
+      "actual": "#fffdf8",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/role--border",
+      "expected": "#e2d9ca",
+      "actual": "#e2d9ca",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/role--border-strong",
+      "expected": "#cec2ae",
+      "actual": "#cec2ae",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/role--text",
+      "expected": "#2a241c",
+      "actual": "#2a241c",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/role--text-2",
+      "expected": "#5a5145",
+      "actual": "#5a5145",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/role--text-3",
+      "expected": "#766c5e",
+      "actual": "#766c5e",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/role--accent",
+      "expected": "#a85c24",
+      "actual": "#a85c24",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/role--on-accent",
+      "expected": "#ffffff",
+      "actual": "#ffffff",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/role--ok",
+      "expected": "#4f8a3c",
+      "actual": "#4f8a3c",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/role--warn",
+      "expected": "#a06400",
+      "actual": "#a06400",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/role--danger",
+      "expected": "#c2412f",
+      "actual": "#c2412f",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/role--dot-running",
+      "expected": "#4f8a3c",
+      "actual": "#4f8a3c",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/tiles",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/stat-cards",
+      "expected": 4,
+      "actual": 4,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/shared-btn",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/shared-badge",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/shared-card",
+      "expected": 7,
+      "actual": 7,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/shared-icon-btn",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/btn-sm-height",
+      "expected": "28px",
+      "actual": "28px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/btn-sm-radius",
+      "expected": "999px",
+      "actual": "999px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/btn-sm-fs",
+      "expected": "11.5px",
+      "actual": "11.5px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/empty-absent",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/atlas/alert-absent",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/frame-loaded",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/frame-theme",
+      "expected": "light",
+      "actual": "light",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/frame-preset",
+      "expected": "signal-flow",
+      "actual": "signal-flow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/frame-api-apply",
+      "expected": "function",
+      "actual": "function",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/frame-compact-header",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/frame-embed-absent",
+      "expected": null,
+      "actual": null,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/frame-src-theme",
+      "expected": "light",
+      "actual": "light",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/frame-src-embed",
+      "expected": null,
+      "actual": null,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/frame-style-count",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/frame-style-design",
+      "expected": "paper",
+      "actual": "paper",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/frame-style-has-rule",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/frame-style-has-preset-rule",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/frame-style-has-host-var",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/frame-bg",
+      "expected": "#f6f1e8",
+      "actual": "#f6f1e8",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/frame-panel",
+      "expected": "#fffdf8",
+      "actual": "#fffdf8",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/frame-text",
+      "expected": "#2a241c",
+      "actual": "#2a241c",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/frame-arrow",
+      "expected": "#a85c24",
+      "actual": "#a85c24",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/frame-mask",
+      "expected": "#f6f1e8",
+      "actual": "#f6f1e8",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/frame-title",
+      "expected": "演示仓库 Architecture",
+      "actual": "演示仓库 Architecture",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/strip-tabs",
+      "expected": 4,
+      "actual": 4,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/panel-tabs",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/shared-tabs",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/insets",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/viewer-links",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/wb/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/toggle/theme",
+      "expected": "dark",
+      "actual": "dark",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/toggle/src-unchanged",
+      "expected": "/dsh-archify-projects/artifact/prj_1/.archify/structure/a.html?theme=light",
+      "actual": "/dsh-archify-projects/artifact/prj_1/.archify/structure/a.html?theme=light",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/toggle/preset",
+      "expected": "signal-flow",
+      "actual": "signal-flow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/toggle/style-has-rule",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/toggle/bg",
+      "expected": "#1e1c19",
+      "actual": "#1e1c19",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/toggle/panel",
+      "expected": "#292622",
+      "actual": "#292622",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/toggle/text",
+      "expected": "#f1ece4",
+      "actual": "#f1ece4",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/qa/messages",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/qa/messages",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/qa/bubbles",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/qa/actions",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/qa/textarea",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/qa/send-disabled-empty",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/qa/active-tab",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/newdiagram/title",
+      "expected": "新建图",
+      "actual": "新建图",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/newdiagram/aria-modal",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/newdiagram/scrim",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/newdiagram/stack",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/newdiagram/fields",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/newdiagram/textarea",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/newdiagram/seg",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/newdiagram/chips",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/newdiagram/tabs",
+      "expected": 4,
+      "actual": 4,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/newdiagram/autofocus-textarea",
+      "expected": "textarea",
+      "actual": "textarea",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/newdiagram/autofocus-inside",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/newdiagram/auto-hint",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/newdiagram/close-label",
+      "expected": "关闭",
+      "actual": "关闭",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/newdiagram/submit-disabled-empty",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/newdiagram/radius-token",
+      "expected": "20px",
+      "actual": "20px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/newdiagram/sequence-fit",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/newdiagram/sequence-chip",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/settings/title",
+      "expected": "设置",
+      "actual": "设置",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/settings/aria-modal",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/settings/fields",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/settings/select",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/settings/no-input",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/settings/no-textarea",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/settings/autofocus-select",
+      "expected": "select",
+      "actual": "select",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/settings/close-label",
+      "expected": "关闭",
+      "actual": "关闭",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/settings/hint",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/settings/selected-desc",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/settings/options",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/project/title",
+      "expected": "新增项目",
+      "actual": "新增项目",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/project/aria-modal",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/project/fields",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/project/inputs",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/project/autofocus-input",
+      "expected": "input",
+      "actual": "input",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/project/autofocus-inside",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/project/close-label",
+      "expected": "关闭",
+      "actual": "关闭",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/project/path-invalid",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/project/path-describedby",
+      "expected": "_r_2t_-error",
+      "actual": "_r_2t_-error",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/project/path-error-text",
+      "expected": "请填写代码库路径",
+      "actual": "请填写代码库路径",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/project/focus-returned",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/project/busy-aria-busy",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/project/busy-submit-disabled",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/project/busy-cancel-disabled",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/project/busy-esc-blocked",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/project/error-dialog-kept",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/project/error-notice",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/project/error-busy-cleared",
+      "expected": null,
+      "actual": null,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/empty/title",
+      "expected": "还没有项目",
+      "actual": "还没有项目",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/empty/shared",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/empty/action-btn",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/empty/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/empty/role-bg",
+      "expected": "#f6f1e8",
+      "actual": "#f6f1e8",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/error/notice-text",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/error/alert-count",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/error/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/error/role-bg",
+      "expected": "#f6f1e8",
+      "actual": "#f6f1e8",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/running/runbar",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/running/progress",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/running/spinner",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/running/step",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/running/pct",
+      "expected": "33%",
+      "actual": "33%",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/running/todos",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/running/todo-done",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/running/todo-now",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/running/viewer-empty",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/running/viewer-spinner",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/running/shared-progress",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/running/shared-spinner",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/running/role-accent",
+      "expected": "#a85c24",
+      "actual": "#a85c24",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/console-errors",
+      "expected": [],
+      "actual": [],
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-light/console-503-count",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/marker",
+      "expected": "archify:archify-projects",
+      "actual": "archify:archify-projects",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/root-class",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/design-attr",
+      "expected": "paper",
+      "actual": "paper",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/dark",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/title",
+      "expected": "架构建模",
+      "actual": "架构建模",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/role--bg",
+      "expected": "#1e1c19",
+      "actual": "#1e1c19",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/role--bg-elev",
+      "expected": "#292622",
+      "actual": "#292622",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/role--bg-input",
+      "expected": "#2b2824",
+      "actual": "#2b2824",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/role--border",
+      "expected": "#3a3631",
+      "actual": "#3a3631",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/role--border-strong",
+      "expected": "#514b44",
+      "actual": "#514b44",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/role--text",
+      "expected": "#f1ece4",
+      "actual": "#f1ece4",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/role--text-2",
+      "expected": "#c7c0b5",
+      "actual": "#c7c0b5",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/role--text-3",
+      "expected": "#9c958a",
+      "actual": "#9c958a",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/role--accent",
+      "expected": "#e0a96d",
+      "actual": "#e0a96d",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/role--on-accent",
+      "expected": "#1e1c19",
+      "actual": "#1e1c19",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/role--ok",
+      "expected": "#8fbf7a",
+      "actual": "#8fbf7a",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/role--warn",
+      "expected": "#e2a54a",
+      "actual": "#e2a54a",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/role--danger",
+      "expected": "#e46b5c",
+      "actual": "#e46b5c",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/role--dot-running",
+      "expected": "#8fbf7a",
+      "actual": "#8fbf7a",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/tiles",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/stat-cards",
+      "expected": 4,
+      "actual": 4,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/shared-btn",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/shared-badge",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/shared-card",
+      "expected": 7,
+      "actual": 7,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/shared-icon-btn",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/btn-sm-height",
+      "expected": "28px",
+      "actual": "28px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/btn-sm-radius",
+      "expected": "999px",
+      "actual": "999px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/btn-sm-fs",
+      "expected": "11.5px",
+      "actual": "11.5px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/empty-absent",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/atlas/alert-absent",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/frame-loaded",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/frame-theme",
+      "expected": "dark",
+      "actual": "dark",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/frame-preset",
+      "expected": "signal-flow",
+      "actual": "signal-flow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/frame-api-apply",
+      "expected": "function",
+      "actual": "function",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/frame-compact-header",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/frame-embed-absent",
+      "expected": null,
+      "actual": null,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/frame-src-theme",
+      "expected": "dark",
+      "actual": "dark",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/frame-src-embed",
+      "expected": null,
+      "actual": null,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/frame-style-count",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/frame-style-design",
+      "expected": "paper",
+      "actual": "paper",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/frame-style-has-rule",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/frame-style-has-preset-rule",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/frame-style-has-host-var",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/frame-bg",
+      "expected": "#1e1c19",
+      "actual": "#1e1c19",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/frame-panel",
+      "expected": "#292622",
+      "actual": "#292622",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/frame-text",
+      "expected": "#f1ece4",
+      "actual": "#f1ece4",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/frame-arrow",
+      "expected": "#e0a96d",
+      "actual": "#e0a96d",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/frame-mask",
+      "expected": "#1e1c19",
+      "actual": "#1e1c19",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/frame-title",
+      "expected": "演示仓库 Architecture",
+      "actual": "演示仓库 Architecture",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/strip-tabs",
+      "expected": 4,
+      "actual": 4,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/panel-tabs",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/shared-tabs",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/insets",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/viewer-links",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/wb/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/toggle/theme",
+      "expected": "light",
+      "actual": "light",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/toggle/src-unchanged",
+      "expected": "/dsh-archify-projects/artifact/prj_1/.archify/structure/a.html?theme=dark",
+      "actual": "/dsh-archify-projects/artifact/prj_1/.archify/structure/a.html?theme=dark",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/toggle/preset",
+      "expected": "signal-flow",
+      "actual": "signal-flow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/toggle/style-has-rule",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/toggle/bg",
+      "expected": "#f6f1e8",
+      "actual": "#f6f1e8",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/toggle/panel",
+      "expected": "#fffdf8",
+      "actual": "#fffdf8",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/toggle/text",
+      "expected": "#2a241c",
+      "actual": "#2a241c",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/qa/messages",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/qa/messages",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/qa/bubbles",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/qa/actions",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/qa/textarea",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/qa/send-disabled-empty",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/qa/active-tab",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/newdiagram/title",
+      "expected": "新建图",
+      "actual": "新建图",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/newdiagram/aria-modal",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/newdiagram/scrim",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/newdiagram/stack",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/newdiagram/fields",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/newdiagram/textarea",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/newdiagram/seg",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/newdiagram/chips",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/newdiagram/tabs",
+      "expected": 4,
+      "actual": 4,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/newdiagram/autofocus-textarea",
+      "expected": "textarea",
+      "actual": "textarea",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/newdiagram/autofocus-inside",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/newdiagram/auto-hint",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/newdiagram/close-label",
+      "expected": "关闭",
+      "actual": "关闭",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/newdiagram/submit-disabled-empty",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/newdiagram/radius-token",
+      "expected": "20px",
+      "actual": "20px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/newdiagram/sequence-fit",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/newdiagram/sequence-chip",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/settings/title",
+      "expected": "设置",
+      "actual": "设置",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/settings/aria-modal",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/settings/fields",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/settings/select",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/settings/no-input",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/settings/no-textarea",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/settings/autofocus-select",
+      "expected": "select",
+      "actual": "select",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/settings/close-label",
+      "expected": "关闭",
+      "actual": "关闭",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/settings/hint",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/settings/selected-desc",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/settings/options",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/project/title",
+      "expected": "新增项目",
+      "actual": "新增项目",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/project/aria-modal",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/project/fields",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/project/inputs",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/project/autofocus-input",
+      "expected": "input",
+      "actual": "input",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/project/autofocus-inside",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/project/close-label",
+      "expected": "关闭",
+      "actual": "关闭",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/project/path-invalid",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/project/path-describedby",
+      "expected": "_r_2t_-error",
+      "actual": "_r_2t_-error",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/project/path-error-text",
+      "expected": "请填写代码库路径",
+      "actual": "请填写代码库路径",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/project/focus-returned",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/project/busy-aria-busy",
+      "expected": "true",
+      "actual": "true",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/project/busy-submit-disabled",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/project/busy-cancel-disabled",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/project/busy-esc-blocked",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/project/error-dialog-kept",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/project/error-notice",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/project/error-busy-cleared",
+      "expected": null,
+      "actual": null,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/empty/title",
+      "expected": "还没有项目",
+      "actual": "还没有项目",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/empty/shared",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/empty/action-btn",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/empty/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/empty/role-bg",
+      "expected": "#1e1c19",
+      "actual": "#1e1c19",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/error/notice-text",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/error/alert-count",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/error/no-old-skin",
+      "expected": {},
+      "actual": {},
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/error/role-bg",
+      "expected": "#1e1c19",
+      "actual": "#1e1c19",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/running/runbar",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/running/progress",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/running/spinner",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/running/step",
+      "expected": true,
+      "actual": true,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/running/pct",
+      "expected": "33%",
+      "actual": "33%",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/running/todos",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/running/todo-done",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/running/todo-now",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/running/viewer-empty",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/running/viewer-spinner",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/running/shared-progress",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/running/shared-spinner",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/running/role-accent",
+      "expected": "#e0a96d",
+      "actual": "#e0a96d",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/console-errors",
+      "expected": [],
+      "actual": [],
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "paper-dark/console-503-count",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "screenshots": [
+    "screens/stone-light/01-atlas.png",
+    "screens/stone-light/02-workbench.png",
+    "screens/stone-light/03-workbench-qa.png",
+    "screens/stone-light/04-dialog-new-diagram.png",
+    "screens/stone-light/05-dialog-new-diagram-sequence.png",
+    "screens/stone-light/06-dialog-settings.png",
+    "screens/stone-light/07-dialog-project.png",
+    "screens/stone-light/08-dialog-project-error.png",
+    "screens/stone-light/09-dialog-project-busy.png",
+    "screens/stone-light/10-dialog-project-error-server.png",
+    "screens/stone-light/11-empty.png",
+    "screens/stone-light/12-error.png",
+    "screens/stone-light/13-running.png",
+    "screens/stone-dark/01-atlas.png",
+    "screens/stone-dark/02-workbench.png",
+    "screens/stone-dark/03-workbench-qa.png",
+    "screens/stone-dark/04-dialog-new-diagram.png",
+    "screens/stone-dark/05-dialog-new-diagram-sequence.png",
+    "screens/stone-dark/06-dialog-settings.png",
+    "screens/stone-dark/07-dialog-project.png",
+    "screens/stone-dark/08-dialog-project-error.png",
+    "screens/stone-dark/09-dialog-project-busy.png",
+    "screens/stone-dark/10-dialog-project-error-server.png",
+    "screens/stone-dark/11-empty.png",
+    "screens/stone-dark/12-error.png",
+    "screens/stone-dark/13-running.png",
+    "screens/mist-light/01-atlas.png",
+    "screens/mist-light/02-workbench.png",
+    "screens/mist-light/03-workbench-qa.png",
+    "screens/mist-light/11-empty.png",
+    "screens/mist-light/12-error.png",
+    "screens/mist-light/13-running.png",
+    "screens/mist-dark/01-atlas.png",
+    "screens/mist-dark/02-workbench.png",
+    "screens/mist-dark/03-workbench-qa.png",
+    "screens/mist-dark/11-empty.png",
+    "screens/mist-dark/12-error.png",
+    "screens/mist-dark/13-running.png",
+    "screens/paper-light/01-atlas.png",
+    "screens/paper-light/02-workbench.png",
+    "screens/paper-light/03-workbench-qa.png",
+    "screens/paper-light/11-empty.png",
+    "screens/paper-light/12-error.png",
+    "screens/paper-light/13-running.png",
+    "screens/paper-dark/01-atlas.png",
+    "screens/paper-dark/02-workbench.png",
+    "screens/paper-dark/03-workbench-qa.png",
+    "screens/paper-dark/11-empty.png",
+    "screens/paper-dark/12-error.png",
+    "screens/paper-dark/13-running.png"
+  ],
+  "notes": [
+    "共享层既有不一致（非本次迁移引入）：kit 的 `.ds-dialog` 圆角取 `--r-lg`，而 `libs/ui/design/ui-spec.json` 的 dialog 配方写 `--r-md`；证据里按 kit 实际值断言，未改共享层。"
+  ],
+  "env": {
+    "baseUrl": "http://127.0.0.1:3080",
+    "node": "v26.15.1",
+    "gitHead": "5df8818",
+    "fingerprint": {
+      "packages/dsh-harness/dist/client.ArchifyPage.js": {
+        "sha16": "46ee4cccbf8ab051",
+        "bytes": 73579
+      },
+      "packages/dsh-harness/dist/client.src.js": {
+        "sha16": "75352eb295381b94",
+        "bytes": 54593
+      },
+      "packages/dsh-harness/dist/client.js": {
+        "sha16": "33d97dbb864b9cd7",
+        "bytes": 478702
+      },
+      "modules/archify/src/client/page.tsx": {
+        "sha16": "e6c16bf05ba91336",
+        "bytes": 43613
+      },
+      "modules/archify/src/client/components.tsx": {
+        "sha16": "d5b622ffa19efbbd",
+        "bytes": 16903
+      },
+      "modules/archify/src/client/styles.ts": {
+        "sha16": "7666f78d8403d925",
+        "bytes": 13394
+      },
+      "modules/archify/src/client/preview-theme.ts": {
+        "sha16": "6b025a4d521b2531",
+        "bytes": 5769
+      },
+      "modules/archify/skills/archify/assets/template.html": {
+        "sha16": "4bb817e879bee47d",
+        "bytes": 727990
+      }
+    },
+    "designData": {
+      "packages/dsh-harness/dist/client.js": {
+        "exists": true,
+        "bytes": 478702,
+        "mtime": "2026-12-26T11:04:28.957Z",
+        "sha256": "33d97dbb864b9cd7"
+      },
+      "packages/dsh-harness/dist/client.DesignSystemPage.js": {
+        "exists": true,
+        "bytes": 283878,
+        "mtime": "2026-12-26T11:04:28.957Z",
+        "sha256": "4bd7f9a4466057e0"
+      },
+      "packages/dsh-harness/dist/client.CredentialsPage.js": {
+        "exists": true,
+        "bytes": 88982,
+        "mtime": "2026-12-26T11:04:28.957Z",
+        "sha256": "c6d1d9d8ce6864ea"
+      },
+      "packages/dsh-harness/dist/client.PluginUpdaterPage.js": {
+        "exists": true,
+        "bytes": 32187,
+        "mtime": "2026-12-26T11:04:28.957Z",
+        "sha256": "927cd8a210e51d57"
+      },
+      "libs/ui/src/generated/design-data.ts": {
+        "exists": true,
+        "bytes": 77362,
+        "mtime": "2026-12-26T06:52:46.503Z",
+        "sha256": "ab68244406f922e0"
+      },
+      "libs/ui/design/active.json": {
+        "exists": true,
+        "bytes": 20,
+        "mtime": "2026-12-25T16:18:43.230Z",
+        "sha256": "f0c1b4136c0d4664"
+      },
+      "libs/ui/design/dsh-map.json": {
+        "exists": true,
+        "bytes": 6396,
+        "mtime": "2026-12-25T16:18:43.230Z",
+        "sha256": "6be824ddda4b2888"
+      },
+      "modules/shell/src/client/DesignSystemPage.tsx": {
+        "exists": true,
+        "bytes": 5323,
+        "mtime": "2026-12-26T09:06:27.280Z",
+        "sha256": "efd64b660df6988a"
+      },
+      "modules/shell/src/client/install.ts": {
+        "exists": true,
+        "bytes": 2424,
+        "mtime": "2026-12-26T07:05:07.428Z",
+        "sha256": "b5dad0c73b14b842"
+      },
+      "packages/dsh-harness/src/client/entry/apply.ts": {
+        "exists": true,
+        "bytes": 8674,
+        "mtime": "2026-12-25T16:18:43.249Z",
+        "sha256": "fc4f8d1f32634969"
+      }
+    }
+  }
+}

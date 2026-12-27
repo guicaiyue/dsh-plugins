@@ -1,0 +1,225 @@
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, isAbsolute, join } from 'node:path'
+import type { AgentCatalog, AgentDiagnostic, AgentModel, AgentModelOption, AgentSkillOption, AgentPresetSummary } from '../../shared/agents/types.ts'
+import { PERSONA_VARIABLES } from '../../shared/agents/validation.ts'
+import { readSkills, type CatalogSkill } from '../catalog.ts'
+import type { StoreDocument } from '../store.ts'
+import { serviceOf, type HostCtx } from '../types.ts'
+import type { AgentDirectory } from './access.ts'
+import { nativeToolOptions, NATIVE_PACKAGE, type CompileOptions } from './compiler.ts'
+import { nativeController, nativeLlm, nativePresets, stillModel, type NativeInventory, type NativeSelection } from './native.ts'
+import { AgentError } from './errors.ts'
+
+const DEFAULT_PRESETS = new Set(['standard', 'chat', 'minimal', 'plan', 'full'])
+const REVIEWED_NATIVE_ALLOW = '0.3.0-rc.4'
+const REVIEWED_SCOPED_RESTRICT = '0.3.0-rc.1'
+const REVIEWED_MODULES = [
+  'persona', 'tool-registry-native', 'agent-instructions', 'time-context', 'tool-fs', 'tool-fs-search',
+  'tool-bash', 'tool-pwsh', 'tool-skill', 'skill-filesystem', 'tool-subagent',
+  'compaction-basic', 'command-compact', 'compaction-tool-result-pruner',
+]
+
+export const agentDigest = (value: unknown): string => createHash('sha256').update(JSON.stringify(value)).digest('hex')
+
+function resolver(ctx: HostCtx) {
+  const profile = serviceOf<{ installAnchor?: string }>(ctx, 'profileContext')
+  const anchor = profile?.installAnchor
+  if (typeof anchor === 'string' && (isAbsolute(anchor) || anchor.startsWith('file:'))) return createRequire(anchor)
+  if (process.argv[1] && isAbsolute(process.argv[1])) return createRequire(process.argv[1])
+  return createRequire(import.meta.url)
+}
+
+export function hostProfile(ctx: HostCtx): string {
+  const profile = serviceOf<{ name?: string }>(ctx, 'profileContext')
+  return typeof profile?.name === 'string' && profile.name !== '' ? profile.name : 'default'
+}
+
+export function nativeBuild(ctx: HostCtx) {
+  const require = resolver(ctx)
+  const resolved = (name: string): string | undefined => {
+    try { return require.resolve(name) } catch { return undefined }
+  }
+  const runtimePackage = resolved('@deepseek-ai/dsh/package.json')
+  let hostVersion = 'unknown'
+  if (runtimePackage) {
+    try {
+      const version: unknown = JSON.parse(readFileSync(runtimePackage, 'utf8')).version
+      if (typeof version === 'string' && /^\d+\.\d+\.\d+(?:-[a-z0-9.-]+)?$/i.test(version)) hostVersion = version
+    } catch { /* optional host metadata */ }
+  }
+  const nativePackage = resolved(NATIVE_PACKAGE + 'tool-registry-native/package.json')
+  let nativeVersion: unknown
+  if (nativePackage) {
+    try { nativeVersion = JSON.parse(readFileSync(nativePackage, 'utf8')).version } catch { /* optional host metadata */ }
+  }
+  const policy: NonNullable<AgentCatalog['capabilities']['toolPolicy']> =
+    hostVersion === REVIEWED_NATIVE_ALLOW && nativeVersion === REVIEWED_NATIVE_ALLOW ? 'native-allow'
+      : hostVersion === REVIEWED_SCOPED_RESTRICT && nativeVersion === REVIEWED_SCOPED_RESTRICT &&
+        typeof ctx.on === 'function' && typeof serviceOf<{ restrict?: unknown }>(ctx, 'tools')?.restrict === 'function' &&
+        serviceOf(ctx, 'systemPrompt') !== undefined ? 'scoped-restrict' : 'unavailable'
+  const supported = policy !== 'unavailable'
+  const modules = new Set(REVIEWED_MODULES.filter((module) => resolved(NATIVE_PACKAGE + module) !== undefined))
+  const agentPresetPackage = resolved('@deepseek-ai/dsh-agent-preset/package.json')
+  const packaged = agentPresetPackage && join(dirname(agentPresetPackage), 'skills')
+  const options: CompileOptions = {
+    platformTool: process.platform === 'win32' ? 'pwsh' : 'bash',
+    ...(packaged && existsSync(packaged) ? { packagedSkillDir: packaged } : {}),
+    compaction: supported && ['compaction-basic', 'command-compact', 'compaction-tool-result-pruner'].every((row) => modules.has(row)),
+  }
+  return { hostVersion, policy, supported, modules, options }
+}
+
+export function clearSelection(selection: Extract<AgentModel, { mode: 'fixed' }>): NativeSelection {
+  return { provider: selection.provider, model: selection.model, ...(selection.effort ? { reasoningEffort: selection.effort } : {}) }
+}
+
+export async function validateRoute(ctx: HostCtx, target: Extract<AgentModel, { mode: 'fixed' }>) {
+  const llm = nativeLlm(ctx)
+  if (!llm?.resolveCallConfig || !llm.listModels) throw new AgentError(503, 'host-unavailable', '宿主模型服务暂不可用。')
+  try {
+    const model = (await llm.listModels(target.provider)).find((row) => row.id === target.model)
+    if (!model) throw new Error('model is unavailable')
+    const selection = clearSelection(target)
+    await llm.resolveCallConfig(selection)
+    return selection
+  } catch {
+    throw new AgentError(422, 'unsupported-model', '所选模型或推理等级已不可用。')
+  }
+}
+
+async function modelOptions(ctx: HostCtx, specific?: Extract<AgentModel, { mode: 'fixed' }>): Promise<AgentModelOption[]> {
+  const llm = nativeLlm(ctx)
+  if (!llm?.listProviders || !llm.listModels || !llm.resolveCallConfig) return []
+  const providers = llm.listProviders().slice(0, 64).filter(({ id }) => !specific || id === specific.provider)
+  const listed = await Promise.all(providers.map(async ({ id }) => {
+    try {
+      const models = await llm.listModels!(id)
+      return models.slice(0, 512).filter((model) => !specific || model.id === specific.model).map((model) => ({
+        provider: id, model: model.id, efforts: (model.reasoning?.efforts ?? []).map((effort) => effort.id).sort(),
+        primary: true, child: false,
+      }))
+    } catch { return [] }
+  }))
+  const result = listed.flat().sort((a, b) => a.provider.localeCompare(b.provider) || a.model.localeCompare(b.model))
+  const resolve = llm.resolveModelInfo?.bind(llm)
+  if (!resolve) return result
+  for (let index = 0; index < result.length; index += 16) {
+    await Promise.all(result.slice(index, index + 16).map(async (row) => {
+      try {
+        const details = await resolve(row.provider, row.model)
+        row.efforts = (details.reasoning?.efforts ?? []).map((effort) => effort.id).sort()
+      } catch {
+        row.primary = false
+      }
+    }))
+  }
+  return result
+}
+
+export function projectSkillRows(items: CatalogSkill[], hidden: ReadonlySet<string>): AgentSkillOption[] {
+  return items.filter((item) => item.name !== '').map((item) => ({
+    name: item.name, description: item.description.slice(0, 500),
+    source: item.level === 'plugin' ? '宿主或插件技能' : item.origin || item.level,
+    level: item.level, modelInvocable: item.modelInvocable,
+    userInvocable: item.userInvocable, hidden: item.level === 'preset' && hidden.has(item.name),
+  }))
+}
+
+export async function catalogCwd(ctx: HostCtx, directory?: AgentDirectory): Promise<string | undefined> {
+  if (!directory) return undefined
+  if ('cwd' in directory) return directory.cwd
+  return serviceOf<{ get(id: string): { path?: string } | undefined }>(ctx, 'workspaceRegistry')?.get(directory.workspaceId)?.path
+}
+
+async function skillDirectory(ctx: HostCtx, cwd: string | undefined) {
+  let lease: Awaited<ReturnType<NonNullable<NonNullable<ReturnType<typeof nativePresets>>['acquireScope']>>> | undefined
+  try {
+    lease = await nativePresets(ctx)?.acquireScope?.('standard')
+  } catch { /* standard is an optional catalog source */ }
+  try {
+    return await readSkills(ctx, { ...(lease ? { scope: lease.key } : {}), ...(cwd ? { cwd } : {}) })
+  } catch {
+    return { available: false, complete: false, items: [] }
+  } finally {
+    await lease?.[Symbol.asyncDispose]().catch(() => undefined)
+  }
+}
+
+export async function readAgentCatalog(
+  ctx: HostCtx,
+  state: StoreDocument,
+  owned: ReadonlySet<string>,
+  directory?: AgentDirectory,
+  includeDirectory = true,
+  route?: Extract<AgentModel, { mode: 'fixed' }>,
+): Promise<{ view: AgentCatalog; build: ReturnType<typeof nativeBuild> }> {
+  const build = nativeBuild(ctx)
+  const service = nativePresets(ctx)
+  const hasRegistry = typeof service?.register === 'function' && typeof service.resolve === 'function'
+  const registration = hasRegistry && build.supported
+  const generationObservability = typeof service?.composedPreset === 'function'
+  const nativeSkill = serviceOf<{ snapshot?: unknown; get?: unknown; register?: unknown }>(ctx, 'skills')
+  const diagnostics: AgentDiagnostic[] = []
+  const warn = (path: string, code: string, message: string) => {
+    diagnostics.push({ severity: 'warning', path, code, message })
+  }
+  if (!hasRegistry) warn('host', 'host-unavailable', '当前宿主没有原生 Agent 注册服务。')
+  else if (!build.supported) warn('host', 'native-tool-allow-unavailable', '当前宿主尚未验证原生工具限制。请使用已验证的 DSH 0.3.0-rc.1 或 rc.4 宿主。')
+  if (build.policy === 'scoped-restrict') warn('tools', 'scope-restriction', '此宿主按会话限制继承工具，并在发送前核对已捕获的实际工具。多出同作用域注册工具时会停止该轮次。')
+  const capabilities: AgentCatalog['capabilities'] = {
+    profile: hostProfile(ctx), hostVersion: build.hostVersion, registration,
+    launch: registration && generationObservability && typeof nativeController(ctx)?.create === 'function',
+    inspection: generationObservability,
+    trial: registration && generationObservability && Boolean(serviceOf(ctx, 'subagents')) ? 'copy' : 'unavailable',
+    skillPick: build.supported && generationObservability && typeof ctx.on === 'function' &&
+      typeof nativeSkill?.snapshot === 'function' && typeof nativeSkill.get === 'function' && typeof nativeSkill.register === 'function',
+    fixedChildModel: false, toolPolicy: build.policy, variables: PERSONA_VARIABLES.slice(),
+  }
+  if (!capabilities.skillPick) warn('skills', 'skill-filter-unavailable', '本宿主未验证技能遮罩顺序。')
+  const dirs = includeDirectory ? await catalogCwd(ctx, directory) : undefined
+  const [models, skills, metadata] = await Promise.all([
+    includeDirectory || route ? modelOptions(ctx, route).catch(() => []) : Promise.resolve([]),
+    includeDirectory ? skillDirectory(ctx, dirs) : Promise.resolve({ available: false, complete: false, items: [] }),
+    includeDirectory ? (service?.compositionInventory?.() ?? service?.list?.())?.catch(() => undefined) : undefined,
+  ])
+  if (includeDirectory && !skills.complete) warn('skills', 'incomplete-skill-directory', '当前技能目录不完整，保留已有选择。')
+  if (includeDirectory && service && metadata === undefined) warn('host', 'presets-unavailable', '宿主预设清单暂不可读。')
+  const presets: AgentPresetSummary[] = (metadata ?? []).map((item: NativeInventory): AgentPresetSummary => {
+    const source = owned.has(item.id) ? 'harness' : DEFAULT_PRESETS.has(item.id) ? 'builtin' : 'external'
+    const components: AgentPresetSummary['components'] = item.rows?.flatMap((row) => {
+      if (typeof row.moduleName !== 'string' || !/^(?:@[a-z0-9_-]+\/)?[a-z0-9_-]+(?:\/[a-z0-9_-]+)*$/.test(row.moduleName)) return []
+      return [{ name: row.moduleName, status: row.enabled === false ? 'disabled' : row.fiberState === 2 ? 'ready' : 'unavailable' }]
+    })
+    return {
+      id: item.id, name: item.name?.slice(0, 100) ?? item.id,
+      description: item.description?.slice(0, 500) ?? '',
+      source, status: item.broken ? 'broken' : 'ready',
+      importable: source === 'harness' || (!item.broken && components?.some((row) => row.status === 'ready' && row.name.startsWith(NATIVE_PACKAGE)) === true),
+      ...(components ? { components } : {}),
+    }
+  })
+  const defaultModel = stillModel(serviceOf<{ currentSelection?(): NativeSelection }>(ctx, 'agentDefaultModel')?.currentSelection?.())
+  return {
+    build, view: {
+      capabilities, models, defaultModel, presets, diagnostics,
+      tools: [
+        ...nativeToolOptions.map((tool) => {
+          const available = build.modules.has(tool.source) && (tool.category !== 'terminal' || tool.name === build.options.platformTool)
+          return { ...tool, available, ...(available ? {} : { reason: '宿主或当前平台未提供此工具。' }) }
+        }),
+        ...[['skill', 'tool-skill'], ['subagent', 'tool-subagent']].map(([name, source]) => ({
+          name: name!, source: source!, category: 'derived' as const,
+          available: build.modules.has(source!), writes: false,
+        })),
+      ],
+      skills: projectSkillRows(skills.items, new Set(state.hiddenPresetSkills)),
+      skillsComplete: skills.complete && skills.available,
+      skillPresets: (state.skillPresets ?? []).map((preset) => {
+        const keep = [...(preset.keep ?? [])].sort()
+        return { id: preset.id, name: preset.name, keep, digest: agentDigest(keep) }
+      }),
+    },
+  }
+}

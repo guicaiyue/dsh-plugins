@@ -1,5 +1,6 @@
-# workspace
+# 工程
 
-- monorepo：pnpm workspace + Nx；`verify` / `verify:affected` / 单包 `verify` → [monorepo](./monorepo.md)
-- 边界：模块只依赖 `type:shared`；运行时禁用 `workspace:`；共享脚本放 `tools/` → [monorepo](./monorepo.md)
-- 发版：只发 `dsh-harness`，标签 `dsh-harness-v<version>` + 两个 tarball 资产 → [release](./release.md)
+- [工作区](./monorepo.md) 查依赖边界、Nx 项目名与验证范围。
+- [装配](./assembly.md) 查清单生成、分块、资产、行状态与诊断。
+- [发布](./release.md) 查标签、打包、隔离安装与迁移演练。
+- [项目记忆](./project-memory.md) 查知识归属、工作目录、路径匹配与校验。

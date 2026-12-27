@@ -16,6 +16,9 @@ import {
   type NodeResponseLike,
 } from '@dsh-harness/kernel'
 import { loggerOf, serviceOf, type ConnectionLike, type HostCtx } from '../types.ts'
+import { isAgentOwner, isAgentSameOrigin } from '../agents/access.ts'
+import { parseAgentJson } from '../agents/json.ts'
+import { createAgentHandlers } from './agents.ts'
 import { createCatalog, createCatalogHandlers } from './catalog.ts'
 import { createPresetHandlers } from './presets.ts'
 import { createSkillHandlers } from './skills.ts'
@@ -51,25 +54,41 @@ export function registerHttp(ctx: HostCtx, deps: HttpDeps): HttpSurface {
     ...createCatalogHandlers(ctx, deps),
     ...createPresetHandlers(ctx, deps),
     ...createSkillHandlers(ctx, deps),
+    ...createAgentHandlers(ctx, deps.agents),
   }
 
-  const dispatch = async (req: NodeRequestLike, res: NodeResponseLike): Promise<void> => {
+  const dispatch = async (req: NodeRequestLike, res: NodeResponseLike, peer?: unknown): Promise<void> => {
     const request = req as HttpRequest
+    let agentRoute = false
     try {
       const url = new URL(request.url ?? '/', 'http://dsh.invalid')
       const route = url.pathname.slice(PREFIX.length) || '/'
+      agentRoute = route === '/agents' || route.startsWith('/agents/')
+      if (agentRoute && !isAgentOwner(peer)) {
+        fail(res, 403, 'agent-owner-required', '只有宿主所有者可以访问自定义 Agent。')
+        return
+      }
+      if (agentRoute && request.method === 'POST' && !isAgentSameOrigin(request)) {
+        fail(res, 403, 'origin-forbidden', '自定义 Agent 写入仅接受同源请求。')
+        return
+      }
       const key = `${request.method ?? 'GET'} ${route}`
       const handler = handlers[key]
       if (handler === undefined) {
-        fail(res, 404, 'not-found', `no route for ${key}`)
+        fail(res, 404, 'not-found', agentRoute ? '找不到 Agent 接口。' : `no route for ${key}`)
         return
       }
-      const body = request.method === 'POST' ? await readJson(request) : {}
-      await handler(request, res, url, body)
+      const body = request.method === 'POST' ? await readJson(request, agentRoute ? parseAgentJson : undefined) : {}
+      await handler(request, res, url, body, peer)
     } catch (error) {
       const status = Number.isInteger((error as { status?: unknown })?.status)
         ? ((error as { status: number }).status)
         : 500
+      if (agentRoute) {
+        fail(res, status, status === 500 ? 'internal' : 'bad-request',
+          status === 413 ? 'Agent 请求体过大。' : status === 400 ? 'Agent 请求格式无效。' : '无法处理自定义 Agent 请求。')
+        return
+      }
       log('warn', `${request.method ?? 'GET'} ${request.url ?? '/'} failed: ${(error as Error)?.message ?? String(error)}`)
       fail(
         res,

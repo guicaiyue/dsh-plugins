@@ -42,6 +42,12 @@ export interface ContextDomainsKit {
   readonly LEVEL_FILTERS: typeof LEVEL_FILTERS
   readonly EMPTY_CATALOG: typeof EMPTY_CATALOG
   readonly SkillReaderModal: typeof SkillReaderModal
+  readonly openSession?: (id: string, parentSessionId?: string) => boolean
+  readonly workspaces?: () => readonly { workspaceId: string; title: string }[]
+  readonly agentPageMemory?: {
+    readonly filters?: { readonly tab: string; readonly query: string; readonly usage: string; readonly status: string }
+    readonly draft?: unknown
+  }
 }
 
 /** 套件挂在 `globalThis` 上的键（页面块的桥里写字面量，值 import 会造出块间依赖）。 */

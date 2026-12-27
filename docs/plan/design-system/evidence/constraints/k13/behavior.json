@@ -1,0 +1,532 @@
+{
+  "scenarios": {
+    "system-color-scheme": {
+      "recordedAt": "2026-12-26T16:27:34.729Z",
+      "design": "paper",
+      "marker": "distribution:plugin-updater",
+      "sequence": [
+        "light",
+        "dark",
+        "light"
+      ],
+      "tokens": {
+        "light": {
+          "bg": "#f6f1e8",
+          "text": "#2a241c",
+          "hostBase": "#f6f1e8"
+        },
+        "dark": {
+          "bg": "#1e1c19",
+          "text": "#f1ece4",
+          "hostBase": "#1e1c19"
+        },
+        "backLight": {
+          "bg": "#f6f1e8",
+          "hostBase": "#f6f1e8"
+        }
+      },
+      "whitelisted": []
+    },
+    "cold-start-business-page": {
+      "recordedAt": "2026-12-26T16:27:43.285Z",
+      "design": "paper",
+      "activeKey": "plugin-updater",
+      "marker": "distribution:plugin-updater",
+      "seenMarkers": [
+        "distribution:plugin-updater"
+      ],
+      "designPageMounted": false,
+      "observed": {
+        "design": "paper",
+        "rootFound": true,
+        "rootClasses": [
+          "dsh-pu-cockpit",
+          "dsh-ds"
+        ],
+        "baseStyle": true,
+        "pageStyle": false,
+        "bg": "#f6f1e8",
+        "text": "#2a241c",
+        "accent": "#a85c24",
+        "fsXs": "12.5px",
+        "rSm": "8px",
+        "ctlMd": "34px",
+        "hostBase": "#f6f1e8",
+        "hostBrand": "#a85c24"
+      },
+      "expectedTokens": {
+        "bg": "#f6f1e8",
+        "text": "#2a241c",
+        "accent": "#a85c24",
+        "fsXs": "12.5px",
+        "rSm": "8px",
+        "ctlMd": "34px",
+        "hostBase": "#f6f1e8",
+        "hostBrand": "#a85c24"
+      }
+    },
+    "leave-design-page": {
+      "recordedAt": "2026-12-26T16:27:52.192Z",
+      "design": "mist",
+      "onDesign": {
+        "baseStyle": true,
+        "pageStyle": true,
+        "bg": "#f7f8fa"
+      },
+      "after": {
+        "baseStyle": true,
+        "pageStyle": false,
+        "bg": "#f7f8fa",
+        "hostBase": "#f7f8fa",
+        "design": "mist"
+      }
+    },
+    "cross-window-sync": {
+      "recordedAt": "2026-12-26T16:28:15.797Z",
+      "design": "paper",
+      "beforeB": {
+        "design": "stone",
+        "bg": "#fcfcfb"
+      },
+      "afterA": {
+        "design": "paper",
+        "bg": "#f6f1e8"
+      },
+      "afterB": {
+        "design": "paper",
+        "bg": "#f6f1e8",
+        "text": "#2a241c",
+        "hostBase": "#f6f1e8"
+      },
+      "designEventsB": [
+        {
+          "key": "dsh-design-system:design",
+          "newValue": "paper"
+        }
+      ],
+      "designEventsA": [],
+      "paperChecked": "true"
+    },
+    "theme-switch-in-dialog": {
+      "recordedAt": "2026-12-26T16:28:43.686Z",
+      "design": "paper",
+      "before": {
+        "design": "stone",
+        "bg": "#fcfcfb"
+      },
+      "after": {
+        "design": "paper",
+        "bg": "#f6f1e8",
+        "text": "#2a241c",
+        "hostBase": "#f6f1e8"
+      },
+      "dialogState": {
+        "dialogSameNode": true,
+        "dialogVisible": true,
+        "rootSameNode": true,
+        "dialogRole": "dialog",
+        "dialogText": "#2a241c",
+        "dialogBg": "#f6f1e8",
+        "dialogScope": "",
+        "activeTabText": "插件私有状态3",
+        "activeTabControls": "dsh-cv-panel-private"
+      },
+      "selectedTab": "true"
+    },
+    "keyboard": {
+      "recordedAt": "2026-12-26T16:28:52.592Z",
+      "designPage": {
+        "cardOrder": [
+          "mist",
+          "paper",
+          "stone"
+        ],
+        "focused": [
+          "mist",
+          "paper",
+          "stone"
+        ],
+        "afterEnter": "paper",
+        "afterSpace": "stone"
+      },
+      "dialog": {
+        "initialFocus": {
+          "insideDialog": true,
+          "tag": "button",
+          "text": "×"
+        },
+        "forwardEscapes": [],
+        "backwardEscapes": [],
+        "afterEsc": {
+          "dialogGone": true,
+          "activeText": "连接设置",
+          "activeInPage": true
+        }
+      }
+    },
+    "narrow-390px": {
+      "recordedAt": "2026-12-26T16:29:08.618Z",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "design": "stone",
+      "openedAt": {
+        "width": 1440,
+        "height": 900
+      },
+      "openPath": "先 1440 打开驾驶舱再缩到 390（390 下宿主侧栏收成抽屉，集合入口不可见）",
+      "rows": [
+        {
+          "key": "design-system",
+          "label": "设计系统",
+          "marker": "shell:design-system",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootScrollWidth": 390,
+          "rootClientWidth": 390,
+          "rootWidth": 390,
+          "docScrollWidth": 390,
+          "docClientWidth": 390,
+          "innerWidth": 390,
+          "bodyScrollWidth": 390,
+          "pendingMigration": null,
+          "errors": {
+            "console": 0,
+            "page": 0,
+            "failed": 0,
+            "requestFailures": 0
+          }
+        },
+        {
+          "key": "archify-projects",
+          "label": "架构建模",
+          "marker": "archify:archify-projects",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootScrollWidth": 390,
+          "rootClientWidth": 390,
+          "rootWidth": 390,
+          "docScrollWidth": 390,
+          "docClientWidth": 390,
+          "innerWidth": 390,
+          "bodyScrollWidth": 390,
+          "pendingMigration": null,
+          "errors": {
+            "console": 0,
+            "page": 0,
+            "failed": 0,
+            "requestFailures": 0
+          }
+        },
+        {
+          "key": "dsh-horon",
+          "label": "Horon 记忆",
+          "marker": "memory:dsh-horon",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootScrollWidth": 390,
+          "rootClientWidth": 390,
+          "rootWidth": 390,
+          "docScrollWidth": 390,
+          "docClientWidth": 390,
+          "innerWidth": 390,
+          "bodyScrollWidth": 390,
+          "pendingMigration": null,
+          "errors": {
+            "console": 0,
+            "page": 0,
+            "failed": 0,
+            "requestFailures": 0
+          }
+        },
+        {
+          "key": "horon-graph",
+          "label": "Horon 图谱",
+          "marker": "memory:horon-graph",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootScrollWidth": 366,
+          "rootClientWidth": 366,
+          "rootWidth": 366,
+          "docScrollWidth": 390,
+          "docClientWidth": 390,
+          "innerWidth": 390,
+          "bodyScrollWidth": 390,
+          "pendingMigration": null,
+          "errors": {
+            "console": 0,
+            "page": 0,
+            "failed": 0,
+            "requestFailures": 0
+          }
+        },
+        {
+          "key": "horon-settings",
+          "label": "Horon 配置",
+          "marker": "memory:horon-settings",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootScrollWidth": 366,
+          "rootClientWidth": 366,
+          "rootWidth": 366,
+          "docScrollWidth": 390,
+          "docClientWidth": 390,
+          "innerWidth": 390,
+          "bodyScrollWidth": 390,
+          "pendingMigration": null,
+          "errors": {
+            "console": 0,
+            "page": 0,
+            "failed": 0,
+            "requestFailures": 0
+          }
+        },
+        {
+          "key": "credentials-vaultwarden",
+          "label": "凭证库",
+          "marker": "credentials:credentials-vaultwarden",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootScrollWidth": 390,
+          "rootClientWidth": 390,
+          "rootWidth": 390,
+          "docScrollWidth": 390,
+          "docClientWidth": 390,
+          "innerWidth": 390,
+          "bodyScrollWidth": 390,
+          "pendingMigration": null,
+          "errors": {
+            "console": 0,
+            "page": 0,
+            "failed": 0,
+            "requestFailures": 0
+          }
+        },
+        {
+          "key": "horon-maintenance",
+          "label": "Horon 维护",
+          "marker": "memory:horon-maintenance",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootScrollWidth": 366,
+          "rootClientWidth": 366,
+          "rootWidth": 366,
+          "docScrollWidth": 390,
+          "docClientWidth": 390,
+          "innerWidth": 390,
+          "bodyScrollWidth": 390,
+          "pendingMigration": null,
+          "errors": {
+            "console": 0,
+            "page": 0,
+            "failed": 0,
+            "requestFailures": 0
+          }
+        },
+        {
+          "key": "horon-review",
+          "label": "审核",
+          "marker": "memory:horon-review",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootScrollWidth": 366,
+          "rootClientWidth": 366,
+          "rootWidth": 366,
+          "docScrollWidth": 390,
+          "docClientWidth": 390,
+          "innerWidth": 390,
+          "bodyScrollWidth": 390,
+          "pendingMigration": null,
+          "errors": {
+            "console": 0,
+            "page": 0,
+            "failed": 0,
+            "requestFailures": 0
+          }
+        },
+        {
+          "key": "horon-dissection",
+          "label": "解剖",
+          "marker": "memory:horon-dissection",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootScrollWidth": 366,
+          "rootClientWidth": 366,
+          "rootWidth": 366,
+          "docScrollWidth": 390,
+          "docClientWidth": 390,
+          "innerWidth": 390,
+          "bodyScrollWidth": 390,
+          "pendingMigration": null,
+          "errors": {
+            "console": 0,
+            "page": 0,
+            "failed": 0,
+            "requestFailures": 0
+          }
+        },
+        {
+          "key": "context-domains",
+          "label": "技能",
+          "marker": "context-domains:context-domains",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootScrollWidth": 390,
+          "rootClientWidth": 390,
+          "rootWidth": 390,
+          "docScrollWidth": 390,
+          "docClientWidth": 390,
+          "innerWidth": 390,
+          "bodyScrollWidth": 390,
+          "pendingMigration": null,
+          "errors": {
+            "console": 0,
+            "page": 0,
+            "failed": 0,
+            "requestFailures": 0
+          }
+        },
+        {
+          "key": "context-domains-presets",
+          "label": "技能预设",
+          "marker": "context-domains:context-domains-presets",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootScrollWidth": 390,
+          "rootClientWidth": 390,
+          "rootWidth": 390,
+          "docScrollWidth": 390,
+          "docClientWidth": 390,
+          "innerWidth": 390,
+          "bodyScrollWidth": 390,
+          "pendingMigration": null,
+          "errors": {
+            "console": 0,
+            "page": 0,
+            "failed": 0,
+            "requestFailures": 0
+          }
+        },
+        {
+          "key": "plugin-updater",
+          "label": "插件更新",
+          "marker": "distribution:plugin-updater",
+          "rootFound": true,
+          "rootVisible": true,
+          "rootScrollWidth": 390,
+          "rootClientWidth": 390,
+          "rootWidth": 390,
+          "docScrollWidth": 390,
+          "docClientWidth": 390,
+          "innerWidth": 390,
+          "bodyScrollWidth": 390,
+          "pendingMigration": null,
+          "errors": {
+            "console": 0,
+            "page": 0,
+            "failed": 0,
+            "requestFailures": 0
+          }
+        }
+      ],
+      "rootErrors": [],
+      "overflows": []
+    },
+    "third-party-token-override": {
+      "recordedAt": "2026-12-26T16:29:17.234Z",
+      "design": "paper",
+      "marker": "distribution:plugin-updater",
+      "observed": {
+        "htmlBrand": "rgb(1, 2, 3)",
+        "htmlThirdPartyToken": "42px",
+        "bodyBrand": "#a85c24",
+        "bodyInlineBrand": "#a85c24",
+        "probeColor": "rgb(4, 5, 6)",
+        "probeWidth": "42px",
+        "thirdPartyStylePresent": true,
+        "rootFound": true,
+        "rootBg": "#f6f1e8",
+        "rootBrand": "#a85c24"
+      },
+      "expected": {
+        "hostBrand": "#a85c24",
+        "rootBg": "#f6f1e8",
+        "rootBrand": "#a85c24",
+        "thirdPartyHtmlBrand": "rgb(1, 2, 3)",
+        "thirdPartyProbeColor": "rgb(4, 5, 6)"
+      }
+    },
+    "design-library-503": {
+      "recordedAt": "2026-12-26T16:29:27.096Z",
+      "design": "paper",
+      "designLibraryRequests": [
+        {
+          "url": "http://127.0.0.1:13289/api/harness/design-library/list?offset=0&limit=24",
+          "method": "GET"
+        },
+        {
+          "url": "http://127.0.0.1:13289/api/harness/design-library/list?offset=0&limit=24",
+          "method": "GET"
+        },
+        {
+          "url": "http://127.0.0.1:13289/api/harness/design-library/get?id=kbtip-command-keys",
+          "method": "GET"
+        },
+        {
+          "url": "http://127.0.0.1:13289/api/harness/design-library/preview?id=kbtip-command-keys",
+          "method": "GET"
+        },
+        {
+          "url": "http://127.0.0.1:13289/api/harness/design-library/preview?id=kbtip-command-keys",
+          "method": "GET"
+        },
+        {
+          "url": "http://127.0.0.1:13289/api/harness/design-library/preview?id=kbtip-command-keys",
+          "method": "GET"
+        }
+      ],
+      "firstScreen": {
+        "libraryRequestsBeforeSwitch": 0
+      },
+      "libraryView": {
+        "firstListRequest": "http://127.0.0.1:13289/api/harness/design-library/list?offset=0&limit=24",
+        "listRequestsAfterSwitch": 2,
+        "errorStateVisible": true,
+        "errorTitle": "列表读取失败",
+        "errorMessage": "k13 induced design-library 503",
+        "errorAlertText": "列表读取失败\n\nk13 induced design-library 503\n重试",
+        "retryVisible": true,
+        "dialect": "503 text/plain body → 客户端 message 原样显示",
+        "recovered": true,
+        "listRows": 24,
+        "listSummary": "共 974 条匹配 / 库内 974 条 · 第 1 / 41 页",
+        "previewRequestsBeforePreviewClick": 0
+      },
+      "preview": {
+        "iframeLoaded": true,
+        "previewId": "kbtip-command-keys",
+        "iframeRemovedOn503": true,
+        "previewErrorTitle": "预览读取失败",
+        "previewErrorText": "预览读取失败\n\nk13 induced design-library 503\n重试",
+        "previewRetryRecovered": true,
+        "previewRequests": 3
+      },
+      "designPage": {
+        "bg": "#f6f1e8",
+        "hostBase": "#f6f1e8",
+        "errorStateVisible": true
+      },
+      "businessPage": {
+        "bg": "#f6f1e8",
+        "text": "#2a241c",
+        "hostBase": "#f6f1e8"
+      },
+      "inducedFailuresFiltered": 2,
+      "inducedConsoleErrorsFiltered": 2,
+      "previewFrameConsoleFiltered": 2,
+      "note": "首屏（主题视图）不请求资料库；切到设计库才发 1 条 /list?offset=0&limit=24；列表 503 → 「列表读取失败」+ 重试按钮，点重试恢复；预览 /preview 503 → 旧 iframe 从 DOM 移除 + 「预览读取失败」+ 重试，重试恢复；设计页/业务页根与 token 正常；预览 iframe 内第三方 demo HTML 的 console 错误（about:srcdoc）与被 CSP 拦掉的外链请求不计入本应用错误"
+    }
+  },
+  "recordedAt": "2026-12-26T16:29:27.096Z"
+}

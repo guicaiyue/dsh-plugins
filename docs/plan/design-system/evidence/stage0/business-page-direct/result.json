@@ -1,0 +1,400 @@
+{
+  "case": "business-page-direct",
+  "title": "业务页直达缺样式（不打开设计系统页，直达「插件更新」）",
+  "scheme": [
+    "docs/plan/dsh-design-system.md · 一套规范，两条使用路径 → 1. 启动时使主题生效（第 2 条：根入口在业务页渲染前安装限定作用域的基础样式；第 5 条：根入口启动就读取偏好并应用）",
+    "docs/plan/dsh-design-system.md · 实施次序与验收 · 阶段 1 退出条件：真实 DSH 上主题联动、作用域隔离"
+  ],
+  "startedAt": "2026-12-26T07:08:08.539Z",
+  "durationMs": 4603,
+  "passed": false,
+  "failedAssertions": [
+    "page-root:--bg",
+    "page-root:--bg-elev",
+    "page-root:--text",
+    "page-root:--accent",
+    "page-root:--border",
+    "page-root:--fs-sm",
+    "page-root:--fs-md",
+    "page-root:--sp-3",
+    "updater-content:color",
+    "updater-title:fontSize",
+    "ds-btn:borderRadius",
+    "ds-btn:fontSize",
+    "ds-btn:height",
+    "ds-btn:color"
+  ],
+  "checks": [
+    {
+      "id": "design-system-never-mounted",
+      "description": "本次会话从未挂载过设计系统页（shell:design-system）",
+      "expected": false,
+      "actual": false,
+      "kind": "string",
+      "severity": "assert",
+      "pass": true
+    },
+    {
+      "id": "page-root-marker",
+      "description": "页面根 data-harness-page 是插件更新页",
+      "expected": "distribution:plugin-updater",
+      "actual": "distribution:plugin-updater",
+      "kind": "string",
+      "severity": "assert",
+      "pass": true
+    },
+    {
+      "id": "page-root-has-ds",
+      "description": "页面根带 .dsh-ds 作用域类",
+      "expected": true,
+      "actual": true,
+      "kind": "string",
+      "severity": "assert",
+      "pass": true
+    },
+    {
+      "id": "page-root:--bg",
+      "description": "page-root 上的 --bg 应为设计值",
+      "expected": "#fcfcfb",
+      "actual": "",
+      "kind": "color",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "page-root:--bg-elev",
+      "description": "page-root 上的 --bg-elev 应为设计值",
+      "expected": "#ffffff",
+      "actual": "",
+      "kind": "color",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "page-root:--text",
+      "description": "page-root 上的 --text 应为设计值",
+      "expected": "#1d1c1a",
+      "actual": "",
+      "kind": "color",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "page-root:--accent",
+      "description": "page-root 上的 --accent 应为设计值",
+      "expected": "#2b2723",
+      "actual": "",
+      "kind": "color",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "page-root:--border",
+      "description": "page-root 上的 --border 应为设计值",
+      "expected": "#e7e5e1",
+      "actual": "",
+      "kind": "color",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "page-root:--fs-sm",
+      "description": "page-root 上的 --fs-sm 应为设计值",
+      "expected": "13px",
+      "actual": "",
+      "kind": "length",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "page-root:--fs-md",
+      "description": "page-root 上的 --fs-md 应为设计值",
+      "expected": "14px",
+      "actual": "",
+      "kind": "length",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "page-root:--sp-3",
+      "description": "page-root 上的 --sp-3 应为设计值",
+      "expected": "12px",
+      "actual": "",
+      "kind": "length",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "updater-content:color",
+      "description": "updater-content 的 color 应等于期望值",
+      "expected": "#1d1c1a",
+      "actual": "rgb(15, 17, 21)",
+      "kind": "color",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "updater-title:fontSize",
+      "description": "updater-title 的 fontSize 应等于期望值",
+      "expected": "14px",
+      "actual": "13px",
+      "kind": "length",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "ds-btn:borderRadius",
+      "description": "ds-btn 的 borderRadius 应等于期望值",
+      "expected": "6px",
+      "actual": "0px",
+      "kind": "length",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "ds-btn:fontSize",
+      "description": "ds-btn 的 fontSize 应等于期望值",
+      "expected": "12px",
+      "actual": "13.3333px",
+      "kind": "length",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "ds-btn:height",
+      "description": "ds-btn 的 height 应等于期望值",
+      "expected": "28px",
+      "actual": "25px",
+      "kind": "length",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "ds-btn:color",
+      "description": "ds-btn 的 color 应等于期望值",
+      "expected": "#1d1c1a",
+      "actual": "rgb(0, 0, 0)",
+      "kind": "color",
+      "severity": "assert",
+      "pass": false
+    }
+  ],
+  "evidence": {
+    "before": {
+      "designState": {
+        "stored": null,
+        "htmlAttr": null
+      },
+      "styleTags": [
+        [
+          "data-dsh-harness-cockpit"
+        ]
+      ]
+    },
+    "observedPageMarkers": [
+      "distribution:plugin-updater"
+    ],
+    "page": {
+      "marker": "distribution:plugin-updater",
+      "className": "dsh-pu-cockpit dsh-ds",
+      "hasDsClass": true,
+      "vars": {
+        "--bg": "",
+        "--bg-elev": "",
+        "--bg-input": "",
+        "--border": "",
+        "--border-strong": "",
+        "--text": "",
+        "--text-2": "",
+        "--text-3": "",
+        "--accent": "",
+        "--on-accent": ""
+      },
+      "computed": {
+        "color": "rgb(15, 17, 21)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "13px"
+      }
+    },
+    "designStyle": {
+      "present": false,
+      "length": 0
+    },
+    "designBaseStyle": {
+      "present": false,
+      "length": 0
+    },
+    "designStyleAny": {
+      "present": false,
+      "length": 0
+    },
+    "styleTags": [
+      {
+        "attrs": [
+          "data-dsh-harness-cockpit"
+        ],
+        "length": 2928
+      },
+      {
+        "attrs": [
+          "data-dsh-plugin-updater"
+        ],
+        "length": 3614
+      }
+    ],
+    "html": {
+      "design": null,
+      "themeSource": "light",
+      "bodyDark": false
+    },
+    "elements": {
+      "content": {
+        "found": true,
+        "vars": {
+          "--bg": "",
+          "--bg-elev": "",
+          "--bg-input": "",
+          "--border": "",
+          "--border-strong": "",
+          "--text": "",
+          "--text-2": "",
+          "--text-3": "",
+          "--accent": "",
+          "--on-accent": ""
+        },
+        "computed": {
+          "color": "rgb(15, 17, 21)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "fontSize": "13px",
+          "height": "160px",
+          "borderRadius": "0px",
+          "padding": "0px",
+          "fontWeight": "400"
+        }
+      },
+      "title": {
+        "found": true,
+        "vars": {
+          "--bg": "",
+          "--bg-elev": "",
+          "--bg-input": "",
+          "--border": "",
+          "--border-strong": "",
+          "--text": "",
+          "--text-2": "",
+          "--text-3": "",
+          "--accent": "",
+          "--on-accent": ""
+        },
+        "computed": {
+          "color": "rgb(15, 17, 21)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "fontSize": "13px",
+          "height": "19.5px",
+          "borderRadius": "0px",
+          "padding": "0px",
+          "fontWeight": "600"
+        }
+      },
+      "button": {
+        "found": true,
+        "vars": {
+          "--bg": "",
+          "--bg-elev": "",
+          "--bg-input": "",
+          "--border": "",
+          "--border-strong": "",
+          "--text": "",
+          "--text-2": "",
+          "--text-3": "",
+          "--accent": "",
+          "--on-accent": ""
+        },
+        "computed": {
+          "color": "rgb(0, 0, 0)",
+          "backgroundColor": "rgb(239, 239, 239)",
+          "fontSize": "13.3333px",
+          "height": "25px",
+          "borderRadius": "0px",
+          "padding": "1px 6px",
+          "fontWeight": "400"
+        }
+      }
+    },
+    "consoleErrors": [],
+    "screenshotDir": "/home/xirizhi/Projects/dsh-plugins/docs/plan/design-system/evidence/stage0/business-page-direct"
+  },
+  "screenshots": [
+    "docs/plan/design-system/evidence/stage0/business-page-direct/01-plugin-updater-direct.png",
+    "docs/plan/design-system/evidence/stage0/business-page-direct/02-plugin-updater-content.png"
+  ],
+  "consoleErrors": [],
+  "error": null,
+  "env": {
+    "baseUrl": "http://127.0.0.1:3080",
+    "node": "v26.15.1",
+    "gitHead": "5df8818",
+    "fingerprint": {
+      "packages/dsh-harness/dist/client.js": {
+        "exists": true,
+        "bytes": 295620,
+        "mtime": "2026-12-26T06:30:31.573Z",
+        "sha256": "e92f26759d91b830"
+      },
+      "packages/dsh-harness/dist/client.DesignSystemPage.js": {
+        "exists": true,
+        "bytes": 214249,
+        "mtime": "2026-12-26T06:30:31.573Z",
+        "sha256": "805e89bdb7389510"
+      },
+      "packages/dsh-harness/dist/client.CredentialsPage.js": {
+        "exists": true,
+        "bytes": 104012,
+        "mtime": "2026-12-26T06:30:31.573Z",
+        "sha256": "892337c9c99db505"
+      },
+      "packages/dsh-harness/dist/client.PluginUpdaterPage.js": {
+        "exists": true,
+        "bytes": 32296,
+        "mtime": "2026-12-26T06:30:31.573Z",
+        "sha256": "b6f0110a81f3a6d3"
+      },
+      "libs/ui/src/generated/design-data.ts": {
+        "exists": true,
+        "bytes": 77362,
+        "mtime": "2026-12-26T06:52:46.503Z",
+        "sha256": "ab68244406f922e0"
+      },
+      "libs/ui/design/active.json": {
+        "exists": true,
+        "bytes": 20,
+        "mtime": "2026-12-25T16:18:43.230Z",
+        "sha256": "f0c1b4136c0d4664"
+      },
+      "libs/ui/design/dsh-map.json": {
+        "exists": true,
+        "bytes": 6396,
+        "mtime": "2026-12-25T16:18:43.230Z",
+        "sha256": "6be824ddda4b2888"
+      },
+      "modules/shell/src/client/DesignSystemPage.tsx": {
+        "exists": true,
+        "bytes": 3424,
+        "mtime": "2026-12-26T07:03:35.250Z",
+        "sha256": "663c4e149588a563"
+      },
+      "modules/shell/src/client/install.ts": {
+        "exists": true,
+        "bytes": 2424,
+        "mtime": "2026-12-26T07:05:07.428Z",
+        "sha256": "b5dad0c73b14b842"
+      },
+      "packages/dsh-harness/src/client/entry/apply.ts": {
+        "exists": true,
+        "bytes": 8674,
+        "mtime": "2026-12-25T16:18:43.249Z",
+        "sha256": "fc4f8d1f32634969"
+      }
+    }
+  }
+}

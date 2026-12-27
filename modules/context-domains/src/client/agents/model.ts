@@ -1,0 +1,119 @@
+import type { AgentDefinition, AgentDiagnostic, AgentDetail, AgentModel, AgentRef, AgentUsage } from '../../shared/agents/types.ts'
+
+export const SECTIONS = [
+  { key: 'basic', label: '基本信息', description: '名称、职责与使用入口' },
+  { key: 'persona', label: '身份指令', description: '开场指令与补充约束' },
+  { key: 'model', label: '模型', description: '会话如何选择模型和推理强度' },
+  { key: 'tools', label: '工具', description: '配置模型可请求的原生工具' },
+  { key: 'skills', label: '技能', description: '技能工具与模型可见的目录' },
+  { key: 'context', label: '上下文', description: '选择此组合提供的上下文来源' },
+  { key: 'delegation', label: '子代理', description: '选择可独立执行任务的子版本' },
+] as const
+export type AgentSection = typeof SECTIONS[number]['key']
+
+const BASIC_PATHS = ['id', 'name', 'description', 'usage']
+export const SKILL_LABELS = { off: '技能关闭', all: '跟随可见目录', pick: '只保留选中项' }
+
+export function groupOf(path: string): AgentSection | undefined {
+  const key = path.split(/[.\[]/, 1)[0]
+  if (BASIC_PATHS.some((field) => field === key)) return 'basic'
+  return SECTIONS.find((section) => section.key === key)?.key
+}
+
+export function fieldError(diagnostics: readonly AgentDiagnostic[], path: string): string | undefined {
+  return diagnostics.find((item) => item.severity === 'error' && (item.path === path || item.path.startsWith(`${path}.`)))?.message
+}
+
+export function fieldId(path: string): string {
+  return `cdx-agent-field-${path.replace(/[^a-zA-Z0-9-]/g, '-')}`
+}
+
+export function labelOf(path: string): string {
+  const labels: Record<string, string> = {
+    id: '稳定 ID', name: '显示名称', description: '职责说明', usage: '用途',
+    persona: '身份指令', 'persona.prefix': '开场指令', 'persona.suffix': '补充约束',
+    model: '模型策略', 'model.provider': '提供者', 'model.model': '模型', 'model.effort': '推理强度',
+    tools: '原生工具', skills: '技能模式', 'skills.keep': '技能保留名单', 'skills.source': '技能预设',
+    context: '上下文', 'context.instructions': '用户与目录指令', 'context.time': '时间信息',
+    'context.optionalRuntime': '可选运行时上下文', delegation: '子代理',
+    'delegation.children': '可调用子版本', 'delegation.default': '默认子版本',
+    compaction: '压缩', policy: '审批与沙箱', memory: '记忆',
+  }
+  return labels[path] ?? labels[path.split(/[.\[]/, 1)[0] ?? ''] ?? path
+}
+
+export function usageLabel(usage: readonly AgentUsage[]): string {
+  if (usage.length === 2) return '主、子用途'
+  if (usage.includes('primary')) return '主用途'
+  if (usage.includes('child')) return '子用途'
+  return '用途待填写'
+}
+
+export function modelLabel(model?: AgentModel | null): string {
+  if (model === undefined || model === null) return '未读取'
+  if (model.mode === 'inherit') return '跟随默认'
+  if (!model.provider || !model.model) return '固定模型待选择'
+  return [model.provider, model.model, model.effort].filter(Boolean).join(' / ')
+}
+
+export function refValue(ref: AgentRef): string {
+  return `${ref.id}@${ref.version}`
+}
+
+export function suggestId(name: string): string {
+  const value = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  return value.slice(0, 48).replace(/-+$/g, '')
+}
+
+export function activeOf(detail: AgentDetail): AgentDefinition | undefined {
+  return detail.versions.find((version) => version.version === detail.activeVersion)?.definition
+}
+
+export function equivalent(first: AgentDefinition | undefined, second: AgentDefinition | undefined): boolean {
+  return JSON.stringify(first) === JSON.stringify(second)
+}
+
+export function difference(before: AgentDefinition | undefined, after: AgentDefinition): { path: string; previous: unknown; value: unknown }[] {
+  const paths: (keyof AgentDefinition)[] = ['id', 'name', 'description', 'usage', 'persona', 'model', 'tools', 'skills', 'context', 'delegation']
+  return paths.flatMap((path) => {
+    const previous = before?.[path]
+    const value = after[path]
+    if (JSON.stringify(previous) === JSON.stringify(value)) return []
+    if (path === 'persona' || path === 'context') {
+      return Object.entries(after[path]).flatMap(([key, next]) => {
+        const group = before?.[path] as Record<string, unknown> | undefined
+        return group?.[key] === next ? [] : [{ path: `${path}.${key}`, previous: group?.[key], value: next }]
+      })
+    }
+    return [{ path, previous, value }]
+  })
+}
+
+export function diffValue(value: unknown): string {
+  if (value === undefined || value === null) return '—'
+  if (typeof value === 'boolean') return value ? '开启' : '关闭'
+  if (typeof value === 'string') return value || '空'
+  if (typeof value === 'number') return String(value)
+  if (Array.isArray(value) && value.every((item) => typeof item === 'string')) return value.join('、') || '无'
+  if (typeof value === 'object' && 'mode' in value) {
+    if ('model' in value) return modelLabel(value as AgentModel)
+    if (value.mode === 'inherit') return '跟随默认'
+    if (value.mode === 'all') return '跟随可见目录'
+    if (value.mode === 'off') return '关闭'
+    if (value.mode === 'pick' && 'keep' in value && Array.isArray(value.keep)) return `只保留：${value.keep.join('、') || '空名单'}`
+    if (value.mode === 'spawn' && 'children' in value && Array.isArray(value.children)) {
+      const fallback = 'default' in value && value.default !== null ? refValue(value.default as AgentRef) : '待选择'
+      return `${value.children.map(refValue).join('、') || '空名单'}；默认 ${fallback}`
+    }
+  }
+  return JSON.stringify(value, null, 2)
+}
+
+export function focusField(path: string): void {
+  requestAnimationFrame(() => {
+    const direct = document.getElementById(fieldId(path))
+    const root = document.getElementById(`cdx-agent-section-${groupOf(path)}`)
+    const fallback = root?.querySelector<HTMLElement>('input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)')
+    ;(direct ?? fallback ?? root)?.focus()
+  })
+}

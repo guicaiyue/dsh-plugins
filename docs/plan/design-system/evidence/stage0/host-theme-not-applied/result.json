@@ -1,0 +1,414 @@
+{
+  "case": "host-theme-not-applied",
+  "title": "选择 paper 后宿主原生界面（--dsw-* / 计算背景色）必须跟着变",
+  "scheme": [
+    "docs/plan/dsh-design-system.md · 一套规范，两条使用路径 → 1. 启动时使主题生效（第 4 条：ctx.theme.overrideTokens(source, HOST_TOKENS[id])；第 5 条：根入口启动读偏好、主题服务就绪即应用）",
+    "docs/plan/dsh-design-system.md · 用户能看到的结果（选 Paper 后当前会话、侧栏、设置、驾驶舱同步变化）与「如何证明已接管」"
+  ],
+  "startedAt": "2026-12-26T07:08:20.132Z",
+  "durationMs": 16212,
+  "passed": false,
+  "failedAssertions": [
+    "cold:html-design-attr",
+    "cold:host-body:--dsw-alias-bg-base",
+    "cold:host-body:--dsw-alias-bg-layer-1",
+    "cold:host-body:--dsw-alias-border-l1",
+    "cold:host-body:--dsw-alias-brand-primary",
+    "cold:host-body:--dsw-radius-panel",
+    "cold:body-computed-background",
+    "cold:host-sidebar:--dsw-alias-bg-base",
+    "design-page:host-body:--dsw-alias-bg-base",
+    "design-page:host-body:--dsw-alias-brand-primary",
+    "business-page:host-body:--dsw-alias-bg-base",
+    "business-page:host-body:--dsw-alias-brand-primary"
+  ],
+  "checks": [
+    {
+      "id": "cold:html-design-attr",
+      "description": "刷新后 html[data-ds-design] 应为 paper（根入口启动读偏好）",
+      "expected": "paper",
+      "actual": null,
+      "kind": "string",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "cold:host-body:--dsw-alias-bg-base",
+      "description": "cold:host-body 上的 --dsw-alias-bg-base 应为设计值",
+      "expected": "#f6f1e8",
+      "actual": "#fff",
+      "kind": "string",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "cold:host-body:--dsw-alias-bg-layer-1",
+      "description": "cold:host-body 上的 --dsw-alias-bg-layer-1 应为设计值",
+      "expected": "#fffdf8",
+      "actual": "#fff",
+      "kind": "string",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "cold:host-body:--dsw-alias-border-l1",
+      "description": "cold:host-body 上的 --dsw-alias-border-l1 应为设计值",
+      "expected": "#e2d9ca",
+      "actual": "#0000000a",
+      "kind": "string",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "cold:host-body:--dsw-alias-brand-primary",
+      "description": "cold:host-body 上的 --dsw-alias-brand-primary 应为设计值",
+      "expected": "#a85c24",
+      "actual": "#0f1115",
+      "kind": "string",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "cold:host-body:--dsw-radius-panel",
+      "description": "cold:host-body 上的 --dsw-radius-panel 应为设计值",
+      "expected": "26px",
+      "actual": "28px",
+      "kind": "length",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "cold:body-computed-background",
+      "description": "会话画布（body）计算背景色同步为 paper 的 bg",
+      "expected": "#f6f1e8",
+      "actual": "rgb(255, 255, 255)",
+      "kind": "color",
+      "severity": "assert",
+      "pass": false,
+      "note": "body 背景规则是 var(--dsw-alias-bg-base)；变量错了这里也会是默认白"
+    },
+    {
+      "id": "cold:host-sidebar:--dsw-alias-bg-base",
+      "description": "cold:host-sidebar 上的 --dsw-alias-bg-base 应为设计值",
+      "expected": "#f6f1e8",
+      "actual": "#fff",
+      "kind": "string",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "design-page:html-design-attr",
+      "description": "设计系统页上 html[data-ds-design] 仍为 paper",
+      "expected": "paper",
+      "actual": "paper",
+      "kind": "string",
+      "severity": "assert",
+      "pass": true
+    },
+    {
+      "id": "design-page:host-body:--dsw-alias-bg-base",
+      "description": "design-page:host-body 上的 --dsw-alias-bg-base 应为设计值",
+      "expected": "#f6f1e8",
+      "actual": "#fff",
+      "kind": "string",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "design-page:host-body:--dsw-alias-brand-primary",
+      "description": "design-page:host-body 上的 --dsw-alias-brand-primary 应为设计值",
+      "expected": "#a85c24",
+      "actual": "#0f1115",
+      "kind": "string",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "business-page:html-design-attr",
+      "description": "业务页上 html[data-ds-design] 仍为 paper",
+      "expected": "paper",
+      "actual": "paper",
+      "kind": "string",
+      "severity": "assert",
+      "pass": true
+    },
+    {
+      "id": "business-page:host-body:--dsw-alias-bg-base",
+      "description": "business-page:host-body 上的 --dsw-alias-bg-base 应为设计值",
+      "expected": "#f6f1e8",
+      "actual": "#fff",
+      "kind": "string",
+      "severity": "assert",
+      "pass": false
+    },
+    {
+      "id": "business-page:host-body:--dsw-alias-brand-primary",
+      "description": "business-page:host-body 上的 --dsw-alias-brand-primary 应为设计值",
+      "expected": "#a85c24",
+      "actual": "#0f1115",
+      "kind": "string",
+      "severity": "assert",
+      "pass": false
+    }
+  ],
+  "evidence": {
+    "before": {
+      "designState": {
+        "stored": null,
+        "htmlAttr": null
+      },
+      "hostBodyVars": {
+        "--dsw-alias-bg-base": "#fff",
+        "--dsw-alias-bg-layer-1": "#fff",
+        "--dsw-alias-bg-module-platform": "#f5f6f7",
+        "--dsw-alias-border-l1": "#0000000a",
+        "--dsw-alias-brand-primary": "#0f1115",
+        "--dsw-radius-panel": "28px"
+      },
+      "hostBodyComputed": {
+        "backgroundColor": "rgb(255, 255, 255)",
+        "color": "rgb(15, 17, 21)"
+      },
+      "hostSidebarVars": {
+        "--dsw-alias-bg-base": "#fff",
+        "--dsw-alias-bg-layer-1": "#fff",
+        "--dsw-alias-bg-module-platform": "#f5f6f7",
+        "--dsw-alias-border-l1": "#0000000a",
+        "--dsw-alias-brand-primary": "#0f1115",
+        "--dsw-radius-panel": "28px"
+      },
+      "hostSidebarComputed": {
+        "backgroundColor": "rgb(249, 250, 251)",
+        "color": "rgb(15, 17, 21)"
+      },
+      "styleTags": [
+        {
+          "attrs": [
+            "data-dsh-harness-cockpit"
+          ],
+          "length": 2928
+        }
+      ]
+    },
+    "coldStart": {
+      "designState": {
+        "stored": "paper",
+        "htmlAttr": null
+      },
+      "hostBodyVars": {
+        "--dsw-alias-bg-base": "#fff",
+        "--dsw-alias-bg-layer-1": "#fff",
+        "--dsw-alias-bg-module-platform": "#f5f6f7",
+        "--dsw-alias-border-l1": "#0000000a",
+        "--dsw-alias-brand-primary": "#0f1115",
+        "--dsw-radius-panel": "28px"
+      },
+      "hostBodyComputed": {
+        "backgroundColor": "rgb(255, 255, 255)",
+        "color": "rgb(15, 17, 21)"
+      },
+      "hostSidebarVars": {
+        "--dsw-alias-bg-base": "#fff",
+        "--dsw-alias-bg-layer-1": "#fff",
+        "--dsw-alias-bg-module-platform": "#f5f6f7",
+        "--dsw-alias-border-l1": "#0000000a",
+        "--dsw-alias-brand-primary": "#0f1115",
+        "--dsw-radius-panel": "28px"
+      },
+      "hostSidebarComputed": {
+        "backgroundColor": "rgb(249, 250, 251)",
+        "color": "rgb(15, 17, 21)"
+      },
+      "designStyle": {
+        "present": false,
+        "length": 0
+      },
+      "designBaseStyle": {
+        "present": false,
+        "length": 0
+      },
+      "designStyleAny": {
+        "present": false,
+        "length": 0
+      },
+      "styleTags": [
+        {
+          "attrs": [
+            "data-dsh-harness-cockpit"
+          ],
+          "length": 2928
+        }
+      ]
+    },
+    "designPageSelection": {
+      "cardClicked": true,
+      "cardSelector": ".dsg-set-card",
+      "paperName": "纸本",
+      "note": "阶段 3 四视图改造后卡片选择器可能变化；点不到时不影响下面的冷启动硬断言"
+    },
+    "inDesignPage": {
+      "html": {
+        "design": "paper",
+        "themeSource": "light",
+        "bodyDark": false
+      },
+      "designStyle": {
+        "present": true,
+        "length": 120061
+      },
+      "designBaseStyle": {
+        "present": false,
+        "length": 0
+      },
+      "designStyleAny": {
+        "present": true,
+        "length": 120061
+      },
+      "hostBodyVars": {
+        "--dsw-alias-bg-base": "#fff",
+        "--dsw-alias-bg-layer-1": "#fff",
+        "--dsw-alias-bg-module-platform": "#f5f6f7",
+        "--dsw-alias-border-l1": "#0000000a",
+        "--dsw-alias-brand-primary": "#0f1115",
+        "--dsw-radius-panel": "28px"
+      },
+      "hostBodyComputed": {
+        "backgroundColor": "rgb(255, 255, 255)",
+        "color": "rgb(15, 17, 21)"
+      },
+      "hostSidebarVars": {
+        "--dsw-alias-bg-base": "#fff",
+        "--dsw-alias-bg-layer-1": "#fff",
+        "--dsw-alias-bg-module-platform": "#f5f6f7",
+        "--dsw-alias-border-l1": "#0000000a",
+        "--dsw-alias-brand-primary": "#0f1115",
+        "--dsw-radius-panel": "28px"
+      },
+      "hostSidebarComputed": {
+        "backgroundColor": "rgb(249, 250, 251)",
+        "color": "rgb(15, 17, 21)"
+      }
+    },
+    "onBusinessPage": {
+      "page": {
+        "marker": "distribution:plugin-updater",
+        "className": "dsh-pu-cockpit dsh-ds",
+        "hasDsClass": true,
+        "vars": {
+          "--bg": "",
+          "--bg-elev": "",
+          "--bg-input": "",
+          "--border": "",
+          "--border-strong": "",
+          "--text": "",
+          "--text-2": "",
+          "--text-3": "",
+          "--accent": "",
+          "--on-accent": ""
+        },
+        "computed": {
+          "color": "rgb(15, 17, 21)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "fontSize": "13px"
+        }
+      },
+      "html": {
+        "design": "paper",
+        "themeSource": "light",
+        "bodyDark": false
+      },
+      "hostBodyVars": {
+        "--dsw-alias-bg-base": "#fff",
+        "--dsw-alias-bg-layer-1": "#fff",
+        "--dsw-alias-bg-module-platform": "#f5f6f7",
+        "--dsw-alias-border-l1": "#0000000a",
+        "--dsw-alias-brand-primary": "#0f1115",
+        "--dsw-radius-panel": "28px"
+      },
+      "hostBodyComputed": {
+        "backgroundColor": "rgb(255, 255, 255)",
+        "color": "rgb(15, 17, 21)"
+      },
+      "designStyle": {
+        "present": false,
+        "length": 0
+      }
+    },
+    "consoleErrors": []
+  },
+  "screenshots": [
+    "docs/plan/design-system/evidence/stage0/host-theme-not-applied/01-home-default-stone.png",
+    "docs/plan/design-system/evidence/stage0/host-theme-not-applied/02-home-after-reload-paper.png",
+    "docs/plan/design-system/evidence/stage0/host-theme-not-applied/03-design-system-paper.png",
+    "docs/plan/design-system/evidence/stage0/host-theme-not-applied/04-plugin-updater-paper.png"
+  ],
+  "consoleErrors": [],
+  "error": null,
+  "env": {
+    "baseUrl": "http://127.0.0.1:3080",
+    "node": "v26.15.1",
+    "gitHead": "5df8818",
+    "fingerprint": {
+      "packages/dsh-harness/dist/client.js": {
+        "exists": true,
+        "bytes": 295620,
+        "mtime": "2026-12-26T06:30:31.573Z",
+        "sha256": "e92f26759d91b830"
+      },
+      "packages/dsh-harness/dist/client.DesignSystemPage.js": {
+        "exists": true,
+        "bytes": 214249,
+        "mtime": "2026-12-26T06:30:31.573Z",
+        "sha256": "805e89bdb7389510"
+      },
+      "packages/dsh-harness/dist/client.CredentialsPage.js": {
+        "exists": true,
+        "bytes": 104012,
+        "mtime": "2026-12-26T06:30:31.573Z",
+        "sha256": "892337c9c99db505"
+      },
+      "packages/dsh-harness/dist/client.PluginUpdaterPage.js": {
+        "exists": true,
+        "bytes": 32296,
+        "mtime": "2026-12-26T06:30:31.573Z",
+        "sha256": "b6f0110a81f3a6d3"
+      },
+      "libs/ui/src/generated/design-data.ts": {
+        "exists": true,
+        "bytes": 77362,
+        "mtime": "2026-12-26T06:52:46.503Z",
+        "sha256": "ab68244406f922e0"
+      },
+      "libs/ui/design/active.json": {
+        "exists": true,
+        "bytes": 20,
+        "mtime": "2026-12-25T16:18:43.230Z",
+        "sha256": "f0c1b4136c0d4664"
+      },
+      "libs/ui/design/dsh-map.json": {
+        "exists": true,
+        "bytes": 6396,
+        "mtime": "2026-12-25T16:18:43.230Z",
+        "sha256": "6be824ddda4b2888"
+      },
+      "modules/shell/src/client/DesignSystemPage.tsx": {
+        "exists": true,
+        "bytes": 3424,
+        "mtime": "2026-12-26T07:03:35.250Z",
+        "sha256": "663c4e149588a563"
+      },
+      "modules/shell/src/client/install.ts": {
+        "exists": true,
+        "bytes": 2424,
+        "mtime": "2026-12-26T07:05:07.428Z",
+        "sha256": "b5dad0c73b14b842"
+      },
+      "packages/dsh-harness/src/client/entry/apply.ts": {
+        "exists": true,
+        "bytes": 8674,
+        "mtime": "2026-12-25T16:18:43.249Z",
+        "sha256": "fc4f8d1f32634969"
+      }
+    }
+  }
+}

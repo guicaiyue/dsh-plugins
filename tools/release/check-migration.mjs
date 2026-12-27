@@ -728,8 +728,8 @@ async function main() {
         `tabs=${JSON.stringify(result.tabs)}`,
       )
       check(
-        'M10 12 页逐个打开，运行期 key 逐条对得上',
-        result.opened.length === 12 && result.opened.every((entry, index) => entry.activeKey === PAGE_CATALOG[index].key),
+        'M10 逐个打开全部页面，核对运行期 key',
+        result.opened.length === PAGE_CATALOG.length && result.opened.every((entry, index) => entry.activeKey === PAGE_CATALOG[index].key),
         result.opened.map((entry) => `${entry.key}:${String(entry.activeKey)}`).join(' '),
       )
       const bad = result.failures.filter(
@@ -740,7 +740,7 @@ async function main() {
           entry.unexpectedRequestFailures.length > 0,
       )
       check(
-        'M11 12 页 0 未预期 console error / 4xx/5xx / 网络失败（只放行 4 条 horon 503/404）',
+        'M11 全部页面无未预期的控制台错误和网络失败',
         bad.length === 0,
         bad.length === 0 ? '' : JSON.stringify(bad).slice(0, 600),
       )
