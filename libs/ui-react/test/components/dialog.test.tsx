@@ -319,3 +319,19 @@ describe('ConfirmDialog', () => {
     expect(onCancel).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('Dialog 尺寸阶梯', () => {
+  test('sm / md / lg / xl / 2xl 对应 ds-dialog--<size> 修饰类（2xl 供左右分栏详情弹窗）', () => {
+    for (const size of ['sm', 'md', 'lg', 'xl', '2xl'] as const) {
+      const view = render(
+        <Dialog open title={`size-${size}`} onClose={() => {}} size={size}>
+          <p>正文</p>
+        </Dialog>,
+      )
+      const dialog = screen.getByRole('dialog', { name: `size-${size}` })
+      expect(dialog.classList.contains('ds-dialog')).toBe(true)
+      expect(dialog.classList.contains(`ds-dialog--${size}`)).toBe(true)
+      view.unmount()
+    }
+  })
+})

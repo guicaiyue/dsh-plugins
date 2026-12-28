@@ -75,6 +75,69 @@ export const act = React.act
 export { createRoot }
 
 // ---------------------------------------------------------------------------
+// IntersectionObserver 替身：jsdom 没有布局，缩略图懒加载默认不触发，测试显式 `intersect`
+// ---------------------------------------------------------------------------
+
+export const intersectionObservers = new Set()
+
+class FakeIntersectionObserver {
+  constructor(callback) {
+    this.callback = callback
+    this.targets = new Set()
+    intersectionObservers.add(this)
+  }
+
+  observe(target) {
+    this.targets.add(target)
+  }
+
+  unobserve(target) {
+    this.targets.delete(target)
+  }
+
+  disconnect() {
+    this.targets.clear()
+    intersectionObservers.delete(this)
+  }
+}
+
+globalThis.IntersectionObserver = FakeIntersectionObserver
+win.IntersectionObserver = FakeIntersectionObserver
+
+/** 触发某个元素（例如卡片的 `[data-gallery-shot]`）进入 / 离开视口。 */
+export async function intersect(element, isIntersecting = true) {
+  assert.ok(element, '找不到要触发相交的元素')
+  await act(async () => {
+    for (const observer of [...intersectionObservers]) {
+      if (!observer.targets.has(element)) continue
+      observer.callback(
+        [{ target: element, isIntersecting, intersectionRatio: isIntersecting ? 1 : 0 }],
+        observer,
+      )
+    }
+  })
+  await settle()
+}
+
+/** 触发容器里全部画廊缩略图进入 / 离开视口。 */
+export async function intersectAll(container, isIntersecting = true) {
+  const targets = [...container.querySelectorAll('[data-gallery-shot]')]
+  await act(async () => {
+    for (const observer of [...intersectionObservers]) {
+      const entries = [...observer.targets]
+        .filter((target) => targets.includes(target))
+        .map((target) => ({
+          target,
+          isIntersecting,
+          intersectionRatio: isIntersecting ? 1 : 0,
+        }))
+      if (entries.length > 0) observer.callback(entries, observer)
+    }
+  })
+  await settle()
+}
+
+// ---------------------------------------------------------------------------
 // 宿主 primitives 的行为等价替身（见文件头）
 // ---------------------------------------------------------------------------
 
@@ -476,6 +539,7 @@ export function createFakeLibrary(options = {}) {
   const calls = []
   let deny = options.deny === true
   let unavailable = options.unavailable === true
+  let previewUnavailable = options.previewUnavailable === true
   let conflictNext = 0
   let sequence = 0
   const initial = options.initial ?? [
@@ -557,6 +621,7 @@ export function createFakeLibrary(options = {}) {
     calls.push({ path: pathName, method, query, body })
     if (deny) return textResponse('unauthorized', 401)
     if (unavailable) return textResponse('authentication unavailable', 503)
+    if (previewUnavailable && pathName === '/preview') return textResponse('preview unavailable', 503)
 
     const err = (status, code, message) => jsonResponse({ ok: false, error: { code, message } }, status)
     const find = (key) => {
@@ -722,6 +787,9 @@ export function createFakeLibrary(options = {}) {
     },
     setUnavailable(value) {
       unavailable = value === true
+    },
+    setPreviewUnavailable(value) {
+      previewUnavailable = value === true
     },
     setConflictNext(count = 1) {
       conflictNext = count

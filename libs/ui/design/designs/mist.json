@@ -235,6 +235,10 @@
       "xl": {
         "radius": "md",
         "pad": "4"
+      },
+      "2xl": {
+        "radius": "md",
+        "pad": "4"
       }
     },
     "tabs": {

@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-28T03:01:35.773Z
-// gitHead: 5de6736
-// digest: c894eee92e3aabcf524950e54f1f7215322387c7d846d51f7ccc4674be314445（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-28T04:13:36.051Z
+// gitHead: 10c278f
+// digest: 7ee5fd3aa33dc001b4fb6d60fd90473277e884c4f074189010fab4698e08496e（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const CATALOG_SCHEMA_VERSION = 1
-export const CATALOG_GENERATED_AT = "2026-12-28T03:01:35.773Z"
-export const CATALOG_GIT_HEAD = "5de6736"
+export const CATALOG_GENERATED_AT = "2026-12-28T04:13:36.051Z"
+export const CATALOG_GIT_HEAD = "10c278f"
 export const CATALOG_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const CATALOG = {
   "activeDesign": "stone",
@@ -131,6 +131,8 @@ export const CATALOG = {
         "--ds-dialog-lg-pad": "var(--sp-4)",
         "--ds-dialog-xl-radius": "var(--r-md)",
         "--ds-dialog-xl-pad": "var(--sp-4)",
+        "--ds-dialog-2xl-radius": "var(--r-md)",
+        "--ds-dialog-2xl-pad": "var(--sp-4)",
         "--ds-tabs-height": "var(--ctl-md)",
         "--ds-tabs-fs": "var(--fs-xs)",
         "--ds-collapsible-headerHeight": "var(--ctl-md)",
@@ -291,6 +293,8 @@ export const CATALOG = {
         "--ds-dialog-lg-pad": "var(--sp-4)",
         "--ds-dialog-xl-radius": "var(--r-md)",
         "--ds-dialog-xl-pad": "var(--sp-4)",
+        "--ds-dialog-2xl-radius": "var(--r-md)",
+        "--ds-dialog-2xl-pad": "var(--sp-4)",
         "--ds-tabs-height": "var(--ctl-md)",
         "--ds-tabs-fs": "var(--fs-xs)",
         "--ds-collapsible-headerHeight": "var(--ctl-md)",
@@ -455,6 +459,8 @@ export const CATALOG = {
         "--ds-dialog-lg-pad": "var(--sp-4)",
         "--ds-dialog-xl-radius": "var(--r-lg)",
         "--ds-dialog-xl-pad": "var(--sp-4)",
+        "--ds-dialog-2xl-radius": "var(--r-lg)",
+        "--ds-dialog-2xl-pad": "var(--sp-4)",
         "--ds-tabs-height": "var(--ctl-md)",
         "--ds-tabs-fs": "var(--fs-xs)",
         "--ds-collapsible-headerHeight": "var(--ctl-md)",
@@ -615,6 +621,8 @@ export const CATALOG = {
         "--ds-dialog-lg-pad": "var(--sp-4)",
         "--ds-dialog-xl-radius": "var(--r-lg)",
         "--ds-dialog-xl-pad": "var(--sp-4)",
+        "--ds-dialog-2xl-radius": "var(--r-lg)",
+        "--ds-dialog-2xl-pad": "var(--sp-4)",
         "--ds-tabs-height": "var(--ctl-md)",
         "--ds-tabs-fs": "var(--fs-xs)",
         "--ds-collapsible-headerHeight": "var(--ctl-md)",
@@ -779,6 +787,8 @@ export const CATALOG = {
         "--ds-dialog-lg-pad": "var(--sp-4)",
         "--ds-dialog-xl-radius": "var(--r-md)",
         "--ds-dialog-xl-pad": "var(--sp-4)",
+        "--ds-dialog-2xl-radius": "var(--r-md)",
+        "--ds-dialog-2xl-pad": "var(--sp-4)",
         "--ds-tabs-height": "var(--ctl-md)",
         "--ds-tabs-fs": "var(--fs-xs)",
         "--ds-collapsible-headerHeight": "var(--ctl-md)",
@@ -939,6 +949,8 @@ export const CATALOG = {
         "--ds-dialog-lg-pad": "var(--sp-4)",
         "--ds-dialog-xl-radius": "var(--r-md)",
         "--ds-dialog-xl-pad": "var(--sp-4)",
+        "--ds-dialog-2xl-radius": "var(--r-md)",
+        "--ds-dialog-2xl-pad": "var(--sp-4)",
         "--ds-tabs-height": "var(--ctl-md)",
         "--ds-tabs-fs": "var(--fs-xs)",
         "--ds-collapsible-headerHeight": "var(--ctl-md)",
@@ -2113,14 +2125,15 @@ export const CATALOG = {
       "status": "ready",
       "export": "Dialog, ConfirmDialog",
       "notes": "模态：useModalLayer 负责初始焦点/Tab 循环/Esc 栈/还焦点；ConfirmDialog 支持 busy 与二次确认",
-      "desc": "打断当前流程的模态对话框（sm 320 / md 400 / lg 520 / xl 820；支持关闭前底栏询问与滚动分隔线）",
+      "desc": "打断当前流程的模态对话框（sm 320 / md 400 / lg 520 / xl 820 / 2xl 1120；支持关闭前底栏询问与滚动分隔线）",
       "a11y": "dialog (modal)",
       "variants": [],
       "sizes": [
         "sm",
         "md",
         "lg",
-        "xl"
+        "xl",
+        "2xl"
       ],
       "states": [
         "open"

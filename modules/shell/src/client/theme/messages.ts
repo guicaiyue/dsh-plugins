@@ -34,11 +34,6 @@ export const THEME_MESSAGES: MessageCatalog = Object.freeze({
     zh: '当前主题：{name} · {mode} · {host}',
     en: 'Current theme: {name} · {mode} · {host}',
   },
-  pageTitle: { zh: '设计系统', en: 'Design system' },
-  pageLede: {
-    zh: '规范定「有什么」，设计定「长什么样」。页面根元素加 .dsh-ds 就继承当前设计；这里陈列颜色角色、阶梯、组件与三套设计。',
-    en: 'The spec says what exists; a design says what it looks like. A page root with .dsh-ds inherits the current design; this page shows the color roles, scales, components, and the three designs.',
-  },
 })
 
 /** 外观主题文案的扁平字典（DSH `ctx.locale.register(ns, { zh, en })` 的形状）。 */

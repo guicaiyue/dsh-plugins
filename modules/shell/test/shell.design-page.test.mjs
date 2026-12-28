@@ -33,6 +33,7 @@ import {
   injectIntoHead,
   previewHeadTags,
 } from '../src/client/design/sandbox.ts'
+import { createPreviewStore, previewKey } from '../src/client/design/preview-store.ts'
 import {
   alignRevision,
   clampOffset,
@@ -645,4 +646,124 @@ test('状态：标签 → 生产组件推断（ready / planned 分档、去重�
   const all = inferContracts(['按钮', '表单', '选择', '弹窗', '对话', '提示', '加载', '进度', '分页', '筛选', '导航', '切换', '展开', '遮罩', '搜索', '数据', '布局', '拖拽', '日期', '对话气泡', '目录'])
   for (const name of [...all.ready, ...all.planned]) assert.ok(contractNames.has(name), `映射到未知契约 ${name}`)
   assert.ok(all.ready.length > 0 && all.planned.length > 0, '全量标签能推出 ready 与 planned 两档')
+})
+
+// ---------------------------------------------------------------------------
+// 预览懒加载队列（preview-store.ts）
+// ---------------------------------------------------------------------------
+
+test('预览队列：并发闸、id@revision 缓存、失败不缓存、priority 插队、invalidate 丢弃旧结果', async () => {
+  const flush = async () => {
+    for (let i = 0; i < 12; i += 1) await Promise.resolve()
+  }
+  const calls = []
+  const pending = []
+  const client = {
+    preview: (id) => new Promise((resolve) => {
+      calls.push(id)
+      pending.push({ id, resolve })
+    }),
+  }
+  const okPreview = (id, revision) => ({
+    ok: true,
+    value: { id, revision, executable: true, html: '<p>x</p>', sourceText: null },
+  })
+  const store = createPreviewStore(client, { concurrency: 2 })
+  assert.equal(previewKey('a', 3), 'a@3')
+
+  for (const id of ['a', 'b', 'c', 'd']) store.request(id, 0)
+  await flush()
+  assert.deepEqual(calls, ['a', 'b'], '同时最多 2 个 /preview（并发闸）')
+  assert.equal(store.getEntry('a', 0)?.status, 'loading')
+  assert.equal(store.getEntry('c', 0), undefined, '排队中的条目还没建条目')
+
+  // 解决 a → 队列补 c；缓存按 id@revision 命中，重复 request 不再发请求。
+  pending.shift().resolve(okPreview('a', 0))
+  await flush()
+  assert.deepEqual(calls, ['a', 'b', 'c'])
+  assert.equal(store.getEntry('a', 0)?.status, 'ok')
+  assert.equal(store.getEntry('a', 1), undefined, '不同 revision 是不同缓存键')
+  store.request('a', 0)
+  await flush()
+  assert.equal(calls.filter((id) => id === 'a').length, 1, '命中缓存不重复请求')
+
+  // priority：详情弹窗的请求插到队首（d 还在排队）。
+  store.request('p', 0, { priority: true })
+  pending.shift().resolve(okPreview('b', 0))
+  await flush()
+  assert.equal(calls.at(-1), 'p', 'priority 请求插到队首')
+  assert.equal(calls.includes('d'), false, '普通排队项 d 还没轮到')
+
+  // 收尾：把所有在途请求解决，d 最后被发出。
+  while (pending.length > 0) {
+    pending.shift().resolve(okPreview('x', 0))
+    await flush()
+  }
+  assert.equal(calls.includes('d'), true)
+
+  // 失败：条目为 error，不自动重试；显式 retry 才重新请求。
+  let failCalls = 0
+  const failing = createPreviewStore(
+    {
+      preview: async () => {
+        failCalls += 1
+        return { ok: false, error: { code: 'service-unavailable', status: 503, message: 'preview unavailable', retryable: true } }
+      },
+    },
+    { concurrency: 2 },
+  )
+  failing.request('e', 0)
+  await flush()
+  assert.equal(failing.getEntry('e', 0)?.status, 'error')
+  assert.equal(failing.getEntry('e', 0)?.error?.message, 'preview unavailable')
+  failing.request('e', 0)
+  await flush()
+  assert.equal(failCalls, 1, '失败条目不自动重试')
+  failing.retry('e', 0)
+  await flush()
+  assert.equal(failCalls, 2, 'retry 才重新请求')
+
+  // ensure：已 ok 直接返回；并发 ensure 共用一次请求。
+  const ensured = await failing.ensure('e', 0)
+  assert.equal(ensured.status, 'error')
+  let ensureCalls = 0
+  const slow = createPreviewStore(
+    {
+      preview: async (id) => {
+        ensureCalls += 1
+        return okPreview(id, 0)
+      },
+    },
+    { concurrency: 2 },
+  )
+  const [first, second] = await Promise.all([slow.ensure('z', 0), slow.ensure('z', 0)])
+  assert.equal(ensureCalls, 1, '并发 ensure 去重成一次请求')
+  assert.equal(first.status, 'ok')
+  assert.equal(second.status, 'ok')
+  assert.equal((await slow.ensure('z', 0)).status, 'ok')
+  assert.equal(ensureCalls, 1, '已 ok 的 ensure 不发请求')
+
+  // invalidate：编辑 / 删除后旧条目清掉、在途结果丢弃、重新请求会再发一次。
+  const stale = []
+  const invalidating = createPreviewStore(
+    {
+      preview: (id) => new Promise((resolve) => {
+        stale.push({ id, resolve })
+      }),
+    },
+    { concurrency: 2 },
+  )
+  invalidating.request('m', 0)
+  await flush()
+  assert.equal(stale.length, 1)
+  invalidating.invalidate('m')
+  stale.shift().resolve(okPreview('m', 0))
+  await flush()
+  assert.equal(invalidating.getEntry('m', 0), undefined, 'invalidate 后旧结果被丢弃')
+  invalidating.request('m', 0)
+  await flush()
+  assert.equal(stale.length, 1, 'invalidate 后重新请求')
+  stale.shift().resolve(okPreview('m', 0))
+  await flush()
+  assert.equal(invalidating.getEntry('m', 0)?.status, 'ok')
 })

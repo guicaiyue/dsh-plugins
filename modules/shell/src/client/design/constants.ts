@@ -18,7 +18,7 @@ export interface ViewDefinition {
 const VIEW_LIST: readonly [ViewDefinition, ...ViewDefinition[]] = Object.freeze([
   { id: 'theme', label: '主题', hint: '当前生效设计、局部试色与设计 token' },
   { id: 'components', label: '组件', hint: '51 项契约与真实组件交互示例' },
-  { id: 'library', label: '设计库', hint: '上游设计资料：检索、详情、沙箱预览与个人条目' },
+  { id: 'library', label: '设计库', hint: '上游设计资料：画廊、详情弹窗、沙箱预览与个人条目' },
   { id: 'spec', label: '规范与检查', hint: '角色 / 刻度 / 规则 / 流程，页面使用情况与生成物检查' },
 ])
 
@@ -57,7 +57,9 @@ export const PREVIEW_SANDBOX_ALLOW = 'allow-scripts'
 /** 预览 iframe 的可访问名称。 */
 export const PREVIEW_IFRAME_TITLE = '设计示例预览（沙箱 iframe）'
 
-/** 页头文案兜底（桥未安装或 locale 取不到时使用）。 */
-export const PAGE_TITLE_FALLBACK = '设计系统'
-export const PAGE_LEDE_FALLBACK =
-  '规范定「有什么」，设计定「长什么样」。这里看主题与 token、组件契约与交互示例、上游设计资料库与规范检查；页面根元素带 .dsh-ds 就继承当前设计。'
+/** 画廊缩略图的固定设计视口（按它渲染再 transform: scale 到卡片宽度）。 */
+export const THUMB_DESIGN_WIDTH = 480
+export const THUMB_DESIGN_HEIGHT = 300
+
+/** 同时进行的 `/preview` 请求上限（懒加载队列的并发闸）。 */
+export const PREVIEW_CONCURRENCY = 4

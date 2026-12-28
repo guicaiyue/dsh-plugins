@@ -1,19 +1,23 @@
 /**
- * 设计库视图（DSG5）：检索上游 974 条资料 + 个人条目增改删 + 沙箱预览 + 撤销。
+ * 设计库视图（DSG5）：画廊 + 详情弹窗 + 个人条目增改删 + 沙箱演示 + 撤销。
  *
- * 数据全部走宿主只读/写入路由 `/api/harness/design-library`（见 `api.ts`）：
- *   - 首屏不请求 `/get` / `/preview`；切到本视图才拉 `/list`（一次）；
- *   - 选中条目 → `/get?id=` 详情；点「预览沙箱」→ `/preview?id=`；
- *   - 已审（`executable:true`）→ iframe `sandbox="allow-scripts"` + 宿主 CSP 的 srcdoc；
- *   - 未审（所有个人内容）→ 不生成 srcdoc、不渲染 iframe，只 `<pre>` 展示源码；
- *   - 删除前先 `/preview` 取回 demoHtml（撤销要用完整字段 create 同 id 恢复）；删后显示
- *     「已删除 + 撤销」；撤销 = 用保存的完整字段 create 同 id 恢复（内置墓碑与个人条目都可恢复）；
- *   - 新建/编辑走 `/create`、`/update`（带 `expectedRevision`）；409 保留草稿并提供
+ * 交互形态（参考 ui.philomel.cc/browse.html）：
+ *   - 首屏就是卡片画廊：每张卡片以真实演示缩略图为主（懒加载，见 `LibraryGallery.tsx`），
+ *     下面是名称、摘要、少量 tag 与状态；顶部只留紧凑工具栏（搜索 / 标签筛选 / 新建 / 刷新 /
+ *     指南 / 匹配条数），分页保留；
+ *   - 点卡片打开详情弹窗（左右分栏，左侧大尺寸交互演示，右侧独立滚动）：名称 + 来源/审核徽章、
+ *     id / rev / 时间、tags、编辑 / 删除、摘要与用法、相关设计（点了在弹窗内切换）、可能对应的
+ *     生产组件、prompt（带复制）。窄屏上下堆叠。打开即请求 `/preview` 并加载演示；
+ *   - 未审（`executable !== true`）内容只展示源码、不执行：不生成 srcdoc、不渲染 iframe；
+ *   - 缩略图与详情共用 `preview-store` 的 `id@revision` 缓存与并发闸；编辑 / 删除后失效；
+ *   - 删除前先取回 demoHtml（撤销要用完整字段 create 同 id 恢复）；删后显示「已删除 + 撤销」；
+ *   - 新建 / 编辑走 `/create`、`/update`（带 `expectedRevision`）；409 保留草稿并提供
  *     「刷新版本并重试」/「放弃这次修改」；401 显示未授权提示；503 显示可重试；
  *   - 页面从不读 `localStorage` 或 `html[data-ds-design]`，设计与明暗只从主题桥快照取
  *     （预览 iframe 的配色变量用当前设计的角色 token 注入）。
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import type { CSSProperties } from 'react'
 import {
   Badge,
   Button,
@@ -23,12 +27,13 @@ import {
   EmptyState,
   Field,
   Filter,
+  Grid,
+  IconButton,
   Input,
-  List,
-  ListRow,
   Loading,
   Pagination,
   StatusAlert,
+  Text,
   Textarea,
 } from '@dsh-harness/ui-react'
 import type { ThemeBridge } from '../bridge.ts'
@@ -45,7 +50,8 @@ import {
   type LibraryError,
   type ListResult,
 } from '../api.ts'
-import { LIBRARY_PAGE_SIZE } from '../constants.ts'
+import { LIBRARY_PAGE_SIZE, THUMB_DESIGN_HEIGHT, THUMB_DESIGN_WIDTH } from '../constants.ts'
+import { createPreviewStore, type PreviewStore } from '../preview-store.ts'
 import { buildPreviewFrame } from '../sandbox.ts'
 import {
   clampOffset,
@@ -56,6 +62,7 @@ import {
   pageOfOffset,
 } from '../state.ts'
 import { designRoleVars } from '../tokens.ts'
+import { LibraryCard } from './LibraryGallery.tsx'
 
 type FormFieldKey =
   | 'id'
@@ -88,6 +95,12 @@ const EMPTY_FORM: FormFields = {
   demoHtml: '',
 }
 
+/** 缩略图固定设计视口（与 styles.ts 的 `.dsg-gal-frame` 同源）：页面以自定义属性下发。 */
+const GALLERY_STYLE = {
+  '--dsg-shot-w': `${String(THUMB_DESIGN_WIDTH)}px`,
+  '--dsg-shot-h': `${String(THUMB_DESIGN_HEIGHT)}px`,
+} as CSSProperties
+
 interface UndoRecord {
   readonly name: string
   readonly revision: number
@@ -96,7 +109,7 @@ interface UndoRecord {
 
 export interface LibraryViewProps {
   readonly bridge: ThemeBridge | null
-  /** 视图是否当前可见：首次可见才拉列表；切走再切回保留状态、不重复请求。 */
+  /** 视图是否当前可见：首次可见才拉列表；切走再切回保留筛选、不重复请求。 */
   readonly active: boolean
   /** 可选注入客户端（单测用）；不传时用默认 fetch 客户端。 */
   readonly client?: LibraryClient
@@ -104,10 +117,6 @@ export interface LibraryViewProps {
 
 function sourceLabel(meta: DesignViewMeta): string {
   return meta.source === 'builtin' ? '内置' : '个人'
-}
-
-function reviewLabel(review: DesignViewMeta['reviewStatus']): string {
-  return review === 'reviewed' ? '已审' : '未审'
 }
 
 function formErrorMessage(error: LibraryError): string {
@@ -158,11 +167,104 @@ function undoInputOf(detail: DesignDetail, demoHtml: string): DesignInput {
   }
 }
 
+interface DetailPreviewProps {
+  readonly detail: DesignDetail
+  readonly previewStore: PreviewStore
+  readonly roleVars: Readonly<Record<string, string>>
+  /** 主题 / 明暗变化时重建 iframe（srcdoc 里的配色变量跟着换）。 */
+  readonly frameKey: string
+  readonly copiedNote: string
+  readonly onRetry: () => void
+  readonly onCopySource: (text: string) => void
+}
+
+/** 详情弹窗左侧：大尺寸交互演示（已审 → 沙箱 iframe；未审 → 只读源码）。 */
+function DetailPreview({
+  detail,
+  previewStore,
+  roleVars,
+  frameKey,
+  copiedNote,
+  onRetry,
+  onCopySource,
+}: DetailPreviewProps) {
+  useSyncExternalStore(previewStore.subscribe, previewStore.getSnapshot, previewStore.getSnapshot)
+  const stored = previewStore.getEntry(detail.design.id, detail.design.revision)
+
+  if (stored === undefined || stored.status === 'loading') {
+    return (
+      <div className="dsg-detail-stage" data-lib-preview="">
+        <div className="dsg-detail-center">
+          <Loading>正在加载演示…</Loading>
+        </div>
+      </div>
+    )
+  }
+  if (stored.status === 'error' || stored.preview === null) {
+    return (
+      <div className="dsg-detail-stage" data-lib-preview="">
+        <StatusAlert
+          tone="danger"
+          title="演示读取失败"
+          action={
+            <Button size="sm" data-action="retry-preview" onClick={onRetry}>
+              重试
+            </Button>
+          }
+        >
+          {stored.error?.message ?? '预览读取失败'}
+        </StatusAlert>
+      </div>
+    )
+  }
+  const preview = stored.preview
+  const frame = buildPreviewFrame(preview, { roleVars })
+  if (!frame.executable || frame.srcdoc === null) {
+    const sourceText = frame.sourceText ?? ''
+    return (
+      <div className="dsg-detail-stage" data-lib-preview="">
+        <StatusAlert tone="warn" title="未审内容只读">
+          未审示例不执行脚本：不生成 srcdoc、不渲染 iframe，只展示源码。
+        </StatusAlert>
+        <div className="dsg-row">
+          <Button size="sm" variant="ghost" data-action="copy-source" onClick={() => onCopySource(sourceText)}>
+            复制源码
+          </Button>
+          {copiedNote === '' ? null : (
+            <span className="dsg-note" data-copied-note="">
+              {copiedNote}
+            </span>
+          )}
+        </div>
+        <pre className="dsg-detail-code" data-preview-source="">
+          {sourceText}
+        </pre>
+      </div>
+    )
+  }
+  return (
+    <div className="dsg-detail-stage" data-lib-preview="">
+      <iframe
+        key={`${preview.id}:${preview.revision}:${frameKey}`}
+        className="dsg-detail-frame"
+        data-preview-frame="sandbox"
+        data-preview-id={preview.id}
+        data-preview-sandbox={frame.sandbox ?? ''}
+        title={frame.title}
+        sandbox={frame.sandbox ?? undefined}
+        srcDoc={frame.srcdoc ?? undefined}
+        referrerPolicy="no-referrer"
+      />
+    </div>
+  )
+}
+
 export function LibraryView({ bridge, active, client: injected }: LibraryViewProps) {
   const store = storeOf(bridge)
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
   const [fallbackClient] = useState(() => createLibraryClient())
   const client = injected ?? fallbackClient
+  const [previewStore] = useState(() => createPreviewStore(client))
 
   // ---------- 列表 ----------
   const [queryInput, setQueryInput] = useState('')
@@ -173,14 +275,11 @@ export function LibraryView({ bridge, active, client: injected }: LibraryViewPro
   const [listLoading, setListLoading] = useState(false)
   const [listError, setListError] = useState<LibraryError | null>(null)
 
-  // ---------- 详情 / 预览 / 指南 ----------
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  // ---------- 详情弹窗 / 指南 ----------
+  const [detailId, setDetailId] = useState<string | null>(null)
   const [detail, setDetail] = useState<DesignDetail | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState<LibraryError | null>(null)
-  const [rawPreview, setRawPreview] = useState<DesignPreview | null>(null)
-  const [previewLoading, setPreviewLoading] = useState(false)
-  const [previewError, setPreviewError] = useState<LibraryError | null>(null)
   const [guideOpen, setGuideOpen] = useState(false)
   const [guide, setGuide] = useState<GuideResult | null>(null)
   const [guideLoading, setGuideLoading] = useState(false)
@@ -215,7 +314,6 @@ export function LibraryView({ bridge, active, client: injected }: LibraryViewPro
   const loadedOnceRef = useRef(false)
   const listSeq = useRef(0)
   const detailSeq = useRef(0)
-  const previewSeq = useRef(0)
   const guideSeq = useRef(0)
 
   useEffect(() => {
@@ -251,12 +349,10 @@ export function LibraryView({ bridge, active, client: injected }: LibraryViewPro
   const selectDesign = useCallback(
     async (id: string): Promise<void> => {
       const seq = ++detailSeq.current
-      setSelectedId(id)
+      setDetailId(id)
       setDetail(null)
       setDetailError(null)
       setDetailLoading(true)
-      setRawPreview(null)
-      setPreviewError(null)
       setCopiedNote('')
       setNotice('')
       setActionError('')
@@ -269,25 +365,42 @@ export function LibraryView({ bridge, active, client: injected }: LibraryViewPro
     [client],
   )
 
-  // 首次可见才拉列表；之后切走再切回保留状态、不重复请求。
+  const closeDetail = useCallback((): void => {
+    detailSeq.current += 1
+    setDetailId(null)
+    setDetail(null)
+    setDetailError(null)
+    setDetailLoading(false)
+    setNotice('')
+    setActionError('')
+    setCopiedNote('')
+  }, [])
+
+  // 首次可见才拉列表；之后切走再切回保留筛选、不重复请求。
   useEffect(() => {
     if (!active || loadedOnceRef.current) return
     loadedOnceRef.current = true
     void loadList({ offset: 0, q: '', tag: '' })
   }, [active, loadList])
 
-  const loadPreview = async (id: string): Promise<void> => {
-    const seq = ++previewSeq.current
-    setPreviewLoading(true)
-    setPreviewError(null)
-    // 先清掉旧预览：失败时不能把上一次的 iframe 留在「预览读取失败」下面当成功结果看。
-    setRawPreview(null)
-    const res = await client.preview(id)
-    if (!aliveRef.current || seq !== previewSeq.current) return
-    setPreviewLoading(false)
-    if (res.ok) setRawPreview(res.value)
-    else setPreviewError(res.error)
-  }
+  // 弹窗是模态的：切走视图（例如驾驶舱换页 / 测试切标签）时关掉，避免隐藏视图里留着浮层。
+  useEffect(() => {
+    if (active) return
+    closeDetail()
+    setFormOpen(false)
+    setFormConflict(null)
+    setFormError(null)
+    setDeleteConfirmOpen(false)
+    setDeleteTarget(null)
+    setDeleteDemoHtml('')
+    setGuideOpen(false)
+  }, [active, closeDetail])
+
+  // 详情一到就请求演示（打开弹窗即加载；缓存命中时 request 是空操作）。
+  useEffect(() => {
+    if (detail === null) return
+    previewStore.request(detail.design.id, detail.design.revision, { priority: true })
+  }, [detail, previewStore])
 
   const loadGuide = async (): Promise<void> => {
     const seq = ++guideSeq.current
@@ -332,6 +445,12 @@ export function LibraryView({ bridge, active, client: injected }: LibraryViewPro
     void loadList({ offset: 0, q: queryInput.trim(), tag: value })
   }
 
+  /** 详情里的 tag 点击：跳到对应筛选并关掉弹窗（回到列表看结果）。 */
+  function jumpToTag(next: string): void {
+    chooseTag(next)
+    closeDetail()
+  }
+
   function changePage(nextPage: number): void {
     const nextOffset = pageOffset(nextPage, LIBRARY_PAGE_SIZE)
     setOffset(nextOffset)
@@ -354,22 +473,17 @@ export function LibraryView({ bridge, active, client: injected }: LibraryViewPro
     if (detail === null || formEditLoading) return
     const target = detail
     setActionError('')
-    let demoHtml = ''
-    if (rawPreview !== null && rawPreview.id === target.design.id) {
-      demoHtml = demoHtmlOf(rawPreview)
-    } else {
-      setFormEditLoading(true)
-      const res = await client.preview(target.design.id)
-      if (!aliveRef.current) return
-      setFormEditLoading(false)
-      if (!res.ok) {
-        setActionError(`无法打开编辑：读取示例内容失败（${res.error.message}）。没有改动任何数据。`)
-        return
-      }
-      setRawPreview(res.value)
-      demoHtml = demoHtmlOf(res.value)
+    setFormEditLoading(true)
+    const entry = await previewStore.ensure(target.design.id, target.design.revision, { priority: true })
+    if (!aliveRef.current) return
+    setFormEditLoading(false)
+    if (entry.status !== 'ok' || entry.preview === null) {
+      setActionError(
+        `无法打开编辑：读取示例内容失败（${entry.error?.message ?? '未知错误'}）。没有改动任何数据。`,
+      )
+      return
     }
-    const fields = fieldsOf(target, demoHtml)
+    const fields = fieldsOf(target, demoHtmlOf(entry.preview))
     setFormMode('edit')
     setFormTargetId(target.design.id)
     setFormRevision(target.design.revision)
@@ -415,6 +529,7 @@ export function LibraryView({ bridge, active, client: injected }: LibraryViewPro
       setQueryInput('')
       setSubmittedQuery('')
       setTag('')
+      previewStore.invalidate(created.id)
       await loadList({ offset: 0, q: '', tag: '' })
       await selectDesign(created.id)
       // 成功提示放在选中之后：selectDesign 会清掉上一轮提示，先设会被它抹掉。
@@ -438,7 +553,7 @@ export function LibraryView({ bridge, active, client: injected }: LibraryViewPro
     setFormOpen(false)
     setFormConflict(null)
     setFormError(null)
-    setRawPreview(null)
+    previewStore.invalidate(saved.id)
     await loadList({ offset, q: submittedQuery, tag })
     await selectDesign(saved.id)
     if (aliveRef.current) setNotice(`已保存「${saved.name}」（rev ${saved.revision}）。`)
@@ -474,7 +589,7 @@ export function LibraryView({ bridge, active, client: injected }: LibraryViewPro
     setFormOpen(false)
     setFormConflict(null)
     setFormError(null)
-    setRawPreview(null)
+    previewStore.invalidate(saved.id)
     await loadList({ offset, q: submittedQuery, tag })
     await selectDesign(saved.id)
     if (aliveRef.current) setNotice(`已用最新版本保存「${saved.name}」（rev ${saved.revision}）。`)
@@ -500,14 +615,16 @@ export function LibraryView({ bridge, active, client: injected }: LibraryViewPro
     setNotice('')
     setDeletePrepBusy(true)
     // 撤销恢复需要完整字段：detail 没有 demoHtml，先经 /preview 取回（已审是 html，未审是 sourceText）。
-    const res = await client.preview(target.design.id)
+    const entry = await previewStore.ensure(target.design.id, target.design.revision, { priority: true })
     if (!aliveRef.current) return
     setDeletePrepBusy(false)
-    if (!res.ok) {
-      setActionError(`无法准备删除：读取示例内容失败（${res.error.message}）。没有删除任何数据。`)
+    if (entry.status !== 'ok' || entry.preview === null) {
+      setActionError(
+        `无法准备删除：读取示例内容失败（${entry.error?.message ?? '未知错误'}）。没有删除任何数据。`,
+      )
       return
     }
-    const demoHtml = demoHtmlOf(res.value)
+    const demoHtml = demoHtmlOf(entry.preview)
     if (demoHtml.trim() === '') {
       setActionError('这条设计没有可恢复的示例内容，无法保证撤销；已取消删除。')
       return
@@ -543,14 +660,12 @@ export function LibraryView({ bridge, active, client: injected }: LibraryViewPro
       revision: target.design.revision,
       input: undoInputOf(target, deleteDemoHtml),
     }
+    previewStore.invalidate(target.design.id)
     setUndo(saved)
     setUndoError(null)
     setDeleteTarget(null)
     setDeleteDemoHtml('')
-    setDetail(null)
-    setSelectedId(null)
-    setRawPreview(null)
-    setPreviewError(null)
+    closeDetail()
     setNotice('')
     const remainingTotal = Math.max(0, (list?.total ?? 1) - 1)
     const nextOffset = clampOffset(offset, remainingTotal, LIBRARY_PAGE_SIZE)
@@ -571,6 +686,7 @@ export function LibraryView({ bridge, active, client: injected }: LibraryViewPro
       return
     }
     const restored = res.value.design
+    previewStore.invalidate(restored.id)
     setUndo(null)
     setQueryInput('')
     setSubmittedQuery('')
@@ -582,24 +698,47 @@ export function LibraryView({ bridge, active, client: injected }: LibraryViewPro
 
   // ---------- 派生 ----------
   const roleVars = designRoleVars(snapshot.design, snapshot.colorScheme)
-  const previewSpec = rawPreview === null ? null : buildPreviewFrame(rawPreview, { roleVars })
+  const frameKey = `${snapshot.design}:${snapshot.colorScheme}`
   const page = pageOfOffset(offset, LIBRARY_PAGE_SIZE)
   const pages = pageCount(list?.total ?? 0, LIBRARY_PAGE_SIZE)
   const inferred = detail === null ? null : inferContracts(detail.design.tags)
+  const detailOpen = detailId !== null
+  const dialogNotice = detailOpen ? notice : ''
+  const dialogError = detailOpen ? actionError : ''
+  const pageNotice = detailOpen ? '' : notice
+  const pageActionError = detailOpen ? '' : actionError
 
   return (
-    <div className="dsg-view-body" data-view="library">
-      <section className="dsg-panel" aria-labelledby="dsg-library-head-title">
-        <div className="dsg-panel-head">
-          <div>
-            <h2 className="dsg-panel-title" id="dsg-library-head-title">
-              设计资料库
-            </h2>
-            <p className="dsg-panel-desc">
-              上游 974 条只读资料 + 你自己的条目（写进 $DSH_HOME/design-library/records）。检索、详情与预览按需请求；首屏不拉详情与预览。
-            </p>
+    <div className="dsg-view-body dsg-gallery-root" data-view="library" style={GALLERY_STYLE}>
+      <section className="dsg-gallery" aria-label="设计资料库">
+        <h2 className="dsg-readable-hidden">设计资料库</h2>
+        <div className="dsg-toolbar">
+          <div className="dsg-toolbar-search">
+            <Filter
+              label="检索设计"
+              actions={
+                <Button size="sm" variant="neutral" data-action="search" onClick={submitSearch}>
+                  搜索
+                </Button>
+              }
+            >
+              <Input
+                value={queryInput}
+                size="sm"
+                placeholder="搜索名称、标签、说明…"
+                aria-label="检索关键字"
+                data-field="search-query"
+                onChange={(event) => setQueryInput(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault()
+                    submitSearch()
+                  }
+                }}
+              />
+            </Filter>
           </div>
-          <div className="dsg-row">
+          <div className="dsg-toolbar-actions">
             <Button size="sm" variant="primary" data-action="new-design" onClick={openCreate}>
               新建条目
             </Button>
@@ -610,12 +749,34 @@ export function LibraryView({ bridge, active, client: injected }: LibraryViewPro
               data-action="refresh-list"
               onClick={() => void loadList({ offset, q: submittedQuery, tag })}
             >
-              刷新列表
+              刷新
             </Button>
             <Button size="sm" variant="ghost" data-action="toggle-guide" onClick={openGuide}>
-              查看使用指南
+              使用指南
             </Button>
           </div>
+        </div>
+        <div className="dsg-toolbar-meta">
+          {list === null ? null : (
+            <p className="dsg-note" data-list-summary="">
+              共 {list.total} 条匹配 / 库内 {list.libraryTotal} 条 · 第 {page} / {pages} 页
+              {list.mode === 'keyword' ? ' · 关键字' : list.mode === 'fuzzy' ? ' · 模糊' : ''}
+            </p>
+          )}
+          {list === null ? null : (
+            <div className="dsg-tagbar" data-tag-bar="" role="group" aria-label="按标签筛选">
+              <Chip label="全部" size="sm" selected={tag === ''} onClick={() => chooseTag('')} />
+              {list.tags.map((entry) => (
+                <Chip
+                  key={entry.tag}
+                  label={`${entry.tag} ${String(entry.count)}`}
+                  size="sm"
+                  selected={tag === entry.tag}
+                  onClick={() => chooseTag(entry.tag)}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -645,427 +806,341 @@ export function LibraryView({ bridge, active, client: injected }: LibraryViewPro
           {undoError}
         </StatusAlert>
       )}
-      {notice === '' ? null : (
+      {pageNotice === '' ? null : (
         <StatusAlert tone="ok" title="完成">
-          <span data-notice="">{notice}</span>
+          <span data-notice="">{pageNotice}</span>
         </StatusAlert>
       )}
-      {actionError === '' ? null : (
+      {pageActionError === '' ? null : (
         <StatusAlert tone="danger" title="操作未完成">
-          {actionError}
+          {pageActionError}
         </StatusAlert>
       )}
 
-      <div className="dsg-lib-layout">
-        <section className="dsg-lib-list" aria-label="设计列表">
-          <Filter
-            label="检索设计"
-            actions={
-              <Button size="sm" variant="primary" data-action="search" onClick={submitSearch}>
-                搜索
+      {listError !== null ? (
+        <StatusAlert
+          tone={listError.code === 'unauthorized' || listError.code === 'forbidden' ? 'warn' : 'danger'}
+          title={listError.code === 'unauthorized' ? '未授权' : '列表读取失败'}
+          action={
+            listError.code === 'unauthorized' || listError.code === 'forbidden' ? undefined : (
+              <Button
+                size="sm"
+                data-action="retry-list"
+                onClick={() => void loadList({ offset, q: submittedQuery, tag })}
+              >
+                重试
               </Button>
-            }
-          >
-            <Input
-              value={queryInput}
+            )
+          }
+        >
+          <span data-list-error="">{listError.message}</span>
+        </StatusAlert>
+      ) : null}
+
+      {list === null && listLoading ? <Loading>正在读取设计资料…</Loading> : null}
+      {list !== null && list.designs.length === 0 ? (
+        <EmptyState
+          title="没有匹配的设计"
+          description="换个关键字，或清空标签筛选再看。"
+          action={
+            <Button
               size="sm"
-              placeholder="搜索名称、标签、说明…"
-              aria-label="检索关键字"
-              data-field="search-query"
-              onChange={(event) => setQueryInput(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault()
-                  submitSearch()
-                }
+              data-action="clear-filters"
+              onClick={() => {
+                setQueryInput('')
+                setSubmittedQuery('')
+                setTag('')
+                setOffset(0)
+                void loadList({ offset: 0, q: '', tag: '' })
               }}
+            >
+              清空筛选
+            </Button>
+          }
+        />
+      ) : null}
+      {list !== null && list.designs.length > 0 ? (
+        <Grid minColumnWidth="240px" className="dsg-gallery-grid" data-gallery-grid="">
+          {list.designs.map((entry) => (
+            <LibraryCard
+              key={entry.id}
+              entry={entry}
+              previewStore={previewStore}
+              roleVars={roleVars}
+              onOpen={(id) => void selectDesign(id)}
             />
-          </Filter>
-          {list !== null ? (
-            <div className="dsg-row" data-tag-bar="">
-              <Chip label="全部" size="sm" selected={tag === ''} onClick={() => chooseTag('')} />
-              {list.tags.map((entry) => (
-                <Chip
-                  key={entry.tag}
-                  label={`${entry.tag} ${String(entry.count)}`}
-                  size="sm"
-                  selected={tag === entry.tag}
-                  onClick={() => chooseTag(entry.tag)}
-                />
-              ))}
+          ))}
+        </Grid>
+      ) : null}
+      {list !== null && list.total > LIBRARY_PAGE_SIZE ? (
+        <div className="dsg-gallery-foot">
+          <Pagination page={page} pageCount={pages} onChange={changePage} label="设计列表分页" />
+        </div>
+      ) : null}
+
+      <Dialog
+        open={detailOpen}
+        onClose={closeDetail}
+        title={detail?.design.name ?? detailId ?? '设计详情'}
+        size="2xl"
+        headless
+        className="dsg-detail-dialog"
+        bodyClassName="dsg-detail-body"
+      >
+        <div className="dsg-detail-split">
+          <section className="dsg-detail-left" aria-label="设计演示">
+            {detailLoading ? (
+              <div className="dsg-detail-stage">
+                <div className="dsg-detail-center">
+                  <Loading>正在读取详情…</Loading>
+                </div>
+              </div>
+            ) : detailError !== null ? (
+              <div className="dsg-detail-stage">
+                <div className="dsg-detail-center">
+                  <Text as="p" variant="caption" muted>
+                    详情读取失败，重试后再看演示。
+                  </Text>
+                </div>
+              </div>
+            ) : detail !== null ? (
+              <DetailPreview
+                detail={detail}
+                previewStore={previewStore}
+                roleVars={roleVars}
+                frameKey={frameKey}
+                copiedNote={copiedNote}
+                onRetry={() => previewStore.retry(detail.design.id, detail.design.revision, { priority: true })}
+                onCopySource={(text) => void copyText(text, '源码')}
+              />
+            ) : (
+              <div className="dsg-detail-stage">
+                <div className="dsg-detail-center">
+                  <Loading>正在读取详情…</Loading>
+                </div>
+              </div>
+            )}
+          </section>
+          <aside className="dsg-detail-right" aria-label="设计信息">
+            <div className="dsg-detail-right-head">
+              <IconButton
+                label="关闭详情"
+                icon={<span aria-hidden="true">×</span>}
+                size="sm"
+                tooltip={false}
+                modalAutofocus
+                data-action="close-detail"
+                onClick={closeDetail}
+              />
             </div>
-          ) : null}
-          {list === null ? null : (
-            <p className="dsg-note" data-list-summary="">
-              共 {list.total} 条匹配 / 库内 {list.libraryTotal} 条 · 第 {page} / {pages} 页
-              {list.mode === 'keyword' ? ' · 关键字' : list.mode === 'fuzzy' ? ' · 模糊' : ''}
-            </p>
-          )}
-          {listError !== null ? (
-            <StatusAlert
-              tone={listError.code === 'unauthorized' || listError.code === 'forbidden' ? 'warn' : 'danger'}
-              title={listError.code === 'unauthorized' ? '未授权' : '列表读取失败'}
-              action={
-                listError.code === 'unauthorized' || listError.code === 'forbidden' ? undefined : (
-                  <Button size="sm" data-action="retry-list" onClick={() => void loadList({ offset, q: submittedQuery, tag })}>
+            {dialogNotice === '' ? null : (
+              <StatusAlert tone="ok" title="完成">
+                <span data-notice="">{dialogNotice}</span>
+              </StatusAlert>
+            )}
+            {dialogError === '' ? null : (
+              <StatusAlert tone="danger" title="操作未完成">
+                {dialogError}
+              </StatusAlert>
+            )}
+            {detailLoading ? (
+              <Loading>正在读取详情…</Loading>
+            ) : detailError !== null ? (
+              <StatusAlert
+                tone={detailError.code === 'not-found' || detailError.code === 'unauthorized' ? 'warn' : 'danger'}
+                title={detailError.code === 'not-found' ? '没找到这条设计' : '详情读取失败'}
+                action={
+                  <Button size="sm" data-action="retry-detail" onClick={() => void selectDesign(detailId ?? '')}>
                     重试
                   </Button>
-                )
-              }
-            >
-              <span data-list-error="">{listError.message}</span>
-            </StatusAlert>
-          ) : null}
-          {listLoading && list === null ? (
-            <Loading>正在读取设计资料…</Loading>
-          ) : list !== null && list.designs.length === 0 ? (
-            <EmptyState
-              title="没有匹配的设计"
-              description="换个关键字，或清空标签筛选再看。"
-              action={
-                <Button
-                  size="sm"
-                  data-action="clear-filters"
-                  onClick={() => {
-                    setQueryInput('')
-                    setSubmittedQuery('')
-                    setTag('')
-                    setOffset(0)
-                    void loadList({ offset: 0, q: '', tag: '' })
-                  }}
-                >
-                  清空筛选
-                </Button>
-              }
-            />
-          ) : list !== null ? (
-            <div className="dsg-lib-scroll" data-list-scroll="">
-              <List label="设计条目" selectable>
-                {list.designs.map((entry) => (
-                  <ListRow
-                    key={entry.id}
-                    label={entry.name}
-                    description={entry.summary === '' ? entry.id : entry.summary}
-                    meta={`${sourceLabel(entry)}${entry.edited ? ' · 已修改' : ''} · ${reviewLabel(entry.reviewStatus)} · rev ${String(entry.revision)}`}
-                    selected={selectedId === entry.id}
-                    onSelect={() => void selectDesign(entry.id)}
-                  />
-                ))}
-              </List>
-            </div>
-          ) : null}
-          {list !== null && list.total > LIBRARY_PAGE_SIZE ? (
-            <Pagination page={page} pageCount={pages} onChange={changePage} label="设计列表分页" />
-          ) : null}
-        </section>
-
-        <section className="dsg-lib-detail" aria-label="设计详情">
-          {selectedId === null ? (
-            <EmptyState
-              title="选择一条设计"
-              description="在左侧列表里挑一条看详情，或点「新建条目」写一条个人记录。"
-              action={
-                <Button size="sm" data-action="new-design-empty" onClick={openCreate}>
-                  新建条目
-                </Button>
-              }
-            />
-          ) : detailLoading ? (
-            <Loading>正在读取详情…</Loading>
-          ) : detailError !== null ? (
-            <StatusAlert
-              tone={detailError.code === 'not-found' || detailError.code === 'unauthorized' ? 'warn' : 'danger'}
-              title={detailError.code === 'not-found' ? '没找到这条设计' : '详情读取失败'}
-              action={
-                <Button size="sm" data-action="retry-detail" onClick={() => void selectDesign(selectedId)}>
-                  重试
-                </Button>
-              }
-            >
-              {detailError.message}
-            </StatusAlert>
-          ) : detail !== null ? (
-            <div
-              className="dsg-lib-detail"
-              data-detail-id={detail.design.id}
-              data-detail-revision={detail.design.revision}
-              data-detail-source={detail.design.source}
-              data-detail-review={detail.design.reviewStatus}
-            >
-              <div className="dsg-lib-detail-head">
-                <div className="dsg-row">
-                  <h3 className="dsg-lib-name">{detail.design.name}</h3>
-                  <Badge tone="neutral">{sourceLabel(detail.design)}</Badge>
-                  <Badge tone={detail.design.reviewStatus === 'reviewed' ? 'ok' : 'warn'}>
-                    {detail.design.reviewStatus === 'reviewed' ? '已审 · 可执行' : '未审 · 只读'}
-                  </Badge>
-                  {detail.design.edited ? <Badge tone="warn">已修改</Badge> : null}
+                }
+              >
+                {detailError.message}
+              </StatusAlert>
+            ) : detail !== null ? (
+              <div
+                className="dsg-detail"
+                data-detail-id={detail.design.id}
+                data-detail-revision={detail.design.revision}
+                data-detail-source={detail.design.source}
+                data-detail-review={detail.design.reviewStatus}
+              >
+                <div className="dsg-detail-head">
+                  <div className="dsg-row">
+                    <h2 className="dsg-detail-name">{detail.design.name}</h2>
+                    <Badge tone="neutral">{sourceLabel(detail.design)}</Badge>
+                    <Badge tone={detail.design.reviewStatus === 'reviewed' ? 'ok' : 'warn'}>
+                      {detail.design.reviewStatus === 'reviewed' ? '已审 · 可执行' : '未审 · 只读'}
+                    </Badge>
+                    {detail.design.edited ? <Badge tone="warn">已修改</Badge> : null}
+                  </div>
+                  <div className="dsg-detail-meta">
+                    <span className="dsg-mono">{detail.design.id}</span>
+                    <span>rev {detail.design.revision}</span>
+                    <span>创建 {formatTimestamp(detail.design.createdAt)}</span>
+                    <span>更新 {formatTimestamp(detail.design.updatedAt)}</span>
+                  </div>
+                  <div className="dsg-detail-tags">
+                    {detail.design.tags.length === 0
+                      ? null
+                      : detail.design.tags.map((entry) => (
+                        <span key={entry} data-tag-jump={entry}>
+                          <Chip
+                            label={`#${entry}`}
+                            size="sm"
+                            selected={tag === entry}
+                            onClick={() => jumpToTag(entry)}
+                          />
+                        </span>
+                      ))}
+                  </div>
                 </div>
-                <div className="dsg-lib-meta">
-                  <span className="dsg-mono">{detail.design.id}</span>
-                  <span>rev {detail.design.revision}</span>
-                  <span>创建 {formatTimestamp(detail.design.createdAt)}</span>
-                  <span>更新 {formatTimestamp(detail.design.updatedAt)}</span>
+
+                <div className="dsg-row" data-detail-actions="">
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    loading={formEditLoading}
+                    data-action="edit-design"
+                    onClick={() => void openEdit()}
+                  >
+                    编辑
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    loading={deletePrepBusy}
+                    data-action="delete-design"
+                    onClick={() => void requestDelete()}
+                  >
+                    删除
+                  </Button>
                 </div>
-                <div className="dsg-lib-tags">
-                  {detail.design.tags.length === 0
-                    ? null
-                    : detail.design.tags.map((entry) => (
-                      <Button
-                        key={entry}
-                        size="sm"
-                        variant="ghost"
-                        data-tag-jump={entry}
-                        onClick={() => chooseTag(entry)}
-                      >
-                        #{entry}
-                      </Button>
-                    ))}
+
+                <div className="dsg-detail-block">
+                  <h3 className="dsg-detail-block-title">摘要与用法</h3>
+                  <dl className="dsg-kv">
+                    {detail.design.summary === '' ? null : (
+                      <>
+                        <dt>摘要</dt>
+                        <dd data-detail-field="summary">{detail.design.summary}</dd>
+                      </>
+                    )}
+                    {detail.design.usage === '' ? null : (
+                      <>
+                        <dt>适用</dt>
+                        <dd data-detail-field="usage">{detail.design.usage}</dd>
+                      </>
+                    )}
+                    {detail.design.caution === '' ? null : (
+                      <>
+                        <dt>注意</dt>
+                        <dd data-detail-field="caution">{detail.design.caution}</dd>
+                      </>
+                    )}
+                    {detail.design.hint === '' ? null : (
+                      <>
+                        <dt>提示</dt>
+                        <dd data-detail-field="hint">{detail.design.hint}</dd>
+                      </>
+                    )}
+                    {detail.design.inspiration === '' ? null : (
+                      <>
+                        <dt>灵感</dt>
+                        <dd data-detail-field="inspiration">{detail.design.inspiration}</dd>
+                      </>
+                    )}
+                    {detail.design.summary === '' &&
+                    detail.design.usage === '' &&
+                    detail.design.caution === '' &&
+                    detail.design.hint === '' &&
+                    detail.design.inspiration === '' ? (
+                      <dd className="dsg-note">这条设计没有填写摘要、适用或注意事项（上游条目常见）。</dd>
+                    ) : null}
+                    {detail.design.aliases.length === 0 ? null : (
+                      <>
+                        <dt>别名</dt>
+                        <dd>{detail.design.aliases.join('、')}</dd>
+                      </>
+                    )}
+                  </dl>
                 </div>
-              </div>
 
-              <div className="dsg-row" data-detail-actions="">
-                <Button
-                  size="sm"
-                  variant="primary"
-                  loading={formEditLoading}
-                  data-action="edit-design"
-                  onClick={() => void openEdit()}
-                >
-                  编辑
-                </Button>
-                <Button
-                  size="sm"
-                  variant="danger"
-                  loading={deletePrepBusy}
-                  data-action="delete-design"
-                  onClick={() => void requestDelete()}
-                >
-                  删除
-                </Button>
-              </div>
+                <div className="dsg-detail-block">
+                  <h3 className="dsg-detail-block-title">相关设计</h3>
+                  {detail.related.length === 0 ? (
+                    <p className="dsg-note">没有关联条目。</p>
+                  ) : (
+                    <div className="dsg-row" data-related="">
+                      {detail.related.map((ref) =>
+                        ref.resolved && ref.id !== undefined ? (
+                          <Chip
+                            key={ref.ref}
+                            label={ref.name === undefined ? ref.id : `${ref.name}（${ref.ref}）`}
+                            size="sm"
+                            onClick={() => void selectDesign(ref.id as string)}
+                          />
+                        ) : (
+                          <Badge key={ref.ref} tone="neutral">
+                            {ref.ref}（未解析）
+                          </Badge>
+                        ),
+                      )}
+                    </div>
+                  )}
+                </div>
 
-              <div className="dsg-lib-block">
-                <h4 className="dsg-lib-block-title">摘要与用法</h4>
-                <dl className="dsg-kv">
-                  {detail.design.summary === '' ? null : (
-                    <>
-                      <dt>摘要</dt>
-                      <dd data-detail-field="summary">{detail.design.summary}</dd>
-                    </>
-                  )}
-                  {detail.design.usage === '' ? null : (
-                    <>
-                      <dt>适用</dt>
-                      <dd data-detail-field="usage">{detail.design.usage}</dd>
-                    </>
-                  )}
-                  {detail.design.caution === '' ? null : (
-                    <>
-                      <dt>注意</dt>
-                      <dd data-detail-field="caution">{detail.design.caution}</dd>
-                    </>
-                  )}
-                  {detail.design.hint === '' ? null : (
-                    <>
-                      <dt>提示</dt>
-                      <dd data-detail-field="hint">{detail.design.hint}</dd>
-                    </>
-                  )}
-                  {detail.design.inspiration === '' ? null : (
-                    <>
-                      <dt>灵感</dt>
-                      <dd data-detail-field="inspiration">{detail.design.inspiration}</dd>
-                    </>
-                  )}
-                  {detail.design.summary === '' &&
-                  detail.design.usage === '' &&
-                  detail.design.caution === '' &&
-                  detail.design.hint === '' &&
-                  detail.design.inspiration === '' ? (
-                    <dd className="dsg-note">这条设计没有填写摘要、适用或注意事项（上游条目常见）。</dd>
-                  ) : null}
-                  {detail.design.aliases.length === 0 ? null : (
-                    <>
-                      <dt>别名</dt>
-                      <dd>{detail.design.aliases.join('、')}</dd>
-                    </>
-                  )}
-                </dl>
-              </div>
-
-              <div className="dsg-lib-block">
-                <h4 className="dsg-lib-block-title">相关设计</h4>
-                {detail.related.length === 0 ? (
-                  <p className="dsg-note">没有关联条目。</p>
-                ) : (
-                  <div className="dsg-row" data-related="">
-                    {detail.related.map((ref) =>
-                      ref.resolved && ref.id !== undefined ? (
-                        <Chip
-                          key={ref.ref}
-                          label={ref.name === undefined ? ref.id : `${ref.name}（${ref.ref}）`}
-                          size="sm"
-                          onClick={() => void selectDesign(ref.id as string)}
-                        />
-                      ) : (
-                        <Badge key={ref.ref} tone="neutral">
-                          {ref.ref}（未解析）
+                <div className="dsg-detail-block">
+                  <h3 className="dsg-detail-block-title">可能对应的生产组件</h3>
+                  {inferred !== null && (inferred.ready.length > 0 || inferred.planned.length > 0) ? (
+                    <div className="dsg-row" data-inferred-contracts="">
+                      {inferred.ready.map((name) => (
+                        <Badge key={name} tone="ok">
+                          {name}
                         </Badge>
-                      ),
+                      ))}
+                      {inferred.planned.map((name) => (
+                        <Badge key={name} tone="neutral">
+                          {name}（待实现）
+                        </Badge>
+                      ))}
+                      <span className="dsg-note">按标签推断，仅供参考。</span>
+                    </div>
+                  ) : (
+                    <p className="dsg-note" data-inferred-contracts="none">
+                      暂无对应生产组件（上游资料是视觉参考，不必强行套用 51 项契约）。
+                    </p>
+                  )}
+                </div>
+
+                <div className="dsg-detail-block">
+                  <div className="dsg-row">
+                    <h3 className="dsg-detail-block-title">PROMPT</h3>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      data-action="copy-prompt"
+                      onClick={() => void copyText(detail.prompt, ' prompt')}
+                    >
+                      复制 prompt
+                    </Button>
+                    {copiedNote === '' ? null : (
+                      <span className="dsg-note" data-copied-note="">
+                        {copiedNote}
+                      </span>
                     )}
                   </div>
-                )}
-              </div>
-
-              <div className="dsg-lib-block">
-                <h4 className="dsg-lib-block-title">可能对应的生产组件</h4>
-                {inferred !== null && (inferred.ready.length > 0 || inferred.planned.length > 0) ? (
-                  <div className="dsg-row" data-inferred-contracts="">
-                    {inferred.ready.map((name) => (
-                      <Badge key={name} tone="ok">
-                        {name}
-                      </Badge>
-                    ))}
-                    {inferred.planned.map((name) => (
-                      <Badge key={name} tone="neutral">
-                        {name}（待实现）
-                      </Badge>
-                    ))}
-                    <span className="dsg-note">按标签推断，仅供参考。</span>
-                  </div>
-                ) : (
-                  <p className="dsg-note" data-inferred-contracts="none">
-                    暂无对应生产组件（上游资料是视觉参考，不必强行套用 51 项契约）。
-                  </p>
-                )}
-              </div>
-
-              <div className="dsg-lib-block">
-                <div className="dsg-row">
-                  <h4 className="dsg-lib-block-title">prompt</h4>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    data-action="copy-prompt"
-                    onClick={() => void copyText(detail.prompt, ' prompt')}
-                  >
-                    复制 prompt
-                  </Button>
-                  {copiedNote === '' ? null : (
-                    <span className="dsg-note" data-copied-note="">
-                      {copiedNote}
-                    </span>
-                  )}
+                  <pre className="dsg-detail-code dsg-detail-prompt" data-detail-prompt="">
+                    {detail.prompt}
+                  </pre>
                 </div>
-                <pre className="dsg-lib-source" data-detail-prompt="">
-                  {detail.prompt}
-                </pre>
               </div>
-
-              <div className="dsg-lib-block" data-lib-preview="">
-                <div className="dsg-row">
-                  <h4 className="dsg-lib-block-title">沙箱预览</h4>
-                  <Button
-                    size="sm"
-                    variant="neutral"
-                    loading={previewLoading}
-                    data-action="load-preview"
-                    onClick={() => void loadPreview(detail.design.id)}
-                  >
-                    {rawPreview === null ? '预览沙箱' : '重新加载预览'}
-                  </Button>
-                  {rawPreview === null ? null : (
-                    <Badge tone={rawPreview.executable ? 'ok' : 'warn'}>
-                      {rawPreview.executable ? '已审 · 可执行（沙箱 iframe）' : '未审 · 只读源码'}
-                    </Badge>
-                  )}
-                  {rawPreview === null ? null : (
-                    <span className="dsg-note">
-                      {rawPreview.bytes} 字节 · rev {rawPreview.revision} · {rawPreview.mode}
-                    </span>
-                  )}
-                </div>
-                {previewError === null ? null : (
-                  <StatusAlert
-                    tone="danger"
-                    title="预览读取失败"
-                    action={
-                      <Button size="sm" data-action="retry-preview" onClick={() => void loadPreview(detail.design.id)}>
-                        重试
-                      </Button>
-                    }
-                  >
-                    {previewError.message}
-                  </StatusAlert>
-                )}
-                {rawPreview === null ? (
-                  <p className="dsg-note">
-                    点击「预览沙箱」读取宿主 /preview：已审内容放进只给 allow-scripts 的 iframe；未审内容只展示源码、不执行。
-                  </p>
-                ) : previewSpec === null || !previewSpec.executable ? (
-                  <>
-                    <StatusAlert tone="warn" title="未审内容只读">
-                      未审示例不执行脚本：不生成 srcdoc、不渲染 iframe，只展示源码。
-                    </StatusAlert>
-                    <div className="dsg-row">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        data-action="copy-source"
-                        onClick={() => void copyText(previewSpec?.sourceText ?? '', '源码')}
-                      >
-                        复制源码
-                      </Button>
-                      <span className="dsg-note">
-                        含脚本：{rawPreview.signals.hasScript ? '是' : '否'} · 含表单：
-                        {rawPreview.signals.hasForm ? '是' : '否'} · 含内联处理器：
-                        {rawPreview.signals.hasInlineHandler ? '是' : '否'} · 外链{' '}
-                        {rawPreview.signals.externalUrls.length} 个
-                      </span>
-                    </div>
-                    <pre className="dsg-lib-source" data-preview-source="">
-                      {previewSpec?.sourceText ?? ''}
-                    </pre>
-                  </>
-                ) : (
-                  <>
-                    <div className="dsg-lib-frame-wrap" data-preview-frame-wrap="">
-                      <iframe
-                        key={`${rawPreview.id}:${rawPreview.revision}:${snapshot.design}:${snapshot.colorScheme}`}
-                        className="dsg-lib-frame"
-                        data-preview-frame="sandbox"
-                        data-preview-id={rawPreview.id}
-                        data-preview-sandbox={previewSpec.sandbox ?? ''}
-                        title={previewSpec.title}
-                        sandbox={previewSpec.sandbox ?? undefined}
-                        srcDoc={previewSpec.srcdoc ?? undefined}
-                        referrerPolicy="no-referrer"
-                      />
-                    </div>
-                    <p className="dsg-note">
-                      沙箱 iframe：sandbox=allow-scripts（不给 allow-same-origin、存储与弹窗）；CSP 用宿主响应的
-                      csp，外部请求被拦截。示例配色由当前设计 {snapshot.design} ·{' '}
-                      {snapshot.colorScheme === 'dark' ? '深色' : '浅色'} 的角色 token 注入。
-                    </p>
-                    <div className="dsg-row">
-                      <span className="dsg-note">
-                        含脚本：{rawPreview.signals.hasScript ? '是' : '否'} · 含表单：
-                        {rawPreview.signals.hasForm ? '是' : '否'} · 含 iframe：
-                        {rawPreview.signals.hasIframe ? '是' : '否'} · 内联处理器：
-                        {rawPreview.signals.hasInlineHandler ? '是' : '否'} · 外链{' '}
-                        {rawPreview.signals.externalUrls.length} 个
-                      </span>
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-          ) : (
-            <Loading>正在读取详情…</Loading>
-          )}
-        </section>
-      </div>
+            ) : (
+              <Loading>正在读取详情…</Loading>
+            )}
+          </aside>
+        </div>
+      </Dialog>
 
       <Dialog
         open={guideOpen}

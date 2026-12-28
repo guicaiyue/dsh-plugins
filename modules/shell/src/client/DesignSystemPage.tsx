@@ -1,14 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Tabs } from '@dsh-harness/ui-react'
-import {
-  DEFAULT_VIEW,
-  PAGE_LEDE_FALLBACK,
-  PAGE_MARKER,
-  PAGE_TITLE_FALLBACK,
-  VIEWS,
-  type ViewId,
-} from './design/constants.ts'
-import { readThemeBridge, storeOf, translateOr } from './design/bridge.ts'
+import { DEFAULT_VIEW, PAGE_MARKER, VIEWS, type ViewId } from './design/constants.ts'
+import { readThemeBridge, storeOf } from './design/bridge.ts'
 import { DESIGN_PAGE_CSS } from './design/styles.ts'
 import { designName } from './design/tokens.ts'
 import { ThemeView } from './design/views/ThemeView.tsx'
@@ -25,9 +18,10 @@ import { SpecView } from './design/views/SpecView.tsx'
  * require react；共享模块会让入口多一条同步 require）。所以这里不 import `@dsh-harness/ui`
  * 根入口、也不 import 入口里的任何模块；桥的 key 与入口 `theme/constants.ts` 用同一个字面量。
  *
- * 四个视图（主题 / 组件 / 设计库 / 规范与检查）一次渲染、用 `hidden` 切换：切走再切回
- * 保留表单草稿、已打开的弹层与列表状态。只有设计库视图会发网络请求，且要等它第一次可见才
- * 拉 `/list`（首屏零资料库请求）；资料库绝不碰 `localStorage` 或 `html[data-ds-design]`。
+ * 页面不再有独立页头：视图标签栏占一行，当前设计 / 明暗 / 宿主连接三个状态胶囊挂在同一行最右
+ * （窄屏换行到下一行，不挤压标签）。四个视图（主题 / 组件 / 设计库 / 规范与检查）一次渲染、用
+ * `hidden` 切换：切走再切回保留表单草稿与列表筛选。只有设计库视图会发网络请求，且要等它第一次
+ * 可见才拉 `/list`（首屏零资料库请求）；资料库绝不碰 `localStorage` 或 `html[data-ds-design]`。
  *
  * 可重入：组件没有模块级副作用；样式注入在 effect 里并清理。页面根保留
  * `.dsg-root[data-dsh-design-system]`（K13 页面基线）与 `data-harness-page="shell:design-system"`。
@@ -51,8 +45,6 @@ export function DesignSystemPage() {
     return () => style.remove()
   }, [])
 
-  const title = translateOr(bridge, 'pageTitle', PAGE_TITLE_FALLBACK)
-  const lede = translateOr(bridge, 'pageLede', PAGE_LEDE_FALLBACK)
   const schemeLabel = snapshot.colorScheme === 'dark' ? '深色' : '浅色'
   const hostLabel = snapshot.host === 'connected' ? '宿主主题服务已连接' : '宿主主题服务未连接（离线兜底）'
   const dotClass =
@@ -70,12 +62,17 @@ export function DesignSystemPage() {
       data-page-marker={PAGE_MARKER}
       data-dsg-view={view}
     >
-      <header className="dsg-head">
-        <div className="dsg-head-main">
-          <h1 className="dsg-title">{title}</h1>
-          <p className="dsg-lede">{lede}</p>
+      <div className="dsg-tabbar">
+        <div className="dsg-tabs-wrap">
+          <Tabs
+            items={VIEWS.map((definition) => ({ value: definition.id, label: definition.label }))}
+            value={view}
+            onChange={(next) => setView(next as ViewId)}
+            label="设计系统视图"
+            panelId={(value) => `dsg-panel-${value}`}
+          />
         </div>
-        <div className="dsg-head-status" data-theme-status="">
+        <div className="dsg-status" data-theme-status="">
           <span className="dsg-status-item" title={hostLabel}>
             <span className={dotClass} aria-hidden="true" />
             <span data-status-design="">{designName(snapshot.design)}</span>
@@ -87,15 +84,6 @@ export function DesignSystemPage() {
             {snapshot.host === 'connected' ? '已连接' : '未连接'}
           </span>
         </div>
-      </header>
-      <div className="dsg-tabbar">
-        <Tabs
-          items={VIEWS.map((definition) => ({ value: definition.id, label: definition.label }))}
-          value={view}
-          onChange={(next) => setView(next as ViewId)}
-          label="设计系统视图"
-          panelId={(value) => `dsg-panel-${value}`}
-        />
       </div>
       <div className="dsg-views">
         {VIEWS.map((definition) => (

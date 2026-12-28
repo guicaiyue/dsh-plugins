@@ -66,17 +66,6 @@ export function readThemeBridge(
   return null
 }
 
-/** 安全取桥上的文案；取不到或抛错时用页面内置中文。 */
-export function translateOr(bridge: ThemeBridge | null, key: string, fallback: string): string {
-  try {
-    const text = bridge?.translate?.(key)
-    if (typeof text === 'string' && text !== '') return text
-  } catch {
-    // 翻译失败退回内置文案。
-  }
-  return fallback
-}
-
 /** 可订阅的桥 store（桥不完整时用静态替身，避免条件调用 hooks）。 */
 export function storeOf(bridge: ThemeBridge | null): {
   subscribe: (listener: () => void) => () => void

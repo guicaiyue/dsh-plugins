@@ -12,6 +12,7 @@ paths:
 ## 概要
 - `libs/ui-react/src/contracts.json` 将 `libs/ui/design/ui-spec.json` 的组件映射到 class、tier、状态和导出名。51 项中 43 项 ready、8 项 planned。查某项能否使用时先看 status 和 export，再看 `libs/ui-react/CONTRACTS.md`。
 - 业务页从 `@dsh-harness/ui-react` 导入。组件在 `libs/ui-react/src/components/`，非 React 行为实现放在 `src/behavior/`。入口安装器从 `@dsh-harness/ui-react/styles` 取纯 CSS 字符串（`modules/shell/src/client/theme/install.ts:19-21`）。
+- `Dialog` 的尺寸阶梯是 `sm 320 / md 400 / lg 520 / xl 820 / 2xl 1120`（kit `.ds-dialog--<size>`，`ui-spec.json` 的 `dialog.sizes` 与三套设计的 `recipes.dialog.<size>` 同步）；`2xl` 供左右分栏的详情弹窗，页面用 `bodyClassName` 只做布局（`overflow:hidden`），不覆盖 `.ds-dialog*` 外观。
 - 修改组件后用 `pnpm -s nx run ui-react:verify`，涵盖类型、单测、设计 lint 和内联检查（`libs/ui-react/project.json`）。契约一致性、导出和样式作用域分别见 `test/contracts.test.ts:68-117,151-182`。
 - 使用示例见 `modules/credentials/src/client/CredentialDialogs.tsx:19` 的弹窗与表单、`modules/distribution/src/client/PluginUpdaterPage.tsx:16` 的加载与提示组件。
 

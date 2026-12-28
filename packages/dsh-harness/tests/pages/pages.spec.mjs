@@ -2359,51 +2359,71 @@ test('行为：设计资料服务 503 时设计库错误态/重试恢复/不残�
     expect(firstListUrl, '首次列表请求应是 offset=0&limit=24 的首屏页，不预取其它页').toMatch(
       /\/api\/harness\/design-library\/list\?offset=0&limit=24$/,
     )
-    expect(previewRequests().length, '切到设计库不应预取 /preview（点预览才请求）').toBe(0)
+    expect(previewRequests().length, '列表 503 时还没有卡片，不应请求 /preview').toBe(0)
     const listAlertText = await libraryPanel.locator('.ds-alert').first().innerText()
     expect(listAlertText, '列表 503 应显示「列表读取失败」错误态').toContain('列表读取失败')
     const listErrorText = await libraryPanel.locator('[data-list-error]').innerText()
     expect(listErrorText, '错误态应显示服务端消息').toContain('k13 induced design-library 503')
     await expect(libraryPanel.locator('[data-action="retry-list"]'), '可重试的 503 应显示「重试」按钮').toBeVisible()
     expect(await libraryPanel.locator('[data-list-summary]').count(), '失败时不应有列表摘要').toBe(0)
-    expect(await libraryPanel.locator('[data-list-scroll]').count(), '失败时不应有列表滚动区').toBe(0)
-    expect(await libraryPanel.locator('[data-preview-frame], iframe').count(), '资料库 503 时不应有预览 iframe').toBe(0)
+    expect(await libraryPanel.locator('[data-gallery-item]').count(), '失败时不应有画廊卡片').toBe(0)
+    expect(await libraryPanel.locator('iframe').count(), '资料库 503 时不应有预览 iframe').toBe(0)
 
-    // 恢复：放开 /list 后点「重试」→ 列表回来、错误态消失；列表请求计数 = 1（503）+ 1（重试）。
+    // 恢复：放开 /list，但 /preview 仍 503 → 列表回来、画廊卡片进入视口后懒加载演示失败（不建 iframe）。
+    previewUnavailable = true
     listUnavailable = false
     await libraryPanel.locator('[data-action="retry-list"]').click()
     await libraryPanel.locator('[data-list-summary]').waitFor({ state: 'visible', timeout: 20_000 })
-    await libraryPanel.locator('.ds-list__item').first().waitFor({ state: 'visible', timeout: 20_000 })
+    await libraryPanel.locator('[data-gallery-item]').first().waitFor({ state: 'visible', timeout: 20_000 })
     expect(await libraryPanel.locator('[data-list-error]').count(), '重试成功后错误态应消失').toBe(0)
-    expect(
-      listRequests().length,
-      '首次 503 + 一次重试 = 2 条列表请求',
-    ).toBe(2)
+    expect(listRequests().length, '首次 503 + 一次重试 = 2 条列表请求').toBe(2)
     const listSummary = await libraryPanel.locator('[data-list-summary]').innerText()
-    const listRows = await libraryPanel.locator('.ds-list__item').count()
-    expect(listRows, '重试成功后应至少渲染 1 条资料库条目').toBeGreaterThan(0)
+    const listCards = await libraryPanel.locator('[data-gallery-item]').count()
+    expect(listCards, '重试成功后应至少渲染 1 张画廊卡片').toBeGreaterThan(0)
 
-    // 预览：正常加载出沙箱 iframe → 把 /preview 翻成 503 再点「重新加载预览」→ 旧 iframe 必须被移除、
-    // 显示「预览读取失败」；再翻回放行点「重试」→ iframe 回来。
-    await libraryPanel.locator('.ds-list__item').first().click()
-    await libraryPanel.locator('[data-lib-preview]').waitFor({ state: 'visible', timeout: 20_000 })
-    await libraryPanel.locator('[data-lib-preview] [data-action="load-preview"]').click()
-    const previewFrame = libraryPanel.locator('iframe[data-preview-frame="sandbox"]')
+    // 懒加载：只有进入视口的卡片才请求 /preview（不会一次拉满整页），且请求的 id 都来自已渲染卡片。
+    await expect.poll(() => previewRequests().length, { timeout: 20_000 }).toBeGreaterThan(0)
+    await page.waitForTimeout(500)
+    const renderedIds = await libraryPanel
+      .locator('[data-gallery-item]')
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-gallery-item')))
+    const previewIds = previewRequests().map((entry) => new URL(entry.url).searchParams.get('id'))
+    expect(
+      previewIds.every((id) => renderedIds.includes(id)),
+      `懒加载只请求已渲染卡片的演示：${JSON.stringify(previewIds)}`,
+    ).toBe(true)
+    expect(previewIds.length, '懒加载不会一次请求整页全部卡片').toBeLessThan(listCards)
+    expect(await libraryPanel.locator('[data-gallery-item] iframe').count(), '演示 503 时卡片不建 iframe').toBe(0)
+    const thumbError = await libraryPanel.locator('[data-gallery-item] [data-thumb-error]').first().innerText()
+    expect(thumbError, '缩略图 503 显示失败占位').toContain('演示加载失败')
+
+    // 点卡片打开详情弹窗：/get 成功，但 /preview 仍 503 → 左侧「演示读取失败」+ 重试，不残留 iframe。
+    const firstCard = libraryPanel.locator('[data-gallery-item]').first()
+    const firstId = await firstCard.getAttribute('data-gallery-item')
+    await firstCard.click()
+    const detailDialog = page.locator('.dsg-detail-dialog')
+    await detailDialog.waitFor({ state: 'visible', timeout: 20_000 })
+    await detailDialog.locator('[data-detail-id]').waitFor({ state: 'visible', timeout: 20_000 })
+    expect(await detailDialog.locator('[data-detail-id]').getAttribute('data-detail-id')).toBe(firstId)
+    await detailDialog.locator('[data-action="retry-preview"]').waitFor({ state: 'visible', timeout: 20_000 })
+    expect(
+      await detailDialog.locator('iframe[data-preview-frame="sandbox"]').count(),
+      '演示 503 后弹窗里不残留 iframe',
+    ).toBe(0)
+    const previewAlertText = await detailDialog.locator('.dsg-detail-stage .ds-alert').first().innerText()
+    expect(previewAlertText, '演示 503 应显示「演示读取失败」错误态').toContain('演示读取失败')
+    previewUnavailable = false
+    await detailDialog.locator('[data-action="retry-preview"]').click()
+    const previewFrame = detailDialog.locator('iframe[data-preview-frame="sandbox"]')
     await previewFrame.waitFor({ state: 'visible', timeout: 20_000 })
     const previewId = await previewFrame.getAttribute('data-preview-id')
-    previewUnavailable = true
-    await libraryPanel.locator('[data-lib-preview] [data-action="load-preview"]').click()
-    await libraryPanel.locator('[data-lib-preview] [data-action="retry-preview"]').waitFor({ state: 'visible', timeout: 20_000 })
     expect(
-      await libraryPanel.locator('[data-preview-frame]').count(),
-      '预览 503 后旧 iframe 必须从 DOM 移除（不残留在页面上）',
-    ).toBe(0)
-    const previewAlertText = await libraryPanel.locator('[data-lib-preview] .ds-alert').first().innerText()
-    expect(previewAlertText, '预览 503 应显示「预览读取失败」错误态').toContain('预览读取失败')
-    previewUnavailable = false
-    await libraryPanel.locator('[data-lib-preview] [data-action="retry-preview"]').click()
-    await previewFrame.waitFor({ state: 'visible', timeout: 20_000 })
-    expect(await libraryPanel.locator('[data-preview-frame]').count(), '预览重试成功后应只有 1 个沙箱 iframe').toBe(1)
+      await detailDialog.locator('iframe[data-preview-frame="sandbox"]').count(),
+      '演示重试成功后弹窗里只有 1 个沙箱 iframe',
+    ).toBe(1)
+    // 关掉详情弹窗再切驾驶舱标签（模态遮罩会挡住标签点击）。
+    await page.keyboard.press('Escape')
+    await expect(detailDialog).toHaveCount(0)
 
     await clickCockpitTab(page, '插件更新')
     await page.locator(`[${PAGE_MARKER_ATTR}="distribution:plugin-updater"]`).first().waitFor({ state: 'visible', timeout: 20_000 })
@@ -2433,15 +2453,21 @@ test('行为：设计资料服务 503 时设计库错误态/重试恢复/不残�
         retryVisible: true,
         dialect: '503 text/plain body → 客户端 message 原样显示',
         recovered: true,
-        listRows,
+        listCards,
         listSummary,
-        previewRequestsBeforePreviewClick: 0,
+        lazyPreview: {
+          renderedCards: listCards,
+          previewRequestsAfterList: previewIds.length,
+          onlyRenderedCards: true,
+          thumbError,
+        },
+        previewRequestsWhileListFailed: 0,
       },
       preview: {
         iframeLoaded: true,
         previewId,
         iframeRemovedOn503: true,
-        previewErrorTitle: '预览读取失败',
+        previewErrorTitle: '演示读取失败',
         previewErrorText: previewAlertText,
         previewRetryRecovered: true,
         previewRequests: previewRequests().length,
@@ -2453,12 +2479,13 @@ test('行为：设计资料服务 503 时设计库错误态/重试恢复/不残�
       previewFrameConsoleFiltered: rec.consoleErrors.filter(isPreviewFrameConsole).length,
       note:
         '首屏（主题视图）不请求资料库；切到设计库才发 1 条 /list?offset=0&limit=24；列表 503 → 「列表读取失败」+ 重试按钮，点重试恢复；' +
-        '预览 /preview 503 → 旧 iframe 从 DOM 移除 + 「预览读取失败」+ 重试，重试恢复；设计页/业务页根与 token 正常；' +
+        '恢复后画廊缩略图进入视口才懒加载 /preview（只请求已渲染卡片、不一次拉满整页），503 时卡片显示失败占位不建 iframe；' +
+        '点卡片打开详情弹窗，/get 成功而 /preview 503 → 「演示读取失败」+ 重试、不残留 iframe，重试后恢复；设计页/业务页根与 token 正常；' +
         '预览 iframe 内第三方 demo HTML 的 console 错误（about:srcdoc）与被 CSP 拦掉的外链请求不计入本应用错误',
     })
     console.log(
-      `[k13][behavior] 设计资料 503：首屏资料库请求 0 条 → 切设计库 1 条 /list（503 错误态 + 重试）→ 重试后恢复（列表 ${listRows} 行，摘要「${listSummary}」）；` +
-        `预览 503 后旧 iframe 移除、重试恢复；设计页/业务页根与 token 正常、无未捕获异常、无其它错误`,
+      `[k13][behavior] 设计资料 503：首屏资料库请求 0 条 → 切设计库 1 条 /list（503 错误态 + 重试）→ 重试后恢复（画廊 ${listCards} 张卡片，摘要「${listSummary}」，懒加载 /preview ${previewIds.length} 条）；` +
+        `详情弹窗演示 503 → 错误态 + 重试恢复；设计页/业务页根与 token 正常、无未捕获异常、无其它错误`,
     )
   } finally {
     await context.close().catch(() => {})

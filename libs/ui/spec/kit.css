@@ -1253,6 +1253,7 @@ button.ds-sortable__summary:focus-visible { outline: 2px solid color-mix(in srgb
 .ds-dialog--md { max-width: 400px; }
 .ds-dialog--lg { max-width: 520px; }
 .ds-dialog--xl { max-width: 820px; }
+.ds-dialog--2xl { max-width: 1120px; }
 .ds-dialog:is([data-state="open"], .is-open) { border-color: color-mix(in srgb, var(--accent) 45%, var(--border-strong)); }
 .ds-dialog__head {
   flex: none;

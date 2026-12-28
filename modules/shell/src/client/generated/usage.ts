@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-28T03:01:35.773Z
-// gitHead: 5de6736
-// digest: 6d002d84e11b6297132a6aeebd8a502d78df6b1744a766dea27976961137a2e9（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-28T04:13:36.051Z
+// gitHead: 10c278f
+// digest: 75028378e1b8de0cf49a65ca5cf3982611db07bdfa82b9f292d2a9330183f1ff（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2026-12-28T03:01:35.773Z"
-export const USAGE_GIT_HEAD = "5de6736"
+export const USAGE_GENERATED_AT = "2026-12-28T04:13:36.051Z"
+export const USAGE_GIT_HEAD = "10c278f"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -25,19 +25,21 @@ export const USAGE = {
         "modules/shell/src/client/design/api.ts",
         "modules/shell/src/client/design/bridge.ts",
         "modules/shell/src/client/design/constants.ts",
+        "modules/shell/src/client/design/preview-store.ts",
         "modules/shell/src/client/design/sandbox.ts",
         "modules/shell/src/client/design/state.ts",
         "modules/shell/src/client/design/styles.ts",
         "modules/shell/src/client/design/tokens.ts",
         "modules/shell/src/client/design/views/ComponentDemos.tsx",
         "modules/shell/src/client/design/views/ComponentsView.tsx",
+        "modules/shell/src/client/design/views/LibraryGallery.tsx",
         "modules/shell/src/client/design/views/LibraryView.tsx",
         "modules/shell/src/client/design/views/SpecView.tsx",
         "modules/shell/src/client/design/views/ThemeView.tsx",
         "modules/shell/src/client/generated/catalog.ts",
         "modules/shell/src/client/generated/usage.ts"
       ],
-      "fileCount": 15,
+      "fileCount": 17,
       "sharedComponents": [
         {
           "name": "Badge",
@@ -180,12 +182,27 @@ export const USAGE = {
           "line": 13
         },
         {
+          "name": "Skeleton",
+          "file": "modules/shell/src/client/design/views/LibraryGallery.tsx",
+          "line": 17
+        },
+        {
+          "name": "Text",
+          "file": "modules/shell/src/client/design/views/LibraryGallery.tsx",
+          "line": 17
+        },
+        {
+          "name": "Grid",
+          "file": "modules/shell/src/client/design/views/LibraryView.tsx",
+          "line": 21
+        },
+        {
           "name": "Tabs",
           "file": "modules/shell/src/client/DesignSystemPage.tsx",
           "line": 2
         }
       ],
-      "sharedComponentCount": 29,
+      "sharedComponentCount": 32,
       "customControls": [],
       "customControlCount": 0,
       "styleInjections": [
@@ -197,13 +214,13 @@ export const USAGE = {
         {
           "signal": "createElement('style')",
           "file": "modules/shell/src/client/DesignSystemPage.tsx",
-          "line": 47
+          "line": 41
         },
         {
           "signal": "setAttribute(data-dsh-*)",
           "value": "data-dsh-design-system-page",
           "file": "modules/shell/src/client/DesignSystemPage.tsx",
-          "line": 48
+          "line": 42
         }
       ],
       "styleInjectionCount": 3,
@@ -1547,7 +1564,7 @@ export const USAGE = {
   ],
   "totals": {
     "pages": 13,
-    "sharedComponentRefs": 184,
+    "sharedComponentRefs": 187,
     "pagesWithSharedComponents": 13,
     "pagesWithoutSharedComponents": [],
     "customControlCount": 6,

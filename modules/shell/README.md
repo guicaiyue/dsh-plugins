@@ -51,18 +51,26 @@
     「角色变量 → 宿主 token」回退链）；`constants.ts`、`dom.ts`、`glyphs.ts`、`messages.ts`、
     `mirror.ts`、`host-bridge.ts`、`overflow.ts`、`services.ts`、`types.ts` 为常量/小工具。
 - `src/client/DesignSystemPage.tsx`：驾驶舱「设计系统」页（按需块 `client.DesignSystemPage.js`）——
-  四个视图一次渲染、用 `hidden` 切换（切走再切回保留筛选 / 选中 / 草稿 / 示例状态）；页头经运行时桥
-  复用设置页同一个设计选择器与状态；只装本页外壳样式（`data-dsh-design-system-page`），不再注入全局 kit。
+  四个视图一次渲染、用 `hidden` 切换（切走再切回保留筛选 / 草稿 / 示例状态）；**没有独立页头**：
+  视图标签栏一行，当前设计 / 明暗 / 宿主连接三个状态胶囊挂在同一行最右（窄屏换行到下一行）；
+  主题选择器在主题视图里经运行时桥复用设置页同一个组件与状态；只装本页外壳样式
+  （`data-dsh-design-system-page`），不再注入全局 kit。
   - `src/client/design/`：四视图与纯逻辑 —— `api.ts`（资料库客户端，解包宿主 `{ ok, value }` 信封、
     映射 401/403/404/409/503/超时）、`bridge.ts`（页面侧只读主题桥）、`sandbox.ts`（预览 CSP 与
-    `--ui-*` 展示变量注入）、`state.ts`（usage 7 天过期判断等）、`tokens.ts`、`styles.ts`、
-    `constants.ts`、`views/{Theme,Components,Library,Spec}View.tsx` + `ComponentDemos.tsx`；
+    `--ui-*` 展示变量注入）、`preview-store.ts`（`/preview` 的 `id@revision` 缓存 + 并发闸懒加载队列）、
+    `state.ts`（usage 7 天过期判断等）、`tokens.ts`、`styles.ts`、`constants.ts`、
+    `views/{Theme,Components,Library,Spec}View.tsx` + `views/LibraryGallery.tsx`（画廊卡片与缩略图）
+    + `ComponentDemos.tsx`；
   - `src/client/generated/{usage,catalog}.ts`：生成物（页面使用情况/待迁移项；契约 + 规范摘要 +
     kit 缺口 + 设计 token），由 `tools/design/system/inventory.mjs` 生成，`--check` 接线进测试。
 - `design-library/`：上游资料库只读数据（974 条，构建拷到 `lib/modules/shell/assets/design-library/`）
   与 `design-guide.zh.md` 移植版；宿主 `src/host/design-library/` 提供路由、工具、记录读写与校验。
-  页面只做检索 / 详情 / 沙箱预览 / 指南 / 个人条目增改删+撤销；写路由需登录，冲突按 `expectedRevision`
-  提示并保留草稿；删除是标记墓碑，同一 id 可再新建；未审内容只读源码、不建 iframe。
+  页面是**画廊 + 详情弹窗**：首屏卡片网格（实际演示缩略图，IntersectionObserver 进视口才请求 `/preview`，
+  并发闸 + `id@revision` 缓存，离开视口卸载 iframe），点卡片打开左右分栏弹窗（左大尺寸演示、右独立滚动
+  信息栏：名称/来源与审核徽章、id/rev/时间、tags、编辑/删除、摘要与用法、相关设计、可能对应的生产组件、
+  prompt 与复制），打开即加载演示；另做检索 / 标签筛选 / 分页 / 指南 / 个人条目增改删+撤销。写路由需
+  登录，冲突按 `expectedRevision` 提示并保留草稿；删除是标记墓碑，同一 id 可再新建；未审内容只读源码、
+  不建 iframe（iframe 恒为 `sandbox="allow-scripts"`）。
 - `skills/dsh-design/SKILL.md`：配套 skill（`name: dsh-design` 不变）。
 - `test/*.test.mjs`：`node --test`，不需要启动 DSH：
   - `shell.module.test.mjs` —— 清单 ↔ 文件 ↔ 装配产物 ↔ K13 页面基线 ↔ K10 契约守卫；
@@ -70,10 +78,12 @@
   - `shell.page.test.mjs` —— 设计系统页真实浏览器块（`dist/client.DesignSystemPage.js`）：
     四视图、主题候选/应用、组件交互与焦点、切主题不关弹窗、切视图状态保持；
   - `shell.design-page.test.mjs` —— 资料库 API 客户端、状态/沙箱/生成器（`--check`、篡改、缺文件、
-    确定性）、usage 过期阈值、组件/资料库视图单元块；
-  - `shell.library.test.mjs` —— 资料库视图 jsdom 交互：懒加载、检索/详情、沙箱 CSP、未审源码、
-    503 降级、401、创建/编辑/冲突（重试 / 放弃）/删除冲突/撤销、状态保留；
-  - `design-page-harness.mjs` —— 上述两个测试共用的 jsdom 夹具与假资料库（响应形状对齐宿主信封/冲突文案）；
+    确定性）、usage 过期阈值、预览懒加载队列（并发闸 / 缓存 / 失败不缓存 / 失效）、组件/资料库视图单元块；
+  - `shell.library.test.mjs` —— 资料库视图 jsdom 交互：画廊缩略图懒加载与离开卸载、详情弹窗（左右分栏、
+    打开即加载、相关设计在弹窗内切换、焦点与 Escape）、检索/标签、沙箱 CSP、未审源码、503 降级、401、
+    创建/编辑/冲突（重试 / 放弃）/删除冲突/撤销、状态保留；
+  - `design-page-harness.mjs` —— 上述两个测试共用的 jsdom 夹具与假资料库（响应形状对齐宿主信封/冲突文案；
+    含手动触发的 IntersectionObserver 替身 `intersect` / `intersectAll`）；
   - `design-library.host.test.mjs` / `design-library.library.test.mjs` / `design-library.search.test.mjs` /
     `design-library.validate.test.mjs` —— 资料库宿主服务：路由/鉴权/信封、记录版本与墓碑、中文分词/同义词检索、
     上游 974 条资产校验；
