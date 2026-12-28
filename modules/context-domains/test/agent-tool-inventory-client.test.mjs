@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createRuntime, fakeEvent, findAll, installEntry, settle, textOf } from './_client-harness.mjs'
 import { canChooseTool, isDerivedTool, matchesInventoryQuery, matchesTool, toolAvailability } from '../src/client/agents/tool-inventory.ts'
 
-const native = { name: 'read', source: 'tool-fs', category: 'files', available: true, writes: false }
+const native = { name: 'read', source: 'tool-fs', sourceKind: 'native', control: 'assemble', category: 'files', available: true, writes: false }
 const mcp = {
   name: 'mcp__workspace__view', source: 'MCP', category: 'other', available: true, writes: false,
   control: 'allow', sourceKind: 'mcp', mcpServer: 'workspace', entryId: 'workspace-mcp', observedIn: ['profile'],
@@ -68,7 +68,13 @@ test('草稿工具区展示观测总数与来源，只为可配置的工具提�
   let content = textOf(runtime.mini.tree)
   assert.match(content, /宿主观测到 41 个工具（去重） · 1 个仅配置候选/)
   assert.match(content, /可勾选 2 项/)
+  assert.doesNotMatch(content, /plugin_query/)
+  assert.match(content, /仅供查看的工具 · 2 项/)
+  await click('仅供查看的工具 · 2 项')
+  content = textOf(runtime.mini.tree)
   assert.match(content, /plugin_query.*plugin-query.*不可勾选.*当前宿主未开放自定义配置/)
+  assert.ok(!findAll(runtime.mini.tree, (node) => node.type === 'label').map(textOf).includes('read'))
+  await click('基础只读工具')
   const labels = findAll(runtime.mini.tree, (node) => node.type === 'label').map(textOf)
   assert.ok(labels.includes('read'))
   assert.ok(labels.includes(mcp.name))

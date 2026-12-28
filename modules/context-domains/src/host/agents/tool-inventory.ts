@@ -218,9 +218,14 @@ export async function readToolInventory(
   }
 
   const rows = new Map<string, AgentToolOption>()
+  const fileToolsReady = Boolean(nativeTools(ctx) && serviceOf(ctx, 'systemPrompt') && serviceOf(ctx, 'workingDirectory'))
+  const fileServices = new Map([
+    ['tool-fs', fileToolsReady && Boolean(serviceOf(ctx, 'fs'))],
+    ['tool-fs-search', fileToolsReady && Boolean(serviceOf(ctx, 'subprocess'))],
+  ])
   for (const { name, category, source, writes, ...detail } of nativeToolOptions) {
     const reviewed = !extraNativeTools.some((tool) => tool.name === name) || build.policy === 'native-allow'
-    const available = build.supported && reviewed && build.modules.has(source) &&
+    const available = build.supported && reviewed && build.modules.has(source) && fileServices.get(source) !== false &&
       (category !== 'terminal' || name === build.options.platformTool)
     rows.set(name, {
       name, category, source, writes, ...detail, sourceKind: 'native', sourceEvidence: 'assembly', control: 'assemble', available,

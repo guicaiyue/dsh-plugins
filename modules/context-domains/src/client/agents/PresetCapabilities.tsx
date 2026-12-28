@@ -1,6 +1,7 @@
 import { Badge, Collapsible, EmptyState, Filter, Input, StatusAlert } from '@dsh-harness/ui-react'
 import { useState } from 'react'
-import type { AgentCatalog, AgentPresetSummary } from '../../shared/agents/types.ts'
+import { isRecommendedReadOnlyTool } from '../../shared/agents/session-defaults.ts'
+import type { AgentCatalog, AgentPresetComposition, AgentPresetSummary } from '../../shared/agents/types.ts'
 import { PRESET_SUBAGENT_TOOL } from '../../shared/agents/types.ts'
 import { matchesInventoryQuery, toolLabel } from './tool-inventory.ts'
 
@@ -19,6 +20,24 @@ const MCP_STATE: Record<string, string> = {
 const PANELS = { tools: '工具', skills: '技能', mcp: 'MCP', children: '子 Preset' } as const
 const CHILD_SCOPE = { global: '全局', local: '局部', fixed: '固定版本引用' } as const
 type View = keyof typeof PANELS
+type PresetTool = AgentPresetComposition['tools'][number]
+
+function isBasicReadOnlyTool(tool: PresetTool): boolean {
+  return tool.sourceKind === 'native' && !tool.mcpServer && isRecommendedReadOnlyTool(tool.name) &&
+    tool.source === (tool.name === 'read' ? '@deepseek-ai/dsh-tool-fs' : '@deepseek-ai/dsh-tool-fs-search')
+}
+
+function ToolRows({ tools, label }: { tools: PresetTool[]; label: string }) {
+  return <ul className="cdx-agent-entries" aria-label={label}>
+    {tools.map((tool) => <li key={tool.name} className="cdx-agent-line">
+      <div className="cdx-agent-lead">
+        <code className="cdx-agent-code">{tool.name}</code>
+        {toolLabel(tool.name) !== tool.name && <span className="cdx-agent-muted">{toolLabel(tool.name)}</span>}
+      </div>
+      <span className="cdx-agent-muted">{tool.source}{tool.sourceEvidence === 'inferred' && '（推定）'}</span>
+    </li>)}
+  </ul>
+}
 
 export function PresetCapabilities({ preset, catalog, view }: {
   preset: AgentPresetSummary
@@ -27,6 +46,7 @@ export function PresetCapabilities({ preset, catalog, view }: {
 }) {
   const [query, setQuery] = useState('')
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const [basicExpanded, setBasicExpanded] = useState<boolean>()
   const section = PANELS[view]
   const scope = preset.composition
   const children = preset.childPresets
@@ -45,6 +65,9 @@ export function PresetCapabilities({ preset, catalog, view }: {
   const skills = view === 'skills' ? scope?.skills.filter((skill) =>
     matches(skill.name, skill.source, SKILL_LEVEL[skill.level], SKILL_STATE[skill.state].label)) ?? [] : []
   const tools = view === 'tools' ? scope?.tools.filter((tool) => matches(tool.name, toolLabel(tool.name), tool.source)) ?? [] : []
+  const basicTools = preset.source === 'builtin' ? tools.filter(isBasicReadOnlyTool) : []
+  const otherTools = preset.source === 'builtin' ? tools.filter((tool) => !isBasicReadOnlyTool(tool)) : tools
+  const basicOpen = basicExpanded ?? Boolean(query.trim())
   const servers = view === 'mcp' ? scope?.mcpServers.filter((server) => matches(server.name, MCP_STATE[server.state], ...server.tools)) ?? [] : []
   const unattributed = view === 'mcp' ? scope?.tools.filter((tool) =>
     !tool.mcpServer && tool.name.startsWith('mcp__') && matches(tool.name)) ?? [] : []
@@ -61,11 +84,14 @@ export function PresetCapabilities({ preset, catalog, view }: {
   return <section className="cdx-agent-composition" aria-label={`Preset ${section}`}>
     <Filter label={`筛选${section}`}>
       <Input type="search" aria-label={`搜索组成中的${section}`} placeholder="按名称、来源搜索" value={query}
-        onChange={(event) => setQuery(event.currentTarget.value ?? '')} />
+        onChange={(event) => { setQuery(event.currentTarget.value ?? ''); setBasicExpanded(undefined) }} />
     </Filter>
     {incomplete && <StatusAlert tone="warn">此 Preset 的{section}证据不完整。</StatusAlert>}
     {view === 'skills' && <p className="cdx-agent-muted">会话目录和技能名单可能进一步缩小模型可见范围。</p>}
     {view === 'tools' && scope && <p className="cdx-agent-muted">列表来自此 Preset 的工具注册表。自定义版本按允许名单筛选。运行检查可核对具体会话。</p>}
+    {view === 'tools' && scope && Boolean(query.trim()) && <span role="status" className="cdx-agent-muted">
+      显示 {tools.length} / {scope.tools.length} 个已观测工具
+    </span>}
     {expectedDelegation && <div className="cdx-agent-line">
       <div className="cdx-agent-lead"><code className="cdx-agent-code">{PRESET_SUBAGENT_TOOL}</code>
         <span className="cdx-agent-muted">动态委派 · 会话组装时由宿主注册</span>
@@ -90,15 +116,12 @@ export function PresetCapabilities({ preset, catalog, view }: {
         </div>
       </li>)}
     </ul>}
-    {tools.length > 0 && <ul className="cdx-agent-entries" aria-label="工具">
-      {tools.map((tool) => <li key={tool.name} className="cdx-agent-line">
-        <div className="cdx-agent-lead">
-          <code className="cdx-agent-code">{tool.name}</code>
-          {toolLabel(tool.name) !== tool.name && <span className="cdx-agent-muted">{toolLabel(tool.name)}</span>}
-        </div>
-        <span className="cdx-agent-muted">{tool.source}{tool.sourceEvidence === 'inferred' && '（推定）'}</span>
-      </li>)}
-    </ul>}
+    {otherTools.length > 0 && <ToolRows tools={otherTools} label="工具" />}
+    {basicTools.length > 0 && <Collapsible
+      title={`基础只读工具 · ${basicTools.length} 个（${basicTools.map((tool) => tool.name).join('、')}）`}
+      open={basicOpen} onToggle={setBasicExpanded}>
+      {basicOpen && <ToolRows tools={basicTools} label="基础只读工具" />}
+    </Collapsible>}
     {servers.map((server) => {
       const open = expanded[server.name] ?? true
       return <Collapsible key={server.name} title={`${server.name} · ${MCP_STATE[server.state] ?? server.state} · ${server.tools.length} 个工具`}

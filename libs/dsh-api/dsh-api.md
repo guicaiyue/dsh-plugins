@@ -10,8 +10,8 @@
 
 - 扫描根：`packages/`、`modules/`、`libs/`
 - 不存在的根（跳过）：无
-- 使用处总数：**105**（service 53 · inject 23 · event 23 · slot 6 · page 0）
-- 去重后名字数：**52**（service 23 · inject 12 · event 14 · slot 3 · page 0；按 kind 分别去重，同名跨 kind 各算一次）
+- 使用处总数：**113**（service 61 · inject 23 · event 23 · slot 6 · page 0）
+- 去重后名字数：**54**（service 25 · inject 12 · event 14 · slot 3 · page 0；按 kind 分别去重，同名跨 kind 各算一次）
 
 ## 判定规则
 
@@ -38,15 +38,16 @@
 
 ## service（`ctx.get('…')` / `serviceOf(ctx, '…')`）
 
-共 23 个名字、53 处使用：
+共 25 个名字、61 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `agentDefaultModel` | `modules/archify/src/host/runner.ts:1237`<br>`modules/context-domains/src/host/agents/catalog.ts:267` |
+| `agentDefaultModel` | `modules/archify/src/host/runner.ts:1237`<br>`modules/context-domains/src/host/agents/catalog.ts:275` |
 | `agentPresets` | `modules/archify/src/host/runner.ts:383`<br>`modules/archify/src/host/runner.ts:1208`<br>`modules/context-domains/src/host/agents/native.ts:65`<br>`modules/context-domains/src/host/catalog.ts:123` |
-| `agents` | `modules/archify/src/host/index.ts:65`<br>`modules/archify/src/host/runner.ts:342`<br>`modules/archify/src/host/runner.ts:382`<br>`modules/archify/src/host/runner.ts:818`<br>`modules/archify/src/host/runner.ts:1207`<br>`modules/context-domains/src/host/agents/native.ts:70`<br>`modules/context-domains/src/host/preset-hide.ts:307`<br>`modules/context-domains/src/host/projects.ts:42` |
+| `agents` | `modules/archify/src/host/index.ts:65`<br>`modules/archify/src/host/runner.ts:342`<br>`modules/archify/src/host/runner.ts:382`<br>`modules/archify/src/host/runner.ts:818`<br>`modules/archify/src/host/runner.ts:1207`<br>`modules/context-domains/src/host/agents/catalog.ts:234`<br>`modules/context-domains/src/host/agents/catalog.ts:236`<br>`modules/context-domains/src/host/agents/native.ts:70`<br>`modules/context-domains/src/host/preset-hide.ts:307`<br>`modules/context-domains/src/host/projects.ts:42` |
 | `configEditor` | `modules/memory/src/host/config.ts:181` |
 | `connection` | `modules/archify/src/host/http.ts:146`<br>`modules/context-domains/src/host/http/router.ts:42` |
+| `fs` | `modules/context-domains/src/host/agents/tool-inventory.ts:223` |
 | `harness` | `modules/shell/src/host/harness-self-check.ts:55` |
 | `layout` | `modules/shell/src/client/leftpanel/mount.ts:78` |
 | `llm` | `modules/context-domains/src/host/agents/native.ts:66`<br>`modules/context-domains/src/host/compaction.ts:144` |
@@ -54,17 +55,18 @@
 | `locale` | `modules/shell/src/client/leftpanel/mount.ts:77` |
 | `mcpManager` | `modules/context-domains/src/host/agents/tool-inventory.ts:77` |
 | `pluginManager` | `modules/context-domains/src/host/plugins.ts:86`<br>`modules/context-domains/src/host/plugins.ts:106` |
-| `profileContext` | `modules/context-domains/src/host/agents/catalog.ts:35`<br>`modules/context-domains/src/host/agents/catalog.ts:43`<br>`modules/context-domains/src/host/agents/profiles.ts:43` |
+| `profileContext` | `modules/context-domains/src/host/agents/catalog.ts:37`<br>`modules/context-domains/src/host/agents/catalog.ts:45`<br>`modules/context-domains/src/host/agents/profiles.ts:43` |
 | `sessionController` | `modules/archify/src/host/index.ts:65`<br>`modules/archify/src/host/models.ts:34`<br>`modules/archify/src/host/runner.ts:314`<br>`modules/context-domains/src/host/agents/native.ts:108` |
-| `sessionProjections` | `modules/archify/src/host/runner.ts:979`<br>`modules/archify/src/host/runner.ts:1006` |
+| `sessionProjections` | `modules/archify/src/host/runner.ts:979`<br>`modules/archify/src/host/runner.ts:1006`<br>`modules/context-domains/src/host/agents/catalog.ts:236` |
 | `sessionQuery` | `modules/context-domains/src/host/agents/inspect.ts:30` |
-| `skills` | `modules/context-domains/src/host/agents/catalog.ts:215`<br>`modules/context-domains/src/host/catalog.ts:74`<br>`modules/context-domains/src/host/http/skills.ts:60`<br>`modules/context-domains/src/host/preset-hide.ts:206` |
+| `skills` | `modules/context-domains/src/host/agents/catalog.ts:218`<br>`modules/context-domains/src/host/catalog.ts:74`<br>`modules/context-domains/src/host/http/skills.ts:60`<br>`modules/context-domains/src/host/preset-hide.ts:206` |
 | `slots` | `modules/shell/src/client/leftpanel/mount.ts:76` |
-| `subagents` | `modules/context-domains/src/host/agents/catalog.ts:227`<br>`modules/context-domains/src/host/agents/native.ts:95` |
-| `systemPrompt` | `modules/context-domains/src/host/agents/catalog.ts:69` |
-| `tools` | `modules/context-domains/src/host/agents/bindings.ts:45`<br>`modules/context-domains/src/host/agents/catalog.ts:68`<br>`modules/context-domains/src/host/agents/native.ts:76`<br>`modules/context-domains/src/host/agents/tool.ts:29` |
-| `workingDirectory` | `modules/context-domains/src/host/agents/inspect.ts:133`<br>`modules/context-domains/src/host/preset-hide.ts:221` |
-| `workspaceRegistry` | `modules/archify/src/host/workspace.ts:34`<br>`modules/context-domains/src/host/agents/access.ts:50`<br>`modules/context-domains/src/host/agents/catalog.ts:151` |
+| `subagents` | `modules/context-domains/src/host/agents/catalog.ts:230`<br>`modules/context-domains/src/host/agents/native.ts:95` |
+| `subprocess` | `modules/context-domains/src/host/agents/tool-inventory.ts:224` |
+| `systemPrompt` | `modules/context-domains/src/host/agents/catalog.ts:71`<br>`modules/context-domains/src/host/agents/tool-inventory.ts:221` |
+| `tools` | `modules/context-domains/src/host/agents/bindings.ts:45`<br>`modules/context-domains/src/host/agents/catalog.ts:70`<br>`modules/context-domains/src/host/agents/native.ts:76`<br>`modules/context-domains/src/host/agents/tool.ts:29` |
+| `workingDirectory` | `modules/context-domains/src/host/agents/catalog.ts:234`<br>`modules/context-domains/src/host/agents/inspect.ts:133`<br>`modules/context-domains/src/host/agents/tool-inventory.ts:221`<br>`modules/context-domains/src/host/preset-hide.ts:221` |
+| `workspaceRegistry` | `modules/archify/src/host/workspace.ts:34`<br>`modules/context-domains/src/host/agents/access.ts:50`<br>`modules/context-domains/src/host/agents/catalog.ts:154` |
 
 ## inject（`ctx.inject([...])` 与插件 `inject` 声明）
 

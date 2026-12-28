@@ -51,7 +51,7 @@ export interface AgentDefinition {
   usage: AgentUsage[]
   persona: { prefix: string; suffix: string }
   model: AgentModel
-  context: { instructions: boolean; time: boolean; optionalRuntime: boolean }
+  context: { instructions: boolean; time: boolean; optionalRuntime: boolean; compaction?: boolean | undefined }
   tools: string[]
   plugins?: AgentPluginSelection[] | undefined
   skills: AgentSkills
@@ -179,6 +179,9 @@ export interface AgentCapabilities {
   skillPick: boolean
   fixedChildModel: boolean
   dynamicDelegation?: boolean
+  compaction?: boolean
+  directoryInstructions?: boolean
+  timeContext?: boolean
   toolPolicy?: 'native-allow' | 'scoped-restrict' | 'unavailable'
   variables: string[]
 }

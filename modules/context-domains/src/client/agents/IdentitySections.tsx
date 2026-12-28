@@ -232,19 +232,27 @@ export function ModelSection({ definition, catalog, change, diagnostics }: Editi
   )
 }
 
-export function ContextSection({ definition, change, diagnostics, sources }: EditingProps & { sources: readonly AgentEvidence[] }) {
+export function ContextSection({ definition, change, catalog, diagnostics, sources }: EditingProps & { sources: readonly AgentEvidence[] }) {
   const choices = [
     { key: 'instructions', label: '加载用户与目录指令', hint: 'DSH 按会话工作目录查找规则。换目录可能改变来源。' },
     { key: 'time', label: '提供时间信息', hint: '此组合会提供时间来源。关闭可选运行时上下文时，时间可能被抑制。' },
     { key: 'optionalRuntime', label: '附加可选运行时上下文', hint: '必需上下文、历史和其他插件消息仍可能保留。' },
   ] as const
+  const canSetCompaction = catalog?.capabilities.compaction === true
+  const compaction = definition.context.compaction ?? canSetCompaction
+  const available = {
+    instructions: catalog?.capabilities.directoryInstructions === true,
+    time: catalog?.capabilities.timeContext === true,
+    optionalRuntime: true,
+  }
   const contextSources = sources.filter((item) => /context|compaction|memory|policy|sandbox|approval/i.test(`${item.path} ${item.source}`))
   return (
     <div className="cdx-agent-flow">
       <SettingsGroup title="组合来源">
         {choices.map((choice) => (
-          <SettingsRow key={choice.key} label={choice.label} hint={fieldError(diagnostics, `context.${choice.key}`) ?? choice.hint}>
-            <Checkbox id={fieldId(`context.${choice.key}`)} label={definition.context[choice.key] ? '已选择' : '未选择'} title={choice.label} checked={definition.context[choice.key]} onChange={(next) => change({ context: { ...definition.context, [choice.key]: next } })} />
+          <SettingsRow key={choice.key} label={choice.label} hint={fieldError(diagnostics, `context.${choice.key}`) ??
+            (available[choice.key] ? choice.hint : '当前宿主未确认此上下文来源。')}>
+            <Checkbox id={fieldId(`context.${choice.key}`)} label={definition.context[choice.key] ? '已选择' : '未选择'} title={choice.label} checked={definition.context[choice.key]} disabled={!available[choice.key] && !definition.context[choice.key]} onChange={(next) => change({ context: { ...definition.context, [choice.key]: next } })} />
           </SettingsRow>
         ))}
       </SettingsGroup>
@@ -253,7 +261,11 @@ export function ContextSection({ definition, change, diagnostics, sources }: Edi
         <SettingsRow label="当前目录规则" hint="工作目录和适用规则在启动后确认。"><Badge>待确定</Badge></SettingsRow>
         <SettingsRow label="必需上下文与记忆钩子" hint="是否注入取决于宿主和已启用插件。"><Badge>运行时确定</Badge></SettingsRow>
         <SettingsRow label="审批与沙箱" hint="由宿主配置与执行时裁决决定。"><Badge>由宿主管理</Badge></SettingsRow>
-        <SettingsRow label="压缩" hint="共享预算可在驾驶舱的「技能」页查看。"><Badge>由宿主管理</Badge></SettingsRow>
+        <SettingsRow label="会话压缩" hint={fieldError(diagnostics, 'context.compaction') ??
+          (canSetCompaction ? '控制此 Preset 的隔离压缩组。Profile 的全局压缩仍可能生效。' : '当前宿主未确认会话压缩组件。Profile 的全局压缩仍可能生效。')}>
+          <Checkbox id={fieldId('context.compaction')} label="启用会话压缩" checked={compaction}
+            disabled={!canSetCompaction && !compaction} onChange={(next) => change({ context: { ...definition.context, compaction: next } })} />
+        </SettingsRow>
       </SettingsGroup>
     </div>
   )

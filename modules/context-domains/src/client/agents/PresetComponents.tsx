@@ -1,5 +1,6 @@
 import { Badge, Collapsible, EmptyState, Filter, Input, List, ListRow, Select, StatusAlert } from '@dsh-harness/ui-react'
 import { useState } from 'react'
+import { FIXED_SESSION_PLUGIN_IDS, isRecommendedReadOnlyTool } from '../../shared/agents/session-defaults.ts'
 import type { AgentCatalog, AgentPresetComponent, AgentPresetSummary } from '../../shared/agents/types.ts'
 import { PresetCapabilities } from './PresetCapabilities.tsx'
 
@@ -62,6 +63,22 @@ const KNOWN: Record<string, [Group, string, Adjustment?]> = {
 }
 
 const NATIVE_PREFIX = '@deepseek-ai/dsh-'
+const BASIC_PLUGIN_PACKAGES = new Set([
+  ...FIXED_SESSION_PLUGIN_IDS, 'agent-instructions', 'time-context', 'tool-fs', 'tool-fs-search',
+  'compaction-basic', 'command-compact', 'compaction-tool-result-pruner',
+].map((id) => NATIVE_PREFIX + id))
+const FILE_TOOL_PACKAGES = new Set([NATIVE_PREFIX + 'tool-fs', NATIVE_PREFIX + 'tool-fs-search'])
+
+function isBasicPlugin(preset: AgentPresetSummary, row: AgentPresetComponent): boolean {
+  if (preset.source !== 'builtin' || row.status !== 'ready' || !BASIC_PLUGIN_PACKAGES.has(row.name)) return false
+  if (!FILE_TOOL_PACKAGES.has(row.name)) return true
+  if (!preset.composition?.toolsComplete) return false
+  if (preset.components?.filter((component) => component.name === row.name && component.status === 'ready').length !== 1) return false
+  const tools = preset.composition.tools.filter((tool) => tool.source === row.name)
+  if (row.name === NATIVE_PREFIX + 'tool-fs' && preset.composition.tools.some((tool) =>
+    tool.sourceKind === 'unknown' && ['write', 'edit', 'apply_patch'].includes(tool.name))) return false
+  return tools.length > 0 && tools.every((tool) => tool.sourceKind === 'native' && isRecommendedReadOnlyTool(tool.name))
+}
 
 function componentInfo(row: AgentPresetComponent): [Group, string, Adjustment?] {
   const name = row.name.startsWith(NATIVE_PREFIX) ? row.name.slice(NATIVE_PREFIX.length) : ''
@@ -163,7 +180,7 @@ export function PresetComponents({ preset, catalog }: { preset: AgentPresetSumma
 function PresetPlugins({ preset, catalog }: { preset: AgentPresetSummary; catalog: AgentCatalog | null }) {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('')
-  const [expanded, setExpanded] = useState<Partial<Record<Group, boolean>>>({})
+  const [expanded, setExpanded] = useState<Partial<Record<Group | 'basic', boolean>>>({})
   const components = preset.components
   if (components === undefined) return <StatusAlert tone="warn">{pluginSummary(preset)}</StatusAlert>
   if (components.length === 0) return <p className="cdx-agent-muted">此 Preset 没有插件行。</p>
@@ -171,11 +188,34 @@ function PresetPlugins({ preset, catalog }: { preset: AgentPresetSummary; catalo
   const terms = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean)
   const rows = components.map((row, index) => {
     const [group, label, adjustment] = componentInfo(row)
-    return { row, index, group, label, control: adjustmentLabel(preset, row, catalog, adjustment) }
-  }).filter(({ row, group, label, control }) => {
-    const search = `${label} ${row.name} ${row.entryId ?? ''} ${GROUPS.find((item) => item.id === group)?.label} ${COMPONENT_STATUS[row.status].label} ${control}`.toLocaleLowerCase()
+    const basic = isBasicPlugin(preset, row)
+    return { row, index, group, label, basic, control: adjustmentLabel(preset, row, catalog, adjustment) }
+  }).filter(({ row, group, label, basic, control }) => {
+    const search = `${label} ${row.name} ${row.entryId ?? ''} ${GROUPS.find((item) => item.id === group)?.label} ${COMPONENT_STATUS[row.status].label} ${control} ${basic ? '基础会话插件' : ''}`.toLocaleLowerCase()
     return (!status || row.status === status) && terms.every((term) => search.includes(term))
   })
+  const filtering = terms.length > 0 || Boolean(status)
+  const basic = rows.filter((item) => item.basic)
+  const setGroupOpen = (group: Group | 'basic', next: boolean) => setExpanded((before) => ({ ...before, [group]: next }))
+  const renderRows = (entries: typeof rows, label: string) => <ul className="cdx-agent-entries" aria-label={label}>
+    {entries.map(({ row, index, label, control }) => {
+      const state = COMPONENT_STATUS[row.status]
+      return <li key={index} className="cdx-agent-line">
+        <div className="cdx-agent-lead">
+          {label && <strong>{label}</strong>}
+          <div className="cdx-agent-row">
+            <code className="cdx-agent-code">{row.name}</code>
+            {row.entryId && row.entryId !== row.name && <span className="cdx-agent-code">行 ID {row.entryId}</span>}
+          </div>
+        </div>
+        <div className="cdx-agent-actions">
+          <Badge tone={state.tone} title={row.status === 'declared' ? '宿主已登记该行，尚未报告加载状态。' : undefined}>{state.label}</Badge>
+          <Badge>{control}</Badge>
+        </div>
+      </li>
+    })}
+  </ul>
+  const basicOpen = expanded.basic ?? filtering
   return <section className="cdx-agent-composition" aria-label="插件组成">
     <Filter label="筛选插件行">
       <div className="cdx-agent-row">
@@ -193,31 +233,20 @@ function PresetPlugins({ preset, catalog }: { preset: AgentPresetSummary; catalo
     </div>
     {rows.length === 0 && <EmptyState title="没有匹配的插件行" description="试试其他关键词或加载状态。" />}
     {GROUPS.map((group) => {
-      const entries = rows.filter((item) => item.group === group.id)
+      const entries = rows.filter((item) => item.group === group.id && !item.basic)
       if (!entries.length) return null
-      const open = expanded[group.id] ?? (terms.length > 0 || Boolean(status) || group.id === 'tools' || group.id === 'prompt')
+      const showStatus = preset.source === 'builtin' && entries.some(({ row }) =>
+        COMPONENT_STATUS[row.status].tone === 'warn' || COMPONENT_STATUS[row.status].tone === 'danger')
+      const open = expanded[group.id] ?? (filtering || group.id === 'tools' || group.id === 'prompt' || showStatus)
       return <Collapsible key={group.id} title={`${group.label} · ${entries.length} 项`} open={open}
-        onToggle={(next) => setExpanded((before) => ({ ...before, [group.id]: next }))}>
-        {open && <ul className="cdx-agent-entries" aria-label={group.label}>
-          {entries.map(({ row, index, label, control }) => {
-            const state = COMPONENT_STATUS[row.status]
-            return <li key={index} className="cdx-agent-line">
-              <div className="cdx-agent-lead">
-                {label && <strong>{label}</strong>}
-                <div className="cdx-agent-row">
-                  <code className="cdx-agent-code">{row.name}</code>
-                  {row.entryId && row.entryId !== row.name && <span className="cdx-agent-code">行 ID {row.entryId}</span>}
-                </div>
-              </div>
-              <div className="cdx-agent-actions">
-                <Badge tone={state.tone} title={row.status === 'declared' ? '宿主已登记该行，尚未报告加载状态。' : undefined}>{state.label}</Badge>
-                <Badge>{control}</Badge>
-              </div>
-            </li>
-          })}
-        </ul>}
+        onToggle={(next) => setGroupOpen(group.id, next)}>
+        {open && renderRows(entries, group.label)}
       </Collapsible>
     })}
+    {basic.length > 0 && <Collapsible title={`基础会话插件 · 已加载 ${basic.length} 项`} open={basicOpen}
+      onToggle={(next) => setGroupOpen('basic', next)}>
+      {basicOpen && renderRows(basic, '基础会话插件')}
+    </Collapsible>}
   </section>
 }
 

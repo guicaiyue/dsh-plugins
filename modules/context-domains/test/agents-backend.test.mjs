@@ -51,6 +51,17 @@ function host(dir, extra = {}) {
   const lifecycle = { released: [], disposed: [], events: new Map(), broken: false }
   const services = {
     profileContext: { installAnchor: join(dir, 'anchor.js'), name: 'web' },
+    workingDirectory: {},
+    agents: {},
+    tools: {},
+    systemPrompt: {},
+    fs: {},
+    subprocess: {},
+    llm: {},
+    tokenMeter: {},
+    sessions: {},
+    sessionProjections: {},
+    commands: {},
     agentPresets: {
       async register(preset) {
         if (registered.has(preset.id) || foreign.has(preset.id)) throw new Error('duplicate')

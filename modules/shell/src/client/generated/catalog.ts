@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-28T02:40:58.737Z
-// gitHead: ee516d3
-// digest: 2f32958a4ac72d1eec036647d46c9a813b60e0b650b2ee49a3776b2a79db42cc（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-28T03:01:35.773Z
+// gitHead: 5de6736
+// digest: c894eee92e3aabcf524950e54f1f7215322387c7d846d51f7ccc4674be314445（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const CATALOG_SCHEMA_VERSION = 1
-export const CATALOG_GENERATED_AT = "2026-12-28T02:40:58.737Z"
-export const CATALOG_GIT_HEAD = "ee516d3"
+export const CATALOG_GENERATED_AT = "2026-12-28T03:01:35.773Z"
+export const CATALOG_GIT_HEAD = "5de6736"
 export const CATALOG_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const CATALOG = {
   "activeDesign": "stone",
@@ -1407,6 +1407,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
         "modules/context-domains/src/client/agents/PluginSection.tsx:1",
         "modules/context-domains/src/client/agents/PresetProfileDialog.tsx:1",
+        "modules/context-domains/src/client/agents/SessionBasics.tsx:1",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx:1",
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
@@ -1660,6 +1661,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/DelegationSection.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
         "modules/context-domains/src/client/agents/PluginSection.tsx:1",
+        "modules/context-domains/src/client/agents/SessionBasics.tsx:1",
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
         "modules/memory/src/client/graph/view.tsx:12",
@@ -1834,6 +1836,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/PluginSection.tsx:1",
         "modules/context-domains/src/client/agents/PresetCapabilities.tsx:1",
         "modules/context-domains/src/client/agents/PresetComponents.tsx:1",
+        "modules/context-domains/src/client/agents/SessionBasics.tsx:1",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx:1",
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
         "modules/context-domains/src/client/agents/ToolInventory.tsx:1",
@@ -2190,6 +2193,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentEvidence.tsx:1",
         "modules/context-domains/src/client/agents/PresetCapabilities.tsx:1",
         "modules/context-domains/src/client/agents/PresetComponents.tsx:1",
+        "modules/context-domains/src/client/agents/SessionBasics.tsx:1",
         "modules/memory/src/client/graph/view.tsx:12",
         "modules/memory/src/client/settings/fields.tsx:3"
       ],

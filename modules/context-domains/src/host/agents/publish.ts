@@ -5,7 +5,7 @@ import type { ContextDomainsStore } from '../store.ts'
 import type { HostCtx } from '../types.ts'
 import type { AgentDirectory } from './access.ts'
 import { agentDigest, readAgentCatalog, validateRoute } from './catalog.ts'
-import { AGENT_COMPILER_VERSION, compileAgent, presetIdOf, type CompileDependency } from './compiler.ts'
+import { AGENT_COMPILER_VERSION, compactionEnabled, compileAgent, presetIdOf, type CompileDependency } from './compiler.ts'
 import { AgentError } from './errors.ts'
 import { nativePresets } from './native.ts'
 import type { AgentRegistry } from './registry.ts'
@@ -139,7 +139,7 @@ export function createAgentPublisher(
         version: number, presetId: presetIdOf(id, number), definition: normalized,
         dependencies: reviewed.dependencies, digest, createdAt: timestamp, source: fresh.source,
         compilerVersion: AGENT_COMPILER_VERSION, hostVersion: stable.view.capabilities.hostVersion,
-        compaction: stable.build.options.compaction,
+        compaction: compactionEnabled(normalized, stable.build.options.compaction),
         ...(inheritedTools.length > 0 ? { inheritedTools } : {}),
         ...(guide.length > 0 ? { delegationGuide: `Available child roles:\n${guide.join('\n')}` } : {}),
       }

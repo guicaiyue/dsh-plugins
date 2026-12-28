@@ -28,9 +28,9 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 105,
+    "total": 113,
     "counts": {
-      "service": 53,
+      "service": 61,
       "inject": 23,
       "event": 23,
       "slot": 6,
@@ -38,9 +38,9 @@
     }
   },
   "names": {
-    "total": 52,
+    "total": 54,
     "counts": {
-      "service": 23,
+      "service": 25,
       "inject": 12,
       "event": 14,
       "slot": 3,
@@ -58,7 +58,7 @@
       "kind": "service",
       "name": "agentDefaultModel",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 267
+      "line": 275
     },
     {
       "kind": "service",
@@ -117,6 +117,18 @@
     {
       "kind": "service",
       "name": "agents",
+      "file": "modules/context-domains/src/host/agents/catalog.ts",
+      "line": 234
+    },
+    {
+      "kind": "service",
+      "name": "agents",
+      "file": "modules/context-domains/src/host/agents/catalog.ts",
+      "line": 236
+    },
+    {
+      "kind": "service",
+      "name": "agents",
       "file": "modules/context-domains/src/host/agents/native.ts",
       "line": 70
     },
@@ -149,6 +161,12 @@
       "name": "connection",
       "file": "modules/context-domains/src/host/http/router.ts",
       "line": 42
+    },
+    {
+      "kind": "service",
+      "name": "fs",
+      "file": "modules/context-domains/src/host/agents/tool-inventory.ts",
+      "line": 223
     },
     {
       "kind": "service",
@@ -208,13 +226,13 @@
       "kind": "service",
       "name": "profileContext",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 35
+      "line": 37
     },
     {
       "kind": "service",
       "name": "profileContext",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 43
+      "line": 45
     },
     {
       "kind": "service",
@@ -260,6 +278,12 @@
     },
     {
       "kind": "service",
+      "name": "sessionProjections",
+      "file": "modules/context-domains/src/host/agents/catalog.ts",
+      "line": 236
+    },
+    {
+      "kind": "service",
       "name": "sessionQuery",
       "file": "modules/context-domains/src/host/agents/inspect.ts",
       "line": 30
@@ -268,7 +292,7 @@
       "kind": "service",
       "name": "skills",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 215
+      "line": 218
     },
     {
       "kind": "service",
@@ -298,7 +322,7 @@
       "kind": "service",
       "name": "subagents",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 227
+      "line": 230
     },
     {
       "kind": "service",
@@ -308,9 +332,21 @@
     },
     {
       "kind": "service",
+      "name": "subprocess",
+      "file": "modules/context-domains/src/host/agents/tool-inventory.ts",
+      "line": 224
+    },
+    {
+      "kind": "service",
       "name": "systemPrompt",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 69
+      "line": 71
+    },
+    {
+      "kind": "service",
+      "name": "systemPrompt",
+      "file": "modules/context-domains/src/host/agents/tool-inventory.ts",
+      "line": 221
     },
     {
       "kind": "service",
@@ -322,7 +358,7 @@
       "kind": "service",
       "name": "tools",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 68
+      "line": 70
     },
     {
       "kind": "service",
@@ -339,8 +375,20 @@
     {
       "kind": "service",
       "name": "workingDirectory",
+      "file": "modules/context-domains/src/host/agents/catalog.ts",
+      "line": 234
+    },
+    {
+      "kind": "service",
+      "name": "workingDirectory",
       "file": "modules/context-domains/src/host/agents/inspect.ts",
       "line": 133
+    },
+    {
+      "kind": "service",
+      "name": "workingDirectory",
+      "file": "modules/context-domains/src/host/agents/tool-inventory.ts",
+      "line": 221
     },
     {
       "kind": "service",
@@ -364,7 +412,7 @@
       "kind": "service",
       "name": "workspaceRegistry",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 151
+      "line": 154
     },
     {
       "kind": "inject",

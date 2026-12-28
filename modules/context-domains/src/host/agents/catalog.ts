@@ -22,10 +22,12 @@ const PLUGIN_SPECIFIER = /^(?:@[a-z\d_-][a-z\d._-]*\/)?[a-z\d_-][a-z\d._-]*(?:\/
 const FIBER_STATUS: readonly AgentPresetComponent['status'][] = ['pending', 'loading', 'ready', 'failed', 'unavailable', 'unloading']
 const REVIEWED_NATIVE_ALLOW = '0.3.0-rc.4'
 const REVIEWED_SCOPED_RESTRICT = '0.3.0-rc.1'
+const COMPACTION_MODULES = ['compaction-basic', 'command-compact', 'compaction-tool-result-pruner']
+const COMPACTION_SERVICES = ['llm', 'tokenMeter', 'sessions', 'sessionProjections', 'commands']
 const REVIEWED_MODULES = [
   'persona', 'tool-registry-native', 'agent-instructions', 'time-context', 'tool-fs', 'tool-fs-search',
   'tool-bash', 'tool-pwsh', 'tool-skill', 'skill-filesystem', 'tool-subagent',
-  'compaction-basic', 'command-compact', 'compaction-tool-result-pruner',
+  ...COMPACTION_MODULES,
   ...extraNativeTools.map((tool) => tool.source),
 ]
 
@@ -74,7 +76,8 @@ export function nativeBuild(ctx: HostCtx) {
   const options: CompileOptions = {
     platformTool: process.platform === 'win32' ? 'pwsh' : 'bash',
     ...(packaged && existsSync(packaged) ? { packagedSkillDir: packaged } : {}),
-    compaction: supported && ['compaction-basic', 'command-compact', 'compaction-tool-result-pruner'].every((row) => modules.has(row)),
+    compaction: supported && COMPACTION_MODULES.every((module) => modules.has(module)) &&
+      COMPACTION_SERVICES.every((service) => Boolean(serviceOf(ctx, service))),
   }
   return { hostVersion, policy, supported, modules, options }
 }
@@ -226,6 +229,11 @@ export async function readAgentCatalog(
     inspection: generationObservability,
     trial: registration && generationObservability && Boolean(serviceOf(ctx, 'subagents')) ? 'copy' : 'unavailable',
     dynamicDelegation: generationObservability && Boolean(childSpawnBackend(ctx)),
+    compaction: registration && build.options.compaction,
+    directoryInstructions: registration && build.modules.has('agent-instructions') &&
+      Boolean(serviceOf(ctx, 'agents') && serviceOf(ctx, 'workingDirectory')),
+    timeContext: registration && build.modules.has('time-context') &&
+      Boolean(serviceOf(ctx, 'agents') && serviceOf(ctx, 'sessionProjections')),
     skillPick: build.supported && generationObservability && typeof ctx.on === 'function' &&
       typeof nativeSkill?.snapshot === 'function' && typeof nativeSkill.get === 'function' && typeof nativeSkill.register === 'function',
     fixedChildModel: false, toolPolicy: build.policy, variables: PERSONA_VARIABLES.slice(),

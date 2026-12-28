@@ -54,6 +54,31 @@ node docs/plan/agent-customization/evidence/mcp-preset.mjs /path/to/dsh/node_mod
 
 通过时输出 `LAB PASS true`。目录列出两个 MCP 工具及两个技能。所启用的主 Preset 只放行选中的 MCP 工具及派生的 `skill` 和 `preset_subagent`，模型只可发现选中的技能。真实请求在宿主的发送事件中被探针阻截。
 
+## 会话基础项
+
+核对 npm 发行的 DSH 0.3.0-rc.1 与 rc.4 中 `@deepseek-ai/dsh-sdk-preset/presets/*.patch.yml`、`@deepseek-ai/dsh-sdk-preset/cordis.patch.yml` 和 `@deepseek-ai/dsh-base/cordis.patch.yml`。
+
+| 系统 Preset | 两版的会话插件差异 |
+| --- | --- |
+| `standard` | 挂 persona、目录指令、时间、文件与搜索、技能、带结果裁剪的压缩组、委派及其他工具。原生注册表来自 Profile。 |
+| `minimal` | 挂完整 persona、文件工具、基本压缩与平台对应的持久终端。原生注册表来自 Profile。 |
+| `chat` | 挂完整 persona、网页工具和基本压缩。rc.4 增加可选工作目录上下文和限定 `web_search`、`web_fetch` 的会话原生注册表。 |
+| `ptc` | 挂 persona、目录指令、时间、文件与搜索、技能及带裁剪的压缩组。会话使用 PTC 注册表。 |
+| `cordis` | 挂 persona、目录指令、时间、文件与搜索、技能、带结果裁剪的压缩组、委派和 `tool-cordis`，也装配插件管理与市场工具。原生注册表来自 Profile。 |
+
+五套共同装配 persona、基本压缩和 `/compact`，具体的工具集合随 Preset 变化。Harness 主、子和兼用配置固定装配 persona 和本会话的原生工具注册表。rc.1 还使用宿主作用域限制执行，rc.4 由注册表执行允许名单。平台相关终端、写入、网页、技能来源和 Profile 工具由各自分组配置。新草稿推荐可用的 `read`、`glob`、`grep`。目录指令、时间、可选运行时上下文、隔离压缩组分别由草稿字段设置。
+
+在两版隔离宿主中，[session-defaults.mjs](session-defaults.mjs) 启用一个关闭压缩的子用途 Preset 和一个保留压缩的主用途 Preset，再退出进程并冷恢复。子用途取消 `grep`，仍可解析 `glob` 和 `read`，且没有 `/compact`。主用途取消 `glob`，仍可解析 `grep` 和 `read`，且保有 `/compact`。两次启动中，两版 DSH 的执行入口均对已取消项返回 `UNKNOWN_TOOL`。探针直接创建两种用途的会话，检查注册表、分发和命令存在性，未发起模型请求或执行压缩。
+
+```bash
+set -o pipefail
+scratch=$(mktemp -d)
+base=/path/to/dsh/node_modules/@deepseek-ai
+script=docs/plan/agent-customization/evidence/session-defaults.mjs
+node "$script" "$base" "$scratch" activate | sed -n '/^LAB/p'
+node "$script" "$base" "$scratch" cold | sed -n '/^LAB/p'
+```
+
 ## 动态子 Preset 与原生 spawn
 
 [child-preset-spawn.mjs](child-preset-spawn.mjs) 已在 npm 发布的 DSH 0.3.0-rc.1 和 rc.4 上通过。使用对应版本独立安装目录，从仓库根执行。

@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-28T02:40:58.737Z
-// gitHead: ee516d3
-// digest: 10097017136b0df9258d649fa8ae38084c0d034fcb335b852908043269e08065（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-28T03:01:35.773Z
+// gitHead: 5de6736
+// digest: 6d002d84e11b6297132a6aeebd8a502d78df6b1744a766dea27976961137a2e9（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2026-12-28T02:40:58.737Z"
-export const USAGE_GIT_HEAD = "ee516d3"
+export const USAGE_GENERATED_AT = "2026-12-28T03:01:35.773Z"
+export const USAGE_GIT_HEAD = "5de6736"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -1288,6 +1288,7 @@ export const USAGE = {
         "modules/context-domains/src/client/agents/PresetCapabilities.tsx",
         "modules/context-domains/src/client/agents/PresetComponents.tsx",
         "modules/context-domains/src/client/agents/PresetProfileDialog.tsx",
+        "modules/context-domains/src/client/agents/SessionBasics.tsx",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx",
         "modules/context-domains/src/client/agents/SkillSection.tsx",
         "modules/context-domains/src/client/agents/ToolInventory.tsx",
@@ -1307,10 +1308,11 @@ export const USAGE = {
         "modules/context-domains/src/client/kit/request.ts",
         "modules/context-domains/src/client/kit/types.ts",
         "modules/context-domains/src/shared/agents/plugin-sources.ts",
+        "modules/context-domains/src/shared/agents/session-defaults.ts",
         "modules/context-domains/src/shared/agents/types.ts",
         "modules/context-domains/src/shared/agents/validation.ts"
       ],
-      "fileCount": 38,
+      "fileCount": 40,
       "sharedComponents": [
         {
           "name": "Breadcrumb",
@@ -1461,7 +1463,7 @@ export const USAGE = {
         {
           "signal": "<style>",
           "file": "modules/context-domains/src/client/agents/AgentsPage.tsx",
-          "line": 197
+          "line": 199
         }
       ],
       "styleInjectionCount": 1,

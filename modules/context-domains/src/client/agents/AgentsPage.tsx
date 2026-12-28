@@ -1,5 +1,6 @@
 import { StatusAlert } from '@dsh-harness/ui-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { newAgentDefinitionWithSessionDefaults } from '../../shared/agents/session-defaults.ts'
 import { newAgentDefinition } from '../../shared/agents/types.ts'
 import type { AgentCatalog, AgentDefinition, AgentDetail, AgentDiagnostic, AgentListItem, AgentPresetSummary, AgentSessionSummary, AgentUsage, AgentVersion } from '../../shared/agents/types.ts'
 import { Diagnostics, LoadingAgents, ReadError } from './AgentEvidence.tsx'
@@ -113,10 +114,11 @@ export function AgentsPage() {
     setFailure(null)
   }
   const onNew = (choice: AgentUsage[] | 'example'): void => {
+    if (choice !== 'example' && !catalog && catalogBusy) return
     opener.current?.abort()
     setPendingLabel('')
     openDraft({ definition: choice === 'example' ? exampleAgent() : {
-      ...newAgentDefinition(), usage: choice, plugins: [],
+      ...newAgentDefinitionWithSessionDefaults(catalog), usage: choice, plugins: [],
       ...(choice.includes('child') ? { childScope: { mode: 'local', parents: [] } }
         : { delegation: { mode: 'native', maxDepth: 1 } }),
     }, detail: null })
@@ -207,7 +209,7 @@ export function AgentsPage() {
               onVersions={(id) => detailAction('versions', id)} onInspect={(id) => openInspect(id)}
               onLaunch={(id, version) => detailAction('launch', id, version)} onTrial={(id, version) => detailAction('trial', id, version)} />
           </> : <AgentList rows={rows} catalog={catalog} filters={filters} onFilters={setFilters} listError={listError} catalogError={catalogError}
-            loading={loading || catalogBusy} loaded={loaded} refresh={refresh} onNew={onNew} onPaste={() => setOverlay({ kind: 'import' })} onAction={rowAction} onImport={copyPreset} onInspect={() => openInspect()} />}
+            loading={loading || catalogBusy} newDefaultsLoading={!catalog && catalogBusy} loaded={loaded} refresh={refresh} onNew={onNew} onPaste={() => setOverlay({ kind: 'import' })} onAction={rowAction} onImport={copyPreset} onInspect={() => openInspect()} />}
         </div>
         {inspector && <AgentInspect key={`${inspector.id ?? ''}-${inspector.sessionId ?? ''}`} id={inspector.id} first={inspector.sessionId} rows={rows} onBack={closeOverlay} />}
       </main>

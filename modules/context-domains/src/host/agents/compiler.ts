@@ -4,6 +4,7 @@ import type {
 import { PRESET_SUBAGENT_TOOL } from '../../shared/agents/types.ts'
 import { verifyPluginSelections } from './plugin-sources.ts'
 import { validateAgentDefinition } from '../../shared/agents/validation.ts'
+import { FIXED_SESSION_PLUGIN_IDS } from '../../shared/agents/session-defaults.ts'
 
 export const AGENT_COMPILER_VERSION = 1
 export const NATIVE_PACKAGE = '@deepseek-ai/dsh-'
@@ -29,6 +30,10 @@ export interface CompileOptions {
   packagedSkillDir?: string
   compaction: boolean
   delegationGuide?: string
+}
+
+export function compactionEnabled(definition: AgentDefinition, available: boolean): boolean {
+  return available && definition.context.compaction !== false
 }
 
 export interface CompileDependency {
@@ -81,11 +86,11 @@ export function expectedTools(definition: AgentDefinition): string[] {
 export function buildNativePreset(definition: AgentDefinition, version: number, options: CompileOptions): NativePreset {
   const selected = new Set(definition.tools)
   const plugins: PresetRow[] = [
-    row('persona', {
+    row(FIXED_SESSION_PLUGIN_IDS[0], {
       prefix: definition.persona.prefix, suffix: [definition.persona.suffix, options.delegationGuide].filter(Boolean).join('\n\n'), complete: false,
       includeRuntimeContext: definition.context.optionalRuntime,
     }),
-    row('tool-registry-native', {
+    row(FIXED_SESSION_PLUGIN_IDS[1], {
       allow: [...expectedTools(definition), ...(definition.usage.includes('primary') ? [PRESET_SUBAGENT_TOOL] : [])].sort(),
     }),
   ]
@@ -107,7 +112,7 @@ export function buildNativePreset(definition: AgentDefinition, version: number, 
       ...(options.packagedSkillDir === undefined ? {} : { customSkillDirs: [options.packagedSkillDir] }),
     }), row('tool-skill'))
   }
-  if (options.compaction) {
+  if (compactionEnabled(definition, options.compaction)) {
     plugins.push({
       id: 'compaction', name: 'cordis:group', group: true,
       isolate: { compaction: true, toolResultPruner: true },
@@ -153,7 +158,9 @@ export function reportSources(definition: AgentDefinition, options: CompileOptio
     evidence('skills', 'dsh-tool-skill', definition.skills.mode === 'off' ? '本组合关闭技能工具。' : '技能目录由实际来源、目录和会话遮罩共同决定。'),
     evidence('model', 'dsh-agent', definition.model.mode === 'fixed' ? '固定模型通过 Harness 新建会话时设置。' : '主会话使用宿主默认，子会话继承父会话路由。'),
     evidence('memory', 'harness-memory', '记忆与其他消息注入取决于宿主钩子和历史。', true),
-    evidence('compaction', 'dsh-compaction-basic', options.compaction ? '装配隔离压缩组，预算来自宿主。' : '当前宿主未验证可用的压缩组。', !options.compaction),
+    evidence('context.compaction', 'dsh-compaction-basic', definition.context.compaction === false
+      ? '本组合关闭隔离压缩组。' : options.compaction ? '装配隔离压缩组，预算来自宿主。' : '当前宿主未验证可用的压缩组。',
+    definition.context.compaction !== false && !options.compaction),
     evidence('delegation', 'dsh-tool-subagent', definition.delegation.mode === 'off' ? '本组合未装配委派入口。' : '使用原生 spawn 在当前工作目录新建独立子会话。'),
   ]
 }
@@ -179,6 +186,16 @@ export function compileAgent(
   const report = (severity: AgentDiagnostic['severity'], path: string, code: string, message: string) =>
     diagnostics.push({ severity, path, code, message })
   if (!definition) return { definition, diagnostics, dependencies: [], derivedTools: [], sources: [], diff: [] }
+
+  if (definition.context.compaction === true && !options.compaction) {
+    report('warning', 'context.compaction', 'compaction-unavailable', '当前宿主无法装配压缩组。')
+  }
+  if (catalog.capabilities.registration && catalog.capabilities.directoryInstructions === false && definition.context.instructions) {
+    report('error', 'context.instructions', 'directory-instructions-unavailable', '当前宿主无法装配用户与目录指令。')
+  }
+  if (catalog.capabilities.registration && catalog.capabilities.timeContext === false && definition.context.time) {
+    report('error', 'context.time', 'time-context-unavailable', '当前宿主无法装配时间信息。')
+  }
 
   verifyPluginSelections(definition, catalog, report)
   if (!catalog.capabilities.registration) {
@@ -245,8 +262,6 @@ export function compileAgent(
   if (modules && catalog.capabilities.registration) {
     for (const [path, module, required] of [
       ['persona', 'persona', true], ['tools', 'tool-registry-native', true],
-      ['context.instructions', 'agent-instructions', definition.context.instructions],
-      ['context.time', 'time-context', definition.context.time],
       ['skills', 'tool-skill', definition.skills.mode !== 'off'],
       ['skills', 'skill-filesystem', definition.skills.mode !== 'off'],
       ['delegation', 'tool-subagent', definition.delegation.mode !== 'off'],

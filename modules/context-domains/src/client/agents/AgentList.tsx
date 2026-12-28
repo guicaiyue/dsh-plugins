@@ -64,6 +64,7 @@ interface AgentListProps {
   listError: string | null
   catalogError: string | null
   loading: boolean
+  newDefaultsLoading: boolean
   loaded: string | undefined
   refresh: () => void
   onNew: (choice: AgentUsage[] | 'example') => void
@@ -179,7 +180,7 @@ function PresetCards({ presets, onOpen, onCopy }: {
 }
 
 export function AgentList(props: AgentListProps) {
-  const { rows, catalog, filters, onFilters, listError, catalogError, loading, loaded, refresh, onNew, onPaste, onAction, onImport, onInspect } = props
+  const { rows, catalog, filters, onFilters, listError, catalogError, loading, newDefaultsLoading, loaded, refresh, onNew, onPaste, onAction, onImport, onInspect } = props
   const [preset, setPreset] = useState<AgentPresetSummary | null>(null)
   const [importId, setImportId] = useState('')
   const [importing, setImporting] = useState(false)
@@ -225,7 +226,7 @@ export function AgentList(props: AgentListProps) {
       : tab.value === 'plugin'
         ? <EmptyState title="暂无定制 Preset" description="定制模块注册 Preset 后会显示在这里。" />
         : <EmptyState title="还没有自定义 Preset" description="为主会话或委派任务配置模型、指令和工具。" action={<div className="cdx-agent-actions">
-          <Button variant="primary" onClick={() => setChoosingUsage(true)}>从空白开始</Button>
+          <Button variant="primary" disabled={newDefaultsLoading} onClick={() => setChoosingUsage(true)}>新建自定义 Preset</Button>
           <Button onClick={() => onNew('example')}>创建一个只读评审示例</Button>
         </div>} />
   else if (mine) content = <>
@@ -245,7 +246,7 @@ export function AgentList(props: AgentListProps) {
           <ProfileViewButton variant="ghost" page="context-domains">环境管理</ProfileViewButton>
           <Button variant="ghost" onClick={onPaste}>导入草稿</Button>
           <Button onClick={onInspect}>运行检查</Button>
-          <Button variant="primary" icon={<span>+</span>} onClick={() => setChoosingUsage(true)}>新建 Preset</Button>
+          <Button variant="primary" icon={<span>+</span>} disabled={newDefaultsLoading} onClick={() => setChoosingUsage(true)}>新建 Preset</Button>
         </div>
       </header>
       <Tabs className="cdx-agent-tabs" label="Preset 列表视图" items={TABS} value={tab.value} onChange={(value) => {

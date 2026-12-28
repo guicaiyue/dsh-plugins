@@ -74,7 +74,7 @@ function Summary({ definition, catalog, rows, tools, diagnostics, onLocate, erro
       <dl className="cdx-agent-detail-pair">
         <div><dt>用途</dt><dd>{usageLabel(definition.usage)}</dd></div>
         <div><dt>模型</dt><dd>{modelLabel(definition.model)}</dd></div>
-        {definition.plugins && <div><dt>插件来源</dt><dd>{definition.plugins.filter((source) => source.enabled).map((source) => source.entryId).join('、') || '无'}</dd></div>}
+        {definition.plugins && <div><dt>额外插件</dt><dd>{definition.plugins.filter((source) => source.enabled).map((source) => source.entryId).join('、') || '无'}</dd></div>}
         <div><dt>工具</dt><dd>{tools.length} 项{tools.length ? ` · ${tools.join('、')}` : ''}</dd></div>
         <div><dt>技能</dt><dd>{SKILL_LABELS[definition.skills.mode]}{definition.skills.mode === 'pick' ? ` · ${definition.skills.keep.length} 项` : ''}</dd></div>
         <ChildSummary definition={definition} catalog={catalog} rows={rows} />
@@ -147,7 +147,7 @@ export function AgentEditor(props: EditorProps) {
           input.change({ skills: { mode: 'pick', keep: [] } })
         }
         setSection('skills')
-      }} openTools={() => setSection('tools')} />
+      }} openTools={() => setSection('tools')} openContext={() => setSection('context')} />
       case 'basic': return <BasicSection {...input} locked={locked} />
       case 'persona': return <PersonaSection {...input} sources={sources} />
       case 'model': return <ModelSection {...input} />
@@ -250,7 +250,7 @@ export function AgentEditor(props: EditorProps) {
         <Card className="cdx-agent-stack">
           <div className="cdx-agent-row"><Badge tone="accent">{usageLabel(review.definition.usage)}</Badge><Badge>{modelLabel(review.definition.model)}</Badge><Badge>{SKILL_LABELS[review.definition.skills.mode]}</Badge></div>
           <dl className="cdx-agent-detail-pair">
-            {review.definition.plugins && <div><dt>插件来源</dt><dd>{review.definition.plugins.filter((source) => source.enabled).map((source) => source.entryId).join('、') || '无'}</dd></div>}
+            {review.definition.plugins && <div><dt>额外插件</dt><dd>{review.definition.plugins.filter((source) => source.enabled).map((source) => source.entryId).join('、') || '无'}</dd></div>}
             <div><dt>预计工具</dt><dd>{review.preview.derivedTools.join('、') || '无'}</dd></div>
             <ChildSummary definition={review.definition} catalog={catalog} rows={rows} />
           </dl>

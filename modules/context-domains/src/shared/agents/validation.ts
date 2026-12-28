@@ -118,7 +118,7 @@ export function validateAgentDefinition(input: unknown): {
     if (!provider || !modelId) issue('model', '请选择提供者和模型。', 'incomplete')
     model = { mode: 'fixed', provider, model: modelId, ...(effort ? { effort } : {}) }
   } else if (modelObject.mode !== 'inherit') shape('model.mode', '请选择模型模式。')
-  const context = object(root.context, 'context', ['instructions', 'time', 'optionalRuntime'])
+  const context = object(root.context, 'context', ['instructions', 'time', 'optionalRuntime', 'compaction'])
   const skillObject = object(root.skills, 'skills', isRecord(root.skills) && root.skills.mode === 'pick'
     ? ['mode', 'keep', 'source'] : ['mode'])
   let skills: AgentDefinition['skills'] = { mode: 'off' }
@@ -198,6 +198,7 @@ export function validateAgentDefinition(input: unknown): {
       instructions: bool(context.instructions, 'context.instructions'),
       time: bool(context.time, 'context.time'),
       optionalRuntime: bool(context.optionalRuntime, 'context.optionalRuntime'),
+      ...(context.compaction === undefined ? {} : { compaction: bool(context.compaction, 'context.compaction') }),
     },
     tools: names(root.tools, 'tools', 64, /^[a-zA-Z0-9_-]{1,64}$/),
     ...(plugins === undefined ? {} : { plugins }), skills, delegation,
