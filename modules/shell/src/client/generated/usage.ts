@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-28T04:13:36.051Z
-// gitHead: 10c278f
-// digest: 75028378e1b8de0cf49a65ca5cf3982611db07bdfa82b9f292d2a9330183f1ff（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-28T05:00:39.252Z
+// gitHead: 81fa096
+// digest: ac0bddaa53f8f25a311ee70919eff6e60aba9607311c9c3d86e4c0a10c2ebaab（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2026-12-28T04:13:36.051Z"
-export const USAGE_GIT_HEAD = "10c278f"
+export const USAGE_GENERATED_AT = "2026-12-28T05:00:39.252Z"
+export const USAGE_GIT_HEAD = "81fa096"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -36,10 +36,11 @@ export const USAGE = {
         "modules/shell/src/client/design/views/LibraryView.tsx",
         "modules/shell/src/client/design/views/SpecView.tsx",
         "modules/shell/src/client/design/views/ThemeView.tsx",
+        "modules/shell/src/client/design/views/use-fit-scale.ts",
         "modules/shell/src/client/generated/catalog.ts",
         "modules/shell/src/client/generated/usage.ts"
       ],
-      "fileCount": 17,
+      "fileCount": 18,
       "sharedComponents": [
         {
           "name": "Badge",

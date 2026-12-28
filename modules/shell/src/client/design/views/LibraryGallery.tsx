@@ -5,8 +5,8 @@
  *   - 进入视口（IntersectionObserver）才请求 `/preview`，请求经 `preview-store` 的并发闸与
  *     `id@revision` 缓存；离开视口卸载 iframe，避免几十个动画演示同时跑；翻页 / 切走视图时
  *     卡片卸载，iframe 不堆积；
- *   - iframe 固定设计尺寸（`THUMB_DESIGN_WIDTH × THUMB_DESIGN_HEIGHT`）渲染，再按卡片宽度
- *     `transform: scale(...)`（CSS 自定义属性 `--dsg-shot-scale`，由 ResizeObserver 更新）；
+ *   - iframe 固定设计视口（`PREVIEW_DESIGN_WIDTH × PREVIEW_DESIGN_HEIGHT`，480×360）渲染，再按卡片
+ *     尺寸等比 `transform: scale(...)`（`useFitScale` 写 CSS 自定义属性 `--dsg-shot-scale`）；
  *   - 缩略图不可交互：`pointer-events: none`、`tabIndex=-1`、`aria-hidden`；点击落在卡片上；
  *   - 卡片是 `role="button"` + `tabIndex=0`，Enter / 空格打开详情弹窗（焦点环由 `.ds-card`
  *     的 focus-visible 规则提供）；
@@ -16,9 +16,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Badge, Card, Chip, Skeleton, Text } from '@dsh-harness/ui-react'
 import type { DesignViewMeta } from '../api.ts'
-import { THUMB_DESIGN_WIDTH } from '../constants.ts'
+import { PREVIEW_DESIGN_HEIGHT, PREVIEW_DESIGN_WIDTH } from '../constants.ts'
 import type { PreviewStore } from '../preview-store.ts'
 import { buildPreviewFrame } from '../sandbox.ts'
+import { useFitScale } from './use-fit-scale.ts'
 
 /** 卡片上最多展示几个 tag（其余折叠成 +N）。 */
 const CARD_TAG_LIMIT = 3
@@ -37,6 +38,7 @@ export function LibraryCard({ entry, previewStore, roleVars, onOpen }: LibraryCa
   const [inView, setInView] = useState(false)
   useSyncExternalStore(previewStore.subscribe, previewStore.getSnapshot, previewStore.getSnapshot)
   const stored = previewStore.getEntry(entry.id, entry.revision)
+  useFitScale(shotRef, PREVIEW_DESIGN_WIDTH, PREVIEW_DESIGN_HEIGHT, '--dsg-shot-scale')
 
   useEffect(() => {
     const element = shotRef.current
@@ -62,28 +64,6 @@ export function LibraryCard({ entry, previewStore, roleVars, onOpen }: LibraryCa
     observer.observe(element)
     return () => observer.disconnect()
   }, [previewStore, entry.id, entry.revision])
-
-  // 固定设计宽度 → 卡片宽度：只写 CSS 自定义属性（测量），不改共享控件外观。
-  useEffect(() => {
-    const element = shotRef.current
-    if (element === null) return undefined
-    const apply = (): void => {
-      const width = element.clientWidth
-      if (width <= 0) return
-      element.style.setProperty('--dsg-shot-scale', String(width / THUMB_DESIGN_WIDTH))
-    }
-    apply()
-    if (typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver(apply)
-      observer.observe(element)
-      return () => observer.disconnect()
-    }
-    if (typeof window !== 'undefined') {
-      window.addEventListener('resize', apply)
-      return () => window.removeEventListener('resize', apply)
-    }
-    return undefined
-  }, [])
 
   const preview = stored?.status === 'ok' ? stored.preview : null
   const frame = preview === null ? null : buildPreviewFrame(preview, { roleVars })

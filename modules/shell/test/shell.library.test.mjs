@@ -138,6 +138,13 @@ test('设计库：点卡片打开详情弹窗（左右分栏、打开即加载�
     assert.ok(srcdoc.indexOf('Content-Security-Policy') < srcdoc.indexOf('<title>'))
     assert.match(srcdoc, /html:root\{--ui-bg:/)
     assert.equal(dialog.querySelector('.dsg-detail-right')?.getAttribute('aria-label'), '设计信息')
+    // 左侧演示按固定设计视口（480×360）渲染再等比缩放到左栏；关闭按钮固定在弹窗右上角。
+    assert.ok(dialog.querySelector('.dsg-detail-fitbox .dsg-detail-viewport iframe[data-preview-frame="sandbox"]'), '演示在缩放容器里')
+    assert.equal(dialog.querySelector('.dsg-detail-split')?.style.getPropertyValue('--dsg-preview-w'), '480px')
+    assert.equal(dialog.querySelector('.dsg-detail-split')?.style.getPropertyValue('--dsg-preview-h'), '360px')
+    assert.equal(dialog.querySelector('.dsg-detail-right [data-action="close-detail"]') === null, true, '关闭按钮不在右栏（窄屏会夹在演示和名称之间）')
+    assert.ok(dialog.querySelector('.dsg-detail-close [data-action="close-detail"]'), '关闭按钮固定在弹窗右上角')
+    assert.equal(page.container.querySelector('.dsg-gallery-root')?.style.getPropertyValue('--dsg-preview-h'), '360px', '缩略图与详情共用 480×360 设计视口')
 
     // 关闭：Escape 关弹窗，焦点回到打开它的卡片。
     await pressKey('Escape')

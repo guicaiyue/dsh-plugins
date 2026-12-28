@@ -60,15 +60,16 @@
     `--ui-*` 展示变量注入）、`preview-store.ts`（`/preview` 的 `id@revision` 缓存 + 并发闸懒加载队列）、
     `state.ts`（usage 7 天过期判断等）、`tokens.ts`、`styles.ts`、`constants.ts`、
     `views/{Theme,Components,Library,Spec}View.tsx` + `views/LibraryGallery.tsx`（画廊卡片与缩略图）
-    + `ComponentDemos.tsx`；
+    + `views/use-fit-scale.ts`（固定设计视口等比缩放）+ `ComponentDemos.tsx`；
   - `src/client/generated/{usage,catalog}.ts`：生成物（页面使用情况/待迁移项；契约 + 规范摘要 +
     kit 缺口 + 设计 token），由 `tools/design/system/inventory.mjs` 生成，`--check` 接线进测试。
 - `design-library/`：上游资料库只读数据（974 条，构建拷到 `lib/modules/shell/assets/design-library/`）
   与 `design-guide.zh.md` 移植版；宿主 `src/host/design-library/` 提供路由、工具、记录读写与校验。
   页面是**画廊 + 详情弹窗**：首屏卡片网格（实际演示缩略图，IntersectionObserver 进视口才请求 `/preview`，
-  并发闸 + `id@revision` 缓存，离开视口卸载 iframe），点卡片打开左右分栏弹窗（左大尺寸演示、右独立滚动
-  信息栏：名称/来源与审核徽章、id/rev/时间、tags、编辑/删除、摘要与用法、相关设计、可能对应的生产组件、
-  prompt 与复制），打开即加载演示；另做检索 / 标签筛选 / 分页 / 指南 / 个人条目增改删+撤销。写路由需
+  并发闸 + `id@revision` 缓存，离开视口卸载 iframe），点卡片打开左右分栏弹窗（左大尺寸演示：缩略图与
+  详情共用 480×360 固定设计视口，`views/use-fit-scale.ts` 按容器等比缩放（scale 可 >1，缩略图不可交互、
+  详情可交互），关闭按钮固定在弹窗右上角；右独立滚动信息栏：名称/来源与审核徽章、id/rev/时间、tags、
+  编辑/删除、摘要与用法、相关设计、可能对应的生产组件、prompt 与复制），打开即加载演示；另做检索 / 标签筛选 / 分页 / 指南 / 个人条目增改删+撤销。写路由需
   登录，冲突按 `expectedRevision` 提示并保留草稿；删除是标记墓碑，同一 id 可再新建；未审内容只读源码、
   不建 iframe（iframe 恒为 `sandbox="allow-scripts"`）。
 - `skills/dsh-design/SKILL.md`：配套 skill（`name: dsh-design` 不变）。

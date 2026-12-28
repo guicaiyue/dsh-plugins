@@ -50,7 +50,7 @@ import {
   type LibraryError,
   type ListResult,
 } from '../api.ts'
-import { LIBRARY_PAGE_SIZE, THUMB_DESIGN_HEIGHT, THUMB_DESIGN_WIDTH } from '../constants.ts'
+import { LIBRARY_PAGE_SIZE, PREVIEW_DESIGN_HEIGHT, PREVIEW_DESIGN_WIDTH } from '../constants.ts'
 import { createPreviewStore, type PreviewStore } from '../preview-store.ts'
 import { buildPreviewFrame } from '../sandbox.ts'
 import {
@@ -63,6 +63,7 @@ import {
 } from '../state.ts'
 import { designRoleVars } from '../tokens.ts'
 import { LibraryCard } from './LibraryGallery.tsx'
+import { useFitScale } from './use-fit-scale.ts'
 
 type FormFieldKey =
   | 'id'
@@ -95,10 +96,11 @@ const EMPTY_FORM: FormFields = {
   demoHtml: '',
 }
 
-/** 缩略图固定设计视口（与 styles.ts 的 `.dsg-gal-frame` 同源）：页面以自定义属性下发。 */
-const GALLERY_STYLE = {
-  '--dsg-shot-w': `${String(THUMB_DESIGN_WIDTH)}px`,
-  '--dsg-shot-h': `${String(THUMB_DESIGN_HEIGHT)}px`,
+/** 缩略图与详情弹窗共用的固定设计视口（与 styles.ts 的 `.dsg-gal-frame` / `.dsg-detail-viewport`
+ *  同源）：页面以自定义属性下发，JS 只按容器尺寸算 scale。 */
+const PREVIEW_VIEWPORT_STYLE = {
+  '--dsg-preview-w': `${String(PREVIEW_DESIGN_WIDTH)}px`,
+  '--dsg-preview-h': `${String(PREVIEW_DESIGN_HEIGHT)}px`,
 } as CSSProperties
 
 interface UndoRecord {
@@ -188,8 +190,11 @@ function DetailPreview({
   onRetry,
   onCopySource,
 }: DetailPreviewProps) {
+  const fitRef = useRef<HTMLDivElement>(null)
   useSyncExternalStore(previewStore.subscribe, previewStore.getSnapshot, previewStore.getSnapshot)
   const stored = previewStore.getEntry(detail.design.id, detail.design.revision)
+  const frameReady = stored?.status === 'ok' && stored.preview !== null
+  useFitScale(fitRef, PREVIEW_DESIGN_WIDTH, PREVIEW_DESIGN_HEIGHT, '--dsg-fit-scale', frameReady)
 
   if (stored === undefined || stored.status === 'loading') {
     return (
@@ -244,17 +249,21 @@ function DetailPreview({
   }
   return (
     <div className="dsg-detail-stage" data-lib-preview="">
-      <iframe
-        key={`${preview.id}:${preview.revision}:${frameKey}`}
-        className="dsg-detail-frame"
-        data-preview-frame="sandbox"
-        data-preview-id={preview.id}
-        data-preview-sandbox={frame.sandbox ?? ''}
-        title={frame.title}
-        sandbox={frame.sandbox ?? undefined}
-        srcDoc={frame.srcdoc ?? undefined}
-        referrerPolicy="no-referrer"
-      />
+      <div className="dsg-detail-fitbox" ref={fitRef} data-detail-fitbox="">
+        <div className="dsg-detail-viewport">
+          <iframe
+            key={`${preview.id}:${preview.revision}:${frameKey}`}
+            className="dsg-detail-frame"
+            data-preview-frame="sandbox"
+            data-preview-id={preview.id}
+            data-preview-sandbox={frame.sandbox ?? ''}
+            title={frame.title}
+            sandbox={frame.sandbox ?? undefined}
+            srcDoc={frame.srcdoc ?? undefined}
+            referrerPolicy="no-referrer"
+          />
+        </div>
+      </div>
     </div>
   )
 }
@@ -709,7 +718,7 @@ export function LibraryView({ bridge, active, client: injected }: LibraryViewPro
   const pageActionError = detailOpen ? '' : actionError
 
   return (
-    <div className="dsg-view-body dsg-gallery-root" data-view="library" style={GALLERY_STYLE}>
+    <div className="dsg-view-body dsg-gallery-root" data-view="library" style={PREVIEW_VIEWPORT_STYLE}>
       <section className="dsg-gallery" aria-label="设计资料库">
         <h2 className="dsg-readable-hidden">设计资料库</h2>
         <div className="dsg-toolbar">
@@ -717,14 +726,14 @@ export function LibraryView({ bridge, active, client: injected }: LibraryViewPro
             <Filter
               label="检索设计"
               actions={
-                <Button size="sm" variant="neutral" data-action="search" onClick={submitSearch}>
+                <Button size="md" variant="neutral" data-action="search" onClick={submitSearch}>
                   搜索
                 </Button>
               }
             >
               <Input
                 value={queryInput}
-                size="sm"
+                size="md"
                 placeholder="搜索名称、标签、说明…"
                 aria-label="检索关键字"
                 data-field="search-query"
@@ -739,11 +748,11 @@ export function LibraryView({ bridge, active, client: injected }: LibraryViewPro
             </Filter>
           </div>
           <div className="dsg-toolbar-actions">
-            <Button size="sm" variant="primary" data-action="new-design" onClick={openCreate}>
+            <Button size="md" variant="primary" data-action="new-design" onClick={openCreate}>
               新建条目
             </Button>
             <Button
-              size="sm"
+              size="md"
               variant="ghost"
               loading={listLoading}
               data-action="refresh-list"
@@ -751,7 +760,7 @@ export function LibraryView({ bridge, active, client: injected }: LibraryViewPro
             >
               刷新
             </Button>
-            <Button size="sm" variant="ghost" data-action="toggle-guide" onClick={openGuide}>
+            <Button size="md" variant="ghost" data-action="toggle-guide" onClick={openGuide}>
               使用指南
             </Button>
           </div>
@@ -887,7 +896,7 @@ export function LibraryView({ bridge, active, client: injected }: LibraryViewPro
         className="dsg-detail-dialog"
         bodyClassName="dsg-detail-body"
       >
-        <div className="dsg-detail-split">
+        <div className="dsg-detail-split" style={PREVIEW_VIEWPORT_STYLE}>
           <section className="dsg-detail-left" aria-label="设计演示">
             {detailLoading ? (
               <div className="dsg-detail-stage">
@@ -922,17 +931,6 @@ export function LibraryView({ bridge, active, client: injected }: LibraryViewPro
             )}
           </section>
           <aside className="dsg-detail-right" aria-label="设计信息">
-            <div className="dsg-detail-right-head">
-              <IconButton
-                label="关闭详情"
-                icon={<span aria-hidden="true">×</span>}
-                size="sm"
-                tooltip={false}
-                modalAutofocus
-                data-action="close-detail"
-                onClick={closeDetail}
-              />
-            </div>
             {dialogNotice === '' ? null : (
               <StatusAlert tone="ok" title="完成">
                 <span data-notice="">{dialogNotice}</span>
@@ -1139,6 +1137,18 @@ export function LibraryView({ bridge, active, client: injected }: LibraryViewPro
               <Loading>正在读取详情…</Loading>
             )}
           </aside>
+        </div>
+        <div className="dsg-detail-close">
+          <IconButton
+            label="关闭详情"
+            icon={<span aria-hidden="true">×</span>}
+            size="md"
+            variant="neutral"
+            tooltip={false}
+            modalAutofocus
+            data-action="close-detail"
+            onClick={closeDetail}
+          />
         </div>
       </Dialog>
 

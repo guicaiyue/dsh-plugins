@@ -57,9 +57,10 @@ export const PREVIEW_SANDBOX_ALLOW = 'allow-scripts'
 /** 预览 iframe 的可访问名称。 */
 export const PREVIEW_IFRAME_TITLE = '设计示例预览（沙箱 iframe）'
 
-/** 画廊缩略图的固定设计视口（按它渲染再 transform: scale 到卡片宽度）。 */
-export const THUMB_DESIGN_WIDTH = 480
-export const THUMB_DESIGN_HEIGHT = 300
+/** 缩略图与详情弹窗共用的固定设计视口（按它渲染再 transform: scale 到容器；480×360 让常见
+ *  360 宽卡片完整可见，等比缩放到左栏 / 卡片宽度时 scale 可以 > 1）。 */
+export const PREVIEW_DESIGN_WIDTH = 480
+export const PREVIEW_DESIGN_HEIGHT = 360
 
 /** 同时进行的 `/preview` 请求上限（懒加载队列的并发闸）。 */
 export const PREVIEW_CONCURRENCY = 4
