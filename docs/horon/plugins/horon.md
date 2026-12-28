@@ -9,7 +9,7 @@ paths:
 宿主行 `harness-memory` 在 `modules/memory/module.json` 登记六页。以下源码相对 `modules/memory/src/host/`。
 - `tool.ts:98-142` 将 `project` 分派给[项目知识库](../workspace/project-memory.md)。普通图谱命令通过白名单后运行 `frontend/cli.py`。默认数据目录 `~/.horon` 可由 `dataDir` 覆盖（`paths.ts:49-60`）。发布资产与首次准备见 `modules/memory/README.md`。
 - `hooks.ts:22-23,190-198` 在会话开始或压缩后提示按需调用 `login`。`policy.ts` 指导用 `search_keyword` 查确切词，`search_semantic` 查阅读场景，再 `read_concept` 取正文。`horon-cli` 手册由 `skills.ts` 按工具实际权限裁剪。
-- 查状态用 `GET /dsh-horon/_dsh/status`，准备运行时用 `POST /dsh-horon/_dsh/prepare`（`api.ts:33-56`）。审核和解剖走 `/dsh-horon/api/*`。旧静态页 `/dsh-horon/` 返回 404（`console.ts:89-98`）。
+- 查状态用 `GET /dsh-horon/_dsh/status`，准备运行时用 `POST /dsh-horon/_dsh/prepare`（`api.ts:33-63`）。审核和解剖走 `/dsh-horon/api/*`。旧静态页 `/dsh-horon/` 返回 404（`console.ts:89-98`）。
 
 ## 踩坑
 - `/api/harness/memory/info` 仅在缺少 `ctx.inject` 的测试分支注册。实际宿主用 `/dsh-horon` 前缀路由（`index.ts:89-129`）。

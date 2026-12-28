@@ -10,7 +10,7 @@ paths:
 # 设计资料库的检索、预览与写入
 
 ## 概要
-- `design-library.ts:55-88` 把同一库实例交给鉴权路由 `/api/harness/design-library/*` 与工具 `design_library`（`ctx.inject(['tools'])` 动态注册）。以下文件相对 `design-library/`。
+- `design-library.ts:55-91` 把同一库实例交给鉴权路由 `/api/harness/design-library/*` 与工具 `design_library`（`ctx.inject(['tools'])` 动态注册）。以下文件相对 `design-library/`。
 - `http.ts:5-20` 分列表/详情/预览：`/list` 元数据、`/get` 加 prompt 与 related、`/preview` 演示内容；`search.ts` 用字段权重、同义词、相邻双字匹配。读与检索不落盘。
 - `modules/shell/design-library/` 只读资产由 `tools/harness-manifest/assets.mjs` 随包复制；`validate.ts` 校验 974 条索引与校验和。
 - 页面（`LibraryView.tsx` + `LibraryGallery.tsx`）为画廊 + 详情弹窗：缩略图经 `preview-store.ts`（`id@revision` 缓存、并发闸、`invalidate(id)`）懒加载，`IntersectionObserver` 进视口才请求、离开卸载；点卡片开 `Dialog size="2xl"` 左右分栏，关闭按钮固定在弹窗右上角。缩略图与详情共用 480×360 视口，`use-fit-scale.ts` 按容器算 `min(宽/480,高/360)`（可 >1）再 `transform: scale`；缩略图不可交互，详情可交互。
@@ -22,4 +22,4 @@ paths:
 - 旧库需显式 `POST /import`（`source: ui-design-pro`），读 `$DSH_HOME/storages/ui-design-pro/`；规则见 `design-library.library.test.mjs:624`。
 
 ## 关键变更
-`library.ts:371-386` 串行写并经共享内核原子落盘；并发编辑与写失败回归见测试 332–435 行。
+`library.ts:370-383` 串行写并经共享内核原子落盘；并发编辑与写失败回归见测试 332–435 行。

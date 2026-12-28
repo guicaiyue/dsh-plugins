@@ -9,7 +9,7 @@ description: 开发或修改 DSH 插件页面、组件与样式时使用：先�
 
 合包后它住在共享件里：
 
-- `libs/ui`（`@dsh-harness/ui`，`type:shared`）：规范与三套设计的数据、`.ds-*` kit、作用域 token 与陈列 HTML 的生成物；**轻量主题入口** `@dsh-harness/ui/theme`（`DESIGN_CSS` / `HOST_TOKENS` / `THEME_ROW_CSS` / 当前设计 id 读写），陈列页按需块 `@dsh-harness/ui/gallery`。零运行时依赖。
+- `libs/ui`（`@dsh-harness/ui`，`type:shared`）：规范与三套设计的数据、`.ds-*` kit、作用域 token 与陈列数据生成物；**轻量主题入口** `@dsh-harness/ui/theme`（`DESIGN_CSS` / `HOST_TOKENS` / `THEME_ROW_CSS` / 当前设计 id 读写）；`@dsh-harness/ui/gallery` 仍导出旧陈列 HTML，当前设计系统页不再引用。零运行时依赖。
 - `libs/ui-react`（`@dsh-harness/ui-react`，Nx 项目 `ui-react`）：**共享生产组件库**，按 `ui-spec.json` 的 51 项契约（`src/contracts.json`：43 ready + 8 planned）实现 React 组件，行为复用宿主 `@deepseek-ai/dsh-client-ui-primitives`（`useModalLayer` 等）；`@dsh-harness/ui-react/styles` 是 kit 缺类的补充 CSS（根入口并入常驻基础样式，**页面不要自己 import**）。
 - `modules/shell/src/client/theme/`：全局主题安装器（根入口调用），把常驻基础样式、宿主换肤、设置项、主题桥装上。
 
@@ -17,7 +17,7 @@ description: 开发或修改 DSH 插件页面、组件与样式时使用：先�
 
 - **作用域是 `.dsh-ds`**：页面根元素加 `.dsh-ds`（同时保留页面自己的根类与 `data-harness-page="<moduleId>:<key>"` 根标记），子树里的角色变量与 `.ds-*` 组件才生效。全局主题由**根浏览器入口**常驻安装（`<style data-dsh-design-base>`，根入口 → `modules/shell/src/client/theme/install.ts`），**不需要打开「设计系统」页**；离开设计页样式也不会消失。
 - **宿主换肤已接回**：入口用 `ctx.theme.overrideTokens('dsh-harness', HOST_TOKENS[design])` 把 DSH 的 `--dsw-*` 映射到当前设计（每个值带 light/dark）；宿主明暗由 DSH 的 `theme` 服务决定（`prefers-color-scheme` + 用户偏好），**本系统不新增明暗存储键**。`theme` 服务缺失时业务页照常启动，选择器显示「仅插件内生效」，服务恢复后自动重连。
-- **主题切换有两个入口，共用同一份状态**：设置 → 通用 →「外观主题」（`settings.general.item` id `dsh-design-theme`，order 9，命名空间 `dsh-harness:theme`）与设计系统页页头的选择器（经 `globalThis[Symbol.for('dsh-harness.theme.bridge')]` 取同一个组件与同一份快照）。唯一持久化键仍是 `dsh-design-system:design`。
+- **主题切换有两个入口，共用同一份状态**：设置 → 通用 →「外观主题」（`settings.general.item` id `dsh-design-theme`，order 9，命名空间 `dsh-harness:theme`）与设计系统页「主题」视图的选择器（经 `globalThis[Symbol.for('dsh-harness.theme.bridge')]` 取同一个组件与同一份快照）。唯一持久化键仍是 `dsh-design-system:design`。
 - **深浅色跟随宿主**：`body[data-ds-dark-theme]` 时用各设计的深色取值；设计写在 `html[data-ds-design="stone|mist|paper"]`。组件里的浅色微调已按 `body:not([data-ds-dark-theme])` 写好。
 - **字体跟随 DSH**（没有 Inter）；不要覆盖 `--dsw-font-family`。
 - **`@dsh-harness/ui-react` 有行为**：焦点进入/恢复、Tab 循环、Esc、错误关联、忙碌禁用、reduced-motion 已在共享组件里实现；不要自己再包一层或复制一份行为。非 React 页面用 `@dsh-harness/ui-react/behavior` 的纯 DOM 适配。

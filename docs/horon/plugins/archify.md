@@ -9,7 +9,7 @@ paths:
 `modules/archify` 的路由前缀为 `/dsh-archify-projects`（`src/shared/protocol.ts:19`）。以下源码相对该模块 `src/host/`。
 
 - `config.ts:64-76,134-145` 默认将台账放在 `$DSH_HOME/dsh-archify-projects/projects.json`，每个项目的工作区在同级 `workspace/<projectId>/`。`store.ts` 的 `ProjectStore` 负责读写台账。
-- `presets.ts:46-95` 声明出图 `archify-projects` 和问答 `archify-projects-ask`。两者关闭默认 skill 根，通过 `bundledSkillDir` 加载模块的 `skills/`。`runner.ts` 的 `openSession` 区分 draw 和 ask。
+- `presets.ts:47-49,63-127` 声明出图 `archify-projects` 和问答 `archify-projects-ask`。两者关闭默认 skill 根，通过 `bundledSkillDir` 加载模块的 `skills/`。`runner.ts` 的 `openSession` 区分 draw 和 ask。
 - `policy.ts:18-42` 给出工具许可名单。出图允许 read、write、edit、glob、grep、skill、todo_write，外加 Windows 的 pwsh 或其他平台的 bash。问答保留读取、搜索、skill 和 todo_write，无 shell 和文件写入工具。
 
 ## 踩坑
@@ -18,3 +18,4 @@ paths:
 
 ## 关键变更
 `c38c3cb` 中的同步流程允许 fetch 失败后继续利用本地引用。判断是否拿到远端新提交时还需核对 `from`、`to` 和上游信息（`git.ts:207-230`）。
+`7f33299` 起 `registerArchifyPresets` 用 `recordPresetOwner` 把两个 preset 登记到 `dsh-harness/archify`，Preset 页据此归入「定制」分组（`presets.ts:188`，`libs/kernel/src/preset-owners.ts:9-22`）。

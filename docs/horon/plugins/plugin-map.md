@@ -18,12 +18,12 @@ paths:
 | memory | harness-memory | dsh-horon、horon-graph、horon-settings、horon-maintenance、horon-review、horon-dissection |
 | credentials | harness-credentials | credentials-vaultwarden |
 | distribution | harness-distribution | plugin-updater |
-| context-domains | harness-context | context-domains、context-domains-presets |
+| context-domains | harness-context | context-domains、context-domains-presets、context-domains-agents |
 
 共享能力按目录找。`libs/kernel/src` 提供行状态、数据目录、原子写、路由鉴权和追踪，`libs/dsh-api` 放宿主接口清单，`libs/ui` 生成主题与陈列数据，`libs/ui-react` 提供生产组件。
 
 ## 踩坑
-- 区分模块 id、宿主行 id 与页面 key。比如技能页对应 `harness-context`，在注册表的 `activeModules` 里要查 `context-domains`。行状态判断见 [装配](../workspace/assembly.md)。
+- 区分模块 id、宿主行 id 与页面 key。比如「环境管理」页（key `context-domains`）对应 `harness-context`，在注册表的 `activeModules` 里要查 `context-domains`。行状态判断见 [装配](../workspace/assembly.md)。
 - 旧插件名仍出现在路由、存储键和页面 key 中。迁移对照见 `docs/migration-from-eight-plugins.md`，改名之前先查 `tools/contract-guard/identifiers.json`。
 
 ## 关键变更
