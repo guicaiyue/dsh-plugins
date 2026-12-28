@@ -10,6 +10,7 @@ import { AgentInspect } from './AgentInspect.tsx'
 import { AgentImport } from './AgentImport.tsx'
 import { AgentChangeDialog, AgentVersions } from './AgentVersions.tsx'
 import type { ChangeAction } from './AgentVersions.tsx'
+import { PresetProfileDialog } from './PresetProfileDialog.tsx'
 import { LaunchDialog, TrialDialog } from './SessionDialogs.tsx'
 import { agentPageMemory, agentRequest, detailEndpoint, errorMessage } from './api.ts'
 import { AGENT_CSS } from './styles.ts'
@@ -17,6 +18,7 @@ import type { DraftSeed } from './useAgentEditor.ts'
 
 type Overlay =
   | { kind: 'versions'; detail: AgentDetail }
+  | { kind: 'profile'; detail: AgentDetail; version: number | undefined }
   | { kind: 'launch' | 'trial'; version: AgentVersion }
   | { kind: ChangeAction; detail: AgentDetail; sessions: AgentSessionSummary[]; sessionError?: string }
   | { kind: 'inspect'; id?: string | undefined; sessionId?: string | undefined }
@@ -150,6 +152,7 @@ export function AgentsPage() {
         if (controller.signal.aborted) return
         if (action === 'edit') openDraft({ definition: detail.draft, detail, diagnostics: detail.diagnostics })
         else if (action === 'copy') onCopy(detail.draft)
+        else if (action === 'profile') setOverlay({ kind: 'profile', detail, version })
         else if (action === 'versions') setOverlay({ kind: 'versions', detail })
         else if (action === 'launch' || action === 'trial') {
           const snapshot = detail.versions.find((item) => item.version === (version ?? detail.activeVersion))
@@ -224,7 +227,8 @@ export function AgentsPage() {
           refresh()
           setNotice(change.kind === 'archive' ? 'Preset 已归档。' : change.kind === 'restore' ? '已取消归档。' : '草稿已删除。')
         }} />}
-      {overlay?.kind === 'launch' && <LaunchDialog version={overlay.version} onClose={closeOverlay} onInspect={(sessionId) => openInspect(overlay.version.definition.id, sessionId || undefined)} />}
+      {overlay?.kind === 'profile' && <PresetProfileDialog detail={overlay.detail} version={overlay.version} onClose={closeOverlay} />}
+      {overlay?.kind === 'launch' && <LaunchDialog version={overlay.version} profile={catalog?.capabilities.profile} onProfile={() => detailAction('profile', overlay.version.definition.id, overlay.version.version)} onClose={closeOverlay} onInspect={(sessionId) => openInspect(overlay.version.definition.id, sessionId || undefined)} />}
       {overlay?.kind === 'trial' && <TrialDialog version={overlay.version} onClose={closeOverlay} copyAvailable={catalog?.capabilities.trial === 'copy'} onInspect={(sessionId) => openInspect(undefined, sessionId)} />}
       {overlay?.kind === 'import' && <AgentImport onClose={closeOverlay} onImport={openDraft} />}
     </div>

@@ -7,18 +7,19 @@
 
 1. **改宿主代码（`src/host/**`）或 `module.json` → 必须重启 dsh。** 只改浏览器代码走客户端热更。
 2. **模块负责环境调控和声明式 Preset 配置**：压缩阈值、用户 skill 目录搬运（关=搬到 disabled 目录、开=搬回）、
-   插件启停（`pluginManager.setPluginEnabled`）、预设级 skill 的全局软隐藏名单、
-   **技能预设**（名字 + 说明 + 保留名单，仅限制 skill）与**会话→预设选择**（`sessionPresets`）。
+   插件启停（`pluginManager.setPluginEnabled`）、恢复历史预设级 skill 软隐藏、
+   读取、复制历史技能名单及解除旧会话绑定（`sessionPresets`）。环境管理可创建 Web Profile 配置，
+   跨 Profile 复制只写独立草稿，启用和启动在目标 Profile 完成。
    隐藏统一用 agent scope 同名 stub（`src/host/preset-hide.ts`）。Preset 配置允许装配审核过的 DSH 原生
    能力、启动主会话、观察主会话与子会话和管理不可变版本。调用权和执行审批沿用 DSH 宿主。
    **不要再引入工具拦截；也别把「域」换个名字加回来**（「领域」概念 v0.5 已整体移除）。
 3. **样式走设计系统**：页面根加 `.dsh-ds`；页面块（`SkillsPage` / `SkillPresetManagerPage` /
-   `PresetEditor` / `skills-sections` / `skills-controls`）的按钮、输入、下拉、开关、勾选、卡片、徽标、
+   `EnvironmentInventory` / `ProfileManagement` / `agents/` / `skills-sections` / `skills-controls`）的按钮、输入、下拉、开关、勾选、卡片、徽标、
    提示条、空态、骨架一律用 `@dsh-harness/ui-react` 根入口组件，**不要再手写 `.ds-*` 控件皮肤**；
    颜色只引角色变量（`--bg/--text/--accent/--danger/--warn/--border/…`），**不再引 `--dsw-alias-*`**，
    禁止硬编码颜色；尺寸用 `--fs-*` / `--r-*` / `--sp-*` / `--ctl-*`；`src/client/styles.ts` 只留布局与业务类
    （`.cdx-*`，末段不得是 `.ds-*`）。
-   **入口级常驻贡献**（`install.ts` / `SkillDock.tsx` / `SkillPresetHeroOption.tsx` /
+   **入口级常驻贡献**（`install.ts` / `SkillDock.tsx` / `LegacySkillBinding.tsx` /
    `kit/SkillReaderModal.tsx` 及它们用到的 `kit/focus.ts`）受冻结的
    `packages/dsh-harness/test/entry.test.mjs` 限制，不能 import `@dsh-harness/ui-react`，保持原生元素 +
    `.ds-*` kit 类；这些文件的 `no-custom-component` 由阶段 5 的入口豁免
@@ -58,7 +59,7 @@
 ## 数据兼容
 
 - `state.json` 换新代码后要能原样读：v1 的 `domains`/`sessions` 丢弃、`compaction` 保留；
-  v3–v6 的 `disabledSkills` / `disabledPlugins` / `hiddenPresetSkills` / `skillPresets`
+  共用 DSH 主目录的 Profile 写入时须持锁重读。v3–v6 的 `disabledSkills` / `disabledPlugins` / `hiddenPresetSkills` / `skillPresets`
   （`hidden` 读作 `keep`）/ `sessionPresets` 全部识别；高于 v7 的文档只读不写。
 - 磁盘上 disabled 目录里有、state 里没记的 skill 列成 orphan（`disabledSkills`）。
 - 写盘走 kernel 的原子写（0600、临时文件 + rename、不留残留）。

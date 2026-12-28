@@ -6,6 +6,7 @@ import { isAgentId, isRecord, validVersion, validateAgentDefinition } from '../.
 import { AGENT_COMPILER_VERSION, nativeToolOptions, presetIdOf } from './compiler.ts'
 import { AgentError } from './errors.ts'
 import { parseAgentJson } from './json.ts'
+import { reviewedProfileTools } from './reviewed-profile-tools.ts'
 
 export interface StoredVersion {
   version: number
@@ -33,6 +34,7 @@ export interface StoredAgent {
   source: AgentSource
   updatedAt: string
   failedPublish?: { version: number; code: string }
+  copiedFrom?: { profile: string; id: string }
 }
 
 export interface PendingPublication {
@@ -93,7 +95,7 @@ function validStoredVersion(raw: unknown, id: string): raw is StoredVersion {
   const inherited = definition.tools.filter((name) => !nativeToolOptions.some((option) => option.name === name)).sort()
   const recorded = raw.inheritedTools ?? []
   if (!Array.isArray(recorded) || recorded.length !== inherited.length ||
-    inherited.some((name, index) => (name !== 'horon' && !name.startsWith('mcp__')) || name !== recorded[index])) return false
+    inherited.some((name, index) => (!reviewedProfileTools.has(name) && !name.startsWith('mcp__')) || name !== recorded[index])) return false
   const expected = definition.delegation.mode === 'spawn' ? definition.delegation.children : []
   return raw.dependencies.length === expected.length && expected.every((ref) =>
     (raw.dependencies as AgentRef[]).some((item) => ref.id === item.id && ref.version === item.version))
@@ -109,6 +111,9 @@ function validStoredAgent(raw: unknown): raw is StoredAgent {
   const nextVersion = raw.nextVersion
   if (versions.size !== raw.versions.length || [...versions].some((version) => version >= nextVersion)) return false
   if (raw.activeVersion !== null && (!validVersion(raw.activeVersion) || !versions.has(raw.activeVersion))) return false
+  const origin = raw.copiedFrom
+  if (origin !== undefined && (!isRecord(origin) || typeof origin.profile !== 'string' ||
+    origin.profile.length === 0 || !isAgentId(origin.id))) return false
   const failure = raw.failedPublish
   return failure === undefined || (isRecord(failure) && validVersion(failure.version) && typeof failure.code === 'string')
 }
@@ -178,7 +183,15 @@ export function createAgentStore(file: string, write = writeJsonFile) {
     return (await read()).profiles[profile] ?? { entries: [], pending: [] }
   }
 
-  function mutate<T>(profile: string, update: (data: AgentProfile) => T): Promise<T> {
+  async function destinations(source: string) {
+    const { profiles } = await read()
+    return Object.entries(profiles).flatMap(([profile, contents]) => contents.entries.flatMap((entry) =>
+      entry.copiedFrom?.profile === source
+        ? [{ sourceId: entry.copiedFrom.id, profile, id: entry.id, activeVersion: entry.activeVersion, archived: entry.archived }]
+        : []))
+  }
+
+  function mutateDocument<T>(update: (doc: AgentDocument) => T): Promise<T> {
     const run = async (): Promise<T> => {
       await mkdir(dirname(file), { recursive: true, mode: 0o700 })
       const lock = await open(lockFile, 'wx', 0o600).catch((error: NodeJS.ErrnoException) => {
@@ -191,8 +204,7 @@ export function createAgentStore(file: string, write = writeJsonFile) {
         if (doc.schemaVersion > SCHEMA_VERSION) {
           throw new AgentError(409, 'agent-store-read-only', 'Preset 配置文件的格式版本高于当前支持版本，仅可读取。')
         }
-        const data = (doc.profiles[profile] ??= { entries: [], pending: [] })
-        const result = update(data)
+        const result = update(doc)
         doc.revision += 1
         try {
           await write(file, doc, { mode: 0o600 })
@@ -210,7 +222,24 @@ export function createAgentStore(file: string, write = writeJsonFile) {
     return pending
   }
 
-  return { view, mutate }
+  function mutate<T>(profile: string, update: (data: AgentProfile) => T): Promise<T> {
+    return mutateDocument((doc) => update(doc.profiles[profile] ??= { entries: [], pending: [] }))
+  }
+
+  function copyBetweenProfiles<T>(
+    from: string, to: string,
+    copy: (source: AgentProfile, target: AgentProfile, idInUse: (id: string) => boolean) => T,
+  ): Promise<T> {
+    return mutateDocument((doc) => {
+      const source = doc.profiles[from] ?? { entries: [], pending: [] }
+      const target = (doc.profiles[to] ??= { entries: [], pending: [] })
+      return copy(source, target, (id) => Object.values(doc.profiles).some(
+        (profile) => profile.entries.some((entry) => entry.id === id),
+      ))
+    })
+  }
+
+  return { view, mutate, copyBetweenProfiles, destinations }
 }
 
 export type AgentStore = ReturnType<typeof createAgentStore>

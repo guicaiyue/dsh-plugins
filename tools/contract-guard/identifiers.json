@@ -114,12 +114,51 @@
       "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
     },
     {
+      "id": "route.context-domains.agents.get.profiles",
+      "value": "GET /agents/profiles",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 88
+      },
+      "match": "['\"]GET /agents/profiles['\"]",
+      "immutable": true,
+      "why": "列出当前 Profile、可接收草稿的其他 Web Profile 以及已复制的 Preset。",
+      "verification": "contract-guard 校验声明位置与字面量，跨 Profile 运行验证见 docs/plan/agent-customization/evidence/。"
+    },
+    {
+      "id": "route.context-domains.agents.post.copy-to-profile",
+      "value": "POST /agents/copy-to-profile",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 93
+      },
+      "match": "['\"]POST /agents/copy-to-profile['\"]",
+      "immutable": true,
+      "why": "将指定草稿或版本保存到目标 Profile，供目标环境重新检查与启用。",
+      "verification": "contract-guard 校验声明位置与字面量，跨 Profile 运行验证见 docs/plan/agent-customization/evidence/。"
+    },
+    {
+      "id": "route.context-domains.agents.post.create-profile",
+      "value": "POST /agents/create-profile",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 89
+      },
+      "match": "['\"]POST /agents/create-profile['\"]",
+      "immutable": true,
+      "why": "初始化独立的 Web Profile 并为其指定会话目录。",
+      "verification": "contract-guard 校验声明位置与字面量，跨 Profile 运行验证见 docs/plan/agent-customization/evidence/。"
+    },
+    {
       "id": "route.context-domains.agents.get.detail",
       "value": "GET /agents/detail",
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 88
+        "line": 97
       },
       "match": "['\"]GET /agents/detail['\"]",
       "immutable": true,
@@ -132,7 +171,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 92
+        "line": 101
       },
       "match": "['\"]POST /agents/preview['\"]",
       "immutable": true,
@@ -145,7 +184,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 93
+        "line": 102
       },
       "match": "['\"]POST /agents/save['\"]",
       "immutable": true,
@@ -158,7 +197,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 94
+        "line": 103
       },
       "match": "['\"]POST /agents/import['\"]",
       "immutable": true,
@@ -171,7 +210,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 95
+        "line": 104
       },
       "match": "['\"]POST /agents/activate['\"]",
       "immutable": true,
@@ -184,7 +223,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 99
+        "line": 108
       },
       "match": "['\"]POST /agents/archive['\"]",
       "immutable": true,
@@ -197,7 +236,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 100
+        "line": 109
       },
       "match": "['\"]POST /agents/restore['\"]",
       "immutable": true,
@@ -210,7 +249,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 102
+        "line": 111
       },
       "match": "['\"]POST /agents/delete['\"]",
       "immutable": true,
@@ -223,7 +262,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 103
+        "line": 112
       },
       "match": "['\"]POST /agents/launch['\"]",
       "immutable": true,
@@ -236,7 +275,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 110
+        "line": 119
       },
       "match": "['\"]POST /agents/try-child['\"]",
       "immutable": true,
@@ -249,7 +288,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 118
+        "line": 127
       },
       "match": "['\"]GET /agents/sessions['\"]",
       "immutable": true,
@@ -262,7 +301,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 123
+        "line": 132
       },
       "match": "['\"]GET /agents/inspect['\"]",
       "immutable": true,

@@ -10,7 +10,7 @@ paths:
 
 ## 概要
 
-- `modules/context-domains/src/host/runtime.ts` 先读现有 store，初始化预算、技能遮罩与 HTTP。agent/created 等待 attach，存活会话用 attachLive 补挂，disposed 和 effect 负责回收。技能预设由会话 ID 查询，定义见[技能](../plugins/context-domains.md)。
+- `modules/context-domains/src/host/runtime.ts` 先读现有 store，初始化预算、技能遮罩与 HTTP。agent/created 等待 attach，存活会话用 attachLive 补挂，disposed 和 effect 负责回收。历史技能名单继续按会话 ID 应用。名单可复制到自定义 Preset 的「技能」分组，旧绑定可由宿主所有者在项目技能弹窗确认解除。两份名单同时生效时取交集。详见[技能](../plugins/context-domains.md)。
 - [双会话探针](../../plan/agent-customization/evidence/probe.mjs)在相同 DSH preset 上调用本仓 createPresetMasker。目标会话的 hide-me 变成 modelInvocable=false，userInvocable=true。另一会话仍是 true、true。disposeAll 后目标恢复。仅测技能定义及作用域，未执行斜杠命令。
 - 新建自定义 Preset 时，先选择当前 Profile 已加载的来源。可用的关联技能与已审核工具默认加入，可逐项取消。关闭来源会撤回关联能力，宿主继续管理 Profile 插件开关、执行审批和全局钩子。用户和项目技能、符合条件的 MCP 工具可独立选择。
 - DSH 0.3.0-rc.4 可按名放行已启用的第一方来源在 Profile 注册的 `horon`、`design_library`、`agent_config`。三者分别可读写记忆与项目知识、检索和增改删用户设计资料、只读查看或预览 Preset 并生成导入提案。来源由工具名和活动插件行推定。插件更新工具仅供观察。
@@ -20,7 +20,7 @@ paths:
 ## 踩坑
 
 - 同一空会话切换 preset 时要再检查旧遮罩。runtime 当前只在创建、重新加载及现有配置操作时挂载或刷新，不能假定切换会重复触发创建事件。
-- `compaction.ts` 的预算按模型策略接管引擎，原配置由释放路径归还。当前技能页的压缩值不代表某个 Agent 的独享额度。
+- `compaction.ts` 的预算按模型策略接管引擎，原配置由释放路径归还。在「环境管理 → 压缩预算」查看设置。共用 DSH 主目录的 Profile 共享预算和历史技能限制，变更后重启其他已运行的 Profile 以读取最新设置。
 - 工具表另查 `modules/archify/src/host/policy.ts` 的作用域限制和执行守卫。该模块的守卫没有装进 harness-context。
 
 ## 关键变更

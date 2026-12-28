@@ -90,3 +90,26 @@ unshare -Urn sh -eu -c '
 ```
 
 fresh 保留旧版固定名单的原生 `subagent` 验收。动态用例由回环 HTTP 模型先发 `preset_subagent` 的 list，再使用返回的局部子 Preset ID 发 spawn。测试核对名单不含绑定到其他主 Preset 的条目、父子工具表、子会话目录与独立对话，以及子模型回答实际出现在父模型的后续请求中。cold 以新宿主进程打开同一批数据，检查两组父子会话的 Preset 与父子关系，并确认动态父会话仍能读到此前的子代理结果。临时数据目录中的 `result.json` 和 `cold.json` 记录相关会话和请求断言。
+
+## 独立 Web Profile
+
+使用 DSH 发布包中 `node_modules/@deepseek-ai` 的实际目录和本地构建的 Harness 压缩包。
+在 Linux 下用只启用回环接口的网络命名空间运行：
+
+```bash
+unshare -Urn sh -ec '
+  ip link set lo up
+  exec node docs/plan/agent-customization/evidence/independent-profile.mjs "$1" "$2"
+' sh \
+  /absolute/path/to/dsh/node_modules/@deepseek-ai \
+  /absolute/path/to/dsh-harness.tgz
+```
+
+省略压缩包时在真实 DSH 宿主中挂载工作区源代码。传入压缩包时，两边均由对应版本的 DSH CLI 安装压缩包。
+脚本创建临时 `HOME` 和 `DSH_HOME`，以普通 Web 登录凭证完成各自的 owner 请求，在两个回环子进程分别运行源
+与目标。探针检查未认证、跨源和非法输入的拒绝、新目标的创建和重名拒绝，确认目标的预览、启用和空会话启动在
+目标宿主执行。目标原生会话列表和检查路由可读取该会话，源宿主的原生列表无此会话。两端使用独立会话根目录。
+源启用主 Preset 后修改草稿，再指定复制已启用版本。目标草稿保留已启用版本的名称和工具。
+子 Preset 副本以空的局部父名单写入，预览指出缺失绑定，启用请求返回 422。给副本绑定目标主 Preset 后可启用，
+目标能力目录只在该主 Preset 下列出副本，源目录和目标的其他主 Preset 不可见。
+脚本阻止模型步骤，退出时关闭子进程并清理临时目录。登录凭证只留在各自子进程内存中。

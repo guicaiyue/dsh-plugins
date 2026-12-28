@@ -99,10 +99,12 @@ export function deriveSkillsView(catalog: Catalog | null, query: string, level: 
         orphan: row.orphan,
       })),
   ]
+  const matchPlugin = (row: { provider: string; entryId?: string | undefined; moduleName?: string | undefined }) =>
+    matchName(row.provider) || matchName(row.entryId) || matchName(row.moduleName)
   const shownPlugins = pluginGroups.filter(
-    (group) => matchName(group.provider) || group.skills.some((skill) => matchName(skill.name)),
+    (group) => matchPlugin(group) || group.skills.some((skill) => matchName(skill.name)),
   )
-  const shownDisabledPlugins = disabledPlugins.filter((row) => matchName(row.provider))
+  const shownDisabledPlugins = disabledPlugins.filter(matchPlugin)
   const shownPresets = presetSkills.filter((skill) => matchName(skill.name))
   const presetRowCount = shownPresets.length + presetOrphans.length
   const hiddenPresetCount = presetSkills.filter((skill) => skill.hidden === true).length
@@ -111,14 +113,15 @@ export function deriveSkillsView(catalog: Catalog | null, query: string, level: 
   )
   const projectSkillCount = shownProjects.reduce((total, project) => total + project.skills.length, 0)
 
-  const total = userRows.length + shownPlugins.length + shownDisabledPlugins.length + presetRowCount + projectSkillCount
+  const pluginCount = shownPlugins.length + shownDisabledPlugins.length
+  const total = userRows.length + pluginCount + presetRowCount + projectSkillCount
   const visible =
     level === 'all'
       ? total
       : level === 'user'
         ? userRows.length
         : level === 'plugin'
-          ? shownPlugins.length + shownDisabledPlugins.length
+          ? pluginCount
           : level === 'preset'
             ? presetRowCount
             : projectSkillCount

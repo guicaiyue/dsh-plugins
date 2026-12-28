@@ -272,8 +272,11 @@ export async function activateCockpitPage(page, key, options = {}) {
   }
   if (pageInfo.moduleId === 'memory') {
     await clickHoronView(page, key, timeout)
+  } else if (key === 'context-domains-presets') {
+    const marker = pageByKey(PRESET_OVERVIEW).marker
+    await page.locator(`[${PAGE_MARKER_ATTR}="${marker}"]`).evaluate((element, key) =>
+      element.dispatchEvent(new CustomEvent('dsh-cockpit:profile-view', { bubbles: true, detail: key })), key, { timeout })
   } else if (tabKey !== key) {
-    await page.locator(COCKPIT_CONTENT).locator('[data-preset-management] button').first().click({ timeout })
     await page.locator(`[data-profile-view="${key}"]`).click({ timeout })
   }
 }

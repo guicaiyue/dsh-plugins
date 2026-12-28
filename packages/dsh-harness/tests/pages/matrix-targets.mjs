@@ -153,8 +153,7 @@ export const PAGE_ELEMENT_REQUIREMENTS = {
     required: { input: 1, chip: 5, switch: 1, button: 1, badge: 2 },
   },
   'context-domains-presets': {
-    // 空预设时是 EmptyState + 页头「新建预设」主按钮；有预设时是 `.cdx-preset-item` 行 + 徽标。
-    ready: ['.cdx-preset-item', '.ds-empty'],
+    ready: ['.ds-empty'],
     required: { button: 1, 'button-primary': 1 },
   },
   'context-domains-agents': {

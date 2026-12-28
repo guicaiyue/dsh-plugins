@@ -28,22 +28,22 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 106,
+    "total": 105,
     "counts": {
-      "service": 52,
+      "service": 53,
       "inject": 23,
       "event": 23,
-      "slot": 8,
+      "slot": 6,
       "page": 0
     }
   },
   "names": {
-    "total": 53,
+    "total": 52,
     "counts": {
       "service": 23,
       "inject": 12,
       "event": 14,
-      "slot": 4,
+      "slot": 3,
       "page": 0
     }
   },
@@ -190,7 +190,7 @@
       "kind": "service",
       "name": "mcpManager",
       "file": "modules/context-domains/src/host/agents/tool-inventory.ts",
-      "line": 82
+      "line": 77
     },
     {
       "kind": "service",
@@ -214,6 +214,12 @@
       "kind": "service",
       "name": "profileContext",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
+      "line": 43
+    },
+    {
+      "kind": "service",
+      "name": "profileContext",
+      "file": "modules/context-domains/src/host/agents/profiles.ts",
       "line": 43
     },
     {
@@ -364,7 +370,7 @@
       "kind": "inject",
       "name": "agentPresets",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 131
+      "line": 133
     },
     {
       "kind": "inject",
@@ -442,7 +448,7 @@
       "kind": "inject",
       "name": "uiWorkspace",
       "file": "modules/context-domains/src/client/install.ts",
-      "line": 63
+      "line": 43
     },
     {
       "kind": "inject",
@@ -496,19 +502,19 @@
       "kind": "inject",
       "name": "workspaces",
       "file": "modules/context-domains/src/client/install.ts",
-      "line": 69
+      "line": 49
     },
     {
       "kind": "event",
       "name": "agent-preset/selected",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 149
+      "line": 151
     },
     {
       "kind": "event",
       "name": "agent/created",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 139
+      "line": 141
     },
     {
       "kind": "event",
@@ -532,7 +538,7 @@
       "kind": "event",
       "name": "agent/disposed",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 142
+      "line": 144
     },
     {
       "kind": "event",
@@ -556,7 +562,7 @@
       "kind": "event",
       "name": "agent/pre-step",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 168
+      "line": 170
     },
     {
       "kind": "event",
@@ -598,13 +604,13 @@
       "kind": "event",
       "name": "subagent/provider-added",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 158
+      "line": 160
     },
     {
       "kind": "event",
       "name": "subagent/provider-removed",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 159
+      "line": 161
     },
     {
       "kind": "event",
@@ -616,7 +622,7 @@
       "kind": "event",
       "name": "system-prompt/assemble",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 163
+      "line": 165
     },
     {
       "kind": "event",
@@ -638,27 +644,15 @@
     },
     {
       "kind": "slot",
-      "name": "conversation.hero.options",
+      "name": "conversation.session.header.utilities",
       "file": "modules/context-domains/src/client/install.ts",
-      "line": 93
-    },
-    {
-      "kind": "slot",
-      "name": "conversation.hero.options",
-      "file": "modules/context-domains/src/client/install.ts",
-      "line": 95
+      "line": 73
     },
     {
       "kind": "slot",
       "name": "conversation.session.header.utilities",
       "file": "modules/context-domains/src/client/install.ts",
-      "line": 106
-    },
-    {
-      "kind": "slot",
-      "name": "conversation.session.header.utilities",
-      "file": "modules/context-domains/src/client/install.ts",
-      "line": 108
+      "line": 75
     },
     {
       "kind": "slot",

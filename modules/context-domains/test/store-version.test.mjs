@@ -214,6 +214,30 @@ test('落盘是原子替换：文件权限 0600，不残留临时文件', async 
   assert.equal(onDisk.updatedAt, 77)
 })
 
+test('同一文件的两个 store 拒绝重叠写入，重试时保留已写入的配置', async () => {
+  const { file } = tmpFile()
+  const first = createStore({ file })
+  const second = createStore({ file })
+  const entered = Promise.withResolvers()
+  const release = Promise.withResolvers()
+  const pending = first.mutate(async (doc) => {
+    entered.resolve()
+    await release.promise
+    doc.compaction = { budgetTokens: 500000 }
+  })
+  await entered.promise
+  const link = (doc) => { doc.providerPlugins.example = 'include:example' }
+  try {
+    await assert.rejects(second.mutate(link), { code: 'state-store-busy', status: 409 })
+  } finally {
+    release.resolve()
+    await pending
+  }
+  await second.mutate(link)
+  assert.equal(second.document().compaction.budgetTokens, 500000)
+  assert.deepEqual(second.document().providerPlugins, { example: 'include:example' })
+})
+
 test('normalizeDocument：非对象回落空文档，version 非数字不算未来版本', () => {
   assert.deepEqual(normalizeDocument(null), emptyDocument())
   assert.deepEqual(normalizeDocument(undefined), emptyDocument())

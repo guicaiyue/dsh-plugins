@@ -5,6 +5,7 @@ import { PRESET_SUBAGENT_TOOL } from '../../shared/agents/types.ts'
 import { listPluginInfos, type PluginInfo } from '../plugins.ts'
 import { serviceOf, type HostCtx } from '../types.ts'
 import { extraNativeTools, nativeToolOptions, NATIVE_PACKAGE, type CompileOptions } from './compiler.ts'
+import { reviewedProfileTools } from './reviewed-profile-tools.ts'
 import { childSpawnBackend, nativeAgents, nativePresets, nativeTools, type NativeAgent } from './native.ts'
 
 interface InventoryBuild {
@@ -43,12 +44,6 @@ const harnessSources: ReadonlyArray<readonly [string, string, readonly string[]]
   ['harness-shell', 'dsh-harness/shell', ['design_library']],
   ['harness-distribution', 'dsh-harness/distribution', ['plugin_updater']],
 ]
-
-const reviewedProfileTools = new Map([
-  ['horon', { source: 'dsh-harness/memory', writes: true, access: '可读写记忆与项目知识。' }],
-  ['design_library', { source: 'dsh-harness/shell', writes: true, access: '可检索设计资料，并创建、修改和删除用户资料。' }],
-  ['agent_config', { source: 'dsh-harness/context', writes: false, access: '可查看和预览 Preset，生成供用户导入的草稿提案。提案不写入配置。' }],
-])
 
 interface ScopeRead {
   label: string

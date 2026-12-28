@@ -12,6 +12,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
+import { LegacySkillBinding } from './LegacySkillBinding.tsx'
 import { levelLabel, tokensOf } from './kit/constants.ts'
 import { call } from './kit/request.ts'
 import { SkillReaderModal } from './kit/SkillReaderModal.tsx'
@@ -22,8 +23,7 @@ interface Anchor {
   readonly right: number
 }
 
-/** 会话头右侧的项目技能弹窗（无 props：它只依赖当前会话的 `/catalog`）。 */
-export function SkillDock(): ReactElement {
+export function SkillDock({ sessionId }: { sessionId?: string }): ReactElement {
   const [open, setOpen] = useState(false)
   const [data, setData] = useState<Catalog | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -167,6 +167,7 @@ export function SkillDock(): ReactElement {
               {projects.length === 0 ? '没有打开的会话' : `${String(projectCount)} 条 · 约 ${String(totalTokens)} tok`}
             </span>
           </div>
+          {sessionId && <LegacySkillBinding key={sessionId} sessionId={sessionId} />}
           {error !== null ? <p className="cdx-note">{`读取失败：${error}`}</p> : null}
           <div className="cdx-dock-list">
             {projects.length === 0 ? (

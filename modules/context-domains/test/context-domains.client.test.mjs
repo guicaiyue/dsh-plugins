@@ -369,11 +369,11 @@ test('清单里的页面各有自己的按需块，块里导出清单写的组�
     )
   }
   assert.ok(!entry.includes('data-harness-page": "'), '入口不许含页面 DOM 标记（页面代码只在各自块里）')
-  assert.ok(entry.includes('"context-domains.skill-preset"'), '入口要注册 hero 行的技能预设（id 冻结）')
-  assert.ok(entry.includes('"context-domains.skill-dock"'), '入口要注册会话头的技能弹窗（id 冻结）')
+  assert.ok(!entry.includes('"context-domains.skill-preset"'), '入口不再注册 hero 技能预设')
+  assert.ok(entry.includes('"context-domains.skill-dock"'), '入口继续注册会话技能来源')
 })
 
-test('产物没有公共块：入口只从宿主模块表取 react，页面块共享的只有 @dsh-harness/ui-react 那块', () => {
+test('入口只加载宿主 React，页面按需共享依赖', () => {
   const files = fs.readdirSync(distDir).filter((name) => name.endsWith('.js')).sort()
   const manifestPages = fs
     .readdirSync(path.join(rootDir, 'modules'), { withFileTypes: true })
@@ -394,14 +394,17 @@ test('产物没有公共块：入口只从宿主模块表取 react，页面块�
     assert.ok(users.length > 0, `${chunk} 必须被某个页面块 require（共享块不能是没人引用的孤儿）`)
     assert.ok(!requiresOf('client.js').includes(`./${chunk}`), `入口不许 require 共享块 ${chunk}（首屏只引入口）`)
   }
-  // 本模块页面：依赖只有 react / react/jsx-runtime / ./client.src.js（ui-react 共享库）。
-  const ourPages = manifest.pages.map((page) => `client.${path.basename(page.component).replace(/\.[^.]+$/, '')}.js`)
-  for (const chunk of ourPages) {
-    assert.deepEqual(
-      requiresOf(chunk).sort(),
-      ['./client.src.js', 'react', 'react/jsx-runtime'],
-      `${chunk} 的 require 只有 react / react/jsx-runtime / ./client.src.js（页面之间不共享业务值）`,
-    )
+  const allowedPageRequires = new Set([
+    'react',
+    'react/jsx-runtime',
+    './client.src.js',
+    './client.ProfileManagement.js',
+    './client.ProfileViewButton.js',
+  ])
+  for (const page of manifest.pages) {
+    const chunk = `client.${path.basename(page.component).replace(/\.[^.]+$/, '')}.js`
+    const unexpected = requiresOf(chunk).filter((dependency) => !allowedPageRequires.has(dependency))
+    assert.deepEqual(unexpected, [], `${chunk} 只加载宿主 React 和已审核的共享块`)
   }
   const entryRequires = requiresOf('client.js')
   assert.deepEqual(

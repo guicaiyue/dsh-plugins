@@ -20,6 +20,7 @@ import { readToolInventory } from './tool-inventory.ts'
 import { AgentError } from './errors.ts'
 import { registerAgentConfigTool } from './tool.ts'
 import { createChildDelegation } from './children.ts'
+import { createAgentProfileTransfers } from './profiles.ts'
 
 function childAvailability(
   preset: AgentPresetSummary, hostVersion: string, hasBackend: boolean, observed?: 'available' | 'blocked',
@@ -38,6 +39,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
   const profile = hostProfile(ctx)
   const registry = createAgentRegistry(ctx)
   const definitions = createAgentDefinitions(ctx, store, profile, registry)
+  const profiles = createAgentProfileTransfers(ctx, store, profile)
   const publisher = createAgentPublisher(ctx, state, store, profile, registry)
   const children = createChildDelegation(ctx, store, profile, registry)
   const launcher = createAgentLauncher(ctx, store, profile, registry, children.attached)
@@ -98,7 +100,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
     const launch = (request: string, target: AgentRef, dir: AgentDirectory) =>
       trackAgentLaunch(store, profile, request, { target, dir }, () => launcher.launch(target, dir))
     const service = {
-      ...definitions, ...publisher, ...launcher, launch, ...inspector, catalog, once,
+      ...definitions, ...profiles, ...publisher, ...launcher, launch, ...inspector, catalog, once,
       dynamicTrial: children.trial, trialParents: children.trialParents,
     }
     const bindings = createScopedToolBindings(ctx, registry, children.attached)

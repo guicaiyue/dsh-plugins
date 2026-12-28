@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import test, { after } from 'node:test'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { createStore } from '../src/host/store.ts'
 import { callRoute, fakeBudget, fakeMasker, makeHome, makeRoute, makeStore } from './_http-harness.mjs'
 
 const { home, restore } = makeHome('cdx-http-endpoints-')
@@ -271,61 +272,30 @@ test('POST /plugins/toggle：pluginManager 不可见 → 503，不落记录', as
   assert.deepEqual(store.document().disabledPlugins, [])
 })
 
-test('POST /preset-skills/toggle：软隐藏名单增删去重、重算遮罩，非法名 400', async () => {
+const ownerPeer = { principal: { kind: 'owner' } }
+
+test('POST /preset-skills/toggle：历史软隐藏只能由同源所有者恢复', async () => {
   const store = await makeStore({ hiddenPresetSkills: ['dsh-doc', 42, ''] })
   const masker = fakeMasker({ agents: 1, masked: 1, degraded: [] })
   const route = makeRoute({ store, presetMasker: masker })
-
-  const off = await callRoute(route, {
-    method: 'POST',
-    url: '/context-domains/api/preset-skills/toggle',
-    body: { name: 'dsh-upgrade-plugin', enabled: false },
-  })
-  assert.equal(off.status, 200)
-  assert.deepEqual(off.payload.value, {
-    name: 'dsh-upgrade-plugin',
-    enabled: false,
-    mask: { agents: 1, masked: 1, degraded: [] },
-  })
-  assert.deepEqual(store.document().hiddenPresetSkills, ['dsh-doc', 'dsh-upgrade-plugin'])
-  assert.equal(masker.calls.applyAll, 1)
-
-  const again = await callRoute(route, {
-    method: 'POST',
-    url: '/context-domains/api/preset-skills/toggle',
-    body: { name: 'dsh-upgrade-plugin', enabled: false },
-  })
-  assert.equal(again.status, 200)
-  assert.deepEqual(store.document().hiddenPresetSkills, ['dsh-doc', 'dsh-upgrade-plugin'])
-
-  const on = await callRoute(route, {
-    method: 'POST',
-    url: '/context-domains/api/preset-skills/toggle',
-    body: { name: 'dsh-doc', enabled: true },
-  })
-  assert.equal(on.status, 200)
-  assert.deepEqual(store.document().hiddenPresetSkills, ['dsh-upgrade-plugin'])
-  assert.equal(masker.calls.applyAll, 3)
-
-  for (const name of ['', 'Bad_Name', 'a--b', 'A1']) {
-    const res = await callRoute(route, {
-      method: 'POST',
-      url: '/context-domains/api/preset-skills/toggle',
-      body: { name, enabled: false },
-    })
-    assert.equal(res.status, 400)
-    assert.equal(res.payload.error.message, 'name must be a kebab-case skill name')
+  const url = '/context-domains/api/preset-skills/toggle'
+  const post = (body, extra = {}) => callRoute(route, { method: 'POST', url, body, peer: ownerPeer, ...extra })
+  for (const name of ['dsh-doc', 'dsh-upgrade-plugin']) {
+    const off = await post({ name, enabled: false })
+    assert.equal(off.status, 410)
+    assert.equal(off.payload.error.code, 'preset-skill-hide-retired')
   }
-  assert.equal(masker.calls.applyAll, 3)
-
-  const plainRoute = makeRoute({ store })
-  const plain = await callRoute(plainRoute, {
-    method: 'POST',
-    url: '/context-domains/api/preset-skills/toggle',
-    body: { name: 'dsh-doc', enabled: false },
-  })
-  assert.equal(plain.status, 200)
-  assert.equal(plain.payload.value.mask, null)
+  assert.equal((await post({ name: 'dsh-doc', enabled: true }, { peer: {} })).status, 403)
+  assert.equal((await post({ name: 'dsh-doc', enabled: true }, { headers: { 'sec-fetch-site': 'cross-site' } })).status, 403)
+  for (const name of ['', 'Bad_Name', 'a--b', 'A1']) {
+    assert.equal((await post({ name, enabled: true })).status, 400)
+  }
+  assert.deepEqual(store.document().hiddenPresetSkills, ['dsh-doc'])
+  assert.equal(masker.calls.applyAll, 0)
+  const on = await post({ name: 'dsh-doc', enabled: true })
+  assert.deepEqual(on.payload.value, { name: 'dsh-doc', enabled: true, mask: { agents: 1, masked: 1, degraded: [] } })
+  assert.deepEqual(store.document().hiddenPresetSkills, [])
+  assert.equal(masker.calls.applyAll, 1)
 })
 
 test('GET /presets：keep、说明、standardKeep 与会话选择', async () => {
@@ -424,208 +394,77 @@ test('GET /presets：旧 hidden 字段读作 keep；没有 skills 服务时 stan
   })
 })
 
-test('POST /presets/save：新建/编辑/旧字段兼容/校验/重名/不存在', async () => {
-  const store = await makeStore()
-  const masker = fakeMasker()
-  const route = makeRoute({ store, presetMasker: masker })
-
-  const created = await callRoute(route, {
-    method: 'POST',
-    url: '/context-domains/api/presets/save',
-    body: { name: ' 精简 ', description: ' 少一点 ', keep: ['imgurl', 'imgurl', 'dsh-doc'] },
-  })
-  assert.equal(created.status, 200)
-  const preset = created.payload.value.preset
-  assert.match(preset.id, /^skill-preset-/)
-  assert.equal(preset.name, '精简')
-  assert.equal(preset.description, '少一点')
-  assert.deepEqual(preset.keep, ['imgurl', 'dsh-doc'])
-  assert.equal(typeof preset.at, 'number')
-  assert.deepEqual(created.payload.value.mask, { agents: 0, masked: 0, degraded: [] })
-  assert.equal(masker.calls.applyAll, 1)
-  assert.deepEqual(store.document().skillPresets, [preset])
-
-  const second = await callRoute(route, {
-    method: 'POST',
-    url: '/context-domains/api/presets/save',
-    body: { name: '不写说明', keep: ['imgurl'] },
-  })
-  assert.equal(second.status, 200)
-  assert.equal('description' in second.payload.value.preset, false)
-
-  const legacy = await callRoute(route, {
-    method: 'POST',
-    url: '/context-domains/api/presets/save',
-    body: { name: '旧客户端', hidden: ['dsh-doc'] },
-  })
-  assert.deepEqual(legacy.payload.value.preset.keep, ['dsh-doc'])
-
-  const empty = await callRoute(route, {
-    method: 'POST',
-    url: '/context-domains/api/presets/save',
-    body: { name: '空名单', keep: 'not-array', hidden: 42 },
-  })
-  assert.deepEqual(empty.payload.value.preset.keep, [])
-
-  const cases = [
-    [{ keep: [] }, '预设名称不能为空'],
-    [{ name: 'x'.repeat(121), keep: [] }, '预设名称最长 120 字'],
-    [{ name: '太长说明', description: 'x'.repeat(501), keep: [] }, '预设说明最长 500 字'],
-    [{ name: '坏 keep 类型', keep: [42] }, 'keep 只能包含 skill 名字'],
-    [{ name: '坏 skill 名', keep: ['Bad_Name'] }, '非法的 skill 名：Bad_Name'],
-  ]
-  for (const [body, message] of cases) {
-    const res = await callRoute(route, {
-      method: 'POST',
-      url: '/context-domains/api/presets/save',
-      body,
-    })
-    assert.equal(res.status, 400)
-    assert.equal(res.payload.error.code, 'bad-request')
-    assert.equal(res.payload.error.message, message)
-  }
-
-  const clash = await callRoute(route, {
-    method: 'POST',
-    url: '/context-domains/api/presets/save',
-    body: { name: '精简', keep: [] },
-  })
-  assert.equal(clash.status, 409)
-  assert.match(clash.payload.error.message, /已有同名预设：精简/)
-
-  const edited = await callRoute(route, {
-    method: 'POST',
-    url: '/context-domains/api/presets/save',
-    body: { id: preset.id, name: '精简2', keep: ['imgurl'] },
-  })
-  assert.equal(edited.status, 200)
-  assert.equal(edited.payload.value.preset.id, preset.id)
-  assert.equal(edited.payload.value.preset.name, '精简2')
-  assert.equal(edited.payload.value.preset.at, preset.at)
-  assert.deepEqual(edited.payload.value.preset.keep, ['imgurl'])
-  assert.equal(store.document().skillPresets.find((row) => row.id === preset.id).name, '精简2')
-
-  const same = await callRoute(route, {
-    method: 'POST',
-    url: '/context-domains/api/presets/save',
-    body: { id: preset.id, name: '精简2', keep: [] },
-  })
-  assert.equal(same.status, 200)
-
-  const gone = await callRoute(route, {
-    method: 'POST',
-    url: '/context-domains/api/presets/save',
-    body: { id: 'missing', name: 'x', keep: [] },
-  })
-  assert.equal(gone.status, 404)
-  assert.match(gone.payload.error.message, /预设不存在：missing/)
-  assert.equal(masker.calls.applyAll, 6)
-})
-
-test('POST /presets/delete：删除预设并清掉指向它的会话选择', async () => {
+test('旧名单可读，旧接口无法新建、改写、删除或绑定名单', async () => {
   const store = await makeStore({
-    skillPresets: [
-      { id: 'p1', name: 'A', keep: [], at: 1 },
-      { id: 'p2', name: 'B', keep: [], at: 2 },
-    ],
-    sessionPresets: { s1: 'p1', s2: 'p2', s3: 'p1' },
-  })
-  const masker = fakeMasker()
-  const route = makeRoute({ store, presetMasker: masker })
-
-  const missingId = await callRoute(route, {
-    method: 'POST',
-    url: '/context-domains/api/presets/delete',
-    body: {},
-  })
-  assert.equal(missingId.status, 400)
-
-  const unknown = await callRoute(route, {
-    method: 'POST',
-    url: '/context-domains/api/presets/delete',
-    body: { id: 'nope' },
-  })
-  assert.equal(unknown.status, 404)
-
-  const removed = await callRoute(route, {
-    method: 'POST',
-    url: '/context-domains/api/presets/delete',
-    body: { id: 'p1' },
-  })
-  assert.equal(removed.status, 200)
-  assert.deepEqual(removed.payload.value, {
-    id: 'p1',
-    removedSessions: 2,
-    mask: { agents: 0, masked: 0, degraded: [] },
-  })
-  assert.deepEqual(store.document().skillPresets.map((row) => row.id), ['p2'])
-  assert.deepEqual(store.document().sessionPresets, { s2: 'p2' })
-  assert.equal(masker.calls.applyAll, 1)
-
-  const again = await callRoute(route, {
-    method: 'POST',
-    url: '/context-domains/api/presets/delete',
-    body: { id: 'p1' },
-  })
-  assert.equal(again.status, 404)
-})
-
-test('POST /session-preset：选择/清除预设，未知预设 404，立即重算遮罩', async () => {
-  const store = await makeStore({
-    skillPresets: [
-      { id: 'p1', name: 'A', keep: [], at: 1 },
-      { id: 'p2', name: 'B', keep: [], at: 2 },
-    ],
+    skillPresets: [{ id: 'p1', name: '精简', keep: ['alpha'], at: 10 }],
     sessionPresets: { s1: 'p1' },
   })
   const masker = fakeMasker()
   const route = makeRoute({ store, presetMasker: masker })
+  const before = store.document()
+  for (const [path, body] of [
+    ['presets/save', { name: '新名单', keep: [] }],
+    ['presets/save', { id: 'p1', name: '精简', keep: ['alpha', 'beta'] }],
+    ['presets/delete', { id: 'p1' }],
+    ['session-preset', { sessionId: 'fresh', presetId: 'p1' }],
+    ['session-preset', { sessionId: 's1', presetId: 'unknown' }],
+  ]) {
+    const response = await callRoute(route, { method: 'POST', url: '/context-domains/api/' + path, body, peer: ownerPeer })
+    assert.equal(response.status, 410)
+    assert.equal(response.payload.error.code, 'skill-preset-retired')
+  }
+  assert.equal(store.document(), before)
+  assert.equal(masker.calls.applyAll, 0)
+})
 
-  const missing = await callRoute(route, {
-    method: 'POST',
-    url: '/context-domains/api/session-preset',
-    body: { presetId: 'p1' },
+test('历史绑定仅同源所有者可解除，请求须确认当前绑定', async () => {
+  const store = await makeStore({
+    skillPresets: [{ id: 'p1', name: '精简', keep: ['alpha'], at: 10 }],
+    sessionPresets: { s1: 'p1', s2: 'lost' },
   })
-  assert.equal(missing.status, 400)
-
-  const unknown = await callRoute(route, {
-    method: 'POST',
-    url: '/context-domains/api/session-preset',
-    body: { sessionId: 's2', presetId: 'nope' },
+  const masker = fakeMasker()
+  const route = makeRoute({ store, presetMasker: masker })
+  const second = createStore({ file: store.file })
+  const secondRoute = makeRoute({ store: second })
+  await second.load()
+  const lookup = (sessionId, peer = ownerPeer) => callRoute(route, {
+    url: `/context-domains/api/presets?sessionId=${sessionId}&binding=1`, peer,
   })
-  assert.equal(unknown.status, 404)
-  assert.equal(unknown.payload.error.code, 'preset-not-found')
-  assert.deepEqual(store.document().sessionPresets, { s1: 'p1' })
-
-  const set = await callRoute(route, {
-    method: 'POST',
-    url: '/context-domains/api/session-preset',
-    body: { sessionId: 's2', presetId: 'p2' },
+  assert.equal((await lookup('s1', {})).status, 403)
+  assert.deepEqual((await lookup('s1')).payload.value.binding, { id: 'p1', name: '精简', keep: ['alpha'], active: true })
+  assert.deepEqual((await lookup('s2')).payload.value.binding, { id: 'lost', name: '', keep: [], active: false })
+  assert.equal((await lookup('fresh')).payload.value.binding, null)
+  const post = (body, extra = {}) => callRoute(route, {
+    method: 'POST', url: '/context-domains/api/session-preset', peer: ownerPeer, body, ...extra,
   })
-  assert.equal(set.status, 200)
-  assert.deepEqual(set.payload.value, { sessionId: 's2', presetId: 'p2' })
-  assert.deepEqual(store.document().sessionPresets, { s1: 'p1', s2: 'p2' })
+  const body = { sessionId: 's1', presetId: '', expectedPresetId: 'p1' }
+  const before = store.document()
+  assert.equal((await post({ ...body, presetId: undefined })).status, 400)
+  assert.equal((await post({ ...body, expectedPresetId: undefined })).status, 400)
+  assert.equal((await post(body, { peer: {} })).status, 403)
+  assert.equal((await post(body, { headers: { 'sec-fetch-site': 'cross-site' } })).status, 403)
+  assert.equal((await post({ ...body, expectedPresetId: 'stale' })).status, 409)
+  assert.equal(store.document(), before)
+  assert.equal(masker.calls.applyAll, 0)
+  const results = await Promise.all([post(body), post(body)])
+  assert.deepEqual(results.map((response) => response.status).sort(), [200, 409])
+  const afterRelease = readFileSync(store.file, 'utf8')
+  const stale = await callRoute(secondRoute, {
+    method: 'POST', url: '/context-domains/api/session-preset', peer: ownerPeer, body,
+  })
+  assert.equal(stale.status, 409)
+  assert.equal(stale.payload.error.code, 'legacy-binding-changed')
+  assert.equal(readFileSync(store.file, 'utf8'), afterRelease)
+  const latest = await callRoute(secondRoute, {
+    url: '/context-domains/api/presets?sessionId=s1&binding=1', peer: ownerPeer,
+  })
+  assert.equal(latest.payload.value.binding, null)
+  await second.mutate((doc) => { doc.compaction = { budgetTokens: 500000 } })
+  assert.deepEqual(second.document().sessionPresets, { s2: 'lost' })
+  assert.equal((await lookup('s1')).payload.value.binding, null)
+  assert.deepEqual(store.document().sessionPresets, { s2: 'lost' })
+  assert.deepEqual(store.document().skillPresets, before.skillPresets)
   assert.equal(masker.calls.applyAll, 1)
-
-  const clear = await callRoute(route, {
-    method: 'POST',
-    url: '/context-domains/api/session-preset',
-    body: { sessionId: 's1', presetId: '' },
-  })
-  assert.equal(clear.status, 200)
-  assert.deepEqual(clear.payload.value, { sessionId: 's1', presetId: '' })
-  assert.deepEqual(store.document().sessionPresets, { s2: 'p2' })
-  assert.equal(masker.calls.applyAll, 2)
-
-  const clear2 = await callRoute(route, {
-    method: 'POST',
-    url: '/context-domains/api/session-preset',
-    body: { sessionId: 's2', presetId: 42 },
-  })
-  assert.equal(clear2.status, 200)
-  assert.deepEqual(clear2.payload.value, { sessionId: 's2', presetId: '' })
-  assert.deepEqual(store.document().sessionPresets, {})
-  assert.equal(masker.calls.applyAll, 3)
 })
 
 test('POST /plugins/link：手工绑定与解除，缺 provider 400', async () => {

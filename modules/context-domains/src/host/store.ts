@@ -17,6 +17,7 @@
  * 失败不留临时文件、旧文件原样保留）；读走 `readJsonFile`（不存在 / 不可读 / 坏 JSON 分得清）。
  */
 import fs from 'node:fs/promises'
+import { dirname } from 'node:path'
 import { JsonFileError, readJsonFile, writeJsonFile } from '@dsh-harness/kernel'
 import { loggerOf, type LoggerLike } from './types.ts'
 
@@ -193,6 +194,7 @@ export interface ContextDomainsStore {
   readonly file: string
   /** 只读快照（不要改返回值）。 */
   document(): StoreDocument
+  read(): Promise<StoreDocument>
   ready(): Promise<StoreDocument>
   onChange(listener: StoreListener): () => void
   /** 串行读-改-写；fn 收到可变副本，返回值透传给调用方。失败时内存与磁盘都不变。 */
@@ -210,6 +212,34 @@ export function createStore({ file, logger, now = () => Date.now() }: StoreOptio
   let doc = emptyDocument()
   let chain: Promise<void> = Promise.resolve()
   const log = loggerOf(logger)
+  const lockFile = `${file}.lock`
+
+  async function read(): Promise<StoreDocument> {
+    try {
+      return normalizeDocument(await readJsonFile(file))
+    } catch (error) {
+      if (error instanceof JsonFileError && error.code === 'not-found') return emptyDocument()
+      throw error
+    }
+  }
+
+  async function withLock<T>(work: () => Promise<T>): Promise<T> {
+    await fs.mkdir(dirname(file), { recursive: true, mode: 0o700 })
+    const lock = await fs.open(lockFile, 'wx', 0o600).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== 'EEXIST') throw error
+      throw Object.assign(new Error('另一进程正在写入环境设置，或上次写入的锁需要恢复。'), {
+        code: 'state-store-busy',
+        status: 409,
+      })
+    })
+    try {
+      await lock.writeFile(JSON.stringify({ pid: process.pid }))
+      return await work()
+    } finally {
+      await lock.close().catch(() => undefined)
+      await fs.unlink(lockFile).catch(() => undefined)
+    }
+  }
 
   const emit = (reason: string): void => {
     for (const listener of listeners) {
@@ -233,6 +263,7 @@ export function createStore({ file, logger, now = () => Date.now() }: StoreOptio
     document() {
       return doc
     },
+    read,
     async ready() {
       return doc
     },
@@ -242,13 +273,16 @@ export function createStore({ file, logger, now = () => Date.now() }: StoreOptio
     },
     mutate<T>(fn: (doc: StoreDocument) => T | Promise<T>, reason = 'update'): Promise<T> {
       const run = async (): Promise<T> => {
-        const next = structuredClone(doc)
-        const result = await fn(next)
-        if (next.readOnly === true)
-          throw Object.assign(new Error('配置由更高版本的插件写入，只读'), { code: 'read-only' })
-        next.updatedAt = now()
-        await persist(next)
-        doc = next
+        const result = await withLock(async () => {
+          const next = await read()
+          if (next.readOnly === true)
+            throw Object.assign(new Error('配置由更高版本的插件写入，只读'), { code: 'read-only' })
+          const result = await fn(next)
+          next.updatedAt = now()
+          await persist(next)
+          doc = next
+          return result
+        })
         emit(reason)
         return result
       }
@@ -261,20 +295,18 @@ export function createStore({ file, logger, now = () => Date.now() }: StoreOptio
     },
     async load() {
       try {
-        const raw: unknown = await readJsonFile(file)
-        doc = normalizeDocument(raw)
+        doc = await read()
       } catch (error) {
-        const missing = error instanceof JsonFileError && error.code === 'not-found'
-        if (!missing) {
-          // 坏文件：留证后从空文档起步，插件不至于整体不可用
+        // 重新读后再移走坏文件，避免移走另一进程刚写好的文件。
+        doc = await withLock(async () => {
           try {
-            await fs.rename(file, `${file}.bad-${now()}`)
+            return await read()
           } catch {
-            /* 备份失败也要继续启动 */
+            await fs.rename(file, `${file}.bad-${now()}`)
+            return emptyDocument()
           }
-          log('warn', `state file unusable (${errorCodeOf(error)}), started empty`)
-        }
-        doc = emptyDocument()
+        }).catch(() => emptyDocument())
+        log('warn', `state file unusable (${errorCodeOf(error)})`)
       }
       return doc
     },

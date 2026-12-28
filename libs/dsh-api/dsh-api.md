@@ -10,8 +10,8 @@
 
 - 扫描根：`packages/`、`modules/`、`libs/`
 - 不存在的根（跳过）：无
-- 使用处总数：**106**（service 52 · inject 23 · event 23 · slot 8 · page 0）
-- 去重后名字数：**53**（service 23 · inject 12 · event 14 · slot 4 · page 0；按 kind 分别去重，同名跨 kind 各算一次）
+- 使用处总数：**105**（service 53 · inject 23 · event 23 · slot 6 · page 0）
+- 去重后名字数：**52**（service 23 · inject 12 · event 14 · slot 3 · page 0；按 kind 分别去重，同名跨 kind 各算一次）
 
 ## 判定规则
 
@@ -38,7 +38,7 @@
 
 ## service（`ctx.get('…')` / `serviceOf(ctx, '…')`）
 
-共 23 个名字、52 处使用：
+共 23 个名字、53 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
@@ -52,9 +52,9 @@
 | `llm` | `modules/context-domains/src/host/agents/native.ts:66`<br>`modules/context-domains/src/host/compaction.ts:144` |
 | `loader` | `packages/dsh-harness/src/kernel.ts:130` |
 | `locale` | `modules/shell/src/client/leftpanel/mount.ts:77` |
-| `mcpManager` | `modules/context-domains/src/host/agents/tool-inventory.ts:82` |
+| `mcpManager` | `modules/context-domains/src/host/agents/tool-inventory.ts:77` |
 | `pluginManager` | `modules/context-domains/src/host/plugins.ts:86`<br>`modules/context-domains/src/host/plugins.ts:106` |
-| `profileContext` | `modules/context-domains/src/host/agents/catalog.ts:35`<br>`modules/context-domains/src/host/agents/catalog.ts:43` |
+| `profileContext` | `modules/context-domains/src/host/agents/catalog.ts:35`<br>`modules/context-domains/src/host/agents/catalog.ts:43`<br>`modules/context-domains/src/host/agents/profiles.ts:43` |
 | `sessionController` | `modules/archify/src/host/index.ts:65`<br>`modules/archify/src/host/models.ts:34`<br>`modules/archify/src/host/runner.ts:314`<br>`modules/context-domains/src/host/agents/native.ts:108` |
 | `sessionProjections` | `modules/archify/src/host/runner.ts:979`<br>`modules/archify/src/host/runner.ts:1006` |
 | `sessionQuery` | `modules/context-domains/src/host/agents/inspect.ts:30` |
@@ -72,7 +72,7 @@
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `agentPresets` | `modules/context-domains/src/host/agents/service.ts:131` |
+| `agentPresets` | `modules/context-domains/src/host/agents/service.ts:133` |
 | `connection` | `modules/credentials/src/host/lib/http.ts:326`<br>`modules/distribution/src/host/http.ts:126`<br>`modules/memory/src/host/index.ts:89` |
 | `credentials` | `modules/memory/src/host/index.ts:173` |
 | `harness` | `libs/kernel/src/self-check.ts:283` |
@@ -81,9 +81,9 @@
 | `systemPrompt` | `modules/memory/src/host/harness.ts:16` |
 | `theme` | `modules/shell/src/client/theme/state.ts:374` |
 | `tools` | `modules/distribution/src/host/index.ts:91`<br>`modules/memory/src/host/harness.ts:15`<br>`packages/dsh-harness/src/index.ts:138` |
-| `uiWorkspace` | `modules/context-domains/src/client/install.ts:63` |
+| `uiWorkspace` | `modules/context-domains/src/client/install.ts:43` |
 | `webServer` | `modules/archify/src/host/index.ts:32`<br>`modules/archify/src/host/index.ts:89`<br>`modules/context-domains/src/host/index.ts:26`<br>`modules/memory/src/host/index.ts:34`<br>`modules/memory/src/host/index.ts:89`<br>`modules/shell/src/host/index.ts:30`<br>`modules/shell/src/host/leftpanel.ts:17`<br>`packages/dsh-harness/src/index.ts:36` |
-| `workspaces` | `modules/context-domains/src/client/install.ts:69` |
+| `workspaces` | `modules/context-domains/src/client/install.ts:49` |
 
 ## event（`ctx.on('…')` / 注入子 ctx 的 `.on('…')`）
 
@@ -91,29 +91,28 @@
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `agent-preset/selected` | `modules/context-domains/src/host/agents/service.ts:149` |
-| `agent/created` | `modules/context-domains/src/host/agents/service.ts:139`<br>`modules/context-domains/src/host/projects.ts:37`<br>`modules/context-domains/src/host/runtime.ts:39`<br>`modules/memory/src/host/hooks.ts:141` |
-| `agent/disposed` | `modules/context-domains/src/host/agents/service.ts:142`<br>`modules/context-domains/src/host/projects.ts:38`<br>`modules/context-domains/src/host/runtime.ts:43`<br>`modules/memory/src/host/hooks.ts:161` |
-| `agent/pre-step` | `modules/context-domains/src/host/agents/service.ts:168`<br>`modules/memory/src/host/hooks.ts:171` |
+| `agent-preset/selected` | `modules/context-domains/src/host/agents/service.ts:151` |
+| `agent/created` | `modules/context-domains/src/host/agents/service.ts:141`<br>`modules/context-domains/src/host/projects.ts:37`<br>`modules/context-domains/src/host/runtime.ts:39`<br>`modules/memory/src/host/hooks.ts:141` |
+| `agent/disposed` | `modules/context-domains/src/host/agents/service.ts:144`<br>`modules/context-domains/src/host/projects.ts:38`<br>`modules/context-domains/src/host/runtime.ts:43`<br>`modules/memory/src/host/hooks.ts:161` |
+| `agent/pre-step` | `modules/context-domains/src/host/agents/service.ts:170`<br>`modules/memory/src/host/hooks.ts:171` |
 | `agent/turn-stopping` | `modules/memory/src/host/hooks.ts:272` |
 | `credentials/reference-updated` | `modules/memory/src/host/index.ts:177` |
 | `loader/volatile-update` | `modules/credentials/src/host/index.ts:77` |
 | `session/event` | `modules/context-domains/src/host/agents/bindings.ts:72`<br>`modules/memory/src/host/hooks.ts:148` |
-| `subagent/provider-added` | `modules/context-domains/src/host/agents/service.ts:158` |
-| `subagent/provider-removed` | `modules/context-domains/src/host/agents/service.ts:159` |
-| `system-prompt/assemble` | `modules/context-domains/src/host/agents/bindings.ts:63`<br>`modules/context-domains/src/host/agents/service.ts:163` |
+| `subagent/provider-added` | `modules/context-domains/src/host/agents/service.ts:160` |
+| `subagent/provider-removed` | `modules/context-domains/src/host/agents/service.ts:161` |
+| `system-prompt/assemble` | `modules/context-domains/src/host/agents/bindings.ts:63`<br>`modules/context-domains/src/host/agents/service.ts:165` |
 | `theme/change` | `modules/shell/src/client/theme/state.ts:211` |
 | `tools/post-execute` | `modules/memory/src/host/hooks.ts:241` |
 | `tools/pre-execute` | `modules/memory/src/host/hooks.ts:207` |
 
 ## slot（`ctx.slots.inject|register|subscribe|entriesOfSlot('…')`）
 
-共 4 个名字、8 处使用：
+共 3 个名字、6 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `conversation.hero.options` | `modules/context-domains/src/client/install.ts:93`<br>`modules/context-domains/src/client/install.ts:95` |
-| `conversation.session.header.utilities` | `modules/context-domains/src/client/install.ts:106`<br>`modules/context-domains/src/client/install.ts:108` |
+| `conversation.session.header.utilities` | `modules/context-domains/src/client/install.ts:73`<br>`modules/context-domains/src/client/install.ts:75` |
 | `main` | `modules/shell/src/client/cockpit/install.ts:141`<br>`modules/shell/src/client/cockpit/install.ts:144` |
 | `sidebar.panellist` | `modules/shell/src/client/cockpit/install.ts:124`<br>`modules/shell/src/client/cockpit/install.ts:127` |
 

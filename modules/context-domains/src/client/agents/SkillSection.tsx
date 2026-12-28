@@ -65,9 +65,11 @@ export function SkillSection({ definition, catalog, change, onRescan, rescanning
     skill.name, skill.description, skill.source, skill.provider, skill.entryId, skill.moduleName,
   ]))
   const contributions = catalog?.toolInventory?.contributions ?? []
-  const stale = selection?.source && catalog?.skillPresets.find((preset) => preset.id === selection.source?.id)?.digest !== selection.source.digest
   const missing = keep.filter((name) => !names.has(name))
-  const preset = catalog?.skillPresets.find((item) => item.id === presetId)
+  const oldLists = catalog?.skillPresets ?? []
+  const preset = oldLists.find((item) => item.id === presetId)
+  const copyKeep = (copied?.keep ?? []).filter((name) =>
+    !(catalog?.skills ?? []).some((skill) => skill.name === name && !pluginIncluded(definition, pluginSkillEntry(skill), false)))
   const updateKeep = (name: string, next: boolean) => {
     if (!selection) return
     const keep = next ? [...new Set([...selection.keep, name])].sort() : selection.keep.filter((current) => current !== name)
@@ -95,6 +97,16 @@ export function SkillSection({ definition, catalog, change, onRescan, rescanning
         {definition.plugins?.some((source) => source.enabled) && <p className="cdx-agent-muted">使用插件来源时，可逐项保留技能，或关闭技能工具及内置目录。关闭技能工具不会移除宿主插件另行登记的工具或钩子。</p>}
         {catalog?.capabilities.skillPick !== true && <p className="cdx-agent-muted">宿主尚未确认首次请求前的技能遮罩能力，保留名单目前无法启用。</p>}
       </fieldset>
+      {oldLists.length > 0 && <TechnicalDetails title="迁移旧技能名单">
+        <p className="cdx-agent-muted">比较后复制为当前草稿的技能保留名单。源名单不会随草稿改变。</p>
+        <div className="cdx-agent-actions">
+          <Select aria-label="要迁移的旧技能名单" placeholder="选择旧名单" value={presetId}
+            options={oldLists.map((item) => ({ value: item.id, label: item.name }))}
+            onChange={(event) => setPresetId(event.currentTarget.value)} />
+          <Button size="sm" disabled={preset === undefined || catalog?.capabilities.skillPick !== true}
+            onClick={() => { if (preset) setCopied(preset) }}>比较后复制</Button>
+        </div>
+      </TechnicalDetails>}
       {definition.skills.mode === 'off' ? (
         <StatusAlert tone="info">此 Preset 不装配技能工具和内置技能目录。独立插件仍可能发出技能提醒，提醒中出现技能名只表示引用。文件可见性由宿主执行环境决定。</StatusAlert>
       ) : (
@@ -115,17 +127,6 @@ export function SkillSection({ definition, catalog, change, onRescan, rescanning
           <p role="status" className="cdx-agent-muted">已发现 {skills.length} 项 · 命中 {rows.length} 项{selection ? ` · 已保留 ${keep.length} 项` : ''}</p>
           {catalog?.skillsComplete !== true && <StatusAlert tone="warn">技能目录尚不完整，草稿中的技能会保留。项目来源可能要等到启动后才能确定。</StatusAlert>}
           {selection && keep.length === 0 && <StatusAlert tone="info">模型目录为空。用户仍可能手动调用技能。</StatusAlert>}
-          {selection && <p className="cdx-agent-muted">会话另选名单时，模型只能看到并调用两份名单都保留且未被全局隐藏的技能。</p>}
-          {selection && <SettingsGroup title="从会话技能名单复制" description="复制时保留符合当前插件来源的技能。源名单变化后，可以复核并重新导入。">
-            <div className="cdx-agent-actions">
-              <Select aria-label="要复制的会话技能名单" placeholder="选择名单" value={presetId} options={(catalog?.skillPresets ?? []).map((item) => ({ value: item.id, label: item.name }))} onChange={(event) => setPresetId(event.currentTarget.value)} />
-              <Button size="sm" disabled={preset === undefined} onClick={() => { if (preset) setCopied(preset) }}>比较后复制</Button>
-              {stale && <Button size="sm" onClick={() => {
-                const current = catalog?.skillPresets.find((item) => item.id === selection.source?.id)
-                if (current) setCopied(current)
-              }} disabled={!catalog?.skillPresets.some((item) => item.id === selection.source?.id)}>可重新导入</Button>}
-            </div>
-          </SettingsGroup>}
           {rows.length === 0 && catalog !== null && <EmptyState title="没有匹配的技能" />}
           <ul className="cdx-agent-entries">
             {rows.map((skill) => (
@@ -160,20 +161,19 @@ export function SkillSection({ definition, catalog, change, onRescan, rescanning
         <ContextContributions items={contributions} />
       </TechnicalDetails>}
       <ReadSkill skill={reader} onClose={() => setReader(null)} />
-      <Dialog open={copied !== null} onClose={() => setCopied(null)} title="复制会话技能名单快照" size="md" bodyClassName="cdx-agent-dialog-copy" footer={<>
+      <Dialog open={copied !== null} onClose={() => setCopied(null)} title="复制旧技能名单" size="md" bodyClassName="cdx-agent-dialog-copy" footer={<>
         <Button modalAutofocus onClick={() => setCopied(null)}>取消</Button>
         <Button variant="primary" onClick={() => {
-          if (copied) change({ skills: { mode: 'pick', keep: copied.keep.filter((name) =>
-            !(catalog?.skills ?? []).some((skill) => skill.name === name && !pluginIncluded(definition, pluginSkillEntry(skill), false))), source: { id: copied.id, digest: copied.digest } } })
+          if (copied) change({ skills: { mode: 'pick', keep: copyKeep } })
           setCopied(null)
         }}>复制快照</Button>
       </>}>
         {copied && <div className="cdx-agent-stack">
           <strong>{copied.name}</strong>
           <dl className="cdx-agent-detail-pair">
-            <div><dt>新增</dt><dd>{copied.keep.filter((name) => !keep.includes(name)).join('、') || '无'}</dd></div>
-            <div><dt>删除</dt><dd>{keep.filter((name) => !copied.keep.includes(name)).join('、') || '无'}</dd></div>
-            <div><dt>当前目录未发现</dt><dd>{copied.keep.filter((name) => !names.has(name)).join('、') || '无'}</dd></div>
+            <div><dt>新增</dt><dd>{copyKeep.filter((name) => !keep.includes(name)).join('、') || '无'}</dd></div>
+            <div><dt>删除</dt><dd>{keep.filter((name) => !copyKeep.includes(name)).join('、') || '无'}</dd></div>
+            <div><dt>当前目录未发现</dt><dd>{copyKeep.filter((name) => !names.has(name)).join('、') || '无'}</dd></div>
           </dl>
         </div>}
       </Dialog>

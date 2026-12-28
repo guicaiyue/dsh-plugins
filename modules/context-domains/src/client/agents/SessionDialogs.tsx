@@ -15,7 +15,7 @@ function SessionId({ value }: { value: string }) {
   return <div className="cdx-agent-stack"><code className="cdx-agent-code">{value}</code><CopyText label="复制会话 ID" value={value} /></div>
 }
 
-export function LaunchDialog({ version, onClose, onInspect }: SessionDialogProps) {
+export function LaunchDialog({ version, onClose, onInspect, profile, onProfile }: SessionDialogProps & { profile: string | undefined; onProfile: () => void }) {
   const [mode, setMode] = useState<'cwd' | 'workspaceId'>('cwd')
   const [directory, setDirectory] = useState('')
   const [workspace, setWorkspace] = useState('')
@@ -57,6 +57,10 @@ export function LaunchDialog({ version, onClose, onInspect }: SessionDialogProps
       {launch?.status === 'ready' && <Button variant="primary" onClick={() => setCannotOpen(!openSession(launch.sessionId))}>打开会话</Button>}
     </>}>
       <div className="cdx-agent-flow" data-testid="agents-launch">
+        <div className="cdx-agent-line">
+          <span>当前 DSH Profile <strong>{profile ?? '暂不可读'}</strong></span>
+          {!launch && !failure?.unknown && <Button size="sm" variant="ghost" disabled={busy} onClick={onProfile}>复制到其他 Profile</Button>}
+        </div>
         {!launch && <dl className="cdx-agent-detail-pair">
           <div><dt>模型策略</dt><dd>{modelLabel(definition.model)}</dd></div>
           <div><dt>预计工具</dt><dd>{tools.join('、') || '无'}</dd></div>

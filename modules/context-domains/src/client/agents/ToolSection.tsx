@@ -1,5 +1,6 @@
-import { Badge, Button, Checkbox, Dialog, EmptyState, Filter, Input, Select, SettingsGroup, StatusAlert } from '@dsh-harness/ui-react'
+import { Badge, Button, Checkbox, EmptyState, Filter, Input, Select, SettingsGroup, StatusAlert } from '@dsh-harness/ui-react'
 import { useState } from 'react'
+import { TechnicalDetails } from './AgentEvidence.tsx'
 import { pluginToolEntry } from '../../shared/agents/plugin-sources.ts'
 import { pluginIncluded } from './plugin-selection.ts'
 import type { AgentToolOption } from '../../shared/agents/types.ts'
@@ -31,7 +32,6 @@ export function ToolSection({ definition, catalog, change, activeTools, onOpenSk
   const [query, setQuery] = useState('')
   const [view, setView] = useState('all')
   const [source, setSource] = useState('')
-  const [showInventory, setShowInventory] = useState(false)
   const [server, setServer] = useState('')
   const selected = new Set(definition.tools)
   const tools = (catalog?.tools ?? []).filter((tool) =>
@@ -64,7 +64,7 @@ export function ToolSection({ definition, catalog, change, activeTools, onOpenSk
 
   return (
     <div className="cdx-agent-flow">
-      <Filter label="筛选工具" actions={<><Button size="sm" onClick={() => setShowInventory(true)}>环境目录</Button><Button variant="ghost" size="sm" disabled={selected.size === 0} onClick={() => change({ tools: [] })}>清空已选</Button></>}>
+      <Filter label="筛选工具" actions={<Button variant="ghost" size="sm" disabled={selected.size === 0} onClick={() => change({ tools: [] })}>清空已选</Button>}>
         <Input id={fieldId('tools')} type="search" value={query} onChange={(event) => setQuery(String(event.currentTarget.value ?? ''))} aria-label="搜索工具" placeholder="工具原名、用途或来源" className="cdx-agent-filter-text" />
         <Select className="cdx-agent-filter-choice" aria-label="工具来源类型" options={TOOL_SOURCES} value={source} onChange={(event) => { setSource(event.currentTarget.value); setServer('') }} />
         <Select className="cdx-agent-filter-choice" aria-label="工具可选状态" options={TOOL_VIEWS} value={view} onChange={(event) => setView(event.currentTarget.value)} />
@@ -120,10 +120,9 @@ export function ToolSection({ definition, catalog, change, activeTools, onOpenSk
         )
       })}
       {visible.length === 0 && catalog && <EmptyState title="没有匹配的工具" description="修改搜索或筛选条件查看其他工具。" />}
-      {showInventory && <Dialog open onClose={() => setShowInventory(false)} title="环境目录" bodyClassName="cdx-agent-dialog-copy" description="工具勾选适用于新版本。来源插件启停影响当前 DSH Profile。" size="lg" footer={<Button modalAutofocus onClick={() => setShowInventory(false)}>关闭</Button>}>
-        <ToolInventory catalog={catalog} />
-
-      </Dialog>}
+      <TechnicalDetails title="MCP 服务与状态">
+        <ToolInventory catalog={catalog} section="mcp" />
+      </TechnicalDetails>
       {unresolved.length > 0 && <SettingsGroup title="未解析的工具" description="草稿值已保留。可移除后从目录选择替代工具。">
         {unresolved.map((name) => <div key={name} className="cdx-agent-line"><code className="cdx-agent-code">{name}</code><Button size="sm" onClick={() => setTools([name], false)}>移除 {name}</Button></div>)}
       </SettingsGroup>}

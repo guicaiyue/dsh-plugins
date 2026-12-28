@@ -35,6 +35,12 @@ env -i PATH="$PATH" HOME="$lab/user" DSH_HOME="$lab/data" DSH_TELEMETRY_DISABLED
 
 Web 默认将 base 和 web-app 组合。比较 `dsh-web-app/cordis.patch.yml` 和 `presets/standard.patch.yml`，宿主关闭多项工具与 agent-instructions，再在 standard 内装入。working-directory-context、技能注册服务等仍可来自宿主。dump 可能保留条件表达式。看插件是否激活还要读运行状态。Harness 只需已有 bundle 中的 harness-context 行，不为每份 Agent 写一份 profile。
 
+### Profile 的会话目录和 Preset 存储
+
+启动参数 `--profile` 决定该进程加载的宿主配置。新建 Web Profile 默认写入独立的会话目录，最终值仍由宿主补丁决定。要在目标 Profile 中使用副本，需把同一份本地新构建的 dsh-harness 安装到目标，独立启动，再在目标 Web 页面预览、启用和创建会话。操作见[页面说明](ui.md#在另一个-profile-启动会话)。
+
+`$DSH_HOME/context-domains/agents.json` 在 Profile 间共享文件，草稿和已注册版本按 Profile 分开读取。每个进程恢复本 Profile 的历史版本。复制只写目标草稿，源版本、主子引用和会话均留在原位置。会话冷恢复要求正确的 Profile、正确的会话存储目录和对应版本的注册同时可用。
+
 ### 2. 解析、激活与绑定
 
 - `dsh-agent-preset/lib/index.js` 的声明行把 config 传给 agentPresets.register。外层行 id 是补丁地址，config.id 写入会话。声明字段只有 id、name、description、order、plugins。注册表不扫描目录，不替动态声明写盘。

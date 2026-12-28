@@ -370,13 +370,18 @@ test('activation and recovery keep the exact inherited tool name and reject sess
   await packageFixture(root, '0.3.0-rc.4')
   const file = join(root, 'agents.json')
   const name = 'mcp__test__Lookup'
+  const names = [name, 'design_library', 'agent_config']
   const installed = {
-    tools: { getAll: (scope) => [{ name: scope ? 'session_only' : name }] },
+    tools: { getAll: (scope) => (scope ? ['session_only'] : names).map((name) => ({ name })) },
     mcpManager: { list: () => [{ name: 'test', configured: true, status: { state: 'connected' } }] },
+    pluginManager: { listPlugins: () => [
+      { entryId: 'include:harness-shell', moduleName: 'dsh-harness/shell', enabled: true },
+      { entryId: 'include:harness-context', moduleName: 'dsh-harness/context', enabled: true },
+    ] },
   }
   const runtime = host(root, installed)
   const service = start(runtime.ctx, file)
-  const chosen = draft({ tools: [name] })
+  const chosen = draft({ tools: names })
   const saved = await service.save(chosen, 0, 'human')
   const rejected = await service.preview({ ...chosen, tools: ['session_only'] })
   assert.equal(rejected.diagnostics.some(({ code }) => code === 'unsupported-tool'), true)
@@ -384,7 +389,7 @@ test('activation and recovery keep the exact inherited tool name and reject sess
   assert.deepEqual(preview.diagnostics.filter(({ severity }) => severity === 'error'), [])
   const version = await service.activate('review', saved.revision, preview.digest)
   const allow = (runtime) => runtime.registered.get(version.presetId).plugins.find(({ id }) => id === 'tool-registry-native').config.allow
-  assert.deepEqual(allow(runtime), [name])
+  assert.deepEqual(allow(runtime), [...names].sort())
   assert.equal(runtime.registered.get(version.presetId).plugins.some(({ name }) => name.includes('mcp')), false)
   const restored = host(root, installed)
   const restoredService = start(restored.ctx, file)
@@ -394,5 +399,11 @@ test('activation and recovery keep the exact inherited tool name and reject sess
     detail = await restoredService.detail('review')
   }
   assert.equal(detail.status, 'ready')
-  assert.deepEqual(allow(restored), [name])
+  assert.deepEqual(allow(restored), [...names].sort())
+  const stored = JSON.parse(await readFile(file, 'utf8'))
+  const active = stored.profiles.web.entries[0].versions[0]
+  active.definition.tools = [...names, 'unknown_tool'].sort()
+  active.inheritedTools = active.definition.tools
+  await writeFile(file, JSON.stringify(stored))
+  await assert.rejects(createAgentStore(file).view('web'), { code: 'agent-store-unreadable' })
 })

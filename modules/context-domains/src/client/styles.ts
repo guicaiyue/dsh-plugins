@@ -8,7 +8,7 @@
  * 角色 / 阶梯变量。
  *
  * 约定：
- *   1. 页面根（`.cdx-page` / `.cdx-scrim` / `.cdx-dock` / `.cdx-dock-pop` / `.cdx-hero-preset`）
+ *   1. 页面根（`.cdx-page` / `.cdx-scrim` / `.cdx-dock` / `.cdx-dock-pop`）
  *      都带 `.dsh-ds` 作用域；颜色用设计系统角色变量（`--text` / `--text-2` / `--text-3` /
  *      `--bg` / `--bg-elev` / `--bg-hover` / `--border` / `--border-strong` / `--accent` /
  *      `--danger` / `--warn` / `--shadow`），不写死色值，也不再引用宿主 `--dsw-alias-*` 别名；
@@ -19,15 +19,16 @@
  *   5. 动效只剩阅读弹层正文的平滑滚动，`prefers-reduced-motion: reduce` 时关掉；共享组件的
  *      动效由 kit 的全局 `prefers-reduced-motion` 块统一关掉。
  *
- * 入口块（`install.ts` / `SkillDock.tsx` / `SkillPresetHeroOption.tsx` / `kit/SkillReaderModal.tsx`）
+ * 入口块（`install.ts` / `SkillDock.tsx` / `kit/SkillReaderModal.tsx`）
  * 受冻结的 `packages/dsh-harness/test/entry.test.mjs` 限制不能 import `@dsh-harness/ui-react`
  * （入口块只许 require `react` / `react/jsx-runtime`），所以这几处仍用原生元素 + `.ds-*` kit 类
  *（外观仍来自共享 kit，不在这里重写皮肤）。详见 `docs/plan/design-system/MIGRATION-CONTEXT-DOMAINS.md`。
  */
 
 export const CONTEXT_DOMAINS_CSS = `
-.cdx-page{display:flex;flex-direction:column;gap:var(--sp-3, 12px);min-height:0;height:100%;padding:var(--sp-1, 4px);box-sizing:border-box;color:var(--text)}
+.cdx-page{display:flex;flex-direction:column;gap:var(--sp-3, 12px);min-height:0;height:100%;overflow:auto;overflow-wrap:anywhere;padding:var(--sp-1, 4px);box-sizing:border-box;color:var(--text)}
 .cdx-page *{box-sizing:border-box}
+.cdx-page > *{flex-shrink:0;min-width:0}
 .cdx-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-3, 12px);flex-wrap:wrap}
 .cdx-head-main{display:flex;flex-direction:column;gap:2px;min-width:0}
 .cdx-title{margin:0;font-size:var(--fs-lg, 16px);font-weight:600;line-height:1.3;color:var(--text)}
@@ -107,7 +108,6 @@ export const CONTEXT_DOMAINS_CSS = `
 .cdx-dock-hd2{display:flex;align-items:center;gap:6px;padding:5px var(--sp-1, 4px) 1px;font-size:var(--fs-3xs, 10.5px);color:var(--text-3)}
 .cdx-dock-hd2 .cdx-dock-n{font-variant-numeric:tabular-nums;opacity:.75}
 /* 技能预设：管理页 + 新会话下拉（入口块） */
-.cdx-hero-preset{display:inline-flex;align-items:center;gap:var(--sp-1, 4px);font-size:var(--fs-2xs, 11px);color:var(--text-3)}
 .ds-select.cdx-fit-select{width:auto;min-width:120px;max-width:220px}
 /* 预设编辑卡片（Card + Field + Input + Checkbox + Badge） */
 .cdx-panel{display:flex;flex-direction:column;gap:var(--sp-3, 12px)}
@@ -122,14 +122,18 @@ export const CONTEXT_DOMAINS_CSS = `
 .cdx-pick-label .ds-badge{margin-left:auto;flex:0 0 auto}
 .cdx-panel-foot{display:flex;align-items:center;gap:var(--sp-2, 8px);justify-content:flex-end}
 .cdx-preset-desc{margin:0;font-size:var(--fs-2xs, 11px);line-height:1.5;color:var(--text-3)}
-.cdx-preset-meta{display:flex;flex-direction:column;gap:2px}
-.cdx-preset-list{max-height:min(64vh,600px);overflow-y:auto}
-.ds-list .cdx-preset-item{cursor:default;align-items:flex-start;flex-wrap:wrap;gap:var(--sp-2, 8px);min-height:0;padding:var(--sp-2, 8px) var(--sp-3, 12px)}
-.cdx-preset-info{flex:1 1 220px;display:flex;flex-direction:column;gap:2px;min-width:0}
-.cdx-preset-title{display:flex;align-items:center;gap:var(--sp-2, 8px);flex-wrap:wrap}
-.cdx-preset-name{font-size:var(--fs-sm, 13px);font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.cdx-preset-actions{display:flex;align-items:center;gap:var(--sp-2, 8px);flex:0 0 auto;flex-wrap:wrap}
-.cdx-preset-hidden{margin:0;font-size:var(--fs-2xs, 11px);line-height:1.5;color:var(--text-3);overflow-wrap:anywhere}
+.cdx-page .cdx-environment-tabs { flex-wrap: wrap; }
+.cdx-page .cdx-agent-flow,.cdx-page .cdx-agent-stack,.cdx-page .cdx-agent-lead { display: grid; gap: var(--sp-2); min-width: 0; }
+.cdx-page .cdx-agent-line,.cdx-page .cdx-agent-actions { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); flex-wrap: wrap; }
+.cdx-page .cdx-agent-entries { list-style: none; padding: 0; margin: 0; }
+.cdx-page .cdx-agent-entries > li { padding-block: var(--sp-2); border-block-end: 1px solid var(--border); }
+.cdx-page .cdx-agent-entries > li:last-child { border-block-end: 0; }
+.cdx-page .cdx-agent-muted { margin: 0; color: var(--text-2); }
+.cdx-page .cdx-agent-code { overflow-wrap: anywhere; }
+@media (max-width: 600px){
+  .cdx-page .cdx-row,.cdx-page .cdx-flags{flex-wrap:wrap}
+  .cdx-page .cdx-provider,.cdx-page .cdx-name{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+}
 @media (prefers-reduced-motion: reduce){
   .cdx-md{scroll-behavior:auto}
 }

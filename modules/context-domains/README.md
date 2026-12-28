@@ -1,13 +1,13 @@
 # modules/context-domains（环境调控 · 宿主侧）
 
-环境调控模块负责技能、插件启停、会话技能预设、压缩预算及自定义 Preset。自定义 Preset 可用于主会话与子会话。
+环境调控模块负责技能、插件启停、历史技能名单恢复、压缩预算及自定义 Preset。自定义 Preset 可用于主会话与子会话。
 
 - 单一真源：`module.json`（字段见 `tools/harness-manifest/module.schema.json`）
 - 宿主行：`harness-context`（行名 `dsh-harness/context`，入口 `src/host/index.ts`）
 - 路由：一条 **prefix** 路由 `auth: 'required'`，前缀 `/context-domains/api`
 - 数据目录为 `$DSH_HOME/context-domains/`。技能及压缩配置留在 `state.json`，停用技能留在
   `disabled/<root>/<name>/`，自定义 Preset 的草稿和历史版本按 DSH Profile 存入 `agents.json`。
-- 驾驶舱顶层提供「Preset」。「环境设置」可查看「工具与来源目录」，也可打开「全局技能与插件」或「会话技能名单」。
+- 驾驶舱顶层提供「Preset」。「环境管理」按分组提供 Profile、技能、插件、工具、MCP、模型、上下文注入和压缩预算。旧名单可在 Preset 编辑器中迁移。
 - 测试：`test/*.test.mjs`（`node --test`，不起 DSH）；`test/_http-harness.mjs` 是共用夹具
 
 ## 目录（按职责拆，单文件 ≤ 400 行）
@@ -17,7 +17,7 @@
 | `src/host/index.ts` | Loader 行形状（`name` / `inject` / `apply`），只转发到 runtime |
 | `src/host/runtime.ts` | 组装：store ↔ 压缩预算 ↔ 遮罩 ↔ HTTP；唯一知道所有部件的地方 |
 | `src/host/paths.ts` | `$DSH_HOME/context-domains` 下的路径（冻结） |
-| `src/host/store.ts` | 单文档 JSON 状态（v7 归一、原子写、串行 mutate、坏文件留证） |
+| `src/host/store.ts` | 单文档 JSON 状态（v7 归一、独占文件锁、锁内重读、原子写、坏文件留证） |
 | `src/host/compaction.ts` | 压缩阈值接管：给每个 (provider, model) 造精确 policy |
 | `src/host/catalog.ts` | skill 目录与级别判定（user / plugin / preset / project） |
 | `src/host/skills.ts` | 用户级 skill 目录搬运（关=搬进 disabled、开=搬回） |
@@ -28,16 +28,16 @@
 | `src/shared/agents/` | Preset 定义、诊断、校验及浏览器共用的数据形状 |
 | `src/host/agents/` | 宿主目录和授权验证、原生 DSH Preset 编译、草稿存储、版本注册及运行观察 |
 
-## 全局技能与插件
+## 环境管理
 
-在「环境设置」中打开「全局技能与插件」，调整技能来源、插件启停和压缩预算。用户级技能开关移动
+在「环境管理」中调整技能来源、插件启停和压缩预算。用户级技能开关移动
 `$DSH_HOME/skills` 或 `~/.agents/skills` 下的目录，共用这些目录的 DSH Profile 会看到同样的文件变化。
 插件开关由宿主写入当前 DSH Profile。预设级隐藏名单保存在 `$DSH_HOME/context-domains/state.json`，
-对当前宿主中加载了对应预设级技能的会话生效，包括内置和自定义 Preset。隐藏只影响模型发现和调用。
+对当前宿主中加载了对应预设级技能的会话生效，包括内置和自定义 Preset。隐藏只影响模型发现和调用。宿主所有者可恢复历史软隐藏。新增技能限制在自定义 Preset 的「技能」分组配置。共用主目录的其他运行中 Profile 重启后会读取最新的共享环境设置。
 
-## 工具与来源目录
+### 工具与来源
 
-在「Preset → 环境设置 → 工具与来源目录」可按工具、插件行、MCP 服务器或上下文贡献搜索。工具行区分经审核可装配的
+在「Preset → 环境管理」相应分组可按工具、插件行、MCP 服务器或上下文贡献搜索。工具行区分经审核可装配的
 DSH 原生工具、由技能或委派设置派生的工具、可按名放行的 Profile 工具和仅供观察的工具。
 
 - DSH 0.3.0-rc.4 的原生允许名单已验证时，可额外装配 `present`、`ask_user_question`、`todo_write`、`web_search` 和 `web_fetch`。网页工具还依赖所用模型路由的网页服务。复制系统 Preset 时仍只提取基础只读工具。
@@ -45,12 +45,14 @@ DSH 原生工具、由技能或委派设置派生的工具、可按名放行的 
 - 「运行检查」分别显示会话当前工具注册表和最近一次采集的模型步骤工具声明。步骤证据来自提示词组装和预处理事件，记录工具名及已识别的技能摘要、显式技能调用和 Horon 提醒来源。证据限于内存中的最近采集，无法证明模型请求已发出、工具已执行或某条内容送达模型。提示词与消息正文不随证据返回。
 - 停用插件可能影响该插件已注册的工具、技能和上下文。技能保留名单控制模型能发现和调用的技能。Horon 工具允许名单、`horon-project` 技能可见性和记忆模块的提醒钩子各自由对应设置控制。
 
-## 会话技能名单
+## 旧技能名单迁移
 
-会话技能名单是可复用的模型技能保留名单，定义和会话选择保存在同一份 `state.json` 中，由共用 `$DSH_HOME`
-的 Profile 共享。在新会话发送首条消息前可为该会话选择名单。在自定义 Preset 的「技能」分组中可复制
-名单快照，编辑会话技能名单会更新选用它的会话，已经复制到自定义 Preset 的快照可按需重新复制。会话同时使用两份名单时，模型只看到二者共有、该会话原本
-可用且未全局隐藏的技能。技能文件和用户手动调用资格保留。
+历史名单及会话绑定保存在共用 `$DSH_HOME` 的 `state.json` 中。已有绑定继续生效。可在自定义 Preset 编辑器的
+「技能」分组复制历史名单的快照。已有会话同时受历史名单和 Preset 技能限制时，模型只能使用两份名单都允许、
+该会话原本可用且未全局隐藏的技能。技能文件和用户手动调用资格保留。
+
+宿主所有者可在旧会话的项目技能弹窗查看当前绑定，并同源确认解除。解除会重算当前宿主的在线遮罩，
+可能扩大模型可发现和调用的技能范围。历史名单仍可复制到自定义 Preset 草稿。
 
 ## 自定义 Preset
 
@@ -68,6 +70,27 @@ Preset 支持提取只读工具、目录指令、时间和技能选项。副本�
 主会话可在指定工作区或绝对目录独立开启，首条消息由用户发送。子 Preset 在「子 Preset」分组中设置可见范围。全局向当前 Profile 内可使用委派的主会话开放，包括 standard 和自定义主 Preset。局部只向绑定的主 Preset 开放。自定义主按逻辑 ID 绑定，DSH 原生主按注册 ID 绑定。子角色启用后，符合范围的在线主会话可通过 `preset_subagent` 列出职责并按 ID 启动。此入口与 DSH 默认 `subagent` 并存。宿主组合的允许名单仍生效，例如 DSH 0.3.0-rc.4 的默认 chat 仅开放网页工具。局部绑定只接受可用的主 Preset，外部组合可先开主会话验证。子会话由原生 spawn 受管，共用父的工作目录，拥有独立对话，子实例不能继续使用此入口。试跑选一个符合条件的在线空闲父会话，复制文本并在该会话中发送。
 
 每次启用在当前 DSH Profile 中注册一个独立的 DSH Preset，ID 如 `hc-review-v1`。动态入口按当前启用版本和可见范围更新，归档后从动态列表移除。已创建实例与旧版固定引用保留原版本。回退采用旧内容重新预览、启用一个新版本。DSH 原生选择器仍可列出历史版本，子用途及可见范围约束适用于 Harness 入口。
+
+### 在另一个 DSH Profile 中运行
+
+在「我的 Preset」中选择「复制到 Profile」。宿主所有者可以从「环境管理 → DSH Profile」在同一个 `$DSH_HOME` 下创建新的 Web Profile，
+也可以选择配置清单已包含 Web bundle 的现有 Profile。新建 Profile 时，Harness 使用 DSH 自带的 Web 模板，
+将会话根目录设为 `$DSH_HOME/profiles/<name>/sessions`，同名 Profile 保留原配置。
+
+目标需要安装与源环境相同代码构建的 dsh-harness 并单独启动。未发布改动在仓库根用 `pnpm -s release:pack` 打包，将下面的包路径替换成本次产物的绝对路径。
+
+```bash
+dsh plugin --profile audit add /absolute/path/to/dsh-harness.tgz
+dsh --profile audit --host 127.0.0.1 --port 0 --no-open
+```
+
+使用目标 DSH 输出的浏览器入口登录。在目标「我的 Preset」中打开复制的草稿，检查目标的工具、技能和模型，
+按页面提示重新绑定子 Preset，然后预览、启用和发起主会话。发起后可在目标 DSH 中直接打开空会话，首条消息由用户发送。
+源侧会持续显示目标 Profile、目标草稿 ID 与启用版本。已复制的草稿在目标维护，有独立的历史版本。目标当前是否在线由操作者确认。
+
+现有目标若也需要独立会话存储，在目标自己的 `cordis.patch.yml` 中设置 `session-persistence-jsonl` 行的 `config.root`，
+使用目标独占的绝对目录并重启。DSH 的 Home 级 patch 和启动时的 `--patch` 可以覆盖此行。
+同一 `$DSH_HOME` 仍共享 Home 级凭证、用户技能和插件的全局数据。Profile 提供宿主组合和可配置的会话存储隔离。
 停用 `harness-context` 会隐藏驾驶舱「Preset」及其二级入口，并释放注册。恢复旧会话需要原版本注册，因此再次启动时应保留
 `agents.json` 和声明引用的版本。
 
@@ -77,7 +100,8 @@ Preset 支持提取只读工具、目录指令、时间和技能选项。副本�
 
 | 方法 | `/context-domains/api/agents` 下的路径与用途 |
 | --- | --- |
-| GET | `/catalog` 查看可用能力，`/list` 和 `/detail` 读定义与版本 |
+| GET | `/catalog` 查看可用能力，`/list` 和 `/detail` 读定义与版本，`/profiles` 查看 Web Profile 及复制去向 |
+| POST | `/create-profile` 创建 Web Profile 配置，`/copy-to-profile` 复制已保存草稿或指定版本到目标 Profile |
 | GET | `/sessions` 列出可检查会话，传 `child` 和 `version` 可筛出动态试跑可用的父会话。`/inspect` 按会话 ID 查看装配与运行证据 |
 | POST | `/import` 从受支持的 DSH Preset 提取草稿，`/preview` 查看摘要和诊断 |
 | POST | `/save` 保存草稿，`/activate` 按预览摘要启用新版本 |
@@ -94,15 +118,15 @@ Preset 支持提取只读工具、目录指令、时间和技能选项。副本�
 | `POST /context-domains/api/skills/toggle` | `{ root, name, enabled }`，目录搬进 / 搬出 disabled 目录 |
 | `POST /context-domains/api/plugins/toggle` | `{ provider, entryId, moduleName?, enabled }` |
 | `POST /context-domains/api/plugins/link` | `{ provider, entryId }`，provider↔插件行手工绑定 |
-| `POST /context-domains/api/preset-skills/toggle` | `{ name, enabled }`，预设级 skill 软隐藏 / 恢复 |
-| `GET /context-domains/api/presets` | `{ sessionId? }` → 技能预设列表；带 sessionId 附 `selected` |
-| `POST /context-domains/api/presets/save` | `{ id?, name, description?, keep: string[] }`（旧 `hidden` 兼容读作 `keep`） |
-| `POST /context-domains/api/presets/delete` | `{ id }` |
-| `POST /context-domains/api/session-preset` | `{ sessionId, presetId }` |
+| `POST /context-domains/api/preset-skills/toggle` | `{ name, enabled: true }`，同源所有者恢复历史软隐藏；新增隐藏返回 410 |
+| `GET /context-domains/api/presets` | 返回历史名单列表。带 `sessionId` 附 `selected`；所有者带 `sessionId` 和 `binding=1` 查询该会话绑定 |
+| `POST /context-domains/api/presets/save` | 返回 410，历史名单已退役 |
+| `POST /context-domains/api/presets/delete` | 返回 410，历史名单已退役 |
+| `POST /context-domains/api/session-preset` | 同源所有者用 `{ sessionId, presetId: "", expectedPresetId }` 解除绑定；绑定变化返回 409；新绑定返回 410 |
 | `POST /context-domains/api/skill/read` | `{ name, cwd? }` → skill 正文（file / provider / disabled） |
 
 响应一律 `{ ok: true, value }` / `{ ok: false, error: { code, message } }`；
-错误码：`bad-request`、`not-found`、`preset-not-found`、`skill-not-found`、`skill-unreadable`、
+错误码：`bad-request`、`not-found`、`skill-preset-retired`、`preset-skill-hide-retired`、`legacy-binding-changed`、`skill-not-found`、`skill-unreadable`、
 `plugin-toggle-failed`、`plugin-toggle-overridden`、`internal`。
 
 ## 怎么改
@@ -119,14 +143,14 @@ pnpm agent:verify                                   # 全仓门禁
 | 文件 | 职责 |
 | --- | --- |
 | `install.ts` | 浏览器入口：装样式（幂等 `<style data-plugin>`）与登记会话级贡献 |
-| `SkillsPage.tsx` | 「技能」页：状态、请求与布局（`Input` 搜索、`EmptyState`、`Skeleton`、`StatusAlert`） |
-| `SkillPresetManagerPage.tsx` | 「会话技能名单」页：列表 + 编辑器切换、保存 / 删除、错误条与提示条 |
-| `PresetEditor.tsx` | 预设编辑器（`Card` / `Field` / `Input` / `Checkbox` / `Badge` / `Button`），校验态经 `errorId` / `nameInvalid` 接进 `Input` |
+| `SkillsPage.tsx` | 「环境管理」页：状态、请求与布局（`Input` 搜索、`EmptyState`、`Skeleton`、`StatusAlert`） |
+| `SkillPresetManagerPage.tsx` | 「旧技能名单迁移」入口 |
 | `agents/` | 「Preset」页，包含草稿编辑、启用确认、启动和运行检查 |
 | `skills-sections.tsx` | 四段列表（用户 / 插件 / 预设 / 项目级）：`Badge` / `Button` / `Select` / `Switch` |
 | `skills-controls.tsx` | 页头压缩计数器（`IconButton`）与级别筛选（`Chip`） |
 | `styles.ts` | **只留布局与业务类**（`.cdx-*`）；颜色全走角色变量，无 `--dsw-alias-*`、无 hex |
-| `kit/` | 入口级常驻贡献：`SkillDock.tsx`（会话头技能弹层）、`SkillPresetHeroOption.tsx`（首条消息预设下拉）、`SkillReaderModal.tsx`（阅读弹层）、`focus.ts`（弹层焦点圈定）、`markdown.ts`、`types.ts` |
+| `kit/` | 入口级常驻贡献：`SkillDock.tsx`（会话头技能弹层）、`SkillReaderModal.tsx`（阅读弹层）、`focus.ts`（弹层焦点圈定）、`markdown.ts`、`types.ts` |
+| `LegacySkillBinding.tsx` | 项目技能弹窗内查看与确认解除历史绑定 |
 | `skills-view.ts` / `skills-kit.ts` | 目录派生（级别、可读、筛选、计数）与数据获取 |
 
 设计系统约束（DSG6 阶段 4 迁移后）：

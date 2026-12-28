@@ -1,22 +1,4 @@
-/**
- * 驾驶舱「技能」页（`cockpit.page` key `context-domains`，order 35，标签「技能」）。
- *
- * 搬自旧包 `packages/dsh-context-domains/client.js` 的 `SkillsPage`（单文件 1839 行里的
- * 一大段）。页面可写的事按旧包 AGENTS.md 硬约束 2：压缩阈值、用户 skill 目录搬运、
- * 插件启停、预设级 skill 软隐藏。列表按级别分四段（见 `skills-sections.tsx`），派生逻辑
- * 在 `skills-view.ts`，页头两个控件在 `skills-controls.tsx` —— 这里只留状态、请求与布局。
- *
- * 行为与旧包一致：首屏拉 `/catalog`，窗口 focus 时重拉；失败在页内显示并给「重试」；
- * 每次改完（搬目录 / 启停插件 / 软隐藏 / 调阈值）重新拉目录，错误用同一条 `StatusAlert` 条。
- * 可重入（M0 V1）：没有模块级副作用；focus 监听在 effect 里装并清理，样式由入口 `install` 管。
- *
- * 迁移（DSG6 阶段 4）：搜索框 / 空态 / 骨架 / 错误条 / 提示条 / 旧开关提示改用
- * `@dsh-harness/ui-react` 的 `Input` / `EmptyState` / `Skeleton` / `StatusAlert`；`cdx-*` 只留布局
- *（`.cdx-list` / `.cdx-row` / `.cdx-name` / `.cdx-flags` 等业务容器）。级别筛选与计数器在
- * `skills-controls.tsx`，四段列表在 `skills-sections.tsx`。
- */
-
-import { Button, EmptyState, Input, Skeleton, StatusAlert } from '@dsh-harness/ui-react'
+import { Button, EmptyState, Input, SettingsGroup, Skeleton, StatusAlert, Tabs } from '@dsh-harness/ui-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import type { Catalog, CompactionStatus, LevelFilter, ReaderState } from './kit/types.ts'
@@ -27,6 +9,11 @@ import { legacyLangOf, legacyNoteText } from './legacy-copy.ts'
 import { PluginSection, PresetSection, ProjectSection, UserSection } from './skills-sections.tsx'
 import type { PluginTarget, SectionActions } from './skills-sections.tsx'
 import { deriveSkillsView } from './skills-view.ts'
+import { ENVIRONMENT_TABS, EnvironmentInventory, readProfileInventory } from './EnvironmentInventory.tsx'
+import { EnvironmentPlugins } from './EnvironmentPlugins.tsx'
+import { ProfileManagement } from './ProfileManagement.tsx'
+import { ProfileViewButton } from './ProfileViewButton.tsx'
+import type { AgentCatalog } from '../shared/agents/types.ts'
 
 /** `POST /compaction` 的 `value`（页面只读 `status`）。 */
 interface CompactionReply {
@@ -36,6 +23,9 @@ interface CompactionReply {
 /** 驾驶舱「技能」页。 */
 export function SkillsPage(): ReactElement {
   const kit = skillsKit()
+  const [section, setSection] = useState('profile')
+  const [inventory, setInventory] = useState<AgentCatalog | null>(null)
+  const [inventoryError, setInventoryError] = useState('')
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -69,6 +59,16 @@ export function SkillsPage(): ReactElement {
     window.addEventListener('focus', onFocus)
     return () => window.removeEventListener('focus', onFocus)
   }, [load])
+
+  const loadInventory = useCallback(async (): Promise<void> => {
+    try {
+      setInventory(await readProfileInventory())
+      setInventoryError('')
+    } catch (cause) {
+      setInventoryError(kit.describeCause(cause))
+    }
+  }, [])
+  useEffect(() => { void loadInventory() }, [loadInventory])
 
   const mark = (key: string, value: boolean): void => {
     setBusy((prev) => ({ ...prev, [key]: value }))
@@ -115,14 +115,13 @@ export function SkillsPage(): ReactElement {
     }
   }
 
-  const togglePresetHide = async (name: string, visible: boolean): Promise<void> => {
+  const restorePresetSkill = async (name: string): Promise<void> => {
     const key = `preset:${name}`
     if (busy[key] === true) return
     mark(key, true)
     try {
-      await kit.call('/preset-skills/toggle', { name, enabled: visible })
+      await kit.call('/preset-skills/toggle', { name, enabled: true })
       setError(null)
-      setNotice(visible ? '' : '已对 agent 隐藏（文件没动，扫描仍能扫到）；运行中的对话下一步生效')
       await load()
     } catch (cause) {
       setError(kit.describeCause(cause))
@@ -148,7 +147,7 @@ export function SkillsPage(): ReactElement {
           ? '已写入 profile，重启 dsh 后生效（当前运行中的进程不会立即卸载它）'
           : '',
       )
-      await load()
+      await Promise.all([load(), loadInventory()])
     } catch (cause) {
       setError(kit.describeCause(cause))
     } finally {
@@ -180,6 +179,7 @@ export function SkillsPage(): ReactElement {
   }
 
   const view = deriveSkillsView(catalog, query, level)
+  const visibleSkills = level === 'all' || level === 'plugin' ? view.visible - view.shownDisabledPlugins.length : view.visible
   const data = view.data
   const compaction = data.compaction
   const reviewed = reviewPlugin === null ? null : data.pluginGroups?.find((group) => (
@@ -189,7 +189,7 @@ export function SkillsPage(): ReactElement {
     busy,
     onRead: (name, cwd) => void openSkill(name, cwd),
     onToggleSkill: (root, name, enabled) => void toggleSkill(root, name, enabled),
-    onTogglePresetHide: (name, visible) => void togglePresetHide(name, visible),
+    onRestorePresetSkill: (name) => void restorePresetSkill(name),
     onTogglePlugin: (group, enabled) => {
       if (enabled) void togglePlugin(group, true)
       else setReviewPlugin(group)
@@ -224,7 +224,7 @@ export function SkillsPage(): ReactElement {
         />
       )
     }
-    if (view.visible === 0) {
+    if (visibleSkills === 0) {
       return (
         <EmptyState
           title={
@@ -247,7 +247,7 @@ export function SkillsPage(): ReactElement {
     return (
       <div className="cdx-list" role="list">
         {level === 'all' || level === 'user' ? <UserSection key="user" view={view} actions={actions} /> : null}
-        {level === 'all' || level === 'plugin' ? <PluginSection key="plugin" view={view} actions={actions} /> : null}
+        {level === 'all' || level === 'plugin' ? <PluginSection key="plugin" view={view} actions={actions} onManage={() => setSection('plugins')} /> : null}
         {level === 'all' || level === 'preset' ? <PresetSection key="preset" view={view} actions={actions} /> : null}
         {level === 'all' || level === 'project' ? <ProjectSection key="project" view={view} actions={actions} /> : null}
       </div>
@@ -258,30 +258,26 @@ export function SkillsPage(): ReactElement {
     <div className="cdx-page dsh-ds" data-harness-page="context-domains:context-domains">
       <div className="cdx-head">
         <div className="cdx-head-main">
-          <h2 className="cdx-title">全局技能与插件</h2>
-          <p className="cdx-sub">
-            用户技能开关修改共享技能目录，插件开关写入当前 DSH Profile。隐藏预设级技能会对加载该技能的会话生效，包括使用内置或自定义 Preset 的会话。
-          </p>
-          <p className="cdx-sub">
-            {`用户 ${String(kit.levelCount(view.counts, 'user'))} · 插件 ${String(kit.levelCount(view.counts, 'plugin'))} · 预设 ${String(kit.levelCount(view.counts, 'preset'))}`}
-            {view.userDisabled.length > 0 ? ` · 已关 ${String(view.userDisabled.length)}` : ''}
-            {view.hiddenPresetCount > 0 ? ` · 隐藏 ${String(view.hiddenPresetCount)}` : ''}
-            {hiddenProject > 0 ? ` · 另有 ${String(hiddenProject)} 条项目级未列出` : ''}
-            {data.discoverComplete === false ? ' · 目录未读完，稍后自动重试' : ''}
-          </p>
+          <h2 className="cdx-title">环境管理</h2>
+          <p className="cdx-sub">{inventory ? <>当前 DSH Profile <strong>{inventory.capabilities.profile}</strong></> : inventoryError ? 'DSH Profile 暂不可读' : '正在读取 DSH Profile'}</p>
         </div>
-        {compaction === null || compaction === undefined ? null : (
-          <CompactionCounter compaction={compaction} busy={busy.budget === true} onStep={(next) => void setBudget(next)} />
-        )}
+        <ProfileViewButton size="sm" variant="ghost" page="context-domains-agents">返回 Preset</ProfileViewButton>
       </div>
+      <Tabs className="cdx-environment-tabs" label="环境分组" items={ENVIRONMENT_TABS} value={section} onChange={setSection} />
+      {inventoryError && <StatusAlert tone="warn" title="Profile 能力暂不可读" action={
+        <Button size="sm" onClick={() => void loadInventory()}>重读能力</Button>
+      }>{inventoryError}</StatusAlert>}
+      {section === 'profile' && <ProfileManagement />}
+      {section === 'skills' && <>
+      <p className="cdx-sub">用户技能开关修改共享目录，其他读取同一目录的 Profile 也会看到变更。预设级隐藏状态由共用 DSH 主目录的 Profile 共享。重启其他已运行的 Profile 可确保读到新状态。</p>
+      <p className="cdx-sub">
+        {`用户 ${String(kit.levelCount(view.counts, 'user'))} · 插件 ${String(kit.levelCount(view.counts, 'plugin'))} · 预设 ${String(kit.levelCount(view.counts, 'preset'))}`}
+        {view.userDisabled.length > 0 ? ` · 已关 ${String(view.userDisabled.length)}` : ''}
+        {view.hiddenPresetCount > 0 ? ` · 隐藏 ${String(view.hiddenPresetCount)}` : ''}
+        {hiddenProject > 0 ? ` · 另有 ${String(hiddenProject)} 条项目级未列出` : ''}
+        {data.discoverComplete === false ? ' · 目录未读完，稍后自动重试' : ''}
+      </p>
       <div className="cdx-toolbar">
-        <Button size="sm" variant="ghost" data-profile-view="context-domains-agents"
-          onClick={(event) => event.currentTarget.dispatchEvent(new CustomEvent('dsh-cockpit:profile-view', {
-            bubbles: true,
-            detail: 'context-domains-agents',
-          }))}>
-          返回 Preset
-        </Button>
         <div className="cdx-search">
           <Input
             className="cdx-search-input"
@@ -292,10 +288,12 @@ export function SkillsPage(): ReactElement {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-          <span className="cdx-search-meta">{`${String(view.visible)} 条`}</span>
+          <span className="cdx-search-meta">{`${String(visibleSkills)} 条`}</span>
         </div>
         <LevelChips view={view} level={level} onLevel={setLevel} />
       </div>
+      </>}
+      {(section === 'skills' || section === 'plugins' || section === 'budget') && <>
       {conflicts.length > 0 ? (
         <StatusAlert
           tone="warn"
@@ -314,7 +312,7 @@ export function SkillsPage(): ReactElement {
           {legacyNoteText(note, lang)}
         </p>
       ))}
-      {error !== null && catalog !== null ? (
+      {error !== null && (catalog !== null || section === 'plugins') ? (
         <StatusAlert
           tone="danger"
           role="alert"
@@ -340,7 +338,12 @@ export function SkillsPage(): ReactElement {
           {notice}
         </StatusAlert>
       ) : null}
-      {body}
+      {section === 'skills' && body}
+      {section === 'plugins' && <EnvironmentPlugins catalog={catalog} inventory={inventory} inventoryError={inventoryError} actions={actions} />}
+      {section === 'budget' && <SettingsGroup title="压缩预算" description="预算由共用 DSH 主目录的 Profile 共享。重启其他已运行的 Profile 可确保读到新预算。实际阈值还受模型窗口与宿主压缩策略限制。">
+        {compaction ? <CompactionCounter compaction={compaction} busy={busy.budget === true} onStep={(next) => void setBudget(next)} />
+          : <EmptyState title={loading ? '正在读取压缩预算' : '当前宿主未返回压缩预算'} />}
+      </SettingsGroup>}
       {data.pluginsAvailable === false ? (
         <p className="cdx-note">
           {`插件管理器不可见，插件开关只能看不能动${data.pluginsError !== undefined && data.pluginsError !== '' ? `（${data.pluginsError}）` : ''}。`}
@@ -352,6 +355,10 @@ export function SkillsPage(): ReactElement {
       {degraded.length > 0 ? (
         <p className="cdx-note">{`预设级遮罩降级：${degraded.join('；')}`}</p>
       ) : null}
+      </>}
+      {section !== 'skills' && section !== 'plugins' && section !== 'budget' && (inventory
+        ? <EnvironmentInventory catalog={inventory} section={section} />
+        : !inventoryError && <Skeleton variant="block" className="cdx-skel-row" />)}
       {reviewed && <PluginImpactDialog group={reviewed} onClose={() => setReviewPlugin(null)} onConfirm={(group) => {
         setReviewPlugin(null)
         void togglePlugin(group, false)

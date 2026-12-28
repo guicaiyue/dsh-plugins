@@ -1,5 +1,5 @@
 import { Badge, Button, Card, Dialog, EmptyState, Field, Filter, Input, Menu, Select, StatusAlert, Table, Tabs } from '@dsh-harness/ui-react'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { AgentCatalog, AgentListItem, AgentPresetSummary, AgentUsage } from '../../shared/agents/types.ts'
 import { Diagnostics, LoadingAgents, ReadError, TechnicalDetails } from './AgentEvidence.tsx'
@@ -8,7 +8,7 @@ import { modelLabel, usageLabel } from './model.ts'
 import { toolLabel } from './ToolSection.tsx'
 import { AgentUsageDialog } from './AgentUsageDialog.tsx'
 import { CopyPresetGuide, compositionSummary, PresetComponents } from './PresetComponents.tsx'
-import { ToolInventory } from './ToolInventory.tsx'
+import { ProfileViewButton } from '../ProfileViewButton.tsx'
 
 const TABS = [
   { value: 'mine', label: '我的 Preset' },
@@ -25,12 +25,6 @@ export interface Filters {
 }
 
 export const DEFAULT_FILTERS: Filters = { tab: 'mine', query: '', usage: '', status: '' }
-const INVENTORY_VIEW = 'tool-inventory'
-const MANAGEMENT_ITEMS = [
-  { value: INVENTORY_VIEW, label: '工具与来源目录' },
-  { value: 'context-domains', label: <span data-profile-view="context-domains">全局技能与插件</span> },
-  { value: 'context-domains-presets', label: <span data-profile-view="context-domains-presets">会话技能名单</span> },
-]
 const USAGE_OPTIONS = [
   { value: '', label: '所有用途' }, { value: 'primary', label: '主会话' }, { value: 'child', label: '子会话' }, { value: 'both', label: '主会话与子会话' },
 ]
@@ -60,7 +54,7 @@ function PresetBadges({ preset }: { preset: AgentPresetSummary }) {
   </>
 }
 
-export type RowAction = 'edit' | 'launch' | 'trial' | 'inspect' | 'copy' | 'versions' | 'archive' | 'restore' | 'delete'
+export type RowAction = 'edit' | 'launch' | 'trial' | 'inspect' | 'profile' | 'copy' | 'versions' | 'archive' | 'restore' | 'delete'
 
 interface AgentListProps {
   rows: readonly AgentListItem[]
@@ -113,6 +107,7 @@ function MainActions({ row, onAction }: { row: AgentListItem; onAction: AgentLis
       {!row.archived && <Button size="sm" variant={available ? 'ghost' : 'neutral'} onClick={() => onAction('edit', row)} aria-label={`编辑 ${row.name || row.id}`}>编辑</Button>}
       {available && allowsPrimary && <Button size="sm" onClick={() => onAction('launch', row)}>新建会话</Button>}
       {available && allowsChild && <Button size="sm" onClick={() => onAction('trial', row)}>选父会话试跑</Button>}
+      <Button size="sm" variant="ghost" onClick={() => onAction('profile', row)}>复制到 Profile</Button>
       <Menu size="sm" variant="ghost" align="end" label={`${row.name || row.id}的更多操作`} trigger="更多" items={items} onSelect={(action) => onAction(action as RowAction, row)} />
     </div>
   )
@@ -191,8 +186,6 @@ export function AgentList(props: AgentListProps) {
   const [importError, setImportError] = useState<string | null>(null)
   const [importingPreset, setImportingPreset] = useState(false)
   const [choosingUsage, setChoosingUsage] = useState(false)
-  const [inventoryOpen, setInventoryOpen] = useState(false)
-  const management = useRef<HTMLDivElement>(null)
   const query = filters.query.toLocaleLowerCase().trim()
   const tab = TABS.find((item) => item.value === filters.tab) ?? TABS[0]
   const mine = tab.value === 'mine'
@@ -249,12 +242,7 @@ export function AgentList(props: AgentListProps) {
           <p className="cdx-agent-muted">{catalog ? <>当前 DSH Profile：<strong>{catalog.capabilities.profile}</strong>。</> : null} 已启用的自定义版本可供主会话或子会话使用。</p>
         </div>
         <div className="cdx-agent-actions">
-          <div ref={management} data-preset-management>
-            <Menu label="环境设置" trigger="环境设置" align="start" variant="ghost" items={MANAGEMENT_ITEMS} onSelect={(key) => {
-              if (key === INVENTORY_VIEW) { setInventoryOpen(true); return }
-              management.current?.dispatchEvent(new CustomEvent('dsh-cockpit:profile-view', { bubbles: true, detail: key }))
-            }} />
-          </div>
+          <ProfileViewButton variant="ghost" page="context-domains">环境管理</ProfileViewButton>
           <Button variant="ghost" onClick={onPaste}>导入草稿</Button>
           <Button onClick={onInspect}>运行检查</Button>
           <Button variant="primary" icon={<span>+</span>} onClick={() => setChoosingUsage(true)}>新建 Preset</Button>
@@ -284,13 +272,6 @@ export function AgentList(props: AgentListProps) {
         setChoosingUsage(false)
         onNew(usage)
       }} />}
-      {inventoryOpen && <Dialog open title="工具与来源目录" size="xl" bodyClassName="cdx-agent-dialog-copy" onClose={() => setInventoryOpen(false)} footer={<>
-        <Button variant="ghost" modalAutofocus onClick={() => setInventoryOpen(false)}>关闭</Button>
-        <Button loading={loading} onClick={refresh}>刷新目录</Button>
-      </>}>
-        {catalogError && <StatusAlert tone="warn">{catalogError}</StatusAlert>}
-        <ToolInventory catalog={catalog} />
-      </Dialog>}
       <Dialog open={preset !== null} onClose={() => setPreset(null)} title={importingPreset ? '复制 Preset 支持项' : 'DSH Preset 组成'} size={importingPreset ? 'lg' : 'xl'} busy={importing} bodyClassName="cdx-agent-dialog-copy" footer={<>
         <Button variant="ghost" modalAutofocus disabled={importing} onClick={() => setPreset(null)}>关闭</Button>
         {preset?.importable && <Button variant="primary" loading={importing} disabled={importingPreset && !importId.trim()} onClick={() => {

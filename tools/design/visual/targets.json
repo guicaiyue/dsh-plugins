@@ -109,7 +109,7 @@
     {
       "key": "context-domains",
       "module": "context-domains",
-      "label": "全局技能与插件",
+      "label": "环境管理",
       "order": 35,
       "selector": "[data-harness-page=\"context-domains:context-domains\"]",
       "marker": "context-domains:context-domains",
@@ -119,7 +119,7 @@
     {
       "key": "context-domains-presets",
       "module": "context-domains",
-      "label": "会话技能名单",
+      "label": "旧技能名单迁移",
       "order": 36,
       "selector": "[data-harness-page=\"context-domains:context-domains-presets\"]",
       "marker": "context-domains:context-domains-presets",

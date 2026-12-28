@@ -15,6 +15,12 @@ paths:
 2. `modules/archify/src/host/presets.ts` 的 `archifyPresetDefinitions` 和 `registerArchifyPresets` 示范在宿主行内注册独立的 persona、工具和技能来源。宿主行 id、preset id、会话 id 各有用途。关闭宿主同名插件行也可能保留 preset 内的插件。
 3. [仓内探针](../../plan/agent-customization/evidence/README.md)以两个干净 DSH Web 版本验证。缺 name 的插件行注册能返回释放函数，但 resolve 结果有 broken。宿主启动完成后再检查激活结果。注册表只保留内存定义。
 
+## 在目标 Profile 注册和启动
+
+在仓库根用 `pnpm -s release:pack` 生成本地包，将与源环境相同代码构建的 tarball 安装到目标 Profile。未发布改动使用本地包。用 `dsh --profile <name> --host 127.0.0.1 --port 0 --no-open` 单独启动，打开终端显示的地址。详细命令见[页面操作](../../plan/agent-customization/ui.md#在另一个-profile-启动会话)。
+
+启动时只恢复当前 Profile 的 Preset 历史版本。跨 Profile 复制产生目标草稿，需在目标核对能力后启用。冷恢复同时依赖目标的会话目录和原 Preset 版本。检查目标最终补丁中的 `session-persistence-jsonl` 根目录，避免多个进程共用同一批会话文件。
+
 ## 踩坑
 
 - 初始 header 不跟随空白会话切换。探针把 probe-child 切到 chat，header 仍是 probe-child。查日志选择用 `presetForSession`，查在线装配用 `composedPreset(agent.ctx)` 和 `inspectCompositions(agent.ctx)`。

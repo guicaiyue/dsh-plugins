@@ -37,7 +37,7 @@ export function labelOf(path: string): string {
     id: '稳定 ID', name: '显示名称', description: '职责说明', usage: '用途',
     persona: '系统提示词', 'persona.prefix': PROMPT_PART_LABELS.prefix, 'persona.suffix': PROMPT_PART_LABELS.suffix,
     model: '模型策略', 'model.provider': '提供者', 'model.model': '模型', 'model.effort': '推理强度',
-    plugins: '插件来源', tools: '工具', skills: '技能模式', 'skills.keep': '技能保留名单', 'skills.source': '会话技能名单',
+    plugins: '插件来源', tools: '工具', skills: '技能模式', 'skills.keep': '技能保留名单', 'skills.source': '旧技能名单',
     context: '上下文', 'context.instructions': '用户与目录指令', 'context.time': '时间信息',
     'context.optionalRuntime': '可选运行时上下文', delegation: '子 Preset',
     childScope: '子 Preset 可见范围', 'childScope.parents': '允许调用的主 Preset',

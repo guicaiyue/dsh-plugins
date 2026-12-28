@@ -127,7 +127,7 @@ export const PAGE_CATALOG = [
   },
   {
     key: 'context-domains',
-    label: '全局技能与插件',
+    label: '环境管理',
     declaredOrder: 35,
     module: 'modules/context-domains',
     plugin: 'dsh-harness',
@@ -136,7 +136,7 @@ export const PAGE_CATALOG = [
   },
   {
     key: 'context-domains-presets',
-    label: '会话技能名单',
+    label: '旧技能名单迁移',
     declaredOrder: 36,
     module: 'modules/context-domains',
     plugin: 'dsh-harness',

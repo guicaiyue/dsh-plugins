@@ -134,13 +134,32 @@ function makeRuntime(handlers) {
 }
 
 /** 先跑入口 apply（发布套件），再挂「技能」页并等首屏请求跑完。 */
-async function mountSkills(handlers) {
-  const runtime = makeRuntime({ 'GET /catalog': ok(catalog()), ...handlers })
+async function mountSkills(handlers, section = '技能来源') {
+  const inventory = {
+    capabilities: { profile: 'fixture' }, tools: [], skills: [],
+    defaultModel: { provider: 'model-provider', model: 'model-one' },
+    models: [{ provider: 'model-provider', model: 'model-one', primary: true }],
+    plugins: [{ entryId: 'suite', moduleName: 'suite-plugin', status: 'enabled' }],
+    toolInventory: {
+      complete: true, observedCount: 0, scopes: ['profile'], mcpAvailable: true,
+      mcpServers: [{ name: 'desk', configured: true, state: 'connected', tools: [] }],
+      contributions: [{ name: 'skill-catalog', source: 'skill', detail: '目录', scope: '会话', control: '技能' }],
+    },
+  }
+  const runtime = makeRuntime({ 'GET /catalog': ok(catalog()), 'GET /agents/catalog': ok(inventory), 'GET /agents/profiles': ok({ currentProfile: 'fixture', targets: [], destinations: [] }), ...handlers })
   installEntry(runtime)
   await settle(runtime)
   runtime.mountPage('client.SkillsPage.js', 'SkillsPage')
   await settle(runtime)
+  if (section !== 'DSH Profile') await selectEnvironment(runtime, section)
   return runtime
+}
+
+async function selectEnvironment(runtime, label) {
+  const option = findAll(tree(runtime), (node) => node.props.role === 'tab' && textOf(node) === label)[0]
+  assert.ok(option, `missing environment group ${label}`)
+  option.props.onClick(fakeEvent())
+  await settle(runtime)
 }
 
 const tree = (runtime) => runtime.mini.tree
@@ -159,6 +178,30 @@ const buttonOf = (root) => findAll(root, (node) => node.type === 'button')[0]
 
 /* ------------------------------------------------------------ 技能页渲染 */
 
+test('创建 Web Profile 后重新读取配置，并显示本地包安装与启动方式', async () => {
+  let configured = false
+  const runtime = await mountSkills({
+    'GET /agents/profiles': () => ok({
+      currentProfile: 'fixture', targets: configured ? [{ name: 'desk', status: 'configured' }] : [], destinations: [],
+    }),
+    'POST /agents/create-profile': (init) => {
+      assert.deepEqual(JSON.parse(init.body), { name: 'desk' })
+      configured = true
+      return ok({ name: 'desk', status: 'configured' })
+    },
+  }, 'DSH Profile')
+  assert.match(textOf(tree(runtime)), /暂无其他已配置的 Web Profile/)
+  const input = findAll(tree(runtime), (node) => node.type === 'input')[0]
+  input.props.onChange(fakeEvent({ currentTarget: { value: 'desk' } }))
+  await settle(runtime)
+  findAll(tree(runtime), (node) => node.type === 'form')[0].props.onSubmit(fakeEvent())
+  await settle(runtime)
+  assert.match(textOf(tree(runtime)), /desk 已配置/)
+  assert.match(textOf(tree(runtime)), /dsh plugin --profile desk add \/path\/to\/dsh-harness.tgz/)
+  assert.match(textOf(tree(runtime)), /dsh --profile desk --host 127.0.0.1 --port 0 --no-open/)
+  assert.equal(runtime.fetches.filter((call) => call.url.endsWith('/agents/profiles')).length, 2)
+})
+
 test('技能页渲染：根带 .dsh-ds 与页面标记，四段列表 / 计数 / 阈值计数器 / 级别 chips 都在', async () => {
   const runtime = await mountSkills({})
   const root = findAll(tree(runtime), (node) => node.props?.className === 'cdx-page dsh-ds')[0]
@@ -166,7 +209,7 @@ test('技能页渲染：根带 .dsh-ds 与页面标记，四段列表 / 计数 /
   assert.equal(root.props['data-harness-page'], 'context-domains:context-domains', '页面标记是「模块 id:页面 key」')
 
   const title = findAll(tree(runtime), (node) => node.props?.className === 'cdx-title')[0]
-  assert.equal(textOf(title), '全局技能与插件')
+  assert.equal(textOf(title), '环境管理')
   const sub = findAll(tree(runtime), (node) => node.props?.className === 'cdx-sub')
     .map(textOf).find((text) => text.includes('用户 2')) ?? ''
   assert.match(sub, /用户 2 · 插件 1 · 预设 1/)
@@ -175,15 +218,6 @@ test('技能页渲染：根带 .dsh-ds 与页面标记，四段列表 / 计数 /
     findAll(tree(runtime), (node) => String(node.props?.className ?? '').includes('ds-skeleton')).length,
     0,
     '首屏骨架（Skeleton）已换成列表',
-  )
-
-  assert.ok(
-    findAll(tree(runtime), (node) => node.props?.className === 'cdx-counter')[0],
-    '压缩阈值计数器在页头',
-  )
-  assert.equal(
-    findAll(tree(runtime), (node) => node.props?.role === 'group' && node.props?.['aria-label'] === '压缩阈值').length,
-    1,
   )
 
   const chipLabels = findAll(tree(runtime), (node) => node.props?.['aria-label'] === '技能级别')[0]
@@ -211,16 +245,10 @@ test('技能页渲染：根带 .dsh-ds 与页面标记，四段列表 / 计数 /
   assert.equal(offRow.props['data-off'], 'true')
   assert.match(textOf(offRow), /已关闭/)
 
-  // 插件级：已匹配的组一行 + 子行，已关闭插件单独一行，未匹配的组给「指定插件…」下拉
-  assert.ok(rows.some((node) => node.props.title === 'plugin-a'), '已匹配到插件行的组一行（title 是 provider）')
-  assert.ok(rows.some((node) => node.props.title === '/p/plug/SKILL.md'), '组下面列出它的 skill（可阅读）')
-  assert.ok(rows.some((node) => node.props.title === '已关闭：mod-off'), '已关闭插件单独一行')
-  const select = findAll(tree(runtime), (node) => node.props?.className === 'ds-select ds-select--sm cdx-fit-select')
-  assert.equal(select.length, 1, '未匹配到插件行的组给一个「指定插件…」下拉')
-  const options = findAll(select[0], (node) => node.type === 'option').map(textOf)
-  assert.equal(options[0], '指定插件…')
-  assert.ok(options.includes('mod-a'), '可选插件来自 catalog.plugins')
-  assert.ok(options.some((text) => text.includes('（已关）')), '已关闭的插件在选项里标出来')
+  assert.ok(rows.some((node) => node.props.title === 'plugin-a'))
+  assert.ok(rows.some((node) => node.props.title === '/p/plug/SKILL.md'), '技能来源保留插件技能阅读')
+  assert.equal(findAll(tree(runtime), (node) => node.props?.role === 'switch' && /插件/.test(node.props?.['aria-label'] ?? '')).length, 0)
+  assert.equal(findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '前往插件分组').length, 1)
 
   // 预设级：data-off 跟随 hidden（这里 false → 不带）
   const betaRow = rows.find((node) => node.props.title === '/p/beta/SKILL.md')
@@ -243,6 +271,7 @@ test('技能页降级：目录读取失败要说出来并给「重试」，重�
   await settle(runtime)
   runtime.mountPage('client.SkillsPage.js', 'SkillsPage')
   await settle(runtime)
+  await selectEnvironment(runtime, '技能来源')
 
   const empty = findAll(tree(runtime), (node) => node.props?.className === 'ds-empty')[0]
   assert.ok(empty)
@@ -316,6 +345,8 @@ test('压缩阈值：点 + 写 POST /compaction {tokens}，到边界时按钮禁
       return ok({ tokens: body.tokens, status: { ...COMPACTION, tokens: body.tokens, budgetTokens: body.tokens * 100000 } })
     },
   })
+  await selectEnvironment(runtime, '压缩预算')
+  assert.match(textOf(tree(runtime)), /压缩预算/)
   const up = findAll(tree(runtime), (node) => node.props?.['aria-label'] === '上调压缩阈值')[0]
   const down = findAll(tree(runtime), (node) => node.props?.['aria-label'] === '下调压缩阈值')[0]
   assert.equal(up.props.disabled, false)
@@ -336,6 +367,7 @@ test('压缩阈值：点 + 写 POST /compaction {tokens}，到边界时按钮禁
   const atMin = await mountSkills({
     'GET /catalog': ok(catalog({ compaction: { ...COMPACTION, tokens: 2, budgetTokens: 200000 } })),
   })
+  await selectEnvironment(atMin, '压缩预算')
   assert.equal(
     findAll(tree(atMin), (node) => node.props?.['aria-label'] === '下调压缩阈值')[0].props.disabled,
     true,
@@ -344,6 +376,7 @@ test('压缩阈值：点 + 写 POST /compaction {tokens}，到边界时按钮禁
   const atMax = await mountSkills({
     'GET /catalog': ok(catalog({ compaction: { ...COMPACTION, tokens: 10, budgetTokens: 1000000 } })),
   })
+  await selectEnvironment(atMax, '压缩预算')
   assert.equal(
     findAll(tree(atMax), (node) => node.props?.['aria-label'] === '上调压缩阈值')[0].props.disabled,
     true,
@@ -371,33 +404,57 @@ test('用户级开关：点开关 POST /skills/toggle {root,name,enabled} 并重
   assert.equal(catalogs.length, 2, '改完要重新拉目录（首屏一次 + 改完一次）')
 })
 
-test('预设级软隐藏：关掉时 POST /preset-skills/toggle 并提示「文件没动」；打开时不提示', async () => {
-  const runtime = await mountSkills({ 'POST /preset-skills/toggle': ok(undefined) })
-  const hide = findAll(
-    tree(runtime),
-    (node) => node.props?.role === 'switch' && node.props?.['aria-label'] === '对 agent 隐藏 beta',
-  )[0]
-  hide.props.onClick(fakeEvent({ target: {} }))
+test('环境只提供恢复历史隐藏技能，当前可见技能不能在此隐藏', async () => {
+  const initial = catalog()
+  const runtime = await mountSkills({
+    'GET /catalog': ok({ ...initial, hiddenPresetSkills: [{ name: 'beta' }, { name: 'orphan', orphan: true }], skills: [
+      ...initial.skills.map((skill) => skill.name === 'beta' ? { ...skill, hidden: true } : skill),
+      { name: 'current', level: 'preset', provider: 'filesystem', modelInvocable: true },
+    ] }),
+    'POST /preset-skills/toggle': ok(undefined),
+  })
+  const restore = findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '恢复显示 beta')[0]
+  assert.ok(restore)
+  assert.match(textOf(tree(runtime)), /恢复显示 orphan/)
+  assert.doesNotMatch(textOf(tree(runtime)), /恢复显示 current|对 agent 隐藏/)
+  restore.props.onClick(fakeEvent())
   await settle(runtime)
   const post = runtime.fetches.find((call) => call.url === '/context-domains/api/preset-skills/toggle')
-  assert.deepEqual(bodyOf(post), { name: 'beta', enabled: false })
-  const notice = alertsOf(tree(runtime), 'info', 'status')[0]
-  assert.ok(notice, '软隐藏要有一条提示（共享 StatusAlert）')
-  assert.match(textOf(notice), /已对 agent 隐藏（文件没动，扫描仍能扫到）/)
-  // 提示条上的「知道了」把提示清掉
-  const known = findAll(notice, (node) => node.type === 'button')[0]
-  assert.equal(textOf(known), '知道了')
-  known.props.onClick()
+  assert.deepEqual(bodyOf(post), { name: 'beta', enabled: true })
+})
+
+test('插件分组按模块、登记 ID、来源与技能搜索，并分页展示只读登记', async () => {
+  const plugins = [
+    { entryId: 'e-a', moduleName: 'mod-a', status: 'enabled' },
+    ...Array.from({ length: 14 }, (_, index) => ({ entryId: `fixture-${index}`, moduleName: `fixture-plugin-${index}`, status: 'disabled' })),
+  ]
+  const runtime = await mountSkills({
+    'GET /agents/catalog': ok({ capabilities: { profile: 'fixture' }, plugins }),
+  }, '插件')
+  const search = async (value) => {
+    findAll(tree(runtime), (node) => node.props?.['aria-label'] === '搜索插件')[0].props.onChange(fakeEvent({ target: { value } }))
+    await settle(runtime)
+  }
+  assert.match(textOf(tree(runtime)), /只读.*匹配 15 项 · 共 15 项/)
+  assert.doesNotMatch(textOf(tree(runtime)), /fixture-plugin-13/)
+  const pagination = findAll(tree(runtime), (node) => node.props?.['aria-label'] === '插件登记分页')[0]
+  findAll(pagination, (node) => node.props?.['aria-label'] === '下一页')[0].props.onClick(fakeEvent())
   await settle(runtime)
-  assert.equal(
-    alertsOf(tree(runtime), 'info', 'status').length,
-    0,
-  )
+  assert.match(textOf(tree(runtime)), /fixture-plugin-13/)
+  for (const term of ['mod-a', 'e-a', 'plugin-a', 'plug-skill']) {
+    await search(term)
+    const content = textOf(tree(runtime))
+    assert.match(content, /插件来源 1 组.*匹配 1 项 · 共 15 项/)
+    assert.doesNotMatch(content, /fixture-plugin-/)
+  }
+  await search('missing-fixture')
+  assert.match(textOf(tree(runtime)), /没有匹配的插件来源.*没有匹配的插件登记/)
 })
 
 test('关闭插件前可查看关联能力并取消，确认后才写入；未匹配组可绑定插件', async () => {
   const runtime = await mountSkills({
     'GET /agents/catalog': ok({
+      capabilities: { profile: 'fixture' },
       tools: [{ name: 'plugin_lookup', source: 'mod-a', entryId: 'e-a' }, { name: 'other_tool', source: 'mod-a', entryId: 'e-other' }],
       skills: [],
       toolInventory: { complete: false, contributions: [{ name: 'profile-note', source: 'mod-a', scope: '宿主', detail: '添加上下文提醒' }] },
@@ -405,6 +462,7 @@ test('关闭插件前可查看关联能力并取消，确认后才写入；未�
     'POST /plugins/toggle': ok({ pending: true }),
     'POST /plugins/link': ok(undefined),
   })
+  await selectEnvironment(runtime, '插件')
   const pluginSwitch = findAll(
     tree(runtime),
     (node) => node.props?.role === 'switch' && node.props?.['aria-label'] === '关闭插件 plugin-a',
@@ -634,39 +692,8 @@ test('改动失败：POST 报错时在页内 cdx-error 里说出来并给「重�
   assert.equal(textOf(retry), '重试')
 })
 
-/* ------------------------------------------------------ 会话技能名单页 */
-
-const PRESETS = [
-  {
-    id: 'p1',
-    name: '精简模式',
-    description: '只留两个',
-    keep: ['alpha', 'scoped-only'],
-    standardKeep: 1,
-  },
-  { id: 'p2', name: '全隐藏', keep: ['scoped-only'], standardKeep: 0 },
-  { id: 'p3', name: '老数据', hidden: ['alpha'], standardKeep: 1, description: '' },
-]
-
-function presetCatalog(overrides = {}) {
-  return catalog({
-    skills: [
-      { name: 'alpha', level: 'user', root: 'dsh', chars: 400, path: '/u/alpha/SKILL.md' },
-      { name: 'scoped-only', level: 'preset', provider: 'filesystem', scopes: ['archify-projects'], path: '/p/scoped/SKILL.md' },
-      { name: 'beta', level: 'plugin', provider: 'plugin-a', path: '/p/beta/SKILL.md' },
-      { name: 'p-skill', level: 'project', provider: 'filesystem', path: '/repo-a/SKILL.md' },
-    ],
-    skillsByLevel: { user: 1, plugin: 1, preset: 1, project: 1 },
-    ...overrides,
-  })
-}
-
-async function mountPresets(handlers) {
-  const runtime = makeRuntime({
-    'GET /catalog': ok(presetCatalog()),
-    'GET /presets': ok({ presets: PRESETS, selected: '' }),
-    ...handlers,
-  })
+async function mountPresets() {
+  const runtime = makeRuntime({})
   installEntry(runtime)
   await settle(runtime)
   runtime.mountPage('client.SkillPresetManagerPage.js', 'SkillPresetManagerPage')
@@ -674,288 +701,37 @@ async function mountPresets(handlers) {
   return runtime
 }
 
-test('预设页渲染：标题 / 新建按钮 / 列表徽标（保留 N、标准可见 M、标准会话全隐藏）/ 老字段 hidden 兼容', async () => {
-  const runtime = await mountPresets({})
+test('旧技能名单页兼容标识保留，只有去 Preset 的入口且不读写旧名单', async () => {
+  const runtime = await mountPresets()
   const root = findAll(tree(runtime), (node) => node.props?.className === 'cdx-page dsh-ds')[0]
   assert.equal(root.props['data-harness-page'], 'context-domains:context-domains-presets')
-  assert.equal(textOf(findAll(tree(runtime), (node) => node.props?.className === 'cdx-title')[0]), '会话技能名单')
-  assert.ok(
-    findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '新建名单')[0],
-    '页头有「新建名单」',
-  )
-  const items = findAll(tree(runtime), (node) => String(node.props?.className ?? '').includes('cdx-preset-item'))
-  assert.equal(items.length, 3)
-  const first = items[0]
-  assert.equal(textOf(findAll(first, (node) => node.props?.className === 'cdx-preset-name')[0]), '精简模式')
-  const badges = findAll(first, (node) => node.props?.className?.includes('ds-badge')).map(textOf)
-  assert.deepEqual(badges, ['保留 2', '标准可见 1'], '标准可见 < 保留总数时补一枚徽标')
-  assert.match(textOf(first), /保留：alpha、scoped-only/)
-  assert.match(textOf(first), /只留两个/)
-
-  const second = items[1]
-  const secondBadges = findAll(second, (node) => node.props?.className?.includes('ds-badge')).map(textOf)
-  assert.deepEqual(secondBadges, ['保留 1', '标准会话全隐藏'], '保留名单里没有标准可见 skill 时给警告徽标')
-
-  const third = items[2]
-  assert.match(textOf(third), /保留：alpha/, '老数据 hidden 字段读作保留名单')
+  assert.match(textOf(root), /旧技能名单已迁移到 Preset/)
+  const buttons = findAll(root, (node) => node.type === 'button')
+  assert.deepEqual(buttons.map(textOf), ['前往 Preset'])
+  const actions = []
+  buttons[0].props.onClick(fakeEvent({ currentTarget: { dispatchEvent: (event) => {
+    actions.push([event.type, event.detail])
+  } } }))
+  assert.deepEqual(actions, [['dsh-cockpit:profile-view', 'context-domains-agents']])
+  assert.equal(runtime.fetches.some(({ url }) => /\/presets|session-preset/.test(url)), false)
 })
 
-test('预设页新建：打开编辑卡片、填名称/说明、勾选保留 → POST /presets/save 并重拉', async () => {
-  const runtime = await mountPresets({
-    'POST /presets/save': ok({ id: 'p4' }),
-  })
-  findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '新建名单')[0].props.onClick()
-  await settle(runtime)
-  const editor = findAll(tree(runtime), (node) => node.props?.className === 'ds-card cdx-panel')[0]
-  assert.ok(editor, '点「新建名单」出编辑卡片')
-  assert.equal(
-    findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '新建名单').length,
-    0,
-    '编辑中不再显示「新建名单」',
-  )
-
-  const nameInput = findAll(editor, (node) => node.props?.placeholder === '例如：精简模式 / 研究模式')[0]
-  nameInput.props.onChange(fakeEvent({ target: { value: '研究模式' } }))
-  await settle(runtime)
-  const editorAfterName = findAll(tree(runtime), (node) => node.props?.className === 'ds-card cdx-panel')[0]
-  const descInput = findAll(editorAfterName, (node) => node.props?.placeholder === '这个预设给什么场景用')[0]
-  descInput.props.onChange(fakeEvent({ target: { value: '只留 research' } }))
-  await settle(runtime)
-
-  const editorAfterDesc = findAll(tree(runtime), (node) => node.props?.className === 'ds-card cdx-panel')[0]
-  const pickRows = findAll(editorAfterDesc, (node) => node.props?.className === 'ds-checkbox cdx-check-row')
-  assert.deepEqual(
-    pickRows.map((node) => textOf(findAll(node, (child) => child.props?.className === 'cdx-name')[0])),
-    ['alpha', 'beta', 'scoped-only'],
-    '勾选清单按「标准可见在前、非标准在后」列，且不含项目级 skill',
-  )
-  // 分组：标准会话可见 / 只在特定会话 preset 可见
-  const groupHeads = findAll(editorAfterDesc, (node) => node.props?.className === 'cdx-pick-hd').map(textOf)
-  assert.deepEqual(groupHeads, ['标准会话可见 · 2', '只在特定会话 preset 可见 · 1'])
-
-  const alphaCheckbox = findAll(pickRows[0], (node) => node.type === 'input')[0]
-  alphaCheckbox.props.onChange(fakeEvent({ target: { checked: true } }))
-  await settle(runtime)
-  const editorAfterKeep = findAll(tree(runtime), (node) => node.props?.className === 'ds-card cdx-panel')[0]
-  assert.match(
-    textOf(findAll(editorAfterKeep, (node) => node.props?.className === 'ds-field__label')[2]),
-    /已选 1 条 · 标准会话可见 1 条/,
-    '勾选后计数跟上',
-  )
-
-  findAll(editorAfterKeep, (node) => node.type === 'button' && textOf(node) === '保存')[0].props.onClick()
-  await settle(runtime)
-  const post = runtime.fetches.find((call) => call.url === '/context-domains/api/presets/save')
-  assert.deepEqual(bodyOf(post), {
-    id: '',
-    name: '研究模式',
-    description: '只留 research',
-    keep: ['alpha'],
-  })
-  assert.equal(
-    runtime.fetches.filter((call) => call.url === '/context-domains/api/presets').length,
-    2,
-    '保存成功后重拉预设列表',
-  )
-  assert.match(
-    textOf(alertsOf(tree(runtime), 'info', 'status')[0]),
-    /已保存会话技能名单「研究模式」/,
-  )
-})
-
-test('预设页新建：名称为空时不发请求，只报「预设名称不能为空」', async () => {
-  const runtime = await mountPresets({ 'POST /presets/save': ok({ id: 'p4' }) })
-  findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '新建名单')[0].props.onClick()
-  await settle(runtime)
-  findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '保存')[0].props.onClick()
-  await settle(runtime)
-  assert.equal(
-    runtime.fetches.filter((call) => call.url === '/context-domains/api/presets/save').length,
-    0,
-    '空名称不发请求',
-  )
-  const banner = alertsOf(tree(runtime), 'danger', 'alert')[0]
-  assert.equal(textOf(banner), '预设名称不能为空知道了')
-  // 名称输入框与顶部错误条关联（aria-invalid + aria-describedby → 错误条容器 id）
-  const editor = findAll(tree(runtime), (node) => node.props?.className === 'ds-card cdx-panel')[0]
-  const nameInput = findAll(editor, (node) => node.props?.placeholder === '例如：精简模式 / 研究模式')[0]
-  assert.equal(nameInput.props['aria-invalid'], true, '空名保存后名称输入框标 invalid')
-  assert.equal(
-    nameInput.props['aria-describedby'],
-    'cdx-preset-error',
-    'aria-describedby 指向顶部错误条容器',
-  )
-  assert.ok(
-    findAll(tree(runtime), (node) => node.type === 'div' && node.props?.id === 'cdx-preset-error')[0],
-    '错误条容器有稳定 id',
-  )
-  // 点「知道了」清掉错误条与 aria 关联
-  buttonOf(banner).props.onClick()
-  await settle(runtime)
-  assert.equal(alertsOf(tree(runtime), 'danger', 'alert').length, 0)
-  const editorAfter = findAll(tree(runtime), (node) => node.props?.className === 'ds-card cdx-panel')[0]
-  const nameAfter = findAll(editorAfter, (node) => node.props?.placeholder === '例如：精简模式 / 研究模式')[0]
-  assert.equal(nameAfter.props['aria-invalid'], undefined, '清掉错误后不再标 invalid')
-})
-
-test('预设页编辑：编辑卡片预填名称/说明/保留名单，保存带 id', async () => {
-  const runtime = await mountPresets({ 'POST /presets/save': ok({ id: 'p1' }) })
-  const items = findAll(tree(runtime), (node) => String(node.props?.className ?? '').includes('cdx-preset-item'))
-  findAll(items[0], (node) => node.type === 'button' && textOf(node) === '编辑')[0].props.onClick()
-  await settle(runtime)
-  const editor = findAll(tree(runtime), (node) => node.props?.className === 'ds-card cdx-panel')[0]
-  const nameInput = findAll(editor, (node) => node.props?.placeholder === '例如：精简模式 / 研究模式')[0]
-  assert.equal(nameInput.props.value, '精简模式')
-  const descInput = findAll(editor, (node) => node.props?.placeholder === '这个预设给什么场景用')[0]
-  assert.equal(descInput.props.value, '只留两个')
-  const checked = findAll(editor, (node) => node.type === 'input' && node.props?.type === 'checkbox')
-    .filter((node) => node.props.checked === true)
-    .length
-  assert.equal(checked, 2, '保留名单里两条被勾上')
-
-  findAll(editor, (node) => node.type === 'button' && textOf(node) === '保存')[0].props.onClick()
-  await settle(runtime)
-  const post = runtime.fetches.find((call) => call.url === '/context-domains/api/presets/save')
-  assert.deepEqual(bodyOf(post), {
-    id: 'p1',
-    name: '精简模式',
-    description: '只留两个',
-    keep: ['alpha', 'scoped-only'],
-  })
-})
-
-test('预设页删除：confirm 取消就不删；确认后 POST /presets/delete 并提示', async () => {
-  let confirmAnswer = false
-  const runtime = makeRuntime({
-    'GET /catalog': ok(presetCatalog()),
-    'GET /presets': ok({ presets: PRESETS, selected: '' }),
-    'POST /presets/delete': ok(undefined),
-  })
-  runtime.window.confirm = () => confirmAnswer
-  installEntry(runtime)
-  await settle(runtime)
-  runtime.mountPage('client.SkillPresetManagerPage.js', 'SkillPresetManagerPage')
-  await settle(runtime)
-
-  const deleteOf = (index) =>
-    findAll(
-      findAll(tree(runtime), (node) => String(node.props?.className ?? '').includes('cdx-preset-item'))[index],
-      (node) => node.type === 'button' && textOf(node) === '删除',
-    )[0]
-
-  deleteOf(0).props.onClick()
-  await settle(runtime)
-  assert.equal(
-    runtime.fetches.filter((call) => call.url === '/context-domains/api/presets/delete').length,
-    0,
-    'confirm 返回 false 不删',
-  )
-
-  confirmAnswer = true
-  deleteOf(0).props.onClick()
-  await settle(runtime)
-  const post = runtime.fetches.find((call) => call.url === '/context-domains/api/presets/delete')
-  assert.deepEqual(bodyOf(post), { id: 'p1' })
-  assert.match(
-    textOf(alertsOf(tree(runtime), 'info', 'status')[0]),
-    /已删除会话技能名单「精简模式」/,
-  )
-})
-
-test('预设页筛选：只筛勾选清单，非标准组带解释；没有匹配给提示', async () => {
-  const runtime = await mountPresets({})
-  findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '新建名单')[0].props.onClick()
-  await settle(runtime)
-  const filter = findAll(tree(runtime), (node) => node.props?.['aria-label'] === '筛选 skill')[0]
-  filter.props.onChange(fakeEvent({ target: { value: 'scoped' } }))
-  await settle(runtime)
-  const editor = findAll(tree(runtime), (node) => node.props?.className === 'ds-card cdx-panel')[0]
-  const rows = findAll(editor, (node) => node.props?.className === 'ds-checkbox cdx-check-row')
-  assert.deepEqual(
-    rows.map((node) => textOf(findAll(node, (child) => child.props?.className === 'cdx-name')[0])),
-    ['scoped-only'],
-  )
-  assert.match(
-    textOf(findAll(editor, (node) => node.props?.className === 'cdx-pick-note')[0]),
-    /这些 skill 在标准模式会话里本来就看不到/,
-  )
-  assert.match(textOf(findAll(rows[0], (node) => node.props?.className === 'ds-badge ds-badge--warn')[0]), /非标准/)
-
-  filter.props.onChange(fakeEvent({ target: { value: 'nothing' } }))
-  await settle(runtime)
-  const editorEmpty = findAll(tree(runtime), (node) => node.props?.className === 'ds-card cdx-panel')[0]
-  assert.match(textOf(editorEmpty), /没有匹配的 skill/)
-})
-
-test('预设页读取失败：报错条带「知道了」；保存失败留在卡片里显示错误', async () => {
-  const runtime = makeRuntime({
-    'GET /catalog': ok(presetCatalog()),
-    'GET /presets': ok({ presets: PRESETS, selected: '' }),
-    'POST /presets/save': failed(400, '名字被占了'),
-  })
-  installEntry(runtime)
-  await settle(runtime)
-  runtime.mountPage('client.SkillPresetManagerPage.js', 'SkillPresetManagerPage')
-  await settle(runtime)
-  findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '新建名单')[0].props.onClick()
-  await settle(runtime)
-  const nameInput = findAll(
-    tree(runtime),
-    (node) => node.props?.placeholder === '例如：精简模式 / 研究模式',
-  )[0]
-  nameInput.props.onChange(fakeEvent({ target: { value: '重复的' } }))
-  await settle(runtime)
-  findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '保存')[0].props.onClick()
-  await settle(runtime)
-  const banner = alertsOf(tree(runtime), 'danger', 'alert')[0]
-  assert.ok(banner)
-  assert.match(textOf(banner), /名字被占了/)
-  assert.ok(findAll(tree(runtime), (node) => node.props?.className === 'ds-card cdx-panel')[0], '失败后编辑卡片还在')
-  buttonOf(banner).props.onClick()
-  await settle(runtime)
-  assert.equal(alertsOf(tree(runtime), 'danger').length, 0, '「知道了」清掉错误条')
-})
-
-test('预设页提交中：取消/保存禁用、保存 aria-busy；失败后卡片保留并显示错误，点「知道了」清掉', async () => {
-  let release = () => {}
-  const gate = new Promise((resolve) => {
-    release = resolve
-  })
-  const runtime = await mountPresets({
-    'POST /presets/save': async () => {
-      await gate
-      return failed(400, '名字被占了')
-    },
-  })
-  findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '新建名单')[0].props.onClick()
-  await settle(runtime)
-  findAll(tree(runtime), (node) => node.props?.placeholder === '例如：精简模式 / 研究模式')[0].props.onChange(
-    fakeEvent({ target: { value: '重复的' } }),
-  )
-  await settle(runtime)
-  findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '保存')[0].props.onClick()
-  await settle(runtime)
-
-  const saving = findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '保存中…')[0]
-  assert.ok(saving, '提交中按钮文案换成「保存中…」')
-  assert.equal(saving.props.disabled, true, '提交中禁用（防重复提交）')
-  assert.equal(saving.props['aria-busy'], true, '提交中 aria-busy')
-  const cancel = findAll(tree(runtime), (node) => node.type === 'button' && textOf(node) === '取消')[0]
-  assert.equal(cancel.props.disabled, true, '提交中取消也禁用')
-
-  release()
-  await settle(runtime)
-  const banner = alertsOf(tree(runtime), 'danger', 'alert')[0]
-  assert.ok(banner, '保存失败要在页内报错')
-  assert.match(textOf(banner), /名字被占了/)
-  assert.ok(findAll(tree(runtime), (node) => node.props?.className === 'ds-card cdx-panel')[0], '失败后编辑卡片还在')
-  buttonOf(banner).props.onClick()
-  await settle(runtime)
-  assert.equal(alertsOf(tree(runtime), 'danger').length, 0, '「知道了」清掉错误条')
+test('环境管理按分组内嵌当前 Profile 的 MCP、模型、插件与上下文注入', async () => {
+  const runtime = await mountSkills({})
+  assert.match(textOf(tree(runtime)), /当前 DSH Profile fixture/)
+  await selectEnvironment(runtime, '插件')
+  assert.match(textOf(tree(runtime)), /Profile 插件登记.*suite-plugin/)
+  await selectEnvironment(runtime, 'MCP')
+  assert.match(textOf(tree(runtime)), /MCP 服务由当前 DSH Profile 配置.*desk/)
+  assert.equal(findAll(tree(runtime), (node) => node.props.role === 'dialog').length, 0)
+  await selectEnvironment(runtime, '模型与提供者')
+  assert.match(textOf(tree(runtime)), /默认模型：model-provider \/ model-one/)
+  await selectEnvironment(runtime, '上下文注入')
+  assert.match(textOf(tree(runtime)), /skill-catalog/)
 })
 
 test('迁移收口：两页的按钮 / 输入 / 下拉 / 勾选都来自 @dsh-harness/ui-react，旧业务皮肤类不再出现', async () => {
-  const SHARED_BUTTON = ['ds-btn', 'ds-icon-btn', 'ds-chip', 'ds-switch']
+  const SHARED_BUTTON = ['ds-btn', 'ds-icon-btn', 'ds-chip', 'ds-switch', 'ds-tabs__tab']
   const assertSharedControls = (root, label) => {
     const buttons = findAll(root, (node) => node.type === 'button')
     assert.ok(buttons.length > 0, `${label}：有按钮`)
@@ -990,19 +766,13 @@ test('迁移收口：两页的按钮 / 输入 / 下拉 / 勾选都来自 @dsh-ha
 
   const skillsRuntime = await mountSkills({})
   assertSharedControls(tree(skillsRuntime), '技能页')
+  await selectEnvironment(skillsRuntime, '插件')
   assert.equal(
     findAll(tree(skillsRuntime), (node) => node.props?.className === 'ds-select ds-select--sm cdx-fit-select').length,
     1,
-    '技能页下拉 = 共享 Select + 布局类 cdx-fit-select',
+    '插件分组下拉 = 共享 Select + 布局类 cdx-fit-select',
   )
 
-  const presetsRuntime = await mountPresets({})
-  assertSharedControls(tree(presetsRuntime), '预设页列表')
-  findAll(tree(presetsRuntime), (node) => node.type === 'button' && textOf(node) === '新建名单')[0].props.onClick()
-  await settle(presetsRuntime)
-  assertSharedControls(tree(presetsRuntime), '预设页编辑卡片')
-  assert.ok(
-    findAll(tree(presetsRuntime), (node) => node.props?.className === 'ds-checkbox cdx-check-row').length > 0,
-    '勾选行 = 共享 Checkbox + 布局类 cdx-check-row',
-  )
+  const presetsRuntime = await mountPresets()
+  assertSharedControls(tree(presetsRuntime), '旧名单迁移入口')
 })

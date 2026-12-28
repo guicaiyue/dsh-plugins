@@ -381,8 +381,12 @@ async function openCatalogPage(page, entry) {
     }
   } else if (isPresetSubpage(target)) {
     await clickCockpitTab(page, PRESET_OVERVIEW.label)
-    await page.locator('[data-preset-management] button').first().click({ timeout: 10_000 })
-    await page.locator(`[data-profile-view="${target.key}"]`).click({ timeout: 10_000 })
+    if (target.key === 'context-domains-presets') {
+      await page.locator(PRESET_OVERVIEW.selector).evaluate((element, key) =>
+        element.dispatchEvent(new CustomEvent('dsh-cockpit:profile-view', { bubbles: true, detail: key })), target.key)
+    } else {
+      await page.locator(`[data-profile-view="${target.key}"]`).click({ timeout: 10_000 })
+    }
   } else {
     await clickCockpitTab(page, target.label)
   }
@@ -2572,6 +2576,7 @@ test('Preset 草稿审查、启用和窄屏编辑', async ({ browser }) => {
   const page = await context.newPage()
   const rec = attachRecorders(page)
   const name = '隔离验收助手'
+  const profileName = `k13-preset-${Date.now().toString(36)}`
   const previewPath = '/context-domains/api/agents/preview'
   let completedPreviews = 0
   page.on('requestfinished', (request) => {
@@ -2641,16 +2646,29 @@ test('Preset 草稿审查、启用和窄屏编辑', async ({ browser }) => {
     await page.keyboard.press('Escape')
     await page.setViewportSize(VIEWPORT)
     await agentPage.getByRole('tab', { name: '我的 Preset' }).click()
-    await agentPage.getByRole('button', { name: '环境设置', exact: true }).click()
-    await agentPage.getByText('工具与来源目录', { exact: true }).click()
-    const inventory = page.getByRole('dialog', { name: '工具与来源目录' })
-    await expect(inventory).toBeVisible()
-    await inventory.getByRole('searchbox', { name: '搜索环境能力' }).fill('grep')
-    const observedGrep = inventory.getByRole('listitem').filter({ has: page.getByText('grep', { exact: true }) })
+    await agentPage.getByRole('button', { name: '环境管理', exact: true }).click()
+    const environment = page.locator('[data-harness-page="context-domains:context-domains"]')
+    await expect(environment.getByRole('heading', { name: '环境管理', exact: true })).toBeVisible()
+    await expect(environment.getByText(/当前 DSH Profile/)).toBeVisible()
+    await environment.getByRole('tab', { name: 'DSH Profile', exact: true }).click()
+    await environment.getByRole('textbox', { name: '新 Web Profile 名称' }).fill(profileName)
+    const createProfile = page.waitForResponse((response) => new URL(response.url()).pathname === '/context-domains/api/agents/create-profile')
+    await environment.getByRole('button', { name: '创建 Web Profile', exact: true }).click()
+    expect(await (await createProfile).json()).toMatchObject({
+      ok: true, value: { name: profileName, status: 'configured' },
+    })
+    await expect(environment.getByText(`${profileName} 已配置`, { exact: true })).toBeVisible()
+    await environment.getByText(`安装与启动 ${profileName}`, { exact: true }).click()
+    await expect(environment.getByText(`dsh --profile ${profileName} --host 127.0.0.1 --port 0 --no-open`, { exact: true })).toBeVisible()
+    await environment.getByRole('tab', { name: 'MCP', exact: true }).click()
+    await expect(environment.getByText(/MCP 服务由当前 DSH Profile 配置/)).toBeVisible()
+    await environment.getByRole('tab', { name: '工具', exact: true }).click()
+    await environment.getByRole('searchbox', { name: '搜索环境能力' }).fill('grep')
+    const observedGrep = environment.getByRole('listitem').filter({ has: page.getByText('grep', { exact: true }) })
     await expect(observedGrep.getByText(/(?:· |、)standard(?:、|$)/)).toBeVisible()
     await expect(observedGrep.getByRole('checkbox')).toHaveCount(0)
-    await page.keyboard.press('Escape')
-    await expect(inventory).toHaveCount(0)
+    await expect(page.getByRole('dialog', { name: '工具与来源目录' })).toHaveCount(0)
+    await environment.getByRole('button', { name: '返回 Preset' }).click()
     await agentPage.getByRole('button', { name: '新建 Preset', exact: true }).click()
     const purposes = page.getByRole('dialog', { name: '新建 Preset' })
     await expect(purposes.getByRole('radio', { name: '主会话', exact: true })).toBeChecked()
@@ -2717,6 +2735,24 @@ test('Preset 草稿审查、启用和窄屏编辑', async ({ browser }) => {
     const presetRow = list.getByRole('table', { name: '我的 Preset', exact: true })
       .getByRole('row').filter({ has: page.getByText(name, { exact: true }) })
     await expect(presetRow).toBeVisible()
+    const copyToProfile = presetRow.getByRole('button', { name: '复制到 Profile', exact: true })
+    await copyToProfile.click()
+    const targetDialog = page.getByRole('dialog', { name: '复制到 DSH Profile' })
+    await targetDialog.getByRole('combobox', { name: '复制来源', exact: true }).selectOption('1')
+    await targetDialog.getByRole('combobox', { name: '目标 Web Profile', exact: true }).selectOption(profileName)
+    const copiedProfile = page.waitForResponse((response) => new URL(response.url()).pathname === '/context-domains/api/agents/copy-to-profile')
+    await targetDialog.getByRole('button', { name: '确认复制为草稿', exact: true }).click()
+    const copyOutcome = await (await copiedProfile).json()
+    expect(copyOutcome).toMatchObject({ ok: true, value: { profile: profileName, status: 'draft' } })
+    expect(copyOutcome.value.id).not.toBe('k13-helper')
+    await expect(targetDialog.getByText('草稿已复制', { exact: true })).toBeVisible()
+    await targetDialog.getByRole('button', { name: '关闭', exact: true }).last().click()
+    await copyToProfile.click()
+    const destination = targetDialog.getByRole('listitem').filter({ has: page.getByText(copyOutcome.value.id, { exact: true }) })
+    await expect(destination).toContainText(profileName)
+    await expect(destination).toContainText('草稿')
+    await expect(targetDialog.getByRole('combobox', { name: '目标 Web Profile', exact: true }).locator(`option[value="${profileName}"]`)).toBeDisabled()
+    await targetDialog.getByRole('button', { name: '取消', exact: true }).click()
     await presetRow.getByRole('button', { name: '新建会话', exact: true }).click()
     const launch = page.getByRole('dialog', { name: '新建会话' })
     await launch.getByRole('textbox', { name: '工作目录' }).fill(ISO_ROOT)

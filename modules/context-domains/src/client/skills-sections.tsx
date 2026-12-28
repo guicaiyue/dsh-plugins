@@ -29,7 +29,7 @@ export interface SectionActions {
   readonly busy: Readonly<Record<string, boolean | undefined>>
   readonly onRead: (name: string, cwd?: string | undefined) => void
   readonly onToggleSkill: (root: string, name: string, enabled: boolean) => void
-  readonly onTogglePresetHide: (name: string, visible: boolean) => void
+  readonly onRestorePresetSkill: (name: string) => void
   readonly onTogglePlugin: (group: PluginTarget, enabled: boolean) => void
   readonly onLinkPlugin: (provider: string, entryId: string) => void
 }
@@ -151,11 +151,16 @@ function pluginOptions(plugins: readonly PluginInfo[], provider: string): readon
 export function PluginSection({
   view,
   actions,
+  manage = false,
+  onManage,
 }: {
   readonly view: SkillsView
   readonly actions: SectionActions
+  readonly manage?: boolean
+  readonly onManage?: () => void
 }): ReactElement | null {
-  const { shownPlugins, shownDisabledPlugins } = view
+  const { shownPlugins } = view
+  const shownDisabledPlugins = manage ? view.shownDisabledPlugins : []
   if (shownPlugins.length === 0 && shownDisabledPlugins.length === 0) return null
   const { LEVEL_LABELS } = skillsKit()
   const plugins = view.data.plugins ?? []
@@ -164,6 +169,7 @@ export function PluginSection({
       label={LEVEL_LABELS.plugin}
       count={shownPlugins.length + shownDisabledPlugins.length}
     >
+      {!manage && <Button size="sm" variant="ghost" onClick={onManage}>前往插件分组</Button>}
       {shownPlugins.map((group) => {
         const readOnly = group.entryId === undefined || group.readOnlyReason !== undefined
         const why = pluginReadOnlyReason(group) ?? group.provider
@@ -181,7 +187,7 @@ export function PluginSection({
                     待重启
                   </Badge>
                 ) : null}
-                {group.entryId === undefined ? (
+                {manage && (group.entryId === undefined ? (
                   <Select
                     size="sm"
                     className="cdx-fit-select"
@@ -205,10 +211,10 @@ export function PluginSection({
                     size="sm"
                     onChange={(next) => actions.onTogglePlugin(group, next)}
                   />
-                )}
+                ))}
               </span>
             </div>
-            {group.skills
+            {!manage && group.skills
               .filter((skill) => view.matchName(skill.name))
               .map((skill) => (
                 <div
@@ -300,14 +306,8 @@ export function PresetSection({
               <Badge className="cdx-flag" data-on={skill.userInvocable ? 'true' : 'false'}>
                 用户
               </Badge>
-              <Switch
-                checked={!hidden}
-                busy={actions.busy[`preset:${skill.name}`] === true}
-                label={hidden ? `让 agent 重新看到 ${skill.name}` : `对 agent 隐藏 ${skill.name}`}
-                title={hidden ? `让 agent 重新看到 ${skill.name}` : `对 agent 隐藏 ${skill.name}`}
-                size="sm"
-                onChange={(next) => actions.onTogglePresetHide(skill.name, next)}
-              />
+              {hidden && <Button size="sm" loading={actions.busy[`preset:${skill.name}`] === true}
+                onClick={() => actions.onRestorePresetSkill(skill.name)}>恢复显示 {skill.name}</Button>}
             </span>
           </div>
         )
@@ -320,14 +320,8 @@ export function PresetSection({
             <Badge className="cdx-flag" data-on="false">
               已隐藏
             </Badge>
-            <Switch
-              checked={false}
-              busy={actions.busy[`preset:${row.name}`] === true}
-              label={`让 agent 重新看到 ${row.name}`}
-              title={`让 agent 重新看到 ${row.name}`}
-              size="sm"
-              onChange={(next) => actions.onTogglePresetHide(row.name, next)}
-            />
+            <Button size="sm" loading={actions.busy[`preset:${row.name}`] === true}
+              onClick={() => actions.onRestorePresetSkill(row.name)}>恢复显示 {row.name}</Button>
           </span>
         </div>
       ))}

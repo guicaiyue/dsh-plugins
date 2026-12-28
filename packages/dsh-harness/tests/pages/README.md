@@ -106,13 +106,13 @@ pnpm exec playwright test
 | 6 | horon-maintenance | Horon 维护 | dsh-harness（`modules/memory`） | `[data-harness-page="memory:horon-maintenance"]` |
 | 7 | horon-review | 审核 | dsh-harness（`modules/memory`） | `[data-harness-page="memory:horon-review"]` |
 | 8 | horon-dissection | 解剖 | dsh-harness（`modules/memory`） | `[data-harness-page="memory:horon-dissection"]` |
-| 9 | context-domains | 技能 | dsh-harness（`modules/context-domains`） | `[data-harness-page="context-domains:context-domains"]` |
-| 10 | context-domains-presets | 技能预设 | dsh-harness（`modules/context-domains`） | `[data-harness-page="context-domains:context-domains-presets"]` |
+| 9 | context-domains | 环境管理 | dsh-harness（`modules/context-domains`） | `[data-harness-page="context-domains:context-domains"]` |
+| 10 | context-domains-presets | 旧技能名单迁移 | dsh-harness（`modules/context-domains`） | `[data-harness-page="context-domains:context-domains-presets"]` |
 | 11 | context-domains-agents | Preset | dsh-harness（`modules/context-domains`） | `[data-harness-page="context-domains:context-domains-agents"]` |
 | 12 | plugin-updater | 插件更新 | dsh-harness（`modules/distribution`） | `[data-harness-page="distribution:plugin-updater"]` |
 
-按清单 `order` 升序，同 order 按 key 升序。浏览器先打开「Preset」列表中的 `[data-preset-management]`
-「环境设置」菜单，再用 `[data-profile-view]` 定位「全局技能与插件」或「会话技能名单」。
+按清单 `order` 升序，同 order 按 key 升序。浏览器从「Preset」列表点击 `[data-profile-view="context-domains"]`
+打开环境管理页。旧技能名单迁移兼容页由测试在 Preset 页根派发 `dsh-cockpit:profile-view` 事件打开。
 
 ## 设计系统矩阵与行为场景（K13）
 

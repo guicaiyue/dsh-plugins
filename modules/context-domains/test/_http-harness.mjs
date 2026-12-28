@@ -40,7 +40,7 @@ export function makeResponse() {
   }
 }
 
-export function makeRequest({ method = 'GET', url = '/context-domains/api/health', body } = {}) {
+export function makeRequest({ method = 'GET', url = '/context-domains/api/health', body, headers = {} } = {}) {
   const chunks = []
   if (body !== undefined) {
     chunks.push(Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)))
@@ -48,7 +48,7 @@ export function makeRequest({ method = 'GET', url = '/context-domains/api/health
   return {
     method,
     url,
-    headers: {},
+    headers,
     async *[Symbol.asyncIterator]() {
       for (const chunk of chunks) yield chunk
     },
@@ -57,7 +57,7 @@ export function makeRequest({ method = 'GET', url = '/context-domains/api/health
 
 export async function callRoute(route, request = {}) {
   const res = makeResponse()
-  await route.handler(makeRequest(request), res, { id: 'test-peer' })
+  await route.handler(makeRequest(request), res, request.peer ?? { id: 'test-peer' })
   let payload
   try {
     payload = JSON.parse(res.body)

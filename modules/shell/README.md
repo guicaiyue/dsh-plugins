@@ -32,9 +32,9 @@
     实现（入口闭包不能 import `@dsh-harness/ui-react`，见 `docs/plan/design-system/MIGRATION-SHELL.md`）；
   - Horon 保留六项清单，只展示一个顶层标签。记住的子页 key 会选中 `dsh-horon` 并由工作台打开对应视图。
     浏览器自动化通过 `[data-cockpit-page]` 定位顶层，通过 `[data-horon-view]` 切换子页，窄屏先打开 `[data-horon-menu]`。
-  - 「Preset」列表的「环境设置」菜单可打开「全局技能与插件」「会话技能名单」。原页面 key 继续用于按需加载和恢复上次打开的页面，
-    恢复管理页时选中「Preset」顶层标签。浏览器自动化先打开 `[data-preset-management]` 下的菜单，再用
-    `[data-profile-view]` 定位目标项或管理页的返回按钮。
+  - 「Preset」列表中的「环境管理」按钮通过 `[data-profile-view="context-domains"]` 打开环境管理页。
+    原页面 key 继续用于按需加载和恢复上次打开的页面，恢复时选中「Preset」顶层标签。
+    浏览器自动化可在 Preset 页根派发冒泡的 `dsh-cockpit:profile-view` 事件，以 `context-domains-presets` 为 detail 打开旧技能名单迁移兼容页。
   - `messages.ts` / `styles.ts`：中英文案与样式（`styles.ts` 迁移后只留布局与页面自有排版，
     颜色/阶梯只用角色变量与 `--fs-*`/`--sp-*`）；`install.ts`：装进宿主客户端。
 - `src/client/leftpanel/`：左侧面板（宿主行 `harness-leftpanel` 的浏览器侧）

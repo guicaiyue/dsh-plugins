@@ -65,9 +65,16 @@
 ### 文件与并发
 
 - 文件根为 schemaVersion=1、revision、profiles。每个 profile 存 entries、pending。entry 保存 id、revision、draft、activeVersion、versions、archived。每个版本保存 definition、编译器版本、宿主版本、依赖引用、编译所需的受控选项、摘要、时间和创建来源。不写凭证和会话正文。升级编译器时保留旧映射或报告不兼容。
-- 写操作要求 expectedRevision。新建为 0，更新比较 entry.revision。进程内串行化，跨进程用独占文件锁包住重读、比较和 kernel 原子替换，文件模式 0600。锁占用返回忙，崩溃遗留锁提供确认所有者已退出后的恢复流程。不要仅凭超时删除活锁。坏文件留证，未来 schema 只读。
+- 写操作要求 expectedRevision。新建为 0，更新比较 entry.revision。进程内串行化，跨进程用独占文件锁包住重读、比较和 kernel 原子替换，文件模式 0600。锁占用返回忙。排查遗留锁时，先让共用该 DSH 主目录的进程停止写入，读取 `agents.json.lock` 或 `state.json.lock` 记录的 PID，确认对应写入进程已退出，再移除相应锁文件并重试。坏文件留证，未来 schema 只读。
 - 草稿可保存未完成字段，仍要满足结构、体积和安全约束。编辑不触发注册。预览无写盘、无真实 Agent、无模型调用。预览摘要覆盖规范化定义、依赖版本和能力快照。启用前重新编译，摘要变化返回 409，要求复核。
 - 持久化 ID 形如 hc-review-v1，版本号单调分配，失败版本也不复用。外部同名冲突拒绝。注册表中旧版本显示“代码评审 · v1 · 子用途”，便于识别。预设更新不自动改写引用方。
+
+### Profile 与环境状态
+
+- `profiles.ts` 通过当前宿主的 Profile 上下文定位 `$DSH_HOME/profiles`，只发现配置声明含 DSH Web bundle 的目录。创建用 DSH 自带的 Web 初始化器，写默认独立会话目录，拒绝保留名、非法名及已有目录。页面不启动或切换 DSH 进程。
+- 跨 Profile 复制在同一份 `agents.json` 锁内读取源 revision，写入独立目标草稿并记录来源。复制草稿或指定版本的定义，不复制版本记录、注册、会话、插件安装和凭证。子角色恢复为局部且未绑定，旧委派名单清空。目标 Profile 重新确认来源，预览并注册自己的版本。
+- `state.json` 共享用户技能停用记录、压缩预算和旧技能限制等状态。写入走独占锁、锁内重读与原子替换。配置文件变更后，仍在运行的其他 Profile 需要重启以读取共享状态。技能启停还会移动共享目录，插件启停则由 DSH 写当前 Profile。
+- 旧名单和会话绑定仍读取。旧名单新增、编辑、删除，以及建立新历史绑定的请求返回 410。宿主所有者可同源解除旧绑定，请求须带当前绑定 ID，锁内比对失败返回 409。全局预设技能软隐藏同样只允许恢复历史限制。
 
 ## 3. 编译规则
 
@@ -113,6 +120,9 @@
 | --- | --- | --- |
 | GET /catalog | 可选工作区或已授权 sessionId | capabilities、完整性、模型选项、可映射工具、技能摘要、宿主 preset 安全摘要、受限原因 |
 | GET /list、GET /detail | 后者传 id 与可选 version | 摘要列表，或 definition、revision、版本、引用方、诊断 |
+| GET /profiles | 无 | 当前 Profile、可选 Web Profile 和已复制草稿的去向 |
+| POST /create-profile | name | 配置完成的 Profile 名称 |
+| POST /copy-to-profile | id、expectedRevision、targetProfile，可选 version | 目标 Profile、独立草稿 ID、revision、诊断 |
 | POST /preview | definition、可选受控目录上下文 | digest、derivedTools、sources、dependencies、diff、diagnostics。不可解析项标 unknown |
 | POST /save | definition、expectedRevision | id、revision、draft、diagnostics |
 | POST /activate | id、expectedRevision、digest、requestId | version、presetId、revision、注册状态 |

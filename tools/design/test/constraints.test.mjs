@@ -154,12 +154,11 @@ test('no-custom-component: libs/ui* and entry-level contribution paths are out o
 
 test('no-custom-component: every module install.ts closure is an entry contribution, pages are not', () => {
   // Entry-level contributions derived from `modules/<id>/src/client/install.ts`
-  // (context-domains' SkillDock / SkillPresetHeroOption / kit/*, memory's kit/*):
+  // (context-domains' SkillDock / kit/*, memory's kit/*):
   // bundled into the entry chunk, so raw controls + `.ds-*` classes are legitimate.
   for (const file of [
     'modules/context-domains/src/client/install.ts',
     'modules/context-domains/src/client/SkillDock.tsx',
-    'modules/context-domains/src/client/SkillPresetHeroOption.tsx',
     'modules/context-domains/src/client/kit/SkillReaderModal.tsx',
     'modules/context-domains/src/client/kit/index.ts',
     'modules/context-domains/src/client/styles.ts',

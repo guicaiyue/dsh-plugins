@@ -50,11 +50,11 @@ test('module.json：一行宿主 harness-context（dsh-harness/context）和三�
   assert.deepEqual(
     manifest.pages.map((page) => [page.key, page.label, page.order, page.export]),
     [
-      ['context-domains', '全局技能与插件', 35, 'SkillsPage'],
-      ['context-domains-presets', '会话技能名单', 36, 'SkillPresetManagerPage'],
+      ['context-domains', '环境管理', 35, 'SkillsPage'],
+      ['context-domains-presets', '旧技能名单迁移', 36, 'SkillPresetManagerPage'],
       ['context-domains-agents', 'Preset', 37, 'default'],
     ],
-    '全局技能与插件、会话技能名单和 Preset 页的 key、标签及顺序',
+    '环境管理、旧技能名单迁移和 Preset 页的 key、标签及顺序',
   )
   for (const page of manifest.pages) {
     assert.ok(fs.existsSync(path.join(moduleDir, page.component)), `页面组件不存在：${page.component}`)

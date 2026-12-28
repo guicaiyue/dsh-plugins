@@ -70,7 +70,7 @@ export function ContextContributions({ items }: { items: readonly AgentContextCo
   </ul>
 }
 
-export function InventoryStatus({ catalog, detail }: { catalog: AgentCatalog; detail?: string }) {
+export function InventoryStatus({ catalog, detail }: { catalog: AgentCatalog; detail?: string | undefined }) {
   const inventory = catalog.toolInventory
   if (!inventory) return <p role="status" className="cdx-agent-muted">无宿主注册表证据{detail && ` · ${detail}`}</p>
   const candidates = catalog.tools.filter((tool) => !isObservedTool(tool))
@@ -82,9 +82,13 @@ export function InventoryStatus({ catalog, detail }: { catalog: AgentCatalog; de
   </div>
 }
 
-export function ToolInventory({ catalog }: { catalog: AgentCatalog | null }) {
+export function ToolInventory({ catalog, section }: {
+  catalog: AgentCatalog | null
+  section?: 'tools' | 'mcp' | 'context'
+}) {
   const [query, setQuery] = useState('')
-  const [view, setView] = useState('all')
+  const [selectedView, setView] = useState('all')
+  const view = section ?? selectedView
   const [source, setSource] = useState('')
   const [registration, setRegistration] = useState('')
   const showTools = view === 'all' || view === 'tools'
@@ -95,14 +99,19 @@ export function ToolInventory({ catalog }: { catalog: AgentCatalog | null }) {
   const tools = showTools ? catalog.tools.filter((tool) => (!source || (tool.sourceKind ?? 'unknown') === source) && (!registration || isObservedTool(tool) === (registration === 'observed')) && matchesTool(tool, query)) : []
   const servers = showMcp ? inventory?.mcpServers.filter((server) => matchesInventoryQuery(query, [server.name, server.state, ...server.tools])) ?? [] : []
   const contributions = showContext ? inventory?.contributions.filter((item) => matchesInventoryQuery(query, [item.name, item.source, item.scope, item.control, item.detail])) ?? [] : []
+  const matches = [
+    showTools ? `${tools.length} 个工具` : '',
+    showMcp && inventory?.mcpAvailable === true ? `${servers.length} 个 MCP 服务器` : '',
+    showContext && inventory ? `${contributions.length} 项注入` : '',
+  ].filter(Boolean)
   return <div className="cdx-agent-flow">
     <Filter label="搜索环境能力">
-      <Select className="cdx-agent-filter-choice" aria-label="能力类型" options={INVENTORY_VIEWS} value={view} onChange={(event) => setView(event.currentTarget.value)} />
+      {!section && <Select className="cdx-agent-filter-choice" aria-label="能力类型" options={INVENTORY_VIEWS} value={view} onChange={(event) => setView(event.currentTarget.value)} />}
       {showTools && <Select className="cdx-agent-filter-choice" aria-label="环境工具来源类型" options={TOOL_SOURCES} value={source} onChange={(event) => setSource(event.currentTarget.value)} />}
       {showTools && inventory && <Select className="cdx-agent-filter-choice" aria-label="工具登记状态" options={TOOL_REGISTRATION} value={registration} onChange={(event) => setRegistration(event.currentTarget.value)} />}
       <Input type="search" aria-label="搜索环境能力" placeholder="工具、插件行、MCP 服务器或注入项" value={query} onChange={(event) => setQuery(event.currentTarget.value ?? '')} className="cdx-agent-filter-text" />
     </Filter>
-    <InventoryStatus catalog={catalog} detail={`命中 ${tools.length} 个工具 · ${servers.length} 个 MCP 服务器 · ${contributions.length} 项注入`} />
+    <InventoryStatus catalog={catalog} detail={matches.length ? `命中 ${matches.join(' · ')}` : undefined} />
     {tools.length > 0 && <SettingsGroup title="工具"><InventoryTools tools={tools} showRegistration={inventory !== undefined} /></SettingsGroup>}
     {showMcp && (view === 'mcp' || source === 'mcp' || servers.length > 0) && <p className="cdx-agent-muted">{MCP_RELATION}</p>}
     {showMcp && inventory?.mcpAvailable === true && inventory.mcpServers.length === 0 && <p className="cdx-agent-muted">当前宿主未发现 MCP 服务器。{view === 'all' && !source && MCP_RELATION}</p>}

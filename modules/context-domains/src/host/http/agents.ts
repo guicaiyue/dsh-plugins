@@ -64,8 +64,8 @@ export function createAgentHandlers(ctx: HostCtx, service: AgentService | undefi
       fail(res, 403, 'agent-owner-required', '只有宿主所有者可以访问自定义 Preset。')
       return
     }
-    if (req.method === 'POST' && !isAgentSameOrigin(req)) {
-      fail(res, 403, 'origin-forbidden', '自定义 Preset 写入仅接受同源请求。')
+    if ((req.method === 'POST' || url.pathname === `${AGENTS_API_PREFIX}/profiles`) && !isAgentSameOrigin(req)) {
+      fail(res, 403, 'origin-forbidden', '此自定义 Preset 接口仅接受同源请求。')
       return
     }
     try {
@@ -85,6 +85,15 @@ export function createAgentHandlers(ctx: HostCtx, service: AgentService | undefi
     }),
     'POST /agents/catalog': handle(async (_url, body) => service.catalog(await directory(body))),
     'GET /agents/list': handle(() => service.list()),
+    'GET /agents/profiles': handle(() => service.profiles()),
+    'POST /agents/create-profile': handle((_url, body) => {
+      if (Object.keys(body).some((key) => key !== 'name')) throw badAgentRequest('创建 Profile 只接受名称。')
+      return service.createProfile(body.name)
+    }),
+    'POST /agents/copy-to-profile': handle((_url, body) => service.copyToProfile(
+      id(body.id), revision(body.expectedRevision), body.targetProfile,
+      body.version === undefined ? undefined : version(body.version),
+    )),
     'GET /agents/detail': handle((url) => {
       const selected = url.searchParams.get('version')
       return service.detail(id(url.searchParams.get('id')), selected === null ? undefined : version(Number(selected)))

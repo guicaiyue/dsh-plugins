@@ -77,24 +77,13 @@ test('Preset 页面保存修订后预览启用，以摘要与请求 ID 确认版
   assert.match(textOf(runtime.mini.tree), /当前 DSH Profile：web/)
   find(runtime, (node) => node.type === 'button' && textOf(node).endsWith('新建 Preset'))
   const selected = []
-  for (const [label, key] of [['全局技能与插件', 'context-domains'], ['会话技能名单', 'context-domains-presets']]) {
-    await click(runtime, '环境设置')
-    const wrapper = find(runtime, (node) => node.props['data-preset-management'] === true)
-    find(runtime, (node) => node.props['data-profile-view'] === key)
-    wrapper.props.ref.current.dispatchEvent = (event) => {
-      selected.push({ type: event.type, bubbles: event.bubbles, key: event.detail })
-    }
-    await click(runtime, label)
-  }
-  assert.deepEqual(selected, [
-    { type: 'dsh-cockpit:profile-view', bubbles: true, key: 'context-domains' },
-    { type: 'dsh-cockpit:profile-view', bubbles: true, key: 'context-domains-presets' },
-  ])
-  await click(runtime, '环境设置')
-  await click(runtime, '工具与来源目录')
-  find(runtime, (node) => node.props.role === 'dialog')
-  assert.match(textOf(runtime.mini.tree), /无宿主注册表证据/)
-  await click(runtime, '关闭')
+  const environment = find(runtime, (node) => node.props['data-profile-view'] === 'context-domains')
+  environment.props.onClick(fakeEvent({ currentTarget: { dispatchEvent: (event) => {
+    selected.push({ type: event.type, bubbles: event.bubbles, key: event.detail })
+  } } }))
+  assert.deepEqual(selected, [{ type: 'dsh-cockpit:profile-view', bubbles: true, key: 'context-domains' }])
+  assert.equal(findAll(runtime.mini.tree, (node) => node.props['data-profile-view'] === 'context-domains-presets').length, 0)
+  assert.doesNotMatch(textOf(runtime.mini.tree), /迁移旧技能名单/)
   await click(runtime, '创建一个只读评审示例')
   assert.equal(findAll(runtime.mini.tree, (node) => node.props['data-preset-management'] === true).length, 0)
   await click(runtime, '预览并启用')
@@ -535,4 +524,52 @@ test('恢复基本信息会一并恢复因用途修改而清空的子 Preset 绑
   assert.deepEqual(saved.childScope, draft.childScope)
   const review = find(runtime, (node) => node.props['data-testid'] === 'agents-review')
   assert.match(textOf(review), /子 Preset 可见范围局部 · 标准/)
+})
+
+test('跨 Profile 复制先选目标并确认，完成后展示草稿且不创建会话', async () => {
+  const runtime = makePage((endpoint) => {
+    if (endpoint === 'list') return wire([summary])
+    if (endpoint === 'profiles') return wire({
+      currentProfile: 'web', targets: [{ name: 'desk', status: 'configured' }], destinations: [],
+    })
+    if (endpoint === 'copy-to-profile') return wire({
+      profile: 'desk', id: 'code-review-copy', revision: 1, status: 'draft', diagnostics: [],
+    })
+  })
+  await settle(runtime)
+  await click(runtime, '复制到 Profile')
+  assert.match(textOf(runtime.mini.tree), /当前 Profile web/)
+  assert.equal(button(runtime, '确认复制为草稿').props.disabled, true)
+  const target = find(runtime, (node) => node.type === 'select' && /选择目标 Profile/.test(textOf(node)))
+  target.props.onChange(fakeEvent({ target: { value: 'desk' } }))
+  await settle(runtime)
+  assert.equal(runtime.fetches.some((call) => call.url === prefix + 'copy-to-profile'), false)
+  await click(runtime, '确认复制为草稿')
+  assert.deepEqual(bodyOf(runtime.fetches.find((call) => call.url === prefix + 'copy-to-profile')), {
+    id: example.id, expectedRevision: 5, targetProfile: 'desk',
+  })
+  assert.match(textOf(runtime.mini.tree), /草稿已复制.*code-review-copy/)
+  assert.equal(runtime.fetches.some((call) => call.url === prefix + 'launch'), false)
+})
+
+test('从关闭技能的草稿比较并复制旧名单，只保存快照', async () => {
+  let saved
+  const runtime = makePage((endpoint, body) => {
+    if (endpoint === 'list') return wire([summary])
+    if (endpoint === 'save') {
+      saved = body
+      return wire({ id: example.id, revision: 6, draft: body.definition, diagnostics: [] })
+    }
+  }, { ...fixture, skillPresets: [{ id: 'legacy', name: '旧评审名单', keep: ['doc-check'], digest: 'x' }] })
+  await settle(runtime)
+  await click(runtime, '编辑 代码评审')
+  await click(runtime, '技能')
+  await click(runtime, '迁移旧技能名单')
+  await input(runtime, '要迁移的旧技能名单', 'legacy')
+  await click(runtime, '比较后复制')
+  assert.match(textOf(runtime.mini.tree), /当前目录未发现.*doc-check/)
+  await click(runtime, '复制快照')
+  assert.equal(saved, undefined)
+  await click(runtime, '保存草稿')
+  assert.deepEqual(saved.definition.skills, { mode: 'pick', keep: ['doc-check'] })
 })

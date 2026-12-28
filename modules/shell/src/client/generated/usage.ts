@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-27T17:27:01.739Z
-// gitHead: 7f33299
-// digest: 534f7b53815f10abf31d284c7df7c30d2e23cde71c8ef306ea3d08d36b59a722（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-28T02:40:58.737Z
+// gitHead: ee516d3
+// digest: 10097017136b0df9258d649fa8ae38084c0d034fcb335b852908043269e08065（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2026-12-27T17:27:01.739Z"
-export const USAGE_GIT_HEAD = "7f33299"
+export const USAGE_GENERATED_AT = "2026-12-28T02:40:58.737Z"
+export const USAGE_GIT_HEAD = "ee516d3"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -1086,14 +1086,22 @@ export const USAGE = {
       "module": "context-domains",
       "moduleName": "ContextDomains",
       "key": "context-domains",
-      "label": "全局技能与插件",
+      "label": "环境管理",
       "order": 35,
       "component": "src/client/SkillsPage.tsx",
       "marker": "context-domains:context-domains",
       "entry": "modules/context-domains/src/client/SkillsPage.tsx",
       "files": [
+        "modules/context-domains/src/client/EnvironmentInventory.tsx",
+        "modules/context-domains/src/client/EnvironmentPlugins.tsx",
         "modules/context-domains/src/client/PluginImpactDialog.tsx",
+        "modules/context-domains/src/client/ProfileManagement.tsx",
+        "modules/context-domains/src/client/ProfileViewButton.tsx",
         "modules/context-domains/src/client/SkillsPage.tsx",
+        "modules/context-domains/src/client/agents/ToolInventory.tsx",
+        "modules/context-domains/src/client/agents/api.ts",
+        "modules/context-domains/src/client/agents/memory.ts",
+        "modules/context-domains/src/client/agents/tool-inventory.ts",
         "modules/context-domains/src/client/kit/SkillReaderModal.tsx",
         "modules/context-domains/src/client/kit/constants.ts",
         "modules/context-domains/src/client/kit/focus.ts",
@@ -1108,8 +1116,48 @@ export const USAGE = {
         "modules/context-domains/src/client/skills-view.ts",
         "modules/context-domains/src/shared/agents/types.ts"
       ],
-      "fileCount": 15,
+      "fileCount": 23,
       "sharedComponents": [
+        {
+          "name": "Filter",
+          "file": "modules/context-domains/src/client/agents/ToolInventory.tsx",
+          "line": 1
+        },
+        {
+          "name": "Select",
+          "file": "modules/context-domains/src/client/agents/ToolInventory.tsx",
+          "line": 1
+        },
+        {
+          "name": "Badge",
+          "file": "modules/context-domains/src/client/EnvironmentInventory.tsx",
+          "line": 1
+        },
+        {
+          "name": "EmptyState",
+          "file": "modules/context-domains/src/client/EnvironmentInventory.tsx",
+          "line": 1
+        },
+        {
+          "name": "SettingsGroup",
+          "file": "modules/context-domains/src/client/EnvironmentInventory.tsx",
+          "line": 1
+        },
+        {
+          "name": "Input",
+          "file": "modules/context-domains/src/client/EnvironmentPlugins.tsx",
+          "line": 1
+        },
+        {
+          "name": "Pagination",
+          "file": "modules/context-domains/src/client/EnvironmentPlugins.tsx",
+          "line": 1
+        },
+        {
+          "name": "Skeleton",
+          "file": "modules/context-domains/src/client/EnvironmentPlugins.tsx",
+          "line": 1
+        },
         {
           "name": "Button",
           "file": "modules/context-domains/src/client/PluginImpactDialog.tsx",
@@ -1121,13 +1169,13 @@ export const USAGE = {
           "line": 1
         },
         {
-          "name": "SettingsGroup",
+          "name": "StatusAlert",
           "file": "modules/context-domains/src/client/PluginImpactDialog.tsx",
           "line": 1
         },
         {
-          "name": "StatusAlert",
-          "file": "modules/context-domains/src/client/PluginImpactDialog.tsx",
+          "name": "Field",
+          "file": "modules/context-domains/src/client/ProfileManagement.tsx",
           "line": 1
         },
         {
@@ -1141,37 +1189,17 @@ export const USAGE = {
           "line": 13
         },
         {
-          "name": "Badge",
-          "file": "modules/context-domains/src/client/skills-sections.tsx",
-          "line": 13
-        },
-        {
-          "name": "Select",
-          "file": "modules/context-domains/src/client/skills-sections.tsx",
-          "line": 13
-        },
-        {
           "name": "Switch",
           "file": "modules/context-domains/src/client/skills-sections.tsx",
           "line": 13
         },
         {
-          "name": "EmptyState",
+          "name": "Tabs",
           "file": "modules/context-domains/src/client/SkillsPage.tsx",
-          "line": 19
-        },
-        {
-          "name": "Input",
-          "file": "modules/context-domains/src/client/SkillsPage.tsx",
-          "line": 19
-        },
-        {
-          "name": "Skeleton",
-          "file": "modules/context-domains/src/client/SkillsPage.tsx",
-          "line": 19
+          "line": 1
         }
       ],
-      "sharedComponentCount": 12,
+      "sharedComponentCount": 16,
       "customControls": [
         {
           "tag": "<button>",
@@ -1202,92 +1230,36 @@ export const USAGE = {
       "module": "context-domains",
       "moduleName": "ContextDomains",
       "key": "context-domains-presets",
-      "label": "会话技能名单",
+      "label": "旧技能名单迁移",
       "order": 36,
       "component": "src/client/SkillPresetManagerPage.tsx",
       "marker": "context-domains:context-domains-presets",
       "entry": "modules/context-domains/src/client/SkillPresetManagerPage.tsx",
       "files": [
-        "modules/context-domains/src/client/PresetEditor.tsx",
-        "modules/context-domains/src/client/SkillPresetManagerPage.tsx",
-        "modules/context-domains/src/client/kit/SkillReaderModal.tsx",
-        "modules/context-domains/src/client/kit/constants.ts",
-        "modules/context-domains/src/client/kit/focus.ts",
-        "modules/context-domains/src/client/kit/index.ts",
-        "modules/context-domains/src/client/kit/markdown.ts",
-        "modules/context-domains/src/client/kit/request.ts",
-        "modules/context-domains/src/client/kit/types.ts",
-        "modules/context-domains/src/client/preset-kit.ts"
+        "modules/context-domains/src/client/ProfileViewButton.tsx",
+        "modules/context-domains/src/client/SkillPresetManagerPage.tsx"
       ],
-      "fileCount": 10,
+      "fileCount": 2,
       "sharedComponents": [
         {
-          "name": "Badge",
-          "file": "modules/context-domains/src/client/PresetEditor.tsx",
-          "line": 18
-        },
-        {
           "name": "Button",
-          "file": "modules/context-domains/src/client/PresetEditor.tsx",
-          "line": 18
-        },
-        {
-          "name": "Card",
-          "file": "modules/context-domains/src/client/PresetEditor.tsx",
-          "line": 18
-        },
-        {
-          "name": "Checkbox",
-          "file": "modules/context-domains/src/client/PresetEditor.tsx",
-          "line": 18
-        },
-        {
-          "name": "Field",
-          "file": "modules/context-domains/src/client/PresetEditor.tsx",
-          "line": 18
-        },
-        {
-          "name": "Input",
-          "file": "modules/context-domains/src/client/PresetEditor.tsx",
-          "line": 18
+          "file": "modules/context-domains/src/client/ProfileViewButton.tsx",
+          "line": 1
         },
         {
           "name": "EmptyState",
           "file": "modules/context-domains/src/client/SkillPresetManagerPage.tsx",
-          "line": 19
-        },
-        {
-          "name": "StatusAlert",
-          "file": "modules/context-domains/src/client/SkillPresetManagerPage.tsx",
-          "line": 19
+          "line": 1
         }
       ],
-      "sharedComponentCount": 8,
-      "customControls": [
-        {
-          "tag": "<button>",
-          "file": "modules/context-domains/src/client/kit/SkillReaderModal.tsx",
-          "line": 157
-        },
-        {
-          "tag": "<button>",
-          "file": "modules/context-domains/src/client/kit/SkillReaderModal.tsx",
-          "line": 165
-        },
-        {
-          "tag": "<button>",
-          "file": "modules/context-domains/src/client/kit/SkillReaderModal.tsx",
-          "line": 195
-        }
-      ],
-      "customControlCount": 3,
+      "sharedComponentCount": 2,
+      "customControls": [],
+      "customControlCount": 0,
       "styleInjections": [],
       "styleInjectionCount": 0,
       "legacySignals": [],
       "legacySignalCount": 0,
-      "migration": [
-        "自造控件 <button>×3 → 改用 @dsh-harness/ui-react 对应组件"
-      ]
+      "migration": []
     },
     {
       "module": "context-domains",
@@ -1299,6 +1271,8 @@ export const USAGE = {
       "marker": "context-domains:context-domains-agents",
       "entry": "modules/context-domains/src/client/agents/AgentsPage.tsx",
       "files": [
+        "modules/context-domains/src/client/ProfileManagement.tsx",
+        "modules/context-domains/src/client/ProfileViewButton.tsx",
         "modules/context-domains/src/client/agents/AgentEditor.tsx",
         "modules/context-domains/src/client/agents/AgentEvidence.tsx",
         "modules/context-domains/src/client/agents/AgentImport.tsx",
@@ -1313,6 +1287,7 @@ export const USAGE = {
         "modules/context-domains/src/client/agents/PluginSection.tsx",
         "modules/context-domains/src/client/agents/PresetCapabilities.tsx",
         "modules/context-domains/src/client/agents/PresetComponents.tsx",
+        "modules/context-domains/src/client/agents/PresetProfileDialog.tsx",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx",
         "modules/context-domains/src/client/agents/SkillSection.tsx",
         "modules/context-domains/src/client/agents/ToolInventory.tsx",
@@ -1335,20 +1310,10 @@ export const USAGE = {
         "modules/context-domains/src/shared/agents/types.ts",
         "modules/context-domains/src/shared/agents/validation.ts"
       ],
-      "fileCount": 35,
+      "fileCount": 38,
       "sharedComponents": [
         {
-          "name": "Badge",
-          "file": "modules/context-domains/src/client/agents/AgentEditor.tsx",
-          "line": 1
-        },
-        {
           "name": "Breadcrumb",
-          "file": "modules/context-domains/src/client/agents/AgentEditor.tsx",
-          "line": 1
-        },
-        {
-          "name": "Button",
           "file": "modules/context-domains/src/client/agents/AgentEditor.tsx",
           "line": 1
         },
@@ -1368,17 +1333,7 @@ export const USAGE = {
           "line": 1
         },
         {
-          "name": "Field",
-          "file": "modules/context-domains/src/client/agents/AgentEditor.tsx",
-          "line": 1
-        },
-        {
           "name": "Select",
-          "file": "modules/context-domains/src/client/agents/AgentEditor.tsx",
-          "line": 1
-        },
-        {
-          "name": "StatusAlert",
           "file": "modules/context-domains/src/client/agents/AgentEditor.tsx",
           "line": 1
         },
@@ -1408,11 +1363,6 @@ export const USAGE = {
           "line": 1
         },
         {
-          "name": "Input",
-          "file": "modules/context-domains/src/client/agents/AgentInspect.tsx",
-          "line": 1
-        },
-        {
           "name": "Filter",
           "file": "modules/context-domains/src/client/agents/AgentList.tsx",
           "line": 1
@@ -1438,11 +1388,6 @@ export const USAGE = {
           "line": 1
         },
         {
-          "name": "SettingsGroup",
-          "file": "modules/context-domains/src/client/agents/ChildVisibilitySection.tsx",
-          "line": 1
-        },
-        {
           "name": "ConfirmDialog",
           "file": "modules/context-domains/src/client/agents/IdentitySections.tsx",
           "line": 1
@@ -1460,6 +1405,36 @@ export const USAGE = {
         {
           "name": "ListRow",
           "file": "modules/context-domains/src/client/agents/PresetComponents.tsx",
+          "line": 1
+        },
+        {
+          "name": "Badge",
+          "file": "modules/context-domains/src/client/ProfileManagement.tsx",
+          "line": 1
+        },
+        {
+          "name": "Button",
+          "file": "modules/context-domains/src/client/ProfileManagement.tsx",
+          "line": 1
+        },
+        {
+          "name": "Field",
+          "file": "modules/context-domains/src/client/ProfileManagement.tsx",
+          "line": 1
+        },
+        {
+          "name": "Input",
+          "file": "modules/context-domains/src/client/ProfileManagement.tsx",
+          "line": 1
+        },
+        {
+          "name": "SettingsGroup",
+          "file": "modules/context-domains/src/client/ProfileManagement.tsx",
+          "line": 1
+        },
+        {
+          "name": "StatusAlert",
+          "file": "modules/context-domains/src/client/ProfileManagement.tsx",
           "line": 1
         }
       ],
@@ -1486,7 +1461,7 @@ export const USAGE = {
         {
           "signal": "<style>",
           "file": "modules/context-domains/src/client/agents/AgentsPage.tsx",
-          "line": 194
+          "line": 197
         }
       ],
       "styleInjectionCount": 1,
@@ -1570,16 +1545,16 @@ export const USAGE = {
   ],
   "totals": {
     "pages": 13,
-    "sharedComponentRefs": 186,
+    "sharedComponentRefs": 184,
     "pagesWithSharedComponents": 13,
     "pagesWithoutSharedComponents": [],
-    "customControlCount": 9,
-    "pagesWithCustomControls": 3,
+    "customControlCount": 6,
+    "pagesWithCustomControls": 2,
     "styleInjectionCount": 10,
     "pagesWithStyleInjection": 5,
     "legacySignalCount": 2,
     "pagesWithLegacySignals": 1,
-    "migrationPageCount": 7,
-    "migrationItemCount": 8
+    "migrationPageCount": 6,
+    "migrationItemCount": 7
   }
 } as const
