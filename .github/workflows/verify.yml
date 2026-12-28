@@ -26,6 +26,8 @@ jobs:
       # 组件测试（React 19 的 act）需要非 production 的 React 构建
       NODE_ENV: test
       NX_DAEMON: false
+      # nx.json 不设 cacheDirectory（本机各 worktree 共享 ~/.nx 缓存）；CI 固定落在下面 actions/cache 保存的目录
+      NX_CACHE_DIRECTORY: .nx/cache
     steps:
       - uses: actions/checkout@v4
         with:

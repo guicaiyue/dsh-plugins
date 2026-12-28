@@ -102,7 +102,7 @@ README、配置与限制见 [`modules/distribution/README.md`](modules/distribut
 
 ```bash
 pnpm install                                          # 根目录安装全部包依赖（一份 pnpm-lock.yaml）
-pnpm run verify                                       # 所有包 verify + 模块边界（命中 .nx/cache 时秒回）
+pnpm run verify                                       # 所有包 verify + 模块边界（命中 Nx 缓存时秒回）
 pnpm run verify:all                                   # 所有包 verify + pack dry-run + 模块边界
 pnpm run verify:affected                              # 只跑相对 main 受影响的包（PR 同款）
 pnpm run lint:boundaries                              # 模块边界（type:plugin 只能依赖 type:shared）+ 禁用运行时 workspace: 协议
@@ -110,8 +110,12 @@ pnpm run check:dsh-compat                             # engines.dsh/node 范围 
 pnpm nx show projects                                 # 看 Nx 认到的项目
 pnpm nx graph                                         # 项目图
 pnpm nx run dsh-harness:verify                        # 只跑一个包
-pnpm nx reset                                         # 清 .nx/cache
+pnpm nx reset                                         # 清 Nx 缓存（本机缓存由所有 worktree 共享，会一起清掉）
 ```
+
+Nx 缓存在 `~/.nx/`，同一仓库的所有 worktree 共用；不要在 `nx.json` 里加回 `cacheDirectory`，那会关掉共享。新 worktree
+`git worktree add` 之后直接 `pnpm run verify` 即可，pnpm 会先自动装依赖。不要把 `node_modules` 软链到别的检出：
+`@dsh-harness/*` 会解析到那个检出的源码。
 
 DSH 0.3 适配范围、逐包改动与实机验证记录见 [`docs/dsh-0.3-compat.md`](docs/dsh-0.3-compat.md)。
 
@@ -219,4 +223,3 @@ awesome-dsh-plugin；也不再需要 `NPM_TOKEN`。
   - 发布演练：`pnpm -s release:drill`（本地桩提供 Release 地址 → 真 `plugin add <url>` → K13 整包页面测试；
     再让更新器走 mock GitHub API 从 0.1.0 升到 0.2.0，含 500 降级 / 资产版本坏 / 资产 404 的反向验证；57 PASS）。
   - 文档：迁移步骤在 [`docs/migration-from-eight-plugins.md`](docs/migration-from-eight-plugins.md)。
-

@@ -2,6 +2,7 @@
 paths:
   - package.json
   - pnpm-workspace.yaml
+  - modules/archify/package.json
   - nx.json
   - tools/eslint.boundaries.config.mjs
   - tools/check-workspace-protocol.mjs
@@ -13,7 +14,7 @@ paths:
 # 工作区与验证范围
 
 ## 概要
-根 `package.json` 的 `engines` 和 `packageManager` 指定 Node 下限和 pnpm 版本。根目录执行 `pnpm install`，共用 `pnpm-lock.yaml`。`pnpm-workspace.yaml:9-13` 保留扁平依赖树，`modules/*` 没有独立的包清单。
+根 `package.json` 的 `engines` 和 `packageManager` 指定 Node 下限和 pnpm 版本；根 `pnpm install` 共用 `pnpm-lock.yaml`。`pnpm-workspace.yaml:9-14` 保留扁平依赖树；除 `modules/archify`（仅 devDependencies）外，`modules/*` 没有独立包清单。
 
 按改动选检查，具体组合见根 `package.json:8-24`。
 
@@ -28,4 +29,5 @@ paths:
 - `tools/check-workspace-protocol.mjs:8-25` 扫描 `packages/*` 的 dependencies、peerDependencies、optionalDependencies，拒绝 `workspace:`。开发依赖可用。
 
 ## 关键变更
+`nx.json` 不设 `cacheDirectory`，让同一仓库的 worktree 共享 `~/.nx` 缓存；CI 在 `.github/workflows/verify.yml` 用 `NX_CACHE_DIRECTORY=.nx/cache` 保持缓存步骤有效。
 移动端移出后仍保留 `nodeLinker: hoisted`，原因是模块需要解析根依赖。见 `6282afb` 与 `docs/plan/checks/m4/CHECK.md` 的 MB3 验证。
