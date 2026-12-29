@@ -106,16 +106,18 @@ function presetOf(ctx: HostCtx, agent: NativeAgent): string | undefined {
 }
 
 interface HostSession {
-  readEvents?: (fromSeq?: number, toSeqExclusive?: number) => ReadonlyArray<unknown>
+  /** 0.3 同步返回数组；0.4 起返回 Promise，两种形状都认。 */
+  readEvents?: (fromSeq?: number, toSeqExclusive?: number) => unknown
   inheritedEventCount?: unknown
 }
 
-function sessionEvents(agent: NativeAgent): ReadonlyArray<unknown> | undefined {
+async function sessionEvents(agent: NativeAgent): Promise<ReadonlyArray<unknown> | undefined> {
   const session = agent.session as unknown as HostSession | undefined
   if (typeof session?.readEvents !== 'function') return undefined
   const from = typeof session.inheritedEventCount === 'number' ? session.inheritedEventCount : undefined
   try {
-    return session.readEvents(from)
+    const value = await session.readEvents(from)
+    return Array.isArray(value) ? value : undefined
   } catch {
     return undefined
   }
@@ -202,7 +204,20 @@ function scan(events: ReadonlyArray<unknown>): ScannedSession {
 export function readPromptInjections(
   ctx: HostCtx,
   input: { presetId: string; sessionId?: string | undefined },
-): AgentPromptInjections {
+): Promise<AgentPromptInjections> {
+  return collect(ctx, input).catch((cause: unknown) => {
+    // 会话事件读不出来不是致命错误：页面显示「未读全」，日志留一处原因。
+    ctx.logger?.warn?.('[context-domains] 无法读取提示词注入。', cause)
+    return {
+      presetId: input.presetId, observedAt: new Date().toISOString(), complete: false, sessions: [], sections: [], messages: [],
+    }
+  })
+}
+
+async function collect(
+  ctx: HostCtx,
+  input: { presetId: string; sessionId?: string | undefined },
+): Promise<AgentPromptInjections> {
   const found: { session: AgentPromptSession; agent: NativeAgent }[] = []
   for (const agent of nativeAgents(ctx)?.list?.() ?? []) {
     if (typeof agent?.id !== 'string' || presetOf(ctx, agent) !== input.presetId) continue
@@ -224,7 +239,7 @@ export function readPromptInjections(
     : found.find((item) => item.session.sessionId === input.sessionId)
   const observedAt = new Date().toISOString()
   if (chosen === undefined) return { presetId: input.presetId, observedAt, complete: false, sessions, sections: [], messages: [] }
-  const events = sessionEvents(chosen.agent)
+  const events = await sessionEvents(chosen.agent)
   if (events === undefined) {
     return { presetId: input.presetId, sessionId: chosen.session.sessionId, observedAt, complete: false, sessions, sections: [], messages: [] }
   }

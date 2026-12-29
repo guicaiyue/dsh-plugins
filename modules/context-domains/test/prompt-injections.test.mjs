@@ -36,7 +36,7 @@ const system = (sections, content, extra = {}) => ({
 
 const user = (source, content, time = 3000) => ({ type: 'user/message', time, data: { role: 'user', content, source } })
 
-test('提示词注入读系统提示词段落与请求前置消息，最新注入覆盖旧的', () => {
+test('提示词注入读系统提示词段落与请求前置消息，最新注入覆盖旧的', async () => {
   const events = [
     system([
       { name: 'tool:read', order: 1100, state: 'active', contentIndex: 0 },
@@ -56,7 +56,7 @@ test('提示词注入读系统提示词段落与请求前置消息，最新注�
     ] }, [{ type: 'text', text: 'runtime context' }], 3004),
     user({ kind: 'horon', form: 'notice', summary: 'ready' }, [], 3005),
   ]
-  const value = readPromptInjections(ctxWith([
+  const value = await readPromptInjections(ctxWith([
     agent('session-child', 'standard', [], { parent: 'session-main' }),
     agent('session-main', 'standard', events),
     agent('session-other', 'chat', [system([], [])]),
@@ -87,8 +87,8 @@ test('提示词注入读系统提示词段落与请求前置消息，最新注�
   assert.equal(value.observedAt, new Date(3005).toISOString())
 })
 
-test('整段替换（reset）丢掉更早的段落，退役段落如实标注', () => {
-  const value = readPromptInjections(ctxWith([
+test('整段替换（reset）丢掉更早的段落，退役段落如实标注', async () => {
+  const value = await readPromptInjections(ctxWith([
     agent('session-main', 'standard', [
       system([{ name: 'persona:prefix', order: 100, state: 'active', contentIndex: 0 }], ['old persona']),
       system([{ name: 'persona:prefix', order: 100, state: 'active', contentIndex: 0 }], ['new persona'], { reset: true }),
@@ -102,8 +102,8 @@ test('整段替换（reset）丢掉更早的段落，退役段落如实标注', 
   assert.match(value.sections[1].detail, /退役/)
 })
 
-test('指定会话、会话不存在与没有运行会话各自给出准确结论', () => {
-  const child = readPromptInjections(ctxWith([
+test('指定会话、会话不存在与没有运行会话各自给出准确结论', async () => {
+  const child = await readPromptInjections(ctxWith([
     agent('session-main', 'standard', [system([{ name: 'tool:read', order: 1100, state: 'active', contentIndex: 0 }], ['read'])], { scope: { id: 'a' } }),
     // 子会话不注入主会话的 Horon 策略：段落存在但正文为空。
     agent('session-child', 'standard', [system([{ name: 'horon:memory-policy', order: 1800, state: 'active', contentIndex: 0 }], [''])],
@@ -112,21 +112,21 @@ test('指定会话、会话不存在与没有运行会话各自给出准确结�
   assert.equal(child.sessionId, 'session-child')
   assert.equal(child.sections[0].state, 'empty')
 
-  const missing = readPromptInjections(ctxWith([agent('session-main', 'standard', [])]), { presetId: 'standard', sessionId: 'session-gone' })
+  const missing = await readPromptInjections(ctxWith([agent('session-main', 'standard', [])]), { presetId: 'standard', sessionId: 'session-gone' })
   assert.equal(missing.sessionId, undefined)
   assert.equal(missing.complete, false)
   assert.deepEqual(missing.sections, [])
 
-  const none = readPromptInjections(ctxWith([]), { presetId: 'standard' })
+  const none = await readPromptInjections(ctxWith([]), { presetId: 'standard' })
   assert.equal(none.sessionId, undefined)
   assert.equal(none.complete, false)
   assert.match(none.observedAt, /^\d{4}-/)
   assert.deepEqual(none.sessions, [])
 })
 
-test('正文超过 16 KiB 只截断展示，字节数仍是原文大小', () => {
+test('正文超过 16 KiB 只截断展示，字节数仍是原文大小', async () => {
   const text = 'x'.repeat(20 * 1024)
-  const value = readPromptInjections(ctxWith([
+  const value = await readPromptInjections(ctxWith([
     agent('session-main', 'standard', [user({ kind: 'skill-catalog' }, [{ type: 'text', text }])]),
   ]), { presetId: 'standard' })
   const part = value.messages[0]
@@ -135,9 +135,9 @@ test('正文超过 16 KiB 只截断展示，字节数仍是原文大小', () => 
   assert.equal(part.text.length, 16 * 1024)
 })
 
-test('会话事件读不出来时如实降级，不抛错', () => {
+test('会话事件读不出来时如实降级，不抛错', async () => {
   const broken = { id: 'session-main', ctx: {}, session: { header: { agentPreset: 'standard' }, readEvents() { throw new Error('private path') } } }
-  const value = readPromptInjections(ctxWith([broken]), { presetId: 'standard' })
+  const value = await readPromptInjections(ctxWith([broken]), { presetId: 'standard' })
   assert.equal(value.sessionId, 'session-main')
   assert.equal(value.complete, false)
   assert.doesNotMatch(JSON.stringify(value), /private path/)
@@ -167,4 +167,28 @@ test('HTTP 路由只给所有者，并校验参数', async () => {
   await get(req, invalid, new URL('http://localhost/context-domains/api/agents/prompts'), {}, owner)
   assert.equal(invalid.status, 400)
   assert.equal(invalid.body.error.code, 'bad-request')
+})
+
+test('宿主 0.4 的 readEvents 返回 Promise，同样能读到段落与注入', async () => {
+  const events = [
+    system([{ name: 'horon:memory-policy', order: 1800, state: 'active', contentIndex: 0 }], ['Horon policy']),
+    user({ kind: 'skill-catalog' }, [{ type: 'text', text: 'catalog' }]),
+  ]
+  const asyncAgent = {
+    id: 'session-04', ctx: {}, session: {
+      header: { agentPreset: 'standard' }, inheritedEventCount: 0,
+      readEvents: async (from) => { assert.equal(from, 0); return events },
+    },
+  }
+  const value = await readPromptInjections(ctxWith([asyncAgent]), { presetId: 'standard' })
+  assert.equal(value.complete, true)
+  assert.equal(value.sections[0].name, 'horon:memory-policy')
+  assert.equal(value.messages[0].name, 'skill-catalog')
+
+  const rejecting = {
+    id: 'session-04', ctx: {}, session: { header: { agentPreset: 'standard' }, readEvents: async () => { throw new Error('read failed') } },
+  }
+  const degraded = await readPromptInjections(ctxWith([rejecting]), { presetId: 'standard' })
+  assert.equal(degraded.complete, false)
+  assert.deepEqual(degraded.sections, [])
 })

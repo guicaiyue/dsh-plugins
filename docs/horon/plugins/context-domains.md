@@ -13,7 +13,7 @@ paths:
 - 用户级开关 `/skills/toggle` 在用户根和 `$DSH_HOME/context-domains/disabled/<rootKey>/<name>` 之间移动目录。用户根为 `$DSH_HOME/skills` 和 `~/.agents/skills`（`skills.ts:29-38`）。
 - 插件开关 `/plugins/toggle` 调用 `pluginManager.setPluginEnabled`。拒绝或被更高优先级配置覆盖时返回 409，检查错误码 `plugin-toggle-failed`、`plugin-toggle-overridden` 或 `legacy-shell-conflict`（`http/skills.ts:108-138`）。
 - 预设级全局隐藏名单只遮预设级 skill。会话的历史技能绑定按 `keep` 保留名单筛选用户、插件、预设、项目四级。两组隐藏目标取并集，`shadowSkill` 在 agent 作用域重投同名定义，仅关闭模型调用，保留正文与原用户调用设置（`preset-hide.ts:38-120,198-219,242-249`）。
-- 提示词注入：`GET /agents/prompts?presetId=&sessionId=`（仅宿主所有者）由 `agents/prompt-injections.ts` 读该 Preset 运行中会话的已提交事件——`system/message` 的 `system-prompt` 段落（按 `contentIndex` 取正文，`reset` 清空、`retired` 标注）与 `user/message` 的注入来源（`skill-catalog`、`time-context`、`horon`、`runtime-context`、`agent-instructions`、`skill-invocation`）。不调用 `systemPrompt.assemble`（会触发宿主 waterfall 副作用）；单条 16 KiB 截断、最多 80 项；没有运行会话返回 `complete: false` 与空列表。页面入口在「查看组成」左侧菜单（`src/client/agents/PromptInjections.tsx`）。运行检查仍只返回注入来源名，不返回正文。
+- 提示词注入：`GET /agents/prompts?presetId=&sessionId=`（仅宿主所有者）由 `agents/prompt-injections.ts` 读该 Preset 运行中会话的已提交事件——`system/message` 的 `system-prompt` 段落（按 `contentIndex` 取正文，`reset` 清空、`retired` 标注）与 `user/message` 的注入来源（`skill-catalog`、`time-context`、`horon`、`runtime-context`、`agent-instructions`、`skill-invocation`）。不调用 `systemPrompt.assemble`（会触发宿主 waterfall 副作用）；单条 16 KiB 截断、最多 80 项；没有运行会话返回 `complete: false` 与空列表。`Session.readEvents` 在 0.3 同步返回数组、0.4.0-rc.1 起返回 Promise，读取端 `await` 后按数组判定（3080 的 0.4 容器里实测过，见提交 `fix(context-domains): 兼容 0.4 异步 readEvents`）。页面入口在「查看组成」左侧菜单（`src/client/agents/PromptInjections.tsx`）。运行检查仍只返回注入来源名，不返回正文。
 
 ## 工作区默认 Preset
 
