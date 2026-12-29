@@ -309,6 +309,19 @@
       "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
     },
     {
+      "id": "route.context-domains.agents.get.prompts",
+      "value": "GET /agents/prompts",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 133
+      },
+      "match": "['\"]GET /agents/prompts['\"]",
+      "immutable": true,
+      "why": "「查看组成 → 提示词注入」按需读取某个 Preset 运行会话里已提交的系统提示词段落与请求前置消息。",
+      "verification": "contract-guard 校验声明位置与字面量；行为见 modules/context-domains/test/prompt-injections.test.mjs。"
+    },
+    {
       "id": "data.context-domains.agents",
       "value": "$DSH_HOME/context-domains/agents.json",
       "kind": "data-path",

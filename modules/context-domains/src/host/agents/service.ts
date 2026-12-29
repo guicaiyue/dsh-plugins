@@ -16,6 +16,7 @@ import { createAgentRegistry } from './registry.ts'
 import { createAgentRequests, trackAgentLaunch } from './requests.ts'
 import { createAgentStore } from './store.ts'
 import { createStepObserver } from './step-observer.ts'
+import { readPromptInjections } from './prompt-injections.ts'
 import { readToolInventory } from './tool-inventory.ts'
 import { AgentError } from './errors.ts'
 import { registerAgentConfigTool } from './tool.ts'
@@ -102,6 +103,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
     const service = {
       ...definitions, ...profiles, ...publisher, ...launcher, launch, ...inspector, catalog, once,
       dynamicTrial: children.trial, trialParents: children.trialParents,
+      prompts: (input: { presetId: string; sessionId?: string | undefined }) => readPromptInjections(ctx, input),
     }
     const bindings = createScopedToolBindings(ctx, registry, children.attached)
     const policy = () => nativeBuild(ctx).policy
@@ -193,4 +195,3 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
 }
 
 export type AgentService = ReturnType<ReturnType<typeof prepareAgentService>['start']>
-

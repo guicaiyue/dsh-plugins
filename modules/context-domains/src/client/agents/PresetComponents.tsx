@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { FIXED_SESSION_PLUGIN_IDS, isRecommendedReadOnlyTool } from '../../shared/agents/session-defaults.ts'
 import type { AgentCatalog, AgentPresetComponent, AgentPresetSummary } from '../../shared/agents/types.ts'
 import { PresetCapabilities } from './PresetCapabilities.tsx'
+import { PromptInjections } from './PromptInjections.tsx'
 
 const COMPONENT_STATUS = {
   ready: { label: '已加载', tone: 'ok' },
@@ -116,12 +117,13 @@ function pluginSummary(preset: AgentPresetSummary): string {
 }
 
 const VIEWS = [
-  { id: 'overview', label: '概览' },
-  { id: 'plugins', label: '插件' },
-  { id: 'skills', label: '技能' },
-  { id: 'tools', label: '工具' },
-  { id: 'mcp', label: 'MCP' },
-  { id: 'children', label: '子 Preset' },
+  { id: 'overview', label: '概览', hint: '这个 Preset 由哪些来源组成。' },
+  { id: 'plugins', label: '插件', hint: '宿主加载的插件行。加载状态与副本可调整性分开显示。' },
+  { id: 'skills', label: '技能', hint: '此 Preset 作用域可见的技能；会话名单可能再收窄。' },
+  { id: 'tools', label: '工具', hint: '此 Preset 作用域注册的工具；实际权限由宿主在运行时决定。' },
+  { id: 'mcp', label: 'MCP', hint: 'MCP 服务器与工具来源。连接状态来自当前 Profile。' },
+  { id: 'children', label: '子 Preset', hint: '此版本可委派的子版本，按委派范围列出。' },
+  { id: 'prompts', label: '提示词注入', hint: '运行会话里模型最近收到的系统提示词段落与请求前置消息正文。' },
 ] as const
 
 type View = typeof VIEWS[number]['id']
@@ -131,7 +133,7 @@ function compositionCounts(preset: AgentPresetSummary): Record<View, number | un
   return {
     overview: undefined, plugins: preset.components?.length, skills: scope?.skills.length,
     tools: scope?.tools.length, mcp: scope?.mcpServers.length,
-    children: preset.childPresets?.length,
+    children: preset.childPresets?.length, prompts: undefined,
   }
 }
 
@@ -150,6 +152,7 @@ export function compositionSummary(preset: AgentPresetSummary): string {
 export function PresetComponents({ preset, catalog }: { preset: AgentPresetSummary; catalog: AgentCatalog | null }) {
   const [view, setView] = useState<View>('overview')
   const counts = compositionCounts(preset)
+  const current = VIEWS.find((item) => item.id === view) ?? VIEWS[0]
   return <section className="cdx-agent-composition-layout" aria-label="Preset 组成">
     <nav className="cdx-agent-composition-nav" aria-label="组成分类">
       <List label="组成分类" selectable>
@@ -160,9 +163,12 @@ export function PresetComponents({ preset, catalog }: { preset: AgentPresetSumma
       <Select aria-label="组成分类" options={VIEWS.map(({ id, label }) => ({ value: id, label }))}
         value={view} onChange={(event) => setView(event.currentTarget.value as View)} />
     </div>
-    <div className="cdx-agent-composition-panel" aria-label={VIEWS.find((item) => item.id === view)?.label}>
+    <div className="cdx-agent-composition-panel" aria-label={current.label}>
+      <header className="cdx-agent-composition-head">
+        <h3>{current.label}</h3>
+        <p className="cdx-agent-muted">{current.hint}</p>
+      </header>
       {view === 'overview' && <div className="cdx-agent-stack">
-        <h3>概览</h3>
         {preset.description && <p>{preset.description}</p>}
         {preset.components === undefined ? <StatusAlert tone="warn">{pluginSummary(preset)}</StatusAlert>
           : <p>{preset.components.length ? pluginSummary(preset) : '此 Preset 没有插件行。'}</p>}
@@ -172,7 +178,9 @@ export function PresetComponents({ preset, catalog }: { preset: AgentPresetSumma
         <p className="cdx-agent-muted">目录只展示此 Preset 作用域中的观察结果。实际工具及权限由宿主在运行时决定。</p>
       </div>}
       {view === 'plugins' && <PresetPlugins preset={preset} catalog={catalog} />}
-      {view !== 'overview' && view !== 'plugins' && <PresetCapabilities key={view} preset={preset} catalog={catalog} view={view} />}
+      {view === 'prompts' && <PromptInjections preset={preset} />}
+      {view !== 'overview' && view !== 'plugins' && view !== 'prompts' &&
+        <PresetCapabilities key={view} preset={preset} catalog={catalog} view={view} />}
     </div>
   </section>
 }

@@ -130,5 +130,10 @@ export function createAgentHandlers(ctx: HostCtx, service: AgentService | undefi
         : service.trialParents({ id: id(child), version: version(Number(url.searchParams.get('version'))) })
     }),
     'GET /agents/inspect': handle((url) => service.inspect(identifier(url.searchParams.get('sessionId')))),
+    'GET /agents/prompts': handle((url) => {
+      const presetId = identifier(url.searchParams.get('presetId'))
+      const sessionId = url.searchParams.get('sessionId')
+      return service.prompts({ presetId, ...(sessionId === null ? {} : { sessionId: identifier(sessionId) }) })
+    }),
   }
 }

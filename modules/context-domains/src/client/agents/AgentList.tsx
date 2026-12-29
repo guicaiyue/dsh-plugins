@@ -273,7 +273,9 @@ export function AgentList(props: AgentListProps) {
         setChoosingUsage(false)
         onNew(usage)
       }} />}
-      <Dialog open={preset !== null} onClose={() => setPreset(null)} title={importingPreset ? '复制 Preset 支持项' : 'DSH Preset 组成'} size={importingPreset ? 'lg' : 'xl'} busy={importing} bodyClassName="cdx-agent-dialog-copy" footer={<>
+      <Dialog open={preset !== null} onClose={() => setPreset(null)} title={importingPreset ? '复制 Preset 支持项' : 'Preset 组成'}
+        description={importingPreset ? '从受支持的 Preset 提取只读工具、目录指令、时间和技能选项，生成自己的草稿。' : '按分类核对这个 Preset 的插件、技能、工具与提示词注入。'}
+        size={importingPreset ? 'lg' : '2xl'} busy={importing} bodyClassName="cdx-agent-dialog-copy cdx-agent-dialog-composition" footer={<>
         <Button variant="ghost" modalAutofocus disabled={importing} onClick={() => setPreset(null)}>关闭</Button>
         {preset?.importable && <Button variant="primary" loading={importing} disabled={importingPreset && !importId.trim()} onClick={() => {
           if (!importingPreset) { setImportingPreset(true); return }
@@ -283,10 +285,13 @@ export function AgentList(props: AgentListProps) {
         }}>{importingPreset ? '打开复制草稿' : '复制支持项'}</Button>}
       </>}>
         {preset && <div className="cdx-agent-stack">
-          <div className="cdx-agent-row">
-            <strong>{preset.name}</strong>
-            {preset.id !== preset.name && <code className="cdx-agent-code">{preset.id}</code>}
-            <PresetBadges preset={preset} />
+          <div className="cdx-agent-composition-summary">
+            <div className="cdx-agent-lead">
+              <strong>{preset.name}</strong>
+              {preset.id !== preset.name && <code className="cdx-agent-code">{preset.id}</code>}
+            </div>
+            <div className="cdx-agent-actions"><PresetBadges preset={preset} /></div>
+            <p className="cdx-agent-muted">{preset.composition ? compositionSummary(preset) : '组成未读取'}</p>
           </div>
           {importingPreset ? <>
             <CopyPresetGuide source={preset.source} />

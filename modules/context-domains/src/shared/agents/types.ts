@@ -153,6 +153,44 @@ export interface AgentPresetComposition {
   mcpAvailable: boolean
 }
 
+/** 一条提示词注入：系统提示词段落，或请求前置注入的消息。 */
+export interface AgentPromptPart {
+  /** 段落名或消息来源名，例如 `horon:memory-policy`、`working-directory:current`、`skill-catalog`。 */
+  name: string
+  kind: 'section' | 'message'
+  /** 消息注入的宿主来源 kind（`skill-catalog`、`time-context` 等）；系统提示词段落为空。 */
+  origin?: string
+  source: string
+  state: 'active' | 'empty' | 'retired'
+  order?: number
+  /** 正文的 UTF-8 字节数（截断前）。 */
+  bytes: number
+  truncated?: boolean
+  /** 观测到的正文；空段落为空串。 */
+  text: string
+  detail?: string
+}
+
+export interface AgentPromptSession {
+  sessionId: string
+  parentSessionId: string | null
+  /** 没有父会话的主会话排在前面。 */
+  main: boolean
+}
+
+/** 某个 Preset 的运行会话里观测到的提示词注入。 */
+export interface AgentPromptInjections {
+  presetId: string
+  /** 实际读取的会话；此 Preset 没有运行中的会话时缺省。 */
+  sessionId?: string
+  observedAt: string
+  /** 会话事件是否读全；读不到时为 false，页面必须如实说明。 */
+  complete: boolean
+  sessions: AgentPromptSession[]
+  sections: AgentPromptPart[]
+  messages: AgentPromptPart[]
+}
+
 export interface AgentPresetSummary {
   id: string
   name: string

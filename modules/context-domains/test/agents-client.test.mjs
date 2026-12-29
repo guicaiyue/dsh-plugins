@@ -733,3 +733,77 @@ test('从关闭技能的草稿比较并复制旧名单，只保存快照', async
   await click(runtime, '保存草稿')
   assert.deepEqual(saved.definition.skills, { mode: 'pick', keep: ['doc-check'] })
 })
+
+test('提示词注入只在打开分类时按需读取，并区分空文本、截断与子会话', async () => {
+  const presets = [{
+    id: 'standard', name: '标准', source: 'builtin', status: 'ready', importable: true, description: '',
+    components: [],
+    composition: { skills: [], skillsComplete: true, tools: [], toolsComplete: true, mcpServers: [], mcpAvailable: true },
+  }]
+  const prompts = {
+    presetId: 'standard', sessionId: 'session-main', observedAt: '2026-12-29T03:00:00.000Z', complete: true,
+    sessions: [
+      { sessionId: 'session-main', parentSessionId: null, main: true },
+      { sessionId: 'session-child', parentSessionId: 'session-main', main: false },
+    ],
+    sections: [
+      { name: 'persona:prefix', kind: 'section', source: '@deepseek-ai/dsh-persona', state: 'empty', order: 100, bytes: 0, text: '' },
+      { name: 'horon:memory-policy', kind: 'section', source: 'dsh-harness/memory', state: 'active', order: 1800, bytes: 21, truncated: true, text: 'Horon 策略正文' },
+    ],
+    messages: [
+      { name: 'skill-catalog', kind: 'message', origin: 'skill-catalog', source: '@deepseek-ai/dsh-tool-skill', state: 'active', bytes: 22, text: '<available_skills>a</available_skills>' },
+      { name: 'time-context', kind: 'message', origin: 'time-context', source: '@deepseek-ai/dsh-time-context', state: 'active', bytes: 13, text: 'Time 2026-12-29' },
+    ],
+  }
+  const asked = []
+  const runtime = makePage((endpoint) => {
+    if (endpoint.startsWith('prompts?')) {
+      asked.push(endpoint)
+      return wire(prompts)
+    }
+  }, { ...fixture, presets })
+  await settle(runtime)
+  await click(runtime, 'DSH 系统与其它插件')
+  const article = find(runtime, (node) => node.props.role === 'article' && node.props['aria-label'] === '标准')
+  findAll(article, (node) => node.type === 'button' && textOf(node) === '查看组成')[0].props.onClick(fakeEvent())
+  await settle(runtime)
+  assert.match(textOf(find(runtime, (node) => node.props.role === 'dialog')), /Preset 组成.*标准.*standard.*0 项插件/)
+  // 只读插件/概览时不该去读会话事件。
+  assert.deepEqual(asked, [])
+  find(runtime, (node) => node.props.role === 'option' && textOf(node).startsWith('提示词注入')).props.onClick(fakeEvent())
+  await settle(runtime)
+  assert.equal(asked.length, 1)
+  assert.match(asked[0], /^prompts\?presetId=standard$/)
+  const dialogText = () => textOf(find(runtime, (node) => node.props.role === 'dialog'))
+  assert.match(dialogText(), /系统提示词 · 2.*persona:prefix.*空文本.*horon:memory-policy.*生效.*会话步骤注入 · 2.*skill-catalog.*time-context/)
+  assert.match(dialogText(), /主会话 · session-main.*子会话 · n-main|主会话 · session-main/)
+  const trigger = find(runtime, (node) => node.type === 'button' && node.props['aria-expanded'] === false && textOf(node).startsWith('horon:memory-policy'))
+  trigger.props.onClick(fakeEvent())
+  await settle(runtime)
+  assert.match(dialogText(), /dsh-harness\/memory.*Horon 策略正文.*超过 16 KiB.*复制正文/)
+  // 切到子会话会重新读取，并把会话 ID 带进请求。
+  find(runtime, (node) => node.props['aria-label'] === '观测会话').props.onChange(fakeEvent({ target: { value: 'session-child' } }))
+  await settle(runtime)
+  assert.equal(asked.length, 2)
+  assert.match(asked[1], /sessionId=session-child/)
+})
+
+test('没有运行会话时提示词注入如实说明未采集', async () => {
+  const presets = [{
+    id: 'hc-review-v1', name: '评审', source: 'builtin', status: 'ready', importable: true, description: '',
+    components: [], composition: { skills: [], skillsComplete: true, tools: [], toolsComplete: true, mcpServers: [], mcpAvailable: true },
+  }]
+  const runtime = makePage((endpoint) => {
+    if (endpoint.startsWith('prompts?')) {
+      return wire({ presetId: 'hc-review-v1', observedAt: '2026-12-29T03:00:00.000Z', complete: false, sessions: [], sections: [], messages: [] })
+    }
+  }, { ...fixture, presets })
+  await settle(runtime)
+  await click(runtime, 'DSH 系统与其它插件')
+  const article = find(runtime, (node) => node.props.role === 'article' && node.props['aria-label'] === '评审')
+  findAll(article, (node) => node.type === 'button' && textOf(node) === '查看组成')[0].props.onClick(fakeEvent())
+  await settle(runtime)
+  find(runtime, (node) => node.props.role === 'option' && textOf(node).startsWith('提示词注入')).props.onClick(fakeEvent())
+  await settle(runtime)
+  assert.match(textOf(find(runtime, (node) => node.props.role === 'dialog')), /尚无运行中的会话.*hc-review-v1/)
+})

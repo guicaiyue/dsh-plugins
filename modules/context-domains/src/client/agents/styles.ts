@@ -41,7 +41,7 @@ export const AGENT_CSS = `
 }
 .cdx-agent-head h1 { font-size: var(--fs-xl); }
 .cdx-agent-head h2, .cdx-agent-section h2 { font-size: var(--fs-lg); }
-.cdx-agent-copy h3, .cdx-agent-copy h4, .cdx-agent-dialog-copy h3 { font-size: var(--fs-sm); }
+.cdx-agent-copy h3, .cdx-agent-copy h4, .cdx-agent-dialog-copy h3, .cdx-agent-dialog-copy h4 { font-size: var(--fs-sm); }
 .cdx-agent-muted, .cdx-agent-time { color: var(--text-2); }
 .cdx-agent-muted { margin: 0; }
 .cdx-agent-time { font-size: var(--fs-xs); }
@@ -159,9 +159,38 @@ export const AGENT_CSS = `
   line-height: var(--lh);
 }
 .cdx-agent-composition { display: grid; gap: var(--sp-2); min-width: 0; }
+.cdx-agent-composition-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  padding-block-end: var(--sp-3);
+  border-block-end: 1px solid var(--border);
+}
+.cdx-agent-composition-summary > p { grid-column: 1 / -1; }
 .cdx-agent-composition-layout { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
-.cdx-agent-composition-panel { min-width: 0; }
+.cdx-agent-composition-nav { position: sticky; top: 0; min-width: 0; }
+.cdx-agent-composition-panel { display: grid; gap: var(--sp-3); min-width: 0; }
+.cdx-agent-composition-head { display: grid; gap: var(--sp-1); }
+.cdx-agent-composition-head h3 { margin: 0; font-size: var(--fs-sm); font-weight: 650; }
 .cdx-agent-composition-select { display: none; }
+.cdx-agent-dialog-composition { min-block-size: min(52dvh, 28rem); }
+.cdx-agent-prompt-title { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); min-width: 0; }
+.cdx-agent-prompt-title .cdx-agent-actions { gap: var(--sp-1) var(--sp-2); }
+.cdx-agent-prompt-item { min-width: 0; }
+.cdx-agent-prompt-text {
+  max-block-size: 22rem;
+  overflow: auto;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--bg-input);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .cdx-agent-preset-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--sp-3); }
 .cdx-agent-preset-summary { display: grid; gap: var(--sp-2); align-content: start; min-width: 0; }
 .cdx-agent-preset-summary footer { align-items: center; }

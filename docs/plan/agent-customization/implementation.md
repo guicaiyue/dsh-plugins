@@ -131,6 +131,7 @@
 | GET /sessions | 可选 child 与 version | 缺省返回 Harness 会话。带子版本参数时筛选动态试跑可用的在线空闲父会话 |
 | POST /try-child | parentSessionId、child、prompt、requestId。历史固定引用另传 parent | 校验后返回待用户发送的委派文本 |
 | GET /inspect | sessionId | 当前实例、父关系、记录与装配 ID、版本、模型、工具、技能、来源、证据时间和缺失原因 |
+| GET /prompts | presetId，可选 sessionId | 该 Preset 运行中会话已提交的系统提示词段落与请求前置消息（名称、来源、状态、字节数、正文；单条 16 KiB 截断） |
 
 启动和试跑请求按调用身份、操作和 requestId 去重。同键不同内容拒绝。缓存进行中与已完成结果，异常中断后标记结果未知，先查会话再决定是否重试。工作区由宿主验证，禁止任意目录读取接口。拒绝异源写入。查看会话和试跑都要验证调用者有权访问该会话，不能仅凭传入 ID。无法确认访问边界时禁用。不得日志记录指令、提示、令牌、凭证或完整路径。
 

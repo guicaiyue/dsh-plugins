@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-28T05:00:39.252Z
-// gitHead: 81fa096
-// digest: ac0bddaa53f8f25a311ee70919eff6e60aba9607311c9c3d86e4c0a10c2ebaab（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-29T03:10:09.922Z
+// gitHead: 1b6040d
+// digest: 69c48deeb3a2980422a00ca49328d82e68ce3dc4f154d8f6e238e09765b3c8d1（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2026-12-28T05:00:39.252Z"
-export const USAGE_GIT_HEAD = "81fa096"
+export const USAGE_GENERATED_AT = "2026-12-29T03:10:09.922Z"
+export const USAGE_GIT_HEAD = "1b6040d"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -1306,6 +1306,7 @@ export const USAGE = {
         "modules/context-domains/src/client/agents/PresetCapabilities.tsx",
         "modules/context-domains/src/client/agents/PresetComponents.tsx",
         "modules/context-domains/src/client/agents/PresetProfileDialog.tsx",
+        "modules/context-domains/src/client/agents/PromptInjections.tsx",
         "modules/context-domains/src/client/agents/SessionBasics.tsx",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx",
         "modules/context-domains/src/client/agents/SkillSection.tsx",
@@ -1330,7 +1331,7 @@ export const USAGE = {
         "modules/context-domains/src/shared/agents/types.ts",
         "modules/context-domains/src/shared/agents/validation.ts"
       ],
-      "fileCount": 40,
+      "fileCount": 41,
       "sharedComponents": [
         {
           "name": "Breadcrumb",
