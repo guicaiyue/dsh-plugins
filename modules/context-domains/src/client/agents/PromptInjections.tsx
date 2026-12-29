@@ -98,6 +98,9 @@ export function PromptInjections({ preset }: { preset: AgentPresetSummary }) {
     {data !== null && data.sessionId !== undefined && <>
       {!data.complete && <StatusAlert tone="warn">提示词注入未读全：会话事件不可读，或条目超过 80 项已截断。</StatusAlert>}
       {!observed && <StatusAlert tone="info">所选会话已不在运行，显示的是上一次读取的结果。</StatusAlert>}
+      {data.sections.length === 0 && data.messages.length === 0 && <StatusAlert tone="info">
+        此会话在本进程内还没有提交过提示词：宿主在首次模型步骤前才组装系统提示词，注入消息也随步骤产生。在此会话发一条消息后刷新。
+      </StatusAlert>}
       <PartGroup title="系统提示词" hint="按段落顺序提交到系统消息；空文本表示此会话中该段落不注入正文。" parts={data.sections} />
       <PartGroup title="会话步骤注入" hint="每步请求前由宿主或插件追加的消息，如技能目录、时间与 Horon 提醒。" parts={data.messages} />
     </>}
