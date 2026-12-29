@@ -310,6 +310,53 @@ export async function settle(rounds = 6) {
   }
 }
 
+/** 等一拍真实计时（页面里的 requestAnimationFrame 回调：焦点转移、滚动到顶等）。 */
+export async function settleFrame(delayMs = 40) {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, delayMs))
+  })
+  await settle()
+}
+
+// ---------------------------------------------------------------------------
+// 视口替身（jsdom 没有布局）：页面用 matchMedia 决定窄屏抽屉 / 紧凑分页，测试按查询注入命中值
+// ---------------------------------------------------------------------------
+
+const nativeMatchMedia = typeof win.matchMedia === 'function' ? win.matchMedia.bind(win) : null
+
+/**
+ * 按查询覆盖 `window.matchMedia` 的命中结果（未列出的查询走 jsdom 原生结果，通常是 false）。
+ * 例：`stubMatchMedia({ '(max-width: 860px)': true, '(min-width: 1101px)': false })`。
+ */
+export function stubMatchMedia(overrides) {
+  win.matchMedia = (query) => {
+    const matches = Object.prototype.hasOwnProperty.call(overrides, query)
+      ? overrides[query] === true
+      : (nativeMatchMedia?.(query).matches ?? false)
+    const listeners = new Set()
+    return {
+      media: query,
+      matches,
+      onchange: null,
+      addEventListener: (type, listener) => {
+        if (type === 'change') listeners.add(listener)
+      },
+      removeEventListener: (type, listener) => {
+        listeners.delete(listener)
+      },
+      addListener: (listener) => listeners.add(listener),
+      removeListener: (listener) => listeners.delete(listener),
+      dispatchEvent: () => true,
+    }
+  }
+}
+
+/** 还原原生 `window.matchMedia`（mountPage 的 unmount 也会调它，防止跨用例串味）。 */
+export function restoreMatchMedia() {
+  if (nativeMatchMedia !== null) win.matchMedia = nativeMatchMedia
+  else delete win.matchMedia
+}
+
 export async function click(element, label = '元素') {
   assert.ok(element, `找不到可点击的${label}`)
   await act(async () => {
@@ -369,6 +416,54 @@ export async function switchView(container, label) {
   const tab = rootTabs(container).find((item) => item.textContent === label)
   assert.ok(tab, `找不到视图标签「${label}」`)
   await click(tab, `视图标签「${label}」`)
+}
+
+/** 「组件与规范」内的二级目录项（组件浏览 / 基础规范 / 页面检查）。 */
+export function componentNavItems(container) {
+  return [...container.querySelectorAll('[data-components-nav] [data-components-nav-item]')]
+}
+
+/** 点开「组件与规范」的某个二级分段（browser / rules / usage）。 */
+export async function openComponentsSection(container, id) {
+  const item = componentNavItems(container).find((entry) => entry.getAttribute('data-components-nav-item') === id)
+  assert.ok(item, `找不到二级目录项「${id}」`)
+  await click(item, `二级目录「${id}」`)
+}
+
+/** 当前选中的契约行（`aria-current="true"`）。 */
+export function selectedComponentItem(container) {
+  return container.querySelector('[data-component-list] [data-component-item][aria-current="true"]')
+}
+
+/** 契约目录里当前渲染的行（分页后只有一页）。 */
+export function componentItems(container) {
+  return [...container.querySelectorAll('[data-component-list] [data-component-item]')]
+}
+
+/** 按契约名找目录行。 */
+export function componentByName(container, name) {
+  return container.querySelector(
+    `[data-component-list] [data-component-item][data-component-name="${name}"]`,
+  )
+}
+
+/**
+ * 选中某个契约：目录每页 `CONTRACT_PAGE_SIZE` 项，非首页的契约要先检索再点，
+ * 点完把检索词清掉（需要保留检索词的用例自己 setInput，不要用这个）。
+ */
+export async function pickContract(container, name) {
+  const search = container.querySelector('input[aria-label="搜索组件"]')
+  assert.ok(search, '组件检索框')
+  await setInput(search, name, '组件检索')
+  const row = componentByName(container, name)
+  assert.ok(row, `检索「${name}」后目录里应出现该项`)
+  await click(row, `契约 ${name}`)
+  await setInput(search, '', '组件检索')
+}
+
+/** 当前契约详情里某个字段容器。 */
+export function contractField(container, field) {
+  return container.querySelector(`[data-contract-detail] [data-contract-field="${field}"]`)
 }
 
 // ---------------------------------------------------------------------------
@@ -484,6 +579,7 @@ export async function mountPage(options = {}) {
       container.remove()
       delete globalThis[BRIDGE_KEY]
       globalThis.fetch = nativeFetch
+      restoreMatchMedia()
     },
   }
 }

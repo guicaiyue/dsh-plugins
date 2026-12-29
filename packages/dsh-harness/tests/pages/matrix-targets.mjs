@@ -13,7 +13,9 @@
  *   4. **全部页面都是硬断言**：阶段 4 已把 12 页全部迁到 `@dsh-harness/ui-react` 共享组件
  *      （`PENDING_MIGRATION` 清空）；任何页命中代表元素就按 recipe 逐项硬断言（不再有「只记缺口」
  *      的待迁移分支）。`PAGE_ELEMENT_REQUIREMENTS` 另外钉住每页默认状态一定会渲染的代表元素下限，
- *      缺了即硬失败——防止某页悄悄一个 `.ds-*` 都没有还通过。
+ *      缺了即硬失败——防止某页悄悄一个 `.ds-*` 都没有还通过。设计系统页的示例是「按需展示」的
+ *      （只渲染当前选中的契约），所以 card / list-item / switch 改登记在 `DESIGN_SYSTEM_ON_DEMAND`：
+ *      矩阵在该页真的检索并选中契约后再按同一套探针/recipe 口径断言，而不是把它们从覆盖里删掉。
  */
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -100,18 +102,19 @@ export function matrixPendingMigration(page) {
  */
 export const PAGE_ELEMENT_REQUIREMENTS = {
   'design-system': {
+    // 示例区是「按需展示」的：页面默认停在「主题」标签，组件示例只渲染当前选中的契约（默认
+    // `button`）。所以默认态 DOM 里只有 button/input/select/badge/chip/tabs 这类外壳控件；
+    // `card` / `list-item` / `switch` 这些示例元素默认不存在，改由 `DESIGN_SYSTEM_ON_DEMAND`
+    // 驱动矩阵真的去点（检索并选中契约）后再按同一套探针/recipe 口径硬断言。
     ready: ['.ds-btn'],
     required: {
       button: 1,
       'button-primary': 1,
       input: 1,
       select: 1,
-      card: 1,
       badge: 1,
       chip: 1,
       'tabs-tab': 1,
-      'list-item': 1,
-      switch: 1,
     },
   },
   'archify-projects': {
@@ -175,6 +178,21 @@ export function pageElementRequirements(page) {
   const key = page?.key
   return PAGE_ELEMENT_REQUIREMENTS[key] ?? { ready: [], required: {} }
 }
+
+/**
+ * 「按需示例」探针（只登记在示例区按需渲染的页面上）：矩阵会在该页真的交互一次 ——
+ * 切到「组件与规范」→ 在组件目录里检索 `contract` → 点中该行 → 等详情换成它 → 再按
+ * `REPRESENTATIVE_PROBES` 的同一套选择器与 `elementExpectations` 的 recipe 口径量真实元素。
+ *
+ * `min` 与静态 `required` 同口径：按页面根作用域内匹配元素总数（`matching`，含状态类）算；
+ * 命中后 recipe 样式断言与静态探针完全一样（`clean` 元素才比对）。
+ * 不在这里硬编码任何期望值：recipe 仍由 `ui-spec.json` + `designs/*.json` 现算。
+ */
+export const DESIGN_SYSTEM_ON_DEMAND = [
+  { contract: 'card', probe: 'card', min: 1 },
+  { contract: 'list', probe: 'list-item', min: 1 },
+  { contract: 'switch', probe: 'switch', min: 1 },
+]
 
 /** 设计 id 列表（stone / mist / paper；来自 `libs/ui/design/designs/*.json`）。 */
 export function matrixDesigns() {

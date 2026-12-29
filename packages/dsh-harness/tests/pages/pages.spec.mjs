@@ -21,7 +21,9 @@
  *      每页断言页面根 `.dsh-ds`、`html[data-ds-design]`、`body[data-ds-dark-theme]`、角色/阶梯 token
  *      （20 + 24 项）、宿主 `--dsw-*` token（纯色/长度逐项比，`color-mix` 跳过并记数）、代表元素
  *      `.ds-*` 的 kit 期望样式（命中即按 recipe 硬断言）、每页默认状态必须出现的代表元素下限
- *      （`PAGE_ELEMENT_REQUIREMENTS`，缺了硬失败）、控制台/异常/失败请求 0；
+ *      （`PAGE_ELEMENT_REQUIREMENTS`，缺了硬失败）、设计系统页「按需示例」探针（示例区只渲染当前
+ *      选中的契约，所以 card / list-item / switch 要真去点：检索并选中契约后再验，见
+ *      `DESIGN_SYSTEM_ON_DEMAND`）、控制台/异常/失败请求 0；
  *   8. 行为场景：系统明暗切换（prefers-color-scheme）、冷启动直达业务页、离开设计页样式不消失、
  *      跨窗口同步（storage 事件只采用不写回）、弹窗内切主题、窄面板 390px、键盘（设计页主题卡片
  *      Tab/Enter/Space + 凭证库连接设置弹窗 Tab 循环 / Esc 关闭 / 焦点恢复）、第三方 `--dsw-*`
@@ -51,6 +53,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { COCKPIT_ENTRY, DEFAULT_ALLOWED_FAILURES, HORON_OVERVIEW, PAGE_CATALOG, PRESET_OVERVIEW, isPresetSubpage, isTopLevelPage } from './page-catalog.mjs'
 import {
   CLEAN_ELEMENT_FILTER,
+  DESIGN_SYSTEM_ON_DEMAND,
   MATRIX_MODES,
   PAGE_MARKER_ATTR,
   REPRESENTATIVE_PROBES,
@@ -528,6 +531,103 @@ async function readMatrixSnapshot(page, { marker, rootVars, hostVars, probes }) 
       cleanSuffix: CLEAN_ELEMENT_FILTER,
     },
   )
+}
+
+/**
+ * 设计系统页「按需示例」探针（`DESIGN_SYSTEM_ON_DEMAND`）。
+ *
+ * 该页的组件示例只渲染**当前选中的契约**（默认 `button`），所以 `card` / `list-item` / `switch`
+ * 这类代表元素不在默认态 DOM 里。这里不放宽断言，而是真的按用户路径点一遍：
+ *   切「组件与规范」→ 在组件目录里检索契约名 → 点中该行 → 等详情与示例换成它 →
+ *   用与静态探针**完全相同**的 `readMatrixSnapshot` + `elementExpectations` 口径量真实元素
+ *   （存在性 / 可见性 / recipe 槽位），断言强度与原「示例墙」时期一致。
+ *
+ * 结束后清空检索并切回「主题」标签，把页面恢复成默认态，避免影响后续页面与探针。
+ * 返回 `{ records, failures }`：`failures` 与静态检查同形状，由调用方并进当次组合的失败清单。
+ */
+async function probeOnDemandElements(page, { design, marker }) {
+  const records = []
+  const failures = []
+  await page.getByRole('tab', { name: '组件与规范' }).first().click({ timeout: 10_000 })
+  const search = page.getByLabel('搜索组件')
+  await expect(search, '组件与规范里的组件检索框应可见').toBeVisible({ timeout: 10_000 })
+  for (const item of DESIGN_SYSTEM_ON_DEMAND) {
+    const probe = REPRESENTATIVE_PROBES.find((candidate) => candidate.name === item.probe)
+    if (probe === undefined) {
+      failures.push({
+        check: 'on-demand-element',
+        prop: item.probe,
+        expected: 'REPRESENTATIVE_PROBES 里有该探针',
+        actual: '未登记',
+      })
+      continue
+    }
+    await search.fill(item.contract)
+    const row = page.locator(
+      `[data-component-list] [data-component-item][data-component-name="${item.contract}"]`,
+    )
+    await expect(row, `组件目录里检索「${item.contract}」后应只剩该项`).toHaveCount(1, { timeout: 10_000 })
+    await row.click({ timeout: 10_000 })
+    await expect(
+      page.locator(`[data-contract-detail][data-component-name="${item.contract}"]`),
+      `选中「${item.contract}」后详情应换成它`,
+    ).toBeVisible({ timeout: 10_000 })
+    const demo = page.locator(`[${PAGE_MARKER_ATTR}="${marker}"] [data-demo]`).first()
+    await expect(demo, `「${item.contract}」的示例区应渲染`).toBeVisible({ timeout: 10_000 })
+    const rendered = page.locator(`[${PAGE_MARKER_ATTR}="${marker}"] [data-demo] ${probe.selector}`)
+    const visible = (await rendered.count()) > 0 ? await rendered.first().isVisible() : false
+    await page.waitForTimeout(120)
+    const snapshot = await readMatrixSnapshot(page, { marker, rootVars: [], hostVars: [], probes: [probe] })
+    const element = snapshot.elements?.[0] ?? null
+    const matching = element?.matching ?? 0
+    const record = {
+      contract: item.contract,
+      name: item.probe,
+      selector: element?.selector ?? probe.selector,
+      expectedMin: item.min,
+      matching,
+      clean: element?.count ?? 0,
+      found: element?.found === true,
+      visible,
+      pass: matching >= item.min && visible,
+      checked: [],
+      skipped: [],
+      expectation: null,
+    }
+    if (!record.pass) {
+      failures.push({
+        check: 'on-demand-element',
+        prop: item.probe,
+        expected: `>= ${String(item.min)} 且可见（选中「${item.contract}」后）`,
+        actual: `${String(matching)} 个匹配 / visible=${String(visible)}`,
+      })
+      records.push(record)
+      continue
+    }
+    // 命中后走与静态探针相同的 recipe 口径（期望值仍从 ui-spec.json + designs/*.json 现算）。
+    const { expectation, checks, skipped } = elementExpectations(design, item.probe, element.classes)
+    for (const spec of checks) {
+      const actual = element.computed[spec.prop]
+      const ok = valuesEqual(spec.kind, spec.expected, actual)
+      record.checked.push({ ...spec, actual, pass: ok })
+      if (!ok) {
+        failures.push({
+          check: `on-demand:${item.probe}`,
+          prop: spec.prop,
+          expected: spec.expected,
+          actual,
+        })
+      }
+    }
+    record.expectation = expectation
+    record.skipped = skipped
+    records.push(record)
+    await search.fill('')
+  }
+  await search.fill('')
+  // 回到默认态：主题标签 + 未筛选的组件目录，后续页面/探针不受这次交互影响。
+  await page.getByRole('tab', { name: '主题' }).first().click({ timeout: 10_000 }).catch(() => {})
+  return { records, failures }
 }
 
 function persistMatrixPart(design, mode, combos) {
@@ -1158,6 +1258,11 @@ test('汇总：所有页面均已打开，控制台 0 error / 0 未捕获异常 
 //     缺了即 `required-element` 失败；先等该页的 `ready` 选择器（任一命中）再量，避免把加载态当缺口。
 //     命中数按匹配元素总数计（含 disabled/状态类：如空库下解剖页「解剖」按钮是 disabled）；
 //     recipe 样式断言仍只对 clean 元素生效；
+//   - 设计系统页「按需示例」探针（`DESIGN_SYSTEM_ON_DEMAND`）：该页默认停在「主题」标签，组件示例只
+//     渲染当前选中的契约（默认 `button`），所以 card / list-item / switch 不在默认态 DOM 里。矩阵在该页
+//     真的按用户路径点一遍（切「组件与规范」→ 组件目录检索契约 → 选中 → 等示例换过去），再用与静态
+//     探针完全相同的 `readMatrixSnapshot` + `elementExpectations` 口径断言存在性、可见性与 recipe；
+//     结束切回「主题」恢复默认态，不影响后续页面；
 //   - 该页切换窗口内没有未捕获异常 / 不在白名单的失败请求 / 网络层失败 / 控制台 error。
 
 function makeMatrixTest(design, mode) {
@@ -1211,13 +1316,14 @@ function makeMatrixTest(design, mode) {
           failedResponses: rec.failedResponses.slice(before.failedResponses),
           requestFailures: rec.requestFailures.slice(before.requestFailures),
         }
-        const classified = classify(slice, state.allowed)
+        let classified = classify(slice, state.allowed)
         const comboFailures = []
         const pendingMigrationGaps = []
         const fail = (check, prop, expected, actual) =>
           comboFailures.push({ page: pageInfo.key, check, prop, expected, actual })
         const elementRecords = []
         const requiredElements = []
+        let onDemandElements = []
         if (!snapshot.rootFound) {
           fail('page-root', 'root', 'present', 'missing')
         } else {
@@ -1325,6 +1431,27 @@ function makeMatrixTest(design, mode) {
               fail('required-element', name, `>= ${String(min)}`, matching)
             }
           }
+          // 设计系统页：示例按需渲染，card / list-item / switch 要真的选中对应契约后再验（不放宽断言）。
+          // 交互发生在同一个测量窗口里，所以事后重新取一次窗口切片，把交互期间的异常/失败请求也算进来。
+          if (pageInfo.key === 'design-system') {
+            const onDemand = await probeOnDemandElements(page, { design, marker: pageInfo.marker })
+            onDemandElements = onDemand.records
+            for (const record of onDemand.records) {
+              if (record.pass) elementHits += 1
+              else elementMisses += 1
+            }
+            for (const entry of onDemand.failures) {
+              fail(entry.check, entry.prop, entry.expected, entry.actual)
+              if (entry.check === 'on-demand-element') requiredMisses += 1
+            }
+            const sliceAfter = {
+              consoleErrors: rec.consoleErrors.slice(before.consoleErrors),
+              pageErrors: rec.pageErrors.slice(before.pageErrors),
+              failedResponses: rec.failedResponses.slice(before.failedResponses),
+              requestFailures: rec.requestFailures.slice(before.requestFailures),
+            }
+            classified = classify(sliceAfter, state.allowed)
+          }
           if (classified.pageErrors.length > 0) fail('errors', 'pageErrors', [], classified.pageErrors)
           if (classified.unexpectedFailed.length > 0) {
             fail('errors', 'failedResponses', [], classified.unexpectedFailed)
@@ -1347,6 +1474,7 @@ function makeMatrixTest(design, mode) {
             ready: requirements.ready ?? [],
             required: requirements.required ?? {},
             requiredElements,
+            onDemand: onDemandElements,
           },
           rootClasses: snapshot.rootClasses ?? [],
           rootValues: snapshot.rootValues ?? {},
@@ -1512,14 +1640,24 @@ test('矩阵汇总：所有设计、明暗及页面组合通过，并列出代�
     }
   })
   const requirementMisses = requirementsPages.reduce((sum, entry) => sum + entry.missingCount, 0)
+  // 按需示例探针（设计系统页 card / list-item / switch）：矩阵在真实页面上检索并选中契约后量到的元素。
+  const onDemandRecords = combos.flatMap((combo) =>
+    (combo.requirements?.onDemand ?? []).map((entry) => ({ design: combo.design, mode: combo.mode, ...entry })),
+  )
+  const onDemandMisses = onDemandRecords.filter((entry) => entry.pass !== true)
   console.log(
     `[k13][matrix] 代表元素缺口：完全无代表元素的页：${noRepresentative.join('、') || '无'}；` +
       `部分命中的页：${partial.join('、') || '无'}；` +
-      `必需代表元素缺失 ${requirementMisses} 条（硬失败）/ 待迁移豁免页 ${pendingPages.length} 个（清单已空，应为 0）`,
+      `必需代表元素缺失 ${requirementMisses} 条（硬失败）/ 按需示例探针 ${onDemandRecords.length} 条里失败 ${onDemandMisses.length} 条 / ` +
+      `待迁移豁免页 ${pendingPages.length} 个（清单已空，应为 0）`,
   )
   expect(pendingPages, '阶段 4 已全部迁移：PENDING_MIGRATION 应为空，不应有页享受「只记缺口」豁免').toEqual([])
   expect(pendingGaps, 'PENDING_MIGRATION 为空时不应有 pendingMigrationGaps').toEqual([])
   expect(requirementMisses, '每页默认状态必须出现的代表元素（PAGE_ELEMENT_REQUIREMENTS）不应有缺失').toBe(0)
+  expect(
+    onDemandMisses,
+    '设计系统页按需示例探针（检索并选中契约后的 card / list-item / switch）不应缺失或样式不符',
+  ).toEqual([])
   const aggregate = {
     recordedAt: new Date().toISOString(),
     designs: MATRIX_DESIGNS,
@@ -1534,6 +1672,12 @@ test('矩阵汇总：所有设计、明暗及页面组合通过，并列出代�
     })),
     expectedCombos,
     recordedCombos: seen.size,
+    onDemand: {
+      page: 'design-system',
+      requirements: DESIGN_SYSTEM_ON_DEMAND,
+      recorded: onDemandRecords.length,
+      misses: onDemandMisses.slice(0, 24),
+    },
     passedCombos: combos.filter((combo) => combo.pass === true).length,
     skippedHostTokens: {
       reason: 'color-mix(...) 被浏览器规整成 rgb(...)，无法与设计表达式逐项比；只跳过、不比较',
@@ -2516,7 +2660,7 @@ test('首屏网络：设计页不请求资料库接口、不加载其他页面�
     expect(analysis.missingOwnChunk, `设计页自己的页面块 ${analysis.ownChunk} 应被请求`).toBe(false)
     expect(analysis.loadedOtherPageChunks, '设计页首屏不应加载其他页面块').toEqual([])
     expect(analysis.detailRequests, '设计页首屏不应请求 /design-library/{preview,get} 详情接口').toEqual([])
-    // DSG5 四视图已落地：首屏（默认主题视图）一条资料库请求都不发；`/list` 只在首次切到「设计库」才拉
+    // 顶层三标签（主题 / 组件与规范 / 设计库）：首屏（默认主题视图）一条资料库请求都不发；`/list` 只在首次切到「设计库」才拉
     // （行为场景 `design-library-503` 断言切换后恰 1 条 `/list?offset=0&limit=24`，不预取 get/preview）。
     expect(
       analysis.designLibrary,

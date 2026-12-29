@@ -65,6 +65,8 @@ pnpm exec playwright test
   不抄第二份数值表）：`REPRESENTATIVE_PROBES`（12 个 `.ds-*`/`.ds-*__*` 探针：button / button-primary /
   input / select / card / badge / chip / tabs-tab / list-item / switch / alert / checkbox）、
   `PAGE_ELEMENT_REQUIREMENTS`（每页默认状态必须出现的代表元素下限 + 数据到达等待选择器 `ready`）、
+  `DESIGN_SYSTEM_ON_DEMAND`（设计系统页「按需示例」：示例区只渲染当前选中的契约，所以 card / list-item /
+  switch 由矩阵在该页真的检索并选中契约后再按同一套探针口径断言）、
   `PENDING_MIGRATION`（**已清空**：阶段 4 迁移完成，新未迁移页才登记到这里）。
 - `start-dsh.mjs` — 启动脚本（也被 spec import）。可单独跑：`node packages/dsh-harness/tests/pages/start-dsh.mjs`（起好后 Ctrl+C 清理；`--keep` 保留隔离目录）。
 - `mock-vaultwarden.mjs` — 本机假 Vaultwarden（HTTPS 包装），mock 模块是 `modules/credentials/test/mock-vault.mjs`。
@@ -122,6 +124,8 @@ pnpm exec playwright test
   与 `expectedDesign(design, mode)` 一致；宿主 `--dsw-*` 可比项一致（`color-mix(...)` 跳过并记数）。
   最近一次全量（2026-12-26 20:4x）：**35 passed / 0 failed，6.0 分钟**；72/72 组合；12 探针 × 12 页 ×
   6 组合 = **864 条代表元素记录（命中 324 / 缺失 540）**；12 页 required 每组合 46 条（共 **276 条，全过**）。
+  设计系统页的 card / list-item / switch 已改为「按需示例」探针：required 降到每组合 43 条（共 258 条），
+  另加 3 条 / 组合（共 18 条）在真实页面上点选契约后量到的记录（`combo.requirements.onDemand`）。
 - **代表元素（硬断言）**：命中 `.ds-*` 探针就按 `expectedComponent(design, component, size)`
   （`ui-spec.json` slots + `designs/*.json` recipes）逐项比 height / borderRadius / fontSize / paddingX。
   `PENDING_MIGRATION` **已清空**（阶段 4 已把 12 页迁到 `@dsh-harness/ui-react`），所以 12 页的命中元素
@@ -135,7 +139,10 @@ pnpm exec playwright test
   `ready` 是数据到达的等待选择器（任一可见就继续，最多等 8 秒），避免把加载态当缺口。清单只钉 K13 隔离
   实例**默认渲染状态**一定出现的元素（K13 的 Horon 库为空、archify 无项目、context-domains 无预设，所以
   审核卡片 / 图谱详情 / 解剖邻居 / 预设行等「有数据才出现」的元素不在 required，那些状态由迁移证据
-  `evidence/migrate-*` 与模块测试覆盖）。
+  `evidence/migrate-*` 与模块测试覆盖）。设计系统页的示例是**按需展示**（只渲染当前选中的契约），
+  `card` / `list-item` / `switch` 不在默认态 required 里，改由 `DESIGN_SYSTEM_ON_DEMAND` 驱动矩阵在
+  六种组合里真正检索并选中对应契约后断言：存在（`matching >= 1`）、可见（`.isVisible()`）与 recipe
+  样式逐项比对，口径与静态探针完全一致，结束后切回「主题」恢复默认态。
 - **设计资料 503 行为**（`design-library-503`）：首屏（主题视图）0 条资料库请求；切到「设计库」才发 1 条
   `/list?offset=0&limit=24`（不预取 get/preview）；`/list` 503 → 「列表读取失败」+ `[data-action="retry-list"]`，
   点重试恢复（列表回来、错误态消失）；点条目 + 预览 → 沙箱 iframe 起来后把 `/preview` 翻 503 再点

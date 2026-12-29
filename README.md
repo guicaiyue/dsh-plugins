@@ -21,7 +21,7 @@ M4 从本仓移出。旧仓 [`guicaiyue/dsh-mobile-plugin`](https://github.com/g
 | 目录 | 名称 | 说明 |
 | --- | --- | --- |
 | [`packages/dsh-harness`](packages/dsh-harness) | `dsh-harness` | 装配包：一个 `dsh.bundle.patch` 插入所有模块宿主行，一个浏览器入口（`dsh-harness/client`）把模块页面登记进驾驶舱；补丁/exports/`src/generated/modules.ts` 由 `modules/*/module.json` 生成 |
-| [`modules/shell`](modules/shell) | Nx 项目 `mod-shell` | 外壳：驾驶舱（左侧入口 `cockpit` + 标签页；模块 `pages` 是唯一真源，旧插件 `cockpit.page` 槽只作兼容扩展，同 key 注册表优先）、左侧面板（路由 `/api/left-panel/state`、数据 `$DSH_HOME/left-panel.json`）、「设计系统」陈列页（key `design-system`，order 5）与 `dsh-design` skill |
+| [`modules/shell`](modules/shell) | Nx 项目 `mod-shell` | 外壳：驾驶舱（左侧入口 `cockpit` + 标签页；模块 `pages` 是唯一真源，旧插件 `cockpit.page` 槽只作兼容扩展，同 key 注册表优先）、左侧面板（路由 `/api/left-panel/state`、数据 `$DSH_HOME/left-panel.json`）、「设计系统」页（key `design-system`，order 5；主题 / 组件与规范 / 设计库三个顶层标签，「组件与规范」内左目录 组件浏览 / 基础规范 / 页面检查）与 `dsh-design` skill |
 | [`modules/context-domains`](modules/context-domains) | `mod-context-domains` | 环境调控：驾驶舱「Preset」管理当前 DSH Profile 下的会话预设，「环境管理」查看和配置 Profile、技能、插件、工作区默认 Preset 和压缩预算等。旧技能名单保留供迁移。路由前缀 `/context-domains/api` |
 | [`modules/archify`](modules/archify) | `mod-archify` | 架构建模：代码库项目台账、Git 感知、archify agent 出图；页面 key `archify-projects`，路由前缀 `/dsh-archify-projects` |
 | [`modules/distribution`](modules/distribution) | `mod-distribution` | 分发：驾驶舱「插件更新」页（key `plugin-updater`）+ `harness-distribution` 宿主行；只做自更新（受管清单只有 `dsh-harness`） |

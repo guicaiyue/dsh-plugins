@@ -1,27 +1,41 @@
 /**
- * 组件视图：交互示例 + 51 项契约目录。
+ * 「组件与规范」视图（顶层标签 id 仍是 `components`）。
  *
- * - 顶部工具条：当前全局设计（经桥 `select` 切换）、示例尺寸（sm/md）与状态
- *   （default/hover/press/focus/disabled/busy/error）。hover/press/focus 用 kit 的状态类做
- *   静态对照，disabled/busy/error 走真实 props（loading/disabled/invalid）；
- * - 交互示例在 `ComponentDemos`（真实 ui-react 组件，对话框/菜单/抽屉能真实打开与键盘关闭）；
- * - 契约目录来自生成物 `generated/catalog.ts`（`libs/ui-react/src/contracts.json` + ui-spec），
- *   含 tier / 状态 / 导出 / 说明 / 无障碍 / 变体·尺寸·状态 / 业务引用 file:line / planned 替代建议。
- *   切换顶部设计只重渲染（不卸载示例），所以已打开的对话框不会被主题切换关掉。
+ * 三层结构：
+ *   左侧紧凑目录（组件浏览 / 基础规范 / 页面检查）→ 右侧内容常驻、`hidden` 切换；
+ *   「组件浏览」再分成「组件目录 + 当前组件详情」：目录带搜索 / 状态 / 分类 / 分页，
+ *   详情顶部就是当前组件名与可操作的真实示例，契约字段与业务引用紧贴示例下面。
+ *
+ * 窄屏（≤860px）：左目录折成顶部横条；组件目录搬进共享 `Drawer`（点「切换组件」打开），
+ *   详情列留在主区首屏 —— 这样 390/600 宽也能直接看到并点到示例。目录的搜索词 / 筛选 / 页码
+ *   由本组件持有（不是 `ComponentCatalog`），Drawer 关掉再开不会丢；选中一项后自动关抽屉、
+ *   详情滚回顶部。布局靠容器自身约束（不靠 `overflow:hidden` 裁切）。
+ *
+ * 「基础规范 / 页面检查」由 `SpecView` 提供两个实例（`section` + `active`），由本文件用
+ * `hidden` 外壳切换；两个实例都常驻，切走再切回保留检索词与展开状态。
+ *
+ * 键盘：组件浏览的第一个可聚焦控件是「跳到示例」（`[data-skip-to-demo]`），Enter 后焦点进入
+ * 示例画布（`[data-demo]`，`tabIndex=-1`），不用先穿过 10 行目录 + 分页。
  */
-import { useState, useSyncExternalStore } from 'react'
-import { Badge, SegmentedControl, Select, StatusAlert, Table } from '@dsh-harness/ui-react'
-import type { ThemeBridge } from '../bridge.ts'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Badge, Button, Dialog, Drawer, IconButton, SegmentedControl, Select } from '@dsh-harness/ui-react'
 import { storeOf } from '../bridge.ts'
+import type { ThemeBridge } from '../bridge.ts'
 import {
-  CONTRACTS,
-  CONTRACT_TOTALS,
-  DESIGNS,
-  designName,
-  type ContractItem,
-} from '../tokens.ts'
+  COMPONENT_SECTIONS,
+  CONTRACT_PAGE_SIZE,
+  CONTRACT_REF_PREVIEW,
+  CONTRACT_TIER_SHORT_LABELS,
+  DEFAULT_COMPONENT_SECTION,
+  contractZhName,
+  type ComponentSectionId,
+} from '../constants.ts'
+import type { ContractTierFilter } from '../constants.ts'
+import { CONTRACTS, DESIGNS, KIT_GAPS, designName, type ContractItem } from '../tokens.ts'
+import { ComponentCatalog, filterContracts, type CatalogStatus } from './ComponentCatalog.tsx'
 import { ComponentDemos } from './ComponentDemos.tsx'
 import type { DemoSize, DemoState } from './ComponentDemos.tsx'
+import { SpecView } from './SpecView.tsx'
 
 export interface ComponentsViewProps {
   readonly bridge: ThemeBridge | null
@@ -42,34 +56,163 @@ const STATE_OPTIONS: readonly { value: DemoState; label: string }[] = [
   { value: 'error', label: '错误' },
 ]
 
-type ContractFilter = 'all' | 'ready' | 'planned'
-
-const FILTER_OPTIONS: readonly { value: ContractFilter; label: string }[] = [
-  { value: 'all', label: `全部 ${String(CONTRACT_TOTALS.total)}` },
-  { value: 'ready', label: `可直接使用 ${String(CONTRACT_TOTALS.ready)}` },
-  { value: 'planned', label: `待实现 ${String(CONTRACT_TOTALS.planned)}` },
-]
-
 const DESIGN_OPTIONS = DESIGNS.map((design) => ({ value: design.id, label: design.name }))
 
-function demoStateLabel(state: DemoState): string {
-  return STATE_OPTIONS.find((option) => option.value === state)?.label ?? state
+/** 生成物恒有 51 项；兜底只为让索引访问在 noUncheckedIndexedAccess 下也有确定类型。 */
+const FIRST_CONTRACT: ContractItem = CONTRACTS[0] ?? {
+  name: 'button',
+  class: 'ds-btn',
+  tier: 'core',
+  status: 'ready',
+  export: 'Button',
+  notes: '',
+  desc: '',
+  a11y: 'button',
+  variants: [],
+  sizes: [],
+  states: [],
+  refs: [],
+  alternatives: [],
+}
+
+function tierLabel(tier: string): string {
+  return CONTRACT_TIER_SHORT_LABELS[tier] ?? tier
+}
+
+/** `modules/archify/src/client/components.tsx:13` → `archify/components.tsx:13`（完整路径留在 title）。 */
+function shortRef(ref: string): string {
+  const match = /^modules\/([^/]+)\/(?:src\/client\/)?(.+)$/.exec(ref)
+  if (match === null) return ref
+  return `${match[1] ?? ''}/${match[2] ?? ''}`
+}
+
+/**
+ * 只读媒体查询（不引入第三方 hook）：没有 `matchMedia` 的环境（node/jsdom 测试）返回兜底值，
+ * 页面结构在测试里保持桌面形态，行为断言不受视口影响。
+ */
+function useMediaQuery(query: string, fallback: boolean): boolean {
+  const [matches, setMatches] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return fallback
+    return window.matchMedia(query).matches
+  })
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined
+    const list = window.matchMedia(query)
+    const onChange = (): void => setMatches(list.matches)
+    setMatches(list.matches)
+    list.addEventListener('change', onChange)
+    return () => list.removeEventListener('change', onChange)
+  }, [query])
+  return matches
 }
 
 export function ComponentsView({ bridge }: ComponentsViewProps) {
   const store = storeOf(bridge)
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
+
+  const narrow = useMediaQuery('(max-width: 860px)', false)
+  const widePager = useMediaQuery('(min-width: 1101px)', true)
+
+  const [section, setSection] = useState<ComponentSectionId>(DEFAULT_COMPONENT_SECTION)
+  const [selectedName, setSelectedName] = useState<string>(FIRST_CONTRACT.name)
   const [size, setSize] = useState<DemoSize>('md')
   const [state, setState] = useState<DemoState>('default')
-  const [filter, setFilter] = useState<ContractFilter>('all')
+  const [refsOpen, setRefsOpen] = useState(false)
+  const [catalogOpen, setCatalogOpen] = useState(false)
   const [switchNote, setSwitchNote] = useState('')
   const [switchError, setSwitchError] = useState<string | null>(null)
 
-  const rows = CONTRACTS.filter((contract) => {
-    if (filter === 'ready') return contract.status === 'ready'
-    if (filter === 'planned') return contract.status === 'planned'
-    return true
-  })
+  // 目录状态放在父级：窄屏 Drawer 卸载目录子树后仍保留搜索词、筛选与页码。
+  const [query, setQuery] = useState('')
+  const [catalogStatus, setCatalogStatus] = useState<CatalogStatus>('all')
+  const [catalogTier, setCatalogTier] = useState<ContractTierFilter>('all')
+  const [page, setPage] = useState(1)
+
+  const detailRef = useRef<HTMLDivElement>(null)
+  const demoRef = useRef<HTMLDivElement>(null)
+  const titleRef = useRef<HTMLHeadingElement>(null)
+
+  const filtered = useMemo(
+    () => filterContracts(CONTRACTS, { query, status: catalogStatus, tier: catalogTier }),
+    [query, catalogStatus, catalogTier],
+  )
+  const pageCount = Math.max(1, Math.ceil(filtered.length / CONTRACT_PAGE_SIZE))
+  const currentPage = Math.min(Math.max(1, page), pageCount)
+  const pageRows = filtered.slice((currentPage - 1) * CONTRACT_PAGE_SIZE, currentPage * CONTRACT_PAGE_SIZE)
+
+  const index = CONTRACTS.findIndex((contract) => contract.name === selectedName)
+  const row: ContractItem = (index >= 0 ? CONTRACTS[index] : undefined) ?? FIRST_CONTRACT
+  const zh = contractZhName(row.name)
+  const kitGap = KIT_GAPS.find((gap) => gap.contract === row.name)
+  const refs = row.refs
+  const shownRefs = refs.slice(0, CONTRACT_REF_PREVIEW)
+  const hasMoreRefs = refs.length > shownRefs.length
+  const planned = row.status === 'planned'
+
+  // 选中项变了：收起旧契约的引用弹窗，详情回到顶部（先看到组件名与示例）。
+  useEffect(() => {
+    setRefsOpen(false)
+    if (detailRef.current !== null) detailRef.current.scrollTop = 0
+  }, [selectedName])
+
+  // 选中项（含详情里「上/下一个」与替代跳转）不在当前页时，目录自动翻到它所在的页。
+  useEffect(() => {
+    const at = filtered.findIndex((contract) => contract.name === selectedName)
+    if (at >= 0) setPage(Math.floor(at / CONTRACT_PAGE_SIZE) + 1)
+  }, [selectedName, filtered])
+
+  function selectContract(name: string): void {
+    setSelectedName(name)
+    setSection('browse')
+    if (catalogOpen) setCatalogOpen(false)
+    if (narrow) {
+      // 抽屉关掉后把焦点交给新组件的标题（同时把它带回视野顶部）；
+      // 拿不到标题时退回滚动详情列；jsdom 没有 scrollIntoView 时跳过。
+      requestAnimationFrame(() => {
+        const title = titleRef.current
+        if (title !== null) {
+          title.focus()
+          return
+        }
+        const target = detailRef.current
+        if (target !== null && typeof target.scrollIntoView === 'function') {
+          target.scrollIntoView({ block: 'start' })
+        }
+      })
+    }
+  }
+
+  function jumpToDemo(): void {
+    const stage = demoRef.current
+    if (stage !== null) stage.focus()
+  }
+
+  function changeQuery(value: string): void {
+    setQuery(value)
+    setPage(1)
+  }
+
+  function changeStatus(value: CatalogStatus): void {
+    setCatalogStatus(value)
+    setPage(1)
+  }
+
+  function changeTier(value: ContractTierFilter): void {
+    setCatalogTier(value)
+    setPage(1)
+  }
+
+  function resetCatalog(): void {
+    setQuery('')
+    setCatalogStatus('all')
+    setCatalogTier('all')
+    setPage(1)
+  }
+
+  function step(delta: number): void {
+    const next = CONTRACTS[(index + delta + CONTRACTS.length) % CONTRACTS.length]
+    if (next !== undefined) setSelectedName(next.name)
+  }
 
   function chooseDesign(id: string): void {
     const select = bridge?.select
@@ -92,176 +235,373 @@ export function ComponentsView({ bridge }: ComponentsViewProps) {
     setSwitchNote(`已切换全局设计：${designName(id)}`)
   }
 
+  const catalog = (
+    <ComponentCatalog
+      rows={pageRows}
+      total={filtered.length}
+      query={query}
+      status={catalogStatus}
+      tier={catalogTier}
+      page={currentPage}
+      pageCount={pageCount}
+      selectedName={row.name}
+      pager={widePager ? 'full' : 'compact'}
+      onQueryChange={changeQuery}
+      onStatusChange={changeStatus}
+      onTierChange={changeTier}
+      onPageChange={setPage}
+      onReset={resetCatalog}
+      onSelect={selectContract}
+      inDrawer={narrow}
+    />
+  )
+
   return (
-    <div className="dsg-view-body" data-view="components">
-      <section className="dsg-panel" aria-labelledby="dsg-components-tools-title">
-        <div className="dsg-panel-head">
-          <div>
-            <h2 className="dsg-panel-title" id="dsg-components-tools-title">
-              交互示例与状态对照
-            </h2>
-            <p className="dsg-panel-desc">
-              控件全部来自 @dsh-harness/ui-react；切换设计会重渲染整个示例区，但已打开的对话框/抽屉/菜单保持打开。
-            </p>
-          </div>
-          <Badge tone="accent">{CONTRACT_TOTALS.total} 项契约</Badge>
+    <div className="dsg-cv" data-view="components">
+      <nav className="dsg-cv-nav" data-components-nav="" aria-label="组件与规范目录">
+        <div className="dsg-cv-nav-list">
+          {COMPONENT_SECTIONS.map((definition) => {
+            const active = section === definition.id
+            return (
+              <Button
+                key={definition.id}
+                type="button"
+                size="sm"
+                variant={active ? 'neutral' : 'ghost'}
+                className="dsg-cv-nav-item"
+                data-components-nav-item={definition.id}
+                aria-current={active ? 'page' : undefined}
+                title={definition.hint}
+                onClick={() => setSection(definition.id)}
+              >
+                {definition.label}
+              </Button>
+            )
+          })}
         </div>
-        <div className="dsg-panel-body">
-          <div className="dsg-row" data-demo-controls="">
-            <span className="dsg-note">当前全局设计</span>
-            <Select
-              value={snapshot.design}
-              size="sm"
-              aria-label="切换全局设计"
-              options={DESIGN_OPTIONS}
-              onChange={(event) => chooseDesign(event.target.value)}
-            />
-            <span className="dsg-note">示例尺寸</span>
-            <SegmentedControl
-              options={SIZE_OPTIONS}
-              value={size}
-              onChange={(value) => setSize(value as DemoSize)}
-              label="示例尺寸"
-              size="sm"
-            />
-          </div>
-          <div className="dsg-row" data-demo-controls="state">
-            <span className="dsg-note">示例状态</span>
-            <SegmentedControl
-              options={STATE_OPTIONS}
-              value={state}
-              onChange={(value) => setState(value as DemoState)}
-              label="示例状态"
-              size="sm"
-            />
-            <span className="dsg-note">
-              size={size} · state={demoStateLabel(state)}（悬停/按下/聚焦为静态状态类，其余走真实 props）
+      </nav>
+
+      <div className="dsg-cv-body">
+        <section
+          id="dsg-components-pane-browse"
+          className="dsg-cb-browse"
+          data-components-section="browse"
+          role="region"
+          aria-label="组件浏览"
+          hidden={section !== 'browse'}
+        >
+          {narrow ? (
+            <div className="dsg-cb-topline">
+              <Button size="sm" variant="ghost" data-skip-to-demo="" onClick={jumpToDemo}>
+                跳到示例
+              </Button>
+              <Button
+                size="sm"
+                variant="neutral"
+                data-open-catalog=""
+                aria-haspopup="dialog"
+                onClick={() => setCatalogOpen(true)}
+              >
+                切换组件
+              </Button>
+            </div>
+          ) : (
+            /* 宽屏：跳到示例不占布局，只在键盘聚焦时浮出（Tab 仍能到达）。 */
+            <span className="dsg-cb-skip">
+              <Button size="sm" variant="neutral" data-skip-to-demo="" onClick={jumpToDemo}>
+                跳到示例
+              </Button>
             </span>
-          </div>
-          {switchNote === '' ? null : (
-            <StatusAlert tone="ok" title="已切换">
-              {switchNote}
-            </StatusAlert>
           )}
-          {switchError === null ? null : (
-            <StatusAlert tone="danger" title="未切换">
-              {switchError}
-            </StatusAlert>
-          )}
-        </div>
-      </section>
 
-      <section aria-label="组件交互示例" data-demo-state={state} data-demo-size={size}>
-        <ComponentDemos size={size} state={state} />
-      </section>
+          <div className="dsg-cb-columns">
+            {narrow ? null : catalog}
 
-      <section className="dsg-panel" aria-labelledby="dsg-components-catalog-title">
-        <div className="dsg-panel-head">
-          <div>
-            <h2 className="dsg-panel-title" id="dsg-components-catalog-title">
-              组件契约目录（{CONTRACT_TOTALS.total} 项）
-            </h2>
-            <p className="dsg-panel-desc">
-              真源是 libs/ui/design/ui-spec.json，契约映射在 libs/ui-react/src/contracts.json；业务引用从
-              modules/*/src/client 下的 ui-react 导入扫描得到（当前文件:行）。
-            </p>
-          </div>
-          <SegmentedControl
-            options={FILTER_OPTIONS}
-            value={filter}
-            onChange={(value) => setFilter(value as ContractFilter)}
-            label="契约状态筛选"
-            size="sm"
-          />
-        </div>
-        <div className="dsg-panel-body">
-          <div className="dsg-row">
-            <Badge tone="ok">可直接使用 {CONTRACT_TOTALS.ready}</Badge>
-            <Badge tone="neutral">待实现 {CONTRACT_TOTALS.planned}</Badge>
-            <Badge tone="neutral">已废弃 0</Badge>
-            <span className="dsg-note">待实现项给出替代建议；「暂无业务引用」是当前快照的真实扫描结果。</span>
-          </div>
-          <Table<ContractItem>
-            label="组件契约目录"
-            rows={rows}
-            rowKey={(row) => row.name}
-            columns={[
-              {
-                key: 'contract',
-                header: '契约 / kit 类',
-                render: (row) => (
-                  <div className="dsg-catalog-meta">
-                    <span className="dsg-strong">{row.name}</span>
-                    <span className="dsg-mono">.{row.class}</span>
-                    <span className="dsg-note">{row.tier}</span>
-                  </div>
-                ),
-              },
-              {
-                key: 'status',
-                header: '状态 / 导出',
-                render: (row) => (
-                  <div className="dsg-catalog-meta">
-                    <Badge tone={row.status === 'ready' ? 'ok' : 'neutral'}>
-                      {row.status === 'ready' ? '可直接使用' : '待实现'}
-                    </Badge>
-                    <span className="dsg-mono">{row.export === '' ? '—' : row.export}</span>
-                  </div>
-                ),
-              },
-              {
-                key: 'desc',
-                header: '说明 / 备注',
-                render: (row) => (
-                  <div className="dsg-catalog-meta">
-                    <span className="dsg-demo-desc">{row.desc}</span>
-                    {row.notes === '' ? null : <span className="dsg-note">{row.notes}</span>}
-                  </div>
-                ),
-              },
-              {
-                key: 'a11y',
-                header: '无障碍',
-                render: (row) => (
-                  <div className="dsg-catalog-meta">
-                    <span className="dsg-mono">{row.a11y === '' ? '—' : row.a11y}</span>
-                    <span className="dsg-note">变体：{row.variants.length === 0 ? '—' : row.variants.join(' / ')}</span>
-                    <span className="dsg-note">尺寸：{row.sizes.length === 0 ? '—' : row.sizes.join(' / ')}</span>
-                    <span className="dsg-note">状态：{row.states.length === 0 ? '—' : row.states.join(' / ')}</span>
-                  </div>
-                ),
-              },
-              {
-                key: 'refs',
-                header: '业务引用（file:line）',
-                render: (row) =>
-                  row.refs.length === 0 ? (
-                    <span className="dsg-note" data-contract-refs="none">
-                      暂无业务引用
-                    </span>
-                  ) : (
-                    <div className="dsg-catalog-refs">
-                      {row.refs.map((ref) => (
-                        <span className="dsg-ref" key={ref} data-contract-ref={row.name}>
-                          {ref}
-                        </span>
-                      ))}
-                    </div>
-                  ),
-              },
-              {
-                key: 'alternatives',
-                header: '替代建议',
-                render: (row) => (
-                  <span className="dsg-note">
-                    {row.alternatives.length === 0 ? '—' : row.alternatives.join('；')}
+            <div className="dsg-cb-detail-scroll" ref={detailRef}>
+            <div
+              className="dsg-cb-detail-inner"
+              data-contract-detail=""
+              data-component-detail=""
+              data-component-name={row.name}
+            >
+              <div className="dsg-cb-detail-top">
+                <span className="dsg-cb-crumb">
+                  {tierLabel(row.tier)} · 第 {index + 1} / {CONTRACTS.length} 项
+                </span>
+                <div className="dsg-cb-stepper">
+                  <IconButton
+                    label="上一个组件"
+                    icon="‹"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => step(-1)}
+                  />
+                  <IconButton
+                    label="下一个组件"
+                    icon="›"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => step(1)}
+                  />
+                </div>
+              </div>
+
+              <header className="dsg-cb-head">
+                <div className="dsg-cb-title-row">
+                  <h2 className="dsg-cb-title" data-contract-field="name" ref={titleRef} tabIndex={-1}>
+                    {zh}
+                  </h2>
+                  <span className="dsg-cb-export" data-contract-field="export">
+                    {row.export === '' ? '—' : row.export}
                   </span>
-                ),
-              },
-            ]}
-          />
+                  <div className="dsg-cb-badges">
+                    <Badge tone={planned ? 'neutral' : 'ok'} data-contract-field="status">
+                      {planned ? '待实现' : '可直接使用'}
+                    </Badge>
+                    <Badge tone="neutral">.{row.class}</Badge>
+                  </div>
+                </div>
+                <p className="dsg-cb-desc" data-contract-field="desc">
+                  {row.desc}
+                </p>
+              </header>
+
+              <div className="dsg-cb-toolbar" data-demo-controls="">
+                <div className="dsg-cb-tool-group">
+                  <span className="dsg-cb-tool-label">全局设计</span>
+                  <Select
+                    value={snapshot.design}
+                    size="sm"
+                    aria-label="切换全局设计"
+                    options={DESIGN_OPTIONS}
+                    onChange={(event) => chooseDesign(event.target.value)}
+                  />
+                </div>
+                <div className="dsg-cb-tool-group">
+                  <span className="dsg-cb-tool-label">尺寸</span>
+                  <SegmentedControl
+                    options={SIZE_OPTIONS}
+                    value={size}
+                    onChange={(value) => setSize(value as DemoSize)}
+                    label="示例尺寸"
+                    size="sm"
+                  />
+                </div>
+                <div className="dsg-cb-tool-group">
+                  <span className="dsg-cb-tool-label">状态</span>
+                  <SegmentedControl
+                    options={STATE_OPTIONS}
+                    value={state}
+                    onChange={(value) => setState(value as DemoState)}
+                    label="示例状态"
+                    size="sm"
+                  />
+                </div>
+                {switchNote === '' ? null : (
+                  <span className="dsg-cb-switch-msg" data-switch-note="ok">
+                    {switchNote}
+                  </span>
+                )}
+                {switchError === null ? null : (
+                  <span className="dsg-cb-switch-msg" data-switch-note="error">
+                    {switchError}
+                  </span>
+                )}
+              </div>
+
+              <div
+                className="dsg-cb-stage"
+                data-demo=""
+                data-demo-size={size}
+                data-demo-state={state}
+                ref={demoRef}
+                tabIndex={-1}
+                role="group"
+                aria-label="组件示例"
+              >
+                <div className="dsg-cb-stage-bar">
+                  <span>{planned ? '待实现 · 先用等效组件试用' : '真实示例 · 可直接操作'}</span>
+                </div>
+                <div className="dsg-cb-canvas">
+                  <ComponentDemos
+                    name={row.name}
+                    size={size}
+                    state={state}
+                    onSelectContract={selectContract}
+                  />
+                </div>
+              </div>
+
+              <section className="dsg-cb-spec" aria-labelledby="dsg-cb-spec-title">
+                <div className="dsg-cb-spec-head">
+                  <h3 className="dsg-cb-spec-title" id="dsg-cb-spec-title">
+                    契约规格
+                  </h3>
+                </div>
+                <div className="dsg-cb-specgrid">
+                  <div className="dsg-cb-kvcell">
+                    <span className="dsg-cb-key">kit 类</span>
+                    <span className="dsg-cb-val dsg-mono" data-contract-field="class">
+                      .{row.class}
+                    </span>
+                  </div>
+                  <div className="dsg-cb-kvcell">
+                    <span className="dsg-cb-key">无障碍角色</span>
+                    <span className="dsg-cb-val dsg-mono" data-contract-field="a11y">
+                      {row.a11y === '' ? '—' : row.a11y}
+                    </span>
+                  </div>
+                  <div className="dsg-cb-kvcell">
+                    <span className="dsg-cb-key">变体</span>
+                    <div className="dsg-cb-chiplist" data-contract-field="variants">
+                      {row.variants.length === 0
+                        ? <span className="dsg-note">—</span>
+                        : row.variants.map((value) => (
+                          <Badge key={value} tone="neutral">
+                            {value}
+                          </Badge>
+                        ))}
+                    </div>
+                  </div>
+                  <div className="dsg-cb-kvcell">
+                    <span className="dsg-cb-key">尺寸</span>
+                    <div className="dsg-cb-chiplist" data-contract-field="sizes">
+                      {row.sizes.length === 0
+                        ? <span className="dsg-note">—</span>
+                        : row.sizes.map((value) => (
+                          <Badge key={value} tone="neutral">
+                            {value}
+                          </Badge>
+                        ))}
+                    </div>
+                  </div>
+                  <div className="dsg-cb-kvcell">
+                    <span className="dsg-cb-key">状态</span>
+                    <div className="dsg-cb-chiplist" data-contract-field="states">
+                      {row.states.length === 0
+                        ? <span className="dsg-note">—</span>
+                        : row.states.map((value) => (
+                          <Badge key={value} tone="neutral">
+                            {value}
+                          </Badge>
+                        ))}
+                    </div>
+                  </div>
+                  <div className="dsg-cb-kvcell dsg-cb-kvcell-wide" data-contract-field="refs">
+                    <span className="dsg-cb-key">业务引用（{refs.length}）</span>
+                    {refs.length === 0 ? (
+                      <span className="dsg-note" data-contract-refs="none">
+                        暂无业务引用
+                      </span>
+                    ) : (
+                      <div className="dsg-cb-refs">
+                        {shownRefs.map((ref) => (
+                          <span className="dsg-ref dsg-mono" key={ref} data-contract-ref={row.name} title={ref}>
+                            {shortRef(ref)}
+                          </span>
+                        ))}
+                        {hasMoreRefs ? (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            data-refs-expand=""
+                            aria-expanded={refsOpen}
+                            aria-haspopup="dialog"
+                            onClick={() => setRefsOpen(true)}
+                          >
+                            查看全部
+                          </Button>
+                        ) : null}
+                      </div>
+                    )}
+                  </div>
+                  <div className="dsg-cb-kvcell dsg-cb-kvcell-wide" data-contract-field="alternatives">
+                    <span className="dsg-cb-key">替代建议</span>
+                    {row.alternatives.length === 0 ? (
+                      <span className="dsg-note">—</span>
+                    ) : (
+                      <div className="dsg-cb-chiplist">
+                        {row.alternatives.map((item) => (
+                          <span className="dsg-note" key={item}>
+                            {item}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {kitGap === undefined ? null : (
+                    <div className="dsg-cb-kvcell dsg-cb-kvcell-wide">
+                      <span className="dsg-cb-key">kit 缺类</span>
+                      <span className="dsg-cb-val" data-kit-gap="">
+                        {row.name} → .{row.class}：组件已实现但 kit 还没有对应类，补法见「基础规范」的维护流程。
+                      </span>
+                    </div>
+                  )}
+                </div>
+                </section>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section
+          id="dsg-components-pane-rules"
+          className="dsg-cv-main"
+          data-components-section="rules"
+          role="region"
+          aria-label="基础规范"
+          hidden={section !== 'rules'}
+        >
+          <SpecView section="rules" active={section === 'rules'} />
+        </section>
+
+        <section
+          id="dsg-components-pane-usage"
+          className="dsg-cv-main"
+          data-components-section="usage"
+          role="region"
+          aria-label="页面检查"
+          hidden={section !== 'usage'}
+        >
+          <SpecView section="usage" active={section === 'usage'} />
+        </section>
+      </div>
+
+      <Drawer
+        open={narrow && catalogOpen}
+        onClose={() => setCatalogOpen(false)}
+        title="组件目录"
+        description="搜索或翻页后点一项，直接切到它的示例与契约。"
+        side="left"
+        width="md"
+      >
+        {narrow ? catalog : null}
+      </Drawer>
+
+      <Dialog
+        open={refsOpen}
+        onClose={() => setRefsOpen(false)}
+        title={`${zh} · 业务引用`}
+        description="来自 modules/*/src/client 的 ui-react 导入扫描（文件:行）。"
+        size="lg"
+        footer={
+          <Button variant="neutral" onClick={() => setRefsOpen(false)}>
+            关闭
+          </Button>
+        }
+      >
+        <div data-refs-dialog="">
+          <ul className="dsg-refs-list">
+            {refs.map((ref) => (
+              <li key={ref} className="dsg-refs-item">
+                <span className="dsg-ref dsg-mono" title={ref}>
+                  {shortRef(ref)}
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
-      </section>
+      </Dialog>
     </div>
   )
 }

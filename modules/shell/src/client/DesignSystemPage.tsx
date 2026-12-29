@@ -7,7 +7,6 @@ import { designName } from './design/tokens.ts'
 import { ThemeView } from './design/views/ThemeView.tsx'
 import { ComponentsView } from './design/views/ComponentsView.tsx'
 import { LibraryView } from './design/views/LibraryView.tsx'
-import { SpecView } from './design/views/SpecView.tsx'
 
 /**
  * 驾驶舱「设计系统」页（`cockpit.page` key `design-system`，order 5）。
@@ -19,9 +18,10 @@ import { SpecView } from './design/views/SpecView.tsx'
  * 根入口、也不 import 入口里的任何模块；桥的 key 与入口 `theme/constants.ts` 用同一个字面量。
  *
  * 页面不再有独立页头：视图标签栏占一行，当前设计 / 明暗 / 宿主连接三个状态胶囊挂在同一行最右
- * （窄屏换行到下一行，不挤压标签）。四个视图（主题 / 组件 / 设计库 / 规范与检查）一次渲染、用
- * `hidden` 切换：切走再切回保留表单草稿与列表筛选。只有设计库视图会发网络请求，且要等它第一次
- * 可见才拉 `/list`（首屏零资料库请求）；资料库绝不碰 `localStorage` 或 `html[data-ds-design]`。
+ * （窄屏换行到下一行，不挤压标签）。三个顶层视图（主题 / 组件与规范 / 设计库）一次渲染、用
+ * `hidden` 切换：切走再切回保留表单草稿、选中组件与筛选状态；「基础规范 / 页面检查」作为
+ * 「组件与规范」内的二级目录挂在 `ComponentsView` 里。只有设计库视图会发网络请求，且要等它
+ * 第一次可见才拉 `/list`（首屏零资料库请求）；资料库绝不碰 `localStorage` 或 `html[data-ds-design]`。
  *
  * 可重入：组件没有模块级副作用；样式注入在 effect 里并清理。页面根保留
  * `.dsg-root[data-dsh-design-system]`（K13 页面基线）与 `data-harness-page="shell:design-system"`。
@@ -99,7 +99,6 @@ export function DesignSystemPage() {
             {definition.id === 'theme' ? <ThemeView bridge={bridge} /> : null}
             {definition.id === 'components' ? <ComponentsView bridge={bridge} /> : null}
             {definition.id === 'library' ? <LibraryView bridge={bridge} active={view === 'library'} /> : null}
-            {definition.id === 'spec' ? <SpecView /> : null}
           </section>
         ))}
       </div>

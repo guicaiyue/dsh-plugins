@@ -1,14 +1,15 @@
-// modules/shell/test/shell.library.test.mjs —— 设计系统页「设计库」与「规范与检查」视图的行为测试
+// modules/shell/test/shell.library.test.mjs —— 设计系统页「设计库」与「组件与规范」两个二级页的行为测试
 // （jsdom + 真 React + 真实构建产物；装配与资料库路由替身见 design-page-harness.mjs）。
 // 覆盖：画廊缩略图懒加载（进入视口才 /preview、并发闸/缓存、离开视口卸载 iframe、未审只展示源码）、
 // 详情弹窗左右分栏（打开即加载演示、相关设计在弹窗内切换、CSP 最先 + 角色 token 注入）、
 // 检索/标签/清空筛选、401/503 与重试、新建/编辑（409 冲突重试与放弃）/删除（二次确认）/
-// 撤销（同 id 恢复）、使用指南按需读取、规范与检查视图的生成物新鲜度与目录数字。
+// 撤销（同 id 恢复）、使用指南按需读取、基础规范的规则检索/分级/折叠、页面检查的逐页统计/
+// 问题筛选/分页/file:line 详情与快照新鲜度。
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { CATALOG } from '../src/client/generated/catalog.ts'
 import { USAGE } from '../src/client/generated/usage.ts'
+import { MAINTAIN_FLOW, ROLE_TOKENS, SCALE_GROUPS, SPEC_PATTERNS, SPEC_RULES } from '../src/client/design/tokens.ts'
 import {
   MINE_DEMO_HTML,
   PREVIEW_CSP,
@@ -17,6 +18,7 @@ import {
   createFakeLibrary,
   intersect,
   mountPage,
+  openComponentsSection,
   pressKey,
   setInput,
   switchView,
@@ -503,65 +505,295 @@ test('设计库：删除需二次确认（勾选后才能删）；删除后可�
   }
 })
 
-test('规范与检查视图：生成物新鲜、规则/角色/模式/维护流程/契约缺口/用量表都渲染', async () => {
+// ---------------------------------------------------------------------------
+// 「组件与规范」内的两个二级页：基础规范（rules）与页面检查（usage）
+// ---------------------------------------------------------------------------
+
+/** 进「组件与规范」→ 点某个二级目录项 → 返回该分段里的 SpecView 根。 */
+async function openSpecSection(page, section) {
+  await switchView(page.container, '组件与规范')
+  await openComponentsSection(page.container, section)
+  const wrapper = page.container.querySelector(`[data-components-section="${section}"]`)
+  assert.ok(wrapper, `二级内容容器 ${section} 应常驻`)
+  assert.equal(wrapper.hidden, false, `切到 ${section} 后该分段可见`)
+  const root = wrapper.querySelector(`[data-view="spec"][data-spec-section="${section}"]`)
+  assert.ok(root, `${section} 里应渲染 SpecView 实例`)
+  return root
+}
+
+const PROGRAM_RULES = SPEC_RULES.filter((rule) => rule.check === 'program')
+const MODEL_RULES = SPEC_RULES.filter((rule) => rule.check !== 'program')
+
+test('基础规范：规则全量/分级/检索、规范资料折叠、计数都来自生成物（不发资料库请求）', async () => {
   const library = createFakeLibrary()
   const page = await mountPage({ bridge: createBridge().bridge, fetchImpl: library.fetchImpl })
   try {
     assert.equal(library.calls.length, 0)
-    await switchView(page.container, '规范与检查')
-    const spec = page.container.querySelector('[data-view="spec"]')
-    assert.ok(spec, '规范与检查视图')
+    const spec = await openSpecSection(page, 'rules')
 
-    // 生成物新鲜度（默认当前就是新鲜的；陈旧提示由单测 usageFreshness 覆盖）。
-    assert.equal(spec.querySelector('[data-usage-stale]')?.getAttribute('data-usage-stale'), 'false')
-    assert.ok(spec.querySelector('[data-usage-generated-at]')?.getAttribute('data-usage-generated-at'), '显示生成时间')
-    assert.match(spec.querySelector('[data-usage-generated-at]')?.textContent ?? '', /\d{4}-\d{2}-\d{2}/)
-
-    // 规则：15 条，每条有 id 与检查方式。
+    // 规则：生成物里的全部规则都渲染，id 与检查方式可逐条核对。
     const rules = [...spec.querySelectorAll('[data-rule-list] [data-rule-id]')]
-    assert.equal(rules.length, CATALOG.rules.length, '展示生成物里的全部规则')
-    assert.equal(rules.length >= 10, true)
-    assert.ok(rules.every((rule) => rule.getAttribute('data-rule-id') && (rule.textContent ?? '').length > 10), '每条规则有 id 与说明')
-    assert.ok(spec.querySelector('[data-role-list]'), '角色 token 清单')
-    assert.ok(spec.querySelector('[data-pattern-list]'), '模式清单')
-    assert.ok(spec.querySelector('[data-maintain-flow]'), '维护流程')
-    assert.ok(spec.querySelector('[data-maintain-flow]')?.textContent?.includes('生成'), '维护流程含生成步骤')
+    assert.equal(rules.length, SPEC_RULES.length, '展示生成物里的全部规则')
+    assert.deepEqual(
+      rules.map((rule) => rule.getAttribute('data-rule-id')),
+      SPEC_RULES.map((rule) => rule.id),
+      '规则 id 与生成物一致（顺序也一致）',
+    )
+    assert.ok(rules.every((rule) => (rule.textContent ?? '').length > 10), '每条规则有 id 与说明')
+    assert.match(
+      spec.querySelector('[data-spec-rule-count]')?.textContent ?? '',
+      new RegExp(`匹配 ${SPEC_RULES.length} / 共 ${SPEC_RULES.length} 条`),
+      '计数文本来自生成物',
+    )
+    assert.equal(rules.length >= 10, true, '规则数量下限')
 
-    // 契约缺口：生成物里的 kitGaps 逐条列出（契约 → 缺的 kit 类）。
-    const gaps = spec.querySelector('[data-kit-gaps]')
-    assert.ok(gaps, '契约缺口区块')
-    assert.equal(gaps.children.length, CATALOG.kitGaps.length, '缺口条目数 = 生成物 kitGaps 数')
-    for (const gap of CATALOG.kitGaps.slice(0, 4)) {
-      assert.match(gaps.textContent ?? '', new RegExp(`${gap.contract} → \\.${gap.class.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), `缺口里列出 ${gap.contract}`)
+    // 分级筛选：chips 文案带数字；点「程序检查」只剩 program，「评审准则」只剩 model。
+    const chips = [...spec.querySelectorAll('[role="group"][aria-label="规则检查方式筛选"] button')]
+    assert.deepEqual(
+      chips.map((chip) => chip.textContent),
+      [`全部 ${SPEC_RULES.length}`, `程序检查 ${PROGRAM_RULES.length}`, `评审准则 ${MODEL_RULES.length}`],
+      '分级筛选文案与数量来自生成物',
+    )
+    await click(chips[1], '程序检查')
+    const programList = [...spec.querySelectorAll('[data-rule-list] [data-rule-id]')]
+    assert.equal(programList.length, PROGRAM_RULES.length)
+    assert.ok(programList.every((rule) => rule.getAttribute('data-rule-check') === 'program'))
+    assert.equal(chips[1].getAttribute('aria-pressed'), 'true', '当前分级有选中态')
+    await click(chips[2], '评审准则')
+    const modelList = [...spec.querySelectorAll('[data-rule-list] [data-rule-id]')]
+    assert.equal(modelList.length, MODEL_RULES.length)
+    assert.ok(modelList.every((rule) => rule.getAttribute('data-rule-check') !== 'program'))
+
+    // 检索：按规则 id 片段收窄；无命中给空态并能一键清空恢复全量。
+    await click(chips[0], '全部')
+    const search = spec.querySelector('input[data-field="rule-search"]')
+    assert.ok(search, '规则检索框')
+    const target = SPEC_RULES[0]
+    await setInput(search, target.id.slice(0, 4), '规则检索')
+    const matched = [...spec.querySelectorAll('[data-rule-list] [data-rule-id]')]
+    assert.ok(matched.length >= 1 && matched.length < SPEC_RULES.length, '检索收窄了规则列表')
+    assert.ok(matched.some((rule) => rule.getAttribute('data-rule-id') === target.id), '命中目标规则')
+    assert.match(
+      spec.querySelector('[data-spec-rule-count]')?.textContent ?? '',
+      new RegExp(`匹配 ${matched.length} / 共`),
+      '检索后的计数跟着变',
+    )
+    await setInput(search, '这条规则不存在 zzz', '规则检索')
+    assert.ok(spec.querySelector('[data-rule-empty]'), '无命中显示空态')
+    await click(spec.querySelector('[data-action="clear-rule-filters"]'), '清空规则筛选')
+    assert.equal(spec.querySelectorAll('[data-rule-list] [data-rule-id]').length, SPEC_RULES.length, '清空筛选恢复全量')
+
+    // 规范资料：五个折叠默认收起，展开后是生成物里的角色 / 刻度 / 模式 / 流程 / 检查命令。
+    const foldKeys = ['roles', 'scales', 'patterns', 'flow', 'check']
+    for (const key of foldKeys) {
+      const fold = spec.querySelector(`[data-spec-fold="${key}"]`)
+      assert.ok(fold, `规范资料折叠 ${key}`)
+      assert.equal(fold.querySelector('.ds-collapsible__trigger')?.getAttribute('aria-expanded'), 'false', `${key} 默认收起`)
+      assert.equal(fold.querySelector('.ds-collapsible__panel')?.hidden, true, `${key} 面板默认隐藏`)
     }
-    assert.match(spec.textContent ?? '', new RegExp(`${CATALOG.contractTotals.total} 契约`), '契约总数来自生成物')
+    const openFold = async (key) => {
+      const fold = spec.querySelector(`[data-spec-fold="${key}"]`)
+      await click(fold.querySelector('.ds-collapsible__trigger'), `展开 ${key}`)
+      assert.equal(fold.querySelector('.ds-collapsible__trigger')?.getAttribute('aria-expanded'), 'true')
+      assert.equal(fold.querySelector('.ds-collapsible__panel')?.hidden, false, `${key} 展开后可见`)
+      return fold
+    }
+    const roles = await openFold('roles')
+    assert.equal(roles.querySelectorAll('[data-role-list] li').length, ROLE_TOKENS.length, '角色数 = 生成物')
+    const scales = await openFold('scales')
+    assert.equal(scales.querySelectorAll('[data-scale-list] > div').length, SCALE_GROUPS.length, '刻度组数 = 生成物')
+    assert.match(scales.querySelector('[data-scale-list]')?.textContent ?? '', /--fs|--r-|--sp-|--ctl-/, '刻度列出变量')
+    const patterns = await openFold('patterns')
+    assert.equal(patterns.querySelectorAll('[data-pattern-list] li').length, SPEC_PATTERNS.length, '模式数 = 生成物')
+    const flow = await openFold('flow')
+    assert.equal(flow.querySelectorAll('[data-maintain-flow] li').length, MAINTAIN_FLOW.length, '维护流程步数 = 生成物')
+    assert.ok(flow.querySelector('[data-maintain-flow]')?.textContent?.includes('生成'), '维护流程含生成步骤')
+    const check = await openFold('check')
+    assert.match(check.querySelector('[data-spec-check-commands]')?.textContent ?? '', /tools\/design\/cli\.mjs/, '程序检查命令')
+    assert.match(check.querySelector('[data-spec-check-commands]')?.textContent ?? '', /lint:design/)
 
-    // 用量表：按页面列出共享组件用量，含本页（设计系统），行数 = 生成物页数。
-    assert.ok(spec.querySelector('[data-usage-table]'), '用量表')
-    assert.match(spec.querySelector('[data-usage-table]')?.textContent ?? '', /设计系统/)
-    assert.equal(spec.querySelectorAll('[data-usage-table] tbody tr').length, USAGE.pages.length, '用量表列出全部页面')
-    assert.equal(spec.querySelector('[data-usage-table]')?.textContent?.includes('shell:design-system'), true)
-    assert.match(spec.querySelector('[data-usage-commands]')?.textContent ?? '', /inventory\.mjs/)
-    // 规范视图不请求资料库接口。
+    // kit 缺类已归组件视图（详情里按契约给），基础规范不再重复整表。
+    assert.equal(spec.querySelector('[data-kit-gaps]'), null, 'kit 缺类不在基础规范里重复')
+    // 两个二级页共用一份注入样式（引用计数，只挂一个节点）。
+    assert.equal(document.head.querySelectorAll('style[data-dsh-design-spec]').length, 1, '规范样式只注入一份')
+    // 读生成物，不请求资料库。
     assert.equal(library.calls.length, 0)
   } finally {
     await page.unmount()
   }
 })
 
-test('规范与检查视图：生成物超过阈值时标「可能过期」并说明原因（时间注入）', async () => {
+test('页面检查：逐页统计/问题筛选/分页/详情 file:line 都来自生成物（不发资料库请求）', async () => {
+  const library = createFakeLibrary()
+  const page = await mountPage({ bridge: createBridge().bridge, fetchImpl: library.fetchImpl })
+  try {
+    const spec = await openSpecSection(page, 'usage')
+    const totals = USAGE.totals
+    const pageCount = Math.ceil(USAGE.pages.length / 6)
+
+    // 快照新鲜度：默认新鲜；生成时间可读。
+    assert.equal(spec.querySelector('[data-spec-stale]')?.getAttribute('data-spec-stale'), 'false')
+    assert.equal(spec.querySelector('[data-usage-stale]')?.getAttribute('data-usage-stale'), 'false')
+    assert.ok(spec.querySelector('[data-usage-generated-at]')?.getAttribute('data-usage-generated-at'), '显示生成时间')
+    assert.match(spec.querySelector('[data-usage-generated-at]')?.textContent ?? '', /\d{4}-\d{2}-\d{2}/)
+
+    // 顶部关键数字直接取生成物 totals。
+    const stat = (key) => spec.querySelector(`[data-spec-total="${key}"]`)?.textContent ?? ''
+    assert.match(stat('pages'), new RegExp(`^${String(totals.pages)}`), '页面数')
+    assert.match(stat('custom'), new RegExp(`^${String(totals.customControlCount)}`), '自造控件数')
+    assert.match(stat('style'), new RegExp(`^${String(totals.styleInjectionCount)}`), '样式注入数')
+    assert.match(stat('legacy'), new RegExp(`^${String(totals.legacySignalCount)}`), '旧皮肤线索数')
+    assert.match(stat('migration'), new RegExp(`^${String(totals.migrationItemCount)}`), '迁移建议数')
+
+    // 逐页列表按每页 6 条分页，页数 = ceil(页数 / 6)。
+    const pagination = spec.querySelector('[data-usage-pagination][data-spec-usage-pagination]')
+    assert.ok(pagination, '分页条')
+    assert.equal(pagination.getAttribute('data-page-size'), '6')
+    assert.equal(pagination.getAttribute('data-page-count'), String(pageCount))
+    const pageItems = () => [...spec.querySelectorAll('[data-usage-pages] [data-page-item]')]
+    assert.equal(pageItems().length, Math.min(6, USAGE.pages.length), '第一页条数 = 每页条数')
+    assert.match(spec.querySelector('[data-spec-usage-count]')?.textContent ?? '', new RegExp(`匹配 ${USAGE.pages.length} / 共`))
+
+    const seenKeys = pageItems().map((item) => item.getAttribute('data-spec-page'))
+    const issueCounts = pageItems().map((item) => Number(item.getAttribute('data-page-issues')))
+    for (let index = 1; index < pageCount; index += 1) {
+      await click(pagination.querySelector('button[aria-label="下一页"]'), '下一页')
+      assert.equal(
+        spec.querySelector('[data-usage-pagination]')?.getAttribute('data-page-of'),
+        `${String(index + 1)}/${String(pageCount)}`,
+      )
+      for (const item of pageItems()) {
+        seenKeys.push(item.getAttribute('data-spec-page'))
+        issueCounts.push(Number(item.getAttribute('data-page-issues')))
+      }
+    }
+    assert.equal(seenKeys.length, USAGE.pages.length, '翻完所有页正好覆盖全部页面')
+    assert.equal(new Set(seenKeys).size, USAGE.pages.length, '翻页不重复、不丢页')
+    assert.equal(seenKeys.includes('shell:design-system'), true, '包含本页（设计系统）')
+
+    // 线索优先：有快照线索的页排在前面、无线索的页排在后面，且一页都不丢。
+    const pagesWithIssues = USAGE.pages.filter(
+      (page) =>
+        page.customControlCount + page.styleInjectionCount + page.legacySignalCount + page.migration.length > 0,
+    ).length
+    assert.equal(
+      issueCounts.filter((count) => count > 0).length,
+      pagesWithIssues,
+      '有线索的页数 = 生成物里的页数',
+    )
+    assert.ok(
+      issueCounts.slice(0, pagesWithIssues).every((count) => count > 0),
+      '有线索的页都排在前面',
+    )
+    assert.ok(
+      issueCounts.slice(pagesWithIssues).every((count) => count === 0),
+      '无线索的页都排在后面',
+    )
+    await click(spec.querySelector('[data-usage-pagination] button[aria-label="上一页"]'), '上一页')
+
+    // 问题筛选：chips 数字 = 涉及页数；筛「旧皮肤线索」只剩涉及页，并可清空。
+    const issueChips = [...spec.querySelectorAll('[role="group"][aria-label="问题筛选"] button')]
+    assert.deepEqual(
+      issueChips.map((chip) => chip.textContent),
+      [
+        `全部 ${totals.pages}`,
+        `自造控件 ${totals.pagesWithCustomControls}`,
+        `样式注入 ${totals.pagesWithStyleInjection}`,
+        `旧皮肤线索 ${totals.pagesWithLegacySignals}`,
+        `迁移建议 ${totals.migrationPageCount}`,
+      ],
+      '问题筛选选项与数字来自生成物（按页计）',
+    )
+    await click(issueChips[3], '旧皮肤线索')
+    assert.equal(
+      pageItems().length,
+      Math.min(totals.pagesWithLegacySignals, 6),
+      '筛选后只剩涉及旧皮肤线索的页',
+    )
+    assert.ok(
+      pageItems().every((item) => Number(item.getAttribute('data-page-issues')) > 0),
+      '筛选后的页都有快照线索',
+    )
+    await click(issueChips[0], '全部')
+    assert.equal(pageItems().length, Math.min(6, USAGE.pages.length))
+
+    // 详情：点「详情」开弹窗（portal 到 body），逐条给 file:line；Escape 关闭。
+    await click(pageItems()[0].querySelector('[data-action="open-issue-detail"]'), '检查详情')
+    const detail = document.querySelector('[data-issue-detail][data-spec-usage-detail]')
+    assert.ok(detail, '检查详情弹窗')
+    assert.equal(detail.getAttribute('data-issue-page'), pageItems()[0].getAttribute('data-spec-page'), '详情对应所点的页')
+    assert.ok(detail.closest('[role="dialog"]'), '详情在对话框里')
+    const issues = [...detail.querySelectorAll('[data-issue-item][data-issue-kind]')]
+    assert.ok(issues.length > 0, '详情列出问题项')
+    assert.ok(
+      issues.every((item) => item.querySelector('[data-issue-path]') !== null),
+      '每条问题都带 file:line 位置',
+    )
+    assert.ok([...detail.querySelectorAll('[data-issue-path]')].every((node) => /:\d+$/.test(node.textContent ?? '')), '位置形如 file:line')
+    assert.ok(detail.querySelector('[data-issue-group="shared"]'), '共享组件引用分组')
+    await pressKey('Escape')
+    assert.equal(document.querySelector('[data-issue-detail]'), null, 'Escape 关闭详情')
+
+    // 命令与扫描口径放在次级折叠里（默认收起）。
+    const commandsFold = page.container.querySelector('[data-spec-fold="usage-commands"]')
+    assert.equal(commandsFold?.querySelector('.ds-collapsible__trigger')?.getAttribute('aria-expanded'), 'false')
+    await click(commandsFold.querySelector('.ds-collapsible__trigger'), '展开检查命令')
+    assert.match(commandsFold.querySelector('[data-usage-commands]')?.textContent ?? '', /inventory\.mjs/)
+    assert.match(commandsFold.querySelector('[data-usage-commands]')?.textContent ?? '', /--check/)
+    assert.match(commandsFold.textContent ?? '', /--write-usage/, '给出重新生成命令')
+    assert.match(commandsFold.querySelector('[data-usage-criteria]')?.textContent ?? '', /扫描口径/)
+
+    assert.equal(library.calls.length, 0, '页面检查读生成物，不请求资料库')
+  } finally {
+    await page.unmount()
+  }
+})
+
+test('页面检查：超过阈值标「快照可能过期」；切到别的二级页只关详情、筛选与页码保留', async () => {
+  const library = createFakeLibrary()
+  const page = await mountPage({ bridge: createBridge().bridge, fetchImpl: library.fetchImpl })
+  try {
+    const spec = await openSpecSection(page, 'usage')
+    // 先筛一个子集并翻页，后面验证切走再切回时状态还在。
+    const chips = [...spec.querySelectorAll('[role="group"][aria-label="问题筛选"] button')]
+    await click(chips[4], '迁移建议')
+    const filteredCount = Number(spec.querySelector('[data-spec-usage-count]')?.textContent?.match(/匹配 (\d+)/)?.[1] ?? '0')
+    assert.equal(filteredCount, USAGE.totals.migrationPageCount, '迁移建议筛选命中页数 = 生成物')
+    await click(spec.querySelectorAll('[data-usage-pages] [data-page-item] [data-action="open-issue-detail"]')[0], '检查详情')
+    assert.ok(document.querySelector('[data-issue-detail]'), '详情弹窗打开')
+
+    // 切到基础规范（active=false）：详情弹窗关掉，但筛选与页码不清。
+    await openComponentsSection(page.container, 'rules')
+    assert.equal(document.querySelector('[data-issue-detail]'), null, '切走时关掉 portal 详情')
+    await openComponentsSection(page.container, 'usage')
+    assert.equal(
+      spec.querySelector('[data-spec-usage-count]')?.textContent?.includes(`匹配 ${String(USAGE.totals.migrationPageCount)}`),
+      true,
+      '切回后问题筛选保留',
+    )
+    assert.equal(
+      [...spec.querySelectorAll('[role="group"][aria-label="问题筛选"] button')][4].getAttribute('aria-pressed'),
+      'true',
+      '保留的筛选项仍有选中态',
+    )
+    assert.equal(document.querySelector('[data-issue-detail]'), null, '切回不自动重开详情')
+  } finally {
+    await page.unmount()
+  }
+})
+
+test('页面检查：生成时间超过 7 天标「快照可能过期」并说明怎么处理（时间注入）', async () => {
   const realNow = Date.now
   const eightDays = 8 * 24 * 60 * 60 * 1000
   Date.now = () => realNow() + eightDays
   const library = createFakeLibrary()
   const page = await mountPage({ bridge: createBridge().bridge, fetchImpl: library.fetchImpl })
   try {
-    await switchView(page.container, '规范与检查')
-    const spec = page.container.querySelector('[data-view="spec"]')
-    assert.equal(spec.querySelector('[data-usage-stale]')?.getAttribute('data-usage-stale'), 'true', '超过阈值标 stale')
-    assert.match(spec.textContent ?? '', /可能过期/, '页面明确提示数据可能过期')
+    const spec = await openSpecSection(page, 'usage')
+    assert.equal(spec.querySelector('[data-spec-stale]')?.getAttribute('data-spec-stale'), 'true', '超过阈值标 stale')
+    assert.match(spec.textContent ?? '', /可能过期/, '页面明确提示快照可能过期')
     assert.match(spec.textContent ?? '', /重新生成/, '提示怎么处理（重跑生成器）')
-    assert.equal(library.calls.length, 0, '规范视图读生成物，不请求资料库')
+    assert.equal(library.calls.length, 0, '页面检查读生成物，不请求资料库')
   } finally {
     Date.now = realNow
     await page.unmount()

@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-29T03:44:28.222Z
-// gitHead: 829056f
-// digest: 46afb1a49328c1560b87f1b212c4207639471cc26a79ebae01b9fc02b07d03f2（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-29T05:23:46.837Z
+// gitHead: 26bb72f
+// digest: f59567f6559192ff45802ad3ec6765d40c613c5dba4de9192e9f7f21160f3195（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2026-12-29T03:44:28.222Z"
-export const USAGE_GIT_HEAD = "829056f"
+export const USAGE_GENERATED_AT = "2026-12-29T05:23:46.837Z"
+export const USAGE_GIT_HEAD = "26bb72f"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -24,176 +24,255 @@ export const USAGE = {
         "modules/shell/src/client/DesignSystemPage.tsx",
         "modules/shell/src/client/design/api.ts",
         "modules/shell/src/client/design/bridge.ts",
+        "modules/shell/src/client/design/component-styles.ts",
         "modules/shell/src/client/design/constants.ts",
         "modules/shell/src/client/design/preview-store.ts",
         "modules/shell/src/client/design/sandbox.ts",
+        "modules/shell/src/client/design/spec-styles.ts",
         "modules/shell/src/client/design/state.ts",
         "modules/shell/src/client/design/styles.ts",
         "modules/shell/src/client/design/tokens.ts",
+        "modules/shell/src/client/design/views/ComponentCatalog.tsx",
         "modules/shell/src/client/design/views/ComponentDemos.tsx",
         "modules/shell/src/client/design/views/ComponentsView.tsx",
         "modules/shell/src/client/design/views/LibraryGallery.tsx",
         "modules/shell/src/client/design/views/LibraryView.tsx",
         "modules/shell/src/client/design/views/SpecView.tsx",
         "modules/shell/src/client/design/views/ThemeView.tsx",
+        "modules/shell/src/client/design/views/UsageView.tsx",
         "modules/shell/src/client/design/views/use-fit-scale.ts",
         "modules/shell/src/client/generated/catalog.ts",
         "modules/shell/src/client/generated/usage.ts"
       ],
-      "fileCount": 18,
+      "fileCount": 22,
       "sharedComponents": [
         {
           "name": "Badge",
-          "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "file": "modules/shell/src/client/design/views/ComponentCatalog.tsx",
+          "line": 15
         },
         {
           "name": "Button",
+          "file": "modules/shell/src/client/design/views/ComponentCatalog.tsx",
+          "line": 15
+        },
+        {
+          "name": "Input",
+          "file": "modules/shell/src/client/design/views/ComponentCatalog.tsx",
+          "line": 15
+        },
+        {
+          "name": "Pagination",
+          "file": "modules/shell/src/client/design/views/ComponentCatalog.tsx",
+          "line": 15
+        },
+        {
+          "name": "SegmentedControl",
+          "file": "modules/shell/src/client/design/views/ComponentCatalog.tsx",
+          "line": 15
+        },
+        {
+          "name": "Select",
+          "file": "modules/shell/src/client/design/views/ComponentCatalog.tsx",
+          "line": 15
+        },
+        {
+          "name": "Avatar",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
+        },
+        {
+          "name": "Breadcrumb",
+          "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
+          "line": 14
         },
         {
           "name": "Card",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
         },
         {
           "name": "Checkbox",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
         },
         {
           "name": "Chip",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
+        },
+        {
+          "name": "Collapsible",
+          "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
+          "line": 14
         },
         {
           "name": "ConfirmDialog",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
         },
         {
           "name": "Dialog",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
+        },
+        {
+          "name": "Divider",
+          "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
+          "line": 14
         },
         {
           "name": "Drawer",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
         },
         {
           "name": "EmptyState",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
         },
         {
           "name": "Field",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
         },
         {
-          "name": "Filter",
+          "name": "Grid",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
         },
         {
           "name": "IconButton",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
         },
         {
-          "name": "Input",
+          "name": "Kbd",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
+        },
+        {
+          "name": "Link",
+          "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
+          "line": 14
         },
         {
           "name": "List",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
-        },
-        {
-          "name": "ListDetail",
-          "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
         },
         {
           "name": "ListRow",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
         },
         {
           "name": "Loading",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
         },
         {
           "name": "Menu",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
         },
         {
-          "name": "Pagination",
+          "name": "Popover",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
         },
         {
-          "name": "Select",
+          "name": "Progress",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
         },
         {
-          "name": "SettingsGroup",
+          "name": "Radio",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
         },
         {
-          "name": "SettingsRow",
+          "name": "Row",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
+        },
+        {
+          "name": "ScrollArea",
+          "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
+          "line": 14
+        },
+        {
+          "name": "Skeleton",
+          "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
+          "line": 14
+        },
+        {
+          "name": "Spacer",
+          "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
+          "line": 14
+        },
+        {
+          "name": "Spinner",
+          "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
+          "line": 14
+        },
+        {
+          "name": "Split",
+          "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
+          "line": 14
+        },
+        {
+          "name": "Stack",
+          "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
+          "line": 14
         },
         {
           "name": "StatusAlert",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
+        },
+        {
+          "name": "Surface",
+          "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
+          "line": 14
         },
         {
           "name": "Switch",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
         },
         {
           "name": "Table",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
+        },
+        {
+          "name": "Text",
+          "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
+          "line": 14
         },
         {
           "name": "Textarea",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
+        },
+        {
+          "name": "Toast",
+          "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
+          "line": 14
+        },
+        {
+          "name": "ToggleGroup",
+          "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
+          "line": 14
         },
         {
           "name": "Tooltip",
           "file": "modules/shell/src/client/design/views/ComponentDemos.tsx",
-          "line": 12
+          "line": 14
         },
         {
-          "name": "SegmentedControl",
-          "file": "modules/shell/src/client/design/views/ComponentsView.tsx",
-          "line": 13
-        },
-        {
-          "name": "Skeleton",
-          "file": "modules/shell/src/client/design/views/LibraryGallery.tsx",
-          "line": 17
-        },
-        {
-          "name": "Text",
-          "file": "modules/shell/src/client/design/views/LibraryGallery.tsx",
-          "line": 17
-        },
-        {
-          "name": "Grid",
+          "name": "Filter",
           "file": "modules/shell/src/client/design/views/LibraryView.tsx",
           "line": 21
         },
@@ -203,7 +282,7 @@ export const USAGE = {
           "line": 2
         }
       ],
-      "sharedComponentCount": 32,
+      "sharedComponentCount": 47,
       "customControls": [],
       "customControlCount": 0,
       "styleInjections": [
@@ -211,6 +290,11 @@ export const USAGE = {
           "signal": "<style>",
           "file": "modules/shell/src/client/design/sandbox.ts",
           "line": 116
+        },
+        {
+          "signal": "createElement('style')",
+          "file": "modules/shell/src/client/design/spec-styles.ts",
+          "line": 122
         },
         {
           "signal": "createElement('style')",
@@ -224,7 +308,7 @@ export const USAGE = {
           "line": 42
         }
       ],
-      "styleInjectionCount": 3,
+      "styleInjectionCount": 4,
       "legacySignals": [],
       "legacySignalCount": 0,
       "migration": []
@@ -1567,12 +1651,12 @@ export const USAGE = {
   ],
   "totals": {
     "pages": 13,
-    "sharedComponentRefs": 187,
+    "sharedComponentRefs": 202,
     "pagesWithSharedComponents": 13,
     "pagesWithoutSharedComponents": [],
     "customControlCount": 6,
     "pagesWithCustomControls": 2,
-    "styleInjectionCount": 10,
+    "styleInjectionCount": 11,
     "pagesWithStyleInjection": 5,
     "legacySignalCount": 2,
     "pagesWithLegacySignals": 1,

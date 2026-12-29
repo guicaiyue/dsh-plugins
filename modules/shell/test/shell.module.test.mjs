@@ -55,7 +55,8 @@ test('页面组件：导出、根标记、只 import react / ui-react 与本地 
   assert.ok(pageSource.includes("className=\"dsh-ds dsg-root\""), '页面根带 .dsh-ds 作用域与 .dsg-root')
   assert.ok(pageSource.includes('data-dsh-design-system=""'), '页面根属性（K13 页面基线按它找元素）')
 
-  // 页面是按需块：四视图（主题 / 组件 / 设计库 / 规范与检查）+ 共享组件库 `@dsh-harness/ui-react`。
+  // 页面是按需块：三个顶层标签（主题 / 组件与规范 / 设计库）+ 共享组件库 `@dsh-harness/ui-react`；
+  // 「组件与规范」内的基础规范/页面检查由 ComponentsView 自己渲染（顶层不再挂 SpecView）。
   // 主题/选择器/状态在入口里，经运行时桥取（不能共享模块：构建会产出共享块并让入口多一条同步
   // require，冻结的 packages/dsh-harness/test/entry.test.mjs 会红）。旧的陈列 HTML / gallery 入口不再用。
   for (const gone of ['GALLERY_HTML', '@dsh-harness/ui/gallery', 'dangerouslySetInnerHTML']) {
@@ -95,7 +96,6 @@ test('页面组件：导出、根标记、只 import react / ui-react 与本地 
       './design/tokens.ts',
       './design/views/ComponentsView.tsx',
       './design/views/LibraryView.tsx',
-      './design/views/SpecView.tsx',
       './design/views/ThemeView.tsx',
       '@dsh-harness/ui-react',
       'react',
@@ -108,7 +108,7 @@ test('页面组件：导出、根标记、只 import react / ui-react 与本地 
     assert.doesNotMatch(source, /from ['"]dsh-design-system/, `${rel} 不 import 旧插件包`)
   }
 
-  // design 模块的约束：四视图都在模块内；不 import 入口主题/旧图库；不读写 localStorage；
+  // design 模块的约束：三个顶层视图与组件与规范内的子段都在模块内；不 import 入口主题/旧图库；不读写 localStorage；
   // 不手写原生控件（由 lint 兜底，这里也做一层源码断言）；桥 key 只在根页面出现一次。
   const designFiles = ['src/client/design']
     .flatMap((dir) => fs.readdirSync(path.join(moduleDir, dir), { withFileTypes: true })
@@ -120,7 +120,7 @@ test('页面组件：导出、根标记、只 import react / ui-react 与本地 
         return [rel]
       }))
     .filter((rel) => /\.(ts|tsx)$/.test(rel))
-  assert.ok(designFiles.length >= 12, 'design 目录应有根模块与四个视图（至少 12 个源文件）')
+  assert.ok(designFiles.length >= 12, 'design 目录应有根模块与视图/子段（至少 12 个源文件）')
   for (const rel of designFiles) {
     const source = fs.readFileSync(path.join(moduleDir, rel), 'utf8')
     const code = stripComments(source)

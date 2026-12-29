@@ -1,93 +1,75 @@
 /**
- * 规范与检查视图：角色 / 刻度 / 规则 / 模式 / 维护流程 / 契约摘要 / kit 缺类 /
- * 页面使用情况（全部来自生成物 `generated/catalog.ts` 与 `generated/usage.ts`）。
+ * 「基础规范」二级页（`SpecView section="rules"`）：规则检索/分级，加上角色、刻度、模式、
+ * 维护流程与程序检查命令（按需展开）。
  *
- * 页面不手写这些数字：`catalog` 来自 `libs/ui/design/ui-spec.json` 与
- * `libs/ui-react/src/contracts.json`，`usage` 来自扫描各模块页面源码（共享组件引用、
- * 自造控件、样式注入、旧皮肤线索与迁移建议）。`--check` 校验生成物是否与源码一致；
- * 页面另外在 `generatedAt` 超过 7 天时提示「可能过期」（只是提醒，不替代 `--check`）。
+ * 两个二级页由同一个 `SpecView` 按 `section` 分派：
+ *   - `section='rules'`（本文件）——规则 + 规范资料；
+ *   - `section='usage'`——`UsageView.tsx` 的页面检查。
+ * 外层（组件与规范视图）把两个实例**同时常驻挂载**、用 `hidden` 切换：切走再切回保留检索词、
+ * 检查方式筛选与各折叠的展开状态；`active=false` 时只把页面检查的详情弹窗关掉（portal 到 body
+ * 的浮层不受 wrapper `hidden` 影响），不清任何筛选状态。
+ *
+ * 首屏只放「人读得懂」的东西：一行说明（程序检查自动拦、评审准则靠评审）+ 检索 + 分级筛选 +
+ * 规则清单。规则行是**共享列**（说明 / 检查方式 / id）：说明占主列、用正文色，id 是次要的
+ * 等宽小字贴右；窄屏改成「说明一行 + 徽章与 id 一行」，不截断、不横向溢出。生成物路径、
+ * 命令这类维护向信息只在折叠里。
+ *
+ * 数据全部来自生成物 `generated/catalog.ts`（经 `tokens.ts`）：规则、角色、刻度、模式、维护流程
+ * 都由 `libs/ui/design/ui-spec.json` 生成，页面不手写、不另做推断，`--check` 校验生成物与源码一致。
+ * 样式不在 `styles.ts`：本视图自带 `spec-styles.ts`（`.dsg-spec-*` 限域），引用计数注入
+ * `<style data-dsh-design-spec>`，两个实例只注入一次、卸载即移除。
  */
-import { Badge, StatusAlert, Table } from '@dsh-harness/ui-react'
-import { USAGE, USAGE_CHECK_COMMAND, USAGE_GENERATED_AT, USAGE_GIT_HEAD } from '../../generated/usage.ts'
-import { USAGE_STALE_AFTER_MS } from '../constants.ts'
-import { formatGeneratedAt, usageFreshness } from '../state.ts'
+import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 import {
-  CONTRACT_TOTALS,
-  KIT_GAPS,
+  Badge,
+  Button,
+  Chip,
+  Collapsible,
+  EmptyState,
+  Filter,
+  Input,
+} from '@dsh-harness/ui-react'
+import { acquireSpecViewStyles } from '../spec-styles.ts'
+import {
   MAINTAIN_FLOW,
   ROLE_TOKENS,
   SCALE_GROUPS,
   SPEC_PATTERNS,
   SPEC_RULES,
 } from '../tokens.ts'
-import type { PatternItem, RuleItem, ScaleGroup, RoleToken } from '../tokens.ts'
+import type { PatternItem, RoleToken, RuleItem, ScaleGroup } from '../tokens.ts'
+import { UsageView } from './UsageView.tsx'
+
+export type SpecSection = 'rules' | 'usage'
 
 export interface SpecViewProps {
-  /** 当前时间（毫秒）；默认取系统时间。仅用于判断生成物是否超过 7 天。 */
-  readonly now?: number
+  /** 渲染哪一半：`rules` 基础规范 / `usage` 页面检查。默认 `rules`。 */
+  readonly section?: SpecSection | undefined
+  /** 当前时间（毫秒）；默认取系统时间。只用于判断扫描快照是否超过 7 天。 */
+  readonly now?: number | undefined
+  /** 外层是否正显示本分段；false 时关掉详情弹窗（不动筛选状态）。默认 true。 */
+  readonly active?: boolean | undefined
 }
 
-interface UsageSignal {
-  readonly signal: string
-  readonly detail?: string
-  readonly file: string
-  readonly line: number
-}
+type RuleCheckFilter = 'all' | 'program' | 'model'
 
-interface UsageShared {
-  readonly name: string
-  readonly file: string
-  readonly line: number
-}
+const RULE_CHECK_OPTIONS: readonly { readonly value: RuleCheckFilter; readonly label: string }[] = [
+  { value: 'all', label: '全部' },
+  { value: 'program', label: '程序检查' },
+  { value: 'model', label: '评审准则' },
+]
 
-interface UsagePage {
-  readonly module: string
-  readonly moduleName: string
-  readonly key: string
-  readonly label: string
-  readonly order: number
-  readonly component: string
-  readonly marker: string
-  readonly entry: string
-  readonly files: readonly string[]
-  readonly fileCount: number
-  readonly sharedComponents: readonly UsageShared[]
-  readonly sharedComponentCount: number
-  readonly customControls: readonly UsageSignal[]
-  readonly customControlCount: number
-  readonly styleInjections: readonly UsageSignal[]
-  readonly styleInjectionCount: number
-  readonly legacySignals: readonly UsageSignal[]
-  readonly legacySignalCount: number
-  readonly migration: readonly string[]
-}
+const PROGRAM_RULE_COUNT = SPEC_RULES.filter((rule) => rule.check === 'program').length
+const MODEL_RULE_COUNT = SPEC_RULES.length - PROGRAM_RULE_COUNT
 
-interface UsageTotals {
-  readonly pages: number
-  readonly sharedComponentRefs: number
-  readonly pagesWithSharedComponents: number
-  readonly pagesWithoutSharedComponents: readonly string[]
-  readonly customControlCount: number
-  readonly pagesWithCustomControls: number
-  readonly styleInjectionCount: number
-  readonly pagesWithStyleInjection: number
-  readonly legacySignalCount: number
-  readonly pagesWithLegacySignals: number
-  readonly migrationPageCount: number
-  readonly migrationItemCount: number
-}
-
-interface UsageShape {
-  readonly pages: readonly UsagePage[]
-  readonly totals: UsageTotals
-}
-
-const USAGE_DATA: UsageShape = USAGE as unknown as UsageShape
-const PAGES: readonly UsagePage[] = USAGE_DATA.pages
-const TOTALS: UsageTotals = USAGE_DATA.totals
-
-const USAGE_WRITE_COMMAND =
-  'node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts'
+/** 程序检查命令（与 `package.json` 的 `lint:design`、`tools/design/cli.mjs` 的用法一致）。 */
+const CHECK_COMMANDS: readonly { readonly label: string; readonly command: string }[] = [
+  { label: '全仓检查', command: 'pnpm -s run lint:design' },
+  { label: '单个项目（CI 同款）', command: 'node tools/design/cli.mjs lint --project <dir> --fail' },
+  { label: '自动修（只改静态、高置信项）', command: 'node tools/design/cli.mjs fix --project <dir> --write' },
+  { label: '基线新鲜度', command: 'node tools/design/cli.mjs baseline --check' },
+]
 
 function checkLabel(check: string): string {
   if (check === 'program') return '程序检查'
@@ -95,300 +77,274 @@ function checkLabel(check: string): string {
   return check
 }
 
-function sharedNames(page: UsagePage): string {
-  const names: string[] = []
-  for (const entry of page.sharedComponents) {
-    if (!names.includes(entry.name)) names.push(entry.name)
+function ruleMatches(rule: RuleItem, query: string, filter: RuleCheckFilter): boolean {
+  if (filter !== 'all' && rule.check !== filter) return false
+  const needle = query.trim().toLowerCase()
+  if (needle === '') return true
+  return rule.id.toLowerCase().includes(needle) || rule.text.toLowerCase().includes(needle)
+}
+
+type FoldKey = 'roles' | 'scales' | 'patterns' | 'flow' | 'check'
+
+type FoldState = Readonly<Record<FoldKey, boolean>>
+
+function foldToggle(state: FoldState, key: FoldKey, next: boolean): FoldState {
+  return { ...state, [key]: next }
+}
+
+function Fold(props: {
+  readonly id: FoldKey
+  readonly title: string
+  readonly open: boolean
+  readonly onToggle: (next: boolean) => void
+  readonly children: ReactNode
+}) {
+  return (
+    <div data-spec-fold={props.id}>
+      <Collapsible title={props.title} open={props.open} onToggle={props.onToggle}>
+        {props.children}
+      </Collapsible>
+    </div>
+  )
+}
+
+function RulesView() {
+  const [query, setQuery] = useState('')
+  const [check, setCheck] = useState<RuleCheckFilter>('all')
+  const [folds, setFolds] = useState<FoldState>({
+    roles: false,
+    scales: false,
+    patterns: false,
+    flow: false,
+    check: false,
+  })
+
+  const rules = SPEC_RULES.filter((rule) => ruleMatches(rule, query, check))
+
+  function clearRuleFilters(): void {
+    setQuery('')
+    setCheck('all')
   }
-  return names.join('、')
-}
-
-function signalSummary(list: readonly UsageSignal[]): string {
-  if (list.length === 0) return '—'
-  const counts = new Map<string, number>()
-  for (const entry of list) counts.set(entry.signal, (counts.get(entry.signal) ?? 0) + 1)
-  return [...counts.entries()].map(([name, count]) => `${name}×${String(count)}`).join('、')
-}
-
-export function SpecView({ now }: SpecViewProps) {
-  const stamp = now ?? Date.now()
-  const freshness = usageFreshness(USAGE_GENERATED_AT, stamp, USAGE_STALE_AFTER_MS)
-  const ageText =
-    freshness.ageDays === null
-      ? '生成时间不可解析'
-      : freshness.ageDays > 0
-        ? `已生成 ${freshness.ageDays} 天`
-        : '24 小时内生成'
 
   return (
-    <div className="dsg-view-body" data-view="spec">
-      <section className="dsg-panel" aria-labelledby="dsg-spec-rules-title">
-        <div className="dsg-panel-head">
-          <div>
-            <h2 className="dsg-panel-title" id="dsg-spec-rules-title">
-              规范：规则、刻度、角色与维护流程
+    <>
+      <header className="dsg-spec-head">
+        <div className="dsg-spec-head-top">
+          <div className="dsg-spec-head-main">
+            <h2 className="dsg-spec-title" id="dsg-spec-rules-title">
+              基础规范
             </h2>
-            <p className="dsg-panel-desc">
-              真源是 libs/ui/design/ui-spec.json。规则分「程序检查」（tools/design/cli.mjs lint 会拦）与
-              「评审准则」（靠评审看）；下面的文字来自生成物 catalog.ts，不手写。
+            <p className="dsg-spec-desc">
+              {'程序检查由工具自动拦截，评审准则由评审判断。'}
             </p>
           </div>
-          <div className="dsg-row">
-            <Badge tone="neutral">{ROLE_TOKENS.length} 角色</Badge>
-            <Badge tone="neutral">{SCALE_GROUPS.length} 组刻度</Badge>
-            <Badge tone="ok">{SPEC_RULES.filter((rule) => rule.check === 'program').length} 程序规则</Badge>
-            <Badge tone="neutral">{SPEC_RULES.filter((rule) => rule.check === 'model').length} 评审准则</Badge>
-            <Badge tone="neutral">{SPEC_PATTERNS.length} 模式</Badge>
+        </div>
+      </header>
+
+      <section className="dsg-spec-section" aria-labelledby="dsg-spec-rules-title">
+        <div className="dsg-spec-section-head">
+          <h3 className="dsg-spec-section-title">规则</h3>
+          <p className="dsg-spec-count" data-spec-rule-count="">
+            匹配 {rules.length} / 共 {SPEC_RULES.length} 条
+          </p>
+        </div>
+        <div className="dsg-spec-toolbar">
+          <div className="dsg-spec-search">
+            <Filter
+              label="查找规则"
+              actions={
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  data-action="clear-rule-search"
+                  disabled={query === ''}
+                  onClick={() => setQuery('')}
+                >
+                  清除
+                </Button>
+              }
+            >
+              <Input
+                size="md"
+                value={query}
+                placeholder="按规则 id 或说明查找…"
+                aria-label="规则关键字"
+                data-field="rule-search"
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </Filter>
+          </div>
+          <div className="dsg-spec-chips" role="group" aria-label="规则检查方式筛选">
+            {RULE_CHECK_OPTIONS.map((option) => {
+              const count =
+                option.value === 'program'
+                  ? PROGRAM_RULE_COUNT
+                  : option.value === 'model'
+                    ? MODEL_RULE_COUNT
+                    : SPEC_RULES.length
+              return (
+                <Chip
+                  key={option.value}
+                  size="sm"
+                  label={`${option.label} ${String(count)}`}
+                  selected={check === option.value}
+                  onClick={() => setCheck(option.value)}
+                />
+              )
+            })}
           </div>
         </div>
-        <div className="dsg-panel-body">
-          <h3 className="dsg-lib-block-title">规则（{SPEC_RULES.length} 条）</h3>
-          <div className="dsg-rule-list" data-rule-list="">
-            {SPEC_RULES.map((rule: RuleItem) => (
-              <div className="dsg-rule-item" key={rule.id} data-rule-id={rule.id}>
-                <span className="dsg-rule-id dsg-mono">{rule.id}</span>
-                <Badge tone={rule.check === 'program' ? 'ok' : 'neutral'}>{checkLabel(rule.check)}</Badge>
-                <span className="dsg-rule-text">{rule.text}</span>
-              </div>
-            ))}
+
+        {rules.length === 0 ? (
+          <div data-rule-empty="">
+            <EmptyState
+              title="没有匹配的规则"
+              description="换个关键字，或把检查方式切回全部。"
+              action={
+                <Button size="sm" data-action="clear-rule-filters" onClick={clearRuleFilters}>
+                  清空筛选
+                </Button>
+              }
+            />
           </div>
+        ) : (
+          <ul className="dsg-spec-rules" data-rule-list="" data-spec-rule-list="">
+            {rules.map((rule: RuleItem) => (
+              <li
+                className="dsg-spec-rule"
+                key={rule.id}
+                data-rule-id={rule.id}
+                data-spec-rule-id={rule.id}
+                data-rule-check={rule.check}
+              >
+                <p className="dsg-spec-rule-text">{rule.text}</p>
+                <span className="dsg-spec-rule-meta">
+                  <Badge tone={rule.check === 'program' ? 'accent' : 'neutral'}>
+                    {checkLabel(rule.check)}
+                  </Badge>
+                  <span className="dsg-spec-rule-id dsg-spec-mono">{rule.id}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
-          <h3 className="dsg-lib-block-title">刻度（{SCALE_GROUPS.length} 组）</h3>
-          <Table<ScaleGroup>
-            label="刻度阶梯"
-            rows={SCALE_GROUPS}
-            rowKey={(row) => row.key}
-            columns={[
-              {
-                key: 'group',
-                header: '组 / CSS 变量',
-                render: (row) => (
-                  <div className="dsg-catalog-meta">
-                    <span className="dsg-strong">{row.key}</span>
-                    <span className="dsg-mono">{row.var}</span>
-                  </div>
-                ),
-              },
-              { key: 'desc', header: '说明', render: (row) => row.desc },
-              {
-                key: 'steps',
-                header: '档位',
-                render: (row) => (
-                  <div className="dsg-catalog-refs">
-                    {row.steps.map((step) => (
-                      <span className="dsg-ref dsg-mono" key={step.step}>
-                        {step.step} → {step.token}
-                      </span>
-                    ))}
-                  </div>
-                ),
-              },
-            ]}
-          />
-
-          <h3 className="dsg-lib-block-title">角色 token（{ROLE_TOKENS.length} 个）</h3>
-          <div className="dsg-grid-2" data-role-list="">
+      <section className="dsg-spec-folds" aria-label="规范资料">
+        <Fold
+          id="roles"
+          title={`角色 token（${ROLE_TOKENS.length} 个）`}
+          open={folds.roles}
+          onToggle={(next) => setFolds((state) => foldToggle(state, 'roles', next))}
+        >
+          <ul className="dsg-spec-kv-list" data-role-list="">
             {ROLE_TOKENS.map((role: RoleToken) => (
-              <div className="dsg-rule-item" key={role.name}>
-                <span className="dsg-mono">--{role.name}</span>
-                <span className="dsg-rule-text">{role.desc}</span>
+              <li className="dsg-spec-kv-item" key={role.name}>
+                <span className="dsg-spec-mono">--{role.name}</span>
+                <span className="dsg-spec-note">{role.desc}</span>
+              </li>
+            ))}
+          </ul>
+        </Fold>
+
+        <Fold
+          id="scales"
+          title={`刻度阶梯（${SCALE_GROUPS.length} 组）`}
+          open={folds.scales}
+          onToggle={(next) => setFolds((state) => foldToggle(state, 'scales', next))}
+        >
+          <div data-scale-list="">
+            {SCALE_GROUPS.map((group: ScaleGroup) => (
+              <div className="dsg-spec-scale" key={group.key}>
+                <div className="dsg-spec-scale-head">
+                  <span className="dsg-spec-strong">{group.key}</span>
+                  <span className="dsg-spec-mono">{group.var}</span>
+                </div>
+                <p className="dsg-spec-note">{group.desc}</p>
+                <div className="dsg-spec-refs">
+                  {group.steps.map((step) => (
+                    <span className="dsg-spec-ref" key={step.step}>
+                      {step.step} → {step.token}
+                    </span>
+                  ))}
+                </div>
               </div>
             ))}
           </div>
+        </Fold>
 
-          <h3 className="dsg-lib-block-title">模式（{SPEC_PATTERNS.length} 个）</h3>
-          <div className="dsg-rule-list" data-pattern-list="">
+        <Fold
+          id="patterns"
+          title={`模式（${SPEC_PATTERNS.length} 个）`}
+          open={folds.patterns}
+          onToggle={(next) => setFolds((state) => foldToggle(state, 'patterns', next))}
+        >
+          <ul className="dsg-spec-list" data-pattern-list="">
             {SPEC_PATTERNS.map((pattern: PatternItem) => (
-              <div className="dsg-rule-item" key={pattern.id}>
-                <span className="dsg-rule-id dsg-mono">{pattern.id}</span>
-                <span className="dsg-rule-text">{pattern.desc}</span>
-                <span className="dsg-note">用：{pattern.uses.join(' / ')}</span>
-              </div>
+              <li className="dsg-spec-pattern" key={pattern.id}>
+                <span className="dsg-spec-rule-id dsg-spec-mono">{pattern.id}</span>
+                <p className="dsg-spec-rule-text">
+                  {pattern.desc}
+                  <span className="dsg-spec-note"> 用：{pattern.uses.join(' / ')}</span>
+                </p>
+              </li>
             ))}
-          </div>
+          </ul>
+        </Fold>
 
-          <h3 className="dsg-lib-block-title">维护流程（{MAINTAIN_FLOW.length} 步）</h3>
-          <ol className="dsg-flow-list" data-maintain-flow="">
+        <Fold
+          id="flow"
+          title={`维护流程（${MAINTAIN_FLOW.length} 步）`}
+          open={folds.flow}
+          onToggle={(next) => setFolds((state) => foldToggle(state, 'flow', next))}
+        >
+          <ol className="dsg-spec-flow" data-maintain-flow="">
             {MAINTAIN_FLOW.map((step) => (
-              <li className="dsg-flow-item" key={step.step}>
-                <span className="dsg-flow-step">{step.step}</span>
-                <span className="dsg-rule-text">{step.text}</span>
+              <li className="dsg-spec-flow-item" key={step.step}>
+                <span className="dsg-spec-step">{step.step}</span>
+                <span className="dsg-spec-rule-text">{step.text}</span>
               </li>
             ))}
           </ol>
-        </div>
-      </section>
+        </Fold>
 
-      <section className="dsg-panel" aria-labelledby="dsg-spec-contracts-title">
-        <div className="dsg-panel-head">
-          <div>
-            <h2 className="dsg-panel-title" id="dsg-spec-contracts-title">
-              组件契约摘要与 kit 缺类
-            </h2>
-            <p className="dsg-panel-desc">
-              51 项契约里 43 项 ready、8 项 planned；kit 缺类指「组件已实现但 kit 还没有对应 .ds-* 类」的
-              条目，补法见维护流程。
-            </p>
-          </div>
-          <div className="dsg-row">
-            <Badge tone="neutral">{CONTRACT_TOTALS.total} 契约</Badge>
-            <Badge tone="ok">{CONTRACT_TOTALS.ready} ready</Badge>
-            <Badge tone="neutral">{CONTRACT_TOTALS.planned} planned</Badge>
-            <Badge tone="warn">{KIT_GAPS.length} kit 缺类</Badge>
-          </div>
-        </div>
-        <div className="dsg-panel-body">
-          <div className="dsg-catalog-refs" data-kit-gaps="">
-            {KIT_GAPS.map((gap) => (
-              <span className="dsg-ref dsg-mono" key={gap.contract}>
-                {gap.contract} → .{gap.class}
-              </span>
+        <Fold
+          id="check"
+          title="程序检查怎么跑"
+          open={folds.check}
+          onToggle={(next) => setFolds((state) => foldToggle(state, 'check', next))}
+        >
+          <dl className="dsg-spec-kv" data-spec-check-commands="">
+            {CHECK_COMMANDS.map((item) => (
+              <div className="dsg-spec-kv-group" key={item.label}>
+                <dt>{item.label}</dt>
+                <dd className="dsg-spec-mono">{item.command}</dd>
+              </div>
             ))}
-          </div>
-          <p className="dsg-note">
-            完整 51 项（导出、无障碍、变体、业务引用 file:line）在「组件」视图；真源是
-            libs/ui/design/ui-spec.json 与 libs/ui-react/src/contracts.json。
+          </dl>
+          <p className="dsg-spec-note">
+            「评审准则」没有自动检查，靠评审看；新增 / 替换组件先补规范与 kit，再回到页面使用。
           </p>
-        </div>
+        </Fold>
       </section>
+    </>
+  )
+}
 
-      <section className="dsg-panel" aria-labelledby="dsg-spec-usage-title">
-        <div className="dsg-panel-head">
-          <div>
-            <h2 className="dsg-panel-title" id="dsg-spec-usage-title">
-              页面使用情况与生成物检查
-            </h2>
-            <p className="dsg-panel-desc">
-              扫描 modules/*/src/client 下的页面源码：共享组件引用、自造控件、样式注入、旧皮肤线索与迁移建议。
-              生成物过期只提示；是否一致以 --check 退出码为准。
-            </p>
-          </div>
-          <div className="dsg-row">
-            <Badge tone={freshness.stale ? 'warn' : 'ok'} data-usage-stale={freshness.stale ? 'true' : 'false'}>
-              {freshness.stale ? '生成物可能过期' : '生成物新鲜'}
-            </Badge>
-            <span className="dsg-note" data-usage-generated-at={USAGE_GENERATED_AT}>
-              生成于 {formatGeneratedAt(USAGE_GENERATED_AT)} · {ageText}
-            </span>
-          </div>
-        </div>
-        <div className="dsg-panel-body">
-          {freshness.stale ? (
-            <StatusAlert tone="warn" title="生成物可能过期">
-              生成时间超过 {Math.floor(USAGE_STALE_AFTER_MS / (24 * 60 * 60 * 1000))} 天；页面源码可能已经变化。
-              请先跑下面的 --check，退出码非 0 就用 --write 重新生成。
-            </StatusAlert>
-          ) : (
-            <StatusAlert tone="info" title="生成物新鲜">
-              生成物与当前提交（{USAGE_GIT_HEAD}）同步；改动页面源码后请重跑生成命令并以 --check 验收。
-            </StatusAlert>
-          )}
-          <div className="dsg-row">
-            <Badge tone="neutral">{TOTALS.pages} 页面</Badge>
-            <Badge tone="neutral">{TOTALS.sharedComponentRefs} 共享组件引用（{TOTALS.pagesWithSharedComponents} 页）</Badge>
-            <Badge tone="neutral">{TOTALS.customControlCount} 自造控件（{TOTALS.pagesWithCustomControls} 页）</Badge>
-            <Badge tone="neutral">{TOTALS.styleInjectionCount} 样式注入（{TOTALS.pagesWithStyleInjection} 页）</Badge>
-            <Badge tone="neutral">{TOTALS.legacySignalCount} 旧皮肤线索（{TOTALS.pagesWithLegacySignals} 页）</Badge>
-            <Badge tone="neutral">{TOTALS.migrationItemCount} 迁移建议（{TOTALS.migrationPageCount} 页）</Badge>
-          </div>
-          <div className="dsg-kv" data-usage-commands="">
-            <dt>检查</dt>
-            <dd className="dsg-mono">{USAGE_CHECK_COMMAND}</dd>
-            <dt>重新生成</dt>
-            <dd className="dsg-mono">{USAGE_WRITE_COMMAND}</dd>
-            <dt>生成物</dt>
-            <dd className="dsg-mono">modules/shell/src/client/generated/catalog.ts · modules/shell/src/client/generated/usage.ts</dd>
-          </div>
-          <div data-usage-table="">
-            <Table<UsagePage>
-              label="页面使用情况"
-              rows={PAGES}
-              rowKey={(row) => `${row.module}:${row.key}`}
-              columns={[
-                {
-                  key: 'page',
-                  header: '页面',
-                  render: (row) => (
-                    <div className="dsg-catalog-meta">
-                      <span className="dsg-strong">
-                        {row.moduleName} · {row.label}
-                      </span>
-                      <span className="dsg-mono">
-                        {row.module}:{row.key}
-                      </span>
-                      <span className="dsg-note">{row.marker}</span>
-                    </div>
-                  ),
-                },
-                {
-                  key: 'shared',
-                  header: '共享组件',
-                  render: (row) => (
-                    <div className="dsg-catalog-meta">
-                      <Badge tone={row.sharedComponentCount > 0 ? 'ok' : 'warn'}>
-                        引用 {row.sharedComponentCount}
-                      </Badge>
-                      <span className="dsg-note">{row.sharedComponentCount === 0 ? '未引用 @dsh-harness/ui-react' : sharedNames(row)}</span>
-                    </div>
-                  ),
-                },
-                {
-                  key: 'custom',
-                  header: '自造控件',
-                  render: (row) => (
-                    <div className="dsg-catalog-meta">
-                      <span className="dsg-strong">{row.customControlCount}</span>
-                      <span className="dsg-note">{signalSummary(row.customControls)}</span>
-                    </div>
-                  ),
-                },
-                {
-                  key: 'styles',
-                  header: '样式注入',
-                  render: (row) => (
-                    <div className="dsg-catalog-meta">
-                      <span className="dsg-strong">{row.styleInjectionCount}</span>
-                      <span className="dsg-note">{signalSummary(row.styleInjections)}</span>
-                    </div>
-                  ),
-                },
-                {
-                  key: 'legacy',
-                  header: '旧皮肤线索',
-                  render: (row) => (
-                    <div className="dsg-catalog-meta">
-                      <span className="dsg-strong">{row.legacySignalCount}</span>
-                      <span className="dsg-note">{signalSummary(row.legacySignals)}</span>
-                    </div>
-                  ),
-                },
-                {
-                  key: 'migration',
-                  header: '迁移建议',
-                  render: (row) => (
-                    <div className="dsg-catalog-meta">
-                      {row.migration.length === 0 ? (
-                        <span className="dsg-note">—</span>
-                      ) : (
-                        row.migration.map((item) => (
-                          <span className="dsg-note" key={item}>
-                            {item}
-                          </span>
-                        ))
-                      )}
-                    </div>
-                  ),
-                },
-              ]}
-            />
-          </div>
-          <p className="dsg-note">
-            扫描口径：共享组件 = 从 @dsh-harness/ui-react 根入口导入的标识符；自造控件 = 页面源码里手写的
-            button/input/select/textarea 与 role=dialog；旧皮肤线索 = 旧 gallery 导入、宿主 token、dangerouslySetInnerHTML
-            等。完整文件列表与 file:line 在 generated/usage.ts 里。
-          </p>
-        </div>
-      </section>
+export function SpecView({ section = 'rules', now, active = true }: SpecViewProps) {
+  useEffect(() => acquireSpecViewStyles(), [])
+
+  if (section === 'usage') {
+    return (
+      <div className="dsg-spec" data-view="spec" data-spec-section="usage">
+        <UsageView now={now} active={active} />
+      </div>
+    )
+  }
+
+  return (
+    <div className="dsg-spec" data-view="spec" data-spec-section="rules">
+      <RulesView />
     </div>
   )
 }

@@ -16,7 +16,8 @@ ME4 删掉最后一个旧包 `packages/dsh-horon`（`packages/` 下只剩 `dsh-h
 - `modules/shell`（Nx 项目 `mod-shell`）：外壳 —— 驾驶舱（左侧入口 id `cockpit` + 标签页，页面来自各模块
   `module.json` 的 `pages` 是唯一真源；旧插件 `cockpit.page` 槽只作显式兼容扩展，同 key 时注册表页优先、槽页被忽略并 warn，模块停用后槽页不残留）、左侧面板（宿主行
   `harness-leftpanel`，路由 `/api/left-panel/state`，数据 `$DSH_HOME/left-panel.json`、两个浏览器镜像键）、
-  「设计系统」页（`cockpit.page` key `design-system`，order 5；主题/组件/设计库/规范与检查四视图）、全局主题
+  「设计系统」页（`cockpit.page` key `design-system`，order 5；顶层三标签 主题 / 组件与规范 / 设计库，
+  「组件与规范」内左目录 组件浏览 / 基础规范 / 页面检查，各段常驻只切显隐）、全局主题
   （根入口 `@dsh-harness/ui/theme` + 宿主 `theme` 服务覆盖 + 设置 → 通用 `dsh-design-theme` 选择器）、
   `dsh-design` skill，以及**设计资料库**：上游 974 条只读数据在 `modules/shell/design-library/`（构建拷到
   `lib/modules/shell/assets/design-library/`），宿主路由前缀 `/api/harness/design-library`（`auth: 'required'`）、

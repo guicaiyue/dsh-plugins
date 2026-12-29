@@ -1,8 +1,8 @@
 # modules/shell（外壳 · 驾驶舱 + 设计系统）
 
 `dsh-harness` 的外壳模块：一行宿主（`harness-shell` / `dsh-harness/shell`）+ 一个页面
-（`cockpit.page` key `design-system`，标签「设计系统」，order 5，**主题 / 组件 / 设计库 / 规范与检查**
-四视图）+ `dsh-design` skill + **驾驶舱**（侧栏入口 `cockpit` + 标签页，页面清单来自各模块
+（`cockpit.page` key `design-system`，标签「设计系统」，order 5，**主题 / 组件与规范 / 设计库**
+三个顶层标签；「组件与规范」内左目录 **组件浏览 / 基础规范 / 页面检查**）+ `dsh-design` skill + **驾驶舱**（侧栏入口 `cockpit` + 标签页，页面清单来自各模块
 `module.json` 的 `pages`）+ **设计资料库**（宿主路由前缀 `/api/harness/design-library`，`auth: 'required'`；
 上游 974 条只读数据 + 用户记录 `$DSH_HOME/design-library/records/<id>.json`）。
 设计数据与 `.ds-*` kit 在共享件 `libs/ui`（`@dsh-harness/ui`），生产组件在 `libs/ui-react`。
@@ -51,16 +51,20 @@
     「角色变量 → 宿主 token」回退链）；`constants.ts`、`dom.ts`、`glyphs.ts`、`messages.ts`、
     `mirror.ts`、`host-bridge.ts`、`overflow.ts`、`services.ts`、`types.ts` 为常量/小工具。
 - `src/client/DesignSystemPage.tsx`：驾驶舱「设计系统」页（按需块 `client.DesignSystemPage.js`）——
-  四个视图一次渲染、用 `hidden` 切换（切走再切回保留筛选 / 草稿 / 示例状态）；**没有独立页头**：
+  三个顶层视图一次渲染、用 `hidden` 切换（切走再切回保留筛选 / 草稿 / 示例状态）；「组件与规范」内
+  三段（组件浏览 / 基础规范 / 页面检查）同样常驻、`hidden` 切换，各自保留搜索、筛选、选中契约、
+  分页与详情状态；**没有独立页头**：
   视图标签栏一行，当前设计 / 明暗 / 宿主连接三个状态胶囊挂在同一行最右（窄屏换行到下一行）；
   主题选择器在主题视图里经运行时桥复用设置页同一个组件与状态；只装本页外壳样式
   （`data-dsh-design-system-page`），不再注入全局 kit。
-  - `src/client/design/`：四视图与纯逻辑 —— `api.ts`（资料库客户端，解包宿主 `{ ok, value }` 信封、
+  - `src/client/design/`：视图与纯逻辑 —— `api.ts`（资料库客户端，解包宿主 `{ ok, value }` 信封、
     映射 401/403/404/409/503/超时）、`bridge.ts`（页面侧只读主题桥）、`sandbox.ts`（预览 CSP 与
     `--ui-*` 展示变量注入）、`preview-store.ts`（`/preview` 的 `id@revision` 缓存 + 并发闸懒加载队列）、
-    `state.ts`（usage 7 天过期判断等）、`tokens.ts`、`styles.ts`、`constants.ts`、
-    `views/{Theme,Components,Library,Spec}View.tsx` + `views/LibraryGallery.tsx`（画廊卡片与缩略图）
-    + `views/use-fit-scale.ts`（固定设计视口等比缩放）+ `ComponentDemos.tsx`；
+    `state.ts`（usage 7 天过期判断等）、`tokens.ts`、`styles.ts`、`component-styles.ts`、`spec-styles.ts`、
+    `constants.ts`（顶层 `VIEWS`、二级 `COMPONENT_SECTIONS`、契约中文名与分页/引用折叠常量）、
+    `views/{Theme,Components,Library,Spec,Usage}View.tsx` + `views/ComponentCatalog.tsx`（51 项契约目录、
+    筛选分页与契约详情）+ `views/ComponentDemos.tsx`（按选中契约渲染真实交互示例）
+    + `views/LibraryGallery.tsx`（画廊卡片与缩略图）+ `views/use-fit-scale.ts`（固定设计视口等比缩放）；
   - `src/client/generated/{usage,catalog}.ts`：生成物（页面使用情况/待迁移项；契约 + 规范摘要 +
     kit 缺口 + 设计 token），由 `tools/design/system/inventory.mjs` 生成，`--check` 接线进测试。
 - `design-library/`：上游资料库只读数据（974 条，构建拷到 `lib/modules/shell/assets/design-library/`）
@@ -77,14 +81,21 @@
   - `shell.module.test.mjs` —— 清单 ↔ 文件 ↔ 装配产物 ↔ K13 页面基线 ↔ K10 契约守卫；
   - `shell.host.test.mjs` —— 宿主信息路由 + skill provider；
   - `shell.page.test.mjs` —— 设计系统页真实浏览器块（`dist/client.DesignSystemPage.js`）：
-    四视图、主题候选/应用、组件交互与焦点、切主题不关弹窗、切视图状态保持；
+    三个顶层标签、主题候选/应用；「组件与规范」二级目录（组件浏览 / 基础规范 / 页面检查）默认段与
+    `hidden` 切换；51 项契约目录的检索（中文名/英文名/导出名）、状态与分类筛选、分页；选中即换
+    详情与示例、引用折叠弹窗、kit 缺类、待实现替代；示例真实交互与焦点（对话框 / 抽屉、切主题
+    不关弹窗）；二级目录与顶层视图切走再切回保留检索 / 筛选 / 选中 / 示例状态；
   - `shell.design-page.test.mjs` —— 资料库 API 客户端、状态/沙箱/生成器（`--check`、篡改、缺文件、
-    确定性）、usage 过期阈值、预览懒加载队列（并发闸 / 缓存 / 失败不缓存 / 失效）、组件/资料库视图单元块；
+    确定性）、usage 过期阈值、预览懒加载队列（并发闸 / 缓存 / 失败不缓存 / 失效）、
+    顶层 `VIEWS` / 二级 `COMPONENT_SECTIONS` 常量与资料库视图单元块；
   - `shell.library.test.mjs` —— 资料库视图 jsdom 交互：画廊缩略图懒加载与离开卸载、详情弹窗（左右分栏、
     打开即加载、相关设计在弹窗内切换、焦点与 Escape）、检索/标签、沙箱 CSP、未审源码、503 降级、401、
-    创建/编辑/冲突（重试 / 放弃）/删除冲突/撤销、状态保留；
+    创建/编辑/冲突（重试 / 放弃）/删除冲突/撤销、状态保留；「组件与规范」的两个二级页：基础规范的
+    规则分级/检索/空态/折叠资料、页面检查的 totals/问题筛选/每页 6 条分页/file:line 详情/快照过期提示，
+    以及切走二级页只关详情弹窗、筛选与页码保留；
   - `design-page-harness.mjs` —— 上述两个测试共用的 jsdom 夹具与假资料库（响应形状对齐宿主信封/冲突文案；
-    含手动触发的 IntersectionObserver 替身 `intersect` / `intersectAll`）；
+    含手动触发的 IntersectionObserver 替身 `intersect` / `intersectAll`，以及二级目录/契约目录的
+    `openComponentsSection` / `componentItems` / `pickContract` 等定位助手）；
   - `design-library.host.test.mjs` / `design-library.library.test.mjs` / `design-library.search.test.mjs` /
     `design-library.validate.test.mjs` —— 资料库宿主服务：路由/鉴权/信封、记录版本与墓碑、中文分词/同义词检索、
     上游 974 条资产校验；

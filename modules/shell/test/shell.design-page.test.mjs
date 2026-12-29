@@ -18,6 +18,9 @@ import {
   parseListInput,
 } from '../src/client/design/api.ts'
 import {
+  COMPONENT_SECTIONS,
+  CONTRACT_PAGE_SIZE,
+  DEFAULT_COMPONENT_SECTION,
   DEFAULT_VIEW,
   LIBRARY_PAGE_SIZE,
   LIBRARY_PREFIX,
@@ -143,8 +146,22 @@ test('生成物：13 页、设计系统页使用共享组件，51 项契约 43 r
   assert.equal(roleAndScaleNames.includes('--bg'), true)
   assert.equal(roleAndScaleNames.includes('--fs-md'), true)
   assert.equal(DEFAULT_VIEW, 'theme', '默认视图是主题')
-  assert.deepEqual(VIEWS.map((view) => view.id), ['theme', 'components', 'library', 'spec'], '四个视图（顺序 = 标签栏顺序）')
-  assert.equal(new Set(VIEWS.map((view) => view.label)).size, 4, '视图标签唯一')
+  assert.deepEqual(VIEWS.map((view) => view.id), ['theme', 'components', 'library'], '三个顶层标签（顺序 = 标签栏顺序）')
+  assert.deepEqual(VIEWS.map((view) => view.label), ['主题', '组件与规范', '设计库'], '顶层标签文案')
+  assert.equal(new Set(VIEWS.map((view) => view.label)).size, 3, '视图标签唯一')
+  // 「组件与规范」内的二级目录：三个子段常驻挂载、hidden 切换（默认组件浏览）。
+  assert.deepEqual(
+    COMPONENT_SECTIONS.map((section) => section.id),
+    ['browse', 'rules', 'usage'],
+    '组件与规范内二级目录（顺序 = 左目录顺序）',
+  )
+  assert.equal(DEFAULT_COMPONENT_SECTION, 'browse', '默认停在组件浏览')
+  assert.deepEqual(
+    COMPONENT_SECTIONS.map((section) => section.label),
+    ['组件浏览', '基础规范', '页面检查'],
+    '二级目录文案',
+  )
+  assert.equal(CONTRACT_PAGE_SIZE > 0, true, '契约目录分页每页条数为正')
   assert.match(DESIGN_PAGE_CSS, /\.dsg-root/, '页面外壳 CSS 作用域在 .dsg-root')
   assert.match(DESIGN_PAGE_CSS, /\[hidden\]/, '视图切换用 hidden 时页面 CSS 要处理它')
 })

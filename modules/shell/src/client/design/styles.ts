@@ -1,3 +1,5 @@
+import { COMPONENT_PAGE_CSS } from './component-styles.ts'
+
 /**
  * 设计系统页（DSG5）自己的外壳样式。
  *
@@ -26,6 +28,7 @@ export const DESIGN_PAGE_CSS = `
 .dsg-status-dot.is-err{background:var(--danger);}
 .dsg-views{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;}
 .dsg-view{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:var(--sp-4) var(--sp-5) var(--sp-6);scrollbar-width:thin;}
+.dsg-view[data-dsg-panel="components"]{padding:0;display:flex;flex-direction:column;overflow:hidden;}
 .dsg-view[hidden]{display:none;}
 .dsg-view-body{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:var(--sp-3);min-width:0;}
 .dsg-panel{min-width:0;padding:var(--sp-4);border:1px solid var(--border);border-radius:var(--r-md);background:var(--bg-elev);box-shadow:0 1px 2px color-mix(in srgb,var(--text) 4%,transparent);}
@@ -132,5 +135,6 @@ export const DESIGN_PAGE_CSS = `
 .dsg-readable-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
 @media (max-width:1024px){.dsg-detail-right{flex:0 0 42%;}}
 @media (max-width:900px){.dsg-detail-split{flex-direction:column;}.dsg-detail-left{flex:none;padding-top:var(--sp-6);}.dsg-detail-stage{flex:none;aspect-ratio:4/3;}.dsg-detail-right{flex:1 1 auto;padding-right:var(--sp-1);}}
-@media (max-width:640px){.dsg-tabbar{flex-wrap:wrap;align-items:flex-start;gap:var(--sp-1);padding:var(--sp-1) var(--sp-2) 0}.dsg-tabs-wrap{flex:1 1 100%}.dsg-status{flex:1 1 100%;overflow-x:auto;padding-bottom:var(--sp-1)}.dsg-view{padding:var(--sp-3) var(--sp-2) var(--sp-5)}.dsg-panel{padding:var(--sp-3)}.dsg-preview{padding:var(--sp-2)}.dsg-demo-grid,.dsg-grid-2,.dsg-spec-grid{grid-template-columns:minmax(0,1fr)}.dsg-kv{grid-template-columns:minmax(0,1fr);gap:2px 0}.dsg-kv dt{margin-top:var(--sp-1)}.dsg-detail-dialog{height:calc(100dvh - 2 * var(--sp-2));max-height:calc(100dvh - 2 * var(--sp-2))}}
+@media (max-width:640px){.dsg-tabbar{flex-wrap:wrap;align-items:flex-start;gap:var(--sp-1);padding:var(--sp-1) var(--sp-2) 0}.dsg-tabs-wrap{flex:1 1 100%}.dsg-status{flex:1 1 100%;overflow-x:auto;padding-bottom:var(--sp-1)}.dsg-view{padding:var(--sp-3) var(--sp-2) var(--sp-5)}.dsg-view[data-dsg-panel="components"]{padding:0}.dsg-panel{padding:var(--sp-3)}.dsg-preview{padding:var(--sp-2)}.dsg-demo-grid,.dsg-grid-2,.dsg-spec-grid{grid-template-columns:minmax(0,1fr)}.dsg-kv{grid-template-columns:minmax(0,1fr);gap:2px 0}.dsg-kv dt{margin-top:var(--sp-1)}.dsg-detail-dialog{height:calc(100dvh - 2 * var(--sp-2));max-height:calc(100dvh - 2 * var(--sp-2))}}
+${COMPONENT_PAGE_CSS}
 `

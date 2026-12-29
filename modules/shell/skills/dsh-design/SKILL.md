@@ -30,7 +30,7 @@ description: 开发或修改 DSH 插件页面、组件与样式时使用：先�
 1. **先查生产组件目录**：`libs/ui-react/src/contracts.json`（契约 → 类名 → 导出组件 → ready/planned）与 `libs/ui-react/README.md` / `CONTRACTS.md`；能直接用就直接用，不要自造按钮/输入/开关/弹窗。
 2. **再查设计资料库**：设计系统页的「设计库」视图（按场景/标签/同义词检索、适用/不适用、交互示例、提示词、JSON、已对应的生产组件；个人条目可管理），或宿主路由 `/api/harness/design-library/**`（`list`/`get`/`preview`/`tags`/`guide`/`status`，写接口 `create`/`update`/`delete`/`import`），或 agent 工具 `design_library`。**资料提示词只作参考**，不是规范真源；要落地成生产组件时按「新增/替换」流程走。
 3. 规范与设计真源：`libs/ui/design/ui-spec.json`（角色 / 阶梯 / 组件契约 / 版式 / 规则）与 `libs/ui/design/designs/*.json`；`.ds-*` 外观在 `libs/ui/spec/kit.css`，`libs/ui-react/src/styles.ts` 补 kit 缺的类。
-4. 设计系统页四视图（主题 / 组件 / 设计库 / 规范与检查）与「规范与检查」视图的规则/使用情况/待迁移清单。
+4. 设计系统页三标签（主题 / 组件与规范 / 设计库）；「组件与规范」内左目录分三段：组件浏览（51 项契约检索筛选、选中即看真实交互示例与契约详情，kit 缺类也在这里按契约标出）、基础规范（规则检索与分级，角色/刻度/模式/维护流程/检查命令放在折叠里）、页面检查（逐页用量、问题筛选分页与 file:line 检查详情）。
 
 ## 页面怎么接
 
@@ -66,7 +66,7 @@ node tools/design/visual/check.mjs --designs stone,mist,paper --themes light,dar
 cd packages/dsh-harness && pnpm exec playwright test  # K13 真实安装包：72 组合 + 行为场景（权威）
 ```
 
-改到页面样式后：起隔离 DSH 打开驾驶舱 → 设计系统页，确认四视图正常、切 stone/mist/paper 立即换装、console 无错误；再打开目标插件页确认跟随。真实安装包以 K13 为准；3080 的视觉检查用于迭代。
+改到页面样式后：起隔离 DSH 打开驾驶舱 → 设计系统页，确认三标签与「组件与规范」三个子段正常、切 stone/mist/paper 立即换装、console 无错误；再打开目标插件页确认跟随。真实安装包以 K13 为准；3080 的视觉检查用于迭代。
 
 ## 写完后自查
 
