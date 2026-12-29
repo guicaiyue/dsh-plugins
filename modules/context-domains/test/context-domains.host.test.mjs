@@ -198,7 +198,7 @@ test('入口可重入：apply 注册路由与 effect，运行时数据落在 $DS
     // 若把自检挂到 `await createRuntime(...)` 之后，cordis 会记「Invalid effect」整行 FAILED（K5b 实测）。
     assert.deepEqual(labels, [
       'harness-context: self-check',
-      'context-domains: Agent versions',
+      'context-domains: Agent presets',
       'context-domains: api routes',
       'context-domains: compaction budget',
       'context-domains: preset mask',
@@ -254,9 +254,10 @@ test('落盘：state.json 走原子写（0600、2 空格缩进 + 末尾换行）
       'hiddenPresetSkills',
       'skillPresets',
       'sessionPresets',
+      'workspacePresets',
       'updatedAt',
     ])
-    assert.equal(parsed.version, 7, '文档版本 v7 冻结')
+    assert.equal(parsed.version, 8, '文档版本 v8 冻结')
     assert.deepEqual(parsed.skillPresets[0].keep, ['imgurl'])
     assert.equal(parsed.sessionPresets.s1, 'p1')
   })

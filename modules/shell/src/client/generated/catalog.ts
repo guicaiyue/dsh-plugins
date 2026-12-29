@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-29T03:10:09.922Z
-// gitHead: 1b6040d
-// digest: 8da4e59a8d25cac8196a8ba107676b140fabc84a7566f476aee5fd3b722906ad（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-29T03:44:28.222Z
+// gitHead: 829056f
+// digest: 83e3cee09a7eef323e5b6aeb6e988736ef6ecf7c3c42e7434306da9d357ae832（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const CATALOG_SCHEMA_VERSION = 1
-export const CATALOG_GENERATED_AT = "2026-12-29T03:10:09.922Z"
-export const CATALOG_GIT_HEAD = "1b6040d"
+export const CATALOG_GENERATED_AT = "2026-12-29T03:44:28.222Z"
+export const CATALOG_GIT_HEAD = "829056f"
 export const CATALOG_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const CATALOG = {
   "activeDesign": "stone",
@@ -1414,8 +1414,8 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentInspect.tsx:1",
         "modules/context-domains/src/client/agents/AgentList.tsx:1",
         "modules/context-domains/src/client/agents/AgentUsageDialog.tsx:1",
-        "modules/context-domains/src/client/agents/AgentVersions.tsx:1",
         "modules/context-domains/src/client/agents/DelegationSection.tsx:1",
+        "modules/context-domains/src/client/agents/DeletePresetDialog.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
         "modules/context-domains/src/client/agents/PluginSection.tsx:1",
         "modules/context-domains/src/client/agents/PresetProfileDialog.tsx:1",
@@ -1429,6 +1429,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/ProfileViewButton.tsx:1",
         "modules/context-domains/src/client/skills-sections.tsx:13",
         "modules/context-domains/src/client/SkillsPage.tsx:1",
+        "modules/context-domains/src/client/WorkspacePresets.tsx:1",
         "modules/credentials/src/client/CredentialDialogs.tsx:19",
         "modules/credentials/src/client/CredentialsPage.tsx:31",
         "modules/credentials/src/client/CredentialsPanel.tsx:20",
@@ -1643,6 +1644,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/ToolInventory.tsx:1",
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
         "modules/context-domains/src/client/skills-sections.tsx:13",
+        "modules/context-domains/src/client/WorkspacePresets.tsx:1",
         "modules/memory/src/client/DissectionPage.tsx:18",
         "modules/memory/src/client/graph/view.tsx:12",
         "modules/memory/src/client/kit/atoms.tsx:17",
@@ -1844,7 +1846,6 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentEvidence.tsx:1",
         "modules/context-domains/src/client/agents/AgentInspect.tsx:1",
         "modules/context-domains/src/client/agents/AgentList.tsx:1",
-        "modules/context-domains/src/client/agents/AgentVersions.tsx:1",
         "modules/context-domains/src/client/agents/ChildVisibilitySection.tsx:1",
         "modules/context-domains/src/client/agents/DelegationSection.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
@@ -1928,7 +1929,6 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentEvidence.tsx:1",
         "modules/context-domains/src/client/agents/AgentInspect.tsx:1",
         "modules/context-domains/src/client/agents/AgentList.tsx:1",
-        "modules/context-domains/src/client/agents/AgentVersions.tsx:1",
         "modules/distribution/src/client/UpdaterItem.tsx:11",
         "modules/memory/src/client/graph/view.tsx:12",
         "modules/memory/src/client/maintenance/sections-nodes.tsx:3",
@@ -2148,8 +2148,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentImport.tsx:1",
         "modules/context-domains/src/client/agents/AgentList.tsx:1",
         "modules/context-domains/src/client/agents/AgentUsageDialog.tsx:1",
-        "modules/context-domains/src/client/agents/AgentVersions.tsx:1",
-        "modules/context-domains/src/client/agents/DelegationSection.tsx:1",
+        "modules/context-domains/src/client/agents/DeletePresetDialog.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
         "modules/context-domains/src/client/agents/PresetProfileDialog.tsx:1",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx:1",
@@ -2400,9 +2399,9 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentInspect.tsx:1",
         "modules/context-domains/src/client/agents/AgentList.tsx:1",
         "modules/context-domains/src/client/agents/AgentsPage.tsx:1",
-        "modules/context-domains/src/client/agents/AgentVersions.tsx:1",
         "modules/context-domains/src/client/agents/ChildVisibilitySection.tsx:1",
         "modules/context-domains/src/client/agents/DelegationSection.tsx:1",
+        "modules/context-domains/src/client/agents/DeletePresetDialog.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
         "modules/context-domains/src/client/agents/PluginSection.tsx:1",
         "modules/context-domains/src/client/agents/PresetCapabilities.tsx:1",
@@ -2416,6 +2415,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/PluginImpactDialog.tsx:1",
         "modules/context-domains/src/client/ProfileManagement.tsx:1",
         "modules/context-domains/src/client/SkillsPage.tsx:1",
+        "modules/context-domains/src/client/WorkspacePresets.tsx:1",
         "modules/credentials/src/client/CredentialDialogs.tsx:19",
         "modules/credentials/src/client/CredentialsPage.tsx:31",
         "modules/credentials/src/client/CredentialsPanel.tsx:20",
@@ -2489,7 +2489,6 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentEvidence.tsx:1",
         "modules/context-domains/src/client/agents/AgentInspect.tsx:1",
         "modules/context-domains/src/client/agents/AgentList.tsx:1",
-        "modules/context-domains/src/client/agents/AgentVersions.tsx:1",
         "modules/context-domains/src/client/agents/DelegationSection.tsx:1",
         "modules/context-domains/src/client/agents/PluginSection.tsx:1",
         "modules/context-domains/src/client/agents/PresetCapabilities.tsx:1",
@@ -2503,6 +2502,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/EnvironmentPlugins.tsx:1",
         "modules/context-domains/src/client/SkillPresetManagerPage.tsx:1",
         "modules/context-domains/src/client/SkillsPage.tsx:1",
+        "modules/context-domains/src/client/WorkspacePresets.tsx:1",
         "modules/credentials/src/client/CredentialsPanel.tsx:20",
         "modules/credentials/src/client/RecordsPanel.tsx:10",
         "modules/distribution/src/client/PluginUpdaterPage.tsx:16",
@@ -2550,7 +2550,6 @@ export const CATALOG = {
       "states": [],
       "refs": [
         "modules/context-domains/src/client/agents/AgentEditor.tsx:1",
-        "modules/context-domains/src/client/agents/AgentVersions.tsx:1",
         "modules/memory/src/client/ConsolePage.tsx:4"
       ],
       "alternatives": []

@@ -5,7 +5,7 @@ import { AgentError, badAgentRequest } from './errors.ts'
 import type { NativeAgent } from './native.ts'
 interface AgentServiceLike {
   list(): Promise<readonly { id: string; activeVersion: number | null; usage: readonly string[]; status: string }[]>
-  detail(id: string): Promise<{ id: string; activeVersion: number | null; usage: readonly string[]; status: string; archived: boolean; versions: readonly { version: number; presetId: string; status: string }[] }>
+  detail(id: string): Promise<{ id: string; activeVersion: number | null; usage: readonly string[]; status: string }>
   preview(definition: unknown): Promise<AgentPreview>
 }
 
@@ -16,7 +16,6 @@ interface ConfigVisibility {
   entries: ReadonlyMap<string, {
     activeVersion: number | null
     activeScoped: boolean
-    scopedVersions: ReadonlySet<number>
   }>
 }
 
@@ -30,11 +29,11 @@ export function registerAgentConfigTool(
     if (!tools?.register) return
     const effect = () => tools.register({
       name: AGENT_CONFIG_TOOL,
-      description: 'List or describe custom Preset versions, validate a proposed configuration, or produce a draft for the user to import. This tool cannot modify configuration.',
+      description: 'List or describe custom Presets, or validate a proposed configuration. This tool cannot modify configuration.',
       parameters: {
         type: 'object',
         properties: {
-          action: { type: 'string', enum: ['list', 'describe', 'preview', 'save_draft'] },
+          action: { type: 'string', enum: ['list', 'describe', 'preview'] },
           id: { type: 'string' },
           definition: { type: 'object', description: 'A declarative custom Preset definition.' },
         },
@@ -61,28 +60,22 @@ export function registerAgentConfigTool(
             const entry = entries.get(args.id)
             const unavailable = () => new AgentError(404, 'agent-not-found', '找不到此 Preset。')
             const allowed = visible.get(args.id)
-            if (!entry || (entry.activeScoped && allowed === undefined)) throw unavailable()
-            const { id, activeVersion, usage, status, versions, archived } = await agents.detail(args.id)
+            if (!entry || (entry.activeScoped && allowed !== entry.activeVersion)) throw unavailable()
+            const { id, activeVersion, usage, status } = await agents.detail(args.id)
             if (entry.activeVersion !== activeVersion) throw unavailable()
             return JSON.stringify({
-              ok: true, value: { id, activeVersion, usage: entry.activeScoped ? ['child'] : usage, status, archived,
-                versions: versions.filter((row) => !entry.scopedVersions.has(row.version) || row.version === allowed)
-                  .map(({ version, presetId, status }) => ({ version, presetId, status })) },
+              ok: true, value: { id, activeVersion, usage: entry.activeScoped ? ['child'] : usage, status },
             })
           }
-          if (args.action === 'preview' || args.action === 'save_draft') {
+          if (args.action === 'preview') {
             const { definition } = validateAgentDefinition(args.definition)
             if (definition?.delegation.mode === 'spawn') {
               throw badAgentRequest('已有固定引用请通过驾驶舱检查。')
             }
             const { diff: _diff, ...preview } = await agents.preview(args.definition)
-            const value = args.action === 'preview' ? preview : {
-              ...preview, definition: validateAgentDefinition(args.definition).definition, persisted: false, source: 'agent',
-              message: '此宿主未向模型工具授予写入权限。把配置交给用户在 Preset 页面导入草稿。',
-            }
-            return JSON.stringify({ ok: true, value })
+            return JSON.stringify({ ok: true, value: preview })
           }
-          throw badAgentRequest('操作必须为 list、describe、preview 或 save_draft。')
+          throw badAgentRequest('操作必须为 list、describe 或 preview。')
         } catch (error) {
           const failure = error instanceof AgentError ? { code: error.code, message: error.message } : {
             code: 'internal', message: '当前无法处理 Preset 配置。',

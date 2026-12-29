@@ -29,8 +29,7 @@ const USAGE_OPTIONS = [
   { value: '', label: '所有用途' }, { value: 'primary', label: '主会话' }, { value: 'child', label: '子会话' }, { value: 'both', label: '主会话与子会话' },
 ]
 const STATE_OPTIONS = [
-  { value: '', label: '所有状态' }, { value: 'draft', label: '草稿' }, { value: 'ready', label: '已启用' },
-  { value: 'changed', label: '有修改' }, { value: 'broken', label: '异常' }, { value: 'archived', label: '已归档' },
+  { value: '', label: '所有状态' }, { value: 'ready', label: '可用' }, { value: 'broken', label: '异常' },
 ]
 const HOST_STATE_OPTIONS = [
   { value: '', label: '所有状态' }, { value: 'ready', label: '可用' }, { value: 'broken', label: '异常' },
@@ -45,7 +44,7 @@ function presetTab(preset: AgentPresetSummary): PresetTab {
 
 function PresetBadges({ preset }: { preset: AgentPresetSummary }) {
   const tab = presetTab(preset)
-  const source = tab === 'mine' ? 'Harness 已启用版本' : tab === 'plugin' ? '定制' : preset.source === 'builtin' ? 'DSH 内置' : '外部插件'
+  const source = tab === 'mine' ? 'Harness 自定义' : tab === 'plugin' ? '定制' : preset.source === 'builtin' ? 'DSH 内置' : '外部插件'
   return <>
     {preset.isDefault && <Badge tone="accent">默认</Badge>}
     {preset.owner && <Badge>{preset.owner}</Badge>}
@@ -54,7 +53,7 @@ function PresetBadges({ preset }: { preset: AgentPresetSummary }) {
   </>
 }
 
-export type RowAction = 'edit' | 'launch' | 'trial' | 'inspect' | 'profile' | 'copy' | 'versions' | 'archive' | 'restore' | 'delete'
+export type RowAction = 'edit' | 'launch' | 'trial' | 'inspect' | 'profile' | 'copy' | 'delete'
 
 interface AgentListProps {
   rows: readonly AgentListItem[]
@@ -75,37 +74,29 @@ interface AgentListProps {
 }
 
 function statusOf(row: AgentListItem): { label: string; tone: 'ok' | 'warn' | 'danger' | 'neutral' } {
-  if (row.archived) return { label: '已归档', tone: 'neutral' }
   if (row.status === 'pending') return { label: '检查中', tone: 'warn' }
   if (row.status === 'broken' || row.status === 'unavailable') return { label: '异常', tone: 'danger' }
-  if (row.activeVersion === null) return { label: '草稿', tone: 'neutral' }
-  return row.hasChanges ? { label: `v${row.activeVersion} 可用 · 草稿有修改`, tone: 'warn' } : { label: '已启用', tone: 'ok' }
+  return { label: '可用', tone: 'ok' }
 }
 
 function hasStatus(row: AgentListItem, status: string): boolean {
   if (!status) return true
-  if (status === 'archived') return row.archived
-  if (row.archived) return false
-  if (status === 'changed') return row.activeVersion !== null && row.hasChanges
   if (status === 'broken') return ['broken', 'unavailable', 'pending'].includes(row.status)
   return row.status === status
 }
 
 function MainActions({ row, onAction }: { row: AgentListItem; onAction: AgentListProps['onAction'] }) {
   const items = [
-    { value: 'copy', label: '复制为草稿' },
-    { value: 'versions', label: '版本记录' },
-    ...(row.activeVersion === null ? [{ value: 'delete', label: '删除草稿', danger: true }] : [
-      { value: 'inspect', label: '查看运行' },
-      row.archived ? { value: 'restore', label: '取消归档' } : { value: 'archive', label: '归档', danger: true },
-    ]),
+    { value: 'copy', label: '创建副本' },
+    { value: 'inspect', label: '查看运行' },
+    { value: 'delete', label: '删除 Preset', danger: true },
   ]
-  const available = !row.archived && row.activeVersion !== null && row.status === 'ready'
-  const allowsPrimary = row.activeUsage?.includes('primary') ?? row.usage.includes('primary')
-  const allowsChild = row.activeUsage?.includes('child') ?? row.usage.includes('child')
+  const available = row.status === 'ready'
+  const allowsPrimary = row.usage.includes('primary')
+  const allowsChild = row.usage.includes('child')
   return (
     <div className="cdx-agent-actions">
-      {!row.archived && <Button size="sm" variant={available ? 'ghost' : 'neutral'} onClick={() => onAction('edit', row)} aria-label={`编辑 ${row.name || row.id}`}>编辑</Button>}
+      <Button size="sm" variant={available ? 'ghost' : 'neutral'} onClick={() => onAction('edit', row)} aria-label={`编辑 ${row.name || row.id}`}>编辑</Button>
       {available && allowsPrimary && <Button size="sm" onClick={() => onAction('launch', row)}>新建会话</Button>}
       {available && allowsChild && <Button size="sm" onClick={() => onAction('trial', row)}>选父会话试跑</Button>}
       <Button size="sm" variant="ghost" onClick={() => onAction('profile', row)}>复制到 Profile</Button>
@@ -132,11 +123,11 @@ function RowAbilities({ row }: { row: AgentListItem }) {
 
 function OwnRows({ rows, onAction }: { rows: readonly AgentListItem[]; onAction: AgentListProps['onAction'] }) {
   const status = (row: AgentListItem) => { const item = statusOf(row); return <Badge tone={item.tone}>{item.label}</Badge> }
-  const usage = (row: AgentListItem) => <div className="cdx-agent-lead"><span>{usageLabel(row.usage)}</span><span className="cdx-agent-muted">{row.activeVersion === null ? '未启用' : `v${row.activeVersion}`}</span></div>
+  const usage = (row: AgentListItem) => usageLabel(row.usage)
   return <>
     <Table className="cdx-agent-table" label="我的 Preset" rows={rows} rowKey={(row) => row.id} columns={[
       { key: 'profile', header: 'Preset / 职责', render: (row) => <RowIdentity row={row} /> },
-      { key: 'usage', header: '用途 / 版本', render: usage },
+      { key: 'usage', header: '用途', render: usage },
       { key: 'model', header: '模型策略', render: (row) => modelLabel(row.model) },
       { key: 'capabilities', header: '能力', render: (row) => <RowAbilities row={row} /> },
       { key: 'state', header: '状态', render: status },
@@ -146,7 +137,7 @@ function OwnRows({ rows, onAction }: { rows: readonly AgentListItem[]; onAction:
       {rows.map((row) => <Card key={row.id} className="cdx-agent-stack">
         <div className="cdx-agent-line"><RowIdentity row={row} />{status(row)}</div>
         <dl className="cdx-agent-detail-pair">
-          <div><dt>用途与版本</dt><dd>{usage(row)}</dd></div>
+          <div><dt>用途</dt><dd>{usage(row)}</dd></div>
           <div><dt>模型</dt><dd>{modelLabel(row.model)}</dd></div>
           <div><dt>能力</dt><dd><RowAbilities row={row} /></dd></div>
         </dl>
@@ -201,13 +192,15 @@ export function AgentList(props: AgentListProps) {
     if (presetTab(item) !== tab.value || !`${item.name} ${item.id} ${item.description} ${item.owner ?? ''}`.toLocaleLowerCase().includes(query)) return false
     if (!mine) return !filters.status || item.status === filters.status
     if (!filters.status && !filters.usage) return true
-    const definitionId = /^hc-(.+)-v[1-9]\d*$/.exec(item.id)?.[1]
+    const definitionId = rows.find((row) => item.id === `hc-${row.id}`)?.id
+      ?? rows.find((row) => item.id.startsWith(`hc-${row.id}-v`) &&
+        /^[1-9]\d*$/.test(item.id.slice(`hc-${row.id}-v`.length)))?.id
     return eligibleRows.some((row) => row.id === definitionId)
   })
   const count = mine ? own.length : presets.length
   const hasFilter = Boolean(filters.query || filters.usage || filters.status)
   const countLabel = mine && presets.length > 0
-    ? `${count} 项配置 · ${presets.length} 个已注册版本`
+    ? `${count} 项配置 · ${presets.length} 个已注册 Preset`
     : `${count} 项${hasFilter ? '符合筛选' : ''}`
   const update = (patch: Partial<Filters>) => onFilters({ ...filters, ...patch })
   const ready = mine ? loaded !== undefined : catalog !== null
@@ -231,7 +224,7 @@ export function AgentList(props: AgentListProps) {
         </div>} />
   else if (mine) content = <>
     {own.length > 0 && <OwnRows rows={own} onAction={onAction} />}
-    {presets.length > 0 && <TechnicalDetails title="已注册版本">{cards}</TechnicalDetails>}
+    {presets.length > 0 && <TechnicalDetails title="已注册 Preset">{cards}</TechnicalDetails>}
   </>
   else if (presets.length > 0) content = cards
 
@@ -240,11 +233,11 @@ export function AgentList(props: AgentListProps) {
       <header className="cdx-agent-head">
         <div className="cdx-agent-lead">
           <h1>Preset</h1>
-          <p className="cdx-agent-muted">{catalog ? <>当前 DSH Profile：<strong>{catalog.capabilities.profile}</strong>。</> : null} 已启用的自定义版本可供主会话或子会话使用。</p>
+          <p className="cdx-agent-muted">{catalog ? <>当前 DSH Profile：<strong>{catalog.capabilities.profile}</strong>。</> : null} 自定义 Preset可供主会话或子会话使用。</p>
         </div>
         <div className="cdx-agent-actions">
           <ProfileViewButton variant="ghost" page="context-domains">环境管理</ProfileViewButton>
-          <Button variant="ghost" onClick={onPaste}>导入草稿</Button>
+          <Button variant="ghost" onClick={onPaste}>导入配置</Button>
           <Button onClick={onInspect}>运行检查</Button>
           <Button variant="primary" icon={<span>+</span>} disabled={newDefaultsLoading} onClick={() => setChoosingUsage(true)}>新建 Preset</Button>
         </div>
@@ -266,7 +259,7 @@ export function AgentList(props: AgentListProps) {
       </div>}
       {error && <ReadError title={`${tab.label}读取失败`} message={error} retry={refresh} />}
       {mine && catalogError && <StatusAlert tone="warn" title="宿主能力暂不可读">{catalogError}</StatusAlert>}
-      {catalog?.capabilities.registration === false && <StatusAlert tone="warn" title="DSH Preset 注册服务不可用">你仍可编辑和保存草稿。启用和运行等服务恢复后可重试。</StatusAlert>}
+      {catalog?.capabilities.registration === false && <StatusAlert tone="warn" title="DSH Preset 注册服务不可用">请在服务恢复后重试保存与运行。</StatusAlert>}
       {!mine && catalog && catalog.diagnostics.length > 0 && <TechnicalDetails title="宿主能力与诊断"><Diagnostics items={catalog.diagnostics} /></TechnicalDetails>}
       {content}
       {choosingUsage && <AgentUsageDialog onClose={() => setChoosingUsage(false)} onChoose={(usage) => {
@@ -282,7 +275,7 @@ export function AgentList(props: AgentListProps) {
           setImporting(true)
           setImportError(null)
           void onImport(preset, importId.trim()).then(() => setPreset(null), (cause: unknown) => setImportError(cause instanceof Error ? cause.message : '读取支持项失败。')).finally(() => setImporting(false))
-        }}>{importingPreset ? '打开复制草稿' : '复制支持项'}</Button>}
+        }}>{importingPreset ? '创建副本' : '复制支持项'}</Button>}
       </>}>
         {preset && <div className="cdx-agent-stack">
           <div className="cdx-agent-composition-summary">

@@ -98,7 +98,7 @@ export function SkillSection({ definition, catalog, change, onRescan, rescanning
         {catalog?.capabilities.skillPick !== true && <p className="cdx-agent-muted">宿主尚未确认首次请求前的技能遮罩能力，保留名单目前无法启用。</p>}
       </fieldset>
       {oldLists.length > 0 && <TechnicalDetails title="迁移旧技能名单">
-        <p className="cdx-agent-muted">比较后复制为当前草稿的技能保留名单。源名单不会随草稿改变。</p>
+        <p className="cdx-agent-muted">比较后复制为当前配置的技能保留名单。源名单不会随配置改变。</p>
         <div className="cdx-agent-actions">
           <Select aria-label="要迁移的旧技能名单" placeholder="选择旧名单" value={presetId}
             options={oldLists.map((item) => ({ value: item.id, label: item.name }))}
@@ -125,7 +125,7 @@ export function SkillSection({ definition, catalog, change, onRescan, rescanning
             <Select aria-label="技能来源" value={level} options={LEVELS} onChange={(event) => setLevel(event.currentTarget.value)} />
           </Filter>
           <p role="status" className="cdx-agent-muted">已发现 {skills.length} 项 · 命中 {rows.length} 项{selection ? ` · 已保留 ${keep.length} 项` : ''}</p>
-          {catalog?.skillsComplete !== true && <StatusAlert tone="warn">技能目录尚不完整，草稿中的技能会保留。项目来源可能要等到启动后才能确定。</StatusAlert>}
+          {catalog?.skillsComplete !== true && <StatusAlert tone="warn">技能目录尚不完整，配置中的技能会保留。项目来源可能要等到启动后才能确定。</StatusAlert>}
           {selection && keep.length === 0 && <StatusAlert tone="info">模型目录为空。用户仍可能手动调用技能。</StatusAlert>}
           {rows.length === 0 && catalog !== null && <EmptyState title="没有匹配的技能" />}
           <ul className="cdx-agent-entries">

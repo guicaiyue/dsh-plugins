@@ -275,23 +275,20 @@ export interface AgentListItem {
   usage: AgentUsage[]
   revision: number
   activeVersion: number | null
-  nextVersion: number
-  hasChanges: boolean
   model: AgentModel
   tools: string[]
   skillsMode: AgentSkills['mode']
   skillCount: number
   childCount: number
   activeUsage: AgentUsage[]
-  archived: boolean
   source: AgentSource
   updatedAt: string
-  status: AgentRegistrationState | 'draft'
+  status: AgentRegistrationState
 }
 
 export interface AgentDetail extends AgentListItem {
-  draft: AgentDefinition
-  versions: AgentVersion[]
+  definition: AgentDefinition
+  current: AgentVersion | null
   references: AgentRef[]
   diagnostics: AgentDiagnostic[]
 }
@@ -315,15 +312,13 @@ export interface AgentPreview {
 export interface AgentSaveResult {
   id: string
   revision: number
-  draft: AgentDefinition
+  definition: AgentDefinition
   diagnostics: AgentDiagnostic[]
-}
-
-export interface AgentActivateResult {
-  version: number
-  presetId: string
-  revision: number
-  status: AgentRegistrationState
+  version?: number
+  presetId?: string
+  status?: AgentRegistrationState
+  /** 原地更新后自动切到新配置的未开始首轮空白会话数。 */
+  rebound?: number
 }
 
 export interface AgentSessionSummary {

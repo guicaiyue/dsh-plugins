@@ -17,6 +17,7 @@ paths:
 ## 踩坑
 - 构建通过仍可能缺发布资产。`tools/release/pack.mjs:54-70,118-139` 检查构建目录和压缩包内的实际条目。缺 Horon 运行时或手册时先查组装步骤，再查资产清单。
 - `release:probe` 检查解包后的安装布局。实际隔离安装用 `release:tarball-check`，验证 Python 准备和工具调用用 `release:runtime-check`。旧八包升级看 `docs/migration-from-eight-plugins.md` 与 `release:migration-check`，模拟发布地址安装和自更新用 `release:drill`（根 `package.json:18-25`）。
+- `engines.dsh` 是 `^0.3.0-rc.1 || 0.4.0-rc.1`（`packages/dsh-harness/package.json:35`）。范围不含运行版本时整包不装载（日志 `skipping profile bundle`）。接受新的 DSH 版本要同时改这里、`tools/check-dsh-compat.mjs:28` 的目标和 `modules/context-domains/src/host/agents/catalog.ts:24-25` 的已审核集合。
 
 ## 关键变更
 首版 `dsh-harness-v0.1.0` 的标签、资产校验与隔离安装证据保存在 `docs/plan/checks/g3/CHECK.md`。

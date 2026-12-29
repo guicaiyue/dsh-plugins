@@ -18,7 +18,7 @@ const MCP_STATE: Record<string, string> = {
 }
 
 const PANELS = { tools: '工具', skills: '技能', mcp: 'MCP', children: '子 Preset' } as const
-const CHILD_SCOPE = { global: '全局', local: '局部', fixed: '固定版本引用' } as const
+const CHILD_SCOPE = { global: '全局', local: '局部', fixed: '固定引用' } as const
 type View = keyof typeof PANELS
 type PresetTool = AgentPresetComposition['tools'][number]
 
@@ -55,7 +55,7 @@ export function PresetCapabilities({ preset, catalog, view }: {
     : availability === 'unverified' ? '宿主尚未验证此 Preset 的动态委派入口。' : undefined
   if (view === 'children' ? !children : !scope && view !== 'tools') {
     return <StatusAlert tone="warn">
-      {view === 'children' ? childWarning ?? '尚无此 Preset 可委派的子版本证据。' : `尚未读到此 Preset 的作用域，无法确认其中的${section}。`}
+      {view === 'children' ? childWarning ?? '尚无此 Preset 可委派的子 Preset证据。' : `尚未读到此 Preset 的作用域，无法确认其中的${section}。`}
     </StatusAlert>
   }
 
@@ -88,7 +88,7 @@ export function PresetCapabilities({ preset, catalog, view }: {
     </Filter>
     {incomplete && <StatusAlert tone="warn">此 Preset 的{section}证据不完整。</StatusAlert>}
     {view === 'skills' && <p className="cdx-agent-muted">会话目录和技能名单可能进一步缩小模型可见范围。</p>}
-    {view === 'tools' && scope && <p className="cdx-agent-muted">列表来自此 Preset 的工具注册表。自定义版本按允许名单筛选。运行检查可核对具体会话。</p>}
+    {view === 'tools' && scope && <p className="cdx-agent-muted">列表来自此 Preset 的工具注册表。自定义 Preset 按允许名单筛选。运行检查可核对具体会话。</p>}
     {view === 'tools' && scope && Boolean(query.trim()) && <span role="status" className="cdx-agent-muted">
       显示 {tools.length} / {scope.tools.length} 个已观测工具
     </span>}
@@ -100,10 +100,10 @@ export function PresetCapabilities({ preset, catalog, view }: {
     </div>}
     {view === 'mcp' && <p className="cdx-agent-muted">工具来源按命名空间推定。连接状态来自当前 Profile。</p>}
     {view === 'children' && childWarning && <StatusAlert tone="warn">{childWarning}</StatusAlert>}
-    {view === 'children' && <p className="cdx-agent-muted">候选子版本按此 Preset 的委派范围列出。实际调用由会话和宿主决定。</p>}
+    {view === 'children' && <p className="cdx-agent-muted">候选子 Preset按此 Preset 的委派范围列出。实际调用由会话和宿主决定。</p>}
 
     {total === 0 && !expectedDelegation && <EmptyState title={query.trim() ? `没有匹配的${section}`
-      : view === 'children' ? '当前没有可委派的子版本' : `未观测到${section}`} />}
+      : view === 'children' ? '当前没有可委派的子 Preset' : `未观测到${section}`} />}
     {skills.length > 0 && <ul className="cdx-agent-entries" aria-label="技能">
       {skills.map((skill) => <li key={skill.name} className="cdx-agent-line">
         <div className="cdx-agent-lead">
@@ -149,7 +149,7 @@ export function PresetCapabilities({ preset, catalog, view }: {
         <div className="cdx-agent-lead">
           <strong>{child.name}</strong><code className="cdx-agent-code">{child.presetId}</code>
         </div>
-        <div className="cdx-agent-actions"><Badge>{CHILD_SCOPE[child.scope]}</Badge><Badge>v{child.version}</Badge></div>
+        <div className="cdx-agent-actions"><Badge>{CHILD_SCOPE[child.scope]}</Badge></div>
       </li>)}
     </ul>}
   </section>

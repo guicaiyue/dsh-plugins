@@ -2,26 +2,24 @@ import { StatusAlert } from '@dsh-harness/ui-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { newAgentDefinitionWithSessionDefaults } from '../../shared/agents/session-defaults.ts'
 import { newAgentDefinition } from '../../shared/agents/types.ts'
-import type { AgentCatalog, AgentDefinition, AgentDetail, AgentDiagnostic, AgentListItem, AgentPresetSummary, AgentSessionSummary, AgentUsage, AgentVersion } from '../../shared/agents/types.ts'
+import type { AgentCatalog, AgentDefinition, AgentDetail, AgentDiagnostic, AgentListItem, AgentPresetSummary, AgentUsage, AgentVersion } from '../../shared/agents/types.ts'
 import { Diagnostics, LoadingAgents, ReadError } from './AgentEvidence.tsx'
 import { AgentEditor } from './AgentEditor.tsx'
 import { AgentList, DEFAULT_FILTERS } from './AgentList.tsx'
 import type { RowAction } from './AgentList.tsx'
 import { AgentInspect } from './AgentInspect.tsx'
 import { AgentImport } from './AgentImport.tsx'
-import { AgentChangeDialog, AgentVersions } from './AgentVersions.tsx'
-import type { ChangeAction } from './AgentVersions.tsx'
+import { DeletePresetDialog } from './DeletePresetDialog.tsx'
 import { PresetProfileDialog } from './PresetProfileDialog.tsx'
 import { LaunchDialog, TrialDialog } from './SessionDialogs.tsx'
 import { agentPageMemory, agentRequest, detailEndpoint, errorMessage } from './api.ts'
 import { AGENT_CSS } from './styles.ts'
-import type { DraftSeed } from './useAgentEditor.ts'
+import type { EditorSeed } from './useAgentEditor.ts'
 
 type Overlay =
-  | { kind: 'versions'; detail: AgentDetail }
-  | { kind: 'profile'; detail: AgentDetail; version: number | undefined }
+  | { kind: 'profile'; detail: AgentDetail }
   | { kind: 'launch' | 'trial'; version: AgentVersion }
-  | { kind: ChangeAction; detail: AgentDetail; sessions: AgentSessionSummary[]; sessionError?: string }
+  | { kind: 'delete'; detail: AgentDetail }
   | { kind: 'inspect'; id?: string | undefined; sessionId?: string | undefined }
   | { kind: 'import' }
 
@@ -47,11 +45,10 @@ export function AgentsPage() {
   const [catalogBusy, setCatalogBusy] = useState(true)
   const [listAttempt, setListAttempt] = useState(0)
   const [catalogAttempt, setCatalogAttempt] = useState(0)
-  const [selection, setSelection] = useState<{ key: number; seed: DraftSeed } | null>(() => {
-    const draft = agentPageMemory()?.draft as DraftSeed | null | undefined
-    return draft ? { key: 0, seed: draft } : null
+  const [selection, setSelection] = useState<{ key: number; seed: EditorSeed } | null>(() => {
+    const editor = agentPageMemory()?.editor as EditorSeed | null | undefined
+    return editor ? { key: 0, seed: editor } : null
   })
-  const [editorDirty, setEditorDirty] = useState(false)
   const [overlay, setOverlay] = useState<Overlay | null>(null)
   const [scope, setScope] = useState('')
   const [notice, setNotice] = useState('')
@@ -98,16 +95,15 @@ export function AgentsPage() {
     if (memory) memory.filters = filters
   }, [filters])
 
-  const persistSnapshot = useCallback((seed: DraftSeed, dirty: boolean): void => {
+  const persistSnapshot = useCallback((seed: EditorSeed): void => {
     const memory = agentPageMemory()
-    if (memory) memory.draft = seed
-    setEditorDirty(dirty)
+    if (memory) memory.editor = seed
   }, [])
 
   const refreshList = (): void => setListAttempt((n) => n + 1)
   const refreshCatalog = (): void => setCatalogAttempt((n) => n + 1)
   const refresh = (): void => { refreshList(); refreshCatalog() }
-  const openDraft = (seed: DraftSeed): void => {
+  const openEditor = (seed: EditorSeed): void => {
     setScope('')
     setSelection({ key: ++sequence.current, seed })
     setOverlay(null)
@@ -117,7 +113,7 @@ export function AgentsPage() {
     if (choice !== 'example' && !catalog && catalogBusy) return
     opener.current?.abort()
     setPendingLabel('')
-    openDraft({ definition: choice === 'example' ? exampleAgent() : {
+    openEditor({ definition: choice === 'example' ? exampleAgent() : {
       ...newAgentDefinitionWithSessionDefaults(catalog), usage: choice, plugins: [],
       ...(choice.includes('child') ? { childScope: { mode: 'local', parents: [] } }
         : { delegation: { mode: 'native', maxDepth: 1 } }),
@@ -127,7 +123,7 @@ export function AgentsPage() {
     const suffix = '-copy'
     const target = definition.id.slice(0, 48 - suffix.length).replace(/-+$/, '')
     const id = target ? `${target}${suffix}` : ''
-    openDraft({ definition: { ...definition, id, name: definition.name ? `${definition.name.slice(0, 58)}（副本）` : '', delegation: { mode: 'off' }, ...(definition.usage.includes('child') ? { childScope: { mode: 'local', parents: [] } } : {}) }, detail: null })
+    openEditor({ definition: { ...definition, id, name: definition.name ? `${definition.name.slice(0, 58)}（副本）` : '', delegation: { mode: 'off' }, ...(definition.usage.includes('child') ? { childScope: { mode: 'local', parents: [] } } : {}) }, detail: null })
   }
   const closeOverlay = (): void => { opener.current?.abort(); setPendingLabel(''); setOverlay(null) }
   const openInspect = (id?: string, sessionId?: string): void => {
@@ -140,7 +136,7 @@ export function AgentsPage() {
     setScope('')
     setFailure(null)
     const memory = agentPageMemory()
-    if (memory) memory.draft = null
+    if (memory) memory.editor = null
   }
   const detailAction = (action: DetailAction, id: string, version?: number): void => {
     opener.current?.abort()
@@ -152,27 +148,17 @@ export function AgentsPage() {
       try {
         const detail = await agentRequest<AgentDetail>(detailEndpoint(id), undefined, controller.signal)
         if (controller.signal.aborted) return
-        if (action === 'edit') openDraft({ definition: detail.draft, detail, diagnostics: detail.diagnostics })
-        else if (action === 'copy') onCopy(detail.draft)
-        else if (action === 'profile') setOverlay({ kind: 'profile', detail, version })
-        else if (action === 'versions') setOverlay({ kind: 'versions', detail })
+        if (action === 'edit') openEditor({ definition: detail.definition, detail, diagnostics: detail.diagnostics })
+        else if (action === 'copy') onCopy(detail.definition)
+        else if (action === 'profile') setOverlay({ kind: 'profile', detail })
         else if (action === 'launch' || action === 'trial') {
-          const snapshot = detail.versions.find((item) => item.version === (version ?? detail.activeVersion))
-          if (!snapshot) throw new Error('找不到选中的已启用版本。')
-          if (detail.archived || snapshot.status !== 'ready') throw new Error('此版本暂不能启动。请查看版本记录。')
+          const snapshot = detail.current
+          if (!snapshot || snapshot.status !== 'ready') throw new Error('此 Preset 暂不能启动。')
+          if (version !== undefined && snapshot.version !== version) throw new Error('配置已改变，请重新打开 Preset。')
           if (action === 'launch' && catalog?.capabilities.launch === false) throw new Error('宿主启动服务暂不可用。')
           setOverlay({ kind: action, version: snapshot })
         } else {
-          let sessions: AgentSessionSummary[] = []
-          let sessionError: string | undefined
-          if (action === 'archive') {
-            try {
-              sessions = (await agentRequest<AgentSessionSummary[]>('sessions', undefined, controller.signal)).filter((session) => session.id === id && session.status === 'live')
-            } catch (cause) {
-              sessionError = `实例状态未读取。 ${errorMessage(cause)}`
-            }
-          }
-          if (!controller.signal.aborted) setOverlay({ kind: action, detail, sessions, ...(sessionError ? { sessionError } : {}) })
+          setOverlay({ kind: 'delete', detail })
         }
       } catch (cause) {
         if (!controller.signal.aborted) setFailure({ error: errorMessage(cause), retry: () => detailAction(action, id, version) })
@@ -188,10 +174,9 @@ export function AgentsPage() {
   }
   const copyPreset = async (preset: AgentPresetSummary, id: string): Promise<void> => {
     const value = await agentRequest<{ definition: AgentDefinition; diagnostics: AgentDiagnostic[] }>('import', { id, presetId: preset.id })
-    openDraft({ ...value, detail: null })
+    openEditor({ ...value, detail: null })
   }
-  const overlayVersion = overlay?.kind === 'versions' ? overlay : null
-  const change = overlay?.kind === 'archive' || overlay?.kind === 'restore' || overlay?.kind === 'delete' ? overlay : null
+  const change = overlay?.kind === 'delete' ? overlay : null
   const inspector = overlay?.kind === 'inspect' ? overlay : null
 
   return (
@@ -206,33 +191,24 @@ export function AgentsPage() {
             {selection.seed.diagnostics && selection.seed.detail === null && <Diagnostics items={selection.seed.diagnostics} />}
             <AgentEditor key={selection.key} seed={selection.seed} catalog={catalog} rows={rows} catalogBusy={catalogBusy} catalogError={catalogError}
               scope={scope} setScope={setScope} refreshCatalog={refreshCatalog} onUpdate={refresh} onSnapshot={persistSnapshot} onBack={goList} onCopy={onCopy}
-              onVersions={(id) => detailAction('versions', id)} onInspect={(id) => openInspect(id)}
+              onInspect={(id) => openInspect(id)}
               onLaunch={(id, version) => detailAction('launch', id, version)} onTrial={(id, version) => detailAction('trial', id, version)} />
           </> : <AgentList rows={rows} catalog={catalog} filters={filters} onFilters={setFilters} listError={listError} catalogError={catalogError}
             loading={loading || catalogBusy} newDefaultsLoading={!catalog && catalogBusy} loaded={loaded} refresh={refresh} onNew={onNew} onPaste={() => setOverlay({ kind: 'import' })} onAction={rowAction} onImport={copyPreset} onInspect={() => openInspect()} />}
         </div>
         {inspector && <AgentInspect key={`${inspector.id ?? ''}-${inspector.sessionId ?? ''}`} id={inspector.id} first={inspector.sessionId} rows={rows} onBack={closeOverlay} />}
       </main>
-      {overlayVersion && <AgentVersions key={`versions-${overlayVersion.detail.revision}`} detail={overlayVersion.detail} onClose={closeOverlay} editorDirty={editorDirty}
-        onRestore={(detail) => {
-          openDraft({ definition: detail.draft, detail, diagnostics: detail.diagnostics })
-          refresh()
-          setNotice('已将历史版本复制为草稿。')
-        }}
-        onReload={() => detailAction('versions', overlayVersion.detail.id)}
-        onLaunch={(version) => detailAction('launch', overlayVersion.detail.id, version)}
-        onTrial={(version) => detailAction('trial', overlayVersion.detail.id, version)} />}
-      {change && <AgentChangeDialog key={`${change.kind}-${change.detail.revision}`} action={change.kind} detail={change.detail} sessions={change.sessions} sessionError={change.sessionError} onClose={closeOverlay}
+      {change && <DeletePresetDialog key={change.detail.revision} detail={change.detail} onClose={closeOverlay}
         onReload={() => detailAction(change.kind, change.detail.id)}
         onDone={() => {
           closeOverlay()
           refresh()
-          setNotice(change.kind === 'archive' ? 'Preset 已归档。' : change.kind === 'restore' ? '已取消归档。' : '草稿已删除。')
+          setNotice('Preset 已删除。')
         }} />}
-      {overlay?.kind === 'profile' && <PresetProfileDialog detail={overlay.detail} version={overlay.version} onClose={closeOverlay} />}
+      {overlay?.kind === 'profile' && <PresetProfileDialog detail={overlay.detail} onClose={closeOverlay} />}
       {overlay?.kind === 'launch' && <LaunchDialog version={overlay.version} profile={catalog?.capabilities.profile} onProfile={() => detailAction('profile', overlay.version.definition.id, overlay.version.version)} onClose={closeOverlay} onInspect={(sessionId) => openInspect(overlay.version.definition.id, sessionId || undefined)} />}
       {overlay?.kind === 'trial' && <TrialDialog version={overlay.version} onClose={closeOverlay} copyAvailable={catalog?.capabilities.trial === 'copy'} onInspect={(sessionId) => openInspect(undefined, sessionId)} />}
-      {overlay?.kind === 'import' && <AgentImport onClose={closeOverlay} onImport={openDraft} />}
+      {overlay?.kind === 'import' && <AgentImport onClose={closeOverlay} onImport={openEditor} />}
     </div>
   )
 }

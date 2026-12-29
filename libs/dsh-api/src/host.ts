@@ -4,8 +4,8 @@
  * 只再导出类型。对应的运行时代码由 DSH 宿主提供（本库的 `@deepseek-ai/*`
  * 依赖全部在 `devDependencies`，不会随插件发布，也不会被打进产物）。
  *
- * 版本：与体测的 DSH 0.3.0-rc.1 对齐（`@deepseek-ai/cordis` 4.2.0、
- * `@deepseek-ai/schemastery` 3.20.0）。升级 DSH 时先改 `package.json` 的钉版，
+ * 版本：与 DSH 0.4.0-rc.1 对齐（`@deepseek-ai/cordis` 4.3.0、
+ * `@deepseek-ai/schemastery` 3.21.0）。升级 DSH 时先改 `package.json` 的钉版，
  * 再跑 `tsc -p libs/dsh-api/tsconfig.json`，被删/改名的接口会在这里和引用它的
  * 代码上编译失败。
  */

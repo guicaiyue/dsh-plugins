@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-29T03:10:09.922Z
-// gitHead: 1b6040d
-// digest: 69c48deeb3a2980422a00ca49328d82e68ce3dc4f154d8f6e238e09765b3c8d1（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-29T03:44:28.222Z
+// gitHead: 829056f
+// digest: 46afb1a49328c1560b87f1b212c4207639471cc26a79ebae01b9fc02b07d03f2（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2026-12-29T03:10:09.922Z"
-export const USAGE_GIT_HEAD = "1b6040d"
+export const USAGE_GENERATED_AT = "2026-12-29T03:44:28.222Z"
+export const USAGE_GIT_HEAD = "829056f"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -1116,6 +1116,7 @@ export const USAGE = {
         "modules/context-domains/src/client/ProfileManagement.tsx",
         "modules/context-domains/src/client/ProfileViewButton.tsx",
         "modules/context-domains/src/client/SkillsPage.tsx",
+        "modules/context-domains/src/client/WorkspacePresets.tsx",
         "modules/context-domains/src/client/agents/ToolInventory.tsx",
         "modules/context-domains/src/client/agents/api.ts",
         "modules/context-domains/src/client/agents/memory.ts",
@@ -1134,15 +1135,10 @@ export const USAGE = {
         "modules/context-domains/src/client/skills-view.ts",
         "modules/context-domains/src/shared/agents/types.ts"
       ],
-      "fileCount": 23,
+      "fileCount": 24,
       "sharedComponents": [
         {
           "name": "Filter",
-          "file": "modules/context-domains/src/client/agents/ToolInventory.tsx",
-          "line": 1
-        },
-        {
-          "name": "Select",
           "file": "modules/context-domains/src/client/agents/ToolInventory.tsx",
           "line": 1
         },
@@ -1214,6 +1210,11 @@ export const USAGE = {
         {
           "name": "Tabs",
           "file": "modules/context-domains/src/client/SkillsPage.tsx",
+          "line": 1
+        },
+        {
+          "name": "Select",
+          "file": "modules/context-domains/src/client/WorkspacePresets.tsx",
           "line": 1
         }
       ],
@@ -1297,10 +1298,10 @@ export const USAGE = {
         "modules/context-domains/src/client/agents/AgentInspect.tsx",
         "modules/context-domains/src/client/agents/AgentList.tsx",
         "modules/context-domains/src/client/agents/AgentUsageDialog.tsx",
-        "modules/context-domains/src/client/agents/AgentVersions.tsx",
         "modules/context-domains/src/client/agents/AgentsPage.tsx",
         "modules/context-domains/src/client/agents/ChildVisibilitySection.tsx",
         "modules/context-domains/src/client/agents/DelegationSection.tsx",
+        "modules/context-domains/src/client/agents/DeletePresetDialog.tsx",
         "modules/context-domains/src/client/agents/IdentitySections.tsx",
         "modules/context-domains/src/client/agents/PluginSection.tsx",
         "modules/context-domains/src/client/agents/PresetCapabilities.tsx",
@@ -1482,7 +1483,7 @@ export const USAGE = {
         {
           "signal": "<style>",
           "file": "modules/context-domains/src/client/agents/AgentsPage.tsx",
-          "line": 199
+          "line": 184
         }
       ],
       "styleInjectionCount": 1,

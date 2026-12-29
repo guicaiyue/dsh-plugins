@@ -3,7 +3,7 @@ import { dirname } from 'node:path'
 import { writeJsonFile } from '@dsh-harness/kernel'
 import type { AgentDefinition, AgentLaunchResult, AgentRef, AgentSource } from '../../shared/agents/types.ts'
 import { isAgentId, isRecord, validVersion, validateAgentDefinition } from '../../shared/agents/validation.ts'
-import { AGENT_COMPILER_VERSION, nativeToolOptions, presetIdOf } from './compiler.ts'
+import { AGENT_COMPILER_VERSION, nativeToolOptions, presetIdOf, stablePresetIdOf } from './compiler.ts'
 import { AgentError } from './errors.ts'
 import { parseAgentJson } from './json.ts'
 import { reviewedProfileTools } from './reviewed-profile-tools.ts'
@@ -26,23 +26,12 @@ export interface StoredVersion {
 export interface StoredAgent {
   id: string
   revision: number
-  draft: AgentDefinition
+  definition: AgentDefinition
   activeVersion: number | null
-  nextVersion: number
-  versions: StoredVersion[]
-  archived: boolean
+  current?: StoredVersion
   source: AgentSource
   updatedAt: string
-  failedPublish?: { version: number; code: string }
   copiedFrom?: { profile: string; id: string }
-}
-
-export interface PendingPublication {
-  id: string
-  token: string
-  pid: number
-  entryRevision: number
-  version: StoredVersion
 }
 
 export interface AgentLaunchReceipt {
@@ -54,7 +43,8 @@ export interface AgentLaunchReceipt {
 
 export interface AgentProfile {
   entries: StoredAgent[]
-  pending: PendingPublication[]
+  /** High-water mark for deleted IDs. No per-ID tombstones or previous definitions. */
+  revisionFloor?: number
   launches?: AgentLaunchReceipt[]
 }
 
@@ -64,7 +54,7 @@ interface AgentDocument {
   profiles: Record<string, AgentProfile>
 }
 
-const SCHEMA_VERSION = 1
+const SCHEMA_VERSION = 2
 
 function brokenFile(): AgentError {
   return new AgentError(503, 'agent-store-unreadable', '无法读取 Preset 配置文件，原文件已保留。')
@@ -82,7 +72,8 @@ function validDefinition(input: unknown, id: string, published = false): boolean
 }
 
 function validStoredVersion(raw: unknown, id: string): raw is StoredVersion {
-  if (!isRecord(raw) || !validVersion(raw.version) || raw.presetId !== presetIdOf(id, raw.version) ||
+  if (!isRecord(raw) || !validVersion(raw.version) ||
+    (raw.presetId !== presetIdOf(id, raw.version) && raw.presetId !== stablePresetIdOf(id)) ||
     !validVersion(raw.compilerVersion) || typeof raw.compaction !== 'boolean' ||
     (raw.delegationGuide !== undefined && (typeof raw.delegationGuide !== 'string' || raw.delegationGuide.length > 20000 || /[{}]/.test(raw.delegationGuide))) ||
     !validDefinition(raw.definition, id, raw.compilerVersion === AGENT_COMPILER_VERSION) ||
@@ -101,26 +92,42 @@ function validStoredVersion(raw: unknown, id: string): raw is StoredVersion {
     (raw.dependencies as AgentRef[]).some((item) => ref.id === item.id && ref.version === item.version))
 }
 
-function validStoredAgent(raw: unknown): raw is StoredAgent {
-  if (!isRecord(raw) || !isAgentId(raw.id) || !validVersion(raw.revision) || !validVersion(raw.nextVersion) ||
-    !validDefinition(raw.draft, raw.id) || !Array.isArray(raw.versions) || typeof raw.archived !== 'boolean' ||
-    typeof raw.updatedAt !== 'string' || (raw.source !== 'agent' && raw.source !== 'human')) return false
-  const id = raw.id
-  if (!raw.versions.every((version) => validStoredVersion(version, id))) return false
-  const versions = new Set(raw.versions.map((version) => version.version))
-  const nextVersion = raw.nextVersion
-  if (versions.size !== raw.versions.length || [...versions].some((version) => version >= nextVersion)) return false
-  if (raw.activeVersion !== null && (!validVersion(raw.activeVersion) || !versions.has(raw.activeVersion))) return false
+function normalizeEntry(raw: unknown, legacy: boolean): StoredAgent {
+  if (!isRecord(raw) || !isAgentId(raw.id) || !validVersion(raw.revision) ||
+    typeof raw.updatedAt !== 'string' || (raw.source !== 'agent' && raw.source !== 'human')) throw brokenFile()
+  const { id, revision, updatedAt, source } = raw
   const origin = raw.copiedFrom
   if (origin !== undefined && (!isRecord(origin) || typeof origin.profile !== 'string' ||
-    origin.profile.length === 0 || !isAgentId(origin.id))) return false
-  const failure = raw.failedPublish
-  return failure === undefined || (isRecord(failure) && validVersion(failure.version) && typeof failure.code === 'string')
-}
-
-function validPending(raw: unknown): raw is PendingPublication {
-  return isRecord(raw) && isAgentId(raw.id) && validVersion(raw.entryRevision) && validVersion(raw.pid) &&
-    typeof raw.token === 'string' && validStoredVersion(raw.version, raw.id)
+    origin.profile.length === 0 || !isAgentId(origin.id))) throw brokenFile()
+  let current: StoredVersion | undefined
+  let definition = legacy ? raw.draft : raw.definition
+  if (legacy) {
+    if (!Array.isArray(raw.versions) || typeof raw.archived !== 'boolean' || !validVersion(raw.nextVersion) ||
+      !validDefinition(definition, id)) throw brokenFile()
+    const seen = new Set<number>()
+    for (const version of raw.versions) {
+      if (!validStoredVersion(version, id) || seen.has(version.version) || version.version >= raw.nextVersion) throw brokenFile()
+      seen.add(version.version)
+      if (version.version === raw.activeVersion) {
+        definition = version.definition
+        if (!raw.archived) current = { ...version, presetId: stablePresetIdOf(id) }
+      }
+    }
+    if (raw.activeVersion !== null && (!validVersion(raw.activeVersion) || !seen.has(raw.activeVersion))) throw brokenFile()
+  } else {
+    if (!validDefinition(definition, id)) throw brokenFile()
+    if (raw.activeVersion !== null || raw.current !== undefined) {
+      if (!isRecord(raw.current)) throw brokenFile()
+      const metadata: unknown = { ...raw.current, definition }
+      if (!validStoredVersion(metadata, id) || metadata.version !== raw.activeVersion || metadata.presetId !== stablePresetIdOf(id)) throw brokenFile()
+      current = metadata
+    }
+  }
+  return {
+    id, revision, updatedAt, source: current?.source ?? source, definition: definition as AgentDefinition,
+    activeVersion: current?.version ?? null, ...(current ? { current } : {}),
+    ...(origin ? { copiedFrom: origin as NonNullable<StoredAgent['copiedFrom']> } : {}),
+  }
 }
 
 function validLaunch(raw: unknown): raw is AgentLaunchReceipt {
@@ -129,7 +136,7 @@ function validLaunch(raw: unknown): raw is AgentLaunchReceipt {
   const result = raw.result
   if (result === undefined) return true
   return isRecord(result) && typeof result.sessionId === 'string' && /^[a-zA-Z0-9._-]{1,160}$/.test(result.sessionId) &&
-    typeof result.presetId === 'string' && /^hc-[a-z0-9-]+-v[1-9][0-9]*$/.test(result.presetId) &&
+    typeof result.presetId === 'string' && /^hc-[a-z0-9-]+(-v[1-9][0-9]*)?$/.test(result.presetId) &&
     (result.status === 'ready' || result.status === 'unverified') && Array.isArray(result.diagnostics) &&
     result.diagnostics.every((row) => isRecord(row) && typeof row.code === 'string' && typeof row.message === 'string')
 }
@@ -139,30 +146,38 @@ function normalizeDocument(raw: unknown): AgentDocument {
     !Number.isSafeInteger(raw.revision) || raw.revision < 0 || !isRecord(raw.profiles)) throw brokenFile()
   const profiles = freshDocument().profiles
   for (const [name, profile] of Object.entries(raw.profiles)) {
-    const valid = isRecord(profile) && Array.isArray(profile.entries) && profile.entries.every(validStoredAgent) &&
-      Array.isArray(profile.pending) && profile.pending.every(validPending) &&
-      (profile.launches === undefined || (Array.isArray(profile.launches) && profile.launches.every(validLaunch)))
-    if (!valid) {
+    if (!isRecord(profile) || !Array.isArray(profile.entries) ||
+      (profile.launches !== undefined && (!Array.isArray(profile.launches) || !profile.launches.every(validLaunch)))) {
       if (raw.schemaVersion > SCHEMA_VERSION) continue
       throw brokenFile()
     }
-    const entries = profile.entries as StoredAgent[]
-    const pending = profile.pending as PendingPublication[]
-    if (new Set(entries.map((entry) => entry.id)).size !== entries.length ||
-      new Set(pending.map((item) => item.id)).size !== pending.length) throw brokenFile()
-    profiles[name] = { entries, pending, ...(Array.isArray(profile.launches) ? { launches: profile.launches as AgentLaunchReceipt[] } : {}) }
+    if (raw.schemaVersion === 1 && !Array.isArray(profile.pending)) throw brokenFile()
+    const entries = profile.entries.map((row) => normalizeEntry(row, raw.schemaVersion === 1))
+    if (new Set(entries.map((entry) => entry.id)).size !== entries.length) throw brokenFile()
+    if (profile.revisionFloor !== undefined && !validVersion(profile.revisionFloor)) throw brokenFile()
+    profiles[name] = {
+      entries,
+      ...(profile.revisionFloor ? { revisionFloor: profile.revisionFloor } : {}),
+      ...(Array.isArray(profile.launches) ? { launches: profile.launches as AgentLaunchReceipt[] } : {}),
+    }
   }
   return { schemaVersion: raw.schemaVersion, revision: raw.revision, profiles }
 }
 
-export function processExited(pid: number): boolean {
-  try {
-    process.kill(pid, 0)
-    return false
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'ESRCH'
-  }
+// Keep a single copy of each definition on disk; hydrate registry metadata on read.
+function serialized(doc: AgentDocument) {
+  return { ...doc, schemaVersion: SCHEMA_VERSION, profiles: Object.fromEntries(
+    Object.entries(doc.profiles).map(([name, profile]) => [name, {
+      ...profile, entries: profile.entries.map(({ current, ...entry }) => {
+        if (!current) return entry
+        const { definition: _, ...metadata } = current
+        return { ...entry, current: metadata }
+      }),
+    }]),
+  ) }
 }
+
+type Rollback = () => Promise<void>
 
 export function createAgentStore(file: string, write = writeJsonFile) {
   const lockFile = `${file}.lock`
@@ -180,18 +195,24 @@ export function createAgentStore(file: string, write = writeJsonFile) {
   }
 
   async function view(profile: string): Promise<AgentProfile> {
-    return (await read()).profiles[profile] ?? { entries: [], pending: [] }
+    return (await read()).profiles[profile] ?? { entries: [] }
   }
 
   async function destinations(source: string) {
     const { profiles } = await read()
     return Object.entries(profiles).flatMap(([profile, contents]) => contents.entries.flatMap((entry) =>
       entry.copiedFrom?.profile === source
-        ? [{ sourceId: entry.copiedFrom.id, profile, id: entry.id, activeVersion: entry.activeVersion, archived: entry.archived }]
+        ? [{ sourceId: entry.copiedFrom.id, profile, id: entry.id, activeVersion: entry.activeVersion }]
         : []))
   }
 
-  function mutateDocument<T>(update: (doc: AgentDocument) => T): Promise<T> {
+  function enqueue<T>(run: () => Promise<T>): Promise<T> {
+    const pending = queue.then(run, run)
+    queue = pending
+    return pending
+  }
+
+  function mutateDocument<T>(update: (doc: AgentDocument, rollback: (action: Rollback) => void) => T | Promise<T>): Promise<T> {
     const run = async (): Promise<T> => {
       await mkdir(dirname(file), { recursive: true, mode: 0o700 })
       const lock = await open(lockFile, 'wx', 0o600).catch((error: NodeJS.ErrnoException) => {
@@ -204,11 +225,18 @@ export function createAgentStore(file: string, write = writeJsonFile) {
         if (doc.schemaVersion > SCHEMA_VERSION) {
           throw new AgentError(409, 'agent-store-read-only', 'Preset 配置文件的格式版本高于当前支持版本，仅可读取。')
         }
-        const result = update(doc)
+        let undo: Rollback | undefined
+        const result = await update(doc, (action) => { undo = action })
         doc.revision += 1
         try {
-          await write(file, doc, { mode: 0o600 })
+          const output = serialized(doc)
+          if (Buffer.byteLength(JSON.stringify(output, null, 2)) >= 16 * 1024 * 1024) throw brokenFile()
+          normalizeDocument(output)
+          await write(file, output, { mode: 0o600 })
         } catch {
+          try { await undo?.() } catch {
+            throw new AgentError(503, 'agent-rollback-failed', '原文件已保留，但宿主未能恢复注册，请重启宿主。')
+          }
           throw new AgentError(503, 'agent-store-write-failed', '无法写入 Preset 配置，原文件已保留。')
         }
         return result
@@ -217,13 +245,15 @@ export function createAgentStore(file: string, write = writeJsonFile) {
         await unlink(lockFile).catch(() => undefined)
       }
     }
-    const pending = queue.then(run, run)
-    queue = pending
-    return pending
+    return enqueue(run)
   }
 
-  function mutate<T>(profile: string, update: (data: AgentProfile) => T): Promise<T> {
-    return mutateDocument((doc) => update(doc.profiles[profile] ??= { entries: [], pending: [] }))
+  function recover(profile: string, restore: (data: AgentProfile) => Promise<void>) {
+    return enqueue(async () => restore(await view(profile)))
+  }
+
+  function mutate<T>(profile: string, update: (data: AgentProfile, rollback: (action: Rollback) => void) => T | Promise<T>): Promise<T> {
+    return mutateDocument((doc, rollback) => update(doc.profiles[profile] ??= { entries: [] }, rollback))
   }
 
   function copyBetweenProfiles<T>(
@@ -231,15 +261,15 @@ export function createAgentStore(file: string, write = writeJsonFile) {
     copy: (source: AgentProfile, target: AgentProfile, idInUse: (id: string) => boolean) => T,
   ): Promise<T> {
     return mutateDocument((doc) => {
-      const source = doc.profiles[from] ?? { entries: [], pending: [] }
-      const target = (doc.profiles[to] ??= { entries: [], pending: [] })
+      const source = doc.profiles[from] ?? { entries: [] }
+      const target = (doc.profiles[to] ??= { entries: [] })
       return copy(source, target, (id) => Object.values(doc.profiles).some(
         (profile) => profile.entries.some((entry) => entry.id === id),
       ))
     })
   }
 
-  return { view, mutate, copyBetweenProfiles, destinations }
+  return { view, recover, mutate, copyBetweenProfiles, destinations }
 }
 
 export type AgentStore = ReturnType<typeof createAgentStore>
@@ -250,17 +280,15 @@ export function readEntry(profile: AgentProfile, id: string): StoredAgent {
   return entry
 }
 
-export function assertRevision(profile: AgentProfile, entry: StoredAgent, expectedRevision: number): void {
+export function assertRevision(entry: StoredAgent, expectedRevision: number): void {
   if (entry.revision !== expectedRevision) {
     throw new AgentError(409, 'revision-conflict', '此 Preset 已更改，请重新读取后比较差异。')
-  }
-  if (profile.pending.some((item) => item.id === entry.id)) {
-    throw new AgentError(409, 'agent-publishing', '此 Preset 正在启用新版本。')
   }
 }
 
 export function storedVersion(entry: StoredAgent, version: number): StoredVersion {
-  const snapshot = entry.versions.find((item) => item.version === version)
-  if (!snapshot) throw new AgentError(404, 'agent-version-not-found', '没有找到此 Preset 版本。')
-  return snapshot
+  if (!entry.current || entry.current.version !== version) {
+    throw new AgentError(409, 'agent-version-not-active', '此 Preset 已更改，请重新读取。')
+  }
+  return entry.current
 }

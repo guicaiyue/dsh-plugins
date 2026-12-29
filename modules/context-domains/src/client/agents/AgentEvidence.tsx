@@ -39,7 +39,7 @@ export function Diagnostics({ items, locate }: { items: readonly AgentDiagnostic
   )
 }
 
-const EVIDENCE_LABELS = { expected: '草稿预计', observed: '已观测', unknown: '未采集' } as const
+const EVIDENCE_LABELS = { expected: '配置预计', observed: '已观测', unknown: '未采集' } as const
 
 export function EvidenceList({ items }: { items: readonly Evidence[] }) {
   if (items.length === 0) return <EmptyState title="暂无来源证据" />
@@ -65,7 +65,7 @@ export interface Difference {
   value: unknown
 }
 
-export function DifferenceList({ items, onLocate, previous = '已启用版本', value = '草稿' }: {
+export function DifferenceList({ items, onLocate, previous = '已保存配置', value = '配置' }: {
   items: readonly Difference[]
   onLocate?: ((path: string) => void) | undefined
   previous?: string

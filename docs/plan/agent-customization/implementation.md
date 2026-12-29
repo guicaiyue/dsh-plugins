@@ -1,5 +1,7 @@
 # Agent 定义与运行时实现契约
 
+> 历史资料：涉及草稿、启用、归档和回档的方案及旧接口脚本仅对应当时的实现。当前接口见[模块说明](../../../modules/context-domains/README.md#自定义-preset)，即时编辑验收使用 `inplace-update.mjs`。
+
 本篇是开发提案。对应的实际 DSH 能力和版本差异见[加载顺序](loading.md)。所有路径除特别说明外相对 `modules/context-domains/`。
 
 ## 1. 组件边界
@@ -20,7 +22,7 @@
 
 ## 2. 持久化与最小完整样例
 
-沿用 `$DSH_HOME/context-domains/`，新增 `agents.json`。现有 state.json v7、sessionPresets 和旧接口都不迁移。按 profile 名分区以免误装到其他宿主环境。每个定义有不可变逻辑 ID、可变草稿和按序号只增的已启用快照。以下为编辑器提交的子代理定义。
+沿用 `$DSH_HOME/context-domains/`，新增 `agents.json`。现有 state.json（2026-12-29 起 v8，新增 `workspacePresets` 字段）、sessionPresets 和旧接口都不迁移。按 profile 名分区以免误装到其他宿主环境。每个定义有不可变逻辑 ID、可变草稿和按序号只增的已启用快照。以下为编辑器提交的子代理定义。
 
 ```json
 {

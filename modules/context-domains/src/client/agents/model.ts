@@ -1,4 +1,4 @@
-import type { AgentDefinition, AgentDiagnostic, AgentDetail, AgentModel, AgentRef, AgentUsage } from '../../shared/agents/types.ts'
+import type { AgentDefinition, AgentDiagnostic, AgentModel, AgentRef, AgentUsage } from '../../shared/agents/types.ts'
 
 export const PROMPT_PART_LABELS = { prefix: '主要指令', suffix: '补充指令' }
 
@@ -41,7 +41,7 @@ export function labelOf(path: string): string {
     context: '上下文', 'context.instructions': '用户与目录指令', 'context.time': '时间信息',
     'context.optionalRuntime': '可选运行时上下文', 'context.compaction': '会话压缩', delegation: '子 Preset',
     childScope: '子 Preset 可见范围', 'childScope.parents': '允许调用的主 Preset',
-    'delegation.children': '可调用子版本', 'delegation.default': '默认子版本',
+    'delegation.children': '可调用子 Preset', 'delegation.default': '默认子 Preset',
     compaction: '压缩', policy: '审批与沙箱', memory: '记忆',
   }
   return labels[path] ?? labels[path.split(/[.\[]/, 1)[0] ?? ''] ?? path
@@ -68,10 +68,6 @@ export function refValue(ref: AgentRef): string {
 export function suggestId(name: string): string {
   const value = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
   return value.slice(0, 48).replace(/-+$/g, '')
-}
-
-export function activeOf(detail: AgentDetail): AgentDefinition | undefined {
-  return detail.versions.find((version) => version.version === detail.activeVersion)?.definition
 }
 
 export function equivalent(first: AgentDefinition | undefined, second: AgentDefinition | undefined): boolean {

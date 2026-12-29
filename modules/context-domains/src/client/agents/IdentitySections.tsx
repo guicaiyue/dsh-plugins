@@ -13,7 +13,7 @@ export interface EditingProps {
   catalog: AgentCatalog | null
 }
 
-export function BasicSection({ definition, change, diagnostics, locked }: EditingProps & { locked: boolean }) {
+export function BasicSection({ definition, change, diagnostics, locked, onIdentityFocus }: EditingProps & { locked: boolean; onIdentityFocus: (focused: boolean) => void }) {
   const [confirmOff, setConfirmOff] = useState<'remove-primary' | 'add-child' | null>(null)
   const usageError = fieldError(diagnostics, 'usage')
   const primary = definition.usage.includes('primary')
@@ -40,14 +40,14 @@ export function BasicSection({ definition, change, diagnostics, locked }: Editin
     <div className="cdx-agent-flow">
       <div className="cdx-agent-pairs">
         <Field id={fieldId('name')} label="显示名称" required error={fieldError(diagnostics, 'name')}>
-          <Input maxLength={64} placeholder="例如，代码评审" value={definition.name} onChange={(event) => {
+          <Input onFocus={() => onIdentityFocus(true)} onBlur={() => onIdentityFocus(false)} maxLength={64} placeholder="例如，代码评审" value={definition.name} onChange={(event) => {
             const name = event.currentTarget.value
             const autoId = !locked && (definition.id === '' || definition.id === suggestId(definition.name))
             change(autoId ? { name, id: suggestId(name) } : { name })
           }} />
         </Field>
         <Field id={fieldId('id')} label="稳定 ID" required error={fieldError(diagnostics, 'id')} hint={locked ? '首次保存后固定。' : '小写字母、数字和单连字符，最多 48 字符。'}>
-          <Input maxLength={48} autoCapitalize="none" spellCheck={false} placeholder="例如，code-review" readOnly={locked} value={definition.id} onChange={(event) => change({ id: event.currentTarget.value })} />
+          <Input onFocus={() => onIdentityFocus(true)} onBlur={() => onIdentityFocus(false)} maxLength={48} autoCapitalize="none" spellCheck={false} placeholder="例如，code-review" readOnly={locked} value={definition.id} onChange={(event) => change({ id: event.currentTarget.value })} />
         </Field>
       </div>
       <Field id={fieldId('description')} label="职责说明" error={fieldError(diagnostics, 'description')} hint={`${definition.description.length} / 500 字符`}>
@@ -61,11 +61,11 @@ export function BasicSection({ definition, change, diagnostics, locked }: Editin
         <p className="cdx-agent-muted">{CHILD_HINT}</p>
         {usageError && <StatusAlert tone="danger"><span id="cdx-agent-usage-error">{usageError}</span></StatusAlert>}
         {primary && child && <p className="cdx-agent-muted">{BOTH_HINT}</p>}
-        {child && !primary && <p className="cdx-agent-muted">此版本的主会话启动入口由 Harness 按用途控制。DSH 原生列表仍可能显示该版本。</p>}
+        {child && !primary && <p className="cdx-agent-muted">此 Preset的主会话启动入口由 Harness 按用途控制。DSH 原生列表仍可能显示该 Preset。</p>}
       </fieldset>
       <ConfirmDialog open={confirmOff !== null}
         title={confirmOff === 'add-child' ? '添加子会话用途并关闭委派？' : '关闭主会话用途和委派配置？'}
-        description="当前草稿中的可调用名单和默认子版本将一并移除。"
+        description="当前配置中的可调用名单和默认子 Preset将一并移除。"
         confirmLabel={confirmOff === 'add-child' ? '添加子会话用途' : '关闭主会话用途'}
         onCancel={() => setConfirmOff(null)} onConfirm={() => {
           if (confirmOff === null) return

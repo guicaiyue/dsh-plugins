@@ -19,7 +19,7 @@ export function dataDir(env: Readonly<Record<string, string | undefined>> = proc
   return path.join(dshHome(env), 'context-domains')
 }
 
-/** 状态文件：`$DSH_HOME/context-domains/state.json`（v7 单文档，格式冻结）。 */
+/** 状态文件：`$DSH_HOME/context-domains/state.json`（v8 单文档，格式冻结）。 */
 export function stateFile(env: Readonly<Record<string, string | undefined>> = process.env): string {
   return path.join(dataDir(env), 'state.json')
 }

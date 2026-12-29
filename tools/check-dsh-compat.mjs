@@ -4,17 +4,19 @@
 //   2. engines.node must accept the Node version this repo supports (26.15.1, the current
 //      stable release; Node 24 is no longer an acceptance target — `node --test <dir>` fails
 //      there with `Cannot find module`, see docs/plan/checks G3 review);
-//   3. known removed/renamed DSH 0.3 APIs must not be called without a runtime guard.
+//   3. known removed/renamed DSH 0.3/0.4 APIs must not be called without a runtime guard.
 //
 // 第 3 项走 ast-grep 语法树规则（tools/rules/dsh-compat/*.yml），不是正则：
 //   - 注释、字符串里的旧 API 名不再误报；
 //   - 规则按调用/属性访问匹配，别名包一层也能命中；
 //   - 旧脚本的 guarded() 判定保留为文件级 feature-detect 守卫（同一套规则目录里的
-//     info 级 guard-*.yml）：文件里出现 `typeof x.requestRejection === 'function'`
-//     或 `tools.getAll` 时，该文件对应的旧 API 调用放行。
+//     info 级 guard-*.yml）：文件里出现 `typeof x.requestRejection === 'function'`、
+//     `tools.getAll`，或工作区目录能力探测（`environments.mainDirectory` /
+//     `resolveByPath` / `typeof x.path === 'string'` / `typeof x.status === 'function'`）
+//     时，该文件对应的旧 API 调用放行。
 //
-// Usage: node tools/check-dsh-compat.mjs [--target 0.3.0-rc.3] [--target 0.3.0-rc.4]
-//        DSH_COMPAT_TARGETS=0.3.0-rc.3,0.3.0-rc.4 node tools/check-dsh-compat.mjs
+// Usage: node tools/check-dsh-compat.mjs [--target 0.3.0-rc.4] [--target 0.4.0-rc.1]
+//        DSH_COMPAT_TARGETS=0.3.0-rc.4,0.4.0-rc.1 node tools/check-dsh-compat.mjs
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -23,7 +25,7 @@ import semver from 'semver'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PACKAGES = path.join(ROOT, 'packages')
-const DEFAULT_TARGETS = ['0.3.0-rc.1', '0.3.0-rc.3', '0.3.0-rc.4']
+const DEFAULT_TARGETS = ['0.3.0-rc.1', '0.3.0-rc.3', '0.3.0-rc.4', '0.4.0-rc.1']
 // 用户已定：只用当前 Node 正式版（26.15.1），去掉 Node 24 双跑与兼容目标（27 还是 alpha）。
 // 判据从「接受 DSH 上游支持的所有版本」收成「接受本仓唯一的验收版本」；`engines.dsh` 的检查不受影响。
 const REQUIRED_NODE_VERSIONS = ['26.15.1']

@@ -15,6 +15,7 @@ export interface NativeAgent extends AgentLike {
   model?: { current?(): NativeSelection | undefined; select?(selection: NativeSelection): unknown }
   session?: NonNullable<AgentLike['session']> & {
     header?: { cwd?: unknown; agentPreset?: string; parentSession?: string; origin?: string; delegationDepth?: number }
+    ownEvents?(): ReadonlyArray<{ type?: unknown }>
   }
 }
 
@@ -22,6 +23,7 @@ export interface NativePresetMetadata {
   id: string
   name?: string
   description?: string
+  order?: number
   broken?: string
 }
 
@@ -37,7 +39,10 @@ export interface NativeInventory extends NativePresetMetadata {
 
 export interface NativePresets {
   register(preset: NativePreset): Promise<() => void | Promise<void>>
-  resolve(id: string): Promise<{ id: string; broken?: string }>
+  /** 省略 id 解析全局默认 Preset；宿主没有默认时可能抛 `agent-preset/no-default`。 */
+  resolve(id?: string): Promise<{ id: string; broken?: string }>
+  /** 首轮开始前切换会话 Preset；首轮开始后抛 `agent-preset/locked`。 */
+  select?(agent: NativeAgent, agentPreset: string): Promise<string>
   list?(): Promise<NativePresetMetadata[]>
   compositionInventory?(): Promise<NativeInventory[]>
   composedPreset?(ctx: NativeAgent['ctx']): string | null

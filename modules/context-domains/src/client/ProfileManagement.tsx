@@ -5,7 +5,7 @@ import { agentRequest, errorCode, errorMessage } from './agents/api.ts'
 export interface ProfileCatalog {
   currentProfile: string
   targets: { name: string; status: 'configured' }[]
-  destinations: { sourceId: string; profile: string; id: string; activeVersion: number | null; archived: boolean }[]
+  destinations: { sourceId: string; profile: string; id: string }[]
 }
 
 export function useProfiles() {

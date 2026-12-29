@@ -13,6 +13,7 @@ import { ENVIRONMENT_TABS, EnvironmentInventory, readProfileInventory } from './
 import { EnvironmentPlugins } from './EnvironmentPlugins.tsx'
 import { ProfileManagement } from './ProfileManagement.tsx'
 import { ProfileViewButton } from './ProfileViewButton.tsx'
+import { WorkspacePresets } from './WorkspacePresets.tsx'
 import type { AgentCatalog } from '../shared/agents/types.ts'
 
 /** `POST /compaction` 的 `value`（页面只读 `status`）。 */
@@ -268,6 +269,7 @@ export function SkillsPage(): ReactElement {
         <Button size="sm" onClick={() => void loadInventory()}>重读能力</Button>
       }>{inventoryError}</StatusAlert>}
       {section === 'profile' && <ProfileManagement />}
+      {section === 'workspaces' && <WorkspacePresets />}
       {section === 'skills' && <>
       <p className="cdx-sub">用户技能开关修改共享目录，其他读取同一目录的 Profile 也会看到变更。预设级隐藏状态由共用 DSH 主目录的 Profile 共享。重启其他已运行的 Profile 可确保读到新状态。</p>
       <p className="cdx-sub">
@@ -356,7 +358,7 @@ export function SkillsPage(): ReactElement {
         <p className="cdx-note">{`预设级遮罩降级：${degraded.join('；')}`}</p>
       ) : null}
       </>}
-      {section !== 'skills' && section !== 'plugins' && section !== 'budget' && (inventory
+      {section !== 'skills' && section !== 'plugins' && section !== 'budget' && section !== 'workspaces' && (inventory
         ? <EnvironmentInventory catalog={inventory} section={section} />
         : !inventoryError && <Skeleton variant="block" className="cdx-skel-row" />)}
       {reviewed && <PluginImpactDialog group={reviewed} onClose={() => setReviewPlugin(null)} onConfirm={(group) => {

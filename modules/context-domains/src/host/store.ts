@@ -1,5 +1,5 @@
 /**
- * 单文档 JSON 状态：`$DSH_HOME/context-domains/state.json`（格式冻结，v7）。
+ * 单文档 JSON 状态：`$DSH_HOME/context-domains/state.json`（格式冻结，v8）。
  *
  * 为什么不用 ctx.storageDomain：数据是单文档、低频写，引入 zod + storage-domain 的 spec
  * 会给一个零依赖的手写 bundle 增加解析风险；插件自有 JSON 是架构允许的做法。
@@ -12,6 +12,7 @@
  * v5 增加 skillPresets / sessionPresets：用户维护的「技能预设」（仅限制 skill）与每个会话的选择。
  * v6 曾短暂支持 mode：hide（列出的隐藏）/ only（只保留列出的）；现统一为「只保留所选」，
  * 所以 v7 把 skillPresets 的名单字段统一为 keep；旧的 hidden（不论什么 mode）读作 keep，mode 丢弃。
+ * v8 增加 workspacePresets：工作区 → 宿主注册的 Preset id（工作区默认 Preset）。
  *
  * 落盘走共享内核的原子写（`writeJsonFile`：同目录唯一临时文件 + fsync + rename、0600、
  * 失败不留临时文件、旧文件原样保留）；读走 `readJsonFile`（不存在 / 不可读 / 坏 JSON 分得清）。
@@ -21,7 +22,7 @@ import { dirname } from 'node:path'
 import { JsonFileError, readJsonFile, writeJsonFile } from '@dsh-harness/kernel'
 import { loggerOf, type LoggerLike } from './types.ts'
 
-const VERSION = 7
+const VERSION = 8
 
 export interface CompactionState {
   budgetTokens?: number
@@ -62,6 +63,8 @@ export interface StoreDocument {
   hiddenPresetSkills: string[]
   skillPresets: SkillPresetRow[]
   sessionPresets: Record<string, string>
+  /** 工作区 → 宿主注册的 Preset id（工作区默认 Preset）；没有配置的工作区缺省。 */
+  workspacePresets: Record<string, string>
   updatedAt: number
   /** 文档版本高于当前插件：只读不写（见 `mutate`）。 */
   readOnly?: boolean
@@ -77,6 +80,7 @@ export function emptyDocument(): StoreDocument {
     hiddenPresetSkills: [],
     skillPresets: [],
     sessionPresets: {},
+    workspacePresets: {},
     updatedAt: 0,
   }
 }
@@ -170,6 +174,13 @@ export function normalizeDocument(raw: unknown): StoreDocument {
   for (const [sessionId, presetId] of Object.entries(links)) {
     if (typeof sessionId === 'string' && sessionId !== '' && typeof presetId === 'string' && presetId !== '') {
       doc.sessionPresets[sessionId] = presetId
+    }
+  }
+  // 工作区 → 宿主注册的 Preset id：只保留非空字符串对。
+  const workspaceLinks = isRecord(raw.workspacePresets) ? raw.workspacePresets : {}
+  for (const [workspaceId, presetId] of Object.entries(workspaceLinks)) {
+    if (typeof workspaceId === 'string' && workspaceId !== '' && typeof presetId === 'string' && presetId !== '') {
+      doc.workspacePresets[workspaceId] = presetId
     }
   }
   // provider → entryId 的手工绑定：provider 名和包名对不上时，由用户在页面上指定一次。

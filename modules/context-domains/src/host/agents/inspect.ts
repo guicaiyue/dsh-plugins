@@ -1,3 +1,4 @@
+import { currentPresets } from './targets.ts'
 import type { AgentInspection, AgentSessionSummary } from '../../shared/agents/types.ts'
 import { readSkills } from '../catalog.ts'
 import type { PresetMasker } from '../preset-hide.ts'
@@ -52,7 +53,7 @@ async function observe(ctx: HostCtx, sessionId: string) {
 
 export function composedVersion(ctx: HostCtx, registry: AgentRegistry, agent: NativeAgent | undefined): StoredVersion | undefined {
   const id = agent?.ctx && nativePresets(ctx)?.composedPreset?.(agent.ctx)
-  return typeof id === 'string' ? registry.find(id) : undefined
+  return agent && typeof id === 'string' ? registry.forSession(agent, id) : undefined
 }
 
 export function createAgentInspector(
@@ -82,7 +83,7 @@ export function createAgentInspector(
   async function inspect(sessionId: string): Promise<AgentInspection> {
     const data = await store.view(profile)
     const agent = nativeAgents(ctx)?.get?.(sessionId)
-    const stored = new Map(data.entries.flatMap((entry) => entry.versions).map((version) => [version.presetId, version]))
+    const stored = currentPresets(data)
     const observed = await observe(ctx, sessionId).catch(() => undefined)
     const recorded = agent?.session && nativePresets(ctx)?.presetForSession?.(agent.session) || observed?.presetId || null
     const parent = agent?.session?.header?.parentSession ?? observed?.parentSessionId ?? null
@@ -99,13 +100,13 @@ export function createAgentInspector(
     }
     const expected = [...expectedTools(snapshot.definition), ...(agent && dynamicTool(agent) ? [PRESET_SUBAGENT_TOOL] : [])].sort()
     if (current?.toolInventory.complete && JSON.stringify(tools) !== JSON.stringify(expected)) {
-      diagnostics.push({ severity: 'warning', code: 'tool-difference', path: 'tools', message: '当前工具表与版本预期存在差异。' })
+      diagnostics.push({ severity: 'warning', code: 'tool-difference', path: 'tools', message: '当前工具表与配置预期存在差异。' })
     }
     const model = agent ? stillModel(agent.model?.current?.()) : observed?.model ?? null
     if (agent && snapshot.definition.model.mode === 'fixed') {
       const configured = snapshot.definition.model
       if (model?.provider !== configured.provider || model.model !== configured.model || model.effort !== configured.effort) {
-        diagnostics.push({ severity: 'warning', code: 'model-difference', path: 'model', message: '会话模型已偏离该版本的固定选择。' })
+        diagnostics.push({ severity: 'warning', code: 'model-difference', path: 'model', message: '会话模型已偏离该配置的固定选择。' })
       }
     }
     const sources = reportSources(snapshot.definition, { ...build.options, compaction: snapshot.compaction })

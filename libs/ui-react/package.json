@@ -27,7 +27,7 @@
     "inline:check": "node scripts/check-client-inline.mjs"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-primitives": "0.4.0-rc.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },

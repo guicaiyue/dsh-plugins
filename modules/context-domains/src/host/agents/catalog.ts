@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import { dirname, isAbsolute, join } from 'node:path'
+import { existsSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { registeredPresetOwner } from '@dsh-harness/kernel/host'
 import type { AgentCatalog, AgentDefinition, AgentDiagnostic, AgentModel, AgentModelOption, AgentSkillOption, AgentPresetComponent, AgentPresetSummary } from '../../shared/agents/types.ts'
 import { PERSONA_VARIABLES, PLUGIN_ENTRY_ID } from '../../shared/agents/validation.ts'
 import { readSkills, type CatalogSkill } from '../catalog.ts'
+import { hostPackageVersion, hostRequire } from '../host-packages.ts'
 import { listPluginInfos, matchPlugin, type PluginInfo } from '../plugins.ts'
 import { readToolInventory } from './tool-inventory.ts'
 import { readPresetCompositions } from './preset-composition.ts'
@@ -16,12 +16,17 @@ import { extraNativeTools, NATIVE_PACKAGE, type CompileOptions } from './compile
 import { childSpawnBackend, nativeController, nativeLlm, nativePresets, stillModel, type NativeInventory, type NativePresets, type NativeSelection } from './native.ts'
 import { AgentError } from './errors.ts'
 import { presetPluginOptions } from './plugin-sources.ts'
+import { workspaceDirectory, type WorkspaceRegistryLike } from './workspace-dir.ts'
 
 const DEFAULT_PRESETS = new Set(['standard', 'chat', 'minimal', 'plan', 'full', 'ptc', 'cordis'])
 const PLUGIN_SPECIFIER = /^(?:@[a-z\d_-][a-z\d._-]*\/)?[a-z\d_-][a-z\d._-]*(?:\/[a-z\d_-][a-z\d._-]*)*$/i
 const FIBER_STATUS: readonly AgentPresetComponent['status'][] = ['pending', 'loading', 'ready', 'failed', 'unavailable', 'unloading']
-const REVIEWED_NATIVE_ALLOW = '0.3.0-rc.4'
-const REVIEWED_SCOPED_RESTRICT = '0.3.0-rc.1'
+const REVIEWED_NATIVE_ALLOW = new Set(['0.3.0-rc.4', '0.4.0-rc.1'])
+const REVIEWED_SCOPED_RESTRICT = new Set(['0.3.0-rc.1'])
+/** 已审核的宿主版本；Preset 工具策略与内置子 Preset 的可用性都按这一份定义判定。 */
+export const REVIEWED_HOSTS: ReadonlySet<string> = new Set([...REVIEWED_SCOPED_RESTRICT, ...REVIEWED_NATIVE_ALLOW])
+/** 告警里列出的已审核宿主，从同一份集合拼出，不再写死版本号。 */
+const REVIEWED_HOSTS_TEXT = [...REVIEWED_HOSTS].join('、')
 const COMPACTION_MODULES = ['compaction-basic', 'command-compact', 'compaction-tool-result-pruner']
 const COMPACTION_SERVICES = ['llm', 'tokenMeter', 'sessions', 'sessionProjections', 'commands']
 const REVIEWED_MODULES = [
@@ -33,12 +38,12 @@ const REVIEWED_MODULES = [
 
 export const agentDigest = (value: unknown): string => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 
-function resolver(ctx: HostCtx) {
-  const profile = serviceOf<{ installAnchor?: string }>(ctx, 'profileContext')
-  const anchor = profile?.installAnchor
-  if (typeof anchor === 'string' && (isAbsolute(anchor) || anchor.startsWith('file:'))) return createRequire(anchor)
-  if (process.argv[1] && isAbsolute(process.argv[1])) return createRequire(process.argv[1])
-  return createRequire(import.meta.url)
+/** 内置 Preset 能否作子会话；未审核的宿主返回 undefined，由调用方按未核验处理。 */
+export function builtinChildAvailability(hostVersion: string, id: string): 'available' | 'blocked' | undefined {
+  if (!REVIEWED_HOSTS.has(hostVersion)) return undefined
+  // 0.3.0-rc.4 起内置 chat 只开放网页工具，不能作子会话；0.3.0-rc.1 的旧结论保持不变。
+  if (id === 'chat') return REVIEWED_NATIVE_ALLOW.has(hostVersion) ? 'blocked' : 'available'
+  return ['standard', 'minimal', 'ptc'].includes(id) ? 'available' : undefined
 }
 
 export function hostProfile(ctx: HostCtx): string {
@@ -47,26 +52,15 @@ export function hostProfile(ctx: HostCtx): string {
 }
 
 export function nativeBuild(ctx: HostCtx) {
-  const require = resolver(ctx)
+  const require = hostRequire(ctx)
   const resolved = (name: string): string | undefined => {
     try { return require.resolve(name) } catch { return undefined }
   }
-  const runtimePackage = resolved('@deepseek-ai/dsh/package.json')
-  let hostVersion = 'unknown'
-  if (runtimePackage) {
-    try {
-      const version: unknown = JSON.parse(readFileSync(runtimePackage, 'utf8')).version
-      if (typeof version === 'string' && /^\d+\.\d+\.\d+(?:-[a-z0-9.-]+)?$/i.test(version)) hostVersion = version
-    } catch { /* optional host metadata */ }
-  }
-  const nativePackage = resolved(NATIVE_PACKAGE + 'tool-registry-native/package.json')
-  let nativeVersion: unknown
-  if (nativePackage) {
-    try { nativeVersion = JSON.parse(readFileSync(nativePackage, 'utf8')).version } catch { /* optional host metadata */ }
-  }
+  const hostVersion = hostPackageVersion(ctx, '@deepseek-ai/dsh', require) ?? 'unknown'
+  const nativeVersion = hostPackageVersion(ctx, NATIVE_PACKAGE + 'tool-registry-native', require)
   const policy: NonNullable<AgentCatalog['capabilities']['toolPolicy']> =
-    hostVersion === REVIEWED_NATIVE_ALLOW && nativeVersion === REVIEWED_NATIVE_ALLOW ? 'native-allow'
-      : hostVersion === REVIEWED_SCOPED_RESTRICT && nativeVersion === REVIEWED_SCOPED_RESTRICT &&
+    hostVersion === nativeVersion && REVIEWED_NATIVE_ALLOW.has(hostVersion) ? 'native-allow'
+      : hostVersion === nativeVersion && REVIEWED_SCOPED_RESTRICT.has(hostVersion) &&
         typeof ctx.on === 'function' && typeof serviceOf<{ restrict?: unknown }>(ctx, 'tools')?.restrict === 'function' &&
         serviceOf(ctx, 'systemPrompt') !== undefined ? 'scoped-restrict' : 'unavailable'
   const supported = policy !== 'unavailable'
@@ -151,7 +145,8 @@ export function projectSkillRows(
 export async function catalogCwd(ctx: HostCtx, directory?: AgentDirectory): Promise<string | undefined> {
   if (!directory) return undefined
   if ('cwd' in directory) return directory.cwd
-  return serviceOf<{ get(id: string): { path?: string } | undefined }>(ctx, 'workspaceRegistry')?.get(directory.workspaceId)?.path
+  const found = await workspaceDirectory(serviceOf<WorkspaceRegistryLike>(ctx, 'workspaceRegistry'), directory.workspaceId)
+  return found.state === 'ready' ? found.path : undefined
 }
 
 async function acquireStandardScope(service: NativePresets | undefined) {
@@ -221,7 +216,7 @@ export async function readAgentCatalog(
     diagnostics.push({ severity: 'warning', path, code, message })
   }
   if (!hasRegistry) warn('host', 'host-unavailable', '当前宿主没有 DSH Preset 注册服务。')
-  else if (!build.supported) warn('host', 'native-tool-allow-unavailable', '当前宿主尚未验证原生工具限制。请使用已验证的 DSH 0.3.0-rc.1 或 rc.4 宿主。')
+  else if (!build.supported) warn('host', 'native-tool-allow-unavailable', `当前宿主尚未验证原生工具限制。请使用已验证的 DSH 宿主（${REVIEWED_HOSTS_TEXT}）。`)
   if (build.policy === 'scoped-restrict') warn('tools', 'scope-restriction', '此宿主按会话限制继承工具，并在发送前核对已捕获的实际工具。多出同作用域注册工具时会停止该轮次。')
   const capabilities: AgentCatalog['capabilities'] = {
     profile: hostProfile(ctx), hostVersion: build.hostVersion, registration,

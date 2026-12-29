@@ -3,10 +3,7 @@ import { isAbsolute } from 'node:path'
 import { readRequestHeader, type NodeRequestLike } from '@dsh-harness/kernel'
 import { serviceOf, type HostCtx } from '../types.ts'
 import { AgentError } from './errors.ts'
-
-interface WorkspaceRegistry {
-  get(id: string): { status(): Promise<string> } | undefined
-}
+import { workspaceDirectory, type WorkspaceRegistryLike } from './workspace-dir.ts'
 
 export type AgentDirectory = { cwd: string } | { workspaceId: string }
 
@@ -47,15 +44,13 @@ export async function resolveAgentDirectory(
     if (typeof workspaceId !== 'string' || !/^[a-z0-9._-]{1,128}$/i.test(workspaceId)) {
       throw new AgentError(400, 'bad-request', '工作区标识无效。')
     }
-    const registry = serviceOf<WorkspaceRegistry>(ctx, 'workspaceRegistry')
+    const registry = serviceOf<WorkspaceRegistryLike>(ctx, 'workspaceRegistry')
     if (typeof registry?.get !== 'function') {
       throw new AgentError(503, 'host-unavailable', '宿主工作区服务暂不可用。')
     }
-    const workspace = registry.get(workspaceId)
-    if (workspace === undefined) throw new AgentError(404, 'not-found', '找不到所选工作区。')
-    if (typeof workspace.status !== 'function' || await workspace.status().catch(() => undefined) !== 'ok') {
-      throw new AgentError(422, 'directory-unavailable', '所选工作区目录不可用。')
-    }
+    const directory = await workspaceDirectory(registry, workspaceId)
+    if (directory.state === 'missing') throw new AgentError(404, 'not-found', '找不到所选工作区。')
+    if (directory.state !== 'ready') throw new AgentError(422, 'directory-unavailable', '所选工作区目录不可用。')
     return { workspaceId }
   }
   if (typeof cwd !== 'string' || cwd.length > 4096 || cwd.includes('\0') || !isAbsolute(cwd)) {

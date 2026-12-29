@@ -1,25 +1,23 @@
-import { newAgentDefinition, type AgentDefinition, type AgentDetail, type AgentDiagnostic, type AgentListItem, type AgentSaveResult, type AgentSource } from '../../shared/agents/types.ts'
+import { newAgentDefinition, type AgentDefinition, type AgentDetail, type AgentDiagnostic, type AgentListItem } from '../../shared/agents/types.ts'
 import { AGENT_ID, validateAgentDefinition } from '../../shared/agents/validation.ts'
 import type { HostCtx } from '../types.ts'
-import { agentDigest } from './catalog.ts'
 import { baseNativeTools, NATIVE_PACKAGE } from './compiler.ts'
-import { AgentError, badAgentRequest } from './errors.ts'
+import { AgentError } from './errors.ts'
 import { nativePresets } from './native.ts'
 import type { AgentRegistry } from './registry.ts'
-import { assertRevision, readEntry, storedVersion, type AgentStore, type StoredAgent } from './store.ts'
+import { readEntry, type AgentStore, type StoredAgent } from './store.ts'
 
 function listItem(entry: StoredAgent, registry: AgentRegistry): AgentListItem {
-  const active = entry.versions.find((version) => version.version === entry.activeVersion)
-  const { draft } = entry
+  const active = entry.current
+  const { definition } = entry
   return {
-    id: entry.id, name: draft.name, description: draft.description, usage: draft.usage, revision: entry.revision,
-    activeVersion: entry.activeVersion, nextVersion: entry.nextVersion, archived: entry.archived,
+    id: entry.id, name: definition.name, description: definition.description, usage: definition.usage, revision: entry.revision,
+    activeVersion: entry.activeVersion,
     source: entry.source, updatedAt: entry.updatedAt,
-    status: active ? registry.status(active.presetId) : 'draft',
-    hasChanges: !active || agentDigest(active.definition) !== agentDigest(draft),
-    model: draft.model, tools: draft.tools, skillsMode: draft.skills.mode,
-    skillCount: draft.skills.mode === 'pick' ? draft.skills.keep.length : 0,
-    childCount: draft.delegation.mode === 'spawn' ? draft.delegation.children.length : 0,
+    status: active ? registry.status(active.presetId) : 'unavailable',
+    model: definition.model, tools: definition.tools, skillsMode: definition.skills.mode,
+    skillCount: definition.skills.mode === 'pick' ? definition.skills.keep.length : 0,
+    childCount: definition.delegation.mode === 'spawn' ? definition.delegation.children.length : 0,
     activeUsage: active?.definition.usage ?? [],
   }
 }
@@ -30,85 +28,29 @@ export function createAgentDefinitions(ctx: HostCtx, store: AgentStore, profile:
     return data.entries.map((entry) => listItem(entry, registry)).sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
   }
 
-  async function detail(id: string, version?: number): Promise<AgentDetail> {
+  async function detail(id: string): Promise<AgentDetail> {
     const data = await store.view(profile)
     const entry = readEntry(data, id)
-    const draft = version === undefined ? entry.draft : storedVersion(entry, version).definition
-    const diagnostics = validateAgentDefinition(draft).diagnostics
-    if (entry.failedPublish) diagnostics.push({
-      severity: 'warning', path: 'host', code: entry.failedPublish.code,
-      message: `v${entry.failedPublish.version} 未能启用，原有版本仍保留。`,
+    const { definition, current } = entry
+    const diagnostics = validateAgentDefinition(definition).diagnostics
+    if (!current || registry.status(current.presetId) !== 'ready') diagnostics.push({
+      severity: 'warning', path: 'host', code: 'registration-unavailable', message: '尚未完成宿主装配，请检查配置并保存。',
     })
-    if (data.pending.some((item) => item.id === id)) diagnostics.push({
-      severity: 'info', path: 'host', code: 'pending-publication', message: '有一次启用操作尚未完成。',
-    })
-    if (entry.activeVersion !== null && registry.status(storedVersion(entry, entry.activeVersion).presetId) !== 'ready') {
-      diagnostics.push({
-        severity: 'warning', path: 'host', code: 'registration-unavailable', message: '当前版本的宿主装配尚未验证。',
-      })
-    }
     return {
-      ...listItem(entry, registry), draft, diagnostics,
-      versions: entry.versions.map((item) => ({
-        version: item.version, presetId: item.presetId, definition: item.definition,
-        dependencies: item.dependencies, digest: item.digest, createdAt: item.createdAt, source: item.source,
-        status: registry.status(item.presetId),
-      })),
-      references: data.entries.flatMap((parent) => parent.versions
-        .filter((item) => item.dependencies.some((child) => child.id === id && (version === undefined || child.version === version)))
-        .map((item) => ({ id: parent.id, version: item.version }))),
+      ...listItem(entry, registry), definition, diagnostics,
+      current: current ? {
+        version: current.version, presetId: current.presetId, definition,
+        dependencies: current.dependencies, digest: current.digest, createdAt: current.createdAt, source: current.source,
+        status: registry.status(current.presetId),
+      } : null,
+      references: data.entries.flatMap(({ current: parent }) => parent?.dependencies.some((child) => child.id === id)
+        ? [{ id: parent.definition.id, version: parent.version }] : []),
     }
-  }
-
-  async function save(input: unknown, expectedRevision: number, source: AgentSource): Promise<AgentSaveResult> {
-    const { definition, diagnostics } = validateAgentDefinition(input)
-    if (!definition) throw badAgentRequest(diagnostics.find((row) => row.code === 'invalid-field')?.message ?? 'Preset 配置结构无效。')
-    return store.mutate(profile, (data) => {
-      const existing = data.entries.find((row) => row.id === definition.id)
-      const updatedAt = new Date().toISOString()
-      if (existing) {
-        assertRevision(data, existing, expectedRevision)
-        existing.draft = definition
-        existing.revision += 1
-        existing.source = source
-        existing.updatedAt = updatedAt
-        return { id: definition.id, revision: existing.revision, draft: definition, diagnostics }
-      }
-      if (expectedRevision !== 0) throw new AgentError(409, 'revision-conflict', '此 Preset 草稿已变更。')
-      data.entries.push({
-        id: definition.id, revision: 1, draft: definition, activeVersion: null, nextVersion: 1,
-        versions: [], archived: false, source, updatedAt,
-      })
-      return { id: definition.id, revision: 1, draft: definition, diagnostics }
-    })
-  }
-
-  async function change(id: string, expectedRevision: number, action: 'archive' | 'restore' | 'delete', version?: number) {
-    await store.mutate(profile, (data) => {
-      const entry = readEntry(data, id)
-      assertRevision(data, entry, expectedRevision)
-      if (action === 'delete') {
-        if (entry.versions.length !== 0 || entry.nextVersion !== 1) {
-          throw new AgentError(409, 'agent-in-use', '此 Preset 已分配持久版本，历史依赖仍须保留。请使用归档。')
-        }
-        data.entries = data.entries.filter((item) => item !== entry)
-        return
-      }
-      if (action === 'archive') entry.archived = true
-      else if (version === undefined) entry.archived = false
-      else {
-        entry.draft = structuredClone(storedVersion(entry, version).definition)
-        entry.source = 'human'
-      }
-      entry.revision += 1
-      entry.updatedAt = new Date().toISOString()
-    })
-    return action === 'delete' ? { id, deleted: true } : detail(id)
   }
 
   async function copyPreset(presetId: string, id: string) {
     const data = await store.view(profile)
-    const previous = data.entries.flatMap((entry) => entry.versions).find((item) => item.presetId === presetId)
+    const previous = data.entries.find((entry) => entry.current?.presetId === presetId)?.current
     if (previous) {
       const definition: AgentDefinition = {
         ...structuredClone(previous.definition), id, delegation: { mode: 'off' },
@@ -147,5 +89,5 @@ export function createAgentDefinitions(ctx: HostCtx, store: AgentStore, profile:
     }
   }
 
-  return { list, detail, save, change, copyPreset }
+  return { list, detail, copyPreset }
 }

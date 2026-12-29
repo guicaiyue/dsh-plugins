@@ -129,7 +129,7 @@ const groups = [
         )
       }
 
-      // 规则清单：4 条 API × 3 语言（-ts/-js/-tsx）+ 2 条守卫 × 3 语言 = 18 个 yml；
+      // 规则清单：6 条 API × 3 语言（-ts/-js/-tsx）+ 3 条守卫 × 3 语言 = 27 个 yml；
       // 少一份、多一份或改名都红（防止只删 JS/TSX 规则时 selftest 仍绿）。
       const rulesDir = path.join(rootDir, 'tools', 'rules', 'dsh-compat')
       const actualRuleFiles = readdirSync(rulesDir)
@@ -145,6 +145,9 @@ const groups = [
         'guard-tools-get-all-js.yml',
         'guard-tools-get-all-ts.yml',
         'guard-tools-get-all-tsx.yml',
+        'guard-workspace-environment-js.yml',
+        'guard-workspace-environment-ts.yml',
+        'guard-workspace-environment-tsx.yml',
         'react-dom-render-js.yml',
         'react-dom-render-ts.yml',
         'react-dom-render-tsx.yml',
@@ -154,6 +157,12 @@ const groups = [
         'tools-definitions-js.yml',
         'tools-definitions-ts.yml',
         'tools-definitions-tsx.yml',
+        'workspace-path-js.yml',
+        'workspace-path-ts.yml',
+        'workspace-path-tsx.yml',
+        'workspace-status-js.yml',
+        'workspace-status-ts.yml',
+        'workspace-status-tsx.yml',
       ].sort()
       assert(
         JSON.stringify(actualRuleFiles) === JSON.stringify(expectedRuleFiles),
@@ -174,6 +183,19 @@ const groups = [
             `dsh-compat/request-rejection-${lang}`,
             `dsh-compat/tools-definitions-${lang}`,
           ],
+          file,
+        )
+      }
+
+      // DSH 0.4 删掉的 Workspace.path / Workspace.status()：TS / JS / TSX 三种语言各一份。
+      for (const [file, lang] of [
+        ['workspace-removed.ts', 'ts'],
+        ['workspace-removed.js', 'js'],
+        ['workspace-removed.tsx', 'tsx'],
+      ]) {
+        expectRuleIds(
+          scanFile(fixture('dsh-compat', file)),
+          [`dsh-compat/workspace-path-${lang}`, `dsh-compat/workspace-status-${lang}`],
           file,
         )
       }
@@ -231,6 +253,32 @@ const groups = [
       assert(
         definitionsCallHits.length === 1,
         `tools.definitions 调用应被真实规则命中（再由侧检查脚本放行），实际 ${definitionsCallHits.length}`,
+      )
+
+      // 工作区能力探测守卫：同一文件里出现 mainDirectory / path / status 探测即放行。
+      const guardedWorkspace = scanFile(fixture('dsh-compat', 'guarded-workspace.ts'))
+      const workspaceGuardHits = guardedWorkspace.filter(
+        (match) =>
+          match.ruleId === 'dsh-compat/guard-workspace-environment-ts' &&
+          match.severity === 'info',
+      )
+      const workspacePathHits = guardedWorkspace.filter(
+        (match) => match.ruleId === 'dsh-compat/workspace-path-ts',
+      )
+      const workspaceStatusHits = guardedWorkspace.filter(
+        (match) => match.ruleId === 'dsh-compat/workspace-status-ts',
+      )
+      assert(
+        workspaceGuardHits.length === 3,
+        `工作区能力探测守卫应命中 3 条 info，实际 ${workspaceGuardHits.length}`,
+      )
+      assert(
+        workspacePathHits.length === 2,
+        `Workspace.path 访问应被规则命中 2 处（再由侧检查脚本放行），实际 ${workspacePathHits.length}`,
+      )
+      assert(
+        workspaceStatusHits.length === 1,
+        `Workspace.status() 调用应被规则命中 1 处（再由侧检查脚本放行），实际 ${workspaceStatusHits.length}`,
       )
 
       // dependency-cruiser：浏览器层引 node 内置子路径必须报（fs/promises、path/posix）。

@@ -145,7 +145,7 @@ test('only active first-party sources observed in Profile may contribute the rev
   assert.match(tool('design_library').reason, /创建、修改和删除用户资料/)
   assert.equal(tool('agent_config').control, 'allow')
   assert.equal(tool('agent_config').writes, false)
-  assert.match(tool('agent_config').reason, /提案不写入配置/)
+  assert.match(tool('agent_config').reason, /预览/)
   assert.equal(tool('plugin_updater').control, 'observe')
   assert.equal(tool('plugin_updater').available, false)
   const older = await readToolInventory(ctx, { ...build, policy: 'scoped-restrict' }, options)
@@ -173,4 +173,34 @@ test('lightweight previews resolve reviewed Profile tool sources without Horon o
     ['agent_config', 'include:harness-context'],
     ['design_library', 'include:harness-shell'],
   ])
+})
+
+test('agent_config only exposes visible summaries and preview, never writes', async () => {
+  const { registerAgentConfigTool } = await import('../src/host/agents/tool.ts')
+  let tool
+  const ctx = { get: (name) => name === 'tools' ? { register(def) { tool = def } } : undefined }
+  const summary = { id: 'helper', activeVersion: 2, usage: ['child'], status: 'ready' }
+  const detail = { ...summary, definition: { persona: 'private' } }
+  let writes = 0
+  const agents = {
+    list: async () => [detail], detail: async () => detail,
+    preview: async () => ({ diagnostics: [], diff: 'private' }),
+    save() { writes++ }, remove() { writes++ },
+  }
+  const visible = new Map([['helper', 1]])
+  const entries = new Map([['helper', { activeScoped: true, activeVersion: 2 }]])
+  registerAgentConfigTool(ctx, agents, async () => ({ entries, visible }))
+  assert.equal(tool.name, 'agent_config')
+  assert.deepEqual(tool.parameters.properties.action.enum, ['list', 'describe', 'preview'])
+  const call = async (action) => JSON.parse(await tool.execute({ action, id: 'helper', definition: {} }))
+  assert.deepEqual((await call('list')).value, [])
+  assert.equal((await call('describe')).error.code, 'agent-not-found')
+  visible.set('helper', 2)
+  assert.deepEqual((await call('list')).value, [summary])
+  assert.deepEqual((await call('describe')).value, summary)
+  assert.deepEqual((await call('preview')).value, { diagnostics: [] })
+  for (const action of ['save_draft', 'save', 'delete', 'activate', 'archive', 'restore']) {
+    assert.equal((await call(action)).error.code, 'bad-request')
+  }
+  assert.equal(writes, 0)
 })

@@ -1,3 +1,4 @@
+import { currentPresets } from './targets.ts'
 import type { PresetMasker } from '../preset-hide.ts'
 import type { ContextDomainsStore } from '../store.ts'
 import type { AgentCatalog, AgentPresetSummary, AgentRef } from '../../shared/agents/types.ts'
@@ -5,13 +6,13 @@ import type { AgentLike, HostCtx } from '../types.ts'
 import { agentsFile } from '../paths.ts'
 import type { AgentDirectory } from './access.ts'
 import { createScopedToolBindings } from './bindings.ts'
-import { hostProfile, nativeBuild, readAgentCatalog } from './catalog.ts'
+import { builtinChildAvailability, hostProfile, nativeBuild, readAgentCatalog } from './catalog.ts'
 import { createAgentDefinitions } from './definitions.ts'
 import { composedVersion, createAgentInspector } from './inspect.ts'
 import { createAgentLauncher } from './launch.ts'
 import type { NativeAgent } from './native.ts'
 import { nativeAgents, nativePresets } from './native.ts'
-import { createAgentPublisher, recoverAgentPublications } from './publish.ts'
+import { createAgentMutations } from './save.ts'
 import { createAgentRegistry } from './registry.ts'
 import { createAgentRequests, trackAgentLaunch } from './requests.ts'
 import { createAgentStore } from './store.ts'
@@ -22,6 +23,7 @@ import { AgentError } from './errors.ts'
 import { registerAgentConfigTool } from './tool.ts'
 import { createChildDelegation } from './children.ts'
 import { createAgentProfileTransfers } from './profiles.ts'
+import { createWorkspacePresets } from './workspace-presets.ts'
 
 function childAvailability(
   preset: AgentPresetSummary, hostVersion: string, hasBackend: boolean, observed?: 'available' | 'blocked',
@@ -29,9 +31,7 @@ function childAvailability(
   if (!hasBackend || preset.status === 'broken') return 'blocked'
   if (observed) return observed
   if (preset.category === 'custom') return 'available'
-  if (hostVersion === '0.3.0-rc.4' && preset.id === 'chat' && preset.source === 'builtin') return 'blocked'
-  if (['0.3.0-rc.1', '0.3.0-rc.4'].includes(hostVersion) && preset.source === 'builtin' &&
-      ['standard', 'minimal', 'chat', 'ptc'].includes(preset.id)) return 'available'
+  if (preset.source === 'builtin') return builtinChildAvailability(hostVersion, preset.id) ?? 'unverified'
   return 'unverified'
 }
 
@@ -41,17 +41,18 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
   const registry = createAgentRegistry(ctx)
   const definitions = createAgentDefinitions(ctx, store, profile, registry)
   const profiles = createAgentProfileTransfers(ctx, store, profile)
-  const publisher = createAgentPublisher(ctx, state, store, profile, registry)
+  const mutations = createAgentMutations(ctx, state, store, profile, registry)
   const children = createChildDelegation(ctx, store, profile, registry)
   const launcher = createAgentLauncher(ctx, store, profile, registry, children.attached)
   const once = createAgentRequests()
   const stepObserver = createStepObserver()
+  const workspacePresets = createWorkspacePresets(ctx, state, { store, profile, registry })
 
   const catalog = async (directory?: AgentDirectory, sessionId?: string): Promise<AgentCatalog> => {
     const agent = sessionId ? nativeAgents(ctx)?.get?.(sessionId) : undefined
     if (sessionId && !agent) throw new AgentError(404, 'agent-session-not-found', '找不到运行中的会话。')
     const data = await store.view(profile)
-    const versions = new Map(data.entries.flatMap((row) => row.versions.map((version) => [version.presetId, version] as const)))
+    const versions = currentPresets(data)
     const presetDefinitions = new Map([...versions].map(([id, version]) => [id, version.definition] as const))
     const { view, build } = await readAgentCatalog(
       ctx, state.document(), new Set(versions.keys()), directory, undefined, undefined, undefined, presetDefinitions,
@@ -69,7 +70,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
           : { key: `dsh:${preset.id}` }) : []
       const fixed = (main?.dependencies ?? []).flatMap((ref) => {
         const entry = data.entries.find((row) => row.id === ref.id)
-        const version = entry?.versions.find((row) => row.version === ref.version)
+        const version = entry?.current?.version === ref.version ? entry.current : undefined
         return version && registry.status(version.presetId) === 'ready'
           ? [{ presetId: version.presetId, name: version.definition.name, version: version.version, scope: 'fixed' as const }] : []
       })
@@ -101,7 +102,8 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
     const launch = (request: string, target: AgentRef, dir: AgentDirectory) =>
       trackAgentLaunch(store, profile, request, { target, dir }, () => launcher.launch(target, dir))
     const service = {
-      ...definitions, ...profiles, ...publisher, ...launcher, launch, ...inspector, catalog, once,
+      ...definitions, ...profiles, ...mutations, ...launcher, launch, ...inspector, catalog, once,
+      workspaces: workspacePresets.describe, setWorkspacePreset: workspacePresets.setWorkspacePreset,
       dynamicTrial: children.trial, trialParents: children.trialParents,
       prompts: (input: { presetId: string; sessionId?: string | undefined }) => readPromptInjections(ctx, input),
     }
@@ -124,13 +126,12 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
     }
     const recover = async (declaration: HostCtx) => {
       if (!nativePresets(declaration)?.register) return
-      const data = await recoverAgentPublications(store, profile).catch(() => store.view(profile))
-      await registry.recover(data)
+      await store.recover(profile, registry.recover)
       await masker.attachLive()
       attachLive()
     }
     const install = (scoped: HostCtx) => {
-      void recover(scoped).catch(() => ctx.logger?.warn?.('[context-domains] 无法读取或恢复 Preset 历史配置。'))
+      void recover(scoped).catch(() => ctx.logger?.warn?.('[context-domains] 无法读取或恢复 Preset 配置。'))
     }
     if (ctx.inject) ctx.inject(['agentPresets'], install)
     else install(ctx)
@@ -138,9 +139,10 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
       bindings.clear()
       children.dispose()
       registry.dispose()
-    }, 'context-domains: Agent versions')
+    }, 'context-domains: Agent presets')
 
     ctx.on?.('agent/created', ({ agent }: { agent?: NativeAgent }) => {
+      workspacePresets.onCreated(agent)
       attach(agent)
     })
     ctx.on?.('agent/disposed', ({ agent }: { agent?: NativeAgent }) => {
@@ -150,14 +152,16 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
       }
       stepObserver.clear(agent)
     })
-    ctx.on?.('agent-preset/selected', (sessionId: unknown) => {
+    ctx.on?.('agent-preset/selected', (sessionId: unknown, agentPreset?: unknown) => {
       if (typeof sessionId !== 'string') return
       const agent = nativeAgents(ctx)?.get?.(sessionId)
       stepObserver.clear(agent)
+      if (agent) registry.selected(agent)
       try { attach(agent) } catch {
         ctx.logger?.warn?.('[context-domains] 无法在切换后的 Preset 会话绑定工具作用域。')
       }
       void masker.attach(agent)
+      workspacePresets.onSelected(sessionId, agentPreset)
     })
     ctx.on?.('subagent/provider-added', attachLive)
     ctx.on?.('subagent/provider-removed', (provider: unknown) => {
@@ -183,9 +187,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
       const data = await store.view(profile)
       const visible = children.modelVisibility(data, agent)
       const entries = new Map(data.entries.map((item) => {
-        const scopedVersions = new Set(item.versions.filter((version) => version.definition.childScope).map((version) => version.version))
-        const activeScoped = item.activeVersion === null ? Boolean(item.draft.childScope) : scopedVersions.has(item.activeVersion)
-        return [item.id, { activeVersion: item.activeVersion, activeScoped, scopedVersions }] as const
+        return [item.id, { activeVersion: item.activeVersion, activeScoped: Boolean(item.definition.childScope) }] as const
       }))
       return { visible, entries }
     })

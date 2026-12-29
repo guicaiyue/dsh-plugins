@@ -80,7 +80,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 81
+        "line": 74
       },
       "match": "['\"]GET /agents/catalog['\"]",
       "immutable": true,
@@ -93,7 +93,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 86
+        "line": 79
       },
       "match": "['\"]POST /agents/catalog['\"]",
       "immutable": true,
@@ -106,7 +106,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 87
+        "line": 80
       },
       "match": "['\"]GET /agents/list['\"]",
       "immutable": true,
@@ -119,11 +119,11 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 88
+        "line": 81
       },
       "match": "['\"]GET /agents/profiles['\"]",
       "immutable": true,
-      "why": "列出当前 Profile、可接收草稿的其他 Web Profile 以及已复制的 Preset。",
+      "why": "列出当前 Profile、可接收配置的其他 Web Profile 以及已复制的 Preset。",
       "verification": "contract-guard 校验声明位置与字面量，跨 Profile 运行验证见 docs/plan/agent-customization/evidence/。"
     },
     {
@@ -132,11 +132,11 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 93
+        "line": 86
       },
       "match": "['\"]POST /agents/copy-to-profile['\"]",
       "immutable": true,
-      "why": "将指定草稿或版本保存到目标 Profile，供目标环境重新检查与启用。",
+      "why": "将当前配置复制到目标 Profile，供目标环境独立使用。",
       "verification": "contract-guard 校验声明位置与字面量，跨 Profile 运行验证见 docs/plan/agent-customization/evidence/。"
     },
     {
@@ -145,7 +145,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 89
+        "line": 82
       },
       "match": "['\"]POST /agents/create-profile['\"]",
       "immutable": true,
@@ -158,7 +158,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 97
+        "line": 89
       },
       "match": "['\"]GET /agents/detail['\"]",
       "immutable": true,
@@ -171,7 +171,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 101
+        "line": 90
       },
       "match": "['\"]POST /agents/preview['\"]",
       "immutable": true,
@@ -184,7 +184,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 102
+        "line": 91
       },
       "match": "['\"]POST /agents/save['\"]",
       "immutable": true,
@@ -197,48 +197,9 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 103
+        "line": 92
       },
       "match": "['\"]POST /agents/import['\"]",
-      "immutable": true,
-      "why": "驾驶舱 Agent 页通过 /context-domains/api 与此处理方法和相对路径拼接调用。",
-      "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
-    },
-    {
-      "id": "route.context-domains.agents.post.activate",
-      "value": "POST /agents/activate",
-      "kind": "http-route",
-      "source": {
-        "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 104
-      },
-      "match": "['\"]POST /agents/activate['\"]",
-      "immutable": true,
-      "why": "驾驶舱 Agent 页通过 /context-domains/api 与此处理方法和相对路径拼接调用。",
-      "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
-    },
-    {
-      "id": "route.context-domains.agents.post.archive",
-      "value": "POST /agents/archive",
-      "kind": "http-route",
-      "source": {
-        "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 108
-      },
-      "match": "['\"]POST /agents/archive['\"]",
-      "immutable": true,
-      "why": "驾驶舱 Agent 页通过 /context-domains/api 与此处理方法和相对路径拼接调用。",
-      "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
-    },
-    {
-      "id": "route.context-domains.agents.post.restore",
-      "value": "POST /agents/restore",
-      "kind": "http-route",
-      "source": {
-        "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 109
-      },
-      "match": "['\"]POST /agents/restore['\"]",
       "immutable": true,
       "why": "驾驶舱 Agent 页通过 /context-domains/api 与此处理方法和相对路径拼接调用。",
       "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
@@ -249,7 +210,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 111
+        "line": 93
       },
       "match": "['\"]POST /agents/delete['\"]",
       "immutable": true,
@@ -262,7 +223,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 112
+        "line": 94
       },
       "match": "['\"]POST /agents/launch['\"]",
       "immutable": true,
@@ -275,7 +236,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 119
+        "line": 101
       },
       "match": "['\"]POST /agents/try-child['\"]",
       "immutable": true,
@@ -288,7 +249,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 127
+        "line": 109
       },
       "match": "['\"]GET /agents/sessions['\"]",
       "immutable": true,
@@ -301,7 +262,7 @@
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 132
+        "line": 114
       },
       "match": "['\"]GET /agents/inspect['\"]",
       "immutable": true,
@@ -309,12 +270,38 @@
       "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
     },
     {
+      "id": "route.context-domains.agents.get.workspaces",
+      "value": "GET /agents/workspaces",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 115
+      },
+      "match": "['\"]GET /agents/workspaces['\"]",
+      "immutable": true,
+      "why": "环境管理「工作区 Preset」分组靠它读取宿主工作区、当前默认值与可选 Preset；路径在 /agents/ 下沿用 owner 与同源校验。",
+      "verification": "contract-guard 校验声明位置与字面量；运行验证与响应形状见 docs/plan/preset-tool-inventory.md 4.2。"
+    },
+    {
+      "id": "route.context-domains.agents.post.workspace-preset",
+      "value": "POST /agents/workspace-preset",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 116
+      },
+      "match": "['\"]POST /agents/workspace-preset['\"]",
+      "immutable": true,
+      "why": "环境管理「工作区 Preset」分组按工作区保存默认 Preset（null 清除）；改路径会让页面设置与 state.workspacePresets 映射失联。",
+      "verification": "contract-guard 校验声明位置与字面量；运行验证与错误码见 docs/plan/preset-tool-inventory.md 4.2。"
+    },
+    {
       "id": "route.context-domains.agents.get.prompts",
       "value": "GET /agents/prompts",
       "kind": "http-route",
       "source": {
         "file": "modules/context-domains/src/host/http/agents.ts",
-        "line": 133
+        "line": 121
       },
       "match": "['\"]GET /agents/prompts['\"]",
       "immutable": true,
@@ -331,7 +318,7 @@
       },
       "match": "['\"]agents.json['\"]",
       "immutable": true,
-      "why": "保存 Agent 草稿、固定版本、版本引用与归档状态，历史会话依赖固定版本恢复。",
+      "why": "按 Profile 保存各个 Preset 的当前配置与运行引用。",
       "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
     },
     {
@@ -344,7 +331,7 @@
       },
       "match": "['\"]agent_config['\"]",
       "immutable": true,
-      "why": "其他 Agent 按名调配置工具读取、预览与保存草稿。",
+      "why": "其他 Agent 按名调配置工具读取和预览 Preset。",
       "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
     },
     {

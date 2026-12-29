@@ -22,15 +22,15 @@ export function createChildDelegation(ctx: HostCtx, store: AgentStore, profile: 
     if (owned) return owned.definition.usage.includes('primary')
       ? { presetId, key: `custom:${owned.definition.id}`, id: owned.definition.id, name: owned.definition.name }
       : undefined
-    if (/^hc-.+-v\d+$/.test(presetId)) return undefined
+    if (presetId.startsWith('hc-')) return undefined
     return { presetId, key: `dsh:${presetId}`, name: presetId }
   }
 
   function configured(data: AgentProfile): AgentChildOption[] {
     return data.entries.flatMap((row) => {
-      const version = row.versions.find((item) => item.version === row.activeVersion)
+      const version = row.current
       const definition = version?.definition
-      if (!version || !definition?.childScope || row.archived || !definition.usage.includes('child') ||
+      if (!version || !definition?.childScope || !definition.usage.includes('child') ||
           definition.delegation.mode !== 'off' || definition.model.mode !== 'inherit' ||
           registry.status(version.presetId) !== 'ready') return []
       return [{
@@ -96,7 +96,7 @@ export function createChildDelegation(ctx: HostCtx, store: AgentStore, profile: 
     const target = choices.find((item) => item.id === args.id)
     if (args.action !== 'spawn' || !target) throw new AgentError(403, 'child-not-allowed', '当前主会话无法调用所选子 Preset。')
     if (args.version !== undefined && (!validVersion(args.version) || args.version !== target.version)) {
-      throw new AgentError(409, 'child-version-changed', '子 Preset 的启用版本已变化，请重新列出。')
+      throw new AgentError(409, 'child-version-changed', '子 Preset 已变化，请重新列出。')
     }
     const prompt = args.prompt
     if (typeof prompt !== 'string' || !prompt.trim() || Buffer.byteLength(prompt) > 16384 || prompt.includes('\u0000')) {

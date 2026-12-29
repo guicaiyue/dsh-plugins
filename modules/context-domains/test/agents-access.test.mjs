@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { isAgentOwner, isAgentSameOrigin, resolveAgentDirectory } from '../src/host/agents/access.ts'
+import { catalogCwd } from '../src/host/agents/catalog.ts'
 
 test('Agent 管理只接受宿主认证的 owner Peer', () => {
   assert.equal(isAgentOwner({ principal: { kind: 'owner' } }), true)
@@ -56,4 +57,59 @@ test('Agent 启动验证本地目录或宿主工作区，错误中省略输入�
   await assert.rejects(resolveAgentDirectory(ctx, { cwd, workspaceId: 'usable' }), { status: 400 })
   await assert.rejects(resolveAgentDirectory(ctx, { cwd: 'relative' }), { status: 400 })
   await assert.rejects(resolveAgentDirectory(ctx, { cwd: fixtureFile }), error => error.status === 422 && !error.message.includes(cwd))
+})
+
+test('Agent 启动在 0.4 形状工作区上按 environments.mainDirectory 判目录可用', async t => {
+  const root = await mkdtemp(path.join(tmpdir(), 'agent-workspace-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const fixtureFile = path.join(root, 'fixture.txt')
+  await writeFile(fixtureFile, '')
+  const registryFor = (directory) => ({
+    get(id) {
+      return id === 'workspace' ? { defaultEnvironmentId: 'env-1' } : undefined
+    },
+    environments: {
+      mainDirectory(id) {
+        assert.equal(id, 'env-1')
+        if (directory === 'throw') throw new Error('ENVIRONMENT_UNKNOWN')
+        return directory
+      },
+    },
+  })
+  const ctxOf = (registry) => ({
+    get(name) {
+      assert.equal(name, 'workspaceRegistry')
+      return registry
+    },
+  })
+  assert.deepEqual(await resolveAgentDirectory(ctxOf(registryFor(root)), { workspaceId: 'workspace' }), { workspaceId: 'workspace' })
+  for (const directory of [path.join(root, 'missing'), fixtureFile, 'throw']) {
+    await assert.rejects(resolveAgentDirectory(ctxOf(registryFor(directory)), { workspaceId: 'workspace' }),
+      { status: 422, code: 'directory-unavailable' })
+  }
+  await assert.rejects(resolveAgentDirectory(ctxOf(registryFor(root)), { workspaceId: 'absent' }), { status: 404 })
+  const legacy = { get: (id) => id === 'workspace' ? { status: async () => 'ok' } : undefined }
+  assert.deepEqual(await resolveAgentDirectory(ctxOf(legacy), { workspaceId: 'workspace' }), { workspaceId: 'workspace' })
+})
+
+test('catalogCwd 在 0.4 形状工作区取 mainDirectory，旧形状取 path', async t => {
+  const root = await mkdtemp(path.join(tmpdir(), 'agent-cwd-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const ctxOf = (registry) => ({
+    get(name) {
+      assert.equal(name, 'workspaceRegistry')
+      return registry
+    },
+  })
+  const legacy = { get: (id) => id === 'workspace' ? { path: root, status: async () => 'ok' } : undefined }
+  const modern = {
+    get: (id) => id === 'workspace' ? { defaultEnvironmentId: 'env-1' } : undefined,
+    environments: { mainDirectory: () => root },
+  }
+  assert.equal(await catalogCwd(ctxOf(legacy), { workspaceId: 'workspace' }), root)
+  assert.equal(await catalogCwd(ctxOf(modern), { workspaceId: 'workspace' }), root)
+  assert.equal(await catalogCwd(ctxOf(modern), { workspaceId: 'absent' }), undefined)
+  assert.equal(await catalogCwd(ctxOf({ get: () => ({ defaultEnvironmentId: 'env-1' }), environments: { mainDirectory: () => path.join(root, 'missing') } }), { workspaceId: 'workspace' }), undefined)
+  assert.equal(await catalogCwd(ctxOf(modern), { cwd: root }), root)
+  assert.equal(await catalogCwd(ctxOf(modern), undefined), undefined)
 })
