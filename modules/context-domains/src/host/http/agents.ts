@@ -130,5 +130,18 @@ export function createAgentHandlers(ctx: HostCtx, service: AgentService | undefi
         : service.trialParents({ id: id(child), version: version(Number(url.searchParams.get('version'))) })
     }),
     'GET /agents/inspect': handle((url) => service.inspect(identifier(url.searchParams.get('sessionId')))),
+    'GET /agents/workspaces': handle(() => service.workspaces()),
+    'POST /agents/workspace-preset': handle((_url, body) => {
+      const preset = body.presetId === undefined || body.presetId === null ? null : body.presetId
+      if (preset !== null && typeof preset !== 'string') throw badAgentRequest('Preset 标识无效。')
+      return service.setWorkspacePreset(workspaceKey(body.workspaceId), preset)
+    }),
   }
+}
+
+function workspaceKey(value: unknown): string {
+  if (typeof value !== 'string' || !/^[a-z0-9._-]{1,128}$/i.test(value)) {
+    throw badAgentRequest('工作区标识无效。')
+  }
+  return value
 }

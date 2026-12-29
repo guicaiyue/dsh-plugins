@@ -12,7 +12,7 @@
   `$DSH_HOME/dsh-harness/modules/<id>/`：旧数据在那里，冻结不改（`src/host/config.ts`）
 - 页面：`cockpit.page` key `archify-projects`，标签「架构建模」，order **16**
   （组件 `src/client/ArchifyPage.tsx`，导出 `ArchifyPage`，按需块 `client.ArchifyPage.js`）
-- 测试：`tests/**`（**vitest**，255 条 / 21 文件：原 230 条 / 18 文件 + 阶段 4 迁移新增 25 条：对话框 10、
+- 测试：`tests/**`（**vitest**，261 条 / 21 文件：原 230 条 / 18 文件 + 阶段 4 迁移新增 25 条：对话框 10、
   预览主题 7、样式守卫 8）+ `test/*.test.mjs`
   （`node --test`，18 条清单/接口契约，4 个文件）
 - 设计系统（DSG6 阶段 4）：页面与三个对话框走 `@dsh-harness/ui-react`，样式只留布局 + 角色变量

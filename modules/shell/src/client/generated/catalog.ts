@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-28T05:00:39.252Z
-// gitHead: 81fa096
-// digest: 7ee5fd3aa33dc001b4fb6d60fd90473277e884c4f074189010fab4698e08496e（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-28T17:04:19.083Z
+// gitHead: 1b6040d
+// digest: f986c44ef16425e7758ae23489ed8f2dd5aefac4bd800b8b0132419b533c1dc8（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const CATALOG_SCHEMA_VERSION = 1
-export const CATALOG_GENERATED_AT = "2026-12-28T05:00:39.252Z"
-export const CATALOG_GIT_HEAD = "81fa096"
+export const CATALOG_GENERATED_AT = "2026-12-28T17:04:19.083Z"
+export const CATALOG_GIT_HEAD = "1b6040d"
 export const CATALOG_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const CATALOG = {
   "activeDesign": "stone",
@@ -1428,6 +1428,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/ProfileViewButton.tsx:1",
         "modules/context-domains/src/client/skills-sections.tsx:13",
         "modules/context-domains/src/client/SkillsPage.tsx:1",
+        "modules/context-domains/src/client/WorkspacePresets.tsx:1",
         "modules/credentials/src/client/CredentialDialogs.tsx:19",
         "modules/credentials/src/client/CredentialsPage.tsx:31",
         "modules/credentials/src/client/CredentialsPanel.tsx:20",
@@ -1641,6 +1642,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/ToolInventory.tsx:1",
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
         "modules/context-domains/src/client/skills-sections.tsx:13",
+        "modules/context-domains/src/client/WorkspacePresets.tsx:1",
         "modules/memory/src/client/DissectionPage.tsx:18",
         "modules/memory/src/client/graph/view.tsx:12",
         "modules/memory/src/client/kit/atoms.tsx:17",
@@ -2410,6 +2412,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/PluginImpactDialog.tsx:1",
         "modules/context-domains/src/client/ProfileManagement.tsx:1",
         "modules/context-domains/src/client/SkillsPage.tsx:1",
+        "modules/context-domains/src/client/WorkspacePresets.tsx:1",
         "modules/credentials/src/client/CredentialDialogs.tsx:19",
         "modules/credentials/src/client/CredentialsPage.tsx:31",
         "modules/credentials/src/client/CredentialsPanel.tsx:20",
@@ -2496,6 +2499,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/EnvironmentPlugins.tsx:1",
         "modules/context-domains/src/client/SkillPresetManagerPage.tsx:1",
         "modules/context-domains/src/client/SkillsPage.tsx:1",
+        "modules/context-domains/src/client/WorkspacePresets.tsx:1",
         "modules/credentials/src/client/CredentialsPanel.tsx:20",
         "modules/credentials/src/client/RecordsPanel.tsx:10",
         "modules/distribution/src/client/PluginUpdaterPage.tsx:16",

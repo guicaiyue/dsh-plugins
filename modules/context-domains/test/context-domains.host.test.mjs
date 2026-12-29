@@ -254,9 +254,10 @@ test('落盘：state.json 走原子写（0600、2 空格缩进 + 末尾换行）
       'hiddenPresetSkills',
       'skillPresets',
       'sessionPresets',
+      'workspacePresets',
       'updatedAt',
     ])
-    assert.equal(parsed.version, 7, '文档版本 v7 冻结')
+    assert.equal(parsed.version, 8, '文档版本 v8 冻结')
     assert.deepEqual(parsed.skillPresets[0].keep, ['imgurl'])
     assert.equal(parsed.sessionPresets.s1, 'p1')
   })

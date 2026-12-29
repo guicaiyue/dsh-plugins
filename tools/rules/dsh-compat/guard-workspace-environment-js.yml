@@ -1,0 +1,45 @@
+# DSH 兼容检查（ast-grep）· 特性探测守卫 · workspace-environment · JS
+# info 级别：不是违规，只用来告诉 check-dsh-compat.mjs「这个文件已经 feature-detect」，
+# 该文件里 workspace-path / workspace-status 的命中因此放行。
+id: dsh-compat/guard-workspace-environment-js
+language: JavaScript
+severity: info
+message: "feature-detection guard present for workspace-environment; its accesses in this file are allowed"
+metadata:
+  kind: guard
+  guard: workspace-environment
+ignores:
+  - "**/node_modules/**"
+  - "**/dist/**"
+  - "**/build/**"
+  - "**/.build/**"
+  - "**/coverage/**"
+  - "**/.git/**"
+  - "**/.nx/**"
+  - "**/test/**"
+  - "**/tests/**"
+  - "**/docs/**"
+  - "**/mock/**"
+  - "**/skills/**"
+  - "**/locale/**"
+rule:
+  any:
+    - pattern: "typeof $X.mainDirectory === 'function'"
+    - pattern: "typeof $X.mainDirectory === \"function\""
+    - pattern: "typeof $X?.mainDirectory === 'function'"
+    - pattern: "typeof $X?.mainDirectory === \"function\""
+    - pattern: "typeof $X.resolveByPath === 'function'"
+    - pattern: "typeof $X.resolveByPath === \"function\""
+    - pattern: "typeof $X?.resolveByPath === 'function'"
+    - pattern: "typeof $X?.resolveByPath === \"function\""
+    - pattern: "typeof $W.path === 'string'"
+    - pattern: "typeof $W.path === \"string\""
+    - pattern: "typeof $W?.path === 'string'"
+    - pattern: "typeof $W?.path === \"string\""
+    - pattern: "typeof $W.status === 'function'"
+    - pattern: "typeof $W.status === \"function\""
+    - pattern: "typeof $W?.status === 'function'"
+    - pattern: "typeof $W?.status === \"function\""
+constraints:
+  W:
+    regex: "^(workspace|ws|w)$"

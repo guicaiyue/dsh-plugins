@@ -85,7 +85,7 @@
 - `src/host/routes.ts` / `runner.ts` / `src/client/page.tsx` / `components.tsx` 是大文件（页面与对话框
   已按阶段 4 换成共享组件，业务逻辑仍是旧包那套；迁移记录见
   `docs/plan/design-system/MIGRATION-ARCHIFY.md`），改动前先看 `README.md` 的职责表；
-  `tests/**` 现在 255 条（21 文件）+ `test/*.test.mjs` 18 条，改行为后跑 `mod-archify:verify`。
+  `tests/**` 现在 261 条（21 文件）+ `test/*.test.mjs` 18 条，改行为后跑 `mod-archify:verify`。
 - `tools/**`、`libs/kernel/**` 不是本模块的地界（只读）；旧包 `packages/dsh-archify-projects` 已删除。
 
 ## 测试命令
@@ -98,7 +98,7 @@ pnpm -s nx run dsh-harness:manifest:check           # 生成物与模块清单�
 pnpm agent:verify                                   # 全仓库门禁 + 测试数基线
 ```
 
-- `tests/**` 是 vitest（255 条 / 21 文件：原 230 条 + 阶段 4 新增的对话框 10、预览主题 7、样式守卫 8；
+- `tests/**` 是 vitest（261 条 / 21 文件：原 230 条 + 阶段 4 新增的对话框 10、预览主题 7、样式守卫 8，及之后的增补；
   node 环境 + jsdom 环境按文件头声明），`test/*.test.mjs` 是 `node --test` 结构契约（18 条 / 4 文件）。
   `vitest.config.ts` 把 `@deepseek-ai/dsh-client-ui-primitives` 别名到 `tests/support/host-primitives.ts`
   （转出宿主真实行为模块），组件测试不依赖真实 DSH、不连网络、不写 `~/.dsh`。

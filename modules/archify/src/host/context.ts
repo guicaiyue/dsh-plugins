@@ -35,10 +35,18 @@ export interface LoggerLike {
   warn(message: string, ...rest: unknown[]): void
 }
 
+/** `ctx.workspaceRegistry.environments`：0.4 起工作区的目录挂在这里。 */
+export interface WorkspaceEnvironmentsLike {
+  mainDirectory(environmentId: string): string
+}
+
 /** `ctx.workspaceRegistry` 里本插件用到的部分。 */
 export interface WorkspaceLike {
   readonly id: string
-  readonly path: string
+  /** 0.4 起工作区不再自带目录（改为拥有一个环境）；旧宿主才有。 */
+  readonly path?: string
+  /** 0.4 起：默认环境 id，目录用 `environments.mainDirectory` 取。 */
+  readonly defaultEnvironmentId?: string
   readonly title?: string
   readonly sessionIds?: readonly string[]
   attachSession?(sessionId: string): Promise<void>
@@ -48,6 +56,10 @@ export interface WorkspaceRegistryLike {
   list(): readonly WorkspaceLike[]
   create(path: string, title?: string): Promise<WorkspaceLike>
   get(id: string): WorkspaceLike | undefined
+  /** 0.3.0-rc.1 起就有：按目录查工作区（自己会做 realpath）；缺失时退回逐条比较。 */
+  resolveByPath?(path: string): Promise<WorkspaceLike | undefined>
+  /** 0.4 起：工作区目录由它拥有的环境给出。 */
+  readonly environments?: WorkspaceEnvironmentsLike
 }
 
 /** Skill 调用策略（注册表强校验这两个布尔）。 */

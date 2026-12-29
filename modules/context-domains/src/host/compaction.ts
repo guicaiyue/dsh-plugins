@@ -6,26 +6,41 @@
  * 只能按 id 命中顶层/group 节点，够不到 preset 内部子节点。所以静态改阈值只有两条路：
  * 改 preset 文件（要重启）或该脚本（要重启）。
  *
- * 真正决定「压不压」的是 resolveCompactSpec() 算出的 thresholdTokens：
- *   thresholdTokens = floor(min(window * thresholdRatio, window - reservedOutput - headroomTokens))
- * 判定是 `measurement.totalTokens >= thresholdTokens` 就压。于是只要给每个
- * (provider, model) 造一条精确的 modelPolicies 覆盖：
- *   thresholdRatio = 1、headroomTokens = (window - reservedOutput) - budget
- * 解出来就是 min(window, budget) —— 阈值被钉死在用户给的预算上。modelPolicies 在每次
- * compactPressure 里现查（resolveTargetPolicy），所以运行期重写 engine.config 立刻生效：
- * 不重启 dsh、不动 preset 文件、不依赖模型。
+ * 真正决定「压不压」的是 resolveCompactSpec() 算出的 thresholdTokens，两套公式（换算在
+ * compaction-policy.ts）：
+ *   0.3.0（legacy）：threshold = floor(min(window * ratio, window - reservedOutput - headroomTokens))
+ *   0.4.0（modern）：threshold = floor(min(window * ratio, window - headroomTokens))
+ * modern 还要求摘要输出空间 fittedOutputCap(maxTokens, window, threshold) >= minSummaryTokens，
+ * 否则抛 TargetPressureConfigError；retainTokens 也只在 retainTail: true 时生效。
+ * 判定是 `measurement.totalTokens >= thresholdTokens` 就压。于是给每个 (provider, model)
+ * 造一条精确的 modelPolicies 覆盖：thresholdRatio = 1，headroomTokens = (window - reservedOutput)
+ * - budget（legacy）或 window - budget（modern，另带 retainTail: true 与摘要上限），解出来
+ * 就是 min(window, budget) —— 阈值钉死在预算上；预算超过该套公式允许的最大值就钳到最大值
+ * （status() 用同一个纯函数报实际阈值并标 clamped）。modelPolicies 在每次 compactPressure
+ * 里现查（resolveTargetPolicy），所以运行期重写 engine.config 立刻生效：不重启 dsh、不动
+ * preset 文件、不依赖模型。
  *
  * 预算存在自身 state.json（用户数据，不是部署配置），counter 在会话顶栏最右边。
  */
 import type { StoreDocument } from './store.ts'
+import {
+  DEFAULT_SCHEME,
+  detectCompactionScheme,
+  planCompactionPolicy,
+  schemeForVersion,
+  type CompactionPlan,
+  type CompactionPolicy,
+  type CompactionScheme,
+} from './compaction-policy.ts'
+import { hostPackageVersion } from './host-packages.ts'
 import { loggerOf, serviceOf, type HostCtx, type LoggerLike } from './types.ts'
 
 export const MIN_TOKENS = 200_000
 export const MAX_TOKENS = 10_000_000
 export const STEP_TOKENS = 100_000
 export const DEFAULT_TOKENS = 500_000
-/** 压缩后保留的原文尾巴占阈值的比例（太小等于每轮全 summarize，太大压不动）。 */
-const RETAIN_SHARE = 0.25
+/** 决定阈值公式的包：形状探测认不出时按它的版本判断。 */
+const COMPACTION_PACKAGE = '@deepseek-ai/dsh-compaction-basic'
 /** 引擎扫描周期：preset 是懒挂载的，新会话选到新 preset 时才会出现新引擎。 */
 const SCAN_INTERVAL_MS = 4000
 /** cordis fiber 的「已激活」状态值（与 cordis 内部 _getImpl(strict) 同一判据）。 */
@@ -54,14 +69,6 @@ interface CompactionConfig {
   readonly [key: string]: unknown
 }
 
-interface CompactionPolicy {
-  readonly provider: string
-  readonly model: string
-  readonly thresholdRatio: number
-  readonly headroomTokens: number
-  readonly retainTokens: number
-}
-
 /** 一个活着的 compaction 引擎（`compactPressure` 是三处调用的入口）。 */
 export interface CompactionEngine {
   config?: unknown
@@ -78,6 +85,12 @@ interface TargetEntry {
   reserved?: number
   error?: string
   at?: number
+}
+
+/** 接管前的原生 config 与按它的形状认出的公式套别。 */
+interface PatchedEngine {
+  readonly base: CompactionConfig
+  readonly scheme: CompactionScheme
 }
 
 export interface CompactionTargetStatus {
@@ -101,6 +114,7 @@ export interface CompactionStatus {
   readonly stepTokens: number
   readonly minTokens: number
   readonly maxTokens: number
+  readonly scheme: CompactionScheme
   readonly engines: number
   readonly targets: CompactionTargetStatus[]
   readonly degraded: CompactionDegraded[]
@@ -133,15 +147,34 @@ export function createCompactionBudget({
 }): CompactionBudget {
   const log = loggerOf(logger)
 
-  /** engine -> 接管前的原生 config（deepFrozen，只读参照）。 */
-  const patched = new Map<CompactionEngine, CompactionConfig>()
+  /** engine -> 接管前的原生 config（deepFrozen，只读参照）与该用的公式。 */
+  const patched = new Map<CompactionEngine, PatchedEngine>()
   /** "provider\0model" -> {window, reserved} | {error} */
   const targets = new Map<string, TargetEntry>()
   /** engine -> 上次写进去的签名（预算 + policy 表没变就不重写，避免每 4s 换一次 config 对象） */
   const signatures = new WeakMap<CompactionEngine, string>()
+  /** 最近一次从引擎上认出的公式；引擎都下线后 status() 仍按它报数。 */
+  let lastScheme: CompactionScheme | undefined
   let timer: ReturnType<typeof setInterval> | undefined
 
   const llm = (): LlmServiceLike | undefined => serviceOf<LlmServiceLike>(ctx, 'llm')
+
+  /** 形状认不出时才按宿主装的包版本兜底；都认不出按 modern（见 DEFAULT_SCHEME）。 */
+  function schemeFromPackage(): CompactionScheme {
+    try {
+      return schemeForVersion(hostPackageVersion(ctx, COMPACTION_PACKAGE)) ?? DEFAULT_SCHEME
+    } catch {
+      return DEFAULT_SCHEME
+    }
+  }
+
+  /**
+   * 选公式：先看引擎解析过的 config 形状（0.4 多了 retainTail/minSummaryTokens，0.3 有
+   * compactionRetries），形状认不出才看包版本；不传 base 时沿用最近认出的那个。
+   */
+  function schemeOf(base?: CompactionConfig): CompactionScheme {
+    return (base === undefined ? lastScheme : detectCompactionScheme(base)) ?? schemeFromPackage()
+  }
 
   /** 服务表里所有活着的 compaction 引擎（跨 isolate realm，所以按符号扫 store）。 */
   function liveEngines(): Set<CompactionEngine> {
@@ -165,43 +198,38 @@ export function createCompactionBudget({
     return live
   }
 
-  /** 把预算翻译成该模型的一条精确 policy。 */
-  function policyFor(key: string, entry: TargetEntry, budget: number): CompactionPolicy | undefined {
+  /** 把预算翻译成该模型的一条精确 policy 与预期阈值（apply 与 status 共用，不各算一遍）。 */
+  function planFor(key: string, entry: TargetEntry, budget: number, scheme: CompactionScheme): CompactionPlan | undefined {
     if (entry.error !== undefined) return undefined
-    const window = entry.window ?? 0
-    const reserved = entry.reserved ?? 0
-    const capacity = window - reserved
-    if (!(capacity > 0)) return undefined
     const [provider, model] = key.split('\u0000')
     if (provider === undefined || model === undefined) return undefined
-    const threshold = Math.min(budget, capacity)
-    const retain = Math.max(1, Math.floor(threshold * RETAIN_SHARE))
-    return {
+    return planCompactionPolicy({
       provider,
       model,
-      thresholdRatio: 1,
-      headroomTokens: Math.max(0, capacity - budget),
-      retainTokens: Math.min(retain, Math.max(1, threshold - 1)),
-    }
+      window: entry.window ?? 0,
+      reserved: entry.reserved ?? 0,
+      budget,
+      scheme,
+    })
   }
 
   function apply(engine: CompactionEngine): void {
-    const base = patched.get(engine)
-    if (base === undefined) return
+    const entry = patched.get(engine)
+    if (entry === undefined) return
     const budget = budgetOf(store.document())
     const policies: CompactionPolicy[] = []
-    for (const [key, entry] of targets) {
-      const policy = policyFor(key, entry, budget)
-      if (policy !== undefined) policies.push(policy)
+    for (const [key, target] of targets) {
+      const plan = planFor(key, target, budget, entry.scheme)
+      if (plan?.ok === true) policies.push(plan.policy)
     }
     const signature = `${budget}|${JSON.stringify(policies)}`
     if (signatures.get(engine) === signature) return
     signatures.set(engine, signature)
     const ours = new Set(policies.map((policy) => keyOf(policy.provider, policy.model)))
-    const inherited = Array.isArray(base?.modelPolicies)
-      ? base.modelPolicies.filter((policy) => !ours.has(keyOf(policy.provider, policy.model)))
+    const inherited = Array.isArray(entry.base.modelPolicies)
+      ? entry.base.modelPolicies.filter((policy) => !ours.has(keyOf(policy.provider, policy.model)))
       : []
-    engine.config = { ...(base ?? {}), modelPolicies: [...inherited, ...policies] }
+    engine.config = { ...entry.base, modelPolicies: [...inherited, ...policies] }
   }
 
   function applyAll(): void {
@@ -261,7 +289,10 @@ export function createCompactionBudget({
       log('warn', 'compaction budget: engine has no config object; skipping this engine')
       return false
     }
-    patched.set(engine, engine.config as CompactionConfig)
+    const base = engine.config as CompactionConfig
+    const scheme = schemeOf(base)
+    lastScheme = scheme
+    patched.set(engine, { base, scheme })
     engine.compactPressure = async function compactPressureWithBudget(
       agent: unknown,
       header: unknown,
@@ -291,6 +322,7 @@ export function createCompactionBudget({
 
   function status(): CompactionStatus {
     const budget = budgetOf(store.document())
+    const scheme = schemeOf()
     const rows: CompactionTargetStatus[] = []
     const degraded: CompactionDegraded[] = []
     for (const [key, entry] of targets) {
@@ -299,15 +331,18 @@ export function createCompactionBudget({
         degraded.push({ provider, model, reason: entry.error })
         continue
       }
-      const window = entry.window ?? 0
-      const capacity = window - (entry.reserved ?? 0)
+      const plan = planFor(key, entry, budget, scheme)
+      if (plan === undefined || !plan.ok) {
+        degraded.push({ provider, model, reason: plan === undefined ? '模型窗口不可用' : plan.reason })
+        continue
+      }
       rows.push({
         provider: provider ?? '',
         model: model ?? '',
-        contextWindow: window,
+        contextWindow: entry.window ?? 0,
         reservedTokens: entry.reserved ?? 0,
-        thresholdTokens: Math.min(budget, Math.max(0, capacity)),
-        clamped: budget > capacity,
+        thresholdTokens: plan.thresholdTokens,
+        clamped: plan.clamped,
       })
     }
     if (patched.size === 0) degraded.push({ reason: '没有在线的 compaction 引擎（preset 还没挂载）' })
@@ -318,6 +353,7 @@ export function createCompactionBudget({
       stepTokens: STEP_TOKENS,
       minTokens: MIN_TOKENS,
       maxTokens: MAX_TOKENS,
+      scheme,
       engines: patched.size,
       targets: rows,
       degraded,
@@ -347,14 +383,15 @@ export function createCompactionBudget({
       return () => {
         if (timer !== undefined) clearInterval(timer)
         // 还回原生 config：插件被卸载/热更时不留一个「预算已接管」的假象
-        for (const [engine, base] of patched) {
+        for (const [engine, entry] of patched) {
           try {
-            engine.config = base
+            engine.config = entry.base
           } catch {
             /* 引擎可能已经跟着 preset 一起没了 */
           }
         }
         patched.clear()
+        lastScheme = undefined
       }
     },
   }

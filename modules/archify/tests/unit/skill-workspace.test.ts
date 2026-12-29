@@ -152,6 +152,138 @@ describe('工作区准备', () => {
     expect(created).toEqual([])
   })
 
+  test('0.4 形状：resolveByPath 命中同目录记录时复用，不调用 create', async () => {
+    const target = path.join(config().dataDir, 'workspace')
+    await mkdir(target, { recursive: true })
+    const created: string[] = []
+    const resolved: string[] = []
+    const registry = {
+      resolveByPath: async (p: string) => {
+        resolved.push(p)
+        return { id: 'ws_existing', defaultEnvironmentId: 'env_1', title: '旧标题' }
+      },
+      list: () => [],
+      environments: {
+        mainDirectory: () => {
+          throw new Error('命中 resolveByPath 时不该再逐条取目录')
+        },
+      },
+      create: async (p: string) => {
+        created.push(p)
+        return { id: 'ws_new', defaultEnvironmentId: 'env_2' }
+      },
+    }
+    const info = await ensureWorkspace(
+      { logger: { info: () => {}, warn: () => {} }, workspaceRegistry: registry } as never,
+      config(),
+      { warn: () => {} },
+    )
+    expect(info.workspaceId).toBe('ws_existing')
+    expect(resolved).toEqual([target])
+    expect(created).toEqual([])
+  })
+
+  test('0.4 形状：resolveByPath 未命中时调用 create 登记', async () => {
+    const target = path.join(config().dataDir, 'workspace')
+    await mkdir(target, { recursive: true })
+    const created: { path: string; title: string | undefined }[] = []
+    const registry = {
+      resolveByPath: async () => undefined,
+      list: () => [],
+      environments: {
+        mainDirectory: () => {
+          throw new Error('未命中时不该再逐条取目录')
+        },
+      },
+      create: async (p: string, title?: string) => {
+        created.push({ path: p, title })
+        return { id: 'ws_new', defaultEnvironmentId: 'env_2' }
+      },
+    }
+    const info = await ensureWorkspace(
+      { logger: { info: () => {}, warn: () => {} }, workspaceRegistry: registry } as never,
+      config(),
+      { warn: () => {} },
+    )
+    expect(info.workspaceId).toBe('ws_new')
+    expect(created).toEqual([{ path: target, title: 'Archify Projects' }])
+  })
+
+  test('0.4 形状：没有 resolveByPath 时按 environments.mainDirectory 找，取不到目录的工作区跳过', async () => {
+    const target = path.join(config().dataDir, 'workspace')
+    await mkdir(target, { recursive: true })
+    const created: string[] = []
+    const registry = {
+      list: () => [
+        { id: 'ws_broken', defaultEnvironmentId: 'env_missing' },
+        { id: 'ws_no_env' },
+        { id: 'ws_existing', defaultEnvironmentId: 'env_ok', title: '旧标题' },
+      ],
+      environments: {
+        mainDirectory: (id: string) => {
+          if (id === 'env_missing') throw new Error('no environment has the id env_missing')
+          return target
+        },
+      },
+      create: async (p: string) => {
+        created.push(p)
+        return { id: 'ws_new' }
+      },
+    }
+    const info = await ensureWorkspace(
+      { logger: { info: () => {}, warn: () => {} }, workspaceRegistry: registry } as never,
+      config(),
+      { warn: () => {} },
+    )
+    expect(info.workspaceId).toBe('ws_existing')
+    expect(created).toEqual([])
+  })
+
+  test('0.4 形状：resolveByPath 抛错时退回 environments 比较，仍能复用已有工作区', async () => {
+    const target = path.join(config().dataDir, 'workspace')
+    await mkdir(target, { recursive: true })
+    const created: string[] = []
+    const registry = {
+      resolveByPath: async () => {
+        throw new Error('realpath ENOENT')
+      },
+      list: () => [{ id: 'ws_existing', defaultEnvironmentId: 'env_ok' }],
+      environments: { mainDirectory: () => target },
+      create: async (p: string) => {
+        created.push(p)
+        return { id: 'ws_new' }
+      },
+    }
+    const info = await ensureWorkspace(
+      { logger: { info: () => {}, warn: () => {} }, workspaceRegistry: registry } as never,
+      config(),
+      { warn: () => {} },
+    )
+    expect(info.workspaceId).toBe('ws_existing')
+    expect(created).toEqual([])
+  })
+
+  test('0.4 形状：没有同目录工作区时调用 create', async () => {
+    const target = path.join(config().dataDir, 'workspace')
+    await mkdir(target, { recursive: true })
+    const created: string[] = []
+    const registry = {
+      list: () => [{ id: 'ws_other', defaultEnvironmentId: 'env_other' }],
+      environments: { mainDirectory: () => path.join(target, 'other') },
+      create: async (p: string) => {
+        created.push(p)
+        return { id: 'ws_new' }
+      },
+    }
+    const info = await ensureWorkspace(
+      { logger: { info: () => {}, warn: () => {} }, workspaceRegistry: registry } as never,
+      config(),
+      { warn: () => {} },
+    )
+    expect(info.workspaceId).toBe('ws_new')
+    expect(created).toEqual([target])
+  })
+
   test('注册表抛错时降级，不阻塞启动', async () => {
     const warnings: string[] = []
     const registry = {

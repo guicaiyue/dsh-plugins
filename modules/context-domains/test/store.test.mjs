@@ -14,7 +14,7 @@ test('v1 文档：domains / sessions 丢弃，compaction 保留', () => {
     sessions: { s1: { domains: ['d_1'] } },
     compaction: { budgetTokens: 300000, at: 5 },
   })
-  assert.equal(doc.version, 7)
+  assert.equal(doc.version, 8)
   assert.equal(doc.domains, undefined)
   assert.equal(doc.sessions, undefined)
   assert.deepEqual(doc.compaction, { budgetTokens: 300000, at: 5 })
@@ -22,7 +22,7 @@ test('v1 文档：domains / sessions 丢弃，compaction 保留', () => {
 
 test('空文档与坏值回落', () => {
   assert.deepEqual(emptyDocument(), {
-    version: 7,
+    version: 8,
     compaction: {},
     disabledSkills: [],
     disabledPlugins: [],
@@ -30,6 +30,7 @@ test('空文档与坏值回落', () => {
     hiddenPresetSkills: [],
     skillPresets: [],
     sessionPresets: {},
+    workspacePresets: {},
     updatedAt: 0,
   })
   const doc = normalizeDocument({ compaction: { budgetTokens: 'x', at: 'y' } })

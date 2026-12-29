@@ -38,9 +38,7 @@ export async function ensureWorkspace(
   }
 
   try {
-    const existing = registry
-      .list()
-      .find((w: WorkspaceLike) => path.resolve(w.path) === path.resolve(root))
+    const existing = await findRegisteredWorkspace(registry, root)
     if (existing !== undefined) return { root, workspaceId: existing.id }
     const created = await registry.create(root, 'Archify Projects')
     return { root, workspaceId: created.id }
@@ -48,6 +46,47 @@ export async function ensureWorkspace(
     logger.warn(`注册工作区失败（不致命）：${describe(err)}`)
     return { root, workspaceId: null }
   }
+}
+
+/**
+ * 找已登记的、目录就是 `root` 的工作区。
+ *
+ * DSH 0.4 起工作区不再自带目录（`path` 已删，目录挪到它拥有的环境里），
+ * 所以按能力探测依次试：`resolveByPath`（0.3.0-rc.1 就有，且内部自己走 realpath 规范化）
+ * → 逐个工作区用 `environments.mainDirectory(defaultEnvironmentId)` 取目录比较 →
+ * 更早宿主才用的 `w.path`。不按版本号分支，旧宿主行为不变。
+ */
+async function findRegisteredWorkspace(
+  registry: WorkspaceRegistryLike,
+  root: string,
+): Promise<WorkspaceLike | undefined> {
+  if (typeof registry.resolveByPath === 'function') {
+    try {
+      return await registry.resolveByPath(root)
+    } catch {
+      // 目录解析失败（路径不存在等）时继续往下试，别让一次查找失败阻断登记
+    }
+  }
+
+  const target = path.resolve(root)
+  const environments = registry.environments
+  if (environments !== undefined && typeof environments.mainDirectory === 'function') {
+    for (const workspace of registry.list()) {
+      const environmentId = workspace.defaultEnvironmentId
+      if (environmentId === undefined) continue
+      try {
+        // 单个工作区取不到主目录（环境记录缺失等）就跳过它，不影响其它工作区
+        if (path.resolve(environments.mainDirectory(environmentId)) === target) return workspace
+      } catch {
+        continue
+      }
+    }
+    return undefined
+  }
+
+  return registry
+    .list()
+    .find((workspace) => workspace.path !== undefined && path.resolve(workspace.path) === target)
 }
 
 /** 确保单个项目的工作目录存在，并返回绝对路径。 */

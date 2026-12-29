@@ -5,7 +5,7 @@ import type { AgentLike, HostCtx } from '../types.ts'
 import { agentsFile } from '../paths.ts'
 import type { AgentDirectory } from './access.ts'
 import { createScopedToolBindings } from './bindings.ts'
-import { hostProfile, nativeBuild, readAgentCatalog } from './catalog.ts'
+import { builtinChildAvailability, hostProfile, nativeBuild, readAgentCatalog } from './catalog.ts'
 import { createAgentDefinitions } from './definitions.ts'
 import { composedVersion, createAgentInspector } from './inspect.ts'
 import { createAgentLauncher } from './launch.ts'
@@ -21,6 +21,7 @@ import { AgentError } from './errors.ts'
 import { registerAgentConfigTool } from './tool.ts'
 import { createChildDelegation } from './children.ts'
 import { createAgentProfileTransfers } from './profiles.ts'
+import { createWorkspacePresets } from './workspace-presets.ts'
 
 function childAvailability(
   preset: AgentPresetSummary, hostVersion: string, hasBackend: boolean, observed?: 'available' | 'blocked',
@@ -28,9 +29,7 @@ function childAvailability(
   if (!hasBackend || preset.status === 'broken') return 'blocked'
   if (observed) return observed
   if (preset.category === 'custom') return 'available'
-  if (hostVersion === '0.3.0-rc.4' && preset.id === 'chat' && preset.source === 'builtin') return 'blocked'
-  if (['0.3.0-rc.1', '0.3.0-rc.4'].includes(hostVersion) && preset.source === 'builtin' &&
-      ['standard', 'minimal', 'chat', 'ptc'].includes(preset.id)) return 'available'
+  if (preset.source === 'builtin') return builtinChildAvailability(hostVersion, preset.id) ?? 'unverified'
   return 'unverified'
 }
 
@@ -45,6 +44,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
   const launcher = createAgentLauncher(ctx, store, profile, registry, children.attached)
   const once = createAgentRequests()
   const stepObserver = createStepObserver()
+  const workspacePresets = createWorkspacePresets(ctx, state, { store, profile, registry })
 
   const catalog = async (directory?: AgentDirectory, sessionId?: string): Promise<AgentCatalog> => {
     const agent = sessionId ? nativeAgents(ctx)?.get?.(sessionId) : undefined
@@ -101,6 +101,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
       trackAgentLaunch(store, profile, request, { target, dir }, () => launcher.launch(target, dir))
     const service = {
       ...definitions, ...profiles, ...publisher, ...launcher, launch, ...inspector, catalog, once,
+      workspaces: workspacePresets.describe, setWorkspacePreset: workspacePresets.setWorkspacePreset,
       dynamicTrial: children.trial, trialParents: children.trialParents,
     }
     const bindings = createScopedToolBindings(ctx, registry, children.attached)
@@ -139,6 +140,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
     }, 'context-domains: Agent versions')
 
     ctx.on?.('agent/created', ({ agent }: { agent?: NativeAgent }) => {
+      workspacePresets.onCreated(agent)
       attach(agent)
     })
     ctx.on?.('agent/disposed', ({ agent }: { agent?: NativeAgent }) => {
@@ -148,7 +150,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
       }
       stepObserver.clear(agent)
     })
-    ctx.on?.('agent-preset/selected', (sessionId: unknown) => {
+    ctx.on?.('agent-preset/selected', (sessionId: unknown, agentPreset?: unknown) => {
       if (typeof sessionId !== 'string') return
       const agent = nativeAgents(ctx)?.get?.(sessionId)
       stepObserver.clear(agent)
@@ -156,6 +158,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
         ctx.logger?.warn?.('[context-domains] 无法在切换后的 Preset 会话绑定工具作用域。')
       }
       void masker.attach(agent)
+      workspacePresets.onSelected(sessionId, agentPreset)
     })
     ctx.on?.('subagent/provider-added', attachLive)
     ctx.on?.('subagent/provider-removed', (provider: unknown) => {
@@ -193,4 +196,3 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
 }
 
 export type AgentService = ReturnType<ReturnType<typeof prepareAgentService>['start']>
-

@@ -193,7 +193,7 @@ profile 的用户层补丁（`$DSH_HOME/profiles/web/cordis.patch.yml`）按**�
 | 数据 | 冻结路径 | 新归谁读 |
 | --- | --- | --- |
 | 左侧面板隐藏集 / 集合选中项 | `$DSH_HOME/left-panel.json` | `modules/shell`（`/api/left-panel/state`） |
-| 技能 / 插件开关、预设、会话选择、压缩阈值 | `$DSH_HOME/context-domains/state.json`（v7） | `modules/context-domains`（`/context-domains/api/*`） |
+| 技能 / 插件开关、预设、会话选择、压缩阈值、工作区默认 Preset | `$DSH_HOME/context-domains/state.json`（v8；旧 v7 文档照常读入） | `modules/context-domains`（`/context-domains/api/*`） |
 | Archify 项目台账与工作区 | `$DSH_HOME/dsh-archify-projects/`（`projects.json` + `workspace/`） | `modules/archify`（`/dsh-archify-projects/*`） |
 | Horon 记忆数据库与运行时 | `~/.horon/`（`config.dataDir` 可覆盖） | `modules/memory`（`/dsh-horon/_dsh/*`、`/dsh-horon/api/*`） |
 | 凭证插件私有状态 | `$DSH_HOME/state/credentials-vaultwarden/state.json` | `modules/credentials`（vaultwarden 后端） |

@@ -11,6 +11,7 @@ export const ENVIRONMENT_TABS = [
   { value: 'mcp', label: 'MCP' },
   { value: 'models', label: '模型与提供者' },
   { value: 'context', label: '上下文注入' },
+  { value: 'workspaces', label: '工作区 Preset' },
   { value: 'budget', label: '压缩预算' },
 ] as const
 

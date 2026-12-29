@@ -309,6 +309,32 @@
       "verification": "contract-guard 校验声明位置与字面量，整包操作见 docs/plan/agent-customization/evidence/installed.mjs。"
     },
     {
+      "id": "route.context-domains.agents.get.workspaces",
+      "value": "GET /agents/workspaces",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 133
+      },
+      "match": "['\"]GET /agents/workspaces['\"]",
+      "immutable": true,
+      "why": "环境管理「工作区 Preset」分组靠它读取宿主工作区、当前默认值与可选 Preset；路径在 /agents/ 下沿用 owner 与同源校验。",
+      "verification": "contract-guard 校验声明位置与字面量；运行验证与响应形状见 docs/plan/preset-tool-inventory.md 4.2。"
+    },
+    {
+      "id": "route.context-domains.agents.post.workspace-preset",
+      "value": "POST /agents/workspace-preset",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/agents.ts",
+        "line": 134
+      },
+      "match": "['\"]POST /agents/workspace-preset['\"]",
+      "immutable": true,
+      "why": "环境管理「工作区 Preset」分组按工作区保存默认 Preset（null 清除）；改路径会让页面设置与 state.workspacePresets 映射失联。",
+      "verification": "contract-guard 校验声明位置与字面量；运行验证与错误码见 docs/plan/preset-tool-inventory.md 4.2。"
+    },
+    {
       "id": "data.context-domains.agents",
       "value": "$DSH_HOME/context-domains/agents.json",
       "kind": "data-path",

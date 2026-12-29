@@ -615,12 +615,12 @@ function renderMarkdown(inventory, root = ROOT) {
   }
   lines.push('')
   lines.push(
-    '`@deepseek-ai/dsh-invariants` 未钉：registry 上没有 `0.3.0-rc.1`（最高 `0.2.0-rc.2`），' +
-      'DSH 0.3.0-rc.1 的依赖闭包里也没有它；证据见 `docs/plan/worklog/k3/BLOCKED.md`。',
+    '`@deepseek-ai/dsh-invariants` 未钉：registry 上没有 `0.4.0-rc.1`（最高 `0.2.0-rc.2`），' +
+      'DSH 0.4.0-rc.1 的依赖闭包里也没有它；证据见 `docs/plan/worklog/k3/BLOCKED.md`。',
   )
   lines.push(
     '`@deepseek-ai/dsh-attachment` 是 `dsh-llm` 的 `.d.ts` 间接 import 的包；根 `node_modules` 里 ' +
-      '它没被声明成 dependency，所以这里直接钉 `0.3.0-rc.1` 让类型解析不靠 hoist 兜底（M4 移出 ' +
+      '它没被声明成 dependency，所以这里直接钉 `0.4.0-rc.1` 让类型解析不靠 hoist 兜底（M4 移出 ' +
       'mobile 后根里已没有旧线，但显式钉住的理由不变）。',
   )
   lines.push('')

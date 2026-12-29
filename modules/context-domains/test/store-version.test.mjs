@@ -35,7 +35,7 @@ test('state.json 位置跟 $DSH_HOME 走，空值回落到 ~/.dsh', () => {
   assert.equal(dshHome({}), path.join(os.homedir(), '.dsh'))
 })
 
-test('从磁盘读入 v1 旧结构：domains/sessions 丢弃、compaction 保留，写回为 v7', async () => {
+test('从磁盘读入 v1 旧结构：domains/sessions 丢弃、compaction 保留，写回为 v8', async () => {
   const { file } = tmpFile()
   writeJson(file, {
     version: 1,
@@ -45,7 +45,7 @@ test('从磁盘读入 v1 旧结构：domains/sessions 丢弃、compaction 保留
   })
   const store = createStore({ file, now: () => 1234 })
   const doc = await store.load()
-  assert.equal(doc.version, 7)
+  assert.equal(doc.version, 8)
   assert.equal(doc.domains, undefined)
   assert.equal(doc.sessions, undefined)
   assert.deepEqual(doc.compaction, { budgetTokens: 300000, at: 5 })
@@ -54,7 +54,7 @@ test('从磁盘读入 v1 旧结构：domains/sessions 丢弃、compaction 保留
     next.compaction = { budgetTokens: 400000, at: 6 }
   }, 'compaction')
   const onDisk = JSON.parse(readFileSync(file, 'utf8'))
-  assert.equal(onDisk.version, 7)
+  assert.equal(onDisk.version, 8)
   assert.equal(onDisk.updatedAt, 1234)
   assert.equal(onDisk.domains, undefined)
   assert.equal(onDisk.sessions, undefined)
@@ -87,7 +87,7 @@ test('旧版本字段（v3–v6）读入后都能识别，hidden 一律读作 ke
   })
   const store = createStore({ file })
   const doc = await store.load()
-  assert.equal(doc.version, 7)
+  assert.equal(doc.version, 8)
   assert.equal(doc.readOnly, undefined)
   assert.deepEqual(doc.disabledSkills, [{ root: 'dsh', name: 'imgurl', at: 1 }])
   assert.deepEqual(doc.disabledPlugins, [
@@ -104,6 +104,26 @@ test('旧版本字段（v3–v6）读入后都能识别，hidden 一律读作 ke
   assert.deepEqual(doc.sessionPresets, { s1: 'p1' })
 })
 
+test('v7 文档的 workspacePresets 原样读入并写回 v8；高于 v8 仍只读', async () => {
+  const { file } = tmpFile()
+  writeJson(file, {
+    version: 7,
+    workspacePresets: { ws_a: 'standard', ws_b: 'hc-review-v1', '': 'x', bad: 42, empty: '' },
+  })
+  const store = createStore({ file })
+  const doc = await store.load()
+  assert.equal(doc.version, 8)
+  assert.equal(doc.readOnly, undefined)
+  assert.deepEqual(doc.workspacePresets, { ws_a: 'standard', ws_b: 'hc-review-v1' })
+  await store.mutate((next) => {
+    next.workspacePresets.ws_c = 'standard'
+  }, 'workspace-preset')
+  const onDisk = JSON.parse(readFileSync(file, 'utf8'))
+  assert.equal(onDisk.version, 8)
+  assert.deepEqual(onDisk.workspacePresets, { ws_a: 'standard', ws_b: 'hc-review-v1', ws_c: 'standard' })
+  assert.equal(normalizeDocument({ version: 9 }).readOnly, true)
+})
+
 test('高于当前版本的文档只读：标记 readOnly，mutate 拒绝且不写盘', async () => {
   const { file } = tmpFile()
   writeJson(file, {
@@ -115,7 +135,7 @@ test('高于当前版本的文档只读：标记 readOnly，mutate 拒绝且不�
   const store = createStore({ file })
   const doc = await store.load()
   assert.equal(doc.readOnly, true)
-  assert.equal(doc.version, 7)
+  assert.equal(doc.version, 8)
   assert.equal(doc.compaction.budgetTokens, 1000000)
   await assert.rejects(
     () =>
@@ -210,7 +230,7 @@ test('落盘是原子替换：文件权限 0600，不残留临时文件', async 
   assert.equal(statSync(file).mode & 0o777, 0o600)
   assert.deepEqual(readdirSync(dir), ['state.json'])
   const onDisk = JSON.parse(readFileSync(file, 'utf8'))
-  assert.equal(onDisk.version, 7)
+  assert.equal(onDisk.version, 8)
   assert.equal(onDisk.updatedAt, 77)
 })
 

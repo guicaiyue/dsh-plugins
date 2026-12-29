@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-28T05:00:39.252Z
-// gitHead: 81fa096
-// digest: ac0bddaa53f8f25a311ee70919eff6e60aba9607311c9c3d86e4c0a10c2ebaab（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-28T17:04:19.083Z
+// gitHead: 1b6040d
+// digest: a9e77184984157b9594464473025d49f39fdb0624610d227b22ce1ce34fa5578（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2026-12-28T05:00:39.252Z"
-export const USAGE_GIT_HEAD = "81fa096"
+export const USAGE_GENERATED_AT = "2026-12-28T17:04:19.083Z"
+export const USAGE_GIT_HEAD = "1b6040d"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -1116,6 +1116,7 @@ export const USAGE = {
         "modules/context-domains/src/client/ProfileManagement.tsx",
         "modules/context-domains/src/client/ProfileViewButton.tsx",
         "modules/context-domains/src/client/SkillsPage.tsx",
+        "modules/context-domains/src/client/WorkspacePresets.tsx",
         "modules/context-domains/src/client/agents/ToolInventory.tsx",
         "modules/context-domains/src/client/agents/api.ts",
         "modules/context-domains/src/client/agents/memory.ts",
@@ -1134,15 +1135,10 @@ export const USAGE = {
         "modules/context-domains/src/client/skills-view.ts",
         "modules/context-domains/src/shared/agents/types.ts"
       ],
-      "fileCount": 23,
+      "fileCount": 24,
       "sharedComponents": [
         {
           "name": "Filter",
-          "file": "modules/context-domains/src/client/agents/ToolInventory.tsx",
-          "line": 1
-        },
-        {
-          "name": "Select",
           "file": "modules/context-domains/src/client/agents/ToolInventory.tsx",
           "line": 1
         },
@@ -1214,6 +1210,11 @@ export const USAGE = {
         {
           "name": "Tabs",
           "file": "modules/context-domains/src/client/SkillsPage.tsx",
+          "line": 1
+        },
+        {
+          "name": "Select",
+          "file": "modules/context-domains/src/client/WorkspacePresets.tsx",
           "line": 1
         }
       ],

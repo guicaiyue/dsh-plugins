@@ -20,7 +20,7 @@
 
 ## 2. 持久化与最小完整样例
 
-沿用 `$DSH_HOME/context-domains/`，新增 `agents.json`。现有 state.json v7、sessionPresets 和旧接口都不迁移。按 profile 名分区以免误装到其他宿主环境。每个定义有不可变逻辑 ID、可变草稿和按序号只增的已启用快照。以下为编辑器提交的子代理定义。
+沿用 `$DSH_HOME/context-domains/`，新增 `agents.json`。现有 state.json（2026-12-29 起 v8，新增 `workspacePresets` 字段）、sessionPresets 和旧接口都不迁移。按 profile 名分区以免误装到其他宿主环境。每个定义有不可变逻辑 ID、可变草稿和按序号只增的已启用快照。以下为编辑器提交的子代理定义。
 
 ```json
 {

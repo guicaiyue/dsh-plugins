@@ -48,35 +48,38 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
 }
 ```
 
-## 版本钉（与体测的 DSH 0.3.0-rc.1 对齐）
+## 版本钉（与 DSH 0.4.0-rc.1 对齐）
 
 `libs/dsh-api/package.json` 的 `devDependencies` 共 **18 个，全部以 `@deepseek-ai/` 开头、
-全部钉死无 `^`/`~`**：`@deepseek-ai/cordis` 用 `4.2.0`（DSH 0.3.0-rc.1 依赖闭包里的 `~4.2.0`），
-`@deepseek-ai/schemastery` 用 `3.20.0`（`~3.20.0`），其余 `@deepseek-ai/dsh-*` 用 `0.3.0-rc.1`。
+全部钉死无 `^`/`~`**：`@deepseek-ai/cordis` 用 `4.3.0`（DSH 0.4.0-rc.1 依赖闭包里的 `~4.3.0`），
+`@deepseek-ai/schemastery` 用 `3.21.0`（`~3.21.0`），其余 `@deepseek-ai/dsh-*` 用 `0.4.0-rc.1`。
 完整清单见 `dsh-api.md` 最后一节。
 
 升级 DSH 时：改这里的钉版 → `pnpm install` → `pnpm -s nx run dsh-api:typecheck`。
 被删或改名的接口会在 `src/host.ts` / `src/browser.ts` 的再导出上直接编译失败，然后才轮到
 引用它的模块失败——这就是这一包存在的意义。
 
+运行时仍要兼容 0.3.0-rc.1：类型钉版只影响 `tsc`。0.4 删掉的接口（如 `Workspace.path`、
+`Workspace.status()`）在模块里用本地的 `*Like` 窄接口 + 能力探测同时表达两种宿主形状，
+不删 0.3 分支，也不用 `any` / `@ts-ignore` 压掉。
+
 ### 为什么钉了 `@deepseek-ai/dsh-attachment`
 
-它不是八个包直接 import 的包，而是 `@deepseek-ai/dsh-llm@0.3.0-rc.1` 的 `.d.ts` 里间接 import
+它不是八个包直接 import 的包，而是 `@deepseek-ai/dsh-llm@0.4.0-rc.1` 的 `.d.ts` 里间接 import
 的类型依赖（`dsh-llm` 没把它声明成 dependency，靠 hoist 兜底）。早期根 `node_modules` 里
 曾有 mobile 旧线占着 `@deepseek-ai/dsh-attachment@0.1.1-rc.2`（M4 已随 mobile 移出），
-`tsc --traceResolution` 会解析到那里。所以在 `devDependencies` 里直接钉 `0.3.0-rc.1`，让类型解析
-落到 0.3 线，不依赖 hoist（`libs/dsh-api/node_modules` 优先于根）。实测 `tsc --traceResolution` 解析结果为
-`libs/dsh-api/node_modules/@deepseek-ai/dsh-attachment/lib/types/index.d.ts ... @0.3.0-rc.1`；
+`tsc --traceResolution` 会解析到那里。所以在 `devDependencies` 里直接钉 `0.4.0-rc.1`，让类型解析
+落到 0.4 线，不依赖 hoist（`libs/dsh-api/node_modules` 优先于根）。实测 `tsc --traceResolution` 解析结果为
+`libs/dsh-api/node_modules/@deepseek-ai/dsh-attachment/lib/types/index.d.ts ... @0.4.0-rc.1`；
 证据见 `docs/plan/worklog/k3/BLOCKED.md`。
 
 ### 为什么没有 `@deepseek-ai/dsh-invariants`
 
-任务书点名要钉它，但 registry 上没有 `0.3.0-rc.1`：`npm view @deepseek-ai/dsh-invariants versions`
-最高只到 `0.2.0-rc.2`，dist-tags 是 `latest=0.0.1-rc.1` / `next=0.2.0-rc.2`；体测的 DSH 0.3.0-rc.1
-依赖闭包里也没有它（`/home/xirizhi/work/upstream/dsh/node_modules/@deepseek-ai` 无此包，
-`@deepseek-ai/dsh@0.3.0-rc.1` 的 `dependencies` 里也没有）。仓库里当时的唯一引用是
+任务书点名要钉它，但 registry 上没有 `0.4.0-rc.1`：`npm view @deepseek-ai/dsh-invariants versions`
+最高只到 `0.2.0-rc.2`，dist-tags 是 `latest=0.0.1-rc.1` / `next=0.2.0-rc.2`；DSH 0.4.0-rc.1
+依赖闭包里也没有它（`@deepseek-ai/dsh@0.4.0-rc.1` 的 `dependencies` 里没有）。仓库里当时的唯一引用是
 `packages/dsh-mobile-plugin/package.json` 的 devDependencies `0.1.1-rc.2`（旧线；M4 已随 mobile
-移出，现在仓库里没有引用）。所以不钉；以后 DSH 0.3 真的需要它时再加。证据留在
+移出，现在仓库里没有引用）。所以不钉；以后 DSH 真的需要它时再加。证据留在
 `docs/plan/worklog/k3/BLOCKED.md`。
 
 ## 接口清单

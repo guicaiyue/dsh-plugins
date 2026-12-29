@@ -7,7 +7,7 @@
 - 路由：一条 **prefix** 路由 `auth: 'required'`，前缀 `/context-domains/api`
 - 数据目录为 `$DSH_HOME/context-domains/`。技能及压缩配置留在 `state.json`，停用技能留在
   `disabled/<root>/<name>/`，自定义 Preset 的草稿和历史版本按 DSH Profile 存入 `agents.json`。
-- 驾驶舱顶层提供「Preset」。「环境管理」按分组提供 Profile、技能、插件、工具、MCP、模型、上下文注入和压缩预算。旧名单可在 Preset 编辑器中迁移。
+- 驾驶舱顶层提供「Preset」。「环境管理」按分组提供 Profile、技能、插件、工具、MCP、模型、上下文注入、工作区 Preset 和压缩预算。旧名单可在 Preset 编辑器中迁移。
 - 测试：`test/*.test.mjs`（`node --test`，不起 DSH）；`test/_http-harness.mjs` 是共用夹具
 
 ## 目录（按职责拆，单文件 ≤ 400 行）
@@ -17,8 +17,10 @@
 | `src/host/index.ts` | Loader 行形状（`name` / `inject` / `apply`），只转发到 runtime |
 | `src/host/runtime.ts` | 组装：store ↔ 压缩预算 ↔ 遮罩 ↔ HTTP；唯一知道所有部件的地方 |
 | `src/host/paths.ts` | `$DSH_HOME/context-domains` 下的路径（冻结） |
-| `src/host/store.ts` | 单文档 JSON 状态（v7 归一、独占文件锁、锁内重读、原子写、坏文件留证） |
+| `src/host/store.ts` | 单文档 JSON 状态（v8 归一，含 `workspacePresets`、独占文件锁、锁内重读、原子写、坏文件留证） |
 | `src/host/compaction.ts` | 压缩阈值接管：给每个 (provider, model) 造精确 policy |
+| `src/host/compaction-policy.ts` | 预算 → policy 的纯函数换算，`apply()` 与 `status()` 共用；按 compaction-basic 的两套公式分别算 |
+| `src/host/host-packages.ts` | 从 DSH 安装位置解析包及其版本（Preset 策略与压缩公式判定共用） |
 | `src/host/catalog.ts` | skill 目录与级别判定（user / plugin / preset / project） |
 | `src/host/skills.ts` | 用户级 skill 目录搬运（关=搬进 disabled、开=搬回） |
 | `src/host/plugins.ts` | 插件级 skill 分组、provider↔插件行匹配、`setPluginEnabled` |
@@ -30,17 +32,30 @@
 
 ## 环境管理
 
-在「环境管理」中调整技能来源、插件启停和压缩预算。用户级技能开关移动
+在「环境管理」中调整技能来源、插件启停、工作区默认 Preset 和压缩预算。用户级技能开关移动
 `$DSH_HOME/skills` 或 `~/.agents/skills` 下的目录，共用这些目录的 DSH Profile 会看到同样的文件变化。
 插件开关由宿主写入当前 DSH Profile。预设级隐藏名单保存在 `$DSH_HOME/context-domains/state.json`，
 对当前宿主中加载了对应预设级技能的会话生效，包括内置和自定义 Preset。隐藏只影响模型发现和调用。宿主所有者可恢复历史软隐藏。新增技能限制在自定义 Preset 的「技能」分组配置。共用主目录的其他运行中 Profile 重启后会读取最新的共享环境设置。
+
+### 工作区默认 Preset
+
+环境管理的「工作区 Preset」分组按工作区设置一个默认 Preset（DSH 内置/插件 Preset，或自定义 Preset 的当前启用版本），
+保存在 `$DSH_HOME/context-domains/state.json` 的 `workspacePresets`（workspaceId → 宿主注册的 presetId；状态文件 v8）。
+DSH 首页复用或新建空白会话时会把 Preset 选回全局默认，本模块监听 `agent/created` 与 `agent-preset/selected`，
+在首轮开始前调用宿主 `agentPresets.select` 把会话切到该工作区的默认 Preset：
+
+- 只处理工作区配置了默认值的普通顶层空白会话；子会话、侧会话、已开始的会话不动。
+- 明确指定了非全局默认 Preset 的会话（例如从 Preset 页启动）不覆盖；用户手动选其他 Preset 不抢。
+- 首页每次复用空白会话都会再次纠正；在已设默认的工作区里手动选回全局默认（如标准模式）也会切回这里的默认，要换模式请选其他 Preset 或清除默认。
+- `select` 失败（如 `agent-preset/locked`）只记日志，不阻断；没有默认值的工作区保持 DSH 全局默认。
+- 宿主工作区服务或 Preset 清单不可读时，页面如实显示降级原因；接口为 `GET /agents/workspaces` 与 `POST /agents/workspace-preset`（错误码 `400`/`404`/`409`/`422`/`503`）。
 
 ### 工具与来源
 
 在「Preset → 环境管理」相应分组可按工具、插件行、MCP 服务器或上下文贡献搜索。工具行区分经审核可装配的
 DSH 原生工具、由技能或委派设置派生的工具、可按名放行的 Profile 工具和仅供观察的工具。
 
-- DSH 0.3.0-rc.4 的原生允许名单已验证时，可额外装配 `present`、`ask_user_question`、`todo_write`、`web_search` 和 `web_fetch`。网页工具还依赖所用模型路由的网页服务。复制系统 Preset 时仍只提取基础只读工具。
+- 宿主在已审核集合内且带原生允许名单（DSH 0.3.0-rc.4、0.4.0-rc.1）时，可额外装配 `present`、`ask_user_question`、`todo_write`、`web_search` 和 `web_fetch`。网页工具还依赖所用模型路由的网页服务。复制系统 Preset 时仍只提取基础只读工具。
 - 同一宿主能力下，已配置且连接的 MCP 服务器所对应的 Profile 注册工具，以及各自第一方插件行已启用且在 Profile 注册的 `horon`、`design_library`、`agent_config`，可按工具名加入允许名单。`design_library` 可检索设计资料，也可创建、修改或删除用户资料。`agent_config` 可查看和预览 Preset，生成供用户导入的草稿提案，生成过程不写配置。`plugin_updater` 会修改插件安装，仅供观察。MCP 来源根据命名空间和服务器状态推定，第一方工具来源根据工具名和活动插件行推定。允许名单保留工具名，调用时由宿主将名称解析到该作用域的注册工具，并执行审批与沙箱策略。其他外部工具留在目录中供查看。
 - 「运行检查」分别显示会话当前工具注册表和最近一次采集的模型步骤工具声明。步骤证据来自提示词组装和预处理事件，记录工具名及已识别的技能摘要、显式技能调用和 Horon 提醒来源。证据限于内存中的最近采集，无法证明模型请求已发出、工具已执行或某条内容送达模型。提示词与消息正文不随证据返回。
 - 停用插件可能影响该插件已注册的工具、技能和上下文。技能保留名单控制模型能发现和调用的技能。Horon 工具允许名单、`horon-project` 技能可见性和记忆模块的提醒钩子各自由对应设置控制。

@@ -8,7 +8,7 @@ K10 工作包。把「合包后不能变的对外标识」做成可自动检查�
 - 验证目标：`pnpm -s nx run contract-guard:verify`
 - 依赖：只用 Node 内置模块（`node:fs` / `node:path` / `node:url`），不在 pnpm workspace 里，不安装第三方依赖。
 
-当前清单规模：**不可变 41 条**（31 条非页面 + 10 个驾驶舱页面 key）、**允许变更 11 条**、**随 M4 搬走 0 条**（M4 已完成，8 条 `mobile.*` 已随移动端移出本仓而从清单清空），共 **52 条**。
+当前清单规模：**不可变 70 条**、**允许变更 11 条**、**随 M4 搬走 0 条**，共 **81 条**（以 `identifiers.json` 与生成的 `docs/contracts/external-identifiers.md` 为准）。
 
 ## 命令
 

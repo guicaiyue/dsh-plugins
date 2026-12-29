@@ -10,7 +10,9 @@
    插件启停（`pluginManager.setPluginEnabled`）、恢复历史预设级 skill 软隐藏、
    读取、复制历史技能名单及解除旧会话绑定（`sessionPresets`）。环境管理可创建 Web Profile 配置，
    跨 Profile 复制只写独立草稿，启用和启动在目标 Profile 完成。
-   隐藏统一用 agent scope 同名 stub（`src/host/preset-hide.ts`）。Preset 配置允许装配审核过的 DSH 原生
+   隐藏统一用 agent scope 同名 stub（`src/host/preset-hide.ts`）。工作区默认 Preset 存在 `state.json` 的
+   `workspacePresets`，由 `workspace-presets.ts` 在首轮前用宿主 `agentPresets.select` 纠正空白会话（不拦截工具）。
+   Preset 配置允许装配审核过的 DSH 原生
    能力、启动主会话、观察主会话与子会话和管理不可变版本。调用权和执行审批沿用 DSH 宿主。
    **不要再引入工具拦截；也别把「域」换个名字加回来**（「领域」概念 v0.5 已整体移除）。
 3. **样式走设计系统**：页面根加 `.dsh-ds`；页面块（`SkillsPage` / `SkillPresetManagerPage` /
@@ -24,6 +26,9 @@
    `packages/dsh-harness/test/entry.test.mjs` 限制，不能 import `@dsh-harness/ui-react`，保持原生元素 +
    `.ds-*` kit 类；这些文件的 `no-custom-component` 由阶段 5 的入口豁免
    （`tools/design/lib/entry-contributions.mjs`）覆盖。改样式跑 `pnpm lint:design`。
+   新增或修改浏览器页面引用 `@dsh-harness/ui-react` 组件后，要重跑设计使用清单
+   `node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts`，
+   否则 `mod-shell:test` 会报生成物过期。
 4. **降级必须说出来**：skill 服务不可见、目录没读完、项目级被隐藏，都要在 `/catalog` 或页面上如实显示。
 
 ## 边界
@@ -46,11 +51,12 @@
 | 路由前缀 | `/context-domains/api` | `src/host/http/*.ts`（contract-guard `route.context-domains.prefix`） |
 | 鉴权级别 | `required`（整棵子树在 DSH 认证栅栏里，没有匿名端点） | 路由注册处 `auth: 'required'` |
 | 数据目录 | `$DSH_HOME/context-domains/` | `src/host/paths.ts`（contract-guard `data.context-domains.dir`） |
-| 状态文件 | `$DSH_HOME/context-domains/state.json`（v7 文档；旧 `domains` / `sessions` 读取时丢弃） | `src/host/paths.ts` + `src/host/store.ts` |
+| 状态文件 | `$DSH_HOME/context-domains/state.json`（v8 文档，含 `workspacePresets`；旧 `domains` / `sessions` 读取时丢弃） | `src/host/paths.ts` + `src/host/store.ts` |
 | disabled 目录 | `$DSH_HOME/context-domains/disabled/<root>/<name>/`（`root` = `dsh` \| `agents`） | `src/host/skills.ts` |
 | 用户 skill 根 | `$DSH_HOME/skills`（dsh）、`~/.agents/skills`（agents） | `src/host/skills.ts` |
 | 页面 key | `context-domains`、`context-domains-presets`、`context-domains-agents` | `module.json` `pages[].key` |
 | Preset 配置 | `/context-domains/api/agents`、`$DSH_HOME/context-domains/agents.json`、`agent_config` | `src/host/http/agents.ts`、`src/host/paths.ts`、`src/host/agents/tool.ts` |
+| 工作区默认 Preset | `workspacePresets`（state.json）、`GET /agents/workspaces`、`POST /agents/workspace-preset`、`hc-<id>-v<版本>` | `src/host/agents/workspace-presets.ts`、`src/host/store.ts`、`src/host/http/agents.ts` |
 | 浏览器存储键、locale 命名空间与 key | 见 `src/client/**` 与 `locale/*.json`（CT2 从旧包搬入，不改；旧包已删） | `src/client/**`（CT2） |
 
 `tools/contract-guard/identifiers.json` 里 context-domains 的条目：搬文件后 `source.file:line`
@@ -60,7 +66,7 @@
 
 - `state.json` 换新代码后要能原样读：v1 的 `domains`/`sessions` 丢弃、`compaction` 保留；
   共用 DSH 主目录的 Profile 写入时须持锁重读。v3–v6 的 `disabledSkills` / `disabledPlugins` / `hiddenPresetSkills` / `skillPresets`
-  （`hidden` 读作 `keep`）/ `sessionPresets` 全部识别；高于 v7 的文档只读不写。
+  （`hidden` 读作 `keep`）/ `sessionPresets` 全部识别；v8 的 `workspacePresets` 读入保留（旧文档没有该字段时补空对象）；高于 v8 的文档只读不写。
 - 磁盘上 disabled 目录里有、state 里没记的 skill 列成 orphan（`disabledSkills`）。
 - 写盘走 kernel 的原子写（0600、临时文件 + rename、不留残留）。
 

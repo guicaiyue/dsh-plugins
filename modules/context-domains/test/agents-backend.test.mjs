@@ -31,7 +31,7 @@ async function temporary(t) {
   return dir
 }
 
-async function packageFixture(dir, runtimeVersion) {
+async function packageFixture(dir, runtimeVersion, nativeVersion = runtimeVersion) {
   const packages = [
     'dsh', 'dsh-tool-registry-native', 'dsh-persona', 'dsh-agent-instructions',
     'dsh-tool-fs', 'dsh-tool-fs-search', 'dsh-tool-subagent', 'dsh-compaction-basic',
@@ -41,7 +41,8 @@ async function packageFixture(dir, runtimeVersion) {
     const path = join(dir, 'node_modules', '@deepseek-ai', name)
     await mkdir(path, { recursive: true })
     await writeFile(join(path, 'index.js'), '')
-    await writeFile(join(path, 'package.json'), JSON.stringify({ name, version: runtimeVersion, main: 'index.js' }))
+    const version = name === 'dsh-tool-registry-native' ? nativeVersion : runtimeVersion
+    await writeFile(join(path, 'package.json'), JSON.stringify({ name, version, main: 'index.js' }))
   }
 }
 
@@ -417,4 +418,76 @@ test('activation and recovery keep the exact inherited tool name and reject sess
   active.inheritedTools = active.definition.tools
   await writeFile(file, JSON.stringify(stored))
   await assert.rejects(createAgentStore(file).view('web'), { code: 'agent-store-unreadable' })
+})
+
+test('reviewed native-allow hosts keep registration and launch available', async (t) => {
+  for (const runtime of ['0.3.0-rc.4', '0.4.0-rc.1']) {
+    const root = await temporary(t)
+    await packageFixture(root, runtime)
+    const fake = host(root, { sessionController: { create: async () => ({ sessionId: 'session-a' }) } })
+    const service = start(fake.ctx, join(root, 'agents.json'))
+    const { capabilities, diagnostics } = await service.catalog()
+    assert.equal(capabilities.toolPolicy, 'native-allow')
+    assert.equal(capabilities.registration, true)
+    assert.equal(capabilities.launch, true)
+    assert.equal(diagnostics.some((item) => item.code === 'native-tool-allow-unavailable'), false)
+    const saved = await service.save(draft(), 0, 'human')
+    const preview = await service.preview(draft())
+    assert.deepEqual(preview.diagnostics.filter(({ severity }) => severity === 'error'), [])
+    const activated = await service.activate('review', saved.revision, preview.digest)
+    assert.equal(activated.version, 1)
+    assert.ok(fake.registered.has(activated.presetId))
+    for (const dispose of fake.lifecycle.disposed) dispose?.()
+  }
+})
+
+test('unreviewed host version and mismatched native registry stay unavailable', async (t) => {
+  for (const [runtime, nativeVersion] of [['0.4.0-rc.2', '0.4.0-rc.2'], ['0.4.0-rc.1', '0.3.0-rc.4']]) {
+    const root = await temporary(t)
+    await packageFixture(root, runtime, nativeVersion)
+    const fake = host(root, { sessionController: { create: async () => ({ sessionId: 'session-a' }) } })
+    const service = start(fake.ctx, join(root, 'agents.json'))
+    const { capabilities, diagnostics } = await service.catalog()
+    assert.equal(capabilities.hostVersion, runtime)
+    assert.equal(capabilities.toolPolicy, 'unavailable')
+    assert.equal(capabilities.registration, false)
+    assert.equal(capabilities.launch, false)
+    const warning = diagnostics.find((item) => item.code === 'native-tool-allow-unavailable')
+    assert.match(warning.message, /0\.3\.0-rc\.1、0\.3\.0-rc\.4、0\.4\.0-rc\.1/)
+    const saved = await service.save(draft(), 0, 'human')
+    const preview = await service.preview(draft())
+    await assert.rejects(() => service.activate('review', saved.revision, preview.digest), { code: 'invalid-agent-definition' })
+    for (const dispose of fake.lifecycle.disposed) dispose?.()
+  }
+})
+
+test('built-in child preset availability follows the reviewed host set', async (t) => {
+  const expected = {
+    '0.3.0-rc.1': { standard: 'available', minimal: 'available', ptc: 'available', chat: 'available', plan: 'unverified' },
+    '0.3.0-rc.4': { standard: 'available', minimal: 'available', ptc: 'available', chat: 'blocked', plan: 'unverified' },
+    '0.4.0-rc.1': { standard: 'available', minimal: 'available', ptc: 'available', chat: 'blocked', plan: 'unverified' },
+  }
+  for (const [runtime, availability] of Object.entries(expected)) {
+    const root = await temporary(t)
+    await packageFixture(root, runtime)
+    const subagents = {
+      getProvider: (id) => id === 'spawn'
+        ? { inheritsParentContext: false, continuable: true, capabilities: { agentPreset: true, depthLimit: true } } : undefined,
+      resolveMaxDepth: () => 2,
+      startActivation: async () => ({ childId: 'child', name: 'child' }),
+    }
+    const agentPresets = {
+      async register() { return async () => {} },
+      async resolve(id) { return { id } },
+      async compositionInventory() {
+        return ['standard', 'minimal', 'ptc', 'chat', 'plan'].map((id) => ({ id, name: id, rows: [] }))
+      },
+      composedPreset() { return null },
+    }
+    const fake = host(root, { subagents, agentPresets })
+    const service = start(fake.ctx, join(root, 'agents.json'))
+    const { presets } = await service.catalog()
+    assert.deepEqual(Object.fromEntries(presets.map((item) => [item.id, item.childPresetAvailability])), availability)
+    for (const dispose of fake.lifecycle.disposed) dispose?.()
+  }
 })

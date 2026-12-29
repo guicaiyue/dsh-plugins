@@ -15,6 +15,7 @@ paths:
 ## 踩坑
 - 查工具权限要同时看 preset 挂载和 `policy.ts` 的限制与执行守卫。只有 `archify` 可作为 skill 调用，限制安装在创建的 agent 上。页面进度依赖 `todo_write`。
 - `git.ts:191-230` 的 `syncToLatest` 遇非 Git 仓库或已检测到脏工作树会跳过。有远端时尝试 fetch，优先切到台账记录分支，有上游才做 `merge --ff-only`。切分支失败和快进失败分别返回 `checkout-failed`、`ff-failed`。
+- Archify 会话没归到「Archify Projects」工作区时查 `workspace.ts:59`。它按宿主提供的接口依次用 `resolveByPath`、`environments.mainDirectory`、`path` 找已登记工作区，找不到才 `create`；失败只打 warn 并返回 `workspaceId: null`，产物不受影响。
 
 ## 关键变更
 `c38c3cb` 中的同步流程允许 fetch 失败后继续利用本地引用。判断是否拿到远端新提交时还需核对 `from`、`to` 和上游信息（`git.ts:207-230`）。

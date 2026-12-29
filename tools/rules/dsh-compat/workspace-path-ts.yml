@@ -1,0 +1,33 @@
+# DSH 兼容检查（ast-grep）· workspace-path · TS
+# DSH 0.4.0-rc.1 删掉了 Workspace.path（工作区目录改由
+# workspaceRegistry.environments.mainDirectory(defaultEnvironmentId) 提供）。
+# 属性名 `.path` 太通用，规则只匹配接收者叫 workspace / ws / w 的访问；
+# 已做能力探测的文件由 guard-workspace-environment-ts.yml 放行。
+id: dsh-compat/workspace-path-ts
+language: TypeScript
+severity: error
+message: "DSH 0.4 removed Workspace.path; read the directory via workspaceRegistry.environments.mainDirectory(defaultEnvironmentId) and feature-detect it"
+metadata:
+  api: workspace-path
+  guard: workspace-environment
+ignores:
+  - "**/node_modules/**"
+  - "**/dist/**"
+  - "**/build/**"
+  - "**/.build/**"
+  - "**/coverage/**"
+  - "**/.git/**"
+  - "**/.nx/**"
+  - "**/test/**"
+  - "**/tests/**"
+  - "**/docs/**"
+  - "**/mock/**"
+  - "**/skills/**"
+  - "**/locale/**"
+rule:
+  any:
+    - pattern: "$W.path"
+    - pattern: "$W?.path"
+constraints:
+  W:
+    regex: "^(workspace|ws|w)$"
