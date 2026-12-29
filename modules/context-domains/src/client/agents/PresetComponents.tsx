@@ -123,7 +123,7 @@ const VIEWS = [
   { id: 'tools', label: '工具', hint: '此 Preset 作用域注册的工具；实际权限由宿主在运行时决定。' },
   { id: 'mcp', label: 'MCP', hint: 'MCP 服务器与工具来源。连接状态来自当前 Profile。' },
   { id: 'children', label: '子 Preset', hint: '此版本可委派的子版本，按委派范围列出。' },
-  { id: 'prompts', label: '提示词注入', hint: '运行会话里模型最近收到的系统提示词段落与请求前置消息正文。' },
+  { id: 'prompts', label: '提示词注入', hint: '运行前查看可能的来源，运行后核对会话实际注入的正文。' },
 ] as const
 
 type View = typeof VIEWS[number]['id']
@@ -178,7 +178,7 @@ export function PresetComponents({ preset, catalog }: { preset: AgentPresetSumma
         <p className="cdx-agent-muted">目录只展示此 Preset 作用域中的观察结果。实际工具及权限由宿主在运行时决定。</p>
       </div>}
       {view === 'plugins' && <PresetPlugins preset={preset} catalog={catalog} />}
-      {view === 'prompts' && <PromptInjections preset={preset} />}
+      {view === 'prompts' && <PromptInjections key={preset.id} preset={preset} />}
       {view !== 'overview' && view !== 'plugins' && view !== 'prompts' &&
         <PresetCapabilities key={view} preset={preset} catalog={catalog} view={view} />}
     </div>

@@ -6,7 +6,8 @@
  * 组装会触发宿主 waterfall 与其他插件的副作用，而页面要的是模型真正收到的正文。
  * 没有运行中的会话时返回空列表并标 `complete: false`，由页面说明「先启动会话」。
  */
-import type { AgentPromptInjections, AgentPromptPart, AgentPromptSession } from '../../shared/agents/types.ts'
+import type { AgentDefinition, AgentPromptInjections, AgentPromptPart, AgentPromptSession } from '../../shared/agents/types.ts'
+import { staticPromptSources } from './prompt-sources.ts'
 import type { HostCtx } from '../types.ts'
 import { nativeAgents, nativePresets, type NativeAgent } from './native.ts'
 
@@ -201,17 +202,22 @@ function scan(events: ReadonlyArray<unknown>): ScannedSession {
  * 只观测**运行中的**会话：没有会话就没有可核对的正文，接口返回空列表，
  * 页面按「未采集」显示，不用配置推断冒充模型实际收到的内容。
  */
-export function readPromptInjections(
+export async function readPromptInjections(
   ctx: HostCtx,
   input: { presetId: string; sessionId?: string | undefined },
+  definition?: AgentDefinition,
 ): Promise<AgentPromptInjections> {
-  return collect(ctx, input).catch((cause: unknown) => {
+  const observed = collect(ctx, input).catch((cause: unknown) => {
     // 会话事件读不出来不是致命错误：页面显示「未读全」，日志留一处原因。
     ctx.logger?.warn?.('[context-domains] 无法读取提示词注入。', cause)
     return {
       presetId: input.presetId, observedAt: new Date().toISOString(), complete: false, sessions: [], sections: [], messages: [],
     }
   })
+  const sources = await staticPromptSources(ctx, input.presetId, definition).catch(() => ({
+    staticSources: [], staticWarning: '静态来源读取失败，请以会话观测为准。',
+  }))
+  return { ...await observed, ...sources }
 }
 
 async function collect(

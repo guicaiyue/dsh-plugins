@@ -10,6 +10,8 @@ paths:
 
 先用 `catalog.ts` 判定来源，再查对应入口。
 
+「查看组成 → 提示词注入」分两部分：`staticSources` 是无需运行的来源线索，不能当作某次请求的实际正文。下文的空列表、`complete` 与截断限制说的是会话观测部分。观测按名称保留最新条目，条目数不是累计注入次数（`agents/prompt-injections.ts` 的 `scan`）。
+
 - 用户级开关 `/skills/toggle` 在用户根和 `$DSH_HOME/context-domains/disabled/<rootKey>/<name>` 之间移动目录。用户根为 `$DSH_HOME/skills` 和 `~/.agents/skills`（`skills.ts:29-38`）。
 - 插件开关 `/plugins/toggle` 调用 `pluginManager.setPluginEnabled`。拒绝或被更高优先级配置覆盖时返回 409，检查错误码 `plugin-toggle-failed`、`plugin-toggle-overridden` 或 `legacy-shell-conflict`（`http/skills.ts:108-138`）。
 - 预设级全局隐藏名单只遮预设级 skill。会话的历史技能绑定按 `keep` 保留名单筛选用户、插件、预设、项目四级。两组隐藏目标取并集，`shadowSkill` 在 agent 作用域重投同名定义，仅关闭模型调用，保留正文与原用户调用设置（`preset-hide.ts:38-120,198-219,242-249`）。

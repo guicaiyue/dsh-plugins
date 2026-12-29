@@ -105,7 +105,8 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
       ...definitions, ...profiles, ...mutations, ...launcher, launch, ...inspector, catalog, once,
       workspaces: workspacePresets.describe, setWorkspacePreset: workspacePresets.setWorkspacePreset,
       dynamicTrial: children.trial, trialParents: children.trialParents,
-      prompts: (input: { presetId: string; sessionId?: string | undefined }) => readPromptInjections(ctx, input),
+      prompts: (input: { presetId: string; sessionId?: string | undefined }) =>
+        readPromptInjections(ctx, input, registry.status(input.presetId) === 'ready' ? registry.find(input.presetId)?.definition : undefined),
     }
     const bindings = createScopedToolBindings(ctx, registry, children.attached)
     const policy = () => nativeBuild(ctx).policy

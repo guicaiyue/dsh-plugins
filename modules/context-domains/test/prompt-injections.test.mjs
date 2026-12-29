@@ -122,6 +122,35 @@ test('指定会话、会话不存在与没有运行会话各自给出准确结�
   assert.equal(none.complete, false)
   assert.match(none.observedAt, /^\d{4}-/)
   assert.deepEqual(none.sessions, [])
+  assert.ok(Array.isArray(none.staticSources))
+})
+
+test('静态来源按目标 Preset 与宿主插件区分，不需要会话或装配', async () => {
+  const row = (name, enabled = true) => ({ moduleName: `@deepseek-ai/dsh-${name}`, enabled })
+  let assembled = false
+  const services = {
+    systemPrompt: { assemble() { assembled = true } },
+    agents: { list: () => [] },
+    agentPresets: { compositionInventory: async () => [
+      { id: 'other', rows: [row('persona')] },
+      { id: 'standard', rows: [row('time-context'), row('tool-skill', 'conditional'), row('agent-instructions', false)] },
+    ] },
+    pluginManager: { listPlugins: async () => [{ entryId: 'harness-memory', enabled: true }] },
+  }
+  const ctx = { get: name => services[name] }
+  const value = await readPromptInjections(ctx, { presetId: 'standard' })
+  assert.deepEqual(Object.fromEntries(value.staticSources.map(item => [item.source, item.status])), {
+    'time-context': 'configured', 'skill-catalog': 'possible', 'skill-invocation': 'possible', horon: 'possible',
+  })
+  assert.equal(value.complete, false)
+  assert.deepEqual(value.messages, [])
+  services.pluginManager.listPlugins = async () => [{ entryId: 'harness-memory', enabled: false }]
+  const custom = await readPromptInjections(ctx, { presetId: 'other' }, {
+    persona: { prefix: '主要指令', suffix: '' }, context: { optionalRuntime: false },
+  })
+  assert.deepEqual(custom.staticSources.map(item => item.source), ['persona:prefix', 'persona:suffix'])
+  assert.equal(custom.staticSources[0].template, '主要指令')
+  assert.equal(assembled, false)
 })
 
 test('正文超过 16 KiB 只截断展示，字节数仍是原文大小', async () => {

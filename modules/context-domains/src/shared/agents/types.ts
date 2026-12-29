@@ -178,8 +178,19 @@ export interface AgentPromptSession {
   main: boolean
 }
 
-/** 某个 Preset 的运行会话里观测到的提示词注入。 */
+export interface AgentPromptStaticSource {
+  source: string
+  plugin: string
+  timing: string
+  condition: string
+  status: 'configured' | 'possible' | 'unknown'
+  template?: string
+}
+
+/** 当前配置与所选会话的观测结果相互独立。 */
 export interface AgentPromptInjections {
+  staticSources?: AgentPromptStaticSource[]
+  staticWarning?: string
   presetId: string
   /** 实际读取的会话；此 Preset 没有运行中的会话时缺省。 */
   sessionId?: string
