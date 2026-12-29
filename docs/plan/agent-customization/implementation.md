@@ -1,5 +1,7 @@
 # Agent 定义与运行时实现契约
 
+> 历史资料：涉及草稿、启用、归档和回档的方案及旧接口脚本仅对应当时的实现。当前接口见[模块说明](../../../modules/context-domains/README.md#自定义-preset)，即时编辑验收使用 `inplace-update.mjs`。
+
 本篇是开发提案。对应的实际 DSH 能力和版本差异见[加载顺序](loading.md)。所有路径除特别说明外相对 `modules/context-domains/`。
 
 ## 1. 组件边界

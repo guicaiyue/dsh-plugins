@@ -1,5 +1,7 @@
 # P0 实测与复跑
 
+> 历史资料：涉及草稿、启用、归档和回档的方案及旧接口脚本仅对应当时的实现。当前接口见[模块说明](../../../../modules/context-domains/README.md#自定义-preset)，即时编辑验收使用 `inplace-update.mjs`。
+
 2026-12-26，Linux、Node 26.15.1。分别在仓库外的空目录安装 npm 发布的 `@deepseek-ai/dsh@0.3.0-rc.1` 和 `0.3.0-rc.4`。两个版本都通过 [probe.mjs](probe.mjs) 和 [cold.mjs](cold.mjs)。前者导入本仓的 `createPresetMasker`，其余业务模块未加载。后者用新进程打开同一批测试数据。测试使用 DSH 内部启动 API，升级版本时先检查导出路径。
 
 ## 在仓库根运行
@@ -138,3 +140,14 @@ unshare -Urn sh -ec '
 子 Preset 副本以空的局部父名单写入，预览指出缺失绑定，启用请求返回 422。给副本绑定目标主 Preset 后可启用，
 目标能力目录只在该主 Preset 下列出副本，源目录和目标的其他主 Preset 不可见。
 脚本阻止模型步骤，退出时关闭子进程并清理临时目录。登录凭证只留在各自子进程内存中。
+
+## 原地反复编辑（2026-12-29）
+
+[inplace-update.mjs](inplace-update.mjs) 在装了本仓 `dsh-harness` 的实例上跑「同一个自定义 Preset 反复编辑」的实机验收。
+先取登录 cookie（`curl -c jar -L "<web 登录链接>"`），再运行 `node inplace-update.mjs <baseUrl> <cookie 文件>`。
+仅在隔离实例上运行：脚本会创建 `inplace-check`、启动会话并发送一条消息，最后删除测试 Preset。检查：
+
+- 连续三次保存都使用 `hc-inplace-check`，详情只含当前配置；
+- `save` 返回的 `rebound` 记录切换的空白会话数，空白会话工具集随修改变化；
+- 已发首轮的会话保留原工具集；
+- 删除前可在工作区默认列表中选择，删除后从管理列表和宿主注册表消失。

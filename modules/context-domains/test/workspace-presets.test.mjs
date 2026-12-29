@@ -209,17 +209,14 @@ test('describe：工作区顺序、目录缺失、defaults 过滤、system/custo
       { id: 'standard', name: '标准模式' },
       { id: 'archify-projects', name: 'Archify' },
       { id: 'broken-one', broken: 'boom' },
-      { id: 'hc-review-v1', name: 'Review old' },
-      { id: 'hc-review-v2', name: 'Review current' },
-      { id: 'hc-archived-v1', name: 'Archived' },
+      { id: 'hc-review', name: 'Review current' },
       { id: 'plain' },
     ],
     entries: [
-      { id: 'review', draft: { name: ' Review ' }, activeVersion: 2, archived: false, versions: [{ presetId: 'hc-review-v1' }, { presetId: 'hc-review-v2' }] },
-      { id: 'archived', draft: { name: 'Archived' }, activeVersion: 1, archived: true, versions: [{ presetId: 'hc-archived-v1' }] },
-      { id: 'draft', draft: { name: 'Draft' }, activeVersion: null, archived: false, versions: [] },
+      { id: 'review', definition: { name: ' Review ' }, activeVersion: 2, current: { version: 2, presetId: 'hc-review' } },
+      { id: 'copy', definition: { name: 'Copy' }, activeVersion: null },
     ],
-    status: (id) => (id === 'hc-review-v2' ? 'ready' : 'broken'),
+    status: (id) => (id === 'hc-review' ? 'ready' : 'broken'),
   })
   const result = await presets.describe()
   assert.equal(result.available, true)
@@ -236,7 +233,7 @@ test('describe：工作区顺序、目录缺失、defaults 过滤、system/custo
       { presetId: 'archify-projects', name: 'Archify', group: 'system', ready: true },
       { presetId: 'broken-one', name: 'broken-one', group: 'system', ready: false },
       { presetId: 'plain', name: 'plain', group: 'system', ready: true },
-      { presetId: 'hc-review-v2', name: 'Review · v2', group: 'custom', ready: true },
+      { presetId: 'hc-review', name: 'Review', group: 'custom', ready: true },
     ],
   )
 })
@@ -280,7 +277,7 @@ test('setWorkspacePreset：400/404/422/409/503 校验、写入与清除', async 
     state,
     workspaces: [{ id: 'ws1', title: '一' }, { id: 'ws2', title: '二' }],
     hostPresets: [{ id: 'standard', name: '标准' }, { id: 'broken', broken: 'x' }],
-    entries: [{ id: 'review', draft: { name: 'Review' }, activeVersion: 1, archived: false, versions: [{ presetId: 'hc-review-v1' }] }],
+    entries: [{ id: 'review', definition: { name: 'Review' }, activeVersion: 1, current: { version: 1, presetId: 'hc-review' } }],
     status: () => 'ready',
   }
   const { presets } = subject(options)
@@ -289,8 +286,8 @@ test('setWorkspacePreset：400/404/422/409/503 校验、写入与清除', async 
   await assert.rejects(() => presets.setWorkspacePreset('missing', 'standard'), isError(404, 'workspace-not-found'))
   await assert.rejects(() => presets.setWorkspacePreset('ws1', 'unknown'), isError(422, 'preset-unavailable'))
   await assert.rejects(() => presets.setWorkspacePreset('ws1', 'broken'), isError(422, 'preset-unavailable'))
-  assert.deepEqual(await presets.setWorkspacePreset('ws1', 'hc-review-v1'), { workspaceId: 'ws1', presetId: 'hc-review-v1' })
-  assert.deepEqual(state.document().workspacePresets, { ws1: 'hc-review-v1' })
+  assert.deepEqual(await presets.setWorkspacePreset('ws1', 'hc-review'), { workspaceId: 'ws1', presetId: 'hc-review' })
+  assert.deepEqual(state.document().workspacePresets, { ws1: 'hc-review' })
   assert.deepEqual(await presets.setWorkspacePreset('ws1', ''), { workspaceId: 'ws1', presetId: null })
   assert.deepEqual(state.document().workspacePresets, {})
   await presets.setWorkspacePreset('ws1', 'standard')

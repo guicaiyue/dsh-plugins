@@ -4,7 +4,7 @@ import type { HostCtx } from '../types.ts'
 import type { AgentDirectory } from './access.ts'
 import { PRESET_SUBAGENT_TOOL } from '../../shared/agents/types.ts'
 import { validateRoute } from './catalog.ts'
-import { expectedTools, presetIdOf } from './compiler.ts'
+import { expectedTools, stablePresetIdOf } from './compiler.ts'
 import { AgentError, unavailableAgentHost } from './errors.ts'
 import { composedVersion } from './inspect.ts'
 import { nativeAgents, nativeController, nativeTools, stillModel, type NativeAgent } from './native.ts'
@@ -33,7 +33,7 @@ export function createAgentLauncher(
     for (const reference of version.dependencies) {
       const child = storedVersion(readEntry(data, reference.id), reference.version)
       if (!child.definition.usage.includes('child') || child.definition.delegation.mode !== 'off' || child.definition.model.mode !== 'inherit') {
-        throw new AgentError(422, 'missing-dependency', '所选子版本当前不可委派。')
+        throw new AgentError(422, 'missing-dependency', '所选子 Preset当前不可委派。')
       }
       await registry.requireReady(child)
     }
@@ -43,8 +43,7 @@ export function createAgentLauncher(
     const state = await store.view(profile)
     const entry = readEntry(state, ref.id)
     const version = storedVersion(entry, ref.version)
-    if (entry.archived) throw new AgentError(409, 'agent-archived', '归档版本不能从此入口新建会话。')
-    if (!version.definition.usage.includes('primary')) throw new AgentError(422, 'primary-not-allowed', '此版本未配置主会话用途。')
+    if (!version.definition.usage.includes('primary')) throw new AgentError(422, 'primary-not-allowed', '此 Preset 未配置主会话用途。')
     await registry.requireReady(version)
     await verifyChildren(version)
     const controller = nativeController(ctx)
@@ -75,7 +74,7 @@ export function createAgentLauncher(
       const tools = nativeTools(ctx)?.getAll?.(agent)?.map((item) => item.name)
         .filter((name) => name !== PRESET_SUBAGENT_TOOL || !dynamicTool(agent)).sort()
       if (JSON.stringify(tools) !== JSON.stringify(expectedTools(version.definition))) {
-        return partial(sessionId, version.presetId, '会话已创建，当前工具表与版本预期存在差异。')
+        return partial(sessionId, version.presetId, '会话已创建，当前工具表与配置预期存在差异。')
       }
       return { sessionId, presetId: version.presetId, status: 'ready', diagnostics: [] }
     } catch {
@@ -85,15 +84,18 @@ export function createAgentLauncher(
 
   async function trial(parentSessionId: string, parent: AgentRef, child: AgentRef, prompt: string): Promise<AgentTrialResult> {
     const agent = nativeAgents(ctx)?.get?.(parentSessionId)
-    const requestedParent = presetIdOf(parent.id, parent.version)
+    const data = await store.view(profile)
+    const parentEntry = readEntry(data, parent.id)
+    const requestedParent = storedVersion(parentEntry, parent.version).presetId
     const active = composedVersion(ctx, registry, agent)
     if (!agent || !active || active.presetId !== requestedParent || !active.definition.usage.includes('primary') ||
+      active.definition.id !== parent.id || active.version !== parent.version ||
       agent.session?.header?.origin === 'subagent' || (agent.session?.header?.delegationDepth ?? 0) > 0) {
-      throw new AgentError(422, 'invalid-parent', '所选父会话不在线或没有匹配的主版本。')
+      throw new AgentError(422, 'invalid-parent', '所选父会话不在线或没有匹配的主 Preset。')
     }
     if (agent.status !== 'idle') throw new AgentError(409, 'parent-busy', '父会话当前不空闲。')
     if (!active.dependencies.some((item) => item.id === child.id && item.version === child.version)) {
-      throw new AgentError(403, 'child-not-allowed', '该父会话未允许此子版本。')
+      throw new AgentError(403, 'child-not-allowed', '该父会话未允许此子 Preset。')
     }
     await registry.requireReady(active)
     await verifyChildren(active)
@@ -102,7 +104,7 @@ export function createAgentLauncher(
       nativeTools(ctx)?.getAll?.(agent)?.some((item) => item.name === 'subagent') !== true) {
       throw new AgentError(409, 'parent-changed', '父会话状态已变化，请重新选择。')
     }
-    const presetId = presetIdOf(child.id, child.version)
+    const presetId = stablePresetIdOf(child.id)
     return {
       status: 'awaiting-parent', parentSessionId, presetId,
       message: `请通过原生 subagent 工具使用 agent_preset=${presetId} 委派下列任务，并报告结果。\n\n${prompt}`,

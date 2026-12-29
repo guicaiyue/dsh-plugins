@@ -72,7 +72,7 @@ export function validateAgentDefinition(input: unknown): {
   const ref = (value: unknown, path: string): AgentRef => {
     const row = object(value, path, ['id', 'version'])
     if (!isAgentId(row.id) || !validVersion(row.version)) {
-      shape(path, '须选择一个有版本的 Preset。')
+      shape(path, '请重新选择有效的 Preset。')
       return { id: '', version: 1 }
     }
     return { id: row.id, version: row.version }
@@ -144,14 +144,14 @@ export function validateAgentDefinition(input: unknown): {
       .sort((a, b) => agentRefKey(a).localeCompare(agentRefKey(b)))
     const defaultChild = delegationObject.default == null ? null : ref(delegationObject.default, 'delegation.default')
     const keys = new Set(children.map(agentRefKey))
-    if (keys.size !== children.length) shape('delegation.children', '子版本名单包含重复项。')
-    if (children.length === 0) issue('delegation.children', '请至少选择一个子版本。', 'incomplete')
+    if (keys.size !== children.length) shape('delegation.children', '子 Preset 名单包含重复项。')
+    if (children.length === 0) issue('delegation.children', '请至少选择一个子 Preset。', 'incomplete')
     if (defaultChild === null || !keys.has(agentRefKey(defaultChild))) {
-      issue('delegation.default', '请从已选子版本中选择默认版本。', 'incomplete')
+      issue('delegation.default', '请从已选的子 Preset 中选择默认项。', 'incomplete')
     }
     if (delegationObject.maxDepth !== 1) shape('delegation.maxDepth', '最多支持一层委派。')
-    if (children.some((item) => item.id === id)) issue('delegation.children', '不能委派给自身的任何版本。', 'self-reference')
-    if (usage.includes('child')) issue('delegation', '供委派的版本不能继续委派。', 'delegation-depth')
+    if (children.some((item) => item.id === id)) issue('delegation.children', '不能委派给自身。', 'self-reference')
+    if (usage.includes('child')) issue('delegation', '子 Preset 不能继续委派。', 'delegation-depth')
     delegation = { mode: 'spawn', children, default: defaultChild, maxDepth: 1 }
   } else if (delegationObject.mode === 'native') {
     if (delegationObject.maxDepth !== 1) shape('delegation.maxDepth', '最多支持一层委派。')

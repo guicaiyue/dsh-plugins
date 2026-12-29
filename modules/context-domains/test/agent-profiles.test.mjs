@@ -83,49 +83,67 @@ test('profile routes require owner and same origin and create only a new native 
   })
 })
 
-test('copy validates the revision, resets delegation and records separate draft or historical copies', async (t) => {
-  const { profile, store, call } = await setup(t)
+test('copy validates the revision, resets delegation and records independent copies', async (t) => {
+  const { root, profile, store, call } = await setup(t)
   await Promise.all([profile('web'), profile('other'), profile('third')])
   const parent = {
-    ...newAgentDefinition(), id: 'review', name: 'Working draft', usage: ['primary'],
+    ...newAgentDefinition(), id: 'review', name: 'Working parent', usage: ['primary'],
     delegation: { mode: 'spawn', children: [{ id: 'helper', version: 1 }], default: { id: 'helper', version: 1 }, maxDepth: 1 },
   }
   const child = {
     ...newAgentDefinition(), id: 'helper', name: 'Helper', usage: ['child'],
     persona: { prefix: 'Read the project', suffix: '' }, childScope: { mode: 'global' },
   }
-  await store.mutate('web', (data) => {
-    for (const draft of [parent, child]) {
-      data.entries.push({
-        id: draft.id, revision: 2, draft, activeVersion: null, nextVersion: 2, archived: false,
-        versions: [], source: 'human', updatedAt: new Date().toISOString(),
-      })
-    }
-    data.entries[1].versions.push({
-      version: 1, presetId: 'hc-helper-v1', definition: { ...child, name: 'Published helper' }, dependencies: [],
-      digest: 'a'.repeat(64), createdAt: new Date().toISOString(), source: 'human', compilerVersion: 1,
-      hostVersion: '0.3.0-rc.4', compaction: false,
-    })
+  const file = join(root, '..', 'agents.json')
+  const now = new Date().toISOString()
+  const legacy = (draft) => ({
+    id: draft.id, revision: 2, draft, activeVersion: null, nextVersion: 3, archived: false,
+    versions: [], source: 'human', updatedAt: now,
   })
+  const snapshot = (version, name) => ({
+    version, presetId: `hc-helper-v${version}`, definition: { ...child, name }, dependencies: [],
+    digest: 'a'.repeat(64), createdAt: now, source: 'human', compilerVersion: 1,
+    hostVersion: '0.3.0-rc.4', compaction: false,
+  })
+  const helper = { ...legacy(child), activeVersion: 1, versions: [snapshot(1, 'Published helper'), snapshot(2, 'Old helper')] }
+  const original = JSON.stringify({ schemaVersion: 1, revision: 5, profiles: {
+    web: { entries: [legacy(parent), helper], pending: [] },
+    other: { entries: [], pending: [] },
+    third: { entries: [{ ...helper, archived: true }], pending: [] },
+  } })
+  await writeFile(file, original)
+  const migrated = (await store.view('web')).entries[1]
+  assert.equal(migrated.current.presetId, 'hc-helper')
+  assert.equal(migrated.definition.name, 'Published helper')
+  assert.equal((await store.view('third')).entries[0].activeVersion, null)
+  assert.equal(await readFile(file, 'utf8'), original)
   const copy = (body) => call('web', 'POST', '/agents/copy-to-profile', { expectedRevision: 2, targetProfile: 'other', ...body })
   assert.equal((await copy({ id: 'review', expectedRevision: 1 })).error.code, 'revision-conflict')
   assert.equal((await copy({ id: 'review', targetProfile: 'missing' })).error.code, 'profile-not-found')
   const copiedParent = (await copy({ id: 'review' })).value
-  assert.equal(copiedParent.status, 'draft')
+  assert.equal(copiedParent.status, 'unavailable')
   assert.notEqual(copiedParent.id, 'review')
   assert.equal(copiedParent.diagnostics[0].code, 'profile-delegation-reset')
   assert.equal((await copy({ id: 'review' })).error.code, 'profile-preset-exists')
-  const copiedChild = (await copy({ id: 'helper', version: 1 })).value
+  const copiedChild = (await copy({ id: 'helper' })).value
   assert.equal(copiedChild.diagnostics[0].code, 'profile-child-scope-reset')
   const copyOther = (await copy({ id: 'helper', targetProfile: 'third' })).value
   assert.notEqual(copyOther.id, copiedChild.id)
   const [targetParent, targetChild] = (await store.view('other')).entries
-  assert.equal(targetParent.draft.name, 'Working draft')
-  assert.deepEqual(targetParent.draft.delegation, { mode: 'off' })
-  assert.equal(targetChild.draft.name, 'Published helper')
-  assert.deepEqual(targetChild.draft.childScope, { mode: 'local', parents: [] })
-  assert.deepEqual(targetChild.versions, [])
-  assert.equal((await store.view('web')).entries[1].draft.childScope.mode, 'global')
+  assert.equal(targetParent.definition.name, 'Working parent')
+  assert.deepEqual(targetParent.definition.delegation, { mode: 'off' })
+  assert.equal(targetChild.definition.name, 'Published helper')
+  assert.deepEqual(targetChild.definition.childScope, { mode: 'local', parents: [] })
+  assert.equal(targetChild.activeVersion, null)
+  const persisted = JSON.parse(await readFile(file, 'utf8'))
+  assert.equal(persisted.schemaVersion, 2)
+  assert.equal('definition' in persisted.profiles.web.entries[1].current, false)
+  for (const { entries } of Object.values(persisted.profiles)) {
+    for (const entry of entries) {
+      for (const key of ['draft', 'versions', 'archived', 'nextVersion']) assert.equal(key in entry, false)
+    }
+  }
+  assert.equal((await store.view('web')).entries[1].definition.childScope.mode, 'global')
   const fromSource = (await call('web', 'GET', '/agents/profiles')).value.destinations
   assert.deepEqual(fromSource.map(({ sourceId, profile, activeVersion }) => [sourceId, profile, activeVersion]), [
     ['review', 'other', null], ['helper', 'other', null], ['helper', 'third', null],

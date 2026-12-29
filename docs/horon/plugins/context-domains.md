@@ -16,15 +16,22 @@ paths:
 
 ## 工作区默认 Preset
 
-- 存储：`$DSH_HOME/context-domains/state.json` v8 的 `workspacePresets`（workspaceId → 宿主注册 presetId，如 `standard`、`hc-<id>-v<版本>`）。旧 v7 文档照常读入。设置与接口在 `agents/workspace-presets.ts`（describe `:76`、set `:138`）与 `http/agents.ts`（`GET /agents/workspaces`、`POST /agents/workspace-preset`）。
-- 自动切换：`service.ts` 在 `agent/created`（`:143`）与 `agent-preset/selected`（`:161`）里调 `workspace-presets.ts` 的 `handleCreated`（`:277`）与 `handleSelected`（`:293`）。只处理「cwd 对得上工作区且有默认值、首轮未开始、普通顶层、当前是全局默认/无记录」的会话；用户手动选其他 Preset 不抢。首页每次复用空白会话都会把 Preset 选回全局默认，所以每次都会纠正（见 `switchTo` `:260`）；已设默认的工作区里手动选回标准模式也会被切回工作区默认，要换模式需选其他 Preset 或清除默认。
+- 存储：`$DSH_HOME/context-domains/state.json` v8 的 `workspacePresets`（workspaceId → 宿主注册 presetId，如 `standard`、`hc-<id>`）。旧 v7 文档照常读入。设置与接口在 `agents/workspace-presets.ts`（describe `:77`、set `:142`）与 `http/agents.ts`（`GET /agents/workspaces`、`POST /agents/workspace-preset`）。
+- 自动切换：`service.ts` 在 `agent/created`（`:146`）与 `agent-preset/selected`（`:157`）里调 `workspace-presets.ts` 的 `handleCreated`（`:251`）与 `handleSelected`（`:267`）。只处理「cwd 对得上工作区且有默认值、首轮未开始、普通顶层、当前是全局默认/无记录」的会话；用户手动选其他 Preset 不抢。首页每次复用空白会话都会把 Preset 选回全局默认，所以每次都会纠正（见 `switchTo` `:234`）；已设默认的工作区里手动选回标准模式也会被切回工作区默认，要换模式需选其他 Preset 或清除默认。
 - 页面：环境管理「工作区 Preset」分组（`src/client/WorkspacePresets.tsx`，标签在 `EnvironmentInventory.tsx` 的 `ENVIRONMENT_TABS`，在 `SkillsPage.tsx` 渲染）。宿主工作区/Preset 服务不可读时显示 `warn` 降级；内置 Preset 在宿主清单里没有名称，页面按 DSH 中文名显示（标准模式/聊天模式/PTC 模式/极简模式/创造模式）。
-- 踩坑：工作区目录要取 `workspaceRegistry.environments.mainDirectory(defaultEnvironmentId)`（0.4 的 Workspace 没有 `path`）；会话头只有 `cwd` 没有 workspaceId；`agentPresets.select` 在首轮后抛 `agent-preset/locked`，只记日志；状态里的 presetId 是注册 id，自定义 Preset 启用新版本后旧默认值可能不可用（页面会显示当前值不可用，重选即可）；已归档的自定义 Preset 不再出现在可选列表里。
+- 踩坑：工作区目录要取 `workspaceRegistry.environments.mainDirectory(defaultEnvironmentId)`（0.4 的 Workspace 没有 `path`）；会话头只有 `cwd` 没有 workspaceId；`agentPresets.select` 在首轮后抛 `agent-preset/locked`，只记日志。
+
+## Preset 即时编辑与删除
+
+- `http/agents.ts` 的 `/agents/save` 一次完成校验与应用，`expectedRevision` 防并发覆盖；`/agents/delete` 直接删除。`agents/tool.ts` 的 `agent_config` 只允许 list、describe、preview。
+- `agents/store.ts` 的 `normalizeEntry` 读取旧配置时优先取原生效项，旧归档和仅草稿项不自动注册。首次写入时 `serialized` 将所有 Profile 转成格式 2，每项只保存一份定义，不保留历史。覆盖见 `test/agent-profiles.test.mjs:108-145`（相对模块根）。
+- 每个自定义 Preset 使用稳定的 `hc-<id>` 注册（`agents/compiler.ts`），原地更新无需重设工作区默认。`agents/rebind.ts` 只切换尚未开始首轮的普通顶层会话；已发首轮的会话不强切。验收脚本：`docs/plan/agent-customization/evidence/inplace-update.mjs`。
+- 同 ID 的旧代际可能由运行中会话持有。检查装配要取当前代际，启动回执也要接受稳定 ID，否则启动后整个存储会被判不可读。
 
 ## 踩坑
 
 - 新技能限制在自定义 Preset 的「技能」中设置。旧名单可复制为快照，宿主所有者可在旧会话的项目技能弹窗确认解除历史绑定。
-- 文件还在且用户可调用，模型却看不到时，先查自定义 Preset 的「技能」与 `$DSH_HOME/context-domains/agents.json`（按 Profile 存的草稿和历史版本），再查 `$DSH_HOME/context-domains/state.json` 的 `sessionPresets` 和 `skillPresets`（历史绑定）。旧字段 `hidden` 按保留名单读取（`test/store.test.mjs:66`、`test/preset-hide.test.mjs:118-127`，相对模块根）。
+- 文件还在且用户可调用，模型却看不到时，先查自定义 Preset 的「技能」与 `$DSH_HOME/context-domains/agents.json`（按 Profile 存的当前配置），再查 `$DSH_HOME/context-domains/state.json` 的 `sessionPresets` 和 `skillPresets`（历史绑定）。旧字段 `hidden` 按保留名单读取（`test/store.test.mjs:66`、`test/preset-hide.test.mjs:118-127`，相对模块根）。
 - 压缩预算默认 50 万，范围 20 万至 1000 万。UI 步长 10 万，`clampBudgetTokens` 按千位取整（`compaction.ts:23-39`）。自定义 Preset 另有 `context.compaction` 开关（`agents/compiler.ts:35-37`）：关闭时不装配隔离压缩组，全局预算仍作用于其他会话。阈值上限随宿主版本不同（`compaction-policy.ts:91-99`）。
 
 ## 关键变更

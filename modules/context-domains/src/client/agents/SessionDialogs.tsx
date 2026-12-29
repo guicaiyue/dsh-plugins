@@ -50,7 +50,7 @@ export function LaunchDialog({ version, onClose, onInspect, profile, onProfile }
   }
 
   return (
-    <Dialog open title="新建会话" description={`${definition.name} · v${version.version}`} busy={busy} size="lg" onClose={onClose} bodyClassName="cdx-agent-dialog-copy" footer={<>
+    <Dialog open title="新建会话" description={`${definition.name}`} busy={busy} size="lg" onClose={onClose} bodyClassName="cdx-agent-dialog-copy" footer={<>
       <Button variant="ghost" onClick={onClose} disabled={busy}>{launch || failure?.unknown ? '关闭' : '取消'}</Button>
       {!launch && !failure?.unknown && <Button variant="primary" loading={busy} disabled={!target} onClick={() => void run()}>创建空会话</Button>}
       {launch && <Button onClick={() => onInspect(launch.sessionId)}>运行检查</Button>}
@@ -95,10 +95,10 @@ export function LaunchDialog({ version, onClose, onInspect, profile, onProfile }
 function checkingParent(session: AgentSessionSummary, child: AgentRef, detail?: AgentDetail): string | undefined {
   if (session.status !== 'live') return '父会话已离线。'
   if (!session.idle) return '父会话正在运行。'
-  const version = detail?.versions.find((item) => item.version === session.version)
-  if (version === undefined) return '父配置版本状态未读取。'
-  if (version.status !== 'ready') return '父配置版本未通过注册检查。'
-  if (!version.dependencies.some((ref) => refValue(ref) === refValue(child))) return '父配置未允许此子版本。'
+  const version = detail?.current?.version === session.version ? detail.current : undefined
+  if (version === undefined) return '父配置状态未读取。'
+  if (version.status !== 'ready') return '父配置未通过注册检查。'
+  if (!version.dependencies.some((ref) => refValue(ref) === refValue(child))) return '父配置未允许此子 Preset。'
   return undefined
 }
 
@@ -138,7 +138,7 @@ export function TrialDialog({ version, onClose, onInspect, copyAvailable }: Sess
       if (controller.signal.aborted) return
       setParents(values.flatMap((entry) => entry.status === 'fulfilled' ? [entry.value] : []))
       setSessions(mains)
-      if (values.some((entry) => entry.status === 'rejected')) setReadError('部分父版本暂未读取。')
+      if (values.some((entry) => entry.status === 'rejected')) setReadError('部分父配置暂未读取。')
     }
     void read().catch((cause: unknown) => {
       if (!controller.signal.aborted) setReadError(errorMessage(cause))
@@ -154,7 +154,7 @@ export function TrialDialog({ version, onClose, onInspect, copyAvailable }: Sess
   })
   const available = dynamic ? dynamicParents : candidates.filter((item) => !item.reason).map(({ session, parent }) => ({
     sessionId: session.sessionId, presetId: session.presetId,
-    label: `${parent?.name || session.id} · v${session.version}`, parent: { id: session.id, version: session.version },
+    label: `${parent?.name || session.id}`, parent: { id: session.id, version: session.version },
   }))
   const parent = available.find((item) => item.sessionId === selected)
   const confirmTrial = async (): Promise<void> => {
@@ -178,7 +178,7 @@ export function TrialDialog({ version, onClose, onInspect, copyAvailable }: Sess
   }
 
   return (
-    <Dialog open title="选父会话试跑" description={`${version.definition.name} · v${version.version}`} busy={busy} size="lg" onClose={onClose} bodyClassName="cdx-agent-dialog-copy" footer={<>
+    <Dialog open title="选父会话试跑" description={`${version.definition.name}`} busy={busy} size="lg" onClose={onClose} bodyClassName="cdx-agent-dialog-copy" footer={<>
       <Button variant="ghost" disabled={busy} onClick={onClose}>{trial ? '关闭' : '取消'}</Button>
       {!confirm && !trial && copyAvailable && <Button variant="primary" disabled={!parent || !prompt.trim() || reading} onClick={() => setConfirm(true)}>核对试跑任务</Button>}
       {confirm && !trial && <Button disabled={busy} onClick={() => setConfirm(false)}>返回修改</Button>}
@@ -187,7 +187,7 @@ export function TrialDialog({ version, onClose, onInspect, copyAvailable }: Sess
       {trial && <Button variant="primary" onClick={() => setCannotOpen(!openSession(trial.parentSessionId))}>打开父会话</Button>}
     </>}>
       <div className="cdx-agent-flow" data-testid="agents-trial">
-        {!copyAvailable && <StatusAlert tone="warn">宿主会话授权服务暂不可用。可在已允许此子版本的主会话中自行发出委派。</StatusAlert>}
+        {!copyAvailable && <StatusAlert tone="warn">宿主会话授权服务暂不可用。可在已允许此子 Preset的主会话中自行发出委派。</StatusAlert>}
         {error && <ReadError title="委派请求准备失败" message={error} retry={confirm && parent ? () => void confirmTrial() : undefined} />}
         {readError && <ReadError title="父会话读取失败" message={readError} retry={() => setAttempt((n) => n + 1)} />}
         {trial ? <>
@@ -201,15 +201,15 @@ export function TrialDialog({ version, onClose, onInspect, copyAvailable }: Sess
           {parent && <p className="cdx-agent-muted">父会话 {parent.label} · {parent.sessionId.slice(-12)}</p>}
         </> : <>
           {reading && <LoadingAgents label="正在检查可用父会话…" />}
-          {!reading && !readError && available.length === 0 && <EmptyState title="暂无合适的父会话" description={dynamic ? '打开一个符合可见范围、且宿主开放子 Preset 工具的主会话，待其空闲后刷新。此处匹配当前启用的子版本。' : '请在主会话 Preset 的委派名单中添加此子版本，启用主版本并开启主会话。待主会话空闲后刷新。'} action={<Button onClick={() => setAttempt((n) => n + 1)}>刷新父会话</Button>} />}
+          {!reading && !readError && available.length === 0 && <EmptyState title="暂无合适的父会话" description={dynamic ? '打开一个符合可见范围、且宿主开放子 Preset 工具的主会话，待其空闲后刷新。此处匹配当前的子 Preset。' : '请在主会话 Preset 的委派名单中添加此子 Preset，再开启主会话。待主会话空闲后刷新。'} action={<Button onClick={() => setAttempt((n) => n + 1)}>刷新父会话</Button>} />}
           {candidates.length > 0 && <TechnicalDetails title="查看可用条件">
             <ul className="cdx-agent-entries">
               {candidates.map((item) => <li key={item.session.sessionId}>
-                {item.parent?.name || item.session.id} · v{item.session.version} · {item.session.sessionId.slice(-12)}　<Badge tone={item.reason ? 'warn' : 'ok'}>{item.reason ?? '可用'}</Badge>
+                {item.parent?.name || item.session.id} · {item.session.sessionId.slice(-12)}　<Badge tone={item.reason ? 'warn' : 'ok'}>{item.reason ?? '可用'}</Badge>
               </li>)}
             </ul>
           </TechnicalDetails>}
-          {available.length > 0 && <Field label="在线父会话" required hint="从允许这个子版本的空闲会话中选择。">
+          {available.length > 0 && <Field label="在线父会话" required hint="从允许这个子 Preset的空闲会话中选择。">
             <Select modalAutofocus value={selected} placeholder="请选择父会话" options={available.map((item) => ({ value: item.sessionId, label: `${item.label} · ${item.sessionId.slice(-12)}` }))} onChange={(event) => setSelected(event.currentTarget.value)} />
           </Field>}
           {available.length > 0 && <Field label="试跑任务" required>

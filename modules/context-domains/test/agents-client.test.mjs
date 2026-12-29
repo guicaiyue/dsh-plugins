@@ -24,8 +24,8 @@ const example = {
 }
 const summary = {
   id: example.id, name: example.name, description: example.description, usage: example.usage, revision: 5,
-  activeVersion: null, nextVersion: 1, archived: false, source: 'human', updatedAt: '2026-12-27T00:00:00.000Z',
-  status: 'draft', hasChanges: true, model: example.model, tools: example.tools, skillsMode: 'off', skillCount: 0, childCount: 0, activeUsage: [],
+  activeVersion: 1, source: 'human', updatedAt: '2026-12-27T00:00:00.000Z',
+  status: 'ready', model: example.model, tools: example.tools, skillsMode: 'off', skillCount: 0, childCount: 0, activeUsage: [],
 }
 
 function makePage(handler, catalog = fixture) {
@@ -38,7 +38,7 @@ function makePage(handler, catalog = fixture) {
     if (endpoint === 'list') return wire([])
     if (endpoint === 'catalog') return wire(catalog)
     if (endpoint === 'preview') return wire({ digest: 'd'.repeat(64), derivedTools: body.definition.tools, sources: [], dependencies: [], diff: [], diagnostics: [] })
-    if (endpoint.startsWith('detail?')) return wire({ ...summary, draft: example, versions: [], references: [], diagnostics: [] })
+    if (endpoint.startsWith('detail?')) return wire({ ...summary, definition: example, current: null, references: [], diagnostics: [] })
     throw new Error(`unexpected endpoint ${endpoint}`)
   } })
   installEntry(runtime)
@@ -62,15 +62,24 @@ async function input(runtime, id, value) {
   await settle(runtime)
 }
 
-test('Preset 页面保存修订后预览启用，以摘要与请求 ID 确认版本', async () => {
+async function chooseGlobal(runtime) {
+  await click(runtime, '子 Preset')
+  find(runtime, (node) => node.type === 'input' && node.props.value === 'global').props.onChange(fakeEvent())
+  await settle(runtime)
+}
+
+async function autosave(runtime) {
+  await new Promise((resolve) => setTimeout(resolve, 350))
+  await settle(runtime)
+}
+
+test('有效 Preset 自动保存，单次请求生效', async () => {
   let saved
   const runtime = makePage((endpoint, body) => {
     if (endpoint === 'save') {
       saved = body.definition
-      return wire({ id: saved.id, revision: 1, draft: saved, diagnostics: [] })
+      return wire({ id: saved.id, revision: 1, definition: saved, diagnostics: [] })
     }
-    if (endpoint.startsWith('detail?') && saved) return wire({ ...summary, revision: 1, draft: saved, versions: [], references: [], diagnostics: [] })
-    if (endpoint === 'activate') return wire({ version: 1, revision: 2, presetId: 'hc-code-review-v1', status: 'ready' })
   })
   await settle(runtime)
   assert.match(textOf(runtime.mini.tree), /还没有自定义 Preset/)
@@ -85,17 +94,44 @@ test('Preset 页面保存修订后预览启用，以摘要与请求 ID 确认版
   assert.equal(findAll(runtime.mini.tree, (node) => node.props['data-profile-view'] === 'context-domains-presets').length, 0)
   assert.doesNotMatch(textOf(runtime.mini.tree), /迁移旧技能名单/)
   await click(runtime, '创建一个只读评审示例')
+  await chooseGlobal(runtime)
   assert.equal(findAll(runtime.mini.tree, (node) => node.props['data-preset-management'] === true).length, 0)
-  await click(runtime, '预览并启用')
+  await autosave(runtime)
   assert.equal(bodyOf(runtime.fetches.find((call) => call.url === prefix + 'save')).expectedRevision, 0)
-  find(runtime, (node) => node.props['data-testid'] === 'agents-review')
-  await click(runtime, '启用 v1')
-  const request = bodyOf(runtime.fetches.find((call) => call.url === prefix + 'activate'))
-  assert.equal(request.id, 'code-review')
-  assert.equal(request.expectedRevision, 1)
-  assert.equal(request.digest, 'd'.repeat(64))
-  assert.match(request.requestId, /^[a-f\d-]{32,36}$/)
-  assert.match(textOf(runtime.mini.tree), /v1 已启用/)
+  assert.equal(runtime.fetches.some((call) => call.url === prefix + 'activate'), false)
+  assert.match(textOf(runtime.mini.tree), /已保存/)
+  assert.doesNotMatch(textOf(runtime.mini.tree), /草稿|归档|预览并启用|版本记录/)
+})
+
+test('无效输入不提交；慢请求期间继续编辑，下一次保存使用最新值和修订', async () => {
+  let finish
+  const writes = []
+  const runtime = makePage((endpoint, body) => {
+    if (endpoint === 'list') return wire([summary])
+    if (endpoint !== 'save') return
+    writes.push(body)
+    const result = wire({ ...body, revision: body.expectedRevision + 1, diagnostics: [] })
+    if (writes.length === 1) return new Promise((resolve) => { finish = () => resolve(result) })
+    return result
+  })
+  await settle(runtime)
+  await click(runtime, '编辑 代码评审')
+  const name = 'cdx-agent-field-name'
+  await input(runtime, name, '')
+  await autosave(runtime)
+  assert.equal(writes.length, 0)
+  await input(runtime, name, '首次')
+  await autosave(runtime)
+  await input(runtime, name, '中间')
+  await input(runtime, name, '最新')
+  await autosave(runtime)
+  assert.equal(writes.length, 1)
+  finish()
+  await settle(runtime)
+  assert.equal(find(runtime, (node) => node.props.id === name).props.value, '最新')
+  await autosave(runtime)
+  assert.deepEqual(writes.map(({ definition, expectedRevision }) => [definition.name, expectedRevision]), [['首次', 5], ['最新', 6]])
+  assert.match(textOf(runtime.mini.tree), /已保存/)
 })
 
 test('按名称筛选后的工具勾选仅修改命中项，保留隐藏的已选项', async () => {
@@ -104,7 +140,7 @@ test('按名称筛选后的工具勾选仅修改命中项，保留隐藏的已�
     if (endpoint === 'list') return wire([summary])
     if (endpoint === 'save') {
       saved = body
-      return wire({ id: example.id, revision: 6, draft: body.definition, diagnostics: [] })
+      return wire({ id: example.id, revision: 6, definition: body.definition, diagnostics: [] })
     }
   })
   await settle(runtime)
@@ -115,7 +151,7 @@ test('按名称筛选后的工具勾选仅修改命中项，保留隐藏的已�
   const checkbox = findAll(label, (node) => node.type === 'input')[0]
   checkbox.props.onChange(fakeEvent({ target: { checked: true } }))
   await settle(runtime)
-  await click(runtime, '保存草稿')
+  await autosave(runtime)
   assert.equal(saved.expectedRevision, 5)
   assert.deepEqual(saved.definition.tools, ['grep', 'read'])
 })
@@ -137,7 +173,7 @@ test('新 Preset 先选插件来源，单独选择的 MCP 工具与技能保留'
     ],
     tools: [
       { name: 'design_library', category: 'other', source: 'dsh-harness/shell', sourceKind: 'plugin', control: 'allow', entryId: 'shell', available: true, writes: true, reason: '可创建、修改和删除用户资料。' },
-      { name: 'agent_config', category: 'other', source: 'dsh-harness/context', sourceKind: 'plugin', control: 'allow', entryId: 'context', available: true, writes: false, reason: '可以生成草稿提案。' },
+      { name: 'agent_config', category: 'other', source: 'dsh-harness/context', sourceKind: 'plugin', control: 'allow', entryId: 'context', available: true, writes: false, reason: '可以生成配置提案。' },
       { name: 'plugin_updater', category: 'other', source: 'dsh-harness/distribution', sourceKind: 'plugin', control: 'observe', entryId: 'distribution', available: false, writes: false, reason: '仅供观察。' },
       { name: 'horon', category: 'other', source: 'dsh-harness/memory', sourceKind: 'plugin', control: 'allow', entryId: 'memory', available: true, writes: false },
       { name: 'mcp__desk__Query', category: 'other', source: 'desk', sourceKind: 'mcp', control: 'allow', mcpServer: 'desk', available: true, writes: false },
@@ -152,7 +188,7 @@ test('新 Preset 先选插件来源，单独选择的 MCP 工具与技能保留'
   const runtime = makePage((endpoint, body) => {
     if (endpoint !== 'save') return undefined
     saved = body.definition
-    return wire({ id: saved.id, revision: 1, draft: saved, diagnostics: [] })
+    return wire({ id: saved.id, revision: 1, definition: saved, diagnostics: [] })
   }, catalog)
   const matching = (label) => findAll(runtime.mini.tree, (node) => node.type === 'label' && textOf(node) === label)
   const checkbox = (label) => {
@@ -169,7 +205,7 @@ test('新 Preset 先选插件来源，单独选择的 MCP 工具与技能保留'
   await click(runtime, '继续编辑')
   assert.match(textOf(runtime.mini.tree), /design_library · 可写入/)
   assert.match(textOf(runtime.mini.tree), /agent_config/)
-  assert.doesNotMatch(textOf(runtime.mini.tree), /首次勾选时加入的技能|可创建、修改和删除用户资料|可以生成草稿提案|plugin_updater/)
+  assert.doesNotMatch(textOf(runtime.mini.tree), /首次勾选时加入的技能|可创建、修改和删除用户资料|可以生成配置提案|plugin_updater/)
   await input(runtime, 'cdx-agent-field-plugins', '可创建、修改和删除用户资料')
   assert.match(textOf(runtime.mini.tree), /design_library · 可创建、修改和删除用户资料/)
   assert.doesNotMatch(textOf(runtime.mini.tree), /agent_config/)
@@ -212,7 +248,7 @@ test('新 Preset 先选插件来源，单独选择的 MCP 工具与技能保留'
   await input(runtime, 'cdx-agent-field-name', 'Plugin test')
   await click(runtime, '系统提示词')
   await input(runtime, 'cdx-agent-field-persona-prefix', 'Use selected capabilities.')
-  await click(runtime, '保存草稿')
+  await autosave(runtime)
   assert.deepEqual(saved.plugins, [
     { entryId: 'context', enabled: true, skills: [], tools: ['agent_config'] },
     { entryId: 'memory', enabled: true, skills: ['memory-skill'], tools: [] },
@@ -227,7 +263,7 @@ test('编辑基础能力时可折叠、搜索、跨分组修改并恢复推荐�
   const runtime = makePage((endpoint, body) => {
     if (endpoint !== 'save') return undefined
     saved = body.definition
-    return wire({ id: saved.id, revision: 1, draft: saved, diagnostics: [] })
+    return wire({ id: saved.id, revision: 1, definition: saved, diagnostics: [] })
   }, {
     ...fixture,
     tools: [
@@ -283,7 +319,7 @@ test('编辑基础能力时可折叠、搜索、跨分组修改并恢复推荐�
   await input(runtime, 'cdx-agent-field-name', 'Session basics')
   await click(runtime, '系统提示词')
   await input(runtime, 'cdx-agent-field-persona-prefix', 'Review the session defaults.')
-  await click(runtime, '保存草稿')
+  await autosave(runtime)
   assert.deepEqual(saved.tools, ['glob', 'grep', 'read', 'write'])
   assert.deepEqual(saved.context, { instructions: true, time: false, optionalRuntime: true, compaction: true })
 })
@@ -293,10 +329,10 @@ test('目标宿主缺少组件时可以取消已有的基础能力', async () =>
   let saved
   const runtime = makePage((endpoint, body) => {
     if (endpoint === 'list') return wire([summary])
-    if (endpoint.startsWith('detail?')) return wire({ ...summary, draft: previous, versions: [], references: [], diagnostics: [] })
+    if (endpoint.startsWith('detail?')) return wire({ ...summary, definition: previous, current: null, references: [], diagnostics: [] })
     if (endpoint === 'save') {
       saved = body.definition
-      return wire({ id: example.id, revision: 6, draft: saved, diagnostics: [] })
+      return wire({ id: example.id, revision: 6, definition: saved, diagnostics: [] })
     }
   }, {
     ...fixture,
@@ -324,7 +360,7 @@ test('目标宿主缺少组件时可以取消已有的基础能力', async () =>
   }
   await click(runtime, '上下文')
   assert.equal(checkbox('启用会话压缩').props.disabled, true)
-  await click(runtime, '保存草稿')
+  await autosave(runtime)
   assert.deepEqual(saved.tools, [])
   assert.deepEqual(saved.context, { instructions: false, time: false, optionalRuntime: true, compaction: false })
 })
@@ -346,7 +382,7 @@ test('DSH Preset 组成显示插件行状态，并区分已知为空和登记异
         ],
         mcpServers: [{ name: 'desk', state: 'connected', configured: true, tools: ['mcp__desk__Query'] }],
       },
-      childPresets: [{ presetId: 'hc-test-v1', name: '评审子版本', version: 1, scope: 'local' }],
+      childPresets: [{ presetId: 'hc-test-v1', name: '评审子配置', version: 1, scope: 'local' }],
       childPresetAvailability: 'available',
       components: [
         { name: '@deepseek-ai/dsh-tool-fs', entryId: 'tool-fs', status: 'ready' },
@@ -414,7 +450,7 @@ test('DSH Preset 组成显示插件行状态，并区分已知为空和登记异
     assert.equal(button(runtime, '基础只读工具 · 1 个（read）').props['aria-expanded'], true)
     assert.match(dialogText(), /显示 1 \/ 3 个已观测工具.*@deepseek-ai\/dsh-tool-fs（推定）/)
     await input(runtime, '搜索组成中的工具', '')
-    assert.match(await select('子 Preset'), /评审子版本.*hc-test-v1.*局部.*v1/)
+    assert.match(await select('子 Preset'), /评审子配置.*hc-test-v1.*局部/)
     await select('插件')
     const plugins = textOf(find(runtime, (node) => node.props.role === 'dialog'))
     assert.match(plugins, /DSH 内置.*指令与上下文.*系统提示词.*@deepseek-ai\/dsh-persona.*已声明.*原生工具.*网页搜索与获取.*当前不可选.*交付文件.*到副本设置.*上下文压缩.*加载失败.*其他插件.*基础会话插件 · 已加载 1 项/)
@@ -464,7 +500,7 @@ test('三个 Preset 标签页独立筛选，定制来源在卡片与弹窗中一
     { id: 'external-tools', name: '外部工具', source: 'external', category: 'system', status: 'pending', importable: false, description: '', components: [] },
     { id: 'archify-projects', name: 'Archify 图谱', source: 'external', category: 'plugin', owner: 'dsh-harness/archify', status: 'ready', importable: true, description: '', components: [] },
     { id: 'archify-ask', name: 'Archify 问答', source: 'plugin', owner: 'dsh-harness/archify', status: 'broken', importable: false, description: '', components: [] },
-    { id: 'hc-code-review-v1', name: '评审注册版本', source: 'harness', category: 'custom', status: 'ready', importable: true, description: '' },
+    { id: 'hc-code-review-v1', name: '已注册评审', source: 'harness', category: 'custom', status: 'ready', importable: true, description: '' },
   ]
   const runtime = makePage((endpoint) => endpoint === 'list' ? wire([summary]) : undefined, { ...fixture, presets })
   const page = () => textOf(runtime.mini.tree)
@@ -474,7 +510,7 @@ test('三个 Preset 标签页独立筛选，定制来源在卡片与弹窗中一
   await settle(runtime)
   assert.deepEqual(findAll(runtime.mini.tree, (node) => node.props.role === 'tab').map(textOf), ['我的 Preset', 'DSH 系统与其它插件', '定制'])
   assert.match(page(), /代码评审/)
-  assert.doesNotMatch(page(), /评审注册版本/)
+  assert.doesNotMatch(page(), /已注册评审/)
   assert.match(count(), /1 项/)
 
   await click(runtime, 'DSH 系统与其它插件')
@@ -517,32 +553,32 @@ test('三个 Preset 标签页独立筛选，定制来源在卡片与弹窗中一
   assert.match(count(), /1 项/)
 })
 
-test('我的 Preset 可展开已注册版本，查看组成和复制版本配置', async () => {
+test('我的 Preset 可展开已注册 Preset，查看组成和复制配置', async () => {
   const runtime = makePage((endpoint) => endpoint === 'list' ? wire([{ ...summary, activeVersion: 1, status: 'ready' }]) : undefined, {
     ...fixture,
-    presets: [{ id: 'hc-code-review-v1', name: '评审注册版本', source: 'harness', category: 'custom', status: 'ready', importable: true, description: '', components: [] }],
+    presets: [{ id: 'hc-code-review-v1', name: '已注册评审', source: 'harness', category: 'custom', status: 'ready', importable: true, description: '', components: [] }],
   })
   const tree = () => textOf(runtime.mini.tree)
   const dialog = () => textOf(find(runtime, (node) => node.props.role === 'dialog'))
   await settle(runtime)
-  assert.doesNotMatch(tree(), /评审注册版本/)
-  await click(runtime, '已注册版本')
-  assert.match(tree(), /1 项配置 · 1 个已注册版本.*评审注册版本.*Harness 已启用版本/)
+  assert.doesNotMatch(tree(), /已注册评审/)
+  await click(runtime, '已注册 Preset')
+  assert.match(tree(), /1 项配置 · 1 个已注册 Preset.*已注册评审.*Harness 自定义/)
   await click(runtime, '查看组成')
-  assert.match(dialog(), /Harness 已启用版本.*此 Preset 没有插件行/)
+  assert.match(dialog(), /Harness 自定义.*此 Preset 没有插件行/)
   await click(runtime, '复制支持项')
-  assert.match(dialog(), /Harness 已启用版本.*复制已启用版本的配置/)
+  assert.match(dialog(), /Harness 自定义.*复制当前配置/)
   await click(runtime, '关闭')
   await input(runtime, '用途筛选', 'primary')
   assert.match(tree(), /没有匹配的结果/)
-  assert.doesNotMatch(tree(), /已注册版本/)
+  assert.doesNotMatch(tree(), /已注册 Preset/)
   await input(runtime, '用途筛选', '')
   await input(runtime, '搜索我的 Preset', 'hc-code-review-v1')
-  assert.match(tree(), /0 项配置 · 1 个已注册版本/)
-  if (!button(runtime, '已注册版本').props['aria-expanded']) await click(runtime, '已注册版本')
-  assert.match(tree(), /评审注册版本/)
+  assert.match(tree(), /0 项配置 · 1 个已注册 Preset/)
+  if (!button(runtime, '已注册 Preset').props['aria-expanded']) await click(runtime, '已注册 Preset')
+  assert.match(tree(), /已注册评审/)
   await input(runtime, '搜索我的 Preset', '无关')
-  assert.doesNotMatch(tree(), /已注册版本/)
+  assert.doesNotMatch(tree(), /已注册 Preset/)
 })
 
 test('定制没有注册项时显示单独的空态', async () => {
@@ -552,16 +588,16 @@ test('定制没有注册项时显示单独的空态', async () => {
   assert.match(textOf(runtime.mini.tree), /0 项.*暂无定制 Preset/)
 })
 
-test('先选子会话用途，再编辑草稿，保存时无需父会话 ID', async () => {
+test('先选子会话用途，再编辑配置，保存时无需父会话 ID', async () => {
   let saved
   const runtime = makePage((endpoint, body) => {
     if (endpoint !== 'save') return undefined
     saved = body
-    return wire({ id: body.definition.id, revision: 1, draft: body.definition, diagnostics: [] })
+    return wire({ id: body.definition.id, revision: 1, definition: body.definition, diagnostics: [] })
   })
   await settle(runtime)
   await click(runtime, '新建自定义 Preset')
-  assert.match(textOf(runtime.mini.tree), /启用前选择全局可见或绑定到指定主 Preset/)
+  assert.match(textOf(runtime.mini.tree), /可选择全局可见或绑定到指定主 Preset/)
   const child = find(runtime, (node) => node.type === 'input' && node.props.type === 'radio' && node.props.value === 'child')
   child.props.onChange(fakeEvent())
   await settle(runtime)
@@ -572,78 +608,72 @@ test('先选子会话用途，再编辑草稿，保存时无需父会话 ID', as
   find(runtime, (node) => node.type === 'button' && node.props['aria-label']?.startsWith('系统提示词')).props.onClick(fakeEvent())
   await settle(runtime)
   await input(runtime, 'cdx-agent-field-persona-prefix', 'Review the supplied changes.')
-  await click(runtime, '保存草稿')
+  await chooseGlobal(runtime)
+  await autosave(runtime)
   assert.deepEqual(saved.definition.usage, ['child'])
   assert.deepEqual(saved.definition.delegation, { mode: 'off' })
   assert.deepEqual(Object.keys(saved).sort(), ['definition', 'expectedRevision'])
 })
 
-test('修订冲突展示两份草稿，保留编辑中的本地文本', async () => {
+test('修订冲突展示两份配置，保留编辑中的本地文本', async () => {
   let conflict = false
   const runtime = makePage((endpoint) => {
     if (endpoint === 'list') return wire([summary])
     if (endpoint === 'save') {
       conflict = true
-      return rejected(409, 'revision-conflict', '此 Preset 草稿已变更。')
+      return rejected(409, 'revision-conflict', '此 Preset 配置已变更。')
     }
     if (endpoint.startsWith('detail?') && conflict) {
-      return wire({ ...summary, revision: 6, draft: { ...example, name: '远端文本' }, versions: [], references: [], diagnostics: [] })
+      return wire({ ...summary, revision: 6, definition: { ...example, name: '远端文本' }, current: null, references: [], diagnostics: [] })
     }
   })
   await settle(runtime)
   await click(runtime, '编辑 代码评审')
   await input(runtime, 'cdx-agent-field-name', '本地文本')
-  await click(runtime, '保存草稿')
-  assert.match(textOf(runtime.mini.tree), /服务器草稿有更新/)
+  await autosave(runtime)
+  assert.match(textOf(runtime.mini.tree), /服务器配置有更新/)
   assert.match(textOf(runtime.mini.tree), /远端文本/)
   assert.equal(find(runtime, (node) => node.props.id === 'cdx-agent-field-name').props.value, '本地文本')
-  await click(runtime, '载入服务器草稿')
+  await click(runtime, '载入服务器配置')
   assert.equal(find(runtime, (node) => node.props.id === 'cdx-agent-field-name').props.value, '远端文本')
 })
 
-test('注册服务降级时草稿仍可保存，启用审查不提供启用动作', async () => {
-  let saved
+test('注册服务降级时保留本地内容并显示失败', async () => {
   const catalog = { ...fixture, capabilities: { ...fixture.capabilities, registration: false } }
-  const runtime = makePage((endpoint, body) => {
-    if (endpoint === 'save') {
-      saved = body.definition
-      return wire({ id: saved.id, revision: 1, draft: saved, diagnostics: [] })
-    }
-    if (endpoint.startsWith('detail?') && saved) return wire({ ...summary, revision: 1, draft: saved, versions: [], references: [], diagnostics: [] })
-  }, catalog)
+  const runtime = makePage((endpoint) => endpoint === 'save' ? rejected(503, 'unavailable', '宿主注册服务尚不可用') : undefined, catalog)
   await settle(runtime)
   await click(runtime, '创建一个只读评审示例')
-  await click(runtime, '预览并启用')
-  assert.ok(saved)
-  assert.match(textOf(runtime.mini.tree), /宿主注册服务尚不可用/)
-  assert.equal(findAll(runtime.mini.tree, (node) => node.type === 'button' && textOf(node) === '启用 v1').length, 0)
+  await chooseGlobal(runtime)
+  await autosave(runtime)
+  assert.match(textOf(runtime.mini.tree), /配置保存失败.*宿主注册服务尚不可用/)
+  assert.match(textOf(runtime.mini.tree), /未保存/)
 })
 
-test('代拟草稿导入先在浏览器校验，显式保存才写入模型代拟的来源字段', async () => {
+test('代拟配置导入先在浏览器校验，用户确认后以所有者身份自动保存', async () => {
   let submitted
   const runtime = makePage((endpoint, body) => {
     if (endpoint === 'save') {
       submitted = body
-      return wire({ id: example.id, revision: 1, draft: body.definition, diagnostics: [] })
+      return wire({ id: example.id, revision: 1, definition: body.definition, diagnostics: [] })
     }
   })
   await settle(runtime)
-  await click(runtime, '导入草稿')
+  await click(runtime, '导入配置')
   const textarea = () => find(runtime, (node) => node.type === 'textarea')
   textarea().props.onChange(fakeEvent({ target: { value: JSON.stringify({ ok: true, value: { definition: example, source: 'agent' } }) } }))
   await settle(runtime)
-  await click(runtime, '打开导入草稿')
+  await click(runtime, '确认导入')
   assert.equal(runtime.fetches.filter((call) => call.url === prefix + 'save').length, 0)
   await click(runtime, '系统提示词')
   assert.match(textOf(runtime.mini.tree), /每步调用模型前/)
   assert.equal(find(runtime, (node) => node.props.id === 'cdx-agent-field-persona-prefix').props.value, '<b>文本</b>')
-  await click(runtime, '保存草稿')
-  assert.equal(submitted.source, 'agent')
+  await autosave(runtime)
+  assert.equal(submitted.source, undefined)
   assert.equal(submitted.definition.persona.prefix, '<b>文本</b>')
 })
 
-test('恢复基本信息会一并恢复因用途修改而清空的子 Preset 绑定', async () => {
-  const draft = { ...example, childScope: { mode: 'local', parents: ['dsh:standard'] } }
+test('改变用途会自动保存并清理子 Preset 绑定', async () => {
+  const initial = { ...example, childScope: { mode: 'local', parents: ['dsh:standard'] } }
   let saved
   const catalog = {
     ...fixture,
@@ -655,10 +685,10 @@ test('恢复基本信息会一并恢复因用途修改而清空的子 Preset 绑
   }
   const runtime = makePage((endpoint, body) => {
     if (endpoint === 'list') return wire([summary])
-    if (endpoint.startsWith('detail?')) return wire({ ...summary, revision: saved ? 6 : summary.revision, draft: saved ?? draft, versions: [], references: [], diagnostics: [] })
+    if (endpoint.startsWith('detail?')) return wire({ ...summary, revision: saved ? 6 : summary.revision, definition: saved ?? initial, current: null, references: [], diagnostics: [] })
     if (endpoint === 'save') {
       saved = body.definition
-      return wire({ id: draft.id, revision: 6, draft: saved, diagnostics: [] })
+      return wire({ id: initial.id, revision: 6, definition: saved, diagnostics: [] })
     }
   }, catalog)
   const usage = (label) => {
@@ -676,49 +706,44 @@ test('恢复基本信息会一并恢复因用途修改而清空的子 Preset 绑
   assert.match(textOf(runtime.mini.tree), /动态子 Preset1 个可用/)
   await setUsage('用于委派创建子会话', false)
   assert.doesNotMatch(textOf(runtime.mini.tree), /子 Preset 可见范围局部/)
-  await click(runtime, '恢复本组')
-  assert.match(textOf(runtime.mini.tree), /子 Preset 可见范围局部 · 标准/)
-  await input(runtime, 'cdx-agent-field-name', '修改后的评审')
-  await click(runtime, '预览并启用')
-  assert.deepEqual(saved.usage, ['child'])
-  assert.deepEqual(saved.childScope, draft.childScope)
-  const review = find(runtime, (node) => node.props['data-testid'] === 'agents-review')
-  assert.match(textOf(review), /子 Preset 可见范围局部 · 标准/)
+  await autosave(runtime)
+  assert.deepEqual(saved.usage, ['primary'])
+  assert.equal(saved.childScope, undefined)
 })
 
-test('跨 Profile 复制先选目标并确认，完成后展示草稿且不创建会话', async () => {
+test('跨 Profile 复制先选目标并确认，完成后展示配置且不创建会话', async () => {
   const runtime = makePage((endpoint) => {
     if (endpoint === 'list') return wire([summary])
     if (endpoint === 'profiles') return wire({
       currentProfile: 'web', targets: [{ name: 'desk', status: 'configured' }], destinations: [],
     })
     if (endpoint === 'copy-to-profile') return wire({
-      profile: 'desk', id: 'code-review-copy', revision: 1, status: 'draft', diagnostics: [],
+      profile: 'desk', id: 'code-review-copy', revision: 1, status: 'ready', diagnostics: [],
     })
   })
   await settle(runtime)
   await click(runtime, '复制到 Profile')
   assert.match(textOf(runtime.mini.tree), /当前 Profile web/)
-  assert.equal(button(runtime, '确认复制为草稿').props.disabled, true)
+  assert.equal(button(runtime, '确认复制').props.disabled, true)
   const target = find(runtime, (node) => node.type === 'select' && /选择目标 Profile/.test(textOf(node)))
   target.props.onChange(fakeEvent({ target: { value: 'desk' } }))
   await settle(runtime)
   assert.equal(runtime.fetches.some((call) => call.url === prefix + 'copy-to-profile'), false)
-  await click(runtime, '确认复制为草稿')
+  await click(runtime, '确认复制')
   assert.deepEqual(bodyOf(runtime.fetches.find((call) => call.url === prefix + 'copy-to-profile')), {
     id: example.id, expectedRevision: 5, targetProfile: 'desk',
   })
-  assert.match(textOf(runtime.mini.tree), /草稿已复制.*code-review-copy/)
+  assert.match(textOf(runtime.mini.tree), /配置已复制.*code-review-copy/)
   assert.equal(runtime.fetches.some((call) => call.url === prefix + 'launch'), false)
 })
 
-test('从关闭技能的草稿比较并复制旧名单，只保存快照', async () => {
+test('从关闭技能的配置比较并复制旧名单，只保存快照', async () => {
   let saved
   const runtime = makePage((endpoint, body) => {
     if (endpoint === 'list') return wire([summary])
     if (endpoint === 'save') {
       saved = body
-      return wire({ id: example.id, revision: 6, draft: body.definition, diagnostics: [] })
+      return wire({ id: example.id, revision: 6, definition: body.definition, diagnostics: [] })
     }
   }, { ...fixture, skillPresets: [{ id: 'legacy', name: '旧评审名单', keep: ['doc-check'], digest: 'x' }] })
   await settle(runtime)
@@ -730,6 +755,53 @@ test('从关闭技能的草稿比较并复制旧名单，只保存快照', async
   assert.match(textOf(runtime.mini.tree), /当前目录未发现.*doc-check/)
   await click(runtime, '复制快照')
   assert.equal(saved, undefined)
-  await click(runtime, '保存草稿')
+  await autosave(runtime)
   assert.deepEqual(saved.definition.skills, { mode: 'pick', keep: ['doc-check'] })
+})
+
+
+test('可用 Preset 需确认后删除，带当前修订并刷新列表', async () => {
+  let deleted
+  const runtime = makePage((endpoint, body) => {
+    if (endpoint === 'list') return wire(deleted ? [] : [summary])
+    if (endpoint === 'delete') {
+      deleted = body
+      return wire({ id: example.id })
+    }
+  })
+  await settle(runtime)
+  await click(runtime, '代码评审的更多操作')
+  await click(runtime, '删除 Preset')
+  assert.equal(deleted, undefined)
+  assert.match(textOf(runtime.mini.tree), /无法撤销/)
+  await click(runtime, '删除 Preset')
+  assert.deepEqual(deleted, { id: example.id, expectedRevision: 5 })
+  assert.match(textOf(runtime.mini.tree), /Preset 已删除.*还没有自定义 Preset/)
+})
+
+
+test('首次保存等待稳定 ID 输入结束，不在输入停顿时锁定', async () => {
+  let submitted
+  const runtime = makePage((endpoint, body) => {
+    if (endpoint !== 'save') return
+    submitted = body
+    return wire({ definition: body.definition, revision: 1, diagnostics: [] })
+  })
+  await settle(runtime)
+  await click(runtime, '创建一个只读评审示例')
+  await chooseGlobal(runtime)
+  await click(runtime, '基本信息')
+  const id = 'cdx-agent-field-id'
+  const field = () => find(runtime, (node) => node.props.id === id)
+  field().props.onFocus(fakeEvent())
+  await input(runtime, id, 'part')
+  await autosave(runtime)
+  assert.equal(submitted, undefined)
+  assert.equal(field().props.readOnly, false)
+  await input(runtime, id, 'part-complete')
+  field().props.onBlur(fakeEvent())
+  await settle(runtime)
+  await autosave(runtime)
+  assert.equal(submitted.definition.id, 'part-complete')
+  assert.equal(field().props.readOnly, true)
 })

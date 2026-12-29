@@ -1,12 +1,12 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-28T17:04:19.083Z
+// generatedAt: 2026-12-29T02:52:02.029Z
 // gitHead: 1b6040d
-// digest: a9e77184984157b9594464473025d49f39fdb0624610d227b22ce1ce34fa5578（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// digest: e8557bb9f0f47aa0b861b5592e001ee9bcd5de36a9d75ce488968ff855711a8d（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2026-12-28T17:04:19.083Z"
+export const USAGE_GENERATED_AT = "2026-12-29T02:52:02.029Z"
 export const USAGE_GIT_HEAD = "1b6040d"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
@@ -1298,10 +1298,10 @@ export const USAGE = {
         "modules/context-domains/src/client/agents/AgentInspect.tsx",
         "modules/context-domains/src/client/agents/AgentList.tsx",
         "modules/context-domains/src/client/agents/AgentUsageDialog.tsx",
-        "modules/context-domains/src/client/agents/AgentVersions.tsx",
         "modules/context-domains/src/client/agents/AgentsPage.tsx",
         "modules/context-domains/src/client/agents/ChildVisibilitySection.tsx",
         "modules/context-domains/src/client/agents/DelegationSection.tsx",
+        "modules/context-domains/src/client/agents/DeletePresetDialog.tsx",
         "modules/context-domains/src/client/agents/IdentitySections.tsx",
         "modules/context-domains/src/client/agents/PluginSection.tsx",
         "modules/context-domains/src/client/agents/PresetCapabilities.tsx",
@@ -1482,7 +1482,7 @@ export const USAGE = {
         {
           "signal": "<style>",
           "file": "modules/context-domains/src/client/agents/AgentsPage.tsx",
-          "line": 199
+          "line": 184
         }
       ],
       "styleInjectionCount": 1,

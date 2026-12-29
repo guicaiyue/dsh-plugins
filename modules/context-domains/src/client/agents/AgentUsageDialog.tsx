@@ -3,8 +3,8 @@ import { useId, useState } from 'react'
 import type { AgentUsage } from '../../shared/agents/types.ts'
 
 export const PRIMARY_HINT = '直接打开会话并发送消息。可调用已启用的全局子 Preset 和绑定到此主 Preset 的局部子 Preset。'
-export const CHILD_HINT = '由父会话委派任务。启用前选择全局可见或绑定到指定主 Preset。子会话共用父会话的工作目录，拥有独立对话。'
-export const BOTH_HINT = '同一版本可直接开启或接收委派。作为子会话运行时不能继续委派。'
+export const CHILD_HINT = '由父会话委派任务。可选择全局可见或绑定到指定主 Preset。子会话共用父会话的工作目录，拥有独立对话。'
+export const BOTH_HINT = '同一 Preset 可直接开启或接收委派。作为子会话运行时不能继续委派。'
 
 const OPTIONS: { value: string; usage: AgentUsage[]; label: string; hint: string }[] = [
   { value: 'primary', usage: ['primary'], label: '主会话', hint: PRIMARY_HINT },

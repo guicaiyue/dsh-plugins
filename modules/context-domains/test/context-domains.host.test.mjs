@@ -198,7 +198,7 @@ test('入口可重入：apply 注册路由与 effect，运行时数据落在 $DS
     // 若把自检挂到 `await createRuntime(...)` 之后，cordis 会记「Invalid effect」整行 FAILED（K5b 实测）。
     assert.deepEqual(labels, [
       'harness-context: self-check',
-      'context-domains: Agent versions',
+      'context-domains: Agent presets',
       'context-domains: api routes',
       'context-domains: compaction budget',
       'context-domains: preset mask',

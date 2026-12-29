@@ -90,7 +90,7 @@ function adjustmentLabel(preset: AgentPresetSummary, row: AgentPresetComponent, 
   if (adjustment === 'choose-tool' && catalog && !catalog.tools.some((tool) =>
     tool.available && (tool.source === row.name || NATIVE_PREFIX + tool.source === row.name),
   )) return '当前不可选'
-  if (preset.source === 'harness') return row.name === NATIVE_PREFIX + 'tool-subagent' ? '到副本设置' : '按版本配置复制'
+  if (preset.source === 'harness') return row.name === NATIVE_PREFIX + 'tool-subagent' ? '到副本设置' : '按配置复制'
   if (adjustment === 'choose' || adjustment === 'choose-tool') return '到副本设置'
   const loadedSkills = ['tool-skill', 'skill-filesystem'].every((name) =>
     preset.components?.some((row) => row.name === NATIVE_PREFIX + name && row.status === 'ready'),
@@ -254,8 +254,8 @@ export function CopyPresetGuide({ source }: { source: AgentPresetSummary['source
   return <div className="cdx-agent-lead">
     <h3>用副本调整配置</h3>
     <p className="cdx-agent-muted">{source === 'harness'
-      ? '复制已启用版本的配置，在草稿中调整模型、指令、工具和技能。如需委派，请重新选择子版本。'
-      : '从已验证的插件行提取只读工具、目录指令、时间和技能选项。请在草稿中填写自己的系统提示词，检查模型和所需工具，再预览并启用。'}</p>
-    <p className="cdx-agent-muted">副本保存并启用后，在「我的 Preset」中选用独立版本。</p>
+      ? '复制当前配置，在配置中调整模型、指令、工具和技能。如需委派，请重新选择子 Preset。'
+      : '从已验证的插件行提取只读工具、目录指令、时间和技能选项。请在配置中填写自己的系统提示词，检查模型和所需工具。'}</p>
+    <p className="cdx-agent-muted">副本自动保存后，可在「我的 Preset」中选用。</p>
   </div>
 }

@@ -24,14 +24,14 @@ function enforceSnapshot(expected: readonly string[], context: SnapshotContext, 
     .filter((name) => !dynamicTool || name !== PRESET_SUBAGENT_TOOL).sort()
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
     throw new AgentError(422, 'unexpected-tool-snapshot',
-      '会话的原生工具与此 Preset 版本不一致，已停止该轮次。请在运行检查中核对工具来源。')
+      '会话的原生工具与此 Preset 配置不一致，已停止该轮次。请在运行检查中核对工具来源。')
   }
 }
 
 export function createScopedToolBindings(
   ctx: HostCtx, registry: AgentRegistry, dynamicTool: (agent: NativeAgent | undefined) => boolean,
 ) {
-  const bindings = new Map<string, { agent: NativeAgent; presetId: string }>()
+  const bindings = new Map<string, { agent: NativeAgent; presetId: string; version: number; detach: Dispose }>()
   // Agent-owned resources last as long as a retained preset is in use. The
   // Agent's scope disposes them on release, even after Harness is reloaded.
   function attach(agent: NativeAgent | undefined, legacy: boolean): void {
@@ -41,7 +41,8 @@ export function createScopedToolBindings(
     if (!snapshot || (!legacy && !snapshot.definition.usage.includes('primary'))) return
     const { presetId } = snapshot
     const old = bindings.get(agent.id)
-    if (old?.agent === agent && old.presetId === presetId) return
+    if (old?.agent === agent && old.presetId === presetId && old.version === snapshot.version) return
+    if (old?.agent === agent) old.detach()
     const tools = serviceOf<{ restrict?(filter: { allow?: string[]; deny?: string[] }): unknown }>(scope, 'tools')
     if (!scope.on || typeof tools?.restrict !== 'function') {
       throw new AgentError(422, 'native-tool-allow-unavailable', '宿主不能绑定此会话的原生工具限制。')
@@ -50,7 +51,10 @@ export function createScopedToolBindings(
     let release: unknown
     let unsubscribe: unknown
     let stopSelection: unknown
+    let detached = false
     const detach = () => {
+      if (detached) return
+      detached = true
       if (isDispose(stopSelection)) stopSelection()
       if (isDispose(unsubscribe)) unsubscribe()
       if (isDispose(release)) release()
@@ -73,7 +77,7 @@ export function createScopedToolBindings(
         if (session === agent.session && event?.type === 'agent-preset/selected' && event.data?.agentPreset !== presetId) detach()
       })
       if (!isDispose(unsubscribe) || !isDispose(stopSelection)) throw new Error('scope did not return a subscription handle')
-      bindings.set(agent.id, { agent, presetId })
+      bindings.set(agent.id, { agent, presetId, version: snapshot.version, detach })
     } catch {
       detach()
       throw new AgentError(422, 'native-tool-allow-unavailable', '宿主未能绑定此会话的原生工具限制。')

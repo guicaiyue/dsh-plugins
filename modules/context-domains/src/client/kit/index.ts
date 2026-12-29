@@ -46,7 +46,7 @@ export interface ContextDomainsKit {
   readonly workspaces?: () => readonly { workspaceId: string; title: string }[]
   readonly agentPageMemory?: {
     readonly filters?: { readonly tab: string; readonly query: string; readonly usage: string; readonly status: string }
-    readonly draft?: unknown
+    readonly editor?: unknown
   }
 }
 

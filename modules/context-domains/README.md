@@ -6,7 +6,7 @@
 - 宿主行：`harness-context`（行名 `dsh-harness/context`，入口 `src/host/index.ts`）
 - 路由：一条 **prefix** 路由 `auth: 'required'`，前缀 `/context-domains/api`
 - 数据目录为 `$DSH_HOME/context-domains/`。技能及压缩配置留在 `state.json`，停用技能留在
-  `disabled/<root>/<name>/`，自定义 Preset 的草稿和历史版本按 DSH Profile 存入 `agents.json`。
+  `disabled/<root>/<name>/`，自定义 Preset 的当前配置按 DSH Profile 存入 `agents.json`。
 - 驾驶舱顶层提供「Preset」。「环境管理」按分组提供 Profile、技能、插件、工具、MCP、模型、上下文注入、工作区 Preset 和压缩预算。旧名单可在 Preset 编辑器中迁移。
 - 测试：`test/*.test.mjs`（`node --test`，不起 DSH）；`test/_http-harness.mjs` 是共用夹具
 
@@ -28,7 +28,7 @@
 | `src/host/projects.ts` | 会话 → cwd（项目级 skill 按 cwd 读） |
 | `src/host/http/*.ts` | 路由表、鉴权闸、catalog 与各个 POST 处理器 |
 | `src/shared/agents/` | Preset 定义、诊断、校验及浏览器共用的数据形状 |
-| `src/host/agents/` | 宿主目录和授权验证、原生 DSH Preset 编译、草稿存储、版本注册及运行观察 |
+| `src/host/agents/` | 宿主目录和授权验证、原生 DSH Preset 编译、配置存储、原地注册及运行观察 |
 
 ## 环境管理
 
@@ -39,7 +39,7 @@
 
 ### 工作区默认 Preset
 
-环境管理的「工作区 Preset」分组按工作区设置一个默认 Preset（DSH 内置/插件 Preset，或自定义 Preset 的当前启用版本），
+环境管理的「工作区 Preset」分组按工作区设置一个默认 Preset（DSH 内置/插件 Preset，或自定义 Preset 的当前配置），
 保存在 `$DSH_HOME/context-domains/state.json` 的 `workspacePresets`（workspaceId → 宿主注册的 presetId；状态文件 v8）。
 DSH 首页复用或新建空白会话时会把 Preset 选回全局默认，本模块监听 `agent/created` 与 `agent-preset/selected`，
 在首轮开始前调用宿主 `agentPresets.select` 把会话切到该工作区的默认 Preset：
@@ -49,6 +49,7 @@ DSH 首页复用或新建空白会话时会把 Preset 选回全局默认，本�
 - 首页每次复用空白会话都会再次纠正；在已设默认的工作区里手动选回全局默认（如标准模式）也会切回这里的默认，要换模式请选其他 Preset 或清除默认。
 - `select` 失败（如 `agent-preset/locked`）只记日志，不阻断；没有默认值的工作区保持 DSH 全局默认。
 - 宿主工作区服务或 Preset 清单不可读时，页面如实显示降级原因；接口为 `GET /agents/workspaces` 与 `POST /agents/workspace-preset`（错误码 `400`/`404`/`409`/`422`/`503`）。
+- 自定义 Preset 的稳定宿主 ID 是 `hc-<逻辑id>`：把它设为工作区默认后，之后原地编辑该 Preset 不需要重设默认，新空白会话自动拿到最新内容。
 
 ### 工具与来源
 
@@ -56,7 +57,7 @@ DSH 首页复用或新建空白会话时会把 Preset 选回全局默认，本�
 DSH 原生工具、由技能或委派设置派生的工具、可按名放行的 Profile 工具和仅供观察的工具。
 
 - 宿主在已审核集合内且带原生允许名单（DSH 0.3.0-rc.4、0.4.0-rc.1）时，可额外装配 `present`、`ask_user_question`、`todo_write`、`web_search` 和 `web_fetch`。网页工具还依赖所用模型路由的网页服务。复制系统 Preset 时仍只提取基础只读工具。
-- 同一宿主能力下，已配置且连接的 MCP 服务器所对应的 Profile 注册工具，以及各自第一方插件行已启用且在 Profile 注册的 `horon`、`design_library`、`agent_config`，可按工具名加入允许名单。`design_library` 可检索设计资料，也可创建、修改或删除用户资料。`agent_config` 可查看和预览 Preset，生成供用户导入的草稿提案，生成过程不写配置。`plugin_updater` 会修改插件安装，仅供观察。MCP 来源根据命名空间和服务器状态推定，第一方工具来源根据工具名和活动插件行推定。允许名单保留工具名，调用时由宿主将名称解析到该作用域的注册工具，并执行审批与沙箱策略。其他外部工具留在目录中供查看。
+- 同一宿主能力下，已配置且连接的 MCP 服务器所对应的 Profile 注册工具，以及各自第一方插件行已启用且在 Profile 注册的 `horon`、`design_library`、`agent_config`，可按工具名加入允许名单。`design_library` 可检索设计资料，也可创建、修改或删除用户资料。`agent_config` 可查看和预览 Preset，不写配置。`plugin_updater` 会修改插件安装，仅供观察。MCP 来源根据命名空间和服务器状态推定，第一方工具来源根据工具名和活动插件行推定。允许名单保留工具名，调用时由宿主将名称解析到该作用域的注册工具，并执行审批与沙箱策略。其他外部工具留在目录中供查看。
 - 「运行检查」分别显示会话当前工具注册表和最近一次采集的模型步骤工具声明。步骤证据来自提示词组装和预处理事件，记录工具名及已识别的技能摘要、显式技能调用和 Horon 提醒来源。证据限于内存中的最近采集，无法证明模型请求已发出、工具已执行或某条内容送达模型。提示词与消息正文不随证据返回。
 - 停用插件可能影响该插件已注册的工具、技能和上下文。技能保留名单控制模型能发现和调用的技能。Horon 工具允许名单、`horon-project` 技能可见性和记忆模块的提醒钩子各自由对应设置控制。
 
@@ -67,24 +68,30 @@ DSH 原生工具、由技能或委派设置派生的工具、可按名放行的 
 该会话原本可用且未全局隐藏的技能。技能文件和用户手动调用资格保留。
 
 宿主所有者可在旧会话的项目技能弹窗查看当前绑定，并同源确认解除。解除会重算当前宿主的在线遮罩，
-可能扩大模型可发现和调用的技能范围。历史名单仍可复制到自定义 Preset 草稿。
+可能扩大模型可发现和调用的技能范围。历史名单仍可复制到自定义 Preset。
 
 ## 自定义 Preset
 
-DSH Profile 是当前 DSH 进程加载宿主与插件的运行环境，页面只读显示其名称。「我的 Preset」管理该环境中的自定义草稿与历史版本，
+DSH Profile 是当前 DSH 进程加载宿主与插件的运行环境，页面只读显示其名称。「我的 Preset」管理该环境中的自定义配置，
 「DSH 系统与其它插件」列出宿主自带的 Preset 和 DSH 安装的其他插件所附带的 Preset，「定制」列出 dsh-harness 模块提供的 Preset，
 例如 Archify 图谱和 Archify 问答。
 
 在「DSH 系统与其它插件」和「定制」的「查看组成」中，可按用途展开插件分组，也可按包名、行 ID、用途或加载状态筛选。已验证的系统
-Preset 支持提取只读工具、目录指令、时间和技能选项。副本可再设置自己的提示词、模型、工具和技能，保存和启用后有独立版本。
-「我的 Preset」的「复制为草稿」复制当前草稿。展开「已注册版本」可查看已启用版本的组成，或用「复制支持项」以该版本的配置创建副本。两种方式都需要重新确认委派名单。
+Preset 支持提取只读工具、目录指令、时间和技能选项。副本可再设置自己的提示词、模型、工具和技能。
+复制自定义 Preset 时使用当前配置，副本独立维护。
 
-在「我的 Preset」中新建草稿时，先选主会话、子会话或两者兼用。编辑器从「插件」开始，勾选已加载的插件来源会默认带入当前可纳入的关联技能与工具。插件行列出默认会带入的名称、工具权限以及仅供观察的能力。进入「技能」或「工具」可逐项取消，也可单独选择用户与项目技能、原生工具和已审核的 MCP 工具。取消插件来源会撤回关联能力，再勾选时恢复之前逐项选择。设置范围为本 Preset 的新版本，Profile 中的插件和全局钩子由宿主管理。系统提示词、模型与上下文仍可在对应分组调整。系统提示词中的主要指令写任务目标和交付要求，补充指令写输出格式等追加要求。DSH 将它们与宿主身份、运行规则和工具说明等系统段一起传给模型。保存后预览，确认差异再启用。
+在「我的 Preset」中新建 Preset时，先选主会话、子会话或两者兼用。编辑器从「插件」开始，勾选已加载的插件来源会默认带入当前可纳入的关联技能与工具。插件行列出默认会带入的名称、工具权限以及仅供观察的能力。进入「技能」或「工具」可逐项取消，也可单独选择用户与项目技能、原生工具和已审核的 MCP 工具。取消插件来源会撤回关联能力，再勾选时恢复之前逐项选择。设置范围为本 Preset，Profile 中的插件和全局钩子由宿主管理。系统提示词、模型与上下文仍可在对应分组调整。系统提示词中的主要指令写任务目标和交付要求，补充指令写输出格式等追加要求。DSH 将它们与宿主身份、运行规则和工具说明等系统段一起传给模型。
 「查看组成」用左侧菜单展示概览、插件、技能、工具、MCP 和子 Preset。
 
-主会话可在指定工作区或绝对目录独立开启，首条消息由用户发送。子 Preset 在「子 Preset」分组中设置可见范围。全局向当前 Profile 内可使用委派的主会话开放，包括 standard 和自定义主 Preset。局部只向绑定的主 Preset 开放。自定义主按逻辑 ID 绑定，DSH 原生主按注册 ID 绑定。子角色启用后，符合范围的在线主会话可通过 `preset_subagent` 列出职责并按 ID 启动。此入口与 DSH 默认 `subagent` 并存。宿主组合的允许名单仍生效，例如 DSH 0.3.0-rc.4 的默认 chat 仅开放网页工具。局部绑定只接受可用的主 Preset，外部组合可先开主会话验证。子会话由原生 spawn 受管，共用父的工作目录，拥有独立对话，子实例不能继续使用此入口。试跑选一个符合条件的在线空闲父会话，复制文本并在该会话中发送。
+主会话可在指定工作区或绝对目录独立开启，首条消息由用户发送。子 Preset 在「子 Preset」分组中设置可见范围。全局向当前 Profile 内可使用委派的主会话开放，包括 standard 和自定义主 Preset。局部只向绑定的主 Preset 开放。自定义主按逻辑 ID 绑定，DSH 原生主按注册 ID 绑定。设置完成后，符合范围的在线主会话可通过 `preset_subagent` 列出职责并按 ID 启动。此入口与 DSH 默认 `subagent` 并存。宿主组合的允许名单仍生效，例如 DSH 0.3.0-rc.4 的默认 chat 仅开放网页工具。局部绑定只接受可用的主 Preset，外部组合可先开主会话验证。子会话由原生 spawn 受管，共用父的工作目录，拥有独立对话，子实例不能继续使用此入口。试跑选一个符合条件的在线空闲父会话，复制文本并在该会话中发送。
 
-每次启用在当前 DSH Profile 中注册一个独立的 DSH Preset，ID 如 `hc-review-v1`。动态入口按当前启用版本和可见范围更新，归档后从动态列表移除。已创建实例与旧版固定引用保留原版本。回退采用旧内容重新预览、启用一个新版本。DSH 原生选择器仍可列出历史版本，子用途及可见范围约束适用于 Harness 入口。
+### 即时编辑与删除
+
+每个 Preset 只有一份当前配置。编辑器自动提交有效修改；宿主在同一次请求中校验并更新 `hc-<逻辑id>`。`expectedRevision` 用于防止并发覆盖，不能用来切回旧配置。校验失败时保留原配置。
+
+旧数据首次写入时会将整个 `agents.json` 转成格式 2，包括其他 Profile。已有生效配置时保留该配置，不带入未生效的改动和历史记录。旧归档项和只有草稿的项保留为可编辑配置，不会在升级时自动注册。若需保留原始数据，请在升级前备份。旧式固定委派仍在引用子 Preset 时，先在主 Preset 中解除引用，再编辑或删除子 Preset。
+
+`rebind.ts` 在更新后将使用该 Preset 且尚未发送首轮消息的普通顶层会话切到新配置。已开始的会话由宿主锁定，不强制切换；子会话、侧会话不动。删除会移除配置并释放注册，不提供恢复入口。
 
 ### 在另一个 DSH Profile 中运行
 
@@ -99,15 +106,12 @@ dsh plugin --profile audit add /absolute/path/to/dsh-harness.tgz
 dsh --profile audit --host 127.0.0.1 --port 0 --no-open
 ```
 
-使用目标 DSH 输出的浏览器入口登录。在目标「我的 Preset」中打开复制的草稿，检查目标的工具、技能和模型，
-按页面提示重新绑定子 Preset，然后预览、启用和发起主会话。发起后可在目标 DSH 中直接打开空会话，首条消息由用户发送。
-源侧会持续显示目标 Profile、目标草稿 ID 与启用版本。已复制的草稿在目标维护，有独立的历史版本。目标当前是否在线由操作者确认。
+使用目标 DSH 输出的浏览器入口登录。在目标「我的 Preset」中检查工具、技能和模型，按需重新绑定子 Preset，再发起主会话。副本在目标独立维护。
 
 现有目标若也需要独立会话存储，在目标自己的 `cordis.patch.yml` 中设置 `session-persistence-jsonl` 行的 `config.root`，
 使用目标独占的绝对目录并重启。DSH 的 Home 级 patch 和启动时的 `--patch` 可以覆盖此行。
 同一 `$DSH_HOME` 仍共享 Home 级凭证、用户技能和插件的全局数据。Profile 提供宿主组合和可配置的会话存储隔离。
-停用 `harness-context` 会隐藏驾驶舱「Preset」及其二级入口，并释放注册。恢复旧会话需要原版本注册，因此再次启动时应保留
-`agents.json` 和声明引用的版本。
+停用 `harness-context` 会隐藏驾驶舱「Preset」及其二级入口，并释放注册。
 
 管理 API 继承 `auth: 'required'`，校验宿主的 owner Peer，并拒绝浏览器的异源写入。工作区通过宿主注册表验证。
 自定义 Preset 只能装配审核过的原生能力，实际执行仍按宿主审批和沙箱策略。模型路由、技能可见性及工具快照
@@ -115,12 +119,11 @@ dsh --profile audit --host 127.0.0.1 --port 0 --no-open
 
 | 方法 | `/context-domains/api/agents` 下的路径与用途 |
 | --- | --- |
-| GET | `/catalog` 查看可用能力，`/list` 和 `/detail` 读定义与版本，`/profiles` 查看 Web Profile 及复制去向 |
-| POST | `/create-profile` 创建 Web Profile 配置，`/copy-to-profile` 复制已保存草稿或指定版本到目标 Profile |
+| GET | `/catalog` 查看可用能力，`/list` 和 `/detail` 读当前配置，`/profiles` 查看 Web Profile 及复制去向 |
+| POST | `/create-profile` 创建 Web Profile 配置，`/copy-to-profile` 复制当前配置到目标 Profile |
 | GET | `/sessions` 列出可检查会话，传 `child` 和 `version` 可筛出动态试跑可用的父会话。`/inspect` 按会话 ID 查看装配与运行证据 |
-| POST | `/import` 从受支持的 DSH Preset 提取草稿，`/preview` 查看摘要和诊断 |
-| POST | `/save` 保存草稿，`/activate` 按预览摘要启用新版本 |
-| POST | `/archive` 归档，`/restore` 恢复，`/delete` 删除从未启用的草稿 |
+| POST | `/import` 从受支持的 DSH Preset 提取配置，`/preview` 查看摘要和诊断 |
+| POST | `/save` 校验并即时应用，`/delete` 永久删除当前配置 |
 | POST | `/launch` 创建空主会话，`/try-child` 为明确指定的父会话生成委派请求 |
 
 ## 接口（冻结，一个字都不能改）
@@ -160,7 +163,7 @@ pnpm agent:verify                                   # 全仓门禁
 | `install.ts` | 浏览器入口：装样式（幂等 `<style data-plugin>`）与登记会话级贡献 |
 | `SkillsPage.tsx` | 「环境管理」页：状态、请求与布局（`Input` 搜索、`EmptyState`、`Skeleton`、`StatusAlert`） |
 | `SkillPresetManagerPage.tsx` | 「旧技能名单迁移」入口 |
-| `agents/` | 「Preset」页，包含草稿编辑、启用确认、启动和运行检查 |
+| `agents/` | 「Preset」页，包含即时编辑、删除、启动和运行检查 |
 | `skills-sections.tsx` | 四段列表（用户 / 插件 / 预设 / 项目级）：`Badge` / `Button` / `Select` / `Switch` |
 | `skills-controls.tsx` | 页头压缩计数器（`IconButton`）与级别筛选（`Chip`） |
 | `styles.ts` | **只留布局与业务类**（`.cdx-*`）；颜色全走角色变量，无 `--dsw-alias-*`、无 hex |

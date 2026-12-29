@@ -1,10 +1,11 @@
 import type { AgentRegistrationState } from '../../shared/agents/types.ts'
 import type { HostCtx } from '../types.ts'
-import { AGENT_COMPILER_VERSION, baseNativeTools, buildNativePreset, NATIVE_PACKAGE, presetIdOf } from './compiler.ts'
+import { AGENT_COMPILER_VERSION, baseNativeTools, buildNativePreset, NATIVE_PACKAGE, stablePresetIdOf } from './compiler.ts'
 import { nativeBuild } from './catalog.ts'
 import { AgentError, unavailableAgentHost } from './errors.ts'
-import { nativePresets } from './native.ts'
+import { nativeAgents, nativePresets, type NativeAgent } from './native.ts'
 import type { AgentProfile, StoredVersion } from './store.ts'
+import { currentPresets } from './targets.ts'
 
 interface OwnedPreset {
   version: StoredVersion
@@ -12,9 +13,24 @@ interface OwnedPreset {
   release?: () => void | Promise<void>
 }
 
+const sameConfiguration = (a: StoredVersion, b: StoredVersion): boolean =>
+  a.definition.id === b.definition.id && a.version === b.version && a.digest === b.digest
+
 export function createAgentRegistry(ctx: HostCtx) {
   const owned = new Map<string, OwnedPreset>()
+  // Host retains retired generations until their sessions close. Keep their skill/tool
+  // policy on those live objects only, never as extra host registrations or on disk.
+  const retained = new WeakMap<NativeAgent, StoredVersion>()
   let stopped = false
+
+  function forSession(agent: NativeAgent, hostId: string) {
+    const previous = retained.get(agent)
+    return previous?.presetId === hostId ? previous : find(hostId)
+  }
+
+  function selected(agent: NativeAgent) {
+    retained.delete(agent)
+  }
 
   function find(presetId: string): StoredVersion | undefined {
     return owned.get(presetId)?.version
@@ -24,20 +40,36 @@ export function createAgentRegistry(ctx: HostCtx) {
     return owned.get(presetId)?.state ?? 'unavailable'
   }
 
-  async function verify(version: StoredVersion): Promise<void> {
-    const entry = owned.get(version.presetId)
-    if (!entry?.release || stopped) throw unavailableAgentHost('此版本尚未装配。')
+  function hostIdOf(version: StoredVersion): string | undefined {
+    for (const [hostId, entry] of owned) {
+      if (entry.version.definition.id === version.definition.id && entry.version.version === version.version) return hostId
+    }
+    return undefined
+  }
+
+  function presetFor(hostId: string, version: StoredVersion) {
+    const build = nativeBuild(ctx)
+    return buildNativePreset(version.definition, version.version, {
+      ...build.options, compaction: version.compaction,
+      ...(version.delegationGuide ? { delegationGuide: version.delegationGuide } : {}),
+    }, hostId)
+  }
+
+  async function verifyAt(hostId: string): Promise<void> {
+    const entry = owned.get(hostId)
+    if (!entry?.release || stopped) throw unavailableAgentHost('此配置尚未装配。')
     try {
       const service = nativePresets(ctx)
       if (!service?.resolve) throw unavailableAgentHost('DSH Preset 注册服务暂不可用。')
-      const result = await service.resolve(version.presetId)
-      if (!result || result.id !== version.presetId || result.broken) {
-        throw new AgentError(422, 'broken-preset', '宿主未能装配此 Preset 版本。')
+      const result = await service.resolve(hostId)
+      if (!result || result.id !== hostId || result.broken) {
+        throw new AgentError(422, 'broken-preset', '宿主未能装配此 Preset。')
       }
-      const composition = service.inspectCompositions?.().find((item) => item.id === version.presetId)
+      // 原地更新后，宿主保留着同 ID 的旧代际（引用它的会话还没结束），inspectCompositions 会列出全部；
+      // 取最后插入的那个（当前注册代际）来核对组件与隔离。
+      const composition = service.inspectCompositions?.().filter((item) => item.id === hostId).at(-1)
       if (composition) {
-        const { options } = nativeBuild(ctx)
-        const preset = buildNativePreset(version.definition, version.version, { ...options, compaction: version.compaction, ...(version.delegationGuide ? { delegationGuide: version.delegationGuide } : {}) })
+        const preset = presetFor(hostId, entry.version)
         const modules = new Set(composition.modules?.map((row) => row.moduleName))
         const required = preset.plugins.flatMap((row) => row.group && Array.isArray(row.config) ? row.config : [row])
         if ((composition.leakedServices?.length ?? 0) > 0 ||
@@ -49,95 +81,150 @@ export function createAgentRegistry(ctx: HostCtx) {
     } catch (error) {
       entry.state = error instanceof AgentError && error.status === 503 ? 'unavailable' : 'broken'
       if (error instanceof AgentError) throw error
-      throw new AgentError(422, 'broken-preset', '无法验证此 Preset 版本的宿主装配。')
+      throw new AgentError(422, 'broken-preset', '无法验证此 Preset 的宿主装配。')
     }
   }
 
-  async function release(presetId: string): Promise<void> {
-    const entry = owned.get(presetId)
-    owned.delete(presetId)
-    await entry?.release?.()
+  async function release(hostId: string): Promise<void> {
+    const entry = owned.get(hostId)
+    if (entry?.release) {
+      const presets = nativePresets(ctx)
+      for (const agent of nativeAgents(ctx)?.list?.() ?? []) {
+        if (agent.ctx && presets?.composedPreset?.(agent.ctx) === hostId && !retained.has(agent)) {
+          retained.set(agent, entry.version)
+        }
+      }
+      await entry.release()
+    }
+    if (owned.get(hostId) === entry) owned.delete(hostId)
   }
 
-  async function register(version: StoredVersion): Promise<void> {
-    if (stopped) throw unavailableAgentHost('Preset 版本正在卸载。')
-    if (owned.has(version.presetId)) return
+  /** 在指定宿主 ID 上装配配置；若已有不同配置占用该 ID，先退役旧注册再装新，失败时尽量装回旧配置。 */
+  async function installAt(hostId: string, version: StoredVersion, restorePrevious = true): Promise<void> {
+    if (stopped) throw unavailableAgentHost('Preset 正在卸载。')
+    const existing = owned.get(hostId)
+    if (existing?.release && sameConfiguration(existing.version, version)) return
+    if (version.compilerVersion !== AGENT_COMPILER_VERSION) {
+      throw new AgentError(422, 'unsupported-compiler', '此配置的编译规则当前不可用。')
+    }
+    const build = nativeBuild(ctx)
+    const preset = presetFor(hostId, version)
+    if (version.definition.tools.some((tool) => (tool === 'bash' || tool === 'pwsh') && tool !== build.options.platformTool)) {
+      throw new AgentError(422, 'unsupported-platform', '此配置的终端工具不适用于当前宿主平台。')
+    }
+    const requiresNativeAllow = version.definition.tools.some((name) => !baseNativeTools.some((tool) => tool.name === name))
+    if (!build.supported || (requiresNativeAllow && build.policy !== 'native-allow')) {
+      throw new AgentError(422, 'native-tool-allow-unavailable', '当前宿主尚未验证全层原生工具允许名单。')
+    }
+
+    const previous = existing?.release ? existing : undefined
+    if (previous) await release(hostId)
     const entry: OwnedPreset = { version, state: 'pending' }
-    owned.set(version.presetId, entry)
+    owned.set(hostId, entry)
     try {
       const service = nativePresets(ctx)
       if (typeof service?.register !== 'function' || typeof service.resolve !== 'function') {
         throw unavailableAgentHost('DSH Preset 注册服务暂不可用。')
       }
-      if (version.compilerVersion !== AGENT_COMPILER_VERSION) {
-        throw new AgentError(422, 'unsupported-compiler', '此版本的编译规则当前不可用。')
-      }
-      const build = nativeBuild(ctx)
-      const preset = buildNativePreset(version.definition, version.version, { ...build.options, compaction: version.compaction, ...(version.delegationGuide ? { delegationGuide: version.delegationGuide } : {}) })
-      if (version.definition.tools.some((tool) => (tool === 'bash' || tool === 'pwsh') && tool !== build.options.platformTool)) {
-        throw new AgentError(422, 'unsupported-platform', '此版本的终端工具不适用于当前宿主平台。')
-      }
-      const requiresNativeAllow = version.definition.tools.some((name) => !baseNativeTools.some((tool) => tool.name === name))
-      if (!build.supported || (requiresNativeAllow && build.policy !== 'native-allow')) {
-        throw new AgentError(422, 'native-tool-allow-unavailable', '当前宿主尚未验证全层原生工具允许名单。')
-      }
+      let off: () => void | Promise<void>
       try {
-        const off = await service.register(preset)
-        if (stopped || owned.get(version.presetId) !== entry) {
-          await off()
-          throw unavailableAgentHost('Preset 版本正在卸载。')
-        }
-        entry.release = off
-      } catch (error) {
-        if (error instanceof AgentError) throw error
+        off = await service.register(preset)
+      } catch {
         throw new AgentError(409, 'preset-conflict', '无法注册此 DSH Preset 标识，可能已被宿主其他声明占用。')
       }
+      if (stopped || owned.get(hostId) !== entry) {
+        await off()
+        throw unavailableAgentHost('Preset 正在卸载。')
+      }
+      entry.release = off
     } catch (error) {
-      entry.state = error instanceof AgentError && error.status === 503 ? 'unavailable' : 'broken'
+      try { await entry.release?.() } catch { /* 宿主清理失败不掩盖原错误 */ }
+      if (owned.get(hostId) === entry) owned.delete(hostId)
+      if (restorePrevious && previous) {
+        await installAt(hostId, previous.version, false).catch(() => undefined)
+        await verifyAt(hostId).catch(() => undefined)
+      }
       throw error
     }
   }
 
   async function requireReady(version: StoredVersion): Promise<void> {
-    if (stopped || !owned.has(version.presetId)) throw unavailableAgentHost('此版本正在恢复或无法装配。')
-    const current = status(version.presetId)
-    if (current === 'broken') throw new AgentError(422, 'broken-preset', '宿主未能装配此 Preset 版本。')
-    await verify(version)
+    const hostId = hostIdOf(version)
+    if (stopped || !hostId) throw unavailableAgentHost('此配置正在恢复或已被替换。')
+    if (status(hostId) === 'broken') throw new AgentError(422, 'broken-preset', '宿主未能装配此 Preset。')
+    await verifyAt(hostId)
   }
 
-  async function recover(profile: AgentProfile): Promise<void> {
-    const byPresetId = new Map(profile.entries.flatMap((entry) => entry.versions).map((version) => [version.presetId, version]))
-    const ordered = [...byPresetId.values()].sort((a, b) => a.dependencies.length - b.dependencies.length)
-    for (const version of ordered) {
+  // Never fall back to the uncommitted generation if restoring the original fails.
+  function rollbackFor(hostId: string) {
+    const before = owned.get(hostId)
+    return async () => {
+      await release(hostId)
+      if (!before) return
+      if (!before.release) {
+        owned.set(hostId, before)
+        return
+      }
+      await installAt(hostId, before.version, false)
+      await verifyAt(hostId)
+    }
+  }
+
+  /** 原地保存：先在稳定 ID 上替换并验证新配置（失败自动回退旧注册），由调用方提交存储。 */
+  async function replace(version: StoredVersion): Promise<void> {
+    const hostId = version.presetId
+    const previous = owned.get(hostId)?.release ? find(hostId) : undefined
+    await installAt(hostId, version)
+    try {
+      await verifyAt(hostId)
+    } catch (error) {
+      await release(hostId).catch(() => undefined)
+      if (previous) {
+        // 保留旧注册的 release，让旧 Preset 在宿主恢复后仍在线（状态如实标 broken）。
+        await installAt(hostId, previous, false).catch(() => undefined)
+        await verifyAt(hostId).catch(() => undefined)
+      }
+      throw error
+    }
+  }
+
+  /** 让宿主注册与存储真源一致：释放多余注册、补齐缺失注册、逐个验证代际。 */
+  async function sync(profile: AgentProfile): Promise<void> {
+    const hosts = currentPresets(profile)
+    for (const hostId of [...owned.keys()]) {
+      if (!hosts.has(hostId)) await release(hostId).catch(() => undefined)
+    }
+    const ordered = [...hosts.entries()].sort((a, b) => a[1].dependencies.length - b[1].dependencies.length)
+    for (const [hostId, version] of ordered) {
       if (stopped) return
       try {
-        if (version.dependencies.some((ref) => {
-          const target = byPresetId.get(presetIdOf(ref.id, ref.version))
-          return !target || !owned.get(target.presetId)?.release
-        })) {
-          owned.set(version.presetId, { version, state: 'broken' })
-          continue
-        }
-        await register(version)
+        await installAt(hostId, version, false)
       } catch {
-        ctx.logger?.warn?.('[context-domains] Preset 历史版本无法恢复。')
+        ctx.logger?.warn?.(`[context-domains] Preset ${hostId} 无法恢复。`)
       }
     }
     // Do not wait on the Loader from this module's activation.
-    for (const version of ordered) {
+    for (const [hostId, version] of ordered) {
       if (stopped) return
-      const row = owned.get(version.presetId)
+      const row = owned.get(hostId)
       if (!row?.release) continue
       try {
-        if (version.dependencies.some((ref) => status(presetIdOf(ref.id, ref.version)) !== 'ready')) {
-          await release(version.presetId)
-          owned.set(version.presetId, { version, state: 'broken' })
+        if (version.dependencies.some((ref) => {
+          const childHost = stablePresetIdOf(ref.id)
+          return !owned.get(childHost)?.release || find(childHost)?.version !== ref.version
+        })) {
+          await release(hostId)
+          owned.set(hostId, { version, state: 'broken' })
           continue
         }
-        await verify(version)
+        await verifyAt(hostId)
+        if (version.dependencies.some((ref) => {
+          const childHost = stablePresetIdOf(ref.id)
+          return !childHost || status(childHost) !== 'ready'
+        })) throw new AgentError(422, 'missing-dependency', '子 Preset 未就绪。')
       } catch {
-        try { await release(version.presetId) } catch { /* loader owns final release */ }
-        owned.set(version.presetId, { version, state: 'broken' })
+        try { await release(hostId) } catch { /* loader owns final release */ }
+        owned.set(hostId, { version, state: 'broken' })
       }
     }
   }
@@ -147,7 +234,7 @@ export function createAgentRegistry(ctx: HostCtx) {
     for (const id of [...owned.keys()].reverse()) void release(id).catch(() => undefined)
   }
 
-  return { find, status, register, requireReady, release, recover, dispose }
+  return { find, forSession, selected, status, requireReady, rollbackFor, release, replace, recover: sync, dispose }
 }
 
 export type AgentRegistry = ReturnType<typeof createAgentRegistry>

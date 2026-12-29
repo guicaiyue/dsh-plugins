@@ -22,25 +22,18 @@ function identifier(value: unknown): string {
 }
 
 function version(value: unknown): number {
-  if (!validVersion(value)) throw badAgentRequest('Preset 版本号无效。')
+  if (!validVersion(value)) throw badAgentRequest('Preset 引用无效，请重新选择。')
   return value
 }
 
 function ref(value: unknown): AgentRef {
-  if (!isRecord(value)) throw badAgentRequest('请选择 Preset 版本。')
+  if (!isRecord(value)) throw badAgentRequest('请选择 Preset。')
   return { id: id(value.id), version: version(value.version) }
 }
 
 function revision(value: unknown): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
-    throw badAgentRequest('需要提供草稿修订号。')
-  }
-  return value
-}
-
-function digest(value: unknown): string {
-  if (typeof value !== 'string' || !/^[a-f0-9]{64}$/.test(value)) {
-    throw badAgentRequest('需要有效的预览摘要。')
+    throw badAgentRequest('需要提供配置修订号。')
   }
   return value
 }
@@ -92,23 +85,12 @@ export function createAgentHandlers(ctx: HostCtx, service: AgentService | undefi
     }),
     'POST /agents/copy-to-profile': handle((_url, body) => service.copyToProfile(
       id(body.id), revision(body.expectedRevision), body.targetProfile,
-      body.version === undefined ? undefined : version(body.version),
     )),
-    'GET /agents/detail': handle((url) => {
-      const selected = url.searchParams.get('version')
-      return service.detail(id(url.searchParams.get('id')), selected === null ? undefined : version(Number(selected)))
-    }),
+    'GET /agents/detail': handle((url) => service.detail(id(url.searchParams.get('id')))),
     'POST /agents/preview': handle(async (_url, body) => service.preview(body.definition, await directory(body))),
     'POST /agents/save': handle((_url, body) => service.save(body.definition, revision(body.expectedRevision), body.source === 'agent' ? 'agent' : 'human')),
     'POST /agents/import': handle((_url, body) => service.copyPreset(identifier(body.presetId), id(body.id))),
-    'POST /agents/activate': handle((_url, body) => {
-      const args = [id(body.id), revision(body.expectedRevision), digest(body.digest)] as const
-      return service.once('activate', identifier(body.requestId), args, () => service.activate(...args))
-    }),
-    'POST /agents/archive': handle((_url, body) => service.change(id(body.id), revision(body.expectedRevision), 'archive')),
-    'POST /agents/restore': handle((_url, body) => service.change(id(body.id), revision(body.expectedRevision), 'restore',
-      body.version === undefined ? undefined : version(body.version))),
-    'POST /agents/delete': handle((_url, body) => service.change(id(body.id), revision(body.expectedRevision), 'delete')),
+    'POST /agents/delete': handle((_url, body) => service.remove(id(body.id), revision(body.expectedRevision))),
     'POST /agents/launch': handle((_url, body) => {
       const target = { id: id(body.id), version: version(body.version) }
       const directoryInput = { cwd: body.cwd, workspaceId: body.workspaceId }

@@ -21,7 +21,7 @@ paths:
 
 ## 踩坑
 
-- 切换 preset 不重发 `agent/created`；`agents/service.ts:151-158` 在 `agent-preset/selected` 时再调 `masker.attach` 重算。
+- 切换 preset 不重发 `agent/created`；`agents/service.ts:157-164` 在 `agent-preset/selected` 时再调 `masker.attach` 重算。
 - `compaction.ts` 的预算按模型策略接管引擎，释放时归还原配置；共用主目录的 Profile 共享预算与历史技能限制，改预算需重启其他 Profile。Preset 版本保存压缩组装配结果；改开关后启用新版本才生效。
 - 工具表另查 archify 的 `policy.ts` 守卫，它没装进 harness-context。
 

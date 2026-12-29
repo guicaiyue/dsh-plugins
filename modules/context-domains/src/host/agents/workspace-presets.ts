@@ -10,9 +10,11 @@
 import path from 'node:path'
 import type { ContextDomainsStore } from '../store.ts'
 import { serviceOf, type HostCtx } from '../types.ts'
-import { presetIdOf } from './compiler.ts'
+import { resolveWorkspaceId } from './targets.ts'
+import { stablePresetIdOf } from './compiler.ts'
 import { AgentError, badAgentRequest, unavailableAgentHost } from './errors.ts'
 import { nativeAgents, nativePresets, type NativeAgent, type NativePresetMetadata } from './native.ts'
+import { currentHostPresetId, hasTurnStarted, isChildSessionLike } from './session-state.ts'
 import type { AgentRegistry } from './registry.ts'
 import type { AgentStore } from './store.ts'
 import { mainDirectoryOf, workspaceEntries, type WorkspaceRegistryLike } from './workspace-dir.ts'
@@ -96,8 +98,10 @@ export function createWorkspacePresets(ctx: HostCtx, state: ContextDomainsStore,
     }
     const data = await agents.store.view(agents.profile).catch(() => undefined)
     const stored = data?.entries ?? []
-    // 宿主 list 也会列出已注册的自定义版本（含已归档的）；按本 profile 的全部版本号排除，避免混进 system 组。
-    const customIds = new Set(stored.flatMap((entry) => entry.versions.map((version) => version.presetId)))
+    const customIds = new Set(stored.map((entry) => stablePresetIdOf(entry.id)))
+    for (const [key, id] of Object.entries(defaults)) {
+      defaults[key] = resolveWorkspaceId(id, (candidate) => customIds.has(candidate) || Boolean(hostList?.some((row) => row.id === candidate)))
+    }
     const presets: WorkspacePresetOption[] = []
     for (const item of hostList ?? []) {
       if (typeof item.id !== 'string' || item.id === '' || customIds.has(item.id)) continue
@@ -109,15 +113,13 @@ export function createWorkspacePresets(ctx: HostCtx, state: ContextDomainsStore,
       })
     }
     const active = stored
-      .filter((entry) => entry.archived !== true && entry.activeVersion !== null)
-      .sort((a, b) => a.draft.name.localeCompare(b.draft.name) || a.id.localeCompare(b.id))
+      .filter((entry) => entry.activeVersion !== null)
+      .sort((a, b) => a.definition.name.localeCompare(b.definition.name) || a.id.localeCompare(b.id))
     for (const entry of active) {
-      const version = entry.activeVersion as number
-      const presetId = presetIdOf(entry.id, version)
-      const base = typeof entry.draft.name === 'string' && entry.draft.name.trim() !== '' ? entry.draft.name.trim() : entry.id
+      const presetId = stablePresetIdOf(entry.id)
       presets.push({
         presetId,
-        name: `${base} · v${version}`,
+        name: entry.definition.name.trim() || entry.id,
         group: 'custom',
         ready: agents.registry.status(presetId) === 'ready',
       })
@@ -192,42 +194,13 @@ export function createWorkspacePresets(ctx: HostCtx, state: ContextDomainsStore,
     }
     if (workspaceId === undefined) return undefined
     const target = state.document().workspacePresets[workspaceId]
-    return typeof target === 'string' && target !== '' ? target : undefined
+    return typeof target === 'string' && target !== ''
+      ? resolveWorkspaceId(target, (id) => agents.registry.status(id) !== 'unavailable') : undefined
   }
 
-  function isChildSession(agent: NativeAgent): boolean {
-    const header = agent.session?.header
-    if (!header) return false
-    if (typeof header.parentSession === 'string' && header.parentSession !== '') return true
-    if (typeof header.origin === 'string' && header.origin !== '') return true
-    return typeof header.delegationDepth === 'number' && header.delegationDepth > 0
-  }
+  const isChildSession = isChildSessionLike
+  const turnStarted = (agent: NativeAgent): boolean => hasTurnStarted(ctx, agent)
 
-  function turnStarted(agent: NativeAgent): boolean {
-    const service = serviceOf<{
-      turnBoundaryOf?(session: unknown): { openTurnStartSeq?: number | null; lastTurn?: number } | undefined
-    }>(ctx, 'agents')
-    if (typeof service?.turnBoundaryOf === 'function') {
-      try {
-        const boundary = service.turnBoundaryOf(agent.session)
-        if (boundary !== undefined && boundary !== null) {
-          return !(boundary.openTurnStartSeq === null && boundary.lastTurn === 0)
-        }
-      } catch {
-        // 投影读不到时退回会话事件日志
-      }
-    }
-    const own = agent.session?.ownEvents
-    if (typeof own === 'function') {
-      try {
-        const events = own.call(agent.session)
-        return Array.isArray(events) && events.some((event) => event?.type === 'turn/start')
-      } catch {
-        return false
-      }
-    }
-    return false
-  }
 
   async function globalPresetId(): Promise<string | undefined> {
     const service = nativePresets(ctx)

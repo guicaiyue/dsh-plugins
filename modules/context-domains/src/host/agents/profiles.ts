@@ -8,7 +8,7 @@ import type { AgentDiagnostic } from '../../shared/agents/types.ts'
 import { isRecord } from '../../shared/agents/validation.ts'
 import { serviceOf, type HostCtx } from '../types.ts'
 import { AgentError, badAgentRequest } from './errors.ts'
-import { assertRevision, readEntry, storedVersion, type AgentStore } from './store.ts'
+import { assertRevision, readEntry, type AgentStore } from './store.ts'
 
 const PROFILE_NAME = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/
 const NEW_PROFILE_NAME = /^[a-z0-9][a-z0-9_-]{0,63}$/
@@ -118,7 +118,7 @@ export function createAgentProfileTransfers(ctx: HostCtx, store: AgentStore, pro
     }
   }
 
-  async function copyToProfile(id: string, expectedRevision: number, targetProfile: unknown, version?: number) {
+  async function copyToProfile(id: string, expectedRevision: number, targetProfile: unknown) {
     if (!profileName(targetProfile) || targetProfile === profile) {
       throw badAgentRequest('请选择另一个已配置的 DSH Web Profile。')
     }
@@ -130,30 +130,30 @@ export function createAgentProfileTransfers(ctx: HostCtx, store: AgentStore, pro
     const copiedId = `${id.slice(0, 35).replace(/-$/, '')}-${suffix}`
     return store.copyBetweenProfiles(profile, targetProfile, (source, target, idInUse) => {
       const entry = readEntry(source, id)
-      assertRevision(source, entry, expectedRevision)
-      if (idInUse(copiedId)) throw new AgentError(409, 'profile-preset-exists', '目标草稿已经存在。请在目标 Profile 中继续编辑。')
-      const original = version === undefined ? entry.draft : storedVersion(entry, version).definition
-      const draft = structuredClone(original)
+      assertRevision(entry, expectedRevision)
+      if (idInUse(copiedId)) throw new AgentError(409, 'profile-preset-exists', '目标配置已经存在。请在目标 Profile 中继续编辑。')
+      const definition = structuredClone(entry.definition)
+      const revision = (target.revisionFloor ?? 0) + 1
       const diagnostics: AgentDiagnostic[] = []
-      if (draft.delegation.mode !== 'off') diagnostics.push({
+      if (definition.delegation.mode !== 'off') diagnostics.push({
         severity: 'warning', code: 'profile-delegation-reset', path: 'delegation',
         message: '已重置委派名单。请在目标 Profile 中重新选择可用的子 Preset。',
       })
-      if (draft.usage.includes('child')) {
-        draft.childScope = { mode: 'local', parents: [] }
+      if (definition.usage.includes('child')) {
+        definition.childScope = { mode: 'local', parents: [] }
         diagnostics.push({
           severity: 'warning', code: 'profile-child-scope-reset', path: 'childScope',
-          message: '子 Preset 仅对在目标 Profile 中重新绑定的主 Preset 可见。请先绑定再启用。',
+          message: '子 Preset 仅对在目标 Profile 中重新绑定的主 Preset 可见。请先绑定再保存。',
         })
       }
-      draft.id = copiedId
-      draft.delegation = { mode: 'off' }
+      definition.id = copiedId
+      definition.delegation = { mode: 'off' }
       target.entries.push({
-        id: copiedId, revision: 1, draft, activeVersion: null, nextVersion: 1,
-        versions: [], archived: false, source: 'human', updatedAt: new Date().toISOString(),
+        id: copiedId, revision, definition, activeVersion: null,
+        source: 'human', updatedAt: new Date().toISOString(),
         copiedFrom: { profile, id },
       })
-      return { profile: targetProfile, id: copiedId, revision: 1, status: 'draft' as const, diagnostics }
+      return { profile: targetProfile, id: copiedId, revision, status: 'unavailable' as const, diagnostics }
     })
   }
 

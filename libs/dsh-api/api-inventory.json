@@ -28,9 +28,9 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 115,
+    "total": 116,
     "counts": {
-      "service": 63,
+      "service": 64,
       "inject": 23,
       "event": 23,
       "slot": 6,
@@ -77,6 +77,12 @@
       "name": "agentPresets",
       "file": "modules/context-domains/src/host/agents/native.ts",
       "line": 70
+    },
+    {
+      "kind": "service",
+      "name": "agentPresets",
+      "file": "modules/context-domains/src/host/agents/session-state.ts",
+      "line": 42
     },
     {
       "kind": "service",
@@ -135,8 +141,8 @@
     {
       "kind": "service",
       "name": "agents",
-      "file": "modules/context-domains/src/host/agents/workspace-presets.ts",
-      "line": 209
+      "file": "modules/context-domains/src/host/agents/session-state.ts",
+      "line": 15
     },
     {
       "kind": "service",
@@ -388,7 +394,7 @@
       "kind": "service",
       "name": "workingDirectory",
       "file": "modules/context-domains/src/host/agents/inspect.ts",
-      "line": 133
+      "line": 137
     },
     {
       "kind": "service",
@@ -424,13 +430,13 @@
       "kind": "service",
       "name": "workspaceRegistry",
       "file": "modules/context-domains/src/host/agents/workspace-presets.ts",
-      "line": 74
+      "line": 75
     },
     {
       "kind": "inject",
       "name": "agentPresets",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 134
+      "line": 138
     },
     {
       "kind": "inject",
@@ -568,13 +574,13 @@
       "kind": "event",
       "name": "agent-preset/selected",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 153
+      "line": 157
     },
     {
       "kind": "event",
       "name": "agent/created",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 142
+      "line": 146
     },
     {
       "kind": "event",
@@ -598,7 +604,7 @@
       "kind": "event",
       "name": "agent/disposed",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 146
+      "line": 150
     },
     {
       "kind": "event",
@@ -622,7 +628,7 @@
       "kind": "event",
       "name": "agent/pre-step",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 173
+      "line": 177
     },
     {
       "kind": "event",
@@ -664,13 +670,13 @@
       "kind": "event",
       "name": "subagent/provider-added",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 163
+      "line": 167
     },
     {
       "kind": "event",
       "name": "subagent/provider-removed",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 164
+      "line": 168
     },
     {
       "kind": "event",
@@ -682,7 +688,7 @@
       "kind": "event",
       "name": "system-prompt/assemble",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 168
+      "line": 172
     },
     {
       "kind": "event",

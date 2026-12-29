@@ -1,3 +1,4 @@
+import { currentPresets } from './targets.ts'
 import type { PresetMasker } from '../preset-hide.ts'
 import type { ContextDomainsStore } from '../store.ts'
 import type { AgentCatalog, AgentPresetSummary, AgentRef } from '../../shared/agents/types.ts'
@@ -11,7 +12,7 @@ import { composedVersion, createAgentInspector } from './inspect.ts'
 import { createAgentLauncher } from './launch.ts'
 import type { NativeAgent } from './native.ts'
 import { nativeAgents, nativePresets } from './native.ts'
-import { createAgentPublisher, recoverAgentPublications } from './publish.ts'
+import { createAgentMutations } from './save.ts'
 import { createAgentRegistry } from './registry.ts'
 import { createAgentRequests, trackAgentLaunch } from './requests.ts'
 import { createAgentStore } from './store.ts'
@@ -39,7 +40,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
   const registry = createAgentRegistry(ctx)
   const definitions = createAgentDefinitions(ctx, store, profile, registry)
   const profiles = createAgentProfileTransfers(ctx, store, profile)
-  const publisher = createAgentPublisher(ctx, state, store, profile, registry)
+  const mutations = createAgentMutations(ctx, state, store, profile, registry)
   const children = createChildDelegation(ctx, store, profile, registry)
   const launcher = createAgentLauncher(ctx, store, profile, registry, children.attached)
   const once = createAgentRequests()
@@ -50,7 +51,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
     const agent = sessionId ? nativeAgents(ctx)?.get?.(sessionId) : undefined
     if (sessionId && !agent) throw new AgentError(404, 'agent-session-not-found', '找不到运行中的会话。')
     const data = await store.view(profile)
-    const versions = new Map(data.entries.flatMap((row) => row.versions.map((version) => [version.presetId, version] as const)))
+    const versions = currentPresets(data)
     const presetDefinitions = new Map([...versions].map(([id, version]) => [id, version.definition] as const))
     const { view, build } = await readAgentCatalog(
       ctx, state.document(), new Set(versions.keys()), directory, undefined, undefined, undefined, presetDefinitions,
@@ -68,7 +69,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
           : { key: `dsh:${preset.id}` }) : []
       const fixed = (main?.dependencies ?? []).flatMap((ref) => {
         const entry = data.entries.find((row) => row.id === ref.id)
-        const version = entry?.versions.find((row) => row.version === ref.version)
+        const version = entry?.current?.version === ref.version ? entry.current : undefined
         return version && registry.status(version.presetId) === 'ready'
           ? [{ presetId: version.presetId, name: version.definition.name, version: version.version, scope: 'fixed' as const }] : []
       })
@@ -100,7 +101,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
     const launch = (request: string, target: AgentRef, dir: AgentDirectory) =>
       trackAgentLaunch(store, profile, request, { target, dir }, () => launcher.launch(target, dir))
     const service = {
-      ...definitions, ...profiles, ...publisher, ...launcher, launch, ...inspector, catalog, once,
+      ...definitions, ...profiles, ...mutations, ...launcher, launch, ...inspector, catalog, once,
       workspaces: workspacePresets.describe, setWorkspacePreset: workspacePresets.setWorkspacePreset,
       dynamicTrial: children.trial, trialParents: children.trialParents,
     }
@@ -123,13 +124,12 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
     }
     const recover = async (declaration: HostCtx) => {
       if (!nativePresets(declaration)?.register) return
-      const data = await recoverAgentPublications(store, profile).catch(() => store.view(profile))
-      await registry.recover(data)
+      await store.recover(profile, registry.recover)
       await masker.attachLive()
       attachLive()
     }
     const install = (scoped: HostCtx) => {
-      void recover(scoped).catch(() => ctx.logger?.warn?.('[context-domains] 无法读取或恢复 Preset 历史配置。'))
+      void recover(scoped).catch(() => ctx.logger?.warn?.('[context-domains] 无法读取或恢复 Preset 配置。'))
     }
     if (ctx.inject) ctx.inject(['agentPresets'], install)
     else install(ctx)
@@ -137,7 +137,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
       bindings.clear()
       children.dispose()
       registry.dispose()
-    }, 'context-domains: Agent versions')
+    }, 'context-domains: Agent presets')
 
     ctx.on?.('agent/created', ({ agent }: { agent?: NativeAgent }) => {
       workspacePresets.onCreated(agent)
@@ -154,6 +154,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
       if (typeof sessionId !== 'string') return
       const agent = nativeAgents(ctx)?.get?.(sessionId)
       stepObserver.clear(agent)
+      if (agent) registry.selected(agent)
       try { attach(agent) } catch {
         ctx.logger?.warn?.('[context-domains] 无法在切换后的 Preset 会话绑定工具作用域。')
       }
@@ -184,9 +185,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
       const data = await store.view(profile)
       const visible = children.modelVisibility(data, agent)
       const entries = new Map(data.entries.map((item) => {
-        const scopedVersions = new Set(item.versions.filter((version) => version.definition.childScope).map((version) => version.version))
-        const activeScoped = item.activeVersion === null ? Boolean(item.draft.childScope) : scopedVersions.has(item.activeVersion)
-        return [item.id, { activeVersion: item.activeVersion, activeScoped, scopedVersions }] as const
+        return [item.id, { activeVersion: item.activeVersion, activeScoped: Boolean(item.definition.childScope) }] as const
       }))
       return { visible, entries }
     })

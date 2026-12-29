@@ -42,10 +42,11 @@ export interface CompileDependency {
   digest: string
   definition: AgentDefinition
   ready: boolean
-  archived: boolean
 }
 
 export const presetIdOf = (id: string, version: number): string => `hc-${id}-v${version}`
+/** 原地更新后的稳定宿主注册 ID：保存时只替换它，不再往 DSH 选择器堆新版本 ID。 */
+export const stablePresetIdOf = (id: string): string => `hc-${id}`
 
 export const extraNativeTools = [
   { name: 'present', source: 'tool-present', category: 'files', writes: false, description: '向用户交付已有文件。' },
@@ -83,7 +84,13 @@ export function expectedTools(definition: AgentDefinition): string[] {
   ].sort()
 }
 
-export function buildNativePreset(definition: AgentDefinition, version: number, options: CompileOptions): NativePreset {
+export function buildNativePreset(
+  definition: AgentDefinition,
+  version: number,
+  options: CompileOptions,
+  hostId?: string,
+): NativePreset {
+  const childId = (ref: AgentRef): string => stablePresetIdOf(ref.id)
   const selected = new Set(definition.tools)
   const plugins: PresetRow[] = [
     row(FIXED_SESSION_PLUGIN_IDS[0], {
@@ -131,14 +138,14 @@ export function buildNativePreset(definition: AgentDefinition, version: number, 
   if (delegation.mode === 'spawn' && delegation.default !== null) {
     plugins.push(row('tool-subagent', {
       provider: 'spawn', toolName: 'subagent', modelSelection: false, modelDiscovery: false,
-      maxDepth: 1, agentPreset: presetIdOf(delegation.default.id, delegation.default.version),
-      allowedAgentPresets: delegation.children.map((child) => presetIdOf(child.id, child.version)),
+      maxDepth: 1, agentPreset: childId(delegation.default),
+      allowedAgentPresets: delegation.children.map(childId),
     }))
   }
   const usage = definition.usage.map((kind) => kind === 'primary' ? '主会话' : '子会话').join(' / ')
   return {
-    id: presetIdOf(definition.id, version),
-    name: `${definition.name} · v${version} · ${usage}`,
+    id: hostId ?? stablePresetIdOf(definition.id),
+    name: `${definition.name} · ${usage}`,
     description: definition.description, order: 100, plugins,
   }
 }
@@ -231,7 +238,7 @@ export function compileAgent(
     if (!catalog.capabilities.skillPick) report('error', 'skills', 'skill-filter-unavailable', '当前宿主未验证技能遮罩顺序。')
     const source = definition.skills.source
     if (source && catalog.skillPresets.find((item) => item.id === source.id)?.digest !== source.digest) {
-      report('warning', 'skills.source', 'skill-preset-changed', '来源预设已变动，仍使用草稿中的名单快照。')
+      report('warning', 'skills.source', 'skill-preset-changed', '来源预设已变动，仍使用当前配置中的名单。')
     }
     if (catalog.skillsComplete) {
       for (const name of definition.skills.keep) {
@@ -243,21 +250,21 @@ export function compileAgent(
   const childModels: string[] = []
   for (const ref of requested) {
     const dependency = dependencies.find((item) => item.ref.id === ref.id && item.ref.version === ref.version)
-    if (!dependency || (!dependency.ready || dependency.archived) || !dependency.definition.usage.includes('child')) {
-      report('error', 'delegation.children', 'missing-dependency', `子版本 ${ref.id} · v${ref.version} 不可供新引用。`)
+    if (!dependency || !dependency.ready || !dependency.definition.usage.includes('child')) {
+      report('error', 'delegation.children', 'missing-dependency', `子 Preset ${ref.id} 不可供新引用。`)
       continue
     }
     if (dependency.definition.delegation.mode !== 'off') {
-      report('error', 'delegation.children', 'delegation-depth', `子版本 ${ref.id} · v${ref.version} 仍可继续委派。`)
+      report('error', 'delegation.children', 'delegation-depth', `子 Preset ${ref.id} 仍可继续委派。`)
     }
     if (dependency.definition.childScope) {
       report('error', 'delegation.children', 'scoped-child-reference', '已配置可见范围的子 Preset 通过动态入口调用。请移除此固定引用。')
     }
     childModels.push(JSON.stringify(dependency.definition.model))
   }
-  if (new Set(childModels).size > 1) report('error', 'delegation.children', 'mixed-child-routes', '供子会话使用的版本须采用相同的模型策略。')
+  if (new Set(childModels).size > 1) report('error', 'delegation.children', 'mixed-child-routes', '供子会话使用的 Preset 须采用相同的模型策略。')
   if (childModels.some((route) => route !== '{"mode":"inherit"}')) {
-    report('error', 'delegation.children', 'unverified-child-route', '当前仅开放继承父路由的子版本。')
+    report('error', 'delegation.children', 'unverified-child-route', '当前仅开放继承父路由的子 Preset。')
   }
   if (modules && catalog.capabilities.registration) {
     for (const [path, module, required] of [

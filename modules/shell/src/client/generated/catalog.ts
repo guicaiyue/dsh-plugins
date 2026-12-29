@@ -1,12 +1,12 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-28T17:04:19.083Z
+// generatedAt: 2026-12-29T02:52:02.029Z
 // gitHead: 1b6040d
-// digest: f986c44ef16425e7758ae23489ed8f2dd5aefac4bd800b8b0132419b533c1dc8（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// digest: 6b0297c6a34c0b0dd27e724f084cb9128b1bb0254ebcd1d5ea26b3e626373e73（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const CATALOG_SCHEMA_VERSION = 1
-export const CATALOG_GENERATED_AT = "2026-12-28T17:04:19.083Z"
+export const CATALOG_GENERATED_AT = "2026-12-29T02:52:02.029Z"
 export const CATALOG_GIT_HEAD = "1b6040d"
 export const CATALOG_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const CATALOG = {
@@ -1414,8 +1414,8 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentInspect.tsx:1",
         "modules/context-domains/src/client/agents/AgentList.tsx:1",
         "modules/context-domains/src/client/agents/AgentUsageDialog.tsx:1",
-        "modules/context-domains/src/client/agents/AgentVersions.tsx:1",
         "modules/context-domains/src/client/agents/DelegationSection.tsx:1",
+        "modules/context-domains/src/client/agents/DeletePresetDialog.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
         "modules/context-domains/src/client/agents/PluginSection.tsx:1",
         "modules/context-domains/src/client/agents/PresetProfileDialog.tsx:1",
@@ -1843,7 +1843,6 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentEvidence.tsx:1",
         "modules/context-domains/src/client/agents/AgentInspect.tsx:1",
         "modules/context-domains/src/client/agents/AgentList.tsx:1",
-        "modules/context-domains/src/client/agents/AgentVersions.tsx:1",
         "modules/context-domains/src/client/agents/ChildVisibilitySection.tsx:1",
         "modules/context-domains/src/client/agents/DelegationSection.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
@@ -1926,7 +1925,6 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentEvidence.tsx:1",
         "modules/context-domains/src/client/agents/AgentInspect.tsx:1",
         "modules/context-domains/src/client/agents/AgentList.tsx:1",
-        "modules/context-domains/src/client/agents/AgentVersions.tsx:1",
         "modules/distribution/src/client/UpdaterItem.tsx:11",
         "modules/memory/src/client/graph/view.tsx:12",
         "modules/memory/src/client/maintenance/sections-nodes.tsx:3",
@@ -2146,8 +2144,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentImport.tsx:1",
         "modules/context-domains/src/client/agents/AgentList.tsx:1",
         "modules/context-domains/src/client/agents/AgentUsageDialog.tsx:1",
-        "modules/context-domains/src/client/agents/AgentVersions.tsx:1",
-        "modules/context-domains/src/client/agents/DelegationSection.tsx:1",
+        "modules/context-domains/src/client/agents/DeletePresetDialog.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
         "modules/context-domains/src/client/agents/PresetProfileDialog.tsx:1",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx:1",
@@ -2397,9 +2394,9 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentInspect.tsx:1",
         "modules/context-domains/src/client/agents/AgentList.tsx:1",
         "modules/context-domains/src/client/agents/AgentsPage.tsx:1",
-        "modules/context-domains/src/client/agents/AgentVersions.tsx:1",
         "modules/context-domains/src/client/agents/ChildVisibilitySection.tsx:1",
         "modules/context-domains/src/client/agents/DelegationSection.tsx:1",
+        "modules/context-domains/src/client/agents/DeletePresetDialog.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
         "modules/context-domains/src/client/agents/PluginSection.tsx:1",
         "modules/context-domains/src/client/agents/PresetCapabilities.tsx:1",
@@ -2486,7 +2483,6 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentEvidence.tsx:1",
         "modules/context-domains/src/client/agents/AgentInspect.tsx:1",
         "modules/context-domains/src/client/agents/AgentList.tsx:1",
-        "modules/context-domains/src/client/agents/AgentVersions.tsx:1",
         "modules/context-domains/src/client/agents/DelegationSection.tsx:1",
         "modules/context-domains/src/client/agents/PluginSection.tsx:1",
         "modules/context-domains/src/client/agents/PresetCapabilities.tsx:1",
@@ -2547,7 +2543,6 @@ export const CATALOG = {
       "states": [],
       "refs": [
         "modules/context-domains/src/client/agents/AgentEditor.tsx:1",
-        "modules/context-domains/src/client/agents/AgentVersions.tsx:1",
         "modules/memory/src/client/ConsolePage.tsx:4"
       ],
       "alternatives": []

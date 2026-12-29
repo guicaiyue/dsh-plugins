@@ -129,7 +129,7 @@ export function ToolSection({ definition, catalog, change, activeTools, onOpenSk
         {MCP_RELATION}
       </p>}
       {shell && <StatusAlert tone="warn">终端也能写入文件，取消编辑工具不会阻止终端写入。</StatusAlert>}
-      {catalog === null && <StatusAlert tone="warn">工具目录尚未读取。草稿中的选择会保留。</StatusAlert>}
+      {catalog === null && <StatusAlert tone="warn">工具目录尚未读取。配置中的选择会保留。</StatusAlert>}
       {filtering ? renderGroups(visible) : <>
         {catalog && <div className="cdx-agent-stack">
           {basics.length > 0 && <TechnicalDetails title="基础只读工具">
@@ -150,7 +150,7 @@ export function ToolSection({ definition, catalog, change, activeTools, onOpenSk
       <TechnicalDetails title="MCP 服务与状态">
         <ToolInventory catalog={catalog} section="mcp" />
       </TechnicalDetails>
-      {unresolved.length > 0 && <SettingsGroup title="未解析的工具" description="草稿值已保留。可移除后从目录选择替代工具。">
+      {unresolved.length > 0 && <SettingsGroup title="未解析的工具" description="配置值已保留。可移除后从目录选择替代工具。">
         {unresolved.map((name) => <div key={name} className="cdx-agent-line"><code className="cdx-agent-code">{name}</code><Button size="sm" onClick={() => setTools([name], false)}>移除 {name}</Button></div>)}
       </SettingsGroup>}
     </div>
