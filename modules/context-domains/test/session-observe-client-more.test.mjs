@@ -169,7 +169,7 @@ test('J6-1 详情接口失败显示 danger StatusAlert 与原因，J6-2 切会�
 
   const runtime = await mountPage()
   const mainTextBefore = textOf(pane(tree(runtime), 'system'))
-  assert.match(mainTextBefore, /main:sec/)
+  assert.match(mainTextBefore, /MAIN_SYS_BODY/)
   assert.doesNotMatch(mainTextBefore, /sub:sec/)
 
   const select = findAll(tree(runtime), (n) => n.type === 'select' && n.props['aria-label'] === '会话')[0]
@@ -178,7 +178,7 @@ test('J6-1 详情接口失败显示 danger StatusAlert 与原因，J6-2 切会�
 
   const expectedCounts = { system: 1, injections: 1, tools: 1, mcp: 2, skills: 1 }
   const markers = {
-    system: ['sub:sec', 'main:sec'],
+    system: ['SUB_SYS_BODY', 'MAIN_SYS_BODY'],
     injections: ['SUB_INJ_LABEL', 'MAIN_INJ_LABEL'],
     tools: ['sub_tool_x', 'main_tool_y'],
     mcp: ['rea', 'nonexistent-server'],
@@ -210,18 +210,15 @@ test('Y5 分段形状异常时页面显示「读取不完整」徽标与未读�
   const runtime = await mountPage({ details: { 'sess-first-main': partial } })
   assert.match(textOf(pane(tree(runtime), 'system')), /系统提示词未读全/)
   assert.match(textOf(pane(tree(runtime), 'system')), /读取不完整/)
-  assert.ok(!textOf(pane(tree(runtime), 'system')).includes('空文本 ·'), '越界段不挂「空文本」徽标')
-  // N2：incomplete 行默认已展开（系统提示词分区默认全展开），显示原因说明，但不再渲染空正文块与复制按钮。
-  const row = findAll(pane(tree(runtime), 'system'), (n) => n.type === 'li')[0]
-  const trigger = findAll(row, (n) => n.props?.className === 'ds-collapsible__trigger')[0]
-  assert.equal(trigger.props['aria-expanded'], true, '系统提示词行默认展开')
-  const expandedRow = findAll(pane(tree(runtime), 'system'), (n) => n.type === 'li')[0]
-  const bodyDiv = findAll(expandedRow, (n) => n.type === 'div' && n.props?.className === 'cdx-so-body')[0]
-  const bodyText = textOf(expandedRow)
-  assert.match(bodyText, /不等于空文本/)
-  assert.doesNotMatch(bodyText, /（正文为空）/)
-  assert.equal(findAll(bodyDiv, (n) => n.type === 'pre').length, 0, 'incomplete 展开体不渲染 pre 正文块')
-  assert.equal(findAll(bodyDiv, (n) => n.type === 'button').length, 0, 'incomplete 展开体不渲染复制按钮')
+  // v2：incomplete 段不并入连续正文、无折叠框与段按钮，原因由分区级 IncompleteNote 的 reasons 说明。
+  const sysP = pane(tree(runtime), 'system')
+  assert.match(textOf(sysP), /已标为读取不完整而非空文本/)
+  assert.equal(findAll(sysP, (n) => n.props?.className === 'ds-collapsible__trigger').length, 0, '系统提示词无折叠框')
+  const flow = findAll(sysP, (n) => n.props?.className === 'cdx-so-flow')[0]
+  assert.ok(flow, '存在连续正文容器')
+  assert.equal(findAll(flow, (n) => n.type === 'span').length, 0, 'incomplete 段不产生正文 span')
+  assert.ok(!textOf(flow).includes('oob-sec'))
+  assert.ok(textOf(sysP).includes('系统提示词未读全'), '分区级未读全提示显示')
   clickNav(tree(runtime), 'injections')
   await settle(runtime, 3)
   assert.match(textOf(pane(tree(runtime), 'injections')), /自动注入提示词未读全/)

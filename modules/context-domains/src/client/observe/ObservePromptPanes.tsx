@@ -1,9 +1,8 @@
 import { Badge, Button, Collapsible, EmptyState, StatusAlert } from '@dsh-harness/ui-react'
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import type {
   ObserveInjectionItem,
   ObserveInjectionsSection,
-  ObserveSectionItem,
   ObserveSystemPromptSection,
 } from '../../shared/observe/types.ts'
 import { formatDate } from './api.ts'
@@ -45,39 +44,15 @@ export function IncompleteNote({ complete, reasons, title }: { complete: boolean
   )
 }
 
-function SystemRow({ item }: { item: ObserveSectionItem }) {
-  const state = SECTION_STATE[item.state]
-  const titleText = `${item.name} ${item.source} · 顺序 ${item.order ?? '—'} · ${item.bytes.toLocaleString()} 字节 · ${state.label}`
-  return (
-    <li>
-      <Fold defaultOpen title={<span className="cdx-so-title">
-        <code className="cdx-so-code">{item.name}</code>
-        <span className="cdx-so-muted">
-          {item.source} · 顺序 {item.order ?? '—'} · {item.bytes.toLocaleString()} 字节
-        </span>
-        <Badge tone={state.tone}>{state.label}</Badge>
-      </span>}>
-        <div className="cdx-so-body">
-          {item.name === 'system:unsectioned' && <p className="cdx-so-muted">该消息未带 sections 分段，已把整条消息正文放入 system:unsectioned，具体来源插件未确认。</p>}
-          {item.state === 'retired' && <p className="cdx-so-muted">此段落已退役：后续请求不再包含它。</p>}
-          {item.state === 'incomplete' && <p className="cdx-so-muted">未能按 contentIndex 取到该段的正文块（不等于空文本），请查看上方「系统提示词未读全」的原因。</p>}
-          {item.state !== 'incomplete' && item.text === '' && <p className="cdx-so-muted">（正文为空）</p>}
-          {item.state !== 'incomplete' && item.text !== '' && (
-            <div className="cdx-so-stack">
-              <pre className={item.state === 'retired' ? 'cdx-so-pre cdx-so-pre-system cdx-so-pre-retired' : 'cdx-so-pre cdx-so-pre-system'} tabIndex={0} title={titleText}>{item.text}</pre>
-              <CopyText label="复制正文" value={item.text} />
-            </div>
-          )}
-          <TruncatedNote truncated={item.truncated} />
-        </div>
-      </Fold>
-    </li>
-  )
-}
-
 export function SystemPromptPane({ data }: { data: ObserveSystemPromptSection | undefined }) {
   const items = data?.items ?? []
-  const activeText = items.filter((item) => item.state === 'active').map((item) => item.text).join('\n\n')
+  // 沿用复制全部语义（只复制生效段正文），段间用一个换行，与连续正文形态一致。
+  const activeText = items.filter((item) => item.state === 'active').map((item) => item.text).join('\n')
+  // empty / incomplete 段没有正文可并入，跳过且不产生多余换行。
+  const bodyItems = items.filter((item) => item.state !== 'empty' && item.state !== 'incomplete' && item.text !== '')
+  const hasUnsectioned = bodyItems.some((item) => item.name === 'system:unsectioned')
+  const retiredCount = bodyItems.filter((item) => item.state === 'retired').length
+  const truncatedCount = items.filter((item) => item.truncated === true).length
   return (
     <div className="cdx-so-stack-lg">
       <div className="cdx-so-stack">
@@ -88,12 +63,36 @@ export function SystemPromptPane({ data }: { data: ObserveSystemPromptSection | 
           </span>
           {activeText !== '' && <CopyText label="复制全部" value={activeText} />}
         </div>
-        <p className="cdx-so-muted">按段落顺序排列；正文来自会话已提交的 system/message 事件，折叠继承前缀与压缩后的重发。</p>
+        <p className="cdx-so-muted">按段落顺序排列；以下把各段正文连成一整篇连续正文（段间仅一个换行），鼠标悬停某段可查看该段来源与状态。</p>
       </div>
       {data !== undefined && <IncompleteNote complete={data.complete} reasons={data.reasons} title="系统提示词未读全" />}
       {items.length === 0
         ? <EmptyState title="此会话还没有系统提示词段落" description="此会话还没有发出过模型请求，或事件中没有可折叠的 system/message。" />
-        : <ul className="cdx-so-list">{items.map((item) => <SystemRow key={item.name} item={item} />)}</ul>}
+        : (
+          <div className="cdx-so-stack">
+            {hasUnsectioned && (
+              <StatusAlert tone="info">该消息未带 sections 分段，已把整条消息正文放入 system:unsectioned，具体来源插件未确认；该段已并入下方连续正文。</StatusAlert>
+            )}
+            {retiredCount > 0 && (
+              <StatusAlert tone="info">{`有 ${retiredCount} 段已退役，不在后续请求中，正文中以灰色删除线显示`}</StatusAlert>
+            )}
+            {truncatedCount > 0 && (
+              <StatusAlert tone="info">{`有 ${truncatedCount} 段正文超过 256 KiB，正文中只显示每段前 256 KiB；模型收到的原文更长`}</StatusAlert>
+            )}
+            <div className="cdx-so-flow">
+              {bodyItems.map((item, index) => {
+                const state = SECTION_STATE[item.state]
+                const titleText = `${item.name} ${item.source} · 顺序 ${item.order ?? '—'} · ${item.bytes.toLocaleString()} 字节 · ${state.label}`
+                return (
+                  <Fragment key={`${item.name}-${item.order ?? index}-${index}`}>
+                    {index > 0 ? '\n' : null}
+                    <span className={item.state === 'retired' ? 'cdx-so-seg cdx-so-seg-retired' : 'cdx-so-seg'} tabIndex={0} title={titleText}>{item.text}</span>
+                  </Fragment>
+                )
+              })}
+            </div>
+          </div>
+        )}
     </div>
   )
 }

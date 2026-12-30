@@ -30,9 +30,10 @@ export const OBSERVE_CSS = `
 .cdx-so-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); min-width: 0; padding-top: var(--sp-2); }
 .cdx-so-pane[hidden] { display: none; }
 .cdx-so-pre { margin: 0; padding: var(--sp-3); max-width: 100%; max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--fs-xs); line-height: var(--lh); background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-sm); }
-.cdx-so-pre-system:hover, .cdx-so-pre-system:focus { text-decoration-line: underline; text-decoration-style: solid; }
-.cdx-so-pre-retired { color: var(--text-3); text-decoration-line: line-through; }
-.cdx-so-pre-retired:hover, .cdx-so-pre-retired:focus { text-decoration-line: line-through underline; text-decoration-style: solid; }
+.cdx-so-flow { margin: 0; max-width: 100%; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cdx-so-seg:hover, .cdx-so-seg:focus { text-decoration-line: underline; text-decoration-style: solid; }
+.cdx-so-seg-retired { color: var(--text-3); text-decoration-line: line-through; }
+.cdx-so-seg-retired:hover, .cdx-so-seg-retired:focus { text-decoration-line: line-through underline; text-decoration-style: solid; }
 .cdx-so-badges { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
 @media (max-width: 760px) {
   .cdx-so-root { padding: var(--sp-3); }

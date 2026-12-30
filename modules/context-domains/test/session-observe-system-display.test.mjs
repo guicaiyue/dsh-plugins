@@ -1,20 +1,22 @@
-// 系统提示词分区展示优化单测（跑真实构建块）：默认全展开、退役正文删除线+灰色类、悬停/聚焦提示标题、其他四区仍默认折叠。
+// 系统提示词分区 v2「一整篇连续正文」单测（跑真实构建块）：顺序单换行拼接、无框/段标题/段按钮、每段 span 原生 title、退役样式、聚合提示、其他四区仍折叠。
 
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createRuntime, fakeEvent, findAll, installEntry, settle, textOf } from './_client-harness.mjs'
+import fs from 'node:fs'
+import { createRuntime, findAll, installEntry, settle, textOf } from './_client-harness.mjs'
 import { OBSERVE_CSS } from '../src/client/observe/styles.ts'
 
 const ok = (value) => ({ ok: true, status: 200, json: async () => ({ ok: true, value }) })
 
 function systemFixture() {
   return {
-    complete: true, reasons: [], activeCount: 1, activeBytes: 12,
+    complete: true, reasons: [], activeCount: 2, activeBytes: 120,
     items: [
-      { name: 'tool:bash', source: '@deepseek-ai/dsh-tools', order: 1000, bytes: 92, text: 'ACTIVE-BASH-PROMPT-正文'.repeat(20), state: 'active' },
-      { name: 'tool:legacy', source: 'legacy-plugin', order: 2000, bytes: 24, text: 'RETIRED-LEGACY-PROMPT-已退役正文', state: 'retired' },
-      { name: 'empty:demo', source: 'demo-plugin', order: 3000, bytes: 0, text: '', state: 'empty' },
-      { name: 'broken:demo', source: 'demo-plugin', order: 4000, bytes: 0, text: '', state: 'incomplete', truncated: true },
+      { name: 'dsh-purge', source: '来源未确认', order: -100000, bytes: 37203, text: 'SEG-ONE-PURGE-正文'.repeat(6), state: 'active' },
+      { name: 'tool:bash', source: '@deepseek-ai/dsh-tools', order: 1000, bytes: 92, text: 'SEG-TWO-BASH-第二段正文', state: 'active' },
+      { name: 'tool:legacy', source: 'legacy-plugin', order: 2000, bytes: 24, text: 'SEG-THREE-RETIRED-退役段正文', state: 'retired' },
+      { name: 'empty:demo', source: 'demo-plugin', order: 3000, bytes: 0, text: 'MUST-NOT-RENDER-EMPTY-STATE', state: 'empty' },
+      { name: 'broken:demo', source: 'demo-plugin', order: 4000, bytes: 0, text: 'MUST-NOT-RENDER-INCOMPLETE', state: 'incomplete' },
     ],
   }
 }
@@ -51,73 +53,103 @@ async function mountWithFixture(systemPrompt) {
 }
 
 const sysPane = (runtime) => findAll(runtime.mini.tree, (n) => n.type === 'section' && n.props?.id === 'cdx-so-pane-system')[0]
-const rowsOf = (runtime) => findAll(sysPane(runtime), (n) => n.type === 'li')
+const flowOf = (runtime) => findAll(sysPane(runtime), (n) => n.type === 'div' && n.props?.className === 'cdx-so-flow')[0]
 
-test('系统提示词默认按顺序全展开且标题行/说明/TruncatedNote/复制按钮保留，其他四个分区仍默认折叠', async () => {
+test('连续正文容器：按顺序用单个换行拼接，无折叠框/边框容器/段标题行/段复制按钮；empty 与 incomplete 不并入正文', async () => {
   const runtime = await mountWithFixture(systemFixture())
-  const rows = rowsOf(runtime)
-  assert.equal(rows.length, 4)
-  const codes = rows.map((li) => findAll(li, (n) => n.type === 'code')[0].props.children ?? textOf(findAll(li, (n) => n.type === 'code')[0]))
-  assert.deepEqual(codes, ['tool:bash', 'tool:legacy', 'empty:demo', 'broken:demo'], '顺序按 order 1000→4000 排列')
-  for (const li of rows) {
-    const trig = findAll(li, (n) => n.props?.className === 'ds-collapsible__trigger')[0]
-    assert.equal(trig.props['aria-expanded'], true, '每段默认展开')
-  }
-  assert.ok(textOf(rows[0]).includes('ACTIVE-BASH-PROMPT-正文'), '首段正文直接可见')
-  assert.ok(textOf(rows[1]).includes('RETIRED-LEGACY-PROMPT-已退役正文'), '退役段正文直接可见')
-  assert.ok(textOf(rows[1]).includes('此段落已退役：后续请求不再包含它。'), '退役说明保留')
-  assert.ok(textOf(rows[2]).includes('（正文为空）'), '空文本段说明保留且不加删除线')
-  assert.ok(textOf(rows[3]).includes('不等于空文本'), 'incomplete 说明保留')
-  assert.ok(textOf(rows[3]).includes('模型收到的原文更长'), 'TruncatedNote 保留直接可见')
-  assert.ok(findAll(rows[0], (n) => n.type === 'button').some((b) => textOf(b).includes('复制正文')), '复制正文按钮保留')
+  const flow = flowOf(runtime)
+  assert.ok(flow, '存在 .cdx-so-flow 连续正文容器')
+  const expectedTexts = [
+    'SEG-ONE-PURGE-正文'.repeat(6), 'SEG-TWO-BASH-第二段正文', 'SEG-THREE-RETIRED-退役段正文',
+  ]
+  assert.equal(textOf(flow), expectedTexts.join('\n'), '段间只有一个换行、无空行无多余字符，顺序与 order 一致')
+  assert.ok(!textOf(flow).includes('\n\n'), '没有空行分隔')
+  assert.ok(!textOf(flow).includes('MUST-NOT-RENDER'), 'empty / incomplete 段不并入正文')
 
-  // 其他四个分区仍默认折叠（面板默认隐藏 + 行内折叠默认收起）。
+  const spans = findAll(flow, (n) => n.type === 'span')
+  assert.equal(spans.length, 3, '3 个可并入段各对应一个行内 span（empty/incomplete 不产生 span）')
+  assert.deepEqual(spans.map((s) => textOf(s)), expectedTexts, '每个 span 只承载该段正文文字')
+
+  const pane = sysPane(runtime)
+  assert.equal(findAll(pane, (n) => n.props?.className === 'ds-collapsible__trigger').length, 0, '系统提示词分区没有任何折叠框')
+  assert.equal(findAll(pane, (n) => n.props?.['aria-expanded'] !== undefined).length, 0, '没有任何 aria-expanded 折叠触发器')
+  assert.equal(findAll(flow, (n) => n.type === 'pre' || n.type === 'li' || n.type === 'code').length, 0, '正文容器内无 pre 框、li 列表项或标题 code')
+  assert.equal(findAll(flow, (n) => n.type === 'button').length, 0, '正文容器内无按钮')
+  assert.equal(findAll(pane, (n) => n.type === 'button' && textOf(n).includes('复制正文')).length, 0, '没有段级「复制正文」按钮')
+
+  // 上方保留标题行计数、复制全部与说明行。
+  const paneText = textOf(pane)
+  assert.ok(paneText.includes('系统提示词') && paneText.includes('复制全部') && paneText.includes('共 5 段'))
+  assert.ok(paneText.includes('一整篇连续正文'))
+  // 复制全部按钮存在，且系统分区其他部分除聚合提示外无 StatusAlert（本夹具无 unsectioned/截断，只有退役 1 条）。
+  assert.ok(paneText.includes('有 1 段已退役，不在后续请求中，正文中以灰色删除线显示'))
+  assert.ok(!paneText.includes('超过 256 KiB'), '无截断段时不出现截断聚合提示')
+  assert.ok(!paneText.includes('该消息未带 sections 分段'), '无 unsectioned 段时不出现该提示')
+})
+
+test('每段 span 带完整原生 title 与 tabIndex，不使用共享 Tooltip 或 role=tooltip', async () => {
+  const runtime = await mountWithFixture(systemFixture())
+  const spans = findAll(flowOf(runtime), (n) => n.type === 'span')
+  assert.deepEqual(spans.map((s) => s.props.title), [
+    'dsh-purge 来源未确认 · 顺序 -100000 · 37,203 字节 · 生效',
+    'tool:bash @deepseek-ai/dsh-tools · 顺序 1000 · 92 字节 · 生效',
+    'tool:legacy legacy-plugin · 顺序 2000 · 24 字节 · 已退役',
+  ])
+  for (const s of spans) assert.equal(s.props.tabIndex, 0)
+  assert.equal(findAll(sysPane(runtime), (n) => n.props?.role === 'tooltip').length, 0)
+  assert.equal(findAll(sysPane(runtime), (n) => String(n.props?.className ?? '').includes('ds-tooltip')).length, 0)
+})
+
+test('退役段 span 带灰色删除线类且 active 不带；CSS 含 pre-wrap 与 hover underline / 退役 line-through underline，无硬编码颜色与死样式', async () => {
+  const runtime = await mountWithFixture(systemFixture())
+  const spans = findAll(flowOf(runtime), (n) => n.type === 'span')
+  assert.equal(spans[0].props.className, 'cdx-so-seg')
+  assert.equal(spans[1].props.className, 'cdx-so-seg')
+  assert.equal(spans[2].props.className, 'cdx-so-seg cdx-so-seg-retired')
+
+  assert.match(OBSERVE_CSS, /\.cdx-so-flow \{[^}]*white-space: pre-wrap;[^}]*overflow-wrap: anywhere;/)
+  assert.doesNotMatch(OBSERVE_CSS.match(/\.cdx-so-flow \{[^}]*\}/)?.[0] ?? '', /border|box-shadow|#/)
+  assert.match(OBSERVE_CSS, /\.cdx-so-seg:hover, \.cdx-so-seg:focus \{[^}]*text-decoration-line: underline;/)
+  assert.match(OBSERVE_CSS, /\.cdx-so-seg-retired \{ color: var\(--text-3\); text-decoration-line: line-through; \}/)
+  assert.match(OBSERVE_CSS, /\.cdx-so-seg-retired:hover, \.cdx-so-seg-retired:focus \{[^}]*text-decoration-line: line-through underline;/)
+  assert.doesNotMatch(OBSERVE_CSS, /#(?:[0-9a-fA-F]{3}){1,2}\b|rgba?\(/)
+  // 死代码清理：旧每段 pre/Fold 样式类与组件名不再存在。
+  assert.ok(!OBSERVE_CSS.includes('cdx-so-pre-system') && !OBSERVE_CSS.includes('cdx-so-pre-retired'))
+  const sourceText = fs.readFileSync(new URL('../src/client/observe/ObservePromptPanes.tsx', import.meta.url), 'utf8')
+  assert.ok(!sourceText.includes('function SystemRow') && !sourceText.includes('cdx-so-pre-system'))
+})
+
+test('其他四个分区仍默认折叠（aria-expanded === false，详情正文不渲染）', async () => {
+  const runtime = await mountWithFixture(systemFixture())
+  assert.ok(!textOf(runtime.mini.tree).includes('INJECT-BODY-不应默认展开'))
+  assert.ok(!textOf(runtime.mini.tree).includes('第二行说明文字足够长'))
   for (const key of ['injections', 'tools', 'mcp', 'skills']) {
     const sec = findAll(runtime.mini.tree, (n) => n.type === 'section' && n.props?.id === `cdx-so-pane-${key}`)[0]
-    assert.equal(sec.props.hidden, true, `${key} 分区默认不激活隐藏`)
+    assert.equal(sec.props.hidden, true)
     const triggers = findAll(sec, (n) => n.props?.className === 'ds-collapsible__trigger')
-    for (const t of triggers) assert.equal(t.props['aria-expanded'], false, `${key} 折叠行仍默认收起`)
+    assert.ok(triggers.length > 0)
+    for (const t of triggers) assert.equal(t.props['aria-expanded'], false)
   }
-  assert.ok(!textOf(runtime.mini.tree).includes('INJECT-BODY-不应默认展开'), '注入正文默认未展开')
-  assert.ok(!textOf(runtime.mini.tree).includes('第二行说明文字足够长'), '工具详情描述默认未展开')
 })
 
-test('退役正文带删除线灰色样式类，empty/incomplete 不带；正文带原生 title 完整标题提示，悬停与聚焦有下划线规则', async () => {
-  const runtime = await mountWithFixture(systemFixture())
-  const rows = rowsOf(runtime)
-  const preActive = findAll(rows[0], (n) => n.type === 'pre')[0]
-  const preRetired = findAll(rows[1], (n) => n.type === 'pre')[0]
-  assert.ok(preActive.props.className.includes('cdx-so-pre-system'))
-  assert.ok(!preActive.props.className.includes('cdx-so-pre-retired'), '生效段不带退役样式')
-  assert.ok(preRetired.props.className.includes('cdx-so-pre-retired'), '退役段带删除线样式类')
-  assert.equal(findAll(rows[2], (n) => n.type === 'pre').length, 0, '空文本段不渲染 pre（只给说明）')
-
-  // CSS 规则核对：删除线 + 灰色角色变量（非写死颜色）、hover 下划线、退役 hover 双下划线保留。
-  assert.match(OBSERVE_CSS, /\.cdx-so-pre-retired \{[^}]*color: var\(--text-3\);[^}]*text-decoration-line: line-through;/)
-  assert.doesNotMatch(OBSERVE_CSS.match(/\.cdx-so-pre-retired \{[^}]*\}/)?.[0] ?? '', /#[0-9a-fA-F]{3,}|rgba?\(/)
-  assert.match(OBSERVE_CSS, /\.cdx-so-pre-system:hover[^{]*\{[^}]*text-decoration-line: underline;/)
-  assert.match(OBSERVE_CSS, /\.cdx-so-pre-retired:hover[^{]*\{[^}]*text-decoration-line: line-through underline;/)
-
-  const expectedTitle = 'tool:bash @deepseek-ai/dsh-tools · 顺序 1000 · 92 字节 · 生效'
-  // 原生 title：每个非空正文的 <pre> 自带完整折叠框标题（段落名、来源、顺序、字节、状态），悬停/聚焦均有 CSS 下划线。
-  assert.equal(preActive.props.title, expectedTitle)
-  assert.equal(preActive.props.tabIndex, 0)
-  assert.equal(preRetired.props.title, 'tool:legacy legacy-plugin · 顺序 2000 · 24 字节 · 已退役')
-  assert.ok(!preActive.props.title.includes('已退役') && !preRetired.props.title.includes('生效'))
-  // 删除线样式类只挂在退役段上；incomplete 与 empty 行没有 pre 带退役类。
-  assert.equal(rows.filter((li) => findAll(li, (n) => n.type === 'pre' && String(n.props?.className).includes('cdx-so-pre-retired')).length > 0).length, 1)
-})
-
-test('P3 回归：system:unsectioned 段默认展开时行内「未带 sections 分段」说明直接可见', async () => {
-  const sys = systemFixture()
-  sys.items.unshift({
-    name: 'system:unsectioned', source: '来源未确认', order: -100000, bytes: 18,
-    text: 'UNSECTIONED-BODY-TEXT', state: 'active',
-  })
+test('三种聚合提示（unsectioned / 退役 / 截断）在正文上方各显示一条且文案准确，正文本身仍连续不被打断', async () => {
+  const sys = {
+    complete: false, reasons: ['部分段未读全示例原因'], activeCount: 2, activeBytes: 30,
+    items: [
+      { name: 'system:unsectioned', source: '来源未确认', order: 1, bytes: 20, text: 'UNSECTIONED-MERGED-BODY', state: 'active' },
+      { name: 'tool:legacy-a', source: 'p', order: 2, bytes: 10, text: 'RET-A', state: 'retired' },
+      { name: 'tool:legacy-b', source: 'p', order: 3, bytes: 10, text: 'RET-B', state: 'retired' },
+      { name: 'tool:big', source: 'p', order: 4, bytes: 300000, text: 'BIG-SEG', state: 'active', truncated: true },
+    ],
+  }
   const runtime = await mountWithFixture(sys)
-  const firstRow = rowsOf(runtime)[0]
-  const trig = findAll(firstRow, (n) => n.props?.className === 'ds-collapsible__trigger')[0]
-  assert.equal(trig.props['aria-expanded'], true, 'unsectioned 段同样默认展开')
-  assert.ok(textOf(firstRow).includes('该消息未带 sections 分段，已把整条消息正文放入 system:unsectioned，具体来源插件未确认。'), '行内说明在默认展开态直接可见')
-  assert.ok(textOf(firstRow).includes('UNSECTIONED-BODY-TEXT'), '正文也一并可见')
+  const paneText = textOf(sysPane(runtime))
+  assert.ok(paneText.includes('该消息未带 sections 分段，已把整条消息正文放入 system:unsectioned，具体来源插件未确认；该段已并入下方连续正文。'))
+  assert.ok(paneText.includes('有 2 段已退役，不在后续请求中，正文中以灰色删除线显示'))
+  assert.ok(paneText.includes('有 1 段正文超过 256 KiB，正文中只显示每段前 256 KiB；模型收到的原文更长'))
+  assert.ok(paneText.includes('系统提示词未读全') && paneText.includes('部分段未读全示例原因'))
+  // 连续容器里只有正文与单个 \n，聚合提示文本不在正文容器内打断正文。
+  assert.equal(textOf(flowOf(runtime)), 'UNSECTIONED-MERGED-BODY\nRET-A\nRET-B\nBIG-SEG')
+  const allPaneText = textOf(sysPane(runtime))
+  assert.ok(allPaneText.indexOf('有 2 段已退役') < allPaneText.indexOf('UNSECTIONED-MERGED-BODY'), '聚合提示在正文上方')
 })
