@@ -51,7 +51,7 @@ export function ToolsPane({ data }: { data: ObserveToolsSection | undefined }) {
                 action={query !== '' ? <Button size="sm" onClick={() => setFilter('')}>清除过滤</Button> : undefined} />
               : <ul className="cdx-so-list">{filtered.map((tool) => (
                 <li key={tool.name}>
-                  <Button variant="ghost" size="sm" className="cdx-so-name-row" onClick={() => setSelected(tool)}>{tool.name}</Button>
+                  <div className="cdx-so-name-wrap"><Button variant="ghost" size="sm" onClick={() => setSelected(tool)}>{tool.name}</Button></div>
                 </li>
               ))}</ul>}
           </>}
@@ -184,7 +184,7 @@ export function SkillsPane({ data, cwd }: { data: ObserveSkillsSection | undefin
                 action={<Button size="sm" onClick={() => setFilter('')}>清除过滤</Button>} />
               : <ul className="cdx-so-list">{filtered.map((skill) => (
                 <li key={skill.name}>
-                  <Button variant="ghost" size="sm" className="cdx-so-name-row" onClick={() => setSelected(skill)}>{skill.name}</Button>
+                  <div className="cdx-so-name-wrap"><Button variant="ghost" size="sm" onClick={() => setSelected(skill)}>{skill.name}</Button></div>
                 </li>
               ))}</ul>}
           </>}

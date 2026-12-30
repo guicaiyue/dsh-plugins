@@ -19,7 +19,7 @@ export const OBSERVE_CSS = `
 .cdx-so-nav { position: sticky; top: 0; align-self: start; z-index: 2; display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; padding-top: var(--sp-1); padding-bottom: var(--sp-1); padding-right: var(--sp-2); background: var(--bg); }
 .cdx-so-nav-item { width: 100%; justify-content: space-between; }
 .cdx-so-nav-label { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); width: 100%; }
-.cdx-so-name-row { width: 100%; justify-content: flex-start; text-align: left; }
+.cdx-so-name-wrap { display: flex; justify-content: flex-start; min-width: 0; }
 .cdx-so-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); min-width: 0; }
 .cdx-so-list-plain { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); }
 .cdx-so-list > li, .cdx-so-list-plain > li { min-width: 0; max-width: 100%; }
