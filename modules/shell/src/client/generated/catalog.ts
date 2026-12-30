@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-30T02:54:29.538Z
-// gitHead: 4e926e4
-// digest: f215fcd87bb291b7edeb478f8fa76c893f8e34c1ec125010daa33adc61e4328b（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-30T08:37:48.313Z
+// gitHead: 3de38c6
+// digest: 1eadd9e9db6aef0bb3c2accb5891bffadf9dd742e214b78dd47b0f90e92208a3（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const CATALOG_SCHEMA_VERSION = 1
-export const CATALOG_GENERATED_AT = "2026-12-30T02:54:29.538Z"
-export const CATALOG_GIT_HEAD = "4e926e4"
+export const CATALOG_GENERATED_AT = "2026-12-30T08:37:48.313Z"
+export const CATALOG_GIT_HEAD = "3de38c6"
 export const CATALOG_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const CATALOG = {
   "activeDesign": "stone",
@@ -1425,8 +1425,8 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
         "modules/context-domains/src/client/observe/ObserveCommon.tsx:1",
+        "modules/context-domains/src/client/observe/ObserveDetailDrawer.tsx:1",
         "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx:1",
-        "modules/context-domains/src/client/observe/ObservePromptPanes.tsx:1",
         "modules/context-domains/src/client/observe/SessionObservePage.tsx:1",
         "modules/context-domains/src/client/PluginImpactDialog.tsx:1",
         "modules/context-domains/src/client/ProfileManagement.tsx:1",
@@ -1869,8 +1869,8 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
         "modules/context-domains/src/client/EnvironmentInventory.tsx:1",
         "modules/context-domains/src/client/EnvironmentPlugins.tsx:1",
+        "modules/context-domains/src/client/observe/ObserveDetailDrawer.tsx:1",
         "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx:1",
-        "modules/context-domains/src/client/observe/ObservePromptPanes.tsx:1",
         "modules/context-domains/src/client/observe/SessionObservePage.tsx:1",
         "modules/context-domains/src/client/ProfileManagement.tsx:1",
         "modules/context-domains/src/client/skills-sections.tsx:13",
@@ -2090,6 +2090,7 @@ export const CATALOG = {
       "refs": [
         "modules/context-domains/src/client/agents/AgentEvidence.tsx:1",
         "modules/context-domains/src/client/EnvironmentPlugins.tsx:1",
+        "modules/context-domains/src/client/observe/ObserveDetailDrawer.tsx:1",
         "modules/context-domains/src/client/observe/SessionObservePage.tsx:1",
         "modules/context-domains/src/client/SkillsPage.tsx:1"
       ],
@@ -2426,6 +2427,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
         "modules/context-domains/src/client/agents/ToolInventory.tsx:1",
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
+        "modules/context-domains/src/client/observe/ObserveDetailDrawer.tsx:1",
         "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx:1",
         "modules/context-domains/src/client/observe/ObservePromptPanes.tsx:1",
         "modules/context-domains/src/client/observe/SessionObservePage.tsx:1",
@@ -2570,6 +2572,7 @@ export const CATALOG = {
       "states": [],
       "refs": [
         "modules/context-domains/src/client/agents/AgentEditor.tsx:1",
+        "modules/context-domains/src/client/observe/ObserveDetailDrawer.tsx:1",
         "modules/memory/src/client/ConsolePage.tsx:4"
       ],
       "alternatives": []

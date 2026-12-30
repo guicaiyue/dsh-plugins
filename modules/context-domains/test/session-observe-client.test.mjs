@@ -350,3 +350,18 @@ test('Skill 抽屉网络抛错与 loading 状态如实显示（骨架/状态提�
   dlg = findAll(tree(runtime), (n) => n.props?.role === 'dialog')[0]
   assert.ok(textOf(dlg).includes('HTTP 502 network down') && textOf(dlg).includes('重试'), '请求 reject 显示错误信息与重试')
 })
+
+test('注入头部计数：段数与消息条数不同时写「N 段正文」，相同时保持原写法', async () => {
+  const sysInj = {
+    complete: true, reasons: [], unrecognizedCount: 0, groupMessageCounts: { context: 1, notice: 0, unclassified: 0 },
+    messages: [
+      { time: 1000, kind: 'runtime-context', sectionName: 'cwd', label: '运行上下文', category: 'context', sourcePlugin: 'p', text: 'S1', bytes: 2 },
+      { time: 1000, kind: 'runtime-context', sectionName: 'env', label: '运行上下文', category: 'context', sourcePlugin: 'p', text: 'S2', bytes: 2 },
+    ],
+  }
+  const runtime = await mountObserve({ details: { 'session-main-0001': detailFor('session-main-0001', { injections: sysInj }) } })
+  buttonByText(tree(runtime), '自动注入提示词').props.onClick(fakeEvent())
+  await settle(runtime, 4)
+  const t = textOf(paneByKey(tree(runtime), 'injections'))
+  assert.ok(/共 1 条注入消息（2 段正文）\s*· 上下文注入 1 条/.test(t), '多段消息条数与段数不一致时明确标注段数：' + t.slice(0, 120))
+})

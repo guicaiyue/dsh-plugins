@@ -337,6 +337,7 @@ test('GET /observe/skill 路由：owner 校验、name/cwd 400、服务缺失/找
   assert.deepEqual(gotArgs, ['demo-skill', { cwd: '/repo/x' }])
   assert.equal(okVal.available, true)
   assert.equal(okVal.whenToUse, 'W')
+  assert.equal(okVal.source, 'provider', '返回里带 source 来源标识供客户端展示')
   assert.equal(okVal.truncated, true)
   assert.equal(okVal.bytes, Buffer.byteLength(big))
   assert.ok(Buffer.byteLength(okVal.content) <= OBSERVE_TEXT_MAX_BYTES && okVal.content.length > 0)

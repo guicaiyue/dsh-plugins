@@ -65,7 +65,9 @@ export function SkillDetailDrawer({ skill, cwd, onClose }: {
   const metaLine = state.result?.available === true
     ? [
         state.result.provider !== undefined && state.result.provider !== '' ? `provider ${state.result.provider}` : '',
-        state.result.source !== undefined && state.result.source !== '' ? `来源 ${state.result.source}` : '',
+        state.result.source !== undefined && state.result.source !== ''
+          ? `来源 ${state.result.source === 'file' ? '磁盘文件 (file)' : state.result.source === 'provider' ? '技能提供方 (provider)' : state.result.source === 'disabled' ? '已停用目录 (disabled)' : state.result.source}`
+          : '',
         state.result.path !== undefined && state.result.path !== '' ? `路径 ${state.result.path}` : '',
       ].filter(Boolean).join(' · ')
     : ''

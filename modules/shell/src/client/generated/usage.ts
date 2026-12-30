@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-30T02:54:29.538Z
-// gitHead: 4e926e4
-// digest: 097d1672328d3b0a5f2de1cea02e417440bd4cb4f8cce92a7b3bd5c815c510c6（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-30T08:37:48.313Z
+// gitHead: 3de38c6
+// digest: 9c0c0834b702d99acc54ddb1e61f1127a786cd84a4cde24a948c33d187787886（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2026-12-30T02:54:29.538Z"
-export const USAGE_GIT_HEAD = "4e926e4"
+export const USAGE_GENERATED_AT = "2026-12-30T08:37:48.313Z"
+export const USAGE_GIT_HEAD = "3de38c6"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -1589,14 +1589,16 @@ export const USAGE = {
       "entry": "modules/context-domains/src/client/observe/SessionObservePage.tsx",
       "files": [
         "modules/context-domains/src/client/observe/ObserveCommon.tsx",
+        "modules/context-domains/src/client/observe/ObserveDetailDrawer.tsx",
         "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx",
         "modules/context-domains/src/client/observe/ObservePromptPanes.tsx",
+        "modules/context-domains/src/client/observe/ObserveTip.tsx",
         "modules/context-domains/src/client/observe/SessionObservePage.tsx",
         "modules/context-domains/src/client/observe/api.ts",
         "modules/context-domains/src/client/observe/styles.ts",
         "modules/context-domains/src/shared/observe/types.ts"
       ],
-      "fileCount": 7,
+      "fileCount": 9,
       "sharedComponents": [
         {
           "name": "Button",
@@ -1605,7 +1607,22 @@ export const USAGE = {
         },
         {
           "name": "Badge",
-          "file": "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx",
+          "file": "modules/context-domains/src/client/observe/ObserveDetailDrawer.tsx",
+          "line": 1
+        },
+        {
+          "name": "Drawer",
+          "file": "modules/context-domains/src/client/observe/ObserveDetailDrawer.tsx",
+          "line": 1
+        },
+        {
+          "name": "Skeleton",
+          "file": "modules/context-domains/src/client/observe/ObserveDetailDrawer.tsx",
+          "line": 1
+        },
+        {
+          "name": "StatusAlert",
+          "file": "modules/context-domains/src/client/observe/ObserveDetailDrawer.tsx",
           "line": 1
         },
         {
@@ -1624,11 +1641,6 @@ export const USAGE = {
           "line": 1
         },
         {
-          "name": "StatusAlert",
-          "file": "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx",
-          "line": 1
-        },
-        {
           "name": "Collapsible",
           "file": "modules/context-domains/src/client/observe/ObservePromptPanes.tsx",
           "line": 1
@@ -1637,14 +1649,9 @@ export const USAGE = {
           "name": "Select",
           "file": "modules/context-domains/src/client/observe/SessionObservePage.tsx",
           "line": 1
-        },
-        {
-          "name": "Skeleton",
-          "file": "modules/context-domains/src/client/observe/SessionObservePage.tsx",
-          "line": 1
         }
       ],
-      "sharedComponentCount": 9,
+      "sharedComponentCount": 10,
       "customControls": [],
       "customControlCount": 0,
       "styleInjections": [
@@ -1734,7 +1741,7 @@ export const USAGE = {
   ],
   "totals": {
     "pages": 14,
-    "sharedComponentRefs": 211,
+    "sharedComponentRefs": 212,
     "pagesWithSharedComponents": 14,
     "pagesWithoutSharedComponents": [],
     "customControlCount": 6,

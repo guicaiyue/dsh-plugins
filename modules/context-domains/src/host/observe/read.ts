@@ -364,6 +364,7 @@ export async function readObserveSkillContent(ctx: HostCtx, name: string, cwd?: 
       content: clipped.text,
       bytes: clipped.bytes,
       ...(clipped.truncated ? { truncated: true } : {}),
+      source: hit.source,
       ...(hit.path !== undefined ? { path: hit.path } : {}),
       ...(hit.provider !== undefined ? { provider: hit.provider } : {}),
     }

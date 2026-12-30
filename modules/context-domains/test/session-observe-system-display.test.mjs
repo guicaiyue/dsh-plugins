@@ -129,6 +129,21 @@ test('dmw7y89qghvh3 悬停提示：400ms 延迟后出 role=tooltip 深色气泡�
     assert.equal(curSeg.props['aria-describedby'], tips[0].props.id, '触发段 aria-describedby 指向气泡 id')
     assert.equal(curSeg.props.style, undefined)
 
+    // P1：先收起，再在纯悬停（不 focus 段）下显示气泡，向 window 派发 Escape 应收起，且 window keydown 监听摘除。
+    curSeg.props.onMouseLeave({})
+    await settle(runtime, 4)
+    const keyListenersBefore = runtime.listenerCount('keydown')
+    const hoverSeg = findAll(flowOf(runtime), (n) => n.props?.['data-tip'] === tipText)[0]
+    hoverSeg.props.onMouseEnter({ clientX: 320, clientY: 240 })
+    for (const fn of [...pending.values()]) fn()
+    await settle(runtime, 4)
+    assert.equal(findAll(runtime.mini.tree, (n) => n.props?.role === 'tooltip').length, 1, '纯悬停显示提示（焦点不在段上）')
+    assert.equal(runtime.listenerCount('keydown'), keyListenersBefore + 1, '显示时给 window 挂一个 keydown 监听')
+    runtime.dispatch('keydown', { key: 'Escape' })
+    await settle(runtime, 4)
+    assert.equal(findAll(runtime.mini.tree, (n) => n.props?.role === 'tooltip').length, 0, '悬停未聚焦时按 Escape 气泡收起')
+    assert.equal(runtime.listenerCount('keydown'), keyListenersBefore, '收起后 window keydown 监听已移除')
+
     curSeg.props.onMouseLeave({})
     await settle(runtime, 4)
     assert.equal(findAll(runtime.mini.tree, (n) => n.props?.role === 'tooltip').length, 0, 'mouseleave 立即收起')

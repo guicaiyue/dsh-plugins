@@ -77,11 +77,16 @@ export function TipSegment({ text, tip, retired = false }: { text: string; tip: 
       return next.x === prev.x && next.y === prev.y && next.place === prev.place ? prev : next
     })
     const hide = (): void => setPos(null)
+    const onKeyDown = (event: { key?: string }): void => {
+      if (event.key === 'Escape') setPos(null)
+    }
     window.addEventListener('resize', hide)
     window.addEventListener('scroll', hide, true)
+    window.addEventListener('keydown', onKeyDown)
     return () => {
       window.removeEventListener('resize', hide)
       window.removeEventListener('scroll', hide, true)
+      window.removeEventListener('keydown', onKeyDown)
     }
   }, [pos !== null])
 
@@ -125,12 +130,6 @@ export function TipSegment({ text, tip, retired = false }: { text: string; tip: 
           setPos(computePos('focus'))
         }}
         onBlur={hideNow}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            event.stopPropagation?.()
-            hideNow()
-          }
-        }}
       >
         {text}
       </span>

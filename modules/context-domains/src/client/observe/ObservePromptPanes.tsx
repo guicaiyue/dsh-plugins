@@ -115,7 +115,7 @@ export function InjectionsPane({ data }: { data: ObserveInjectionsSection | unde
         <div className="cdx-so-line">
           <h3 className="cdx-so-h4">自动注入提示词</h3>
           <span className="cdx-so-muted">
-            共 {totalMessages} 条注入消息 · 上下文注入 {counts.context} 条 · 运行通知 {counts.notice} 条 · 未分类 {counts.unclassified} 条
+            共 {totalMessages} 条注入消息{segments.length !== totalMessages ? `（${segments.length} 段正文）` : ''} · 上下文注入 {counts.context} 条 · 运行通知 {counts.notice} 条 · 未分类 {counts.unclassified} 条
           </span>
           {joinedText !== '' && <CopyText label="复制全部" value={joinedText} />}
         </div>
