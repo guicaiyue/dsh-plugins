@@ -54,6 +54,7 @@ function makeSubagentCtx(
   mount: ReturnType<typeof vi.fn>
   resolve: ReturnType<typeof vi.fn>
   sessionCreate: ReturnType<typeof vi.fn>
+  dispose: ReturnType<typeof vi.fn>
 } {
   const agent: FakeAgent = {
     id: 'session-generated',
@@ -64,9 +65,10 @@ function makeSubagentCtx(
   }
   const mount = vi.fn(async () => ({}))
   const resolve = vi.fn(async (id?: string) => ({ id: id ?? 'archify-projects' }))
+  const dispose = vi.fn(async () => {})
   const create = vi.fn(async (request: { sessionId: string }) => {
     if (options.createThrows === true) throw new Error('宿主这个版本建不了')
-    return { agent: { ...agent, id: request.sessionId }, dispose: async () => {} }
+    return { agent: { ...agent, id: request.sessionId }, dispose }
   })
   const sessionCreate = vi.fn(async () => ({ sessionId: 'session_plain' }))
   const defaultModel =
@@ -92,7 +94,7 @@ function makeSubagentCtx(
           },
         }),
   }
-  return { ctx: ctx as never, agent, create, mount, resolve, sessionCreate }
+  return { ctx: ctx as never, agent, create, mount, resolve, sessionCreate, dispose }
 }
 
 async function seedProject(): Promise<Project> {
@@ -175,6 +177,18 @@ describe('子代理会话', () => {
 
     expect(started.sessionId).toBe('session_plain')
     expect(sessionCreate).toHaveBeenCalledTimes(1)
+  })
+
+  test('子代理执行守卫装不上时释放会话，不投递也不走普通会话绕开限制', async () => {
+    const project = await seedProject()
+    const { ctx, agent, sessionCreate, dispose } = makeSubagentCtx()
+    agent.ctx.tools.guard.mockImplementation(() => { throw new Error('guard failed') })
+    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+
+    await expect(runner.start(project, 'create', ['structure'])).rejects.toThrow('guard failed')
+    expect(agent.followup).not.toHaveBeenCalled()
+    expect(sessionCreate).not.toHaveBeenCalled()
+    expect(dispose).toHaveBeenCalledTimes(1)
   })
 
   test('没选模型时用 DSH 里配的默认模型（子代理不经过 sessionController 的注入）', async () => {

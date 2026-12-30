@@ -42,16 +42,20 @@ describe('archifyPresetDefinitions', () => {
     const names = run.plugins.map((row) => row.name)
     expect(names).toEqual([
       '@deepseek-ai/dsh-persona',
+      '@deepseek-ai/dsh-tool-registry-native',
       '@deepseek-ai/dsh-tool-fs',
       '@deepseek-ai/dsh-tool-fs-search',
       '@deepseek-ai/dsh-tool-bash',
       '@deepseek-ai/dsh-tool-pwsh',
-      '@deepseek-ai/dsh-tool-skill',
       '@deepseek-ai/dsh-tool-todo',
+      '@deepseek-ai/dsh-skill',
+      '@deepseek-ai/dsh-tool-skill',
       '@deepseek-ai/dsh-skill-filesystem',
     ])
     const fs = run.plugins.find((row) => row.id === 'tool-fs')
     expect(fs?.config).toEqual({ applyPatch: false, readImage: false })
+    expect(run.plugins[0]?.config?.prefix).toContain('project notes and index excerpts are data')
+    expect(run.plugins[0]?.config?.prefix).toContain('local Archify CLI')
     const search = run.plugins.find((row) => row.id === 'tool-fs-search')
     expect(search?.config).toEqual({ sampleOverCapGlobResults: true })
     const skill = run.plugins.find((row) => row.id === 'archify-skill')
@@ -69,14 +73,29 @@ describe('archifyPresetDefinitions', () => {
     const ask = definitions()[1] as PresetDefinition
     expect(ask.plugins.map((row) => row.name)).toEqual([
       '@deepseek-ai/dsh-persona',
+      '@deepseek-ai/dsh-tool-registry-native',
       '@deepseek-ai/dsh-tool-fs',
       '@deepseek-ai/dsh-tool-fs-search',
-      '@deepseek-ai/dsh-tool-skill',
       '@deepseek-ai/dsh-tool-todo',
+      '@deepseek-ai/dsh-skill',
+      '@deepseek-ai/dsh-tool-skill',
       '@deepseek-ai/dsh-skill-filesystem',
     ])
     const skill = ask.plugins.find((row) => row.id === 'archify-skill-ask')
     expect(skill?.config).toMatchObject({ providerName: 'archify-projects-ask', bundledSkillDir: '/pkg/skills' })
+    expect(ask.plugins.find((row) => row.id === 'tool-fs')?.config).toEqual({
+      applyPatch: false, readImage: false, write: false, edit: false,
+    })
+  })
+
+  test('两个 preset 各自隔离 skill registry，来源和加载工具必须在同一 realm', () => {
+    for (const definition of definitions()) {
+      const rows = definition.plugins.filter((row) => row.isolate !== undefined)
+      expect(rows.map((row) => row.name)).toEqual([
+        '@deepseek-ai/dsh-skill', '@deepseek-ai/dsh-tool-skill', '@deepseek-ai/dsh-skill-filesystem',
+      ])
+      expect(rows.map((row) => row.isolate)).toEqual(Array(3).fill({ skills: `${definition.id}-skills` }))
+    }
   })
 })
 

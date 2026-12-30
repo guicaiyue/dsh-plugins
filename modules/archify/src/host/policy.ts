@@ -62,15 +62,14 @@ export function makeGuard(
 ): (exec: ToolExecutionLike) => string | undefined {
   const allowed = new Set(allow)
   return (exec: ToolExecutionLike): string | undefined => {
+    if (!allowed.has(exec.name)) {
+      return `工具 "${exec.name}" 在这个会话里被禁用：本会话只允许 ${allow.join(' / ')}`
+    }
     if (exec.name === 'skill') {
       const requested = readSkillName(exec.arguments)
       if (requested !== ARCHIFY_SKILL_NAME) {
         return `这个会话只允许加载 archify skill（请求的是 ${requested ?? '(未指定)'}）`
       }
-      return undefined
-    }
-    if (!allowed.has(exec.name)) {
-      return `工具 "${exec.name}" 在这个会话里被禁用：本会话只允许 ${allow.join(' / ')}`
     }
     return undefined
   }
@@ -111,9 +110,10 @@ export function tightenAgent(
   let message: string | null = null
 
   try {
+    if (typeof tools.restrict !== 'function') throw new Error('宿主没有 tools.restrict')
     run(
       scope,
-      () => tools.restrict?.({ allow }) ?? undefined,
+      () => tools.restrict({ allow }),
       'dsh-archify-projects: tool allowlist',
     )
     restricted = true
@@ -123,9 +123,10 @@ export function tightenAgent(
   }
 
   try {
+    if (typeof tools.guard !== 'function') throw new Error('宿主没有 tools.guard')
     run(
       scope,
-      () => tools.guard?.(makeGuard(allow)) ?? undefined,
+      () => tools.guard(makeGuard(allow)),
       'dsh-archify-projects: tool guard',
     )
     guarded = true
@@ -136,14 +137,6 @@ export function tightenAgent(
   }
 
   return { restricted, guarded, message }
-}
-
-/** 装只读白名单 + 守卫（问答会话用）。 */
-export function tightenReadOnlyAgent(
-  scope: ScopedAgentCtx | undefined,
-  warn: (message: string) => void,
-): TightenResult {
-  return tightenAgent(scope, READONLY_ALLOW, warn)
 }
 
 /** 有 `effect` 就交给它管生命周期，没有就直接装。 */

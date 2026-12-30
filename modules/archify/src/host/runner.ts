@@ -13,7 +13,7 @@
  */
 
 import { randomUUID } from 'node:crypto'
-import { readFile, readdir, stat } from 'node:fs/promises'
+import { readFile, readdir, realpath, stat } from 'node:fs/promises'
 import path from 'node:path'
 import {
   buildAskPrompt,
@@ -56,11 +56,10 @@ import {
   allowedToolNames,
   readonlyToolNames,
   tightenAgent,
-  tightenReadOnlyAgent,
 } from './policy.js'
 import { readSettings } from './settings.js'
 import type { ProjectStore } from './store.js'
-import { ensureProjectWorkspace } from './workspace.js'
+import { confineToRoot, ensureProjectWorkspace } from './workspace.js'
 
 /** 运行发起后的回执。 */
 export interface StartedRun {
@@ -138,7 +137,9 @@ export class Runner {
     const startedAt = new Date().toISOString()
 
     const workspaceDir = await ensureProjectWorkspace(config, project.id)
-    const skillDir = await this.deps.skillDir()
+    const [skillDir, projectMemoryIndex] = await Promise.all([
+      this.deps.skillDir(), findProjectMemoryIndex(project.repoPath),
+    ])
     const prompt = buildRunPrompt({
       projectName: project.name,
       repoPath: project.repoPath,
@@ -148,6 +149,7 @@ export class Runner {
       concepts: project.concepts,
       stamp: stampOf(new Date()),
       archifySkillPath: skillDir,
+      projectMemoryIndex,
       previous: previousBranches(diagrams),
     })
 
@@ -236,12 +238,13 @@ export class Runner {
 
     const run = (async (): Promise<AskResult> => {
       const { ctx } = this.deps
-      const sessionId = await this.openSession(workspaceDir, prompt, 'ask')
-      const agent = agentOf(ctx, sessionId)
+      let sessionId: string | null = null
       let stop = (): void => {}
       let text = ''
       let usage: TokenUsage | null = null
       try {
+        sessionId = await this.openSession(workspaceDir, prompt, 'ask')
+        const agent = agentOf(ctx, sessionId)
         if (agent !== undefined) {
           stop = this.watchQaTodos(project.id, qaId, agent)
           await withTimeout(agent.whenIdle(), config.askTimeoutMs)
@@ -305,7 +308,7 @@ export class Runner {
     const presetId = mode === 'ask' ? config.askPresetId : config.presetId
     const model = await resolveModel(ctx, config)
 
-    const subagent = await this.openSubagentSession(workspaceDir, presetId, model, allow, mode)
+    const subagent = await this.openSubagentSession(workspaceDir, presetId, model, allow)
     if (subagent !== null) {
       deliver(this.deps, subagent.agent, prompt)
       return subagent.sessionId
@@ -314,11 +317,12 @@ export class Runner {
     const controller = serviceOf<SessionControllerLike>(ctx, 'sessionController')
     if (controller !== undefined) {
       const created = await controller.create({ cwd: workspaceDir, agentPreset: presetId })
-      // 会话刚建好、还没开 turn：这时候收口工具面最干净
-      this.tighten(created.sessionId, allow, mode)
+      const agent = agentOf(ctx, created.sessionId)
+      // 没确认能力边界，不能把提示词交给退化会话。
+      this.requireToolPolicy(agent, allow)
       // 老路也能吃到设置里的模型：直接改这条会话下一步的路由，
       // 不走 `selectModel`（那个会把选择写成宿主的全局默认）。
-      applyModel(agentOf(ctx, created.sessionId), model)
+      applyModel(agent, model)
       if (typeof controller.prompt === 'function') {
         await controller.prompt(
           {
@@ -351,7 +355,7 @@ export class Runner {
       reusable: () => false,
     })
     const agent = created.agent
-    this.tighten(agent.id ?? null, allow, mode)
+    this.requireToolPolicy(agent, allow)
     applyModel(agent, model)
     deliver(this.deps, agent, prompt)
     const sessionId = (agent as unknown as { id?: string }).id ?? null
@@ -376,7 +380,6 @@ export class Runner {
     presetId: string,
     model: ModelRef | null,
     allow: readonly string[],
-    mode: 'draw' | 'ask',
   ): Promise<{ sessionId: string; agent: AgentLike } | null> {
     const { ctx } = this.deps
     const agents = serviceOf<AgentsLike>(ctx, 'agents')
@@ -406,16 +409,15 @@ export class Runner {
         },
       })
       const agent = handle.agent
-      // 在 setup 之后、第一条 prompt 之前收口工具面：只影响这一条会话
-      const warn = this.warn.bind(this)
-      if (agent.ctx !== undefined) {
-        if (mode === 'ask') tightenReadOnlyAgent(agent.ctx, warn)
-        else tightenAgent(agent.ctx, allow, warn)
-      } else {
-        warn('子代理会话没有 agent 作用域：工具白名单未生效')
+      try {
+        this.requireToolPolicy(agent, allow)
+      } catch (error) {
+        await handle.dispose().catch((disposeError: unknown) => this.warn(`释放未启动的会话失败：${describeError(disposeError)}`))
+        throw error
       }
       return { sessionId, agent }
     } catch (err) {
+      if (err instanceof ToolPolicyUnavailable) throw err
       this.warn(`建子代理会话失败，退回普通会话：${describeError(err)}`)
       return null
     }
@@ -430,24 +432,12 @@ export class Runner {
     }
   }
 
-  /** 对该会话的 agent 作用域装工具白名单与守卫。 */
-  private tighten(sessionId: string | null, allow: readonly string[], mode: 'draw' | 'ask'): void {
-    const { ctx } = this.deps
-    const warn = (message: string): void => this.warn(message)
-    if (sessionId === null) {
-      warn('会话没有 id：跳过工具收口')
-      return
+  /** 出图和问答都要在投递前确认工具白名单和执行守卫。 */
+  private requireToolPolicy(agent: AgentLike | undefined, allow: readonly string[]): void {
+    const policy = tightenAgent(agent?.ctx, allow, (message) => this.warn(message))
+    if (!policy.restricted || !policy.guarded) {
+      throw new ToolPolicyUnavailable(`Archify 会话的工具限制未就绪：${policy.message ?? '白名单或守卫缺失'}`)
     }
-    const agent = agentOf(ctx, sessionId)
-    if (agent?.ctx === undefined) {
-      warn('拿不到 agent 作用域：工具白名单未生效（守卫同样未生效）')
-      return
-    }
-    if (mode === 'ask') {
-      tightenReadOnlyAgent(agent.ctx, warn)
-      return
-    }
-    tightenAgent(agent.ctx, allow, warn)
   }
 
   /** 问答会话期间盯 todo，写到 qa 条目上，页面才能看到进度。 */
@@ -735,6 +725,21 @@ export class RunnerUnavailable extends Error {
   constructor(message: string) {
     super(message)
     this.name = 'RunnerUnavailable'
+  }
+}
+
+/** 能力限制缺失不是可降级的宿主兼容问题。 */
+class ToolPolicyUnavailable extends RunnerUnavailable {}
+
+/** 仅发现索引，不预读内容或调用 Horon；忽略指向仓库外的链接。 */
+async function findProjectMemoryIndex(repoPath: string): Promise<string | null> {
+  const relative = 'docs/horon/index.md'
+  try {
+    const root = await realpath(repoPath)
+    const index = await realpath(path.join(root, relative))
+    return confineToRoot(root, index) !== null && await isFile(index) ? relative : null
+  } catch {
+    return null
   }
 }
 

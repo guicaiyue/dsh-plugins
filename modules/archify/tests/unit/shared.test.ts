@@ -228,6 +228,8 @@ describe('prompt', () => {
     expect(text).toContain('ARCHIFY_ARTIFACT structure')
     expect(text).toContain('ARCHIFY_ARTIFACT domain')
     expect(text).toContain('concepts.json')
+    expect(text).not.toContain('Fast authoring path')
+    expect(text).toContain('项目结构图和领域图默认用 `architecture`')
 
     const onlyDomain = buildRunPrompt({
       ...base,
@@ -262,6 +264,8 @@ describe('prompt', () => {
       ],
     })
     expect(text).toContain('必须使用 `sequence`')
+    expect(text).toContain('finalize <图类型>')
+    expect(text).not.toContain('finalize architecture')
     expect(text).toContain('只看这些目录')
     expect(text).toContain('src/host')
     expect(text).toContain('src/shared')
@@ -334,6 +338,32 @@ describe('prompt', () => {
     expect(text).toContain('cpt_ledger')
     expect(text).toContain('项目台账')
     expect(text).toContain('src/host/store.ts')
+    expect(text).not.toContain('projects.json 是唯一真相')
+  })
+
+  test('概念仅传范围内、优先绑定的 12 条路标，不读全量项目记忆', () => {
+    const concept = (id: string, evidence: string[]) => ({
+      id, name: id, summary: '不应注入旧正文', evidence, tags: [], updatedAt: '',
+    })
+    const text = buildRunPrompt({
+      ...base,
+      git: emptyGitSnapshot('2026-11-06T12:00:00Z'),
+      projectMemoryIndex: 'docs/horon/index.md',
+      diagrams: [{ ...diagram('scoped', 'custom'), pathScope: ['src/host'], conceptIds: ['bound', 'outside'] }],
+      concepts: [
+        ...Array.from({ length: 15 }, (_, i) => concept(`hint_${i}_end`, [`src/host/x${i}.ts`])),
+        concept('bound', ['src/host/in-scope.ts', 'src/host-other/outside.ts']),
+        concept('outside', ['src/host-other/outsider.ts']),
+      ],
+    })
+    expect(text).toContain('docs/horon/index.md')
+    expect(text).toContain('目录受限的图不读范围外')
+    expect(text).toContain('in-scope.ts')
+    expect(text).toContain('hint_10_end')
+    expect(text).not.toContain('hint_11_end')
+    expect(text).not.toContain('outside.ts')
+    expect(text).not.toContain('outsider.ts')
+    expect(text).not.toContain('不应注入旧正文')
   })
 
   test('问答提示词：只给这张图、概念与代码库，并要求建议补图', () => {
@@ -437,6 +467,7 @@ describe('prompt', () => {
     })
     expect(text).toContain('未提交改动')
     expect(text).toContain('以工作区当前内容为准')
+    expect(text).toContain('不得冒充 HEAD 的证据')
   })
 
   test('自定义图没给 prompt 时要求按最重要的结构画', () => {

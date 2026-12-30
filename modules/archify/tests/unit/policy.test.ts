@@ -24,7 +24,7 @@ describe('allowedToolNames', () => {
   })
 
   test('不含会破坏只读出图语义的工具', () => {
-    for (const forbidden of ['web_search', 'subagent', 'workflow', 'present']) {
+    for (const forbidden of ['web_search', 'subagent', 'workflow', 'present', 'horon', 'mcp__gitnexus__query']) {
       expect(allowedToolNames('win32')).not.toContain(forbidden)
     }
   })
@@ -54,6 +54,8 @@ describe('makeGuard', () => {
   test('白名单外的工具拒绝，理由里带工具名', () => {
     expect(guard({ name: 'web_fetch', arguments: {} })).toContain('web_fetch')
     expect(guard({ name: 'subagent', arguments: {} })).toContain('禁用')
+    expect(guard({ name: 'mcp__gitnexus__query', arguments: {} })).toContain('mcp__gitnexus__query')
+    expect(makeGuard(['read'])({ name: 'skill', arguments: { name: 'archify' } })).toContain('禁用')
   })
 })
 
@@ -96,6 +98,13 @@ describe('tightenAgent', () => {
     expect(result.restricted).toBe(false)
     expect(result.guarded).toBe(false)
     expect(warn.mock.calls[0]?.[0]).toContain('白名单未生效')
+  })
+
+  test('宿主缺少 API 不会记成已安装策略', () => {
+    const result = tightenAgent({ tools: {} as ToolsLike }, ['read'], () => {})
+    expect(result).toMatchObject({ restricted: false, guarded: false })
+    expect(result.message).toContain('tools.restrict')
+    expect(result.message).toContain('tools.guard')
   })
 
   test('作用域有 effect 时把 disposer 交给它管', () => {

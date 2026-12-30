@@ -7,7 +7,7 @@
  * 这类问题在这里能真的红。
  */
 
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
@@ -18,6 +18,7 @@ import { createProject, emptyGitSnapshot, type Project } from '../../src/shared/
 
 let root = ''
 let store: ProjectStore
+type PromptRequest = { content: readonly { text?: string }[] }
 
 beforeEach(async () => {
   root = await mkdtemp(path.join(tmpdir(), 'dap-run-'))
@@ -42,6 +43,7 @@ function makeCtx(options: {
   }
 }): {
   ctx: never
+  prompt: ReturnType<typeof vi.fn<(request: PromptRequest) => Promise<{ accepted: boolean }>>>
   scope: {
     tools: { restrict: ReturnType<typeof vi.fn>; guard: ReturnType<typeof vi.fn> }
     effect: ReturnType<typeof vi.fn>
@@ -49,6 +51,7 @@ function makeCtx(options: {
 } {
   const restrict = vi.fn(() => () => {})
   const guard = vi.fn(() => () => {})
+  const prompt = vi.fn(async (_request: PromptRequest) => ({ accepted: true }))
   const scope = { tools: { restrict, guard }, effect: vi.fn((fn: () => unknown) => fn()) }
   const agent = {
     id: 'session_1',
@@ -68,7 +71,7 @@ function makeCtx(options: {
       : {
           sessionController: {
             create: vi.fn(async () => ({ sessionId: 'session_1' })),
-            prompt: vi.fn(async () => ({ accepted: true })),
+            prompt,
           },
         }),
     agents: {
@@ -94,7 +97,7 @@ function makeCtx(options: {
         }),
     workspaceRegistry: undefined,
   }
-  return { ctx: ctx as never, scope }
+  return { ctx: ctx as never, scope, prompt }
 }
 
 async function seedProject(): Promise<Project> {
@@ -199,18 +202,47 @@ describe('Runner', () => {
     expect(after?.diagrams.domain.status).toBe('ready')
   })
 
-  test('会话拿不到 agent 时把运行标失败，不留永远 running 的记录', async () => {
+  test('会话拿不到 agent 时不投递提示词，不留下 running 记录', async () => {
     const project = await seedProject()
-    const { ctx } = makeCtx({ withAgent: false })
+    const { ctx, prompt } = makeCtx({ withAgent: false })
     const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
 
-    await runner.start(project, 'create', ['structure', 'domain'])
-    await runner.whenSettled('prj_1')
+    await expect(runner.start(project, 'create', ['structure', 'domain'])).rejects.toThrow('工具限制未就绪')
+    expect(prompt).not.toHaveBeenCalled()
 
     const after = await store.get('prj_1')
-    expect(after?.lastRun?.status).toBe('failed')
-    expect(after?.lastRun?.error).toContain('会话')
-    expect(after?.diagrams.structure.status).toBe('failed')
+    expect(after?.lastRun).toBeNull()
+    expect(runner.isBusy(project.id)).toBe(false)
+  })
+
+  test('问答限制安装失败时不投递并结清状态', async () => {
+    const project = await seedProject()
+    const { ctx, scope, prompt } = makeCtx({})
+    scope.tools.restrict.mockImplementation(() => { throw new Error('restrict failed') })
+    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    const result = await runner.ask(project, 'structure', '会读取什么？')
+    expect(prompt).not.toHaveBeenCalled()
+    expect(scope.tools.guard).toHaveBeenCalledTimes(1)
+    expect(result.entry.status).toBe('failed')
+    expect(result.entry.answer).toContain('restrict failed')
+  })
+
+  test.each([true, false])('只为仓库内的 Horon 索引提供路径（仓内: %s）', async (inside) => {
+    const project = await seedProject()
+    const index = path.join(project.repoPath, 'docs', 'horon', 'index.md')
+    const outside = path.join(root, 'elsewhere.md')
+    await mkdir(path.dirname(index), { recursive: true })
+    await writeFile(inside ? index : outside, 'Not injected into prompt')
+    if (!inside) await symlink(outside, index)
+    const { ctx, prompt } = makeCtx({})
+    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+
+    await runner.start(project, 'create', ['structure'])
+    await runner.whenSettled(project.id)
+
+    const text = prompt.mock.calls[0]?.[0].content[0]?.text
+    expect(text).toContain(inside ? 'docs/horon/index.md' : '没有提供 Horon 项目索引')
+    expect(text).not.toContain('Not injected into prompt')
   })
 
   test('运行结束写回 todo 与 token 用量，并累加项目总量', async () => {
