@@ -179,9 +179,13 @@ test('页面挂载：根标记、默认选中第一项、下拉选项格式与�
   assert.equal(textOf(injFlow), `${formatDate(1000)}\n更早时间正文\n${formatDate(4000)}\n最新时间正文`, '每条注入正文最前面是注入时间、条间单个换行')
   const injSpans = findAll(injFlow, (n) => n.type === 'span')
   assert.equal(injSpans.length, 2)
-  assert.equal(injSpans[1].props['data-tip'], `时间上下文 time-context · 来源插件：@deepseek-ai/dsh-time-context · 时间 ${formatDate(4000)} · 6 字节`)
-  assert.ok(injSpans[0].props['data-tip'].includes('来源插件'))
-  assert.equal(injSpans[0].props.title, undefined, '注入正文不写原生 title')
+  for (const sp of injSpans) {
+    assert.equal(sp.props['data-tip'], undefined, '正文段不再挂悬停提示 data-tip')
+    assert.equal(sp.props.title, undefined, '注入正文不写原生 title')
+  }
+  const injRailNodes = findAll(paneByKey(tree(runtime), 'injections'), (n) => n.props?.role === 'button' && typeof n.props?.['data-tip'] === 'string')
+  assert.equal(injRailNodes.length, 2, '注入分区轨道节点数等于段数')
+  assert.ok(injRailNodes[0].props['data-tip'].includes('来源插件'), '注入轨道节点提示带来源插件标题')
 
   buttonByText(tree(runtime), 'MCP 列表').props.onClick(fakeEvent())
   await settle(runtime, 4)

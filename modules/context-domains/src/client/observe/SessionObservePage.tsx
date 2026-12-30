@@ -165,7 +165,7 @@ export function SessionObservePage() {
       <div className="cdx-so-stack-lg">
         <div className="cdx-so-stack">
           <h2 className="cdx-so-head">会话观测</h2>
-          <p className="cdx-so-muted">只读折叠已提交的会话事件，展示模型当前实际收到的五类内容；不触发提示词组装。</p>
+          <p className="cdx-so-muted cdx-so-desc-note">只读折叠已提交的会话事件，展示模型当前实际收到的五类内容；不触发提示词组装。</p>
         </div>
 
         <div className="cdx-so-toolbar">
@@ -277,19 +277,19 @@ export function SessionObservePage() {
               <EmptyState title="未读取到会话详情" description="请点击「刷新」重试，或选择其他会话。" />
             )}
             <section id="cdx-so-pane-system" role="region" aria-label="系统提示词" className="cdx-so-pane" hidden={section !== 'system'}>
-              {readyDetail !== null && <SystemPromptPane data={readyDetail.systemPrompt} />}
+              {readyDetail !== null && <SystemPromptPane data={readyDetail.systemPrompt} active={section === 'system'} />}
             </section>
             <section id="cdx-so-pane-injections" role="region" aria-label="自动注入提示词" className="cdx-so-pane" hidden={section !== 'injections'}>
-              {readyDetail !== null && <InjectionsPane data={readyDetail.injections} />}
+              {readyDetail !== null && <InjectionsPane data={readyDetail.injections} active={section === 'injections'} />}
             </section>
             <section id="cdx-so-pane-tools" role="region" aria-label="工具列表" className="cdx-so-pane" hidden={section !== 'tools'}>
-              {readyDetail !== null && <ToolsPane data={readyDetail.tools} />}
+              {readyDetail !== null && <ToolsPane data={readyDetail.tools} active={section === 'tools'} />}
             </section>
             <section id="cdx-so-pane-mcp" role="region" aria-label="MCP 列表" className="cdx-so-pane" hidden={section !== 'mcp'}>
-              {readyDetail !== null && <McpPane data={readyDetail.mcp} />}
+              {readyDetail !== null && <McpPane data={readyDetail.mcp} active={section === 'mcp'} />}
             </section>
             <section id="cdx-so-pane-skills" role="region" aria-label="Skill 列表" className="cdx-so-pane" hidden={section !== 'skills'}>
-              {readyDetail !== null && <SkillsPane data={readyDetail.skills} cwd={meta?.cwd ?? summary?.cwd} />}
+              {readyDetail !== null && <SkillsPane data={readyDetail.skills} cwd={meta?.cwd ?? summary?.cwd} active={section === 'skills'} />}
             </section>
           </div>
         </div>

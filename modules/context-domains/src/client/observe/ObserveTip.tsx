@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 
 /** 设计库 dmw7y89qghvh3「悬停提示」延迟（指针停 400ms 才出气泡）。 */
 export const OBSERVE_TIP_DELAY_MS = 400
@@ -23,18 +23,31 @@ function rectOf(node: unknown, fallback: { left: number; top: number; width: num
 }
 
 /**
- * 段级悬停/聚焦提示（设计库「悬停提示」dmw7y89qghvh3）：深色气泡 + 箭头，固定定位层 position: fixed。
- * 固定定位相对视口绘制、不被 .dwc-content 的 overflow:hidden 裁掉（祖先无 transform），且不 import react-dom 保持页面块只 require 宿主 React。
- * 触发文字不写原生 title；悬停 400ms 后出气泡，mouseleave 即收；focus 立即显示、blur 收起；Escape、窗口 resize、任意滚动（捕获阶段）都收起。
- * 气泡按指针位置定位（多行长文本不能按整框顶部居中），键盘 focus 时锚到段第一行顶部居中；左右贴边 clamp 到视口内、上方放不下翻到下方。
+ * 轨道圆球节点用的悬停/聚焦提示触发器（设计库「悬停提示」dmw7y89qghvh3）：深色气泡 + 箭头，固定定位层 position: fixed。
+ * 节点本体为 role="button" + tabIndex=0 的精确小圆球命中区（避免 24px 共享按钮在密集节点轨道里互相遮挡点击），支持 Enter/Space 触发点击。
+ * 固定定位相对视口绘制、不被内容区 overflow 裁掉（祖先无 transform），且不 import react-dom 保持页面块只 require 宿主 React。
+ * 触发按钮不写原生 title；悬停 400ms 后出气泡，mouseleave 即收；focus 立即显示、blur 收起；window Escape、resize、任意滚动（捕获）都收起。
+ * 气泡锚在节点上方居中（节点小，箭头正对节点中心）；左右贴边 clamp 到视口内、上方放不下翻到下方。
  */
-export function TipSegment({ text, tip, retired = false }: { text: string; tip: string; retired?: boolean }) {
+export function TipButton({
+  tip,
+  className,
+  children,
+  onClick,
+  ariaLabel,
+  extraStyle,
+}: {
+  readonly tip: string
+  readonly className?: string
+  readonly children?: ReactNode
+  readonly onClick?: () => void
+  readonly ariaLabel?: string
+  readonly extraStyle?: CSSProperties
+}) {
   const tipId = useId()
   const anchorRef = useRef<HTMLSpanElement | null>(null)
   const tipRef = useRef<HTMLDivElement | null>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const pointerRef = useRef<{ x: number; y: number } | null>(null)
-  const modeRef = useRef<'mouse' | 'focus'>('mouse')
   const [pos, setPos] = useState<TipPos | null>(null)
 
   const clearTimer = (): void => {
@@ -44,21 +57,19 @@ export function TipSegment({ text, tip, retired = false }: { text: string; tip: 
     }
   }
 
-  const computePos = (mode: 'mouse' | 'focus'): TipPos => {
+  const computePos = (): TipPos => {
     const vw = typeof window !== 'undefined' && window.innerWidth > 0 ? window.innerWidth : 1024
     const vh = typeof window !== 'undefined' && window.innerHeight > 0 ? window.innerHeight : 800
-    const anchorRect = rectOf(anchorRef.current, { left: 160, top: 160, width: 260, height: 20 })
+    const anchorRect = rectOf(anchorRef.current, { left: 160, top: 160, width: 18, height: 12 })
     const estW = Math.min(TIP_MAX_WIDTH, vw - EDGE_MARGIN * 2)
-    const bubbleRect = rectOf(tipRef.current, { left: 0, top: 0, width: estW, height: 44 })
+    const bubbleRect = rectOf(tipRef.current, { left: 0, top: 0, width: estW, height: 32 })
     const bw = Math.min(estW, bubbleRect.width > 0 ? bubbleRect.width : estW)
-    const bh = bubbleRect.height > 0 ? bubbleRect.height : 44
-    const usePointer = mode === 'mouse' && pointerRef.current !== null
-    const ax = usePointer && pointerRef.current !== null ? pointerRef.current.x : anchorRect.left + anchorRect.width / 2
-    const anchorTop = usePointer && pointerRef.current !== null ? pointerRef.current.y : anchorRect.top
-    const anchorBottom = usePointer && pointerRef.current !== null ? pointerRef.current.y : Math.min(anchorRect.top + anchorRect.height, anchorRect.top + 24)
-    const place: TipPos['place'] = anchorTop - POINTER_GAP - bh >= EDGE_MARGIN ? 'top' : 'bottom'
+    const bh = bubbleRect.height > 0 ? bubbleRect.height : 32
+    const ax = anchorRect.left + anchorRect.width / 2
+    const place: TipPos['place'] = anchorRect.top - POINTER_GAP - bh >= EDGE_MARGIN ? 'top' : 'bottom'
+    const anchorBottom = anchorRect.top + anchorRect.height
     const y = place === 'top'
-      ? anchorTop - POINTER_GAP - bh
+      ? anchorRect.top - POINTER_GAP - bh
       : Math.max(EDGE_MARGIN, Math.min(vh - bh - EDGE_MARGIN, anchorBottom + POINTER_GAP))
     const x = Math.max(EDGE_MARGIN, Math.min(vw - bw - EDGE_MARGIN, ax - bw / 2))
     const arrow = Math.max(12, Math.min(bw - 12, ax - x))
@@ -73,7 +84,7 @@ export function TipSegment({ text, tip, retired = false }: { text: string; tip: 
     if (pos === null) return undefined
     setPos((prev) => {
       if (prev === null) return prev
-      const next = computePos(modeRef.current)
+      const next = computePos()
       return next.x === prev.x && next.y === prev.y && next.place === prev.place ? prev : next
     })
     const hide = (): void => setPos(null)
@@ -90,22 +101,12 @@ export function TipSegment({ text, tip, retired = false }: { text: string; tip: 
     }
   }, [pos !== null])
 
-  const onMouseEnter = (event: ReactMouseEvent<HTMLSpanElement>): void => {
-    modeRef.current = 'mouse'
-    pointerRef.current = Number.isFinite(event?.clientX) && Number.isFinite(event?.clientY)
-      ? { x: event.clientX, y: event.clientY }
-      : null
+  const onMouseEnter = (_event: ReactMouseEvent<HTMLElement>): void => {
     clearTimer()
     timerRef.current = setTimeout(() => {
       timerRef.current = undefined
-      setPos(computePos('mouse'))
+      setPos(computePos())
     }, OBSERVE_TIP_DELAY_MS)
-  }
-
-  const onMouseMove = (event: ReactMouseEvent<HTMLSpanElement>): void => {
-    if (modeRef.current === 'mouse' && Number.isFinite(event?.clientX) && Number.isFinite(event?.clientY)) {
-      pointerRef.current = { x: event.clientX, y: event.clientY }
-    }
   }
 
   const hideNow = (): void => {
@@ -117,21 +118,29 @@ export function TipSegment({ text, tip, retired = false }: { text: string; tip: 
     <>
       <span
         ref={anchorRef}
-        className={retired ? 'cdx-so-seg cdx-so-seg-retired' : 'cdx-so-seg'}
+        className={className}
+        style={extraStyle}
+        role="button"
         tabIndex={0}
         data-tip={tip}
+        aria-label={ariaLabel ?? tip}
         aria-describedby={pos !== null ? tipId : undefined}
+        onClick={() => onClick?.()}
         onMouseEnter={onMouseEnter}
-        onMouseMove={onMouseMove}
         onMouseLeave={hideNow}
+        onKeyDown={(event: { key?: string; preventDefault?: () => void }) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault?.()
+            onClick?.()
+          }
+        }}
         onFocus={() => {
-          modeRef.current = 'focus'
           clearTimer()
-          setPos(computePos('focus'))
+          setPos(computePos())
         }}
         onBlur={hideNow}
       >
-        {text}
+        {children}
       </span>
       {pos !== null && (
         <div

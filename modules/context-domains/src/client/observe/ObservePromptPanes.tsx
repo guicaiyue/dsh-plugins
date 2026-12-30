@@ -6,7 +6,7 @@ import type {
 } from '../../shared/observe/types.ts'
 import { formatDate } from './api.ts'
 import { CopyText } from './ObserveCommon.tsx'
-import { TipSegment } from './ObserveTip.tsx'
+import { ObservePaneBody, type ObserveRailItem } from './ObserveRail.tsx'
 
 const SECTION_STATE = {
   active: { label: '生效', tone: 'ok' },
@@ -44,7 +44,7 @@ export function IncompleteNote({ complete, reasons, title }: { complete: boolean
   )
 }
 
-export function SystemPromptPane({ data }: { data: ObserveSystemPromptSection | undefined }) {
+export function SystemPromptPane({ data, active = true }: { data: ObserveSystemPromptSection | undefined; active?: boolean }) {
   const items = data?.items ?? []
   // 沿用复制全部语义（只复制生效段正文），段间用一个换行，与连续正文形态一致。
   const activeText = items.filter((item) => item.state === 'active').map((item) => item.text).join('\n')
@@ -53,7 +53,15 @@ export function SystemPromptPane({ data }: { data: ObserveSystemPromptSection | 
   const hasUnsectioned = bodyItems.some((item) => item.name === 'system:unsectioned')
   const retiredCount = bodyItems.filter((item) => item.state === 'retired').length
   const truncatedCount = items.filter((item) => item.truncated === true).length
+  const railItems: ObserveRailItem[] = bodyItems.map((item, index) => {
+    const state = SECTION_STATE[item.state]
+    return {
+      key: `${item.name}-${item.order ?? index}-${index}`,
+      tip: `${item.name} ${item.source} · 顺序 ${item.order ?? '—'} · ${item.bytes.toLocaleString()} 字节 · ${state.label}`,
+    }
+  })
   return (
+    <ObservePaneBody items={railItems} label="系统提示词" active={active}>
     <div className="cdx-so-stack-lg">
       <div className="cdx-so-stack">
         <div className="cdx-so-line">
@@ -63,7 +71,7 @@ export function SystemPromptPane({ data }: { data: ObserveSystemPromptSection | 
           </span>
           {activeText !== '' && <CopyText label="复制全部" value={activeText} />}
         </div>
-        <p className="cdx-so-muted">按段落顺序排列；以下把各段正文连成一整篇连续正文（段间仅一个换行），鼠标悬停某段可查看该段来源与状态。</p>
+        <p className="cdx-so-muted">按段落顺序排列；以下把各段正文连成一整篇连续正文（段间仅一个换行）。右侧轨道圆球对应每一段：悬停或聚焦查看来源标题，点击滚到对应段。</p>
       </div>
       {data !== undefined && <IncompleteNote complete={data.complete} reasons={data.reasons} title="系统提示词未读全" />}
       {items.length === 0
@@ -81,12 +89,11 @@ export function SystemPromptPane({ data }: { data: ObserveSystemPromptSection | 
             )}
             <div className="cdx-so-flow">
               {bodyItems.map((item, index) => {
-                const state = SECTION_STATE[item.state]
-                const titleText = `${item.name} ${item.source} · 顺序 ${item.order ?? '—'} · ${item.bytes.toLocaleString()} 字节 · ${state.label}`
+                const retired = item.state === 'retired'
                 return (
                   <Fragment key={`${item.name}-${item.order ?? index}-${index}`}>
                     {index > 0 ? '\n' : null}
-                    <TipSegment text={item.text} tip={titleText} retired={item.state === 'retired'} />
+                    <span className={retired ? 'cdx-so-seg cdx-so-seg-retired' : 'cdx-so-seg'} data-so-item={index}>{item.text}</span>
                   </Fragment>
                 )
               })}
@@ -94,10 +101,11 @@ export function SystemPromptPane({ data }: { data: ObserveSystemPromptSection | 
           </div>
         )}
     </div>
+    </ObservePaneBody>
   )
 }
 
-export function InjectionsPane({ data }: { data: ObserveInjectionsSection | undefined }) {
+export function InjectionsPane({ data, active = true }: { data: ObserveInjectionsSection | undefined; active?: boolean }) {
   const messages = data?.messages ?? []
   const counts = data?.groupMessageCounts ?? { context: 0, notice: 0, unclassified: 0 }
   const totalMessages = counts.context + counts.notice + counts.unclassified
@@ -110,6 +118,7 @@ export function InjectionsPane({ data }: { data: ObserveInjectionsSection | unde
   })
   const joinedText = segments.map((seg) => seg.text).join('\n')
   return (
+    <ObservePaneBody items={segments.map((seg, index) => ({ key: `inj-${index}`, tip: seg.tip }))} label="自动注入提示词" active={active}>
     <div className="cdx-so-stack-lg">
       <div className="cdx-so-stack">
         <div className="cdx-so-line">
@@ -119,7 +128,7 @@ export function InjectionsPane({ data }: { data: ObserveInjectionsSection | unde
           </span>
           {joinedText !== '' && <CopyText label="复制全部" value={joinedText} />}
         </div>
-        <p className="cdx-so-muted">按时间先后排列，以下把全部注入正文连成一整篇连续正文（每条第一行是注入时间，第二行起是正文，条间仅一个换行）；鼠标悬停某条可查看来源插件。</p>
+        <p className="cdx-so-muted">按时间先后排列，以下把全部注入正文连成一整篇连续正文（每条第一行是注入时间，第二行起是正文，条间仅一个换行）；右侧轨道圆球对应每一段，悬停查看来源插件、点击滚到该段。</p>
       </div>
       {data !== undefined && <IncompleteNote complete={data.complete} reasons={data.reasons} title="自动注入提示词未读全" />}
       {messages.length === 0
@@ -129,11 +138,12 @@ export function InjectionsPane({ data }: { data: ObserveInjectionsSection | unde
             {segments.map((seg, index) => (
               <Fragment key={`${index}-${seg.text.slice(0, 32)}`}>
                 {index > 0 ? '\n' : null}
-                <TipSegment text={seg.text} tip={seg.tip} />
+                <span className="cdx-so-seg" data-so-item={index}>{seg.text}</span>
               </Fragment>
             ))}
           </div>
         )}
     </div>
+    </ObservePaneBody>
   )
 }

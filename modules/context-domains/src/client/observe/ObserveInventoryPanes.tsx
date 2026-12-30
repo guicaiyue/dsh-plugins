@@ -10,8 +10,9 @@ import type {
 import { formatDate } from './api.ts'
 import { Fold, IncompleteNote, PreBlock, TruncatedNote } from './ObservePromptPanes.tsx'
 import { SkillDetailDrawer, ToolDetailDrawer } from './ObserveDetailDrawer.tsx'
+import { ObservePaneBody } from './ObserveRail.tsx'
 
-export function ToolsPane({ data }: { data: ObserveToolsSection | undefined }) {
+export function ToolsPane({ data, active = true }: { data: ObserveToolsSection | undefined; active?: boolean }) {
   const [filter, setFilter] = useState('')
   const [selected, setSelected] = useState<ObserveToolItem | null>(null)
   const items = data?.items ?? []
@@ -24,6 +25,7 @@ export function ToolsPane({ data }: { data: ObserveToolsSection | undefined }) {
   const mcpServerCount = new Set(items.map((item) => item.mcpServer).filter((name): name is string => name !== undefined)).size
 
   return (
+    <ObservePaneBody items={filtered.map((tool) => ({ key: tool.name, tip: tool.name }))} label="工具列表" active={active}>
     <div className="cdx-so-stack-lg">
       <div className="cdx-so-stack">
         <div className="cdx-so-line">
@@ -49,14 +51,15 @@ export function ToolsPane({ data }: { data: ObserveToolsSection | undefined }) {
             {filtered.length === 0
               ? <EmptyState title={items.length === 0 ? '最近一次请求头没有声明工具' : `没有匹配「${filter}」的工具`} description="可以换个关键词，或清空过滤条件。"
                 action={query !== '' ? <Button size="sm" onClick={() => setFilter('')}>清除过滤</Button> : undefined} />
-              : <ul className="cdx-so-list">{filtered.map((tool) => (
-                <li key={tool.name}>
+              : <ul className="cdx-so-list">{filtered.map((tool, index) => (
+                <li key={tool.name} data-so-item={index}>
                   <div className="cdx-so-name-wrap"><Button variant="ghost" size="sm" onClick={() => setSelected(tool)}>{tool.name}</Button></div>
                 </li>
               ))}</ul>}
           </>}
       <ToolDetailDrawer tool={selected} onClose={() => setSelected(null)} />
     </div>
+    </ObservePaneBody>
   )
 }
 
@@ -71,11 +74,12 @@ const MCP_STATE_LABELS: Record<string, string> = {
   'waiting-authorization': '待授权',
 }
 
-export function McpPane({ data }: { data: ObserveMcpSection | undefined }) {
+export function McpPane({ data, active = true }: { data: ObserveMcpSection | undefined; active?: boolean }) {
   const items = data?.items ?? []
   const resourceServers = data?.resourceServers ?? []
   const hostAvailable = data?.hostAvailable === true
   return (
+    <ObservePaneBody items={items.map((server) => ({ key: server.server, tip: server.server }))} label="MCP 列表" active={active}>
     <div className="cdx-so-stack-lg">
       <div className="cdx-so-stack">
         <h3 className="cdx-so-h4">MCP 列表</h3>
@@ -103,8 +107,8 @@ export function McpPane({ data }: { data: ObserveMcpSection | undefined }) {
 
       {items.length === 0
         ? <EmptyState title="此会话没有观测到 MCP 服务器" description="会话里没有 mcp__ 工具、mcp: 系统提示词段落或资源服务器记录。" />
-        : <ul className="cdx-so-list">{items.map((server) => (
-          <li key={server.server}>
+        : <ul className="cdx-so-list">{items.map((server, index) => (
+          <li key={server.server} data-so-item={index}>
             <Fold title={<span className="cdx-so-title">
               <code className="cdx-so-code">{server.server}</code>
               <Badge tone="accent">声明 {server.toolCount} 个工具</Badge>
@@ -146,10 +150,11 @@ export function McpPane({ data }: { data: ObserveMcpSection | undefined }) {
           </li>
         ))}</ul>}
     </div>
+    </ObservePaneBody>
   )
 }
 
-export function SkillsPane({ data, cwd }: { data: ObserveSkillsSection | undefined; cwd?: string | undefined }) {
+export function SkillsPane({ data, cwd, active = true }: { data: ObserveSkillsSection | undefined; cwd?: string | undefined; active?: boolean }) {
   const [filter, setFilter] = useState('')
   const [selected, setSelected] = useState<ObserveSkillItem | null>(null)
   const items = data?.items ?? []
@@ -160,6 +165,7 @@ export function SkillsPane({ data, cwd }: { data: ObserveSkillsSection | undefin
   const unlisted = data?.unlistedInvocations ?? []
 
   return (
+    <ObservePaneBody items={filtered.map((skill) => ({ key: skill.name, tip: skill.name }))} label="Skill 列表" active={active}>
     <div className="cdx-so-stack-lg">
       <div className="cdx-so-stack">
         <div className="cdx-so-line">
@@ -182,8 +188,8 @@ export function SkillsPane({ data, cwd }: { data: ObserveSkillsSection | undefin
             {filtered.length === 0
               ? <EmptyState title={`没有匹配「${filter}」的技能`} description="换个关键词试试。"
                 action={<Button size="sm" onClick={() => setFilter('')}>清除过滤</Button>} />
-              : <ul className="cdx-so-list">{filtered.map((skill) => (
-                <li key={skill.name}>
+              : <ul className="cdx-so-list">{filtered.map((skill, index) => (
+                <li key={skill.name} data-so-item={index}>
                   <div className="cdx-so-name-wrap"><Button variant="ghost" size="sm" onClick={() => setSelected(skill)}>{skill.name}</Button></div>
                 </li>
               ))}</ul>}
@@ -200,5 +206,6 @@ export function SkillsPane({ data, cwd }: { data: ObserveSkillsSection | undefin
       </section>}
       <SkillDetailDrawer skill={selected} cwd={cwd} onClose={() => setSelected(null)} />
     </div>
+    </ObservePaneBody>
   )
 }
