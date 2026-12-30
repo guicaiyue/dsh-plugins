@@ -273,6 +273,8 @@ test('registerSkills：两个 skill 经 provider 可列可读（正文 = 改写�
   }
   assert.equal(cli.locator, path.join(source, '.agents', 'skills', 'horon-cli', 'SKILL.md'))
   assert.ok(project.locator.endsWith(path.join('modules', 'memory', 'horon-project', 'SKILL.md')), project.locator)
+  assert.equal(project.description, parseSkill(fs.readFileSync(project.locator, 'utf8'), project.locator).description)
+  assert.match(project.description, /验收用户路径/)
   assert.equal(cli.rank, project.rank)
 
   const cliSkill = await provider.get(cli, {})
@@ -286,6 +288,7 @@ test('registerSkills：两个 skill 经 provider 可列可读（正文 = 改写�
   assert.match(projectSkill.content, /读取流程（最多 3 轮）/, 'the project skill keeps the 3-round read flow')
   assert.match(projectSkill.content, /## 知识库不符/, 'the project skill keeps the mismatch report format')
   assert.match(projectSkill.content, /变更历史不手写/, 'the project skill keeps the leaf format rules')
+  assert.match(projectSkill.content, /^## 用户路径与验收$/m)
   assert.match(projectSkill.content, /叶子约 1500 字/, 'the project skill keeps the leaf size')
   assert.match(projectSkill.content, /当前项目尚未初始化 docs\/horon\/index\.md/, 'a repo without the index gets the init hint')
   assert.ok(!projectSkill.content.includes('{{HORON_INDEX}}'), 'no unresolved placeholder')

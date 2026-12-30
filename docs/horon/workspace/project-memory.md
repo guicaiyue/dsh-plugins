@@ -12,15 +12,20 @@ paths:
 # 项目记忆的归属与路径查询
 
 ## 概要
-- `modules/memory/horon-project/SKILL.md` 规定两项准入条件。结论属于当前仓库，且有文件、配置或命令输出佐证。个人偏好、本机情况、上游机制和推测归用户图谱。仓库事实冲突时回到当前代码核实。
-- `horon` 工具收到 `["project", ...]` 时从 `exec.agent.session.header.cwd` 定位当前工作树，直接调用 `runProject`。知识库默认在 Git 顶层的 `docs/horon/`，非 Git 目录用会话 cwd（`modules/memory/src/host/tool.ts:98-119`，`project.ts:72-91`）。这条路径无需 Python。
-- 加知识时同步维护根索引和领域索引。叶子用 `paths` 指向真实仓库相对路径，列概要、踩坑与有证据的设计原因。`project read` 会按路径附最近五条提交，省去手写提交清单（`project.ts:265-276`）。
+- `SKILL.md` 规定两项准入：结论属于本仓库且能在仓库内核实；个人偏好、本机、上游与推测归用户图谱；冲突以代码为准。
+- `horon` 工具按会话 cwd 定位工作树，直接调用 `runProject`（无 Python）；知识库在 Git 顶层的 `docs/horon/`（`tool.ts:98-119`，`project.ts:72-91`）。
+- 读取按叶子 `paths` 附最近五条提交（`project.ts:265-276`）。
+
+## 用户路径与验收
+- 入口与前置：`harness-memory` 启用（`skills` 开、`project` 不为 false），cwd 指向仓库且有 `docs/horon/index.md`（缺则提示初始化）。
+- skill：`horon-project` 经 provider 渲染（`skills.ts:225-276`），正文应含本仓库一层索引、`docs/horon/` 与「用户路径与验收」，无未替换占位符；缺 cwd 显示「本会话没有工作目录」。
+- 工具（`project-run.ts:46-345`）：`project root` 输出一层索引；`open <domain>` 输出 `=== <domain>/index.md ===`；`read <domain/leaf>` 输出叶子并附最近提交；`read --path <file>` 按最长前缀命中；`check` 按 300/1500 字报告超限但返回 0；`miss` 输出「已本地记录未命中」，配置 `projectMissLog` 时追加 JSONL。
+- 执行入口：`node --test modules/memory/test/{skills-provider,tool}.test.mjs`；`isolateHome` 隔离 HOME/DSH_HOME，`cleanupTempDirs` 清理临时目录。
 
 ## 踩坑
-- 工具缺项目命令时先查 `project: false` 和非法 `projectDir`（`modules/memory/src/host/config.ts:87-100`）。工具缺 cwd 会报错。skill 渲染用调用方传入的 cwd，缺失时显示提示（`project-run.ts:352-372`）。
-- `project read --path <文件>` 按完整路径或目录边界匹配，每篇取最长命中，最多返回三篇。绝对路径与 `..` 被拒绝（`project-run.ts:119-174`）。写完用真实源码路径确认目标叶子排在前面。
-- `project check` 按字符数报告索引 300、叶子 1500 的上限。即使超限也返回 0，需读输出并另外检查链接与路径（`project-run.ts:309-339`）。
-- `project miss` 只尽力追加本地 `project-miss.jsonl`，不会生成知识文档。写入错误会被忽略（`project-run.ts:281-307`）。
+- 工具缺项目命令时查 `project: false` 与非法 `projectDir`（`config.ts:87-100`）；缺 cwd 报错。
+- `read --path` 按路径或目录边界匹配，每篇取最长命中，最多三篇；未知返回「未找到与路径…」，绝对路径与 `..` 报非法（`project-run.ts:119-174`）。
+- `check` 超限也返回 0（`project-run.ts:309-339`）；`miss` 只尽力追加 `project-miss.jsonl`，写错误被忽略（`project-run.ts:281-307`）。
 
 ## 关键变更
-`ffa476d` 将归属判定写入项目模板。项目索引在读取 skill 时由 `renderProjectSkill` 填入模板。保留 `{{HORON_INDEX}}` 和 `{{HORON_PROJECT_DIR}}` 两个占位符。
+`ffa476d` 把归属判定写入项目模板；索引由 `renderProjectSkill` 在读取 skill 时填入。

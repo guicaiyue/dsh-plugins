@@ -36,8 +36,6 @@ export function parseSkill(raw: string, file: string): ParsedSkill {
 
 const MEMORY_SKILL_DESCRIPTION =
   '需要跨会话背景（历史判断、偏好、本机或跨项目事实）或要读写 Horon 记忆节点时阅读。'
-const PROJECT_SKILL_DESCRIPTION =
-  '定位功能、修改代码、调研、排查报错之前先查项目知识，可以直达相关文件、少翻代码。新增或修改功能后，同步维护知识库。'
 
 // The upstream manual tells the model to run `login` at the start of every session. This plugin no
 // longer does it for the model, so rewrite that one bullet instead of forking the whole manual.
@@ -246,16 +244,10 @@ export function registerSkills(ctx: HostCtx, { skills, project, projectDir, sour
       }
       if (project) {
         try {
-          await fs.access(projectTemplate)
-          candidates.push(
-            skillCandidate({
-              name: 'horon-project',
-              description: PROJECT_SKILL_DESCRIPTION,
-              locator: projectTemplate,
-            }),
-          )
+          const { description } = parseSkill(await fs.readFile(projectTemplate, 'utf8'), projectTemplate)
+          if (description) candidates.push(skillCandidate({ name: 'horon-project', description, locator: projectTemplate }))
         } catch {
-          // Missing template: skip only the project skill.
+          // Missing or malformed template: skip only the project skill.
         }
       }
       return candidates
