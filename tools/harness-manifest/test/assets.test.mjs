@@ -37,11 +37,19 @@ test('资产清单与仓库一致，且覆盖 memory 10 项（含发布生成物
   assert.equal(MODULE_ASSETS.memory.includes('locale'), false)
   assert.equal(MODULE_ASSETS.archify.includes('locale'), false)
   // `horon-src` / `skills` 是发布生成物（assemble-horon.mjs，`.gitignore`）：源码 checkout 里可能没有。
-  // 仓库内资产固定 1094 个（memory 8 + archify skills 106 + shell 980：skills 1 + design-library 979）；
-  // 发布生成物有就必须落在 assets/ 下。
+  // 按模块钉住发布资产的完整性；Archify v3.5.0 官方发布包有 614 个文件。
   const files = listAssetFiles(root)
   const releaseOnly = files.filter((file) => isReleaseOnlyAsset(file.moduleId, file.rel))
-  assert.equal(files.length - releaseOnly.length, 1094, 'memory 8 + archify skills 106 + shell 980')
+  const sourceFiles = files.filter((file) => !isReleaseOnlyAsset(file.moduleId, file.rel))
+  const byModule = Object.groupBy(sourceFiles, (file) => file.moduleId)
+  assert.deepEqual(Object.fromEntries(Object.entries(byModule).map(([id, assets]) => [id, assets.length])), {
+    memory: 8,
+    archify: 614,
+    shell: 980,
+  })
+  for (const rel of ['SKILL.md', 'package.json', 'bin/archify.mjs', 'assets/template.html', 'schemas/architecture.schema.json']) {
+    assert.ok(byModule.archify.some((file) => file.rel === `skills/archify/${rel}`), `缺少 Archify 发布资产 ${rel}`)
+  }
   if (releaseOnly.length > 0) assert.ok(releaseOnly.length >= 72, `发布生成物应有 72 个文件（实际 ${releaseOnly.length}）`)
   for (const file of files) {
     assert.ok(

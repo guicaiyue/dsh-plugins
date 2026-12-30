@@ -46,6 +46,7 @@
         "production",
         "{workspaceRoot}/modules/*/module.json",
         "{workspaceRoot}/modules/*/src/**",
+        "{workspaceRoot}/modules/archify/skills/archify/**",
         "{workspaceRoot}/tools/harness-manifest/**",
         "{workspaceRoot}/tsconfig.harness.json",
         "{workspaceRoot}/libs/kernel/src/**/*.ts",
@@ -87,6 +88,7 @@
       "inputs": [
         "default",
         "{workspaceRoot}/modules/*/src/**",
+        "{workspaceRoot}/modules/archify/skills/archify/**",
         "{workspaceRoot}/tools/harness-manifest/**",
         "{workspaceRoot}/libs/kernel/src/**/*.ts",
         "{workspaceRoot}/libs/kernel/package.json",

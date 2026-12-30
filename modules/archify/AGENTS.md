@@ -70,15 +70,15 @@
 | 数据目录 | `$DSH_HOME/dsh-archify-projects/` | `src/host/config.ts` |
 | preset id | `archify-projects`、`archify-projects-ask` | `src/host/presets.ts` |
 | skill 名 | `archify` | `skills/archify/SKILL.md` frontmatter |
-| 浏览器存储键 | 4 个 `archify-*` 键（模板里） | `skills/archify/assets/template.html` |
+| 浏览器存储键 | `archify-theme`、`archify-motion` | `skills/archify/assets/template.html` |
 | locale 命名空间 | `dsh-archify-projects` | `src/client/locale.ts` |
 
-`tools/contract-guard/identifiers.json` 里 archify 共 **10 条**不可变标识；OLD3 删旧包时 `source` 已按
-`docs/plan/worklog/ar1/BLOCKED.md` 的迁移表改到 `modules/archify/**`（`value` / `match` 不动）。
+`tools/contract-guard/identifiers.json` 记录不可变标识。`archify-rail-collapsed` 和
+`archify-rail-placement` 仅在旧产物中保留：v3.5.0 新图没有旧侧栏，不读写这两个键；不改写旧图或清理旧偏好。
 
 ## 不要碰
 
-- `skills/archify/` 是 vendored 第三方 skill（约 7.2 MB，逐字节搬自旧包）：升级整目录覆盖，别手改；
+- `skills/archify/` 是 vendored 第三方 skill：用上游正式发布包整目录覆盖，别手改；
   它是两个 preset 唯一的 skill 来源，删了插件就出不了图。唯一例外是
   `assets/template.html` 里 `theme` 出口补的 `apply`（1 行，阶段 4 预览主题联动）——升级覆盖后
   要补回，并跑 `tests/component/preview-theme.test.tsx` 与 3080 证据。

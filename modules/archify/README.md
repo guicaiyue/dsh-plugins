@@ -1,7 +1,7 @@
 # modules/archify（架构建模）
 
 旧包 `packages/dsh-archify-projects` 的 M2 模块：代码库项目台账、Git 感知、受限 archify agent
-出图与「架构建模」整页工作台。源码、测试、内嵌 skill 与文案从旧包原样搬入，行为与对外标识保持不变。
+出图与「架构建模」整页工作台。源码、测试和文案最初从旧包搬入；内嵌 skill 独立跟进上游版本。
 
 - 单一真源：`module.json`（字段见 `tools/harness-manifest/module.schema.json`）
 - 宿主行：`harness-archify`（行名 `dsh-harness/archify`，入口 `src/host/index.ts`）
@@ -47,7 +47,7 @@
 | `src/client/preview-theme.ts` | 宿主设计与明暗 → 成品 iframe：`readHostAppearance` / `artifactThemeCss` / `syncPreviewTheme` |
 | `src/client/api.ts` / `panel.tsx` | 同源 fetch 封装、侧栏图标 |
 | `src/client/styles.ts` | 只留布局与模块特有块（`PAGE_CSS`）+ `installStyles()`；角色变量上色，无 raw 颜色/字号/圆角 |
-| `skills/archify/` | 内嵌的 vendored archify skill（约 7.2 MB，逐字节搬自旧包，不手改） |
+| `skills/archify/` | 内嵌 Archify [v3.5.0](https://github.com/tt-a1i/archify/releases/tag/v3.5.0) 官方发布包；唯一的本地差异是预览模板暴露 `Archify.theme.apply` |
 | `locale/{zh,en}.json` | 包级 meta（旧包文件名与键原样保留；`tests/contract/locale.test.ts` 校验）。只在源树保留：安装形态按包 `exports` 读不到，运行文案走构建内联字典，不进发布包资产 |
 | `tests/` | vitest：`unit` / `integration` / `component`（jsdom+RTL）/ `contract`；`vitest.config.ts` 带覆盖率门槛 |
 | `test/` | `node --test` 结构契约：`archify.module.test.mjs`（清单/生成物/K13 baseline/冻结标识/skills）、`archify.host.test.mjs`（宿主行与安装器源码契约） |
@@ -61,12 +61,12 @@
 | 页面 key / 标签 / order | `archify-projects` / 「架构建模」 / 16 |
 | preset id | `archify-projects`、`archify-projects-ask` |
 | skill 名 | `archify`（`skills/archify/SKILL.md`） |
-| 浏览器存储键 | 生成物模板里的 4 个 `archify-*` 键（`archify-theme` / `archify-motion` / `archify-rail-collapsed` / `archify-rail-placement`）与驾驶舱 `dsh-cockpit:active` |
+| 浏览器存储键 | 生成物模板里的 `archify-theme` / `archify-motion`，以及驾驶舱 `dsh-cockpit:active` |
 | locale 命名空间 | `dsh-archify-projects` |
 | 样式作用域标记 | `<style data-plugin="dsh-archify-projects">`（`installStyles()`） |
 
-`tools/contract-guard/identifiers.json` 里 archify 共 **10 条**不可变标识；OLD3 删旧包时 `source` 已全部
-改到 `modules/archify/**`（`value` / `match` 一字未改；迁移清单见 `docs/plan/worklog/ar1/BLOCKED.md`）。
+`tools/contract-guard/identifiers.json` 继续锁定现行标识。旧图的 `archify-rail-collapsed` 和
+`archify-rail-placement` 只作历史记录：v3.5.0 不再生成旧侧栏，已有自包含 HTML 及其浏览器偏好不做迁移。
 
 ## 测试与命令
 

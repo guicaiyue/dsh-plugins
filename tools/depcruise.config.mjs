@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const archifyCli = 'modules/archify/skills/archify/bin/cli'
 
 // modules/* 互不依赖（modules/README.md 的约定）。每个模块一条规则：
 // 从该模块出发、目标落在 modules/ 但不在本模块内 → 越界。
@@ -46,7 +47,7 @@ export default {
       name: 'no-circular',
       severity: 'error',
       comment:
-        '循环依赖一律不许（原 dsh-mobile-plugin/lib/shell 的存量豁免已随 M4 移出删除）。',
+        '第一方循环依赖一律报错；原样上游资产只按已知环的完整成员登记。',
       from: {},
       to: { circular: true },
     },
@@ -93,6 +94,19 @@ export default {
   options: {
     // 不启用 git 缓存：工作树可能还没 init，缓存探测会直接失败
     cache: false,
+    // Archify v3.5.0 官方发布包：只登记这一个上游动态 import 环，不排除发布目录或一方源码。
+    knownViolations: [
+      {
+        type: 'cycle',
+        from: `${archifyCli}/dispatch.mjs`,
+        to: `${archifyCli}/investigation-command.mjs`,
+        rule: { name: 'no-circular', severity: 'error' },
+        cycle: ['investigation-command.mjs', 'dispatch.mjs'].map((file) => ({
+          name: `${archifyCli}/${file}`,
+          dependencyTypes: ['local', 'dynamic-import'],
+        })),
+      },
+    ],
     doNotFollow: { path: 'node_modules' },
     tsPreCompilationDeps: true,
     // 构建产物 / 生成物 / 依赖目录：不参与分析。

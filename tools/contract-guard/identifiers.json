@@ -639,7 +639,7 @@
       "kind": "localstorage-key",
       "source": {
         "file": "modules/archify/skills/archify/assets/template.html",
-        "line": 26
+        "line": 1588
       },
       "match": "['\"]archify-theme['\"]",
       "immutable": true,
@@ -652,37 +652,11 @@
       "kind": "localstorage-key",
       "source": {
         "file": "modules/archify/skills/archify/assets/template.html",
-        "line": 7136
+        "line": 3531
       },
       "match": "['\"]archify-motion['\"]",
       "immutable": true,
       "why": "archify 生成物里的动效开关 localStorage 键；改名会让已生成页面的动效偏好重置。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；见 modules/archify/skills/archify/assets/template.html。"
-    },
-    {
-      "id": "storage.archify.rail-collapsed",
-      "value": "archify-rail-collapsed",
-      "kind": "localstorage-key",
-      "source": {
-        "file": "modules/archify/skills/archify/assets/template.html",
-        "line": 9386
-      },
-      "match": "['\"]archify-rail-collapsed['\"]",
-      "immutable": true,
-      "why": "archify 生成物里的工具栏折叠状态 localStorage 键；改名会让已生成页面的 UI 状态丢失。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；见 modules/archify/skills/archify/assets/template.html。"
-    },
-    {
-      "id": "storage.archify.rail-placement",
-      "value": "archify-rail-placement",
-      "kind": "localstorage-key",
-      "source": {
-        "file": "modules/archify/skills/archify/assets/template.html",
-        "line": 9387
-      },
-      "match": "['\"]archify-rail-placement['\"]",
-      "immutable": true,
-      "why": "archify 生成物里的工具栏位置 localStorage 键；改名会让已生成页面的 UI 位置丢失。",
       "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；见 modules/archify/skills/archify/assets/template.html。"
     },
     {
@@ -860,12 +834,12 @@
       "kind": "skill-name",
       "source": {
         "file": "modules/memory/src/host/skills.ts",
-        "line": 238
+        "line": 236
       },
       "match": "['\"]horon-cli['\"]",
       "immutable": true,
       "why": "对外 skill 名；用户手册、手写提示词和 agent 调用都按名加载，改名会断。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；skill provider 注册见 modules/memory/src/host/skills.ts:238（registerSkills，ME4 起旧包已删）。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；skill provider 注册见 modules/memory/src/host/skills.ts:236（registerSkills，ME4 起旧包已删）。"
     },
     {
       "id": "skill.horon-project",
@@ -873,12 +847,12 @@
       "kind": "skill-name",
       "source": {
         "file": "modules/memory/src/host/skills.ts",
-        "line": 252
+        "line": 248
       },
       "match": "['\"]horon-project['\"]",
       "immutable": true,
       "why": "对外 skill 名；项目知识库 skill 按名加载，改名会让已有项目知识查询断掉。",
-      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；skill provider 注册见 modules/memory/src/host/skills.ts:252（registerSkills，ME4 起旧包已删）。"
+      "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；skill provider 注册见 modules/memory/src/host/skills.ts:248（registerSkills，ME4 起旧包已删）。"
     },
     {
       "id": "skill.dsh-design",
@@ -960,6 +934,32 @@
     }
   ],
   "mutable": [
+    {
+      "id": "storage.archify.rail-collapsed",
+      "value": "archify-rail-collapsed",
+      "kind": "localstorage-key",
+      "source": {
+        "file": "modules/archify/skills/archify/assets/template.html",
+        "line": 9386
+      },
+      "match": "['\"]archify-rail-collapsed['\"]",
+      "immutable": false,
+      "why": "旧图的侧栏折叠偏好；Archify v3.5.0 移除侧栏，新图不再读写。",
+      "verification": "历史来源：4aba069 的旧模板第 9386 行。旧图是自包含 HTML，保留原文件和浏览器偏好，不迁移、不清理。"
+    },
+    {
+      "id": "storage.archify.rail-placement",
+      "value": "archify-rail-placement",
+      "kind": "localstorage-key",
+      "source": {
+        "file": "modules/archify/skills/archify/assets/template.html",
+        "line": 9387
+      },
+      "match": "['\"]archify-rail-placement['\"]",
+      "immutable": false,
+      "why": "旧图的侧栏位置偏好；Archify v3.5.0 移除侧栏，新图不再读写。",
+      "verification": "历史来源：4aba069 的旧模板第 9387 行。旧图是自包含 HTML，保留原文件和浏览器偏好，不迁移、不清理。"
+    },
     {
       "id": "package.dsh-leftpanel",
       "value": "@xirizhi/dsh-leftpanel",

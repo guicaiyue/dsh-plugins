@@ -1,112 +1,48 @@
+import { rendererContext } from './renderer-context.mjs';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  createDiagnosticsRuntime,
+  duplicateDeclarationDiagnostics,
+  formatDiagnostics,
+  normalizeCardDot,
+  withoutCardMessage,
+  withoutCardRepairs,
+} from './diagnostics-core.mjs';
+
+export {
+  duplicateDeclarationDiagnostics,
+  formatDiagnostics,
+  normalizeCardDot,
+  withoutCardMessage,
+  withoutCardRepairs,
+};
 
 const DIAGNOSTIC_MODE = process.env.ARCHIFY_DIAGNOSTIC_FORMAT === 'json';
-const recorded = [];
-const recordedMessages = new Set();
+let isolatedRecording = null;
 const boundaryKey = Symbol.for('archify.renderer-diagnostic-boundary');
-let recordingSuppressionDepth = 0;
+let asyncSuppression = null;
 
-function plainObject(value) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
-  return Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined));
-}
+const runtime = createDiagnosticsRuntime({
+  getContext: () => rendererContext() ?? process,
+  isDiagnosticMode: () => DIAGNOSTIC_MODE,
+  getIsolated: () => isolatedRecording?.getStore(),
+  runIsolated: (recording, callback) => (isolatedRecording ??= new AsyncLocalStorage()).run(recording, callback),
+  isAsyncSuppressed: () => asyncSuppression?.getStore(),
+  runSuppressedAsync: (callback) => (asyncSuppression ??= new AsyncLocalStorage()).run(true, callback),
+  resolveInputPath: (active) => (active.argv[2] ? path.resolve(active.cwd(), active.argv[2]) : undefined),
+});
 
-function normalizedDiagnostic(diagnostic) {
-  const message = String(diagnostic?.message || 'Archify could not classify this failure.').trim();
-  return {
-    code: String(diagnostic?.code || 'internal/unclassified'),
-    severity: diagnostic?.severity === 'warning' ? 'warning' : 'error',
-    message,
-    subject: plainObject(diagnostic?.subject),
-    evidence: plainObject(diagnostic?.evidence),
-    supportedFixes: Array.isArray(diagnostic?.supportedFixes)
-      ? [...new Set(diagnostic.supportedFixes.map((fix) => String(fix).trim()).filter(Boolean))]
-      : [],
-    ...(Array.isArray(diagnostic?.suppresses) ? {
-      suppresses: [...new Set(diagnostic.suppresses.map((code) => String(code).trim()).filter(Boolean))],
-    } : {}),
-  };
-}
-
-export function recordDiagnostic(diagnostic) {
-  if (!DIAGNOSTIC_MODE || recordingSuppressionDepth > 0) return;
-  const normalized = normalizedDiagnostic(diagnostic);
-  if (recordedMessages.has(normalized.message)) return;
-  recordedMessages.add(normalized.message);
-  recorded.push(normalized);
-}
-
-export function withDiagnosticRecordingSuppressed(callback) {
-  recordingSuppressionDepth += 1;
-  try {
-    return callback();
-  } finally {
-    recordingSuppressionDepth -= 1;
-  }
-}
-
-export function throwDiagnosticError(message, diagnostics) {
-  for (const diagnostic of diagnostics || []) recordDiagnostic(diagnostic);
-  const error = new Error(message);
-  error.archifyDiagnostics = (diagnostics || []).map(normalizedDiagnostic);
-  throw error;
-}
-
-export function throwDiagnosticProblems(prefix, problems, { code = 'layout/constraint', subject = {}, diagnostics: details = [] } = {}) {
-  const messages = (problems || []).map((problem) => String(problem));
-  const byMessage = new Map(details.map((entry) => [entry.message, entry]));
-  const diagnostics = messages.map((message) => normalizedDiagnostic(byMessage.get(message) || {
-      code,
-      severity: 'error',
-      message,
-      subject,
-      evidence: {},
-      supportedFixes: [],
-    }));
-  throwDiagnosticError(`${prefix}:\n- ${messages.join('\n- ')}`, diagnostics);
-}
-
-function fallbackDiagnostic(error) {
-  const input = process.argv[2] ? path.resolve(process.argv[2]) : undefined;
-  return normalizedDiagnostic({
-    code: 'internal/unclassified',
-    severity: 'error',
-    message: error?.message || 'Renderer failed without a diagnostic.',
-    subject: { input },
-    evidence: { errorName: error?.name || 'Error' },
-    supportedFixes: [],
-  });
-}
-export function rendererFailure(error) {
-  const attached = Array.isArray(error?.archifyDiagnostics)
-    ? error.archifyDiagnostics.map(normalizedDiagnostic)
-    : [];
-  // Earlier diagnostics do not classify a later, unrelated implementation error.
-  const diagnostics = attached.length
-    ? (recorded.length ? recorded : attached)
-    : [fallbackDiagnostic(error)];
-  return {
-    schemaVersion: 1,
-    ok: false,
-    source: 'renderer',
-    error: error?.message || 'Renderer failed without a diagnostic.',
-    diagnostics,
-  };
-}
-
-// Match the public CLI's text format without making its standalone doctor
-// bootstrap depend on this renderer runtime being present.
-function formatDiagnostics(error, diagnostics = []) {
-  if (!diagnostics.length) return error;
-  return [
-    error,
-    ...diagnostics.map((entry) => {
-      const fix = entry.supportedFixes?.length ? ` Fix: ${entry.supportedFixes.join('; ')}.` : '';
-      return `[${entry.code}] ${entry.message}${fix}`;
-    }),
-  ].join('\n');
-}
+export const {
+  recordDiagnostic,
+  withAsyncDiagnosticSuppression,
+  withDiagnosticRecordingSuppressed,
+  withIsolatedDiagnosticRecording,
+  throwDiagnosticError,
+  throwDiagnosticProblems,
+  rendererFailure,
+} = runtime;
 
 const readerSignal = new Int32Array(new SharedArrayBuffer(4));
 
