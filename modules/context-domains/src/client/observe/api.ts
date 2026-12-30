@@ -14,7 +14,11 @@ export function contextRequest<T>(path: string, body?: unknown, signal?: AbortSi
 }
 
 export function errorMessage(cause: unknown): string {
-  return cause instanceof Error ? cause.message : '请求未完成。'
+  // 跨 realm（vm / iframe）或 DOMException 不保证 instanceof 本 realm Error，优先读 message 字段。
+  if (typeof cause === 'object' && cause !== null && typeof (cause as { message?: unknown }).message === 'string' && (cause as { message: string }).message !== '') {
+    return (cause as { message: string }).message
+  }
+  return typeof cause === 'string' && cause !== '' ? cause : '请求未完成。'
 }
 
 export function formatDate(value: string | number | undefined): string {

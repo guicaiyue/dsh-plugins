@@ -4,6 +4,7 @@
  */
 import type {
   FoldSessionInput,
+  ObserveSkillDetail,
   ObserveSessionDetail,
   ObserveSessionList,
   ObserveSessionSummary,
@@ -15,8 +16,9 @@ import { foldSessionEvents, kindFromOrigin } from './fold.ts'
 import { listFromSessionController, SESSION_ID_PATTERN } from './list-controller.ts'
 import type { BlankVerifyOptions } from './blank-check.ts'
 import type { TitleFillOptions } from './title-fill.ts'
-import { asRecord, finiteNumber } from './text.ts'
+import { asRecord, clipText, finiteNumber } from './text.ts'
 export { SESSION_ID_PATTERN } from './list-controller.ts'
+export const SKILL_NAME_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/
 
 interface SessionQueryLike {
   listSessions?(signal?: AbortSignal): Promise<unknown>
@@ -338,4 +340,33 @@ export async function readObserveSession(
     } catch { /* 清单也不可读时按未找到处理 */ }
   }
   return { found: false }
+}
+interface SkillsGetLike {
+  get(name: string, options?: { cwd?: string }): Promise<unknown>
+}
+
+/** 只读读取宿主某 skill 完整定义（skills.get(name, { cwd })）；服务缺失/找不到/抛错都如实返回 available:false + reason。 */
+export async function readSkillContent(ctx: HostCtx, name: string, cwd?: string): Promise<ObserveSkillDetail> {
+  const skills = serviceOf<SkillsGetLike>(ctx, 'skills')
+  if (skills === undefined || typeof skills.get !== 'function') return { available: false, reason: '宿主 skills 服务不可用' }
+  try {
+    const raw = await skills.get(name, cwd !== undefined ? { cwd } : {})
+    const found = asRecord(raw)
+    if (found === undefined) return { available: false, reason: '宿主当前技能目录里找不到该技能（可能来自该会话的 Preset 作用域，或已被移除）' }
+    const clipped = clipText(typeof found.content === 'string' ? found.content : '')
+    return {
+      available: true,
+      name,
+      description: typeof found.description === 'string' ? found.description : '',
+      whenToUse: typeof found.whenToUse === 'string' ? found.whenToUse : '',
+      content: clipped.text,
+      bytes: clipped.bytes,
+      ...(clipped.truncated ? { truncated: true } : {}),
+      provider: typeof found.provider === 'string' ? found.provider : '',
+      source: typeof found.source === 'string' ? found.source : '',
+      path: typeof found.path === 'string' ? found.path : '',
+    }
+  } catch (cause) {
+    return { available: false, reason: `读取技能内容失败：${cause instanceof Error ? cause.message : String(cause)}` }
+  }
 }

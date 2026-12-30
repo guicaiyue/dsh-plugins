@@ -1,7 +1,6 @@
 import type {
   ObserveInjectionCategory,
-  ObserveInjectionItem,
-  ObserveInjectionVersion,
+  ObserveInjectionMessage,
   ObserveInjectionsSection,
   ObserveSectionItem,
   ObserveSectionState,
@@ -169,21 +168,12 @@ export function foldSystemPrompt(events: readonly unknown[]): ObserveSystemPromp
   }
 }
 
-interface GroupAcc {
-  kind: string
-  sectionName?: string
-  label: string
-  category: ObserveInjectionCategory
-  sourcePlugin: string
-  count: number
-  lastTime?: number
-  /** 最近 20 条（旧→新），最后一条是最新正文，前 19 条是「更早」。 */
-  versions: ObserveInjectionVersion[]
-}
-
-/** 自动注入提示词：所有 `source.kind !== 'user'` 的 user/message，按 kind（有 sections 再按段名）累计。 */
+/**
+ * 自动注入提示词 v3：所有 `source.kind !== 'user'` 的 user/message 展平为 `messages` 列表（带 sections 的按段拆条并带 `sectionName`），
+ * 不再按组只留最近 20 条；按时间升序（同时间靠稳定排序保持事件先后顺序，无时间的排最前）。`groupMessageCounts` 仍按消息条数计（一条多段算 1 条）。
+ */
 export function foldInjections(events: readonly unknown[]): ObserveInjectionsSection {
-  const groups = new Map<string, GroupAcc>()
+  const flat: ObserveInjectionMessage[] = []
   const groupMessageCounts = { context: 0, notice: 0, unclassified: 0 }
   let unrecognizedCount = 0
   for (const rawEvent of events) {
@@ -193,9 +183,8 @@ export function foldInjections(events: readonly unknown[]): ObserveInjectionsSec
     const source = message === undefined ? undefined : asRecord(message.source)
     if (source === undefined) continue
     if (source.kind === 'user') continue
-    if (typeof source.kind !== 'string' || source.kind === '' ||
-        (message !== undefined && !Array.isArray(message.content) && typeof message.content !== 'string') ||
-        message === undefined) {
+    if (message === undefined || typeof source.kind !== 'string' || source.kind === '' ||
+        (!Array.isArray(message.content) && typeof message.content !== 'string')) {
       unrecognizedCount += 1
       continue
     }
@@ -217,53 +206,22 @@ export function foldInjections(events: readonly unknown[]): ObserveInjectionsSec
       : [{ sectionName: undefined, raw: messageText(message.content) }]
     groupMessageCounts[category] += 1
     for (const part of parts) {
-      const key = `${kind}\u0000${part.sectionName ?? ''}`
-      let acc = groups.get(key)
-      if (acc === undefined) {
-        acc = {
-          kind,
-          ...(part.sectionName !== undefined ? { sectionName: part.sectionName } : {}),
-          label,
-          category,
-          sourcePlugin,
-          count: 0,
-          versions: [],
-        }
-        groups.set(key, acc)
-      }
       const clipped = clipText(part.raw)
-      acc.count += 1
-      if (time !== undefined) acc.lastTime = time
-      acc.versions.push({
+      flat.push({
         ...(time !== undefined ? { time } : {}),
+        kind,
+        label,
+        category,
+        sourcePlugin,
+        ...(part.sectionName !== undefined ? { sectionName: part.sectionName } : {}),
         text: clipped.text,
-        bytes: byteLength(part.raw),
+        bytes: clipped.bytes,
         ...(clipped.truncated ? { truncated: true } : {}),
       })
-      if (acc.versions.length > 20) acc.versions.shift()
     }
   }
-  const order: Record<ObserveInjectionCategory, number> = { context: 0, notice: 1, unclassified: 2 }
-  const items: ObserveInjectionItem[] = [...groups.entries()]
-    .map(([key, acc]) => {
-      const latest = acc.versions[acc.versions.length - 1] ?? { text: '', bytes: 0 }
-      return {
-        key,
-        kind: acc.kind,
-        ...(acc.sectionName !== undefined ? { sectionName: acc.sectionName } : {}),
-        label: acc.label,
-        category: acc.category,
-        sourcePlugin: acc.sourcePlugin,
-        count: acc.count,
-        ...(acc.lastTime !== undefined ? { lastTime: acc.lastTime } : {}),
-        latest,
-        earlier: acc.versions.slice(0, -1).reverse(),
-      }
-    })
-    .sort((a, b) =>
-      order[a.category] - order[b.category]
-      || a.label.localeCompare(b.label)
-      || (a.sectionName ?? '').localeCompare(b.sectionName ?? ''))
+  // Array.prototype.sort 自 ES2019 起稳定：同时间（及同无时间）保持原事件先后顺序。
+  flat.sort((a, b) => (a.time ?? Number.NEGATIVE_INFINITY) - (b.time ?? Number.NEGATIVE_INFINITY))
   const reasons = unrecognizedCount > 0
     ? [`${unrecognizedCount} 条非 user 的 user/message 无法识别（source.kind 不是字符串或 content 既不是数组也不是字符串），已计入无法识别的事件数并跳过正文折叠。`]
     : []
@@ -272,6 +230,6 @@ export function foldInjections(events: readonly unknown[]): ObserveInjectionsSec
     reasons,
     unrecognizedCount,
     groupMessageCounts,
-    items,
+    messages: flat,
   }
 }

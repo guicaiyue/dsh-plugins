@@ -70,27 +70,19 @@ export interface ObserveSystemPromptSection {
 
 export type ObserveInjectionCategory = 'context' | 'notice' | 'unclassified'
 
-export interface ObserveInjectionVersion {
+/** 一条扁平注入正文段（对应一条注入消息的一个段；连续正文按时间升序排列）。 */
+export interface ObserveInjectionMessage {
   readonly time?: number
-  readonly text: string
-  readonly bytes: number
-  readonly truncated?: boolean
-}
-
-export interface ObserveInjectionItem {
-  readonly key: string
   readonly kind: string
-  readonly sectionName?: string
   /** 中文名（未知 kind 回退为原始 kind）。 */
   readonly label: string
   readonly category: ObserveInjectionCategory
   /** 来源插件（已知 kind 按映射给出，或 source.plugin 字段）。 */
   readonly sourcePlugin: string
-  readonly count: number
-  readonly lastTime?: number
-  readonly latest: ObserveInjectionVersion
-  /** 更早的正文，最新在前，最多 19 条。 */
-  readonly earlier: readonly ObserveInjectionVersion[]
+  readonly sectionName?: string
+  readonly text: string
+  readonly bytes: number
+  readonly truncated?: boolean
 }
 
 export interface ObserveInjectionsSection {
@@ -98,9 +90,10 @@ export interface ObserveInjectionsSection {
   readonly reasons: readonly string[]
   /** source.kind 非字符串或 content 形状无法识别的非 user 消息条数。 */
   readonly unrecognizedCount: number
-  /** 各分组实际收到的注入消息条数（不按 section 重复计数）。 */
+  /** 各分类实际收到的注入消息条数（一条多段消息只计 1 条）。 */
   readonly groupMessageCounts: { readonly context: number; readonly notice: number; readonly unclassified: number }
-  readonly items: readonly ObserveInjectionItem[]
+  /** 全部注入段扁平列表（不再只留最近 20 条），按时间升序、同时间保持事件先后顺序（无时间视为最早）。 */
+  readonly messages: readonly ObserveInjectionMessage[]
 }
 
 export interface ObserveToolItem {
@@ -179,6 +172,21 @@ export interface ObserveSkillsSection {
   readonly publishedAt?: number
   /** 被显式调用过、但不在最近一条目录条目里的技能。 */
   readonly unlistedInvocations: readonly { readonly name: string; readonly count: number }[]
+}
+
+/** `GET /observe/skill` 返回值：读取失败/找不到/服务缺失也走 available:false + reason，不抛 500。 */
+export interface ObserveSkillDetail {
+  readonly available: boolean
+  readonly reason?: string
+  readonly name?: string
+  readonly description?: string
+  readonly whenToUse?: string
+  readonly content?: string
+  readonly bytes?: number
+  readonly truncated?: boolean
+  readonly provider?: string
+  readonly source?: string
+  readonly path?: string
 }
 
 export interface ObserveSessionMeta {

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createRuntime, fakeEvent, findAll, installEntry, settle, textOf } from './_client-harness.mjs'
+import { formatDate } from '../src/client/observe/api.ts'
 
 const ok = (value) => ({ ok: true, status: 200, json: async () => ({ ok: true, value }) })
 const failed = (status, message, code = 'internal') => ({
@@ -40,12 +41,11 @@ function detailFor(sessionId, overrides = {}) {
     },
     injections: {
       complete: true, reasons: [], unrecognizedCount: 0,
-      groupMessageCounts: { context: 1, notice: 0, unclassified: 0 },
-      items: [{
-        key: 'time-context\u0000time-context', kind: 'time-context', sectionName: 'time-context', label: '时间上下文',
-        category: 'context', sourcePlugin: '@deepseek-ai/dsh-time-context', count: 3,
-        lastTime: 4000, latest: { text: '最新时间正文', bytes: 6 }, earlier: [{ text: '更早时间正文', bytes: 6 }],
-      }],
+      groupMessageCounts: { context: 2, notice: 0, unclassified: 0 },
+      messages: [
+        { time: 1000, kind: 'time-context', sectionName: 'time-context', label: '时间上下文', category: 'context', sourcePlugin: '@deepseek-ai/dsh-time-context', text: '更早时间正文', bytes: 6 },
+        { time: 4000, kind: 'time-context', sectionName: 'time-context', label: '时间上下文', category: 'context', sourcePlugin: '@deepseek-ai/dsh-time-context', text: '最新时间正文', bytes: 6 },
+      ],
     },
     tools: {
       complete: true, reasons: [], headerCount: 2, lastHeaderIndex: 2, reason: 'change', time: 4500,
@@ -79,12 +79,16 @@ function listPayload(overrides = {}) {
   }
 }
 
-function makeRuntime({ list = listPayload(), details = {}, listFails = false } = {}) {
+function makeRuntime({ list = listPayload(), details = {}, listFails = false, skillResult } = {}) {
   return createRuntime({
     fetch: async (url) => {
       const u = String(url)
       if (u === '/api/harness/registry') return { ok: true, status: 200, json: async () => ({ rows: [{ moduleId: null, active: true }], activeModules: ['context-domains'] }) }
       if (u.startsWith('/api/left-panel')) return ok({ leftPanel: { state: null } })
+      if (u.startsWith('/context-domains/api/observe/skill?')) {
+        const val = typeof skillResult === 'function' ? await skillResult(u) : skillResult
+        return ok(val ?? { available: true, name: 'dsh-design', description: '宿主描述', content: 'SKILL-FULL-BODY', bytes: 14 })
+      }
       if (u === '/context-domains/api/observe/sessions') return listFails ? failed(500, '清单服务不可用') : ok(list)
       if (u.startsWith('/context-domains/api/observe/session?')) {
         const id = new URL(u, 'http://test.local').searchParams.get('sessionId')
@@ -145,7 +149,8 @@ test('页面挂载：根标记、默认选中第一项、下拉选项格式与�
   // J5-2 系统提示词为连续正文（无折叠框、正文直接可见）；其他分区仍默认折叠
   assert.match(pageText, /bash prompt/)
   assert.equal(findAll(paneByKey(tree(runtime), 'system'), (n) => n.props?.className === 'ds-collapsible__trigger').length, 0, '系统提示词无折叠框')
-  assert.doesNotMatch(textOf(paneByKey(tree(runtime), 'injections')), /最新时间正文/)
+  assert.match(textOf(paneByKey(tree(runtime), 'injections')), /最新时间正文/, '注入连续正文直接渲染')
+  assert.equal(findAll(paneByKey(tree(runtime), 'injections'), (n) => n.props?.className === 'ds-collapsible__trigger').length, 0)
   assert.match(pageText, /复制全部/)
 
   const keys = ['system', 'injections', 'tools', 'mcp', 'skills']
@@ -167,12 +172,16 @@ test('页面挂载：根标记、默认选中第一项、下拉选项格式与�
   buttonByText(tree(runtime), '自动注入提示词').props.onClick(fakeEvent())
   await settle(runtime, 4)
   assert.equal(paneByKey(tree(runtime), 'injections').props.hidden, false)
-  assert.match(textOf(paneByKey(tree(runtime), 'injections')), /该段出现 3 次/)
-  assert.doesNotMatch(textOf(paneByKey(tree(runtime), 'injections')), /时间上下文 · time-context/)
-  const injTrigger = findAll(paneByKey(tree(runtime), 'injections'), (n) => n.props?.className === 'ds-collapsible__trigger')[0]
-  injTrigger.props.onClick()
-  await settle(runtime, 4)
-  assert.match(textOf(paneByKey(tree(runtime), 'injections')), /最新时间正文/)
+  const injText = textOf(paneByKey(tree(runtime), 'injections'))
+  assert.match(injText, /共 2 条注入消息 · 上下文注入 2 条 · 运行通知 0 条 · 未分类 0 条/)
+  assert.equal(findAll(paneByKey(tree(runtime), 'injections'), (n) => n.props?.className === 'ds-collapsible__trigger').length, 0, '注入分区无折叠框')
+  const injFlow = findAll(paneByKey(tree(runtime), 'injections'), (n) => n.props?.className === 'cdx-so-flow')[0]
+  assert.equal(textOf(injFlow), `${formatDate(1000)}\n更早时间正文\n${formatDate(4000)}\n最新时间正文`, '每条注入正文最前面是注入时间、条间单个换行')
+  const injSpans = findAll(injFlow, (n) => n.type === 'span')
+  assert.equal(injSpans.length, 2)
+  assert.equal(injSpans[1].props['data-tip'], `时间上下文 time-context · 来源插件：@deepseek-ai/dsh-time-context · 时间 ${formatDate(4000)} · 6 字节`)
+  assert.ok(injSpans[0].props['data-tip'].includes('来源插件'))
+  assert.equal(injSpans[0].props.title, undefined, '注入正文不写原生 title')
 
   buttonByText(tree(runtime), 'MCP 列表').props.onClick(fakeEvent())
   await settle(runtime, 4)
@@ -181,7 +190,9 @@ test('页面挂载：根标记、默认选中第一项、下拉选项格式与�
 
   buttonByText(tree(runtime), 'Skill 列表').props.onClick(fakeEvent())
   await settle(runtime, 4)
-  assert.match(textOf(paneByKey(tree(runtime), 'skills')), /已调用 2 次/)
+  assert.match(textOf(paneByKey(tree(runtime), 'skills')), /dsh-design/)
+  assert.doesNotMatch(textOf(paneByKey(tree(runtime), 'skills')), /已调用 2 次/, '列表只显示名字，已调用次数移入抽屉')
+  assert.doesNotMatch(textOf(paneByKey(tree(runtime), 'skills')), /设计规范技能/, '列表不显示描述列')
 })
 
 test('下拉切会话发新请求并渲染新会话；标题/ID/目录过滤输入筛选下拉选项', async () => {
@@ -215,7 +226,7 @@ test('空态：空清单与无请求头的空会话详情都给出原因明确�
 
   const blankDetail = detailFor('session-main-0001', {
     systemPrompt: { complete: true, reasons: [], activeCount: 0, activeBytes: 0, items: [] },
-    injections: { complete: true, reasons: [], items: [] },
+    injections: { complete: true, reasons: [], unrecognizedCount: 0, groupMessageCounts: { context: 0, notice: 0, unclassified: 0 }, messages: [] },
     tools: { complete: true, reasons: [], headerCount: 0, items: [] },
     mcp: { complete: false, reasons: ['测试无 mcpManager'], hostAvailable: false, items: [], resourceServers: [] },
     skills: { complete: true, reasons: [], incomplete: false, items: [], unlistedInvocations: [] },
@@ -257,4 +268,85 @@ test('读取失败与未读全/截断/清单降级与 300 条上限提示都在�
   assert.equal(findAll(paneByKey(tree(runtime), 'system'), (n) => n.props?.className === 'ds-collapsible__trigger').length, 0)
   assert.match(textOf(paneByKey(tree(runtime), 'system')), /有 1 段正文超过 256 KiB/)
   assert.match(textOf(paneByKey(tree(runtime), 'system')), /模型收到的原文更长/)
+})
+
+test('工具列表只显示名字（无折叠框/描述/MCP徽标），点击名字开右侧 lg Drawer 含描述与 JSON Schema，Esc 关闭', async () => {
+  const runtime = await mountObserve()
+  buttonByText(tree(runtime), '工具列表').props.onClick(fakeEvent())
+  await settle(runtime, 4)
+  const tp = paneByKey(tree(runtime), 'tools')
+  const lis = findAll(tp, (n) => n.type === 'li')
+  assert.deepEqual(lis.map(textOf), ['bash', 'mcp__gitnexus__query'], '列表每项只显示工具名')
+  assert.equal(findAll(tp, (n) => n.props?.className === 'ds-collapsible__trigger').length, 0)
+  assert.equal(findAll(tp, (n) => String(n.props?.className ?? '').includes('ds-badge')).length, 1, '只有顶部工具总数 Badge，行内无徽标')
+  assert.doesNotMatch(textOf(tp), /执行 shell 命令/, '列表不显示描述')
+
+  findAll(tp, (n) => n.type === 'button' && textOf(n) === 'mcp__gitnexus__query')[0].props.onClick(fakeEvent())
+  await settle(runtime, 6)
+  const dialogs = findAll(tree(runtime), (n) => n.props?.role === 'dialog')
+  assert.equal(dialogs.length, 1, '点击工具名打开 Drawer')
+  assert.ok(dialogs[0].props.className.includes('ds-drawer--right') && dialogs[0].props.className.includes('ds-drawer--lg'))
+  const dtext = textOf(dialogs[0])
+  assert.ok(dtext.includes('mcp__gitnexus__query') && dtext.includes('描述') && dtext.includes('图谱查询'))
+  assert.ok(dtext.includes('参数 JSON Schema') && dtext.includes('{}') && dtext.includes('MCP 服务器：gitnexus'))
+
+  runtime.document.dispatch('keydown', { key: 'Escape', defaultPrevented: false, preventDefault() {} })
+  await settle(runtime, 6)
+  assert.equal(findAll(tree(runtime), (n) => n.props?.role === 'dialog').length, 0, 'Esc 关闭抽屉')
+
+  // 非 MCP 工具 Drawer 显示描述与 Schema
+  findAll(paneByKey(tree(runtime), 'tools'), (n) => n.type === 'button' && textOf(n) === 'bash')[0].props.onClick(fakeEvent())
+  await settle(runtime, 6)
+  const d2 = findAll(tree(runtime), (n) => n.props?.role === 'dialog')[0]
+  assert.ok(textOf(d2).includes('执行 shell 命令') && textOf(d2).includes('{"type":"object"}'))
+  const closeBtn = findAll(d2, (n) => n.type === 'button' && (n.props['aria-label'] === '关闭' || textOf(n).includes('×')))[0]
+  closeBtn.props.onClick(fakeEvent())
+  await settle(runtime, 4)
+  assert.equal(findAll(tree(runtime), (n) => n.props?.role === 'dialog').length, 0, '关闭按钮关掉抽屉')
+})
+
+test('Skill 抽屉：顶部触发内容（description/whenToUse/次数）+ 下方完整内容；available:false 与抛错显示原因和重试，cwd 透传', async () => {
+  let mode = 'fail'
+  let calls = 0
+  const runtime = await mountObserve({
+    skillResult: () => {
+      calls += 1
+      if (mode === 'fail') return { available: false, reason: '宿主当前技能目录里找不到该技能（测试原因）' }
+      return { available: true, name: 'dsh-design', description: '宿主D', whenToUse: '宿主触发建议WHEN', content: 'COMPLETE-SKILL-MARKDOWN', bytes: 20 }
+    },
+  })
+  buttonByText(tree(runtime), 'Skill 列表').props.onClick(fakeEvent())
+  await settle(runtime, 4)
+  findAll(paneByKey(tree(runtime), 'skills'), (n) => n.type === 'button' && textOf(n) === 'dsh-design')[0].props.onClick(fakeEvent())
+  await settle(runtime, 10)
+  let dlg = findAll(tree(runtime), (n) => n.props?.role === 'dialog')[0]
+  assert.ok(textOf(dlg).includes('设计规范技能'), '触发内容含会话目录 description')
+  assert.ok(textOf(dlg).includes('已调用 2 次'), '次数在抽屉顶部')
+  assert.ok(textOf(dlg).includes('找不到该技能（测试原因）') && textOf(dlg).includes('重试'), 'available:false 显示原因与重试')
+  assert.ok(runtime.fetches.some((c) => c.url.includes('/observe/skill?name=dsh-design&cwd=%2Frepo')), '请求带 name 与 cwd=' + runtime.fetches.map((f) => f.url).filter((u) => u.includes('skill')).join(','))
+
+  mode = 'ok'
+  findAll(dlg, (n) => n.type === 'button' && textOf(n) === '重试')[0].props.onClick(fakeEvent())
+  await settle(runtime, 10)
+  dlg = findAll(tree(runtime), (n) => n.props?.role === 'dialog')[0]
+  assert.ok(textOf(dlg).includes('WHEN-TO-USE-') === false && textOf(dlg).includes('宿主触发建议WHEN'), 'whenToUse 不同则附上')
+  assert.ok(textOf(dlg).includes('COMPLETE-SKILL-MARKDOWN'), '重试成功后显示完整 skill 内容')
+  assert.equal(calls, 2)
+})
+
+test('Skill 抽屉网络抛错与 loading 状态如实显示（骨架/状态提示）', async () => {
+  let rejectFetch
+  const runtime = await mountObserve({
+    skillResult: () => new Promise((_, rej) => { rejectFetch = rej }),
+  })
+  buttonByText(tree(runtime), 'Skill 列表').props.onClick(fakeEvent())
+  await settle(runtime, 4)
+  findAll(paneByKey(tree(runtime), 'skills'), (n) => n.type === 'button' && textOf(n) === 'dsh-design')[0].props.onClick(fakeEvent())
+  await settle(runtime, 4)
+  let dlg = findAll(tree(runtime), (n) => n.props?.role === 'dialog')[0]
+  assert.ok(textOf(dlg).includes('正在读取完整 skill 内容'), '请求未完成时显示 loading 状态')
+  rejectFetch(new Error('HTTP 502 network down'))
+  await settle(runtime, 10)
+  dlg = findAll(tree(runtime), (n) => n.props?.role === 'dialog')[0]
+  assert.ok(textOf(dlg).includes('HTTP 502 network down') && textOf(dlg).includes('重试'), '请求 reject 显示错误信息与重试')
 })

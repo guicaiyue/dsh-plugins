@@ -1,7 +1,6 @@
-import { Badge, Button, Collapsible, EmptyState, StatusAlert } from '@dsh-harness/ui-react'
+import { Collapsible, EmptyState, StatusAlert } from '@dsh-harness/ui-react'
 import { Fragment, useState, type ReactNode } from 'react'
 import type {
-  ObserveInjectionItem,
   ObserveInjectionsSection,
   ObserveSystemPromptSection,
 } from '../../shared/observe/types.ts'
@@ -98,66 +97,43 @@ export function SystemPromptPane({ data }: { data: ObserveSystemPromptSection | 
   )
 }
 
-function InjectionRow({ item }: { item: ObserveInjectionItem }) {
-  return (
-    <li>
-      <Fold title={<span className="cdx-so-title">
-        <strong>{item.label}{item.sectionName !== undefined && item.sectionName !== item.kind ? ` · ${item.sectionName}` : ''}</strong>
-        <code className="cdx-so-code">{item.kind}</code>
-        <span className="cdx-so-muted">来源插件：{item.sourcePlugin}</span>
-        <Badge tone="accent">{item.sectionName !== undefined ? `该段出现 ${item.count} 次` : `累计 ${item.count} 次`}</Badge>
-        <span className="cdx-so-muted">最近 {formatDate(item.lastTime)}</span>
-      </span>}>
-        <div className="cdx-so-body">
-          <PreBlock text={item.latest.text} label="复制最近一次正文" />
-          <TruncatedNote truncated={item.latest.truncated} />
-          {item.earlier.length > 0 && <Fold title={<span className="cdx-so-title"><span>更早的记录（{item.earlier.length} 条，最新在前）</span></span>}>
-            <div className="cdx-so-stack">
-              {item.earlier.map((entry, index) => (
-                <div key={`${entry.time ?? index}-${index}`} className="cdx-so-stack">
-                  <p className="cdx-so-muted">{formatDate(entry.time)} · {entry.bytes.toLocaleString()} 字节</p>
-                  <pre className="cdx-so-pre">{entry.text}</pre>
-                  <TruncatedNote truncated={entry.truncated} />
-                </div>
-              ))}
-            </div>
-          </Fold>}
-        </div>
-      </Fold>
-    </li>
-  )
-}
-
-const INJECTION_GROUPS = [
-  { key: 'context', title: '上下文注入', hint: '随模型请求自动注入的上下文（技能目录、时间、运行上下文、目录指令、Horon 等）。' },
-  { key: 'notice', title: '运行通知', hint: 'Agent 消息、子会话完成、后台任务与模型切换等通知。' },
-  { key: 'unclassified', title: '未分类', hint: '不在已知分类表里的注入 kind，原样保留显示。' },
-] as const
-
 export function InjectionsPane({ data }: { data: ObserveInjectionsSection | undefined }) {
-  const items = data?.items ?? []
+  const messages = data?.messages ?? []
+  const counts = data?.groupMessageCounts ?? { context: 0, notice: 0, unclassified: 0 }
+  const totalMessages = counts.context + counts.notice + counts.unclassified
+  const segments = messages.map((item) => {
+    const timeLabel = item.time !== undefined ? formatDate(item.time) : '时间未记录'
+    const text = `${timeLabel}\n${item.text}`
+    const secExtra = item.sectionName !== undefined && item.sectionName !== item.kind ? ` · ${item.sectionName}` : ''
+    const tip = `${item.label} ${item.kind}${secExtra} · 来源插件：${item.sourcePlugin} · 时间 ${timeLabel} · ${item.bytes.toLocaleString()} 字节`
+    return { text, tip }
+  })
+  const joinedText = segments.map((seg) => seg.text).join('\n')
   return (
     <div className="cdx-so-stack-lg">
       <div className="cdx-so-stack">
-        <h3 className="cdx-so-h4">自动注入提示词</h3>
-        <p className="cdx-so-muted">会话里所有 source.kind 非 user 的 user/message；按 kind 分组（带 sections 的按段名再分），累计次数而非只留一条。</p>
+        <div className="cdx-so-line">
+          <h3 className="cdx-so-h4">自动注入提示词</h3>
+          <span className="cdx-so-muted">
+            共 {totalMessages} 条注入消息 · 上下文注入 {counts.context} 条 · 运行通知 {counts.notice} 条 · 未分类 {counts.unclassified} 条
+          </span>
+          {joinedText !== '' && <CopyText label="复制全部" value={joinedText} />}
+        </div>
+        <p className="cdx-so-muted">按时间先后排列，以下把全部注入正文连成一整篇连续正文（每条第一行是注入时间，第二行起是正文，条间仅一个换行）；鼠标悬停某条可查看来源插件。</p>
       </div>
       {data !== undefined && <IncompleteNote complete={data.complete} reasons={data.reasons} title="自动注入提示词未读全" />}
-      {items.length === 0
+      {messages.length === 0
         ? <EmptyState title="此会话还没有自动注入提示词" description="此会话还没有发出过模型请求，或没有非 user 的注入消息。" />
-        : INJECTION_GROUPS.map((group) => {
-          const rows = items.filter((item) => item.category === group.key)
-          if (rows.length === 0) return null
-          return (
-            <section key={group.key} className="cdx-so-stack" aria-label={group.title}>
-              <div className="cdx-so-stack">
-                <h4 className="cdx-so-h4">{group.title} · {rows.length} 组 · 共 {data?.groupMessageCounts?.[group.key] ?? 0} 条消息</h4>
-                <p className="cdx-so-muted">{group.hint}</p>
-              </div>
-              <ul className="cdx-so-list">{rows.map((item) => <InjectionRow key={item.key} item={item} />)}</ul>
-            </section>
-          )
-        })}
+        : (
+          <div className="cdx-so-flow">
+            {segments.map((seg, index) => (
+              <Fragment key={`${index}-${seg.text.slice(0, 32)}`}>
+                {index > 0 ? '\n' : null}
+                <TipSegment text={seg.text} tip={seg.tip} />
+              </Fragment>
+            ))}
+          </div>
+        )}
     </div>
   )
 }

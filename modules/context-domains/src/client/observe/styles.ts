@@ -19,14 +19,12 @@ export const OBSERVE_CSS = `
 .cdx-so-nav { position: sticky; top: 0; align-self: start; z-index: 2; display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; padding-top: var(--sp-1); padding-bottom: var(--sp-1); padding-right: var(--sp-2); background: var(--bg); }
 .cdx-so-nav-item { width: 100%; justify-content: space-between; }
 .cdx-so-nav-label { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); width: 100%; }
+.cdx-so-name-row { width: 100%; justify-content: flex-start; text-align: left; }
 .cdx-so-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); min-width: 0; }
 .cdx-so-list-plain { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); }
 .cdx-so-list > li, .cdx-so-list-plain > li { min-width: 0; max-width: 100%; }
 .cdx-so-root .ds-collapsible__trigger > span:first-child { flex: 1 1 0; min-width: 0; text-align: left; }
 .cdx-so-title { display: flex; align-items: baseline; flex-wrap: wrap; text-align: left; gap: var(--sp-1) var(--sp-3); width: 100%; min-width: 0; max-width: 100%; }
-.cdx-so-title-grid { display: grid; grid-template-columns: minmax(12rem, 20rem) minmax(0, 1fr); column-gap: var(--sp-3); align-items: baseline; width: 100%; min-width: 0; max-width: 100%; }
-.cdx-so-name-cell { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); min-width: 0; }
-.cdx-so-desc { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-2); font-size: var(--fs-xs); }
 .cdx-so-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); min-width: 0; padding-top: var(--sp-2); }
 .cdx-so-pane[hidden] { display: none; }
 .cdx-so-pre { margin: 0; padding: var(--sp-3); max-width: 100%; max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--fs-xs); line-height: var(--lh); background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-sm); }
@@ -48,6 +46,5 @@ export const OBSERVE_CSS = `
   .cdx-so-nav { flex-direction: row; flex-wrap: wrap; padding-right: 0; }
   .cdx-so-nav-item { width: auto; }
   .cdx-so-nav-label { width: auto; }
-  .cdx-so-title-grid { grid-template-columns: minmax(0, 1fr); row-gap: var(--sp-1); }
 }
 `

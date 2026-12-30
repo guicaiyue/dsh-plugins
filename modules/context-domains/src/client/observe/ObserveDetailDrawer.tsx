@@ -1,0 +1,118 @@
+import { Badge, Button, Drawer, Skeleton, StatusAlert } from '@dsh-harness/ui-react'
+import { useEffect, useState } from 'react'
+import type { ObserveSkillDetail, ObserveSkillItem, ObserveToolItem } from '../../shared/observe/types.ts'
+import { contextRequest, errorMessage } from './api.ts'
+import { PreBlock, TruncatedNote } from './ObservePromptPanes.tsx'
+
+/** 工具详情侧滑抽屉（右侧 lg 560px）：标题=工具名，顶部描述、下面参数 JSON Schema（均带复制），含截断与 MCP 信息。 */
+export function ToolDetailDrawer({ tool, onClose }: { tool: ObserveToolItem | null; onClose: () => void }) {
+  return (
+    <Drawer open={tool !== null} onClose={onClose} title={tool?.name ?? ''} side="right" width="lg">
+      {tool !== null && (
+        <div className="cdx-so-stack">
+          {tool.mcpServer !== undefined && (
+            <p className="cdx-so-muted">
+              MCP 服务器：{tool.mcpServer}
+              {tool.mcpServerInferred === true ? '（按工具名前缀推定，未经宿主 mcpManager 反查确认）' : ''}
+            </p>
+          )}
+          <div className="cdx-so-stack">
+            <span className="cdx-so-muted">描述</span>
+            <PreBlock text={tool.description} label="复制描述" />
+          </div>
+          <div className="cdx-so-stack">
+            <span className="cdx-so-muted">参数 JSON Schema</span>
+            <PreBlock text={tool.parametersJson} label="复制 Schema" />
+          </div>
+          <TruncatedNote truncated={tool.truncated} />
+        </div>
+      )}
+    </Drawer>
+  )
+}
+
+/** Skill 详情侧滑抽屉：顶部触发内容（目录 description + 非空且不同的 whenToUse + 已调用次数），下面完整 skill 内容。 */
+export function SkillDetailDrawer({ skill, cwd, onClose }: {
+  readonly skill: ObserveSkillItem | null
+  readonly cwd?: string | undefined
+  readonly onClose: () => void
+}) {
+  const [attempt, setAttempt] = useState(0)
+  const [state, setState] = useState<{ loading: boolean; result: ObserveSkillDetail | null; error: string }>({
+    loading: false, result: null, error: '',
+  })
+
+  useEffect(() => {
+    if (skill === null) return undefined
+    const controller = new AbortController()
+    setState({ loading: true, result: null, error: '' })
+    const query = `name=${encodeURIComponent(skill.name)}${cwd !== undefined && cwd !== '' ? `&cwd=${encodeURIComponent(cwd)}` : ''}`
+    contextRequest<ObserveSkillDetail>(`/observe/skill?${query}`, undefined, controller.signal).then(
+      (value) => { if (!controller.signal.aborted) setState({ loading: false, result: value, error: '' }) },
+      (cause: unknown) => { if (!controller.signal.aborted) setState({ loading: false, result: null, error: errorMessage(cause) }) },
+    )
+    return () => controller.abort()
+  }, [skill?.name, cwd, attempt])
+
+  const whenToUse = state.result?.whenToUse
+  const showWhenToUse = state.result?.available === true
+    && typeof whenToUse === 'string' && whenToUse !== '' && whenToUse !== skill?.description
+  const failureReason = state.error !== ''
+    ? state.error
+    : state.result !== null && state.result.available !== true
+      ? state.result.reason ?? '技能服务不可用。'
+      : ''
+  const metaLine = state.result?.available === true
+    ? [
+        state.result.provider !== undefined && state.result.provider !== '' ? `provider ${state.result.provider}` : '',
+        state.result.source !== undefined && state.result.source !== '' ? `来源 ${state.result.source}` : '',
+        state.result.path !== undefined && state.result.path !== '' ? `路径 ${state.result.path}` : '',
+      ].filter(Boolean).join(' · ')
+    : ''
+
+  return (
+    <Drawer open={skill !== null} onClose={onClose} title={skill?.name ?? ''} side="right" width="lg">
+      {skill !== null && (
+        <div className="cdx-so-stack-lg">
+          <div className="cdx-so-stack">
+            <div className="cdx-so-line">
+              <span className="cdx-so-muted">触发内容</span>
+              {skill.invokedCount > 0 && <Badge tone="ok">已调用 {skill.invokedCount} 次</Badge>}
+            </div>
+            <PreBlock text={skill.description} label="复制触发说明" />
+            {showWhenToUse && whenToUse !== undefined && (
+              <>
+                <span className="cdx-so-muted">whenToUse（宿主触发条件）</span>
+                <PreBlock text={whenToUse} label="复制 whenToUse" />
+              </>
+            )}
+          </div>
+          <div className="cdx-so-stack">
+            <span className="cdx-so-muted">完整 skill 内容</span>
+            {state.loading && (
+              <div className="cdx-so-stack" role="status">
+                <p className="cdx-so-muted">正在读取完整 skill 内容…</p>
+                <Skeleton variant="block" />
+              </div>
+            )}
+            {!state.loading && failureReason !== '' && (
+              <>
+                <StatusAlert tone="warn" title="未能读取完整 skill 内容">{failureReason}</StatusAlert>
+                <div className="cdx-so-line">
+                  <Button size="sm" onClick={() => setAttempt((n) => n + 1)}>重试</Button>
+                </div>
+              </>
+            )}
+            {!state.loading && failureReason === '' && state.result?.available === true && (
+              <>
+                <PreBlock text={state.result.content ?? ''} label="复制完整 skill 内容" />
+                <TruncatedNote truncated={state.result.truncated} />
+                {metaLine !== '' && <p className="cdx-so-muted">{metaLine}</p>}
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </Drawer>
+  )
+}

@@ -1,5 +1,5 @@
 import { isAgentOwner } from '../agents/access.ts'
-import { listObserveSessions, readObserveSession, SESSION_ID_PATTERN } from '../observe/read.ts'
+import { listObserveSessions, readObserveSession, SESSION_ID_PATTERN, readSkillContent, SKILL_NAME_PATTERN } from '../observe/read.ts'
 import type { HostCtx } from '../types.ts'
 import { fail, ok, type HandlerMap, type HttpHandler } from './types.ts'
 
@@ -33,6 +33,19 @@ export function createObserveHandlers(ctx: HostCtx, blankCache?: import('../obse
         return
       }
       ok(res, result.detail)
+    }),
+    'GET /observe/skill': ownerOnly(async (_req, res, url) => {
+      const name = url.searchParams.get('name')
+      if (name === null || !SKILL_NAME_PATTERN.test(name)) {
+        fail(res, 400, 'bad-request', 'name 格式无效（须字母数字开头，仅含字母数字与 . _ -，最长 128 字符）。')
+        return
+      }
+      const cwd = url.searchParams.get('cwd')
+      if (cwd !== null && cwd.length > 4096) {
+        fail(res, 400, 'bad-request', 'cwd 长度不能超过 4096 字符。')
+        return
+      }
+      ok(res, await readSkillContent(ctx, name, cwd === null ? undefined : cwd))
     }),
   }
 }

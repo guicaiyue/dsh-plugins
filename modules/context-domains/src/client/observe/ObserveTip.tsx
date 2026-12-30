@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react'
-import { createPortal } from 'react-dom'
 
 /** 设计库 dmw7y89qghvh3「悬停提示」延迟（指针停 400ms 才出气泡）。 */
 export const OBSERVE_TIP_DELAY_MS = 400
@@ -24,7 +23,8 @@ function rectOf(node: unknown, fallback: { left: number; top: number; width: num
 }
 
 /**
- * 段级悬停/聚焦提示（设计库「悬停提示」dmw7y89qghvh3）：深色气泡 + 箭头，portal 到 body 用 position: fixed。
+ * 段级悬停/聚焦提示（设计库「悬停提示」dmw7y89qghvh3）：深色气泡 + 箭头，固定定位层 position: fixed。
+ * 固定定位相对视口绘制、不被 .dwc-content 的 overflow:hidden 裁掉（祖先无 transform），且不 import react-dom 保持页面块只 require 宿主 React。
  * 触发文字不写原生 title；悬停 400ms 后出气泡，mouseleave 即收；focus 立即显示、blur 收起；Escape、窗口 resize、任意滚动（捕获阶段）都收起。
  * 气泡按指针位置定位（多行长文本不能按整框顶部居中），键盘 focus 时锚到段第一行顶部居中；左右贴边 clamp 到视口内、上方放不下翻到下方。
  */
@@ -134,7 +134,7 @@ export function TipSegment({ text, tip, retired = false }: { text: string; tip: 
       >
         {text}
       </span>
-      {pos !== null && createPortal(
+      {pos !== null && (
         <div
           id={tipId}
           ref={tipRef}
@@ -148,8 +148,7 @@ export function TipSegment({ text, tip, retired = false }: { text: string; tip: 
           } as CSSProperties}
         >
           {tip}
-        </div>,
-        document.body,
+        </div>
       )}
     </>
   )

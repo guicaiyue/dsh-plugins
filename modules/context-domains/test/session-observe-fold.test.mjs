@@ -6,6 +6,7 @@ import { foldSessionEvents } from '../src/host/observe/fold.ts'
 import { foldInjections, foldSystemPrompt } from '../src/host/observe/fold-prompts.ts'
 import { foldSkills, foldTools, resolveMcpToolServer } from '../src/host/observe/fold-capabilities.ts'
 import { OBSERVE_TEXT_MAX_BYTES } from '../src/shared/observe/types.ts'
+import { createObserveHandlers } from '../src/host/http/observe.ts'
 
 import { baseInput, header, sys, userMsg } from './_observe-fixtures.mjs'
 
@@ -66,50 +67,35 @@ test('没有 sections 的旧形状 system/message 折成 system:unsectioned 并�
   assert.match(value.reasons[0], /没有 sections/)
 })
 
-test('自动注入：非 user 全部计入，sections 按段名分组，未知 kind 归未分类，最多给 19 条更早正文', () => {
+test('自动注入 v3 扁平列表：非 user 全部保留不截 20 条，按时间升序同刻保持事件顺序，带 sections 段名与来源', () => {
   const events = [
     userMsg({ kind: 'user' }, ['真人输入'], 1),
-    userMsg({ kind: 'time-context', sections: [{ name: 'time-context', text: 'T1' }] }, ['wrapped T1'], 2),
-    userMsg({ kind: 'time-context', sections: [{ name: 'time-context', text: 'T2' }] }, ['wrapped T2'], 3),
-    userMsg({ kind: 'runtime-context', sections: [
-      { name: 'cwd', text: 'dir 1' },
-      { name: 'sandbox', text: 'sandbox 1' },
-    ] }, ['ignored combined'], 4),
+    userMsg({ kind: 'time-context', sections: [{ name: 'time-context', text: 'T1' }] }, ['wrapped T1'], 3),
+    userMsg({ kind: 'time-context', sections: [{ name: 'time-context', text: 'T2' }] }, ['wrapped T2'], 2),
+    userMsg({ kind: 'time-context', sections: [{ name: 'time-context', text: 'T3' }] }, ['wrapped T3'], 2),
+    userMsg({ kind: 'runtime-context', sections: [{ name: 'cwd', text: 'dir 1' }, { name: 'sandbox', text: 'sandbox 1' }] }, ['combined'], 4),
+    { ...userMsg({ kind: 'goal', plugin: '@x/goal-plugin' }, ['goal-no-time']), time: undefined },
     ...Array.from({ length: 25 }, (_, i) => userMsg({ kind: 'goal' }, [`goal-${i}`], 100 + i)),
   ]
-  // 少数包在 data.message 里的形状也要认。
   events.push({ type: 'user/message', time: 999, data: { message: { role: 'user', content: [{ type: 'text', text: 'nested' }], source: { kind: 'custom-kind' } } } })
   const value = foldInjections(events)
   assert.equal(value.complete, true)
-  assert.ok(!value.items.some((item) => item.kind === 'user'), '真人 user 消息不算注入')
-
-  const time = value.items.find((item) => item.kind === 'time-context')
-  assert.equal(time.category, 'context')
-  assert.equal(time.label, '时间上下文')
-  assert.equal(time.sectionName, 'time-context')
-  assert.equal(time.count, 2)
-  assert.equal(time.latest.text, 'T2')
-  assert.equal(time.latest.bytes, 2)
-  assert.equal(time.earlier.length, 1)
-  assert.equal(time.earlier[0].text, 'T1')
-  assert.equal(time.lastTime, 3)
-
-  const cwd = value.items.find((item) => item.sectionName === 'cwd')
-  assert.equal(cwd.latest.text, 'dir 1')
-  assert.ok(value.items.some((item) => item.sectionName === 'sandbox' && item.latest.text === 'sandbox 1'))
-
-  const goal = value.items.find((item) => item.kind === 'goal')
-  assert.equal(goal.category, 'unclassified')
-  assert.equal(goal.label, 'goal')
-  assert.equal(goal.count, 25)
-  assert.equal(goal.latest.text, 'goal-24')
-  assert.equal(goal.earlier.length, 19, '更早最多给 19 条')
-  assert.equal(goal.earlier[0].text, 'goal-23')
-
-  const custom = value.items.find((item) => item.kind === 'custom-kind')
-  assert.equal(custom.category, 'unclassified')
-  assert.equal(custom.latest.text, 'nested')
-  assert.equal(custom.sourcePlugin, '未识别来源')
+  assert.ok(!value.messages.some((m) => m.kind === 'user'), '真人 user 消息不算注入')
+  // 同一 kind 25 条全部保留（不再截断成 20 条版本）
+  assert.equal(value.messages.filter((m) => m.kind === 'goal' && m.time !== undefined).length, 25, '25 条带时间 goal 全保留')
+  // 顺序：无时间 goal 排最前 → time=2 的 T2、T3（同刻保持原事件顺序）→ time=3 的 T1 → time=4 两段 → 100..124 → 999 nested
+  assert.equal(value.messages[0].text, 'goal-no-time')
+  assert.equal(value.messages[0].time, undefined)
+  assert.deepEqual(value.messages.slice(1, 5).map((m) => [m.time, m.text]), [[2, 'T2'], [2, 'T3'], [3, 'T1'], [4, 'dir 1']])
+  assert.equal(value.messages[5].text, 'sandbox 1')
+  assert.equal(value.messages[5].sectionName, 'sandbox')
+  assert.equal(value.messages.at(-1).text, 'nested')
+  assert.equal(value.messages.at(-1).sourcePlugin, '未识别来源')
+  const goalItem = value.messages.find((m) => m.kind === 'goal' && m.text === 'goal-0')
+  assert.equal(goalItem.category, 'unclassified')
+  assert.equal(goalItem.label, 'goal')
+  assert.equal(value.groupMessageCounts.context, 4, 'context 4 条消息（time-context 3 + runtime-context 1）')
+  assert.equal(value.groupMessageCounts.unclassified, 27, 'goal 26 + custom-kind 1')
 })
 
 test('工具列表取最后一条请求头；MCP 反查与按名称推定两种模式分明', () => {
@@ -251,18 +237,19 @@ test('Y5 注入 source.kind 非字符串与 content 形状异常计入无法识�
   assert.equal(value.complete, false)
   assert.equal(value.unrecognizedCount, 2)
   assert.match(value.reasons[0], /2 条非 user/)
-  assert.equal(value.items.length, 1)
-  assert.equal(value.items[0].kind, 'horon')
-  assert.equal(value.items[0].latest.text, 'good horon')
+  assert.equal(value.messages.length, 1)
+  assert.equal(value.messages[0].kind, 'horon')
+  assert.equal(value.messages[0].text, 'good horon')
 })
 
-test('J4 段级计数与消息条数分离：一条多段消息只计 1 条消息', () => {
+test('J4 段级展开与消息条数分离：一条多段消息只计 1 条消息', () => {
   const value = foldInjections([
     userMsg({ kind: 'runtime-context', sections: [{ name: 'cwd', text: 'a' }, { name: 'env', text: 'b' }] }, ['merged']),
     userMsg({ kind: 'time-context', sections: [{ name: 'time-context', text: 't' }] }, ['t-wrap']),
   ])
   assert.equal(value.groupMessageCounts.context, 2, '2 条消息，而不是 3 个段')
-  assert.equal(value.items.reduce((sum, item) => sum + item.count, 0), 3, '段级出现次数合计为 3')
+  assert.equal(value.messages.length, 3, '展开成 3 条带 sectionName 的扁平正文')
+  assert.equal(value.messages.filter((m) => m.sectionName !== undefined).length, 3)
 })
 
 test('Y4 MCP 服务器名三种依据分开：host 反查 / tool-prefix 推定 / prompt 段落或资源列表', () => {
@@ -313,4 +300,48 @@ test('256 KiB 单条正文截断：bytes 保留原大小并标 truncated', () =>
   assert.equal(value.items[0].bytes, OBSERVE_TEXT_MAX_BYTES + 1024)
   assert.equal(Buffer.byteLength(value.items[0].text), OBSERVE_TEXT_MAX_BYTES)
   assert.equal(value.activeBytes, OBSERVE_TEXT_MAX_BYTES + 1024)
+})
+
+const ownerPeer = { principal: { kind: 'owner' } }
+function routeRes() {
+  const r = { headersSent: false, statusCode: 0, body: '', payload: null }
+  r.writeHead = (code) => { r.statusCode = code }
+  r.end = (chunk) => { r.headersSent = true; if (chunk !== undefined) r.body = String(chunk); r.payload = JSON.parse(r.body || '{}') }
+  return r
+}
+test('GET /observe/skill 路由：owner 校验、name/cwd 400、服务缺失/找不到/成功/抛错/截断如实降级', async () => {
+  const run = async (qs, skillsService, peer = ownerPeer) => {
+    const ctx = { get: (name) => (name === 'skills' ? skillsService : undefined) }
+    const h = createObserveHandlers(ctx)['GET /observe/skill']
+    const res = routeRes()
+    await h({}, res, new URL(`http://local/context-domains/api/observe/skill?${qs}`), {}, peer)
+    return res
+  }
+  assert.equal((await run('name=ok', undefined, { principal: { kind: 'user' } })).statusCode, 403)
+  for (const qs of ['name=', 'name=..%2Fx', `name=${'a'.repeat(129)}`, 'cwd=/a&name=ok'.replace('cwd=/a', `name=ok&cwd=${'x'.repeat(4097)}`)]) {
+    assert.equal((await run(qs, { get: async () => ({}) })).statusCode, 400, qs.slice(0, 30) + ' 应 400')
+  }
+  const noSvc = (await run('name=ok', undefined)).payload.value
+  assert.equal(noSvc.available, false)
+  assert.equal(noSvc.reason, '宿主 skills 服务不可用')
+
+  const missing = (await run('name=not-there', { get: async () => undefined })).payload.value
+  assert.equal(missing.available, false)
+  assert.ok(missing.reason.includes('找不到该技能'))
+
+  let gotArgs = null
+  const big = '字'.repeat(120000) // 360,000 字节 > 256 KiB
+  const okVal = (await run('name=demo-skill&cwd=%2Frepo%2Fx', {
+    get: async (name, opts) => { gotArgs = [name, opts]; return { name, description: 'D', whenToUse: 'W', content: big, provider: 'p', source: 'project', path: '/s/SKILL.md' } },
+  })).payload.value
+  assert.deepEqual(gotArgs, ['demo-skill', { cwd: '/repo/x' }])
+  assert.equal(okVal.available, true)
+  assert.equal(okVal.whenToUse, 'W')
+  assert.equal(okVal.truncated, true)
+  assert.equal(okVal.bytes, Buffer.byteLength(big))
+  assert.ok(Buffer.byteLength(okVal.content) <= OBSERVE_TEXT_MAX_BYTES && okVal.content.length > 0)
+
+  const threw = (await run('name=demo-skill', { get: async () => { throw new Error('provider disk io failed') } })).payload.value
+  assert.equal(threw.available, false)
+  assert.ok(threw.reason.includes('provider disk io failed'))
 })

@@ -4,13 +4,16 @@ import type {
   ObserveMcpSection,
   ObserveSkillsSection,
   ObserveToolsSection,
+  ObserveToolItem,
+  ObserveSkillItem,
 } from '../../shared/observe/types.ts'
 import { formatDate } from './api.ts'
-import { CopyText } from './ObserveCommon.tsx'
 import { Fold, IncompleteNote, PreBlock, TruncatedNote } from './ObservePromptPanes.tsx'
+import { SkillDetailDrawer, ToolDetailDrawer } from './ObserveDetailDrawer.tsx'
 
 export function ToolsPane({ data }: { data: ObserveToolsSection | undefined }) {
   const [filter, setFilter] = useState('')
+  const [selected, setSelected] = useState<ObserveToolItem | null>(null)
   const items = data?.items ?? []
   const query = filter.trim().toLowerCase()
   const filtered = query === ''
@@ -34,7 +37,7 @@ export function ToolsPane({ data }: { data: ObserveToolsSection | undefined }) {
             </span>
           )}
         </div>
-        <p className="cdx-so-muted">最近一次 request/header 里声明给模型的工具列表；展开查看完整描述与参数 JSON Schema。</p>
+        <p className="cdx-so-muted">最近一次 request/header 里声明给模型的工具列表；列表只列工具名，点击名字在右侧抽屉查看描述与参数 JSON Schema。</p>
       </div>
       {data !== undefined && <IncompleteNote complete={data.complete} reasons={data.reasons} title="工具列表未读全" />}
       {headerCount === 0
@@ -48,29 +51,11 @@ export function ToolsPane({ data }: { data: ObserveToolsSection | undefined }) {
                 action={query !== '' ? <Button size="sm" onClick={() => setFilter('')}>清除过滤</Button> : undefined} />
               : <ul className="cdx-so-list">{filtered.map((tool) => (
                 <li key={tool.name}>
-                  <Fold title={<span className="cdx-so-title-grid">
-                    <span className="cdx-so-name-cell">
-                      <code className="cdx-so-code">{tool.name}</code>
-                      {tool.mcpServer !== undefined && <Badge tone="accent">{tool.mcpServer}</Badge>}
-                    </span>
-                    <span className="cdx-so-desc">{tool.description.split('\n')[0] || '（无描述）'}</span>
-                  </span>}>
-                    <div className="cdx-so-body">
-                      {tool.mcpServerInferred === true && <p className="cdx-so-muted">MCP 服务器名按工具名前缀推定（未由宿主 mcpManager 反查确认）。</p>}
-                      <div className="cdx-so-stack">
-                        <span className="cdx-so-muted">完整描述</span>
-                        <PreBlock text={tool.description} label="复制描述" />
-                      </div>
-                      <div className="cdx-so-stack">
-                        <span className="cdx-so-muted">参数 JSON Schema</span>
-                        <PreBlock text={tool.parametersJson} label="复制 Schema" />
-                      </div>
-                      <TruncatedNote truncated={tool.truncated} />
-                    </div>
-                  </Fold>
+                  <Button variant="ghost" size="sm" className="cdx-so-name-row" onClick={() => setSelected(tool)}>{tool.name}</Button>
                 </li>
               ))}</ul>}
           </>}
+      <ToolDetailDrawer tool={selected} onClose={() => setSelected(null)} />
     </div>
   )
 }
@@ -164,8 +149,9 @@ export function McpPane({ data }: { data: ObserveMcpSection | undefined }) {
   )
 }
 
-export function SkillsPane({ data }: { data: ObserveSkillsSection | undefined }) {
+export function SkillsPane({ data, cwd }: { data: ObserveSkillsSection | undefined; cwd?: string | undefined }) {
   const [filter, setFilter] = useState('')
+  const [selected, setSelected] = useState<ObserveSkillItem | null>(null)
   const items = data?.items ?? []
   const query = filter.trim().toLowerCase()
   const filtered = query === ''
@@ -182,7 +168,7 @@ export function SkillsPane({ data }: { data: ObserveSkillsSection | undefined })
           <span className="cdx-so-muted">目录发布时间 {formatDate(data?.publishedAt)}</span>
           {data?.incomplete === true && <Badge tone="warn">incomplete</Badge>}
         </div>
-        <p className="cdx-so-muted">最近一条 skill-catalog 消息的 entries（后一条替换前一条）；「已调用 n 次」统计会话里的 skill-invocation。</p>
+        <p className="cdx-so-muted">最近一条 skill-catalog 消息的 entries（后一条替换前一条）；列表只列技能名，点击名字在右侧抽屉查看触发内容与完整 skill 内容。</p>
       </div>
       {data !== undefined && <IncompleteNote complete={data.complete} reasons={data.reasons} title="Skill 目录未读全" />}
       {data?.incomplete === true && <StatusAlert tone="warn">最近一条技能目录标了 incomplete=true：宿主发布目录时未读全所有技能。</StatusAlert>}
@@ -198,17 +184,7 @@ export function SkillsPane({ data }: { data: ObserveSkillsSection | undefined })
                 action={<Button size="sm" onClick={() => setFilter('')}>清除过滤</Button>} />
               : <ul className="cdx-so-list">{filtered.map((skill) => (
                 <li key={skill.name}>
-                  <Fold title={<span className="cdx-so-title-grid">
-                    <span className="cdx-so-name-cell">
-                      <code className="cdx-so-code">{skill.name}</code>
-                      {skill.invokedCount > 0 && <Badge tone="ok">已调用 {skill.invokedCount} 次</Badge>}
-                    </span>
-                    <span className="cdx-so-desc">{skill.description.split('\n')[0] || '（无描述）'}</span>
-                  </span>}>
-                    <div className="cdx-so-body">
-                      <PreBlock text={skill.description} label="复制描述" />
-                    </div>
-                  </Fold>
+                  <Button variant="ghost" size="sm" className="cdx-so-name-row" onClick={() => setSelected(skill)}>{skill.name}</Button>
                 </li>
               ))}</ul>}
           </>}
@@ -222,6 +198,7 @@ export function SkillsPane({ data }: { data: ObserveSkillsSection | undefined })
           </li>
         ))}</ul>
       </section>}
+      <SkillDetailDrawer skill={selected} cwd={cwd} onClose={() => setSelected(null)} />
     </div>
   )
 }

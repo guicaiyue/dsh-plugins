@@ -123,7 +123,7 @@ export function SessionObservePage() {
 
   const counts: Record<SectionKey, number> = {
     system: readyDetail?.systemPrompt.items.length ?? 0,
-    injections: readyDetail?.injections.items.length ?? 0,
+    injections: (readyDetail?.injections.groupMessageCounts.context ?? 0) + (readyDetail?.injections.groupMessageCounts.notice ?? 0) + (readyDetail?.injections.groupMessageCounts.unclassified ?? 0),
     tools: readyDetail?.tools.items.length ?? 0,
     mcp: readyDetail?.mcp.items.length ?? 0,
     skills: readyDetail?.skills.items.length ?? 0,
@@ -289,7 +289,7 @@ export function SessionObservePage() {
               {readyDetail !== null && <McpPane data={readyDetail.mcp} />}
             </section>
             <section id="cdx-so-pane-skills" role="region" aria-label="Skill 列表" className="cdx-so-pane" hidden={section !== 'skills'}>
-              {readyDetail !== null && <SkillsPane data={readyDetail.skills} />}
+              {readyDetail !== null && <SkillsPane data={readyDetail.skills} cwd={meta?.cwd ?? summary?.cwd} />}
             </section>
           </div>
         </div>

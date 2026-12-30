@@ -173,17 +173,18 @@ test('退役段 span 带灰色删除线类且 active 不带；CSS 含 pre-wrap �
   assert.ok(!sourceText.includes('function SystemRow') && !sourceText.includes('cdx-so-pre-system'))
 })
 
-test('其他四个分区仍默认折叠（aria-expanded === false，详情正文不渲染）', async () => {
+test('自动注入/工具/Skill 分区不再用折叠框（直接按新形态渲染），MCP 分区保持默认折叠（aria-expanded === false）', async () => {
   const runtime = await mountWithFixture(systemFixture())
-  assert.ok(!textOf(runtime.mini.tree).includes('INJECT-BODY-不应默认展开'))
-  assert.ok(!textOf(runtime.mini.tree).includes('第二行说明文字足够长'))
-  for (const key of ['injections', 'tools', 'mcp', 'skills']) {
+  for (const key of ['injections', 'tools', 'skills']) {
     const sec = findAll(runtime.mini.tree, (n) => n.type === 'section' && n.props?.id === `cdx-so-pane-${key}`)[0]
-    assert.equal(sec.props.hidden, true)
-    const triggers = findAll(sec, (n) => n.props?.className === 'ds-collapsible__trigger')
-    assert.ok(triggers.length > 0)
-    for (const t of triggers) assert.equal(t.props['aria-expanded'], false)
+    assert.equal(sec.props.hidden, true, `${key} 非当前分区 hidden`)
+    assert.equal(findAll(sec, (n) => n.props?.className === 'ds-collapsible__trigger').length, 0, `${key} 无折叠框`)
   }
+  const mcp = findAll(runtime.mini.tree, (n) => n.type === 'section' && n.props?.id === 'cdx-so-pane-mcp')[0]
+  assert.equal(mcp.props.hidden, true)
+  const mcpTriggers = findAll(mcp, (n) => n.props?.className === 'ds-collapsible__trigger')
+  assert.ok(mcpTriggers.length > 0, 'MCP 保留折叠框')
+  for (const t of mcpTriggers) assert.equal(t.props['aria-expanded'], false, 'MCP 默认折叠')
 })
 
 test('三种聚合提示（unsectioned / 退役 / 截断）在正文上方各显示一条且文案准确，正文本身仍连续不被打断', async () => {

@@ -31,9 +31,9 @@ function detailFor(sessionId, extra = {}) {
     },
     injections: {
       complete: true, reasons: [], unrecognizedCount: 0, groupMessageCounts: { context: 1, notice: 0, unclassified: 0 },
-      items: [{
-        key: `${sessionId}-inj`, kind: isSecond ? 'sub-kind' : 'main-kind', label: isSecond ? 'SUB_INJ_LABEL' : 'MAIN_INJ_LABEL',
-        category: 'context', sourcePlugin: 'p', count: 1, latest: { text: 'inj-body', bytes: 4 }, earlier: [],
+      messages: [{
+        time: 2000, kind: isSecond ? 'sub-kind' : 'main-kind', label: isSecond ? 'SUB_INJ_LABEL' : 'MAIN_INJ_LABEL',
+        category: 'context', sourcePlugin: 'p', text: isSecond ? 'SUB_INJ_BODY' : 'MAIN_INJ_BODY', bytes: 12,
       }],
     },
     tools: {
@@ -68,6 +68,7 @@ async function mountPage({ listExtra = {}, details = {}, failDetailFor = [] } = 
       if (u === '/api/harness/registry') return { ok: true, status: 200, json: async () => ({ rows: [{ moduleId: null, active: true }], activeModules: ['context-domains'] }) }
       if (u.startsWith('/api/left-panel')) return ok({ leftPanel: { state: null } })
       if (u === '/context-domains/api/observe/sessions') return ok(list)
+      if (u.startsWith('/context-domains/api/observe/skill?')) return ok({ available: true, name: 'x', content: 'skill body' })
       if (u.startsWith('/context-domains/api/observe/session?')) {
         const id = new URL(u, 'http://t.local').searchParams.get('sessionId')
         if (failDetailFor.includes(id)) return failed(500, `读取会话 ${id} 的日志损坏`, 'io-error')
@@ -179,7 +180,7 @@ test('J6-1 详情接口失败显示 danger StatusAlert 与原因，J6-2 切会�
   const expectedCounts = { system: 1, injections: 1, tools: 1, mcp: 2, skills: 1 }
   const markers = {
     system: ['SUB_SYS_BODY', 'MAIN_SYS_BODY'],
-    injections: ['SUB_INJ_LABEL', 'MAIN_INJ_LABEL'],
+    injections: ['SUB_INJ_BODY', 'MAIN_INJ_BODY'],
     tools: ['sub_tool_x', 'main_tool_y'],
     mcp: ['rea', 'nonexistent-server'],
     skills: ['sub-skill-only', 'main-skill-only'],
@@ -204,7 +205,7 @@ test('Y5 分段形状异常时页面显示「读取不完整」徽标与未读�
     injections: {
       complete: false, unrecognizedCount: 2, groupMessageCounts: { context: 0, notice: 0, unclassified: 0 },
       reasons: ['2 条非 user 的 user/message 无法识别（source.kind 不是字符串或 content 既不是数组也不是字符串），已计入无法识别的事件数并跳过正文折叠。'],
-      items: [],
+      messages: [],
     },
   })
   const runtime = await mountPage({ details: { 'sess-first-main': partial } })
@@ -225,9 +226,8 @@ test('Y5 分段形状异常时页面显示「读取不完整」徽标与未读�
   assert.match(textOf(pane(tree(runtime), 'injections')), /无法识别的事件数/)
 })
 
-test('N3 与工具徽标：非 MCP 工具不显示类别徽标、MCP 工具只显示服务器名徽标、统计句与嵌套折叠标题左对齐结构', async () => {
+test('N3 与工具名字列表：MCP 徽标移到抽屉信息、统计句保留、列表只有名字，点击名字开抽屉显示 MCP 说明', async () => {
   const rich = detailFor('sess-first-main')
-  rich.injections.items[0].earlier = [{ text: 'earlier text', time: 4000, bytes: 11 }]
   rich.tools = {
     complete: true, reasons: [], headerCount: 1,
     items: [
@@ -242,13 +242,15 @@ test('N3 与工具徽标：非 MCP 工具不显示类别徽标、MCP 工具只�
   const toolsPane = pane(tree(runtime), 'tools')
   assert.doesNotMatch(textOf(toolsPane), /非 MCP/)
   assert.match(textOf(toolsPane), /其中 MCP 工具 1 个，来自 1 个服务器/)
-  const mcpToolRow = findAll(toolsPane, (n) => n.type === 'li').find((li) => textOf(li).includes('mcp__prefix_srv__run'))
-  assert.ok(mcpToolRow)
-  // MCP 徽标只写服务器名本身（name-cell 里只有 code 与服务器名徽标）。
-  const nameCell = findAll(mcpToolRow, (n) => n.props?.className === 'cdx-so-name-cell')[0]
-  assert.equal(textOf(nameCell), 'mcp__prefix_srv__runprefix_srv')
-  const plainRow = findAll(toolsPane, (n) => n.type === 'li').find((li) => textOf(li).includes('plain_tool'))
-  assert.equal(textOf(findAll(plainRow, (n) => n.props?.className === 'cdx-so-name-cell')[0]), 'plain_tool')
+  const rows = findAll(toolsPane, (n) => n.type === 'li')
+  assert.deepEqual(rows.map(textOf), ['plain_tool', 'mcp__prefix_srv__run'])
+  assert.equal(findAll(toolsPane, (n) => n.props?.className === 'ds-collapsible__trigger').length, 0)
+  findAll(rows[1], (n) => n.type === 'button')[0].props.onClick(fakeEvent())
+  await settle(runtime, 5)
+  const dlg = findAll(tree(runtime), (n) => n.props?.role === 'dialog')[0]
+  assert.ok(dlg && textOf(dlg).includes('MCP 服务器：prefix_srv') && textOf(dlg).includes('前缀推定'))
+  runtime.document.dispatch('keydown', { key: 'Escape', defaultPrevented: false, preventDefault() {} })
+  await settle(runtime, 4)
 
   clickNav(tree(runtime), 'mcp')
   await settle(runtime, 3)
@@ -270,16 +272,12 @@ test('N3 与工具徽标：非 MCP 工具不显示类别徽标、MCP 工具只�
   const firstSpan = findAll(nested, (n) => n.type === 'span')[0]
   assert.equal(findAll(firstSpan, (n) => n.props?.className === 'cdx-so-title').length, 1, '嵌套折叠标题使用 cdx-so-title 左对齐布局')
 
-  // 注入分区的「更早的记录」嵌套折叠同样包 cdx-so-title。
+  // 注入分区已改连续正文，不再有任何分组/「更早的记录」折叠框。
   clickNav(tree(runtime), 'injections')
   await settle(runtime, 3)
-  const injTrigger = findAll(pane(tree(runtime), 'injections'), (n) => n.props?.className === 'ds-collapsible__trigger')[0]
-  injTrigger.props.onClick()
-  await settle(runtime, 4)
-  const earlier = findAll(pane(tree(runtime), 'injections'), (n) => n.props?.className === 'ds-collapsible__trigger').find((t) => textOf(t).includes('更早的记录'))
-  assert.ok(earlier)
-  const earlierFirstSpan = findAll(earlier, (n) => n.type === 'span')[0]
-  assert.equal(findAll(earlierFirstSpan, (n) => n.props?.className === 'cdx-so-title').length, 1, '更早的记录标题使用 cdx-so-title 左对齐布局')
+  const injPane = pane(tree(runtime), 'injections')
+  assert.equal(findAll(injPane, (n) => n.props?.className === 'ds-collapsible__trigger').length, 0, '注入分区无折叠框')
+  assert.match(textOf(findAll(injPane, (n) => n.props?.className === 'cdx-so-flow')[0]), /MAIN_INJ_BODY/)
 })
 
 test('P1 前端提示分语气：只有读取失败用 info 且不出现「再次刷新会继续核实」，混有未核实用 warn', async () => {

@@ -28,9 +28,9 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 122,
+    "total": 123,
     "counts": {
-      "service": 70,
+      "service": 71,
       "inject": 23,
       "event": 23,
       "slot": 6,
@@ -226,7 +226,7 @@
       "kind": "service",
       "name": "mcpManager",
       "file": "modules/context-domains/src/host/observe/read.ts",
-      "line": 48
+      "line": 50
     },
     {
       "kind": "service",
@@ -322,13 +322,13 @@
       "kind": "service",
       "name": "sessionQuery",
       "file": "modules/context-domains/src/host/observe/read.ts",
-      "line": 82
+      "line": 84
     },
     {
       "kind": "service",
       "name": "sessionQuery",
       "file": "modules/context-domains/src/host/observe/read.ts",
-      "line": 242
+      "line": 244
     },
     {
       "kind": "service",
@@ -353,6 +353,12 @@
       "name": "skills",
       "file": "modules/context-domains/src/host/http/skills.ts",
       "line": 60
+    },
+    {
+      "kind": "service",
+      "name": "skills",
+      "file": "modules/context-domains/src/host/observe/read.ts",
+      "line": 350
     },
     {
       "kind": "service",
@@ -514,7 +520,7 @@
       "kind": "inject",
       "name": "skills",
       "file": "modules/memory/src/host/skills.ts",
-      "line": 276
+      "line": 268
     },
     {
       "kind": "inject",
