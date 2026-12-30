@@ -9,6 +9,8 @@ import { createCompactionBudget } from './compaction.ts'
 import { normalizeConfig } from './config.ts'
 import { registerHttp } from './http/router.ts'
 import { dataDir, stateFile } from './paths.ts'
+import type { BlankVerificationCache } from './observe/blank-check.ts'
+import type { TitleCache } from './observe/title-fill.ts'
 import { createPresetMasker } from './preset-hide.ts'
 import { trackSessions } from './projects.ts'
 import { createStore, type ContextDomainsStore } from './store.ts'
@@ -21,7 +23,7 @@ export interface RuntimeHandle {
   readonly config: Record<string, never>
 }
 
-export async function createRuntime(ctx: HostCtx, rawConfig: unknown): Promise<RuntimeHandle> {
+export async function createRuntime(ctx: HostCtx, rawConfig: unknown, blankCache?: BlankVerificationCache, titleCache?: TitleCache): Promise<RuntimeHandle> {
   const config = normalizeConfig(rawConfig)
   const store = createStore({ file: stateFile(), logger: ctx.logger })
   await store.load()
@@ -30,7 +32,7 @@ export async function createRuntime(ctx: HostCtx, rawConfig: unknown): Promise<R
   const agentRuntime = prepareAgentService(ctx, store)
   const presetMasker = createPresetMasker({ ctx, store, logger: ctx.logger, managedKeep: agentRuntime.managedKeep })
   const agents = agentRuntime.start(presetMasker)
-  const http = registerHttp(ctx, { store, config, budget, presetMasker, agents, logger: ctx.logger })
+  const http = registerHttp(ctx, { store, config, budget, presetMasker, agents, logger: ctx.logger, ...(blankCache !== undefined ? { blankCache } : {}), ...(titleCache !== undefined ? { titleCache } : {}) })
 
   // 压缩阈值接管：引擎随 preset 懒挂载，所以启动 + 每 4s 扫一次（见 compaction.ts）
   ctx.effect?.(() => budget.start(), 'context-domains: compaction budget')

@@ -28,9 +28,9 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 116,
+    "total": 122,
     "counts": {
-      "service": 64,
+      "service": 70,
       "inject": 23,
       "event": 23,
       "slot": 6,
@@ -172,7 +172,7 @@
       "kind": "service",
       "name": "connection",
       "file": "modules/context-domains/src/host/http/router.ts",
-      "line": 42
+      "line": 43
     },
     {
       "kind": "service",
@@ -221,6 +221,12 @@
       "name": "mcpManager",
       "file": "modules/context-domains/src/host/agents/tool-inventory.ts",
       "line": 77
+    },
+    {
+      "kind": "service",
+      "name": "mcpManager",
+      "file": "modules/context-domains/src/host/observe/read.ts",
+      "line": 48
     },
     {
       "kind": "service",
@@ -278,6 +284,12 @@
     },
     {
       "kind": "service",
+      "name": "sessionController",
+      "file": "modules/context-domains/src/host/observe/list-controller.ts",
+      "line": 26
+    },
+    {
+      "kind": "service",
       "name": "sessionProjections",
       "file": "modules/archify/src/host/runner.ts",
       "line": 979
@@ -298,7 +310,31 @@
       "kind": "service",
       "name": "sessionQuery",
       "file": "modules/context-domains/src/host/agents/inspect.ts",
-      "line": 30
+      "line": 31
+    },
+    {
+      "kind": "service",
+      "name": "sessionQuery",
+      "file": "modules/context-domains/src/host/observe/blank-check.ts",
+      "line": 126
+    },
+    {
+      "kind": "service",
+      "name": "sessionQuery",
+      "file": "modules/context-domains/src/host/observe/read.ts",
+      "line": 82
+    },
+    {
+      "kind": "service",
+      "name": "sessionQuery",
+      "file": "modules/context-domains/src/host/observe/read.ts",
+      "line": 242
+    },
+    {
+      "kind": "service",
+      "name": "sessionQuery",
+      "file": "modules/context-domains/src/host/observe/title-fill.ts",
+      "line": 89
     },
     {
       "kind": "service",
@@ -364,7 +400,7 @@
       "kind": "service",
       "name": "tools",
       "file": "modules/context-domains/src/host/agents/bindings.ts",
-      "line": 45
+      "line": 46
     },
     {
       "kind": "service",
@@ -382,7 +418,7 @@
       "kind": "service",
       "name": "tools",
       "file": "modules/context-domains/src/host/agents/tool.ts",
-      "line": 29
+      "line": 28
     },
     {
       "kind": "service",
@@ -394,7 +430,7 @@
       "kind": "service",
       "name": "workingDirectory",
       "file": "modules/context-domains/src/host/agents/inspect.ts",
-      "line": 137
+      "line": 134
     },
     {
       "kind": "service",
@@ -430,13 +466,13 @@
       "kind": "service",
       "name": "workspaceRegistry",
       "file": "modules/context-domains/src/host/agents/workspace-presets.ts",
-      "line": 75
+      "line": 76
     },
     {
       "kind": "inject",
       "name": "agentPresets",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 138
+      "line": 137
     },
     {
       "kind": "inject",
@@ -532,7 +568,7 @@
       "kind": "inject",
       "name": "webServer",
       "file": "modules/context-domains/src/host/index.ts",
-      "line": 26
+      "line": 28
     },
     {
       "kind": "inject",
@@ -574,13 +610,13 @@
       "kind": "event",
       "name": "agent-preset/selected",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 157
+      "line": 156
     },
     {
       "kind": "event",
       "name": "agent/created",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 146
+      "line": 145
     },
     {
       "kind": "event",
@@ -592,7 +628,7 @@
       "kind": "event",
       "name": "agent/created",
       "file": "modules/context-domains/src/host/runtime.ts",
-      "line": 39
+      "line": 41
     },
     {
       "kind": "event",
@@ -604,7 +640,7 @@
       "kind": "event",
       "name": "agent/disposed",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 150
+      "line": 149
     },
     {
       "kind": "event",
@@ -616,7 +652,7 @@
       "kind": "event",
       "name": "agent/disposed",
       "file": "modules/context-domains/src/host/runtime.ts",
-      "line": 43
+      "line": 45
     },
     {
       "kind": "event",
@@ -658,7 +694,7 @@
       "kind": "event",
       "name": "session/event",
       "file": "modules/context-domains/src/host/agents/bindings.ts",
-      "line": 72
+      "line": 76
     },
     {
       "kind": "event",
@@ -682,7 +718,7 @@
       "kind": "event",
       "name": "system-prompt/assemble",
       "file": "modules/context-domains/src/host/agents/bindings.ts",
-      "line": 63
+      "line": 67
     },
     {
       "kind": "event",

@@ -35,7 +35,7 @@ function sourceFiles(dir = path.join(moduleDir, 'src')) {
 
 const manifest = readJson(`modules/${MODULE_ID}/module.json`)
 
-test('module.json：一行宿主 harness-context（dsh-harness/context）和三个驾驶舱页面', () => {
+test('module.json：一行宿主 harness-context（dsh-harness/context）和四个驾驶舱页面', () => {
   assert.equal(manifest.id, MODULE_ID, '模块 id 必须等于目录名')
   assert.equal(manifest.hostRows.length, 1, '宿主侧只有一行（旧包就是一个可单独开关的插件）')
   const row = manifest.hostRows[0]
@@ -53,6 +53,7 @@ test('module.json：一行宿主 harness-context（dsh-harness/context）和三�
       ['context-domains', '环境管理', 35, 'SkillsPage'],
       ['context-domains-presets', '旧技能名单迁移', 36, 'SkillPresetManagerPage'],
       ['context-domains-agents', 'Preset', 37, 'default'],
+      ['session-observe', '会话观测', 38, 'SessionObservePage'],
     ],
     '环境管理、旧技能名单迁移和 Preset 页的 key、标签及顺序',
   )

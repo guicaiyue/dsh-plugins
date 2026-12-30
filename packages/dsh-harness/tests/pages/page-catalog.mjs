@@ -39,7 +39,7 @@ export const COCKPIT_ENTRY = {
 }
 
 /**
- * 十三个页面按 `order` 升序（同 order 时按 key 升序；排序跨语言环境稳定，与 `modules/shell` 的 `comparePages` 同口径，实测见 baseline）。
+ * 十四个页面按 `order` 升序（同 order 时按 key 升序；排序跨语言环境稳定，与 `modules/shell` 的 `comparePages` 同口径，实测见 baseline）。
  * selector 是「页面根元素」的 Playwright 选择器：每次切换后它必须唯一可见。
  * 共享同一个 client 的页面用模块 id 与页面 key 区分。
  */
@@ -153,6 +153,15 @@ export const PAGE_CATALOG = [
     source: 'modules/context-domains/module.json:30',
   },
   {
+    key: 'session-observe',
+    label: '会话观测',
+    declaredOrder: 38,
+    module: 'modules/context-domains',
+    plugin: 'dsh-harness',
+    selector: '[data-harness-page="context-domains:session-observe"]',
+    source: 'modules/context-domains/module.json:37',
+  },
+  {
     key: 'plugin-updater',
     label: '插件更新',
     declaredOrder: 40,
@@ -171,7 +180,9 @@ export function isHoronSubpage(entry) {
 }
 
 export function isPresetSubpage(entry) {
-  return entry.module === PRESET_OVERVIEW.module && entry.key !== PRESET_OVERVIEW.key
+  // 与 CockpitPanel 的 PRESET_MANAGEMENT_KEYS 对齐：只有这两个 key 是 Preset 页内的子视图；
+  // 同模块的 session-observe（会话观测）是顶层标签。
+  return entry.module === PRESET_OVERVIEW.module && (entry.key === 'context-domains' || entry.key === 'context-domains-presets')
 }
 
 export function isTopLevelPage(entry) {

@@ -142,7 +142,7 @@ function expectedLabelsFor(payload, lang) {
 }
 
 function expectedPresentedPages(payload) {
-  const pages = expectedPages(payload).filter((page) => page.moduleId !== 'context-domains' || page.key === 'context-domains-agents')
+  const pages = expectedPages(payload).filter((page) => page.moduleId !== 'context-domains' || page.key === 'context-domains-agents' || page.key === 'session-observe')
   if (!pages.some((page) => page.moduleId === 'memory' && page.key === 'dsh-horon')) {
     return pages
   }

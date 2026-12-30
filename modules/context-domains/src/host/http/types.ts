@@ -28,6 +28,8 @@ export interface HttpDeps {
   readonly presetMasker?: PresetMasker | undefined
   readonly logger?: LoggerLike | undefined
   readonly agents?: AgentService | undefined
+  readonly blankCache?: import('../observe/blank-check.ts').BlankVerificationCache | undefined
+  readonly titleCache?: import('../observe/title-fill.ts').TitleCache | undefined
 }
 
 /** node 风格请求的最小形状：多了 async 迭代（读 body 用）。 */

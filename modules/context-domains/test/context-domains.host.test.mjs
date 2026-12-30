@@ -198,18 +198,19 @@ test('入口可重入：apply 注册路由与 effect，运行时数据落在 $DS
     // 若把自检挂到 `await createRuntime(...)` 之后，cordis 会记「Invalid effect」整行 FAILED（K5b 实测）。
     assert.deepEqual(labels, [
       'harness-context: self-check',
+      'context-domains: observe blank cache',
       'context-domains: Agent presets',
       'context-domains: api routes',
       'context-domains: compaction budget',
       'context-domains: preset mask',
     ])
     assert.equal(typeof effects[0].dispose, 'function')
-    assert.equal(typeof effects[1].dispose, 'function')
-    assert.equal(typeof effects[3].dispose, 'function', '压缩预算的定时器返回 disposer')
-    assert.equal(typeof effects[4].dispose, 'function', '遮罩有 disposeAll')
+    assert.equal(typeof effects[1].dispose, 'function', '空白核实缓存挂 ctx.effect 清空')
+    assert.equal(typeof effects[4].dispose, 'function', '压缩预算的定时器返回 disposer')
+    assert.equal(typeof effects[5].dispose, 'function', '遮罩有 disposeAll')
     assert.equal(handle.store.file, path.join(home, 'context-domains', 'state.json'))
     // 路由 effect 的撤销回调来自假 webServer.register
-    assert.equal(typeof effects[2].dispose, 'function')
+    assert.equal(typeof effects[3].dispose, 'function')
     // 销毁：还回原生 config、清定时器都不抛
     for (const effect of effects) {
       if (typeof effect.dispose === 'function') effect.dispose()

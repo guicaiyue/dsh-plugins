@@ -17,6 +17,8 @@
 import { registerHarnessSelfCheck } from '@dsh-harness/kernel'
 import { contextDomainsSelfCheck } from './harness-self-check.ts'
 import { createRuntime, type RuntimeHandle } from './runtime.ts'
+import { BlankVerificationCache } from './observe/blank-check.ts'
+import { TitleCache } from './observe/title-fill.ts'
 import type { HostCtx } from './types.ts'
 
 /** Loader 行 id（`cordis.patch.yml` 里的 `id:`；用户单行开关用它）。 */
@@ -39,5 +41,14 @@ export function apply(ctx: HostCtx, config?: unknown): Promise<RuntimeHandle> {
   const registerSelfCheck = (): (() => void) => registerHarnessSelfCheck(ctx, contextDomainsSelfCheck(ctx))
   if (typeof ctx.effect === 'function') ctx.effect(registerSelfCheck, 'harness-context: self-check')
   else registerSelfCheck()
-  return createRuntime(ctx, config)
+  // 会话观测冷会话空白核实的进程内缓存：随本行 apply 同步创建并挂 ctx.effect，卸载/热更时清空、绝不落盘。
+  const observeBlankCache = new BlankVerificationCache()
+  const observeTitleCache = new TitleCache()
+  if (typeof ctx.effect === 'function') {
+    ctx.effect(() => () => {
+      observeBlankCache.clear()
+      observeTitleCache.clear()
+    }, 'context-domains: observe blank cache')
+  }
+  return createRuntime(ctx, config, observeBlankCache, observeTitleCache)
 }

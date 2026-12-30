@@ -344,7 +344,7 @@ const distDir = path.join(rootDir, 'packages/dsh-harness/dist')
 const manifest = readJson('modules/context-domains/module.json')
 
 test('清单里的页面各有自己的按需块，块里导出清单写的组件名', () => {
-  assert.equal(manifest.pages.length, 3)
+  assert.equal(manifest.pages.length, 4)
   const entry = fs.readFileSync(path.join(distDir, 'client.js'), 'utf8')
   for (const page of manifest.pages) {
     const chunk = `client.${path.basename(page.component).replace(/\.[^.]+$/, '')}.js`

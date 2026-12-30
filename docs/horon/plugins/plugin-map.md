@@ -18,7 +18,7 @@ paths:
 | memory | harness-memory | dsh-horon、horon-graph、horon-settings、horon-maintenance、horon-review、horon-dissection |
 | credentials | harness-credentials | credentials-vaultwarden |
 | distribution | harness-distribution | plugin-updater |
-| context-domains | harness-context | context-domains、context-domains-presets、context-domains-agents |
+| context-domains | harness-context | context-domains、context-domains-presets、context-domains-agents、session-observe |
 
 共享能力按目录找。`libs/kernel/src` 提供行状态、数据目录、原子写、路由鉴权和追踪，`libs/dsh-api` 放宿主接口清单，`libs/ui` 生成主题与陈列数据，`libs/ui-react` 提供生产组件。
 

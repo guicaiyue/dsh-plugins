@@ -51,7 +51,7 @@
 | 状态文件 | `$DSH_HOME/context-domains/state.json`（v8 文档，含 `workspacePresets`；旧 `domains` / `sessions` 读取时丢弃） | `src/host/paths.ts` + `src/host/store.ts` |
 | disabled 目录 | `$DSH_HOME/context-domains/disabled/<root>/<name>/`（`root` = `dsh` \| `agents`） | `src/host/skills.ts` |
 | 用户 skill 根 | `$DSH_HOME/skills`（dsh）、`~/.agents/skills`（agents） | `src/host/skills.ts` |
-| 页面 key | `context-domains`、`context-domains-presets`、`context-domains-agents` | `module.json` `pages[].key` |
+| 页面 key | `context-domains`、`context-domains-presets`、`context-domains-agents`、`session-observe` | `module.json` `pages[].key` |
 | Preset 配置 | `/context-domains/api/agents`、`$DSH_HOME/context-domains/agents.json`、`agent_config` | `src/host/http/agents.ts`、`src/host/paths.ts`、`src/host/agents/tool.ts` |
 | 工作区默认 Preset 与 Preset 注册 ID | `workspacePresets`（state.json）、`GET /agents/workspaces`、`POST /agents/workspace-preset`；稳定注册 `hc-<id>`，旧数据兼容 `hc-<id>-v<版本>` | `src/host/agents/workspace-presets.ts`、`src/host/agents/targets.ts`、`src/host/store.ts`、`src/host/http/agents.ts` |
 | 浏览器存储键、locale 命名空间与 key | 见 `src/client/**` 与 `locale/*.json`（CT2 从旧包搬入，不改；旧包已删） | `src/client/**`（CT2） |

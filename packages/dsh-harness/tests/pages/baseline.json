@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-12-27T07:11:47.613Z",
-  "dshVersion": "0.3.0-rc.4",
-  "dshHome": "/tmp/dsh-agent-integration.Qybv3F1f/k13-rc4/home",
-  "port": 52679,
+  "recordedAt": "2026-12-29T17:07:18.955Z",
+  "dshVersion": "0.3.0-rc.1",
+  "dshHome": "/home/xirizhi/work/tmp/2026-12-23/iso-k13/home",
+  "port": 13187,
   "cockpit": {
     "entry": {
       "collectionRow": "[data-dsh-leftpanel-collection]",
@@ -136,6 +136,16 @@
         "position": 11
       },
       {
+        "key": "session-observe",
+        "label": "会话观测",
+        "declaredOrder": 38,
+        "module": "modules/context-domains",
+        "plugin": "dsh-harness",
+        "selector": "[data-harness-page=\"context-domains:session-observe\"]",
+        "source": "modules/context-domains/module.json:37",
+        "position": 12
+      },
+      {
         "key": "plugin-updater",
         "label": "插件更新",
         "declaredOrder": 40,
@@ -143,7 +153,7 @@
         "plugin": "dsh-harness",
         "selector": "[data-harness-page=\"distribution:plugin-updater\"]",
         "source": "modules/distribution/module.json:16",
-        "position": 12
+        "position": 13
       }
     ]
   },

@@ -309,6 +309,32 @@
       "verification": "contract-guard 校验声明位置与字面量；行为见 modules/context-domains/test/prompt-injections.test.mjs。"
     },
     {
+      "id": "route.context-domains.observe.get.sessions",
+      "value": "GET /observe/sessions",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/observe.ts",
+        "line": 21
+      },
+      "match": "['\"]GET /observe/sessions['\"]",
+      "immutable": true,
+      "why": "会话观测会话清单路由；挂在 /context-domains/api 前缀下（完整路径 GET /context-domains/api/observe/sessions），仅宿主所有者。",
+      "verification": "contract-guard 校验声明位置与字面量；单测见 modules/context-domains/test/session-observe.test.mjs。"
+    },
+    {
+      "id": "route.context-domains.observe.get.session",
+      "value": "GET /observe/session",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/context-domains/src/host/http/observe.ts",
+        "line": 24
+      },
+      "match": "['\"]GET /observe/session['\"]",
+      "immutable": true,
+      "why": "会话观测单会话折叠路由；完整路径 GET /context-domains/api/observe/session?sessionId=，仅宿主所有者。",
+      "verification": "contract-guard 校验声明位置与字面量；单测见 modules/context-domains/test/session-observe.test.mjs。"
+    },
+    {
       "id": "data.context-domains.agents",
       "value": "$DSH_HOME/context-domains/agents.json",
       "kind": "data-path",
@@ -710,6 +736,19 @@
       "immutable": true,
       "why": "驾驶舱 Agent 页的持久化标签 key。",
       "verification": "contract-guard: check.mjs 校验声明源码行。K13 逐页打开时校验 key、标签与页面根标记。"
+    },
+    {
+      "id": "cockpit.page.session-observe",
+      "value": "session-observe",
+      "kind": "cockpit-page-key",
+      "source": {
+        "file": "modules/context-domains/module.json",
+        "line": 37
+      },
+      "match": "['\"]session-observe['\"]",
+      "immutable": true,
+      "why": "驾驶舱「会话观测」页面 key；dsh-cockpit:active 记录它，改名会让已选标签失效。",
+      "verification": "contract-guard 校验声明源码行；页面组件 modules/context-domains/src/client/observe/SessionObservePage.tsx，测试见 session-observe-client.test.mjs。"
     },
     {
       "id": "cockpit.page.horon",

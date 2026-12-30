@@ -4,11 +4,11 @@
   "source": "modules/*/module.json（tools/design/system/lib/design-data.mjs loadPages）",
   "note": "DSH Web 是单页应用，页面挂在 / 的驾驶舱标签里，route 只是占位；selector 是页面根标记 [data-harness-page=\"<module>:<key>\"]（等号右侧的值也保存在 marker 字段）。本文件由 modules/*/module.json 生成（node tools/design/visual/targets.mjs --write），不要手改。",
   "coverage": {
-    "pages": 13,
+    "pages": 14,
     "modules": 6,
     "byModule": {
       "archify": 1,
-      "context-domains": 3,
+      "context-domains": 4,
       "credentials": 1,
       "distribution": 1,
       "memory": 6,
@@ -133,6 +133,16 @@
       "order": 37,
       "selector": "[data-harness-page=\"context-domains:context-domains-agents\"]",
       "marker": "context-domains:context-domains-agents",
+      "route": "/",
+      "package": "dsh-harness"
+    },
+    {
+      "key": "session-observe",
+      "module": "context-domains",
+      "label": "会话观测",
+      "order": 38,
+      "selector": "[data-harness-page=\"context-domains:session-observe\"]",
+      "marker": "context-domains:session-observe",
       "route": "/",
       "package": "dsh-harness"
     },

@@ -1,7 +1,7 @@
 # K13 · 整包页面测试（Playwright）
 
 只安装 `dsh-harness`，打开 DSH 驾驶舱并逐页验证设计系统、架构建模、Horon 六页、凭证库、
-Preset 及其两个管理页和插件更新，共 13 个模块页面。
+Preset 及其两个管理页和插件更新、会话观测页，共 14 个模块页面。
 这是合包后界面搬运的第一把尺子：装配出错、页面白屏、控制台报错、请求 4xx/5xx，都会在这里红。
 
 历史：SH5 删掉旧 `dsh-cockpit` / `dsh-leftpanel` / `dsh-design-system` 三包；OLD3 又删掉已搬进模块的
@@ -83,7 +83,7 @@ pnpm exec playwright test
   `baseline.json` 的 `cockpit.pages` **逐条相等**；`DEFAULT_ALLOWED_FAILURES` 与
   `baseline.json` 的 `allowedFailures`（method / 路径 / 状态码 / why）也逐条相等。改目录或白名单只改一处
   就会红，避免双源漂移。
-- 「驾驶舱标签与 baseline 一致」：7 个顶层标签的顺序必须逐项相等；**并逐个点开标签，从驾驶舱自己的
+- 「驾驶舱标签与 baseline 一致」：8 个顶层标签的顺序必须逐项相等；**并逐个点开标签，从驾驶舱自己的
   `localStorage['dsh-cockpit:active']` 读运行期 key**，与 baseline 的 key（顺序）逐条相等。
   不一致时输出期望/实际、缺失页面（标签 + key）、多出标签，以及每个位置的 baseline key vs 运行期 key
   —— **缺页、key 改名都会点名是哪个页面**。
@@ -111,7 +111,8 @@ pnpm exec playwright test
 | 9 | context-domains | 环境管理 | dsh-harness（`modules/context-domains`） | `[data-harness-page="context-domains:context-domains"]` |
 | 10 | context-domains-presets | 旧技能名单迁移 | dsh-harness（`modules/context-domains`） | `[data-harness-page="context-domains:context-domains-presets"]` |
 | 11 | context-domains-agents | Preset | dsh-harness（`modules/context-domains`） | `[data-harness-page="context-domains:context-domains-agents"]` |
-| 12 | plugin-updater | 插件更新 | dsh-harness（`modules/distribution`） | `[data-harness-page="distribution:plugin-updater"]` |
+| 12 | session-observe | 会话观测 | dsh-harness（`modules/context-domains`） | `[data-harness-page="context-domains:session-observe"]` |
+| 13 | plugin-updater | 插件更新 | dsh-harness（`modules/distribution`） | `[data-harness-page="distribution:plugin-updater"]` |
 
 按清单 `order` 升序，同 order 按 key 升序。浏览器从「Preset」列表点击 `[data-profile-view="context-domains"]`
 打开环境管理页。旧技能名单迁移兼容页由测试在 Preset 页根派发 `dsh-cockpit:profile-view` 事件打开。

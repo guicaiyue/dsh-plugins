@@ -115,9 +115,10 @@ test('页面顺序：20 / 22 / 25 / 30 与其它模块页的相对顺序（K13 �
       'context-domains',
       'context-domains-presets',
       'context-domains-agents',
+      'session-observe',
       'plugin-updater',
     ],
-    '十三个驾驶舱页的顺序（Horon 六页 20/22/25/30/31/32 夹在架构建模 16 与技能 35 之间；凭证库 30 排在 horon-maintenance 前）',
+    '十四个驾驶舱页的顺序（Horon 六页 20/22/25/30/31/32 夹在架构建模 16 与技能 35 之间；凭证库 30 排在 horon-maintenance 前；会话观测 38 在插件更新 40 前）',
   )
 })
 

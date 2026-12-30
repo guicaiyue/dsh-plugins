@@ -32,6 +32,13 @@
       "order": 37,
       "component": "src/client/agents/AgentsPage.tsx",
       "export": "default"
+    },
+    {
+      "key": "session-observe",
+      "label": "会话观测",
+      "order": 38,
+      "component": "src/client/observe/SessionObservePage.tsx",
+      "export": "SessionObservePage"
     }
   ],
   "client": {

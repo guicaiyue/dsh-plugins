@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-29T05:23:46.837Z
-// gitHead: 26bb72f
-// digest: f59567f6559192ff45802ad3ec6765d40c613c5dba4de9192e9f7f21160f3195（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-30T02:54:29.538Z
+// gitHead: 4e926e4
+// digest: 097d1672328d3b0a5f2de1cea02e417440bd4cb4f8cce92a7b3bd5c815c510c6（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2026-12-29T05:23:46.837Z"
-export const USAGE_GIT_HEAD = "26bb72f"
+export const USAGE_GENERATED_AT = "2026-12-30T02:54:29.538Z"
+export const USAGE_GIT_HEAD = "4e926e4"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -1579,6 +1579,89 @@ export const USAGE = {
       ]
     },
     {
+      "module": "context-domains",
+      "moduleName": "ContextDomains",
+      "key": "session-observe",
+      "label": "会话观测",
+      "order": 38,
+      "component": "src/client/observe/SessionObservePage.tsx",
+      "marker": "context-domains:session-observe",
+      "entry": "modules/context-domains/src/client/observe/SessionObservePage.tsx",
+      "files": [
+        "modules/context-domains/src/client/observe/ObserveCommon.tsx",
+        "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx",
+        "modules/context-domains/src/client/observe/ObservePromptPanes.tsx",
+        "modules/context-domains/src/client/observe/SessionObservePage.tsx",
+        "modules/context-domains/src/client/observe/api.ts",
+        "modules/context-domains/src/client/observe/styles.ts",
+        "modules/context-domains/src/shared/observe/types.ts"
+      ],
+      "fileCount": 7,
+      "sharedComponents": [
+        {
+          "name": "Button",
+          "file": "modules/context-domains/src/client/observe/ObserveCommon.tsx",
+          "line": 1
+        },
+        {
+          "name": "Badge",
+          "file": "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx",
+          "line": 1
+        },
+        {
+          "name": "EmptyState",
+          "file": "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx",
+          "line": 1
+        },
+        {
+          "name": "Field",
+          "file": "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx",
+          "line": 1
+        },
+        {
+          "name": "Input",
+          "file": "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx",
+          "line": 1
+        },
+        {
+          "name": "StatusAlert",
+          "file": "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx",
+          "line": 1
+        },
+        {
+          "name": "Collapsible",
+          "file": "modules/context-domains/src/client/observe/ObservePromptPanes.tsx",
+          "line": 1
+        },
+        {
+          "name": "Select",
+          "file": "modules/context-domains/src/client/observe/SessionObservePage.tsx",
+          "line": 1
+        },
+        {
+          "name": "Skeleton",
+          "file": "modules/context-domains/src/client/observe/SessionObservePage.tsx",
+          "line": 1
+        }
+      ],
+      "sharedComponentCount": 9,
+      "customControls": [],
+      "customControlCount": 0,
+      "styleInjections": [
+        {
+          "signal": "<style>",
+          "file": "modules/context-domains/src/client/observe/SessionObservePage.tsx",
+          "line": 164
+        }
+      ],
+      "styleInjectionCount": 1,
+      "legacySignals": [],
+      "legacySignalCount": 0,
+      "migration": [
+        "页面自注入样式 ×1 → 核对是否仍需要（改用组件类或入口常驻基础样式）"
+      ]
+    },
+    {
       "module": "distribution",
       "moduleName": "Distribution",
       "key": "plugin-updater",
@@ -1650,17 +1733,17 @@ export const USAGE = {
     }
   ],
   "totals": {
-    "pages": 13,
-    "sharedComponentRefs": 202,
-    "pagesWithSharedComponents": 13,
+    "pages": 14,
+    "sharedComponentRefs": 211,
+    "pagesWithSharedComponents": 14,
     "pagesWithoutSharedComponents": [],
     "customControlCount": 6,
     "pagesWithCustomControls": 2,
-    "styleInjectionCount": 11,
-    "pagesWithStyleInjection": 5,
+    "styleInjectionCount": 12,
+    "pagesWithStyleInjection": 6,
     "legacySignalCount": 2,
     "pagesWithLegacySignals": 1,
-    "migrationPageCount": 6,
-    "migrationItemCount": 7
+    "migrationPageCount": 7,
+    "migrationItemCount": 8
   }
 } as const

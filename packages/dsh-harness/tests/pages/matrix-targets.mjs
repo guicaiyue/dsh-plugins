@@ -163,6 +163,11 @@ export const PAGE_ELEMENT_REQUIREMENTS = {
     ready: ['[data-testid="agents-list"]', '.ds-empty'],
     required: { button: 1, 'button-primary': 1 },
   },
+  'session-observe': {
+    // 默认状态（无会话或加载中）也有顶部下拉 Select、过滤 Input、刷新与五个目录 Button。
+    ready: ['.ds-select', '.ds-input', '.cdx-so-pane'],
+    required: { button: 1, input: 1, select: 1 },
+  },
   'credentials-vaultwarden': {
     ready: ['.ds-badge'],
     required: { button: 1, 'button-primary': 1, input: 1, badge: 1, 'tabs-tab': 1 },

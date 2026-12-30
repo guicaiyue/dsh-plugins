@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-29T05:23:46.837Z
-// gitHead: 26bb72f
-// digest: 83e3cee09a7eef323e5b6aeb6e988736ef6ecf7c3c42e7434306da9d357ae832（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-30T02:54:29.538Z
+// gitHead: 4e926e4
+// digest: f215fcd87bb291b7edeb478f8fa76c893f8e34c1ec125010daa33adc61e4328b（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const CATALOG_SCHEMA_VERSION = 1
-export const CATALOG_GENERATED_AT = "2026-12-29T05:23:46.837Z"
-export const CATALOG_GIT_HEAD = "26bb72f"
+export const CATALOG_GENERATED_AT = "2026-12-30T02:54:29.538Z"
+export const CATALOG_GIT_HEAD = "4e926e4"
 export const CATALOG_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const CATALOG = {
   "activeDesign": "stone",
@@ -1424,6 +1424,10 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/SessionDialogs.tsx:1",
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
+        "modules/context-domains/src/client/observe/ObserveCommon.tsx:1",
+        "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx:1",
+        "modules/context-domains/src/client/observe/ObservePromptPanes.tsx:1",
+        "modules/context-domains/src/client/observe/SessionObservePage.tsx:1",
         "modules/context-domains/src/client/PluginImpactDialog.tsx:1",
         "modules/context-domains/src/client/ProfileManagement.tsx:1",
         "modules/context-domains/src/client/ProfileViewButton.tsx:1",
@@ -1568,6 +1572,8 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/ToolInventory.tsx:1",
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
         "modules/context-domains/src/client/EnvironmentPlugins.tsx:1",
+        "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx:1",
+        "modules/context-domains/src/client/observe/SessionObservePage.tsx:1",
         "modules/context-domains/src/client/ProfileManagement.tsx:1",
         "modules/context-domains/src/client/SkillsPage.tsx:1",
         "modules/credentials/src/client/CredentialDialogs.tsx:19",
@@ -1643,6 +1649,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
         "modules/context-domains/src/client/agents/ToolInventory.tsx:1",
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
+        "modules/context-domains/src/client/observe/SessionObservePage.tsx:1",
         "modules/context-domains/src/client/skills-sections.tsx:13",
         "modules/context-domains/src/client/WorkspacePresets.tsx:1",
         "modules/memory/src/client/DissectionPage.tsx:18",
@@ -1814,6 +1821,8 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/PromptInjections.tsx:1",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx:1",
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
+        "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx:1",
+        "modules/context-domains/src/client/observe/SessionObservePage.tsx:1",
         "modules/context-domains/src/client/ProfileManagement.tsx:1",
         "modules/credentials/src/client/CredentialDialogs.tsx:19",
         "modules/memory/src/client/DissectionPage.tsx:18",
@@ -1860,6 +1869,9 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
         "modules/context-domains/src/client/EnvironmentInventory.tsx:1",
         "modules/context-domains/src/client/EnvironmentPlugins.tsx:1",
+        "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx:1",
+        "modules/context-domains/src/client/observe/ObservePromptPanes.tsx:1",
+        "modules/context-domains/src/client/observe/SessionObservePage.tsx:1",
         "modules/context-domains/src/client/ProfileManagement.tsx:1",
         "modules/context-domains/src/client/skills-sections.tsx:13",
         "modules/credentials/src/client/CredentialsPage.tsx:31",
@@ -2078,6 +2090,7 @@ export const CATALOG = {
       "refs": [
         "modules/context-domains/src/client/agents/AgentEvidence.tsx:1",
         "modules/context-domains/src/client/EnvironmentPlugins.tsx:1",
+        "modules/context-domains/src/client/observe/SessionObservePage.tsx:1",
         "modules/context-domains/src/client/SkillsPage.tsx:1"
       ],
       "alternatives": []
@@ -2211,6 +2224,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/PresetComponents.tsx:1",
         "modules/context-domains/src/client/agents/PromptInjections.tsx:1",
         "modules/context-domains/src/client/agents/SessionBasics.tsx:1",
+        "modules/context-domains/src/client/observe/ObservePromptPanes.tsx:1",
         "modules/memory/src/client/graph/view.tsx:12",
         "modules/memory/src/client/settings/fields.tsx:3"
       ],
@@ -2412,6 +2426,9 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
         "modules/context-domains/src/client/agents/ToolInventory.tsx:1",
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
+        "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx:1",
+        "modules/context-domains/src/client/observe/ObservePromptPanes.tsx:1",
+        "modules/context-domains/src/client/observe/SessionObservePage.tsx:1",
         "modules/context-domains/src/client/PluginImpactDialog.tsx:1",
         "modules/context-domains/src/client/ProfileManagement.tsx:1",
         "modules/context-domains/src/client/SkillsPage.tsx:1",
@@ -2500,6 +2517,9 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
         "modules/context-domains/src/client/EnvironmentInventory.tsx:1",
         "modules/context-domains/src/client/EnvironmentPlugins.tsx:1",
+        "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx:1",
+        "modules/context-domains/src/client/observe/ObservePromptPanes.tsx:1",
+        "modules/context-domains/src/client/observe/SessionObservePage.tsx:1",
         "modules/context-domains/src/client/SkillPresetManagerPage.tsx:1",
         "modules/context-domains/src/client/SkillsPage.tsx:1",
         "modules/context-domains/src/client/WorkspacePresets.tsx:1",

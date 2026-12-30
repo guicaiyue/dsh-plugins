@@ -8,6 +8,7 @@
 - 数据目录为 `$DSH_HOME/context-domains/`。技能及压缩配置留在 `state.json`，停用技能留在
   `disabled/<root>/<name>/`，自定义 Preset 的当前配置按 DSH Profile 存入 `agents.json`。
 - 驾驶舱顶层提供「Preset」。「环境管理」按分组提供 Profile、技能、插件、工具、MCP、模型、上下文注入、工作区 Preset 和压缩预算。旧名单可在 Preset 编辑器中迁移。
+- 驾驶舱顶层另有「会话观测」（key `session-observe`，order 38）：只读折叠已提交的会话事件，展示某个会话当前生效的系统提示词、自动注入提示词、工具、MCP 与 Skill 列表。
 - 测试：`test/*.test.mjs`（`node --test`，不起 DSH）；`test/_http-harness.mjs` 是共用夹具
 
 ## 目录（按职责拆，单文件 ≤ 400 行）
@@ -29,6 +30,9 @@
 | `src/host/http/*.ts` | 路由表、鉴权闸、catalog 与各个 POST 处理器 |
 | `src/shared/agents/` | Preset 定义、诊断、校验及浏览器共用的数据形状 |
 | `src/host/agents/` | 宿主目录和授权验证、原生 DSH Preset 编译、配置存储、原地注册及运行观察 |
+| `src/shared/observe/` | 「会话观测」响应与折叠输入类型 |
+| `src/host/observe/` | 「会话观测」事件折叠纯函数（`fold*.ts`）与宿主读取降级（`read.ts`） |
+| `src/client/observe/` | 「会话观测」页面与样式（`SessionObservePage.tsx`） |
 
 ## 环境管理
 
@@ -142,6 +146,23 @@ dsh --profile audit --host 127.0.0.1 --port 0 --no-open
 | `POST /context-domains/api/presets/delete` | 返回 410，历史名单已退役 |
 | `POST /context-domains/api/session-preset` | 同源所有者用 `{ sessionId, presetId: "", expectedPresetId }` 解除绑定；绑定变化返回 409；新绑定返回 410 |
 | `POST /context-domains/api/skill/read` | `{ name, cwd? }` → skill 正文（file / provider / disabled） |
+
+### 会话观测（只读）
+
+| 端点 | 说明 |
+| --- | --- |
+| `GET /context-domains/api/observe/sessions` | 会话清单（最多 300 条；已知未运行空白会话不列、运行中空白保留；冷会话缺 `sessionListMetadata` 时按最近活动核实，带模块内 LRU 缓存（默认 2000 条）与单次 400ms 时间预算/并发 4：「有轮次」永久缓存，「确认空白」有效期 30 秒（过期优先复核），读取失败缓存 10 分钟不重试（列出标 `blankReadFailed`），预算耗尽从未核实的照常列出并标 `blankUnverified` + `warnings`、过期没轮到的沿用旧结论）。仅宿主所有者 |
+| `GET /context-domains/api/observe/session?sessionId=<id>` | 单会话五类当前生效内容折叠（含 `inheritedEventCount`）。仅宿主所有者；ID 非法 400、找不到 404 |
+
+- 只读已提交事件，不调用 `systemPrompt.assemble`：优先 `sessionQuery.readSession`（退回 `agents.get(id).session.readEvents()`，
+  `await` 兼容 0.3 同步与 0.4 Promise），清单优先 `sessionController.list`（退回 `sessionQuery.listSessions` + `readTitleSnapshots`，再退 `agents.list`）。
+- 冷会话空白核实只走宿主 `sessionQuery`（优先 `observeSession(id, { projectionMode: 'none' })` 的 `data.readEvents` 分段早停找 `turn/start`），不落盘、不绕过服务读文件：进程内 LRU 缓存记住「有轮次」（单调、永久有效）与「确认空白」（仅冷会话有效，记核实时间 `checkedAt`，有效期 `CONFIRMED_BLANK_TTL_MS = 30_000` 即 **30 秒**；运行中/`agents.get` 有值/已知非空白元数据立即作废）：30 秒内命中直接复用；过期「确认空白」排在从未核实会话前面优先重读，仍在同一 `BLANK_VERIFY_BUDGET_MS = 400ms` 预算与并发 ≤4 内；重读后仍为空白刷新 `checkedAt`、有轮次改记单调 `true`。过期但预算没轮到（或重读失败）的沿用旧空白结论（不列、不计入未核实），从未核实而预算没轮到的照常列出并标 `blankUnverified`（warning 写明「缺元数据共 N、本次已核实 M、未核实 K」）。宿主清单自身缓存的 `sessionListMetadata.blank = true` 也可能是外部进程改盘后的旧快照：这类冷会话同样种入本模块的 30 秒 TTL 缓存参与过期重读（首次种入不重读、直接按宿主空白不列），避免宿主投影缓存陈旧把新轮次永久藏住。全程只用可注入 `options.now` 时钟，无真实定时器。**读取失败单独缓存**：`sessionHasTurn` 返回 `undefined`（日志损坏/格式报错等读不出来）时也写入同一 LRU 缓存并记时间（`setFailed`），有效期 `BLANK_READ_FAILED_TTL_MS = 600,000ms`（**10 分钟**，注释注明单位毫秒）内**不再重试**；到期重试排在队列**最后**（先核实从未核实项，再重试失败项）。读取失败的会话照常列出、单独标 `blankReadFailed: true`（不共用 `blankUnverified`、不计入未核实数），warning 单独写「有 N 个会话的日志读取失败，无法确认是否为空白，照常列出。」；只有读取失败、没有未核实时页面提示用 `StatusAlert` 的 `info` 档且**不带**「再次刷新会继续核实」（未核实项仍有「再次刷新会继续核实」）。页面提示「再次刷新会继续核实」。标题补读同样带 `TitleCache`（LRU 2000）与 200ms 预算。默认下拉选第一个 `blankUnverified` 不为 true 的已确认非空白会话。
+- 系统段落来源只给命中前缀规则的标具体来源，认不出前缀标「来源未确认」（含无 `sections` 折成的 `system:unsectioned`，来源也标「来源未确认」，未分段说明放在行内文字）。`incomplete`（读取不完整）段展开只给原因说明，不渲染空正文块与复制按钮；工具列表只给 MCP 工具显示服务器名徽标，顶部附 MCP 工具/服务器统计句；会话下拉选项末尾附工作目录最后一级目录名（无 `cwd` 不加），大会话详情骨架屏提示「事件很多的会话可能需要几秒」。
+- 认不出的形状不静默：段落 `contentIndex` 越界/取不到正文块标 `incomplete`（「读取不完整」而非「空文本」）；非 user 注入 `source.kind` 非字符串或 `content` 非数组/字符串计入 `unrecognizedCount`，对应分区 `complete: false` + `reasons` 并在页面 `StatusAlert` 显示。
+  单条正文 256 KiB 截断（`truncated: true`，`bytes` 保留原大小），页面说明「模型收到的原文更长」。
+- 会话分类只看 `origin`：`subagent` 子会话、`side` 侧会话、`rewind` 回溯会话，其余（含 `isSeeded` 分叉继承会话）标主会话并单独显示 `isSeeded`；`parentSession` 不单独作为子会话判据。
+- 与「Preset → 提示词注入」不同：本页可观测未运行但已落盘的会话，注入按 kind/段名累计次数（同时给出按消息计的组内消息条数），工具取最后一次 `request/header`；
+  MCP 服务器名依据分三种（`nameBasis`：`mcpManager` 反查 / 工具名 `__` 前缀推定 / 来自 `mcp:` 段落名或资源服务器列表），只有「工具名前缀推定」标「按名称推定」。
 
 响应一律 `{ ok: true, value }` / `{ ok: false, error: { code, message } }`；
 错误码：`bad-request`、`not-found`、`skill-preset-retired`、`preset-skill-hide-retired`、`legacy-binding-changed`、`skill-not-found`、`skill-unreadable`、

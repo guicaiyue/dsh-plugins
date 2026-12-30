@@ -103,7 +103,7 @@ function mountEntry(handlers) {
   }
 }
 
-test('入口安装：样式注入 + 两处会话插槽（id / order 冻结）+ 三个页面登记（key / 标签 / order）', async () => {
+test('入口安装：样式注入 + 两处会话插槽（id / order 冻结）+ 四个页面登记（key / 标签 / order）', async () => {
   const host = mountEntry({})
   await settle(host.runtime)
 
@@ -128,26 +128,28 @@ test('入口安装：样式注入 + 两处会话插槽（id / order 冻结）+ �
   assert.ok(dock, '会话头登记在 conversation.session.header.utilities（id context-domains.skill-dock）')
   assert.equal(dock.options.order, -20, 'order -20（在折叠按钮 -10 左边，冻结）')
 
-  // 三个驾驶舱页面（走模块清单，由入口按活跃模块登记）
+  // 四个驾驶舱页面（走模块清单，由入口按活跃模块登记）
   const pages = host.entries.filter((entry) => entry.options?.name === 'cockpit.page')
   const byKey = new Map(pages.map((entry) => [entry.options.key, entry]))
-  assert.deepEqual([...byKey.keys()].sort(), ['context-domains', 'context-domains-agents', 'context-domains-presets'])
+  assert.deepEqual([...byKey.keys()].sort(), ['context-domains', 'context-domains-agents', 'context-domains-presets', 'session-observe'])
   assert.equal(byKey.get('context-domains').options.order, 35)
   assert.equal(byKey.get('context-domains').options.label(), '环境管理')
   assert.equal(byKey.get('context-domains-presets').options.order, 36)
   assert.equal(byKey.get('context-domains-presets').options.label(), '旧技能名单迁移')
   assert.equal(byKey.get('context-domains-agents').options.order, 37)
   assert.equal(byKey.get('context-domains-agents').options.label(), 'Preset')
+  assert.equal(byKey.get('session-observe').options.order, 38)
+  assert.equal(byKey.get('session-observe').options.label(), '会话观测')
 })
 
-test('卸载清理：样式摘掉、会话头插槽与三个页面登记都撤掉（入口可重入）', async () => {
+test('卸载清理：样式摘掉、会话头插槽与四个页面登记都撤掉（入口可重入）', async () => {
   const host = mountEntry({})
   await settle(host.runtime)
   const ourStyle = () =>
     host.runtime.document.styles.find((node) => node.dataset?.pluginCss === 'context-domains/plugin.css')
   assert.ok(ourStyle(), '装好时有本模块的样式标签')
   assert.ok(host.entryOf({ id: 'context-domains.skill-dock' }))
-  assert.equal(host.entries.filter((entry) => entry.options?.name === 'cockpit.page').length, 3)
+  assert.equal(host.entries.filter((entry) => entry.options?.name === 'cockpit.page').length, 4)
 
   assert.equal(typeof host.runtime.sandbox.__dshContextDomainsKit, 'object', '装好时入口把共享套件挂到沙箱全局键')
   host.dispose()
@@ -157,7 +159,7 @@ test('卸载清理：样式摘掉、会话头插槽与三个页面登记都撤�
   assert.equal(
     host.entries.filter((entry) => entry.options?.name === 'cockpit.page' && entry.options.key.startsWith('context-domains')).length,
     0,
-    '三个驾驶舱页面登记撤掉',
+    '四个驾驶舱页面登记撤掉',
   )
 
   // 入口可重入：再次 apply 后共享套件重新发布，样式与登记各回一份

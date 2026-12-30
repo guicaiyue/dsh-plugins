@@ -6,7 +6,7 @@ paths:
 # 环境调控：技能可见性、Preset 与压缩
 
 ## 概要
-`modules/context-domains/module.json` 声明环境管理、旧技能名单迁移、Preset 三页；会话头技能弹窗插槽在 `src/client/install.ts:70-81` 注册。接口前缀 `/context-domains/api`。以下源码相对 `modules/context-domains/src/host/`。
+`modules/context-domains/module.json` 声明环境管理、旧技能名单迁移、Preset 与会话观测四页；会话头技能弹窗插槽在 `src/client/install.ts:70-81` 注册。接口前缀 `/context-domains/api`。以下源码相对 `modules/context-domains/src/host/`。
 
 先用 `catalog.ts` 判定来源，再查对应入口。
 
@@ -16,6 +16,13 @@ paths:
 - 插件开关 `/plugins/toggle` 调用 `pluginManager.setPluginEnabled`。拒绝或被更高优先级配置覆盖时返回 409，检查错误码 `plugin-toggle-failed`、`plugin-toggle-overridden` 或 `legacy-shell-conflict`（`http/skills.ts:108-138`）。
 - 预设级全局隐藏名单只遮预设级 skill。会话的历史技能绑定按 `keep` 保留名单筛选用户、插件、预设、项目四级。两组隐藏目标取并集，`shadowSkill` 在 agent 作用域重投同名定义，仅关闭模型调用，保留正文与原用户调用设置（`preset-hide.ts:38-120,198-219,242-249`）。
 - 提示词注入：`GET /agents/prompts?presetId=&sessionId=`（仅宿主所有者）由 `agents/prompt-injections.ts` 读该 Preset 运行中会话的已提交事件——`system/message` 的 `system-prompt` 段落（按 `contentIndex` 取正文，`reset` 清空、`retired` 标注）与 `user/message` 的注入来源（`skill-catalog`、`time-context`、`horon`、`runtime-context`、`agent-instructions`、`skill-invocation`）。不调用 `systemPrompt.assemble`（会触发宿主 waterfall 副作用）；单条 16 KiB 截断、最多 80 项；没有运行会话返回 `complete: false` 与空列表。`Session.readEvents` 在 0.3 同步返回数组、0.4.0-rc.1 起返回 Promise，读取端 `await` 后按数组判定（3080 的 0.4 容器里实测过，见提交 `fix(context-domains): 兼容 0.4 异步 readEvents`）。页面入口在「查看组成」左侧菜单（`src/client/agents/PromptInjections.tsx`）。运行检查仍只返回注入来源名，不返回正文。
+
+## 会话观测（session-observe）
+- 页面：`module.json:37`（order 38，顶层标签）；根标记见 `src/client/observe/SessionObservePage.tsx:163`。目录为页面自有 `<nav aria-label="观测分区">`（不用 `<600px` 被 kit 隐藏的 `ListDetail` 侧栏），自有 grid 桌面左列、≤760px 顶横排；右侧五段 `<section hidden>` 常驻切显隐。请求经 `src/client/observe/api.ts` 调 `__dshContextDomainsKit.call`。
+- 路由：`http/observe.ts:21,24` 两条 `GET /observe/*`，`isAgentOwner` 非所有者 403，ID 非法 400、找不到 404。
+- 折叠（`observe/fold.ts:54` `foldSessionEvents`）：分类只看 `origin`（`observe/fold.ts:11`：subagent/side/rewind/其余 main，`isSeeded` 单独徽标），不按 `parentSession` 判子会话。系统段 `observe/fold-prompts.ts:78`：非退役 `contentIndex` 越界标 `incomplete`（UI 不渲染正文块/复制按钮，只给说明）并 `complete:false`；无 `sections` 折成 `system:unsectioned`；来源只认前缀规则，其余一律「来源未确认」。注入 `observe/fold-prompts.ts:185`：`unrecognizedCount` 非 0 则 `complete:false`；段徽标「该段出现 n 次」，组头另显 `groupMessageCounts` 消息条数。MCP `nameBasis` 分 host 反查 / tool-prefix 推定（仅此标「按名称推定」且必有工具）/ prompt 段落或资源列表（`observe/fold-capabilities.ts:164`），prompt 行不叠「资源服务器」重复徽标。工具只标 MCP 服务器名徽标并给顶部 MCP 工具统计。下拉选项末尾附 `cwd` 最后一级目录名（`optionLabel`），详情骨架屏附大会话耗时提示。
+
+- 读取与性能：`observe/read.ts:70` 清单先走 `list-controller.ts` 的 `sessionController.list`：冷会话缺 `sessionListMetadata` 的空白核实走 `blank-check.ts`（`filterBlankColdSessions` 在 `observe/blank-check.ts:180`）的模块内 LRU `BlankVerificationCache`（默认 2000 条，`apply` 创建、`ctx.effect` 清空、不落盘）+ 单次 400ms 预算/并发 4。`sessionHasTurn`（`observe/blank-check.ts:122`）优先 `observeSession(projectionMode:'none')` 的 `data.readEvents` 分段早停（释放租约），退 `readSession`。「有轮次」单调永久缓存；「确认空白」记 `checkedAt`，30 秒 TTL（`CONFIRMED_BLANK_TTL_MS`），过期优先排前重读，没轮到沿用旧结论不列不计未核实（宿主 `blank=true` 冷会话同样种入该 TTL 缓存防宿主旧元数据陈旧）。**读取失败**（`undefined`）也写同一 LRU 缓存记时间（`setFailed` 在 `observe/blank-check.ts:81`），`BLANK_READ_FAILED_TTL_MS`（10 分钟，单位毫秒）内不重试，到期重试排队列最后（`observe/blank-check.ts:259`），重试成功恢复正常；失败项照常列出标 `blankReadFailed: true`（不共用 `blankUnverified`），单独 warning「有 N 个会话的日志读取失败，无法确认是否为空白，照常列出。」（`observe/list-controller.ts:75`）。只有失败没有未核实时前端 `StatusAlert` 用 `info` 档（`src/client/observe/SessionObservePage.tsx:212` 附近状态条），只有未核实时才带「再次刷新会继续核实」。详情 `observe/read.ts:237` 先 `sessionQuery.readSession` 退 `observe/read.ts:290` 的 `readEvents()`。
 
 ## 工作区默认 Preset
 
