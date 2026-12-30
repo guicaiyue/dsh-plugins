@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type UIEvent as ReactUIEvent } from 'react'
 import { TipButton } from './ObserveTip.tsx'
 
-import { computeRailFillRatio, computeRailPositions, stepRail, targetScrollTop, type ObserveRailItem } from './rail-state.ts'
+import { computeNodeLayout, stepRail, targetScrollTop, type ObserveRailItem } from './rail-state.ts'
 export type { ObserveRailItem } from './rail-state.ts'
 
 function prefersReducedMotion(): boolean {
@@ -17,6 +17,17 @@ function scheduleFrame(run: () => void): () => void {
   }
   const id = setTimeout(run, 16)
   return () => clearTimeout(id)
+}
+
+function initialLayout(count: number, trackHeight: number): ReturnType<typeof computeNodeLayout> {
+  const total = Math.max(1, count)
+  const centers = Array.from({ length: count }, (_, i) => ((i + 0.5) / total) * trackHeight)
+  return computeNodeLayout(centers, trackHeight, trackHeight)
+}
+
+function layoutEquals(a: ReturnType<typeof computeNodeLayout>, b: ReturnType<typeof computeNodeLayout>): boolean {
+  return a.hitHeight === b.hitHeight && a.nodeSize === b.nodeSize && a.centersPx.length === b.centersPx.length
+    && a.centersPx.every((v, i) => Math.abs(v - (b.centersPx[i] ?? 0)) < 0.25)
 }
 
 /**
@@ -35,6 +46,7 @@ export function ObservePaneBody({
   readonly children: ReactNode
 }) {
   const scrollRef = useRef<HTMLDivElement | null>(null)
+  const laneRef = useRef<HTMLDivElement | null>(null)
   const nodeDotRefs = useRef<Array<HTMLSpanElement | null>>([])
   const ringRefs = useRef<Array<HTMLSpanElement | null>>([])
   const metricsRef = useRef<{ centers: number[]; contentHeight: number }>({ centers: [], contentHeight: 0 })
@@ -45,7 +57,7 @@ export function ObservePaneBody({
   const itemsRef = useRef(items)
   itemsRef.current = items
 
-  const [positions, setPositions] = useState<number[]>(() => items.map((_, i) => (i + 0.5) / Math.max(1, items.length)))
+  const [layout, setLayout] = useState(() => initialLayout(items.length, 520))
   const [currentIndex, setCurrentIndex] = useState(0)
 
   const runMeasure = useCallback(() => {
@@ -67,8 +79,12 @@ export function ObservePaneBody({
       return ((i + 0.5) / Math.max(1, itemEls.length)) * contentHeight
     })
     metricsRef.current = { centers, contentHeight }
-    const nextPositions = computeRailPositions(centers, contentHeight)
-    setPositions((prev) => (prev.length === nextPositions.length && prev.every((v, i) => Math.abs(v - (nextPositions[i] ?? 0)) < 0.0005) ? prev : nextPositions))
+    const laneEl = laneRef.current
+    const trackHeight = laneEl !== null && laneEl.clientHeight > 0
+      ? laneEl.clientHeight
+      : (scrollEl.clientHeight > 0 ? scrollEl.clientHeight : 520)
+    const nextLayout = computeNodeLayout(centers, contentHeight, trackHeight)
+    setLayout((prev) => (layoutEquals(prev, nextLayout) ? prev : nextLayout))
 
     const reduceMotion = prefersReducedMotion() || !primedRef.current
     primedRef.current = true
@@ -106,7 +122,7 @@ export function ObservePaneBody({
   useEffect(() => {
     seenRef.current = []
     primedRef.current = false
-    setPositions((prev) => prev.length === items.length ? prev : items.map((_, i) => (i + 0.5) / Math.max(1, items.length)))
+    setLayout((prev) => (prev.centersPx.length === items.length ? prev : initialLayout(items.length, 520)))
     scheduleMeasure()
     return () => {
       rafCancelRef.current?.()
@@ -166,9 +182,8 @@ export function ObservePaneBody({
   }
 
   const count = items.length
-  const fallbackPositions = items.map((_, i) => (i + 0.5) / Math.max(1, count))
-  const shownPositions = positions.length === count ? positions : fallbackPositions
-  const fillRatio = computeRailFillRatio(currentIndex, shownPositions)
+  const shownLayout = layout.centersPx.length === count ? layout : initialLayout(count, 520)
+  const fillPx = currentIndex >= 0 && currentIndex < shownLayout.centersPx.length ? (shownLayout.centersPx[currentIndex] ?? 0) : 0
 
   return (
     <>
@@ -183,14 +198,21 @@ export function ObservePaneBody({
         {children}
       </div>
       <div className="cdx-so-rail" role="group" aria-label={`${label} 滚动脉冲轨道`}>
-        <div className="cdx-so-rail-lane">
+        <div
+          ref={laneRef}
+          className="cdx-so-rail-lane"
+          style={{
+            '--cdx-hit-h': `${shownLayout.hitHeight}px`,
+            '--cdx-dot-size': `${shownLayout.nodeSize}px`,
+          } as CSSProperties}
+        >
           <div className="cdx-so-rail-track" />
           <div
             className="cdx-so-rail-fill"
-            style={{ '--cdx-rail-fill': `${(fillRatio * 100).toFixed(3)}%` } as CSSProperties}
+            style={{ '--cdx-rail-fill': `${fillPx.toFixed(2)}px` } as CSSProperties}
           />
           {items.map((item, index) => {
-            const y = Math.max(0.04, Math.min(0.96, shownPositions[index] ?? 0))
+            const yPx = shownLayout.centersPx[index] ?? 0
             const passed = index <= currentIndex
             return (
               <TipButton
@@ -199,7 +221,7 @@ export function ObservePaneBody({
                 className={index === currentIndex ? 'cdx-so-rail-node is-active' : passed ? 'cdx-so-rail-node is-passed' : 'cdx-so-rail-node'}
                 onClick={() => clickNode(index)}
                 ariaLabel={item.tip}
-                extraStyle={{ '--cdx-node-top': `${(y * 100).toFixed(3)}%` } as CSSProperties}
+                extraStyle={{ '--cdx-node-top': `${yPx.toFixed(2)}px` } as CSSProperties}
               >
                 <span
                   ref={(el) => { ringRefs.current[index] = el }}

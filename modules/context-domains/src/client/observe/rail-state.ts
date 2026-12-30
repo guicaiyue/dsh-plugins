@@ -65,3 +65,91 @@ export function targetScrollTop(itemCenterContent: number, clientHeight: number,
   const maxTop = Math.max(0, scrollHeight - clientHeight)
   return Math.max(0, Math.min(maxTop, itemCenterContent - clientHeight * 0.5))
 }
+
+export interface RailNodeLayout {
+  /** 重排后各节点在轨道上的圆心像素坐标（px，单调不减且在轨道内）。 */
+  readonly centersPx: number[]
+  /** 自适应后的命中框高度（px，桌面轨道最小 4px）。 */
+  readonly hitHeight: number
+  /** 自适应后的圆球视觉直径（px，不超过命中高度）。 */
+  readonly nodeSize: number
+}
+
+export const RAIL_MIN_HIT_HEIGHT = 4
+export const RAIL_BASE_HIT_HEIGHT = 12
+export const RAIL_BASE_NODE_SIZE = 10
+export const RAIL_NODE_GAP = 2
+
+/**
+ * 位置重排（relaxation）纯函数：把期望像素位置向原值靠拢地投影到「相邻中心距 ≥ minSepPx」约束集合。
+ * 输入期望位置若单调不减，输出严格保持单调不减且相邻间距 ≥ minSepPx；并夹在 [padPx, trackHeight - padPx] 内。
+ */
+export function relaxNodePositions(
+  desiredPx: readonly number[],
+  trackHeight: number,
+  minSepPx: number,
+  padPx = 0,
+): number[] {
+  const n = desiredPx.length
+  if (n === 0) return []
+  const track = trackHeight > 0 ? trackHeight : 1
+  const lo = Math.max(0, padPx)
+  const hi = Math.max(lo, track - lo)
+  const clamp = (v: number): number => Math.max(lo, Math.min(hi, Number.isFinite(v) ? v : lo))
+  if (n === 1) return [clamp(desiredPx[0] ?? lo)]
+
+  const ys = desiredPx.map(clamp)
+  for (let i = 1; i < n; i += 1) {
+    ys[i] = Math.max(ys[i] ?? 0, (ys[i - 1] ?? 0) + minSepPx)
+  }
+  if ((ys[n - 1] ?? 0) > hi) {
+    ys[n - 1] = hi
+    for (let i = n - 2; i >= 0; i -= 1) {
+      ys[i] = Math.min(ys[i] ?? 0, (ys[i + 1] ?? 0) - minSepPx)
+    }
+  }
+  // 若极端输入使首点低于 lo（浮点边界），整体平移进界内（跨度已按 layout 公式保证放得下）。
+  const first = ys[0] ?? lo
+  if (first < lo) {
+    const shift = lo - first
+    for (let i = 0; i < n; i += 1) ys[i] = (ys[i] ?? lo) + shift
+  }
+  return ys
+}
+
+/**
+ * 计算轨道节点布局：先按条目内容位置得到期望比例位置，再做重排保证相邻圆心间距 ≥ 命中高度（空间够时 ≥ 命中高度+2px），
+ * 并按轨道高度/条目数自适应缩小命中框高度与圆球直径。极端密集（槽位 < 4px）时优先保证命中框互不重叠。
+ */
+export function computeNodeLayout(
+  centersContent: readonly number[],
+  contentHeight: number,
+  trackHeight: number,
+  options: {
+    readonly baseHitHeight?: number
+    readonly baseNodeSize?: number
+    readonly minHitHeight?: number
+    readonly gap?: number
+  } = {},
+): RailNodeLayout {
+  const n = centersContent.length
+  if (n === 0) return { centersPx: [], hitHeight: 0, nodeSize: 0 }
+  const track = trackHeight > 0 ? trackHeight : 500
+  const baseHit = options.baseHitHeight ?? RAIL_BASE_HIT_HEIGHT
+  const minHit = options.minHitHeight ?? RAIL_MIN_HIT_HEIGHT
+  const baseNode = options.baseNodeSize ?? RAIL_BASE_NODE_SIZE
+  const gap = options.gap ?? RAIL_NODE_GAP
+
+  const slot = track / n
+  const rawHit = slot - gap
+  const fitsFullGap = rawHit >= minHit
+  const hitHeight = fitsFullGap ? Math.min(baseHit, rawHit) : Math.min(minHit, slot)
+  // 空间足够时 step = hitHeight + gap；极密槽位下退到 minSep = slot（>= hitHeight）仍保证中心距 ≥ 命中高度。
+  const minSep = fitsFullGap ? hitHeight + gap : Math.max(hitHeight, slot)
+
+  const ratios = computeRailPositions(centersContent, contentHeight > 0 ? contentHeight : track)
+  const desiredPx = ratios.map((r) => r * track)
+  const centersPx = relaxNodePositions(desiredPx, track, minSep, hitHeight / 2)
+  const nodeSize = Math.max(1, Math.min(baseNode, hitHeight))
+  return { centersPx, hitHeight, nodeSize }
+}

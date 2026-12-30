@@ -37,11 +37,11 @@ export const OBSERVE_CSS = `
 .cdx-so-rail-track, .cdx-so-rail-fill { position: absolute; left: calc(50% - 0.125rem); top: 0; width: 0.25rem; border-radius: var(--r-sm); }
 .cdx-so-rail-track { bottom: 0; background: var(--border); }
 .cdx-so-rail-fill { height: var(--cdx-rail-fill); background: var(--accent); transition: height 0.16s ease-out; }
-.cdx-so-rail-node { position: absolute; left: 0; top: var(--cdx-node-top); margin-top: -0.375rem; width: 1.125rem; height: 0.75rem; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.cdx-so-rail-node { position: absolute; left: 0; top: var(--cdx-node-top); margin-top: calc(var(--cdx-hit-h, 0.75rem) * -0.5); width: 1.125rem; height: var(--cdx-hit-h, 0.75rem); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .cdx-so-rail-node:focus-visible .cdx-so-rail-dot { box-shadow: 0 0 0 0.125rem var(--bg), 0 0 0 0.1875rem var(--accent); }
-.cdx-so-rail-dot { display: block; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--bg-elev); border: 1px solid var(--border); transition: background-color 0.16s ease-out, border-color 0.16s ease-out; pointer-events: none; }
+.cdx-so-rail-dot { display: block; width: var(--cdx-dot-size, 0.625rem); height: var(--cdx-dot-size, 0.625rem); border-radius: 50%; background: var(--bg-elev); border: 1px solid var(--border); transition: background-color 0.16s ease-out, border-color 0.16s ease-out; pointer-events: none; }
 .cdx-so-rail-node.is-passed .cdx-so-rail-dot { background: var(--accent); border-color: var(--accent); }
-.cdx-so-rail-node.is-active .cdx-so-rail-dot { width: 0.75rem; height: 0.75rem; background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 0.125rem var(--bg), 0 0 0 0.1875rem var(--accent); }
+.cdx-so-rail-node.is-active .cdx-so-rail-dot { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 0.0625rem var(--bg), 0 0 0 0.125rem var(--accent); }
 .cdx-so-rail-pulse-ring { position: absolute; width: 1.125rem; height: 1.125rem; border-radius: 50%; border: 0.125rem solid var(--accent); opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
   .cdx-so-rail-fill, .cdx-so-rail-dot { transition: none; }

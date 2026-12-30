@@ -4,9 +4,11 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createRuntime, fakeEvent, findAll, installEntry, settle, textOf } from './_client-harness.mjs'
 import {
+  computeNodeLayout,
   computeCurrentIndex,
   computeRailFillRatio,
   computeRailPositions,
+  relaxNodePositions,
   stepRail,
   targetScrollTop,
 } from '../src/client/observe/rail-state.ts'
@@ -212,4 +214,81 @@ test('轨道节点交互：聚焦/悬停显示对应标题提示；点击节点�
   const beforePage = curNode.scrollTop
   curNode.props.onKeyDown({ key: 'PageDown', preventDefault() {} })
   assert.equal(freshScroller().scrollTop, beforePage + 200, 'PageDown 使内容区 scrollTop 增加一屏 clientHeight（200）')
+})
+
+test('位置重排纯函数：开头密集小段的节点被拉开、相邻中心距 ≥ 命中高度+2、不越界且单调递增', () => {
+  // 模拟 20 段系统提示词：开头几段极短挤在内容最前 2%，后面稀疏分布
+  const n = 20
+  const centersContent = [30, 70, 120, 200, 260, 320, ...Array.from({ length: 14 }, (_, i) => 1200 + i * 1200)]
+  const trackHeight = 600
+  const layout = computeNodeLayout(centersContent, 20000, trackHeight)
+  assert.equal(layout.centersPx.length, n)
+  assert.equal(layout.hitHeight, 12, '轨道空间充足时保持 12px 命中高度')
+  for (let i = 0; i < n; i += 1) {
+    const y = layout.centersPx[i]
+    assert.ok(y >= layout.hitHeight / 2 - 1e-6 && y <= trackHeight - layout.hitHeight / 2 + 1e-6, `节点 ${i} 在轨道内`)
+    if (i > 0) {
+      const dist = y - layout.centersPx[i - 1]
+      assert.ok(dist >= layout.hitHeight + 2 - 1e-6, `相邻节点 ${i - 1}/${i} 中心距 ${dist} ≥ 命中高度+2`)
+      assert.ok(y > layout.centersPx[i - 1], '位置严格单调递增')
+    }
+  }
+  const rawY0 = centersContent[1] / 20000 * trackHeight
+  assert.ok(layout.centersPx[1] > rawY0, '原本挤在一起的第 2 个节点被向后拉开')
+
+  // 直接测 relaxNodePositions 边界投影：密集 5 点夹在轨道内且间距 ≥ 14
+  const relaxed = relaxNodePositions([0, 2, 5, 8, 290], 300, 14, 7)
+  assert.equal(relaxed.length, 5)
+  for (let i = 1; i < relaxed.length; i += 1) assert.ok(relaxed[i] - relaxed[i - 1] >= 14 - 1e-9)
+  assert.ok(relaxed[0] >= 7 - 1e-9 && relaxed[4] <= 293 + 1e-9)
+})
+
+test('自适应尺寸纯函数：100 项 / 700px 命中框约 5px 且间距 ≥ 命中+2；100 项 / 520px 命中框不低于 4px 且不重叠', () => {
+  const centers = Array.from({ length: 100 }, (_, i) => (i + 0.5) * 100)
+  const layout700 = computeNodeLayout(centers, 10000, 700)
+  assert.ok(layout700.hitHeight >= 4.9 && layout700.hitHeight <= 5, `700px 下命中高度约 5px（实测 ${layout700.hitHeight}）`)
+  assert.ok(layout700.nodeSize <= layout700.hitHeight)
+  for (let i = 1; i < 100; i += 1) {
+    const dist = layout700.centersPx[i] - layout700.centersPx[i - 1]
+    assert.ok(dist >= layout700.hitHeight + 2 - 1e-6, `700px 相邻中心距 ${dist} ≥ ${layout700.hitHeight + 2}`)
+  }
+
+  const layout520 = computeNodeLayout(centers, 10000, 520)
+  assert.equal(layout520.hitHeight, 4, '槽位 5.2px 时命中高度落到下限 4px')
+  for (let i = 1; i < 100; i += 1) {
+    const dist = layout520.centersPx[i] - layout520.centersPx[i - 1]
+    assert.ok(dist >= layout520.hitHeight - 1e-6, '极密轨道下相邻中心距也不小于命中高度（不重叠）')
+  }
+  assert.ok(layout520.centersPx[0] >= layout520.hitHeight / 2 - 1e-6 && layout520.centersPx[99] <= 520 - layout520.hitHeight / 2 + 1e-6)
+})
+
+test('密集 100 工具 DOM：轨道渲染 100 个不重叠节点像素位置，命中高度与圆球尺寸走自适应 CSS 变量', async () => {
+  const detail = fixture()
+  detail.tools.items = Array.from({ length: 100 }, (_, i) => ({ name: `tool-${i}`, description: `d${i}`, parametersJson: '{}' }))
+  const summary = { sessionId: 'rail-sess', kind: 'main', running: false, title: '密集工具', updatedAt: 10 }
+  const runtime = createRuntime({
+    fetch: async (url) => {
+      const u = String(url)
+      if (u === '/api/harness/registry') return ok({ rows: [], activeModules: ['context-domains'] })
+      if (u.startsWith('/api/left-panel')) return ok({ leftPanel: { state: null } })
+      if (u === '/context-domains/api/observe/sessions') return ok({ sessions: [summary], total: 1, limit: 300, truncated: false, source: 'sessionController.list', degraded: false, warnings: [] })
+      if (u.startsWith('/context-domains/api/observe/session?')) return ok(detail)
+      throw new Error(`unexpected fetch ${u}`)
+    },
+  })
+  installEntry(runtime)
+  await settle(runtime)
+  runtime.mountPage('client.SessionObservePage.js', 'SessionObservePage')
+  await settle(runtime, 12)
+  await switchPane(runtime, 'tools')
+  await settle(runtime, 12)
+  const sec = paneEl(runtime, 'tools')
+  const nodes = railNodes(sec)
+  assert.equal(nodes.length, 100, '100 个工具各有一个轨道节点')
+  const lane = findAll(sec, (n) => n.props?.className === 'cdx-so-rail-lane')[0]
+  assert.ok(typeof lane.props.style?.['--cdx-hit-h'] === 'string' && lane.props.style['--cdx-hit-h'].endsWith('px'))
+  assert.ok(typeof lane.props.style?.['--cdx-dot-size'] === 'string')
+  const tops = nodes.map((n) => parseFloat(n.props.style?.['--cdx-node-top'] ?? 'NaN'))
+  assert.ok(tops.every(Number.isFinite), '节点位置使用轨道像素 top')
+  for (let i = 1; i < tops.length; i += 1) assert.ok(tops[i] > tops[i - 1], '重排后 100 个节点像素 top 严格递增互不重叠')
 })
