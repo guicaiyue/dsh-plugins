@@ -226,7 +226,7 @@
       "kind": "service",
       "name": "mcpManager",
       "file": "modules/context-domains/src/host/observe/read.ts",
-      "line": 50
+      "line": 51
     },
     {
       "kind": "service",
@@ -322,13 +322,13 @@
       "kind": "service",
       "name": "sessionQuery",
       "file": "modules/context-domains/src/host/observe/read.ts",
-      "line": 84
+      "line": 85
     },
     {
       "kind": "service",
       "name": "sessionQuery",
       "file": "modules/context-domains/src/host/observe/read.ts",
-      "line": 244
+      "line": 245
     },
     {
       "kind": "service",
@@ -351,20 +351,20 @@
     {
       "kind": "service",
       "name": "skills",
-      "file": "modules/context-domains/src/host/http/skills.ts",
-      "line": 60
-    },
-    {
-      "kind": "service",
-      "name": "skills",
       "file": "modules/context-domains/src/host/observe/read.ts",
-      "line": 350
+      "line": 347
     },
     {
       "kind": "service",
       "name": "skills",
       "file": "modules/context-domains/src/host/preset-hide.ts",
       "line": 206
+    },
+    {
+      "kind": "service",
+      "name": "skills",
+      "file": "modules/context-domains/src/host/skill-content.ts",
+      "line": 101
     },
     {
       "kind": "service",

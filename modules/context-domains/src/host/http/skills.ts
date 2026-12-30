@@ -5,17 +5,14 @@
  * 插件开关交给宿主 `pluginManager.setPluginEnabled`；本插件只记录「是我关的」
  * （`disabledPlugins`），页面据此能再打开。失败/被覆盖都要如实回错误码，不能假成功。
  */
-import fs from 'node:fs/promises'
-import path from 'node:path'
-import { presetScopes, readSkillCatalog, readSkills } from '../catalog.ts'
-import type { CatalogSkill } from '../catalog.ts'
+import { resolveSkillContent } from '../skill-content.ts'
 import { migrateLegacyState, resolveToggleTarget } from '../legacy.ts'
 import { listPluginInfos, setPluginEnabled } from '../plugins.ts'
-import { disableUserSkill, disabledDir, enableUserSkill } from '../skills.ts'
+import { disableUserSkill, enableUserSkill } from '../skills.ts'
 import type { HostCtx } from '../types.ts'
 import { fail, ok, type HandlerMap, type HttpDeps, type HttpRequest, type HttpResponse } from './types.ts'
 
-/** 读一个 skill 的正文：优先磁盘上的 SKILL.md；文件型不到的再走 skill 注册表 `get()`。 */
+/** 读一个 skill 的正文：与观测抽屉共用 `resolveSkillContent`，这里只保留原有响应字段与 404 分支。 */
 async function readSkillContent(
   ctx: HostCtx,
   deps: HttpDeps,
@@ -23,56 +20,18 @@ async function readSkillContent(
   cwd: string,
   res: HttpResponse,
 ): Promise<void> {
-  const merged = await readSkillCatalog(ctx)
-  let skill: CatalogSkill | undefined = merged.skills.find((item) => item.name === name)
-  // 项目级 skill 不在全局目录里：带 cwd 按 preset 作用域再找一遍
-  if (skill === undefined && cwd !== '') {
-    for (const scope of [undefined, ...(await presetScopes(ctx)).map((item) => item.key)]) {
-      const snapshot = await readSkills(ctx, scope === undefined ? { cwd } : { cwd, scope })
-      const hit = snapshot.items.find((item) => item.name === name && item.level === 'project')
-      if (hit !== undefined) {
-        skill = hit
-        break
-      }
-    }
-  }
-  if (skill === undefined) {
-    // 已关闭的 skill：正文还躺在 disabled 目录里
-    const row = (deps.store.document().disabledSkills ?? []).find((item) => item.name === name)
-    if (row !== undefined) {
-      const file = path.join(disabledDir(row.root), name, 'SKILL.md')
-      const content = await fs.readFile(file, 'utf8').catch(() => null)
-      if (content !== null) {
-        ok(res, { name, path: file, content, source: 'disabled' })
-        return
-      }
-    }
-    fail(res, 404, 'skill-not-found', `没有这个 skill：${name}`)
+  const hit = await resolveSkillContent(ctx, name, {
+    cwd,
+    disabledRows: deps.store.document().disabledSkills ?? [],
+    legacyStrict: true,
+  })
+  if (hit.ok) {
+    ok(res, { name, path: hit.path, content: hit.content, source: hit.source })
     return
   }
-  if (typeof skill.path === 'string' && skill.path !== '') {
-    const content = await fs.readFile(skill.path, 'utf8').catch(() => null)
-    if (content !== null) {
-      ok(res, { name, path: skill.path, content, source: 'file' })
-      return
-    }
-  }
-  const skills = ctx.get?.('skills') as
-    | { get?: (name: string, options: unknown) => Promise<{ content?: unknown } | undefined> }
-    | undefined
-  if (skills !== undefined && typeof skills.get === 'function') {
-    const wanted = new Set(skill.scopes ?? [])
-    const scopes = (await presetScopes(ctx)).filter((scope) => wanted.has(scope.id))
-    const candidates: Array<string | undefined> = [...scopes.map((scope) => scope.key), undefined]
-    for (const scope of candidates) {
-      const definition = await skills
-        .get(name, scope === undefined ? {} : { scope })
-        .catch(() => undefined)
-      if (typeof definition?.content === 'string' && definition.content !== '') {
-        ok(res, { name, path: skill.path, content: definition.content, source: 'provider' })
-        return
-      }
-    }
+  if (hit.kind === 'not-found') {
+    fail(res, 404, 'skill-not-found', `没有这个 skill：${name}`)
+    return
   }
   fail(res, 404, 'skill-unreadable', `${name} 没有可读的正文`)
 }

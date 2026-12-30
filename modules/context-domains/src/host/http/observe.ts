@@ -1,5 +1,5 @@
 import { isAgentOwner } from '../agents/access.ts'
-import { listObserveSessions, readObserveSession, SESSION_ID_PATTERN, readSkillContent, SKILL_NAME_PATTERN } from '../observe/read.ts'
+import { listObserveSessions, readObserveSession, SESSION_ID_PATTERN, readObserveSkillContent, SKILL_NAME_PATTERN } from '../observe/read.ts'
 import type { HostCtx } from '../types.ts'
 import { fail, ok, type HandlerMap, type HttpHandler } from './types.ts'
 
@@ -45,7 +45,7 @@ export function createObserveHandlers(ctx: HostCtx, blankCache?: import('../obse
         fail(res, 400, 'bad-request', 'cwd 长度不能超过 4096 字符。')
         return
       }
-      ok(res, await readSkillContent(ctx, name, cwd === null ? undefined : cwd))
+      ok(res, await readObserveSkillContent(ctx, name, cwd === null ? undefined : cwd))
     }),
   }
 }
