@@ -15,8 +15,8 @@ const SECTION_STATE = {
   incomplete: { label: '读取不完整', tone: 'warn' },
 } as const
 
-export function Fold({ title, children, defaultOpen = false }: { title: ReactNode; children: ReactNode; defaultOpen?: boolean }) {
-  const [open, setOpen] = useState(defaultOpen)
+export function Fold({ title, children }: { title: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
   return <Collapsible title={title} open={open} onToggle={setOpen}>{open ? children : null}</Collapsible>
 }
 
