@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-30T09:40:10.036Z",
+  "recordedAt": "2026-12-30T09:47:48.227Z",
   "worktree": "/home/xirizhi/work/worktrees/dsh-plugins/verification-gates",
   "node": "v26.15.1",
   "commands": {
@@ -52,8 +52,8 @@
     },
     {
       "name": "mod-context-domains",
-      "tests": 336,
-      "passed": 336,
+      "tests": 339,
+      "passed": 339,
       "failed": 0,
       "skipped": 0
     },
@@ -87,14 +87,14 @@
     }
   ],
   "totals": {
-    "tests": 1776,
-    "passed": 1776,
+    "tests": 1779,
+    "passed": 1779,
     "failed": 0,
     "skipped": 0
   },
   "expectedBaseline": {
-    "tests": 1776,
-    "passed": 1776,
+    "tests": 1779,
+    "passed": 1779,
     "failed": 0,
     "skipped": 0
   },
@@ -105,7 +105,7 @@
     "ui-react": 93,
     "dsh-api": 5,
     "mod-shell": 175,
-    "mod-context-domains": 336,
+    "mod-context-domains": 339,
     "mod-archify": 286,
     "mod-distribution": 59,
     "mod-memory": 457,

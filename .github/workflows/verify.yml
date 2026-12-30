@@ -93,16 +93,18 @@ jobs:
               base=$(git rev-parse --verify HEAD^1)
               ;;
             merge_group)
-              base="$MERGE_GROUP_BASE"
+              base="${MERGE_GROUP_BASE:?merge queue did not provide its base SHA}"
               ;;
             push)
-              base="$PUSH_BEFORE"
+              base="${PUSH_BEFORE:?push did not provide its previous SHA}"
               ;;
           esac
-          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+          if [ -z "$base" ] || { [ "$EVENT_NAME" = push ] && [ "$base" = "0000000000000000000000000000000000000000" ]; }; then
             git fetch --no-tags origin main
             base=$(git merge-base HEAD origin/main)
           fi
+          # 事件已指定基线时，不得将缺失或与候选无关的基线静默替换。
+          git merge-base --is-ancestor "$base" HEAD || { echo '::error::Candidate base is missing or is not an ancestor of HEAD'; exit 1; }
           echo "base=$base" >> "$GITHUB_OUTPUT"
 
       - name: Design system report

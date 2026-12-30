@@ -16,7 +16,7 @@ import {
   main,
   recordBaseline,
 } from '../record.mjs'
-import { loadVerifyBaseline } from '../../agent/lib/projects.mjs'
+import { loadVerifyBaseline, parseBaselineFloors } from '../../agent/lib/projects.mjs'
 
 const FIXTURE_PACKAGES = ['kernel', 'ui-react', 'dsh-api']
 
@@ -380,6 +380,61 @@ test('fail closed：旧基线无正整数 floors（空、0、负数、小数、�
     assert.equal(calls.length, 0)
     assertBaselineUntouched(state)
   }
+})
+
+test('loadVerifyBaseline 与 recorder 共用 parseBaselineFloors：坏 floors 返回 null（fail closed）', (t) => {
+  const badBaselines = [
+    {},
+    [],
+    null,
+    { expectedPerPackage: {} },
+    { expectedPerPackage: { kernel: 0 } },
+    { expectedPerPackage: { kernel: -1 } },
+    { expectedPerPackage: { kernel: 2.5 } },
+    { expectedPerPackage: { kernel: Number.MAX_SAFE_INTEGER + 1 } },
+    { expectedPerPackage: { kernel: '121' } },
+    { expectedPerPackage: [] },
+    { packages: [] },
+    { packages: [{ name: 'kernel', tests: 0 }] },
+    { packages: [{ name: 'kernel', tests: 10.5 }] },
+    { packages: [{ name: 'kernel', tests: 121 }, { name: 'kernel', tests: 1 }] },
+  ]
+  for (const bad of badBaselines) {
+    assert.equal(parseBaselineFloors(bad), null, JSON.stringify(bad))
+    const state = setupTempBaseline(t, bad)
+    assert.equal(loadVerifyBaseline(state.jsonPath), null, `loadVerifyBaseline 应拒绝 ${JSON.stringify(bad)}`)
+  }
+  // 文件本身不存在或坏 JSON 同样返回 null
+  const state = setupTempBaseline(t)
+  unlinkSync(state.jsonPath)
+  assert.equal(loadVerifyBaseline(state.jsonPath), null)
+  writeFileSync(state.jsonPath, '{ bad json', 'utf8')
+  assert.equal(loadVerifyBaseline(state.jsonPath), null)
+})
+
+test('loadVerifyBaseline 保留旧版 packages[].tests fallback 与正整数 floors 兼容', (t) => {
+  const fallbackOnly = {
+    recordedAt: '2026-12-25T00:00:00.000Z',
+    packages: [{ name: 'kernel', tests: 121 }, { name: 'ui', tests: 13 }],
+    totals: { tests: 134 },
+  }
+  const state = setupTempBaseline(t, fallbackOnly)
+  const loaded = loadVerifyBaseline(state.jsonPath)
+  assert.ok(loaded !== null)
+  assert.deepEqual(loaded.expectedPerPackage, { kernel: 121, ui: 13 })
+  assert.deepEqual(loaded.packageOrder, ['kernel', 'ui'])
+  assert.deepEqual(loaded.expectedTotals, { tests: 134 })
+  assert.deepEqual(parseBaselineFloors({ expectedPerPackage: {}, packages: fallbackOnly.packages }), { kernel: 121, ui: 13 })
+
+  // recorder 同样接受 packages fallback 的有效基线（实测 ≥ 旧 floor 时可通过）
+  const { runner } = makeRunner(
+    wrapNx([
+      nodeSummaryBlock('kernel', { tests: 121, pass: 121 }),
+      nodeSummaryBlock('ui', { tests: 13, pass: 13 }),
+    ]),
+  )
+  const result = recordBaseline({ rootDir: state.rootDir, packageNames: ['kernel', 'ui'], write: false, runner })
+  assert.equal(result.ok, true, JSON.stringify(result.problems))
 })
 
 test('--write 出现 Nx 缓存回放或缓存命中时不写', (t) => {

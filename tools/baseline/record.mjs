@@ -15,6 +15,7 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseVerifyOutput } from '../agent/lib/summary.mjs'
+import { parseBaselineFloors } from '../agent/lib/projects.mjs'
 
 const defaultRootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
@@ -75,18 +76,9 @@ function readJsonFile(filePath) {
   }
 }
 
-function oldFloorsOf(oldBaseline) {
-  const explicit = oldBaseline?.expectedPerPackage ?? {}
-  if (Object.keys(explicit).length > 0) return { ...explicit }
-  const fromPackages = {}
-  for (const pkg of Array.isArray(oldBaseline?.packages) ? oldBaseline.packages : []) {
-    if (pkg && typeof pkg.name === 'string' && typeof pkg.tests === 'number') fromPackages[pkg.name] = pkg.tests
-  }
-  return fromPackages
-}
-
 /**
  * 旧基线 fail-closed 检查：本仓应始终有带正整数 floors 的有效 verify-baseline.json。
+ * floors 解析复用 projects.mjs 的 `parseBaselineFloors`（与 loadVerifyBaseline 同一真源）。
  * 缺失 / 坏 JSON / 非对象 / 空 floors / 非正整数 floors 一律拒绝（不当作「首次录制」放行）。
  * @returns {string | null} 无效原因；有效返回 null
  */
@@ -94,8 +86,7 @@ export function oldBaselineError(oldBaseline) {
   if (!oldBaseline || typeof oldBaseline !== 'object' || Array.isArray(oldBaseline)) {
     return '旧基线缺失、JSON 无效或不是对象（fail closed，不当作首次录制；新 fixture 需显式放入有效基线）'
   }
-  const entries = Object.entries(oldFloorsOf(oldBaseline))
-  if (entries.length === 0 || !entries.every(([, value]) => Number.isInteger(value) && value > 0)) {
+  if (!parseBaselineFloors(oldBaseline)) {
     return '旧基线无有效正整数 floors（expectedPerPackage / packages 为空或含非正整数项，fail closed）'
   }
   return null
@@ -162,9 +153,8 @@ export function evaluateRecording({ parsed, verifyExitCode, packageNames = PACKA
   }
 
   // 5. 不低于旧 floor（逐包 + 合计）；旧基线登记包也不许靠移出录制集合消失
-  const oldFloors = oldFloorsOf(oldBaseline)
+  const oldFloors = parseBaselineFloors(oldBaseline) ?? {}
   for (const [name, floor] of Object.entries(oldFloors)) {
-    if (!Number.isInteger(floor) || floor <= 0) continue
     if (!Object.prototype.hasOwnProperty.call(expectedPerPackage, name)) {
       problems.push(`旧基线登记包 ${name}（floor ${floor}）不在本次录制结果中`)
       continue

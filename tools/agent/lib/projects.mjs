@@ -119,11 +119,40 @@ export function isTestTargetName(target) {
 }
 
 /**
- * 读 verify 基线 JSON（默认 tools/baseline/verify-baseline.json）；缺失或坏掉时返回 null（调用方降级）。
+ * 解析并校验 verify 基线里的「每包正整数 floors」（唯一真源，供 loadVerifyBaseline 与 recorder 共用）。
+ * - 优先 `expectedPerPackage`（非空普通对象）；为空对象/未提供时回退旧版 `packages[].tests`。
+ * - 非对象/数组、expectedPerPackage 非对象、floors 为空、或任一项不是正整数 → 返回 null（fail closed，
+ *   调用方不能把 null 当成「首次录制」或「无需比 floor」）。
+ * @returns {Record<string, number> | null}
+ */
+export function parseBaselineFloors(baseline) {
+  if (!baseline || typeof baseline !== 'object' || Array.isArray(baseline)) return null
+  const explicit = baseline.expectedPerPackage
+  if (explicit !== undefined && explicit !== null) {
+    if (typeof explicit !== 'object' || Array.isArray(explicit)) return null
+    if (Object.keys(explicit).length > 0) {
+      const entries = Object.entries(explicit)
+      if (entries.some(([name, value]) => !name || !Number.isSafeInteger(value) || value <= 0)) return null
+      return Object.fromEntries(entries)
+    }
+  }
+  const list = Array.isArray(baseline.packages) ? baseline.packages : []
+  if (list.length === 0) return null
+  const floors = new Map()
+  for (const pkg of list) {
+    if (!pkg || typeof pkg !== 'object' || typeof pkg.name !== 'string' || !pkg.name) return null
+    if (!Number.isSafeInteger(pkg.tests) || pkg.tests <= 0 || floors.has(pkg.name)) return null
+    floors.set(pkg.name, pkg.tests)
+  }
+  return Object.fromEntries(floors)
+}
+
+/**
+ * 读 verify 基线 JSON（默认 tools/baseline/verify-baseline.json）；缺失、坏掉或无有效 floors 时返回 null。
+ * 返回 null 时 verify.mjs 的 runVerify 会记 `baseline-missing` 错误并让 agent:verify 失败退出（fail closed）。
  * @param {string} [filePath] 仓库相对路径或绝对路径（测试可传临时文件，不碰仓库真基线）
  */
 export function loadVerifyBaseline(filePath = 'tools/baseline/verify-baseline.json') {
-  const relFile = filePath
   const absFile = path.isAbsolute(filePath) ? filePath : path.join(ROOT, filePath)
   let baseline
   try {
@@ -131,14 +160,10 @@ export function loadVerifyBaseline(filePath = 'tools/baseline/verify-baseline.js
   } catch {
     return null
   }
-  if (!baseline || typeof baseline !== 'object') return null
-  const expectedPerPackage = baseline.expectedPerPackage ?? {}
-  const fromPackages = Object.fromEntries(
-    (Array.isArray(baseline.packages) ? baseline.packages : []).map((pkg) => [pkg.name, pkg.tests]),
-  )
-  const expected = Object.keys(expectedPerPackage).length > 0 ? expectedPerPackage : fromPackages
+  const expected = parseBaselineFloors(baseline)
+  if (!expected) return null
   return {
-    file: relFile,
+    file: filePath,
     recordedAt: baseline.recordedAt ?? null,
     worktree: baseline.worktree ?? null,
     expectedPerPackage: expected,
