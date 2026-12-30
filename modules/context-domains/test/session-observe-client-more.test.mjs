@@ -211,11 +211,10 @@ test('Y5 分段形状异常时页面显示「读取不完整」徽标与未读�
   assert.match(textOf(pane(tree(runtime), 'system')), /系统提示词未读全/)
   assert.match(textOf(pane(tree(runtime), 'system')), /读取不完整/)
   assert.ok(!textOf(pane(tree(runtime), 'system')).includes('空文本 ·'), '越界段不挂「空文本」徽标')
-  // N2：展开 incomplete 行后显示原因说明，但不再渲染空正文块与复制按钮。
+  // N2：incomplete 行默认已展开（系统提示词分区默认全展开），显示原因说明，但不再渲染空正文块与复制按钮。
   const row = findAll(pane(tree(runtime), 'system'), (n) => n.type === 'li')[0]
   const trigger = findAll(row, (n) => n.props?.className === 'ds-collapsible__trigger')[0]
-  trigger.props.onClick()
-  await settle(runtime, 4)
+  assert.equal(trigger.props['aria-expanded'], true, '系统提示词行默认展开')
   const expandedRow = findAll(pane(tree(runtime), 'system'), (n) => n.type === 'li')[0]
   const bodyDiv = findAll(expandedRow, (n) => n.type === 'div' && n.props?.className === 'cdx-so-body')[0]
   const bodyText = textOf(expandedRow)

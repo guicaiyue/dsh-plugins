@@ -47,9 +47,10 @@ export function IncompleteNote({ complete, reasons, title }: { complete: boolean
 
 function SystemRow({ item }: { item: ObserveSectionItem }) {
   const state = SECTION_STATE[item.state]
+  const titleText = `${item.name} ${item.source} · 顺序 ${item.order ?? '—'} · ${item.bytes.toLocaleString()} 字节 · ${state.label}`
   return (
     <li>
-      <Fold title={<span className="cdx-so-title">
+      <Fold defaultOpen title={<span className="cdx-so-title">
         <code className="cdx-so-code">{item.name}</code>
         <span className="cdx-so-muted">
           {item.source} · 顺序 {item.order ?? '—'} · {item.bytes.toLocaleString()} 字节
@@ -60,7 +61,13 @@ function SystemRow({ item }: { item: ObserveSectionItem }) {
           {item.name === 'system:unsectioned' && <p className="cdx-so-muted">该消息未带 sections 分段，已把整条消息正文放入 system:unsectioned，具体来源插件未确认。</p>}
           {item.state === 'retired' && <p className="cdx-so-muted">此段落已退役：后续请求不再包含它。</p>}
           {item.state === 'incomplete' && <p className="cdx-so-muted">未能按 contentIndex 取到该段的正文块（不等于空文本），请查看上方「系统提示词未读全」的原因。</p>}
-          {item.state !== 'incomplete' && <PreBlock text={item.text} />}
+          {item.state !== 'incomplete' && item.text === '' && <p className="cdx-so-muted">（正文为空）</p>}
+          {item.state !== 'incomplete' && item.text !== '' && (
+            <div className="cdx-so-stack">
+              <pre className={item.state === 'retired' ? 'cdx-so-pre cdx-so-pre-system cdx-so-pre-retired' : 'cdx-so-pre cdx-so-pre-system'} tabIndex={0} title={titleText}>{item.text}</pre>
+              <CopyText label="复制正文" value={item.text} />
+            </div>
+          )}
           <TruncatedNote truncated={item.truncated} />
         </div>
       </Fold>

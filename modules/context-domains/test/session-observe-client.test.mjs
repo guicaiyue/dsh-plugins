@@ -142,12 +142,17 @@ test('页面挂载：根标记、默认选中第一项、下拉选项格式与�
   assert.match(pageText, /prov\/model-x/)
   assert.match(pageText, /sessionQuery\.readSession/)
   assert.match(pageText, /未加载|运行中/)
-  // J5-2 默认全部折叠：正文未展开，点开后才显示
-  assert.doesNotMatch(pageText, /bash prompt/)
+  // J5-2 系统提示词默认展开：正文直接可见、可点击折叠再展开；其他分区仍默认折叠
+  assert.match(pageText, /bash prompt/)
+  assert.doesNotMatch(textOf(paneByKey(tree(runtime), 'injections')), /最新时间正文/)
   assert.match(pageText, /复制全部/)
 
   const sysTrigger = findAll(paneByKey(tree(runtime), 'system'), (n) => n.props?.className === 'ds-collapsible__trigger')[0]
+  assert.equal(sysTrigger.props['aria-expanded'], true)
   sysTrigger.props.onClick()
+  await settle(runtime, 4)
+  assert.doesNotMatch(textOf(paneByKey(tree(runtime), 'system')), /bash prompt/)
+  findAll(paneByKey(tree(runtime), 'system'), (n) => n.props?.className === 'ds-collapsible__trigger')[0].props.onClick()
   await settle(runtime, 4)
   assert.match(textOf(paneByKey(tree(runtime), 'system')), /bash prompt/)
 
@@ -258,7 +263,6 @@ test('读取失败与未读全/截断/清单降级与 300 条上限提示都在�
   assert.match(text, /系统提示词未读全/)
   assert.match(text, /会话事件部分不可读/)
   const bigTrigger = findAll(paneByKey(tree(runtime), 'system'), (n) => n.props?.className === 'ds-collapsible__trigger')[0]
-  bigTrigger.props.onClick()
-  await settle(runtime, 3)
+  assert.equal(bigTrigger.props['aria-expanded'], true, '截断段默认展开，TruncatedNote 直接可见')
   assert.match(textOf(paneByKey(tree(runtime), 'system')), /模型收到的原文更长/)
 })
