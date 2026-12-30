@@ -63,7 +63,8 @@ async function git(ex, root, args, env) {
   const clean = { ...env, GIT_TERMINAL_PROMPT: '0', GIT_PAGER: 'cat', PAGER: 'cat' }
   for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']) delete clean[k]
   const r = await ex('git', args, { cwd: root, env: clean, timeoutMs: 60_000 })
-  return { code: r.code ?? -1, stdout: (r.stdout ?? '').trim(), stderr: (r.stderr ?? '').trim() }
+  const stdout = r.stdout ?? ''
+  return { code: r.code ?? -1, stdout: args.includes('-z') ? stdout : stdout.trim(), stderr: (r.stderr ?? '').trim() }
 }
 
 async function snapshot(ex, root, fullRef, env) {
@@ -107,7 +108,7 @@ function isolatedEnv(base, dirs) {
     NX_CACHE_DIRECTORY: dirs.nx, NX_DAEMON: 'false', NX_SKIP_NX_CACHE: 'true',
     NODE_ENV: 'test', CI: 'true', NO_COLOR: '1', FORCE_COLOR: '0', GIT_TERMINAL_PROMPT: '0',
     npm_config_cache: dirs.npm, npm_config_verify_deps_before_run: 'false', npm_config_audit: 'false', npm_config_fund: 'false',
-    K13_EVIDENCE_DIR: dirs.k13ev,
+    SMOKE_OUTPUT_DIR: dirs.k13ev,
   }
   for (const k of PASS_ENV) if (base[k]) env[k] = base[k]
   for (const k of STRIPPED) delete env[k]

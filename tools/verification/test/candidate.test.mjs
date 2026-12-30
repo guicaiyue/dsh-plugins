@@ -68,6 +68,8 @@ const run = (fx, ex, extra = {}, base = fx.base) =>
 test('smoke-policy：仅 docs 下 md 跳过，其余保守跑；CLI --stdin 与 import 一致', () => {
   assert.equal(requiresBrowserSmoke(['docs/a.md', 'docs/b/c.mdx']), false)
   assert.equal(requiresBrowserSmoke(['README.md', 'docs/a.md']), true)
+  assert.equal(requiresBrowserSmoke([' docs/a.md']), true)
+  assert.equal(requiresBrowserSmoke(['docs\\a.md']), true)
   assert.equal(requiresBrowserSmoke(['modules/x/skills/s/SKILL.md']), true)
   assert.equal(requiresBrowserSmoke([]), true)
   assert.equal(spawnSync(process.execPath, [POLICY, '--stdin'], { input: 'docs/a.md\0' }).status, 1)
@@ -89,6 +91,7 @@ test('正例：隔离 env/剥离变量/HEAD 绑定、单份 wx JSON、--check �
   for (const c of f.calls) {
     assert.equal(c.cwd, fx.repo)
     assert.notEqual(c.env.DSH_HOME, ENV.DSH_HOME)
+    assert.equal(path.dirname(c.env.SMOKE_OUTPUT_DIR), path.dirname(c.env.DSH_HOME))
     assert.equal(c.env.K13_PACKAGE_SOURCE ?? c.env.K13_PACKAGE_OVERRIDE ?? c.env.K13_UPDATE_BASELINE, undefined)
   }
   assert.equal(git(fx.repo, 'rev-parse', 'main'), fx.base)

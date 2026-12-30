@@ -6,8 +6,7 @@ import { pathToFileURL } from 'node:url'
 
 export function isExplicitPureDocsPath(p) {
   if (typeof p !== 'string') return false
-  const s = p.trim().replaceAll('\\', '/').replace(/^\.\//, '')
-  return /^docs\/[^\0]+\.(?:md|mdx)$/.test(s)
+  return /^docs\/[^\0]+\.(?:md|mdx)$/.test(p)
 }
 
 /** 仅非空且全部为 docs/**.md(x) 时返回 false；skill/契约设计/build/宿主客户端/测试工具/空输入一律 true。 */

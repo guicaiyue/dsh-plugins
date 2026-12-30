@@ -77,7 +77,7 @@ jobs:
           echo "DSH_BIN=$DSH_BIN" >> "$GITHUB_ENV"
 
       - name: Identify candidate base
-        # PR 取 merge-base；merge queue 取队列基线；push 取上一次 main；手动触发回退 origin/main。
+        # PR 取合并提交第一父；merge queue 取队列基线；push 取上一次 main；手动触发回退 origin/main。
         id: verify-base
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -89,6 +89,7 @@ jobs:
           case "$EVENT_NAME" in
             pull_request)
               # 默认 checkout 的 PR merge commit 第一父是实际参与合并的目标分支提交。
+              git rev-parse --verify HEAD^2 >/dev/null
               base=$(git rev-parse --verify HEAD^1)
               ;;
             merge_group)
@@ -166,7 +167,7 @@ jobs:
           VERIFY_BASE: ${{ steps.verify-base.outputs.base }}
         run: |
           set -euo pipefail
-          git diff --no-renames --name-only -z "$VERIFY_BASE" "$GITHUB_SHA" > "$RUNNER_TEMP/candidate-paths"
+          git diff --no-renames --name-only -z "$VERIFY_BASE" "$GITHUB_SHA" -- > "$RUNNER_TEMP/candidate-paths"
           if node tools/verification/smoke-policy.mjs --stdin < "$RUNNER_TEMP/candidate-paths"; then
             echo 'required=true' >> "$GITHUB_OUTPUT"
           else

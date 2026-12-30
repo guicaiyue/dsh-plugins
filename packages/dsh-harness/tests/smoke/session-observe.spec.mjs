@@ -222,8 +222,10 @@ test.beforeAll(async ({ browser }) => {
     await expect(select).toBeEnabled({ timeout: 15_000 })
     await expect(select.locator(`option[value="${mainSessionId}"]`)).toHaveCount(1)
     await select.selectOption(mainSessionId)
-    await expect(page.locator('#cdx-so-pane-system .cdx-so-seg')).toHaveCount(3, { timeout: 15_000 })
-    await expect(page.locator('#cdx-so-pane-system .cdx-so-seg').first()).toContainText('SMOKE-PERSONA-甲')
+    // 正文段（.cdx-so-seg）核对内容到达；提示触发器（[data-tip]）在 v4 为轨道节点、v3 为正文段。
+    await expect(page.locator('#cdx-so-pane-system .cdx-so-flow .cdx-so-seg')).toHaveCount(3, { timeout: 15_000 })
+    await expect(page.locator('#cdx-so-pane-system .cdx-so-flow .cdx-so-seg').first()).toContainText('SMOKE-PERSONA-甲')
+    await expect(page.locator('#cdx-so-pane-system [data-tip]')).toHaveCount(3)
 
     // 核对实际装进 profile 的就是本轮声明的来源（tarball 或本轮隔离源码 stage），不被其它路径偷换。
     expect(state.env.installed.map((item) => item.packageName)).toEqual(['dsh-harness'])
@@ -279,17 +281,21 @@ test.afterAll(async () => {
   if (problems.length > 0) throw new Error(`冒烟清理未完成：\n${problems.join('\n')}`)
 })
 
-test('真实鼠标 hover 出提示气泡，焦点不在段上时按 Esc 气泡消失', async () => {
+test('真实鼠标 hover [data-tip] 轨道节点出提示气泡，焦点不在触发器上时按 Esc 气泡消失', async () => {
   const page = state.page
-  const seg = page.locator('#cdx-so-pane-system .cdx-so-seg').first()
-  await expect(seg).toBeVisible()
-  expect(await seg.getAttribute('title'), '触发段不应使用原生 title').toBeNull()
-  const dataTip = await seg.getAttribute('data-tip')
+  // [data-tip] 同时兼容 v3 正文段与 v4 轨道圆球节点；主路径 v4 下即右侧轨道节点（正文段不再带 data-tip）。
+  const pane = page.locator('#cdx-so-pane-system')
+  const triggers = pane.locator('[data-tip]')
+  await expect(triggers).toHaveCount(3)
+  const trigger = triggers.first()
+  await expect(trigger).toBeVisible()
+  expect(await trigger.getAttribute('title'), '提示触发器不应使用原生 title').toBeNull()
+  const dataTip = await trigger.getAttribute('data-tip')
   expect(dataTip).toContain('persona:main')
   await expect(page.getByRole('tooltip')).toHaveCount(0)
 
   await page.mouse.move(3, 3)
-  await seg.hover()
+  await trigger.hover()
   const tooltip = page.getByRole('tooltip')
   await expect(tooltip).toHaveCount(1, { timeout: 5_000 })
   await expect(tooltip).toBeVisible()
@@ -297,49 +303,54 @@ test('真实鼠标 hover 出提示气泡，焦点不在段上时按 Esc 气泡�
   await expect(tooltip).toContainText('字节')
   expect(await tooltip.textContent()).toBe(dataTip)
   const tipId = await tooltip.getAttribute('id')
-  expect(await seg.getAttribute('aria-describedby')).toBe(tipId)
+  expect(await trigger.getAttribute('aria-describedby')).toBe(tipId)
 
-  // 焦点不在段上（纯鼠标悬停，未点击、未 focus）。
-  await expect(seg).not.toBeFocused()
-  const focusOnSegment = await page.evaluate(() => document.activeElement?.classList?.contains('cdx-so-seg') === true)
-  expect(focusOnSegment, '按 Esc 前焦点不应位于任何 .cdx-so-seg 上').toBe(false)
+  // 焦点不在触发器上（纯鼠标悬停，未点击、未 focus；也不落在正文段上）。
+  await expect(trigger).not.toBeFocused()
+  const focusOnTrigger = await page.evaluate(() => {
+    const el = document.activeElement
+    return el !== null && (el.hasAttribute('data-tip') || el.classList.contains('cdx-so-seg'))
+  })
+  expect(focusOnTrigger, '按 Esc 前焦点不应位于任何提示触发器或正文段上').toBe(false)
 
   await page.keyboard.press('Escape')
   await expect(page.getByRole('tooltip')).toHaveCount(0)
-  expect(await seg.getAttribute('aria-describedby')).toBeNull()
-  // 鼠标指针仍停在原段上（排除 mouseleave 造成的假阴性），证明 Esc 事件本身收起气泡。
-  expect(await seg.evaluate((el) => el.matches(':hover')), 'Esc 后鼠标仍悬停在原段上').toBe(true)
+  expect(await trigger.getAttribute('aria-describedby')).toBeNull()
+  // 鼠标指针仍停在原触发器上（排除 mouseleave 造成的假阴性），证明 Esc 事件本身收起气泡。
+  expect(await trigger.evaluate((el) => el.matches(':hover')), 'Esc 后鼠标仍悬停在原触发器上').toBe(true)
 })
 
-test('键盘 focus 即时出气泡、blur 收起，自动注入段悬停与离开行为正确', async () => {
+test('键盘 focus 轨道触发器即时出气泡、blur 收起，自动注入轨道悬停与离开行为正确', async () => {
   const page = state.page
-  const seg = page.locator('#cdx-so-pane-system .cdx-so-seg').nth(1)
+  const trigger = page.locator('#cdx-so-pane-system [data-tip]').nth(1)
   await page.mouse.move(3, 3)
-  await seg.focus()
+  await trigger.focus()
   await expect(page.getByRole('tooltip')).toHaveCount(1)
   await expect(page.getByRole('tooltip')).toContainText('horon:policy')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('tooltip')).toHaveCount(0)
-  await expect(seg).toBeFocused()
+  await expect(trigger).toBeFocused()
 
   // Esc 只收起气泡不抢焦点；重新触发聚焦需先 blur 再 focus（与真实 Tab 离开再回来一致）。
-  await seg.blur()
-  await expect(seg).not.toBeFocused()
-  await seg.focus()
+  await trigger.blur()
+  await expect(trigger).not.toBeFocused()
+  await trigger.focus()
   await expect(page.getByRole('tooltip')).toHaveCount(1)
-  await expect(seg).toBeFocused()
-  await seg.blur()
-  await expect(seg).not.toBeFocused()
+  await expect(trigger).toBeFocused()
+  await trigger.blur()
+  await expect(trigger).not.toBeFocused()
   await expect(page.getByRole('tooltip')).toHaveCount(0)
 
   await page.getByRole('navigation', { name: '观测分区' }).getByRole('button', { name: /自动注入提示词/ }).click()
   const pane = page.locator('#cdx-so-pane-injections')
   await expect(pane).toBeVisible()
-  const segs = pane.locator('.cdx-so-seg')
+  // 正文条目在滚动内容区（.cdx-so-flow）内核对；提示触发器走该分区的 [data-tip]（v4 为注入轨道节点）。
+  const segs = pane.locator('.cdx-so-flow .cdx-so-seg')
   await expect(segs).toHaveCount(2)
   await expect(segs.first()).toHaveText(/^\d{4}\/\d{1,2}\/\d{1,2}[\s\S]+\n合成/)
 
-  await segs.first().hover()
+  const injTrigger = pane.locator('[data-tip]').first()
+  await injTrigger.hover()
   await expect(page.getByRole('tooltip')).toHaveCount(1, { timeout: 5_000 })
   await expect(page.getByRole('tooltip')).toContainText('时间上下文 time-context')
   await expect(page.getByRole('tooltip')).toContainText('@deepseek-ai/dsh-time-context')
@@ -347,14 +358,18 @@ test('键盘 focus 即时出气泡、blur 收起，自动注入段悬停与离�
   await expect(page.getByRole('tooltip')).toHaveCount(0)
 })
 
-test('工具名点开共享抽屉展示描述与 JSON Schema，Esc 关闭后焦点回到触发按钮', async () => {
+test('工具列表内容区工具名点开共享抽屉展示描述与 JSON Schema，Esc 关闭后焦点回到触发按钮', async () => {
   const page = state.page
   await page.getByRole('navigation', { name: '观测分区' }).getByRole('button', { name: /工具列表/ }).click()
   const pane = page.locator('#cdx-so-pane-tools')
   await expect(pane).toBeVisible()
-  await expect(pane.locator('.cdx-so-list button')).toHaveCount(2)
+  // v4 轨道节点 aria-label 也是工具名：只在左侧内容列表 ul.cdx-so-list 内定位工具按钮，避免点到轨道节点。
+  const toolList = pane.locator('ul.cdx-so-list')
+  await expect(toolList.locator('button')).toHaveCount(2)
+  await expect(pane.locator('.cdx-so-rail [data-tip="smoke_echo_tool"]')).toHaveCount(1)
 
-  const trigger = pane.getByRole('button', { name: 'smoke_echo_tool', exact: true })
+  const trigger = toolList.getByRole('button', { name: 'smoke_echo_tool', exact: true })
+  await expect(trigger).toHaveCount(1)
   await expect(trigger).toBeVisible()
   await trigger.focus()
   await trigger.click()

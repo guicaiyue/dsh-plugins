@@ -43,7 +43,7 @@ node tools/verification/candidate.mjs --check /tmp/candidate-receipts/run-xxx.js
 ## 隔离与环境剥离
 
 每次运行 `mkdtemp` 新建临时目录，子进程的 `DSH_HOME`、`HOME`/`USERPROFILE`、`TMPDIR`、`XDG_*`、`NX_CACHE_DIRECTORY`、`npm_config_cache`、
-`K13_EVIDENCE_DIR`（防 K13 默认往仓库 `docs/` 写证据）全部落进去，结束后删除；并设 `NX_DAEMON=false`、`NX_SKIP_NX_CACHE=true`、`NODE_ENV=test`。
+`SMOKE_OUTPUT_DIR` 全部落进去，结束后删除；并设 `NX_DAEMON=false`、`NX_SKIP_NX_CACHE=true`、`NODE_ENV=test`。
 
 子进程环境用允许列表构造：强制剥离 `K13_PACKAGE_SOURCE`、`K13_PACKAGE_OVERRIDE`、`K13_UPDATE_BASELINE` 及所有未列名 token；
 只透传 `DSH_BIN`/`K13_DSH_BIN`/`K13_CHROME`/locale 等非秘密定位项。把真实 `node` 目录放到 `PATH` 最前，避免 mise shim 在隔离 XDG 下重下 node。
