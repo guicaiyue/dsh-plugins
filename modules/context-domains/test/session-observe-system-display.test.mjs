@@ -107,3 +107,17 @@ test('退役正文带删除线灰色样式类，empty/incomplete 不带；正文
   // 删除线样式类只挂在退役段上；incomplete 与 empty 行没有 pre 带退役类。
   assert.equal(rows.filter((li) => findAll(li, (n) => n.type === 'pre' && String(n.props?.className).includes('cdx-so-pre-retired')).length > 0).length, 1)
 })
+
+test('P3 回归：system:unsectioned 段默认展开时行内「未带 sections 分段」说明直接可见', async () => {
+  const sys = systemFixture()
+  sys.items.unshift({
+    name: 'system:unsectioned', source: '来源未确认', order: -100000, bytes: 18,
+    text: 'UNSECTIONED-BODY-TEXT', state: 'active',
+  })
+  const runtime = await mountWithFixture(sys)
+  const firstRow = rowsOf(runtime)[0]
+  const trig = findAll(firstRow, (n) => n.props?.className === 'ds-collapsible__trigger')[0]
+  assert.equal(trig.props['aria-expanded'], true, 'unsectioned 段同样默认展开')
+  assert.ok(textOf(firstRow).includes('该消息未带 sections 分段，已把整条消息正文放入 system:unsectioned，具体来源插件未确认。'), '行内说明在默认展开态直接可见')
+  assert.ok(textOf(firstRow).includes('UNSECTIONED-BODY-TEXT'), '正文也一并可见')
+})
