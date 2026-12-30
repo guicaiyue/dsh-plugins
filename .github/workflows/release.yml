@@ -30,7 +30,7 @@ on:
         description: '要发布的标签（固定 dsh-harness-v<version>）'
         required: true
       dry_run:
-        description: '只演练 verify / pack / probe，不创建 Release、不检查下载地址'
+        description: '只演练 verify / pack / probe / browser smoke，不创建 Release、不检查下载地址'
         type: boolean
         default: false
 
@@ -49,10 +49,13 @@ jobs:
     env:
       # 组件测试（React 19 的 act）需要非 production 的 React 构建
       NODE_ENV: test
+      NX_DAEMON: false
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          # 手动真发版与标签触发一样，从实际标签构建；dry-run 仍可用选定分支做演练。
+          ref: ${{ github.event_name == 'workflow_dispatch' && !inputs.dry_run && format('refs/tags/{0}', inputs.tag) || github.ref }}
 
       - uses: pnpm/action-setup@v4
         with:
@@ -88,7 +91,7 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      # `pnpm run verify` 里的凭证自检读 DSH 运行时自带的 `@deepseek-ai/dsh-credentials` 声明：
+      # 凭证自检读 DSH 运行时自带的 `@deepseek-ai/dsh-credentials` 声明：
       # 必须在 Verify 之前装好锁定版本的 DSH 并导出 DSH_BIN（缺依赖 = 该用例明确失败，不 skip）。
       - name: Install locked DSH runtime
         run: |
@@ -124,7 +127,7 @@ jobs:
 
       # 发布前必须绿；不绿就不发版，避免把坏包挂到 Release 上
       - name: Verify
-        run: pnpm run verify
+        run: pnpm agent:verify --all-projects --head="$(git rev-parse HEAD)"
 
       # 构建 → 资产校验 → npm pack → dsh-harness-<version>.tgz + dsh-harness.tgz
       - name: Pack
@@ -133,6 +136,21 @@ jobs:
       # 把 tarball 解到临时 node_modules/dsh-harness/ 跑 npm 安装布局探针（资产 / skill 解析）
       - name: Probe npm layout
         run: pnpm -s release:probe
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Smoke test the exact release tarball
+        env:
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+          SMOKE_OUTPUT_DIR: ${{ runner.temp }}/release-smoke
+        run: |
+          set -euo pipefail
+          export K13_DSH_BIN="$(npm root -g)/@deepseek-ai/dsh/lib/bin.js"
+          export K13_CHROME="$(node --input-type=module -e 'import { chromium } from "playwright"; process.stdout.write(chromium.executablePath())')"
+          export K13_PACKAGE_SOURCE="$GITHUB_WORKSPACE/build/release/dsh-harness-${RELEASE_VERSION}.tgz"
+          test -f "$K13_DSH_BIN" && test -f "$K13_PACKAGE_SOURCE"
+          pnpm -s verify:smoke
 
       # tarball 里必须有 Horon 运行时关键文件（release:pack 已断言一遍，这里再核资产清单入口）
       - name: Verify Horon assets are packed

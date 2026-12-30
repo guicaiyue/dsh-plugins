@@ -22,10 +22,10 @@ node tools/harness-manifest/assemble-horon.mjs --repo <Horon clone>   # HEAD 必
 
 ```bash
 cd packages/dsh-harness
-pnpm exec playwright test
+pnpm exec playwright test tests/pages
 ```
 
-录/重录页面基线：`K13_UPDATE_BASELINE=1 pnpm exec playwright test`（只改 `baseline.json`，
+录/重录页面基线：`K13_UPDATE_BASELINE=1 pnpm exec playwright test tests/pages`（只改 `baseline.json`，
 `page-catalog.mjs` 的选择器仍要手写；加页后先跑 `node tools/harness-manifest/pages-check.mjs`
 看还要改哪些文件）。
 

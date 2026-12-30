@@ -492,12 +492,15 @@ async function stopGroup(child, label) {
  * @param options.prepareRuntime 起来后是否真的准备 Horon 本地运行时（uv + Python 3.12 + 依赖）。
  *   默认 true：K13 要验发布态的真实行为（页面请求 200，白名单 0 条），所以必须真准备好；
  *   传 false 只给「只想起个 DSH 看看」的调试用。
+ * @param options.beforeStartDsh 可选异步钩子：在隔离目录清理、包装好、profile 用户层补丁写完后，
+ *   在 DSH web 进程启动前调用（供隔离浏览器冒烟往隔离 DSH_HOME 落盘合成会话种子等用）。
+ *   默认 undefined，K13 默认完整验证行为完全不变。
  */
-export async function startDshEnvironment({ overrides = parseOverrides(), cleanArtifacts = true, prepareRuntime = true } = {}) {
+export async function startDshEnvironment({ overrides = parseOverrides(), cleanArtifacts = true, prepareRuntime = true, beforeStartDsh } = {}) {
   assertIsolatedHome()
   // 干净 checkout 的预检：horon-src 是 .gitignore 的发布生成物，缺了它六页 Horon 只会降级、
   // 运行时准备会失败。在起 DSH（约 10 秒）之前就给精确命令，别等 beforeAll 报错。
-  if (packageSource() === null && !existsSync(path.join(WORKTREE_ROOT, 'modules', 'memory', 'horon-src', 'frontend', 'cli.py'))) {
+  if (prepareRuntime && packageSource() === null && !existsSync(path.join(WORKTREE_ROOT, 'modules', 'memory', 'horon-src', 'frontend', 'cli.py'))) {
     throw new Error(
       '[k13] 干净 checkout 没有 modules/memory/horon-src（发布生成物）：先跑\n' +
         '  node tools/harness-manifest/assemble-horon.mjs --repo <Horon clone>\n' +
@@ -537,6 +540,9 @@ export async function startDshEnvironment({ overrides = parseOverrides(), cleanA
     const harnessStage = builtStage ?? path.join(profileDir, 'node_modules', 'dsh-harness')
     mock = await startMockVault()
     await writeProfileConfig(profileDir, mock)
+    if (typeof beforeStartDsh === 'function') {
+      await beforeStartDsh({ profileDir, isoDshHome: ISO_DSH_HOME, isoRoot: ISO_ROOT, port: PORT, harnessStage })
+    }
     dsh = await startDsh({ certPath: mock.certPath })
     let runtime = null
     if (prepareRuntime) {

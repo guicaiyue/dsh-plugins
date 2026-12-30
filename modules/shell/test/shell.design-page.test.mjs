@@ -73,8 +73,6 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const MODULE_DIR = path.join(HERE, '..')
 const ROOT_DIR = path.resolve(MODULE_DIR, '..', '..')
 const INVENTORY = path.join(ROOT_DIR, 'tools/design/system/inventory.mjs')
-const GENERATED_USAGE = path.join(MODULE_DIR, 'src/client/generated/usage.ts')
-const GENERATED_CATALOG = path.join(MODULE_DIR, 'src/client/generated/catalog.ts')
 
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsg-inventory-'))
 after(() => {
@@ -166,7 +164,7 @@ test('生成物：14 页、设计系统页使用共享组件，51 项契约 43 r
   assert.match(DESIGN_PAGE_CSS, /\[hidden\]/, '视图切换用 hidden 时页面 CSS 要处理它')
 })
 
-test('生成器：写入 → 检查通过；篡改 digest → 退出 1；缺文件 → 退出 1；两次输出确定', () => {
+test('生成器：写入 → 检查通过；篡改 digest 或正文（摘要不变）→ 退出 1；合法 metadata 差异 → 绿；缺文件 → 退出 1；两次输出确定', () => {
   const usageA = path.join(tempDir, 'a/usage.ts')
   const catalogA = path.join(tempDir, 'a/catalog.ts')
   const write = runInventory(['--write-usage', usageA, '--write-catalog', catalogA])
@@ -185,13 +183,32 @@ test('生成器：写入 → 检查通过；篡改 digest → 退出 1；缺文�
   const writeB = runInventory(['--write-usage', usageB, '--write-catalog', catalogB])
   assert.equal(writeB.status, 0, writeB.stderr)
   const stripVolatile = (text) =>
-    text.replace(/^\/\/ generatedAt: .*$/m, '').replace(/^export const (?:USAGE|CATALOG)_GENERATED_AT = .*$/m, '')
+    text
+      .replace(/^\/\/ generatedAt: .*$/m, '')
+      .replace(/^\/\/ gitHead: .*$/m, '')
+      .replace(/^export const (?:USAGE|CATALOG)_GENERATED_AT = .*$/m, '')
+      .replace(/^export const (?:USAGE|CATALOG)_GIT_HEAD = .*$/m, '')
   assert.equal(stripVolatile(fs.readFileSync(usageA, 'utf8')), stripVolatile(fs.readFileSync(usageB, 'utf8')))
   assert.equal(stripVolatile(fs.readFileSync(catalogA, 'utf8')), stripVolatile(fs.readFileSync(catalogB, 'utf8')))
 
+  // 合法 metadata 差异（generatedAt/gitHead 注释与导出常量行不同，digest 行不变）→ 仍通过。
+  const originalUsage = fs.readFileSync(usageA, 'utf8')
+  const originalCatalog = fs.readFileSync(catalogA, 'utf8')
+  const rewriteMetadata = (text, kind) =>
+    text
+      .replace(/^\/\/ generatedAt: .*$/m, '// generatedAt: 2099-01-02T03:04:05.000Z')
+      .replace(/^\/\/ gitHead: .*$/m, '// gitHead: deadbee')
+      .replace(new RegExp(`^export const ${kind}_GENERATED_AT = .*$`, 'm'), `export const ${kind}_GENERATED_AT = "2099-01-02T03:04:05.000Z"`)
+      .replace(new RegExp(`^export const ${kind}_GIT_HEAD = .*$`, 'm'), `export const ${kind}_GIT_HEAD = "deadbee"`)
+  fs.writeFileSync(usageA, rewriteMetadata(originalUsage, 'USAGE'))
+  fs.writeFileSync(catalogA, rewriteMetadata(originalCatalog, 'CATALOG'))
+  assert.notEqual(fs.readFileSync(usageA, 'utf8'), originalUsage, 'usage metadata 确实被改过')
+  const metaGreen = runInventory(['--check-usage', usageA, '--check-catalog', catalogA])
+  assert.equal(metaGreen.status, 0, `仅 metadata 不同应检查通过：\n${metaGreen.stdout}\n${metaGreen.stderr}`)
+  assert.equal(JSON.parse(metaGreen.stdout).ok, true)
+
   // 篡改 digest：检查必须失败并报出 expected/actual；文件还在（missing:false）。
-  const original = fs.readFileSync(usageA, 'utf8')
-  fs.writeFileSync(usageA, original.replace(/^\/\/ digest: [0-9a-f]{64}/m, `// digest: ${'0'.repeat(64)}`))
+  fs.writeFileSync(usageA, originalUsage.replace(/^\/\/ digest: [0-9a-f]{64}/m, `// digest: ${'0'.repeat(64)}`))
   const stale = runInventory(['--check-usage', usageA, '--check-catalog', catalogA])
   assert.equal(stale.status, 1, 'digest 不匹配应退出 1')
   const staleResult = JSON.parse(stale.stdout)
@@ -203,6 +220,47 @@ test('生成器：写入 → 检查通过；篡改 digest → 退出 1；缺文�
   assert.match(stale.stderr, /生成物已过期/, 'stderr 给出重新生成命令')
   assert.equal(staleResult.results.find((item) => item.kind === 'catalog').ok, true, 'catalog 仍通过')
 
+  // 手改正文但保留 digest 注释：usage 与 catalog 都必须判过期（退出 1），不能假绿。
+  const bodyEdits = [
+    {
+      kind: 'usage',
+      file: usageA,
+      original: originalUsage,
+      tampered: originalUsage.replace('  "pages": [', '  "handEdited": true,\n  "pages": ['),
+    },
+    {
+      kind: 'catalog',
+      file: catalogA,
+      original: originalCatalog,
+      tampered: originalCatalog.replace('export const CATALOG_SCHEMA_VERSION = 1', 'export const CATALOG_SCHEMA_VERSION = 99'),
+    },
+  ]
+  for (const item of bodyEdits) {
+    assert.notEqual(item.tampered, item.original, `${item.kind} 正文替换命中`)
+    fs.writeFileSync(usageA, originalUsage)
+    fs.writeFileSync(catalogA, originalCatalog)
+    fs.writeFileSync(item.file, item.tampered)
+    const bodyStale = runInventory(['--check-usage', usageA, '--check-catalog', catalogA])
+    assert.equal(bodyStale.status, 1, `${item.kind} 正文被手改（digest 不变）应退出 1`)
+    const bodyResult = JSON.parse(bodyStale.stdout)
+    assert.equal(bodyResult.ok, false)
+    const failed = bodyResult.results.find((entry) => entry.kind === item.kind)
+    assert.equal(failed.ok, false)
+    assert.equal(failed.missing, false, '文件存在，不是 missing')
+    assert.equal(failed.expected, failed.actual, 'digest 注释与重算摘要相同，靠正文比较抓住篡改')
+    assert.equal(bodyResult.results.find((entry) => entry.kind !== item.kind).ok, true, '另一份未改生成物仍通过')
+  }
+
+  // 非 metadata 的普通注释行改动也属于正文差异，不能豁免。
+  fs.writeFileSync(usageA, originalUsage.replace(/^export const USAGE = /m, '// 手改注释\nexport const USAGE = '))
+  const extraLine = runInventory(['--check-usage', usageA, '--check-catalog', catalogA])
+  assert.equal(extraLine.status, 1, '新增普通注释行属于正文差异，应判过期')
+  fs.writeFileSync(usageA, originalUsage.replace(/^export const USAGE_GIT_HEAD = .*$/m, '$& // 非生成信息'))
+  const extraMetadata = runInventory(['--check-usage', usageA, '--check-catalog', catalogA])
+  assert.equal(extraMetadata.status, 1, '只忽略合法元数据，不忽略同行的其他内容')
+  fs.writeFileSync(usageA, originalUsage)
+  fs.writeFileSync(catalogA, originalCatalog)
+
   // 缺文件：退出 1 且 missing:true。
   fs.rmSync(catalogA)
   const missing = runInventory(['--check-usage', usageA, '--check-catalog', catalogA])
@@ -211,11 +269,9 @@ test('生成器：写入 → 检查通过；篡改 digest → 退出 1；缺文�
   const catalogCheck = missingResult.results.find((item) => item.kind === 'catalog')
   assert.equal(catalogCheck.ok, false)
   assert.equal(catalogCheck.missing, true)
+  assert.equal(missingResult.results.find((item) => item.kind === 'usage').ok, true)
 
-  // 默认路径（仓内生成物）当前必须是最新的：其它 agent 改了页面要重跑生成命令。
-  const defaultCheck = runInventory(['--check'])
-  assert.equal(defaultCheck.status, 0, `默认生成物已过期，重跑 --write-usage / --write-catalog：\n${defaultCheck.stdout}`)
-  assert.ok(fs.existsSync(GENERATED_USAGE) && fs.existsSync(GENERATED_CATALOG))
+  // 仓内当前产物是否过期不在此缓存测试里断言（由独立无缓存门禁负责）。
 })
 
 // ---------------------------------------------------------------------------

@@ -234,4 +234,95 @@ test('GitHub Actions 的 ::group:: 前缀不影响任务头解析（CI 实测回
   assert.equal(parsed.projects.kernel.tests, 7)
   assert.equal(parsed.projects.kernel.passed, 7)
   assert.equal(parsed.projects.kernel.failed, 0)
+  assert.deepEqual(parsed.projects.kernel.tasks, ['test:unit'])
+})
+
+// ── scope 与「失败/skip 检查」解耦 + 非测试 target 不误判 0 ─────────────────────
+
+test('scope 外的依赖执行出现 fail/skip/todo/cancelled 也要判红（不被 scope 过滤）', () => {
+  const parsed = parseVerifyOutput(
+    [
+      '> nx run dsh-cockpit:verify',
+      'ℹ tests 15',
+      'ℹ pass 15',
+      '> nx run dep-fail:test',
+      'ℹ tests 5',
+      'ℹ pass 4',
+      'ℹ fail 1',
+      '> nx run dep-skip:test',
+      'Tests  1 skipped | 4 passed (5)',
+      '> nx run dep-todo:test',
+      'ℹ tests 2',
+      'ℹ pass 1',
+      'ℹ todo 1',
+      '> nx run dep-cancel:verify',
+      'ℹ tests 3',
+      'ℹ pass 2',
+      'ℹ cancelled 1',
+    ].join('\n'),
+  )
+  const comparison = compareWithBaseline(parsed, BASELINE, { scope: ['dsh-cockpit'] })
+  const codes = comparison.errors.map((entry) => entry.code)
+  for (const expectedCode of ['tests-failed', 'tests-skipped', 'tests-todo', 'tests-cancelled']) {
+    assert.ok(codes.includes(expectedCode), `缺 ${expectedCode}：${JSON.stringify(comparison.errors)}`)
+  }
+  const cockpit = comparison.packages.find((entry) => entry.name === 'dsh-cockpit')
+  assert.equal(cockpit.status, 'ok')
+  assert.ok(!comparison.errors.some((entry) => entry.message.includes('dsh-cockpit')))
+})
+
+test('scope 外只跑了非测试 target 或纯检查 verify 的项目不判 tests=0，也不比 floor', () => {
+  const parsed = parseVerifyOutput(
+    [
+      '> nx run dsh-cockpit:verify',
+      'ℹ tests 15',
+      'ℹ pass 15',
+      '> nx run workspace-tools:boundaries',
+      'workspace boundaries ok',
+      '> nx run dsh-archify-projects:typecheck',
+      'tsc -p tsconfig.json',
+      '> nx run ui:build',
+      'build done',
+      '> nx run contract-guard:verify',
+      'contract report ok',
+    ].join('\n'),
+  )
+  const comparison = compareWithBaseline(parsed, BASELINE, { scope: ['dsh-cockpit'] })
+  assert.deepEqual(comparison.errors, [])
+  assert.deepEqual(
+    comparison.packages.map((entry) => entry.name),
+    ['dsh-cockpit'],
+  )
+})
+
+test('scope 外真跑了测试的登记包仍比 floor；只跑 test 目标但无汇总则报 verify-empty', () => {
+  const regressed = parseVerifyOutput(
+    [
+      '> nx run dsh-cockpit:verify',
+      'ℹ tests 15',
+      '> nx run dsh-archify-projects:test',
+      'Tests  216 passed (216)',
+    ].join('\n'),
+  )
+  const floorComparison = compareWithBaseline(regressed, BASELINE, { scope: ['dsh-cockpit'] })
+  assert.ok(
+    floorComparison.errors.some(
+      (entry) => entry.code === 'baseline-regression' && entry.message.includes('dsh-archify-projects'),
+    ),
+  )
+
+  const crashed = parseVerifyOutput(
+    [
+      '> nx run dsh-cockpit:verify',
+      'ℹ tests 15',
+      '> nx run dep-test:test',
+      'Error: cannot find module',
+    ].join('\n'),
+  )
+  const crashComparison = compareWithBaseline(crashed, BASELINE, { scope: ['dsh-cockpit'] })
+  assert.ok(
+    crashComparison.errors.some(
+      (entry) => entry.code === 'verify-empty' && entry.message.includes('dep-test'),
+    ),
+  )
 })

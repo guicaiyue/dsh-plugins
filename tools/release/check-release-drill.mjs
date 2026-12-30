@@ -279,7 +279,7 @@ async function drillA(stub, releaseUrl01) {
     K13_DSH_BIN: DSH_BIN,
     K13_PACKAGE_SOURCE: releaseUrl01,
   }
-  const k13 = await run('pnpm', ['exec', 'playwright', 'test'], {
+  const k13 = await run('pnpm', ['exec', 'playwright', 'test', 'tests/pages'], {
     cwd: path.join(ROOT, 'packages', 'dsh-harness'),
     env: k13Env,
     timeout: 900_000,

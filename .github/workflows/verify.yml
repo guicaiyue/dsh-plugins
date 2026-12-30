@@ -19,7 +19,8 @@ permissions:
 
 jobs:
   verify:
-    name: verify affected packages (node 26.15.1)
+    # Required check 名称不要再随 Node 版本或执行范围变化。
+    name: verify candidate
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -75,17 +76,11 @@ jobs:
           npm ls -g --depth=0 @deepseek-ai/dsh
           echo "DSH_BIN=$DSH_BIN" >> "$GITHUB_ENV"
 
-      - name: Check module boundaries
-        # 只改 tools/* 配置时 nx affected -t verify 不会跑任何 verify target，
-        # 所以这里保留显式调用（也覆盖 workspace: 协议检查）。
-        run: pnpm nx run workspace-tools:boundaries
-
-      - name: Compute design base
+      - name: Identify candidate base
         # PR 取 merge-base；merge queue 取队列基线；push 取上一次 main；手动触发回退 origin/main。
-        id: design-base
+        id: verify-base
         env:
           EVENT_NAME: ${{ github.event_name }}
-          BASE_REF: ${{ github.base_ref }}
           MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}
           PUSH_BEFORE: ${{ github.event.before }}
         run: |
@@ -93,8 +88,8 @@ jobs:
           base=""
           case "$EVENT_NAME" in
             pull_request)
-              git fetch --no-tags origin "$BASE_REF"
-              base=$(git merge-base HEAD "origin/$BASE_REF")
+              # 默认 checkout 的 PR merge commit 第一父是实际参与合并的目标分支提交。
+              base=$(git rev-parse --verify HEAD^1)
               ;;
             merge_group)
               base="$MERGE_GROUP_BASE"
@@ -108,20 +103,6 @@ jobs:
             base=$(git merge-base HEAD origin/main)
           fi
           echo "base=$base" >> "$GITHUB_OUTPUT"
-
-      - name: Design system lint (affected)
-        # 设计检查同样挂在 affected 上：只拦本次改到的包，存量由 baseline 决定。
-        env:
-          DESIGN_BASE: ${{ steps.design-base.outputs.base }}
-        run: pnpm nx affected -t lint:design --base="$DESIGN_BASE" --head=HEAD
-
-      - name: Design baseline freshness
-        # 基线是 ratchet：lint 只拦“比基线多”；--check 抓基线过期（已修掉/豁免却没收回基线）。
-        run: node tools/design/cli.mjs baseline --check
-
-      - name: Design token audit
-        # 主题/模式 parity + WCAG 2.2 对比度；66 项全部达标才放行。
-        run: node tools/design/tokens.mjs audit
 
       - name: Design system report
         if: always()
@@ -158,38 +139,55 @@ jobs:
             if (existing) await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body })
             else await github.rest.issues.createComment({ owner, repo, issue_number, body })
 
-      - name: Check DSH compatibility
-        # 同上：只改 tools/ 时 affected verify 为空；显式跑引擎范围 + 0.3 移除 API 扫描。
-        run: pnpm nx run workspace-tools:dsh-compat
-
-      - name: Compute affected base (PR)
-        if: github.event_name == 'pull_request'
-        id: base
-        run: |
-          set -euo pipefail
-          git fetch --no-tags origin "${{ github.base_ref }}"
-          echo "base=$(git merge-base HEAD "origin/${{ github.base_ref }}")" >> "$GITHUB_OUTPUT"
-
-      # ── agent 门禁（M1/K7）──────────────────────────────────────────────────
-      # `pnpm agent:verify` 一条命令跑完：workspace-tools 的门禁（boundaries / dsh-compat /
-      # selftest / pages / tracer）+ contract-guard:verify + 设计三件
-      # （lint:design / baseline --check / tokens audit）+ 基线里登记包的每包测试数
-      # （真解析汇总行，与 tools/baseline/verify-baseline.json 比：实际数只许 ≥ 期望值，少了就红）。
-      # PR 只跑 affected 到的基线包；受影响范围为空时跳过 nx-verify，其余门禁照跑。
+      # 对实际 checkout 验证。PR 只筛 Nx 项目；清单/设计/边界等全局门禁始终运行。
       - name: Agent verify (PR, affected)
         if: github.event_name == 'pull_request'
-        run: pnpm agent:verify --affected --base="${{ steps.base.outputs.base }}" --head="${{ github.sha }}"
+        env:
+          VERIFY_BASE: ${{ steps.verify-base.outputs.base }}
+        run: pnpm agent:verify --all-projects --affected --base="$VERIFY_BASE" --head="$GITHUB_SHA" --out="$RUNNER_TEMP/agent-verify.json"
 
-      - name: Agent verify (main / manual)
+      - name: Agent verify (merge group / main / manual)
         if: github.event_name != 'pull_request'
-        run: pnpm agent:verify
+        env:
+          VERIFY_BASE: ${{ steps.verify-base.outputs.base }}
+        run: pnpm agent:verify --all-projects --base="$VERIFY_BASE" --head="$GITHUB_SHA" --out="$RUNNER_TEMP/agent-verify.json"
 
-      # agent:verify 的 nx 范围是基线里登记的包；其余项目（背包 / 共享件 / dsh-api / contract-guard）的 verify 与
-      # 全部 pack-check 仍然走 nx。已跑过的 verify 任务命中 Nx 缓存，不重复耗时。
-      - name: Verify remaining projects and pack-check (PR)
-        if: github.event_name == 'pull_request'
-        run: pnpm nx affected -t verify pack-check --base="${{ steps.base.outputs.base }}" --head="${{ github.sha }}"
+      - name: Upload candidate verification summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: candidate-verification-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/agent-verify.json
+          if-no-files-found: ignore
 
-      - name: Verify remaining projects and pack-check (main / manual)
-        if: github.event_name != 'pull_request'
-        run: pnpm nx run-many -t verify pack-check
+      - name: Decide if candidate needs browser smoke
+        id: smoke-policy
+        env:
+          VERIFY_BASE: ${{ steps.verify-base.outputs.base }}
+        run: |
+          set -euo pipefail
+          git diff --no-renames --name-only -z "$VERIFY_BASE" "$GITHUB_SHA" > "$RUNNER_TEMP/candidate-paths"
+          if node tools/verification/smoke-policy.mjs --stdin < "$RUNNER_TEMP/candidate-paths"; then
+            echo 'required=true' >> "$GITHUB_OUTPUT"
+          else
+            code=$?
+            test "$code" -eq 1
+            echo 'required=false' >> "$GITHUB_OUTPUT"
+            echo 'Browser smoke not required: explicit docs-only change.'
+          fi
+
+      - name: Install Playwright browser
+        if: steps.smoke-policy.outputs.required == 'true'
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Smoke test the checked-out candidate
+        if: steps.smoke-policy.outputs.required == 'true'
+        env:
+          SMOKE_OUTPUT_DIR: ${{ runner.temp }}/candidate-smoke
+        run: |
+          set -euo pipefail
+          export K13_DSH_BIN="$(npm root -g)/@deepseek-ai/dsh/lib/bin.js"
+          export K13_CHROME="$(node --input-type=module -e 'import { chromium } from "playwright"; process.stdout.write(chromium.executablePath())')"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -f "$K13_DSH_BIN"
+          pnpm -s verify:smoke

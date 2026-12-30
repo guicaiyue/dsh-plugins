@@ -101,6 +101,8 @@ ME4 删掉最后一个旧包 `packages/dsh-horon`（`packages/` 下只剩 `dsh-h
 1. **改某个包前先读该包的 `AGENTS.md` 与 `README.md`**；行为约束、回归基线以包内文档为准。
 2. 依赖安装用根目录 `pnpm install`（工作区一份 `pnpm-lock.yaml`）。验证与缓存走 Nx：`pnpm run verify`
    （全部包）、`pnpm run verify:affected`（相对 main 受影响）、`pnpm nx run <目录>:verify`（单包）。
+   这些是开发自检。合入前用 `pnpm verify:candidate` 验证基于目标分支当前提交的候选，推进前再复查回执；
+   需要验证可运行的页面时用隔离 `pnpm verify:smoke`，不把共享 3080 当成候选构建的验收证据。
    不要删各包 `project.json`（Nx 项目名 = 目录名，根 CI 与缓存依赖它），也不要手改 Nx 缓存。
    Nx 缓存在 `~/.nx/`，所有 worktree 共享，不要给 `nx.json` 加回 `cacheDirectory`（CI 用 `NX_CACHE_DIRECTORY` 指到
    `.nx/cache`）。任务读了项目目录外的文件要写进 `inputs`，漏写会让别的 worktree 命中错误缓存。

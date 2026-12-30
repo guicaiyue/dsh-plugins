@@ -22,10 +22,10 @@ const USAGE = `用法：
   --depth <n>         影响面反向扩散层数（默认 3）
   --direction <dir>   GitNexus impact 方向（upstream / downstream，默认 upstream）
   --no-gitnexus       跳过 GitNexus（查不到时本来就会写 null）
-  --affected          仅 verify：只跑 nx affected 到的基线包
+  --affected          仅 verify：只跑 nx affected 命中的项目
   --base <sha>        --affected 的基线提交
-  --head <sha>        --affected 的目标提交
-  --all-projects      仅 verify：把仓库里所有带 verify target 的项目都跑（默认只跑基线里的八个旧包）
+  --head <sha>        校验实际检出提交；--affected 也以它作为目标提交
+  --all-projects      仅 verify：范围包含所有带 verify target 的项目（默认按基线登记）
   --out <文件>        把 JSON 另存一份
 `
 

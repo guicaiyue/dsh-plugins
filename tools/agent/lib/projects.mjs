@@ -108,9 +108,29 @@ export function loadWorkspacePackages() {
   return map
 }
 
-/** 读 tools/baseline/verify-baseline.json；缺失或坏掉时返回 null（调用方降级） */
-export function loadVerifyBaseline() {
-  const baseline = readJson('tools/baseline/verify-baseline.json')
+/**
+ * 目标名是否是「测试目标」（`test` / `test:unit` 等）。
+ * `verify` 常常是 `nx:noop` 聚合目标或只跑 inventory/check 的脚本，不能仅凭名字当作测试目标；
+ * `typecheck` / `build` / `lint:design` / `manifest:check` 等非测试 target 显式排除，避免把没跑测试的 target 判成 0。
+ */
+export function isTestTargetName(target) {
+  const name = String(target ?? '').replace(/^["']+|["']+$/g, '')
+  return name === 'test' || name.startsWith('test:')
+}
+
+/**
+ * 读 verify 基线 JSON（默认 tools/baseline/verify-baseline.json）；缺失或坏掉时返回 null（调用方降级）。
+ * @param {string} [filePath] 仓库相对路径或绝对路径（测试可传临时文件，不碰仓库真基线）
+ */
+export function loadVerifyBaseline(filePath = 'tools/baseline/verify-baseline.json') {
+  const relFile = filePath
+  const absFile = path.isAbsolute(filePath) ? filePath : path.join(ROOT, filePath)
+  let baseline
+  try {
+    baseline = JSON.parse(readFileSync(absFile, 'utf8'))
+  } catch {
+    return null
+  }
   if (!baseline || typeof baseline !== 'object') return null
   const expectedPerPackage = baseline.expectedPerPackage ?? {}
   const fromPackages = Object.fromEntries(
@@ -118,11 +138,11 @@ export function loadVerifyBaseline() {
   )
   const expected = Object.keys(expectedPerPackage).length > 0 ? expectedPerPackage : fromPackages
   return {
-    file: 'tools/baseline/verify-baseline.json',
+    file: relFile,
     recordedAt: baseline.recordedAt ?? null,
     worktree: baseline.worktree ?? null,
     expectedPerPackage: expected,
-    expectedTotals: baseline.expectedBaseline ?? null,
+    expectedTotals: baseline.expectedBaseline ?? baseline.totals ?? null,
     recordedTotals: baseline.totals ?? null,
     packageOrder: Object.keys(expected),
   }

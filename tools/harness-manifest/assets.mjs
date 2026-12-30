@@ -93,6 +93,7 @@ export function isReleaseOnlyAsset(id, rel) {
 
 /**
  * 展开清单成具体文件：目录递归展开（保持相对路径，POSIX 分隔），文件原样。
+ * 目录内的 .gitignore 是开发元数据，不是运行时资产；npm pack 不会保留同名文件。
  * @param options.requireReleaseOnly `false`（默认）= 源码 checkout 里缺发布生成物就跳过（构建/测试用）；
  *   `true` = 发布生成物缺了就抛（`release:pack` / `release:probe` / `check-isolated` 用）。
  *   其余条目缺失两种情况都抛。
@@ -113,6 +114,7 @@ export function listAssetFiles(root, manifest = MODULE_ASSETS, { requireReleaseO
         const walk = (dir, relBase) => {
           const names = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))
           for (const name of names) {
+            if (name.isFile() && name.name === '.gitignore') continue
             const abs = path.join(dir, name.name)
             const rel = `${relBase}/${name.name}`
             if (name.isDirectory()) walk(abs, rel)

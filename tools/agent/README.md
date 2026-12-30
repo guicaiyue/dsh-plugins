@@ -85,21 +85,20 @@ pnpm agent:verify --json            # 只打印 JSON，可接 jq
 
 | # | 门禁 | 内容 |
 | --- | --- | --- |
-| 1 | `agent:selftest` | 本工具的自测：`node --test`（cwd=`tools/agent`），要求 tests>0、fail=0、skipped=0 |
-| 2 | `workspace-tools:boundaries` | `tools/check-workspace-protocol.mjs` + eslint 模块边界 |
-| 3 | `workspace-tools:dsh-compat` | 插件 `engines.dsh` 与 DSH 0.3 已移除 API 扫描 |
-| 4 | `workspace-tools:selftest` | M1 工具链自检（tsc / eslint / ast-grep / playwright / ts-morph，5 组） |
-| 5 | `workspace-tools:pages` | 静态页面接线（F3）：`modules/*/module.json` 的 pages ↔ K13 `page-catalog.mjs` / `baseline.json` 的 key/label/order；缺页/多页/顺序错直接点名要改的文件与命令（0.1s，不启动 DSH） |
-| 6 | `workspace-tools:tracer` | 全仓「不许注册全局 tracer」扫描（`libs/kernel/scripts/check-no-global-tracer.mjs`；F3 从 `kernel:verify` 拆出，输入仍是全仓） |
-| 7 | `contract-guard:verify` | 对外标识契约（`check.mjs` + `report.mjs --check`） |
-| 8 | `design:lint` | `pnpm -s nx run-many -t lint:design --outputStyle=static`（设计系统 lint） |
-| 9 | `design:baseline` | `node tools/design/cli.mjs baseline --check`（设计基线 0 变化） |
-| 10 | `design:tokens` | `node tools/design/tokens.mjs audit`（设计 token 审计） |
-| 11 | `nx-verify` | `pnpm -s nx run-many -t verify -p <范围> --outputStyle=static`，**真解析**每包测试汇总 |
+| 1 | `agent:selftest` | agent、基线录制和候选回执的 `node --test` 自测 |
+| 2 | `design:inventory` | `pnpm -s verify:inventory`，无缓存比对设计生成物正文 |
+| 3 | `workspace-tools:boundaries` | `tools/check-workspace-protocol.mjs` + eslint 模块边界 |
+| 4 | `workspace-tools:dsh-compat` | 插件 `engines.dsh` 与 DSH 0.3 已移除 API 扫描 |
+| 5 | `workspace-tools:selftest` | 工具链自检（tsc / eslint / ast-grep / playwright / ts-morph） |
+| 6 | `workspace-tools:pages` | 静态页面接线：模块清单 ↔ K13 页面目录和基线的 key/label/order |
+| 7 | `workspace-tools:tracer` | 全仓「不许注册全局 tracer」扫描 |
+| 8 | `contract-guard:verify` | 对外标识契约（`check.mjs` + `report.mjs --check`） |
+| 9 | `design:lint` | `pnpm -s nx run-many -t lint:design --outputStyle=static` |
+| 10 | `design:baseline` | `node tools/design/cli.mjs baseline --check` |
+| 11 | `design:tokens` | `node tools/design/tokens.mjs audit` |
+| 12 | `nx-verify` | `pnpm -s nx run-many -t verify -p <范围> --outputStyle=static --skip-nx-cache`，真解析测试汇总 |
 
-**口径**：`agent:verify` 只跑「基线 9 包 + 工作区工具 + 设计三件」（共 11 道门禁；M4 移出移动端后
-少了 `workspace-tools:mobile-runtime`）。全仓提交前以根 `pnpm run verify` 为准（它另外跑
-tools / dsh-api / contract-guard / ui / kernel 等项目）。
+`agent:verify` 默认按基线选包，CI 与本地候选验收另外指定 `--all-projects`。候选验证还会按改动范围隔离跑浏览器冒烟，见 `tools/verification/README.md`。
 
 `nx-verify` 解析的是输出里的汇总行，不是 nx 的退出码：
 
@@ -107,8 +106,7 @@ tools / dsh-api / contract-guard / ui / kernel 等项目）。
 - vitest：`Tests  217 passed (217)`（含 `failed` / `skipped` / `todo` 混合写法）
 - jest：`Tests:  692 passed, 692 total`
 
-任何一包 `tests=0`、`fail>0`、`skipped>0`、`todo>0`、`cancelled>0` 都直接红——
-**把测试 `test.skip` 掉，nx 的退出码仍是 0，但这里会红**。这是本命令存在的理由。
+实际跑到的包出现失败、skip、todo、cancelled 都红，包括依赖执行带出的测试。只有要求跑测试却缺计数才按空测试报错，纯构建任务没有计数不算失败。
 
 ### 与基线的比对规则（重要）
 
@@ -125,20 +123,15 @@ tools / dsh-api / contract-guard / ui / kernel 等项目）。
 | 范围里该跑却没解析到汇总 | **红**：`package-missing` |
 | 整份基线范围都跑了，但合计 < 基线合计 | **红**：`baseline-total-regression`（`--affected` 只跑子集时不比合计） |
 
-**先重录基线，再跑 `agent:verify`。** 本工具不写死任何期望数字——期望值只从
-`tools/baseline/verify-baseline.json` 读（`rg -n '\b902\b|\b439\b' tools/agent -g '*.mjs'` 无匹配）：
+期望值来自 `tools/baseline/verify-baseline.json`；只在确认需要更新下限时由负责人重录：
 
 ```bash
-node tools/baseline/record.mjs      # 清 Nx 缓存后真跑 PACKAGES 里的包，把基线更新到当前实际值（约 1–2 分钟，属主会话地界）
-pnpm agent:verify                   # 此后棘轮才咬得住：删一个测试文件就会红
+node tools/baseline/record.mjs          # 无缓存真跑并报告；不写基线
+node tools/baseline/record.mjs --write  # 校验成功后才写入实测值；不执行 nx reset
+pnpm agent:verify
 ```
 
-> 现状（G3 后，2026-12-25）：`tools/baseline/record.mjs` 的 `PACKAGES` 是现役 9 个包、
-> 合计 **1367**：`kernel` 121、`dsh-harness` 51、`ui` 13、`mod-shell` 95、
-> `mod-context-domains` 164、`mod-archify` 248、`mod-distribution` 59、`mod-memory` 445、
-> `mod-credentials` 171。移动端移出（M4/MB3）不影响这 9 个包的数量。
-> `verify-baseline.json` 仍由主会话重录；重录前 `agent:verify` 会因基线里已删的项目在 Nx 里找不到
-> 而报 `verify-target-missing`（如实报告，不静默跳过）。
+重录不接受低于旧下限的结果；正当减少测试时，单独审查下限变更。把包或 `verify` 目标移出执行范围不能抹掉已登记的要求。
 
 ### 跑哪些包
 
@@ -148,12 +141,8 @@ pnpm agent:verify                   # 此后棘轮才咬得住：删一个测试
 - `--affected --base=<sha> --head=<sha>`：只跑 `nx show projects --affected` 命中的包（CI 的 PR 用）。
   受影响范围为空时跳过 `nx-verify`（其余门禁照跑），items 里留一条 `skip`；子集运行时不比合计，
   也不对没命中的包报 `package-missing`。
-- `--all-projects`：仓库里所有带 `verify` 目标的项目去掉 `contract-guard`（现役 11 个：基线 9 包 +
-  `tools` + `dsh-api`；`nx show projects --with-target verify` 共 12 个）。M4 移出 mobile / devtools / remote-engine / test-fixtures 后，此前
-  让 `--all-projects` 恒红的几条（remote-engine 缺 `lib/shared`、devtools 目录名断言、
-  mobile-plugin 环境 skip）都不在了；`contract-guard` 仍被过滤掉（有专门门禁）。
-  它只用于手动全量体检，不进默认门禁。
-- `contract-guard` 不在这里重复跑（它有专门的门禁，现在是第 7 道）。`agent` 自己也不在范围里：
+- `--all-projects`：基线项目并集所有带 `verify` 目标的项目；`contract-guard` 有单独的全局门禁。可与 `--affected` 一起指定。
+- `contract-guard` 不在这里重复跑。`agent` 自己也不在范围里：
   `tools/agent/package.json` 故意不写 `scripts`，否则 Nx 会把 `"verify"` 脚本推断成 `agent:verify` 目标，
   让根 `pnpm verify` / CI 的全仓 `nx run-many -t verify` 把工具自己再跑一遍。
 

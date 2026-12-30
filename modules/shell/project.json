@@ -49,8 +49,14 @@
         "{workspaceRoot}/packages/dsh-harness/dist/client.js",
         "{workspaceRoot}/packages/dsh-harness/dist/client.DesignSystemPage.js",
         "{workspaceRoot}/modules/*/module.json",
+        "{workspaceRoot}/modules/*/src/**/*",
         "{workspaceRoot}/packages/dsh-harness/tests/pages/baseline.json",
-        "{workspaceRoot}/tools/contract-guard/identifiers.json"
+        "{workspaceRoot}/tools/contract-guard/identifiers.json",
+        "{workspaceRoot}/tools/design/system/inventory.mjs",
+        "{workspaceRoot}/tools/design/system/lib/**/*.mjs",
+        "{workspaceRoot}/libs/ui/design/**",
+        "{workspaceRoot}/libs/ui-react/src/contracts.json",
+        "{workspaceRoot}/libs/ui-react/CONTRACTS.md"
       ]
     },
     "verify": {

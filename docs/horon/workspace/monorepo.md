@@ -7,6 +7,10 @@ paths:
   - tools/eslint.boundaries.config.mjs
   - tools/check-workspace-protocol.mjs
   - tools/agent
+  - tools/baseline
+  - tools/verification
+  - .github/workflows/verify.yml
+  - .github/workflows/release.yml
   - tools/contract-guard
   - libs/dsh-api
 ---
@@ -19,12 +23,14 @@ paths:
 按改动选检查，具体组合见根 `package.json:8-24`。
 
 - 单模块用 `pnpm -s nx run mod-memory:verify` 等。项目名查各自 `project.json` 的 `name`，业务模块统一用 `mod-<id>`。装配验证用 `dsh-harness:verify`。
-- `pnpm run verify` 跑工作区 verify、设计 lint、设计基线、token 审计与 tracer。`verify:affected` 对受影响项目加 pack-check，后面的基线、审计与 tracer 仍会执行。
+- `pnpm run verify` 跑工作区 verify、设计 lint、设计基线、token 审计与 tracer；`verify:affected` 只缩小 Nx 项目范围。它们和 `agent:verify` 都直跑 `verify:inventory`，比较重新生成的 `usage.ts`、`catalog.ts` 正文，不借用 Nx 缓存；设计盘点文档不是运行时产物。
 - 对外标识查 `tools/contract-guard/identifiers.json`。`pnpm -s nx run contract-guard:verify` 同时校验源码与报告。宿主兼容性另有 `pnpm run check:dsh-compat`。
-- `pnpm agent:verify` 的 nx-verify 步骤默认优先采用测试基线里的项目名单。传 `--all-projects` 扩到所有带 verify 的项目，契约守卫单独执行（`tools/agent/lib/verify.mjs:182-193`）。
+- `pnpm agent:verify` 默认选择基线登记项目；`--all-projects` 扩到所有带 verify 的项目，契约守卫单独执行。项目基线用 `node tools/baseline/record.mjs` 查看，须显式 `--write` 才能在验证通过后更新，不执行 `nx reset`。
+- `pnpm verify:candidate` 给已经基于目标分支最新提交的干净候选生成回执，`--check` 复核目标和候选未变化，不会自动推进分支。PR 的 CI `verify candidate` 检查合并结果，纯项目文档变动可免浏览器冒烟。
+- `pnpm verify:smoke` 固定真实浏览器的会话观测交互，单轮隔离；发布装本次 tarball 后重跑。它不代替全量 K13。
 
 ## 踩坑
-- `pnpm run verify:all` 的任务是 verify、pack-check 与 tracer。需要设计检查时仍要核对 `verify` 覆盖的步骤。
+- `pnpm run verify:all` 是开发自检入口，不表示安装验证；发布产物由 `release:pack` 打包并对同一包跑浏览器冒烟。
 - `pnpm run lint:boundaries` 检查依赖方向。装配包、业务模块与共享库的工作区源码依赖只允许指向 `type:shared`，跨模块共用代码放 `libs/`（`tools/eslint.boundaries.config.mjs:53-75`）。
 - `tools/check-workspace-protocol.mjs:8-25` 扫描 `packages/*` 的 dependencies、peerDependencies、optionalDependencies，拒绝 `workspace:`。开发依赖可用。
 

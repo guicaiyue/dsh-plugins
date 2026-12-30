@@ -37,14 +37,15 @@ test('资产清单与仓库一致，且覆盖 memory 10 项（含发布生成物
   assert.equal(MODULE_ASSETS.memory.includes('locale'), false)
   assert.equal(MODULE_ASSETS.archify.includes('locale'), false)
   // `horon-src` / `skills` 是发布生成物（assemble-horon.mjs，`.gitignore`）：源码 checkout 里可能没有。
-  // 按模块钉住发布资产的完整性；Archify v3.5.0 官方发布包有 614 个文件。
+  // Archify v3.5.0 官方发布包的 614 个文件中，2 个 .gitignore 是开发元数据。
   const files = listAssetFiles(root)
+  assert.equal(files.some((file) => path.posix.basename(file.rel) === '.gitignore'), false)
   const releaseOnly = files.filter((file) => isReleaseOnlyAsset(file.moduleId, file.rel))
   const sourceFiles = files.filter((file) => !isReleaseOnlyAsset(file.moduleId, file.rel))
   const byModule = Object.groupBy(sourceFiles, (file) => file.moduleId)
   assert.deepEqual(Object.fromEntries(Object.entries(byModule).map(([id, assets]) => [id, assets.length])), {
     memory: 8,
-    archify: 614,
+    archify: 612,
     shell: 980,
   })
   for (const rel of ['SKILL.md', 'package.json', 'bin/archify.mjs', 'assets/template.html', 'schemas/architecture.schema.json']) {

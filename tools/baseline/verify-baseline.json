@@ -1,12 +1,10 @@
 {
-  "recordedAt": "2026-12-25T02:42:09.158Z",
-  "worktree": "/home/xirizhi/work/worktrees/dsh-plugins/lead",
+  "recordedAt": "2026-12-30T09:22:49.190Z",
+  "worktree": "/home/xirizhi/work/worktrees/dsh-plugins/verification-gates",
   "node": "v26.15.1",
   "commands": {
-    "reset": "pnpm -s nx reset",
-    "verify": "pnpm -s nx run-many -t verify -p kernel,dsh-harness,ui,mod-shell,mod-context-domains,mod-archify,mod-distribution,mod-memory,mod-credentials --outputStyle=static"
+    "verify": "pnpm -s nx run-many -t verify -p kernel,dsh-harness,ui,ui-react,dsh-api,mod-shell,mod-context-domains,mod-archify,mod-distribution,mod-memory,mod-credentials --outputStyle=static --skip-nx-cache"
   },
-  "resetExitCode": 0,
   "verifyExitCode": 0,
   "logFile": "tools/baseline/verify-run.log",
   "packages": [
@@ -26,29 +24,43 @@
     },
     {
       "name": "ui",
-      "tests": 13,
-      "passed": 13,
+      "tests": 18,
+      "passed": 18,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "ui-react",
+      "tests": 93,
+      "passed": 93,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "dsh-api",
+      "tests": 5,
+      "passed": 5,
       "failed": 0,
       "skipped": 0
     },
     {
       "name": "mod-shell",
-      "tests": 95,
-      "passed": 95,
+      "tests": 175,
+      "passed": 175,
       "failed": 0,
       "skipped": 0
     },
     {
       "name": "mod-context-domains",
-      "tests": 164,
-      "passed": 164,
+      "tests": 332,
+      "passed": 332,
       "failed": 0,
       "skipped": 0
     },
     {
       "name": "mod-archify",
-      "tests": 248,
-      "passed": 248,
+      "tests": 286,
+      "passed": 286,
       "failed": 0,
       "skipped": 0
     },
@@ -61,41 +73,43 @@
     },
     {
       "name": "mod-memory",
-      "tests": 445,
-      "passed": 445,
+      "tests": 457,
+      "passed": 457,
       "failed": 0,
       "skipped": 0
     },
     {
       "name": "mod-credentials",
-      "tests": 171,
-      "passed": 171,
+      "tests": 175,
+      "passed": 175,
       "failed": 0,
       "skipped": 0
     }
   ],
   "totals": {
-    "tests": 1367,
-    "passed": 1367,
+    "tests": 1772,
+    "passed": 1772,
     "failed": 0,
     "skipped": 0
   },
   "expectedBaseline": {
-    "tests": 1367,
-    "passed": 1367,
+    "tests": 1772,
+    "passed": 1772,
     "failed": 0,
     "skipped": 0
   },
   "expectedPerPackage": {
     "kernel": 121,
     "dsh-harness": 51,
-    "ui": 13,
-    "mod-shell": 95,
-    "mod-context-domains": 164,
-    "mod-archify": 248,
+    "ui": 18,
+    "ui-react": 93,
+    "dsh-api": 5,
+    "mod-shell": 175,
+    "mod-context-domains": 332,
+    "mod-archify": 286,
     "mod-distribution": 59,
-    "mod-memory": 445,
-    "mod-credentials": 171
+    "mod-memory": 457,
+    "mod-credentials": 175
   },
   "matchesBaseline": true,
   "mismatches": []

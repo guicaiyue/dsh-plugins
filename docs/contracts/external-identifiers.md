@@ -82,8 +82,8 @@
 | 65 | `archify` | skill-name | `modules/archify/skills/archify/SKILL.md:2` | 对外 skill 名；架构建模 preset 只供应这份 skill，改名会让预设里的 skill 加载不到。 | contract-guard: check.mjs 校验 SKILL.md frontmatter 行并全仓扫描；preset 的 bundledSkillDir 见 modules/archify/src/host/presets.ts。 |
 | 66 | `horon` | tool-name | `modules/memory/src/host/tool.ts:74` | agent 工具名；模型调用与已有 prompt 按名寻址，改名会让工具调用断掉。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；tools.register 见 modules/memory/src/host/harness.ts（工具定义在 modules/memory/src/host/tool.ts:73，ME4 起旧包已删）。 |
 | 67 | `plugin_updater` | tool-name | `modules/distribution/src/shared/constants.ts:22` | agent 工具名；模型调用与已有 prompt 按名寻址，改名会让工具调用断掉。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；tools.register 见 modules/distribution/src/host/tool.ts。 |
-| 68 | `archify-projects` | agent-preset-id | `modules/archify/src/host/presets.ts:47` | agent preset id；已写入 profile 配置与会话的 agentPreset，改名会让旧会话/配置找不到 preset。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；preset 定义见 modules/archify/src/host/presets.ts。 |
-| 69 | `archify-projects-ask` | agent-preset-id | `modules/archify/src/host/presets.ts:49` | 只读问答 preset id；已写入 profile 配置与会话的 agentPreset，改名会让旧会话/配置找不到 preset。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；preset 定义见 modules/archify/src/host/presets.ts。 |
+| 68 | `archify-projects` | agent-preset-id | `modules/archify/src/host/presets.ts:48` | agent preset id；已写入 profile 配置与会话的 agentPreset，改名会让旧会话/配置找不到 preset。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；preset 定义见 modules/archify/src/host/presets.ts。 |
+| 69 | `archify-projects-ask` | agent-preset-id | `modules/archify/src/host/presets.ts:50` | 只读问答 preset id；已写入 profile 配置与会话的 agentPreset，改名会让旧会话/配置找不到 preset。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；preset 定义见 modules/archify/src/host/presets.ts。 |
 
 ## 允许变更标识
 

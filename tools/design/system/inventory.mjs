@@ -844,8 +844,8 @@ export async function writeInventory(options = {}) {
 // `catalog`= 51 项契约（contracts.json）+ 规范摘要（ui-spec.json）+ 三套设计 token
 //            （从 libs/ui 生成物 DESIGN_CSS 解析，页面局部试色/主题数值展示用它）
 //
-// 两份生成物都带 digest；`--check` 重算 digest 并与文件里的 `// digest:` 行比较，
-// 过期（页面/契约/规范/设计 token 变了没重跑）即以非 0 退出。
+// 两份生成物都带 digest；`--check` 重算生成物并与文件做确定性正文比较（只剔除
+// generatedAt / gitHead 注释行与对应的导出常量行），手改正文或数据变了没重跑都以非 0 退出。
 // ───────────────────────────────────────────────────────────────────────────
 
 const DESIGN_PAGE_MARKER = 'shell:design-system'
@@ -1334,15 +1334,23 @@ function catalogFile(now = new Date()) {
   return { kind: 'catalog', text: renderCatalogTs(data, { generatedAt, gitHead, digest }), digest, data }
 }
 
-function digestOfFile(file) {
-  if (!fs.existsSync(file)) return null
-  const match = fs.readFileSync(file, 'utf8').match(/^\/\/ digest: ([0-9a-f]{64})/m)
-  return match === null ? null : match[1]
+// 只忽略生成器实际输出的元数据值；不要同时忽略一行中的其他内容。
+const TIMESTAMP = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z/.source
+const SHORT_HEAD = /(?:[0-9a-f]{4,64}|unknown)/.source
+const METADATA_LINE = new RegExp(
+  `^(?:// generatedAt: ${TIMESTAMP}|// gitHead: ${SHORT_HEAD}|` +
+    `export const (?:USAGE|CATALOG)_GENERATED_AT = "${TIMESTAMP}"|` +
+    `export const (?:USAGE|CATALOG)_GIT_HEAD = "${SHORT_HEAD}")$`, 'gm',
+)
+
+/** 生成物正文比较的规范化视图：仅去掉时间戳 / gitHead 元数据行。 */
+export function stripGeneratedMetadata(text) {
+  return text.replace(METADATA_LINE, '')
 }
 
 /**
  * 写/查生成物。`writeUsage` / `writeCatalog` 为要写的绝对路径；`check` 为 true 时
- * 对同一批路径（都没给时的默认路径）核对 digest，过期或缺失返回 ok:false。
+ * 对同一批路径（都没给时的默认路径）核对生成正文（忽略上述元数据行），过期或缺失返回 ok:false。
  */
 export function writeGenerated(options = {}) {
   const now = options.now instanceof Date ? options.now : new Date()
@@ -1385,15 +1393,21 @@ export function writeGenerated(options = {}) {
   let ok = true
   for (const target of checkTargets) {
     const fresh = target.kind === 'usage' ? usageFile(now) : catalogFile(now)
-    const actual = digestOfFile(target.path)
-    const match = actual === fresh.digest
+    let contents = null
+    try {
+      contents = fs.readFileSync(target.path, 'utf8')
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+    }
+    const actual = contents?.match(/^\/\/ digest: ([0-9a-f]{64})/m)?.[1] ?? null
+    const match = contents !== null && stripGeneratedMetadata(contents) === stripGeneratedMetadata(fresh.text)
     if (!match) ok = false
     results.push({
       kind: target.kind,
       path: target.path,
       action: 'check',
       ok: match,
-      missing: actual === null,
+      missing: contents === null,
       expected: fresh.digest,
       actual,
     })
@@ -1440,7 +1454,7 @@ if (path.resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
         [
           '用法：node tools/design/system/inventory.mjs [--stdout | --out-json <file> --out-md <file>]',
           '      node tools/design/system/inventory.mjs --write-usage <file> --write-catalog <file>',
-          '      node tools/design/system/inventory.mjs --check   # 重算 digest 并与生成物比对，过期退出 1',
+          '      node tools/design/system/inventory.mjs --check   # 重算生成物并比对正文（仅忽略 generatedAt/gitHead 行），过期退出 1',
           '      node tools/design/system/inventory.mjs --check-usage <file> --check-catalog <file>   # 只查指定文件',
           '',
         ].join('\n'),

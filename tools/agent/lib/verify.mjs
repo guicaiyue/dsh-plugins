@@ -2,16 +2,17 @@
 //
 // 门禁（顺序 = 由便宜到贵，先挂就早挂）：
 //   1. agent:selftest            —— 本工具的汇总解析器自测（node --test）
-//   2. workspace-tools:boundaries —— 模块边界 + workspace: 协议
-//   3. workspace-tools:dsh-compat —— 插件引擎版本与已移除 API
-//   4. workspace-tools:selftest   —— M1 工具链自检（tsc / eslint / ast-grep / playwright / ts-morph）
-//   5. workspace-tools:pages      —— 静态页面接线：modules/*/module.json ↔ K13 page-catalog / baseline
-//   6. workspace-tools:tracer     —— 全仓「不许注册全局 tracer」扫描（F3 从 kernel:verify 拆出）
-//   7. contract-guard:verify      —— 对外标识契约
-//   8. design:lint                —— 设计系统 lint（nx run-many -t lint:design）
-//   9. design:baseline            —— 设计基线 `baseline --check`（0 变化）
-//  10. design:tokens              —— 设计 token 审计（`tokens audit`）
-//  11. nx-verify                  —— `nx run-many -t verify`，真解析每包测试计数并与基线比
+//   2. design:inventory           —— 设计生成物正文检查（全仓扫描，不经 Nx 缓存）
+//   3. workspace-tools:boundaries —— 模块边界 + workspace: 协议
+//   4. workspace-tools:dsh-compat —— 插件引擎版本与已移除 API
+//   5. workspace-tools:selftest   —— M1 工具链自检（tsc / eslint / ast-grep / playwright / ts-morph）
+//   6. workspace-tools:pages      —— 静态页面接线：modules/*/module.json ↔ K13 page-catalog / baseline
+//   7. workspace-tools:tracer     —— 全仓「不许注册全局 tracer」扫描（F3 从 kernel:verify 拆出）
+//   8. contract-guard:verify      —— 对外标识契约
+//   9. design:lint                —— 设计系统 lint（nx run-many -t lint:design）
+//  10. design:baseline            —— 设计基线 `baseline --check`（0 变化）
+//  11. design:tokens              —— 设计 token 审计（`tokens audit`）
+//  12. nx-verify                  —— `nx run-many -t verify`，真解析每包测试计数并与基线比
 //
 // 基线规矩（写进 README）：实际 < 基线期望 → 失败；实际 > 期望 → 通过并提示「基线可更新」。
 import { spawnSync } from 'node:child_process'
@@ -21,6 +22,7 @@ import { parseVerifyOutput, compareWithBaseline } from './summary.mjs'
 import { addError, createResult, finalize, item } from './result.mjs'
 
 const GATE_TIMEOUT_MS = 30 * 60 * 1000
+const SELFTEST_ARGS = ['--test', 'tools/agent/test', 'tools/baseline/test', 'tools/verification/test']
 
 function run(command, args, options = {}) {
   const startedAt = Date.now()
@@ -127,7 +129,7 @@ function runGate(result, gate) {
 /** 本工具的解析器自测：真跑 node --test，并要求 tests>0 / fail=0 / skip=0 */
 function runAgentSelftestGate(result) {
   const startedAt = Date.now()
-  const runResult = run('node', ['--test'], { cwd: `${ROOT}/tools/agent` })
+  const runResult = run('node', SELFTEST_ARGS)
   const durationMs = Date.now() - startedAt
   const parsed = parseVerifyOutput(
     // 把 node --test 的输出包成 nx 分块的样子，复用同一套解析
@@ -146,11 +148,12 @@ function runAgentSelftestGate(result) {
     counts.tests > 0 &&
     counts.failed === 0 &&
     counts.skipped === 0 &&
-    counts.todo === 0
+    counts.todo === 0 &&
+    counts.cancelled === 0
   item(result, 'gate', 'agent:selftest', {
     status: ok ? 'ok' : 'fail',
     detail: `exit=${runResult.status} · tests=${counts.tests} fail=${counts.failed} skipped=${counts.skipped} · ${(durationMs / 1000).toFixed(1)}s`,
-    data: { command: 'node --test（cwd=tools/agent）', exitCode: runResult.status, durationMs, counts },
+    data: { command: ['node', ...SELFTEST_ARGS].join(' '), exitCode: runResult.status, durationMs, counts },
   })
   if (!ok) {
     addError(
@@ -164,6 +167,7 @@ function runAgentSelftestGate(result) {
 }
 
 export const SIMPLE_GATES = [
+  { name: 'design:inventory', command: 'pnpm', args: ['-s', 'verify:inventory'] },
   { name: 'workspace-tools:boundaries', target: 'workspace-tools:boundaries' },
   { name: 'workspace-tools:dsh-compat', target: 'workspace-tools:dsh-compat' },
   { name: 'workspace-tools:selftest', target: 'workspace-tools:selftest' },
@@ -186,7 +190,7 @@ function runNxVerifyGate(result, options) {
   let scope = baselinePackages.length
     ? [...baselinePackages]
     : [...(allVerifyProjects ?? [])]
-  if (options.allProjects) scope = [...(allVerifyProjects ?? [])]
+  if (options.allProjects) scope = [...new Set([...baselinePackages, ...(allVerifyProjects ?? [])])]
   // contract-guard 有自己的门禁，不在这里重复跑
   scope = scope.filter((name) => name !== 'contract-guard')
 
@@ -318,7 +322,7 @@ function runNxVerifyGate(result, options) {
       `${comparison.baselineUpdateable.length} 个包实际数大于基线（${comparison.baselineUpdateable
         .map((entry) => `${entry.name} ${entry.expected}→${entry.actual}`)
         .join('、')}）`,
-      '数字只许长不许退：比基线多即通过，基线 JSON 可另行重录（node tools/baseline/record.mjs，归 K1 地界）',
+       '数字只许长不许退：比基线多即通过；先用 node tools/baseline/record.mjs 查看，再由负责人加 --write',
     ].filter(Boolean)
     item(result, 'baseline', baseline.file, { status: 'info', detail: detailParts.join(' · ') })
   } else if (baseline) {
@@ -352,6 +356,8 @@ export function summarizeVerify(result) {
   )
   const parts = []
   parts.push(`${ran.length - failedGates.size}/${ran.length} 道门禁通过`)
+  const skippedGates = gates.filter((entry) => entry.status === 'skip').map((entry) => entry.name)
+  if (skippedGates.length > 0) parts.push(`未执行：${skippedGates.join(', ')}`)
   if (packages.length > 0) {
     parts.push(`${packages.length} 个包 ${totals.tests} 个测试（fail=${totals.failed}, skipped=${totals.skipped}）`)
   }
@@ -361,6 +367,24 @@ export function summarizeVerify(result) {
 
 export function runVerify(options = {}) {
   const result = createResult('verify')
+  const gitValue = (args) => {
+    const response = run('git', args, { timeout: 15_000 })
+    return response.status === 0 ? response.stdout.trim() : null
+  }
+  const gitHead = gitValue(['rev-parse', '--verify', 'HEAD'])
+  const gitTree = gitValue(['rev-parse', '--verify', 'HEAD^{tree}'])
+  const gitStatus = gitValue(['status', '--porcelain', '--untracked-files=normal'])
+  const resolveCommit = (ref) => gitValue(['rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`])
+  const baseCommit = options.base ? resolveCommit(options.base) : null
+  Object.assign(result.meta, { gitHead, gitTree, gitDirty: gitStatus === null ? null : gitStatus !== '', baseCommit })
+  if (options.head && (gitHead === null || resolveCommit(options.head) !== gitHead)) {
+    addError(result, 'verify-head-mismatch', `指定 --head 与实际检出的 HEAD 不一致（HEAD: ${gitHead ?? '未知'}）`)
+    return finalize(result, '未运行门禁：检出版本不符')
+  }
+  if (options.base && baseCommit === null) {
+    addError(result, 'verify-base-missing', '无法解析指定的 --base 为本地提交')
+    return finalize(result, '未运行门禁：基线提交不可用')
+  }
   const baseline = loadVerifyBaseline()
   if (baseline === null) {
     addError(result, 'baseline-missing', '读不到 tools/baseline/verify-baseline.json：无法做「只许长不许退」比对', {
@@ -370,7 +394,10 @@ export function runVerify(options = {}) {
 
   runAgentSelftestGate(result)
   for (const gate of SIMPLE_GATES) runGate(result, gate)
-  runNxVerifyGate(result, options)
+  runNxVerifyGate(result, { ...options, base: baseCommit ?? undefined, head: options.head ? gitHead : undefined })
+  if (gitHead !== null && gitValue(['rev-parse', '--verify', 'HEAD']) !== gitHead) {
+    addError(result, 'verify-head-changed', '验证期间 HEAD 发生变化，本次结果作废')
+  }
 
   return finalize(result, summarizeVerify(result))
 }

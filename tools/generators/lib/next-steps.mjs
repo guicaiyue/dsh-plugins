@@ -33,12 +33,12 @@ export function baselineSummary(root = ROOT) {
 export function baselineNote(root = ROOT) {
   const summary = baselineSummary(root)
   if (summary === null) {
-    return '测试数基线读不到 tools/baseline/verify-baseline.json：以 `node tools/baseline/record.mjs` 重录为准。'
+    return '测试数基线读不到 tools/baseline/verify-baseline.json：先核对基线文件和录制配置。'
   }
   return (
     `测试数基线（${BASELINE_REL}，录制于 ${summary.recordedAt ?? '未知'}）：` +
     `${summary.packages} 个包 / ${summary.tests} 个测试（${summary.names.join('、')}）。` +
-    '新模块 mod-<id> 不在棘轮里；重录归主会话（node tools/baseline/record.mjs），生成器不代写。'
+    '新模块 mod-<id> 不在棘轮里；重录归主会话（node tools/baseline/record.mjs --write），生成器不代写。'
   )
 }
 
