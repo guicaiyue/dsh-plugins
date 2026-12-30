@@ -196,6 +196,10 @@ test('说明气泡（dmw6udp7ku4pt）：符号悬停/聚焦/点击出 role=dialo
   assert.match(OBSERVE_CSS, /\.cdx-so-rail-track \{[^}]*background: var\(--border\);/)
   assert.match(OBSERVE_CSS, /\.cdx-so-rail-fill \{[^}]*background: var\(--accent\);[^}]*transition: height 0\.16s ease-out;/)
   assert.match(OBSERVE_CSS, /@media \(prefers-reduced-motion: reduce\) \{[^}]*\.cdx-so-rail-fill[^{]*\{ transition: none; \}/)
+  const reduceIdx = OBSERVE_CSS.indexOf('@media (prefers-reduced-motion: reduce)')
+  assert.ok(reduceIdx > OBSERVE_CSS.indexOf('.cdx-so-explain {') && reduceIdx > OBSERVE_CSS.indexOf('.cdx-so-tile {'), 'reduce-motion 媒体块放在符号与卡片基础规则之后，同特异性下覆盖生效')
+  const reduceBlock = OBSERVE_CSS.slice(reduceIdx)
+  assert.ok(reduceBlock.includes('.cdx-so-rail-fill') && reduceBlock.includes('.cdx-so-explain') && reduceBlock.includes('.cdx-so-tile'), 'reduce 块同时关掉轨道填充、符号与卡片过渡')
   const bubbleRule = OBSERVE_CSS.match(/\.cdx-so-explain-bubble \{[^}]*\}/)?.[0] ?? ''
   for (const part of ['background: var(--bg-elev)', 'border: 1px solid var(--border)', 'box-shadow: var(--shadow)', 'width: min(13.25rem']) {
     assert.ok(bubbleRule.includes(part), `说明气泡规则包含 ${part}`)

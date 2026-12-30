@@ -222,10 +222,11 @@ test.beforeAll(async ({ browser }) => {
     await expect(select).toBeEnabled({ timeout: 15_000 })
     await expect(select.locator(`option[value="${mainSessionId}"]`)).toHaveCount(1)
     await select.selectOption(mainSessionId)
-    // 正文段（.cdx-so-seg）核对内容到达；提示触发器（[data-tip]）在 v4 为轨道节点、v3 为正文段。
+    // 正文段（.cdx-so-seg）核对内容到达；v5 段标题提示在每段前的 § 符号（.cdx-so-explain）上，正文与分区不再使用 [data-tip]。
     await expect(page.locator('#cdx-so-pane-system .cdx-so-flow .cdx-so-seg')).toHaveCount(3, { timeout: 15_000 })
     await expect(page.locator('#cdx-so-pane-system .cdx-so-flow .cdx-so-seg').first()).toContainText('SMOKE-PERSONA-甲')
-    await expect(page.locator('#cdx-so-pane-system [data-tip]')).toHaveCount(3)
+    await expect(page.locator('#cdx-so-pane-system .cdx-so-explain')).toHaveCount(3)
+    await expect(page.locator('#cdx-so-pane-system [data-tip]')).toHaveCount(0)
 
     // 核对实际装进 profile 的就是本轮声明的来源（tarball 或本轮隔离源码 stage），不被其它路径偷换。
     expect(state.env.installed.map((item) => item.packageName)).toEqual(['dsh-harness'])

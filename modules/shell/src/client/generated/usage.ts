@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-30T10:43:53.062Z
-// gitHead: 8a49c4d
+// generatedAt: 2026-12-30T11:49:06.317Z
+// gitHead: c69390e
 // digest: c92243265e97be03947067c2bb13446f7971285c772f5496cbbf226b31364a8d（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2026-12-30T10:43:53.062Z"
-export const USAGE_GIT_HEAD = "8a49c4d"
+export const USAGE_GENERATED_AT = "2026-12-30T11:49:06.317Z"
+export const USAGE_GIT_HEAD = "c69390e"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [

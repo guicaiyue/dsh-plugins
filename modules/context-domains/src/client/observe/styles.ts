@@ -34,9 +34,6 @@ export const OBSERVE_CSS = `
 .cdx-so-rail-track, .cdx-so-rail-fill { position: absolute; left: calc(50% - 0.125rem); top: 0; width: 0.25rem; border-radius: var(--r-sm); }
 .cdx-so-rail-track { bottom: 0; background: var(--border); }
 .cdx-so-rail-fill { height: var(--cdx-rail-fill, 0%); background: var(--accent); transition: height 0.16s ease-out; }
-@media (prefers-reduced-motion: reduce) {
-  .cdx-so-rail-fill, .cdx-so-explain, .cdx-so-tile { transition: none; }
-}
 .cdx-so-pre { margin: 0; padding: var(--sp-3); max-width: 100%; max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--fs-xs); line-height: var(--lh); background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-sm); }
 .cdx-so-flow { margin: 0; max-width: 100%; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .cdx-so-seg-retired { color: var(--text-3); text-decoration-line: line-through; }
@@ -73,5 +70,8 @@ export const OBSERVE_CSS = `
   .cdx-so-nav { flex-direction: row; flex-wrap: wrap; gap: var(--sp-1); }
   .cdx-so-nav-item { width: auto; }
   .cdx-so-nav-label { width: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cdx-so-rail-fill, .cdx-so-explain, .cdx-so-tile { transition: none; }
 }
 `
