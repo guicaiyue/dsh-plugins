@@ -7,6 +7,7 @@ import type {
 } from '../../shared/observe/types.ts'
 import { formatDate } from './api.ts'
 import { CopyText } from './ObserveCommon.tsx'
+import { TipSegment } from './ObserveTip.tsx'
 
 const SECTION_STATE = {
   active: { label: '生效', tone: 'ok' },
@@ -86,7 +87,7 @@ export function SystemPromptPane({ data }: { data: ObserveSystemPromptSection | 
                 return (
                   <Fragment key={`${item.name}-${item.order ?? index}-${index}`}>
                     {index > 0 ? '\n' : null}
-                    <span className={item.state === 'retired' ? 'cdx-so-seg cdx-so-seg-retired' : 'cdx-so-seg'} tabIndex={0} title={titleText}>{item.text}</span>
+                    <TipSegment text={item.text} tip={titleText} retired={item.state === 'retired'} />
                   </Fragment>
                 )
               })}
