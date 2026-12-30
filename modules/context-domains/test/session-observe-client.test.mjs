@@ -176,16 +176,17 @@ test('页面挂载：根标记、默认选中第一项、下拉选项格式与�
   assert.match(injText, /共 2 条注入消息 · 上下文注入 2 条 · 运行通知 0 条 · 未分类 0 条/)
   assert.equal(findAll(paneByKey(tree(runtime), 'injections'), (n) => n.props?.className === 'ds-collapsible__trigger').length, 0, '注入分区无折叠框')
   const injFlow = findAll(paneByKey(tree(runtime), 'injections'), (n) => n.props?.className === 'cdx-so-flow')[0]
-  assert.equal(textOf(injFlow), `${formatDate(1000)}\n更早时间正文\n${formatDate(4000)}\n最新时间正文`, '每条注入正文最前面是注入时间、条间单个换行')
-  const injSpans = findAll(injFlow, (n) => n.type === 'span')
-  assert.equal(injSpans.length, 2)
-  for (const sp of injSpans) {
+  const injSegs = findAll(injFlow, (n) => n.type === 'span' && n.props?.className === 'cdx-so-seg')
+  assert.equal(injSegs.map(textOf).join('\n'), `${formatDate(1000)}\n更早时间正文\n${formatDate(4000)}\n最新时间正文`, '每条注入正文最前面是注入时间、条间单个换行')
+  assert.equal(injSegs.length, 2)
+  for (const sp of injSegs) {
     assert.equal(sp.props['data-tip'], undefined, '正文段不再挂悬停提示 data-tip')
     assert.equal(sp.props.title, undefined, '注入正文不写原生 title')
   }
-  const injRailNodes = findAll(paneByKey(tree(runtime), 'injections'), (n) => n.props?.role === 'button' && typeof n.props?.['data-tip'] === 'string')
-  assert.equal(injRailNodes.length, 2, '注入分区轨道节点数等于段数')
-  assert.ok(injRailNodes[0].props['data-tip'].includes('来源插件'), '注入轨道节点提示带来源插件标题')
+  const injSymbols = findAll(paneByKey(tree(runtime), 'injections'), (n) => typeof n.props?.className === 'string' && n.props.className.split(' ').includes('cdx-so-explain'))
+  assert.equal(injSymbols.length, 2, '注入每段一个 § 符号按钮')
+  assert.equal(injSymbols[0].props['aria-haspopup'], 'dialog')
+  assert.ok(injSymbols[0].props['aria-label'].includes('来源插件'), '符号 aria-label 带来源插件段标题')
 
   buttonByText(tree(runtime), 'MCP 列表').props.onClick(fakeEvent())
   await settle(runtime, 4)
@@ -274,18 +275,20 @@ test('读取失败与未读全/截断/清单降级与 300 条上限提示都在�
   assert.match(textOf(paneByKey(tree(runtime), 'system')), /模型收到的原文更长/)
 })
 
-test('工具列表只显示名字（无折叠框/描述/MCP徽标），点击名字开右侧 lg Drawer 含描述与 JSON Schema，Esc 关闭', async () => {
+test('工具列表卡片网格只显示名字（无折叠框/描述/MCP徽标），点击卡片开右侧 lg Drawer 含描述与 JSON Schema，Esc 关闭', async () => {
   const runtime = await mountObserve()
   buttonByText(tree(runtime), '工具列表').props.onClick(fakeEvent())
   await settle(runtime, 4)
   const tp = paneByKey(tree(runtime), 'tools')
+  const grid = findAll(tp, (n) => n.props?.role === 'list' && String(n.props?.className ?? '').includes('cdx-so-tile-grid'))[0]
+  assert.ok(grid, '工具使用 role=list 自适应卡片网格')
   const lis = findAll(tp, (n) => n.type === 'li')
-  assert.deepEqual(lis.map(textOf), ['bash', 'mcp__gitnexus__query'], '列表每项只显示工具名')
+  assert.deepEqual(lis.map(textOf), ['bash', 'mcp__gitnexus__query'], '每张卡片只显示工具名')
   assert.equal(findAll(tp, (n) => n.props?.className === 'ds-collapsible__trigger').length, 0)
   assert.equal(findAll(tp, (n) => String(n.props?.className ?? '').includes('ds-badge')).length, 1, '只有顶部工具总数 Badge，行内无徽标')
   assert.doesNotMatch(textOf(tp), /执行 shell 命令/, '列表不显示描述')
 
-  findAll(tp, (n) => n.type === 'button' && textOf(n) === 'mcp__gitnexus__query')[0].props.onClick(fakeEvent())
+  findAll(tp, (n) => n.props?.role === 'button' && String(n.props?.className ?? '').includes('cdx-so-tile') && textOf(n) === 'mcp__gitnexus__query')[0].props.onClick(fakeEvent())
   await settle(runtime, 6)
   const dialogs = findAll(tree(runtime), (n) => n.props?.role === 'dialog')
   assert.equal(dialogs.length, 1, '点击工具名打开 Drawer')
@@ -299,7 +302,7 @@ test('工具列表只显示名字（无折叠框/描述/MCP徽标），点击名
   assert.equal(findAll(tree(runtime), (n) => n.props?.role === 'dialog').length, 0, 'Esc 关闭抽屉')
 
   // 非 MCP 工具 Drawer 显示描述与 Schema
-  findAll(paneByKey(tree(runtime), 'tools'), (n) => n.type === 'button' && textOf(n) === 'bash')[0].props.onClick(fakeEvent())
+  findAll(paneByKey(tree(runtime), 'tools'), (n) => n.props?.role === 'button' && String(n.props?.className ?? '').includes('cdx-so-tile') && textOf(n) === 'bash')[0].props.onClick(fakeEvent())
   await settle(runtime, 6)
   const d2 = findAll(tree(runtime), (n) => n.props?.role === 'dialog')[0]
   assert.ok(textOf(d2).includes('执行 shell 命令') && textOf(d2).includes('{"type":"object"}'))
@@ -321,7 +324,7 @@ test('Skill 抽屉：顶部触发内容（description/whenToUse/次数）+ 下�
   })
   buttonByText(tree(runtime), 'Skill 列表').props.onClick(fakeEvent())
   await settle(runtime, 4)
-  findAll(paneByKey(tree(runtime), 'skills'), (n) => n.type === 'button' && textOf(n) === 'dsh-design')[0].props.onClick(fakeEvent())
+  findAll(paneByKey(tree(runtime), 'skills'), (n) => n.props?.role === 'button' && String(n.props?.className ?? '').includes('cdx-so-tile') && textOf(n) === 'dsh-design')[0].props.onClick(fakeEvent())
   await settle(runtime, 10)
   let dlg = findAll(tree(runtime), (n) => n.props?.role === 'dialog')[0]
   assert.ok(textOf(dlg).includes('设计规范技能'), '触发内容含会话目录 description')
@@ -345,7 +348,7 @@ test('Skill 抽屉网络抛错与 loading 状态如实显示（骨架/状态提�
   })
   buttonByText(tree(runtime), 'Skill 列表').props.onClick(fakeEvent())
   await settle(runtime, 4)
-  findAll(paneByKey(tree(runtime), 'skills'), (n) => n.type === 'button' && textOf(n) === 'dsh-design')[0].props.onClick(fakeEvent())
+  findAll(paneByKey(tree(runtime), 'skills'), (n) => n.props?.role === 'button' && String(n.props?.className ?? '').includes('cdx-so-tile') && textOf(n) === 'dsh-design')[0].props.onClick(fakeEvent())
   await settle(runtime, 4)
   let dlg = findAll(tree(runtime), (n) => n.props?.role === 'dialog')[0]
   assert.ok(textOf(dlg).includes('正在读取完整 skill 内容'), '请求未完成时显示 loading 状态')

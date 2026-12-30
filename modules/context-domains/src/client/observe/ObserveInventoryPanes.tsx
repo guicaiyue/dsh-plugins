@@ -8,9 +8,16 @@ import type {
   ObserveSkillItem,
 } from '../../shared/observe/types.ts'
 import { formatDate } from './api.ts'
-import { Fold, IncompleteNote, PreBlock, TruncatedNote } from './ObservePromptPanes.tsx'
-import { SkillDetailDrawer, ToolDetailDrawer } from './ObserveDetailDrawer.tsx'
+import { Fold, IncompleteNote } from './ObservePromptPanes.tsx'
+import { MCP_STATE_LABELS, McpServerDetailDrawer, SkillDetailDrawer, ToolDetailDrawer } from './ObserveDetailDrawer.tsx'
 import { ObservePaneBody } from './ObserveRail.tsx'
+
+function cardKeyActivate(event: { key?: string; preventDefault?: () => void }, open: () => void): void {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault?.()
+    open()
+  }
+}
 
 export function ToolsPane({ data, active = true }: { data: ObserveToolsSection | undefined; active?: boolean }) {
   const [filter, setFilter] = useState('')
@@ -25,7 +32,7 @@ export function ToolsPane({ data, active = true }: { data: ObserveToolsSection |
   const mcpServerCount = new Set(items.map((item) => item.mcpServer).filter((name): name is string => name !== undefined)).size
 
   return (
-    <ObservePaneBody items={filtered.map((tool) => ({ key: tool.name, tip: tool.name }))} label="工具列表" active={active}>
+    <ObservePaneBody label="工具列表" active={active}>
     <div className="cdx-so-stack-lg">
       <div className="cdx-so-stack">
         <div className="cdx-so-line">
@@ -39,7 +46,7 @@ export function ToolsPane({ data, active = true }: { data: ObserveToolsSection |
             </span>
           )}
         </div>
-        <p className="cdx-so-muted">最近一次 request/header 里声明给模型的工具列表；列表只列工具名，点击名字在右侧抽屉查看描述与参数 JSON Schema。</p>
+        <p className="cdx-so-muted">最近一次 request/header 里声明给模型的工具列表；卡片网格只列工具名，点击卡片在右侧抽屉查看描述与参数 JSON Schema。</p>
       </div>
       {data !== undefined && <IncompleteNote complete={data.complete} reasons={data.reasons} title="工具列表未读全" />}
       {headerCount === 0
@@ -51,9 +58,11 @@ export function ToolsPane({ data, active = true }: { data: ObserveToolsSection |
             {filtered.length === 0
               ? <EmptyState title={items.length === 0 ? '最近一次请求头没有声明工具' : `没有匹配「${filter}」的工具`} description="可以换个关键词，或清空过滤条件。"
                 action={query !== '' ? <Button size="sm" onClick={() => setFilter('')}>清除过滤</Button> : undefined} />
-              : <ul className="cdx-so-list">{filtered.map((tool, index) => (
-                <li key={tool.name} data-so-item={index}>
-                  <div className="cdx-so-name-wrap"><Button variant="ghost" size="sm" onClick={() => setSelected(tool)}>{tool.name}</Button></div>
+              : <ul className="cdx-so-tile-grid" role="list">{filtered.map((tool) => (
+                <li key={tool.name} className="cdx-so-tile-item" role="listitem">
+                  <div className="cdx-so-tile" role="button" tabIndex={0} onClick={() => setSelected(tool)} onKeyDown={(e) => cardKeyActivate(e, () => setSelected(tool))}>
+                    <code className="cdx-so-code cdx-so-tile-name">{tool.name}</code>
+                  </div>
                 </li>
               ))}</ul>}
           </>}
@@ -63,27 +72,19 @@ export function ToolsPane({ data, active = true }: { data: ObserveToolsSection |
   )
 }
 
-const MCP_STATE_LABELS: Record<string, string> = {
-  connected: '已连接',
-  connecting: '连接中',
-  reconnecting: '重连中',
-  closed: '已关闭',
-  failed: '失败',
-  disabled: '已停用',
-  'waiting-credentials': '待凭证',
-  'waiting-authorization': '待授权',
-}
-
 export function McpPane({ data, active = true }: { data: ObserveMcpSection | undefined; active?: boolean }) {
+  const [selectedName, setSelectedName] = useState<string | null>(null)
   const items = data?.items ?? []
   const resourceServers = data?.resourceServers ?? []
   const hostAvailable = data?.hostAvailable === true
+  const selected = items.find((server) => server.server === selectedName) ?? null
+
   return (
-    <ObservePaneBody items={items.map((server) => ({ key: server.server, tip: server.server }))} label="MCP 列表" active={active}>
+    <ObservePaneBody label="MCP 列表" active={active}>
     <div className="cdx-so-stack-lg">
       <div className="cdx-so-stack">
         <h3 className="cdx-so-h4">MCP 列表</h3>
-        <p className="cdx-so-muted">按服务器分组的此会话 MCP 工具与系统提示词段落；宿主状态单独标注为「宿主当前状态」。</p>
+        <p className="cdx-so-muted">按服务器分组的卡片网格；点击服务器卡片在右侧抽屉查看名称依据、声明工具与系统提示词段落，卡片徽标里的宿主连接状态单独标注为「宿主当前状态」。</p>
       </div>
       {data !== undefined && (hostAvailable
         ? <IncompleteNote complete={data.complete} reasons={data.reasons} title="MCP 信息未读全" />
@@ -107,48 +108,26 @@ export function McpPane({ data, active = true }: { data: ObserveMcpSection | und
 
       {items.length === 0
         ? <EmptyState title="此会话没有观测到 MCP 服务器" description="会话里没有 mcp__ 工具、mcp: 系统提示词段落或资源服务器记录。" />
-        : <ul className="cdx-so-list">{items.map((server, index) => (
-          <li key={server.server} data-so-item={index}>
-            <Fold title={<span className="cdx-so-title">
-              <code className="cdx-so-code">{server.server}</code>
-              <Badge tone="accent">声明 {server.toolCount} 个工具</Badge>
-              {server.nameBasis === 'tool-prefix' && <Badge tone="warn">按名称推定</Badge>}
-              {server.nameBasis === 'host' && <Badge tone="ok">mcpManager 反查</Badge>}
-              {server.nameBasis === 'prompt' && <Badge tone="neutral">来自段落/资源服务器</Badge>}
-              {server.inResourceServers && server.nameBasis !== 'prompt' && <Badge tone="neutral">资源服务器</Badge>}
-              {server.host !== undefined && (
-                <Badge tone={server.host.status === 'connected' ? 'ok' : 'neutral'}>
-                  宿主当前：{MCP_STATE_LABELS[server.host.status] ?? server.host.status}
-                </Badge>
-              )}
-            </span>}>
-              <div className="cdx-so-body">
-                {server.nameBasis === 'tool-prefix' && <p className="cdx-so-muted">服务器名按工具名 `mcp__` 前缀后的第一个 `__` 推定（未经宿主反查或段落名确认）。</p>}
-                {server.nameBasis === 'host' && <p className="cdx-so-muted">服务器名由宿主 mcpManager 当前配置按工具名反查确认。</p>}
-                {server.nameBasis === 'prompt' && <p className="cdx-so-muted">服务器名来自系统提示词 mcp: 段落名或 mcp-resource-servers 列表，不是按工具名推定。</p>}
-                <div className="cdx-so-stack">
-                  <p className="cdx-so-muted">此会话声明的工具名（{server.toolCount}）：</p>
-                  {server.tools.length === 0
-                    ? <p className="cdx-so-muted">此会话请求头未声明该服务器的 MCP 工具。</p>
-                    : <ul className="cdx-so-list-plain">{server.tools.map((name) => <li key={name}><code className="cdx-so-code">{name}</code></li>)}</ul>}
-                </div>
-                {server.promptSection !== undefined && <Fold title={<span className="cdx-so-title"><span>系统提示词段落 mcp:{server.server}（{server.promptSection.bytes.toLocaleString()} 字节）</span></span>}>
-                  <div className="cdx-so-body">
-                    <PreBlock text={server.promptSection.text} label="复制段落正文" />
-                    <TruncatedNote truncated={server.promptSection.truncated} />
-                  </div>
-                </Fold>}
-                <p className="cdx-so-muted">
-                  {server.host !== undefined
-                    ? `宿主当前状态（非会话记录）：${MCP_STATE_LABELS[server.host.status] ?? server.host.status} · 当前工具数 ${server.host.toolCount ?? '未报告'}`
-                    : hostAvailable
-                      ? '宿主 mcpManager 当前列表中没有此服务器（可能是会话记录里的历史服务器）。'
-                      : '宿主当前连接状态与工具数未读取。'}
-                </p>
-              </div>
-            </Fold>
+        : <ul className="cdx-so-tile-grid cdx-so-tile-grid-mcp" role="list">{items.map((server) => (
+          <li key={server.server} className="cdx-so-tile-item" role="listitem">
+            <div className="cdx-so-tile cdx-so-tile-mcp" role="button" tabIndex={0} aria-label={`MCP 服务器 ${server.server}`} onClick={() => setSelectedName(server.server)} onKeyDown={(e) => cardKeyActivate(e, () => setSelectedName(server.server))}>
+              <code className="cdx-so-code cdx-so-tile-name">{server.server}</code>
+              <span className="cdx-so-tile-badges">
+                <Badge tone="accent">声明 {server.toolCount} 个工具</Badge>
+                {server.nameBasis === 'tool-prefix' && <Badge tone="warn">按名称推定</Badge>}
+                {server.nameBasis === 'host' && <Badge tone="ok">mcpManager 反查</Badge>}
+                {server.nameBasis === 'prompt' && <Badge tone="neutral">来自段落/资源服务器</Badge>}
+                {server.inResourceServers && server.nameBasis !== 'prompt' && <Badge tone="neutral">资源服务器</Badge>}
+                {server.host !== undefined && (
+                  <Badge tone={server.host.status === 'connected' ? 'ok' : 'neutral'}>
+                    宿主当前：{MCP_STATE_LABELS[server.host.status] ?? server.host.status}
+                  </Badge>
+                )}
+              </span>
+            </div>
           </li>
         ))}</ul>}
+      <McpServerDetailDrawer server={selected} hostAvailable={hostAvailable} onClose={() => setSelectedName(null)} />
     </div>
     </ObservePaneBody>
   )
@@ -165,7 +144,7 @@ export function SkillsPane({ data, cwd, active = true }: { data: ObserveSkillsSe
   const unlisted = data?.unlistedInvocations ?? []
 
   return (
-    <ObservePaneBody items={filtered.map((skill) => ({ key: skill.name, tip: skill.name }))} label="Skill 列表" active={active}>
+    <ObservePaneBody label="Skill 列表" active={active}>
     <div className="cdx-so-stack-lg">
       <div className="cdx-so-stack">
         <div className="cdx-so-line">
@@ -174,7 +153,7 @@ export function SkillsPane({ data, cwd, active = true }: { data: ObserveSkillsSe
           <span className="cdx-so-muted">目录发布时间 {formatDate(data?.publishedAt)}</span>
           {data?.incomplete === true && <Badge tone="warn">incomplete</Badge>}
         </div>
-        <p className="cdx-so-muted">最近一条 skill-catalog 消息的 entries（后一条替换前一条）；列表只列技能名，点击名字在右侧抽屉查看触发内容与完整 skill 内容。</p>
+        <p className="cdx-so-muted">最近一条 skill-catalog 消息的 entries（后一条替换前一条）；卡片网格只列技能名，点击卡片在右侧抽屉查看触发内容与完整 skill 内容。</p>
       </div>
       {data !== undefined && <IncompleteNote complete={data.complete} reasons={data.reasons} title="Skill 目录未读全" />}
       {data?.incomplete === true && <StatusAlert tone="warn">最近一条技能目录标了 incomplete=true：宿主发布目录时未读全所有技能。</StatusAlert>}
@@ -188,9 +167,11 @@ export function SkillsPane({ data, cwd, active = true }: { data: ObserveSkillsSe
             {filtered.length === 0
               ? <EmptyState title={`没有匹配「${filter}」的技能`} description="换个关键词试试。"
                 action={<Button size="sm" onClick={() => setFilter('')}>清除过滤</Button>} />
-              : <ul className="cdx-so-list">{filtered.map((skill, index) => (
-                <li key={skill.name} data-so-item={index}>
-                  <div className="cdx-so-name-wrap"><Button variant="ghost" size="sm" onClick={() => setSelected(skill)}>{skill.name}</Button></div>
+              : <ul className="cdx-so-tile-grid" role="list">{filtered.map((skill) => (
+                <li key={skill.name} className="cdx-so-tile-item" role="listitem">
+                  <div className="cdx-so-tile" role="button" tabIndex={0} onClick={() => setSelected(skill)} onKeyDown={(e) => cardKeyActivate(e, () => setSelected(skill))}>
+                    <code className="cdx-so-code cdx-so-tile-name">{skill.name}</code>
+                  </div>
                 </li>
               ))}</ul>}
           </>}

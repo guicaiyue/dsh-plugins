@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-30T09:36:53.707Z
-// gitHead: 04c365c
-// digest: 476afd35d392bfb14f77888eb46cd1048ffa1221787212ac7c5311f282c592d6（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-30T10:43:53.062Z
+// gitHead: 8a49c4d
+// digest: c92243265e97be03947067c2bb13446f7971285c772f5496cbbf226b31364a8d（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2026-12-30T09:36:53.707Z"
-export const USAGE_GIT_HEAD = "04c365c"
+export const USAGE_GENERATED_AT = "2026-12-30T10:43:53.062Z"
+export const USAGE_GIT_HEAD = "8a49c4d"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -1590,17 +1590,16 @@ export const USAGE = {
       "files": [
         "modules/context-domains/src/client/observe/ObserveCommon.tsx",
         "modules/context-domains/src/client/observe/ObserveDetailDrawer.tsx",
+        "modules/context-domains/src/client/observe/ObserveExplainBubble.tsx",
         "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx",
         "modules/context-domains/src/client/observe/ObservePromptPanes.tsx",
         "modules/context-domains/src/client/observe/ObserveRail.tsx",
-        "modules/context-domains/src/client/observe/ObserveTip.tsx",
         "modules/context-domains/src/client/observe/SessionObservePage.tsx",
         "modules/context-domains/src/client/observe/api.ts",
-        "modules/context-domains/src/client/observe/rail-state.ts",
         "modules/context-domains/src/client/observe/styles.ts",
         "modules/context-domains/src/shared/observe/types.ts"
       ],
-      "fileCount": 11,
+      "fileCount": 10,
       "sharedComponents": [
         {
           "name": "Button",

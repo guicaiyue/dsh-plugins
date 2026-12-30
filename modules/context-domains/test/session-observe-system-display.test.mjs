@@ -55,6 +55,9 @@ async function mountWithFixture(systemPrompt) {
 const sysPane = (runtime) => findAll(runtime.mini.tree, (n) => n.type === 'section' && n.props?.id === 'cdx-so-pane-system')[0]
 const flowOf = (runtime) => findAll(sysPane(runtime), (n) => n.type === 'div' && n.props?.className === 'cdx-so-flow')[0]
 
+const segSpansOf = (root) => findAll(root, (n) => n.type === 'span' && (n.props?.className === 'cdx-so-seg' || n.props?.className === 'cdx-so-seg cdx-so-seg-retired'))
+const symbolsOf = (root) => findAll(root, (n) => typeof n.props?.className === 'string' && n.props.className.split(' ').includes('cdx-so-explain'))
+
 test('连续正文容器：按顺序用单个换行拼接，无折叠框/边框容器/段标题行/段复制按钮；empty 与 incomplete 不并入正文', async () => {
   const runtime = await mountWithFixture(systemFixture())
   const flow = flowOf(runtime)
@@ -62,17 +65,19 @@ test('连续正文容器：按顺序用单个换行拼接，无折叠框/边框�
   const expectedTexts = [
     'SEG-ONE-PURGE-正文'.repeat(6), 'SEG-TWO-BASH-第二段正文', 'SEG-THREE-RETIRED-退役段正文',
   ]
-  assert.equal(textOf(flow), expectedTexts.join('\n'), '段间只有一个换行、无空行无多余字符，顺序与 order 一致')
+  const segSpans = segSpansOf(flow)
+  assert.equal(segSpans.map(textOf).join('\n'), expectedTexts.join('\n'), '各段正文精确拼接为一个换行间隔（符号不在正文 span 内）')
+  assert.equal(textOf(flow).replaceAll('§', ''), expectedTexts.join('\n'), '去掉行内符号后连续正文与原文逐字相等')
   assert.ok(!textOf(flow).includes('\n\n'), '没有空行分隔')
   assert.ok(!textOf(flow).includes('MUST-NOT-RENDER'), 'empty / incomplete 段不并入正文')
 
-  const spans = findAll(flow, (n) => n.type === 'span')
-  assert.equal(spans.length, 3, '3 个可并入段各对应一个行内 span（empty/incomplete 不产生 span）')
-  assert.deepEqual(spans.map((s) => textOf(s)), expectedTexts, '每个 span 只承载该段正文文字')
+  assert.equal(segSpans.length, 3, '3 个可并入段各对应一个正文 span（empty/incomplete 不产生 span）')
+  assert.deepEqual(segSpans.map((s) => textOf(s)), expectedTexts, '每个正文 span 只承载该段正文文字')
+  assert.deepEqual(symbolsOf(flow).map((n) => textOf(n)), ['§', '§', '§'], '每段正文前各有一个 § 符号（非问号）')
 
   const pane = sysPane(runtime)
   assert.equal(findAll(pane, (n) => n.props?.className === 'ds-collapsible__trigger').length, 0, '系统提示词分区没有任何折叠框')
-  assert.equal(findAll(pane, (n) => n.props?.['aria-expanded'] !== undefined).length, 0, '没有任何 aria-expanded 折叠触发器')
+  assert.ok(symbolsOf(pane).every((n) => n.props['aria-haspopup'] === 'dialog'), '段前符号带 aria-haspopup=dialog')
   assert.equal(findAll(flow, (n) => n.type === 'pre' || n.type === 'li' || n.type === 'code').length, 0, '正文容器内无 pre 框、li 列表项或标题 code')
   assert.equal(findAll(flow, (n) => n.type === 'button').length, 0, '正文容器内无按钮')
   assert.equal(findAll(pane, (n) => n.type === 'button' && textOf(n).includes('复制正文')).length, 0, '没有段级「复制正文」按钮')
@@ -87,35 +92,34 @@ test('连续正文容器：按顺序用单个换行拼接，无折叠框/边框�
   assert.ok(!paneText.includes('该消息未带 sections 分段'), '无 unsectioned 段时不出现该提示')
 })
 
-test('正文段不再挂 data-tip/title/tabIndex；每个分区轨道节点数等于条目数且节点带原条目标题', async () => {
+test('正文段无 data-tip/title/tabIndex；每段前有 § 符号按钮（aria-label=段标题）；五区保留细轨且无任何圆球节点', async () => {
   const runtime = await mountWithFixture(systemFixture())
-  const spans = findAll(flowOf(runtime), (n) => n.type === 'span')
-  assert.equal(spans.length, 3)
-  for (const s of spans) {
+  const flow = flowOf(runtime)
+  for (const s of segSpansOf(flow)) {
     assert.equal(s.props['data-tip'], undefined, '正文段不写 data-tip')
     assert.equal(s.props.title, undefined, '正文段不写原生 title 属性')
-    assert.equal(s.props.tabIndex, undefined, '正文段不再作为提示聚焦点挂 tabIndex')
+    assert.equal(s.props.tabIndex, undefined, '正文段不挂 tabIndex')
   }
-  const railNodes = findAll(sysPane(runtime), (n) => n.props?.role === 'button' && typeof n.props?.['data-tip'] === 'string')
-  assert.equal(railNodes.length, 3, '系统轨道节点数等于正文段数（cdx-so-seg 数）')
-  assert.deepEqual(railNodes.map((n) => n.props['data-tip']), [
+  const syms = symbolsOf(flow)
+  assert.equal(syms.length, 3, '系统每段正文前恰好一个符号按钮')
+  assert.deepEqual(syms.map((n) => n.props['aria-label']), [
     'dsh-purge 来源未确认 · 顺序 -100000 · 37,203 字节 · 生效',
     'tool:bash @deepseek-ai/dsh-tools · 顺序 1000 · 92 字节 · 生效',
     'tool:legacy legacy-plugin · 顺序 2000 · 24 字节 · 已退役',
-  ], '轨道节点提示沿用系统段标题文案')
+  ], '符号 aria-label 沿用系统段原标题文案')
+  assert.ok(syms.every((n) => textOf(n) !== '?'), '符号不使用问号')
 
-  // 其余分区切过去后轨道同样存在且节点数等于条目数
   const expectedRail = { injections: 1, tools: 1, skills: 1, mcp: 1 }
-  for (const [key, count] of Object.entries(expectedRail)) {
-    const btn = findAll(treeOf(runtime), (n) => n.type === 'button' && n.props?.className?.includes('cdx-so-nav-item') && n.props['aria-controls'] === `cdx-so-pane-${key}`)[0]
-      ?? findAll(treeOf(runtime), (n) => n.type === 'button' && n.props?.['aria-controls'] === `cdx-so-pane-${key}`)[0]
+  for (const key of Object.keys(expectedRail)) {
+    const btn = findAll(treeOf(runtime), (n) => n.type === 'button' && n.props?.['aria-controls'] === `cdx-so-pane-${key}`)[0]
     btn.props.onClick({ preventDefault() {}, stopPropagation() {} })
     await settle(runtime, 6)
     const sec = findAll(runtime.mini.tree, (n) => n.type === 'section' && n.props?.id === `cdx-so-pane-${key}`)[0]
     assert.equal(sec.props.hidden, false)
-    assert.ok(findAll(sec, (n) => typeof n.props?.className === 'string' && n.props.className.split(' ').includes('cdx-so-rail')).length >= 1, `${key} 轨道渲染`)
-    const nodes = findAll(sec, (n) => n.props?.role === 'button' && typeof n.props?.['data-tip'] === 'string')
-    assert.equal(nodes.length, count, `${key} 轨道节点数等于条目数`)
+    assert.ok(findAll(sec, (n) => n.props?.className === 'cdx-so-rail').length >= 1, `${key} 轨道渲染`)
+    assert.equal(findAll(sec, (n) => n.props?.className === 'cdx-so-rail-track').length, 1, `${key} 保留底轨`)
+    assert.equal(findAll(sec, (n) => n.props?.className === 'cdx-so-rail-fill').length, 1, `${key} 保留填充线`)
+    assert.equal(findAll(sec, (n) => String(n.props?.className ?? '').includes('cdx-so-rail-node') || n.props?.['data-tip'] !== undefined).length, 0, `${key} 轨道无圆球节点与提示`)
   }
 })
 
@@ -123,71 +127,87 @@ function treeOf(runtime) {
   return runtime.mini.tree
 }
 
-test('轨道节点悬停提示（dmw7y89qghvh3）：400ms 出 role=tooltip、aria-describedby、window Escape 与 focus/blur、CSS 规则符合要求', async () => {
+test('说明气泡（dmw6udp7ku4pt）：符号悬停/聚焦/点击出 role=dialog 气泡，Esc 与点外部关闭，文案与样式合规', async () => {
   const runtime = await mountWithFixture(systemFixture())
-  const nodeOf = () => findAll(sysPane(runtime), (n) => n.props?.role === 'button' && n.props?.['data-tip']?.startsWith('tool:bash'))[0]
-  const tipText = nodeOf().props['data-tip']
-  const origSet = runtime.sandbox.setTimeout
-  const origClear = runtime.sandbox.clearTimeout
-  const delays = []
-  const pending = new Map()
-  let nextId = 1
-  runtime.sandbox.setTimeout = (fn, ms) => { delays.push(ms); const id = nextId++; pending.set(id, fn); return id }
-  runtime.sandbox.clearTimeout = (id) => { pending.delete(id) }
-  try {
-    nodeOf().props.onMouseEnter({ clientX: 320, clientY: 240 })
-    await settle(runtime, 2)
-    assert.deepEqual(delays, [400], '鼠标进入节点起 400ms 计时器')
-    assert.equal(findAll(runtime.mini.tree, (n) => n.props?.role === 'tooltip').length, 0, '未到 400ms 不显示气泡')
-    for (const fn of [...pending.values()]) fn()
-    await settle(runtime, 4)
-    const tips = findAll(runtime.mini.tree, (n) => n.props?.role === 'tooltip')
-    assert.equal(tips.length, 1, '到点出现唯一提示气泡')
-    assert.ok(tips[0].props.className.includes('cdx-so-tip-pop'))
-    assert.equal(textOf(tips[0]), tipText, '提示文本等于该段标题')
-    assert.equal(nodeOf().props['aria-describedby'], tips[0].props.id, '节点 aria-describedby 指向气泡 id')
+  const symOf = () => symbolsOf(sysPane(runtime))[1]
+  const titleText = symOf().props['aria-label']
+  const bubble = () => findAll(treeOf(runtime), (n) => n.props?.role === 'dialog' && String(n.props?.className ?? '').includes('cdx-so-explain-bubble'))
 
-    curHide: {
-      nodeOf().props.onMouseLeave({})
-      await settle(runtime, 4)
-      assert.equal(findAll(runtime.mini.tree, (n) => n.props?.role === 'tooltip').length, 0, 'mouseleave 即收')
-    }
-    const keyListenersBefore = runtime.listenerCount('keydown')
-    nodeOf().props.onMouseEnter({ clientX: 320, clientY: 240 })
-    for (const fn of [...pending.values()]) fn()
-    await settle(runtime, 4)
-    assert.equal(findAll(runtime.mini.tree, (n) => n.props?.role === 'tooltip').length, 1)
-    assert.equal(runtime.listenerCount('keydown'), keyListenersBefore + 1)
-    runtime.dispatch('keydown', { key: 'Escape' })
-    await settle(runtime, 4)
-    assert.equal(findAll(runtime.mini.tree, (n) => n.props?.role === 'tooltip').length, 0, 'Escape 收起节点提示')
-    assert.equal(runtime.listenerCount('keydown'), keyListenersBefore, '收起后 window keydown 监听移除')
+  symOf().props.onMouseEnter({})
+  await settle(runtime, 4)
+  assert.equal(symOf().props['aria-expanded'], true)
+  assert.equal(bubble().length, 1, '悬停符号立即显示说明气泡')
+  assert.equal(textOf(bubble()[0]), titleText, '气泡文本等于该段标题')
+  assert.match(bubble()[0].props.className, /cdx-so-explain-bubble/)
+  symOf().props.onMouseLeave({})
+  await settle(runtime, 4)
+  assert.equal(bubble().length, 0, '移开鼠标收起气泡')
+  assert.equal(symOf().props['aria-expanded'], false)
 
-    nodeOf().props.onFocus({})
-    await settle(runtime, 4)
-    assert.equal(findAll(runtime.mini.tree, (n) => n.props?.role === 'tooltip').length, 1, 'focus 立即显示')
-    assert.equal(textOf(findAll(runtime.mini.tree, (n) => n.props?.role === 'tooltip')[0]), tipText)
-    nodeOf().props.onBlur({})
-    await settle(runtime, 4)
-    assert.equal(findAll(runtime.mini.tree, (n) => n.props?.role === 'tooltip').length, 0, 'blur 收起')
-  } finally {
-    runtime.sandbox.setTimeout = origSet
-    runtime.sandbox.clearTimeout = origClear
-  }
-  assert.match(OBSERVE_CSS, /\.cdx-so-tip-pop \{[^}]*position: fixed;/)
-  assert.match(OBSERVE_CSS, /\.cdx-so-tip-pop \{[^}]*color-mix\(in srgb, var\(--text\) 92%, transparent\)/)
+  symOf().props.onFocus({})
+  await settle(runtime, 4)
+  assert.equal(bubble().length, 1, '键盘聚焦显示气泡')
+  symOf().props.onBlur({})
+  await settle(runtime, 4)
+  assert.equal(bubble().length, 0, '失焦收起气泡')
+
+  // 点击钉住：移开鼠标保持打开，Escape 关闭
+  symOf().props.onClick({ stopPropagation() {} })
+  await settle(runtime, 4)
+  assert.equal(bubble().length, 1, '点击符号打开气泡')
+  symOf().props.onMouseLeave({})
+  await settle(runtime, 4)
+  assert.equal(bubble().length, 1, '点击钉住后移开鼠标保持打开')
+  runtime.document.dispatch('keydown', { key: 'Escape' })
+  await settle(runtime, 4)
+  assert.equal(bubble().length, 0, 'Escape 关闭说明气泡')
+  assert.equal(symOf().props['aria-expanded'], false)
+
+  // 再点开，点外部 mousedown 关闭
+  symOf().props.onClick({ stopPropagation() {} })
+  await settle(runtime, 4)
+  assert.equal(bubble().length, 1)
+  const outsideH3 = findAll(sysPane(runtime), (n) => n.type === 'h3')[0]
+  runtime.document.dispatch('mousedown', { target: outsideH3 })
+  await settle(runtime, 4)
+  assert.equal(bubble().length, 0, '点气泡外部关闭')
+
+  // 注入区符号 aria-label 与气泡文本沿用注入标题文案（含来源插件）
+  const injBtn = findAll(treeOf(runtime), (n) => n.type === 'button' && n.props?.['aria-controls'] === 'cdx-so-pane-injections')[0]
+  injBtn.props.onClick({ preventDefault() {}, stopPropagation() {} })
+  await settle(runtime, 6)
+  const injSym = symbolsOf(findAll(treeOf(runtime), (n) => n.type === 'section' && n.props?.id === 'cdx-so-pane-injections')[0])[0]
+  assert.ok(injSym.props['aria-label'].includes('来源插件：plugin-time'))
+  injSym.props.onMouseEnter({})
+  await settle(runtime, 4)
+  assert.equal(textOf(bubble()[0]), injSym.props['aria-label'], '注入气泡文本等于注入段标题')
+  injSym.props.onMouseLeave({})
+  await settle(runtime, 4)
+
+  const expSource = fs.readFileSync(new URL('../src/client/observe/ObserveExplainBubble.tsx', import.meta.url), 'utf8')
+  assert.ok(expSource.includes('duration: 180') && expSource.includes("easing: 'ease-out'"), '打开动画 0.18s ease-out')
+  assert.ok(expSource.includes('prefers-reduced-motion: reduce'), 'JS 动画判断 prefers-reduced-motion')
+  assert.ok(expSource.includes('aria-haspopup="dialog"') && expSource.includes("role: 'dialog'"), 'aria-haspopup 与气泡 role=dialog')
+
+  assert.doesNotMatch(OBSERVE_CSS, /\.cdx-so-rail-node|\.cdx-so-rail-dot|cdx-so-rail-pulse|cdx-so-tip-pop/)
   assert.match(OBSERVE_CSS, /\.cdx-so-root \{[^}]*overflow: hidden;/)
   assert.doesNotMatch(OBSERVE_CSS.match(/\.cdx-so-root \{[^}]*\}/)?.[0] ?? '', /overflow-y: auto/)
   assert.match(OBSERVE_CSS, /\.cdx-so-pane-scroll \{[^}]*overflow-y: auto;[^}]*scrollbar-width: none;/)
   assert.match(OBSERVE_CSS, /\.cdx-so-rail-track \{[^}]*background: var\(--border\);/)
   assert.match(OBSERVE_CSS, /\.cdx-so-rail-fill \{[^}]*background: var\(--accent\);[^}]*transition: height 0\.16s ease-out;/)
-  assert.match(OBSERVE_CSS, /@media \(prefers-reduced-motion: reduce\) \{[^}]*\.cdx-so-rail-fill, \.cdx-so-rail-dot \{ transition: none; \}/)
-  assert.match(OBSERVE_CSS, /@media \(max-width: 760px\) \{[\s\S]*?\.cdx-so-desc-note \{ display: none; \}[\s\S]*?grid-template-rows: auto minmax\(0, 1fr\)/, '窄屏压缩顶部说明行并让内容区占剩余高度')
+  assert.match(OBSERVE_CSS, /@media \(prefers-reduced-motion: reduce\) \{[^}]*\.cdx-so-rail-fill[^{]*\{ transition: none; \}/)
+  const bubbleRule = OBSERVE_CSS.match(/\.cdx-so-explain-bubble \{[^}]*\}/)?.[0] ?? ''
+  for (const part of ['background: var(--bg-elev)', 'border: 1px solid var(--border)', 'box-shadow: var(--shadow)', 'width: min(13.25rem']) {
+    assert.ok(bubbleRule.includes(part), `说明气泡规则包含 ${part}`)
+  }
+  assert.match(OBSERVE_CSS, /\.cdx-so-explain-arrow \{[^}]*width: 0\.5625rem; height: 0\.5625rem;[^}]*rotate\(45deg\)/)
+  assert.match(OBSERVE_CSS, /\.cdx-so-explain-text \{[^}]*font-size: var\(--fs-2xs\)/)
+  assert.match(OBSERVE_CSS, /@media \(max-width: 760px\) \{[\s\S]*?\.cdx-so-tile-grid \{ grid-template-columns: minmax\(0, 1fr\); \}/)
 })
 
 test('退役段灰色删除线保留、正文悬停不再有下划线，CSS 含 pre-wrap、无硬编码颜色与死样式', async () => {
   const runtime = await mountWithFixture(systemFixture())
-  const spans = findAll(flowOf(runtime), (n) => n.type === 'span')
+  const spans = segSpansOf(flowOf(runtime))
   assert.equal(spans[0].props.className, 'cdx-so-seg')
   assert.equal(spans[1].props.className, 'cdx-so-seg')
   assert.equal(spans[2].props.className, 'cdx-so-seg cdx-so-seg-retired')
@@ -201,21 +221,20 @@ test('退役段灰色删除线保留、正文悬停不再有下划线，CSS 含 
   assert.ok(!OBSERVE_CSS.includes('cdx-so-pre-system') && !OBSERVE_CSS.includes('cdx-so-pre-retired'))
   const sourceText = fs.readFileSync(new URL('../src/client/observe/ObservePromptPanes.tsx', import.meta.url), 'utf8')
   assert.ok(!sourceText.includes('function SystemRow') && !sourceText.includes('cdx-so-pre-system'))
-  assert.ok(!sourceText.includes('TipSegment'), '正文分区不再 import 段提示组件')
+  assert.ok(!sourceText.includes('TipSegment') && !sourceText.includes('ObserveTip'), '正文分区不再引用旧提示组件')
 })
 
-test('自动注入/工具/Skill 分区不再用折叠框（直接按新形态渲染），MCP 分区保持默认折叠（aria-expanded === false）', async () => {
+test('四个清单分区列表区均无折叠框（卡片网格与连续正文直接渲染）', async () => {
   const runtime = await mountWithFixture(systemFixture())
-  for (const key of ['injections', 'tools', 'skills']) {
+  for (const key of ['injections', 'tools', 'skills', 'mcp']) {
     const sec = findAll(runtime.mini.tree, (n) => n.type === 'section' && n.props?.id === `cdx-so-pane-${key}`)[0]
     assert.equal(sec.props.hidden, true, `${key} 非当前分区 hidden`)
-    assert.equal(findAll(sec, (n) => n.props?.className === 'ds-collapsible__trigger').length, 0, `${key} 无折叠框`)
+    assert.equal(findAll(sec, (n) => n.props?.className === 'ds-collapsible__trigger').length, 0, `${key} 列表区无折叠框`)
   }
-  const mcp = findAll(runtime.mini.tree, (n) => n.type === 'section' && n.props?.id === 'cdx-so-pane-mcp')[0]
-  assert.equal(mcp.props.hidden, true)
-  const mcpTriggers = findAll(mcp, (n) => n.props?.className === 'ds-collapsible__trigger')
-  assert.ok(mcpTriggers.length > 0, 'MCP 保留折叠框')
-  for (const t of mcpTriggers) assert.equal(t.props['aria-expanded'], false, 'MCP 默认折叠')
+  for (const key of ['tools', 'skills', 'mcp']) {
+    const sec = findAll(runtime.mini.tree, (n) => n.type === 'section' && n.props?.id === `cdx-so-pane-${key}`)[0]
+    assert.equal(findAll(sec, (n) => n.props?.role === 'list' && String(n.props?.className ?? '').includes('cdx-so-tile-grid')).length, 1, `${key} 为自适应卡片网格`)
+  }
 })
 
 test('三种聚合提示（unsectioned / 退役 / 截断）在正文上方各显示一条且文案准确，正文本身仍连续不被打断', async () => {
@@ -235,7 +254,7 @@ test('三种聚合提示（unsectioned / 退役 / 截断）在正文上方各显
   assert.ok(paneText.includes('有 1 段正文超过 256 KiB，正文中只显示每段前 256 KiB；模型收到的原文更长'))
   assert.ok(paneText.includes('系统提示词未读全') && paneText.includes('部分段未读全示例原因'))
   // 连续容器里只有正文与单个 \n，聚合提示文本不在正文容器内打断正文。
-  assert.equal(textOf(flowOf(runtime)), 'UNSECTIONED-MERGED-BODY\nRET-A\nRET-B\nBIG-SEG')
+  assert.equal(segSpansOf(flowOf(runtime)).map(textOf).join('\n'), 'UNSECTIONED-MERGED-BODY\nRET-A\nRET-B\nBIG-SEG')
   const allPaneText = textOf(sysPane(runtime))
   assert.ok(allPaneText.indexOf('有 2 段已退役') < allPaneText.indexOf('UNSECTIONED-MERGED-BODY'), '聚合提示在正文上方')
 })

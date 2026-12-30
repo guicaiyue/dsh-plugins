@@ -151,13 +151,17 @@ test('Y4/J7 MCP 三种名称依据徽标与说明分开，0 工具行不显示�
   assert.match(text, /来自段落\/资源服务器/)
   assert.match(text, /按名称推定/)
   assert.match(text, /prefix_srv/)
-  // rea 行默认折叠不显示正文解释；点开后按依据说明对应文本。
-  const reaBtn = findAll(pane(tree(runtime), 'mcp'), (n) => n.props?.className === 'ds-collapsible__trigger')[0]
-  reaBtn.props.onClick()
-  await settle(runtime, 3)
-  const afterExpand = textOf(pane(tree(runtime), 'mcp'))
-  assert.match(afterExpand, /不是按工具名推定/)
-  assert.doesNotMatch(afterExpand.split('prefix_srv')[0].slice(afterExpand.indexOf('rea')), /服务器名按工具名 `mcp__` 前缀后的第一个/)
+  // rea 卡片默认只显示名称与徽标；点击卡片在抽屉里按依据显示对应说明。
+  assert.equal(findAll(pane(tree(runtime), 'mcp'), (n) => n.props?.className === 'ds-collapsible__trigger').length, 0, 'MCP 卡片列表无折叠框')
+  const reaCard = findAll(pane(tree(runtime), 'mcp'), (n) => String(n.props?.className ?? '').includes('cdx-so-tile-mcp') && textOf(n).includes('rea'))[0]
+  reaCard.props.onClick(fakeEvent())
+  await settle(runtime, 4)
+  const drawer = findAll(tree(runtime), (n) => String(n.props?.className ?? '').includes('ds-drawer') && n.props?.role === 'dialog')[0]
+  assert.ok(drawer, 'MCP 卡片点击后打开抽屉')
+  assert.match(textOf(drawer), /不是按工具名推定/)
+  assert.doesNotMatch(textOf(drawer), /服务器名按工具名 `mcp__` 前缀后的第一个/)
+  runtime.document.dispatch('keydown', { key: 'Escape', defaultPrevented: false, preventDefault() {} })
+  await settle(runtime, 4)
   // 测试环境所有行都无 host 字段，J7 顶部「宿主当前状态」info 条不显示。
   assert.doesNotMatch(textOf(pane(tree(runtime), 'mcp')), /各行「宿主当前」徽标的连接状态/)
 })
@@ -217,7 +221,7 @@ test('Y5 分段形状异常时页面显示「读取不完整」徽标与未读�
   assert.equal(findAll(sysP, (n) => n.props?.className === 'ds-collapsible__trigger').length, 0, '系统提示词无折叠框')
   const flow = findAll(sysP, (n) => n.props?.className === 'cdx-so-flow')[0]
   assert.ok(flow, '存在连续正文容器')
-  assert.equal(findAll(flow, (n) => n.type === 'span').length, 0, 'incomplete 段不产生正文 span')
+  assert.equal(findAll(flow, (n) => n.type === 'span' && n.props?.className?.startsWith('cdx-so-seg')).length, 0, 'incomplete 段不产生正文段 span')
   assert.ok(!textOf(flow).includes('oob-sec'))
   assert.ok(textOf(sysP).includes('系统提示词未读全'), '分区级未读全提示显示')
   clickNav(tree(runtime), 'injections')
@@ -226,7 +230,7 @@ test('Y5 分段形状异常时页面显示「读取不完整」徽标与未读�
   assert.match(textOf(pane(tree(runtime), 'injections')), /无法识别的事件数/)
 })
 
-test('N3 与工具名字列表：MCP 徽标移到抽屉信息、统计句保留、列表只有名字，点击名字开抽屉显示 MCP 说明', async () => {
+test('N3 与工具名字卡片网格：统计句保留、卡片只有名字，点击卡片开抽屉显示 MCP 说明', async () => {
   const rich = detailFor('sess-first-main')
   rich.tools = {
     complete: true, reasons: [], headerCount: 1,
@@ -245,7 +249,7 @@ test('N3 与工具名字列表：MCP 徽标移到抽屉信息、统计句保留�
   const rows = findAll(toolsPane, (n) => n.type === 'li')
   assert.deepEqual(rows.map(textOf), ['plain_tool', 'mcp__prefix_srv__run'])
   assert.equal(findAll(toolsPane, (n) => n.props?.className === 'ds-collapsible__trigger').length, 0)
-  findAll(rows[1], (n) => n.type === 'button')[0].props.onClick(fakeEvent())
+  findAll(rows[1], (n) => n.props?.role === 'button')[0].props.onClick(fakeEvent())
   await settle(runtime, 5)
   const dlg = findAll(tree(runtime), (n) => n.props?.role === 'dialog')[0]
   assert.ok(dlg && textOf(dlg).includes('MCP 服务器：prefix_srv') && textOf(dlg).includes('前缀推定'))
@@ -262,15 +266,16 @@ test('N3 与工具名字列表：MCP 徽标移到抽屉信息、统计句保留�
   assert.ok(badgeTexts.includes('来自段落/资源服务器'))
   assert.ok(!badgeTexts.includes('资源服务器'), `不应再叠「资源服务器」徽标，实际徽标：${badgeTexts.join(' | ')}`)
 
-  // 展开 rea 行内的嵌套「系统提示词段落 mcp:…」折叠，标题包在 cdx-so-title 布局容器内。
-  const outerTrigger = findAll(reaRow, (n) => n.props?.className === 'ds-collapsible__trigger')[0]
-  outerTrigger.props.onClick()
-  await settle(runtime, 4)
-  const reaRow2 = findAll(pane(tree(runtime), 'mcp'), (n) => n.type === 'li').find((li) => textOf(li).includes('声明 0 个工具') && textOf(li).includes('rea'))
-  const nested = findAll(reaRow2, (n) => n.props?.className === 'ds-collapsible__trigger').find((t) => textOf(t).includes('系统提示词段落 mcp:rea'))
-  assert.ok(nested, '嵌套折叠触发器存在')
-  const firstSpan = findAll(nested, (n) => n.type === 'span')[0]
-  assert.equal(findAll(firstSpan, (n) => n.props?.className === 'cdx-so-title').length, 1, '嵌套折叠标题使用 cdx-so-title 左对齐布局')
+  // 点击 rea 卡片打开抽屉：直接展示系统提示词段落 mcp:rea 正文、名称依据与资源服务器归属，抽屉内无嵌套折叠。
+  const reaTile = findAll(reaRow, (n) => String(n.props?.className ?? '').includes('cdx-so-tile-mcp'))[0]
+  reaTile.props.onClick(fakeEvent())
+  await settle(runtime, 5)
+  const mcpDrawer = findAll(tree(runtime), (n) => String(n.props?.className ?? '').includes('ds-drawer') && n.props?.role === 'dialog')[0]
+  assert.ok(mcpDrawer, 'rea 卡片点击后打开抽屉')
+  assert.match(textOf(mcpDrawer), /系统提示词段落 mcp:rea/)
+  assert.match(textOf(mcpDrawer), /rea section body/)
+  assert.match(textOf(mcpDrawer), /资源服务器归属/)
+  assert.equal(findAll(mcpDrawer, (n) => n.props?.className === 'ds-collapsible__trigger').length, 0, '抽屉内无嵌套折叠')
 
   // 注入分区已改连续正文，不再有任何分组/「更早的记录」折叠框。
   clickNav(tree(runtime), 'injections')

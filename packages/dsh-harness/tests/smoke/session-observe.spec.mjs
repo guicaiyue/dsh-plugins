@@ -281,81 +281,71 @@ test.afterAll(async () => {
   if (problems.length > 0) throw new Error(`冒烟清理未完成：\n${problems.join('\n')}`)
 })
 
-test('真实鼠标 hover [data-tip] 轨道节点出提示气泡，焦点不在触发器上时按 Esc 气泡消失', async () => {
+test('真实鼠标 hover 段前 § 符号出说明气泡（role=dialog），鼠标仍在符号上按 Esc 气泡关闭', async () => {
   const page = state.page
-  // [data-tip] 同时兼容 v3 正文段与 v4 轨道圆球节点；主路径 v4 下即右侧轨道节点（正文段不再带 data-tip）。
   const pane = page.locator('#cdx-so-pane-system')
-  const triggers = pane.locator('[data-tip]')
+  const triggers = pane.locator('.cdx-so-explain')
   await expect(triggers).toHaveCount(3)
   const trigger = triggers.first()
   await expect(trigger).toBeVisible()
-  expect(await trigger.getAttribute('title'), '提示触发器不应使用原生 title').toBeNull()
-  const dataTip = await trigger.getAttribute('data-tip')
-  expect(dataTip).toContain('persona:main')
-  await expect(page.getByRole('tooltip')).toHaveCount(0)
+  expect(await trigger.getAttribute('title'), '符号不应使用原生 title').toBeNull()
+  expect(await trigger.textContent()).toBe('§')
+  const label = await trigger.getAttribute('aria-label')
+  expect(label).toContain('persona:main')
+  await expect(page.locator('.cdx-so-explain-bubble')).toHaveCount(0)
 
   await page.mouse.move(3, 3)
   await trigger.hover()
-  const tooltip = page.getByRole('tooltip')
-  await expect(tooltip).toHaveCount(1, { timeout: 5_000 })
-  await expect(tooltip).toBeVisible()
-  await expect(tooltip).toContainText('persona:main')
-  await expect(tooltip).toContainText('字节')
-  expect(await tooltip.textContent()).toBe(dataTip)
-  const tipId = await tooltip.getAttribute('id')
-  expect(await trigger.getAttribute('aria-describedby')).toBe(tipId)
-
-  // 焦点不在触发器上（纯鼠标悬停，未点击、未 focus；也不落在正文段上）。
-  await expect(trigger).not.toBeFocused()
-  const focusOnTrigger = await page.evaluate(() => {
-    const el = document.activeElement
-    return el !== null && (el.hasAttribute('data-tip') || el.classList.contains('cdx-so-seg'))
-  })
-  expect(focusOnTrigger, '按 Esc 前焦点不应位于任何提示触发器或正文段上').toBe(false)
+  const bubble = page.locator('.cdx-so-explain-bubble')
+  await expect(bubble).toHaveCount(1, { timeout: 5_000 })
+  await expect(bubble).toHaveAttribute('role', 'dialog')
+  await expect(bubble).toBeVisible()
+  await expect(bubble).toContainText('persona:main')
+  await expect(bubble).toContainText('字节')
+  expect(await bubble.textContent()).toBe(label)
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
 
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('tooltip')).toHaveCount(0)
-  expect(await trigger.getAttribute('aria-describedby')).toBeNull()
-  // 鼠标指针仍停在原触发器上（排除 mouseleave 造成的假阴性），证明 Esc 事件本身收起气泡。
-  expect(await trigger.evaluate((el) => el.matches(':hover')), 'Esc 后鼠标仍悬停在原触发器上').toBe(true)
+  await expect(page.locator('.cdx-so-explain-bubble')).toHaveCount(0)
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  expect(await trigger.evaluate((el) => el.matches(':hover')), 'Esc 后鼠标仍悬停在原符号上').toBe(true)
+  await page.mouse.move(3, 3)
 })
 
-test('键盘 focus 轨道触发器即时出气泡、blur 收起，自动注入轨道悬停与离开行为正确', async () => {
+test('键盘 focus 段前符号即时出说明气泡、blur 收起，自动注入段前符号悬停与离开行为正确', async () => {
   const page = state.page
-  const trigger = page.locator('#cdx-so-pane-system [data-tip]').nth(1)
+  const trigger = page.locator('#cdx-so-pane-system .cdx-so-explain').nth(1)
   await page.mouse.move(3, 3)
   await trigger.focus()
-  await expect(page.getByRole('tooltip')).toHaveCount(1)
-  await expect(page.getByRole('tooltip')).toContainText('horon:policy')
+  const bubble = page.locator('.cdx-so-explain-bubble')
+  await expect(bubble).toHaveCount(1)
+  await expect(bubble).toContainText('horon:policy')
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('tooltip')).toHaveCount(0)
+  await expect(page.locator('.cdx-so-explain-bubble')).toHaveCount(0)
   await expect(trigger).toBeFocused()
 
-  // Esc 只收起气泡不抢焦点；重新触发聚焦需先 blur 再 focus（与真实 Tab 离开再回来一致）。
   await trigger.blur()
   await expect(trigger).not.toBeFocused()
   await trigger.focus()
-  await expect(page.getByRole('tooltip')).toHaveCount(1)
-  await expect(trigger).toBeFocused()
+  await expect(bubble).toHaveCount(1)
   await trigger.blur()
-  await expect(trigger).not.toBeFocused()
-  await expect(page.getByRole('tooltip')).toHaveCount(0)
+  await expect(bubble).toHaveCount(0)
 
   await page.getByRole('navigation', { name: '观测分区' }).getByRole('button', { name: /自动注入提示词/ }).click()
   const pane = page.locator('#cdx-so-pane-injections')
   await expect(pane).toBeVisible()
-  // 正文条目在滚动内容区（.cdx-so-flow）内核对；提示触发器走该分区的 [data-tip]（v4 为注入轨道节点）。
   const segs = pane.locator('.cdx-so-flow .cdx-so-seg')
   await expect(segs).toHaveCount(2)
   await expect(segs.first()).toHaveText(/^\d{4}\/\d{1,2}\/\d{1,2}[\s\S]+\n合成/)
 
-  const injTrigger = pane.locator('[data-tip]').first()
+  const injTrigger = pane.locator('.cdx-so-explain').first()
   await injTrigger.hover()
-  await expect(page.getByRole('tooltip')).toHaveCount(1, { timeout: 5_000 })
-  await expect(page.getByRole('tooltip')).toContainText('时间上下文 time-context')
-  await expect(page.getByRole('tooltip')).toContainText('@deepseek-ai/dsh-time-context')
+  const injBubble = pane.locator('.cdx-so-explain-bubble')
+  await expect(injBubble).toHaveCount(1, { timeout: 5_000 })
+  await expect(injBubble).toContainText('时间上下文 time-context')
+  await expect(injBubble).toContainText('@deepseek-ai/dsh-time-context')
   await pane.locator('h3').hover()
-  await expect(page.getByRole('tooltip')).toHaveCount(0)
+  await expect(injBubble).toHaveCount(0)
 })
 
 test('工具列表内容区工具名点开共享抽屉展示描述与 JSON Schema，Esc 关闭后焦点回到触发按钮', async () => {
@@ -363,12 +353,12 @@ test('工具列表内容区工具名点开共享抽屉展示描述与 JSON Schem
   await page.getByRole('navigation', { name: '观测分区' }).getByRole('button', { name: /工具列表/ }).click()
   const pane = page.locator('#cdx-so-pane-tools')
   await expect(pane).toBeVisible()
-  // v4 轨道节点 aria-label 也是工具名：只在左侧内容列表 ul.cdx-so-list 内定位工具按钮，避免点到轨道节点。
-  const toolList = pane.locator('ul.cdx-so-list')
-  await expect(toolList.locator('button')).toHaveCount(2)
-  await expect(pane.locator('.cdx-so-rail [data-tip="smoke_echo_tool"]')).toHaveCount(1)
+  const toolList = pane.locator('ul.cdx-so-tile-grid')
+  await expect(toolList.locator('.cdx-so-tile')).toHaveCount(2)
+  await expect(pane.locator('.cdx-so-rail-node')).toHaveCount(0)
+  await expect(pane.locator('.cdx-so-rail-track')).toHaveCount(1)
 
-  const trigger = toolList.getByRole('button', { name: 'smoke_echo_tool', exact: true })
+  const trigger = toolList.locator('.cdx-so-tile', { hasText: 'smoke_echo_tool' })
   await expect(trigger).toHaveCount(1)
   await expect(trigger).toBeVisible()
   await trigger.focus()
