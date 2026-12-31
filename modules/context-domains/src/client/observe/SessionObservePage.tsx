@@ -4,6 +4,7 @@ import type { ObserveSessionDetail, ObserveSessionList, ObserveSessionSummary } 
 import { contextRequest, errorMessage, formatDate } from './api.ts'
 import { McpPane, SkillsPane, ToolsPane } from './ObserveInventoryPanes.tsx'
 import { InjectionsPane, SystemPromptPane } from './ObservePromptPanes.tsx'
+import { ObservePresetCheckDialog } from './ObservePresetCheck.tsx'
 import { kindLabel, ObserveSessionPicker } from './ObserveSessionPicker.tsx'
 import { OBSERVE_CSS } from './styles.ts'
 
@@ -25,6 +26,7 @@ export function SessionObservePage() {
 
   // 驾驶舱只挂载当前标签的内容。每次进入本页先选会话，不预读某条详情。
   const [pickerOpen, setPickerOpen] = useState(true)
+  const [presetCheckOpen, setPresetCheckOpen] = useState(false)
   const [selected, setSelected] = useState<ObserveSessionSummary | null>(null)
   const selectedId = selected?.sessionId ?? ''
   const [section, setSection] = useState<SectionKey>('system')
@@ -77,6 +79,7 @@ export function SessionObservePage() {
     if (session.sessionId === selectedId) setDetailAttempt((n) => n + 1)
     else setDetail(null)
     setPickerOpen(false)
+    setPresetCheckOpen(false)
   }
 
   const nav = (
@@ -120,7 +123,10 @@ export function SessionObservePage() {
               <div><dt>最后事件时间</dt><dd>{meta === undefined && detailBusy ? '读取中…' : formatDate(meta?.lastEventTime)}</dd></div>
             </dl>
           )}
-          <Button className="cdx-so-switch-session" size="sm" onClick={() => setPickerOpen(true)}>{selected === null ? '选择会话' : '切换会话'}</Button>
+          <div className="cdx-so-toolbar-actions">
+            <Button className="cdx-so-switch-session" size="sm" onClick={() => setPickerOpen(true)}>{selected === null ? '选择会话' : '切换会话'}</Button>
+            <Button className="cdx-so-preset-check" size="sm" disabled={selected === null} aria-label="Preset 预设检查" onClick={() => setPresetCheckOpen(true)}>预设检查</Button>
+          </div>
         </div>
 
         <div className="cdx-so-body-grid">
@@ -165,6 +171,7 @@ export function SessionObservePage() {
         onConfirm={confirmSession}
         onClose={() => setPickerOpen(false)}
       />}
+      {presetCheckOpen && selected !== null && <ObservePresetCheckDialog sessionId={selected.sessionId} onClose={() => setPresetCheckOpen(false)} />}
     </div>
   )
 }

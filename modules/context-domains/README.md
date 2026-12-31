@@ -8,7 +8,7 @@
 - 数据目录为 `$DSH_HOME/context-domains/`。技能及压缩配置留在 `state.json`，停用技能留在
   `disabled/<root>/<name>/`，自定义 Preset 的当前配置按 DSH Profile 存入 `agents.json`。
 - 驾驶舱顶层提供「Preset」。「环境管理」按分组提供 Profile、技能、插件、工具、MCP、模型、上下文注入、工作区 Preset 和压缩预算。旧名单可在 Preset 编辑器中迁移。
-- 驾驶舱顶层另有「会话观测」（key `session-observe`，order 38）：只读折叠已提交的会话事件，展示某个会话当前生效的系统提示词、自动注入提示词、工具、MCP 与 Skill 列表。
+- 驾驶舱顶层另有「会话观测」（key `session-observe`，order 38）：只读折叠已提交的会话事件，展示某个会话当前生效的系统提示词、自动注入提示词、工具、MCP 与 Skill 列表；工具栏「切换会话」旁的「预设检查」弹窗可追溯最开始预设（会话头 `header.agentPreset` + `agent-preset/selected` 事件）、当前预设并核对宿主注册状态与自定义 Preset 配置。
 - 测试：`test/*.test.mjs`（`node --test`，不起 DSH）；`test/_http-harness.mjs` 是共用夹具
 
 ## 目录（按职责拆，单文件 ≤ 400 行）
@@ -30,9 +30,9 @@
 | `src/host/http/*.ts` | 路由表、鉴权闸、catalog 与各个 POST 处理器 |
 | `src/shared/agents/` | Preset 定义、诊断、校验及浏览器共用的数据形状 |
 | `src/host/agents/` | 宿主目录和授权验证、原生 DSH Preset 编译、配置存储、原地注册及运行观察 |
-| `src/shared/observe/` | 「会话观测」响应与折叠输入类型 |
-| `src/host/observe/` | 「会话观测」事件折叠纯函数（`fold*.ts`）与宿主读取降级（`read.ts`） |
-| `src/client/observe/` | 「会话观测」页面与样式（`SessionObservePage.tsx`） |
+| `src/shared/observe/` | 「会话观测」与「Preset 预设检查」响应类型 |
+| `src/host/observe/` | 「会话观测」事件折叠纯函数（`fold*.ts`）、Preset 预设检查折叠与核对（`fold-preset.ts`、`preset-check.ts`）与宿主读取降级（`read.ts`） |
+| `src/client/observe/` | 「会话观测」页面、Preset 预设检查弹窗（`ObservePresetCheck.tsx`）与样式 |
 
 ## 环境管理
 
@@ -153,6 +153,7 @@ dsh --profile audit --host 127.0.0.1 --port 0 --no-open
 | --- | --- |
 | `GET /context-domains/api/observe/sessions` | 会话清单（最多 300 条；已知未运行空白会话不列、运行中空白保留；冷会话缺 `sessionListMetadata` 时按最近活动核实，带模块内 LRU 缓存（默认 2000 条）与单次 400ms 时间预算/并发 4：「有轮次」永久缓存，「确认空白」有效期 30 秒（过期优先复核），读取失败缓存 10 分钟不重试（列出标 `blankReadFailed`），预算耗尽从未核实的照常列出并标 `blankUnverified` + `warnings`、过期没轮到的沿用旧结论）。仅宿主所有者 |
 | `GET /context-domains/api/observe/session?sessionId=<id>` | 单会话五类当前生效内容折叠（含 `inheritedEventCount`）。仅宿主所有者；ID 非法 400、找不到 404 |
+| `GET /context-domains/api/observe/preset?sessionId=<id>` | Preset 预设检查：初始预设（`headerPreset` 或首条选择事件）/当前记录预设/运行中实时挂载预设、首轮锁定状态、`agent-preset/selected` 时间线（上限 50 条并标首轮前后）、目标预设在宿主 `agentPresets` 的注册/默认/broken/声明行统计及在本模块 `agents.json` 的自定义版本核对（兼容 `hc-*-vN` 旧别名），结论写进 `findings`，降级原因写进 `reasons`（事件不可读退会话头时 `complete:false`）。仅宿主所有者；ID 非法 400、找不到 404 |
 
 - 只读已提交事件，不调用 `systemPrompt.assemble`：优先 `sessionQuery.readSession`（退回 `agents.get(id).session.readEvents()`，
   `await` 兼容 0.3 同步与 0.4 Promise），清单优先 `sessionController.list`（退回 `sessionQuery.listSessions` + `readTitleSnapshots`，再退 `agents.list`）。

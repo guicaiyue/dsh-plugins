@@ -194,6 +194,7 @@ export interface ObserveSessionMeta {
   readonly kind: ObserveSessionKind
   readonly running: boolean
   readonly title?: string
+  /** 会话头 header.agentPreset（创建时初始预设，不随后续首轮前切换更新；当前预设见 /observe/preset）。 */
   readonly preset?: string
   readonly cwd?: string
   readonly model?: { readonly provider: string; readonly model: string; readonly contextWindow?: number }
@@ -230,4 +231,75 @@ export interface FoldSessionInput {
     readonly servers?: readonly { readonly name: string; readonly status: string; readonly toolCount?: number }[]
     readonly reason?: string
   }
+}
+
+export type ObservePresetSource = 'header' | 'selection-event' | 'unrecorded'
+
+export interface ObservePresetSelectionItem {
+  readonly agentPreset: string
+  readonly time?: number
+  readonly seq?: number
+  /** true = 在首个 turn/start 之前记录；false = 首轮开始后（如恢复/子代理补记路径）。 */
+  readonly beforeFirstTurn: boolean
+}
+
+export interface ObservePresetTargetCheck {
+  readonly id: string
+  readonly roles: readonly ('initial' | 'current')[]
+  /** 宿主当前是否注册该预设；agentPresets 清单不可读时为 null。 */
+  readonly registered: boolean | null
+  readonly name?: string
+  readonly description?: string
+  readonly isDefault?: boolean
+  readonly broken?: string
+  /** 自定义 Preset（hc- 或命中本模块 agents.json）在本 Profile 配置库里的核对结果。 */
+  readonly custom?: {
+    readonly inStore: boolean
+    readonly name?: string
+    readonly version?: number
+    readonly presetId?: string
+  }
+  /** 宿主 compositionInventory 可读时附声明插件行统计。 */
+  readonly composition?: {
+    readonly rowCount: number
+    readonly enabledCount: number
+    readonly disabledCount: number
+  }
+}
+
+export interface ObservePresetFinding {
+  readonly tone: 'ok' | 'info' | 'warn' | 'danger'
+  readonly text: string
+}
+
+/** `GET /observe/preset` 返回值：只读核对会话的初始预设、当前预设与宿主注册状态。 */
+export interface ObservePresetCheckResult {
+  readonly sessionId: string
+  readonly running: boolean
+  /** 会话头冻结的创建时预设（header.agentPreset，后续切换不改它）。 */
+  readonly headerPreset?: string
+  /** 最开始预设：优先会话头 headerPreset，缺失时回退首条 agent-preset/selected。 */
+  readonly initialPreset?: string
+  readonly initialSource: ObservePresetSource
+  /** 折叠全部 agent-preset/selected 后的当前记录预设（与宿主 presetForSession 投影规则一致）。 */
+  readonly currentPreset?: string
+  readonly currentSource: ObservePresetSource
+  /** 运行中会话实时读到的预设（presetForSession / composedPreset）。 */
+  readonly livePreset?: string
+  readonly liveSource?: 'presetForSession' | 'composedPreset'
+  readonly started: boolean
+  readonly selectable: boolean
+  readonly changed: boolean
+  readonly selections: readonly ObservePresetSelectionItem[]
+  readonly selectionTotal: number
+  readonly selectionsTruncated: boolean
+  readonly globalDefaultPreset?: string
+  readonly globalDefaultStatus: 'resolved' | 'not-configured' | 'unavailable'
+  readonly agentPresetsAvailable: boolean
+  readonly targets: readonly ObservePresetTargetCheck[]
+  readonly findings: readonly ObservePresetFinding[]
+  readonly complete: boolean
+  readonly reasons: readonly string[]
+  readonly readSource: string
+  readonly observedAt: string
 }

@@ -313,10 +313,11 @@ test('进入页面先弹共享 Dialog「选择会话」：确认前不读详情�
   await expect(select.locator(`option[value="${state.mainSessionId}"]`)).toHaveCount(1)
   await expect(select.locator(`option[value="${state.secondSessionId}"]`)).toHaveCount(1)
 
-  // 未选会话：工具栏里没有 Select/Input，只有「选择会话」动作，没有元信息与正文。
+  // 未选会话：工具栏里没有 Select/Input，只有「选择会话」与禁用的「预设检查」动作，没有元信息与正文。
   await expect(toolbar.locator('select, input')).toHaveCount(0)
-  await expect(toolbar.getByRole('button')).toHaveCount(1)
+  await expect(toolbar.getByRole('button')).toHaveCount(2)
   await expect(toolbar.getByRole('button', { name: '选择会话', exact: true })).toBeVisible()
+  await expect(toolbar.getByRole('button', { name: 'Preset 预设检查', exact: true })).toBeDisabled()
   await expect(root.locator('dt')).toHaveCount(0)
   await expect(root.locator('.cdx-so-seg')).toHaveCount(0)
   expect(state.observeDetailRequests).toEqual([])
@@ -362,7 +363,7 @@ test('进入页面先弹共享 Dialog「选择会话」：确认前不读详情�
   await expect(root.locator('#cdx-so-pane-system .cdx-so-explain')).toHaveCount(3)
   await expect(root.locator('#cdx-so-pane-system [data-tip]')).toHaveCount(0)
 
-  // 弹窗外工具栏只有四项元信息 dt 与「切换会话」动作；页面根里没有其它 dt，工具栏里没有 Select/Input。
+  // 弹窗外工具栏只有四项元信息 dt 与「切换会话」「预设检查」动作；页面根里没有其它 dt，工具栏里没有 Select/Input。
   const meta = toolbar.locator('dl.cdx-so-meta-line')
   await expect(meta).toHaveCount(1)
   await expect(meta.locator('dt')).toHaveText(['模型', '工作区', '会话类型', '最后事件时间'])
@@ -375,8 +376,9 @@ test('进入页面先弹共享 Dialog「选择会话」：确认前不读详情�
   await expect(root.locator('dt')).toHaveCount(4)
   await expect(toolbar.locator('dt')).toHaveCount(4)
   await expect(toolbar.locator('select, input')).toHaveCount(0)
-  await expect(toolbar.getByRole('button')).toHaveCount(1)
+  await expect(toolbar.getByRole('button')).toHaveCount(2)
   await expect(toolbar.getByRole('button', { name: '切换会话', exact: true })).toBeVisible()
+  await expect(toolbar.getByRole('button', { name: 'Preset 预设检查', exact: true })).toBeEnabled()
   expect(state.observeDetailRequests.length).toBe(1)
   expect(state.observeDetailRequests[0]).toContain(`sessionId=${encodeURIComponent(state.mainSessionId)}`)
 })
@@ -507,6 +509,37 @@ test('工具列表内容区工具名点开共享抽屉展示描述与 JSON Schem
   expect(state.observeFailures, `观测接口失败响应：${state.observeFailures.join('; ')}`).toEqual([])
   expect(state.pageErrors, `页面未捕获异常：${state.pageErrors.join('; ')}`).toEqual([])
   expect(new URL(page.url()).searchParams.get('token')).toBeNull()
+})
+
+test('Preset 预设检查：未选会话禁用，选中后打开弹窗并请求真实 /observe/preset，关闭后恢复页面', async () => {
+  const page = state.page
+  const root = page.locator('[data-testid="session-observe-page"]')
+  const toolbar = root.locator('.cdx-so-toolbar')
+  const presetButton = toolbar.getByRole('button', { name: 'Preset 预设检查', exact: true })
+  await expect(presetButton).toBeDisabled()
+
+  await toolbar.getByRole('button', { name: '选择会话', exact: true }).click()
+  const picker = page.getByRole('dialog', { name: '选择会话', exact: true })
+  await picker.getByRole('combobox', { name: '会话', exact: true }).selectOption(state.mainSessionId)
+  await picker.getByRole('button', { name: '查看会话', exact: true }).click()
+  await expect(picker).toHaveCount(0)
+  await expect(presetButton).toBeEnabled({ timeout: 15_000 })
+
+  const presetResponse = page.waitForResponse((res) =>
+    res.request().method() === 'GET' && res.url().includes('/context-domains/api/observe/preset?sessionId='), { timeout: 20_000 })
+  await presetButton.click()
+  const response = await presetResponse
+  expect(response.status()).toBe(200)
+
+  const dialog = page.getByRole('dialog', { name: 'Preset 预设检查', exact: true })
+  await expect(dialog).toBeVisible({ timeout: 15_000 })
+  await expect(dialog.locator('[data-testid="preset-check-body"]')).toContainText('最开始预设', { timeout: 15_000 })
+  await expect(dialog.locator('[data-testid="preset-check-body"]')).toContainText('standard')
+
+  await dialog.locator('.ds-dialog__foot').getByRole('button', { name: '关闭', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(state.observeFailures, `观测接口失败响应：${state.observeFailures.join('; ')}`).toEqual([])
+  expect(state.pageErrors, `页面未捕获异常：${state.pageErrors.join('; ')}`).toEqual([])
 })
 
 test('切换会话：筛选与 Esc 不切换当前详情，确认另一会话后保持当前分区；离开再回来重新弹「选择会话」', async () => {

@@ -47,5 +47,19 @@ export function createObserveHandlers(ctx: HostCtx, blankCache?: import('../obse
       }
       ok(res, await readObserveSkillContent(ctx, name, cwd === null ? undefined : cwd))
     }),
+    'GET /observe/preset': ownerOnly(async (_req, res, url) => {
+      const sessionId = url.searchParams.get('sessionId')
+      if (sessionId === null || !SESSION_ID_PATTERN.test(sessionId)) {
+        fail(res, 400, 'bad-request', 'sessionId 格式无效。')
+        return
+      }
+      const { readObservePresetCheck } = await import('../observe/preset-check.ts')
+      const result = await readObservePresetCheck(ctx, sessionId)
+      if (!result.found || result.value === undefined) {
+        fail(res, 404, 'not-found', '找不到指定会话。')
+        return
+      }
+      ok(res, result.value)
+    }),
   }
 }

@@ -10,7 +10,7 @@ export const OBSERVE_CSS = `
 .cdx-so-code { font-family: var(--font-mono); font-size: var(--fs-xs); overflow-wrap: anywhere; }
 .cdx-so-line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); min-width: 0; }
 .cdx-so-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); padding-block: var(--sp-2); border-bottom: 1px solid var(--border); }
-.cdx-so-switch-session { margin-inline-start: auto; }
+.cdx-so-toolbar-actions { margin-inline-start: auto; display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); }
 .cdx-so-info { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-elev); min-width: 0; }
 .cdx-so-meta-line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); min-width: 0; margin: 0; font-size: var(--fs-xs); }
 .cdx-so-meta-line > div { display: flex; align-items: baseline; gap: var(--sp-1); min-width: 0; }
