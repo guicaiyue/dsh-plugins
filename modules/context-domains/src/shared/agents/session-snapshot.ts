@@ -1,10 +1,4 @@
-import type {
-  ObserveInjectionsSection,
-  ObserveMcpSection,
-  ObserveSkillsSection,
-  ObserveSystemPromptSection,
-  ObserveToolsSection,
-} from '../observe/types.ts'
+import type { ObserveSessionDetail } from '../observe/types.ts'
 
 /** Preset 下拉选择器里的一条最近会话候选。 */
 export interface PresetSessionCandidate {
@@ -29,15 +23,6 @@ export interface PresetSessionSnapshotSource {
   lastRequestAt?: number
 }
 
-/** 直接复用会话观测的折叠分区，保证两边口径逐字一致。 */
-export interface PresetSessionSnapshotDetail {
-  systemPrompt: ObserveSystemPromptSection
-  injections: ObserveInjectionsSection
-  tools: ObserveToolsSection
-  mcp: ObserveMcpSection
-  skills: ObserveSkillsSection
-}
-
 export interface AgentPresetSessionSnapshot {
   presetId: string
   observedAt: string
@@ -46,5 +31,6 @@ export interface AgentPresetSessionSnapshot {
   /** 同 Preset 最近有模型请求的候选会话（按最近请求时间倒序，含当前选中会话）。 */
   sessions: PresetSessionCandidate[]
   session?: PresetSessionSnapshotSource
-  detail?: PresetSessionSnapshotDetail
+  /** 与 `/observe/session` 同形，页面直接交给会话观测的组件渲染。 */
+  detail?: ObserveSessionDetail
 }

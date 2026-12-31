@@ -332,9 +332,6 @@ export async function readPresetSessionSnapshot(
   }
   return {
     presetId: input.presetId, observedAt, complete, reasons, sessions, session: meta,
-    detail: {
-      systemPrompt: folded.systemPrompt, injections: folded.injections,
-      tools: folded.tools, mcp: folded.mcp, skills: folded.skills,
-    },
+    detail: { ...folded, session: { ...folded.session, ...(title !== undefined ? { title } : {}) }, readSource: 'preset-session-snapshot' },
   }
 }

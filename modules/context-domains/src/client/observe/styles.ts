@@ -30,6 +30,8 @@ export const OBSERVE_CSS = `
 .cdx-so-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); min-width: 0; padding-top: var(--sp-2); }
 .cdx-so-pane { flex: 1 1 0; display: grid; grid-template-columns: minmax(0, 1fr) 1.125rem; gap: var(--sp-2); min-height: 0; height: 100%; overflow: hidden; }
 .cdx-so-pane[hidden] { display: none; }
+.cdx-so-pane-extra { grid-template-columns: minmax(0, 1fr); }
+.cdx-so-root.cdx-so-embedded { flex: none; height: min(64dvh, 42rem); padding: 0; background: transparent; }
 .cdx-so-pane-scroll { min-width: 0; min-height: 0; height: 100%; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
 .cdx-so-pane-scroll::-webkit-scrollbar { display: none; }
 .cdx-so-rail { position: relative; display: flex; flex-direction: column; align-items: center; min-height: 0; height: 100%; width: 1.125rem; }

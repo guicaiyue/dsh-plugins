@@ -400,6 +400,8 @@ test('入口只加载宿主 React，页面按需共享依赖', () => {
     './client.src.js',
     './client.ProfileManagement.js',
     './client.ProfileViewButton.js',
+    // 会话观测与 Preset 组成弹窗共用的观测视图块
+    './client.ObserveView.js',
   ])
   for (const page of manifest.pages) {
     const chunk = `client.${path.basename(page.component).replace(/\.[^.]+$/, '')}.js`

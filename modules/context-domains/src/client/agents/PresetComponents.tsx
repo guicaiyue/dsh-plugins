@@ -1,9 +1,12 @@
-import { Badge, Collapsible, EmptyState, Filter, Input, List, ListRow, Select, StatusAlert } from '@dsh-harness/ui-react'
+import { Badge, Button, Collapsible, EmptyState, Filter, Input, Select, StatusAlert } from '@dsh-harness/ui-react'
 import { useState } from 'react'
 import { FIXED_SESSION_PLUGIN_IDS, isRecommendedReadOnlyTool } from '../../shared/agents/session-defaults.ts'
 import type { AgentCatalog, AgentPresetComponent, AgentPresetSummary } from '../../shared/agents/types.ts'
-import { PresetCapabilities, type SnapshotView } from './PresetCapabilities.tsx'
-import { PromptInjections } from './PromptInjections.tsx'
+import type { ObserveSessionList } from '../../shared/observe/types.ts'
+import { ObservePresetCheckDialog } from '../observe/ObservePresetCheck.tsx'
+import { ObserveSessionPicker } from '../observe/ObserveSessionPicker.tsx'
+import { ObserveView } from '../observe/ObserveView.tsx'
+import { ChildPresets } from './ChildPresets.tsx'
 import { usePresetSessionSnapshot, type PresetSessionSnapshotState } from './usePresetSessionSnapshot.ts'
 
 const COMPONENT_STATUS = {
@@ -117,72 +120,68 @@ function pluginSummary(preset: AgentPresetSummary): string {
   return summary.join(' · ')
 }
 
-const VIEWS = [
-  { id: 'overview', label: '概览', hint: '这个 Preset 声明了哪些插件行，以及会话快照的读取口径。' },
-  { id: 'plugins', label: '插件', hint: '宿主声明的插件行。加载状态与副本可调整性分开显示。' },
-  { id: 'skills', label: '技能', hint: '此 Preset 最近一次会话实际发给模型的技能目录（skill-catalog）。' },
-  { id: 'tools', label: '工具', hint: '此 Preset 最近一次会话实际声明给模型的工具（request/header）。' },
-  { id: 'mcp', label: 'MCP', hint: '最近会话快照中出现的 MCP 服务器与工具来源。' },
-  { id: 'children', label: '子 Preset', hint: '此版本可委派的子版本，按委派范围列出。' },
-  { id: 'prompts', label: '提示词注入', hint: '最近会话实际提交的系统提示词段落与注入消息。' },
-] as const
-
-type View = typeof VIEWS[number]['id']
-const SNAPSHOT_VIEWS: ReadonlySet<View> = new Set(['skills', 'tools', 'mcp', 'prompts'])
-
-function compositionCounts(preset: AgentPresetSummary, snapshot: PresetSessionSnapshotState['data']): Record<View, number | undefined> {
-  const detail = snapshot?.detail
-  const hasSession = snapshot?.session !== undefined && detail !== undefined
-  return {
-    overview: undefined, plugins: preset.components?.length,
-    skills: hasSession ? detail.skills.items.length : undefined,
-    tools: hasSession ? detail.tools.items.length : undefined,
-    mcp: hasSession ? detail.mcp.items.length : undefined,
-    children: preset.childPresets?.length, prompts: undefined,
-  }
-}
-
 export function compositionSummary(preset: AgentPresetSummary): string {
   return preset.components === undefined
     ? pluginSummary(preset)
     : [`${preset.components.length} 项插件`, ...(preset.childPresets?.length ? [`${preset.childPresets.length} 个子 Preset`] : [])].join(' · ')
 }
 
+/** 把此 Preset 的候选会话交给会话观测的选择弹窗。 */
+function pickerList(state: PresetSessionSnapshotState): ObserveSessionList | null {
+  const data = state.data
+  if (data === null) return null
+  return {
+    sessions: data.sessions.map((item) => ({
+      sessionId: item.sessionId, kind: item.main ? 'main' : 'subagent', running: item.running,
+      ...(item.title !== undefined ? { title: item.title } : {}),
+      ...(item.cwd !== undefined ? { cwd: item.cwd } : {}),
+    })),
+    total: data.sessions.length, limit: data.sessions.length, truncated: false,
+    source: 'sessionController.list', degraded: false, warnings: [], observedAt: data.observedAt,
+  }
+}
+
+/** Preset 组成：分区目录和内容与「会话观测」是同一套组件，数据取此 Preset 最近一次请求会话；另加插件与子 Preset。 */
 export function PresetComponents({ preset, catalog }: { preset: AgentPresetSummary; catalog: AgentCatalog | null }) {
-  const [view, setView] = useState<View>('overview')
-  const snapshotState = usePresetSessionSnapshot(preset.id, SNAPSHOT_VIEWS.has(view))
-  const counts = compositionCounts(preset, snapshotState.data)
-  const current = VIEWS.find((item) => item.id === view) ?? VIEWS[0]
-  return <section className="cdx-agent-composition-layout" aria-label="Preset 组成">
-    <nav className="cdx-agent-composition-nav" aria-label="组成分类">
-      <List label="组成分类" selectable>
-        {VIEWS.map(({ id, label }) => <ListRow key={id} label={label} meta={counts[id]} selected={id === view} onSelect={() => setView(id)} />)}
-      </List>
-    </nav>
-    <div className="cdx-agent-composition-select">
-      <Select aria-label="组成分类" options={VIEWS.map(({ id, label }) => ({ value: id, label }))}
-        value={view} onChange={(event) => setView(event.currentTarget.value as View)} />
-    </div>
-    <div className="cdx-agent-composition-panel" aria-label={current.label}>
-      <header className="cdx-agent-composition-head">
-        <h3>{current.label}</h3>
-        <p className="cdx-agent-muted">{current.hint}</p>
-      </header>
-      {view === 'overview' && <div className="cdx-agent-stack">
-        {preset.description && <p>{preset.description}</p>}
-        {preset.components === undefined ? <StatusAlert tone="warn">{pluginSummary(preset)}</StatusAlert>
-          : <p>{preset.components.length ? pluginSummary(preset) : '此 Preset 没有插件行。'}</p>}
-        <p className="cdx-agent-muted">
-          插件行只表示声明与加载状态。技能、工具、MCP 和提示词注入在点开对应分类时按需读取此 Preset 最近一次会话的请求快照（含动态注册的工具），不加载插件重新组装。
-        </p>
-        <p className="cdx-agent-muted">目录只展示此 Preset 声明或最近会话快照中的观察结果。实际工具及权限由宿主在运行时决定。</p>
-      </div>}
-      {view === 'plugins' && <PresetPlugins preset={preset} catalog={catalog} />}
-      {view === 'prompts' && <PromptInjections key={preset.id} preset={preset} state={snapshotState} />}
-      {view !== 'overview' && view !== 'plugins' && view !== 'prompts' &&
-        <PresetCapabilities key={view} view={view as SnapshotView} preset={preset} state={snapshotState} />}
-    </div>
-  </section>
+  const [section, setSection] = useState('system')
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [presetCheckOpen, setPresetCheckOpen] = useState(false)
+  const snapshot = usePresetSessionSnapshot(preset.id)
+  const detail = snapshot.data?.detail ?? null
+  const source = snapshot.data?.session
+  return <ObserveView
+    session={source === undefined ? null : { sessionId: source.sessionId, cwd: source.cwd, kind: source.main ? 'main' : 'subagent' }}
+    detail={detail}
+    busy={snapshot.busy}
+    error={snapshot.error}
+    onRetry={snapshot.refresh}
+    section={section}
+    onSection={setSection}
+    empty={<EmptyState title="该 Preset 还没有发出过模型请求的会话" description="用此 Preset 开启会话并发送一条消息后再刷新。" />}
+    rootProps={{ className: 'cdx-so-root cdx-so-embedded dsh-ds', role: 'region', 'aria-label': 'Preset 组成', 'data-testid': 'preset-composition' }}
+    actions={<>
+      <Button size="sm" disabled={source === undefined} onClick={() => setPickerOpen(true)}>切换会话</Button>
+      <Button size="sm" disabled={source === undefined} aria-label="Preset 预设检查" onClick={() => setPresetCheckOpen(true)}>预设检查</Button>
+      <Button size="sm" variant="ghost" loading={snapshot.busy} onClick={snapshot.refresh}>刷新</Button>
+    </>}
+    extraSections={[
+      { id: 'plugins', label: '插件', path: 'M9 3v5 M15 3v5 M6 8h12v4a6 6 0 0 1-12 0z M12 18v3', count: preset.components?.length,
+        content: <PresetPlugins preset={preset} catalog={catalog} /> },
+      { id: 'children', label: '子 Preset', path: 'M12 3v6 M6 21v-6h12v6 M12 9v6', count: preset.childPresets?.length,
+        content: <ChildPresets preset={preset} /> },
+    ]}
+  >
+    {pickerOpen && <ObserveSessionPicker
+      data={pickerList(snapshot)}
+      error={snapshot.error}
+      busy={snapshot.busy}
+      selectedId={source?.sessionId ?? ''}
+      onRefresh={snapshot.refresh}
+      onConfirm={(session) => { snapshot.selectSession(session.sessionId); setPickerOpen(false) }}
+      onClose={() => setPickerOpen(false)}
+    />}
+    {presetCheckOpen && source !== undefined && <ObservePresetCheckDialog sessionId={source.sessionId} onClose={() => setPresetCheckOpen(false)} />}
+  </ObserveView>
 }
 
 function PresetPlugins({ preset, catalog }: { preset: AgentPresetSummary; catalog: AgentCatalog | null }) {

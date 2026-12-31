@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { AgentPresetSessionSnapshot } from '../../shared/agents/session-snapshot.ts'
 import { agentRequest, errorMessage } from './api.ts'
 
@@ -10,36 +10,25 @@ export interface PresetSessionSnapshotState {
   selectSession: (sessionId: string) => void
 }
 
-/** 四个快照分类共享一份按需读取：只切 Tab 不重复读会话日志；未启用时不发请求。 */
-export function usePresetSessionSnapshot(presetId: string, enabled: boolean): PresetSessionSnapshotState {
+/** 打开组成弹窗读一次此 Preset 的会话快照；切分区不重读。 */
+export function usePresetSessionSnapshot(presetId: string): PresetSessionSnapshotState {
   const [sessionId, setSessionId] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [data, setData] = useState<AgentPresetSessionSnapshot | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
-  const cache = useRef<{ key: string; value: AgentPresetSessionSnapshot } | null>(null)
-  const requestKey = `${presetId}\n${sessionId}\n${attempt}`
 
   useEffect(() => {
-    if (!enabled) return undefined
-    const hit = cache.current
-    if (hit !== null && hit.key === requestKey) {
-      setData(hit.value)
-      setError('')
-      setBusy(false)
-      return undefined
-    }
     let active = true
     const controller = new AbortController()
     setBusy(true)
+    setError('')
     const query = new URLSearchParams({ presetId })
     if (sessionId !== '') query.set('sessionId', sessionId)
     agentRequest<AgentPresetSessionSnapshot>(`session-snapshot?${query}`, undefined, controller.signal).then(
       (value) => {
         if (!active) return
-        cache.current = { key: requestKey, value }
         setData(value)
-        setError('')
         setBusy(false)
       },
       (cause: unknown) => {
@@ -49,7 +38,7 @@ export function usePresetSessionSnapshot(presetId: string, enabled: boolean): Pr
       },
     )
     return () => { active = false; controller.abort() }
-  }, [enabled, requestKey, sessionId])
+  }, [presetId, sessionId, attempt])
 
   return {
     data, busy, error,

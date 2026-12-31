@@ -267,7 +267,7 @@ export function AgentList(props: AgentListProps) {
         onNew(usage)
       }} />}
       <Dialog open={preset !== null} onClose={() => setPreset(null)} title={importingPreset ? '复制 Preset 支持项' : 'Preset 组成'}
-        description={importingPreset ? '从受支持的 Preset 提取只读工具、目录指令、时间和技能选项，生成自己的草稿。' : '按分类核对这个 Preset 的插件、技能、工具与提示词注入。'}
+        description={importingPreset ? '从受支持的 Preset 提取只读工具、目录指令、时间和技能选项，生成自己的草稿。' : '内容取自此 Preset 最近一次发出模型请求的会话，分区与「会话观测」一致。'}
         size={importingPreset ? 'lg' : '2xl'} busy={importing} bodyClassName="cdx-agent-dialog-copy cdx-agent-dialog-composition" footer={<>
         <Button variant="ghost" modalAutofocus disabled={importing} onClick={() => setPreset(null)}>关闭</Button>
         {preset?.importable && <Button variant="primary" loading={importing} disabled={importingPreset && !importId.trim()} onClick={() => {
