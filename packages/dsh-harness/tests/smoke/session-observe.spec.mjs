@@ -321,7 +321,9 @@ test('进入页面先弹共享 Dialog「选择会话」：确认前不读详情�
   await expect(root.locator('.cdx-so-seg')).toHaveCount(0)
   expect(state.observeDetailRequests).toEqual([])
 
-  // Esc 取消弹窗：仍不读详情、不切换，工具栏还是「选择会话」。
+  // Esc 取消弹窗：尚未确认的选择不会切换会话，也不会带到下次打开。
+  await select.selectOption(state.secondSessionId)
+  await expect(select).toHaveValue(state.secondSessionId)
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   await expect(root.getByText('尚未选择会话', { exact: true })).toBeVisible()
@@ -335,6 +337,7 @@ test('进入页面先弹共享 Dialog「选择会话」：确认前不读详情�
   await expect(dialog).toBeVisible()
   const reopenedSelect = dialog.getByRole('combobox', { name: '会话', exact: true })
   await expect(reopenedSelect).toBeEnabled({ timeout: 15_000 })
+  await expect(reopenedSelect).toHaveValue('')
   await dialog.getByRole('textbox', { name: '筛选会话', exact: true }).fill(state.mainSessionId)
   await expect(reopenedSelect.locator('option')).toHaveCount(2)
   await expect(reopenedSelect.locator(`option[value="${state.mainSessionId}"]`)).toHaveCount(1)

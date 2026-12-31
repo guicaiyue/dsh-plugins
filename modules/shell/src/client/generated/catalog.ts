@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-30T11:49:06.317Z
-// gitHead: c69390e
-// digest: 1eadd9e9db6aef0bb3c2accb5891bffadf9dd742e214b78dd47b0f90e92208a3（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-31T02:12:39.926Z
+// gitHead: 9b30c7d
+// digest: a5c7b21f4ec177a8f8a5a193faeef49f3844149a048a12e7a830d31b6515c003（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const CATALOG_SCHEMA_VERSION = 1
-export const CATALOG_GENERATED_AT = "2026-12-30T11:49:06.317Z"
-export const CATALOG_GIT_HEAD = "c69390e"
+export const CATALOG_GENERATED_AT = "2026-12-31T02:12:39.926Z"
+export const CATALOG_GIT_HEAD = "9b30c7d"
 export const CATALOG_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const CATALOG = {
   "activeDesign": "stone",
@@ -1427,6 +1427,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/observe/ObserveCommon.tsx:1",
         "modules/context-domains/src/client/observe/ObserveDetailDrawer.tsx:1",
         "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx:1",
+        "modules/context-domains/src/client/observe/ObserveSessionPicker.tsx:1",
         "modules/context-domains/src/client/observe/SessionObservePage.tsx:1",
         "modules/context-domains/src/client/PluginImpactDialog.tsx:1",
         "modules/context-domains/src/client/ProfileManagement.tsx:1",
@@ -1573,7 +1574,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
         "modules/context-domains/src/client/EnvironmentPlugins.tsx:1",
         "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx:1",
-        "modules/context-domains/src/client/observe/SessionObservePage.tsx:1",
+        "modules/context-domains/src/client/observe/ObserveSessionPicker.tsx:1",
         "modules/context-domains/src/client/ProfileManagement.tsx:1",
         "modules/context-domains/src/client/SkillsPage.tsx:1",
         "modules/credentials/src/client/CredentialDialogs.tsx:19",
@@ -1649,7 +1650,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
         "modules/context-domains/src/client/agents/ToolInventory.tsx:1",
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
-        "modules/context-domains/src/client/observe/SessionObservePage.tsx:1",
+        "modules/context-domains/src/client/observe/ObserveSessionPicker.tsx:1",
         "modules/context-domains/src/client/skills-sections.tsx:13",
         "modules/context-domains/src/client/WorkspacePresets.tsx:1",
         "modules/memory/src/client/DissectionPage.tsx:18",
@@ -1822,7 +1823,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/SessionDialogs.tsx:1",
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
         "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx:1",
-        "modules/context-domains/src/client/observe/SessionObservePage.tsx:1",
+        "modules/context-domains/src/client/observe/ObserveSessionPicker.tsx:1",
         "modules/context-domains/src/client/ProfileManagement.tsx:1",
         "modules/credentials/src/client/CredentialDialogs.tsx:19",
         "modules/memory/src/client/DissectionPage.tsx:18",
@@ -2167,6 +2168,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/PresetProfileDialog.tsx:1",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx:1",
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
+        "modules/context-domains/src/client/observe/ObserveSessionPicker.tsx:1",
         "modules/context-domains/src/client/PluginImpactDialog.tsx:1",
         "modules/credentials/src/client/CredentialDialogs.tsx:19",
         "modules/credentials/src/client/RecordDialog.tsx:9",
@@ -2430,6 +2432,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/observe/ObserveDetailDrawer.tsx:1",
         "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx:1",
         "modules/context-domains/src/client/observe/ObservePromptPanes.tsx:1",
+        "modules/context-domains/src/client/observe/ObserveSessionPicker.tsx:1",
         "modules/context-domains/src/client/observe/SessionObservePage.tsx:1",
         "modules/context-domains/src/client/PluginImpactDialog.tsx:1",
         "modules/context-domains/src/client/ProfileManagement.tsx:1",

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createRuntime, fakeEvent, findAll, installEntry, settle, textOf } from './_client-harness.mjs'
-import { chooseObservedSession, observeSelect } from './_observe-picker.mjs'
+import { chooseObservedSession, observePicker, observeSelect } from './_observe-picker.mjs'
 
 const ok = (value) => ({ ok: true, status: 200, json: async () => ({ ok: true, value }) })
 const failed = (status, message, code = 'internal') => ({
@@ -57,7 +57,7 @@ function detailFor(sessionId, extra = {}) {
   }
 }
 
-async function mountPage({ listExtra = {}, details = {}, failDetailFor = [], choose = true } = {}) {
+async function mountPage({ listExtra = {}, details = {}, failDetailFor = [], loadDetail, choose = true } = {}) {
   const list = {
     sessions: SUMMARIES, total: 2, limit: 300, truncated: false,
     source: 'sessionController.list', degraded: false, warnings: [], observedAt: '2026-12-30T00:00:00.000Z',
@@ -73,7 +73,7 @@ async function mountPage({ listExtra = {}, details = {}, failDetailFor = [], cho
       if (u.startsWith('/context-domains/api/observe/session?')) {
         const id = new URL(u, 'http://t.local').searchParams.get('sessionId')
         if (failDetailFor.includes(id)) return failed(500, `读取会话 ${id} 的日志损坏`, 'io-error')
-        return ok(details[id] ?? detailFor(id))
+        return ok((await loadDetail?.(id)) ?? details[id] ?? detailFor(id))
       }
       throw new Error(`unexpected fetch ${u}`)
     },
@@ -342,4 +342,56 @@ test('P4 下拉选项末尾附工作目录最后一级名（无 cwd 不加，支
   const select = observeSelect(runtime)
   const labels = findAll(select, (n) => n.type === 'option' && n.props.value !== '').map(textOf)
   assert.deepEqual(labels, ['主会话 · 标题一 · dsh-plugins', '子会话 · 标题二 · project', '主会话 · 无目录'])
+})
+
+const detailReads = (runtime) => runtime.fetches.filter((call) => call.url.includes('/observe/session?'))
+
+async function openPicker(runtime, label = '切换会话') {
+  const button = findAll(tree(runtime), (n) => n.type === 'button' && textOf(n) === label)[0]
+  assert.ok(button)
+  button.props.onClick(fakeEvent())
+  await settle(runtime, 4)
+  assert.ok(observePicker(runtime))
+}
+
+test('首次取消后保留未选状态，重新打开仍不会预读详情', async () => {
+  const runtime = await mountPage({ choose: false })
+  observeSelect(runtime).props.onChange(fakeEvent({ currentTarget: { value: SUMMARIES[0].sessionId } }))
+  await settle(runtime, 4)
+  runtime.document.dispatch('keydown', { key: 'Escape', defaultPrevented: false, preventDefault() {} })
+  await settle(runtime, 4)
+  assert.equal(observePicker(runtime), undefined)
+  assert.match(textOf(tree(runtime)), /尚未选择会话/)
+  await openPicker(runtime, '选择会话')
+  assert.equal(findAll(tree(runtime), (n) => n.type === 'dl' && n.props['aria-label'] === '会话信息').length, 0)
+  assert.equal(detailReads(runtime).length, 0)
+})
+
+test('重新确认当前会话会重读详情，不重读清单或跳回默认分区', async () => {
+  const runtime = await mountPage()
+  clickNav(tree(runtime), 'tools')
+  await settle(runtime, 4)
+  await openPicker(runtime)
+  assert.equal(observeSelect(runtime).props.value, SUMMARIES[0].sessionId)
+  await chooseObservedSession(runtime, SUMMARIES[0].sessionId)
+  assert.equal(detailReads(runtime).length, 2)
+  assert.equal(detailReads(runtime)[0].url, detailReads(runtime)[1].url)
+  assert.equal(runtime.fetches.filter((call) => call.url.endsWith('/observe/sessions')).length, 1)
+  assert.equal(pane(tree(runtime), 'tools').props.hidden, false)
+})
+
+test('快速切换时，旧会话迟到的详情不会覆盖新会话正文', async () => {
+  const [first, second] = SUMMARIES.map(({ sessionId }) => sessionId)
+  const late = Promise.withResolvers()
+  const runtime = await mountPage({ choose: false, loadDetail: (id) => id === first ? late.promise : detailFor(id) })
+  await chooseObservedSession(runtime, first)
+  assert.match(textOf(tree(runtime)), /正在读取所选会话的事件/)
+  await openPicker(runtime)
+  await chooseObservedSession(runtime, second)
+  assert.match(textOf(pane(tree(runtime), 'system')), /SUB_SYS_BODY/)
+  late.resolve(detailFor(first))
+  await settle(runtime, 8)
+  const prompt = textOf(pane(tree(runtime), 'system'))
+  assert.match(prompt, /SUB_SYS_BODY/)
+  assert.doesNotMatch(prompt, /MAIN_SYS_BODY/)
 })
