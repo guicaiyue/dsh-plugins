@@ -1,9 +1,10 @@
-// 系统提示词分区 v2「一整篇连续正文」单测（跑真实构建块）：顺序单换行拼接、无框/段标题/段按钮、每段 span 原生 title、退役样式、聚合提示、其他四区仍折叠。
+// 系统提示词连续正文：顺序单换行、圆形段号说明、退役样式与聚合提示。
 
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import fs from 'node:fs'
 import { createRuntime, findAll, installEntry, settle, textOf } from './_client-harness.mjs'
+import { chooseObservedSession } from './_observe-picker.mjs'
 import { OBSERVE_CSS } from '../src/client/observe/styles.ts'
 
 const ok = (value) => ({ ok: true, status: 200, json: async () => ({ ok: true, value }) })
@@ -49,6 +50,7 @@ async function mountWithFixture(systemPrompt) {
   await settle(runtime)
   runtime.mountPage('client.SessionObservePage.js', 'SessionObservePage')
   await settle(runtime, 8)
+  await chooseObservedSession(runtime, summary.sessionId)
   return runtime
 }
 
@@ -67,13 +69,13 @@ test('连续正文容器：按顺序用单个换行拼接，无折叠框/边框�
   ]
   const segSpans = segSpansOf(flow)
   assert.equal(segSpans.map(textOf).join('\n'), expectedTexts.join('\n'), '各段正文精确拼接为一个换行间隔（符号不在正文 span 内）')
-  assert.equal(textOf(flow).replaceAll('§', ''), expectedTexts.join('\n'), '去掉行内符号后连续正文与原文逐字相等')
+  assert.equal(textOf(flow), expectedTexts.map((text, index) => `${index + 1}${text}`).join('\n'), '段号在原文外显示，段间仍只有单个换行')
   assert.ok(!textOf(flow).includes('\n\n'), '没有空行分隔')
   assert.ok(!textOf(flow).includes('MUST-NOT-RENDER'), 'empty / incomplete 段不并入正文')
 
   assert.equal(segSpans.length, 3, '3 个可并入段各对应一个正文 span（empty/incomplete 不产生 span）')
   assert.deepEqual(segSpans.map((s) => textOf(s)), expectedTexts, '每个正文 span 只承载该段正文文字')
-  assert.deepEqual(symbolsOf(flow).map((n) => textOf(n)), ['§', '§', '§'], '每段正文前各有一个 § 符号（非问号）')
+  assert.deepEqual(symbolsOf(flow).map(textOf), ['1', '2', '3'], '只给实际渲染的段落编号')
 
   const pane = sysPane(runtime)
   assert.equal(findAll(pane, (n) => n.props?.className === 'ds-collapsible__trigger').length, 0, '系统提示词分区没有任何折叠框')
@@ -85,14 +87,14 @@ test('连续正文容器：按顺序用单个换行拼接，无折叠框/边框�
   // 上方保留标题行计数、复制全部与说明行。
   const paneText = textOf(pane)
   assert.ok(paneText.includes('系统提示词') && paneText.includes('复制全部') && paneText.includes('共 5 段'))
-  assert.ok(paneText.includes('一整篇连续正文'))
+  assert.ok(paneText.includes('悬停、聚焦或点击段号可查看来源'))
   // 复制全部按钮存在，且系统分区其他部分除聚合提示外无 StatusAlert（本夹具无 unsectioned/截断，只有退役 1 条）。
   assert.ok(paneText.includes('有 1 段已退役，不在后续请求中，正文中以灰色删除线显示'))
   assert.ok(!paneText.includes('超过 256 KiB'), '无截断段时不出现截断聚合提示')
   assert.ok(!paneText.includes('该消息未带 sections 分段'), '无 unsectioned 段时不出现该提示')
 })
 
-test('正文段无 data-tip/title/tabIndex；每段前有 § 符号按钮（aria-label=段标题）；五区保留细轨且无任何圆球节点', async () => {
+test('正文段无 data-tip/title/tabIndex；段号按钮的可访问名称保留段号与标题，五区保留无节点细轨', async () => {
   const runtime = await mountWithFixture(systemFixture())
   const flow = flowOf(runtime)
   for (const s of segSpansOf(flow)) {
@@ -103,10 +105,10 @@ test('正文段无 data-tip/title/tabIndex；每段前有 § 符号按钮（aria
   const syms = symbolsOf(flow)
   assert.equal(syms.length, 3, '系统每段正文前恰好一个符号按钮')
   assert.deepEqual(syms.map((n) => n.props['aria-label']), [
-    'dsh-purge 来源未确认 · 顺序 -100000 · 37,203 字节 · 生效',
-    'tool:bash @deepseek-ai/dsh-tools · 顺序 1000 · 92 字节 · 生效',
-    'tool:legacy legacy-plugin · 顺序 2000 · 24 字节 · 已退役',
-  ], '符号 aria-label 沿用系统段原标题文案')
+    '第 1 段：dsh-purge 来源未确认 · 顺序 -100000 · 37,203 字节 · 生效',
+    '第 2 段：tool:bash @deepseek-ai/dsh-tools · 顺序 1000 · 92 字节 · 生效',
+    '第 3 段：tool:legacy legacy-plugin · 顺序 2000 · 24 字节 · 已退役',
+  ], '段号与原段标题均可读取')
   assert.ok(syms.every((n) => textOf(n) !== '?'), '符号不使用问号')
 
   const expectedRail = { injections: 1, tools: 1, skills: 1, mcp: 1 }
@@ -130,7 +132,7 @@ function treeOf(runtime) {
 test('说明气泡（dmw6udp7ku4pt）：符号悬停/聚焦/点击出 role=dialog 气泡，Esc 与点外部关闭，文案与样式合规', async () => {
   const runtime = await mountWithFixture(systemFixture())
   const symOf = () => symbolsOf(sysPane(runtime))[1]
-  const titleText = symOf().props['aria-label']
+  const titleText = symOf().props['aria-label'].replace(/^第 2 段：/, '')
   const bubble = () => findAll(treeOf(runtime), (n) => n.props?.role === 'dialog' && String(n.props?.className ?? '').includes('cdx-so-explain-bubble'))
 
   symOf().props.onMouseEnter({})
@@ -180,7 +182,7 @@ test('说明气泡（dmw6udp7ku4pt）：符号悬停/聚焦/点击出 role=dialo
   assert.ok(injSym.props['aria-label'].includes('来源插件：plugin-time'))
   injSym.props.onMouseEnter({})
   await settle(runtime, 4)
-  assert.equal(textOf(bubble()[0]), injSym.props['aria-label'], '注入气泡文本等于注入段标题')
+  assert.equal(textOf(bubble()[0]), injSym.props['aria-label'].replace(/^第 1 段：/, ''), '注入气泡文本等于注入段标题')
   injSym.props.onMouseLeave({})
   await settle(runtime, 4)
 

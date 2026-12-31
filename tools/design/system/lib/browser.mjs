@@ -261,6 +261,12 @@ export async function activateCockpitPage(page, key, options = {}) {
   const tabKey = cockpitPageKey(pageInfo)
   const label = tabKey === key ? (options.label ?? pageInfo.label) : pageByKey(tabKey).label
   const timeout = options.timeout ?? 15000
+  // 会话观测进页即弹出选择框；跨页巡检先收起当前弹窗，避免遮罩拦住下一次标签点击。
+  const sessionPicker = page.getByRole('dialog', { name: '选择会话', exact: true })
+  if (await sessionPicker.isVisible()) {
+    if (key === 'session-observe') return
+    await sessionPicker.getByRole('button', { name: '关闭', exact: true }).click({ timeout })
+  }
   const tab = page.locator(`${COCKPIT_TAB}[data-cockpit-page="${tabKey}"]`)
   try {
     await tab.click({ timeout })

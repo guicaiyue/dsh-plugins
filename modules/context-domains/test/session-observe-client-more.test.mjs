@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createRuntime, fakeEvent, findAll, installEntry, settle, textOf } from './_client-harness.mjs'
+import { chooseObservedSession, observeSelect } from './_observe-picker.mjs'
 
 const ok = (value) => ({ ok: true, status: 200, json: async () => ({ ok: true, value }) })
 const failed = (status, message, code = 'internal') => ({
@@ -56,7 +57,7 @@ function detailFor(sessionId, extra = {}) {
   }
 }
 
-async function mountPage({ listExtra = {}, details = {}, failDetailFor = [] } = {}) {
+async function mountPage({ listExtra = {}, details = {}, failDetailFor = [], choose = true } = {}) {
   const list = {
     sessions: SUMMARIES, total: 2, limit: 300, truncated: false,
     source: 'sessionController.list', degraded: false, warnings: [], observedAt: '2026-12-30T00:00:00.000Z',
@@ -81,6 +82,7 @@ async function mountPage({ listExtra = {}, details = {}, failDetailFor = [] } = 
   await settle(runtime)
   runtime.mountPage('client.SessionObservePage.js', 'SessionObservePage')
   await settle(runtime, 8)
+  if (choose) await chooseObservedSession(runtime, SUMMARIES[0].sessionId)
   return runtime
 }
 
@@ -112,24 +114,24 @@ test('Y1 目录不放在会被 kit <600px 隐藏的 .ds-split__side 侧栏里：
   }
 })
 
-test('J1/J2 下拉无空值选项、侧会话按 origin 显示「侧会话」，有会话时不渲染空 placeholder 选项', async () => {
-  const runtime = await mountPage()
-  const select = findAll(tree(runtime), (n) => n.type === 'select' && n.props['aria-label'] === '会话')[0]
+test('J1/J2 下拉初始不选会话，侧会话按 origin 显示「侧会话」，空清单只保留空态文案', async () => {
+  const runtime = await mountPage({ choose: false })
+  const select = observeSelect(runtime)
   const allOptions = findAll(select, (n) => n.type === 'option')
-  assert.equal(allOptions.filter((o) => o.props.value === '').length, 0, '没有 value="" 的选项')
-  assert.deepEqual(allOptions.map(textOf), [`侧会话 · 侧会话标题 · a`, `子会话 · ${SUMMARIES[1].sessionId.slice(-12)} · b`])
+  assert.equal(select.props.value, '')
+  assert.deepEqual(allOptions.map(textOf), ['请选择会话', '侧会话 · 侧会话标题 · a', `子会话 · ${SUMMARIES[1].sessionId.slice(-12)} · b`])
 
-  // 空清单时不渲染多余选项，直接显示空态。
-  const emptyRuntime = await mountPage({ listExtra: { sessions: [], total: 0 } })
-  const emptySelect = findAll(tree(emptyRuntime), (n) => n.type === 'select' && n.props['aria-label'] === '会话')[0]
-  assert.equal(findAll(emptySelect, (n) => n.type === 'option').length, 0)
-  assert.match(textOf(tree(emptyRuntime)), /暂无可观测的会话/)
+  const emptyRuntime = await mountPage({ choose: false, listExtra: { sessions: [], total: 0 } })
+  const emptySelect = observeSelect(emptyRuntime)
+  assert.equal(emptySelect.props.disabled, true)
+  assert.deepEqual(findAll(emptySelect, (n) => n.type === 'option').map(textOf), ['暂无可观测的会话'])
 })
 
-test('Y2 首个未确认空白会话存在时，默认选中第一个已确认非空白会话，并显示未能确认提示', async () => {
+test('Y2 首个未确认空白会话存在时不自动选会话，并保留列表降级提示', async () => {
   const unverified = { sessionId: 'unverified-first', kind: 'main', running: false, blankUnverified: true, updatedAt: 999 }
   const confirmed = { sessionId: 'confirmed-main', kind: 'main', running: false, updatedAt: 10 }
   const runtime = await mountPage({
+    choose: false,
     listExtra: {
       sessions: [unverified, confirmed],
       total: 2,
@@ -137,10 +139,12 @@ test('Y2 首个未确认空白会话存在时，默认选中第一个已确认�
     },
     details: { 'confirmed-main': detailFor('confirmed-main') },
   })
-  const select = findAll(tree(runtime), (n) => n.type === 'select' && n.props['aria-label'] === '会话')[0]
-  assert.equal(select.props.value, 'confirmed-main', '默认选中已确认非空白的会话而非排第一的未确认项')
+  const select = observeSelect(runtime)
+  assert.equal(select.props.value, '')
+  assert.equal(runtime.fetches.filter((call) => call.url.includes('/observe/session?')).length, 0)
+  assert.equal(findAll(select, (n) => n.type === 'option' && n.props.value === 'confirmed-main').length, 1)
   assert.match(textOf(tree(runtime)), /部分会话未能确认是否为空白/)
-  assert.match(textOf(tree(runtime)), /再次刷新会继续核实/)
+  assert.match(textOf(tree(runtime)), /再次刷新列表会继续核实/)
 })
 
 test('Y4/J7 MCP 三种名称依据徽标与说明分开，0 工具行不显示按名称推定；无宿主状态时隐藏顶部说明', async () => {
@@ -177,9 +181,9 @@ test('J6-1 详情接口失败显示 danger StatusAlert 与原因，J6-2 切会�
   assert.match(mainTextBefore, /MAIN_SYS_BODY/)
   assert.doesNotMatch(mainTextBefore, /sub:sec/)
 
-  const select = findAll(tree(runtime), (n) => n.type === 'select' && n.props['aria-label'] === '会话')[0]
-  select.props.onChange(fakeEvent({ currentTarget: { value: 'sess-second-sub' } }))
-  await settle(runtime, 8)
+  findAll(tree(runtime), (n) => n.type === 'button' && textOf(n) === '切换会话')[0].props.onClick(fakeEvent())
+  await settle(runtime, 4)
+  await chooseObservedSession(runtime, 'sess-second-sub')
 
   const expectedCounts = { system: 1, injections: 1, tools: 1, mcp: 2, skills: 1 }
   const markers = {
@@ -285,20 +289,20 @@ test('N3 与工具名字卡片网格：统计句保留、卡片只有名字，�
   assert.match(textOf(findAll(injPane, (n) => n.props?.className === 'cdx-so-flow')[0]), /MAIN_INJ_BODY/)
 })
 
-test('P1 前端提示分语气：只有读取失败用 info 且不出现「再次刷新会继续核实」，混有未核实用 warn', async () => {
+test('P1 前端提示分语气：只有读取失败用 info 且不出现「再次刷新列表会继续核实」，混有未核实用 warn', async () => {
   const failWarn = '有 1 个会话的日志读取失败，无法确认是否为空白，照常列出。'
-  const onlyFail = await mountPage({ listExtra: { warnings: [failWarn] } })
+  const onlyFail = await mountPage({ choose: false, listExtra: { warnings: [failWarn] } })
   const infoAlerts = findAll(tree(onlyFail), (n) => n.type === 'div' && String(n.props?.className ?? '').includes('ds-alert--info'))
   assert.equal(infoAlerts.length, 1, '只有读取失败时用 StatusAlert info 档')
   assert.equal(findAll(tree(onlyFail), (n) => n.type === 'div' && String(n.props?.className ?? '').includes('ds-alert--warn')).length, 0, '不出现常驻警告色')
   const infoText = textOf(infoAlerts[0])
   assert.ok(infoText.includes('有 1 个会话的日志读取失败，无法确认是否为空白，照常列出。'))
-  assert.ok(!infoText.includes('再次刷新会继续核实'))
+  assert.ok(!infoText.includes('再次刷新列表会继续核实'))
 
-  const both = await mountPage({ listExtra: { warnings: ['缺空白元数据的会话共 4 个，本次已核实 1 个，还有 3 个未核实，照常列出。', failWarn] } })
+  const both = await mountPage({ choose: false, listExtra: { warnings: ['缺空白元数据的会话共 4 个，本次已核实 1 个，还有 3 个未核实，照常列出。', failWarn] } })
   const warnAlerts = findAll(tree(both), (n) => n.type === 'div' && String(n.props?.className ?? '').includes('ds-alert--warn'))
   assert.equal(warnAlerts.length, 1)
-  assert.ok(textOf(warnAlerts[0]).includes('再次刷新会继续核实'))
+  assert.ok(textOf(warnAlerts[0]).includes('再次刷新列表会继续核实'))
   assert.ok(textOf(warnAlerts[0]).includes('有 1 个会话的日志读取失败，无法确认是否为空白，照常列出。'))
 })
 
@@ -317,13 +321,15 @@ test('P3 大会话详情骨架屏补「事件很多的会话可能需要几秒�
   await settle(runtime)
   runtime.mountPage('client.SessionObservePage.js', 'SessionObservePage')
   await settle(runtime, 8)
+  await chooseObservedSession(runtime, SUMMARIES[0].sessionId)
   const text = textOf(tree(runtime))
-  assert.ok(text.includes('正在读取所选会话的事件并折叠'))
+  assert.ok(text.includes('正在读取所选会话的事件'))
   assert.ok(text.includes('事件很多的会话可能需要几秒'))
 })
 
 test('P4 下拉选项末尾附工作目录最后一级名（无 cwd 不加，支持末尾斜杠）', async () => {
   const runtime = await mountPage({
+    choose: false,
     listExtra: {
       total: 3,
       sessions: [
@@ -333,7 +339,7 @@ test('P4 下拉选项末尾附工作目录最后一级名（无 cwd 不加，支
       ],
     },
   })
-  const select = findAll(tree(runtime), (n) => n.type === 'select' && n.props['aria-label'] === '会话')[0]
+  const select = observeSelect(runtime)
   const labels = findAll(select, (n) => n.type === 'option' && n.props.value !== '').map(textOf)
   assert.deepEqual(labels, ['主会话 · 标题一 · dsh-plugins', '子会话 · 标题二 · project', '主会话 · 无目录'])
 })

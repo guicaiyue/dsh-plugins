@@ -164,9 +164,11 @@ export const PAGE_ELEMENT_REQUIREMENTS = {
     required: { button: 1, 'button-primary': 1 },
   },
   'session-observe': {
-    // 默认状态（无会话或加载中）也有顶部下拉 Select、过滤 Input、刷新与五个目录 Button。
-    ready: ['.ds-select', '.ds-input', '.cdx-so-pane'],
-    required: { button: 1, input: 1, select: 1 },
+    // 进入页面先弹共享 Dialog「选择会话」（portal 到 body，不在页面根作用域内），根里是工具栏
+    // 「选择会话」Button + 五个分区 Button；弹窗里的 Select / Input / 按钮由 K13 `openCatalogPage`
+    // 在每次打开页面时核对（见 pages.spec.mjs 的 dismissSessionPicker）。
+    ready: ['.cdx-so-toolbar', '.cdx-so-pane'],
+    required: { button: 6 },
   },
   'credentials-vaultwarden': {
     ready: ['.ds-badge'],

@@ -367,6 +367,28 @@ async function clickCockpitTab(page, label) {
   await page.waitForTimeout(120)
 }
 
+/**
+ * 会话观测页一进来就自动弹共享 Dialog「选择会话」（portal 到 body，不在页面根作用域内）。
+ * 这里核对弹窗的唯一标题、共享 portal 作用域，以及弹窗里的原生 Select / 筛选 Input / 按钮都可见；
+ * 随后按 Esc 收起，避免遮罩挡住逐页迭代的标签点击。页面根只保留工具栏与五个分区 Button，
+ * 由 `PAGE_ELEMENT_REQUIREMENTS['session-observe']` 断言；选择/筛选/切换行为由模块测试与隔离冒烟覆盖。
+ */
+async function dismissSessionPicker(page) {
+  const dialog = page.getByRole('dialog', { name: '选择会话', exact: true })
+  await expect(dialog, '进入会话观测页应自动弹出共享 Dialog「选择会话」').toBeVisible({ timeout: 10_000 })
+  await expect(dialog).toHaveAttribute('aria-modal', 'true')
+  expect(
+    await dialog.evaluate((element) => element.closest('[data-ds-portal]')?.classList.contains('dsh-ds') === true),
+    '「选择会话」应渲染在共享 Dialog 的 portal 作用域（.dsh-ds[data-ds-portal]）里',
+  ).toBe(true)
+  await expect(dialog.getByRole('combobox', { name: '会话', exact: true })).toBeVisible()
+  await expect(dialog.getByRole('textbox', { name: '筛选会话', exact: true })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: '刷新列表', exact: true })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: '查看会话', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog, '「选择会话」弹窗应按 Esc 关闭').toHaveCount(0, { timeout: 5_000 })
+}
+
 async function openCatalogPage(page, entry) {
   const target = PAGE_CATALOG.find((candidate) => candidate.key === entry.key)
   if (target === undefined) throw new Error(`页面目录缺少 ${entry.key}`)
@@ -396,6 +418,7 @@ async function openCatalogPage(page, entry) {
   const root = page.locator(target.selector)
   await expect(root).toBeVisible({ timeout: 20_000 })
   await expect(root).toHaveCount(1)
+  if (target.key === 'session-observe') await dismissSessionPicker(page)
 }
 
 /** 读主题状态：页面根（按 marker 定位，不依赖页面内部类名）的 token + 宿主 body token + 样式节点。 */

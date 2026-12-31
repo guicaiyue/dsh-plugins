@@ -20,12 +20,12 @@ interface PopPos {
 }
 
 /**
- * 设计库 dmw6udp7ku4pt「说明气泡」：每段正文前的 18px 带圈「§」符号按钮（非问号），
+ * 设计库 dmw6udp7ku4pt「说明气泡」：每段正文前的圆形段号按钮，
  * 悬停/聚焦/点击在其下方 8px 弹出说明气泡（212px 白底、1px 边框、圆角、阴影、9px 旋转 45° 箭头），
  * 点气泡外部 / Escape 关闭，`aria-haspopup="dialog"` + `aria-expanded`，气泡 `role="dialog"`，0.18s ease-out 打开动画。
  * 用 position: fixed 相对视口定位，不被内容区 overflow 裁掉；左右夹在视口内、上方放不下时翻到上方。
  */
-export function SegmentExplain({ text }: { readonly text: string }) {
+export function SegmentExplain({ text, number }: { readonly text: string; readonly number: number }) {
   const wrapRef = useRef<HTMLSpanElement | null>(null)
   const btnRef = useRef<HTMLSpanElement | null>(null)
   const popRef = useRef<HTMLDivElement | null>(null)
@@ -108,7 +108,7 @@ export function SegmentExplain({ text }: { readonly text: string }) {
         role="button"
         tabIndex={0}
         className="cdx-so-explain"
-        aria-label={text}
+        aria-label={`第 ${number} 段：${text}`}
         aria-haspopup="dialog"
         aria-expanded={open}
         onMouseEnter={() => { if (!pinnedRef.current) setOpen(true) }}
@@ -118,11 +118,12 @@ export function SegmentExplain({ text }: { readonly text: string }) {
         onKeyDown={onKeyActivate}
         onClick={(event: { stopPropagation?: () => void }) => { event.stopPropagation?.(); togglePinned() }}
       >
-        §
+        {number}
       </span>
       {open && (
         <div
           {...DIALOG_ROLE_PROPS}
+          aria-label={`第 ${number} 段来源`}
           ref={popRef}
           data-placement={pos?.place ?? 'bottom'}
           className="dsh-ds cdx-so-explain-bubble"

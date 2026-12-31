@@ -47,7 +47,7 @@ export function IncompleteNote({ complete, reasons, title }: { complete: boolean
 
 export function SystemPromptPane({ data, active = true }: { data: ObserveSystemPromptSection | undefined; active?: boolean }) {
   const items = data?.items ?? []
-  // 复制全部沿用各段原文拼接（不混入段前符号按钮的文字），与连续正文形态一致。
+  // 复制全部沿用各段原文拼接，不混入段号。
   const activeText = items.filter((item) => item.state === 'active').map((item) => item.text).join('\n')
   const bodyItems = items.filter((item) => item.state !== 'empty' && item.state !== 'incomplete' && item.text !== '')
   const hasUnsectioned = bodyItems.some((item) => item.name === 'system:unsectioned')
@@ -64,7 +64,7 @@ export function SystemPromptPane({ data, active = true }: { data: ObserveSystemP
           </span>
           {activeText !== '' && <CopyText label="复制全部" value={activeText} />}
         </div>
-        <p className="cdx-so-muted">按段落顺序连成一整篇连续正文（段间仅一个换行）；每段最前面的 § 符号悬停、聚焦或点击可查看该段来源标题，右侧细轨显示当前滚动进度。</p>
+        <p className="cdx-so-muted">正文按段落顺序显示。悬停、聚焦或点击段号可查看来源；右侧细轨显示滚动进度。</p>
       </div>
       {data !== undefined && <IncompleteNote complete={data.complete} reasons={data.reasons} title="系统提示词未读全" />}
       {items.length === 0
@@ -89,7 +89,7 @@ export function SystemPromptPane({ data, active = true }: { data: ObserveSystemP
                   <Fragment key={`${item.name}-${item.order ?? index}-${index}`}>
                     {index > 0 ? '\n' : null}
                     <span className="cdx-so-seg-unit">
-                      <SegmentExplain text={title} />
+                      <SegmentExplain text={title} number={index + 1} />
                       <span className={retired ? 'cdx-so-seg cdx-so-seg-retired' : 'cdx-so-seg'}>{item.text}</span>
                     </span>
                   </Fragment>
@@ -126,7 +126,7 @@ export function InjectionsPane({ data, active = true }: { data: ObserveInjection
           </span>
           {joinedText !== '' && <CopyText label="复制全部" value={joinedText} />}
         </div>
-        <p className="cdx-so-muted">按时间先后连成一整篇连续正文（每条第一行是注入时间，第二行起是正文，条间仅一个换行）；每段最前面的 § 符号悬停、聚焦或点击可查看来源插件标题。</p>
+        <p className="cdx-so-muted">按注入时间显示。悬停、聚焦或点击段号可查看来源。</p>
       </div>
       {data !== undefined && <IncompleteNote complete={data.complete} reasons={data.reasons} title="自动注入提示词未读全" />}
       {messages.length === 0
@@ -137,7 +137,7 @@ export function InjectionsPane({ data, active = true }: { data: ObserveInjection
               <Fragment key={`${index}-${seg.text.slice(0, 32)}`}>
                 {index > 0 ? '\n' : null}
                 <span className="cdx-so-seg-unit">
-                  <SegmentExplain text={seg.tip} />
+                  <SegmentExplain text={seg.tip} number={index + 1} />
                   <span className="cdx-so-seg">{seg.text}</span>
                 </span>
               </Fragment>

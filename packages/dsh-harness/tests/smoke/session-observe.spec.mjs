@@ -1,5 +1,6 @@
 /**
- * 隔离浏览器冒烟：会话观测（session-observe）鼠标悬停气泡 / Esc 收起 / 工具抽屉焦点恢复。
+ * 隔离浏览器冒烟：会话观测（session-observe）选择会话弹窗 / 段前序号悬停气泡 / Esc 收起 /
+ * 工具抽屉焦点恢复 / 切换会话与离开再进入。
  *
  * 验收命令：
  *   根入口：pnpm verify:smoke
@@ -59,6 +60,9 @@ const state = {
   packageSource,
   installMode: '',
   artifact: '',
+  mainSessionId: '',
+  secondSessionId: '',
+  observeDetailRequests: [],
   pageErrors: [],
   observeFailures: [],
 }
@@ -92,10 +96,6 @@ async function openSessionObservePage(page) {
   expect(new URL(page.url()).searchParams.get('token'), '浏览器地址栏不含 token 参数').toBeNull()
   await dismissStartupDialogs(page)
 
-  await page.evaluate(() => {
-    try { localStorage.setItem('dsh-cockpit:active', 'session-observe') } catch { /* 忽略存储不可用 */ }
-  })
-
   const row = page.locator(COCKPIT_ENTRY.collectionRow).first()
   await row.hover({ timeout: 10_000 })
   await page.waitForTimeout(300)
@@ -118,6 +118,10 @@ async function openSessionObservePage(page) {
   expect(index, `驾驶舱标签应含「会话观测」，实际：${labels.join(' | ')}`).toBeGreaterThanOrEqual(0)
   await tabs.nth(index).click()
   await expect(page.locator('[data-testid="session-observe-page"]')).toBeVisible({ timeout: 20_000 })
+  await expect(
+    page.getByRole('dialog', { name: '选择会话', exact: true }),
+    '进入会话观测页应先弹出共享 Dialog「选择会话」',
+  ).toBeVisible({ timeout: 15_000 })
   await expect.poll(() => page.evaluate(() => localStorage.getItem('dsh-cockpit:active'))).toBe('session-observe')
 }
 
@@ -164,6 +168,8 @@ test.beforeAll(async ({ browser }) => {
 
     const mainSessionId = `smoke-observe-main-${path.basename(runRoot).slice(-6)}`
     const secondSessionId = `smoke-observe-side-${path.basename(runRoot).slice(-6)}`
+    state.mainSessionId = mainSessionId
+    state.secondSessionId = secondSessionId
     state.env = await k13.startDshEnvironment({
       overrides: {},
       // 仅本 smoke 显式跳过 Horon 运行时安装（不改 K13 默认）；会话读取不依赖 Horon Python 服务。
@@ -209,6 +215,13 @@ test.beforeAll(async ({ browser }) => {
     await state.context.addCookies(exchanged.cookies)
     state.page = await state.context.newPage()
     state.page.on('pageerror', (error) => state.pageErrors.push(state.redactor.redact(error?.message ?? String(error))))
+    // 详情读取必须由「查看会话」触发：进入页面、Esc 取消、筛选、仅选中选项都不应发详情请求。
+    state.page.on('request', (request) => {
+      const url = request.url()
+      if (request.method() === 'GET' && url.includes('/context-domains/api/observe/session?')) {
+        state.observeDetailRequests.push(state.redactor.redact(url))
+      }
+    })
     state.page.on('response', (response) => {
       const url = response.url()
       if (response.status() >= 400 && url.includes('/context-domains/api/observe/')) {
@@ -218,15 +231,8 @@ test.beforeAll(async ({ browser }) => {
 
     await openSessionObservePage(state.page)
     const page = state.page
-    const select = page.locator('select[aria-label="会话"]')
-    await expect(select).toBeEnabled({ timeout: 15_000 })
-    await expect(select.locator(`option[value="${mainSessionId}"]`)).toHaveCount(1)
-    await select.selectOption(mainSessionId)
-    // 正文段（.cdx-so-seg）核对内容到达；v5 段标题提示在每段前的 § 符号（.cdx-so-explain）上，正文与分区不再使用 [data-tip]。
-    await expect(page.locator('#cdx-so-pane-system .cdx-so-flow .cdx-so-seg')).toHaveCount(3, { timeout: 15_000 })
-    await expect(page.locator('#cdx-so-pane-system .cdx-so-flow .cdx-so-seg').first()).toContainText('SMOKE-PERSONA-甲')
-    await expect(page.locator('#cdx-so-pane-system .cdx-so-explain')).toHaveCount(3)
-    await expect(page.locator('#cdx-so-pane-system [data-tip]')).toHaveCount(0)
+    // 确认前不隐式读取详情：只允许列表请求（/observe/sessions），详情请求（/observe/session?）为 0。
+    expect(state.observeDetailRequests, '进入会话观测页未选会话前不应隐式读取详情').toEqual([])
 
     // 核对实际装进 profile 的就是本轮声明的来源（tarball 或本轮隔离源码 stage），不被其它路径偷换。
     expect(state.env.installed.map((item) => item.packageName)).toEqual(['dsh-harness'])
@@ -282,15 +288,131 @@ test.afterAll(async () => {
   if (problems.length > 0) throw new Error(`冒烟清理未完成：\n${problems.join('\n')}`)
 })
 
-test('真实鼠标 hover 段前 § 符号出说明气泡（role=dialog），鼠标仍在符号上按 Esc 气泡关闭', async () => {
+test('进入页面先弹共享 Dialog「选择会话」：确认前不读详情、Esc 取消不切换，点「查看会话」后才加载', async () => {
   const page = state.page
+  const root = page.locator('[data-testid="session-observe-page"]')
+  const toolbar = root.locator('.cdx-so-toolbar')
+  const dialog = page.getByRole('dialog', { name: '选择会话', exact: true })
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toHaveClass(/\bds-dialog\b/)
+  await expect(dialog).toHaveAttribute('aria-modal', 'true')
+  await expect(dialog.locator('.ds-dialog__title')).toHaveText('选择会话')
+  expect(
+    await dialog.evaluate((element) => element.closest('[data-ds-portal]') !== null),
+    '「选择会话」应走共享 Dialog 的 portal（挂到 body，不在页面根里）',
+  ).toBe(true)
+
+  // 原生 Select 命名为「会话」，旁边是「筛选会话」输入框；两者都在共享 Dialog 里。
+  const select = dialog.getByRole('combobox', { name: '会话', exact: true })
+  await expect(select).toBeVisible()
+  await expect(select).toBeEnabled({ timeout: 15_000 })
+  expect(await select.evaluate((element) => element.tagName), '会话选择器应是原生 select').toBe('SELECT')
+  const filter = dialog.getByRole('textbox', { name: '筛选会话', exact: true })
+  await expect(filter).toBeVisible()
+  await expect(select.locator('option')).toHaveCount(3)
+  await expect(select.locator(`option[value="${state.mainSessionId}"]`)).toHaveCount(1)
+  await expect(select.locator(`option[value="${state.secondSessionId}"]`)).toHaveCount(1)
+
+  // 未选会话：工具栏里没有 Select/Input，只有「选择会话」动作，没有元信息与正文。
+  await expect(toolbar.locator('select, input')).toHaveCount(0)
+  await expect(toolbar.getByRole('button')).toHaveCount(1)
+  await expect(toolbar.getByRole('button', { name: '选择会话', exact: true })).toBeVisible()
+  await expect(root.locator('dt')).toHaveCount(0)
+  await expect(root.locator('.cdx-so-seg')).toHaveCount(0)
+  expect(state.observeDetailRequests).toEqual([])
+
+  // Esc 取消弹窗：仍不读详情、不切换，工具栏还是「选择会话」。
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(root.getByText('尚未选择会话', { exact: true })).toBeVisible()
+  await expect(toolbar.getByRole('button', { name: '选择会话', exact: true })).toBeVisible()
+  await expect(root.locator('dt')).toHaveCount(0)
+  await expect(root.locator('.cdx-so-seg')).toHaveCount(0)
+  expect(state.observeDetailRequests).toEqual([])
+
+  // 从工具栏重新打开；筛选只收窄选项，不读详情，也不自动选中/切换。
+  await toolbar.getByRole('button', { name: '选择会话', exact: true }).click()
+  await expect(dialog).toBeVisible()
+  const reopenedSelect = dialog.getByRole('combobox', { name: '会话', exact: true })
+  await expect(reopenedSelect).toBeEnabled({ timeout: 15_000 })
+  await dialog.getByRole('textbox', { name: '筛选会话', exact: true }).fill(state.mainSessionId)
+  await expect(reopenedSelect.locator('option')).toHaveCount(2)
+  await expect(reopenedSelect.locator(`option[value="${state.mainSessionId}"]`)).toHaveCount(1)
+  await expect(reopenedSelect.locator(`option[value="${state.secondSessionId}"]`)).toHaveCount(0)
+  expect(state.observeDetailRequests).toEqual([])
+  await reopenedSelect.selectOption(state.mainSessionId)
+  await expect(reopenedSelect).toHaveValue(state.mainSessionId)
+  await page.waitForTimeout(250)
+  await expect(dialog).toBeVisible()
+  await expect(root.locator('dt')).toHaveCount(0)
+  await expect(root.locator('.cdx-so-seg')).toHaveCount(0)
+  expect(state.observeDetailRequests, '仅在下拉里选中选项不应隐式读取详情').toEqual([])
+
+  // 点「查看会话」才发详情请求、关弹窗并渲染内容。
+  const confirm = dialog.getByRole('button', { name: '查看会话', exact: true })
+  await expect(confirm).toBeEnabled()
+  await confirm.click()
+  await expect(dialog).toHaveCount(0)
+  // 正文段（.cdx-so-seg）核对内容到达；段标题提示在每段前的序号按钮（.cdx-so-explain）上，正文与分区不再使用 [data-tip]。
+  await expect(root.locator('#cdx-so-pane-system .cdx-so-flow .cdx-so-seg')).toHaveCount(3, { timeout: 15_000 })
+  await expect(root.locator('#cdx-so-pane-system .cdx-so-flow .cdx-so-seg').first()).toContainText('SMOKE-PERSONA-甲')
+  await expect(root.locator('#cdx-so-pane-system .cdx-so-explain')).toHaveCount(3)
+  await expect(root.locator('#cdx-so-pane-system [data-tip]')).toHaveCount(0)
+
+  // 弹窗外工具栏只有四项元信息 dt 与「切换会话」动作；页面根里没有其它 dt，工具栏里没有 Select/Input。
+  const meta = toolbar.locator('dl.cdx-so-meta-line')
+  await expect(meta).toHaveCount(1)
+  await expect(meta.locator('dt')).toHaveText(['模型', '工作区', '会话类型', '最后事件时间'])
+  const dds = meta.locator('dd')
+  await expect(dds).toHaveCount(4)
+  await expect(dds.nth(0)).toContainText('smoke-synthetic/smoke-model-1')
+  await expect(dds.nth(1)).toContainText('smoke-workdir')
+  await expect(dds.nth(2)).toHaveText('主会话')
+  await expect(dds.nth(3)).not.toHaveText('未读取')
+  await expect(root.locator('dt')).toHaveCount(4)
+  await expect(toolbar.locator('dt')).toHaveCount(4)
+  await expect(toolbar.locator('select, input')).toHaveCount(0)
+  await expect(toolbar.getByRole('button')).toHaveCount(1)
+  await expect(toolbar.getByRole('button', { name: '切换会话', exact: true })).toBeVisible()
+  expect(state.observeDetailRequests.length).toBe(1)
+  expect(state.observeDetailRequests[0]).toContain(`sessionId=${encodeURIComponent(state.mainSessionId)}`)
+})
+
+test('五个分区用内联 aria-hidden SVG 图标；系统段前序号 1..3 悬停出说明气泡（role=dialog），Esc 关闭', async () => {
+  const page = state.page
+  const nav = page.getByRole('navigation', { name: '观测分区' })
+  const navButtons = nav.getByRole('button')
+  await expect(navButtons).toHaveCount(5)
+  const icons = nav.locator('svg.cdx-so-nav-icon')
+  await expect(icons).toHaveCount(5)
+  expect(
+    await icons.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-hidden'))),
+    '五个分区图标都应 aria-hidden',
+  ).toEqual(['true', 'true', 'true', 'true', 'true'])
+  expect(
+    await icons.evaluateAll((nodes) => nodes.every((node) => node.namespaceURI === 'http://www.w3.org/2000/svg')),
+    '分区图标应是内联 SVG',
+  ).toBe(true)
+  await expect(nav.locator('img')).toHaveCount(0)
+  await expect(navButtons.locator('.cdx-so-nav-text')).toHaveText([
+    '系统提示词',
+    '自动注入提示词',
+    '工具列表',
+    'MCP 列表',
+    'Skill 列表',
+  ])
+
   const pane = page.locator('#cdx-so-pane-system')
   const triggers = pane.locator('.cdx-so-explain')
   await expect(triggers).toHaveCount(3)
+  await expect(triggers).toHaveText(['1', '2', '3'])
   const trigger = triggers.first()
   await expect(trigger).toBeVisible()
-  expect(await trigger.getAttribute('title'), '符号不应使用原生 title').toBeNull()
-  expect(await trigger.textContent()).toBe('§')
+  const box = await trigger.boundingBox()
+  expect(Math.abs(box.width - box.height), '段号应以圆形呈现').toBeLessThan(1)
+  await expect(trigger).toHaveCSS('font-weight', '700')
+  expect(await trigger.getAttribute('title'), '序号按钮不应使用原生 title').toBeNull()
+  expect(await trigger.textContent()).toBe('1')
   const label = await trigger.getAttribute('aria-label')
   expect(label).toContain('persona:main')
   await expect(page.locator('.cdx-so-explain-bubble')).toHaveCount(0)
@@ -303,7 +425,7 @@ test('真实鼠标 hover 段前 § 符号出说明气泡（role=dialog），鼠�
   await expect(bubble).toBeVisible()
   await expect(bubble).toContainText('persona:main')
   await expect(bubble).toContainText('字节')
-  expect(await bubble.textContent()).toBe(label)
+  expect(await bubble.textContent()).toBe(label.replace(/^第 1 段：/, ''))
   await expect(trigger).toHaveAttribute('aria-expanded', 'true')
 
   await page.keyboard.press('Escape')
@@ -313,9 +435,10 @@ test('真实鼠标 hover 段前 § 符号出说明气泡（role=dialog），鼠�
   await page.mouse.move(3, 3)
 })
 
-test('键盘 focus 段前符号即时出说明气泡、blur 收起，自动注入段前符号悬停与离开行为正确', async () => {
+test('键盘 focus 段前序号即时出说明气泡、blur 收起，自动注入段前序号 1..2 悬停与离开行为正确', async () => {
   const page = state.page
   const trigger = page.locator('#cdx-so-pane-system .cdx-so-explain').nth(1)
+  expect(await trigger.textContent()).toBe('2')
   await page.mouse.move(3, 3)
   await trigger.focus()
   const bubble = page.locator('.cdx-so-explain-bubble')
@@ -338,6 +461,7 @@ test('键盘 focus 段前符号即时出说明气泡、blur 收起，自动注�
   const segs = pane.locator('.cdx-so-flow .cdx-so-seg')
   await expect(segs).toHaveCount(2)
   await expect(segs.first()).toHaveText(/^\d{4}\/\d{1,2}\/\d{1,2}[\s\S]+\n合成/)
+  await expect(pane.locator('.cdx-so-explain')).toHaveText(['1', '2'])
 
   const injTrigger = pane.locator('.cdx-so-explain').first()
   await injTrigger.hover()
@@ -375,6 +499,97 @@ test('工具列表内容区工具名点开共享抽屉展示描述与 JSON Schem
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   await expect(trigger).toBeFocused()
+
+  // 真实浏览器只读观察结束：观测接口无 4xx/5xx，无未捕获异常，干净 origin 地址不含 token。
+  expect(state.observeFailures, `观测接口失败响应：${state.observeFailures.join('; ')}`).toEqual([])
+  expect(state.pageErrors, `页面未捕获异常：${state.pageErrors.join('; ')}`).toEqual([])
+  expect(new URL(page.url()).searchParams.get('token')).toBeNull()
+})
+
+test('切换会话：筛选与 Esc 不切换当前详情，确认另一会话后保持当前分区；离开再回来重新弹「选择会话」', async () => {
+  const page = state.page
+  const root = page.locator('[data-testid="session-observe-page"]')
+  const toolbar = root.locator('.cdx-so-toolbar')
+  const nav = page.getByRole('navigation', { name: '观测分区' })
+  const toolsTab = nav.getByRole('button', { name: /工具列表/ })
+  const toolsPane = root.locator('#cdx-so-pane-tools')
+  const systemText = async () => (await root.locator('#cdx-so-pane-system').textContent()) ?? ''
+
+  // 先停在工具列表分区，验证切换会话后仍留在同一分区。
+  await toolsTab.click()
+  await expect(toolsPane).toBeVisible()
+  await expect(toolsPane.locator('ul.cdx-so-tile-grid .cdx-so-tile')).toHaveCount(2)
+  await expect(toolsTab).toHaveAttribute('aria-current', 'page')
+  expect(await systemText()).toContain('SMOKE-PERSONA-甲')
+  const detailBefore = state.observeDetailRequests.length
+
+  // 打开「切换会话」弹窗：默认带当前选中项；筛选掉它后不自动选结果、不切换详情、不发详情请求。
+  await toolbar.getByRole('button', { name: '切换会话', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '选择会话', exact: true })
+  await expect(dialog).toBeVisible()
+  const select = dialog.getByRole('combobox', { name: '会话', exact: true })
+  await expect(select).toBeEnabled({ timeout: 15_000 })
+  await expect(select).toHaveValue(state.mainSessionId)
+  const filter = dialog.getByRole('textbox', { name: '筛选会话', exact: true })
+  await filter.fill(state.secondSessionId)
+  await expect(select.locator('option')).toHaveCount(2)
+  await expect(select).toHaveValue('')
+  await expect(select.locator(`option[value="${state.mainSessionId}"]`)).toHaveCount(0)
+  await expect(select.locator(`option[value="${state.secondSessionId}"]`)).toHaveCount(1)
+  await page.waitForTimeout(250)
+  expect(await systemText(), '筛选不应切换当前详情').toContain('SMOKE-PERSONA-甲')
+  await expect(toolsPane).toBeVisible()
+  await expect(toolbar.locator('dd').nth(2)).toHaveText('主会话')
+  expect(state.observeDetailRequests.length, '筛选与仅选选项不应发详情请求').toBe(detailBefore)
+
+  // Esc 取消：仍保持甲、工具分区和「切换会话」，不发详情请求。
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(toolsPane).toBeVisible()
+  await expect(toolsTab).toHaveAttribute('aria-current', 'page')
+  expect(await systemText()).toContain('SMOKE-PERSONA-甲')
+  await expect(toolbar.getByRole('button', { name: '切换会话', exact: true })).toBeVisible()
+  expect(state.observeDetailRequests.length).toBe(detailBefore)
+
+  // 重新打开，筛选后选中乙并点「查看会话」：才发新详情请求并换内容，分区保持工具列表。
+  await toolbar.getByRole('button', { name: '切换会话', exact: true }).click()
+  await expect(dialog).toBeVisible()
+  const secondSelect = dialog.getByRole('combobox', { name: '会话', exact: true })
+  await expect(secondSelect).toBeEnabled({ timeout: 15_000 })
+  await dialog.getByRole('textbox', { name: '筛选会话', exact: true }).fill(state.secondSessionId)
+  await expect(secondSelect.locator('option')).toHaveCount(2)
+  await secondSelect.selectOption(state.secondSessionId)
+  await expect(secondSelect).toHaveValue(state.secondSessionId)
+  await dialog.getByRole('button', { name: '查看会话', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect.poll(systemText, { timeout: 15_000 }).toContain('SMOKE-PERSONA-乙')
+  expect(await systemText()).not.toContain('SMOKE-PERSONA-甲')
+  await expect(toolsPane).toBeVisible()
+  await expect(toolsTab).toHaveAttribute('aria-current', 'page')
+  await expect(toolsPane.locator('ul.cdx-so-tile-grid .cdx-so-tile')).toHaveCount(2)
+  await expect(toolsPane).toContainText('smoke_lookup_tool')
+  expect(state.observeDetailRequests.length).toBe(detailBefore + 1)
+  expect(state.observeDetailRequests.at(-1)).toContain(`sessionId=${encodeURIComponent(state.secondSessionId)}`)
+
+  // 离开到另一个标签再回来：页面重新挂载并自动弹「选择会话」，不隐式读详情、也不保留旧选择。
+  const tabs = page.locator(COCKPIT_ENTRY.tab)
+  const labels = (await tabs.allTextContents()).map((text) => text.trim())
+  const observeIndex = labels.indexOf('会话观测')
+  const designIndex = labels.indexOf('设计系统')
+  expect(observeIndex, `驾驶舱标签应含「会话观测」，实际：${labels.join(' | ')}`).toBeGreaterThanOrEqual(0)
+  expect(designIndex, `驾驶舱标签应含「设计系统」，实际：${labels.join(' | ')}`).toBeGreaterThanOrEqual(0)
+  await tabs.nth(designIndex).click()
+  await expect(page.locator('[data-harness-page="shell:design-system"]')).toBeVisible({ timeout: 20_000 })
+  const beforeReturn = state.observeDetailRequests.length
+  await tabs.nth(observeIndex).click()
+  await expect(root).toBeVisible({ timeout: 20_000 })
+  await expect(dialog, '重新进入会话观测页应再次弹出「选择会话」').toBeVisible({ timeout: 15_000 })
+  await expect(toolbar.getByRole('button', { name: '选择会话', exact: true })).toBeVisible()
+  await expect(root.locator('dt')).toHaveCount(0)
+  await expect(root.locator('.cdx-so-seg')).toHaveCount(0)
+  expect(state.observeDetailRequests.length, '重新进入页面未选会话前不应隐式读取详情').toBe(beforeReturn)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
 
   // 真实浏览器只读观察结束：观测接口无 4xx/5xx，无未捕获异常，干净 origin 地址不含 token。
   expect(state.observeFailures, `观测接口失败响应：${state.observeFailures.join('; ')}`).toEqual([])

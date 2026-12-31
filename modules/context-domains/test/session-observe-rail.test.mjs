@@ -1,8 +1,9 @@
-// 会话观测 v5 轨道进度（无节点）+ § 说明气泡不进复制全部 + 工具/Skill/MCP 自适应卡片网格单测。
+// 会话观测轨道进度（无节点）+ 段号与说明气泡 + 工具/Skill/MCP 自适应卡片网格单测。
 
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createRuntime, fakeEvent, findAll, installEntry, settle, textOf } from './_client-harness.mjs'
+import { chooseObservedSession } from './_observe-picker.mjs'
 import { OBSERVE_CSS } from '../src/client/observe/styles.ts'
 
 const ok = (value) => ({ ok: true, status: 200, json: async () => ({ ok: true, value }) })
@@ -69,6 +70,7 @@ async function mountPageFixture() {
   await settle(runtime)
   runtime.mountPage('client.SessionObservePage.js', 'SessionObservePage')
   await settle(runtime, 12)
+  await chooseObservedSession(runtime, summary.sessionId)
   return runtime
 }
 
@@ -125,7 +127,7 @@ test('v5 轨道进度：五个分区只有底轨与进度填充（无圆球节�
   assert.equal(sc.scrollTop, 564, '内容区键盘 ArrowDown 可滚 64px')
 })
 
-test('段前 § 符号与「复制全部」解耦：复制全部只用生效段原文拼接不含 §，段正文精确相等且气泡按各段标题显示', async () => {
+test('标题与段号均不混入段正文，段号触发原有说明气泡', async () => {
   const runtime = await mountPageFixture()
   const sec = paneEl(runtime, 'system')
   const activeTexts = segSpans(sec).filter((n) => n.props.className === 'cdx-so-seg').map(textOf)
@@ -133,12 +135,8 @@ test('段前 § 符号与「复制全部」解耦：复制全部只用生效段�
   const allSegs = segSpans(sec).map(textOf)
   assert.deepEqual(allSegs, ['SYS-SEG-0', 'SYS-SEG-1', 'SYS-SEG-2', 'SYS-SEG-3'], '各正文段文本与原文逐字一致')
   const sysSymbols = symbols(sec)
-  assert.equal(sysSymbols.length, 4, '系统 4 段各有一个符号')
-  assert.ok(sysSymbols.every((n) => textOf(n) === '§' && n.props['aria-haspopup'] === 'dialog'))
-
-  // 系统「复制全部」原文拼接 = 生效段 active 的原文 join('\\n')（不含退役、不含符号）
-  const expectedCopy = 'SYS-SEG-0\nSYS-SEG-1\nSYS-SEG-3'
-  assert.ok(!expectedCopy.includes('§'))
+  assert.deepEqual(sysSymbols.map(textOf), ['1', '2', '3', '4'], '系统可见段落连续编号，包括退役段')
+  assert.ok(sysSymbols.every((n) => n.props['aria-haspopup'] === 'dialog'))
   const copyBtn = findAll(sec, (n) => n.type === 'button' && textOf(n) === '复制全部')[0]
   assert.ok(copyBtn, '复制全部按钮存在')
 
@@ -150,7 +148,7 @@ test('段前 § 符号与「复制全部」解耦：复制全部只用生效段�
 
   await switchPane(runtime, 'injections')
   const injSec = paneEl(runtime, 'injections')
-  assert.equal(symbols(injSec).length, 3, '注入 3 段各有符号')
+  assert.deepEqual(symbols(injSec).map(textOf), ['1', '2', '3'], '注入分区编号从 1 重新开始')
   assert.equal(segSpans(injSec).length, 3, '注入 3 个正文段')
   symbols(injSec)[0].props.onClick({ stopPropagation() {} })
   await settle(runtime, 4)

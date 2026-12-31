@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createRuntime, fakeEvent, findAll, installEntry, settle, textOf } from './_client-harness.mjs'
+import { chooseObservedSession, observeFilter, observePicker, observeSelect } from './_observe-picker.mjs'
 import { formatDate } from '../src/client/observe/api.ts'
 
 const ok = (value) => ({ ok: true, status: 200, json: async () => ({ ok: true, value }) })
@@ -101,12 +102,13 @@ function makeRuntime({ list = listPayload(), details = {}, listFails = false, sk
   })
 }
 
-async function mountObserve(options = {}) {
+async function mountObserve({ choose = true, ...options } = {}) {
   const runtime = makeRuntime(options)
   installEntry(runtime)
   await settle(runtime)
   runtime.mountPage('client.SessionObservePage.js', 'SessionObservePage')
   await settle(runtime, 8)
+  if (choose) await chooseObservedSession(runtime, SUMMARIES[0].sessionId)
   return runtime
 }
 
@@ -124,28 +126,31 @@ function paneByKey(root, key) {
   return node
 }
 
-test('页面挂载：根标记、默认选中第一项、下拉选项格式与会话信息行、五个分区常驻只切显隐', async () => {
-  const runtime = await mountObserve()
+test('页面挂载先开弹窗、确认前不读详情；确认后只显示四项元信息，带图标的五个分区常驻', async () => {
+  const runtime = await mountObserve({ choose: false })
   const root = findAll(tree(runtime), (node) => String(node.props?.className ?? '').includes('dsh-ds'))[0]
   assert.ok(root.className.includes('cdx-so-root') && root.className.includes('dsh-ds'))
   assert.equal(root.props['data-harness-page'], 'context-domains:session-observe')
   assert.doesNotMatch(textOf(tree(runtime)), /检查器/)
 
-  const sessionSelect = findAll(tree(runtime), (node) => node.type === 'select' && node.props['aria-label'] === '会话')[0]
+  const sessionSelect = observeSelect(runtime)
   assert.ok(sessionSelect)
-  assert.equal(sessionSelect.props.value, 'session-main-0001')
+  assert.equal(sessionSelect.props.value, '')
   const optionTexts = findAll(sessionSelect, (node) => node.type === 'option' && node.props.value !== '').map(textOf)
   assert.deepEqual(optionTexts, [
     '主会话 · 主会话标题 · 运行中 · alpha',
     `子会话 · ${'abcdef1234567890'.slice(-12)} · beta`,
   ], '选项文字：主会话/子会话 · 标题（或 ID 尾 12 位）· 运行中 · 目录最后一级')
 
+  assert.equal(runtime.fetches.filter((call) => call.url.includes('/observe/session?')).length, 0)
+  await chooseObservedSession(runtime, SUMMARIES[0].sessionId)
+  assert.equal(observePicker(runtime), undefined)
   assert.ok(runtime.fetches.some((call) => call.url === '/context-domains/api/observe/session?sessionId=session-main-0001'))
+  const metadata = findAll(tree(runtime), (n) => n.type === 'dl' && n.props['aria-label'] === '会话信息')[0]
+  assert.deepEqual(findAll(metadata, (n) => n.type === 'dt').map(textOf), ['模型', '工作区', '会话类型', '最后事件时间'])
+  assert.deepEqual(findAll(metadata, (n) => n.type === 'dd').map(textOf), ['prov/model-x', '/repo', '主会话', formatDate(5000)])
   const pageText = textOf(tree(runtime))
-  assert.match(pageText, /standard/)
-  assert.match(pageText, /prov\/model-x/)
-  assert.match(pageText, /sessionQuery\.readSession/)
-  assert.match(pageText, /未加载|运行中/)
+  assert.doesNotMatch(pageText, /复制会话 ID|清单读取路径/)
   // J5-2 系统提示词为连续正文（无折叠框、正文直接可见）；其他分区仍默认折叠
   assert.match(pageText, /bash prompt/)
   assert.equal(findAll(paneByKey(tree(runtime), 'system'), (n) => n.props?.className === 'ds-collapsible__trigger').length, 0, '系统提示词无折叠框')
@@ -154,6 +159,9 @@ test('页面挂载：根标记、默认选中第一项、下拉选项格式与�
   assert.match(pageText, /复制全部/)
 
   const keys = ['system', 'injections', 'tools', 'mcp', 'skills']
+  const icons = findAll(tree(runtime), (n) => n.type === 'svg' && n.props.className === 'cdx-so-nav-icon')
+  assert.equal(icons.length, keys.length)
+  assert.ok(icons.every((n) => n.props['aria-hidden'] === 'true'))
   assert.deepEqual(keys.filter((key) => paneByKey(tree(runtime), key).props.hidden === false), ['system'])
   for (const key of keys) assert.ok(findAll(tree(runtime), (n) => n.props?.id === `cdx-so-pane-${key}`).length === 1, `${key} 常驻`)
 
@@ -184,7 +192,7 @@ test('页面挂载：根标记、默认选中第一项、下拉选项格式与�
     assert.equal(sp.props.title, undefined, '注入正文不写原生 title')
   }
   const injSymbols = findAll(paneByKey(tree(runtime), 'injections'), (n) => typeof n.props?.className === 'string' && n.props.className.split(' ').includes('cdx-so-explain'))
-  assert.equal(injSymbols.length, 2, '注入每段一个 § 符号按钮')
+  assert.deepEqual(injSymbols.map(textOf), ['1', '2'], '注入每段由 1 起连续编号')
   assert.equal(injSymbols[0].props['aria-haspopup'], 'dialog')
   assert.ok(injSymbols[0].props['aria-label'].includes('来源插件'), '符号 aria-label 带来源插件段标题')
 
@@ -200,19 +208,25 @@ test('页面挂载：根标记、默认选中第一项、下拉选项格式与�
   assert.doesNotMatch(textOf(paneByKey(tree(runtime), 'skills')), /设计规范技能/, '列表不显示描述列')
 })
 
-test('下拉切会话发新请求并渲染新会话；标题/ID/目录过滤输入筛选下拉选项', async () => {
+test('筛选与取消不切换，确认另一会话才发新请求并渲染新详情', async () => {
   const runtime = await mountObserve()
-  const select = findAll(tree(runtime), (node) => node.type === 'select' && node.props['aria-label'] === '会话')[0]
-  select.props.onChange(fakeEvent({ currentTarget: { value: 'abcdef1234567890' } }))
-  await settle(runtime, 8)
-  assert.ok(runtime.fetches.some((call) => call.url === '/context-domains/api/observe/session?sessionId=abcdef1234567890'))
-  assert.match(textOf(tree(runtime)), /读取 sessionQuery\.readSession/)
-
-  const filterInput = findAll(tree(runtime), (node) => node.type === 'input' && node.props['aria-label'] === '按标题、ID 或目录过滤会话')[0]
-  filterInput.props.onChange(fakeEvent({ currentTarget: { value: '/repo/beta' } }))
+  buttonByText(tree(runtime), '切换会话').props.onClick(fakeEvent())
   await settle(runtime, 4)
-  const narrowed = findAll(tree(runtime), (node) => node.type === 'select' && node.props['aria-label'] === '会话')[0]
+  observeFilter(runtime).props.onChange(fakeEvent({ currentTarget: { value: '/repo/beta' } }))
+  await settle(runtime, 4)
+  const narrowed = observeSelect(runtime)
   assert.equal(findAll(narrowed, (node) => node.type === 'option' && node.props.value !== '').length, 1, '按目录过滤后下拉只剩 1 项')
+  assert.equal(narrowed.props.value, '', '筛掉已选会话时不自动选结果')
+  assert.equal(runtime.fetches.filter((call) => call.url.includes('/observe/session?')).length, 1)
+  runtime.document.dispatch('keydown', { key: 'Escape', defaultPrevented: false, preventDefault() {} })
+  await settle(runtime, 4)
+  assert.equal(observePicker(runtime), undefined)
+  assert.equal(runtime.fetches.filter((call) => call.url.includes('/observe/session?')).length, 1)
+  buttonByText(tree(runtime), '切换会话').props.onClick(fakeEvent())
+  await settle(runtime, 4)
+  await chooseObservedSession(runtime, SUMMARIES[1].sessionId)
+  assert.ok(runtime.fetches.some((call) => call.url === '/context-domains/api/observe/session?sessionId=abcdef1234567890'))
+  assert.match(textOf(tree(runtime)), /会话类型子会话/)
 
   // 切到工具分区测试工具过滤 Input。
   buttonByText(tree(runtime), '工具列表').props.onClick(fakeEvent())
@@ -226,8 +240,9 @@ test('下拉切会话发新请求并渲染新会话；标题/ID/目录过滤输�
 })
 
 test('空态：空清单与无请求头的空会话详情都给出原因明确的 EmptyState', async () => {
-  const emptyList = await mountObserve({ list: listPayload({ sessions: [], total: 0 }) })
+  const emptyList = await mountObserve({ choose: false, list: listPayload({ sessions: [], total: 0 }) })
   assert.match(textOf(tree(emptyList)), /暂无可观测的会话/)
+  assert.equal(observeSelect(emptyList).props.disabled, true)
 
   const blankDetail = detailFor('session-main-0001', {
     systemPrompt: { complete: true, reasons: [], activeCount: 0, activeBytes: 0, items: [] },
@@ -248,10 +263,12 @@ test('空态：空清单与无请求头的空会话详情都给出原因明确�
 })
 
 test('读取失败与未读全/截断/清单降级与 300 条上限提示都在页面如实显示', async () => {
-  const failedList = await mountObserve({ listFails: true })
+  const failedList = await mountObserve({ choose: false, listFails: true })
   assert.match(textOf(tree(failedList)), /会话清单读取失败/)
   assert.match(textOf(tree(failedList)), /清单服务不可用/)
-  assert.ok(buttonByText(tree(failedList), '重试'))
+  buttonByText(tree(failedList), '刷新列表').props.onClick(fakeEvent())
+  await settle(failedList, 4)
+  assert.equal(failedList.fetches.filter((call) => call.url.endsWith('/observe/sessions')).length, 2)
 
   const partial = detailFor('session-main-0001', {
     systemPrompt: {
@@ -260,6 +277,7 @@ test('读取失败与未读全/截断/清单降级与 300 条上限提示都在�
     },
   })
   const runtime = await mountObserve({
+    choose: false,
     list: listPayload({ degraded: true, source: 'sessionQuery.listSessions+readTitleSnapshots', warnings: ['退回 listSessions'], truncated: true, total: 450 }),
     details: { 'session-main-0001': partial },
   })
@@ -268,8 +286,9 @@ test('读取失败与未读全/截断/清单降级与 300 条上限提示都在�
   assert.match(text, /退回 listSessions/)
   assert.match(text, /只列出最近活动的 300 条，更早的会话暂时不能在这里选择/)
   assert.doesNotMatch(text, /搜索后刷新/)
-  assert.match(text, /系统提示词未读全/)
-  assert.match(text, /会话事件部分不可读/)
+  await chooseObservedSession(runtime, SUMMARIES[0].sessionId)
+  assert.match(textOf(tree(runtime)), /系统提示词未读全/)
+  assert.match(textOf(tree(runtime)), /会话事件部分不可读/)
   assert.equal(findAll(paneByKey(tree(runtime), 'system'), (n) => n.props?.className === 'ds-collapsible__trigger').length, 0)
   assert.match(textOf(paneByKey(tree(runtime), 'system')), /有 1 段正文超过 256 KiB/)
   assert.match(textOf(paneByKey(tree(runtime), 'system')), /模型收到的原文更长/)
