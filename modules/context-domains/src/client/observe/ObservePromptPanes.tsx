@@ -21,11 +21,11 @@ export function Fold({ title, children }: { title: ReactNode; children: ReactNod
   return <Collapsible title={title} open={open} onToggle={setOpen}>{open ? children : null}</Collapsible>
 }
 
-export function PreBlock({ text, label = '复制正文' }: { text: string; label?: string }) {
+export function PreBlock({ text, label = '复制正文', tall = false }: { text: string; label?: string; tall?: boolean }) {
   if (text === '') return <p className="cdx-so-muted">（正文为空）</p>
   return (
     <div className="cdx-so-stack">
-      <pre className="cdx-so-pre">{text}</pre>
+      <pre className={tall ? 'cdx-so-pre cdx-so-pre-tall' : 'cdx-so-pre'}>{text}</pre>
       <CopyText label={label} value={text} />
     </div>
   )

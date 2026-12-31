@@ -239,6 +239,10 @@
       "2xl": {
         "radius": "lg",
         "pad": "4"
+      },
+      "3xl": {
+        "radius": "lg",
+        "pad": "4"
       }
     },
     "tabs": {

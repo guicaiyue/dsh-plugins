@@ -31,7 +31,7 @@ export const OBSERVE_CSS = `
 .cdx-so-pane { flex: 1 1 0; display: grid; grid-template-columns: minmax(0, 1fr) 1.125rem; gap: var(--sp-2); min-height: 0; height: 100%; overflow: hidden; }
 .cdx-so-pane[hidden] { display: none; }
 .cdx-so-pane-extra { grid-template-columns: minmax(0, 1fr); }
-.cdx-so-root.cdx-so-embedded { flex: none; height: min(64dvh, 42rem); padding: 0; background: transparent; }
+.cdx-so-root.cdx-so-embedded { flex: none; height: max(24rem, calc(100dvh - 15.5rem)); padding: 0; background: transparent; }
 .cdx-so-pane-scroll { min-width: 0; min-height: 0; height: 100%; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
 .cdx-so-pane-scroll::-webkit-scrollbar { display: none; }
 .cdx-so-rail { position: relative; display: flex; flex-direction: column; align-items: center; min-height: 0; height: 100%; width: 1.125rem; }
@@ -39,6 +39,7 @@ export const OBSERVE_CSS = `
 .cdx-so-rail-track { bottom: 0; background: var(--border); }
 .cdx-so-rail-fill { height: var(--cdx-rail-fill, 0%); background: var(--accent); transition: height 0.16s ease-out; }
 .cdx-so-pre { margin: 0; padding: var(--sp-3); max-width: 100%; max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--fs-xs); line-height: var(--lh); background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-sm); }
+.cdx-so-pre-tall { max-height: max(24rem, calc(100dvh - 22rem)); }
 .cdx-so-flow { margin: 0; max-width: 100%; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .cdx-so-seg-retired { color: var(--text-3); text-decoration-line: line-through; }
 

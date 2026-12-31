@@ -5,7 +5,7 @@ import { useModalLayer } from '@deepseek-ai/dsh-client-ui-primitives'
 import { cx } from '../cx.ts'
 import { IconButton } from './IconButton.tsx'
 
-export type DialogSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl'
+export type DialogSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl'
 
 export interface DialogProps {
   open: boolean

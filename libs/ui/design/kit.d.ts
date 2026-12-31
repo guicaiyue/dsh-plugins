@@ -41,6 +41,7 @@ export type DsClass =
   | 'ds-crash__title'
   | 'ds-dialog'
   | 'ds-dialog--2xl'
+  | 'ds-dialog--3xl'
   | 'ds-dialog--lg'
   | 'ds-dialog--md'
   | 'ds-dialog--sm'

@@ -121,7 +121,7 @@
 
 ### 浮层与反馈
 
-- **`Dialog`** — `open`、`onClose`、`title: string`、`description?`、`size?: 'sm'|'md'|'lg'|'xl'|'2xl'`、
+- **`Dialog`** — `open`、`onClose`、`title: string`、`description?`、`size?: 'sm'|'md'|'lg'|'xl'|'2xl'|'3xl'`、
   `closeLabel?`（默认「关闭」）、`showClose?`、`busy?`、`headless?`、`portal?`（默认 `true`）、
   `children?`、`footer?`、`className?`、`bodyClassName?`。行为：宿主 `useModalLayer` —
   初始焦点 `[data-modal-autofocus]` → 首个可聚焦控件 → dialog；Tab 首尾回绕；Escape 只顶层且

@@ -168,7 +168,7 @@ export function SkillDetailDrawer({ skill, cwd, onClose }: {
             )}
             {!state.loading && failureReason === '' && state.result?.available === true && (
               <>
-                <PreBlock text={state.result.content ?? ''} label="复制完整 skill 内容" />
+                <PreBlock text={state.result.content ?? ''} label="复制完整 skill 内容" tall />
                 <TruncatedNote truncated={state.result.truncated} />
                 {metaLine !== '' && <p className="cdx-so-muted">{metaLine}</p>}
               </>
