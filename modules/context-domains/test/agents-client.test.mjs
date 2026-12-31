@@ -16,6 +16,28 @@ const fixture = {
   tools, skillsComplete: true,
   capabilities: { hostVersion: 'fixture', profile: 'web', registration: true, launch: true, inspection: true, trial: 'copy', skillPick: true, fixedChildModel: false, variables: ['model', 'provider'] },
 }
+function snapshotFixture(presetId, patch = {}) {
+  const base = {
+    presetId, observedAt: '2026-12-31T08:00:00.000Z', complete: true, reasons: [],
+    sessions: [{ sessionId: 'session-snap-1', main: true, running: false, lastRequestAt: 1798760000000 }],
+    session: {
+      sessionId: 'session-snap-1', main: true, running: false, presetId,
+      lastRequestAt: 1798760000000, cwd: '/workspace/proj', model: { provider: 'self', model: 'deepseek/deepseek-v4.1-flash' },
+    },
+    detail: {
+      systemPrompt: { complete: true, reasons: [], items: [], activeCount: 0, activeBytes: 0 },
+      injections: { complete: true, reasons: [], unrecognizedCount: 0, groupMessageCounts: { context: 0, notice: 0, unclassified: 0 }, messages: [] },
+      tools: { complete: true, reasons: [], headerCount: 1, items: [] },
+      mcp: { complete: true, reasons: [], hostAvailable: true, resourceServers: [], items: [] },
+      skills: { complete: true, reasons: [], incomplete: false, items: [] },
+    },
+  }
+  return {
+    ...base, ...patch,
+    detail: { ...base.detail, ...(patch.detail ?? {}) },
+  }
+}
+
 const example = {
   id: 'code-review', name: '代码评审', description: '检查给定变更，按严重度报告问题与依据。', usage: ['child'],
   persona: { prefix: '<b>文本</b>', suffix: '' }, model: { mode: 'inherit' },
@@ -408,7 +430,34 @@ test('DSH Preset 组成显示插件行状态，并区分已知为空和登记异
     { id: 'empty', name: '空组成', source: 'external', status: 'ready', importable: false, description: '', components: [] },
     { id: 'broken', name: '异常组成', source: 'external', status: 'broken', importable: false, description: '' },
   ]
-  const runtime = makePage(undefined, { ...fixture, presets, tools: [
+  const snapshots = {
+    standard: snapshotFixture('standard', {
+      detail: {
+        skills: { complete: true, reasons: [], incomplete: false, items: [
+          { name: 'user-skill', description: '用户技能', invokedCount: 0 },
+          { name: 'session-skill', description: '会话技能', invokedCount: 0 },
+        ] },
+        tools: { complete: true, reasons: [], headerCount: 1, items: [
+          { name: 'mcp__desk__Query', description: '查表', parametersJson: '{}', mcpServer: 'desk' },
+          { name: 'read', description: '读文件', parametersJson: '{}' },
+          { name: 'preset_subagent', description: '子 Preset', parametersJson: '{}' },
+          { name: 'web_fetch', description: '抓网页', parametersJson: '{}' },
+        ] },
+        mcp: { complete: true, reasons: [], hostAvailable: true, resourceServers: [], items: [
+          { server: 'desk', nameBasis: 'host', serverInferred: false, toolCount: 1, tools: ['mcp__desk__Query'], host: { status: 'connected', toolCount: 1 }, inResourceServers: false },
+        ] },
+      },
+    }),
+  }
+  const askedSnapshots = []
+  const runtime = makePage((endpoint) => {
+    if (endpoint.startsWith('session-snapshot?')) {
+      askedSnapshots.push(endpoint)
+      const pid = new URLSearchParams(endpoint.split('?')[1]).get('presetId')
+      return wire(snapshots[pid] ?? snapshotFixture(pid))
+    }
+    return undefined
+  }, { ...fixture, presets, tools: [
     ...fixture.tools,
     { name: 'web_search', source: 'tool-web', category: 'search', available: false, writes: false },
     { name: 'present', source: 'tool-present', category: 'files', available: true, writes: false },
@@ -428,6 +477,7 @@ test('DSH Preset 组成显示插件行状态，并区分已知为空和登记异
   }
   const dialogText = () => textOf(find(runtime, (node) => node.props.role === 'dialog'))
   assert.match(textOf(runtime.mini.tree), /7 项插件/)
+  assert.doesNotMatch(textOf(find(runtime, (node) => node.props.role === 'article' && node.props['aria-label'] === '标准')), /2 项技能|3 个工具/)
   const standardComposition = await open('标准', async () => {
     const select = async (section) => {
       const option = find(runtime, (node) => node.props.role === 'option' && textOf(node).startsWith(section))
@@ -435,21 +485,19 @@ test('DSH Preset 组成显示插件行状态，并区分已知为空和登记异
       await settle(runtime)
       return dialogText()
     }
-    assert.match(await select('技能'), /技能证据不完整.*user-skill.*目录可见.*hidden-skill.*模型不可见/)
+    // 概览不读会话快照；首次打开技能时按需读取一次，之后切 Tab 复用同一份快照。
+    assert.deepEqual(askedSnapshots, [])
+    assert.match(await select('技能'), /来自最近会话的请求快照.*用户技能.*会话技能/)
+    assert.equal(askedSnapshots.length, 1)
+    assert.match(textOf(find(runtime, (node) => node.props.role === 'option' && textOf(node).startsWith('技能'))), /2/)
     await input(runtime, '搜索组成中的技能', 'not-found')
     assert.match(textOf(find(runtime, (node) => node.props.role === 'dialog')), /没有匹配的技能/)
     await input(runtime, '搜索组成中的技能', '')
-    assert.match(await select('MCP'), /desk · 已连接 · 1 个工具.*mcp__desk__Query/)
-    assert.match(await select('工具'), /preset_subagent.*会话预期.*mcp__desk__Query.*grep.*community-search.*基础只读工具 · 1 个（read）/)
-    assert.equal(button(runtime, '基础只读工具 · 1 个（read）').props['aria-expanded'], false)
-    assert.doesNotMatch(dialogText(), /@deepseek-ai\/dsh-tool-fs|glob/)
-    await click(runtime, '基础只读工具 · 1 个（read）')
-    assert.match(dialogText(), /read.*@deepseek-ai\/dsh-tool-fs（推定）/)
-    await click(runtime, '基础只读工具 · 1 个（read）')
-    await input(runtime, '搜索组成中的工具', 'read')
-    assert.equal(button(runtime, '基础只读工具 · 1 个（read）').props['aria-expanded'], true)
-    assert.match(dialogText(), /显示 1 \/ 3 个已观测工具.*@deepseek-ai\/dsh-tool-fs（推定）/)
-    await input(runtime, '搜索组成中的工具', '')
+    assert.match(await select('MCP'), /desk · 宿主当前状态：已连接 · 1 个工具.*mcp__desk__Query/)
+    const toolsText = await select('工具')
+    assert.match(toolsText, /mcp__desk__Query.*preset_subagent.*web_fetch/)
+    assert.doesNotMatch(toolsText, /会话预期/)
+    assert.equal(askedSnapshots.length, 1)
     assert.match(await select('子 Preset'), /评审子配置.*hc-test-v1.*局部/)
     await select('插件')
     const plugins = textOf(find(runtime, (node) => node.props.role === 'dialog'))
@@ -759,32 +807,38 @@ test('从关闭技能的配置比较并复制旧名单，只保存快照', async
   assert.deepEqual(saved.definition.skills, { mode: 'pick', keep: ['doc-check'] })
 })
 
-test('提示词注入只在打开分类时按需读取，并区分空文本、截断与子会话', async () => {
+test('提示词注入只在打开快照分类时按需读取，展示会话快照段落、全部注入消息与子会话切换', async () => {
   const presets = [{
     id: 'standard', name: '标准', source: 'builtin', status: 'ready', importable: true, description: '',
     components: [],
-    composition: { skills: [], skillsComplete: true, tools: [], toolsComplete: true, mcpServers: [], mcpAvailable: true },
   }]
-  const prompts = {
-    presetId: 'standard', sessionId: 'session-main', observedAt: '2026-12-29T03:00:00.000Z', complete: true,
+  const promptsFor = (sessionId, title) => snapshotFixture('standard', {
+    session: { sessionId, title, main: true, running: false, presetId: 'standard', lastRequestAt: 1798760000000, model: { provider: 'self', model: 'deepseek-v4.1-flash' } },
     sessions: [
-      { sessionId: 'session-main', parentSessionId: null, main: true },
-      { sessionId: 'session-child', parentSessionId: 'session-main', main: false },
+      { sessionId: 'session-main', title: '主会话标题', main: true, running: false, lastRequestAt: 1798760000000 },
+      { sessionId: 'session-child', title: '子会话标题', main: false, running: false, lastRequestAt: 1798760001000 },
     ],
-    sections: [
-      { name: 'persona:prefix', kind: 'section', source: '@deepseek-ai/dsh-persona', state: 'empty', order: 100, bytes: 0, text: '' },
-      { name: 'horon:memory-policy', kind: 'section', source: 'dsh-harness/memory', state: 'active', order: 1800, bytes: 21, truncated: true, text: 'Horon 策略正文' },
-    ],
-    messages: [
-      { name: 'skill-catalog', kind: 'message', origin: 'skill-catalog', source: '@deepseek-ai/dsh-tool-skill', state: 'active', bytes: 22, text: '<available_skills>a</available_skills>' },
-      { name: 'time-context', kind: 'message', origin: 'time-context', source: '@deepseek-ai/dsh-time-context', state: 'active', bytes: 13, text: 'Time 2026-12-29' },
-    ],
-  }
+    detail: {
+      systemPrompt: { complete: true, reasons: [], activeCount: 1, activeBytes: 21, items: [
+        { name: 'persona:prefix', state: 'empty', order: 100, bytes: 0, text: '' },
+        { name: 'horon:memory-policy', source: 'dsh-harness/memory', state: 'active', order: 1800, bytes: 21000, truncated: true, text: `Horon 策略正文 ${title}` },
+      ] },
+      injections: { complete: true, reasons: [], unrecognizedCount: 0, groupMessageCounts: { context: 2, notice: 0, unclassified: 0 }, messages: [
+        { kind: 'skill-catalog', label: '技能目录', category: 'context', sourcePlugin: '@deepseek-ai/dsh-tool-skill', time: 1798760000001, bytes: 22, text: '<available_skills>a</available_skills>' },
+        { kind: 'time-context', label: '时间上下文', category: 'context', sourcePlugin: '@deepseek-ai/dsh-time-context', time: 1798760000002, bytes: 13, text: 'Time 2026-12-29' },
+      ] },
+    },
+  })
   const asked = []
+  const staticAsked = []
   const runtime = makePage((endpoint) => {
-    if (endpoint.startsWith('prompts?')) {
+    if (endpoint.startsWith('session-snapshot?')) {
       asked.push(endpoint)
-      return wire(prompts)
+      return wire(endpoint.includes('sessionId=session-child') ? promptsFor('session-child', '子会话快照') : promptsFor('session-main', '主会话快照'))
+    }
+    if (endpoint.startsWith('prompts?')) {
+      staticAsked.push(endpoint)
+      return wire({ presetId: 'standard', observedAt: '', complete: false, sessions: [], sections: [], messages: [], staticSources: [], staticWarning: '正文以会话快照为准' })
     }
   }, { ...fixture, presets })
   await settle(runtime)
@@ -798,29 +852,38 @@ test('提示词注入只在打开分类时按需读取，并区分空文本、�
   find(runtime, (node) => node.props.role === 'option' && textOf(node).startsWith('提示词注入')).props.onClick(fakeEvent())
   await settle(runtime)
   assert.equal(asked.length, 1)
-  assert.match(asked[0], /^prompts\?presetId=standard$/)
+  assert.match(asked[0], /^session-snapshot\?presetId=standard$/)
   const dialogText = () => textOf(find(runtime, (node) => node.props.role === 'dialog'))
-  assert.match(dialogText(), /系统提示词 · 2.*persona:prefix.*空文本.*horon:memory-policy.*生效.*会话步骤注入 · 2.*skill-catalog.*time-context/)
-  assert.match(dialogText(), /主会话 · session-main.*子会话 · n-main|主会话 · session-main/)
+  assert.match(dialogText(), /来自最近会话的请求快照.*主会话快照.*self\/deepseek-v4\.1-flash/)
+  assert.match(dialogText(), /系统提示词 · 1 段生效（共 2 段）.*persona:prefix.*空文本.*horon:memory-policy.*生效.*自动注入提示词 · 共 2 条消息（2 段正文）.*技能目录.*时间上下文/)
+  assert.match(dialogText(), /同类型多次注入不合并/)
   const trigger = find(runtime, (node) => node.type === 'button' && node.props['aria-expanded'] === false && textOf(node).startsWith('horon:memory-policy'))
   trigger.props.onClick(fakeEvent())
   await settle(runtime)
-  assert.match(dialogText(), /dsh-harness\/memory.*Horon 策略正文.*超过 16 KiB.*复制正文/)
+  assert.match(dialogText(), /Horon 策略正文 主会话快照.*正文过长已截断显示.*复制正文/)
+  // 静态来源折叠默认不读取，展开后才拉一次参考线索。
+  assert.deepEqual(staticAsked, [])
+  const staticTrigger = find(runtime, (node) => node.type === 'button' && node.props['aria-expanded'] === false && textOf(node).startsWith('静态来源参考'))
+  staticTrigger.props.onClick(fakeEvent())
+  await settle(runtime)
+  assert.equal(staticAsked.length, 1)
+  assert.match(dialogText(), /正文以会话快照为准/)
   // 切到子会话会重新读取，并把会话 ID 带进请求。
   find(runtime, (node) => node.props['aria-label'] === '观测会话').props.onChange(fakeEvent({ target: { value: 'session-child' } }))
   await settle(runtime)
   assert.equal(asked.length, 2)
   assert.match(asked[1], /sessionId=session-child/)
+  assert.match(dialogText(), /Horon 策略正文 子会话快照/)
 })
 
-test('没有运行会话时提示词注入如实说明未采集', async () => {
+test('没有会话请求记录时提示词注入与工具如实说明未采集', async () => {
   const presets = [{
     id: 'hc-review-v1', name: '评审', source: 'builtin', status: 'ready', importable: true, description: '',
-    components: [], composition: { skills: [], skillsComplete: true, tools: [], toolsComplete: true, mcpServers: [], mcpAvailable: true },
+    components: [],
   }]
   const runtime = makePage((endpoint) => {
-    if (endpoint.startsWith('prompts?')) {
-      return wire({ presetId: 'hc-review-v1', observedAt: '2026-12-29T03:00:00.000Z', complete: false, sessions: [], sections: [], messages: [] })
+    if (endpoint.startsWith('session-snapshot?')) {
+      return wire({ presetId: 'hc-review-v1', observedAt: '2026-12-29T03:00:00.000Z', complete: false, reasons: ['尚未找到该 Preset 发出过模型请求的会话事件。'], sessions: [] })
     }
   }, { ...fixture, presets })
   await settle(runtime)
@@ -830,8 +893,10 @@ test('没有运行会话时提示词注入如实说明未采集', async () => {
   await settle(runtime)
   find(runtime, (node) => node.props.role === 'option' && textOf(node).startsWith('提示词注入')).props.onClick(fakeEvent())
   await settle(runtime)
-  assert.match(textOf(find(runtime, (node) => node.props.role === 'dialog')), /尚无运行中的会话.*hc-review-v1/)
-
+  assert.match(textOf(find(runtime, (node) => node.props.role === 'dialog')), /该 Preset 还没有发出过模型请求的会话/)
+  find(runtime, (node) => node.props.role === 'option' && textOf(node).startsWith('工具')).props.onClick(fakeEvent())
+  await settle(runtime)
+  assert.match(textOf(find(runtime, (node) => node.props.role === 'dialog')), /该 Preset 还没有发出过模型请求的会话/)
 })
 
 test('可用 Preset 需确认后删除，带当前修订并刷新列表', async () => {

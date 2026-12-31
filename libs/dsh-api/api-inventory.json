@@ -28,9 +28,9 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 123,
+    "total": 127,
     "counts": {
-      "service": 71,
+      "service": 75,
       "inject": 23,
       "event": 23,
       "slot": 6,
@@ -52,7 +52,7 @@
       "kind": "service",
       "name": "agentDefaultModel",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 1237
+      "line": 1242
     },
     {
       "kind": "service",
@@ -64,13 +64,13 @@
       "kind": "service",
       "name": "agentPresets",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 383
+      "line": 386
     },
     {
       "kind": "service",
       "name": "agentPresets",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 1208
+      "line": 1213
     },
     {
       "kind": "service",
@@ -100,25 +100,25 @@
       "kind": "service",
       "name": "agents",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 342
+      "line": 346
     },
     {
       "kind": "service",
       "name": "agents",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 382
+      "line": 385
     },
     {
       "kind": "service",
       "name": "agents",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 818
+      "line": 823
     },
     {
       "kind": "service",
       "name": "agents",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 1207
+      "line": 1212
     },
     {
       "kind": "service",
@@ -274,13 +274,19 @@
       "kind": "service",
       "name": "sessionController",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 314
+      "line": 317
     },
     {
       "kind": "service",
       "name": "sessionController",
       "file": "modules/context-domains/src/host/agents/native.ts",
       "line": 113
+    },
+    {
+      "kind": "service",
+      "name": "sessionController",
+      "file": "modules/context-domains/src/host/agents/session-snapshot.ts",
+      "line": 80
     },
     {
       "kind": "service",
@@ -292,13 +298,13 @@
       "kind": "service",
       "name": "sessionProjections",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 979
+      "line": 984
     },
     {
       "kind": "service",
       "name": "sessionProjections",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 1006
+      "line": 1011
     },
     {
       "kind": "service",
@@ -315,8 +321,26 @@
     {
       "kind": "service",
       "name": "sessionQuery",
+      "file": "modules/context-domains/src/host/agents/session-snapshot.ts",
+      "line": 112
+    },
+    {
+      "kind": "service",
+      "name": "sessionQuery",
+      "file": "modules/context-domains/src/host/agents/session-snapshot.ts",
+      "line": 165
+    },
+    {
+      "kind": "service",
+      "name": "sessionQuery",
       "file": "modules/context-domains/src/host/observe/blank-check.ts",
       "line": 126
+    },
+    {
+      "kind": "service",
+      "name": "sessionQuery",
+      "file": "modules/context-domains/src/host/observe/preset-check.ts",
+      "line": 44
     },
     {
       "kind": "service",
@@ -478,7 +502,7 @@
       "kind": "inject",
       "name": "agentPresets",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 137
+      "line": 140
     },
     {
       "kind": "inject",
@@ -592,7 +616,7 @@
       "kind": "inject",
       "name": "webServer",
       "file": "modules/shell/src/host/index.ts",
-      "line": 30
+      "line": 32
     },
     {
       "kind": "inject",
@@ -616,13 +640,13 @@
       "kind": "event",
       "name": "agent-preset/selected",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 156
+      "line": 159
     },
     {
       "kind": "event",
       "name": "agent/created",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 145
+      "line": 148
     },
     {
       "kind": "event",
@@ -646,7 +670,7 @@
       "kind": "event",
       "name": "agent/disposed",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 149
+      "line": 152
     },
     {
       "kind": "event",
@@ -670,7 +694,7 @@
       "kind": "event",
       "name": "agent/pre-step",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 177
+      "line": 180
     },
     {
       "kind": "event",
@@ -712,13 +736,13 @@
       "kind": "event",
       "name": "subagent/provider-added",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 167
+      "line": 170
     },
     {
       "kind": "event",
       "name": "subagent/provider-removed",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 168
+      "line": 171
     },
     {
       "kind": "event",
@@ -730,7 +754,7 @@
       "kind": "event",
       "name": "system-prompt/assemble",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 172
+      "line": 175
     },
     {
       "kind": "event",

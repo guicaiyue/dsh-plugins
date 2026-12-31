@@ -123,6 +123,11 @@ export function createAgentHandlers(ctx: HostCtx, service: AgentService | undefi
       const sessionId = url.searchParams.get('sessionId')
       return service.prompts({ presetId, ...(sessionId === null ? {} : { sessionId: identifier(sessionId) }) })
     }),
+    'GET /agents/session-snapshot': handle((url) => {
+      const presetId = identifier(url.searchParams.get('presetId'))
+      const sessionId = url.searchParams.get('sessionId')
+      return service.sessionSnapshot({ presetId, ...(sessionId === null ? {} : { sessionId: identifier(sessionId) }) })
+    }),
   }
 }
 

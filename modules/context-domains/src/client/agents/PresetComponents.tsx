@@ -2,8 +2,9 @@ import { Badge, Collapsible, EmptyState, Filter, Input, List, ListRow, Select, S
 import { useState } from 'react'
 import { FIXED_SESSION_PLUGIN_IDS, isRecommendedReadOnlyTool } from '../../shared/agents/session-defaults.ts'
 import type { AgentCatalog, AgentPresetComponent, AgentPresetSummary } from '../../shared/agents/types.ts'
-import { PresetCapabilities } from './PresetCapabilities.tsx'
+import { PresetCapabilities, type SnapshotView } from './PresetCapabilities.tsx'
 import { PromptInjections } from './PromptInjections.tsx'
+import { usePresetSessionSnapshot, type PresetSessionSnapshotState } from './usePresetSessionSnapshot.ts'
 
 const COMPONENT_STATUS = {
   ready: { label: '已加载', tone: 'ok' },
@@ -117,41 +118,40 @@ function pluginSummary(preset: AgentPresetSummary): string {
 }
 
 const VIEWS = [
-  { id: 'overview', label: '概览', hint: '这个 Preset 由哪些来源组成。' },
-  { id: 'plugins', label: '插件', hint: '宿主加载的插件行。加载状态与副本可调整性分开显示。' },
-  { id: 'skills', label: '技能', hint: '此 Preset 作用域可见的技能；会话名单可能再收窄。' },
-  { id: 'tools', label: '工具', hint: '此 Preset 作用域注册的工具；实际权限由宿主在运行时决定。' },
-  { id: 'mcp', label: 'MCP', hint: 'MCP 服务器与工具来源。连接状态来自当前 Profile。' },
+  { id: 'overview', label: '概览', hint: '这个 Preset 声明了哪些插件行，以及会话快照的读取口径。' },
+  { id: 'plugins', label: '插件', hint: '宿主声明的插件行。加载状态与副本可调整性分开显示。' },
+  { id: 'skills', label: '技能', hint: '此 Preset 最近一次会话实际发给模型的技能目录（skill-catalog）。' },
+  { id: 'tools', label: '工具', hint: '此 Preset 最近一次会话实际声明给模型的工具（request/header）。' },
+  { id: 'mcp', label: 'MCP', hint: '最近会话快照中出现的 MCP 服务器与工具来源。' },
   { id: 'children', label: '子 Preset', hint: '此版本可委派的子版本，按委派范围列出。' },
-  { id: 'prompts', label: '提示词注入', hint: '运行前查看可能的来源，运行后核对会话实际注入的正文。' },
+  { id: 'prompts', label: '提示词注入', hint: '最近会话实际提交的系统提示词段落与注入消息。' },
 ] as const
 
 type View = typeof VIEWS[number]['id']
+const SNAPSHOT_VIEWS: ReadonlySet<View> = new Set(['skills', 'tools', 'mcp', 'prompts'])
 
-function compositionCounts(preset: AgentPresetSummary): Record<View, number | undefined> {
-  const scope = preset.composition
+function compositionCounts(preset: AgentPresetSummary, snapshot: PresetSessionSnapshotState['data']): Record<View, number | undefined> {
+  const detail = snapshot?.detail
+  const hasSession = snapshot?.session !== undefined && detail !== undefined
   return {
-    overview: undefined, plugins: preset.components?.length, skills: scope?.skills.length,
-    tools: scope?.tools.length, mcp: scope?.mcpServers.length,
+    overview: undefined, plugins: preset.components?.length,
+    skills: hasSession ? detail.skills.items.length : undefined,
+    tools: hasSession ? detail.tools.items.length : undefined,
+    mcp: hasSession ? detail.mcp.items.length : undefined,
     children: preset.childPresets?.length, prompts: undefined,
   }
 }
 
 export function compositionSummary(preset: AgentPresetSummary): string {
-  const counts = compositionCounts(preset)
-  const scoped = preset.composition
-  return [
-    counts.plugins === undefined ? '插件组成未读取' : `${counts.plugins} 项插件`,
-    scoped && (scoped.skillsComplete || scoped.skills.length) ? `${counts.skills} 项技能` : undefined,
-    scoped && (scoped.toolsComplete || scoped.tools.length) ? `${counts.tools} 个工具` : undefined,
-    counts.mcp ? `${counts.mcp} 个 MCP 服务` : undefined,
-    counts.children ? `${counts.children} 个子 Preset` : undefined,
-  ].filter(Boolean).join(' · ')
+  return preset.components === undefined
+    ? pluginSummary(preset)
+    : [`${preset.components.length} 项插件`, ...(preset.childPresets?.length ? [`${preset.childPresets.length} 个子 Preset`] : [])].join(' · ')
 }
 
 export function PresetComponents({ preset, catalog }: { preset: AgentPresetSummary; catalog: AgentCatalog | null }) {
   const [view, setView] = useState<View>('overview')
-  const counts = compositionCounts(preset)
+  const snapshotState = usePresetSessionSnapshot(preset.id, SNAPSHOT_VIEWS.has(view))
+  const counts = compositionCounts(preset, snapshotState.data)
   const current = VIEWS.find((item) => item.id === view) ?? VIEWS[0]
   return <section className="cdx-agent-composition-layout" aria-label="Preset 组成">
     <nav className="cdx-agent-composition-nav" aria-label="组成分类">
@@ -172,15 +172,15 @@ export function PresetComponents({ preset, catalog }: { preset: AgentPresetSumma
         {preset.description && <p>{preset.description}</p>}
         {preset.components === undefined ? <StatusAlert tone="warn">{pluginSummary(preset)}</StatusAlert>
           : <p>{preset.components.length ? pluginSummary(preset) : '此 Preset 没有插件行。'}</p>}
-        {preset.composition ? <p className="cdx-agent-muted">
-          {compositionSummary(preset)}
-        </p> : <StatusAlert tone="warn">尚未读到此 Preset 的作用域，无法确认其中的技能、工具或 MCP 服务。</StatusAlert>}
-        <p className="cdx-agent-muted">目录只展示此 Preset 作用域中的观察结果。实际工具及权限由宿主在运行时决定。</p>
+        <p className="cdx-agent-muted">
+          插件行只表示声明与加载状态。技能、工具、MCP 和提示词注入在点开对应分类时按需读取此 Preset 最近一次会话的请求快照（含动态注册的工具），不加载插件重新组装。
+        </p>
+        <p className="cdx-agent-muted">目录只展示此 Preset 声明或最近会话快照中的观察结果。实际工具及权限由宿主在运行时决定。</p>
       </div>}
       {view === 'plugins' && <PresetPlugins preset={preset} catalog={catalog} />}
-      {view === 'prompts' && <PromptInjections key={preset.id} preset={preset} />}
+      {view === 'prompts' && <PromptInjections key={preset.id} preset={preset} state={snapshotState} />}
       {view !== 'overview' && view !== 'plugins' && view !== 'prompts' &&
-        <PresetCapabilities key={view} preset={preset} catalog={catalog} view={view} />}
+        <PresetCapabilities key={view} view={view as SnapshotView} preset={preset} state={snapshotState} />}
     </div>
   </section>
 }

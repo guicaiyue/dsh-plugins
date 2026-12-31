@@ -284,7 +284,7 @@ export function AgentList(props: AgentListProps) {
               {preset.id !== preset.name && <code className="cdx-agent-code">{preset.id}</code>}
             </div>
             <div className="cdx-agent-actions"><PresetBadges preset={preset} /></div>
-            <p className="cdx-agent-muted">{preset.composition ? compositionSummary(preset) : '组成未读取'}</p>
+            <p className="cdx-agent-muted">{compositionSummary(preset)}</p>
           </div>
           {importingPreset ? <>
             <CopyPresetGuide source={preset.source} />
