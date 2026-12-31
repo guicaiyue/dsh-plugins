@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-31T02:12:39.926Z
-// gitHead: 9b30c7d
-// digest: a5c7b21f4ec177a8f8a5a193faeef49f3844149a048a12e7a830d31b6515c003（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-31T02:17:22.451Z
+// gitHead: 2bba380
+// digest: e423335c4ab53f141e0a43ec4491515e60a9b50df1c296cadd3cab4045cec990（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const CATALOG_SCHEMA_VERSION = 1
-export const CATALOG_GENERATED_AT = "2026-12-31T02:12:39.926Z"
-export const CATALOG_GIT_HEAD = "9b30c7d"
+export const CATALOG_GENERATED_AT = "2026-12-31T02:17:22.451Z"
+export const CATALOG_GIT_HEAD = "2bba380"
 export const CATALOG_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const CATALOG = {
   "activeDesign": "stone",
@@ -1457,7 +1457,8 @@ export const CATALOG = {
         "modules/memory/src/client/maintenance/sections-tags.tsx:7",
         "modules/memory/src/client/Overview.tsx:2",
         "modules/memory/src/client/ReviewPage.tsx:4",
-        "modules/memory/src/client/SettingsPage.tsx:16"
+        "modules/memory/src/client/SettingsPage.tsx:16",
+        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25"
       ],
       "alternatives": []
     },
@@ -1742,7 +1743,8 @@ export const CATALOG = {
       ],
       "refs": [
         "modules/context-domains/src/client/skills-sections.tsx:13",
-        "modules/credentials/src/client/SettingsDialog.tsx:14"
+        "modules/credentials/src/client/SettingsDialog.tsx:14",
+        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25"
       ],
       "alternatives": []
     },
@@ -1882,7 +1884,8 @@ export const CATALOG = {
         "modules/memory/src/client/dissection/detail.tsx:4",
         "modules/memory/src/client/graph/view.tsx:12",
         "modules/memory/src/client/maintenance/sections-history.tsx:9",
-        "modules/memory/src/client/ReviewPage.tsx:4"
+        "modules/memory/src/client/ReviewPage.tsx:4",
+        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25"
       ],
       "alternatives": []
     },
@@ -1945,7 +1948,8 @@ export const CATALOG = {
         "modules/distribution/src/client/UpdaterItem.tsx:11",
         "modules/memory/src/client/graph/view.tsx:12",
         "modules/memory/src/client/maintenance/sections-nodes.tsx:3",
-        "modules/memory/src/client/ReviewPage.tsx:4"
+        "modules/memory/src/client/ReviewPage.tsx:4",
+        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25"
       ],
       "alternatives": []
     },
@@ -2460,7 +2464,8 @@ export const CATALOG = {
         "modules/memory/src/client/Overview.tsx:2",
         "modules/memory/src/client/ReviewPage.tsx:4",
         "modules/memory/src/client/settings/models.tsx:1",
-        "modules/memory/src/client/SettingsPage.tsx:16"
+        "modules/memory/src/client/SettingsPage.tsx:16",
+        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25"
       ],
       "alternatives": []
     },
@@ -2490,7 +2495,8 @@ export const CATALOG = {
         "modules/memory/src/client/graph/view.tsx:12",
         "modules/memory/src/client/GraphPage.tsx:4",
         "modules/memory/src/client/Overview.tsx:2",
-        "modules/memory/src/client/ReviewPage.tsx:4"
+        "modules/memory/src/client/ReviewPage.tsx:4",
+        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25"
       ],
       "alternatives": []
     },
@@ -2535,7 +2541,8 @@ export const CATALOG = {
         "modules/memory/src/client/graph/canvas.tsx:3",
         "modules/memory/src/client/kit/ConnectedNodes.tsx:2",
         "modules/memory/src/client/Overview.tsx:2",
-        "modules/memory/src/client/ReviewPage.tsx:4"
+        "modules/memory/src/client/ReviewPage.tsx:4",
+        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25"
       ],
       "alternatives": []
     },

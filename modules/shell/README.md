@@ -1,10 +1,10 @@
 # modules/shell（外壳 · 驾驶舱 + 设计系统）
 
-`dsh-harness` 的外壳模块：一行宿主（`harness-shell` / `dsh-harness/shell`）+ 一个页面
+`dsh-harness` 的外壳模块：一行宿主（`harness-shell` / `dsh-harness/shell`）+ 「设计系统」页面
 （`cockpit.page` key `design-system`，标签「设计系统」，order 5，**主题 / 组件与规范 / 设计库**
 三个顶层标签；「组件与规范」内左目录 **组件浏览 / 基础规范 / 页面检查**）+ `dsh-design` skill + **驾驶舱**（侧栏入口 `cockpit` + 标签页，页面清单来自各模块
 `module.json` 的 `pages`）+ **设计资料库**（宿主路由前缀 `/api/harness/design-library`，`auth: 'required'`；
-上游 974 条只读数据 + 用户记录 `$DSH_HOME/design-library/records/<id>.json`）。
+上游 974 条只读数据 + 用户记录 `$DSH_HOME/design-library/records/<id>.json`），另有「GitNexus 索引」页（`gitnexus-watch`）。
 设计数据与 `.ds-*` kit 在共享件 `libs/ui`（`@dsh-harness/ui`），生产组件在 `libs/ui-react`。
 
 ## 结构
@@ -15,6 +15,8 @@
 - `src/host/index.ts`：宿主行 —— 匿名信息路由 `/api/harness/shell/info`（M1 装配验证用，
   K6 的 kernel 测试按它断言补丁行装上了）+ 注册 `dsh-design` skill（`src/host/skill.ts`）+
   设计资料库 prefix 路由与可选 `design_library` 工具（`src/host/design-library.ts`，见下）。
+- `src/{host,client}/gitnexus-watch/`：驾驶舱「GitNexus 索引」页与管理路由。读取 GitNexus 已注册仓库，
+  由宿主所有者逐仓开启原生文件变更监听；默认关闭，不接管外部监听，不修改 GitNexus 或巡检配置。
 - `src/client/install.ts`：**模块的浏览器贡献入口**（约定 `modules/<id>/src/client/install.ts`
   导出 `install(ctx)`）。构建期由 `packages/dsh-harness/tsdown.client.config.mjs` 的虚拟模块
   `virtual:harness-client-modules` 静态收进唯一浏览器入口 `dist/client.js`，入口按生成的

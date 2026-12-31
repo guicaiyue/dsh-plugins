@@ -19,9 +19,11 @@ import {
   resolveSkillFile,
   skillCandidates,
 } from '../src/host/skill.ts'
+import { isolateWatchEnv } from './isolated-watch-env.mjs'
 
 const moduleDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const skillFile = path.join(moduleDir, 'skills', 'dsh-design', 'SKILL.md')
+isolateWatchEnv(test)
 
 function makeCtx({ withInject = false } = {}) {
   const routes = []
@@ -81,12 +83,12 @@ test('宿主行：导出名与 inject 不变，匿名信息路由 /api/harness/s
 
   const { ctx, routes, effects } = makeCtx()
   apply(ctx)
-  assert.equal(routes.length, 2, '信息路由 + 设计资料库 prefix 路由各一条')
+  assert.equal(routes.length, 3, '信息、设计资料库、GitNexus 索引各一条路由')
   const route = routes[0]
   assert.equal(route.kind, 'exact')
   assert.equal(route.path, INFO_PATH)
   assert.equal(route.auth, 'anonymous')
-  assert.equal(effects.length, 3, '信息路由 + 宿主自检登记 + 设计资料库路由各一条 effect')
+  assert.equal(effects.length, 5, 'GitNexus 路由和子进程生命周期分别注册 effect')
   assert.equal(effects[0].label, 'harness-shell: info route')
   assert.equal(typeof effects[0].dispose, 'function', '路由注册可被 effect 清理')
   assert.equal(effects[1].label, 'harness-shell: self-check', '宿主自检登记挂在 effect 上')
@@ -101,6 +103,12 @@ test('宿主行：导出名与 inject 不变，匿名信息路由 /api/harness/s
   assert.equal(ROUTE_PREFIX, '/api/harness/design-library')
   assert.equal(libraryRoute.auth, 'required')
   assert.equal(typeof libraryRoute.handler, 'function')
+  assert.equal(routes[2].kind, 'exact')
+  assert.equal(routes[2].path, '/api/harness/gitnexus-watch')
+  assert.equal(routes[2].auth, 'required')
+  assert.equal(effects[3].label, 'harness-shell: gitnexus-watch route')
+  assert.equal(effects[4].label, 'harness-shell: gitnexus-watch watchers')
+  assert.equal(typeof effects[4].dispose, 'function', '监听随宿主行清理')
 
   const { res, captured } = captureResponse()
   route.handler({ method: 'GET' }, res)

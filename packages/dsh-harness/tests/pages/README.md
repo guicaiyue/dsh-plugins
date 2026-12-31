@@ -1,7 +1,7 @@
 # K13 · 整包页面测试（Playwright）
 
 只安装 `dsh-harness`，打开 DSH 驾驶舱并逐页验证设计系统、架构建模、Horon 六页、凭证库、
-Preset 及其两个管理页和插件更新、会话观测页，共 14 个模块页面。
+Preset 及其两个管理页、插件更新、会话观测和 GitNexus 索引页。
 这是合包后界面搬运的第一把尺子：装配出错、页面白屏、控制台报错、请求 4xx/5xx，都会在这里红。
 
 历史：SH5 删掉旧 `dsh-cockpit` / `dsh-leftpanel` / `dsh-design-system` 三包；OLD3 又删掉已搬进模块的
@@ -112,14 +112,15 @@ pnpm exec playwright test tests/pages
 | 10 | context-domains-presets | 旧技能名单迁移 | dsh-harness（`modules/context-domains`） | `[data-harness-page="context-domains:context-domains-presets"]` |
 | 11 | context-domains-agents | Preset | dsh-harness（`modules/context-domains`） | `[data-harness-page="context-domains:context-domains-agents"]` |
 | 12 | session-observe | 会话观测 | dsh-harness（`modules/context-domains`） | `[data-harness-page="context-domains:session-observe"]` |
-| 13 | plugin-updater | 插件更新 | dsh-harness（`modules/distribution`） | `[data-harness-page="distribution:plugin-updater"]` |
+| 13 | gitnexus-watch | GitNexus 索引 | dsh-harness（`modules/shell`） | `[data-harness-page="shell:gitnexus-watch"]` |
+| 14 | plugin-updater | 插件更新 | dsh-harness（`modules/distribution`） | `[data-harness-page="distribution:plugin-updater"]` |
 
 按清单 `order` 升序，同 order 按 key 升序。浏览器从「Preset」列表点击 `[data-profile-view="context-domains"]`
 打开环境管理页。旧技能名单迁移兼容页由测试在 Preset 页根派发 `dsh-cockpit:profile-view` 事件打开。
 
 ## 设计系统矩阵与行为场景（K13）
 
-- **矩阵**（`makeMatrixTest`）：3 设计 × 2 明暗 × 13 页 = 78 组合全跑。每页断言：页根
+- **矩阵**（`makeMatrixTest`）：3 设计 × 2 明暗 × 清单页面全跑。每页断言：页根
   `[data-harness-page="<模块>:<页>"]` 且 class 含 `.dsh-ds`；`html[data-ds-design]` /
   `html[data-ds-theme-source]` / `body[data-ds-dark-theme]`；页面根 20 个角色 token + 24 个阶梯 token
   与 `expectedDesign(design, mode)` 一致；宿主 `--dsw-*` 可比项一致（`color-mix(...)` 跳过并记数）。

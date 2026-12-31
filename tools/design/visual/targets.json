@@ -147,6 +147,16 @@
       "package": "dsh-harness"
     },
     {
+      "key": "gitnexus-watch",
+      "module": "shell",
+      "label": "GitNexus 索引",
+      "order": 39,
+      "selector": "[data-harness-page=\"shell:gitnexus-watch\"]",
+      "marker": "shell:gitnexus-watch",
+      "route": "/",
+      "package": "dsh-harness"
+    },
+    {
       "key": "plugin-updater",
       "module": "distribution",
       "label": "插件更新",

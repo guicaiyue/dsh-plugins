@@ -20,9 +20,10 @@ import { HOST_ROWS, MODULES, ROOT_ROW } from '../src/generated/modules.ts'
 import { isRowActive, isRowDisabled, normalizeFiberState } from '@dsh-harness/kernel'
 
 // 根行 apply 会租一份 tracer 把 span 写进 `$DSH_HOME/harness-spans/spans.jsonl`；
-// 这里把 DSH_HOME 钉到临时目录，**绝不让测试往用户真实的 ~/.dsh 里写**。
+// 测试中的 shell apply 也不可读取用户真实的 GitNexus 注册表或监听配置。
 const TMP_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-harness-kernel-test-'))
 process.env.DSH_HOME = TMP_HOME
+process.env.GITNEXUS_HOME = path.join(TMP_HOME, 'gitnexus')
 after(() => {
   fs.rmSync(TMP_HOME, { recursive: true, force: true })
 })

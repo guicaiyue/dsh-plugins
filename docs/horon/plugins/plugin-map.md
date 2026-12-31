@@ -13,7 +13,7 @@ paths:
 
 | 模块 | 宿主行 | 页面 key |
 | --- | --- | --- |
-| shell | harness-shell、harness-leftpanel | design-system |
+| shell | harness-shell、harness-leftpanel | design-system、gitnexus-watch |
 | archify | harness-archify | archify-projects |
 | memory | harness-memory | dsh-horon、horon-graph、horon-settings、horon-maintenance、horon-review、horon-dissection |
 | credentials | harness-credentials | credentials-vaultwarden |

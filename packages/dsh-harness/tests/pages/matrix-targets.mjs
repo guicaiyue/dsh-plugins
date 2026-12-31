@@ -170,6 +170,11 @@ export const PAGE_ELEMENT_REQUIREMENTS = {
     ready: ['.cdx-so-toolbar', '.cdx-so-pane'],
     required: { button: 6 },
   },
+  'gitnexus-watch': {
+    // 隔离配置没有注册仓库，仓库开关走独立的带数据行为用例。
+    ready: ['.ds-btn'],
+    required: { button: 1 },
+  },
   'credentials-vaultwarden': {
     ready: ['.ds-badge'],
     required: { button: 1, 'button-primary': 1, input: 1, badge: 1, 'tabs-tab': 1 },

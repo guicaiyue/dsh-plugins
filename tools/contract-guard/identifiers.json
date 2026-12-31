@@ -931,6 +931,45 @@
       "immutable": true,
       "why": "只读问答 preset id；已写入 profile 配置与会话的 agentPreset，改名会让旧会话/配置找不到 preset。",
       "verification": "contract-guard: check.mjs 校验声明源码行并全仓扫描；preset 定义见 modules/archify/src/host/presets.ts。"
+    },
+    {
+      "id": "cockpit.page.gitnexus-watch",
+      "value": "gitnexus-watch",
+      "kind": "cockpit-page-key",
+      "source": {
+        "file": "modules/shell/module.json",
+        "line": 29
+      },
+      "match": "['\"]gitnexus-watch['\"]",
+      "immutable": true,
+      "why": "驾驶舱「GitNexus 索引」的持久化标签 key。",
+      "verification": "contract-guard 校验清单声明；K13 校验标签和页面根标记。"
+    },
+    {
+      "id": "route.shell.gitnexus-watch",
+      "value": "/api/harness/gitnexus-watch",
+      "kind": "http-route",
+      "source": {
+        "file": "modules/shell/src/host/gitnexus-watch/constants.ts",
+        "line": 11
+      },
+      "match": "['\"]/api/harness/gitnexus-watch['\"]",
+      "immutable": true,
+      "why": "驾驶舱 GET/PUT 读取与设置仓库文件监听，宿主所有者专用。",
+      "verification": "contract-guard 校验路径；宿主 route 单测校验请求与权限。"
+    },
+    {
+      "id": "data.shell.gitnexus-watch",
+      "value": "$DSH_HOME/gitnexus-watch.json",
+      "kind": "data-path",
+      "source": {
+        "file": "modules/shell/src/host/gitnexus-watch/constants.ts",
+        "line": 20
+      },
+      "match": "['\"]gitnexus-watch\\.json['\"]",
+      "immutable": true,
+      "why": "保存用户明确开启原生索引监听的仓库，供宿主重启恢复。",
+      "verification": "contract-guard 校验文件名；控制器单测校验原子写入与恢复。"
     }
   ],
   "mutable": [

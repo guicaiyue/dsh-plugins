@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-31T02:12:39.926Z
-// gitHead: 9b30c7d
-// digest: 36d80af86c4eeabc39cf16f9b82ffcfaaab1cbc6d2227bc95eb81ca43ba343c3（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-31T02:17:22.451Z
+// gitHead: 2bba380
+// digest: ac7588a76925115113cdfa297f6549dcbb31e97314dcf2d96e97a31253db0710（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2026-12-31T02:12:39.926Z"
-export const USAGE_GIT_HEAD = "9b30c7d"
+export const USAGE_GENERATED_AT = "2026-12-31T02:17:22.451Z"
+export const USAGE_GIT_HEAD = "2bba380"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -1676,6 +1676,75 @@ export const USAGE = {
       ]
     },
     {
+      "module": "shell",
+      "moduleName": "Shell",
+      "key": "gitnexus-watch",
+      "label": "GitNexus 索引",
+      "order": 39,
+      "component": "src/client/gitnexus-watch/GitNexusWatchPage.tsx",
+      "marker": "shell:gitnexus-watch",
+      "entry": "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx",
+      "files": [
+        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx",
+        "modules/shell/src/client/gitnexus-watch/api.ts",
+        "modules/shell/src/client/gitnexus-watch/styles.ts"
+      ],
+      "fileCount": 3,
+      "sharedComponents": [
+        {
+          "name": "Badge",
+          "file": "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx",
+          "line": 25
+        },
+        {
+          "name": "Button",
+          "file": "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx",
+          "line": 25
+        },
+        {
+          "name": "Card",
+          "file": "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx",
+          "line": 25
+        },
+        {
+          "name": "EmptyState",
+          "file": "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx",
+          "line": 25
+        },
+        {
+          "name": "Loading",
+          "file": "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx",
+          "line": 25
+        },
+        {
+          "name": "StatusAlert",
+          "file": "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx",
+          "line": 25
+        },
+        {
+          "name": "Switch",
+          "file": "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx",
+          "line": 25
+        }
+      ],
+      "sharedComponentCount": 7,
+      "customControls": [],
+      "customControlCount": 0,
+      "styleInjections": [
+        {
+          "signal": "createElement('style')",
+          "file": "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx",
+          "line": 345
+        }
+      ],
+      "styleInjectionCount": 1,
+      "legacySignals": [],
+      "legacySignalCount": 0,
+      "migration": [
+        "页面自注入样式 ×1 → 核对是否仍需要（改用组件类或入口常驻基础样式）"
+      ]
+    },
+    {
       "module": "distribution",
       "moduleName": "Distribution",
       "key": "plugin-updater",
@@ -1747,17 +1816,17 @@ export const USAGE = {
     }
   ],
   "totals": {
-    "pages": 14,
-    "sharedComponentRefs": 213,
-    "pagesWithSharedComponents": 14,
+    "pages": 15,
+    "sharedComponentRefs": 220,
+    "pagesWithSharedComponents": 15,
     "pagesWithoutSharedComponents": [],
     "customControlCount": 6,
     "pagesWithCustomControls": 2,
-    "styleInjectionCount": 12,
-    "pagesWithStyleInjection": 6,
+    "styleInjectionCount": 13,
+    "pagesWithStyleInjection": 7,
     "legacySignalCount": 2,
     "pagesWithLegacySignals": 1,
-    "migrationPageCount": 7,
-    "migrationItemCount": 8
+    "migrationPageCount": 8,
+    "migrationItemCount": 9
   }
 } as const

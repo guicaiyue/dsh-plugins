@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-12-29T17:07:18.955Z",
+  "recordedAt": "2026-12-30T08:01:08.280Z",
   "dshVersion": "0.3.0-rc.1",
-  "dshHome": "/home/xirizhi/work/tmp/2026-12-23/iso-k13/home",
-  "port": 13187,
+  "dshHome": "/home/xirizhi/work/tmp/2026-12-30/gitnexus-watch.x02Qv0/k13/home",
+  "port": 13419,
   "cockpit": {
     "entry": {
       "collectionRow": "[data-dsh-leftpanel-collection]",
@@ -146,6 +146,16 @@
         "position": 12
       },
       {
+        "key": "gitnexus-watch",
+        "label": "GitNexus 索引",
+        "declaredOrder": 39,
+        "module": "modules/shell",
+        "plugin": "dsh-harness",
+        "selector": "[data-harness-page=\"shell:gitnexus-watch\"]",
+        "source": "modules/shell/module.json:29",
+        "position": 13
+      },
+      {
         "key": "plugin-updater",
         "label": "插件更新",
         "declaredOrder": 40,
@@ -153,7 +163,7 @@
         "plugin": "dsh-harness",
         "selector": "[data-harness-page=\"distribution:plugin-updater\"]",
         "source": "modules/distribution/module.json:16",
-        "position": 13
+        "position": 14
       }
     ]
   },

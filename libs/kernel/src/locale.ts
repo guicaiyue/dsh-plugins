@@ -49,6 +49,7 @@ export const KERNEL_MESSAGES: MessageCatalog = Object.freeze({
   'page.credentials-vaultwarden.title': text('凭证库', 'Credential vault'),
   'page.design-system.title': text('设计系统', 'Design system'),
   'page.dsh-horon.title': text('Horon 记忆', 'Horon Memory'),
+  'page.gitnexus-watch.title': text('GitNexus 索引', 'GitNexus index'),
   'page.horon-graph.title': text('Horon 图谱', 'Horon graph'),
   'page.horon-maintenance.title': text('Horon 维护', 'Horon maintenance'),
   'page.horon-settings.title': text('Horon 配置', 'Horon settings'),

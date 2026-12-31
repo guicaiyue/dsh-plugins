@@ -2,7 +2,7 @@
 //
 // 覆盖：假 harness 的 rows/pages → 两条都 ok；根行不活跃 → 失败；页面数为 0 → 失败；
 // 没有 harness 服务 → skipped 且不抛错；apply 的假 harness 登记（captured.id === 'shell'）。
-// 不依赖 locale，也不读任何真实文件。
+// 不依赖 locale；apply 中的索引监听配置固定走隔离环境。
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -16,6 +16,9 @@ import {
   shellSelfCheck,
 } from '../src/host/harness-self-check.ts'
 import { apply } from '../src/host/index.ts'
+import { isolateWatchEnv } from './isolated-watch-env.mjs'
+
+isolateWatchEnv(test)
 
 const DEFAULT_ROWS = [
   { id: ROOT_ROW_ID, moduleId: 'shell', present: true, active: true, fiberState: 'ACTIVE' },
@@ -181,7 +184,7 @@ test('假 harness 登记：apply 后 captured.id === shell，check() 形状合�
   assert.equal(result.ok, true)
 
   assert.deepEqual(
-    calls.effects.map((entry) => entry.label),
+    calls.effects.slice(0, 3).map((entry) => entry.label),
     ['harness-shell: info route', 'harness-shell: self-check', 'harness-shell: design-library routes'],
     '自检登记是第二条 effect，设计资料库路由是第三条（信息路由不变）',
   )
@@ -206,10 +209,11 @@ test('没有 get / inject 的 ctx（只测路由的桩）：apply 不抛错，�
   }
   assert.doesNotThrow(() => apply(ctx))
   assert.deepEqual(
-    effects.map((entry) => entry.label),
+    effects.slice(0, 3).map((entry) => entry.label),
     ['harness-shell: info route', 'harness-shell: self-check', 'harness-shell: design-library routes'],
     '自检登记仍走 effect（拿不到 harness 时 registerHarnessSelfCheck 自己静默跳过）；没有 inject 时资料库只注册路由',
   )
+  for (const entry of effects) entry.dispose?.()
 })
 
 test('moduleId 兜底：id 不是 harness-shell 时按 moduleId=shell 找到根行', () => {

@@ -39,7 +39,7 @@ export const COCKPIT_ENTRY = {
 }
 
 /**
- * 十四个页面按 `order` 升序（同 order 时按 key 升序；排序跨语言环境稳定，与 `modules/shell` 的 `comparePages` 同口径，实测见 baseline）。
+ * 页面按 `order` 升序（同 order 时按 key 升序；排序跨语言环境稳定，与 `modules/shell` 的 `comparePages` 同口径，实测见 baseline）。
  * selector 是「页面根元素」的 Playwright 选择器：每次切换后它必须唯一可见。
  * 共享同一个 client 的页面用模块 id 与页面 key 区分。
  */
@@ -160,6 +160,15 @@ export const PAGE_CATALOG = [
     plugin: 'dsh-harness',
     selector: '[data-harness-page="context-domains:session-observe"]',
     source: 'modules/context-domains/module.json:37',
+  },
+  {
+    key: 'gitnexus-watch',
+    label: 'GitNexus 索引',
+    declaredOrder: 39,
+    module: 'modules/shell',
+    plugin: 'dsh-harness',
+    selector: '[data-harness-page="shell:gitnexus-watch"]',
+    source: 'modules/shell/module.json:29',
   },
   {
     key: 'plugin-updater',

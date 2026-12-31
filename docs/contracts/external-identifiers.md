@@ -4,10 +4,10 @@
 >
 > 重新生成：`node tools/contract-guard/report.mjs`；校验：`pnpm -s nx run contract-guard:verify`。
 
-- 不可变标识：**69** 条
+- 不可变标识：**72** 条
 - 允许变更标识：**13** 条
 - 随 M4 搬走（仅记录）：**0** 条
-- 合计：**82** 条
+- 合计：**85** 条
 
 ## 不可变标识
 
@@ -84,6 +84,9 @@
 | 67 | `plugin_updater` | tool-name | `modules/distribution/src/shared/constants.ts:22` | agent 工具名；模型调用与已有 prompt 按名寻址，改名会让工具调用断掉。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；tools.register 见 modules/distribution/src/host/tool.ts。 |
 | 68 | `archify-projects` | agent-preset-id | `modules/archify/src/host/presets.ts:48` | agent preset id；已写入 profile 配置与会话的 agentPreset，改名会让旧会话/配置找不到 preset。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；preset 定义见 modules/archify/src/host/presets.ts。 |
 | 69 | `archify-projects-ask` | agent-preset-id | `modules/archify/src/host/presets.ts:50` | 只读问答 preset id；已写入 profile 配置与会话的 agentPreset，改名会让旧会话/配置找不到 preset。 | contract-guard: check.mjs 校验声明源码行并全仓扫描；preset 定义见 modules/archify/src/host/presets.ts。 |
+| 70 | `gitnexus-watch` | cockpit-page-key | `modules/shell/module.json:29` | 驾驶舱「GitNexus 索引」的持久化标签 key。 | contract-guard 校验清单声明；K13 校验标签和页面根标记。 |
+| 71 | `/api/harness/gitnexus-watch` | http-route | `modules/shell/src/host/gitnexus-watch/constants.ts:11` | 驾驶舱 GET/PUT 读取与设置仓库文件监听，宿主所有者专用。 | contract-guard 校验路径；宿主 route 单测校验请求与权限。 |
+| 72 | `$DSH_HOME/gitnexus-watch.json` | data-path | `modules/shell/src/host/gitnexus-watch/constants.ts:20` | 保存用户明确开启原生索引监听的仓库，供宿主重启恢复。 | contract-guard 校验文件名；控制器单测校验原子写入与恢复。 |
 
 ## 允许变更标识
 

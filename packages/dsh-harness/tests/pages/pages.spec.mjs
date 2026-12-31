@@ -1136,6 +1136,54 @@ for (const pageSpec of TEST_PAGES) {
   })
 }
 
+test('GitNexus 索引：逐仓启停并按服务端结果更新开关', async ({ browser }) => {
+  const entry = PAGE_CATALOG.find((candidate) => candidate.key === 'gitnexus-watch')
+  const context = await browser.newContext(CONTEXT_OPTIONS)
+  const page = await context.newPage()
+  const changes = []
+  const path = '/fixture/indexed-repo'
+  let enabled = false
+  let firstDisable = true
+  try {
+    // 只替换当前浏览器的 API 数据，不启动任何真实仓库监听。
+    await context.route('**/api/harness/gitnexus-watch', async (route) => {
+      const request = route.request()
+      if (request.method() === 'PUT') {
+        const change = request.postDataJSON()
+        changes.push(change)
+        if (!change.enabled && firstDisable) {
+          firstDisable = false
+          await route.fulfill({
+            status: 500,
+            json: { ok: false, error: { code: 'persist-failed', message: '隔离测试：无法保存设置' } },
+          })
+          return
+        }
+        enabled = change.enabled
+      }
+      await route.fulfill({
+        json: { ok: true, value: { repositories: [{ name: 'indexed-repo', path, enabled, status: enabled ? 'watching' : 'stopped' }] } },
+      })
+    })
+    await openCockpit(page, state.env.tokenUrl)
+    await openCatalogPage(page, entry)
+    const root = page.locator(entry.selector)
+    await expect(root.getByText(path, { exact: true })).toBeVisible()
+    const toggle = root.getByRole('switch')
+    await expect(toggle).not.toBeChecked()
+    await toggle.click()
+    await expect(toggle).toBeChecked()
+    await toggle.click()
+    await expect(root.getByText(/隔离测试：无法保存设置/)).toBeVisible()
+    await expect(toggle).toBeChecked()
+    await toggle.click()
+    await expect(toggle).not.toBeChecked()
+    expect(changes).toEqual([{ path, enabled: true }, { path, enabled: false }, { path, enabled: false }])
+  } finally {
+    await context.close()
+  }
+})
+
 // ── 4. 默认装配自洽：只装 dsh-harness，凭证门面行生效、内置 credentials 行被停用 ──
 // 环境里有 `harness-credentials` 的 vaultwarden 用户层补丁（`beforeAll` 的 `writeProfileConfig`）；
 // 这一条断言的是装配层（bundle patch / 启动日志 / registry），不受补丁影响。无补丁的默认 local

@@ -1,13 +1,14 @@
 /**
  * dsh-harness/shell — 外壳模块的宿主行。
  *
- * 四件事（前两件来自旧包 dsh-design-system 的宿主半边 + M1 空壳的验证路由，后两件来自 DSG3）：
+ * 宿主职责：
  *   1. 注册匿名只读信息路由 `/api/harness/shell/info`（M1 装配验证用，K6 的 kernel 测试按它
  *      断言「补丁行真的装上了宿主入口」）；
  *   2. 注册 `dsh-design` skill provider（skill 文件在 `modules/shell/skills/dsh-design/SKILL.md`）；
  *   3. 注册设计资料库 prefix 路由 `/api/harness/design-library/*`（`auth: 'required'`）与
  *      可选工具 `design_library`（见 `design-library.ts`）；
- *   4. 自检登记（`harness-self-check.ts`）。
+ *   4. 自检登记（`harness-self-check.ts`）；
+ *   5. GitNexus 仓库监听配置与子进程生命周期（`gitnexus-watch/`）。
  *
  * 设计系统本体（数据、.ds-* kit、陈列页）在共享件 `@dsh-harness/ui`（libs/ui）与
  * 浏览器页 `src/client/DesignSystemPage.tsx`。本行只在**用户实际使用资料库管理功能**
@@ -17,6 +18,7 @@
 import { registerHarnessSelfCheck, type SelfCheckHostCtx } from '@dsh-harness/kernel'
 import { registerDesignLibrary } from './design-library.ts'
 import type { DesignLibraryHostCtx } from './design-library.ts'
+import { attachGitNexusWatchRoutes } from './gitnexus-watch/index.ts'
 import { shellSelfCheck } from './harness-self-check.ts'
 import { registerSkill, type SkillCtx } from './skill.ts'
 
@@ -93,6 +95,15 @@ export function apply(ctx: CtxLike): void {
       ctx.logger?.warn?.(`[design-library] registration failed: ${message}`)
     } catch {
       // 日志失败不影响宿主行。
+    }
+  }
+  try {
+    attachGitNexusWatchRoutes(ctx)
+  } catch (error) {
+    try {
+      ctx.logger?.warn?.(`[gitnexus-watch] registration failed: ${String(error)}`)
+    } catch {
+      // 可选的索引功能异常不影响驾驶舱及外壳行的其他功能。
     }
   }
 }
