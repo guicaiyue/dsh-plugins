@@ -53,18 +53,20 @@ test('系统提示词：reset 清空、同名覆盖、retired 与空文本状态
   ])
 })
 
-test('没有 sections 的旧形状 system/message 折成 system:unsectioned 并标 complete=false', () => {
-  const value = foldSystemPrompt([{
-    type: 'system/message',
-    time: 1,
-    data: { message: { role: 'system', content: [{ type: 'text', text: '整段旧提示词' }], source: { kind: 'system-prompt' } } },
-  }])
+test('没有 sections 的旧格式 system/message 直接忽略、清掉已提交段并标 complete=false', () => {
+  const value = foldSystemPrompt([
+    sys([{ name: 'tool:read', order: 1, state: 'active', contentIndex: 0 }], ['先提交的分段']),
+    {
+      type: 'system/message',
+      time: 2,
+      data: { message: { role: 'system', content: [{ type: 'text', text: '整段旧提示词' }], source: { kind: 'system-prompt' } } },
+    },
+  ])
   assert.equal(value.complete, false)
-  assert.equal(value.items.length, 1)
-  assert.equal(value.items[0].name, 'system:unsectioned')
-  assert.equal(value.items[0].source, '来源未确认')
-  assert.equal(value.items[0].text, '整段旧提示词')
-  assert.match(value.reasons[0], /没有 sections/)
+  assert.deepEqual(value.items, [])
+  assert.equal(value.activeCount, 0)
+  assert.equal(value.activeBytes, 0)
+  assert.match(value.reasons[0], /缺少 sections 分段，旧格式不再支持，已忽略/)
 })
 
 test('自动注入 v3 扁平列表：非 user 全部保留不截 20 条，按时间升序同刻保持事件顺序，带 sections 段名与来源', () => {

@@ -83,7 +83,7 @@ export function foldSystemPrompt(events: readonly unknown[]): ObserveSystemPromp
     state: ObserveSectionState
   }
   const map = new Map<string, Row>()
-  let unsectioned = 0
+  let legacyMessages = 0
   let badSections = 0
   let unreadableSections = 0
   for (const rawEvent of events) {
@@ -94,19 +94,14 @@ export function foldSystemPrompt(events: readonly unknown[]): ObserveSystemPromp
     const message = asRecord(data.message) ?? data
     const source = asRecord(message.source)
     if (source?.kind !== 'system-prompt') continue
-    if (source.reset === true) map.clear()
     const content = Array.isArray(message.content) ? message.content : []
     if (!Array.isArray(source.sections)) {
-      const text = messageText(message.content)
-      map.set('system:unsectioned', {
-        name: 'system:unsectioned',
-        source: '来源未确认',
-        rawText: text,
-        state: text.trim() === '' ? 'empty' : 'active',
-      })
-      unsectioned += 1
+      // 旧格式整段提示词不再回退展示；它与宿主的未分段消息语义一致，会清掉已提交的段状态。
+      map.clear()
+      legacyMessages += 1
       continue
     }
+    if (source.reset === true) map.clear()
     for (const rawSection of source.sections) {
       const section = asRecord(rawSection)
       if (section === undefined || typeof section.name !== 'string' || section.name === '') {
@@ -156,7 +151,7 @@ export function foldSystemPrompt(events: readonly unknown[]): ObserveSystemPromp
   })
   const active = items.filter((item) => item.state === 'active')
   const reasons: string[] = []
-  if (unsectioned > 0) reasons.push(`${unsectioned} 条 system/message 没有 sections 分段，已把整条正文放入 system:unsectioned。`)
+  if (legacyMessages > 0) reasons.push(`${legacyMessages} 条 system/message 缺少 sections 分段，旧格式不再支持，已忽略。`)
   if (badSections > 0) reasons.push(`${badSections} 个段落声明缺少名称，已略过。`)
   if (unreadableSections > 0) reasons.push(`${unreadableSections} 个非退役段落按 contentIndex 取不到正文块，已标为读取不完整而非空文本。`)
   return {

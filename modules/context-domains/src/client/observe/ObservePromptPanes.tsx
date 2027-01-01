@@ -50,7 +50,7 @@ export function SystemPromptPane({ data, active = true }: { data: ObserveSystemP
   // 复制全部沿用各段原文拼接，不混入段号。
   const activeText = items.filter((item) => item.state === 'active').map((item) => item.text).join('\n')
   const bodyItems = items.filter((item) => item.state !== 'empty' && item.state !== 'incomplete' && item.text !== '')
-  const hasUnsectioned = bodyItems.some((item) => item.name === 'system:unsectioned')
+  const legacyOnly = items.length === 0 && data?.reasons.some((reason) => reason.includes('缺少 sections')) === true
   const retiredCount = bodyItems.filter((item) => item.state === 'retired').length
   const truncatedCount = items.filter((item) => item.truncated === true).length
   return (
@@ -68,12 +68,14 @@ export function SystemPromptPane({ data, active = true }: { data: ObserveSystemP
       </div>
       {data !== undefined && <IncompleteNote complete={data.complete} reasons={data.reasons} title="系统提示词未读全" />}
       {items.length === 0
-        ? <EmptyState title="此会话还没有系统提示词段落" description="此会话还没有发出过模型请求，或事件中没有可折叠的 system/message。" />
+        ? <EmptyState
+            title={legacyOnly ? '旧格式系统提示词已忽略' : '此会话还没有系统提示词段落'}
+            description={legacyOnly
+              ? '该会话只有缺少 sections 分段的旧格式 system/message，不再展示；请新建会话后查看分段系统提示词。'
+              : '此会话还没有发出过模型请求，或事件中没有可折叠的 system/message。'}
+          />
         : (
           <div className="cdx-so-stack">
-            {hasUnsectioned && (
-              <StatusAlert tone="info">该消息未带 sections 分段，已把整条消息正文放入 system:unsectioned，具体来源插件未确认；该段已并入下方连续正文。</StatusAlert>
-            )}
             {retiredCount > 0 && (
               <StatusAlert tone="info">{`有 ${retiredCount} 段已退役，不在后续请求中，正文中以灰色删除线显示`}</StatusAlert>
             )}

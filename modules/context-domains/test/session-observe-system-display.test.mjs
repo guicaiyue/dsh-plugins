@@ -88,10 +88,10 @@ test('连续正文容器：按顺序用单个换行拼接，无折叠框/边框�
   const paneText = textOf(pane)
   assert.ok(paneText.includes('系统提示词') && paneText.includes('复制全部') && paneText.includes('共 5 段'))
   assert.ok(paneText.includes('悬停、聚焦或点击段号可查看来源'))
-  // 复制全部按钮存在，且系统分区其他部分除聚合提示外无 StatusAlert（本夹具无 unsectioned/截断，只有退役 1 条）。
+  // 复制全部按钮存在，且系统分区其他部分除聚合提示外无 StatusAlert（本夹具无截断，只有退役 1 条）。
   assert.ok(paneText.includes('有 1 段已退役，不在后续请求中，正文中以灰色删除线显示'))
   assert.ok(!paneText.includes('超过 256 KiB'), '无截断段时不出现截断聚合提示')
-  assert.ok(!paneText.includes('该消息未带 sections 分段'), '无 unsectioned 段时不出现该提示')
+  assert.ok(!paneText.includes('system:unsectioned'), '不再出现旧格式回退段')
 })
 
 test('正文段无 data-tip/title/tabIndex；段号按钮的可访问名称保留段号与标题，五区保留无节点细轨', async () => {
@@ -243,11 +243,10 @@ test('四个清单分区列表区均无折叠框（卡片网格与连续正文�
   }
 })
 
-test('三种聚合提示（unsectioned / 退役 / 截断）在正文上方各显示一条且文案准确，正文本身仍连续不被打断', async () => {
+test('聚合提示（退役 / 截断）在正文上方各显示一条且文案准确，正文本身仍连续不被打断', async () => {
   const sys = {
-    complete: false, reasons: ['部分段未读全示例原因'], activeCount: 2, activeBytes: 30,
+    complete: false, reasons: ['部分段未读全示例原因'], activeCount: 1, activeBytes: 300000,
     items: [
-      { name: 'system:unsectioned', source: '来源未确认', order: 1, bytes: 20, text: 'UNSECTIONED-MERGED-BODY', state: 'active' },
       { name: 'tool:legacy-a', source: 'p', order: 2, bytes: 10, text: 'RET-A', state: 'retired' },
       { name: 'tool:legacy-b', source: 'p', order: 3, bytes: 10, text: 'RET-B', state: 'retired' },
       { name: 'tool:big', source: 'p', order: 4, bytes: 300000, text: 'BIG-SEG', state: 'active', truncated: true },
@@ -255,12 +254,26 @@ test('三种聚合提示（unsectioned / 退役 / 截断）在正文上方各显
   }
   const runtime = await mountWithFixture(sys)
   const paneText = textOf(sysPane(runtime))
-  assert.ok(paneText.includes('该消息未带 sections 分段，已把整条消息正文放入 system:unsectioned，具体来源插件未确认；该段已并入下方连续正文。'))
+  assert.ok(!paneText.includes('system:unsectioned'), '旧格式回退段已移除')
   assert.ok(paneText.includes('有 2 段已退役，不在后续请求中，正文中以灰色删除线显示'))
   assert.ok(paneText.includes('有 1 段正文超过 256 KiB，正文中只显示每段前 256 KiB；模型收到的原文更长'))
   assert.ok(paneText.includes('系统提示词未读全') && paneText.includes('部分段未读全示例原因'))
   // 连续容器里只有正文与单个 \n，聚合提示文本不在正文容器内打断正文。
-  assert.equal(segSpansOf(flowOf(runtime)).map(textOf).join('\n'), 'UNSECTIONED-MERGED-BODY\nRET-A\nRET-B\nBIG-SEG')
+  assert.equal(segSpansOf(flowOf(runtime)).map(textOf).join('\n'), 'RET-A\nRET-B\nBIG-SEG')
   const allPaneText = textOf(sysPane(runtime))
-  assert.ok(allPaneText.indexOf('有 2 段已退役') < allPaneText.indexOf('UNSECTIONED-MERGED-BODY'), '聚合提示在正文上方')
+  assert.ok(allPaneText.indexOf('有 2 段已退役') < allPaneText.indexOf('RET-A'), '聚合提示在正文上方')
+})
+
+test('旧格式无 sections 的系统消息不再回退展示，空态明确说明已忽略', async () => {
+  const runtime = await mountWithFixture({
+    complete: false,
+    reasons: ['1 条 system/message 缺少 sections 分段，旧格式不再支持，已忽略。'],
+    activeCount: 0, activeBytes: 0, items: [],
+  })
+  const paneText = textOf(sysPane(runtime))
+  assert.ok(paneText.includes('系统提示词未读全'))
+  assert.ok(paneText.includes('旧格式系统提示词已忽略'))
+  assert.ok(paneText.includes('不再展示'))
+  assert.ok(!paneText.includes('system:unsectioned'))
+  assert.equal(flowOf(runtime), undefined, '不渲染旧格式回退正文')
 })
