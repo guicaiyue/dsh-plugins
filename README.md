@@ -63,7 +63,7 @@ dsh plugin --profile web add link:/absolute/path/to/dsh-plugins/packages/dsh-har
 从 GitHub Release 装（标签 `dsh-harness-v<version>` 下的稳定别名 `dsh-harness.tgz`；不走 npm / 市场）：
 
 ```bash
-dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-harness-v0.1.3/dsh-harness.tgz
+dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-harness-v0.1.4/dsh-harness.tgz
 ```
 
 从旧八插件迁过来的完整步骤（卸旧包、改 profile 用户层补丁、装新包、验证、回退）见
@@ -89,7 +89,7 @@ DSH 自带的 `pluginManager.installBundle`，profile 依赖会切换到 Release
 
 ```bash
 # 首次安装装配包（版本化标签下的稳定别名；dsh-harness 目前是仓库内私有包，从源码 link 见上）
-dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-harness-v0.1.3/dsh-harness.tgz
+dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-harness-v0.1.4/dsh-harness.tgz
 ```
 
 打开 **驾驶舱 → 插件更新**：打开时检查一次、之后每 5 分钟自动检查，切回页面或插件状态变化
@@ -135,7 +135,7 @@ Nx 缓存键包含各包源码、根锁文件、Nx 配置、各包 `project.json
 
 ```bash
 cd packages/dsh-harness
-npm version patch --no-git-tag-version   # 或手工改 package.json 的 version（当前 0.1.3）
+npm version patch --no-git-tag-version   # 或手工改 package.json 的 version（当前 0.1.4）
 git commit -am "chore: release dsh-harness vX.Y.Z"
 git tag dsh-harness-vX.Y.Z && git push origin main --tags
 ```
@@ -152,9 +152,9 @@ git tag dsh-harness-vX.Y.Z && git push origin main --tags
 本地打包与验收（不连 GitHub、不打标签）：
 
 ```bash
-pnpm -s release:pack              # → build/release/dsh-harness-0.1.3.tgz + dsh-harness.tgz
+pnpm -s release:pack              # → build/release/dsh-harness-0.1.4.tgz + dsh-harness.tgz
 pnpm -s release:probe             # tarball 解到临时 node_modules/dsh-harness/ 的 npm 布局探针（32 PASS）
-node tools/release/check-tag.mjs dsh-harness-v0.1.3   # 标签/版本校验（一致绿，不一致红）
+node tools/release/check-tag.mjs dsh-harness-v0.1.4   # 标签/版本校验（一致绿，不一致红）
 pnpm -s release:tarball-check     # tarball 真实装进隔离 DSH（13233 / iso-r1）
 pnpm -s release:migration-check   # 旧八包 → dsh-harness 迁移演练（13245 / iso-r2/migration）
 pnpm -s release:drill             # 发布演练 A+B：按 Release 地址装 + K13 全过；mock GitHub API 升 0.2.0
