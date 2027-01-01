@@ -28,9 +28,9 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 139,
+    "total": 140,
     "counts": {
-      "service": 80,
+      "service": 81,
       "inject": 25,
       "event": 28,
       "slot": 6,
@@ -38,9 +38,9 @@
     }
   },
   "names": {
-    "total": 57,
+    "total": 58,
     "counts": {
-      "service": 25,
+      "service": 26,
       "inject": 13,
       "event": 16,
       "slot": 3,
@@ -52,25 +52,13 @@
       "kind": "service",
       "name": "agentDefaultModel",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 1243
+      "line": 1267
     },
     {
       "kind": "service",
       "name": "agentDefaultModel",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
       "line": 271
-    },
-    {
-      "kind": "service",
-      "name": "agentPresets",
-      "file": "modules/archify/src/host/runner.ts",
-      "line": 387
-    },
-    {
-      "kind": "service",
-      "name": "agentPresets",
-      "file": "modules/archify/src/host/runner.ts",
-      "line": 1214
     },
     {
       "kind": "service",
@@ -100,25 +88,25 @@
       "kind": "service",
       "name": "agents",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 347
+      "line": 356
     },
     {
       "kind": "service",
       "name": "agents",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 386
+      "line": 396
     },
     {
       "kind": "service",
       "name": "agents",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 824
+      "line": 850
     },
     {
       "kind": "service",
       "name": "agents",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 1213
+      "line": 1239
     },
     {
       "kind": "service",
@@ -207,6 +195,12 @@
     {
       "kind": "service",
       "name": "loader",
+      "file": "modules/archify/src/host/composition.ts",
+      "line": 71
+    },
+    {
+      "kind": "service",
+      "name": "loader",
       "file": "packages/dsh-harness/src/kernel.ts",
       "line": 130
     },
@@ -227,6 +221,12 @@
       "name": "mcpManager",
       "file": "modules/context-domains/src/host/observe/read.ts",
       "line": 53
+    },
+    {
+      "kind": "service",
+      "name": "modelController",
+      "file": "modules/archify/src/host/models.ts",
+      "line": 35
     },
     {
       "kind": "service",
@@ -268,13 +268,13 @@
       "kind": "service",
       "name": "sessionController",
       "file": "modules/archify/src/host/models.ts",
-      "line": 34
+      "line": 54
     },
     {
       "kind": "service",
       "name": "sessionController",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 318
+      "line": 326
     },
     {
       "kind": "service",
@@ -298,13 +298,13 @@
       "kind": "service",
       "name": "sessionProjections",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 985
+      "line": 1011
     },
     {
       "kind": "service",
       "name": "sessionProjections",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 1012
+      "line": 1038
     },
     {
       "kind": "service",
@@ -346,7 +346,7 @@
       "kind": "service",
       "name": "sessionQuery",
       "file": "modules/context-domains/src/host/observe/preset-check.ts",
-      "line": 44
+      "line": 45
     },
     {
       "kind": "service",
@@ -358,7 +358,7 @@
       "kind": "service",
       "name": "sessionQuery",
       "file": "modules/context-domains/src/host/observe/read.ts",
-      "line": 265
+      "line": 266
     },
     {
       "kind": "service",
@@ -382,7 +382,7 @@
       "kind": "service",
       "name": "skills",
       "file": "modules/context-domains/src/host/observe/read.ts",
-      "line": 367
+      "line": 368
     },
     {
       "kind": "service",
@@ -525,6 +525,12 @@
     {
       "kind": "service",
       "name": "workspaceRegistry",
+      "file": "modules/context-domains/src/host/agents/save.ts",
+      "line": 48
+    },
+    {
+      "kind": "service",
+      "name": "workspaceRegistry",
       "file": "modules/context-domains/src/host/agents/workspace-presets.ts",
       "line": 76
     },
@@ -634,7 +640,7 @@
       "kind": "inject",
       "name": "webServer",
       "file": "modules/archify/src/host/index.ts",
-      "line": 89
+      "line": 88
     },
     {
       "kind": "inject",

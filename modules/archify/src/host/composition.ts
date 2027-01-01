@@ -11,7 +11,7 @@
  * 保证 `kScope` / `scopeParents` 与宿主运行时是同一份模块实例。
  */
 import { serviceOf, type HostContext } from './context.js'
-import type { PresetDefinition } from './presets.js'
+import type { PresetDefinition } from './preset-types.js'
 
 interface DshScopeApi {
   createScope: (ctx: unknown, key: object) => { ctx: unknown; dispose: () => Promise<void> }

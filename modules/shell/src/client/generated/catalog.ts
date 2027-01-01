@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2027-01-01T16:12:58.223Z
-// gitHead: d8805c1
-// digest: 28695a1d413160a61089b62bac755f271c3408511c16ca509a5a1001b0483e1e（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2027-01-01T18:59:16.331Z
+// gitHead: 0b1d20f
+// digest: 8212ea6b62b494349863084ec93b2b9dacd24f181bb55a4c156a75162ad99b10（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const CATALOG_SCHEMA_VERSION = 1
-export const CATALOG_GENERATED_AT = "2027-01-01T16:12:58.223Z"
-export const CATALOG_GIT_HEAD = "d8805c1"
+export const CATALOG_GENERATED_AT = "2027-01-01T18:59:16.331Z"
+export const CATALOG_GIT_HEAD = "0b1d20f"
 export const CATALOG_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const CATALOG = {
   "activeDesign": "stone",
@@ -1432,10 +1432,12 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/PluginSection.tsx:1",
         "modules/context-domains/src/client/agents/PresetComponents.tsx:1",
         "modules/context-domains/src/client/agents/PresetProfileDialog.tsx:1",
+        "modules/context-domains/src/client/agents/PresetWorkspaceDialog.tsx:1",
         "modules/context-domains/src/client/agents/SessionBasics.tsx:1",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx:1",
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
+        "modules/context-domains/src/client/agents/WorkspaceBinding.tsx:1",
         "modules/context-domains/src/client/observe/ObserveCommon.tsx:1",
         "modules/context-domains/src/client/observe/ObserveDetailDrawer.tsx:1",
         "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx:1",
@@ -1705,6 +1707,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/SessionBasics.tsx:1",
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
+        "modules/context-domains/src/client/agents/WorkspaceBinding.tsx:1",
         "modules/memory/src/client/graph/view.tsx:12",
         "modules/memory/src/client/maintenance/sections-edges.tsx:11"
       ],
@@ -1758,6 +1761,7 @@ export const CATALOG = {
         "checked"
       ],
       "refs": [
+        "modules/context-domains/src/client/agents/WorkspaceBinding.tsx:1",
         "modules/context-domains/src/client/skills-sections.tsx:13",
         "modules/credentials/src/client/SettingsDialog.tsx:14",
         "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25"
@@ -1885,6 +1889,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
         "modules/context-domains/src/client/agents/ToolInventory.tsx:1",
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
+        "modules/context-domains/src/client/agents/WorkspaceBinding.tsx:1",
         "modules/context-domains/src/client/EnvironmentInventory.tsx:1",
         "modules/context-domains/src/client/EnvironmentPlugins.tsx:1",
         "modules/context-domains/src/client/observe/ObserveDetailDrawer.tsx:1",
@@ -2193,6 +2198,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/DeletePresetDialog.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
         "modules/context-domains/src/client/agents/PresetProfileDialog.tsx:1",
+        "modules/context-domains/src/client/agents/PresetWorkspaceDialog.tsx:1",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx:1",
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
         "modules/context-domains/src/client/observe/ObservePresetCheck.tsx:1",
@@ -2452,10 +2458,12 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/PluginSection.tsx:1",
         "modules/context-domains/src/client/agents/PresetComponents.tsx:1",
         "modules/context-domains/src/client/agents/PresetProfileDialog.tsx:1",
+        "modules/context-domains/src/client/agents/PresetWorkspaceDialog.tsx:1",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx:1",
         "modules/context-domains/src/client/agents/SkillSection.tsx:1",
         "modules/context-domains/src/client/agents/ToolInventory.tsx:1",
         "modules/context-domains/src/client/agents/ToolSection.tsx:1",
+        "modules/context-domains/src/client/agents/WorkspaceBinding.tsx:1",
         "modules/context-domains/src/client/observe/ObserveDetailDrawer.tsx:1",
         "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx:1",
         "modules/context-domains/src/client/observe/ObservePresetCheck.tsx:1",

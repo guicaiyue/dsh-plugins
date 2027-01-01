@@ -34,6 +34,7 @@
 | `src/host/git.ts` | 只读 git 探测（`rev-parse`/`log`/`status`）与快进更新（`merge --ff-only`，dirty 跳过） |
 | `src/host/archify-skill.ts` | 定位 archify skill（显式配置 → `@tt-a1i/archify-dsh` → 模块自带 `skills/archify`）；`resolveBundledSkillRoot()` 找模块 `skills/` 根 |
 | `src/host/presets.ts` | 两个内部执行组合的声明：`archify-projects`（出图）与 `archify-projects-ask`（只读问答）；**不**注册到全局 `agentPresets` |
+| `src/host/preset-types.ts` | 两个内部执行组合的声明类型（与 `composition.ts` 共享，避免循环依赖） |
 | `src/host/composition.ts` | 为内部组合建常驻作用域并用宿主 `EntryTree` 挂载插件行（含独立 skill realm），在会话 `setup` 里用 `bindScopeParent` 绑定为会话父作用域；随模块卸载统一释放 |
 | `src/host/workspace.ts` | 工作区目录 + DSH workspace 登记；`confineToRoot` 防路径穿越 |
 | `src/host/http.ts` | 请求体解析、统一响应、跨站/Origin 信任栅栏 `makeFence`、路径匹配 |

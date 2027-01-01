@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2027-01-01T16:12:58.223Z
-// gitHead: d8805c1
-// digest: 3756f82511668f434b1de7d0095ee709f7e22c1ccb301801000132f58d977be4（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2027-01-01T18:59:16.331Z
+// gitHead: 0b1d20f
+// digest: 66bfdd45bf9bb1611a0e39348abddb6891814cc8cabf6eb2f7d87e05e8ce477c（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2027-01-01T16:12:58.223Z"
-export const USAGE_GIT_HEAD = "d8805c1"
+export const USAGE_GENERATED_AT = "2027-01-01T18:59:16.331Z"
+export const USAGE_GIT_HEAD = "0b1d20f"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -1377,6 +1377,7 @@ export const USAGE = {
       "files": [
         "modules/context-domains/src/client/ProfileManagement.tsx",
         "modules/context-domains/src/client/ProfileViewButton.tsx",
+        "modules/context-domains/src/client/WorkspacePresets.tsx",
         "modules/context-domains/src/client/agents/AgentEditor.tsx",
         "modules/context-domains/src/client/agents/AgentEvidence.tsx",
         "modules/context-domains/src/client/agents/AgentImport.tsx",
@@ -1393,11 +1394,13 @@ export const USAGE = {
         "modules/context-domains/src/client/agents/PluginSection.tsx",
         "modules/context-domains/src/client/agents/PresetComponents.tsx",
         "modules/context-domains/src/client/agents/PresetProfileDialog.tsx",
+        "modules/context-domains/src/client/agents/PresetWorkspaceDialog.tsx",
         "modules/context-domains/src/client/agents/SessionBasics.tsx",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx",
         "modules/context-domains/src/client/agents/SkillSection.tsx",
         "modules/context-domains/src/client/agents/ToolInventory.tsx",
         "modules/context-domains/src/client/agents/ToolSection.tsx",
+        "modules/context-domains/src/client/agents/WorkspaceBinding.tsx",
         "modules/context-domains/src/client/agents/api.ts",
         "modules/context-domains/src/client/agents/memory.ts",
         "modules/context-domains/src/client/agents/model.ts",
@@ -1433,7 +1436,7 @@ export const USAGE = {
         "modules/context-domains/src/shared/agents/validation.ts",
         "modules/context-domains/src/shared/observe/types.ts"
       ],
-      "fileCount": 57,
+      "fileCount": 60,
       "sharedComponents": [
         {
           "name": "Breadcrumb",
@@ -1456,17 +1459,7 @@ export const USAGE = {
           "line": 1
         },
         {
-          "name": "Select",
-          "file": "modules/context-domains/src/client/agents/AgentEditor.tsx",
-          "line": 1
-        },
-        {
           "name": "Collapsible",
-          "file": "modules/context-domains/src/client/agents/AgentEvidence.tsx",
-          "line": 1
-        },
-        {
-          "name": "EmptyState",
           "file": "modules/context-domains/src/client/agents/AgentEvidence.tsx",
           "line": 1
         },
@@ -1521,6 +1514,11 @@ export const USAGE = {
           "line": 1
         },
         {
+          "name": "Switch",
+          "file": "modules/context-domains/src/client/agents/WorkspaceBinding.tsx",
+          "line": 1
+        },
+        {
           "name": "Chip",
           "file": "modules/context-domains/src/client/observe/ObserveSessionPicker.tsx",
           "line": 1
@@ -1554,9 +1552,19 @@ export const USAGE = {
           "name": "StatusAlert",
           "file": "modules/context-domains/src/client/ProfileManagement.tsx",
           "line": 1
+        },
+        {
+          "name": "EmptyState",
+          "file": "modules/context-domains/src/client/WorkspacePresets.tsx",
+          "line": 1
+        },
+        {
+          "name": "Select",
+          "file": "modules/context-domains/src/client/WorkspacePresets.tsx",
+          "line": 1
         }
       ],
-      "sharedComponentCount": 24,
+      "sharedComponentCount": 25,
       "customControls": [
         {
           "tag": "<button>",
@@ -1579,7 +1587,7 @@ export const USAGE = {
         {
           "signal": "<style>",
           "file": "modules/context-domains/src/client/agents/AgentsPage.tsx",
-          "line": 184
+          "line": 187
         },
         {
           "signal": "<style>",
@@ -1863,7 +1871,7 @@ export const USAGE = {
   ],
   "totals": {
     "pages": 15,
-    "sharedComponentRefs": 224,
+    "sharedComponentRefs": 225,
     "pagesWithSharedComponents": 15,
     "pagesWithoutSharedComponents": [],
     "customControlCount": 6,
