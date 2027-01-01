@@ -837,6 +837,29 @@ test('没有会话请求记录时组成弹窗如实说明，插件分区仍可�
   assert.match(dialogText(), /此 Preset 没有插件行/)
 })
 
+test('查看组成的会话弹窗固定当前预设，说明最多 20 条与跨预设关联去向', async () => {
+  const presets = [{
+    id: 'standard', name: '标准', source: 'builtin', status: 'ready', importable: true, description: '',
+    components: [],
+  }]
+  const runtime = makePage((endpoint) => {
+    if (endpoint.startsWith('session-snapshot?')) return wire(snapshotFixture('standard'))
+  }, { ...fixture, presets })
+  await settle(runtime)
+  await click(runtime, 'DSH 系统与其它插件')
+  const article = find(runtime, (node) => node.props.role === 'article' && node.props['aria-label'] === '标准')
+  findAll(article, (node) => node.type === 'button' && textOf(node) === '查看组成')[0].props.onClick(fakeEvent())
+  await settle(runtime)
+  await click(runtime, '切换会话')
+  const dialog = find(runtime, (node) => node.props.role === 'dialog' && textOf(node).includes('选择会话'))
+  const text = visibleText(dialog)
+  assert.match(text, /仅显示当前预设「标准」最多 20 个会话/)
+  assert.match(text, /跨预设的父子会话关联，请到「会话观测」查看/)
+  assert.equal(findAll(dialog, (node) => node.type === 'label' && textOf(node) === '预设').length, 0)
+  assert.match(text, /预设：标准 · session-snap-1/)
+  assert.deepEqual(findAll(dialog, (node) => node.type === 'option' && node.props.value).map(textOf), ['主会话 · ssion-snap-1'])
+})
+
 test('可用 Preset 需确认后删除，带当前修订并刷新列表', async () => {
   let deleted
   const runtime = makePage((endpoint, body) => {

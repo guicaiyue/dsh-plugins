@@ -10,7 +10,9 @@ import type {
   ObserveSessionSummary,
 } from '../../shared/observe/types.ts'
 import { OBSERVE_SESSION_LIMIT } from '../../shared/observe/types.ts'
-import { nativeAgents } from '../agents/native.ts'
+import { presetLabel } from '../../shared/agents/preset-label.ts'
+import { nativeAgents, nativePresets } from '../agents/native.ts'
+import { currentHostPresetId } from '../agents/session-state.ts'
 import { serviceOf, type HostCtx } from '../types.ts'
 import { foldSessionEvents, kindFromOrigin } from './fold.ts'
 import { listFromSessionController, SESSION_ID_PATTERN } from './list-controller.ts'
@@ -76,6 +78,24 @@ export async function listObserveSessions(
   verifyOptions: BlankVerifyOptions = {},
   titleOptions: TitleFillOptions = {},
 ): Promise<ObserveSessionList> {
+  const list = await readSessionList(ctx, signal, verifyOptions, titleOptions)
+  if (!list.sessions.some((item) => item.agentPreset)) return list
+  try {
+    const presets = await nativePresets(ctx)?.list?.()
+    if (!presets) return list
+    const names = new Map(presets.map(({ id, name }) => [id, name?.trim()]))
+    const sessions = list.sessions.map((item) => {
+      if (!item.agentPreset) return item
+      const presetName = presetLabel(item.agentPreset, names.get(item.agentPreset))
+      return presetName !== item.agentPreset ? { ...item, presetName } : item
+    })
+    return { ...list, sessions }
+  } catch {
+    return { ...list, warnings: [...list.warnings, '预设名称读取失败，部分预设以 ID 显示。'] }
+  }
+}
+
+async function readSessionList(ctx: HostCtx, signal: AbortSignal | undefined, verifyOptions: BlankVerifyOptions, titleOptions: TitleFillOptions): Promise<ObserveSessionList> {
   const warnings: string[] = []
   const observedAt = () => new Date().toISOString()
 
@@ -100,7 +120,7 @@ export async function listObserveSessions(
           const origin = nonEmptyString(header.origin)
           const running = rec.live === true || liveIds.has(sessionId)
           const agent = safeAgent(ctx, sessionId)
-          const preset = nonEmptyString(header.agentPreset)
+          const preset = (agent && currentHostPresetId(ctx, agent)) ?? nonEmptyString(header.agentPreset)
           const cwd = nonEmptyString(header.cwd)
           rows.push({
             summary: {
@@ -167,7 +187,7 @@ export async function listObserveSessions(
       const sessionHeader = agent.session?.header as Record<string, unknown> | undefined
       const parentSessionId = nonEmptyString(sessionHeader?.parentSession)
       const cwd = nonEmptyString(sessionHeader?.cwd)
-      const preset = nonEmptyString(sessionHeader?.agentPreset)
+      const preset = currentHostPresetId(ctx, agent) ?? nonEmptyString(sessionHeader?.agentPreset)
       const origin = nonEmptyString(sessionHeader?.origin)
       rows.push({
         sessionId,

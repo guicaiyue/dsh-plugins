@@ -132,6 +132,21 @@ test('Preset 会话快照取 currentPreset 匹配且最近发过请求会话的�
   assert.equal(snapOlder.detail.injections.messages.filter((m) => m.kind === 'time-context').length, 2)
 })
 
+test('查看组成保留父子关系，用 origin 区分子会话、侧会话与普通分叉', async () => {
+  const { ctx, headers } = makeFixture()
+  headers['s-older'].parentSession = 's-switched'
+  for (const [origin, kind] of [['subagent', 'subagent'], ['side', 'side'], [undefined, 'main']]) {
+    headers['s-older'].origin = origin
+    const snap = await readPresetSessionSnapshot(ctx, { presetId: 'standard', sessionId: 's-older' })
+    const row = snap.sessions.find((s) => s.sessionId === 's-older')
+    assert.equal(row.parentSessionId, 's-switched')
+    assert.equal(row.kind, kind)
+    assert.equal(row.main, kind === 'main')
+    assert.equal(snap.session.main, row.main)
+    assert.equal(snap.session.kind, kind)
+  }
+})
+
 test('降级到 sessionQuery.listSessions 时，无投影也能把 header 初始预设不同的会话正确归到当前 Preset', async () => {
   const { ctx, store, headers } = makeFixture()
   const minimalCtx = {

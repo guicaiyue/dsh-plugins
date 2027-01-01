@@ -10,7 +10,7 @@
 
 - 扫描根：`packages/`、`modules/`、`libs/`
 - 不存在的根（跳过）：无
-- 使用处总数：**133**（service 77 · inject 25 · event 25 · slot 6 · page 0）
+- 使用处总数：**134**（service 78 · inject 25 · event 25 · slot 6 · page 0）
 - 去重后名字数：**55**（service 25 · inject 13 · event 14 · slot 3 · page 0；按 kind 分别去重，同名跨 kind 各算一次）
 
 ## 判定规则
@@ -38,7 +38,7 @@
 
 ## service（`ctx.get('…')` / `serviceOf(ctx, '…')`）
 
-共 25 个名字、77 处使用：
+共 25 个名字、78 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
@@ -53,13 +53,13 @@
 | `llm` | `modules/context-domains/src/host/agents/native.ts:71`<br>`modules/context-domains/src/host/compaction.ts:160` |
 | `loader` | `packages/dsh-harness/src/kernel.ts:130` |
 | `locale` | `modules/shell/src/client/leftpanel/mount.ts:77` |
-| `mcpManager` | `modules/context-domains/src/host/agents/tool-inventory.ts:77`<br>`modules/context-domains/src/host/observe/read.ts:51` |
+| `mcpManager` | `modules/context-domains/src/host/agents/tool-inventory.ts:77`<br>`modules/context-domains/src/host/observe/read.ts:53` |
 | `pluginManager` | `modules/context-domains/src/host/plugins.ts:86`<br>`modules/context-domains/src/host/plugins.ts:106` |
 | `profileContext` | `modules/context-domains/src/host/agents/catalog.ts:51`<br>`modules/context-domains/src/host/agents/profiles.ts:43`<br>`modules/context-domains/src/host/host-packages.ts:14` |
-| `sessionController` | `modules/archify/src/host/index.ts:65`<br>`modules/archify/src/host/models.ts:34`<br>`modules/archify/src/host/runner.ts:317`<br>`modules/context-domains/src/host/agents/native.ts:113`<br>`modules/context-domains/src/host/agents/session-snapshot.ts:80`<br>`modules/context-domains/src/host/observe/list-controller.ts:26` |
+| `sessionController` | `modules/archify/src/host/index.ts:65`<br>`modules/archify/src/host/models.ts:34`<br>`modules/archify/src/host/runner.ts:317`<br>`modules/context-domains/src/host/agents/native.ts:113`<br>`modules/context-domains/src/host/agents/session-snapshot.ts:86`<br>`modules/context-domains/src/host/observe/list-controller.ts:26` |
 | `sessionProjections` | `modules/archify/src/host/runner.ts:984`<br>`modules/archify/src/host/runner.ts:1011`<br>`modules/context-domains/src/host/agents/catalog.ts:232` |
-| `sessionQuery` | `modules/context-domains/src/host/agents/inspect.ts:31`<br>`modules/context-domains/src/host/agents/session-snapshot.ts:112`<br>`modules/context-domains/src/host/agents/session-snapshot.ts:165`<br>`modules/context-domains/src/host/observe/blank-check.ts:126`<br>`modules/context-domains/src/host/observe/preset-check.ts:44`<br>`modules/context-domains/src/host/observe/read.ts:85`<br>`modules/context-domains/src/host/observe/read.ts:245`<br>`modules/context-domains/src/host/observe/title-fill.ts:89` |
-| `skills` | `modules/context-domains/src/host/agents/catalog.ts:214`<br>`modules/context-domains/src/host/catalog.ts:74`<br>`modules/context-domains/src/host/observe/read.ts:347`<br>`modules/context-domains/src/host/preset-hide.ts:206`<br>`modules/context-domains/src/host/skill-content.ts:101` |
+| `sessionQuery` | `modules/context-domains/src/host/agents/inspect.ts:31`<br>`modules/context-domains/src/host/agents/session-snapshot.ts:118`<br>`modules/context-domains/src/host/agents/session-snapshot.ts:170`<br>`modules/context-domains/src/host/observe/blank-check.ts:126`<br>`modules/context-domains/src/host/observe/list-controller.ts:110`<br>`modules/context-domains/src/host/observe/preset-check.ts:44`<br>`modules/context-domains/src/host/observe/read.ts:105`<br>`modules/context-domains/src/host/observe/read.ts:265`<br>`modules/context-domains/src/host/observe/title-fill.ts:89` |
+| `skills` | `modules/context-domains/src/host/agents/catalog.ts:214`<br>`modules/context-domains/src/host/catalog.ts:74`<br>`modules/context-domains/src/host/observe/read.ts:367`<br>`modules/context-domains/src/host/preset-hide.ts:206`<br>`modules/context-domains/src/host/skill-content.ts:101` |
 | `slots` | `modules/shell/src/client/leftpanel/mount.ts:76` |
 | `subagents` | `modules/context-domains/src/host/agents/catalog.ts:226`<br>`modules/context-domains/src/host/agents/native.ts:100` |
 | `subprocess` | `modules/context-domains/src/host/agents/tool-inventory.ts:224` |

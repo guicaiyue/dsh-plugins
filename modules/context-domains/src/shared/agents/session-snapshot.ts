@@ -1,10 +1,15 @@
-import type { ObserveSessionDetail } from '../observe/types.ts'
+import type { ObserveSessionDetail, ObserveSessionKind } from '../observe/types.ts'
+
+/** 「查看组成」的会话候选上限；超过时需到「会话观测」查看跨预设关联。 */
+export const PRESET_SESSION_LIMIT = 20
 
 /** Preset 下拉选择器里的一条最近会话候选。 */
 export interface PresetSessionCandidate {
   sessionId: string
   title?: string
   main: boolean
+  kind: ObserveSessionKind
+  parentSessionId?: string
   running: boolean
   cwd?: string
   lastRequestAt?: number
@@ -15,6 +20,8 @@ export interface PresetSessionSnapshotSource {
   sessionId: string
   title?: string
   main: boolean
+  /** 与候选一致的会话分类；旧快照没有该字段时退回 main 判断。 */
+  kind?: ObserveSessionKind
   running: boolean
   presetId: string
   initialPresetId?: string

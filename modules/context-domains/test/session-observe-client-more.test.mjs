@@ -119,7 +119,7 @@ test('J1/J2 下拉初始不选会话，侧会话按 origin 显示「侧会话」
   const select = observeSelect(runtime)
   const allOptions = findAll(select, (n) => n.type === 'option')
   assert.equal(select.props.value, '')
-  assert.deepEqual(allOptions.map(textOf), ['请选择会话', '侧会话 · 侧会话标题 · a', `子会话 · ${SUMMARIES[1].sessionId.slice(-12)} · b`])
+  assert.deepEqual(allOptions.map(textOf), ['请选择会话', `子会话 · ${SUMMARIES[1].sessionId.slice(-12)} · b`, '侧会话 · 侧会话标题 · a'])
 
   const emptyRuntime = await mountPage({ choose: false, listExtra: { sessions: [], total: 0 } })
   const emptySelect = observeSelect(emptyRuntime)
@@ -341,7 +341,7 @@ test('P4 下拉选项末尾附工作目录最后一级名（无 cwd 不加，支
   })
   const select = observeSelect(runtime)
   const labels = findAll(select, (n) => n.type === 'option' && n.props.value !== '').map(textOf)
-  assert.deepEqual(labels, ['主会话 · 标题一 · dsh-plugins', '子会话 · 标题二 · project', '主会话 · 无目录'])
+  assert.deepEqual(labels, ['主会话 · 标题一 · dsh-plugins', '主会话 · 无目录', '子会话 · 标题二 · project'])
 })
 
 const detailReads = (runtime) => runtime.fetches.filter((call) => call.url.includes('/observe/session?'))

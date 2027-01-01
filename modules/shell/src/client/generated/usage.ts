@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2027-01-01T05:08:26.717Z
-// gitHead: fdbb364
-// digest: 9b6f94d1630c793ef04c3a9661f7e1bf92b460d7105426f9727700c4be3e7652（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2027-01-01T06:02:26.713Z
+// gitHead: ce3bba9
+// digest: faa8d07158835bb14ee8df3e91403259246d43e7ef3f863d6779eeaa9b56d8f2（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2027-01-01T05:08:26.717Z"
-export const USAGE_GIT_HEAD = "fdbb364"
+export const USAGE_GENERATED_AT = "2027-01-01T06:02:26.713Z"
+export const USAGE_GIT_HEAD = "ce3bba9"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -1217,9 +1217,10 @@ export const USAGE = {
         "modules/context-domains/src/client/skills-kit.ts",
         "modules/context-domains/src/client/skills-sections.tsx",
         "modules/context-domains/src/client/skills-view.ts",
+        "modules/context-domains/src/shared/agents/preset-label.ts",
         "modules/context-domains/src/shared/agents/types.ts"
       ],
-      "fileCount": 24,
+      "fileCount": 25,
       "sharedComponents": [
         {
           "name": "Filter",
@@ -1424,13 +1425,14 @@ export const USAGE = {
         "modules/context-domains/src/client/observe/api.ts",
         "modules/context-domains/src/client/observe/styles.ts",
         "modules/context-domains/src/shared/agents/plugin-sources.ts",
+        "modules/context-domains/src/shared/agents/preset-label.ts",
         "modules/context-domains/src/shared/agents/session-defaults.ts",
         "modules/context-domains/src/shared/agents/session-snapshot.ts",
         "modules/context-domains/src/shared/agents/types.ts",
         "modules/context-domains/src/shared/agents/validation.ts",
         "modules/context-domains/src/shared/observe/types.ts"
       ],
-      "fileCount": 55,
+      "fileCount": 56,
       "sharedComponents": [
         {
           "name": "Breadcrumb",
@@ -1518,6 +1520,11 @@ export const USAGE = {
           "line": 1
         },
         {
+          "name": "Chip",
+          "file": "modules/context-domains/src/client/observe/ObserveSessionPicker.tsx",
+          "line": 1
+        },
+        {
           "name": "Badge",
           "file": "modules/context-domains/src/client/ProfileManagement.tsx",
           "line": 1
@@ -1548,7 +1555,7 @@ export const USAGE = {
           "line": 1
         }
       ],
-      "sharedComponentCount": 23,
+      "sharedComponentCount": 24,
       "customControls": [
         {
           "tag": "<button>",
@@ -1669,12 +1676,17 @@ export const USAGE = {
           "line": 1
         },
         {
+          "name": "Chip",
+          "file": "modules/context-domains/src/client/observe/ObserveSessionPicker.tsx",
+          "line": 1
+        },
+        {
           "name": "Select",
           "file": "modules/context-domains/src/client/observe/ObserveSessionPicker.tsx",
           "line": 1
         }
       ],
-      "sharedComponentCount": 12,
+      "sharedComponentCount": 13,
       "customControls": [],
       "customControlCount": 0,
       "styleInjections": [
@@ -1839,7 +1851,7 @@ export const USAGE = {
   ],
   "totals": {
     "pages": 15,
-    "sharedComponentRefs": 220,
+    "sharedComponentRefs": 222,
     "pagesWithSharedComponents": 15,
     "pagesWithoutSharedComponents": [],
     "customControlCount": 6,

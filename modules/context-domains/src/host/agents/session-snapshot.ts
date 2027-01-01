@@ -9,9 +9,10 @@ import type {
   PresetSessionCandidate,
   PresetSessionSnapshotSource,
 } from '../../shared/agents/session-snapshot.ts'
+import { PRESET_SESSION_LIMIT } from '../../shared/agents/session-snapshot.ts'
 import type { ObserveSessionDetail } from '../../shared/observe/types.ts'
 import { foldPresetEvents } from '../observe/fold-preset.ts'
-import { foldSessionEvents } from '../observe/fold.ts'
+import { foldSessionEvents, kindFromOrigin } from '../observe/fold.ts'
 import { readMcpHost, SESSION_ID_PATTERN } from '../observe/read.ts'
 import { asRecord, finiteNumber } from '../observe/text.ts'
 import { serviceOf, type HostCtx } from '../types.ts'
@@ -22,7 +23,8 @@ interface Candidate {
   sessionId: string
   updatedAt: number
   running: boolean
-  main: boolean
+  parentSessionId?: string
+  origin?: string
   headerPreset?: string
   projectedPreset?: string
   title?: string
@@ -46,10 +48,14 @@ interface Match {
 const BATCH_SIZE = 6
 const MIN_CANDIDATES_TO_READ = 12
 const MAX_CANDIDATES_TO_READ = 60
-const MAX_SESSION_OPTIONS = 20
 
 function nonEmpty(value: unknown): string | undefined {
   return typeof value === 'string' && value !== '' ? value : undefined
+}
+
+function lineage(origin: unknown, parent: unknown) {
+  const parentSessionId = nonEmpty(parent)
+  return { ...(typeof origin === 'string' ? { origin } : {}), ...(parentSessionId ? { parentSessionId } : {}) }
 }
 
 function safeAgent(ctx: HostCtx, sessionId: string): NativeAgentLike | undefined {
@@ -98,7 +104,7 @@ export async function listPresetSnapshotCandidates(ctx: HostCtx, signal?: AbortS
             sessionId,
             updatedAt: finiteNumber(item.updatedAt) ?? 0,
             running: item.running === true || liveIds.has(sessionId),
-            main: nonEmpty(item.parentSessionId) === undefined,
+            ...lineage(item.origin, item.parentSessionId),
             ...(projectedPreset !== undefined ? { projectedPreset } : {}),
             ...(title !== undefined ? { title } : {}),
             ...(cwd !== undefined ? { cwd } : {}),
@@ -121,14 +127,13 @@ export async function listPresetSnapshotCandidates(ctx: HostCtx, signal?: AbortS
           const header = asRecord(rec?.header) ?? (rec !== undefined && typeof rec.id === 'string' ? rec : undefined)
           const sessionId = nonEmpty(header?.id)
           if (header === undefined || sessionId === undefined || !SESSION_ID_PATTERN.test(sessionId)) continue
-          const parent = nonEmpty(header.parentSession)
           const headerPreset = nonEmpty(header.agentPreset)
           const cwd = nonEmpty(header.cwd)
           rows.push({
             sessionId,
             updatedAt: finiteNumber(header.createdAt) ?? 0,
             running: rec?.live === true || liveIds.has(sessionId),
-            main: parent === undefined,
+            ...lineage(header.origin, header.parentSession),
             ...(headerPreset !== undefined ? { headerPreset } : {}),
             ...(cwd !== undefined ? { cwd } : {}),
           })
@@ -148,7 +153,7 @@ export async function listPresetSnapshotCandidates(ctx: HostCtx, signal?: AbortS
       const cwd = nonEmpty(header.cwd)
       live.push({
         sessionId, updatedAt: 0, running: true,
-        main: nonEmpty(header.parentSession) === undefined,
+        ...lineage(header.origin, header.parentSession),
         ...(headerPreset !== undefined ? { headerPreset } : {}),
         ...(cwd !== undefined ? { cwd } : {}),
       })
@@ -241,7 +246,7 @@ export async function findPresetSessionMatches(
     }
     const scanned = Math.min(start + BATCH_SIZE, ordered.length)
     if (scanned >= MIN_CANDIDATES_TO_READ && found.size > 0) break
-    if (found.size >= MAX_SESSION_OPTIONS) break
+    if (found.size >= PRESET_SESSION_LIMIT) break
   }
   return [...found.values()].sort((a, b) =>
     (b.lastRequestAt ?? 0) - (a.lastRequestAt ?? 0) || a.candidate.sessionId.localeCompare(b.candidate.sessionId))
@@ -250,9 +255,12 @@ export async function findPresetSessionMatches(
 function candidateOption(match: Match): PresetSessionCandidate {
   const title = match.candidate.title
   const cwd = match.candidate.cwd
+  const kind = kindFromOrigin(match.payload.header.origin ?? match.candidate.origin)
+  const parentSessionId = nonEmpty(match.payload.header.parentSession) ?? match.candidate.parentSessionId
   return {
     sessionId: match.candidate.sessionId,
-    main: match.candidate.main,
+    main: kind === 'main', kind,
+    ...(parentSessionId ? { parentSessionId } : {}),
     running: match.candidate.running,
     ...(title !== undefined ? { title } : {}),
     ...(cwd !== undefined ? { cwd } : {}),
@@ -283,7 +291,6 @@ export async function readPresetSessionSnapshot(
         candidate: {
           sessionId: input.sessionId, updatedAt: 0,
           running: Boolean(safeAgent(ctx, input.sessionId)),
-          main: nonEmpty(payload.header.parentSession) === undefined,
         },
         ...(preset.initialPreset !== undefined ? { initialPreset: preset.initialPreset } : {}),
         ...(lastRequestAt !== undefined ? { lastRequestAt } : {}),
@@ -296,7 +303,7 @@ export async function readPresetSessionSnapshot(
 
   const sessions = [...byId.values()]
     .sort((a, b) => (b.lastRequestAt ?? 0) - (a.lastRequestAt ?? 0) || a.candidate.sessionId.localeCompare(b.candidate.sessionId))
-    .slice(0, MAX_SESSION_OPTIONS)
+    .slice(0, PRESET_SESSION_LIMIT)
     .map(candidateOption)
   const observedAt = new Date().toISOString()
   if (chosen === undefined) {
@@ -321,7 +328,8 @@ export async function readPresetSessionSnapshot(
   const title = folded.session.title ?? chosen.candidate.title
   const meta: PresetSessionSnapshotSource = {
     sessionId: chosen.candidate.sessionId,
-    main: folded.session.parentSessionId === undefined,
+    main: folded.session.kind === 'main',
+    kind: folded.session.kind,
     running: folded.session.running,
     presetId: chosen.currentPreset,
     ...(title !== undefined ? { title } : {}),

@@ -402,6 +402,8 @@ test('入口只加载宿主 React，页面按需共享依赖', () => {
     './client.ProfileViewButton.js',
     // 会话观测与 Preset 组成弹窗共用的观测视图块
     './client.ObserveView.js',
+    // 环境管理（工作区默认 Preset）与 Preset 组成弹窗共用的内置预设中文名
+    './client.preset-label.js',
   ])
   for (const page of manifest.pages) {
     const chunk = `client.${path.basename(page.component).replace(/\.[^.]+$/, '')}.js`

@@ -246,7 +246,7 @@ export function buildSyntheticEvents({ sessionTag = '甲', t0 = Date.UTC(2026, 1
     },
     { type: 'step/end', data: { turn: 1, step: 1 } },
     { type: 'turn/end', data: { turn: 1 } },
-    { type: 'session/title', data: { title: `合成冒烟会话 ${sessionTag}`, messageSeqs: [3], source: { kind: 'llm' } } },
+    { type: 'session/title', data: { title: `合成冒烟会话 ${sessionTag}`, messageSeqs: [], source: { kind: 'user' } } },
   ]
   return draft.map((event, seq) => ({ ...event, seq, time: t0 + seq * 1000 }))
 }
@@ -288,8 +288,9 @@ export async function seedSyntheticSessions({ dshHome, dshBin, cwd, specs }) {
       createdAt: Date.now(),
       cwd,
       isSeeded: false,
-      delegationDepth: 0,
-      agentPreset: 'standard',
+      delegationDepth: spec.parentSession ? 1 : 0,
+      ...(spec.parentSession ? { parentSession: spec.parentSession, origin: 'subagent' } : {}),
+      ...(spec.agentPreset === null ? {} : { agentPreset: spec.agentPreset ?? 'standard' }),
     }
     const headerLine = sessionFormatCatalog.encodeCurrentHeader(header, 0)
     const eventLines = events.map((event) => sessionFormatCatalog.encodeCurrentEvent(event))

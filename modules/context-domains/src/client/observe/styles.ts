@@ -9,6 +9,9 @@ export const OBSERVE_CSS = `
 .cdx-so-muted { margin: 0; color: var(--text-2); font-size: var(--fs-xs); }
 .cdx-so-code { font-family: var(--font-mono); font-size: var(--fs-xs); overflow-wrap: anywhere; }
 .cdx-so-line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); min-width: 0; }
+.cdx-so-picker { overflow-wrap: anywhere; }
+.cdx-so-picker-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--sp-3); }
+.cdx-so-picker select { min-width: 0; max-width: 100%; width: 100%; }
 .cdx-so-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); padding-block: var(--sp-2); border-bottom: 1px solid var(--border); }
 .cdx-so-toolbar-actions { margin-inline-start: auto; display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); }
 .cdx-so-info { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-elev); min-width: 0; }

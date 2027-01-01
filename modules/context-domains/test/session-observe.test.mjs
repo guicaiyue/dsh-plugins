@@ -106,6 +106,37 @@ test('会话清单：sessionController.list 过滤未运行空白会话、按最
   assert.equal(small.truncated, false)
 })
 
+test('预设筛选优先取当前投影，显式无预设不继承，仅为缺投影的候选批量补读会话头', async () => {
+  const items = [
+    { sessionId: 'parent', agentPreset: 'standard', projections: { values: { agentPreset: 'hc-review' } } },
+    { sessionId: 'child', origin: 'subagent', parentSessionId: 'parent', projections: { values: { agentPreset: null } } },
+    { sessionId: 'cold' },
+    { sessionId: 'blank', blank: true },
+  ]
+  const queries = []
+  const services = {
+    sessionController: { list: async () => ({ items }) },
+    sessionQuery: { filterSessions: async (filters) => {
+      queries.push(filters)
+      return [{ header: { id: 'cold', agentPreset: 'chat' } }]
+    } },
+    agentPresets: { list: async () => [{ id: 'hc-review', name: '代码评审' }] },
+  }
+  const ctx = { get: (name) => services[name] }
+  const result = await listObserveSessions(ctx)
+  assert.deepEqual(queries, [[{ kind: 'id', values: ['cold'] }]])
+  assert.deepEqual(result.sessions.map((s) => [s.sessionId, s.agentPreset, s.presetName, s.parentSessionId]), [
+    ['child', undefined, undefined, 'parent'], ['cold', 'chat', '聊天模式', undefined], ['parent', 'hc-review', '代码评审', undefined],
+  ])
+  assert.match(result.warnings.join(''), /创建时预设/)
+  services.sessionQuery.filterSessions = async () => { throw new Error('不可读') }
+  services.agentPresets.list = async () => { throw new Error('不可读') }
+  const partial = await listObserveSessions(ctx)
+  assert.equal(partial.sessions.length, 3)
+  assert.equal(partial.sessions.find((s) => s.sessionId === 'parent').agentPreset, 'hc-review')
+  assert.match(partial.warnings.join(''), /暂归入「其它（无预设）」.*预设名称读取失败/)
+})
+
 test('会话清单降级：sessionController.list 抛错退到 sessionQuery.listSessions + readTitleSnapshots；全缺退到 agents.list', async () => {
   const ctx = {
     get(name) {

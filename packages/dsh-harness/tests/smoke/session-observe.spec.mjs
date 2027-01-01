@@ -179,7 +179,10 @@ test.beforeAll(async ({ browser }) => {
           dshHome: homeDir,
           dshBin,
           cwd: path.join(runRoot, 'smoke-workdir'),
-          specs: [{ sessionId: mainSessionId, tag: '甲' }, { sessionId: secondSessionId, tag: '乙' }],
+          specs: [
+            { sessionId: mainSessionId, tag: '甲' },
+            { sessionId: secondSessionId, tag: '乙', parentSession: mainSessionId, agentPreset: null },
+          ],
         })
       },
     })
@@ -312,6 +315,29 @@ test('进入页面先弹共享 Dialog「选择会话」：确认前不读详情�
   await expect(select.locator('option')).toHaveCount(3)
   await expect(select.locator(`option[value="${state.mainSessionId}"]`)).toHaveCount(1)
   await expect(select.locator(`option[value="${state.secondSessionId}"]`)).toHaveCount(1)
+
+  // 预设与类型可叠加，关联项跨预设选中，但仍在弹窗里等待确认。
+  const preset = dialog.getByRole('combobox', { name: '预设', exact: true })
+  await preset.selectOption({ label: '其它（无预设）' })
+  await expect(select.locator('option')).toHaveCount(2)
+  await dialog.getByRole('button', { name: '子会话 1', exact: true }).click()
+  await select.selectOption(state.secondSessionId)
+  await expect(dialog).toContainText('父会话：合成冒烟会话 甲')
+  await dialog.getByRole('button', { name: '选中主会话', exact: true }).click()
+  await expect(select).toHaveValue(state.mainSessionId)
+  await expect(select).toBeFocused()
+  await expect(dialog.getByRole('status').filter({ hasText: '已定位到主会话「合成冒烟会话 甲」' })).toBeVisible()
+  await expect(preset).toHaveValue('')
+  await preset.selectOption({ label: '标准模式' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await dialog.getByRole('combobox', { name: '关联子会话（1）' }).selectOption(state.secondSessionId)
+  await expect(select).toHaveValue(state.secondSessionId)
+  await expect(select).toBeFocused()
+  await expect(dialog.getByRole('status').filter({ hasText: '已定位到子会话' })).toBeVisible()
+  await expect(preset).toHaveValue('')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  expect(state.observeDetailRequests).toEqual([])
 
   // 未选会话：工具栏里没有 Select/Input，只有「选择会话」与禁用的「预设检查」动作，没有元信息与正文。
   await expect(toolbar.locator('select, input')).toHaveCount(0)
@@ -614,6 +640,7 @@ test('切换会话：筛选与 Esc 不切换当前详情，确认另一会话后
   await dialog.getByRole('button', { name: '查看会话', exact: true }).click()
   await expect(dialog).toHaveCount(0)
   await expect.poll(systemText, { timeout: 15_000 }).toContain('SMOKE-PERSONA-乙')
+  await expect(toolbar.locator('dd').nth(2)).toHaveText('子会话')
   expect(await systemText()).not.toContain('SMOKE-PERSONA-甲')
   await expect(toolsPane).toBeVisible()
   await expect(toolsTab).toHaveAttribute('aria-current', 'page')

@@ -18,7 +18,9 @@ export interface ObserveSessionSummary {
   readonly running: boolean
   readonly title?: string
   readonly cwd?: string
+  /** 清单优先用当前预设投影；缺投影时可能只知道创建时预设。 */
   readonly agentPreset?: string
+  readonly presetName?: string
   readonly updatedAt?: number
   readonly parentSessionId?: string
   readonly origin?: string

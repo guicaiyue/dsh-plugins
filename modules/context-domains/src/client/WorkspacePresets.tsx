@@ -2,6 +2,7 @@ import { Button, EmptyState, Select, SettingsGroup, StatusAlert } from '@dsh-har
 import { useEffect, useState } from 'react'
 import type { ReactElement } from 'react'
 import { agentRequest, errorMessage } from './agents/api.ts'
+import { presetLabel } from '../shared/agents/preset-label.ts'
 
 /**
  * 「工作区默认 Preset」分组。
@@ -49,24 +50,10 @@ const GROUP_LABELS: Readonly<Record<'custom' | 'system', string>> = {
   system: 'DSH 内置与插件 Preset',
 }
 
-/** DSH 内置 Preset 在宿主清单里没有本地化名称，页面按 DSH 自己的中文名显示。 */
-const BUILTIN_LABELS: Readonly<Record<string, string>> = {
-  standard: '标准模式',
-  chat: '聊天模式',
-  ptc: 'PTC 模式',
-  minimal: '极简模式',
-  cordis: '创造模式',
-}
-
-function presetLabel(preset: WorkspacePresetSummary): string {
-  if (preset.name !== '' && preset.name !== preset.presetId) return preset.name
-  return BUILTIN_LABELS[preset.presetId] ?? preset.presetId
-}
-
 function presetOption(preset: WorkspacePresetSummary): ReactElement {
   // `ready === false` 的 Preset 保存后宿主会拒绝，所以做成不可选项；当前保存值仍是它时
   // 浏览器仍会把它显示为选中项。
-  const label = presetLabel(preset)
+  const label = presetLabel(preset.presetId, preset.name)
   return (
     <option key={preset.presetId} value={preset.presetId} disabled={!preset.ready}>
       {preset.ready ? label : `${label}（不可用）`}

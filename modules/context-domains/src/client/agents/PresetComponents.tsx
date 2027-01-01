@@ -1,6 +1,8 @@
 import { Badge, Button, Collapsible, EmptyState, Filter, Input, Select, StatusAlert } from '@dsh-harness/ui-react'
 import { useState } from 'react'
+import { PRESET_SESSION_LIMIT } from '../../shared/agents/session-snapshot.ts'
 import { FIXED_SESSION_PLUGIN_IDS, isRecommendedReadOnlyTool } from '../../shared/agents/session-defaults.ts'
+import { presetLabel } from '../../shared/agents/preset-label.ts'
 import type { AgentCatalog, AgentPresetComponent, AgentPresetSummary } from '../../shared/agents/types.ts'
 import type { ObserveSessionList } from '../../shared/observe/types.ts'
 import { ObservePresetCheckDialog } from '../observe/ObservePresetCheck.tsx'
@@ -132,11 +134,13 @@ function pickerList(state: PresetSessionSnapshotState): ObserveSessionList | nul
   if (data === null) return null
   return {
     sessions: data.sessions.map((item) => ({
-      sessionId: item.sessionId, kind: item.main ? 'main' : 'subagent', running: item.running,
+      sessionId: item.sessionId, kind: item.kind ?? (item.main ? 'main' : 'subagent'), running: item.running,
+      agentPreset: data.presetId,
+      ...(item.parentSessionId ? { parentSessionId: item.parentSessionId } : {}),
       ...(item.title !== undefined ? { title: item.title } : {}),
       ...(item.cwd !== undefined ? { cwd: item.cwd } : {}),
     })),
-    total: data.sessions.length, limit: data.sessions.length, truncated: false,
+    total: data.sessions.length, limit: PRESET_SESSION_LIMIT, truncated: false,
     source: 'sessionController.list', degraded: false, warnings: [], observedAt: data.observedAt,
   }
 }
@@ -150,7 +154,7 @@ export function PresetComponents({ preset, catalog }: { preset: AgentPresetSumma
   const detail = snapshot.data?.detail ?? null
   const source = snapshot.data?.session
   return <ObserveView
-    session={source === undefined ? null : { sessionId: source.sessionId, cwd: source.cwd, kind: source.main ? 'main' : 'subagent' }}
+    session={source === undefined ? null : { sessionId: source.sessionId, cwd: source.cwd, kind: source.kind ?? (source.main ? 'main' : 'subagent') }}
     detail={detail}
     busy={snapshot.busy}
     error={snapshot.error}
@@ -173,6 +177,7 @@ export function PresetComponents({ preset, catalog }: { preset: AgentPresetSumma
   >
     {pickerOpen && <ObserveSessionPicker
       data={pickerList(snapshot)}
+      fixedPreset={{ label: presetLabel(preset.id, preset.name), limit: PRESET_SESSION_LIMIT }}
       error={snapshot.error}
       busy={snapshot.busy}
       selectedId={source?.sessionId ?? ''}

@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2027-01-01T05:08:26.717Z
-// gitHead: fdbb364
-// digest: 65d20068650d96f9ae08665c63a16ffd2717363e650eef0822c97b8f7afa18b9（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2027-01-01T06:02:26.713Z
+// gitHead: ce3bba9
+// digest: d37c209334161c88b7cc3c895a0d4be3fbb600c4dc24c7e6b6eaad4fd10adc8f（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const CATALOG_SCHEMA_VERSION = 1
-export const CATALOG_GENERATED_AT = "2027-01-01T05:08:26.717Z"
-export const CATALOG_GIT_HEAD = "fdbb364"
+export const CATALOG_GENERATED_AT = "2027-01-01T06:02:26.713Z"
+export const CATALOG_GIT_HEAD = "ce3bba9"
 export const CATALOG_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const CATALOG = {
   "activeDesign": "stone",
@@ -1932,6 +1932,7 @@ export const CATALOG = {
       ],
       "refs": [
         "modules/archify/src/client/components.tsx:13",
+        "modules/context-domains/src/client/observe/ObserveSessionPicker.tsx:1",
         "modules/context-domains/src/client/skills-controls.tsx:13"
       ],
       "alternatives": []

@@ -34,6 +34,7 @@ export async function listFromSessionController(
       return undefined
     }
     const candidates: (ColdCandidate & { orderTime: number })[] = []
+    const missingProjection = new Set<string>()
     for (const rawItem of items) {
       const item = asRecord(rawItem)
       const sessionId = nonEmptyString(item?.sessionId)
@@ -47,6 +48,9 @@ export async function listFromSessionController(
       const blank = item.blank === true || metaBlank === true
       const blankKnown = item.blank === true || metaBlank !== undefined
       const title = nonEmptyString(values?.title)
+      // 投影为 null 表示明确没有记录预设，不能拿默认值或父会话的预设填充。
+      const agentPreset = nonEmptyString(values?.agentPreset === undefined ? item.agentPreset : values.agentPreset)?.trim()
+      if (!agentPreset && values?.agentPreset === undefined) missingProjection.add(sessionId)
       const cwd = nonEmptyString(item.cwd)
       const updatedAt = finiteNumber(item.updatedAt)
       candidates.push({
@@ -55,6 +59,7 @@ export async function listFromSessionController(
           kind: kindFromOrigin(origin),
           running,
           ...(title !== undefined ? { title } : {}),
+          ...(agentPreset ? { agentPreset } : {}),
           ...(cwd !== undefined ? { cwd } : {}),
           ...(parentSessionId !== undefined ? { parentSessionId } : {}),
           ...(origin !== undefined ? { origin } : {}),
@@ -77,8 +82,13 @@ export async function listFromSessionController(
     const total = filtered.kept.length
     const batch = filtered.kept.slice(0, OBSERVE_SESSION_LIMIT)
     const sessions: ObserveSessionSummary[] = batch.map((row) => row.summary)
+    const missing = sessions.filter((row) => missingProjection.has(row.sessionId)).map((row) => row.sessionId)
+    const headers = await headerPresets(ctx, missing, signal, warnings)
     return {
-      sessions: await fillMissingTitles(ctx, sessions, signal, warnings, titleOptions),
+      sessions: (await fillMissingTitles(ctx, sessions, signal, warnings, titleOptions)).map((row) => {
+        const agentPreset = headers.get(row.sessionId)
+        return agentPreset ? { ...row, agentPreset } : row
+      }),
       total,
       limit: OBSERVE_SESSION_LIMIT,
       truncated: total > OBSERVE_SESSION_LIMIT,
@@ -91,4 +101,27 @@ export async function listFromSessionController(
     warnings.push('sessionController.list 进程内调用失败（可能受 remoteAccess 限制），已退回下一条读取路径。')
     return undefined
   }
+}
+
+/** 冷缓存可能只有标题。仅批量补本页缺投影的会话头，不逐条读事件或恢复会话。 */
+async function headerPresets(ctx: HostCtx, ids: string[], signal: AbortSignal | undefined, warnings: string[]) {
+  const result = new Map<string, string>()
+  if (!ids.length) return result
+  const query = serviceOf<{ filterSessions?(filters: unknown[], signal?: AbortSignal): Promise<unknown> }>(ctx, 'sessionQuery')
+  if (!query?.filterSessions) return result
+  try {
+    const records = await query.filterSessions([{ kind: 'id', values: ids }], signal)
+    if (!Array.isArray(records)) throw new Error('invalid session records')
+    const requested = new Set(ids)
+    for (const record of records) {
+      const header = asRecord(asRecord(record)?.header)
+      const id = nonEmptyString(header?.id)
+      const preset = nonEmptyString(header?.agentPreset)?.trim()
+      if (id && preset && requested.has(id)) result.set(id, preset)
+    }
+    if (result.size) warnings.push(`有 ${result.size} 个会话缺少当前预设记录，暂按创建时预设归类。`)
+  } catch {
+    warnings.push('部分会话的预设信息补读失败，暂归入「其它（无预设）」。')
+  }
+  return result
 }

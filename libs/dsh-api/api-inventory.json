@@ -28,9 +28,9 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 133,
+    "total": 134,
     "counts": {
-      "service": 77,
+      "service": 78,
       "inject": 25,
       "event": 25,
       "slot": 6,
@@ -226,7 +226,7 @@
       "kind": "service",
       "name": "mcpManager",
       "file": "modules/context-domains/src/host/observe/read.ts",
-      "line": 51
+      "line": 53
     },
     {
       "kind": "service",
@@ -286,7 +286,7 @@
       "kind": "service",
       "name": "sessionController",
       "file": "modules/context-domains/src/host/agents/session-snapshot.ts",
-      "line": 80
+      "line": 86
     },
     {
       "kind": "service",
@@ -322,19 +322,25 @@
       "kind": "service",
       "name": "sessionQuery",
       "file": "modules/context-domains/src/host/agents/session-snapshot.ts",
-      "line": 112
+      "line": 118
     },
     {
       "kind": "service",
       "name": "sessionQuery",
       "file": "modules/context-domains/src/host/agents/session-snapshot.ts",
-      "line": 165
+      "line": 170
     },
     {
       "kind": "service",
       "name": "sessionQuery",
       "file": "modules/context-domains/src/host/observe/blank-check.ts",
       "line": 126
+    },
+    {
+      "kind": "service",
+      "name": "sessionQuery",
+      "file": "modules/context-domains/src/host/observe/list-controller.ts",
+      "line": 110
     },
     {
       "kind": "service",
@@ -346,13 +352,13 @@
       "kind": "service",
       "name": "sessionQuery",
       "file": "modules/context-domains/src/host/observe/read.ts",
-      "line": 85
+      "line": 105
     },
     {
       "kind": "service",
       "name": "sessionQuery",
       "file": "modules/context-domains/src/host/observe/read.ts",
-      "line": 245
+      "line": 265
     },
     {
       "kind": "service",
@@ -376,7 +382,7 @@
       "kind": "service",
       "name": "skills",
       "file": "modules/context-domains/src/host/observe/read.ts",
-      "line": 347
+      "line": 367
     },
     {
       "kind": "service",
