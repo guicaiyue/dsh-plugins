@@ -28,9 +28,9 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 137,
+    "total": 139,
     "counts": {
-      "service": 78,
+      "service": 80,
       "inject": 25,
       "event": 28,
       "slot": 6,
@@ -440,6 +440,12 @@
     },
     {
       "kind": "service",
+      "name": "systemPrompt",
+      "file": "modules/context-domains/src/host/worktree-dev/bridge.ts",
+      "line": 278
+    },
+    {
+      "kind": "service",
       "name": "tools",
       "file": "modules/context-domains/src/host/agents/bindings.ts",
       "line": 46
@@ -491,6 +497,12 @@
       "name": "workingDirectory",
       "file": "modules/context-domains/src/host/preset-hide.ts",
       "line": 221
+    },
+    {
+      "kind": "service",
+      "name": "workingDirectory",
+      "file": "modules/context-domains/src/host/worktree-dev/bridge.ts",
+      "line": 290
     },
     {
       "kind": "service",
@@ -766,7 +778,7 @@
       "kind": "event",
       "name": "session/event",
       "file": "modules/context-domains/src/host/worktree-dev/bridge.ts",
-      "line": 183
+      "line": 252
     },
     {
       "kind": "event",
@@ -832,7 +844,7 @@
       "kind": "event",
       "name": "worktree/cleanup",
       "file": "modules/context-domains/src/host/worktree-dev/bridge.ts",
-      "line": 193
+      "line": 262
     },
     {
       "kind": "slot",

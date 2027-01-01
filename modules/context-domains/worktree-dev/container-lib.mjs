@@ -20,6 +20,7 @@ export function worktreePaths(worktreePath, stateRoot) {
     dshHome: path.join(dir, 'dsh-home'),
     stamp: path.join(dir, 'last-active'),
     infoFile: path.join(dir, 'info.json'),
+    statusFile: path.join(dir, 'status.json'),
   }
 }
 
@@ -98,4 +99,63 @@ export function lastActivityMs(info, state) {
   }
   if (fs.existsSync(root)) walk(root, 0)
   return latest
+}
+
+export function writeStateStatus(info, state, extra = {}) {
+  try {
+    fs.mkdirSync(info.dir, { recursive: true })
+    const prev = readStateStatus(info)
+    const doc = { state, worktree: info.worktree, container: info.container, ...extra }
+    // 保留上次已知 URL/port（例如 starting 期间也能给出目标端口）
+    if (prev.url && !doc.url) doc.url = prev.url
+    if (prev.loginUrl && !doc.loginUrl) doc.loginUrl = prev.loginUrl
+    if (prev.port && !doc.port) doc.port = prev.port
+    doc.updatedAt = new Date().toISOString()
+    fs.writeFileSync(info.statusFile, `${JSON.stringify(doc, null, 2)}\n`)
+  } catch { /* 状态落盘失败不影响主流程 */ }
+}
+
+export function readStateStatus(info) {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(info.statusFile, 'utf8'))
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch { return {} }
+}
+
+/** 解析 `git status --porcelain -u`（含 untracked 开关），排除常见构建产物目录，只返回真实脏路径。 */
+export function dirtyPathsFromPorcelain(stdout, includeUntracked = true) {
+  const paths = []
+  for (const raw of String(stdout).split('\n')) {
+    if (raw.trim() === '') continue
+    const p = raw.slice(3).trim().replace(/^"|"$/g, '')
+    const rel = p.includes(' -> ') ? p.split(' -> ')[1] : p
+    if (!includeUntracked && raw.slice(0, 2) === '??') continue
+    paths.push(rel)
+  }
+  return paths
+}
+
+export const MANAGER_HELP = `用法：container-manager.mjs <子命令> [参数]
+子命令：
+  up <worktree> [--no-restart] [--install] [--skip-build]
+      拉起/更新 worktree 独立 DSH 容器；改完代码再跑即重建并重启加载新代码。
+      --no-restart  纯前端改动：只构建不重启容器（已就绪时约 3s），刷新页面生效。
+  down <worktree> [--force]
+      删除容器与该 worktree 的状态目录。目录仍存在时除非 --force 否则拒删（退出码 2）。
+  stop <worktree>
+      只停止容器，保留容器、依赖与状态目录。
+  create <branch> [--path <dir>] [--from <ref>]
+      git worktree add + up（默认目录 .agents/worktrees/<branch>）。
+  remove <worktree> [--force]
+      先检查未提交修改（无 --force 时有未提交修改拒删），再 git worktree remove --force + down --force。
+  list [--json]
+      列出所有由本工具管理的 worktree 容器（label dsh.worktree=1）。
+  reconcile [--idle-minutes 60]
+      闲置超时自动 stop；worktree 已不在磁盘则 docker rm 并清理状态目录。
+公共参数：--state-root <dir>（默认 $DSH_HOME/context-domains/worktree-dev） --image <镜像>`
+
+/** 会阻止 remove（无 --force）的脏路径：忽略构建产物与依赖目录，但未跟踪源码也算脏。 */
+export function blockingDirtyPaths(stdout) {
+  const ignoreRe = /^(?:node_modules\/|\.nx\/|build\/|packages\/[^/]+\/(?:lib|dist)\/|\.dsh[^/]*\/|[^/]+\/node_modules\/)/
+  return dirtyPathsFromPorcelain(stdout, true).filter((rel) => !ignoreRe.test(rel))
 }

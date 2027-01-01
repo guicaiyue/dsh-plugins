@@ -129,8 +129,12 @@ ME4 删掉最后一个旧包 `packages/dsh-horon`（`packages/` 下只剩 `dsh-h
    - **worktree 独立容器**：宿主（`dsh.service`）自动给每个 DSH worktree（`enter_worktree` 工具或 UI 创建）拉起独立的
      `dsh-dev` 容器（随机回环端口、独立 `DSH_HOME`、link 该 worktree 构建的 `dsh-harness`），worktree 真删除时同步
      `docker rm -f` 并清掉它的状态目录；闲置 60 分钟自动 `docker stop`（保留数据，再次 `up` 数秒唤醒）。手动 git worktree
-     用 **`pnpm worktree:dev`**（`create <branch>` / `remove <path>` / `up` / `down` / `stop` / `list` / `reconcile`）。
-     安全约定：`down` 在 worktree 目录还在时一律拒删（退出码 2）；关闭自动桥接用 `DSH_WORKTREE_DEV_ENABLED=0`。
+     用 **`pnpm worktree:dev`**（`create` / `remove` / `up` / `down` / `stop` / `list` / `reconcile`）。
+     会话 cwd 在 worktree 里时上下文会自动注入该容器的 URL/登录入口：**在 worktree 分支上验证页面请用该容器**
+     （改完代码 `pnpm worktree:dev up <path>`，纯前端 `--no-restart` 不重启容器），不要刷共享 3080；
+     `pnpm dev:3080` 只在**合并进 main 之后**用来同步 3080。
+     安全约定：`down` 在 worktree 目录还在时一律拒删（退出码 2）；`remove` 默认有未提交修改也拒删（需显式 `--force`）；
+     关闭自动桥接用 `DSH_WORKTREE_DEV_ENABLED=0`。
    - **发版预检**：bump `packages/dsh-harness/package.json` 后跑 **`pnpm release:preflight`**（check-tag + Git/tag 守卫 +
      `release:pack` + `release:probe` + 与 CI 同脚本的 `check-horon-assets`，实测约 5 秒）。全量 `agent:verify` 与浏览器冒烟
      由 CI `release.yml` 异步把关（本地想自跑加 `--verify`）。本地 `release:tarball-check` 属重型全量验收且含环境相关断言，
