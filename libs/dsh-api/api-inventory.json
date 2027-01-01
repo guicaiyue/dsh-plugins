@@ -28,11 +28,11 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 127,
+    "total": 130,
     "counts": {
-      "service": 75,
+      "service": 76,
       "inject": 23,
-      "event": 23,
+      "event": 25,
       "slot": 6,
       "page": 0
     }
@@ -58,7 +58,7 @@
       "kind": "service",
       "name": "agentDefaultModel",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 270
+      "line": 271
     },
     {
       "kind": "service",
@@ -124,13 +124,13 @@
       "kind": "service",
       "name": "agents",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 229
+      "line": 230
     },
     {
       "kind": "service",
       "name": "agents",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 231
+      "line": 232
     },
     {
       "kind": "service",
@@ -244,7 +244,7 @@
       "kind": "service",
       "name": "profileContext",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 50
+      "line": 51
     },
     {
       "kind": "service",
@@ -310,7 +310,7 @@
       "kind": "service",
       "name": "sessionProjections",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 231
+      "line": 232
     },
     {
       "kind": "service",
@@ -364,7 +364,7 @@
       "kind": "service",
       "name": "skills",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 213
+      "line": 214
     },
     {
       "kind": "service",
@@ -400,7 +400,7 @@
       "kind": "service",
       "name": "subagents",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 225
+      "line": 226
     },
     {
       "kind": "service",
@@ -418,7 +418,13 @@
       "kind": "service",
       "name": "systemPrompt",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 65
+      "line": 66
+    },
+    {
+      "kind": "service",
+      "name": "systemPrompt",
+      "file": "modules/context-domains/src/host/agents/context-sources.ts",
+      "line": 19
     },
     {
       "kind": "service",
@@ -436,7 +442,7 @@
       "kind": "service",
       "name": "tools",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 64
+      "line": 65
     },
     {
       "kind": "service",
@@ -454,7 +460,7 @@
       "kind": "service",
       "name": "workingDirectory",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 229
+      "line": 230
     },
     {
       "kind": "service",
@@ -490,7 +496,7 @@
       "kind": "service",
       "name": "workspaceRegistry",
       "file": "modules/context-domains/src/host/agents/catalog.ts",
-      "line": 148
+      "line": 149
     },
     {
       "kind": "service",
@@ -502,7 +508,7 @@
       "kind": "inject",
       "name": "agentPresets",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 140
+      "line": 141
     },
     {
       "kind": "inject",
@@ -640,13 +646,13 @@
       "kind": "event",
       "name": "agent-preset/selected",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 159
+      "line": 160
     },
     {
       "kind": "event",
       "name": "agent/created",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 148
+      "line": 149
     },
     {
       "kind": "event",
@@ -670,7 +676,7 @@
       "kind": "event",
       "name": "agent/disposed",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 152
+      "line": 153
     },
     {
       "kind": "event",
@@ -693,8 +699,14 @@
     {
       "kind": "event",
       "name": "agent/pre-step",
+      "file": "libs/kernel/src/context-limits.ts",
+      "line": 100
+    },
+    {
+      "kind": "event",
+      "name": "agent/pre-step",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 180
+      "line": 182
     },
     {
       "kind": "event",
@@ -736,13 +748,19 @@
       "kind": "event",
       "name": "subagent/provider-added",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 170
+      "line": 171
     },
     {
       "kind": "event",
       "name": "subagent/provider-removed",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 171
+      "line": 172
+    },
+    {
+      "kind": "event",
+      "name": "system-prompt/assemble",
+      "file": "libs/kernel/src/context-limits.ts",
+      "line": 95
     },
     {
       "kind": "event",
@@ -754,7 +772,7 @@
       "kind": "event",
       "name": "system-prompt/assemble",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 175
+      "line": 177
     },
     {
       "kind": "event",

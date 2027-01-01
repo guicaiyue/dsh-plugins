@@ -79,7 +79,7 @@ export function validateAgentDefinition(input: unknown): {
   }
 
   const root = object(input, 'definition', [
-    'id', 'name', 'description', 'usage', 'persona', 'model', 'context', 'tools', 'plugins', 'skills', 'delegation', 'childScope',
+    'id', 'name', 'description', 'usage', 'persona', 'model', 'context', 'tools', 'plugins', 'skills', 'delegation', 'childScope', 'limits',
   ])
   const id = str(root.id, 'id', 48)
   if (!isAgentId(id)) shape('id', 'ID 须使用小写字母、数字和单连字符，最多 48 字符。')
@@ -191,6 +191,21 @@ export function validateAgentDefinition(input: unknown): {
     } else shape('childScope.mode', '请选择子 Preset 的可见范围。')
   }
 
+  let limits: AgentDefinition['limits']
+  if (root.limits !== undefined) {
+    const rows = object(root.limits, 'limits', ['sections', 'messages', 'mcp'])
+    limits = {}
+    for (const key of ['sections', 'messages', 'mcp'] as const) {
+      if (rows[key] === undefined) continue
+      const rule = object(rows[key], `limits.${key}`, ['mode', 'names'])
+      if (rule.mode !== 'exclude' && rule.mode !== 'only') shape(`limits.${key}.mode`, '请选择限制方式。')
+      limits[key] = {
+        mode: rule.mode === 'only' ? 'only' : 'exclude',
+        names: names(rule.names, `limits.${key}.names`, 256, /^[A-Za-z0-9_.:/@ -]{1,160}$/),
+      }
+    }
+  }
+
   const normalized: AgentDefinition = {
     id, name, description: str(root.description, 'description', 500).trim(),
     usage: usage.sort(), persona: { prefix, suffix }, model,
@@ -203,6 +218,7 @@ export function validateAgentDefinition(input: unknown): {
     tools: names(root.tools, 'tools', 64, /^[a-zA-Z0-9_-]{1,64}$/),
     ...(plugins === undefined ? {} : { plugins }), skills, delegation,
     ...(childScope ? { childScope } : {}),
+    ...(limits ? { limits } : {}),
   }
   return { definition: validShape ? normalized : null, diagnostics }
 }

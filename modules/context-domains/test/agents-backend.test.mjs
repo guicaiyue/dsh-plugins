@@ -318,7 +318,7 @@ test('save and recovery keep the exact inherited tool name and reject session-on
 })
 
 test('reviewed native-allow hosts keep registration and launch available', async (t) => {
-  for (const runtime of ['0.3.0-rc.4', '0.4.0-rc.1']) {
+  for (const runtime of ['0.3.0-rc.4', '0.4.0-rc.1', '0.4.0-rc.2']) {
     const root = await temporary(t)
     await packageFixture(root, runtime)
     const fake = host(root, { sessionController: { create: async () => ({ sessionId: 'session-a' }) } })
@@ -338,7 +338,7 @@ test('reviewed native-allow hosts keep registration and launch available', async
 })
 
 test('unreviewed host version and mismatched native registry stay unavailable', async (t) => {
-  for (const [runtime, nativeVersion] of [['0.4.0-rc.2', '0.4.0-rc.2'], ['0.4.0-rc.1', '0.3.0-rc.4']]) {
+  for (const [runtime, nativeVersion] of [['0.4.0-rc.3', '0.4.0-rc.3'], ['0.4.0-rc.1', '0.3.0-rc.4']]) {
     const root = await temporary(t)
     await packageFixture(root, runtime, nativeVersion)
     const fake = host(root, { sessionController: { create: async () => ({ sessionId: 'session-a' }) } })
@@ -349,7 +349,7 @@ test('unreviewed host version and mismatched native registry stay unavailable', 
     assert.equal(capabilities.registration, false)
     assert.equal(capabilities.launch, false)
     const warning = diagnostics.find((item) => item.code === 'native-tool-allow-unavailable')
-    assert.match(warning.message, /0\.3\.0-rc\.1、0\.3\.0-rc\.4、0\.4\.0-rc\.1/)
+    assert.match(warning.message, /0\.3\.0-rc\.1、0\.3\.0-rc\.4、0\.4\.0-rc\.1、0\.4\.0-rc\.2/)
     await assert.rejects(() => service.save(draft(), 0, 'human'), { code: 'invalid-agent-definition' })
     for (const dispose of fake.lifecycle.disposed) dispose?.()
   }
@@ -360,6 +360,7 @@ test('built-in child preset availability follows the reviewed host set', async (
     '0.3.0-rc.1': { standard: 'available', minimal: 'available', ptc: 'available', chat: 'available', plan: 'unverified' },
     '0.3.0-rc.4': { standard: 'available', minimal: 'available', ptc: 'available', chat: 'blocked', plan: 'unverified' },
     '0.4.0-rc.1': { standard: 'available', minimal: 'available', ptc: 'available', chat: 'blocked', plan: 'unverified' },
+    '0.4.0-rc.2': { standard: 'available', minimal: 'available', ptc: 'available', chat: 'blocked', plan: 'unverified' },
   }
   for (const [runtime, availability] of Object.entries(expected)) {
     const root = await temporary(t)

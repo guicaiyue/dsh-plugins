@@ -18,7 +18,7 @@
  * 这里先 `list()` 查重再注册；并发撞车（register 抛 Duplicate）也只记一条 warn，
  * 不让宿主行失败。
  */
-import { recordPresetOwner } from '@dsh-harness/kernel/host'
+import { installContextLimits, recordPresetOwner, type ContextLimits } from '@dsh-harness/kernel/host'
 import { serviceOf, type HostContext } from './context.js'
 
 /** 与本机 `@deepseek-ai/dsh-agent-preset` 同形的声明（只列本模块用到的字段）。 */
@@ -48,6 +48,22 @@ export interface AgentPresetRegistrarLike {
 export const PRESET_ID = 'archify-projects'
 /** 只读问答会话 preset id（不可变标识）。 */
 export const ASK_PRESET_ID = 'archify-projects-ask'
+
+/**
+ * 两个 preset 发给模型的上下文：只留身份、自带工具说明、工作目录与执行策略、技能目录。
+ * 用「只保留」写法，Profile 以后新装插件带来的段落、提醒和 MCP 说明不会自动进来。
+ */
+export const ARCHIFY_CONTEXT_LIMITS: ContextLimits = {
+  sections: {
+    mode: 'only',
+    names: [
+      'harness:identity', 'tool:bash', 'tool:pwsh', 'tool:read', 'tool:write', 'tool:edit', 'tool:glob', 'tool:grep',
+      'working-directory:current', 'sandbox:policy', 'approval:policy',
+    ],
+  },
+  messages: { mode: 'only', names: ['skill-catalog'] },
+  mcp: { mode: 'only', names: [] },
+}
 
 /** 会话级职责；具体范围、仓库事实与交付路径由每次出图 prompt 提供。 */
 const RUN_PERSONA = [
@@ -145,6 +161,17 @@ export interface RegisterPresetsOptions {
   readonly resolve?: (ctx: HostContext, name: string) => unknown
 }
 
+function limitArchifyContext(
+  scoped: HostContext,
+  presets: { composedPreset?(ctx: unknown): string | undefined },
+): () => Promise<void> {
+  const off = installContextLimits<{ ctx?: unknown }>(scoped as Parameters<typeof installContextLimits>[0], (agent) => {
+    const id = agent.ctx === undefined ? undefined : presets.composedPreset?.(agent.ctx)
+    return id === PRESET_ID || id === ASK_PRESET_ID ? ARCHIFY_CONTEXT_LIMITS : undefined
+  })
+  return async () => off()
+}
+
 /**
  * 在宿主行里注册两个 preset（等价旧包 cordis.patch.yml 的两行）。
  *
@@ -176,6 +203,8 @@ export function registerArchifyPresets(ctx: HostContext, options: RegisterPreset
     }
     stopInjections.add(stop)
     scoped.effect?.(() => stop, 'archify: presets')
+    const presets = agentPresets as AgentPresetRegistrarLike & { composedPreset?(ctx: unknown): string | undefined }
+    disposers.push(limitArchifyContext(scoped, presets))
 
     const run = async (): Promise<void> => {
       let existing: readonly { readonly id?: unknown }[] = []

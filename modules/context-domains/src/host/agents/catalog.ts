@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { registeredPresetOwner } from '@dsh-harness/kernel/host'
+import { readContextSources } from './context-sources.ts'
 import type { AgentCatalog, AgentDefinition, AgentDiagnostic, AgentModel, AgentModelOption, AgentSkillOption, AgentPresetComponent, AgentPresetSummary } from '../../shared/agents/types.ts'
 import { PERSONA_VARIABLES, PLUGIN_ENTRY_ID } from '../../shared/agents/validation.ts'
 import { readSkills, type CatalogSkill } from '../catalog.ts'
@@ -21,7 +22,7 @@ import { workspaceDirectory, type WorkspaceRegistryLike } from './workspace-dir.
 const DEFAULT_PRESETS = new Set(['standard', 'chat', 'minimal', 'plan', 'full', 'ptc', 'cordis'])
 const PLUGIN_SPECIFIER = /^(?:@[a-z\d_-][a-z\d._-]*\/)?[a-z\d_-][a-z\d._-]*(?:\/[a-z\d_-][a-z\d._-]*)*$/i
 const FIBER_STATUS: readonly AgentPresetComponent['status'][] = ['pending', 'loading', 'ready', 'failed', 'unavailable', 'unloading']
-const REVIEWED_NATIVE_ALLOW = new Set(['0.3.0-rc.4', '0.4.0-rc.1'])
+const REVIEWED_NATIVE_ALLOW = new Set(['0.3.0-rc.4', '0.4.0-rc.1', '0.4.0-rc.2'])
 const REVIEWED_SCOPED_RESTRICT = new Set(['0.3.0-rc.1'])
 /** 已审核的宿主版本；Preset 工具策略与内置子 Preset 的可用性都按这一份定义判定。 */
 export const REVIEWED_HOSTS: ReadonlySet<string> = new Set([...REVIEWED_SCOPED_RESTRICT, ...REVIEWED_NATIVE_ALLOW])
@@ -284,8 +285,11 @@ export async function readAgentCatalog(
       plugins: plugins?.infos ?? [],
       overrides: state.providerPlugins ?? {},
     })
+    const contextSources = includeDirectory
+      ? await readContextSources(ctx, lease?.key, toolDirectory.toolInventory.mcpServers) : undefined
     return {
       build, view: {
+        ...(contextSources ? { contextSources } : {}),
         capabilities, models, defaultModel, presets, diagnostics, ...toolDirectory,
         skills: skillRows,
         ...(includePluginSources ? { plugins: presetPluginOptions(plugins?.infos ?? [], skillRows, toolDirectory.tools, capabilities.skillPick) } : {}),

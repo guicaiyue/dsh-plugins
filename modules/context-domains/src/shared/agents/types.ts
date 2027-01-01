@@ -57,6 +57,26 @@ export interface AgentDefinition {
   skills: AgentSkills
   delegation: AgentDelegation
   childScope?: AgentChildScope | undefined
+  /** 发给模型前按 Preset 过滤的上下文来源；省略表示不过滤。 */
+  limits?: AgentContextLimits | undefined
+}
+
+export interface AgentContextRule {
+  mode: 'exclude' | 'only'
+  names: string[]
+}
+
+export interface AgentContextLimits {
+  sections?: AgentContextRule | undefined
+  messages?: AgentContextRule | undefined
+  mcp?: AgentContextRule | undefined
+}
+
+/** 配置页可勾选的来源名；不依赖任何会话记录。 */
+export interface AgentContextSources {
+  sections: string[]
+  messages: string[]
+  mcp: string[]
 }
 
 export interface AgentDiagnostic {
@@ -260,6 +280,7 @@ export interface AgentCatalog {
   skills: AgentSkillOption[]
   skillsComplete: boolean
   skillPresets: { id: string; name: string; keep: string[]; digest: string }[]
+  contextSources?: AgentContextSources
   presets: AgentPresetSummary[]
   dynamicChildren?: AgentChildOption[]
   diagnostics: AgentDiagnostic[]

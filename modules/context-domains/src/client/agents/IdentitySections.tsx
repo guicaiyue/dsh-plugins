@@ -4,6 +4,7 @@ import type { AgentCatalog, AgentDefinition, AgentDiagnostic, AgentEvidence } fr
 import { PERSONA_MAX_BYTES } from '../../shared/agents/validation.ts'
 import { BOTH_HINT, CHILD_HINT, PRIMARY_HINT } from './AgentUsageDialog.tsx'
 import { EvidenceList, TechnicalDetails } from './AgentEvidence.tsx'
+import { ContextLimitsEditor } from './ContextLimits.tsx'
 import { fieldError, fieldId, modelLabel, PROMPT_PART_LABELS, suggestId } from './model.ts'
 
 export interface EditingProps {
@@ -267,6 +268,7 @@ export function ContextSection({ definition, change, catalog, diagnostics, sourc
             disabled={!canSetCompaction && !compaction} onChange={(next) => change({ context: { ...definition.context, compaction: next } })} />
         </SettingsRow>
       </SettingsGroup>
+      <ContextLimitsEditor definition={definition} change={change} catalog={catalog} diagnostics={diagnostics} />
     </div>
   )
 }

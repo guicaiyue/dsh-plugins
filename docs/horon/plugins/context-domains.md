@@ -1,6 +1,7 @@
 ---
 paths:
   - modules/context-domains
+  - libs/kernel/src/context-limits.ts
 ---
 
 # 环境调控：技能可见性、Preset 与压缩
@@ -38,6 +39,13 @@ paths:
 - `agents/store.ts` 的 `normalizeEntry` 读取旧配置时优先取原生效项，旧归档和仅草稿项不自动注册。首次写入时 `serialized` 将所有 Profile 转成格式 2，每项只保存一份定义，不保留历史。覆盖见 `test/agent-profiles.test.mjs:108-145`（相对模块根）。
 - 每个自定义 Preset 使用稳定的 `hc-<id>` 注册（`agents/compiler.ts`），原地更新无需重设工作区默认。`agents/rebind.ts` 只切换尚未开始首轮的普通顶层会话；已发首轮的会话不强切。验收脚本：`docs/plan/agent-customization/evidence/inplace-update.mjs`。
 - 同 ID 的旧代际可能由运行中会话持有。检查装配要取当前代际，启动回执也要接受稳定 ID，否则启动后整个存储会被判不可读。
+
+## Preset 上下文限制
+- 过滤实现在 `libs/kernel/src/context-limits.ts`，自定义 Preset（`definition.limits`，`agents/service.ts`）与 archify 两个 Preset（`modules/archify/src/host/presets.ts` 的 `ARCHIFY_CONTEXT_LIMITS`）共用。三类规则 `sections`/`messages`/`mcp`，模式 `exclude`/`only`。
+- 挡掉的系统段落要置空，删除条目会让会话里已生效的内容留下。`required` 运行时上下文由宿主补回。
+- 注入来源按 `source.kind` 过滤；宿主没有清单，新来源加到 `INJECTED_MESSAGE_KINDS`。用户消息、任务回执等在 `PROTECTED_MESSAGE_KINDS`。只过滤提示词，记忆模块的工具拦截照常。
+- 踩坑：时间上下文等插件也前置注册 `agent/pre-step` 且挂载更晚，会在过滤之后追加消息；过滤器在每步 `system-prompt/assemble` 时重新挪到最外层。
+- 配置页选项来自无会话的 `systemPrompt.assemble`（`agents/context-sources.ts`）；按 Agent 安装的段落需列入其中的 `PER_AGENT_SECTIONS`。
 
 ## 踩坑
 

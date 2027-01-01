@@ -1,3 +1,4 @@
+import { installContextLimits } from '@dsh-harness/kernel/host'
 import { currentPresets } from './targets.ts'
 import type { PresetMasker } from '../preset-hide.ts'
 import type { ContextDomainsStore } from '../store.ts'
@@ -172,6 +173,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
       if (provider === 'spawn') children.clear()
     })
     attachLive()
+    installContextLimits<NativeAgent>(ctx, (agent) => composedVersion(ctx, registry, agent)?.definition.limits)
     ctx.on?.('system-prompt/assemble', (_presentation: unknown, context: Parameters<typeof bindings.check>[0], next: (() => Promise<unknown>) | undefined) => {
       if (legacyTools()) bindings.check(context)
       stepObserver.capture(context)

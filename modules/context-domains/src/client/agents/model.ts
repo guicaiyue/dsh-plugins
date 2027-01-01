@@ -20,6 +20,7 @@ export const SKILL_LABELS = { off: '技能关闭', all: '跟随可见目录', pi
 export function groupOf(path: string): AgentSection | undefined {
   const key = path.split(/[.\[]/, 1)[0]
   if (key === 'childScope') return 'delegation'
+  if (key === 'limits') return 'context'
   if (BASIC_PATHS.some((field) => field === key)) return 'basic'
   return SECTIONS.find((section) => section.key === key)?.key
 }
@@ -42,7 +43,7 @@ export function labelOf(path: string): string {
     'context.optionalRuntime': '可选运行时上下文', 'context.compaction': '会话压缩', delegation: '子 Preset',
     childScope: '子 Preset 可见范围', 'childScope.parents': '允许调用的主 Preset',
     'delegation.children': '可调用子 Preset', 'delegation.default': '默认子 Preset',
-    compaction: '压缩', policy: '审批与沙箱', memory: '记忆',
+    compaction: '压缩', limits: '上下文限制', 'limits.sections': '提示词段落限制', 'limits.messages': '自动注入限制', 'limits.mcp': 'MCP 说明限制', policy: '审批与沙箱', memory: '记忆',
   }
   return labels[path] ?? labels[path.split(/[.\[]/, 1)[0] ?? ''] ?? path
 }

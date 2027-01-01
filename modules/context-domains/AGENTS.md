@@ -14,6 +14,7 @@
    `workspacePresets`，由 `workspace-presets.ts` 在首轮前用宿主 `agentPresets.select` 纠正空白会话（不拦截工具）。
    Preset 配置允许装配审核过的 DSH 原生
    能力、启动主会话、观察主会话与子会话，原地更新宿主稳定注册 `hc-<id>` ，每个 Preset 只管理当前配置。调用权和执行审批沿用 DSH 宿主。
+   Preset 的 `limits` 只过滤发给模型的上下文（段落、运行时上下文、注入消息、MCP 说明），不拦截执行。
    **不要再引入工具拦截；也别把「域」换个名字加回来**（「领域」概念 v0.5 已整体移除）。
 3. **样式走设计系统**：页面根加 `.dsh-ds`；页面块（`SkillsPage` / `SkillPresetManagerPage` /
    `EnvironmentInventory` / `ProfileManagement` / `agents/` / `skills-sections` / `skills-controls`）的按钮、输入、下拉、开关、勾选、卡片、徽标、

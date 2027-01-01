@@ -25,7 +25,7 @@ import semver from 'semver'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PACKAGES = path.join(ROOT, 'packages')
-const DEFAULT_TARGETS = ['0.3.0-rc.1', '0.3.0-rc.3', '0.3.0-rc.4', '0.4.0-rc.1']
+const DEFAULT_TARGETS = ['0.3.0-rc.1', '0.3.0-rc.3', '0.3.0-rc.4', '0.4.0-rc.1', '0.4.0-rc.2']
 // 用户已定：只用当前 Node 正式版（26.15.1），去掉 Node 24 双跑与兼容目标（27 还是 alpha）。
 // 判据从「接受 DSH 上游支持的所有版本」收成「接受本仓唯一的验收版本」；`engines.dsh` 的检查不受影响。
 const REQUIRED_NODE_VERSIONS = ['26.15.1']

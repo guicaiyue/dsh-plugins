@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-31T02:17:22.451Z
-// gitHead: 2bba380
-// digest: ac7588a76925115113cdfa297f6549dcbb31e97314dcf2d96e97a31253db0710（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2026-12-31T12:01:58.621Z
+// gitHead: f223e3f
+// digest: ca9580cae75465f64f3252666dad9c378f1ea093fe513f90b583ad1e179b9774（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2026-12-31T02:17:22.451Z"
-export const USAGE_GIT_HEAD = "2bba380"
+export const USAGE_GENERATED_AT = "2026-12-31T12:01:58.621Z"
+export const USAGE_GIT_HEAD = "f223e3f"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -1383,15 +1383,15 @@ export const USAGE = {
         "modules/context-domains/src/client/agents/AgentList.tsx",
         "modules/context-domains/src/client/agents/AgentUsageDialog.tsx",
         "modules/context-domains/src/client/agents/AgentsPage.tsx",
+        "modules/context-domains/src/client/agents/ChildPresets.tsx",
         "modules/context-domains/src/client/agents/ChildVisibilitySection.tsx",
+        "modules/context-domains/src/client/agents/ContextLimits.tsx",
         "modules/context-domains/src/client/agents/DelegationSection.tsx",
         "modules/context-domains/src/client/agents/DeletePresetDialog.tsx",
         "modules/context-domains/src/client/agents/IdentitySections.tsx",
         "modules/context-domains/src/client/agents/PluginSection.tsx",
-        "modules/context-domains/src/client/agents/PresetCapabilities.tsx",
         "modules/context-domains/src/client/agents/PresetComponents.tsx",
         "modules/context-domains/src/client/agents/PresetProfileDialog.tsx",
-        "modules/context-domains/src/client/agents/PromptInjections.tsx",
         "modules/context-domains/src/client/agents/SessionBasics.tsx",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx",
         "modules/context-domains/src/client/agents/SkillSection.tsx",
@@ -1404,6 +1404,7 @@ export const USAGE = {
         "modules/context-domains/src/client/agents/styles.ts",
         "modules/context-domains/src/client/agents/tool-inventory.ts",
         "modules/context-domains/src/client/agents/useAgentEditor.ts",
+        "modules/context-domains/src/client/agents/usePresetSessionSnapshot.ts",
         "modules/context-domains/src/client/kit/SkillReaderModal.tsx",
         "modules/context-domains/src/client/kit/constants.ts",
         "modules/context-domains/src/client/kit/focus.ts",
@@ -1411,12 +1412,25 @@ export const USAGE = {
         "modules/context-domains/src/client/kit/markdown.ts",
         "modules/context-domains/src/client/kit/request.ts",
         "modules/context-domains/src/client/kit/types.ts",
+        "modules/context-domains/src/client/observe/ObserveCommon.tsx",
+        "modules/context-domains/src/client/observe/ObserveDetailDrawer.tsx",
+        "modules/context-domains/src/client/observe/ObserveExplainBubble.tsx",
+        "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx",
+        "modules/context-domains/src/client/observe/ObservePresetCheck.tsx",
+        "modules/context-domains/src/client/observe/ObservePromptPanes.tsx",
+        "modules/context-domains/src/client/observe/ObserveRail.tsx",
+        "modules/context-domains/src/client/observe/ObserveSessionPicker.tsx",
+        "modules/context-domains/src/client/observe/ObserveView.tsx",
+        "modules/context-domains/src/client/observe/api.ts",
+        "modules/context-domains/src/client/observe/styles.ts",
         "modules/context-domains/src/shared/agents/plugin-sources.ts",
         "modules/context-domains/src/shared/agents/session-defaults.ts",
+        "modules/context-domains/src/shared/agents/session-snapshot.ts",
         "modules/context-domains/src/shared/agents/types.ts",
-        "modules/context-domains/src/shared/agents/validation.ts"
+        "modules/context-domains/src/shared/agents/validation.ts",
+        "modules/context-domains/src/shared/observe/types.ts"
       ],
-      "fileCount": 41,
+      "fileCount": 55,
       "sharedComponents": [
         {
           "name": "Breadcrumb",
@@ -1494,23 +1508,13 @@ export const USAGE = {
           "line": 1
         },
         {
+          "name": "SettingsRow",
+          "file": "modules/context-domains/src/client/agents/ContextLimits.tsx",
+          "line": 1
+        },
+        {
           "name": "ConfirmDialog",
           "file": "modules/context-domains/src/client/agents/IdentitySections.tsx",
-          "line": 1
-        },
-        {
-          "name": "SettingsRow",
-          "file": "modules/context-domains/src/client/agents/IdentitySections.tsx",
-          "line": 1
-        },
-        {
-          "name": "List",
-          "file": "modules/context-domains/src/client/agents/PresetComponents.tsx",
-          "line": 1
-        },
-        {
-          "name": "ListRow",
-          "file": "modules/context-domains/src/client/agents/PresetComponents.tsx",
           "line": 1
         },
         {
@@ -1544,7 +1548,7 @@ export const USAGE = {
           "line": 1
         }
       ],
-      "sharedComponentCount": 25,
+      "sharedComponentCount": 23,
       "customControls": [
         {
           "tag": "<button>",
@@ -1568,14 +1572,19 @@ export const USAGE = {
           "signal": "<style>",
           "file": "modules/context-domains/src/client/agents/AgentsPage.tsx",
           "line": 184
+        },
+        {
+          "signal": "<style>",
+          "file": "modules/context-domains/src/client/observe/ObserveView.tsx",
+          "line": 66
         }
       ],
-      "styleInjectionCount": 1,
+      "styleInjectionCount": 2,
       "legacySignals": [],
       "legacySignalCount": 0,
       "migration": [
         "自造控件 <button>×3 → 改用 @dsh-harness/ui-react 对应组件",
-        "页面自注入样式 ×1 → 核对是否仍需要（改用组件类或入口常驻基础样式）"
+        "页面自注入样式 ×2 → 核对是否仍需要（改用组件类或入口常驻基础样式）"
       ]
     },
     {
@@ -1592,15 +1601,17 @@ export const USAGE = {
         "modules/context-domains/src/client/observe/ObserveDetailDrawer.tsx",
         "modules/context-domains/src/client/observe/ObserveExplainBubble.tsx",
         "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx",
+        "modules/context-domains/src/client/observe/ObservePresetCheck.tsx",
         "modules/context-domains/src/client/observe/ObservePromptPanes.tsx",
         "modules/context-domains/src/client/observe/ObserveRail.tsx",
         "modules/context-domains/src/client/observe/ObserveSessionPicker.tsx",
+        "modules/context-domains/src/client/observe/ObserveView.tsx",
         "modules/context-domains/src/client/observe/SessionObservePage.tsx",
         "modules/context-domains/src/client/observe/api.ts",
         "modules/context-domains/src/client/observe/styles.ts",
         "modules/context-domains/src/shared/observe/types.ts"
       ],
-      "fileCount": 11,
+      "fileCount": 13,
       "sharedComponents": [
         {
           "name": "Button",
@@ -1643,13 +1654,18 @@ export const USAGE = {
           "line": 1
         },
         {
-          "name": "Collapsible",
-          "file": "modules/context-domains/src/client/observe/ObservePromptPanes.tsx",
+          "name": "Card",
+          "file": "modules/context-domains/src/client/observe/ObservePresetCheck.tsx",
           "line": 1
         },
         {
           "name": "Dialog",
-          "file": "modules/context-domains/src/client/observe/ObserveSessionPicker.tsx",
+          "file": "modules/context-domains/src/client/observe/ObservePresetCheck.tsx",
+          "line": 1
+        },
+        {
+          "name": "Collapsible",
+          "file": "modules/context-domains/src/client/observe/ObservePromptPanes.tsx",
           "line": 1
         },
         {
@@ -1658,14 +1674,14 @@ export const USAGE = {
           "line": 1
         }
       ],
-      "sharedComponentCount": 11,
+      "sharedComponentCount": 12,
       "customControls": [],
       "customControlCount": 0,
       "styleInjections": [
         {
           "signal": "<style>",
-          "file": "modules/context-domains/src/client/observe/SessionObservePage.tsx",
-          "line": 112
+          "file": "modules/context-domains/src/client/observe/ObserveView.tsx",
+          "line": 66
         }
       ],
       "styleInjectionCount": 1,
@@ -1817,12 +1833,12 @@ export const USAGE = {
   ],
   "totals": {
     "pages": 15,
-    "sharedComponentRefs": 220,
+    "sharedComponentRefs": 219,
     "pagesWithSharedComponents": 15,
     "pagesWithoutSharedComponents": [],
     "customControlCount": 6,
     "pagesWithCustomControls": 2,
-    "styleInjectionCount": 13,
+    "styleInjectionCount": 14,
     "pagesWithStyleInjection": 7,
     "legacySignalCount": 2,
     "pagesWithLegacySignals": 1,

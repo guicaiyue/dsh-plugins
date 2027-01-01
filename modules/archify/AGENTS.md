@@ -27,6 +27,8 @@
 出图 preset `archify-projects` 的 agent 只能看见 `read/write/edit/glob/grep/skill/todo_write` + 平台 shell；
 提问 preset `archify-projects-ask` 更窄，只有 `read/glob/grep/skill/todo_write`。
 两类会话的 skill 都只认 `archify`（`includeDefaultRoots: false` + `bundledSkillDir` 指向本模块 `skills/`）。
+发给模型的上下文另由 `presets.ts` 的 `ARCHIFY_CONTEXT_LIMITS` 按「只保留」过滤（段落、注入消息、MCP 说明）；新增自带工具时把它的 `tool:<名>` 段落加进名单。
+
 三层同时生效：preset 行（`src/host/presets.ts` 声明的工具面）/ skill 目录 / 执行层 `policy.ts` 的
 `tools.restrict` + `tools.guard`。放宽任何一层（preset 工具面、`bundledSkillDir`、`restrict`+`guard`）
 就是改变产品定位，先跟维护者确认。
