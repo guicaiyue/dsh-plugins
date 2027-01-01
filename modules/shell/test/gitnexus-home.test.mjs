@@ -46,6 +46,7 @@ const missing = { installed: false, installing: false, canInstall: true, detail:
 const installed = {
   installed: true, installing: false, source: 'managed', version: '1.6.12', path: '/private/gitnexus',
   tools: ['query', 'context'], skills: ['gitnexus-exploring'],
+  registry: { url: 'https://registry.npmmirror.com', label: '淘宝镜像' },
 }
 const ok = value => Response.json({ ok: true, value })
 const dialog = () => document.querySelector('[role=dialog]')
@@ -70,6 +71,7 @@ test('首页只检测环境，显式安装后显示宿主验证结果；监听�
   assert.equal(root.querySelector('[data-gnw-action=install]'), null)
   assert.ok(dialog())
   assert.match(dialog().textContent, /GitNexus 安装完成/)
+  assert.match(dialog().textContent, /下载源：淘宝镜像/)
   await click(dialog().querySelector('[data-gnw-action=finish]'))
   assert.equal(dialog(), null)
   await click(watch)
@@ -84,6 +86,8 @@ test('首页只检测环境，显式安装后显示宿主验证结果；监听�
 test('安装过程弹窗展示阶段与耗时，完成前不可关闭，完成后可关闭', async t => {
   let finish
   const post = new Promise(resolve => { finish = resolve })
+  // 断言失败时也要让挂起的 POST 结束，避免测试进程一直等到超时。
+  t.after(() => finish())
   let gets = 0
   const root = await mount(t, async (url, init) => {
     if (init.method === 'POST') {
@@ -94,6 +98,7 @@ test('安装过程弹窗展示阶段与耗时，完成前不可关闭，完成�
     return ok(gets === 1 ? missing : {
       installed: false, installing: true, canInstall: false, detail: '正在安装 GitNexus。',
       phase: 'installing', startedAt: new Date(Date.now() - 4000).toISOString(),
+      registry: { url: 'https://registry.npmmirror.com', label: '淘宝镜像' },
     })
   })
   await click(root.querySelector('[data-gnw-action=install]'))
@@ -111,6 +116,7 @@ test('安装过程弹窗展示阶段与耗时，完成前不可关闭，完成�
   await settle()
   assert.equal(dialog().querySelector('[data-gnw-step="preparing"]').getAttribute('data-gnw-step-state'), 'done')
   assert.equal(dialog().querySelector('[data-gnw-step="installing"]').getAttribute('data-gnw-step-state'), 'current')
+  assert.match(dialog().textContent, /下载源：淘宝镜像/)
   await act(async () => { finish() })
   await settle()
   assert.match(dialog().textContent, /GitNexus 安装完成.*1\.6\.12.*MCP 工具 2 项.*GitNexus 技能 1 项/)

@@ -20,12 +20,19 @@ export type GitNexusInstallPhase = 'preparing' | 'installing' | 'verifying'
 
 const INSTALL_PHASES: readonly GitNexusInstallPhase[] = ['preparing', 'installing', 'verifying']
 
+export interface GitNexusRegistry {
+  url: string
+  label: string
+}
+
 export type Environment = {
   installing: boolean
   /** 仅安装进行中提供：宿主当前所处阶段。 */
   phase?: GitNexusInstallPhase
   /** ISO 8601；安装开始时间，重进页面时用于显示已用时。 */
   startedAt?: string
+  /** 本次私有安装实际使用的 npm 源（检测时可能缺失）。 */
+  registry?: GitNexusRegistry
 } & (
   | { installed: true; source: 'managed' | 'path'; version: string; path: string; tools: string[]; skills: string[] }
   | { installed: false; canInstall: boolean; detail: string }
@@ -33,6 +40,13 @@ export type Environment = {
 
 function names(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((name): name is string => typeof name === 'string') : []
+}
+
+function registryOf(value: unknown): GitNexusRegistry | undefined {
+  if (!isRecord(value)) return undefined
+  const { url, label } = value
+  if (typeof url !== 'string' || url === '' || typeof label !== 'string' || label === '') return undefined
+  return { url, label }
 }
 
 export async function requestEnvironment(install: boolean, signal: AbortSignal): Promise<Environment> {
@@ -51,16 +65,22 @@ export async function requestEnvironment(install: boolean, signal: AbortSignal):
     const { installed, installing, version, path, source, canInstall, detail } = value
     if (installed === true && typeof version === 'string' && version && typeof path === 'string' && path &&
         (source === 'managed' || source === 'path')) {
-      return { installed, installing, version, path, source, tools: names(value.tools), skills: names(value.skills) }
+      const registry = registryOf(value.registry)
+      return {
+        installed, installing, version, path, source, tools: names(value.tools), skills: names(value.skills),
+        ...(registry === undefined ? {} : { registry }),
+      }
     }
     if (installed === false && typeof canInstall === 'boolean' && typeof detail === 'string') {
       const phase = typeof value.phase === 'string' && (INSTALL_PHASES as readonly string[]).includes(value.phase)
         ? value.phase as GitNexusInstallPhase : undefined
       const startedAt = typeof value.startedAt === 'string' ? value.startedAt : undefined
+      const registry = registryOf(value.registry)
       return {
         installed, installing, canInstall, detail,
         ...(phase === undefined ? {} : { phase }),
         ...(startedAt === undefined ? {} : { startedAt }),
+        ...(registry === undefined ? {} : { registry }),
       }
     }
   }

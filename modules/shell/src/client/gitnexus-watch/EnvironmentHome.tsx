@@ -10,7 +10,7 @@ import {
 /** 安装阶段（与宿主 `gitnexus-watch/environment.ts` 的 `GitNexusInstallPhase` 一一对应）。 */
 const INSTALL_STEPS: readonly { phase: GitNexusInstallPhase; label: string; detail: string }[] = [
   { phase: 'preparing', label: '准备安装环境', detail: '定位 npm 并创建宿主私有目录。' },
-  { phase: 'installing', label: '下载并安装 GitNexus', detail: '通过 npm 安装 gitnexus@1.6.12，通常需要 1–2 分钟。' },
+  { phase: 'installing', label: '下载并安装 GitNexus', detail: '通过 npm 安装 gitnexus@1.6.12，取决于下载源，通常十几秒到一分钟。' },
   { phase: 'verifying', label: '校验并接入', detail: '校验版本，连接 MCP 工具并加载随包提供的官方技能。' },
 ]
 
@@ -102,6 +102,8 @@ export function EnvironmentHome() {
           if (current.installed && !current.tools.length) refreshAfterInstall.current = true
           return
         }
+        // 同步安装中状态，让弹窗能展示宿主选定的下载源。
+        setEnv(current)
         const parsed = current.startedAt === undefined ? undefined : Date.parse(current.startedAt)
         setProgress(previous => {
           const phase = current.phase ?? previous.phase
@@ -231,7 +233,10 @@ export function EnvironmentHome() {
                 )
               })}
             </ol>
-            <p className="dsh-gnw-detail">安装通常需要 1–2 分钟，完成后会自动接入 MCP 工具与官方技能。</p>
+            {env?.registry !== undefined && (
+              <p className="dsh-gnw-detail" data-gnw-registry="">下载源：{env.registry.label}（{env.registry.url}）</p>
+            )}
+            <p className="dsh-gnw-detail">完成后会自动接入 MCP 工具与官方技能；通常十几秒到一分钟。</p>
           </>
         ) : installedEnv !== null ? (
           <>
@@ -241,6 +246,9 @@ export function EnvironmentHome() {
                 : '正在使用系统 PATH 中的 GitNexus。'}
             </StatusAlert>
             <p className="dsh-gnw-detail">MCP 工具 {installedEnv.tools.length} 项 · GitNexus 技能 {installedEnv.skills.length} 项</p>
+            {installedEnv.registry !== undefined && (
+              <p className="dsh-gnw-detail">下载源：{installedEnv.registry.label}（{installedEnv.registry.url}）</p>
+            )}
             {installedEnv.tools.length === 0 && <p className="dsh-gnw-detail">MCP 工具正在连接，稍后会自动刷新。</p>}
           </>
         ) : failed ? (

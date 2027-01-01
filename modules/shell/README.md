@@ -19,6 +19,8 @@
   先探测 `$DSH_HOME/gitnexus-cli/current/node_modules/.bin/gitnexus`，再探测 DSH 进程 PATH。
   缺少可用命令时，点击「一键安装 GitNexus」才用 npm 安装固定版 `gitnexus@1.6.12`，
   需要网络、npm 和可写的数据目录；容器请持久化 DSH_HOME。私有安装不改全局 PATH 或项目依赖。
+  安装前并发测速 `registry.npmmirror.com`（淘宝镜像）与 `registry.npmjs.org`，选更快的 npm 源；
+  可用 `GITNEXUS_NPM_REGISTRY` 或宿主的 `npm_config_registry` 显式覆盖，弹窗显示实际下载源。
   安装期间弹出进度弹窗，按宿主 `phase` 展示「准备环境 → npm 安装 → 校验接入」与已用时；
   完成后在弹窗内显示版本、工具与技能数量。安装中重新进入页面会继续跟踪并重新打开弹窗。
   「文件变更监听」只操作已注册仓库，默认关闭，不接管外部监听。新仓库需先在仓库中用首页对应的

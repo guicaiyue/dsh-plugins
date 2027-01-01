@@ -1198,7 +1198,8 @@ test('GitNexus 索引：缺少 CLI 时显式安装，安装完成后显示检测
       const value = req.method() === 'GET'
         ? { installed: false, installing: false, canInstall: true, detail: '未检测到可用的 GitNexus。' }
         : { installed: true, installing: false, source: 'managed', path: '/fixture/bin/gitnexus', version: '1.6.12',
-            tools: ['query'], skills: ['gitnexus-guide'] }
+            tools: ['query'], skills: ['gitnexus-guide'],
+            registry: { url: 'https://registry.npmmirror.com', label: '淘宝镜像' } }
       await route.fulfill({ json: { ok: true, value } })
     })
     await openCockpit(page, state.env.tokenUrl)
@@ -1224,6 +1225,7 @@ test('GitNexus 索引：缺少 CLI 时显式安装，安装完成后显示检测
     await expect(dialog).toContainText('GitNexus 安装完成')
     await expect(dialog).toContainText('MCP 工具 1 项')
     await expect(dialog).toContainText('GitNexus 技能 1 项')
+    await expect(dialog).toContainText('下载源：淘宝镜像')
     if (process.env.K13_EVIDENCE_DIR) {
       await dialog.screenshot({ path: path.join(EVIDENCE_DIR, 'gitnexus-install-dialog.png'), animations: 'disabled' })
     }

@@ -9,9 +9,23 @@ import { GitNexusWatchError } from './errors.ts'
 
 const execute = promisify(execFile)
 const VERSION = '1.6.12'
+const PROBE_BYTES = 2_000_000
+const PROBE_TIMEOUT_MS = 8000
+
+/** npm 源候选：官方与国内镜像；安装前并发测速，选更快的那个。 */
+const REGISTRIES: readonly { url: string; label: string }[] = [
+  { url: 'https://registry.npmmirror.com', label: '淘宝镜像' },
+  { url: 'https://registry.npmjs.org', label: 'npm 官方' },
+]
 
 /** 私有安装的阶段；只用于安装进行中向页面报送进度。 */
 export type GitNexusInstallPhase = 'preparing' | 'installing' | 'verifying'
+
+/** 实际使用的 npm 源；只用于页面展示与排障。 */
+export interface GitNexusRegistry {
+  url: string
+  label: string
+}
 
 export interface EnvironmentOptions {
   dshHome?: string | undefined
@@ -19,6 +33,10 @@ export interface EnvironmentOptions {
   onInstalled?: ((bin: string) => void | Promise<void>) | undefined
   integrations?: ((bin: string) => Promise<{ tools: string[]; skills: string[] }>) | undefined
   signal?: AbortSignal | undefined
+  /** 显式指定 npm 源（测试/嵌入式）；默认取环境变量或自动测速。 */
+  registry?: string | undefined
+  /** 测速函数可注入，便于测试；返回字节/毫秒，undefined 表示不可达。 */
+  probeSpeed?: ((url: string, signal?: AbortSignal | undefined) => Promise<number | undefined>) | undefined
 }
 
 interface Installation {
@@ -81,8 +99,62 @@ function ensureActive(options: EnvironmentOptions): void {
   if (options.signal?.aborted) throw new GitNexusWatchError(503, 'disposed', 'GitNexus 服务已停止。')
 }
 
+function registryLabel(url: string): string {
+  try {
+    const host = new URL(url).host
+    if (host.endsWith('npmmirror.com')) return '淘宝镜像'
+    if (host.endsWith('npmjs.org')) return 'npm 官方'
+    return host
+  } catch {
+    return url
+  }
+}
+
+function asRegistry(url: string): GitNexusRegistry {
+  return { url, label: registryLabel(url) }
+}
+
+/** 小范围下载测速：包含 DNS/TLS/TTFB，避免只测带宽而忽略跨境延迟。 */
+async function measureRegistry(url: string, signal?: AbortSignal): Promise<number | undefined> {
+  const timeout = AbortSignal.timeout(PROBE_TIMEOUT_MS)
+  const combined = signal === undefined ? timeout : AbortSignal.any([signal, timeout])
+  try {
+    const started = Date.now()
+    const response = await fetch(`${url}/gitnexus/-/gitnexus-${VERSION}.tgz`, {
+      headers: { range: `bytes=0-${String(PROBE_BYTES - 1)}` },
+      signal: combined,
+    })
+    if (response.status !== 206) {
+      await response.body?.cancel().catch(() => {})
+      return undefined
+    }
+    const body = await response.arrayBuffer()
+    const elapsed = Math.max(1, Date.now() - started)
+    return body.byteLength === 0 ? undefined : body.byteLength / elapsed
+  } catch {
+    return undefined
+  }
+}
+
+// 显式配置 > 用户 npm 源 > 自动测速。测速只在真正安装时发生，检测不会联网。
+async function selectRegistry(options: EnvironmentOptions): Promise<GitNexusRegistry | undefined> {
+  const explicit = options.registry ?? process.env.GITNEXUS_NPM_REGISTRY
+  if (explicit) return asRegistry(explicit)
+  const configured = process.env.npm_config_registry ?? process.env.NPM_CONFIG_REGISTRY
+  if (configured) return asRegistry(configured)
+  const probe = options.probeSpeed ?? measureRegistry
+  const measured = await Promise.all(REGISTRIES.map(async candidate => ({
+    candidate,
+    speed: await probe(candidate.url, options.signal),
+  })))
+  const reachable = measured.filter(({ speed }) => speed !== undefined)
+  if (reachable.length === 0) return undefined
+  const best = reachable.reduce((a, b) => ((b.speed ?? 0) > (a.speed ?? 0) ? b : a))
+  return best.candidate
+}
+
 // 原生依赖需要 npm 生命周期脚本。隔离其用户目录、npm 配置与缓存，不继承宿主凭证。
-function installEnv(home: string): NodeJS.ProcessEnv {
+function installEnv(home: string, registry?: string): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {
     HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: join(home, '.config'),
     XDG_CACHE_HOME: join(home, '.cache'), XDG_DATA_HOME: join(home, '.local/share'),
@@ -91,6 +163,7 @@ function installEnv(home: string): NodeJS.ProcessEnv {
   for (const name of ['PATH', 'LANG', 'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy', 'NODE_EXTRA_CA_CERTS', 'npm_config_registry', 'NPM_CONFIG_REGISTRY']) {
     if (process.env[name]) env[name] = process.env[name]
   }
+  if (registry !== undefined) env.npm_config_registry = registry
   env.PATH = [dirname(process.execPath), ...(env.PATH ?? '').split(delimiter).filter(isAbsolute)].join(delimiter)
   return env
 }
@@ -98,6 +171,7 @@ function installEnv(home: string): NodeJS.ProcessEnv {
 async function installPrivate(
   options: EnvironmentOptions,
   onPhase: (phase: GitNexusInstallPhase) => void,
+  registry?: GitNexusRegistry,
 ): Promise<Installation> {
   onPhase('preparing')
   const npm = await resolveNpm(options)
@@ -118,7 +192,7 @@ async function installPrivate(
       '--no-audit', '--no-fund', `gitnexus@${VERSION}`,
     ], {
       cwd: stage, timeout: 600_000, shell: false, windowsHide: true,
-      env: installEnv(home), signal: options.signal,
+      env: installEnv(home, registry?.url), signal: options.signal,
     })
     onPhase('verifying')
     await rm(home, { recursive: true, force: true })
@@ -153,15 +227,19 @@ export function createEnvironment(options: EnvironmentOptions) {
   let pending: Promise<Installation> | undefined
   let phase: GitNexusInstallPhase | undefined
   let startedAt: string | undefined
+  let registry: GitNexusRegistry | undefined
 
   const report = (next: GitNexusInstallPhase): void => {
     phase = next
   }
 
   async function install() {
+    registry = undefined
     const existing = await detect(options)
     if (existing) return existing
-    const installed = await installPrivate(options, report)
+    registry = await selectRegistry(options)
+    ensureActive(options)
+    const installed = await installPrivate(options, report, registry)
     await options.onInstalled?.(installed.path)
     return installed
   }
@@ -181,6 +259,7 @@ export function createEnvironment(options: EnvironmentOptions) {
     ensureActive(options)
     if (result) return {
       ...result, installed: true, installing, canInstall: false,
+      ...(registry === undefined ? {} : { registry }),
       ...(await options.integrations?.(result.path)),
     }
     const canInstall = !installing && !!await resolveNpm(options)
@@ -188,6 +267,7 @@ export function createEnvironment(options: EnvironmentOptions) {
       installed: false, installing, canInstall,
       detail: installing ? '正在安装 GitNexus。' : canInstall ? '未检测到可用的 GitNexus。' : '宿主未找到可用的 npm。',
       ...(installing && phase !== undefined ? { phase, startedAt } : {}),
+      ...(installing && registry !== undefined ? { registry } : {}),
     }
   }
 }

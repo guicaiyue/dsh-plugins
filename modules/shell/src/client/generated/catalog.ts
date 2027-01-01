@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2027-01-01T06:09:15.262Z
-// gitHead: 2c240bc
+// generatedAt: 2027-01-01T06:55:58.365Z
+// gitHead: ee2dc9c
 // digest: f1447fb7478b822fe1434fd64bdd1fc01adb23c0ce86ac5869130e7c1b0f9f63（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const CATALOG_SCHEMA_VERSION = 1
-export const CATALOG_GENERATED_AT = "2027-01-01T06:09:15.262Z"
-export const CATALOG_GIT_HEAD = "2c240bc"
+export const CATALOG_GENERATED_AT = "2027-01-01T06:55:58.365Z"
+export const CATALOG_GIT_HEAD = "ee2dc9c"
 export const CATALOG_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const CATALOG = {
   "activeDesign": "stone",

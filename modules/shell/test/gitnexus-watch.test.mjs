@@ -939,7 +939,10 @@ test('私有安装：失败不发布、并发合并、复验后通知且恢复�
   t.after(fixture.cleanup)
   const spawner = makeSpawner()
   const notified = []
-  const options = { dshHome: fixture.dshHome, searchPath: fixture.root, gitnexusBin: undefined }
+  const options = {
+    dshHome: fixture.dshHome, searchPath: fixture.root, gitnexusBin: undefined,
+    registry: 'https://mirror.test',
+  }
   const { routes, handle } = await attach(fixture, spawner, {
     ...options, onInstalled: bin => notified.push(bin),
     integrations: async bin => ({ tools: ['query'], skills: [bin] }),
@@ -954,6 +957,7 @@ if [ "$1" = --version ]; then echo 11.0.0; exit 0; fi
 [ "$HOME" = "$PWD/.install-home" ] && [ "$npm_config_userconfig" = "$HOME/.npmrc" ] || exit 3
 [ -z "\${DSH_HOME:-}" ] || exit 4
 [ "\${9}" = gitnexus@1.6.12 ] || exit 2
+[ "\${npm_config_registry:-}" = "https://mirror.test" ] || exit 5
 sleep 0.3
 mkdir -p node_modules/.bin
 printf '#!/bin/sh\\necho 1.6.12\\n' > node_modules/.bin/gitnexus
@@ -976,12 +980,14 @@ chmod +x node_modules/.bin/gitnexus
   assert.equal(during.phase, 'installing')
   assert.equal(typeof during.startedAt, 'string')
   assert.equal(Number.isNaN(Date.parse(during.startedAt)), false)
+  assert.deepEqual(during.registry, { url: 'https://mirror.test', label: 'mirror.test' })
   const second = await send(route, 'POST', {})
   const first = await firstPending
   assert.equal(first.status, 200, first.body)
   assert.deepEqual(jsonOf(first), jsonOf(second))
   const result = jsonOf(first).value
   assert.equal(result.source, 'managed')
+  assert.deepEqual(result.registry, { url: 'https://mirror.test', label: 'mirror.test' })
   assert.deepEqual(result.tools, ['query'])
   assert.deepEqual(result.skills, [result.path])
   assert.ok(result.path.startsWith(fixture.dshHome + '/'))
@@ -991,6 +997,47 @@ chmod +x node_modules/.bin/gitnexus
   assert.deepEqual(notified, [result.path])
   await handle.controller.setEnabled(fixture.repos.beta, true)
   assert.deepEqual(spawner.calls.map(call => call.command), [result.path, result.path])
+})
+
+test('私有安装自动测速选更快的 npm 源', async t => {
+  const fixture = await makeFixture()
+  t.after(fixture.cleanup)
+  const probed = []
+  // 清掉外部 npm 源配置，避免宿主 ~/.npmrc / pnpm 环境让测速分支被跳过。
+  const saved = ['GITNEXUS_NPM_REGISTRY', 'npm_config_registry', 'NPM_CONFIG_REGISTRY']
+    .map(name => [name, process.env[name]])
+  for (const [name] of saved) delete process.env[name]
+  t.after(() => {
+    for (const [name, value] of saved) {
+      if (value === undefined) delete process.env[name]
+      else process.env[name] = value
+    }
+  })
+  const { routes, handle } = await attach(fixture, makeSpawner(), {
+    dshHome: fixture.dshHome,
+    searchPath: fixture.root,
+    probeSpeed: async (url) => {
+      probed.push(url)
+      return url.includes('npmmirror') ? 200 : 20
+    },
+  })
+  t.after(() => handle.dispose())
+  const npm = join(fixture.root, 'npm')
+  const script = `#!/bin/sh
+set -eu
+if [ "$1" = --version ]; then echo 11.0.0; exit 0; fi
+[ "$1" = install ] && [ "$2" = --prefix ] && [ "$3" = "$PWD" ] || exit 1
+[ "\${npm_config_registry:-}" = "https://registry.npmmirror.com" ] || exit 6
+mkdir -p node_modules/.bin
+printf '#!/bin/sh\\necho 1.6.12\\n' > node_modules/.bin/gitnexus
+chmod +x node_modules/.bin/gitnexus
+`
+  await writeFile(npm, script, { mode: 0o700 })
+  const result = jsonOf(await send(routes[1], 'POST', {})).value
+  assert.equal(result.source, 'managed')
+  assert.deepEqual(result.registry, { url: 'https://registry.npmmirror.com', label: '淘宝镜像' })
+  assert.ok(probed.includes('https://registry.npmmirror.com'))
+  assert.ok(probed.includes('https://registry.npmjs.org'))
 })
 
 test('attach：注册 exact 路由（auth required）与两个 effect；handle.dispose 撤销并停自有 child', async () => {
