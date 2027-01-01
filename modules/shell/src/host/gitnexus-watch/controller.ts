@@ -30,11 +30,11 @@ import { basename, resolve } from 'node:path'
 import { resolveDshHome } from '@dsh-harness/kernel'
 
 import {
-  DEFAULT_GITNEXUS_BIN,
   DEFAULT_STOP_TIMEOUT_MS,
   MAX_DETAIL_LENGTH,
 } from './constants.ts'
 import { GitNexusWatchError, messageOf } from './errors.ts'
+import { createEnvironment, resolveGitNexus, type EnvironmentOptions } from './environment.ts'
 import {
   spawnWatchChild,
   type WatchChildLike,
@@ -50,8 +50,7 @@ import {
 import { readWatchState, resolveWatchStateFile, writeWatchState } from './state.ts'
 import type { LoggerLike, RepositorySnapshot, WatchSnapshot, WatchStatus } from './types.ts'
 
-export interface GitNexusWatchControllerOptions {
-  readonly dshHome?: string | undefined
+export interface GitNexusWatchControllerOptions extends Omit<EnvironmentOptions, 'signal'> {
   readonly gitnexusHome?: string | undefined
   readonly gitnexusBin?: string | undefined
   readonly spawnProcess?: WatchSpawn | undefined
@@ -112,7 +111,9 @@ export class GitNexusWatchController {
   /** 恢复（读状态文件 + 注册表并启动已启用监听）的完成信号；永不 reject。 */
   readonly ready: Promise<void>
 
-  private readonly gitnexusBin: string
+  readonly environment: ReturnType<typeof createEnvironment>
+  private readonly lifetime = new AbortController()
+  private readonly resolveBin: () => Promise<string | undefined>
   private readonly spawnProcess: WatchSpawn
   private readonly stopTimeoutMs: number
   private readonly logger: LoggerLike | undefined
@@ -130,7 +131,29 @@ export class GitNexusWatchController {
     this.dshHome = resolve(options.dshHome ?? resolveDshHome())
     this.gitnexusHome = resolve(options.gitnexusHome ?? resolveGitNexusHome())
     this.stateFile = resolveWatchStateFile(this.dshHome)
-    this.gitnexusBin = options.gitnexusBin ?? DEFAULT_GITNEXUS_BIN
+    this.resolveBin = async () => options.gitnexusBin ?? resolveGitNexus(options)
+    this.environment = createEnvironment({
+      ...options,
+      signal: this.lifetime.signal,
+      onInstalled: async bin => {
+        if (this.disposed) return
+        await this.ready
+        await this.serialized(async () => {
+          const registry = await readGitNexusRegistry({ gitnexusHome: this.gitnexusHome })
+          if (registry.state !== 'ok') return
+          for (const repo of registry.repositories) {
+            if (repo.isGitRoot && this.enabled.has(repo.path)) await this.startWatcher(repo, bin)
+          }
+        })
+        if (this.disposed) return
+        try {
+          await options.onInstalled?.(bin)
+        } catch (error) {
+          // 回调是已完成安装后的通知，不能把已验证的 CLI 误报成安装失败。
+          this.warn(`GitNexus 安装后接入失败: ${messageOf(error)}`)
+        }
+      },
+    })
     this.spawnProcess = options.spawnProcess ?? spawnWatchChild
     this.stopTimeoutMs = Math.max(1, options.stopTimeoutMs ?? DEFAULT_STOP_TIMEOUT_MS)
     this.logger = options.logger
@@ -213,7 +236,7 @@ export class GitNexusWatchController {
         state.registryInvalid ||
         (state.child === undefined && state.status === 'stopped')
       ) {
-        this.startWatcher(repo)
+        await this.startWatcher(repo)
       }
     }
   }
@@ -230,7 +253,7 @@ export class GitNexusWatchController {
     this.setStateError(existing, detail)
   }
 
-  private startWatcher(repo: GitNexusRegistryEntry): void {
+  private async startWatcher(repo: GitNexusRegistryEntry, installedBin?: string): Promise<void> {
     if (this.disposed) return
     const existing = this.states.get(repo.path)
     if (existing?.child !== undefined) return
@@ -239,7 +262,10 @@ export class GitNexusWatchController {
     const args = ['analyze', repo.path, '--watch']
     let child: WatchChildLike
     try {
-      child = this.spawnProcess(this.gitnexusBin, args, {
+      const bin = installedBin ?? await this.resolveBin()
+      if (this.disposed) return
+      if (!bin) throw new Error('请先在首页安装 GitNexus。')
+      child = this.spawnProcess(bin, args, {
         cwd: repo.path,
         env: { ...process.env, GITNEXUS_HOME: this.gitnexusHome },
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -546,7 +572,7 @@ export class GitNexusWatchController {
         }
         const state = this.states.get(canonical)
         if (state === undefined || state.child === undefined) {
-          this.startWatcher(repo)
+          await this.startWatcher(repo)
         }
         await this.reconcileWithRegistry(registry)
         return this.buildSnapshot(registry)
@@ -642,6 +668,7 @@ export class GitNexusWatchController {
   async dispose(): Promise<void> {
     if (this.disposePromise !== undefined) return this.disposePromise
     this.disposed = true
+    this.lifetime.abort()
     this.disposePromise = (async () => {
       const paths = [...this.states.entries()]
         .filter(([, state]) => state.child !== undefined)

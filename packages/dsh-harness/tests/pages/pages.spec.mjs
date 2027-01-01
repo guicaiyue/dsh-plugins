@@ -1136,6 +1136,86 @@ for (const pageSpec of TEST_PAGES) {
   })
 }
 
+test('GitNexus 索引：首页检测真实宿主，重新检测不触发安装', async ({ browser }) => {
+  const entry = PAGE_CATALOG.find((candidate) => candidate.key === 'gitnexus-watch')
+  const context = await browser.newContext(CONTEXT_OPTIONS)
+  const page = await context.newPage()
+  const endpoint = '/api/harness/gitnexus-watch/environment'
+  const methods = []
+  page.on('request', request => {
+    if (request.url().endsWith(endpoint)) methods.push(request.method())
+  })
+  try {
+    await openCockpit(page, state.env.tokenUrl)
+    const root = page.locator(entry.selector)
+    const result = page.waitForResponse(response => response.url().endsWith(endpoint))
+    await openCatalogPage(page, entry)
+    const { ok, value } = await (await result).json()
+    expect(ok).toBe(true)
+    await expect(root.getByRole('tab', { name: '首页' })).toHaveAttribute('aria-selected', 'true')
+    const install = root.locator('[data-gnw-action="install"]')
+    if (value.installed) {
+      await expect(root.getByText(value.path, { exact: true })).toBeVisible()
+      await expect(root).toContainText(value.version)
+      await expect(install).toHaveCount(0)
+      expect(Array.isArray(value.skills)).toBe(true)
+      expect(Array.isArray(value.tools)).toBe(true)
+      for (const name of [...value.skills, ...value.tools]) await expect(root).toContainText(name)
+      await expect(root).toContainText('analyze . --index-only')
+      console.log(`GitNexus ${value.version}: ${value.tools.length} MCP tools, ${value.skills.length} skills`)
+    } else {
+      await expect(root).toContainText(value.detail)
+      if (value.canInstall) await expect(install).toBeEnabled()
+    }
+    const refreshed = page.waitForResponse(response => response.url().endsWith(endpoint))
+    await root.getByRole('button', { name: '重新检测' }).click()
+    expect((await refreshed).ok()).toBe(true)
+    await expect(root.getByRole('button', { name: '重新检测' })).toBeEnabled()
+    expect(methods).toEqual(['GET', 'GET'])
+    if (process.env.K13_EVIDENCE_DIR) {
+      await root.screenshot({ path: path.join(EVIDENCE_DIR, 'gitnexus-home.png'), animations: 'disabled' })
+    }
+  } finally {
+    await context.close()
+  }
+})
+
+test('GitNexus 索引：缺少 CLI 时显式安装，安装完成后显示检测结果', async ({ browser }) => {
+  const entry = PAGE_CATALOG.find((candidate) => candidate.key === 'gitnexus-watch')
+  const context = await browser.newContext(CONTEXT_OPTIONS)
+  const page = await context.newPage()
+  const methods = []
+  try {
+    // 只模拟当前页面的检测和安装，整包测试不联网下载依赖。
+    await context.route('**/api/harness/gitnexus-watch/environment', async route => {
+      const req = route.request()
+      methods.push(req.method())
+      if (req.method() === 'POST') expect(req.postDataJSON()).toEqual({})
+      const value = req.method() === 'GET'
+        ? { installed: false, installing: false, canInstall: true, detail: '未检测到可用的 GitNexus。' }
+        : { installed: true, installing: false, source: 'managed', path: '/fixture/bin/gitnexus', version: '1.6.12',
+            tools: ['query'], skills: ['gitnexus-guide'] }
+      await route.fulfill({ json: { ok: true, value } })
+    })
+    await openCockpit(page, state.env.tokenUrl)
+    await openCatalogPage(page, entry)
+    const root = page.locator(entry.selector)
+    const button = root.getByRole('button', { name: '一键安装 GitNexus' })
+    await expect(button).toBeEnabled()
+    expect(methods).toEqual(['GET'])
+    if (process.env.K13_EVIDENCE_DIR) {
+      await root.screenshot({ path: path.join(EVIDENCE_DIR, 'gitnexus-missing-fixture.png'), animations: 'disabled' })
+    }
+    await button.click()
+    await expect(root).toContainText('宿主私有安装')
+    await expect(root).toContainText('gitnexus-guide')
+    await expect(button).toHaveCount(0)
+    expect(methods).toEqual(['GET', 'POST'])
+  } finally {
+    await context.close()
+  }
+})
+
 test('GitNexus 索引：逐仓启停并按服务端结果更新开关', async ({ browser }) => {
   const entry = PAGE_CATALOG.find((candidate) => candidate.key === 'gitnexus-watch')
   const context = await browser.newContext(CONTEXT_OPTIONS)
@@ -1168,6 +1248,8 @@ test('GitNexus 索引：逐仓启停并按服务端结果更新开关', async ({
     await openCockpit(page, state.env.tokenUrl)
     await openCatalogPage(page, entry)
     const root = page.locator(entry.selector)
+    await expect(root.getByRole('tab', { name: '首页', exact: true })).toHaveAttribute('aria-selected', 'true')
+    await root.getByRole('tab', { name: '文件变更监听' }).click()
     await expect(root.getByText(path, { exact: true })).toBeVisible()
     const toggle = root.getByRole('switch')
     await expect(toggle).not.toBeChecked()

@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-31T12:01:58.621Z
-// gitHead: f223e3f
-// digest: ee87873963a7ccd72b9499a4951e0fcf43aebc8deb904a602ee016564bb39939（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2027-01-01T05:08:26.717Z
+// gitHead: fdbb364
+// digest: 65d20068650d96f9ae08665c63a16ffd2717363e650eef0822c97b8f7afa18b9（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const CATALOG_SCHEMA_VERSION = 1
-export const CATALOG_GENERATED_AT = "2026-12-31T12:01:58.621Z"
-export const CATALOG_GIT_HEAD = "f223e3f"
+export const CATALOG_GENERATED_AT = "2027-01-01T05:08:26.717Z"
+export const CATALOG_GIT_HEAD = "fdbb364"
 export const CATALOG_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const CATALOG = {
   "activeDesign": "stone",
@@ -1472,6 +1472,7 @@ export const CATALOG = {
         "modules/memory/src/client/Overview.tsx:2",
         "modules/memory/src/client/ReviewPage.tsx:4",
         "modules/memory/src/client/SettingsPage.tsx:16",
+        "modules/shell/src/client/gitnexus-watch/EnvironmentHome.tsx:2",
         "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25"
       ],
       "alternatives": []
@@ -1900,6 +1901,7 @@ export const CATALOG = {
         "modules/memory/src/client/graph/view.tsx:12",
         "modules/memory/src/client/maintenance/sections-history.tsx:9",
         "modules/memory/src/client/ReviewPage.tsx:4",
+        "modules/shell/src/client/gitnexus-watch/EnvironmentHome.tsx:2",
         "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25"
       ],
       "alternatives": []
@@ -1965,6 +1967,7 @@ export const CATALOG = {
         "modules/memory/src/client/graph/view.tsx:12",
         "modules/memory/src/client/maintenance/sections-nodes.tsx:3",
         "modules/memory/src/client/ReviewPage.tsx:4",
+        "modules/shell/src/client/gitnexus-watch/EnvironmentHome.tsx:2",
         "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25"
       ],
       "alternatives": []
@@ -2223,7 +2226,8 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentList.tsx:1",
         "modules/context-domains/src/client/SkillsPage.tsx:1",
         "modules/credentials/src/client/CredentialsPage.tsx:31",
-        "modules/memory/src/client/MaintenancePage.tsx:3"
+        "modules/memory/src/client/MaintenancePage.tsx:3",
+        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25"
       ],
       "alternatives": []
     },
@@ -2481,6 +2485,7 @@ export const CATALOG = {
         "modules/memory/src/client/ReviewPage.tsx:4",
         "modules/memory/src/client/settings/models.tsx:1",
         "modules/memory/src/client/SettingsPage.tsx:16",
+        "modules/shell/src/client/gitnexus-watch/EnvironmentHome.tsx:2",
         "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25"
       ],
       "alternatives": []
@@ -2512,6 +2517,7 @@ export const CATALOG = {
         "modules/memory/src/client/GraphPage.tsx:4",
         "modules/memory/src/client/Overview.tsx:2",
         "modules/memory/src/client/ReviewPage.tsx:4",
+        "modules/shell/src/client/gitnexus-watch/EnvironmentHome.tsx:2",
         "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25"
       ],
       "alternatives": []

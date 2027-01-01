@@ -83,7 +83,7 @@ test('宿主行：导出名与 inject 不变，匿名信息路由 /api/harness/s
 
   const { ctx, routes, effects } = makeCtx()
   apply(ctx)
-  assert.equal(routes.length, 3, '信息、设计资料库、GitNexus 索引各一条路由')
+  assert.equal(routes.length, 4, '信息、设计资料库、GitNexus 监听和环境各一条路由')
   const route = routes[0]
   assert.equal(route.kind, 'exact')
   assert.equal(route.path, INFO_PATH)
@@ -106,6 +106,8 @@ test('宿主行：导出名与 inject 不变，匿名信息路由 /api/harness/s
   assert.equal(routes[2].kind, 'exact')
   assert.equal(routes[2].path, '/api/harness/gitnexus-watch')
   assert.equal(routes[2].auth, 'required')
+  assert.equal(routes[3].path, '/api/harness/gitnexus-watch/environment')
+  assert.equal(routes[3].auth, 'required')
   assert.equal(effects[3].label, 'harness-shell: gitnexus-watch route')
   assert.equal(effects[4].label, 'harness-shell: gitnexus-watch watchers')
   assert.equal(typeof effects[4].dispose, 'function', '监听随宿主行清理')
@@ -129,10 +131,11 @@ test('宿主行：apply 时把 dsh-design 注册进 skills 服务（provider 供
 
   assert.deepEqual(
     injectCalls,
-    [['skills'], ['harness'], ['tools']],
-    'skills 动态注入一次；自检登记等根行 harness 服务就绪；设计资料库工具动态注入 tools（scoped 里没有 tools 就静默跳过）',
+    [['skills'], ['harness'], ['tools'], ['skills'], ['mcpManager']],
+    '设计技能和 GitNexus 技能分别注册，MCP 管理器按需注入',
   )
-  assert.equal(providers.length, 1, '注册了一个 provider')
+  assert.equal(providers.length, 2)
+  assert.equal(providers[1].name, 'harness-gitnexus')
   const provider = providers[0]
   assert.equal(provider.name, SKILL_PROVIDER)
   assert.equal(SKILL_PROVIDER, 'harness-shell')

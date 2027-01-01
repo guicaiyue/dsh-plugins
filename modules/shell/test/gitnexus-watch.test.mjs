@@ -26,6 +26,7 @@ import {
 import { tmpdir } from 'node:os'
 import { basename, isAbsolute, join, relative } from 'node:path'
 import test from 'node:test'
+import { resolveGitNexus } from '../src/host/gitnexus-watch/environment.ts'
 
 import {
   GitNexusWatchError,
@@ -151,6 +152,7 @@ async function makeFixture({
 
 function controllerOf(fixture, spawner, extra = {}) {
   return createGitNexusWatchController({
+    gitnexusBin: 'gitnexus',
     dshHome: fixture.dshHome,
     gitnexusHome: fixture.gitnexusHome,
     spawnProcess: spawner.spawnProcess,
@@ -190,8 +192,8 @@ function jsonOf(captured) {
   return JSON.parse(captured.body)
 }
 
-function request(method, body, { asyncIterator = false } = {}) {
-  const req = { method, url: `http://local${ROUTE_PATH}`, headers: {} }
+function request(method, body, { asyncIterator = false, headers = { 'content-type': 'application/json' } } = {}) {
+  const req = { method, url: `http://local${ROUTE_PATH}`, headers }
   if (body !== undefined) {
     if (asyncIterator) {
       const text = typeof body === 'string' ? body : JSON.stringify(body)
@@ -242,6 +244,7 @@ function makeCtx() {
 async function attach(fixture, spawner, extra = {}) {
   const { ctx, routes, effects, warnings } = makeCtx()
   const handle = attachGitNexusWatchRoutes(ctx, {
+    gitnexusBin: 'gitnexus',
     dshHome: fixture.dshHome,
     gitnexusHome: fixture.gitnexusHome,
     spawnProcess: spawner.spawnProcess,
@@ -503,6 +506,7 @@ test('仓库路径含空格/分号也只作为 argv 元素传入，不经 shell'
     await writeRegistry(gitnexusHome, [{ name: 'weird', path: repo }])
     const spawner = makeSpawner()
     const controller = createGitNexusWatchController({
+      gitnexusBin: 'gitnexus',
       dshHome,
       gitnexusHome,
       spawnProcess: spawner.spawnProcess,
@@ -530,6 +534,7 @@ test('相对的 GITNEXUS_HOME / 注入 gitnexusHome 只解析一次为绝对路�
     // 注入选项：相对路径 → 控制器内 resolve → 读取注册表与子进程 env 都用绝对路径。
     const spawner = makeSpawner()
     const injected = createGitNexusWatchController({
+      gitnexusBin: 'gitnexus',
       dshHome: fixture.dshHome,
       gitnexusHome: relativeHome,
       spawnProcess: spawner.spawnProcess,
@@ -554,6 +559,7 @@ test('相对的 GITNEXUS_HOME / 注入 gitnexusHome 只解析一次为绝对路�
     process.env.GITNEXUS_HOME = relativeHome
     const envSpawner = makeSpawner()
     const fromEnv = createGitNexusWatchController({
+      gitnexusBin: 'gitnexus',
       dshHome: fixture.dshHome,
       spawnProcess: envSpawner.spawnProcess,
       stopTimeoutMs: 20,
@@ -901,12 +907,91 @@ test('停止升级：SIGTERM 不退出时在超时后 SIGKILL，成功后快照 
 
 // ─── HTTP 路由 ─────────────────────────────────────────────────────────────
 
+test('环境路由：owner 限制、拒绝自定义安装参数、缺 npm、已安装时复用 PATH', async t => {
+  const fixture = await makeFixture()
+  t.after(fixture.cleanup)
+  const options = { dshHome: fixture.dshHome, searchPath: fixture.dshHome }
+  const { routes, handle } = await attach(fixture, makeSpawner(), options)
+  t.after(() => handle.dispose())
+  const route = routes[1]
+  assert.equal((await send(route, 'GET', undefined, undefined)).status, 401)
+  assert.equal((await send(route, 'GET', undefined, SESSION)).status, 403)
+  assert.equal((await send(route, 'POST', {}, SESSION)).status, 403)
+  for (const headers of [{}, { 'content-type': 'text/plain' }]) {
+    assert.equal((await send(route, 'POST', {}, OWNER, { headers })).status, 415)
+  }
+  assert.equal((await send(route, 'PUT', {})).status, 405)
+  assert.equal((await send(route, 'POST', { command: 'other' })).status, 400)
+  assert.equal((await send(route, 'POST', {})).status, 503)
+  assert.equal(jsonOf(await send(route, 'GET')).value.canInstall, false)
+  const path = join(options.searchPath, 'gitnexus')
+  await writeFile(path, '#!/bin/sh\necho 1.6.11\n', { mode: 0o700 })
+  assert.equal(await resolveGitNexus(options), path)
+  assert.deepEqual(jsonOf(await send(route, 'POST', {})).value, {
+    installed: true, version: '1.6.11', path, source: 'path', installing: false, canInstall: false,
+  })
+  await handle.dispose()
+  assert.equal((await send(route, 'POST', {})).status, 503)
+})
+
+test('私有安装：失败不发布、并发合并、复验后通知且恢复监听，后续仓库共用绝对路径', async t => {
+  const fixture = await makeFixture()
+  t.after(fixture.cleanup)
+  const spawner = makeSpawner()
+  const notified = []
+  const options = { dshHome: fixture.dshHome, searchPath: fixture.root, gitnexusBin: undefined }
+  const { routes, handle } = await attach(fixture, spawner, {
+    ...options, onInstalled: bin => notified.push(bin),
+    integrations: async bin => ({ tools: ['query'], skills: [bin] }),
+  })
+  t.after(() => handle.dispose())
+  const route = routes[1]
+  const npm = join(fixture.root, 'npm')
+  const script = `#!/bin/sh
+set -eu
+if [ "$1" = --version ]; then echo 11.0.0; exit 0; fi
+[ "$1" = install ] && [ "$2" = --prefix ] && [ "$3" = "$PWD" ] || exit 1
+[ "$HOME" = "$PWD/.install-home" ] && [ "$npm_config_userconfig" = "$HOME/.npmrc" ] || exit 3
+[ -z "\${DSH_HOME:-}" ] || exit 4
+[ "\${9}" = gitnexus@1.6.12 ] || exit 2
+mkdir -p node_modules/.bin
+printf '#!/bin/sh\\necho 1.6.12\\n' > node_modules/.bin/gitnexus
+chmod +x node_modules/.bin/gitnexus
+`
+  await writeFile(npm, script + 'echo secret >&2; exit 1\n', { mode: 0o700 })
+  assert.equal(jsonOf(await send(route, 'GET')).value.canInstall, true)
+  const failed = await send(route, 'POST', {})
+  assert.equal(failed.status, 502)
+  assert.doesNotMatch(failed.body, /secret/)
+  assert.equal(await resolveGitNexus(options), undefined)
+  assert.deepEqual(notified, [])
+  await handle.controller.setEnabled(fixture.repos.alpha, true)
+  assert.equal(spawner.calls.length, 0)
+  await writeFile(npm, script + 'echo run >> ../runs\n')
+  const [first, second] = await Promise.all([send(route, 'POST', {}), send(route, 'POST', {})])
+  assert.equal(first.status, 200, first.body)
+  assert.deepEqual(jsonOf(first), jsonOf(second))
+  const result = jsonOf(first).value
+  assert.equal(result.source, 'managed')
+  assert.deepEqual(result.tools, ['query'])
+  assert.deepEqual(result.skills, [result.path])
+  assert.ok(result.path.startsWith(fixture.dshHome + '/'))
+  assert.equal(result.path, await resolveGitNexus(options))
+  assert.equal((await send(route, 'POST', {})).status, 200)
+  assert.equal(await readFile(join(fixture.dshHome, 'gitnexus-cli', 'runs'), 'utf8'), 'run\n')
+  assert.deepEqual(notified, [result.path])
+  await handle.controller.setEnabled(fixture.repos.beta, true)
+  assert.deepEqual(spawner.calls.map(call => call.command), [result.path, result.path])
+})
+
 test('attach：注册 exact 路由（auth required）与两个 effect；handle.dispose 撤销并停自有 child', async () => {
   const fixture = await makeFixture()
   const spawner = makeSpawner()
   try {
     const { handle, routes, effects } = await attach(fixture, spawner)
-    assert.equal(routes.length, 1)
+    assert.equal(routes.length, 2)
+    assert.equal(routes[1].path, `${ROUTE_PATH}/environment`)
+    assert.equal(routes[1].auth, 'required')
     const route = routes[0]
     assert.equal(route.kind, 'exact')
     assert.equal(route.path, ROUTE_PATH)
@@ -924,6 +1009,7 @@ test('attach：注册 exact 路由（auth required）与两个 effect；handle.d
     await handle.dispose()
     assert.deepEqual(child.kills, ['SIGTERM'])
     assert.equal(route.__disposed, true)
+    assert.equal(routes[1].__disposed, true)
     // 幂等。
     await handle.dispose()
     assert.deepEqual(child.kills, ['SIGTERM'])
@@ -974,7 +1060,8 @@ test('attach 注册失败：立即 dispose 控制器，不遗留孤儿 watcher�
     )
     await new Promise((resolve) => setTimeout(resolve, 25))
     assert.equal(effectCalls, 2)
-    assert.equal(second.routes.length, 1)
+    assert.equal(second.routes.length, 2)
+    assert.equal(second.routes[1].__disposed, true)
     assert.equal(second.routes[0].__disposed, true, '后续 effect 失败要撤销已注册路由')
     assert.equal(spawner.calls.length, 0, 'effect 失败同样不能遗留自有 child')
   } finally {

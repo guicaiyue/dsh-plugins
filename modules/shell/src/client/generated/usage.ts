@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2026-12-31T12:01:58.621Z
-// gitHead: f223e3f
-// digest: ca9580cae75465f64f3252666dad9c378f1ea093fe513f90b583ad1e179b9774（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2027-01-01T05:08:26.717Z
+// gitHead: fdbb364
+// digest: 9b6f94d1630c793ef04c3a9661f7e1bf92b460d7105426f9727700c4be3e7652（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2026-12-31T12:01:58.621Z"
-export const USAGE_GIT_HEAD = "f223e3f"
+export const USAGE_GENERATED_AT = "2027-01-01T05:08:26.717Z"
+export const USAGE_GIT_HEAD = "fdbb364"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -1701,26 +1701,37 @@ export const USAGE = {
       "marker": "shell:gitnexus-watch",
       "entry": "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx",
       "files": [
+        "modules/shell/src/client/gitnexus-watch/EnvironmentHome.tsx",
         "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx",
         "modules/shell/src/client/gitnexus-watch/api.ts",
         "modules/shell/src/client/gitnexus-watch/styles.ts"
       ],
-      "fileCount": 3,
+      "fileCount": 4,
       "sharedComponents": [
         {
           "name": "Badge",
-          "file": "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx",
-          "line": 25
+          "file": "modules/shell/src/client/gitnexus-watch/EnvironmentHome.tsx",
+          "line": 2
         },
         {
           "name": "Button",
-          "file": "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx",
-          "line": 25
+          "file": "modules/shell/src/client/gitnexus-watch/EnvironmentHome.tsx",
+          "line": 2
         },
         {
           "name": "Card",
-          "file": "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx",
-          "line": 25
+          "file": "modules/shell/src/client/gitnexus-watch/EnvironmentHome.tsx",
+          "line": 2
+        },
+        {
+          "name": "Loading",
+          "file": "modules/shell/src/client/gitnexus-watch/EnvironmentHome.tsx",
+          "line": 2
+        },
+        {
+          "name": "StatusAlert",
+          "file": "modules/shell/src/client/gitnexus-watch/EnvironmentHome.tsx",
+          "line": 2
         },
         {
           "name": "EmptyState",
@@ -1728,29 +1739,24 @@ export const USAGE = {
           "line": 25
         },
         {
-          "name": "Loading",
-          "file": "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx",
-          "line": 25
-        },
-        {
-          "name": "StatusAlert",
-          "file": "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx",
-          "line": 25
-        },
-        {
           "name": "Switch",
+          "file": "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx",
+          "line": 25
+        },
+        {
+          "name": "Tabs",
           "file": "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx",
           "line": 25
         }
       ],
-      "sharedComponentCount": 7,
+      "sharedComponentCount": 8,
       "customControls": [],
       "customControlCount": 0,
       "styleInjections": [
         {
           "signal": "createElement('style')",
           "file": "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx",
-          "line": 345
+          "line": 207
         }
       ],
       "styleInjectionCount": 1,
@@ -1833,7 +1839,7 @@ export const USAGE = {
   ],
   "totals": {
     "pages": 15,
-    "sharedComponentRefs": 219,
+    "sharedComponentRefs": 220,
     "pagesWithSharedComponents": 15,
     "pagesWithoutSharedComponents": [],
     "customControlCount": 6,

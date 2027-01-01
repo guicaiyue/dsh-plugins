@@ -13,7 +13,8 @@
  * ```
  *
  * `attachGitNexusWatchRoutes(ctx, options?)` 返回 `{ route, controller, dispose }`：
- *   - 注册 exact 路由 `/api/harness/gitnexus-watch`（`auth: 'required'` + owner 闸）；
+ *   - 注册 `/api/harness/gitnexus-watch` 及其 `/environment` 两条 exact 路由（鉴权 + owner 闸）；
+ *   - 私有安装复验成功后恢复监听，并调用可选的 `onInstalled(bin)`；
  *   - 创建控制器并在宿主启动时按 `$DSH_HOME/gitnexus-watch.json` 恢复已启用的监听；
  *   - 用 `ctx.effect` 登记子进程生命周期（宿主行停用/卸载时只停本控制器拥有的 child）；
  *   - `dispose()` 可手动撤销路由并停止自有子进程（幂等）。

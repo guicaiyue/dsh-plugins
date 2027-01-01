@@ -28,20 +28,20 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 130,
+    "total": 133,
     "counts": {
-      "service": 76,
-      "inject": 23,
+      "service": 77,
+      "inject": 25,
       "event": 25,
       "slot": 6,
       "page": 0
     }
   },
   "names": {
-    "total": 54,
+    "total": 55,
     "counts": {
       "service": 25,
-      "inject": 12,
+      "inject": 13,
       "event": 14,
       "slot": 3,
       "page": 0
@@ -424,7 +424,7 @@
       "kind": "service",
       "name": "systemPrompt",
       "file": "modules/context-domains/src/host/agents/context-sources.ts",
-      "line": 19
+      "line": 22
     },
     {
       "kind": "service",
@@ -455,6 +455,12 @@
       "name": "tools",
       "file": "modules/context-domains/src/host/agents/tool.ts",
       "line": 28
+    },
+    {
+      "kind": "service",
+      "name": "tools",
+      "file": "modules/shell/src/host/gitnexus.ts",
+      "line": 15
     },
     {
       "kind": "service",
@@ -542,6 +548,12 @@
     },
     {
       "kind": "inject",
+      "name": "mcpManager",
+      "file": "modules/shell/src/host/gitnexus-mcp.ts",
+      "line": 37
+    },
+    {
+      "kind": "inject",
       "name": "pluginManager",
       "file": "modules/distribution/src/host/index.ts",
       "line": 46
@@ -551,6 +563,12 @@
       "name": "skills",
       "file": "modules/memory/src/host/skills.ts",
       "line": 268
+    },
+    {
+      "kind": "inject",
+      "name": "skills",
+      "file": "modules/shell/src/host/gitnexus-skills.ts",
+      "line": 66
     },
     {
       "kind": "inject",
@@ -700,7 +718,7 @@
       "kind": "event",
       "name": "agent/pre-step",
       "file": "libs/kernel/src/context-limits.ts",
-      "line": 100
+      "line": 102
     },
     {
       "kind": "event",
@@ -760,7 +778,7 @@
       "kind": "event",
       "name": "system-prompt/assemble",
       "file": "libs/kernel/src/context-limits.ts",
-      "line": 95
+      "line": 105
     },
     {
       "kind": "event",

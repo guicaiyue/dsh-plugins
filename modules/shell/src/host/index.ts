@@ -8,17 +8,17 @@
  *   3. 注册设计资料库 prefix 路由 `/api/harness/design-library/*`（`auth: 'required'`）与
  *      可选工具 `design_library`（见 `design-library.ts`）；
  *   4. 自检登记（`harness-self-check.ts`）；
- *   5. GitNexus 仓库监听配置与子进程生命周期（`gitnexus-watch/`）。
+ *   5. GitNexus 环境检测、安装、MCP、技能与仓库监听。
  *
  * 设计系统本体（数据、.ds-* kit、陈列页）在共享件 `@dsh-harness/ui`（libs/ui）与
- * 浏览器页 `src/client/DesignSystemPage.tsx`。本行只在**用户实际使用资料库管理功能**
+ * 浏览器页 `src/client/DesignSystemPage.tsx`。资料库仅在用户使用管理功能
  * （新建/修改/删除/显式导入）时写 `$DSH_HOME/design-library/records/<id>.json`；
  * 读、检索、预览不落盘，也不写仓库里的任何文件。
  */
 import { registerHarnessSelfCheck, type SelfCheckHostCtx } from '@dsh-harness/kernel'
 import { registerDesignLibrary } from './design-library.ts'
 import type { DesignLibraryHostCtx } from './design-library.ts'
-import { attachGitNexusWatchRoutes } from './gitnexus-watch/index.ts'
+import { registerGitNexus } from './gitnexus.ts'
 import { shellSelfCheck } from './harness-self-check.ts'
 import { registerSkill, type SkillCtx } from './skill.ts'
 
@@ -98,7 +98,7 @@ export function apply(ctx: CtxLike): void {
     }
   }
   try {
-    attachGitNexusWatchRoutes(ctx)
+    registerGitNexus(ctx)
   } catch (error) {
     try {
       ctx.logger?.warn?.(`[gitnexus-watch] registration failed: ${String(error)}`)

@@ -16,6 +16,40 @@
 
 export const WATCH_PATH = '/api/harness/gitnexus-watch'
 
+export type Environment = { installing: boolean } & (
+  | { installed: true; source: 'managed' | 'path'; version: string; path: string; tools: string[]; skills: string[] }
+  | { installed: false; canInstall: boolean; detail: string }
+)
+
+function names(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((name): name is string => typeof name === 'string') : []
+}
+
+export async function requestEnvironment(install: boolean, signal: AbortSignal): Promise<Environment> {
+  const init = requestInit({ signal })
+  const response = await send(`${WATCH_PATH}/environment`, install ? {
+    ...init, method: 'POST', body: '{}', headers: { accept: 'application/json', 'content-type': 'application/json' },
+  } : init, fetch)
+  const payload = await readJson(response)
+  if (!response.ok || (isRecord(payload) && payload.ok === false)) {
+    const fallback = response.status === 401 ? STATUS_FALLBACK[401] : response.status === 403
+      ? '仅宿主所有者可操作 GitNexus 环境。' : `请求失败（HTTP ${response.status}）。`
+    throw new Error(errorDetailOf(payload).message ?? fallback)
+  }
+  const value = isRecord(payload) && payload.ok === true ? payload.value : null
+  if (isRecord(value) && typeof value.installing === 'boolean') {
+    const { installed, installing, version, path, source, canInstall, detail } = value
+    if (installed === true && typeof version === 'string' && version && typeof path === 'string' && path &&
+        (source === 'managed' || source === 'path')) {
+      return { installed, installing, version, path, source, tools: names(value.tools), skills: names(value.skills) }
+    }
+    if (installed === false && typeof canInstall === 'boolean' && typeof detail === 'string') {
+      return { installed, installing, canInstall, detail }
+    }
+  }
+  throw new Error('宿主返回了无法识别的环境信息。')
+}
+
 /** 页面可见时的静默轮询间隔：10 秒（写入进行中跳过轮询，见 GitNexusWatchPage）。 */
 export const WATCH_POLL_MS = 10_000
 

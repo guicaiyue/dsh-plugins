@@ -1,0 +1,168 @@
+import { execFile } from 'node:child_process'
+import { constants } from 'node:fs'
+import { access, mkdir, mkdtemp, rename, rm } from 'node:fs/promises'
+import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path'
+import { promisify } from 'node:util'
+import { resolveDshHome } from '@dsh-harness/kernel'
+import { DEFAULT_GITNEXUS_BIN } from './constants.ts'
+import { GitNexusWatchError } from './errors.ts'
+
+const execute = promisify(execFile)
+const VERSION = '1.6.12'
+
+export interface EnvironmentOptions {
+  dshHome?: string | undefined
+  searchPath?: string | undefined
+  onInstalled?: ((bin: string) => void | Promise<void>) | undefined
+  integrations?: ((bin: string) => Promise<{ tools: string[]; skills: string[] }>) | undefined
+  signal?: AbortSignal | undefined
+}
+
+interface Installation {
+  path: string
+  source: 'managed' | 'path'
+  version: string
+}
+
+function privatePrefix(options: EnvironmentOptions): string {
+  return resolve(options.dshHome ?? resolveDshHome(), 'gitnexus-cli', 'current')
+}
+
+function privateBin(prefix: string): string {
+  return join(prefix, 'node_modules', '.bin', DEFAULT_GITNEXUS_BIN)
+}
+
+// 忽略空项和相对目录，避免随宿主或仓库 cwd 执行不同的程序。
+function candidates(name: string, options: EnvironmentOptions): string[] {
+  return [...new Set((options.searchPath ?? process.env.PATH ?? '').split(delimiter)
+    .filter(isAbsolute).map(dir => join(dir, name)))]
+}
+
+async function versionOf(path: string, env = process.env): Promise<string | undefined> {
+  try {
+    await access(path, constants.X_OK)
+    const { stdout } = await execute(path, ['--version'], {
+      env, timeout: 5000, maxBuffer: 65536, windowsHide: true, shell: false,
+    })
+    return /^v?(\d+\.\d+\.\d+(?:[-+][\w.-]+)?)$/m.exec(stdout.trim())?.[1]
+  } catch {
+    return undefined
+  }
+}
+
+async function detect(options: EnvironmentOptions): Promise<Installation | undefined> {
+  const managed = privateBin(privatePrefix(options))
+  for (const path of [managed, ...candidates(DEFAULT_GITNEXUS_BIN, options)]) {
+    const version = await versionOf(path)
+    if (version) return { path, version, source: path === managed ? 'managed' : 'path' }
+  }
+  return undefined
+}
+
+export async function resolveGitNexus(options: EnvironmentOptions = {}): Promise<string | undefined> {
+  return (await detect(options))?.path
+}
+
+async function resolveNpm(options: EnvironmentOptions): Promise<string | undefined> {
+  // 版本管理器的 shim 可能依赖用户 HOME；优先用 DSH 所运行的 Node 配套的 npm。
+  const paths = candidates('npm', options)
+  if (options.searchPath === undefined) paths.unshift(join(dirname(process.execPath), 'npm'))
+  const env = installEnv(join(dirname(privatePrefix(options)), '.probe'))
+  for (const path of new Set(paths)) {
+    if (await versionOf(path, env)) return path
+  }
+  return undefined
+}
+
+function ensureActive(options: EnvironmentOptions): void {
+  if (options.signal?.aborted) throw new GitNexusWatchError(503, 'disposed', 'GitNexus 服务已停止。')
+}
+
+// 原生依赖需要 npm 生命周期脚本。隔离其用户目录、npm 配置与缓存，不继承宿主凭证。
+function installEnv(home: string): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {
+    HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: join(home, '.config'),
+    XDG_CACHE_HOME: join(home, '.cache'), XDG_DATA_HOME: join(home, '.local/share'),
+    npm_config_userconfig: join(home, '.npmrc'), npm_config_cache: join(home, '.npm'),
+  }
+  for (const name of ['PATH', 'LANG', 'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy', 'NODE_EXTRA_CA_CERTS', 'npm_config_registry', 'NPM_CONFIG_REGISTRY']) {
+    if (process.env[name]) env[name] = process.env[name]
+  }
+  env.PATH = [dirname(process.execPath), ...(env.PATH ?? '').split(delimiter).filter(isAbsolute)].join(delimiter)
+  return env
+}
+
+async function installPrivate(options: EnvironmentOptions): Promise<Installation> {
+  const npm = await resolveNpm(options)
+  ensureActive(options)
+  if (!npm) throw new GitNexusWatchError(503, 'npm-unavailable', '宿主未找到可用的 npm。')
+  const prefix = privatePrefix(options)
+  const parent = dirname(prefix)
+  await mkdir(parent, { recursive: true, mode: 0o700 })
+  const stage = await mkdtemp(join(parent, 'install-'))
+  const home = join(stage, '.install-home')
+  try {
+    await mkdir(home, { mode: 0o700 })
+    ensureActive(options)
+    // 固定包名、版本和私有前缀；不要读取当前工作区的 .npmrc 或改写宿主依赖。
+    await execute(npm, [
+      'install', '--prefix', stage, '--global=false', '--no-save', '--no-package-lock',
+      '--no-audit', '--no-fund', `gitnexus@${VERSION}`,
+    ], {
+      cwd: stage, timeout: 600_000, shell: false, windowsHide: true,
+      env: installEnv(home), signal: options.signal,
+    })
+    await rm(home, { recursive: true, force: true })
+    ensureActive(options)
+    if (await versionOf(privateBin(stage)) !== VERSION) {
+      throw new GitNexusWatchError(502, 'install-failed', '安装后 GitNexus 版本验证失败。')
+    }
+    // 并发宿主已完成时复用；损坏的旧目录保留供排查。
+    const existing = await detect(options)
+    ensureActive(options)
+    if (existing) return existing
+    try {
+      await rename(prefix, `${stage}-broken`)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    }
+    await rename(stage, prefix)
+    const result = await detect(options)
+    if (!result) throw new GitNexusWatchError(502, 'install-failed', '安装后无法运行 GitNexus。')
+    return result
+  } catch (error) {
+    ensureActive(options)
+    if (error instanceof GitNexusWatchError) throw error
+    // npm 的 stderr 可能含私有源地址和凭证，不透传。
+    throw new GitNexusWatchError(502, 'install-failed', 'GitNexus 安装失败，请检查 npm 源、网络和目录权限。')
+  } finally {
+    await rm(stage, { recursive: true, force: true })
+  }
+}
+
+export function createEnvironment(options: EnvironmentOptions) {
+  let pending: Promise<Installation> | undefined
+  async function install() {
+    const existing = await detect(options)
+    if (existing) return existing
+    const installed = await installPrivate(options)
+    await options.onInstalled?.(installed.path)
+    return installed
+  }
+  return async (requestInstall: boolean) => {
+    ensureActive(options)
+    if (requestInstall) pending ??= install().finally(() => { pending = undefined })
+    const result = requestInstall ? await pending : await detect(options)
+    const installing = pending !== undefined
+    ensureActive(options)
+    if (result) return {
+      ...result, installed: true, installing, canInstall: false,
+      ...(await options.integrations?.(result.path)),
+    }
+    const canInstall = !installing && !!await resolveNpm(options)
+    return {
+      installed: false, installing, canInstall,
+      detail: installing ? '正在安装 GitNexus。' : canInstall ? '未检测到可用的 GitNexus。' : '宿主未找到可用的 npm。',
+    }
+  }
+}

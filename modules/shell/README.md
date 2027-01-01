@@ -15,8 +15,15 @@
 - `src/host/index.ts`：宿主行 —— 匿名信息路由 `/api/harness/shell/info`（M1 装配验证用，
   K6 的 kernel 测试按它断言补丁行装上了）+ 注册 `dsh-design` skill（`src/host/skill.ts`）+
   设计资料库 prefix 路由与可选 `design_library` 工具（`src/host/design-library.ts`，见下）。
-- `src/{host,client}/gitnexus-watch/`：驾驶舱「GitNexus 索引」页与管理路由。读取 GitNexus 已注册仓库，
-  由宿主所有者逐仓开启原生文件变更监听；默认关闭，不接管外部监听，不修改 GitNexus 或巡检配置。
+- `src/{host,client}/gitnexus-watch/`：驾驶舱 → GitNexus 索引 → 首页。仅宿主所有者可检测和安装。
+  先探测 `$DSH_HOME/gitnexus-cli/current/node_modules/.bin/gitnexus`，再探测 DSH 进程 PATH。
+  缺少可用命令时，点击「一键安装 GitNexus」才用 npm 安装固定版 `gitnexus@1.6.12`，
+  需要网络、npm 和可写的数据目录；容器请持久化 DSH_HOME。私有安装不改全局 PATH 或项目依赖。
+  「文件变更监听」只操作已注册仓库，默认关闭，不接管外部监听。新仓库需先在仓库中用首页对应的
+  GitNexus 可执行文件执行 `analyze . --index-only`，私有安装请使用首页展示的绝对路径。
+- `src/host/gitnexus.ts`：启动及检测到安装后，由可选 `mcpManager` 注册 `gitnexus mcp`，保留既有同名配置。
+  首页工具名取自宿主当前可见的 `mcp__gitnexus__*`；技能从同一安装包的 `skills/gitnexus-*.md` 与
+  `skills/gitnexus-*/SKILL.md` 读取，不复制上游正文。具体会话可用性还取决于 Preset 和工具权限。
 - `src/client/install.ts`：**模块的浏览器贡献入口**（约定 `modules/<id>/src/client/install.ts`
   导出 `install(ctx)`）。构建期由 `packages/dsh-harness/tsdown.client.config.mjs` 的虚拟模块
   `virtual:harness-client-modules` 静态收进唯一浏览器入口 `dist/client.js`，入口按生成的
@@ -129,7 +136,7 @@
   （宿主模块表提供）；不 import 旧插件包，不 import 别的模块。
 - 浏览器代码不读写 `left-panel.json`；驾驶舱唯一持久化键是 `dsh-cockpit:active`，
   设计系统的唯一持久化键是 `dsh-design-system:design`（都在契约守卫里冻结）。
-- 宿主行不落盘、不写数据目录；`ctx.effect` 里只注册信息路由与 skill。
+- GitNexus 检测不会触发安装。私有安装和逐仓监听配置分别落在 `$DSH_HOME/gitnexus-cli/` 与 `$DSH_HOME/gitnexus-watch.json`。
 
 ## 仍然缺的部分与相关现状
 

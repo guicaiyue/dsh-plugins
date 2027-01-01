@@ -1,7 +1,7 @@
 /**
  * GitNexus 文件监听路由的 HTTP 层。
  *
- * 一条 exact 路由 `/api/harness/gitnexus-watch`，`auth: 'required'`（走 kernel 鉴权闸），
+ * 监听与环境管理两条 exact 路由，`auth: 'required'`（走 kernel 鉴权闸），
  * 再经一层宿主 owner 闸：只有 `peer.principal.kind === 'owner'` 的已认证请求能读仓库列表
  * 或改 opt-in 开关（会话 token / 其他 principal 不够）。这是主机级能力：能启动本机进程。
  *
@@ -189,6 +189,30 @@ export function createGitNexusWatchHandler(
   }
 }
 
+function environmentHandler(controller: GitNexusWatchController): NodeRouteHandler {
+  return async (request, response, peer) => {
+    if (!isOwnerPeer(peer)) return fail(response, 403, 'owner-required', '只有宿主所有者可以管理 GitNexus。')
+    const method = request.method?.toUpperCase() ?? 'GET'
+    try {
+      if (method === 'POST') {
+        const headers = request.headers
+        const type = headers instanceof Headers ? headers.get('content-type') : headers?.['content-type']
+        if (typeof type !== 'string' || type.split(';')[0]?.trim().toLowerCase() !== 'application/json') {
+          return fail(response, 415, 'unsupported-media-type', '安装请求必须使用 application/json。')
+        }
+        const body = await readJsonBody(request as WatchRequestLike)
+        if (Object.keys(body).length) return fail(response, 400, 'invalid-field', '安装不接受自定义参数。')
+      } else if (method !== 'GET') {
+        return fail(response, 405, 'method-not-allowed', '只支持 GET 与 POST。')
+      }
+      ok(response, await controller.environment(method === 'POST'))
+    } catch (error) {
+      if (error instanceof GitNexusWatchError) return fail(response, error.status, error.code, error.message)
+      fail(response, 500, 'internal', 'GitNexus 环境操作失败，请检查宿主配置和目录权限。')
+    }
+  }
+}
+
 /** 注册 exact 路由（`auth: 'required'`），返回路由对象与撤销函数。 */
 export function registerGitNexusWatchRoute(
   host: GitNexusWatchRouteHost,
@@ -198,15 +222,26 @@ export function registerGitNexusWatchRoute(
   const handler = createGitNexusWatchHandler(controller, logger)
   const { routes } = createGuardedRoutes([
     { kind: 'exact', path: ROUTE_PATH, auth: 'required', handler },
+    { kind: 'exact', path: `${ROUTE_PATH}/environment`, auth: 'required', handler: environmentHandler(controller) },
   ])
   const route = routes[0]
-  if (route === undefined) {
+  const environment = routes[1]
+  if (route === undefined || environment === undefined) {
     throw new Error('gitnexus-watch: 没有注册出路由（createGuardedRoutes 返回空表）')
   }
   const register = (): (() => void) => {
     const webServer = host.webServer
     if (webServer === undefined || typeof webServer.register !== 'function') return () => {}
-    return webServer.register(route)
+    const removeWatch = webServer.register(route)
+    try {
+      const removeEnvironment = webServer.register(environment)
+      return () => {
+        try { removeEnvironment() } finally { removeWatch() }
+      }
+    } catch (error) {
+      removeWatch()
+      throw error
+    }
   }
   let dispose: () => void = () => {}
   if (typeof host.effect === 'function') {

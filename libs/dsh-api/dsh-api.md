@@ -10,8 +10,8 @@
 
 - 扫描根：`packages/`、`modules/`、`libs/`
 - 不存在的根（跳过）：无
-- 使用处总数：**130**（service 76 · inject 23 · event 25 · slot 6 · page 0）
-- 去重后名字数：**54**（service 25 · inject 12 · event 14 · slot 3 · page 0；按 kind 分别去重，同名跨 kind 各算一次）
+- 使用处总数：**133**（service 77 · inject 25 · event 25 · slot 6 · page 0）
+- 去重后名字数：**55**（service 25 · inject 13 · event 14 · slot 3 · page 0；按 kind 分别去重，同名跨 kind 各算一次）
 
 ## 判定规则
 
@@ -38,7 +38,7 @@
 
 ## service（`ctx.get('…')` / `serviceOf(ctx, '…')`）
 
-共 25 个名字、76 处使用：
+共 25 个名字、77 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
@@ -63,14 +63,14 @@
 | `slots` | `modules/shell/src/client/leftpanel/mount.ts:76` |
 | `subagents` | `modules/context-domains/src/host/agents/catalog.ts:226`<br>`modules/context-domains/src/host/agents/native.ts:100` |
 | `subprocess` | `modules/context-domains/src/host/agents/tool-inventory.ts:224` |
-| `systemPrompt` | `modules/context-domains/src/host/agents/catalog.ts:66`<br>`modules/context-domains/src/host/agents/context-sources.ts:19`<br>`modules/context-domains/src/host/agents/tool-inventory.ts:221` |
-| `tools` | `modules/context-domains/src/host/agents/bindings.ts:46`<br>`modules/context-domains/src/host/agents/catalog.ts:65`<br>`modules/context-domains/src/host/agents/native.ts:81`<br>`modules/context-domains/src/host/agents/tool.ts:28` |
+| `systemPrompt` | `modules/context-domains/src/host/agents/catalog.ts:66`<br>`modules/context-domains/src/host/agents/context-sources.ts:22`<br>`modules/context-domains/src/host/agents/tool-inventory.ts:221` |
+| `tools` | `modules/context-domains/src/host/agents/bindings.ts:46`<br>`modules/context-domains/src/host/agents/catalog.ts:65`<br>`modules/context-domains/src/host/agents/native.ts:81`<br>`modules/context-domains/src/host/agents/tool.ts:28`<br>`modules/shell/src/host/gitnexus.ts:15` |
 | `workingDirectory` | `modules/context-domains/src/host/agents/catalog.ts:230`<br>`modules/context-domains/src/host/agents/inspect.ts:134`<br>`modules/context-domains/src/host/agents/tool-inventory.ts:221`<br>`modules/context-domains/src/host/preset-hide.ts:221` |
 | `workspaceRegistry` | `modules/archify/src/host/workspace.ts:34`<br>`modules/context-domains/src/host/agents/access.ts:47`<br>`modules/context-domains/src/host/agents/catalog.ts:149`<br>`modules/context-domains/src/host/agents/workspace-presets.ts:76` |
 
 ## inject（`ctx.inject([...])` 与插件 `inject` 声明）
 
-共 12 个名字、23 处使用：
+共 13 个名字、25 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
@@ -78,8 +78,9 @@
 | `connection` | `modules/credentials/src/host/lib/http.ts:326`<br>`modules/distribution/src/host/http.ts:126`<br>`modules/memory/src/host/index.ts:89` |
 | `credentials` | `modules/memory/src/host/index.ts:173` |
 | `harness` | `libs/kernel/src/self-check.ts:283` |
+| `mcpManager` | `modules/shell/src/host/gitnexus-mcp.ts:37` |
 | `pluginManager` | `modules/distribution/src/host/index.ts:46` |
-| `skills` | `modules/memory/src/host/skills.ts:268` |
+| `skills` | `modules/memory/src/host/skills.ts:268`<br>`modules/shell/src/host/gitnexus-skills.ts:66` |
 | `systemPrompt` | `modules/memory/src/host/harness.ts:16` |
 | `theme` | `modules/shell/src/client/theme/state.ts:374` |
 | `tools` | `modules/distribution/src/host/index.ts:91`<br>`modules/memory/src/host/harness.ts:15`<br>`packages/dsh-harness/src/index.ts:138` |
@@ -96,14 +97,14 @@
 | `agent-preset/selected` | `modules/context-domains/src/host/agents/service.ts:160` |
 | `agent/created` | `modules/context-domains/src/host/agents/service.ts:149`<br>`modules/context-domains/src/host/projects.ts:37`<br>`modules/context-domains/src/host/runtime.ts:41`<br>`modules/memory/src/host/hooks.ts:141` |
 | `agent/disposed` | `modules/context-domains/src/host/agents/service.ts:153`<br>`modules/context-domains/src/host/projects.ts:38`<br>`modules/context-domains/src/host/runtime.ts:45`<br>`modules/memory/src/host/hooks.ts:161` |
-| `agent/pre-step` | `libs/kernel/src/context-limits.ts:100`<br>`modules/context-domains/src/host/agents/service.ts:182`<br>`modules/memory/src/host/hooks.ts:171` |
+| `agent/pre-step` | `libs/kernel/src/context-limits.ts:102`<br>`modules/context-domains/src/host/agents/service.ts:182`<br>`modules/memory/src/host/hooks.ts:171` |
 | `agent/turn-stopping` | `modules/memory/src/host/hooks.ts:272` |
 | `credentials/reference-updated` | `modules/memory/src/host/index.ts:177` |
 | `loader/volatile-update` | `modules/credentials/src/host/index.ts:77` |
 | `session/event` | `modules/context-domains/src/host/agents/bindings.ts:76`<br>`modules/memory/src/host/hooks.ts:148` |
 | `subagent/provider-added` | `modules/context-domains/src/host/agents/service.ts:171` |
 | `subagent/provider-removed` | `modules/context-domains/src/host/agents/service.ts:172` |
-| `system-prompt/assemble` | `libs/kernel/src/context-limits.ts:95`<br>`modules/context-domains/src/host/agents/bindings.ts:67`<br>`modules/context-domains/src/host/agents/service.ts:177` |
+| `system-prompt/assemble` | `libs/kernel/src/context-limits.ts:105`<br>`modules/context-domains/src/host/agents/bindings.ts:67`<br>`modules/context-domains/src/host/agents/service.ts:177` |
 | `theme/change` | `modules/shell/src/client/theme/state.ts:211` |
 | `tools/post-execute` | `modules/memory/src/host/hooks.ts:241` |
 | `tools/pre-execute` | `modules/memory/src/host/hooks.ts:207` |

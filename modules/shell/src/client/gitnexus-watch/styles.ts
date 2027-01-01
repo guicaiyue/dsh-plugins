@@ -7,6 +7,7 @@ export const WATCH_CSS = `
   box-sizing:border-box;padding:var(--sp-4) var(--sp-4) var(--sp-5);color:var(--text);background:var(--bg);
   font-size:var(--fs-sm);line-height:var(--lh)}
 .dsh-gnw-root *{box-sizing:border-box}
+.dsh-gnw-root > section:not([hidden]){display:flex;flex-direction:column;gap:var(--sp-3);overflow-wrap:anywhere}
 .dsh-gnw-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap}
 .dsh-gnw-heading{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0;flex:1 1 0}
 .dsh-gnw-title{margin:0;font-size:var(--fs-md);font-weight:600;color:var(--text)}

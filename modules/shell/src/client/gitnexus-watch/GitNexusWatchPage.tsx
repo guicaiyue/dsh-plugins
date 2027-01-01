@@ -1,7 +1,7 @@
 /**
  * 驾驶舱「GitNexus 索引」页（`cockpit.page` key `gitnexus-watch`，order 39，标签「GitNexus 索引」）。
  *
- * 用途：按仓库配置**文件变更监听**（保存文件后自动触发 GitNexus 索引），不是桌面通知。
+ * 默认展示环境首页；仅在文件变更监听标签下读取与轮询仓库状态。
  * 数据来自宿主认证路由 `GET /api/harness/gitnexus-watch`；每个仓库的开关发
  * `PUT /api/harness/gitnexus-watch { path, enabled }`，宿主返回写入后的完整快照。
  *
@@ -22,7 +22,8 @@
  * 页面根：`.dsh-gnw-root.dsh-ds` + `data-harness-page="shell:gitnexus-watch"`。
  */
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { Badge, Button, Card, EmptyState, Loading, StatusAlert, Switch } from '@dsh-harness/ui-react'
+import { Badge, Button, Card, EmptyState, Loading, StatusAlert, Switch, Tabs } from '@dsh-harness/ui-react'
+import { EnvironmentHome } from './EnvironmentHome.tsx'
 import type { AlertTone, BadgeTone } from '@dsh-harness/ui-react'
 import {
   WATCH_POLL_MS,
@@ -200,6 +201,32 @@ function RepositoryRow({ repo, index, idBase, busy, disabled, onToggle }: Reposi
 }
 
 export function GitNexusWatchPage() {
+  const [view, setView] = useState('home')
+  const id = useId()
+  useEffect(() => {
+    const style = document.createElement('style')
+    style.setAttribute(WATCH_STYLE_ATTRIBUTE, '')
+    style.textContent = WATCH_CSS
+    document.head.appendChild(style)
+    return () => style.remove()
+  }, [])
+
+  return (
+    <div className="dsh-gnw-root dsh-ds" data-harness-page="shell:gitnexus-watch" data-gnw-page="">
+      <h3 className="dsh-gnw-title">GitNexus 索引</h3>
+      <Tabs label="GitNexus 索引" value={view} onChange={setView} panelId={(key) => `${id}-${key}`}
+        items={[{ value: 'home', label: '首页' }, { value: 'watch', label: '文件变更监听' }]} />
+      <section role="tabpanel" aria-label="首页" id={`${id}-home`} hidden={view !== 'home'}>
+        <EnvironmentHome />
+      </section>
+      <section role="tabpanel" aria-label="文件变更监听" id={`${id}-watch`} hidden={view !== 'watch'}>
+        {view === 'watch' && <WatchPanel />}
+      </section>
+    </div>
+  )
+}
+
+function WatchPanel() {
   const [snapshot, setSnapshot] = useState<WatchSnapshot | null>(null)
   const [phase, setPhase] = useState<Phase>('loading')
   const [error, setError] = useState<string | null>(null)
@@ -339,16 +366,6 @@ export function GitNexusWatchPage() {
     return () => window.clearInterval(timer)
   }, [hasStarting, load])
 
-  // 页面布局样式：挂载时注入一次，卸载时移除（可重入）。
-  useEffect(() => {
-    if (typeof document === 'undefined' || !document.head) return undefined
-    const style = document.createElement('style')
-    style.setAttribute(WATCH_STYLE_ATTRIBUTE, '')
-    style.textContent = WATCH_CSS
-    document.head.appendChild(style)
-    return () => style.remove()
-  }, [])
-
   const repositories = snapshot?.repositories ?? []
   const enabledCount = repositories.filter((repo) => repo.enabled).length
   const warning = snapshot?.warning
@@ -356,18 +373,13 @@ export function GitNexusWatchPage() {
   const emptyTitle = warning === undefined ? '还没有可监听的仓库' : '暂时读不到仓库列表'
   const emptyDescription =
     warning === undefined
-      ? '先运行 gitnexus analyze <仓库> 建立索引，再回到本页开启文件变更监听。'
-      : '查看上方的宿主提示。问题修复后，重新读取状态。'
+      ? '请按「首页」的命令为仓库建立索引，再回到本页开启文件变更监听。'
+      : '首次使用还没有注册表？请按「首页」的命令建立索引。已有索引时，请检查上方提示后重新读取状态。'
 
   return (
-    <div
-      className="dsh-gnw-root dsh-ds"
-      data-harness-page="shell:gitnexus-watch"
-      data-gnw-page=""
-    >
+    <>
       <div className="dsh-gnw-head">
         <div className="dsh-gnw-heading">
-          <h3 className="dsh-gnw-title">GitNexus 索引</h3>
           <p className="dsh-gnw-lede">
             对 GitNexus 已登记的仓库开启文件变更监听。开启后保存文件会触发索引；关闭只停止监听，不删除已有索引。
           </p>
@@ -453,6 +465,6 @@ export function GitNexusWatchPage() {
           ))}
         </ul>
       )}
-    </div>
+    </>
   )
 }
