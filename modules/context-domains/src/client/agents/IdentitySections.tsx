@@ -24,7 +24,10 @@ export function BasicSection({ definition, change, diagnostics, locked, onIdenti
       setConfirmOff('remove-primary')
       return
     }
-    change({ usage: next ? [...definition.usage, 'primary'] : definition.usage.filter((item) => item !== 'primary') })
+    change({
+      usage: next ? [...definition.usage, 'primary'] : definition.usage.filter((item) => item !== 'primary'),
+      ...(next ? {} : { workspaceIds: undefined }),
+    })
   }
   const setChild = (next: boolean): void => {
     if (next && definition.delegation.mode !== 'off') {
@@ -73,6 +76,7 @@ export function BasicSection({ definition, change, diagnostics, locked, onIdenti
           const usage = confirmOff === 'add-child' ? [...definition.usage, 'child' as const] : definition.usage.filter((item) => item !== 'primary')
           change({
             usage, delegation: { mode: 'off' },
+            workspaceIds: undefined,
             ...(confirmOff === 'add-child' ? { childScope: { mode: 'local', parents: [] } } : {}),
           })
           setConfirmOff(null)

@@ -37,7 +37,13 @@ paths:
 - 存储：`$DSH_HOME/context-domains/state.json` v8 的 `workspacePresets`（workspaceId → 宿主注册 presetId，如 `standard`、`hc-<id>`）。旧 v7 文档照常读入。设置与接口在 `agents/workspace-presets.ts`（describe `:77`、set `:142`）与 `http/agents.ts`（`GET /agents/workspaces`、`POST /agents/workspace-preset`）。
 - 自动切换：`service.ts` 在 `agent/created`（`:146`）与 `agent-preset/selected`（`:157`）里调 `workspace-presets.ts` 的 `handleCreated`（`:251`）与 `handleSelected`（`:267`）。只处理「cwd 对得上工作区且有默认值、首轮未开始、普通顶层、当前是全局默认/无记录」的会话；用户手动选其他 Preset 不抢。首页每次复用空白会话都会把 Preset 选回全局默认，所以每次都会纠正（见 `switchTo` `:234`）；已设默认的工作区里手动选回标准模式也会被切回工作区默认，要换模式需选其他 Preset 或清除默认。
 - 页面：环境管理「工作区 Preset」分组（`src/client/WorkspacePresets.tsx`，标签在 `EnvironmentInventory.tsx` 的 `ENVIRONMENT_TABS`，在 `SkillsPage.tsx` 渲染）。宿主工作区/Preset 服务不可读时显示 `warn` 降级；内置 Preset 在宿主清单里没有名称，页面按 DSH 中文名显示（标准模式/聊天模式/PTC 模式/极简模式/创造模式）。
+- 自定义 Preset 侧的工作区绑定：主会话用途定义可存 `definition.workspaceIds`（`agents.json`，校验在 `src/shared/agents/validation.ts`，列表摘要经 `agents/definitions.ts` `listItem` 输出），默认仍只写 `workspacePresets`，不双写。UI 共用 `src/client/agents/WorkspaceBinding.tsx`（`WorkspaceBindingPanel` + `useWorkspaceCatalog`）：编辑器「工作区」分组（`WorkspaceSection`，仅 `usage` 含 `primary` 时显示）绑定走编辑器自动保存、默认用 Switch 即时调 `workspace-preset`；列表「工作区」按钮打开 `PresetWorkspaceDialog.tsx` 草稿统一提交（默认变更串行 POST 防 `state.json` 锁冲突，再按 `expectedRevision` 调 `/agents/save`；`useRef` 记录已完成步骤供重试续传）。`LaunchDialog` 对绑定 Preset 预选第一个绑定 `workspaceId` 并标注「已绑定」。关闭主会话用途会清空 `workspaceIds`；失效工作区 ID 与列表不可读只发 warning 诊断并在页面给 `warn`/失效清理入口。
 - 踩坑：工作区目录要取 `workspaceRegistry.environments.mainDirectory(defaultEnvironmentId)`（0.4 的 Workspace 没有 `path`）；会话头只有 `cwd` 没有 workspaceId；`agentPresets.select` 在首轮后抛 `agent-preset/locked`，只记日志。
+
+### 用户路径与验收（自定义 Preset 绑定与默认）
+
+- 驾驶舱 → Preset → 我的 Preset：主会话行点「工作区」→ 勾绑定与「设为默认」→「保存」；行内出现「绑定：… / 默认用于：…」，该工作区新建/复用空白会话自动切到 `hc-<id>`。入口 `src/client/agents/PresetWorkspaceDialog.tsx`。
+- 编辑器 →「工作区」：勾选「绑定」约 300ms 后自动保存（`agents.json` 写入 `workspaceIds`），拨动「设为默认」立即更新 `state.json.workspacePresets`；点「新建会话」默认选中第一个绑定工作区。宿主 `GET /agents/workspaces` 降级时显示原因且不渲染开关。测试入口 `test/preset-workspace-binding.test.mjs`、`test/preset-workspace-binding.client.test.mjs`（含重启恢复校验、串行写入断言与空白会话自动切换断言）。
 
 ## Preset 即时编辑与删除
 

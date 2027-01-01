@@ -79,7 +79,7 @@ export function validateAgentDefinition(input: unknown): {
   }
 
   const root = object(input, 'definition', [
-    'id', 'name', 'description', 'usage', 'persona', 'model', 'context', 'tools', 'plugins', 'skills', 'delegation', 'childScope', 'limits',
+    'id', 'name', 'description', 'usage', 'persona', 'model', 'context', 'tools', 'plugins', 'skills', 'delegation', 'childScope', 'limits', 'workspaceIds',
   ])
   const id = str(root.id, 'id', 48)
   if (!isAgentId(id)) shape('id', 'ID 须使用小写字母、数字和单连字符，最多 48 字符。')
@@ -206,6 +206,13 @@ export function validateAgentDefinition(input: unknown): {
     }
   }
 
+  let workspaceIds: string[] | undefined
+  if (root.workspaceIds !== undefined) {
+    const ids = names(root.workspaceIds, 'workspaceIds', 64, /^[a-z0-9._-]{1,128}$/i)
+    if (!usage.includes('primary')) issue('workspaceIds', '只有包含主会话用途的 Preset 可以绑定工作区。')
+    if (ids.length > 0) workspaceIds = ids
+  }
+
   const normalized: AgentDefinition = {
     id, name, description: str(root.description, 'description', 500).trim(),
     usage: usage.sort(), persona: { prefix, suffix }, model,
@@ -218,6 +225,7 @@ export function validateAgentDefinition(input: unknown): {
     tools: names(root.tools, 'tools', 64, /^[a-zA-Z0-9_-]{1,64}$/),
     ...(plugins === undefined ? {} : { plugins }), skills, delegation,
     ...(childScope ? { childScope } : {}),
+    ...(workspaceIds ? { workspaceIds } : {}),
     ...(limits ? { limits } : {}),
   }
   return { definition: validShape ? normalized : null, diagnostics }

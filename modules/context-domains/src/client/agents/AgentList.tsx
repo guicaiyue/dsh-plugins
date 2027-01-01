@@ -1,5 +1,5 @@
 import { Badge, Button, Card, Dialog, EmptyState, Field, Filter, Input, Menu, Select, StatusAlert, Table, Tabs } from '@dsh-harness/ui-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { AgentCatalog, AgentListItem, AgentPresetSummary, AgentUsage } from '../../shared/agents/types.ts'
 import { Diagnostics, LoadingAgents, ReadError, TechnicalDetails } from './AgentEvidence.tsx'
@@ -9,6 +9,8 @@ import { toolLabel } from './ToolSection.tsx'
 import { AgentUsageDialog } from './AgentUsageDialog.tsx'
 import { CopyPresetGuide, compositionSummary, PresetComponents } from './PresetComponents.tsx'
 import { ProfileViewButton } from '../ProfileViewButton.tsx'
+import type { WorkspaceCatalog } from '../WorkspacePresets.tsx'
+import { agentRequest } from './api.ts'
 
 const TABS = [
   { value: 'mine', label: '我的 Preset' },
@@ -53,7 +55,7 @@ function PresetBadges({ preset }: { preset: AgentPresetSummary }) {
   </>
 }
 
-export type RowAction = 'edit' | 'launch' | 'trial' | 'inspect' | 'profile' | 'copy' | 'delete'
+export type RowAction = 'edit' | 'launch' | 'trial' | 'inspect' | 'profile' | 'copy' | 'delete' | 'workspace'
 
 interface AgentListProps {
   rows: readonly AgentListItem[]
@@ -97,6 +99,7 @@ function MainActions({ row, onAction }: { row: AgentListItem; onAction: AgentLis
   return (
     <div className="cdx-agent-actions">
       <Button size="sm" variant={available ? 'ghost' : 'neutral'} onClick={() => onAction('edit', row)} aria-label={`编辑 ${row.name || row.id}`}>编辑</Button>
+      {allowsPrimary && <Button size="sm" variant="ghost" onClick={() => onAction('workspace', row)}>工作区</Button>}
       {available && allowsPrimary && <Button size="sm" onClick={() => onAction('launch', row)}>新建会话</Button>}
       {available && allowsChild && <Button size="sm" onClick={() => onAction('trial', row)}>选父会话试跑</Button>}
       <Button size="sm" variant="ghost" onClick={() => onAction('profile', row)}>复制到 Profile</Button>
@@ -114,14 +117,31 @@ function RowIdentity({ row }: { row: AgentListItem }) {
   </div>
 }
 
-function RowAbilities({ row }: { row: AgentListItem }) {
+function RowWorkspaces({ row, catalog }: { row: AgentListItem; catalog: WorkspaceCatalog | null }) {
+  if (!row.usage.includes('primary')) return null
+  const bound = row.workspaceIds ?? []
+  const defaults = catalog?.defaults ?? {}
+  const defaultTitles = (catalog?.workspaces ?? [])
+    .filter((ws) => defaults[ws.workspaceId] === `hc-${row.id}`)
+    .map((ws) => ws.title)
+  if (bound.length === 0 && defaultTitles.length === 0) return null
+  const titleOf = (id: string): string => catalog?.workspaces.find((ws) => ws.workspaceId === id)?.title ?? id
+  const parts = [
+    ...(bound.length > 0 ? [`绑定：${bound.map(titleOf).join('、')}`] : []),
+    ...(defaultTitles.length > 0 ? [`默认用于：${defaultTitles.join('、')}`] : []),
+  ]
+  return <span className="cdx-agent-muted">{parts.join(' · ')}</span>
+}
+
+function RowAbilities({ row, workspaceCatalog }: { row: AgentListItem; workspaceCatalog: WorkspaceCatalog | null }) {
   return <div className="cdx-agent-lead">
     <span>{row.tools?.length === undefined ? '工具未读取' : `${row.tools.length} 个工具`} · {row.skillsMode === 'all' ? '跟随技能目录' : row.skillCount === undefined ? '技能未读取' : `${row.skillCount} 项技能`}</span>
     {Boolean(row.childCount) && <span className="cdx-agent-muted">{row.childCount} 个旧版固定引用</span>}
+    <RowWorkspaces row={row} catalog={workspaceCatalog} />
   </div>
 }
 
-function OwnRows({ rows, onAction }: { rows: readonly AgentListItem[]; onAction: AgentListProps['onAction'] }) {
+function OwnRows({ rows, workspaceCatalog, onAction }: { rows: readonly AgentListItem[]; workspaceCatalog: WorkspaceCatalog | null; onAction: AgentListProps['onAction'] }) {
   const status = (row: AgentListItem) => { const item = statusOf(row); return <Badge tone={item.tone}>{item.label}</Badge> }
   const usage = (row: AgentListItem) => usageLabel(row.usage)
   return <>
@@ -129,7 +149,7 @@ function OwnRows({ rows, onAction }: { rows: readonly AgentListItem[]; onAction:
       { key: 'profile', header: 'Preset / 职责', render: (row) => <RowIdentity row={row} /> },
       { key: 'usage', header: '用途', render: usage },
       { key: 'model', header: '模型策略', render: (row) => modelLabel(row.model) },
-      { key: 'capabilities', header: '能力', render: (row) => <RowAbilities row={row} /> },
+      { key: 'capabilities', header: '能力', render: (row) => <RowAbilities row={row} workspaceCatalog={workspaceCatalog} /> },
       { key: 'state', header: '状态', render: status },
       { key: 'actions', header: '操作', render: (row) => <MainActions row={row} onAction={onAction} /> },
     ]} />
@@ -139,7 +159,7 @@ function OwnRows({ rows, onAction }: { rows: readonly AgentListItem[]; onAction:
         <dl className="cdx-agent-detail-pair">
           <div><dt>用途</dt><dd>{usage(row)}</dd></div>
           <div><dt>模型</dt><dd>{modelLabel(row.model)}</dd></div>
-          <div><dt>能力</dt><dd><RowAbilities row={row} /></dd></div>
+          <div><dt>能力</dt><dd><RowAbilities row={row} workspaceCatalog={workspaceCatalog} /></dd></div>
         </dl>
         <MainActions row={row} onAction={onAction} />
       </Card>)}
@@ -178,6 +198,15 @@ export function AgentList(props: AgentListProps) {
   const [importError, setImportError] = useState<string | null>(null)
   const [importingPreset, setImportingPreset] = useState(false)
   const [choosingUsage, setChoosingUsage] = useState(false)
+  const [workspaceCatalog, setWorkspaceCatalog] = useState<WorkspaceCatalog | null>(null)
+  useEffect(() => {
+    let active = true
+    void agentRequest<WorkspaceCatalog>('workspaces').then(
+      (value) => { if (active) setWorkspaceCatalog(value) },
+      () => {},
+    )
+    return () => { active = false }
+  }, [])
   const query = filters.query.toLocaleLowerCase().trim()
   const tab = TABS.find((item) => item.value === filters.tab) ?? TABS[0]
   const mine = tab.value === 'mine'
@@ -223,7 +252,7 @@ export function AgentList(props: AgentListProps) {
           <Button onClick={() => onNew('example')}>创建一个只读评审示例</Button>
         </div>} />
   else if (mine) content = <>
-    {own.length > 0 && <OwnRows rows={own} onAction={onAction} />}
+    {own.length > 0 && <OwnRows rows={own} workspaceCatalog={workspaceCatalog} onAction={onAction} />}
     {presets.length > 0 && <TechnicalDetails title="已注册 Preset">{cards}</TechnicalDetails>}
   </>
   else if (presets.length > 0) content = cards

@@ -11,6 +11,7 @@ import { AgentInspect } from './AgentInspect.tsx'
 import { AgentImport } from './AgentImport.tsx'
 import { DeletePresetDialog } from './DeletePresetDialog.tsx'
 import { PresetProfileDialog } from './PresetProfileDialog.tsx'
+import { PresetWorkspaceDialog } from './PresetWorkspaceDialog.tsx'
 import { LaunchDialog, TrialDialog } from './SessionDialogs.tsx'
 import { agentPageMemory, agentRequest, detailEndpoint, errorMessage } from './api.ts'
 import { AGENT_CSS } from './styles.ts'
@@ -18,6 +19,7 @@ import type { EditorSeed } from './useAgentEditor.ts'
 
 type Overlay =
   | { kind: 'profile'; detail: AgentDetail }
+  | { kind: 'workspace'; detail: AgentDetail }
   | { kind: 'launch' | 'trial'; version: AgentVersion }
   | { kind: 'delete'; detail: AgentDetail }
   | { kind: 'inspect'; id?: string | undefined; sessionId?: string | undefined }
@@ -151,6 +153,7 @@ export function AgentsPage() {
         if (action === 'edit') openEditor({ definition: detail.definition, detail, diagnostics: detail.diagnostics })
         else if (action === 'copy') onCopy(detail.definition)
         else if (action === 'profile') setOverlay({ kind: 'profile', detail })
+        else if (action === 'workspace') setOverlay({ kind: 'workspace', detail })
         else if (action === 'launch' || action === 'trial') {
           const snapshot = detail.current
           if (!snapshot || snapshot.status !== 'ready') throw new Error('此 Preset 暂不能启动。')
@@ -206,6 +209,14 @@ export function AgentsPage() {
           setNotice('Preset 已删除。')
         }} />}
       {overlay?.kind === 'profile' && <PresetProfileDialog detail={overlay.detail} onClose={closeOverlay} />}
+      {overlay?.kind === 'workspace' && <PresetWorkspaceDialog detail={overlay.detail} onClose={closeOverlay}
+        onSaved={(changed) => {
+          closeOverlay()
+          if (changed) {
+            refresh()
+            setNotice('Preset 的工作区绑定与默认设置已保存。')
+          }
+        }} />}
       {overlay?.kind === 'launch' && <LaunchDialog version={overlay.version} profile={catalog?.capabilities.profile} onProfile={() => detailAction('profile', overlay.version.definition.id, overlay.version.version)} onClose={closeOverlay} onInspect={(sessionId) => openInspect(overlay.version.definition.id, sessionId || undefined)} />}
       {overlay?.kind === 'trial' && <TrialDialog version={overlay.version} onClose={closeOverlay} copyAvailable={catalog?.capabilities.trial === 'copy'} onInspect={(sessionId) => openInspect(undefined, sessionId)} />}
       {overlay?.kind === 'import' && <AgentImport onClose={closeOverlay} onImport={openEditor} />}

@@ -16,9 +16,11 @@ function SessionId({ value }: { value: string }) {
 }
 
 export function LaunchDialog({ version, onClose, onInspect, profile, onProfile }: SessionDialogProps & { profile: string | undefined; onProfile: () => void }) {
-  const [mode, setMode] = useState<'cwd' | 'workspaceId'>('cwd')
+  const definition = version.definition
+  const boundWorkspaces = definition.workspaceIds ?? []
+  const [mode, setMode] = useState<'cwd' | 'workspaceId'>(boundWorkspaces.length > 0 ? 'workspaceId' : 'cwd')
   const [directory, setDirectory] = useState('')
-  const [workspace, setWorkspace] = useState('')
+  const [workspace, setWorkspace] = useState(boundWorkspaces[0] ?? '')
   const [options, setOptions] = useState(workspaceOptions)
   const [launch, setLaunch] = useState<AgentLaunchResult | null>(null)
   const [failure, setFailure] = useState<{ message: string; unknown: boolean } | null>(null)
@@ -26,7 +28,11 @@ export function LaunchDialog({ version, onClose, onInspect, profile, onProfile }
   const [cannotOpen, setCannotOpen] = useState(false)
   const lock = useRef(false)
   const group = useId()
-  const definition = version.definition
+  const allWorkspaceOptions = [
+    ...options,
+    ...boundWorkspaces.filter((id) => !options.some((item) => item.workspaceId === id))
+      .map((workspaceId) => ({ workspaceId, title: workspaceId })),
+  ]
   const tools = [...definition.tools]
   if (definition.skills.mode !== 'off') tools.push('skill')
   if (definition.delegation.mode !== 'off') tools.push('subagent')
@@ -73,8 +79,8 @@ export function LaunchDialog({ version, onClose, onInspect, profile, onProfile }
           </fieldset>
           {mode === 'cwd' ? <Field label="工作目录" required hint="请输入由宿主验证的绝对路径。">
             <Input modalAutofocus value={directory} onChange={(event) => setDirectory(event.currentTarget.value)} placeholder="/path/to/project" spellCheck={false} />
-          </Field> : options.length > 0 ? <Field label="工作区" required>
-            <Select value={workspace} placeholder="选择工作区" options={options.map((item) => ({ value: item.workspaceId, label: item.title || item.workspaceId }))} onChange={(event) => setWorkspace(event.currentTarget.value)} />
+          </Field> : allWorkspaceOptions.length > 0 ? <Field label="工作区" required hint={boundWorkspaces.length > 0 ? '已预选第一个绑定的现有工作区，也可切换其它工作区。' : undefined}>
+            <Select value={workspace} placeholder="选择工作区" options={allWorkspaceOptions.map((item) => ({ value: item.workspaceId, label: `${item.title || item.workspaceId}${boundWorkspaces.includes(item.workspaceId) ? '（已绑定）' : ''}` }))} onChange={(event) => setWorkspace(event.currentTarget.value)} />
           </Field> : <StatusAlert tone="info">宿主尚未提供可选工作区。你可以改为指定工作目录。</StatusAlert>}
           <StatusAlert tone="info">你将在选定目录中开启主会话，并在打开后发送首条消息。目录规则、审批和沙箱由宿主在运行时确定。</StatusAlert>
         </>}

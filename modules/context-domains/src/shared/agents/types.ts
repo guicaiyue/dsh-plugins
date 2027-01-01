@@ -57,6 +57,8 @@ export interface AgentDefinition {
   skills: AgentSkills
   delegation: AgentDelegation
   childScope?: AgentChildScope | undefined
+  /** 绑定的宿主工作区 ID（仅主会话用途）；工作区默认 Preset 仍由 state.workspacePresets 单独记录。 */
+  workspaceIds?: string[] | undefined
   /** 发给模型前按 Preset 过滤的上下文来源；省略表示不过滤。 */
   limits?: AgentContextLimits | undefined
 }
@@ -313,6 +315,7 @@ export interface AgentListItem {
   skillCount: number
   childCount: number
   activeUsage: AgentUsage[]
+  workspaceIds?: string[]
   source: AgentSource
   updatedAt: string
   status: AgentRegistrationState

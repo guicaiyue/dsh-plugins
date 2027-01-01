@@ -5,6 +5,7 @@ export const PROMPT_PART_LABELS = { prefix: '主要指令', suffix: '补充指�
 export const SECTIONS = [
   { key: 'plugins', label: '插件', description: '选择来源，再调整随附的技能与工具' },
   { key: 'basic', label: '基本信息', description: '名称、职责与使用入口' },
+  { key: 'workspace', label: '工作区', description: '绑定工作区，并针对工作区设置默认 Preset' },
   { key: 'persona', label: '系统提示词', description: '设置模型在此 Preset 下遵循的指令' },
   { key: 'model', label: '模型', description: '会话如何选择模型和推理强度' },
   { key: 'tools', label: '工具', description: '配置模型可请求的工具' },
@@ -21,6 +22,7 @@ export function groupOf(path: string): AgentSection | undefined {
   const key = path.split(/[.\[]/, 1)[0]
   if (key === 'childScope') return 'delegation'
   if (key === 'limits') return 'context'
+  if (key === 'workspaceIds') return 'workspace'
   if (BASIC_PATHS.some((field) => field === key)) return 'basic'
   return SECTIONS.find((section) => section.key === key)?.key
 }
@@ -42,6 +44,7 @@ export function labelOf(path: string): string {
     context: '上下文', 'context.instructions': '用户与目录指令', 'context.time': '时间信息',
     'context.optionalRuntime': '可选运行时上下文', 'context.compaction': '会话压缩', delegation: '子 Preset',
     childScope: '子 Preset 可见范围', 'childScope.parents': '允许调用的主 Preset',
+    workspaceIds: '绑定工作区',
     'delegation.children': '可调用子 Preset', 'delegation.default': '默认子 Preset',
     compaction: '压缩', limits: '上下文限制', 'limits.sections': '提示词段落限制', 'limits.messages': '自动注入限制', 'limits.mcp': 'MCP 说明限制', policy: '审批与沙箱', memory: '记忆',
   }
@@ -76,7 +79,7 @@ export function equivalent(first: AgentDefinition | undefined, second: AgentDefi
 }
 
 export function difference(before: AgentDefinition | undefined, after: AgentDefinition): { path: string; previous: unknown; value: unknown }[] {
-  const paths: (keyof AgentDefinition)[] = ['id', 'name', 'description', 'usage', 'persona', 'model', 'plugins', 'tools', 'skills', 'context', 'delegation', 'childScope']
+  const paths: (keyof AgentDefinition)[] = ['id', 'name', 'description', 'usage', 'persona', 'model', 'plugins', 'tools', 'skills', 'context', 'delegation', 'childScope', 'workspaceIds']
   return paths.flatMap((path) => {
     const previous = before?.[path]
     const value = after[path]

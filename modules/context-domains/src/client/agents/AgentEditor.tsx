@@ -9,6 +9,7 @@ import { withAbilitySelections } from './plugin-selection.ts'
 import { ToolSection } from './ToolSection.tsx'
 import { SkillSection } from './SkillSection.tsx'
 import { DelegationSection } from './DelegationSection.tsx'
+import { WorkspaceSection } from './WorkspaceBinding.tsx'
 import { difference, focusField, groupOf, modelLabel, SECTIONS, SKILL_LABELS, usageLabel } from './model.ts'
 import type { AgentSection } from './model.ts'
 import { useAgentEditor } from './useAgentEditor.ts'
@@ -73,6 +74,7 @@ function Summary({ definition, catalog, rows, tools, diagnostics, onLocate, erro
       <dl className="cdx-agent-detail-pair">
         <div><dt>用途</dt><dd>{usageLabel(definition.usage)}</dd></div>
         <div><dt>模型</dt><dd>{modelLabel(definition.model)}</dd></div>
+        {definition.usage.includes('primary') && <div><dt>绑定工作区</dt><dd>{definition.workspaceIds?.length ? definition.workspaceIds.join('、') : '未绑定'}</dd></div>}
         {definition.plugins && <div><dt>额外插件</dt><dd>{definition.plugins.filter((source) => source.enabled).map((source) => source.entryId).join('、') || '无'}</dd></div>}
         <div><dt>工具</dt><dd>{tools.length} 项{tools.length ? ` · ${tools.join('、')}` : ''}</dd></div>
         <div><dt>技能</dt><dd>{SKILL_LABELS[definition.skills.mode]}{definition.skills.mode === 'pick' ? ` · ${definition.skills.keep.length} 项` : ''}</dd></div>
@@ -98,7 +100,9 @@ export function AgentEditor(props: EditorProps) {
   const sources = preview?.sources ?? []
   const locked = editor.locked
   const agentName = definition.name.trim() || '新建 Preset'
-  const currentSection = SECTIONS.find((item) => item.key === section)!
+  const visibleSections = SECTIONS.filter((item) => item.key !== 'workspace' || definition.usage.includes('primary'))
+  const activeSection: AgentSection = visibleSections.some((item) => item.key === section) ? section : 'basic'
+  const currentSection = visibleSections.find((item) => item.key === activeSection)!
   const derived = [
     ...(definition.skills.mode === 'off' ? [] : ['skill']),
     ...(definition.delegation.mode !== 'off' ? ['subagent'] : []),
@@ -125,7 +129,7 @@ export function AgentEditor(props: EditorProps) {
   }
   const input = { definition, change, diagnostics, catalog }
   const sectionView = () => {
-    switch (section) {
+    switch (activeSection) {
       case 'plugins': return <PluginSection {...input} openSkills={() => {
         if (catalog?.capabilities.skillPick && definition.skills.mode === 'off') {
           input.change({ skills: { mode: 'pick', keep: [] } })
@@ -133,6 +137,7 @@ export function AgentEditor(props: EditorProps) {
         setSection('skills')
       }} openTools={() => setSection('tools')} openContext={() => setSection('context')} />
       case 'basic': return <BasicSection {...input} locked={locked} onIdentityFocus={editor.setIdentityFocus} />
+      case 'workspace': return <WorkspaceSection {...input} ready={readyVersion !== undefined} />
       case 'persona': return <PersonaSection {...input} sources={sources} />
       case 'model': return <ModelSection {...input} />
       case 'tools': return <ToolSection {...input} activeTools={active?.tools ?? []} onOpenSkills={() => setSection('skills')} onOpenDelegation={() => setSection('delegation')} derivedTools={derived} />
@@ -178,23 +183,23 @@ export function AgentEditor(props: EditorProps) {
       <div className="cdx-agent-flow">
         <div className="cdx-agent-grid">
           <nav className="cdx-agent-nav" aria-label="配置分组">
-            {SECTIONS.map((entry) => {
+            {visibleSections.map((entry) => {
               const count = blocking.filter((item) => groupOf(item.path) === entry.key).length
-              return <Button key={entry.key} className="cdx-agent-nav-item" size="sm" variant={section === entry.key ? 'neutral' : 'ghost'} aria-current={section === entry.key ? 'page' : undefined} aria-label={menuLabel(entry.key, entry.label)} onClick={() => setSection(entry.key)}>
+              return <Button key={entry.key} className="cdx-agent-nav-item" size="sm" variant={activeSection === entry.key ? 'neutral' : 'ghost'} aria-current={activeSection === entry.key ? 'page' : undefined} aria-label={menuLabel(entry.key, entry.label)} onClick={() => setSection(entry.key)}>
                 {entry.label}{count > 0 && <Badge className="cdx-agent-nav-mark" tone="danger">{count}</Badge>}
               </Button>
             })}
           </nav>
-          <section className="cdx-agent-section" id={`cdx-agent-section-${section}`} tabIndex={-1} onCompositionStart={() => editor.setComposing(true)} onCompositionEnd={() => editor.setComposing(false)}>
+          <section className="cdx-agent-section" id={`cdx-agent-section-${activeSection}`} tabIndex={-1} onCompositionStart={() => editor.setComposing(true)} onCompositionEnd={() => editor.setComposing(false)}>
             <div className="cdx-agent-nav-select">
               <Field label="配置分组">
-                <Select value={section} options={SECTIONS.map((entry) => ({ value: entry.key, label: menuLabel(entry.key, entry.label) }))} onChange={(event) => setSection(event.currentTarget.value as AgentSection)} />
+                <Select value={activeSection} options={visibleSections.map((entry) => ({ value: entry.key, label: menuLabel(entry.key, entry.label) }))} onChange={(event) => setSection(event.currentTarget.value as AgentSection)} />
               </Field>
             </div>
             <div className="cdx-agent-section-title"><h2>{currentSection.label}</h2><p className="cdx-agent-muted">{currentSection.description}</p></div>
             {sectionView()}
-            {diagnostics.some((item) => groupOf(item.path) === section && item.severity !== 'info') &&
-              <TechnicalDetails title="本组字段诊断"><Diagnostics items={diagnostics.filter((item) => groupOf(item.path) === section && item.severity !== 'info')} locate={onLocate} /></TechnicalDetails>}
+            {diagnostics.some((item) => groupOf(item.path) === activeSection && item.severity !== 'info') &&
+              <TechnicalDetails title="本组字段诊断"><Diagnostics items={diagnostics.filter((item) => groupOf(item.path) === activeSection && item.severity !== 'info')} locate={onLocate} /></TechnicalDetails>}
           </section>
           <aside className="cdx-agent-summary-aside" aria-label="配置摘要">
             <Card title="配置摘要">{summaryView}</Card>

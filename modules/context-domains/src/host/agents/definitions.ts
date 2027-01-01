@@ -19,6 +19,7 @@ function listItem(entry: StoredAgent, registry: AgentRegistry): AgentListItem {
     skillCount: definition.skills.mode === 'pick' ? definition.skills.keep.length : 0,
     childCount: definition.delegation.mode === 'spawn' ? definition.delegation.children.length : 0,
     activeUsage: active?.definition.usage ?? [],
+    ...(definition.workspaceIds?.length ? { workspaceIds: [...definition.workspaceIds] } : {}),
   }
 }
 

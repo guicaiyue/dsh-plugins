@@ -1,13 +1,14 @@
 import type { AgentSaveResult, AgentSource, AgentDefinition, AgentPreview, AgentRef } from '../../shared/agents/types.ts'
 import { validateAgentDefinition } from '../../shared/agents/validation.ts'
 import type { ContextDomainsStore } from '../store.ts'
-import type { HostCtx } from '../types.ts'
+import { serviceOf, type HostCtx } from '../types.ts'
 import type { AgentDirectory } from './access.ts'
 import { agentDigest, readAgentCatalog, validateRoute } from './catalog.ts'
 import { AGENT_COMPILER_VERSION, compactionEnabled, compileAgent, stablePresetIdOf, type CompileDependency } from './compiler.ts'
 import { AgentError } from './errors.ts'
 import { nativePresets } from './native.ts'
 import { resolveWorkspaceId } from './targets.ts'
+import { workspaceEntries, type WorkspaceRegistryLike } from './workspace-dir.ts'
 import { rebindBlankSessions } from './rebind.ts'
 import type { AgentRegistry } from './registry.ts'
 import { assertRevision, readEntry, type AgentProfile, type AgentStore, type StoredAgent, type StoredVersion } from './store.ts'
@@ -43,6 +44,24 @@ export function createAgentMutations(
       }
     }
     const compiled = compileAgent(definition, visible.view, dependencies, stable.build.options, undefined, stable.build.modules)
+    if (compiled.definition?.workspaceIds?.length) {
+      const entries = workspaceEntries(serviceOf<WorkspaceRegistryLike>(ctx, 'workspaceRegistry'))
+      if (entries === undefined) {
+        compiled.diagnostics.push({
+          severity: 'warning', path: 'workspaceIds', code: 'workspace-list-unavailable',
+          message: '宿主工作区列表暂不可读，无法核对绑定的工作区是否仍存在。',
+        })
+      } else {
+        const known = new Set(entries.map((entry) => entry.id))
+        const missing = compiled.definition.workspaceIds.filter((id) => !known.has(id))
+        if (missing.length > 0) {
+          compiled.diagnostics.push({
+            severity: 'warning', path: 'workspaceIds', code: 'workspace-missing',
+            message: `绑定的工作区已不在宿主列表中：${missing.join('、')}`,
+          })
+        }
+      }
+    }
     if (compiled.definition?.model.mode === 'fixed' && !compiled.diagnostics.some((item) => item.path === 'model' && item.severity === 'error')) {
       try {
         await validateRoute(ctx, compiled.definition.model)
