@@ -37,6 +37,7 @@ function snapshotFixture(presetId, patch = {}) {
       inheritedEventCount: 0, eventCount: 1, readSource: 'preset-session-snapshot', readWarnings: [], observedAt: '2026-12-31T08:00:00.000Z',
       systemPrompt: { complete: true, reasons: [], items: [], activeCount: 0, activeBytes: 0 },
       injections: { complete: true, reasons: [], unrecognizedCount: 0, groupMessageCounts: { context: 0, notice: 0, unclassified: 0 }, messages: [] },
+      userMessages: { complete: true, reasons: [], unrecognizedCount: 0, items: [] },
       tools: { complete: true, reasons: [], headerCount: 1, items: [] },
       mcp: { complete: true, reasons: [], hostAvailable: true, resourceServers: [], items: [] },
       skills: { complete: true, reasons: [], incomplete: false, items: [] },
@@ -495,7 +496,7 @@ test('DSH Preset 组成显示插件行状态，并区分已知为空和登记异
   }
   const standardComposition = await open('标准', async () => {
     const nav = findAll(find(runtime, (node) => node.props['aria-label'] === '观测分区'), (node) => node.type === 'button').map(textOf)
-    assert.deepEqual(nav, ['系统提示词0', '自动注入提示词0', '工具列表4', 'MCP 列表1', 'Skill 列表2', '插件7', '子 Preset1'])
+    assert.deepEqual(nav, ['系统提示词0', '自动注入提示词0', '用户消息0', '工具列表4', 'MCP 列表1', 'Skill 列表2', '插件7', '子 Preset1'])
     assert.match(dialogText(), /模型self\/deepseek\/deepseek-v4\.1-flash.*工作区\/workspace\/proj.*会话类型主会话/)
     assert.match(await select('工具列表'), /4 个工具.*mcp__desk__Query.*preset_subagent.*web_fetch/)
     assert.match(await select('Skill 列表'), /2 项技能.*user-skill.*session-skill/)

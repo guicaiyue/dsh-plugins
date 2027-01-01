@@ -446,7 +446,7 @@ describe('设置（分析模型）', () => {
       subagentSessions: () => true,
       ctx: {
         logger: { info: () => {}, warn: () => {} },
-        ...(catalog === null ? {} : { sessionController: { modelCatalog: async () => catalog } }),
+        ...(catalog === null ? {} : { modelController: { catalog: async () => catalog } }),
       } as never,
     }
   }

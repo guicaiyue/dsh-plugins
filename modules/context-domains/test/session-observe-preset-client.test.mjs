@@ -58,6 +58,7 @@ function detailFor(sessionId) {
     inheritedEventCount: 0, eventCount: 2, readSource: 'test', readWarnings: [], observedAt: '2026-12-31T03:00:00.000Z',
     systemPrompt: { ...section, activeCount: 0, activeBytes: 0 },
     injections: { complete: true, reasons: [], unrecognizedCount: 0, groupMessageCounts: { context: 0, notice: 0, unclassified: 0 }, messages: [] },
+    userMessages: { complete: true, reasons: [], unrecognizedCount: 0, items: [] },
     tools: { ...section, headerCount: 0 },
     mcp: { complete: true, reasons: [], items: [], resourceServers: [], hostAvailable: false },
     skills: { complete: true, reasons: [], items: [], incomplete: false, unlistedInvocations: [] },

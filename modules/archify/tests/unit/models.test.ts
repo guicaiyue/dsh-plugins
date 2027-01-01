@@ -7,8 +7,8 @@
  * 都不能把设置面板打挂 —— 最差结果是「一个选项都没有 + 一条 failure」。
  */
 
-import { describe, expect, test } from 'vitest'
-import { NO_CATALOG, catalogHas, normalizeCatalog, readModelRef } from '../../src/host/models.js'
+import { describe, expect, test, vi } from 'vitest'
+import { NO_CATALOG, catalogHas, normalizeCatalog, readModelCatalog, readModelRef } from '../../src/host/models.js'
 import { modelKey } from '../../src/shared/model-key.js'
 
 /** 一份与 DSH `ModelCatalog` 同形的样本。 */
@@ -104,5 +104,45 @@ describe('readModelRef / catalogHas / modelKey', () => {
 
   test('modelKey 与 catalog key 是同一套口径', () => {
     expect(modelKey({ provider: 'dsh', model: 'm' })).toBe('dsh::m')
+  })
+})
+
+describe('readModelCatalog 数据源选择', () => {
+  test('DSH 0.4 优先读 modelController.catalog()，不再因缺 sessionController.modelCatalog 退成 unavailable', async () => {
+    const legacy = vi.fn(async () => SAMPLE)
+    const modern = vi.fn(async () => SAMPLE)
+    const ctx = {
+      get: (name: string) =>
+        name === 'modelController'
+          ? { catalog: modern }
+          : name === 'sessionController'
+            ? { modelCatalog: legacy }
+            : undefined,
+    }
+    const catalog = await readModelCatalog(ctx as never)
+    expect(modern).toHaveBeenCalledTimes(1)
+    expect(legacy).not.toHaveBeenCalled()
+    expect(catalog.source).toBe('host')
+    expect(catalog.options.map((o) => o.key)).toEqual(['dsh::deepseek-v4', 'dsh::deepseek-v4-mini', 'zifei::claude-sonnet'])
+  })
+
+  test('modelController 不存在时回退旧 sessionController.modelCatalog()', async () => {
+    const legacy = vi.fn(async () => SAMPLE)
+    const ctx = { get: (name: string) => (name === 'sessionController' ? { modelCatalog: legacy } : undefined) }
+    const catalog = await readModelCatalog(ctx as never)
+    expect(legacy).toHaveBeenCalledTimes(1)
+    expect(catalog.options).toHaveLength(3)
+  })
+
+  test('modelController.catalog() 抛错时记 failure、不误放未校验模型', async () => {
+    const ctx = {
+      get: (name: string) =>
+        name === 'modelController'
+          ? { catalog: async () => { throw new Error('catalog boom') } }
+          : undefined,
+    }
+    const catalog = await readModelCatalog(ctx as never)
+    expect(catalog.options).toEqual([])
+    expect(catalog.failures[0]?.message).toContain('catalog boom')
   })
 })

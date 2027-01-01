@@ -354,6 +354,38 @@ describe('StudioPage', () => {
     void container
   })
 
+  test('项目在出图运行中时，提问框与发送按钮仍可用', async () => {
+    const runningProject = makeProject({
+      diagrams: {
+        structure: { ...makeProject().diagrams.structure, status: 'running' },
+        domain: makeProject().diagrams.domain,
+      },
+    })
+    const answerEntry = {
+      id: 'qa_new', diagramId: 'structure', question: '现在在跑什么？',
+      answer: '正在重画结构图', at: NOW, applied: false, status: 'done' as const, todos: [], usage: null,
+    }
+    const calls = stubFetch({
+      [ROUTES.projects]: { projects: [runningProject], workspacePath: '/ws' },
+      ['POST ' + ROUTES.ask('prj_1', 'structure')]: {
+        sessionId: 'session-ask', entry: answerEntry,
+        project: makeProject({ qa: [answerEntry] }),
+      },
+    })
+    render(<StudioPage t={t} />)
+    fireEvent.click(await screen.findByText('演示仓库'))
+    fireEvent.click(await screen.findByRole('tab', { name: new RegExp(DICT.zh['tab.qa'] ?? '') }))
+    const input = screen.getByLabelText(DICT.zh['qa.title'] ?? '') as HTMLTextAreaElement
+    expect(input.disabled).toBe(false)
+    fireEvent.change(input, { target: { value: '现在在跑什么？' } })
+    const sendBtn = screen.getByRole('button', { name: DICT.zh['action.send'] ?? '' }) as HTMLButtonElement
+    expect(sendBtn.disabled).toBe(false)
+    fireEvent.click(sendBtn)
+    await waitFor(() => {
+      expect(calls.some((c) => c.method === 'POST' && c.url === ROUTES.ask('prj_1', 'structure'))).toBe(true)
+    })
+  })
+
   test('接口失败时给出错误提示，不假装成功', async () => {
     stubFetch({})
     render(<StudioPage t={t} />)

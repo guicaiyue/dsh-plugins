@@ -1,25 +1,22 @@
 /**
- * 两个受限 agent preset 的声明与注册（搬自旧包 `cordis.patch.yml`）。
+ * Archify 两个内部执行组合的插件行声明与内部登记。
  *
- * 旧包里 preset 是补丁 YAML 的两行 `@deepseek-ai/dsh-agent-preset` 插件；
- * 合包后模块清单（module.json）只收「宿主行 + 页面」，没有任意补丁行的位置，
- * 所以这里在宿主行 apply 时用 `agentPresets.register(definition)` 等价声明：
+ * 历史上用 `agentPresets.register` 注册到全局花名册，导致它们出现在 DSH 新建会话下拉、
+ * 设置预设卡和「工作区默认 Preset」里，且被手动选中时缺少任务 prompt 又被裁剪上下文。
+ * 现在不进全局花名册：Runner 在子会话 `setup` 里调用 `composition.ts` 直接挂载插件行：
  *
  *   - `archify-projects`（出图会话）：persona + fs/fs-search + shell + skill（只有 archify）
  *     + todo，别的一概不可见；
  *   - `archify-projects-ask`（只读问答）：没有 shell、没有写工具，只能读文件 + 加载 archify。
  *
- * 工具白名单与执行层守卫不在这里：走 `policy.ts`（`tools.restrict` 要求 agent.ctx，
- * 写在 preset 里会直接抛）。
+ * 工具白名单与执行层守卫走 `policy.ts`（由 Runner 在投递 prompt 前挂到会话作用域）。
  * skill 侧：`includeDefaultRoots: false` 关掉 user/project 两个默认根，
  * `bundledSkillDir` 指向本模块自带的 `skills/`；独立 registry 隔开宿主其余 skill provider。
- *
- * 兼容旧包共存：旧包还在 profile 里时两个同名 preset 已由它的补丁行声明，
- * 这里先 `list()` 查重再注册；并发撞车（register 抛 Duplicate）也只记一条 warn，
- * 不让宿主行失败。
+ * 会话头 `agentPreset` 仍写上述两个 id（冻结标识），供观测归属与「预设检查」溯源。
  */
 import { installContextLimits, recordPresetOwner, type ContextLimits } from '@dsh-harness/kernel/host'
-import { serviceOf, type HostContext } from './context.js'
+import type { HostContext } from './context.js'
+import { disposeInternalGenerations, internalContextLimitsMatch } from './composition.js'
 
 /** 与本机 `@deepseek-ai/dsh-agent-preset` 同形的声明（只列本模块用到的字段）。 */
 export interface PresetPluginRow {
@@ -38,11 +35,8 @@ export interface PresetDefinition {
   readonly plugins: readonly PresetPluginRow[]
 }
 
-/** `ctx.agentPresets` 在注册 preset 时用到的子集。 */
-export interface AgentPresetRegistrarLike {
-  register(definition: PresetDefinition): Promise<() => Promise<void>>
-  list?(): Promise<readonly { readonly id?: unknown }[]>
-}
+/** Archify 内部组合的归属模块标识（写进 kernel preset-owners 供预设检查溯源）。 */
+export const ARCHIFY_PRESET_OWNER = 'dsh-harness/archify'
 
 /** 出图会话 preset id（不可变标识，见 tools/contract-guard/identifiers.json）。 */
 export const PRESET_ID = 'archify-projects'
@@ -161,102 +155,46 @@ export function archifyPresetDefinitions(bundledSkillDir: string): readonly Pres
 export interface RegisterPresetsOptions {
   readonly bundledSkillDir: string | null
   readonly warn: (message: string) => void
-  /** 测试注入用；默认 `serviceOf`。 */
-  readonly resolve?: (ctx: HostContext, name: string) => unknown
-}
-
-function limitArchifyContext(
-  scoped: HostContext,
-  presets: { composedPreset?(ctx: unknown): string | undefined },
-): () => Promise<void> {
-  const off = installContextLimits<{ ctx?: unknown }>(scoped as Parameters<typeof installContextLimits>[0], (agent) => {
-    const id = agent.ctx === undefined ? undefined : presets.composedPreset?.(agent.ctx)
-    return id === PRESET_ID || id === ASK_PRESET_ID ? ARCHIFY_CONTEXT_LIMITS : undefined
-  })
-  return async () => off()
 }
 
 /**
- * 在宿主行里注册两个 preset（等价旧包 cordis.patch.yml 的两行）。
+ * 登记两个内部执行组合（**不**调用 `agentPresets.register`）。
  *
- * 返回清理函数（卸载模块 / 关行时把定义一并注销）。没有 `agentPresets` 服务
- * （老宿主或会话能力未装配）时安静跳过，不影响路由与页面。
+ * 上游 DSH 的 preset 下拉只按 `agentPresets.list()` 过滤，没有「注册但隐藏」开关；
+ * 所以这两个只服务 Archify Runner 的组合不进全局花名册，避免污染新建会话、设置预设卡
+ * 和工作区默认 Preset。它们的插件树由 `composition.ts` 挂在常驻作用域、在各会话 `setup` 里绑定为父作用域，
+ * 会话头 `agentPreset` 仍写 `archify-projects` / `archify-projects-ask` 供溯源与观测归属。
+ *
+ * 这里只做两件全局事：
+ *   1. 记录内部所有权（供「预设检查」识别为内部组合，不误报未注册）；
+ *   2. 挂 `ARCHIFY_CONTEXT_LIMITS` 过滤器，只对打了内部标记的会话上下文生效。
  */
 export function registerArchifyPresets(ctx: HostContext, options: RegisterPresetsOptions): () => void {
   if (options.bundledSkillDir === null) {
-    options.warn('找不到模块自带的 skills/archify：跳过 preset 注册（出图会话会缺少 skill）')
+    options.warn('找不到模块自带的 skills/archify：内部组合不可用（出图与提问会拒绝降级运行）')
     return () => {}
   }
   const definitions = archifyPresetDefinitions(options.bundledSkillDir)
+  const offLimits = installContextLimits<{ ctx?: unknown }>(
+    ctx as unknown as Parameters<typeof installContextLimits>[0],
+    (agent) =>
+      agent.ctx !== undefined && internalContextLimitsMatch(agent.ctx) ? ARCHIFY_CONTEXT_LIMITS : undefined,
+  )
+  const forgetOwners = definitions.map((definition) =>
+    recordPresetOwner(ctx as object, definition.id, ARCHIFY_PRESET_OWNER, {
+      internal: true,
+      name: definition.name,
+    }),
+  )
+
   let disposed = false
-  const stopInjections = new Set<() => void>()
-  const resolve = options.resolve ?? serviceOf
-
-  const install = (scoped: HostContext): void => {
+  const dispose = (): void => {
     if (disposed) return
-    const agentPresets = resolve(scoped, 'agentPresets') as AgentPresetRegistrarLike | undefined
-    if (agentPresets === undefined || typeof agentPresets.register !== 'function') return
-    let stopped = false
-    const disposers: Array<() => Promise<void>> = []
-    const stop = () => {
-      stopped = true
-      stopInjections.delete(stop)
-      for (const off of disposers.splice(0)) {
-        void off().catch((error: unknown) => options.warn(`注销 archify preset 失败：${String(error)}`))
-      }
-    }
-    stopInjections.add(stop)
-    scoped.effect?.(() => stop, 'archify: presets')
-    const presets = agentPresets as AgentPresetRegistrarLike & { composedPreset?(ctx: unknown): string | undefined }
-    disposers.push(limitArchifyContext(scoped, presets))
-
-    const run = async (): Promise<void> => {
-      let existing: readonly { readonly id?: unknown }[] = []
-      try {
-        if (typeof agentPresets.list === 'function') existing = await agentPresets.list()
-      } catch {
-        existing = []
-      }
-      const taken = new Set(existing.map((item) => item.id))
-      for (const definition of definitions) {
-        if (stopped) return
-        if (taken.has(definition.id)) {
-          options.warn(`preset ${definition.id} 已存在（旧包共存或重复装载），跳过注册`)
-          continue
-        }
-        try {
-          const off = await agentPresets.register(definition)
-          if (stopped) {
-            await off()
-            return
-          }
-          const forget = recordPresetOwner(scoped, definition.id, 'dsh-harness/archify')
-          disposers.push(async () => {
-            forget()
-            await off()
-          })
-        } catch (error) {
-          options.warn(
-            `注册 preset ${definition.id} 失败：${error instanceof Error ? error.message : String(error)}`,
-          )
-        }
-      }
-    }
-    void run().catch((error: unknown) => {
-      options.warn(`注册 archify preset 失败：${error instanceof Error ? error.message : String(error)}`)
-    })
-  }
-
-  // `inject` 拿不到服务时回调不会执行（老宿主），与旧包「preset 行由宿主装配」一致。
-  const inject = ctx.inject
-  if (typeof inject === 'function') {
-    inject.call(ctx, ['agentPresets'], (scoped) => install(scoped))
-  } else {
-    install(ctx)
-  }
-
-  return () => {
     disposed = true
-    for (const stop of stopInjections) stop()
+    offLimits()
+    for (const forget of forgetOwners) forget()
+    void disposeInternalGenerations()
   }
+  if (typeof ctx.effect === 'function') ctx.effect(() => dispose, 'archify: internal presets')
+  return dispose
 }

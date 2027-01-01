@@ -2,24 +2,22 @@
 /**
  * 两个受限 agent preset 的声明与注册（搬自旧包 cordis.patch.yml 的两行）。
  *
- * 合包后 preset 不再写在补丁 YAML 里，而是宿主行 apply 时用
- * `agentPresets.register(definition)` 声明 —— 这里钉住「声明与旧 YAML 同值」与
- * 「没有服务 / 重复 id / 注册抛错时安静降级，不让宿主行失败」。
+ * 两个 preset 的工具面/skill 声明与内部登记：不进全局 agentPresets 花名册，
+ * 只登记内部所有权并给打了内部标记的会话挂 ARCHIFY_CONTEXT_LIMITS。
  */
 
 import { describe, expect, test, vi } from 'vitest'
-import { registeredPresetOwner } from '@dsh-harness/kernel/host'
+import { registeredPresetOwnerInfo } from '@dsh-harness/kernel/host'
+import { isInternalArchifyContext, markInternalArchifyContext } from '../../src/host/composition.js'
 import {
   ASK_PRESET_ID,
   PRESET_ID,
   ARCHIFY_CONTEXT_LIMITS,
   archifyPresetDefinitions,
+  ARCHIFY_PRESET_OWNER,
   registerArchifyPresets,
-  type AgentPresetRegistrarLike,
   type PresetDefinition,
 } from '../../src/host/presets.js'
-
-const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
 
 function definitions() {
   return archifyPresetDefinitions('/pkg/skills')
@@ -126,113 +124,70 @@ describe('archifyPresetDefinitions', () => {
 describe('registerArchifyPresets', () => {
   function fakeCtx() {
     const cleanups: Array<() => void> = []
-    const root = { [Symbol.for('cordis.root')]: {} }
-    return {
-      cleanups,
-      ctx: {
-        ...root,
-        inject: (_deps: readonly string[], fn: (scoped: unknown) => void) => fn({ ...root, ...fakeScoped(cleanups) }),
-      } as never,
-    }
-  }
-
-  function fakeScoped(cleanups: Array<() => void>) {
-    return {
+    const offs: string[] = []
+    const listeners = new Map<string, (...args: any[]) => any>()
+    const register = vi.fn()
+    const rootSymbol = Symbol.for('cordis.root')
+    const root = { [rootSymbol]: {} }
+    const ctx = {
+      ...root,
+      get: (name: string) => (name === 'agentPresets' ? { register } : undefined),
+      on: (event: string, listener: (...args: never[]) => unknown) => {
+        listeners.set(event, listener)
+        return () => { offs.push(event) }
+      },
       effect: (fn: () => () => void) => {
         const cleanup = fn()
         cleanups.push(cleanup)
         return cleanup
       },
     }
+    return { ctx: ctx as never, cleanups, offs, listeners, register }
   }
 
-  function fakePresets(overrides: Partial<AgentPresetRegistrarLike> = {}) {
-    const registered: PresetDefinition[] = []
-    const unregister = vi.fn(async () => {})
-    const register = vi.fn(async (definition: PresetDefinition) => {
-      registered.push(definition)
-      return unregister
-    })
-    const list = vi.fn(async () => [])
-    return { presets: { register, list, ...overrides } as AgentPresetRegistrarLike, registered, unregister, register, list }
-  }
-
-  test('没有 agentPresets 服务时安静跳过', async () => {
-    const { ctx } = fakeCtx()
+  test('找不到自带 skills 时告警并跳过', () => {
+    const { ctx, offs, register } = fakeCtx()
     const warn = vi.fn()
-    registerArchifyPresets(ctx, { bundledSkillDir: '/pkg/skills', warn, resolve: () => undefined })
-    await flush()
-    expect(warn).not.toHaveBeenCalled()
-  })
-
-  test('找不到自带 skills 时告警并跳过', async () => {
-    const { ctx } = fakeCtx()
-    const warn = vi.fn()
-    registerArchifyPresets(ctx, { bundledSkillDir: null, warn, resolve: () => fakePresets().presets })
-    await flush()
+    const dispose = registerArchifyPresets(ctx, { bundledSkillDir: null, warn })
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('skills/archify'))
+    expect(offs).toEqual([])
+    dispose()
+    expect(register).not.toHaveBeenCalled()
   })
 
-  test('注册两个定义；清理时逐个注销', async () => {
-    const { ctx, cleanups } = fakeCtx()
-    const fake = fakePresets()
+  test('不调用 agentPresets.register：只登记内部归属、只给内部会话挂上下文过滤', async () => {
+    const { ctx, offs, listeners, register, cleanups } = fakeCtx()
     const warn = vi.fn()
-    registerArchifyPresets(ctx, { bundledSkillDir: '/pkg/skills', warn, resolve: () => fake.presets })
-    await flush()
-    expect(fake.registered.map((item) => item.id)).toEqual(['archify-projects', 'archify-projects-ask'])
-    expect(registeredPresetOwner(ctx, PRESET_ID)).toBe('dsh-harness/archify')
+    const dispose = registerArchifyPresets(ctx, { bundledSkillDir: '/pkg/skills', warn })
+    expect(register).not.toHaveBeenCalled()
     expect(warn).not.toHaveBeenCalled()
-    for (const cleanup of cleanups) cleanup()
-    expect(fake.unregister).toHaveBeenCalledTimes(2)
-    expect(registeredPresetOwner(ctx, PRESET_ID)).toBeUndefined()
-  })
-
-  test('同名 preset 已存在（旧包共存）时跳过并告警，不重复注册', async () => {
-    const { ctx } = fakeCtx()
-    const fake = fakePresets({ list: vi.fn(async () => [{ id: 'archify-projects' }]) })
-    const warn = vi.fn()
-    registerArchifyPresets(ctx, { bundledSkillDir: '/pkg/skills', warn, resolve: () => fake.presets })
-    await flush()
-    expect(fake.registered.map((item) => item.id)).toEqual(['archify-projects-ask'])
-    expect(registeredPresetOwner(ctx, PRESET_ID)).toBeUndefined()
-    expect(registeredPresetOwner(ctx, ASK_PRESET_ID)).toBe('dsh-harness/archify')
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('已存在'))
-  })
-
-  test('register 抛错只告警，继续注册另一个', async () => {
-    const { ctx } = fakeCtx()
-    let calls = 0
-    const register = vi.fn(async () => {
-      calls += 1
-      if (calls === 1) throw new Error('Duplicate agent preset: archify-projects')
-      return async () => {}
+    expect(registeredPresetOwnerInfo(ctx as object, PRESET_ID)).toEqual({
+      owner: ARCHIFY_PRESET_OWNER,
+      internal: true,
+      name: 'Archify 图谱',
     })
-    const warn = vi.fn()
-    registerArchifyPresets(ctx, {
-      bundledSkillDir: '/pkg/skills',
-      warn,
-      resolve: () => ({ register, list: async () => [] }),
-    })
-    await flush()
-    expect(register).toHaveBeenCalledTimes(2)
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Duplicate agent preset'))
-    expect(registeredPresetOwner(ctx, PRESET_ID)).toBeUndefined()
-    expect(registeredPresetOwner(ctx, ASK_PRESET_ID)).toBe('dsh-harness/archify')
-  })
 
-  test('注入作用域在注册完成前释放时，注销迟到的注册且不记录所有权', async () => {
-    const { ctx, cleanups } = fakeCtx()
-    let finishRegistration!: (off: () => Promise<void>) => void
-    const pending = new Promise<() => Promise<void>>((resolve) => { finishRegistration = resolve })
-    const register = vi.fn(() => pending)
-    const unregister = vi.fn(async () => {})
-    registerArchifyPresets(ctx, { bundledSkillDir: '/pkg/skills', warn: vi.fn(), resolve: () => ({ register }) })
-    expect(registeredPresetOwner(ctx, PRESET_ID)).toBeUndefined()
+    const assemble = listeners.get('system-prompt/assemble') as
+      | ((input: unknown, context: { agent?: { ctx?: unknown } }, next: () => Promise<unknown>) => Promise<{ sections: { name: string; text: string }[] }>)
+      | undefined
+    expect(assemble).toBeDefined()
+    const next = async () => ({ contexts: [], sections: [
+      { name: 'harness:identity', text: 'identity' },
+      { name: 'tool:web_search', text: 'web' },
+    ] })
+    // 普通会话：不过滤
+    const plain = await assemble!(undefined, { agent: { ctx: {} } }, next)
+    expect(plain.sections.map((s) => s.text)).toEqual(['identity', 'web'])
+    // Archify 内部会话：按 ARCHIFY_CONTEXT_LIMITS 过滤
+    const internalCtx = {}
+    markInternalArchifyContext(internalCtx)
+    expect(isInternalArchifyContext(internalCtx)).toBe(true)
+    const filtered = await assemble!(undefined, { agent: { ctx: internalCtx } }, next)
+    expect(filtered.sections.map((s) => s.text)).toEqual(['identity', ''])
+
     for (const cleanup of cleanups) cleanup()
-    finishRegistration(unregister)
-    await flush()
-    expect(register).toHaveBeenCalledTimes(1)
-    expect(unregister).toHaveBeenCalledOnce()
-    expect(registeredPresetOwner(ctx, PRESET_ID)).toBeUndefined()
+    expect(offs).toContain('system-prompt/assemble')
+    expect(registeredPresetOwnerInfo(ctx as object, PRESET_ID)).toBeUndefined()
+    dispose() // 幂等
   })
 })

@@ -32,6 +32,10 @@ async function mountWithFixture(systemPrompt) {
       complete: true, reasons: [], unrecognizedCount: 0, groupMessageCounts: { context: 1, notice: 0, unclassified: 0 },
       messages: [{ time: 1000, kind: 'time-context', label: '时间上下文', category: 'context', sourcePlugin: 'plugin-time', text: 'INJECT-BODY-注入正文', bytes: 18 }],
     },
+    userMessages: {
+      complete: true, reasons: [], unrecognizedCount: 0,
+      items: [{ index: 1, time: 900, turn: 1, sourceKind: 'unlabeled', label: '任务输入', text: 'USER-BODY-任务正文', bytes: 20 }],
+    },
     tools: { complete: true, reasons: [], headerCount: 1, lastHeaderIndex: 1, reason: 'series', time: 1, items: [{ name: 'bash', description: 'TOOL-DESC-不应默认展开详细说明\n第二行说明文字足够长以验证折叠隐藏', parametersJson: '{}' }] },
     mcp: { complete: true, reasons: [], hostAvailable: true, resourceServers: [], items: [{ server: 'srv-a', nameBasis: 'host', serverInferred: false, toolCount: 0, tools: [], inResourceServers: false, host: { status: 'connected', toolCount: 1 } }] },
     skills: { complete: true, reasons: [], incomplete: false, items: [{ name: 'skill-x', description: 'SKILL-DESC-不应默认展开技能描述详情', invokedCount: 1 }], unlistedInvocations: [] },
@@ -111,7 +115,7 @@ test('正文段无 data-tip/title/tabIndex；段号按钮的可访问名称保�
   ], '段号与原段标题均可读取')
   assert.ok(syms.every((n) => textOf(n) !== '?'), '符号不使用问号')
 
-  const expectedRail = { injections: 1, tools: 1, skills: 1, mcp: 1 }
+  const expectedRail = { injections: 1, user: 1, tools: 1, skills: 1, mcp: 1 }
   for (const key of Object.keys(expectedRail)) {
     const btn = findAll(treeOf(runtime), (n) => n.type === 'button' && n.props?.['aria-controls'] === `cdx-so-pane-${key}`)[0]
     btn.props.onClick({ preventDefault() {}, stopPropagation() {} })

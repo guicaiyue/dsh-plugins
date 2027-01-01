@@ -5,7 +5,7 @@
  *   ① 解析配置、准备台账与工作区；
  *   ② 注册一条 prefix HTTP 路由（前缀 `/dsh-archify-projects`，冻结），把所有请求交给 routes.ts 的分发器；
  *   ③ 把 archify skill 目录做一次懒解析并缓存（preset 侧与提示词侧共用同一份答案）；
- *   ④ 用 `agentPresets.register` 声明两个受限 preset（旧包 cordis.patch.yml 那两行的等价物）。
+ *   ④ 登记两个内部执行组合（不进全局 Preset 列表；会话 `setup` 里直挂并收紧权限）。
  *
  * 页面由 dsh-harness 的唯一浏览器模块按模块清单登记（`cockpit.page` key `archify-projects`），
  * 模块自己的浏览器贡献在 `src/client/install.ts`（文案 + 样式）。
@@ -77,8 +77,7 @@ export function apply(ctx: HostContext, rawConfig?: unknown): void {
     subagentSessions: () => canCreateSubagentSessions(ctx),
   })
 
-  // 两个受限 preset（旧包 cordis.patch.yml 的两行 `@deepseek-ai/dsh-agent-preset`）。
-  // 在 apply 里用 agentPresets.register 声明；没有该服务的老宿主安静跳过。
+  // 两个内部执行组合：不进全局 agentPresets 花名册，由 Runner 在会话 setup 里按需直挂。
   registerArchifyPresets(ctx, {
     bundledSkillDir: resolveBundledSkillRoot(),
     warn: (message) => log(ctx, 'warn', message),

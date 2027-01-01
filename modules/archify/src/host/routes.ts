@@ -427,7 +427,7 @@ async function handleUpdate(
     return
   }
   if (state.runner.isBusy(id)) {
-    sendError(res, 409, 'conflict', '这个项目已有任务在运行')
+    sendError(res, 409, 'conflict', '这个项目已有出图任务在运行')
     return
   }
   const sync = await syncToLatest(project.repoPath, project.git.branch)

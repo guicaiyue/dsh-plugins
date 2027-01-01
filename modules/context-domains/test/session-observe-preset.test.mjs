@@ -251,3 +251,31 @@ test('GET /observe/preset 路由：所有者 200、非所有者 403、非法 ses
     home.restore()
   }
 })
+
+test('readObservePresetCheck：模块内部组合（internal 所有权）显示内部挂载说明，不报未注册 danger', async (t) => {
+  const { recordPresetOwner } = await import('@dsh-harness/kernel/host')
+  const rootKey = Symbol.for('cordis.root')
+  const cordisRoot = {}
+  const stop = recordPresetOwner({ [rootKey]: cordisRoot }, 'archify-projects', 'dsh-harness/archify', {
+    internal: true,
+    name: 'Archify 图谱',
+  })
+  t.after(stop)
+  const base = presetCtx({
+    events: [],
+    header: { id: 's1', agentPreset: 'archify-projects' },
+    presets: {
+      resolve: async () => ({ id: 'standard' }),
+      list: async () => [{ id: 'standard', name: '标准模式' }],
+      composedPreset: () => undefined,
+      presetForSession: () => 'archify-projects',
+    },
+  })
+  const ctx = { [rootKey]: cordisRoot, get: base.get }
+  const { value } = await readObservePresetCheck(ctx, 's1')
+  assert.equal(value.targets[0].registered, false)
+  assert.equal(value.targets[0].name, 'Archify 图谱')
+  assert.ok(!value.findings.some((f) => f.tone === 'danger' || f.tone === 'warn'), JSON.stringify(value.findings))
+  assert.ok(value.findings.some((f) => f.tone === 'info' && f.text.includes('内部执行组合')))
+  assert.ok(!value.findings.some((f) => f.text.includes('在宿主中注册正常')))
+})

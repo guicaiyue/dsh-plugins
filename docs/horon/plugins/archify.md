@@ -1,39 +1,38 @@
 ---
 paths:
   - modules/archify
+  - libs/kernel/src/preset-owners.ts
 ---
 
-# 架构建模的会话权限与 Git 同步
+# 架构建模的内部组合、会话权限与 Git 同步
 
 ## 概要
 `modules/archify` 的路由前缀为 `/dsh-archify-projects`（`src/shared/protocol.ts:19`）。以下源码相对该模块 `src/host/`。
 
-- `config.ts:64-76,134-145` 默认将台账放在 `$DSH_HOME/dsh-archify-projects/projects.json`，每个项目的工作区在同级 `workspace/<projectId>/`。`store.ts` 的 `ProjectStore` 负责读写台账。
-- `presets.ts` 声明出图 `archify-projects` 和问答 `archify-projects-ask`。两者选择原生工具注册表，不继承 Profile 的通用程序入口；Skill registry、唯一来源及加载器共用一个隔离 realm，通过 `bundledSkillDir` 只加载模块的 `skills/`。`runner.ts` 的 `openSession` 区分 draw 和 ask。
-- `policy.ts` 的工具面分两档：自带工具（出图 read、write、edit、glob、grep、skill、todo_write + 平台 shell，问答去掉写工具与 shell；`drawToolAllowlist:87`、`askToolAllowlist:95`）与宿主只读增强（`optionalToolNames` = `mcp__gitnexus__*`，集合同上游 `MCP_READ_ONLY_TOOLS`，`policy.ts:37`）。`tightenAgent:183` 用 `tools.getRegistration`（不传 scope 只读全局层）探测注册，只把已注册的增强写进 `allow`；增强被 `restrict` 拒绝就退回自带工具。晚注册由 `tools/change` 重挂（`applyRestriction:223` 带重入标志，装不上按 required 兜底，不留在无白名单状态）。`makeGuard:121` 再兜一层：skill 只认 `archify`，图查询拒绝 `repo: "@group"` 与 `crossDepth`/`subgroup`（`checkGraphArgs:141`），只查当前仓库。
-- 项目记忆**不走工具**：`horon` 的 `project` 子命令按会话 cwd 找仓库，而 archify 会话 cwd 是运行工作目录 `dataDir/workspace/<projectId>`（`config.ts:139-146`），恒为空；`$DSH_HOME` 落在别的 git 仓库时还会读错仓库。所以 `horon` 不进 `allow`，项目笔记直接用 read/glob 读仓库里的 `docs/horon/`（提示词给索引路径）。
-- 上下文过滤在 `presets.ts:59` 的 `ARCHIFY_CONTEXT_LIMITS`：仍按「只保留」挡掉 Profile 新装插件带来的段落与注入消息，MCP 只放行 `gitnexus` 服务器说明；persona（`presets.ts:72,79`）写明只读图查询可用、项目笔记按文件读，其它 MCP 与外部服务仍被排除。
-- 出图提示词在 `src/shared/prompt.ts:212`：先定位入口与装配（有 `mcp__gitnexus__*` 时用 `list_repos` 认仓库名，再用 `query`/`context`/`impact`/`trace` 缩范围，否则 glob/grep），再沿关键链路核对条件、结果和源码引用。概念表只带最多 12 条范围内的 ID、名称和路径；宿主按 ID 合并本轮更新，不要求全表重抄。`runner.ts` 发现仓内 `docs/horon/index.md` 时只给路径，Agent 用 read 读索引再入叶子；图与项目笔记都只作导航，不代替源码证据。
-- 内置版本看 `modules/archify/skills/archify/package.json`。升级用上游正式发布包替换整个目录，只补回 `assets/template.html` 的 `Archify.theme.apply`，供 `modules/archify/src/client/preview-theme.ts` 在 iframe 内读取并同步明暗。
+- `config.ts:64-76,134-145` 默认将台账放在 `$DSH_HOME/dsh-archify-projects/projects.json`，每个项目的工作区在同级 `workspace/<projectId>/`。`store.ts` 的 `ProjectStore` 用串行链（`store.ts:77` `mutate`）合并台账补丁，出图与并发提问写台账不会互相覆盖。
+- 出图与只读提问是两份**内部执行组合**（`presets.ts` 声明：`archify-projects` 出图、`archify-projects-ask` 问答；顺序与冻结 id 不变），**不再调用 `agentPresets.register`**（上游 `PresetDefinition` 没有隐藏开关，全局注册就会出现在新建会话下拉、设置预设卡和工作区默认 Preset 候选里）。`presets.ts:172` `registerArchifyPresets` 只做两件全局事：用 `recordPresetOwner(..., { internal: true, name })` 登记内部归属（`libs/kernel/src/preset-owners.ts:16,40` `registeredPresetOwnerInfo`），并在 `ctx` 上安装 `ARCHIFY_CONTEXT_LIMITS` 过滤（只对内部会话生效）。
+- 组合挂载在 `composition.ts`：`buildGeneration`（`composition.ts:109`）在 `hostCtx.inject(['loader'])` 的授权上下文里用 `dsh-scope` `createScope` 建**每组合一份常驻作用域**，用宿主 `EntryTree`（从 `ctx.loader` 原型链取构造器，`composition.ts:53`）逐行 `tree.root.create(row)` 挂载插件行并做 fiber 审计（失败/缺服务直接 reject）；`mountInternalComposition`（`composition.ts:266`）在会话 `setup(agentCtx)` 里用 `bindScopeParent(scopeOf(agentCtx), generation.key)` 把会话绑到该父作用域（`runner.ts:417`）。`Runner` 仍在投递前 `requireToolPolicy` 收紧 `tools.restrict` + `tools.guard`（回退普通会话路径 `runner.ts:330,367` 同样先 `attachComposition` 再收紧）。会话头 `agentPreset` 仍写冻结 id 供溯源，观测「预设检查」按 `internal` 标记显示内部归属（见 context-domains 叶子）。常驻组合由 `disposeInternalGenerations` 在宿主行卸载时统一释放。
+- 并发：`Runner.busy` 只锁出图（`runner.ts:110`）；只读提问 `ask`（`runner.ts:210`）不查也不写 `busy`，单独记入 `asks`（`runner.ts:112`），所以同一项目出图进行中也能同时提问。前端 `src/client/page.tsx` 用独立的 `asking` 状态控制提问输入/按钮，不占用 `busy`，出图运行时提问按钮保持可点。
+- `policy.ts` 工具面分两档：自带工具（出图 read、write、edit、glob、grep、skill、todo_write + 平台 shell；问答去掉写工具与 shell，`drawToolAllowlist` / `askToolAllowlist`）与宿主只读增强（`mcp__gitnexus__*` 只读查询，排除 `rename`/`cypher`/`group_*` 与 `repo:"@group"` 分组路由）。`tightenAgent` 用 `tools.getRegistration`（全局层探测）决定放不放只读增强，增强被 `restrict` 拒绝就退回自带工具。`horon` 不进 `allow`（会话 cwd 是运行工作目录而非被分析仓库，项目笔记用 read/glob 读仓库 `docs/horon/`）。装不上白名单或守卫就不投递模型。
+- 上下文过滤：`ARCHIFY_CONTEXT_LIMITS`（`presets.ts:59`）按「只保留」置空非白名单系统段、过滤注入与 MCP 说明，只放行 `gitnexus` MCP 说明；`composition.ts` 的 `internalContextLimitsMatch` 沿 `dsh-scope` 作用域链识别内部会话（跨 `extend` 包装也能命中）。
+- 模型目录：`models.ts:34` `readModelCatalog` 优先 `modelController.catalog()`（DSH 0.4 `buildModelCatalog` 的 `{ default, groups, failures }`），回退旧 `sessionController.modelCatalog()`。旧接口在 DSH 0.4 不存在曾导致 `/settings` 恒为 `unavailable`、下拉只剩「跟随宿主默认」。
+- 出图提示词在 `src/shared/prompt.ts`：先定位入口与装配（有 `mcp__gitnexus__*` 时用只读图工具缩范围，否则 glob/grep），再沿关键链路核对条件、结果与源码引用；图与项目笔记只作导航，不代替源码证据。
+- 内置 skill 看 `modules/archify/skills/archify/package.json`。升级用上游正式发布包整目录覆盖，只补回 `assets/template.html` 的 `Archify.theme.apply`，供 `src/client/preview-theme.ts` 读取同步明暗。组合内 skill registry 独立隔离（`isolate.skills`），只加载 `bundledSkillDir` 下的 `archify`。
 
 ## 用户路径与验收
-- 驾驶舱 → 架构建模 → 新建项目（填代码库绝对路径）→ 立即开始出图（`POST /projects` 会同步起 structure + domain 两轮）。成功判据：新会话的 preset 是 `archify-projects`，模型看到的工具 = 自带 8 个（read/write/edit/glob/grep/skill/todo_write + 平台 shell）加 GitNexus 只读 13 个（宿主能找到 CLI 时）；`horon`、`mcp__gitnexus__rename`、其它 MCP 服务器与 `web_search` 均不可见。产物落在 `$DSH_HOME/dsh-archify-projects/workspace/<projectId>/`，不写进代码库。
-- 实跑入口（隔离、不碰 `~/.dsh`）：`/home/xirizhi/work/tmp/2027-01-01/iso-archify/probe.mjs`（`node --import ./ts-hook.mjs probe.mjs`）。它建隔离 `DSH_HOME`/`HOME`、装本仓构建的 harness、boot 真实 0.4.0-rc.2 宿主，再用与 `apply()` 同构的 `Runner.start` 起会话并读工具面。
+- 驾驶舱 → 架构建模 → 新建项目（代码库绝对路径）→ 出图：成功判据——DSH 新建会话 Preset 下拉、`GET /context-domains/api/agents/catalog` 的 `presets` 与工作区默认候选都**不含** `archify-projects` / `archify-projects-ask`；新会话头 `header.agentPreset` 为 `archify-projects`；出图会话工具 = 自带 8 个加已注册的 GitNexus 只读查询（无 `horon` / `web_search` / `rename`），`archify-projects-ask` 会话无 `write/edit/bash`。隔离实测可用本 worktree 独立容器 `pnpm worktree:dev up <worktree路径>`，自动化入口见 `tests/integration/runner.test.ts`、`tests/integration/subagent.test.ts`。
+- 出图运行中 → 右侧「提问」页签发问题：按钮不禁用，接口不返回 409 `RunnerBusy`（`Runner.asks` 跟踪提问，提问结束不清 `busy`）。
+- 会话观测 → 选中上述会话 → 「用户消息」：显示完整建模要求 prompt（首行 `# 任务：为代码库…` 或 `# 任务：就…回答细节问题`）；「预设检查」显示 `Archify 图谱` / `Archify 问答` 为 `dsh-harness/archify` 的内部执行组合（结论仅 ok/info）。
 
 ## 踩坑
-- 查工具权限要同时看 preset 挂载和 `policy.ts` 的限制与执行守卫。只有 `archify` 可作为 skill 调用。只读增强由宿主装配、本模块不强制：`mcp__gitnexus__*` 来自 Profile 里 `@deepseek-ai/dsh-mcp-client` + `serverName: gitnexus` 的行，或 shell 模块的 `mcpManager.register('gitnexus', …)`；没装就静默跳过，不影响自带工具收口（`policy.ts:183` 的探测 + 回退）。`runner.ts` 在白名单或守卫未装好时不投递模型。页面进度依赖 `todo_write`。读写范围和 shell 用途由 prompt 约定，不是额外的文件系统沙箱。
-- v3.5.0 起新图不再使用旧侧栏的两项存储键；`tools/contract-guard/identifiers.json` 将其记录为历史标识。升级只换模板，不重渲染或清理磁盘已有的自包含 HTML，也不清理浏览器旧偏好。
-- `git.ts:191-230` 的 `syncToLatest` 遇非 Git 仓库或已检测到脏工作树会跳过。有远端时尝试 fetch，优先切到台账记录分支，有上游才做 `merge --ff-only`。切分支失败和快进失败分别返回 `checkout-failed`、`ff-failed`。
-- Archify 会话没归到「Archify Projects」工作区时查 `workspace.ts:59`。它按宿主提供的接口依次用 `resolveByPath`、`environments.mainDirectory`、`path` 找已登记工作区，找不到才 `create`；失败只打 warn 并返回 `workspaceId: null`，产物不受影响。
+- 直挂插件树有两个上游隐性约束（都在 `composition.ts` 解决）：① `EntryGroup.create` 内部直接读 `this.ctx.loader`，Cordis 要求上下文 `inject:['loader']` 授权，否则抛 `cannot get property "loader" without inject`；而 `EntryGroup.update(rows)` 会把每行 `create` 失败吞进 logger 并从 store 删掉（不 reject、审计列表为空），因此必须走 `inject` 上下文并逐行 `await tree.root.create(row)` 收集错误 + 逐 entry 审计。② `tools.restrict({ allow })` 只认 `[global, ...父层作用域]` 继承来的工具（排除会话自身层）：把插件行直接挂在会话自身层会导致 `unknown inherited tools` 抛错；必须像上游 `agentPresets.mount` 那样在独立 generation 作用域挂行、再用 `bindScopeParent` 绑成会话父作用域。
+- `PresetTree` 构造器除了改写 `entry.subtree` 还会由 `EntryGroup` 改写 `entry.subgroup`，构造后两个都要还原，`commit` 置空避免回写宿主 Loader 根树。
+- `dsh-scope` 的 `kScope` 与 `scopeParents` 是模块内私有状态：`@deepseek-ai/dsh-scope` 必须经宿主 `loader.internal.import('@deepseek-ai/dsh-scope', baseUrl, {})` 加载（与 `EntryTree` 导入插件同一通道），否则会拿到另一份模块实例，`scopeOf` 全部失配。
+- 查工具权限要同时看组合挂载和 `policy.ts` 的限制与守卫；白名单或守卫装不上时 Runner 不投递模型。出图读写范围和 shell 用途由 prompt 约定，不是额外的文件系统沙箱。
+- `git.ts` `syncToLatest` 遇非 Git 仓库或脏工作树会跳过；切分支/快进失败返回 `checkout-failed` / `ff-failed`。Archify 会话没归到「Archify Projects」工作区时查 `workspace.ts`（依次 `resolveByPath` / `environments.mainDirectory` / `path` / `create`）。
+- v3.5.0 起新图不再使用旧侧栏的两项存储键（`archify-rail-collapsed` / `archify-rail-placement`）；升级模板不重渲染也不清理旧偏好。
 
 ## 关键变更
-`c38c3cb` 中的同步流程允许 fetch 失败后继续利用本地引用。判断是否拿到远端新提交时还需核对 `from`、`to` 和上游信息（`git.ts:207-230`）。
-`7f33299` 起 `registerArchifyPresets` 用 `recordPresetOwner` 把两个 preset 登记到 `dsh-harness/archify`，Preset 页据此归入「定制」分组（`presets.ts:233`，`libs/kernel/src/preset-owners.ts:9-22`）。
-`583d929`（2027-01-01 只读图查询档）：把 GitNexus 只读图查询接进两个受限 preset（定位从「只读源码」扩到「只读源码 + 只读索引」），工具面因此拆成 required/optional 两档并用注册表探测（宿主没装 MCP 时整条白名单不会失效），只读集合照抄上游 `MCP_READ_ONLY_TOOLS` 而不自划边界（`policy.ts:37,183`）。
-`horon` 工具曾一并放行，复核后撤掉：它的 `project` 子命令按会话 cwd 解析仓库，而 archify 会话 cwd 是运行工作目录，恒为空（`modules/memory/src/host/project.ts` 的 `git rev-parse --show-toplevel`）；项目记忆改为 read/glob 读 `docs/horon/`。
-
-## 实测（2027-01-01，隔离 DSH 0.4.0-rc.2 + 本仓构建的 harness）
-- `archify-projects` 会话实得 21 个工具（8 自带 + 13 只读图查询），`archify-projects-ask` 实得 5 自带 + 13 只读图查询；`horon`、`mcp__gitnexus__rename`/`cypher`/`group_sync`、`web_search`/`subagent` 均不可见。
-- 系统提示词只剩 `mcp:gitnexus` 一个 MCP 段落与名单内的 `tool:*` 段落（`ARCHIFY_CONTEXT_LIMITS` 生效）。
-- 宿主找不到 GitNexus CLI 时降级为 8 / 5 个自带工具，preset 组装、白名单与守卫照常装上（无 warn）。
-- GitNexus MCP 由 shell 模块检测 CLI 后自动注册；Profile 里那条 `@deepseek-ai/dsh-mcp-client` 行同样有效，两者互斥不重复注册。
+`c38c3cb` 中的同步流程允许 fetch 失败后继续利用本地引用（`git.ts`）。
+`583d929`（2027-01-01 只读图查询档）：把 GitNexus 只读图查询接进两个受限组合，工具面拆成 required/optional 两档并用注册表探测，只读集合对齐上游 `MCP_READ_ONLY_TOOLS`（`policy.ts`）。`horon` 工具曾一并放行后撤掉（按会话 cwd 解析仓库恒为空），改为 read/glob 读 `docs/horon/`。
+`7f33299` 起曾用 `recordPresetOwner` 配合 `agentPresets.register` 归入 Preset「定制」组；现已改为 `internal: true` 内部归属且不再全局注册（见概要 `presets.ts:172` 与 `composition.ts`），避免污染所有 Preset 选择器。

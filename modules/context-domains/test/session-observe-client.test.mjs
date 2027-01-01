@@ -48,6 +48,10 @@ function detailFor(sessionId, overrides = {}) {
         { time: 4000, kind: 'time-context', sectionName: 'time-context', label: '时间上下文', category: 'context', sourcePlugin: '@deepseek-ai/dsh-time-context', text: '最新时间正文', bytes: 6 },
       ],
     },
+    userMessages: {
+      complete: true, reasons: [], unrecognizedCount: 0,
+      items: [{ index: 1, time: 900, turn: 1, sourceKind: 'unlabeled', label: '任务输入', text: '任务正文', bytes: 12 }],
+    },
     tools: {
       complete: true, reasons: [], headerCount: 2, lastHeaderIndex: 2, reason: 'change', time: 4500,
       items: [
@@ -158,7 +162,7 @@ test('页面挂载先开弹窗、确认前不读详情；确认后只显示四�
   assert.equal(findAll(paneByKey(tree(runtime), 'injections'), (n) => n.props?.className === 'ds-collapsible__trigger').length, 0)
   assert.match(pageText, /复制全部/)
 
-  const keys = ['system', 'injections', 'tools', 'mcp', 'skills']
+  const keys = ['system', 'injections', 'user', 'tools', 'mcp', 'skills']
   const icons = findAll(tree(runtime), (n) => n.type === 'svg' && n.props.className === 'cdx-so-nav-icon')
   assert.equal(icons.length, keys.length)
   assert.ok(icons.every((n) => n.props['aria-hidden'] === 'true'))
@@ -247,6 +251,7 @@ test('空态：空清单与无请求头的空会话详情都给出原因明确�
   const blankDetail = detailFor('session-main-0001', {
     systemPrompt: { complete: true, reasons: [], activeCount: 0, activeBytes: 0, items: [] },
     injections: { complete: true, reasons: [], unrecognizedCount: 0, groupMessageCounts: { context: 0, notice: 0, unclassified: 0 }, messages: [] },
+    userMessages: { complete: true, reasons: [], unrecognizedCount: 0, items: [] },
     tools: { complete: true, reasons: [], headerCount: 0, items: [] },
     mcp: { complete: false, reasons: ['测试无 mcpManager'], hostAvailable: false, items: [], resourceServers: [] },
     skills: { complete: true, reasons: [], incomplete: false, items: [], unlistedInvocations: [] },

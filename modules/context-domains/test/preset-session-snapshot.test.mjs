@@ -124,6 +124,9 @@ test('Preset 会话快照取 currentPreset 匹配且最近发过请求会话的�
   assert.ok(snap.detail.tools.items.some((tool) => tool.name === 'web_fetch'))
   assert.equal(snap.detail.skills.items.length, 13)
   assert.equal(snap.detail.systemPrompt.activeCount, 2)
+  // 「查看组成」走同一个 foldSessionEvents：同样带上 userMessages，且这些注入消息不会重复计入。
+  assert.equal(snap.detail.userMessages.complete, true)
+  assert.deepEqual(snap.detail.userMessages.items, [], '只有注入消息的会话，用户消息分区为空')
   // 两轮会话的自动注入累计计数（time-context 两条不合并），证明没有用 kind 去重冒充当前条数
   const snapOlder = await readPresetSessionSnapshot(ctx, { presetId: 'standard', sessionId: 's-older' })
   assert.equal(snapOlder.session.sessionId, 's-older')

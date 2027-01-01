@@ -37,6 +37,13 @@ function detailFor(sessionId, extra = {}) {
         category: 'context', sourcePlugin: 'p', text: isSecond ? 'SUB_INJ_BODY' : 'MAIN_INJ_BODY', bytes: 12,
       }],
     },
+    userMessages: {
+      complete: true, reasons: [], unrecognizedCount: 0,
+      items: [{
+        index: 1, time: 1500, sourceKind: 'unlabeled', label: '任务输入',
+        text: isSecond ? 'SUB_USER_BODY' : 'MAIN_USER_BODY', bytes: 13,
+      }],
+    },
     tools: {
       complete: true, reasons: [], headerCount: 1,
       items: [{ name: isSecond ? 'sub_tool_x' : 'main_tool_y', description: '工具说明', parametersJson: '{}' }],
@@ -98,16 +105,16 @@ function clickNav(root, label) {
   btn.props.onClick(fakeEvent())
 }
 
-test('Y1 目录不放在会被 kit <600px 隐藏的 .ds-split__side 侧栏里：自有 nav 常驻五个分区按钮', async () => {
+test('Y1 目录不放在会被 kit <600px 隐藏的 .ds-split__side 侧栏里：自有 nav 常驻六个分区按钮', async () => {
   const runtime = await mountPage()
   const root = tree(runtime)
   assert.equal(findAll(root, (n) => String(n.props?.className ?? '').includes('ds-split')).length, 0, '页面不再使用会被隐藏侧栏的 ds-split')
   const navs = findAll(root, (n) => n.type === 'nav' && n.props?.['aria-label'] === '观测分区')
   assert.equal(navs.length, 1)
   const navBtns = findAll(navs[0], (n) => n.type === 'button')
-  assert.equal(navBtns.length, 5, '自有 nav 内 5 个分区按钮齐全')
-  // 在 390/720 宽度下由自有 grid 媒体查询控制布局，真机点击 390px 五个分区验证见隔离截图记录。
-  for (const key of ['injections', 'tools', 'mcp', 'skills']) {
+  assert.equal(navBtns.length, 6, '自有 nav 内 6 个分区按钮齐全')
+  // 在 390/720 宽度下由自有 grid 媒体查询控制布局，真机点击 390px 六个分区验证见隔离截图记录。
+  for (const key of ['injections', 'user', 'tools', 'mcp', 'skills']) {
     clickNav(root, key)
     await settle(runtime, 3)
     assert.equal(pane(tree(runtime), key).props.hidden, false)
@@ -174,7 +181,7 @@ test('Y4/J7 MCP 三种名称依据徽标与说明分开，0 工具行不显示�
   assert.doesNotMatch(textOf(pane(tree(runtime), 'mcp')), /各行「宿主当前」徽标的连接状态/)
 })
 
-test('J6-1 详情接口失败显示 danger StatusAlert 与原因，J6-2 切会话后五个分区内容与徽标同步更新', async () => {
+test('J6-1 详情接口失败显示 danger StatusAlert 与原因，J6-2 切会话后六个分区内容与徽标同步更新', async () => {
   const failRuntime = await mountPage({ failDetailFor: SUMMARIES.map((s) => s.sessionId) })
   const failText = textOf(tree(failRuntime))
   assert.match(failText, /会话详情读取失败/)
@@ -189,10 +196,11 @@ test('J6-1 详情接口失败显示 danger StatusAlert 与原因，J6-2 切会�
   await settle(runtime, 4)
   await chooseObservedSession(runtime, 'sess-second-sub')
 
-  const expectedCounts = { system: 1, injections: 1, tools: 1, mcp: 2, skills: 1 }
+  const expectedCounts = { system: 1, injections: 1, user: 1, tools: 1, mcp: 2, skills: 1 }
   const markers = {
     system: ['SUB_SYS_BODY', 'MAIN_SYS_BODY'],
     injections: ['SUB_INJ_BODY', 'MAIN_INJ_BODY'],
+    user: ['SUB_USER_BODY', 'MAIN_USER_BODY'],
     tools: ['sub_tool_x', 'main_tool_y'],
     mcp: ['rea', 'nonexistent-server'],
     skills: ['sub-skill-only', 'main-skill-only'],

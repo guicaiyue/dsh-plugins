@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2027-01-01T06:55:58.365Z
-// gitHead: ee2dc9c
-// digest: f1447fb7478b822fe1434fd64bdd1fc01adb23c0ce86ac5869130e7c1b0f9f63（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2027-01-01T16:12:58.223Z
+// gitHead: d8805c1
+// digest: 28695a1d413160a61089b62bac755f271c3408511c16ca509a5a1001b0483e1e（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const CATALOG_SCHEMA_VERSION = 1
-export const CATALOG_GENERATED_AT = "2027-01-01T06:55:58.365Z"
-export const CATALOG_GIT_HEAD = "ee2dc9c"
+export const CATALOG_GENERATED_AT = "2027-01-01T16:12:58.223Z"
+export const CATALOG_GIT_HEAD = "d8805c1"
 export const CATALOG_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const CATALOG = {
   "activeDesign": "stone",
@@ -1890,6 +1890,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/observe/ObserveDetailDrawer.tsx:1",
         "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx:1",
         "modules/context-domains/src/client/observe/ObservePresetCheck.tsx:1",
+        "modules/context-domains/src/client/observe/ObserveUserMessagesPane.tsx:1",
         "modules/context-domains/src/client/observe/ObserveView.tsx:1",
         "modules/context-domains/src/client/ProfileManagement.tsx:1",
         "modules/context-domains/src/client/skills-sections.tsx:13",
@@ -2555,6 +2556,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/observe/ObserveInventoryPanes.tsx:1",
         "modules/context-domains/src/client/observe/ObservePresetCheck.tsx:1",
         "modules/context-domains/src/client/observe/ObservePromptPanes.tsx:1",
+        "modules/context-domains/src/client/observe/ObserveUserMessagesPane.tsx:1",
         "modules/context-domains/src/client/observe/SessionObservePage.tsx:1",
         "modules/context-domains/src/client/SkillPresetManagerPage.tsx:1",
         "modules/context-domains/src/client/SkillsPage.tsx:1",

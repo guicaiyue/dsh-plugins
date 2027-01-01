@@ -98,6 +98,34 @@ export interface ObserveInjectionsSection {
   readonly messages: readonly ObserveInjectionMessage[]
 }
 
+/** 用户消息来源标识：`user` = `source.kind === 'user'`；`unlabeled` = 无 source 标注（任务 prompt 常见形状）。 */
+export type ObserveUserMessageSource = 'user' | 'unlabeled'
+
+/** 一条投递给模型的用户消息（含任务提示词；不含自动注入的系统提醒）。 */
+export interface ObserveUserMessageItem {
+  /** 折叠事件里的先后序号（1 起）。 */
+  readonly index: number
+  readonly time?: number
+  /** 所属轮次：`data.turn` 优先，否则按折叠事件里此前出现的 `turn/start` 条数推定；都没有时省略。 */
+  readonly turn?: number
+  readonly sourceKind: ObserveUserMessageSource
+  /** 中文来源标签（「用户输入」/「任务输入」）。 */
+  readonly label: string
+  readonly text: string
+  /** 原文 UTF-8 字节数（截断前）。 */
+  readonly bytes: number
+  readonly truncated?: boolean
+}
+
+export interface ObserveUserMessagesSection {
+  readonly complete: boolean
+  readonly reasons: readonly string[]
+  /** role 不是 user、或 content 既不是数组也不是字符串的消息条数。 */
+  readonly unrecognizedCount: number
+  /** 按事件先后顺序排列的已提交用户消息。 */
+  readonly items: readonly ObserveUserMessageItem[]
+}
+
 export interface ObserveToolItem {
   readonly name: string
   readonly description: string
@@ -216,6 +244,8 @@ export interface ObserveSessionDetail {
   readonly observedAt: string
   readonly systemPrompt: ObserveSystemPromptSection
   readonly injections: ObserveInjectionsSection
+  /** 投递给模型的用户消息与任务提示词（与 `injections` 互斥，不重复计入同一条消息）。 */
+  readonly userMessages: ObserveUserMessagesSection
   readonly tools: ObserveToolsSection
   readonly mcp: ObserveMcpSection
   readonly skills: ObserveSkillsSection

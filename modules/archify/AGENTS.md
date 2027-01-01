@@ -43,8 +43,13 @@
 发给模型的上下文另由 `presets.ts` 的 `ARCHIFY_CONTEXT_LIMITS` 按「只保留」过滤（段落、注入消息、MCP 说明）：
 MCP 只放行 `gitnexus` 的服务器说明；新增自带工具时把它的 `tool:<名>` 段落加进名单。
 
-三层同时生效：preset 行（`src/host/presets.ts` 声明的工具面）/ skill 目录 / 执行层 `policy.ts` 的
-`tools.restrict` + `tools.guard`。放宽或收紧任何一层（preset 工具面、`bundledSkillDir`、`restrict`+`guard`、
+两个组合是**内部执行组合**，不调用 `agentPresets.register`：由 `src/host/composition.ts` 在 `inject(['loader'])`
+授权上下文里为每个组合建常驻作用域并用 `EntryTree` 挂载插件行，在会话 `setup` 里用 `bindScopeParent` 绑成会话父作用域（会话头 `agentPreset` 仍写冻结的 preset id 供观测归属，「预设检查」按
+kernel `preset-owners` 的 `internal` 标记显示内部组合）。工具白名单与守卫由 Runner 在投递 prompt 前经 `policy.ts`
+挂到会话作用域；只读提问不占出图的 `Runner.busy` 项目锁（提问单独记 `Runner.asks`），可与同项目出图并行。
+
+三层同时生效：组合插件行（`src/host/presets.ts` 声明、`composition.ts` 直挂）/ skill 目录 / 执行层 `policy.ts` 的
+`tools.restrict` + `tools.guard`。放宽或收紧任何一层（工具面、`bundledSkillDir`、`restrict`+`guard`、
 只读增强名单）都是改变产品定位，先跟维护者确认。
 
 ## 边界
@@ -101,7 +106,7 @@ MCP 只放行 `gitnexus` 的服务器说明；新增自带工具时把它的 `to
 - `src/host/routes.ts` / `runner.ts` / `src/client/page.tsx` / `components.tsx` 是大文件（页面与对话框
   已按阶段 4 换成共享组件，业务逻辑仍是旧包那套；迁移记录见
   `docs/plan/design-system/MIGRATION-ARCHIFY.md`），改动前先看 `README.md` 的职责表；
-  `tests/**` 现在 261 条（21 文件）+ `test/*.test.mjs` 18 条，改行为后跑 `mod-archify:verify`。
+  `tests/**`（vitest）+ `test/*.test.mjs`（node --test），改行为后跑 `mod-archify:verify`。
 - `tools/**`、`libs/kernel/**` 不是本模块的地界（只读）；旧包 `packages/dsh-archify-projects` 已删除。
 
 ## 测试命令
@@ -114,8 +119,8 @@ pnpm -s nx run dsh-harness:manifest:check           # 生成物与模块清单�
 pnpm agent:verify                                   # 全仓库门禁 + 测试数基线
 ```
 
-- `tests/**` 是 vitest（261 条 / 21 文件：原 230 条 + 阶段 4 新增的对话框 10、预览主题 7、样式守卫 8，及之后的增补；
-  node 环境 + jsdom 环境按文件头声明），`test/*.test.mjs` 是 `node --test` 结构契约（18 条 / 4 文件）。
+- `tests/**` 是 vitest（覆盖对话框、预览主题、样式守卫、内部组合挂载及 Runner 集成行为等；
+  node 环境 + jsdom 环境按文件头声明），`test/*.test.mjs` 是 `node --test` 结构契约。
   `vitest.config.ts` 把 `@deepseek-ai/dsh-client-ui-primitives` 别名到 `tests/support/host-primitives.ts`
   （转出宿主真实行为模块），组件测试不依赖真实 DSH、不连网络、不写 `~/.dsh`。
 - 隔离 DSH 实测（Playwright + 只装 `dsh-harness` + 端口 13207）在 `docs/plan/worklog/ar1/iso-smoke.mjs`；

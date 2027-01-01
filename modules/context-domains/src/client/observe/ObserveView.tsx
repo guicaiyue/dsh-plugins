@@ -5,13 +5,15 @@ import { formatDate } from './api.ts'
 import { McpPane, SkillsPane, ToolsPane } from './ObserveInventoryPanes.tsx'
 import { InjectionsPane, SystemPromptPane } from './ObservePromptPanes.tsx'
 import { kindLabel } from './ObserveSessionPicker.tsx'
+import { UserMessagesPane } from './ObserveUserMessagesPane.tsx'
 import { OBSERVE_CSS } from './styles.ts'
 
-export type ObserveSectionKey = 'system' | 'injections' | 'tools' | 'mcp' | 'skills'
+export type ObserveSectionKey = 'system' | 'injections' | 'user' | 'tools' | 'mcp' | 'skills'
 
 const SECTIONS: readonly { id: ObserveSectionKey; label: string; path: string }[] = [
   { id: 'system', label: '系统提示词', path: 'M5 3h9l5 5v13H5z M14 3v6h5 M8 13h8 M8 17h5' },
   { id: 'injections', label: '自动注入提示词', path: 'm13 2-8 12h6l-1 8 9-12h-6z' },
+  { id: 'user', label: '用户消息', path: 'M4 4h16v11H9l-5 4z M8 9h8 M8 12h5' },
   { id: 'tools', label: '工具列表', path: 'M9 7V4h6v3 M3 7h18v12H3z M3 12h18 M10 12v2h4v-2' },
   { id: 'mcp', label: 'MCP 列表', path: 'M10 3h4v4h-4z M3 17h4v4H3z M17 17h4v4h-4z M12 7v5 M5 17v-5h14v5' },
   { id: 'skills', label: 'Skill 列表', path: 'm12 3 9 5v8l-9 5-9-5V8z M3 8l9 5 9-5 M12 13v8 M7.5 5.5l9 5' },
@@ -37,7 +39,7 @@ interface ObserveViewProps {
   readonly onSection: (id: string) => void
   /** 顶栏右侧按钮。 */
   readonly actions: ReactNode
-  /** 没有会话时放在五个观测分区里的说明。 */
+  /** 没有会话时放在六个观测分区里的说明。 */
   readonly empty?: ReactNode
   readonly extraSections?: readonly ObserveExtraSection[]
   readonly rootProps: HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string>
@@ -45,12 +47,13 @@ interface ObserveViewProps {
   readonly children?: ReactNode
 }
 
-/** 「会话观测」的顶栏、分区目录与五个分区；会话观测页和 Preset 组成弹窗共用这一份。 */
+/** 「会话观测」的顶栏、分区目录与六个分区；会话观测页和 Preset 组成弹窗共用这一份。 */
 export function ObserveView({ session, detail, busy, error, onRetry, section, onSection, actions, empty, extraSections = [], rootProps, children }: ObserveViewProps) {
   const meta = detail?.session
   const counts: Record<ObserveSectionKey, number> | null = detail === null ? null : {
     system: detail.systemPrompt.items.length,
     injections: detail.injections.groupMessageCounts.context + detail.injections.groupMessageCounts.notice + detail.injections.groupMessageCounts.unclassified,
+    user: detail.userMessages.items.length,
     tools: detail.tools.items.length,
     mcp: detail.mcp.items.length,
     skills: detail.skills.items.length,
@@ -121,6 +124,9 @@ export function ObserveView({ session, detail, busy, error, onRetry, section, on
             </section>
             <section id="cdx-so-pane-injections" role="region" aria-label="自动注入提示词" className="cdx-so-pane" hidden={section !== 'injections' || detail === null}>
               {detail !== null && <InjectionsPane data={detail.injections} active={section === 'injections'} />}
+            </section>
+            <section id="cdx-so-pane-user" role="region" aria-label="用户消息" className="cdx-so-pane" hidden={section !== 'user' || detail === null}>
+              {detail !== null && <UserMessagesPane data={detail.userMessages} active={section === 'user'} />}
             </section>
             <section id="cdx-so-pane-tools" role="region" aria-label="工具列表" className="cdx-so-pane" hidden={section !== 'tools' || detail === null}>
               {detail !== null && <ToolsPane data={detail.tools} active={section === 'tools'} />}

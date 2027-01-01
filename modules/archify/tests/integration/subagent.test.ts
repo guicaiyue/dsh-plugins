@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * 分析会话走「子代理会话」这条路（`ctx.agents.create` + `agentPresets.mount`）。
+ * 分析会话走「子代理会话」这条路（`ctx.agents.create` + setup 直挂内部组合）。
  *
  * 三条要守的性质：
  *   1. 建出来的会话带 `origin: 'subagent'` 与 `delegationDepth`：DSH 侧边栏按
@@ -23,6 +23,7 @@ let root = ''
 let store: ProjectStore
 
 beforeEach(async () => {
+  mountCompositionMock = vi.fn(async () => {})
   root = await mkdtemp(path.join(tmpdir(), 'dap-subagent-'))
   store = new ProjectStore(path.join(root, 'data', 'projects.json'))
   await store.load()
@@ -30,6 +31,8 @@ beforeEach(async () => {
 
 const config = (): ReturnType<typeof resolveConfig> =>
   resolveConfig({ dataDir: path.join(root, 'data') }, [])
+
+let mountCompositionMock: (agentCtx: unknown, mode: "draw" | "ask") => Promise<void>
 
 interface FakeAgent {
   id: string
@@ -66,9 +69,12 @@ function makeSubagentCtx(
   const mount = vi.fn(async () => ({}))
   const resolve = vi.fn(async (id?: string) => ({ id: id ?? 'archify-projects' }))
   const dispose = vi.fn(async () => {})
-  const create = vi.fn(async (request: { sessionId: string }) => {
+  const scopedCtx = { scoped: true }
+  const create = vi.fn(async (request: { sessionId: string; setup?: (agentCtx: unknown, agent: unknown) => void | Promise<void> }) => {
     if (options.createThrows === true) throw new Error('宿主这个版本建不了')
-    return { agent: { ...agent, id: request.sessionId }, dispose }
+    const instance = { ...agent, id: request.sessionId }
+    await request.setup?.(scopedCtx, instance)
+    return { agent: instance, dispose }
   })
   const sessionCreate = vi.fn(async () => ({ sessionId: 'session_plain' }))
   const defaultModel =
@@ -117,7 +123,8 @@ describe('子代理会话', () => {
     const project = await seedProject()
     await writeSettings(config(), { model: { provider: 'zifei', model: 'claude-sonnet' } })
     const { ctx, create } = makeSubagentCtx()
-    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    const runner = new Runner({
+      mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode), ctx, store, config: config(), skillDir: async () => null })
 
     const started = await runner.start(project, 'create', ['structure', 'domain'])
     await runner.whenSettled('prj_1')
@@ -139,10 +146,11 @@ describe('子代理会话', () => {
     expect(request.agentOptions).toEqual({ provider: 'zifei', model: 'claude-sonnet' })
   })
 
-  test('setup 里 mount 指定 preset；提示词投到这条会话上', async () => {
+  test('setup 里直挂内部组合（不走 agentPresets.mount）；提示词投到这条会话上', async () => {
     const project = await seedProject()
     const { ctx, create, mount, agent } = makeSubagentCtx({ withSessionController: false })
-    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    const runner = new Runner({
+      mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode), ctx, store, config: config(), skillDir: async () => null })
 
     const started = await runner.start(project, 'create', ['structure'])
     await runner.whenSettled('prj_1')
@@ -150,8 +158,8 @@ describe('子代理会话', () => {
     const request = create.mock.calls[0]?.[0] as {
       setup?: (_agentCtx: unknown) => Promise<void>
     }
-    await request.setup?.({ scoped: true })
-    expect(mount).toHaveBeenCalledWith({ scoped: true }, 'archify-projects')
+    expect(mount).not.toHaveBeenCalled()
+    expect(mountCompositionMock).toHaveBeenCalledWith(expect.objectContaining({ scoped: true }), 'draw')
 
     // 提示词经 followup 进入这条会话（不是 sessionController.prompt）
     const delivered = agent.followup.mock.calls[0]?.[0] as {
@@ -170,7 +178,8 @@ describe('子代理会话', () => {
   test('建会话失败时退回普通会话，不把运行判死', async () => {
     const project = await seedProject()
     const { ctx, sessionCreate } = makeSubagentCtx({ createThrows: true })
-    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    const runner = new Runner({
+      mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode), ctx, store, config: config(), skillDir: async () => null })
 
     const started = await runner.start(project, 'create', ['structure'])
     await runner.whenSettled('prj_1')
@@ -183,7 +192,8 @@ describe('子代理会话', () => {
     const project = await seedProject()
     const { ctx, agent, sessionCreate, dispose } = makeSubagentCtx()
     agent.ctx.tools.guard.mockImplementation(() => { throw new Error('guard failed') })
-    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    const runner = new Runner({
+      mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode), ctx, store, config: config(), skillDir: async () => null })
 
     await expect(runner.start(project, 'create', ['structure'])).rejects.toThrow('guard failed')
     expect(agent.followup).not.toHaveBeenCalled()
@@ -196,7 +206,8 @@ describe('子代理会话', () => {
     const { ctx, create } = makeSubagentCtx({
       defaultModel: { provider: 'zifei', model: 'deepseek-v4.1-flash' },
     })
-    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    const runner = new Runner({
+      mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode), ctx, store, config: config(), skillDir: async () => null })
 
     await runner.start(project, 'create', ['structure'])
     await runner.whenSettled('prj_1')
@@ -211,7 +222,8 @@ describe('子代理会话', () => {
     const { ctx, create } = makeSubagentCtx({
       defaultModel: { provider: 'zifei', model: 'deepseek-v4.1-flash' },
     })
-    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    const runner = new Runner({
+      mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode), ctx, store, config: config(), skillDir: async () => null })
 
     await runner.start(project, 'create', ['structure'])
     await runner.whenSettled('prj_1')
@@ -223,7 +235,8 @@ describe('子代理会话', () => {
   test('宿主没有默认模型时不建子代理会话，退回普通会话（它有注入）', async () => {
     const project = await seedProject()
     const { ctx, create, sessionCreate } = makeSubagentCtx({ defaultModel: null })
-    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    const runner = new Runner({
+      mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode), ctx, store, config: config(), skillDir: async () => null })
 
     const started = await runner.start(project, 'create', ['structure'])
     await runner.whenSettled('prj_1')
@@ -233,18 +246,19 @@ describe('子代理会话', () => {
     expect(sessionCreate).toHaveBeenCalledTimes(1)
   })
 
-  test('宿主没有 agentPresets 时不走子代理这条路', async () => {
+  test('没有 agentPresets 全局花名册也照样走子代理内部组合这条路', async () => {
     const project = await seedProject()
-    const { ctx, create } = makeSubagentCtx()
-    // 抹掉 preset 服务：只剩 agents.create 也建不出「带工具面的会话」
+    const { ctx, create, sessionCreate } = makeSubagentCtx()
     ;(ctx as unknown as { agentPresets?: unknown }).agentPresets = undefined
-    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    const runner = new Runner({
+      mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode), ctx, store, config: config(), skillDir: async () => null })
 
     const started = await runner.start(project, 'create', ['structure'])
     await runner.whenSettled('prj_1')
 
-    expect(create).not.toHaveBeenCalled()
-    expect(started.sessionId).toBe('session_plain')
+    expect(create).toHaveBeenCalledTimes(1)
+    expect(sessionCreate).not.toHaveBeenCalled()
+    expect(started.sessionId?.startsWith('session-')).toBe(true)
   })
 })
 
@@ -255,7 +269,8 @@ describe('产物回收仍然照旧', () => {
     await mkdir(dir, { recursive: true })
     await writeFile(path.join(dir, 'demo.html'), '<html></html>', 'utf8')
     const { ctx } = makeSubagentCtx({ withSessionController: false })
-    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    const runner = new Runner({
+      mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode), ctx, store, config: config(), skillDir: async () => null })
 
     await runner.start(project, 'create', ['structure'])
     await runner.whenSettled('prj_1')

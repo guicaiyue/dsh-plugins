@@ -103,6 +103,7 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
   // 设置（模型选择）：拿不到就保持 null，设置面板退化成「跟随宿主默认」，不报错打扰用户
   const [settings, setSettings] = useState<SettingsValue | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  const [asking, setAsking] = useState(false)
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null)
   const [question, setQuestion] = useState('')
   const mounted = useRef(true)
@@ -152,12 +153,12 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
     }
   }, [])
 
-  const running = state.projects.some((project) => isRunning(project))
+  const running = state.projects.some((project) => isRunning(project)) || asking
   useEffect(() => {
     if (!running) return undefined
     const timer = setInterval(() => void load(), POLL_MS)
     return () => clearInterval(timer)
-  }, [running, load])
+  }, [running, asking, load])
 
   const project = useMemo(
     () => state.projects.find((item) => item.id === projectId) ?? null,
@@ -285,8 +286,8 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
   }
 
   const ask = async (): Promise<void> => {
-    if (project === null || diagram === undefined || question.trim().length === 0) return
-    setBusy('ask')
+    if (asking || project === null || diagram === undefined || question.trim().length === 0) return
+    setAsking(true)
     setNotice(null)
     try {
       const value = await send<AskValue>(ROUTES.ask(project.id, diagram.id), 'POST', {
@@ -297,7 +298,7 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
     } catch (err) {
       fail(err)
     } finally {
-      setBusy(null)
+      setAsking(false)
     }
   }
 
@@ -403,6 +404,7 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
             diagram={diagram}
             tab={tab}
             busy={busy}
+            asking={asking}
             question={question}
             pricing={state.pricing}
             ago={ago}
@@ -653,6 +655,7 @@ function Workbench({
   diagram,
   tab,
   busy,
+  asking,
   question,
   pricing,
   ago,
@@ -671,6 +674,7 @@ function Workbench({
   diagram: DiagramState | undefined
   tab: Tab
   busy: string | null
+  asking: boolean
   question: string
   pricing: Pricing | null
   ago: (iso: string | null) => string
@@ -997,16 +1001,16 @@ function Workbench({
                     placeholder={t('qa.placeholder')}
                     aria-label={t('qa.title')}
                     onChange={(event) => onQuestion(event.target.value)}
-                    disabled={busy === 'ask'}
+                    disabled={asking}
                   />
                 </div>
                 <Button
                   size="sm"
                   variant="primary"
                   onClick={onAsk}
-                  disabled={busy !== null || question.trim().length === 0}
+                  disabled={asking || question.trim().length === 0}
                 >
-                  {busy === 'ask' ? t('qa.working') : t('action.send')}
+                  {asking ? t('qa.working') : t('action.send')}
                 </Button>
               </div>
               <p className="dap-hint dap-qa__hint">{t('qa.mergeHint')}</p>

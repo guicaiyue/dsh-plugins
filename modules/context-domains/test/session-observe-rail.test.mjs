@@ -29,6 +29,10 @@ function fixture() {
         { time: 3000, kind: 'ctx', label: '注入丙', category: 'context', sourcePlugin: 'pc', text: 'INJ-2', bytes: 5 },
       ],
     },
+    userMessages: {
+      complete: true, reasons: [], unrecognizedCount: 0,
+      items: [{ index: 1, time: 900, turn: 1, sourceKind: 'user', label: '用户输入', text: 'USER-MSG-1', bytes: 10 }],
+    },
     tools: {
       complete: true, reasons: [], headerCount: 1, lastHeaderIndex: 1, reason: 'series', time: 100,
       items: ['t-alpha', 't-beta', 't-gamma', 't-delta', 't-omega'].map((name) => ({ name, description: `desc ${name}`, parametersJson: '{"type":"object"}' })),
@@ -86,9 +90,9 @@ const bubbles = (runtime) => findAll(tree(runtime), (n) => n.props?.role === 'di
 const drawers = (runtime) => findAll(tree(runtime), (n) => n.props?.role === 'dialog' && String(n.props?.className ?? '').includes('ds-drawer'))
 const grids = (sec) => findAll(sec, (n) => n.props?.role === 'list' && String(n.props?.className ?? '').includes('cdx-so-tile-grid'))
 
-test('v5 轨道进度：五个分区只有底轨与进度填充（无圆球节点/脉冲/节点提示），滚动按比例改填充且键盘可滚', async () => {
+test('v5 轨道进度：六个分区只有底轨与进度填充（无圆球节点/脉冲/节点提示），滚动按比例改填充且键盘可滚', async () => {
   const runtime = await mountPageFixture()
-  for (const key of ['system', 'injections', 'tools', 'skills', 'mcp']) {
+  for (const key of ['system', 'injections', 'user', 'tools', 'skills', 'mcp']) {
     await switchPane(runtime, key)
     const sec = paneEl(runtime, key)
     assert.equal(findAll(sec, (n) => n.props?.className === 'cdx-so-rail').length, 1, `${key} 轨道列保留`)

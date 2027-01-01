@@ -4,6 +4,7 @@
  * 折叠当前预设（与宿主 agentPreset 投影 init/apply 一致），再对照宿主 agentPresets 注册表、
  * 实时运行会话挂载与本模块 agents.json 自定义预设配置。
  */
+import { registeredPresetOwnerInfo } from '@dsh-harness/kernel/host'
 import type {
   ObservePresetCheckResult,
   ObservePresetFinding,
@@ -213,10 +214,15 @@ export async function readObservePresetCheck(
 
   const targets: ObservePresetTargetCheck[] = []
   const customAliasNotes: string[] = []
+  const internalOwners = new Map<string, { owner: string; name?: string }>()
   for (const { id, roles } of targetMap.values()) {
     const meta = roster?.get(id)
     const inv = inventories?.get(id)
     const registered = roster !== undefined ? roster.has(id) : null
+    const ownerInfo = registeredPresetOwnerInfo(ctx as object, id)
+    if (ownerInfo?.internal === true) {
+      internalOwners.set(id, { owner: ownerInfo.owner, ...(ownerInfo.name !== undefined ? { name: ownerInfo.name } : {}) })
+    }
     const broken = nonEmpty(meta?.broken) ?? nonEmpty(inv?.broken)
     const isDefault = inv?.isDefault === true || (globalDefaultPreset !== undefined && id === globalDefaultPreset)
 
@@ -246,7 +252,7 @@ export async function readObservePresetCheck(
       id,
       roles,
       registered,
-      ...(nonEmpty(meta?.name) !== undefined ? { name: meta!.name } : nonEmpty(inv?.name) !== undefined ? { name: inv!.name } : {}),
+      ...(nonEmpty(meta?.name) !== undefined ? { name: meta!.name } : nonEmpty(inv?.name) !== undefined ? { name: inv!.name } : internalOwners.get(id)?.name !== undefined ? { name: internalOwners.get(id)!.name } : {}),
       ...(nonEmpty(meta?.description) !== undefined ? { description: meta!.description } : nonEmpty(inv?.description) !== undefined ? { description: inv!.description } : {}),
       ...(isDefault ? { isDefault: true } : {}),
       ...(broken !== undefined ? { broken } : {}),
@@ -296,8 +302,12 @@ export async function readObservePresetCheck(
     findings.push({ tone: 'info', text: `继承前缀里另有 ${folded.inheritedSelectionCount} 条父会话的预设选择事件，已按宿主投影规则排除，不算作本会话切换。` })
   }
 
+  const currentInternal = currentTarget === undefined ? undefined : internalOwners.get(currentTarget.id)
+  const initialInternal = initialTarget === undefined ? undefined : internalOwners.get(initialTarget.id)
   if (currentTarget !== undefined) {
-    if (currentTarget.registered === false) {
+    if (currentTarget.registered === false && currentInternal !== undefined) {
+      findings.push({ tone: 'info', text: `当前预设 ${labelOf(currentTarget, currentTarget.id)} 是 ${currentInternal.owner} 的内部执行组合：按需挂载到所属模块会话，刻意不占全局 Preset 列表与下拉。` })
+    } else if (currentTarget.registered === false) {
       findings.push({ tone: 'danger', text: `当前预设 ${currentTarget.id} 未在宿主 agentPresets 注册表中：冷会话恢复或重建时会报 agent-preset/not-found（已开始的运行中会话不受影响，因为组合已挂载在内存）。` })
     } else if (currentTarget.registered === null) {
       findings.push({ tone: 'warn', text: '宿主 agentPresets 服务或清单不可读，无法确认当前预设是否仍在注册表中。' })
@@ -310,7 +320,9 @@ export async function readObservePresetCheck(
     }
   }
   if (initialTarget !== undefined && initialTarget.id !== currentTarget?.id) {
-    if (initialTarget.registered === false) {
+    if (initialTarget.registered === false && initialInternal !== undefined) {
+      findings.push({ tone: 'info', text: `最开始预设 ${labelOf(initialTarget, initialTarget.id)} 属于 ${initialInternal.owner} 的内部执行组合，按需挂载，不占全局 Preset 列表。` })
+    } else if (initialTarget.registered === false) {
       findings.push({ tone: 'warn', text: `最开始预设 ${initialTarget.id} 当前也未在宿主注册（历史预设已被删除或改名；不影响本会话后续轮次，仅影响溯源）。` })
     }
     if (initialTarget.broken !== undefined) {
@@ -320,7 +332,12 @@ export async function readObservePresetCheck(
   if (livePreset !== undefined && folded.currentPreset !== undefined && livePreset !== folded.currentPreset) {
     findings.push({ tone: 'warn', text: `运行中会话实时挂载预设 ${livePreset} 与日志折叠出的当前预设 ${folded.currentPreset} 不一致（可能切换事件刚写入但尚未重挂载，或外部直接改了上下文）。` })
   } else if (findings.every((f) => f.tone !== 'danger' && f.tone !== 'warn') && currentTarget !== undefined) {
-    findings.push({ tone: 'ok', text: `当前预设 ${currentTarget.id} 在宿主中注册正常，未发现异常。` })
+    findings.push({
+      tone: 'ok',
+      text: currentInternal !== undefined
+        ? `当前内部组合 ${labelOf(currentTarget, currentTarget.id)} 的挂载上下文与配置一致，未发现异常。`
+        : `当前预设 ${currentTarget.id} 在宿主中注册正常，未发现异常。`,
+    })
   }
   for (const note of customAliasNotes) findings.push({ tone: 'info', text: `别名提示：${note}。` })
 

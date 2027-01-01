@@ -250,6 +250,7 @@ function markAllIncomplete(detail: ObserveSessionDetail, reason: string): Observ
     readWarnings: [...detail.readWarnings, reason],
     systemPrompt: patch(detail.systemPrompt),
     injections: patch(detail.injections),
+    userMessages: patch(detail.userMessages),
     tools: patch(detail.tools),
     mcp: patch(detail.mcp),
     skills: patch(detail.skills),
@@ -352,7 +353,7 @@ export async function readObserveSession(
         return {
           found: true,
           detail: {
-            ...markAllIncomplete(detail, '会话在清单中存在，但事件日志不可读，五个分区均未读到内容。'),
+            ...markAllIncomplete(detail, '会话在清单中存在，但事件日志不可读，六个分区均未读到内容。'),
             readSource: 'unreadable',
             readWarnings: [...warnings, ...(queryFailed && !queryNotFound ? ['sessionQuery.readSession 读取失败。'] : [])],
           },

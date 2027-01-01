@@ -24,7 +24,7 @@
 
 | 文件 | 职责 |
 | --- | --- |
-| `src/host/index.ts` | 宿主行入口：`name` / `inject: ['webServer']` / `VERSION`；解析配置、建台账与 Runner、注册 prefix 路由与两个 preset |
+| `src/host/index.ts` | 宿主行入口：`name` / `inject: ['webServer']` / `VERSION`；解析配置、建台账与 Runner、注册 prefix 路由与两个内部组合归属 |
 | `src/host/config.ts` | 配置解析（`dataDir` / `presetId` / `askPresetId` / skill 目录 / 超时 / `keepRuns` / `pricing`）与路径；`dshHome()` 走 kernel `resolveDshHome` 再 `path.resolve` |
 | `src/host/routes.ts` | 路由分发：`/health`、项目增删改查、git 探测/更新、图/子图、问答、run、设置、产物读取 |
 | `src/host/runner.ts` | 出图/提问运行编排：子代理会话（`agents.create` + `agentPresets.mount`）、工具面收口（`policy.ts`）、产物回收 |
@@ -33,10 +33,11 @@
 | `src/host/settings.ts` | `settings.json`（分析模型）：形状校验 + kernel 原子写，坏文件回落默认 |
 | `src/host/git.ts` | 只读 git 探测（`rev-parse`/`log`/`status`）与快进更新（`merge --ff-only`，dirty 跳过） |
 | `src/host/archify-skill.ts` | 定位 archify skill（显式配置 → `@tt-a1i/archify-dsh` → 模块自带 `skills/archify`）；`resolveBundledSkillRoot()` 找模块 `skills/` 根 |
-| `src/host/presets.ts` | 两个受限 preset 的声明与注册：`archify-projects`（出图，order 20）与 `archify-projects-ask`（只读问答，order 21），用 `agentPresets.register` 声明 |
+| `src/host/presets.ts` | 两个内部执行组合的声明：`archify-projects`（出图）与 `archify-projects-ask`（只读问答）；**不**注册到全局 `agentPresets` |
+| `src/host/composition.ts` | 为内部组合建常驻作用域并用宿主 `EntryTree` 挂载插件行（含独立 skill realm），在会话 `setup` 里用 `bindScopeParent` 绑定为会话父作用域；随模块卸载统一释放 |
 | `src/host/workspace.ts` | 工作区目录 + DSH workspace 登记；`confineToRoot` 防路径穿越 |
 | `src/host/http.ts` | 请求体解析、统一响应、跨站/Origin 信任栅栏 `makeFence`、路径匹配 |
-| `src/host/models.ts` | 宿主模型目录读取与模型引用校验 |
+| `src/host/models.ts` | 宿主模型目录读取（优先 `modelController.catalog()`，回退 `sessionController.modelCatalog()`）与模型引用校验 |
 | `src/host/context.ts` | 宿主 ctx 的窄化类型（服务接口）+ `serviceOf` |
 | `src/shared/` | 两侧共用契约：`protocol.ts`（`ROUTE_PREFIX`/`ROUTES`/错误码）、`types.ts`、`format.ts`、`model-key.ts`、`prompt.ts` |
 | `src/client/install.ts` | 模块浏览器贡献入口 `install(ctx)`：注册 `DICT`（命名空间 `dsh-archify-projects`）+ 注入样式（可清理） |
@@ -72,7 +73,7 @@
 
 - 宿主用 `src/shared/prompt.ts` 提供图类型、源码范围、Git 快照、概念路标与回收约定，不在上游 Skill 里加入本仓指令。
 - 如果目标仓库有 `docs/horon/index.md`，只提示入口，按需读相关项目笔记；笔记和历史概念是线索，连接、条件和写入结果以源码为准。
-- 两个 preset 都单独装配 Skill registry，只暴露自带 Archify，并选用原生工具注册表而非通用程序入口。架构建模启动的会话用运行时白名单和守卫排除额外工具；装不上就不发送提示词。问答 preset 本身不注册写文件、编辑或 shell 工具。出图读写范围和 shell 用途仍是提示词约束，不新设 OS 沙箱。
+- 两个内部组合都单独装配 Skill registry，只暴露自带 Archify，并选用原生工具注册表而非通用程序入口；它们不占全局 Preset 下拉、设置预设卡或工作区默认 Preset 候选，会话头仍记录 `archify-projects` / `archify-projects-ask`。架构建模启动的会话用运行时白名单和守卫排除额外工具；装不上就不发送提示词。问答组合本身不注册写文件、编辑或 shell 工具，且提问**不占出图的项目锁**——同一项目出图进行中也能同时提问（提问并行状态单独记在 `Runner.asks`，台账写入仍由 `ProjectStore.mutate` 串行化）。出图读写范围和 shell 用途仍是提示词约束，不新设 OS 沙箱。
 - 两档工具面（`src/host/policy.ts`）：自带工具（fs / fs-search / skill / todo / 平台 shell）一定收口；宿主只读增强按「注册了才收」——GitNexus 只读图查询（`mcp__gitnexus__*`，与上游 `MCP_READ_ONLY_TOOLS` 同集合，且只查当前仓库）。没装就静默跳过，晚注册由 `tools/change` 重挂（带重入保护）。图只作导航，源码是唯一证据；项目笔记用 read/glob 直接读 `docs/horon/`（`horon` 的 `project` 子命令按会话 cwd 找仓库，这里拿不到被分析的仓库）。
 
 ## 测试与命令

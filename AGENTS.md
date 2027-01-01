@@ -24,7 +24,7 @@ ME4 删掉最后一个旧包 `packages/dsh-horon`（`packages/` 下只剩 `dsh-h
   agent 工具 `design_library`（动态 `ctx.inject(['tools'])`）、用户数据 `$DSH_HOME/design-library/records/<id>.json`
   （只有增改删才写，记录 version+revision，读/检索不落盘；旧库 `$DSH_HOME/storages/ui-design-pro/` 可显式导入）。
 - `modules/context-domains`（`mod-context-domains`）：环境调控模块 —— Profile 环境管理、插件启停、历史技能名单迁移、压缩预算与自定义 Preset。
-  页面 key `context-domains` / `context-domains-presets` / `context-domains-agents` / `session-observe`（会话观测，只读折叠已提交会话事件的五类生效内容），路由前缀 `/context-domains/api`，
+  页面 key `context-domains` / `context-domains-presets` / `context-domains-agents` / `session-observe`（会话观测，只读折叠已提交会话事件的六类生效内容：系统提示词 / 自动注入提示词 / 用户消息 / 工具 / MCP / Skill），路由前缀 `/context-domains/api`，
   数据目录 `$DSH_HOME/context-domains/`。
 - `modules/archify`（`mod-archify`）：架构建模模块 —— 代码库项目台账、Git 感知、受限 archify agent 出图；
   页面 key `archify-projects`，路由前缀 `/dsh-archify-projects`，数据目录 `$DSH_HOME/dsh-archify-projects/`。

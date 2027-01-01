@@ -1,7 +1,8 @@
 /**
  * 宿主模型目录：把「DSH 里配好的模型」搬进本插件的设置弹窗。
  *
- * **插件不定义任何模型**。选项全部来自 `sessionController.modelCatalog()`——
+ * **插件不定义任何模型**。选项全部来自宿主模型目录（DSH 0.4 起为 `modelController.catalog()`，
+ * 旧版回退 `sessionController.modelCatalog()`）——
  * 也就是用户在 DSH 设置里配过凭据、当前真的能路由到的那些 provider/model。
  * 这里只做两件事：
  *   1. 把宿主的分组结构**收成扁平**（页面只有一个下拉，不需要分组头）；
@@ -31,6 +32,25 @@ export const NO_CATALOG: ModelCatalogValue = {
  * `source: 'unavailable'` 或一条 `failures`。调用方（路由）只关心结果形状。
  */
 export async function readModelCatalog(ctx: HostContext): Promise<ModelCatalogValue> {
+  const modelController = serviceOf<{ catalog?: () => Promise<unknown> }>(ctx, 'modelController')
+  if (modelController !== undefined && typeof modelController.catalog === 'function') {
+    try {
+      return normalizeCatalog(await modelController.catalog())
+    } catch (err) {
+      return {
+        options: [],
+        fallback: null,
+        failures: [
+          {
+            provider: '*',
+            providerName: 'DSH',
+            message: err instanceof Error ? err.message : String(err),
+          },
+        ],
+        source: 'host',
+      }
+    }
+  }
   const controller = serviceOf<{ modelCatalog?: () => Promise<unknown> }>(ctx, 'sessionController')
   if (controller === undefined || typeof controller.modelCatalog !== 'function') {
     return NO_CATALOG

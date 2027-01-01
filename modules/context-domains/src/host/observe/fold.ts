@@ -4,6 +4,7 @@
  */
 import type { FoldSessionInput, ObserveSessionDetail, ObserveSessionKind } from '../../shared/observe/types.ts'
 import { foldInjections, foldSystemPrompt } from './fold-prompts.ts'
+import { foldUserMessages } from './fold-user-messages.ts'
 import { foldMcp, foldSkills, foldTools } from './fold-capabilities.ts'
 import { asRecord, finiteNumber } from './text.ts'
 
@@ -58,6 +59,7 @@ export function foldSessionEvents(
   const header = input.header ?? {}
   const systemPrompt = foldSystemPrompt(events)
   const injections = foldInjections(events)
+  const userMessages = foldUserMessages(events)
   const tools = foldTools(events, input.mcpHost)
   const mcp = foldMcp({ sections: systemPrompt.items, tools: tools.items, mcpHost: input.mcpHost })
   const skills = foldSkills(events)
@@ -100,6 +102,7 @@ export function foldSessionEvents(
     observedAt: new Date().toISOString(),
     systemPrompt,
     injections,
+    userMessages,
     tools,
     mcp,
     skills,

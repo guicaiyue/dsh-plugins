@@ -2,8 +2,8 @@
  * Agent 编排：一次运行 = 一个 DSH 会话 + 一段结构化提示词 + 产物/概念回收。
  *
  * 走的是宿主已经有的东西，不新造轮子：
- *   - 会话由 `ctx.sessionController.create({ cwd, agentPreset })` 起（复用 DSH 的
- *     模型/日志/审批），preset 就是 `cordis.patch.yml` 里那个受限组合；
+ *   - 首选 `ctx.agents.create` 起子代理会话并在 `setup` 里绑定 Archify 内部组合作用域
+ *     （不进全局 Preset 花名册），回退 `sessionController.create`；
  *   - 提示词经 `ctx.sessionController.prompt(...)` 进 agent 收件箱；
  *   - 结束靠 `agent.whenIdle()`，产物靠「标记优先 + 目录兜底」回收。
  *
@@ -39,17 +39,19 @@ import {
   type TreeState,
 } from '../shared/types.js'
 import { projectDir, workspaceRoot, type ResolvedConfig } from './config.js'
+import { resolveBundledSkillRoot } from './archify-skill.js'
+import { mountInternalComposition } from './composition.js'
 import {
   serviceOf,
   type AgentDefaultModelLike,
   type AgentLike,
   type AgentModelLike,
-  type AgentPresetsLike,
   type AgentsLike,
   type HostContext,
   type SessionControllerLike,
   type SessionProjectionsLike,
 } from './context.js'
+import { archifyPresetDefinitions } from './presets.js'
 import type { ModelRef } from '../shared/protocol.js'
 import { readModelCatalog, readModelRef } from './models.js'
 import {
@@ -76,6 +78,8 @@ export interface RunnerDeps {
   readonly config: ResolvedConfig
   /** 懒解析 archify skill 目录（可能为 null，表示降级）。 */
   readonly skillDir: () => Promise<string | null>
+  /** 测试注入用：覆盖内部组合挂载；默认走 `mountInternalComposition` 绑定常驻内部作用域。 */
+  readonly mountComposition?: (agentCtx: unknown, mode: 'draw' | 'ask') => Promise<void>
 }
 
 /** 一次提问的结果。 */
@@ -102,7 +106,10 @@ function newRequestId(): string {
 /** 跑一次运行。 */
 export class Runner {
   private readonly deps: RunnerDeps
+  /** 出图运行锁（按项目串行；只读提问不占这把锁）。 */
   private readonly busy = new Map<string, Promise<void>>()
+  /** 进行中的提问任务（不阻塞出图，也不被出图阻塞）。 */
+  private readonly asks = new Map<string, Set<Promise<unknown>>>()
 
   constructor(deps: RunnerDeps) {
     this.deps = deps
@@ -198,11 +205,9 @@ export class Runner {
    *
    * 上下文只有三样：这张图的 prompt + 产物摘要、项目概念表、代码库根目录。
    * 工具面是 read / glob / grep / skill(archify) —— 没有 shell、没有写工具。
+   * 不抢出图锁：同一项目出图进行中也能同时提问。
    */
   async ask(project: Project, diagramId: string, question: string): Promise<AskResult> {
-    if (this.isBusy(project.id)) {
-      throw new RunnerBusy(project.id)
-    }
     const { store, config } = this.deps
     const diagram = findDiagram(project, diagramId)
     if (diagram === undefined) throw new RunnerUnavailable('图不存在')
@@ -274,10 +279,13 @@ export class Runner {
     const tracked = run
       .then(() => undefined)
       .catch(() => undefined)
-      .finally(() => {
-        this.busy.delete(project.id)
-      })
-    this.busy.set(project.id, tracked)
+    const active = this.asks.get(project.id) ?? new Set<Promise<unknown>>()
+    active.add(tracked)
+    this.asks.set(project.id, active)
+    void tracked.finally(() => {
+      active.delete(tracked)
+      if (active.size === 0 && this.asks.get(project.id) === active) this.asks.delete(project.id)
+    }).catch(() => undefined)
     return run
   }
 
@@ -285,7 +293,7 @@ export class Runner {
    * 建会话并投递提示词。
    *
    * **首选「子代理会话」**：直接用 `ctx.agents.create` 建一个 `origin: 'subagent'`
-   * 的 agent，preset 通过 `agentPresets.mount()` 在它的 setup 作用域里装上，
+   * 的 agent，Archify 内部组合在 `setup` 里绑定为会话父作用域（不进全局 Preset 列表），
    * 模型走 `agentOptions`（用户在设置里选的，或宿主默认）。
    *
    * 这条路满足三件在 `sessionController` 那条路上做不到的事：
@@ -293,7 +301,7 @@ export class Runner {
    *      过滤，分析不再往用户的对话列表里塞一条条「新会话」；
    *   2. 每次运行**可以带自己的模型**，而不会顺手改掉宿主里那个全局默认模型
    *      （`sessionController.selectModel` 会把选择存成默认，这是它的契约）；
-   *   3. preset 的组装在 setup 里完成，工具白名单与 persona 与原来完全一致。
+   *   3. 组合的组装在 setup 里完成，工具白名单与 persona 与原来完全一致。
    *
    * 宿主没有 `agents.create` / `agentPresets`（或建会话抛错）时，退回
    * `sessionController.create` + `prompt`，再退 `agents.createSession`：
@@ -309,7 +317,7 @@ export class Runner {
     const presetId = mode === 'ask' ? config.askPresetId : config.presetId
     const model = await resolveModel(ctx, config)
 
-    const subagent = await this.openSubagentSession(workspaceDir, presetId, model, allowlist)
+    const subagent = await this.openSubagentSession(workspaceDir, presetId, mode, model, allowlist)
     if (subagent !== null) {
       deliver(this.deps, subagent.agent, prompt)
       return subagent.sessionId
@@ -317,8 +325,9 @@ export class Runner {
 
     const controller = serviceOf<SessionControllerLike>(ctx, 'sessionController')
     if (controller !== undefined) {
-      const created = await controller.create({ cwd: workspaceDir, agentPreset: presetId })
+      const created = await controller.create({ cwd: workspaceDir })
       const agent = agentOf(ctx, created.sessionId)
+      await this.attachComposition(agent?.ctx, mode, presetId)
       // 没确认能力边界，不能把提示词交给退化会话。
       this.requireToolPolicy(agent, allowlist)
       // 老路也能吃到设置里的模型：直接改这条会话下一步的路由，
@@ -352,10 +361,10 @@ export class Runner {
     }
     const created = await agents.createSession({
       cwd: workspaceDir,
-      agentPreset: presetId,
       reusable: () => false,
     })
     const agent = created.agent
+    await this.attachComposition(agent.ctx, mode, presetId)
     this.requireToolPolicy(agent, allowlist)
     applyModel(agent, model)
     deliver(this.deps, agent, prompt)
@@ -379,26 +388,25 @@ export class Runner {
   private async openSubagentSession(
     workspaceDir: string,
     presetId: string,
+    mode: 'draw' | 'ask',
     model: ModelRef | null,
     allowlist: ToolAllowlist,
   ): Promise<{ sessionId: string; agent: AgentLike } | null> {
     const { ctx } = this.deps
     const agents = serviceOf<AgentsLike>(ctx, 'agents')
-    const presets = serviceOf<AgentPresetsLike>(ctx, 'agentPresets')
-    if (agents?.create === undefined || presets === undefined) return null
+    if (agents?.create === undefined) return null
     if (model === null) {
       this.warn('没有可用模型（插件设置与 DSH 默认都读不到）：退回普通会话')
       return null
     }
 
     try {
-      const preset = await presets.resolve(presetId)
       const sessionId = `session-${randomUUID()}`
       const handle = await agents.create({
         sessionId,
         meta: {
           cwd: workspaceDir,
-          agentPreset: preset.id,
+          agentPreset: presetId,
           // 会话在 DSH 里算「子代理」：不占用户的对话列表
           origin: 'subagent',
           // 递归预算：本插件的分析不会再往下派子代理，固定 1 层
@@ -406,7 +414,7 @@ export class Runner {
         },
         agentOptions: { ...model },
         setup: async (agentCtx) => {
-          await presets.mount(agentCtx, preset.id)
+          await this.attachComposition(agentCtx, mode, presetId)
         },
       })
       const agent = handle.agent
@@ -422,6 +430,24 @@ export class Runner {
       this.warn(`建子代理会话失败，退回普通会话：${describeError(err)}`)
       return null
     }
+  }
+
+  /** 在给定作用域挂载内部插件组合（persona / 工具 / 隔离的 archify skill）。 */
+  private async attachComposition(agentCtx: unknown, mode: 'draw' | 'ask', presetId: string): Promise<void> {
+    if (this.deps.mountComposition !== undefined) {
+      await this.deps.mountComposition(agentCtx, mode)
+      return
+    }
+    const skillRoot = resolveBundledSkillRoot()
+    if (skillRoot === null) {
+      throw new ToolPolicyUnavailable('找不到模块自带的 skills/archify 目录，无法挂载内部组合')
+    }
+    const definitions = archifyPresetDefinitions(skillRoot)
+    const definition =
+      definitions.find((item) => item.id === presetId) ??
+      (mode === 'ask' ? definitions[1] : definitions[0])
+    if (definition === undefined) throw new ToolPolicyUnavailable(`未知内部组合：${presetId}`)
+    await mountInternalComposition(this.deps.ctx, agentCtx, definition)
   }
 
   /** 统一的 warn（日志器不可用不影响运行）。 */
@@ -1211,9 +1237,7 @@ async function firstHtmlIn(dir: string): Promise<string | null> {
 /** 宿主能不能自己建「子代理会话」（设置页据此显示会话形态）。 */
 export function canCreateSubagentSessions(ctx: HostContext): boolean {
   const agents = serviceOf<AgentsLike>(ctx, 'agents')
-  const presets = serviceOf<AgentPresetsLike>(ctx, 'agentPresets')
-  if (agents?.create === undefined || presets === undefined) return false
-  return typeof presets.mount === 'function' && typeof presets.resolve === 'function'
+  return agents?.create !== undefined
 }
 
 /** 读设置里选的模型；读不到（文件缺失/损坏）就是「没选」。 */

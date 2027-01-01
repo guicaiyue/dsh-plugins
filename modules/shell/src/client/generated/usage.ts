@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2027-01-01T06:55:58.365Z
-// gitHead: ee2dc9c
-// digest: 72547b9735e0a7a916d051c7e9a97e185899a9847d9f7bdf2b704f6a7979744a（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2027-01-01T16:12:58.223Z
+// gitHead: d8805c1
+// digest: 3756f82511668f434b1de7d0095ee709f7e22c1ccb301801000132f58d977be4（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2027-01-01T06:55:58.365Z"
-export const USAGE_GIT_HEAD = "ee2dc9c"
+export const USAGE_GENERATED_AT = "2027-01-01T16:12:58.223Z"
+export const USAGE_GIT_HEAD = "d8805c1"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -428,7 +428,7 @@ export const USAGE = {
         {
           "signal": "createElement('style')",
           "file": "modules/archify/src/client/page.tsx",
-          "line": 1161
+          "line": 1165
         },
         {
           "signal": "createElement('style')",
@@ -1421,6 +1421,7 @@ export const USAGE = {
         "modules/context-domains/src/client/observe/ObservePromptPanes.tsx",
         "modules/context-domains/src/client/observe/ObserveRail.tsx",
         "modules/context-domains/src/client/observe/ObserveSessionPicker.tsx",
+        "modules/context-domains/src/client/observe/ObserveUserMessagesPane.tsx",
         "modules/context-domains/src/client/observe/ObserveView.tsx",
         "modules/context-domains/src/client/observe/api.ts",
         "modules/context-domains/src/client/observe/styles.ts",
@@ -1432,7 +1433,7 @@ export const USAGE = {
         "modules/context-domains/src/shared/agents/validation.ts",
         "modules/context-domains/src/shared/observe/types.ts"
       ],
-      "fileCount": 56,
+      "fileCount": 57,
       "sharedComponents": [
         {
           "name": "Breadcrumb",
@@ -1583,7 +1584,7 @@ export const USAGE = {
         {
           "signal": "<style>",
           "file": "modules/context-domains/src/client/observe/ObserveView.tsx",
-          "line": 66
+          "line": 69
         }
       ],
       "styleInjectionCount": 2,
@@ -1612,13 +1613,14 @@ export const USAGE = {
         "modules/context-domains/src/client/observe/ObservePromptPanes.tsx",
         "modules/context-domains/src/client/observe/ObserveRail.tsx",
         "modules/context-domains/src/client/observe/ObserveSessionPicker.tsx",
+        "modules/context-domains/src/client/observe/ObserveUserMessagesPane.tsx",
         "modules/context-domains/src/client/observe/ObserveView.tsx",
         "modules/context-domains/src/client/observe/SessionObservePage.tsx",
         "modules/context-domains/src/client/observe/api.ts",
         "modules/context-domains/src/client/observe/styles.ts",
         "modules/context-domains/src/shared/observe/types.ts"
       ],
-      "fileCount": 13,
+      "fileCount": 14,
       "sharedComponents": [
         {
           "name": "Button",
@@ -1693,7 +1695,7 @@ export const USAGE = {
         {
           "signal": "<style>",
           "file": "modules/context-domains/src/client/observe/ObserveView.tsx",
-          "line": 66
+          "line": 69
         }
       ],
       "styleInjectionCount": 1,

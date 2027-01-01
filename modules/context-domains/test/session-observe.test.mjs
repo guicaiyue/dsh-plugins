@@ -69,10 +69,11 @@ test('会话在清单中但事件不可读时返回降级详情，各分区 comp
   const result = await readObserveSession(ctx, 'broken-1')
   assert.equal(result.found, true)
   assert.equal(result.detail.readSource, 'unreadable')
-  for (const key of ['systemPrompt', 'injections', 'tools', 'mcp', 'skills']) {
+  for (const key of ['systemPrompt', 'injections', 'userMessages', 'tools', 'mcp', 'skills']) {
     assert.equal(result.detail[key].complete, false, key)
     assert.ok(result.detail[key].reasons.length > 0)
   }
+  assert.match(result.detail.userMessages.reasons.join('；'), /六个分区均未读到内容/, '读取降级原因写明六个分区')
 })
 
 test('会话清单：sessionController.list 过滤未运行空白会话、按最近活动倒序、300 条截断并带 total', async () => {

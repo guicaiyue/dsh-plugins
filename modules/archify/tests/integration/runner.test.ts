@@ -21,6 +21,7 @@ let store: ProjectStore
 type PromptRequest = { content: readonly { text?: string }[] }
 
 beforeEach(async () => {
+  mountCompositionMock = vi.fn(async () => {})
   root = await mkdtemp(path.join(tmpdir(), 'dap-run-'))
   store = new ProjectStore(path.join(root, 'data', 'projects.json'))
   await store.load()
@@ -28,6 +29,8 @@ beforeEach(async () => {
 
 const config = (): ReturnType<typeof resolveConfig> =>
   resolveConfig({ dataDir: path.join(root, 'data') }, [])
+
+let mountCompositionMock: (agentCtx: unknown, mode: "draw" | "ask") => Promise<void>
 
 /** 造一个插件会用到的那几个宿主服务。 */
 function makeCtx(options: {
@@ -150,6 +153,7 @@ describe('Runner', () => {
     })
     const { ctx, scope } = makeCtx({ finalText })
     const runner = new Runner({
+      mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode),
       ctx,
       store,
       config: config(),
@@ -185,7 +189,8 @@ describe('Runner', () => {
     const project = await seedProject()
     const finalText = await placeArtifacts({ structure: '.archify/structure-demo-1/demo.html' })
     const { ctx } = makeCtx({ finalText })
-    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    const runner = new Runner({
+      mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode), ctx, store, config: config(), skillDir: async () => null })
 
     await runner.start(project, 'update', ['structure', 'domain'])
     await runner.whenSettled('prj_1')
@@ -203,7 +208,8 @@ describe('Runner', () => {
       domain: '.archify/domain-x-1/x.html',
     })
     const { ctx } = makeCtx({ finalText: '我忘了打标记' })
-    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    const runner = new Runner({
+      mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode), ctx, store, config: config(), skillDir: async () => null })
 
     await runner.start(project, 'create', ['structure', 'domain'])
     await runner.whenSettled('prj_1')
@@ -216,7 +222,8 @@ describe('Runner', () => {
   test('会话拿不到 agent 时不投递提示词，不留下 running 记录', async () => {
     const project = await seedProject()
     const { ctx, prompt } = makeCtx({ withAgent: false })
-    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    const runner = new Runner({
+      mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode), ctx, store, config: config(), skillDir: async () => null })
 
     await expect(runner.start(project, 'create', ['structure', 'domain'])).rejects.toThrow('工具限制未就绪')
     expect(prompt).not.toHaveBeenCalled()
@@ -230,7 +237,8 @@ describe('Runner', () => {
     const project = await seedProject()
     const { ctx, scope, prompt } = makeCtx({})
     scope.tools.restrict.mockImplementation(() => { throw new Error('restrict failed') })
-    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    const runner = new Runner({
+      mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode), ctx, store, config: config(), skillDir: async () => null })
     const result = await runner.ask(project, 'structure', '会读取什么？')
     expect(prompt).not.toHaveBeenCalled()
     expect(scope.tools.guard).toHaveBeenCalledTimes(1)
@@ -246,7 +254,8 @@ describe('Runner', () => {
     await writeFile(inside ? index : outside, 'Not injected into prompt')
     if (!inside) await symlink(outside, index)
     const { ctx, prompt } = makeCtx({})
-    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    const runner = new Runner({
+      mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode), ctx, store, config: config(), skillDir: async () => null })
 
     await runner.start(project, 'create', ['structure'])
     await runner.whenSettled(project.id)
@@ -275,7 +284,8 @@ describe('Runner', () => {
         cacheWriteTokens: 0,
       },
     })
-    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    const runner = new Runner({
+      mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode), ctx, store, config: config(), skillDir: async () => null })
     await runner.start(project, 'create', ['structure', 'domain'])
     await runner.whenSettled('prj_1')
 
@@ -302,7 +312,8 @@ describe('Runner', () => {
         { content: '出图', status: 'in_progress' },
       ],
     })
-    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    const runner = new Runner({
+      mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode), ctx, store, config: config(), skillDir: async () => null })
     await runner.start(project, 'create', ['structure', 'domain'])
     await runner.whenSettled('prj_1')
 
@@ -311,10 +322,45 @@ describe('Runner', () => {
     expect(after?.lastRun?.todos.map((todo) => todo.status)).toEqual(['completed', 'pending'])
   })
 
+  test('同项目出图进行中也能同时提问，且提问结束不误删出图锁', async () => {
+    const project = await seedProject()
+    const { ctx, scope } = makeCtx({ finalText: '' })
+    // 第一个会话（出图）挂起直到手动放行；第二个会话（提问）立即完成
+    let releaseDraw!: () => void
+    const gate = new Promise<void>((resolve) => { releaseDraw = resolve })
+    let sessions = 0
+    const agentOfSession = (id: string) => ({
+      id,
+      ctx: scope,
+      whenIdle: () => (id === 'draw-session' ? gate : Promise.resolve()),
+      session: { deriveMessages: () => [{ role: 'assistant', content: [{ type: 'text', text: 'ok' }] }] },
+    })
+    ;(ctx as unknown as { sessionController: { create: unknown } }).sessionController.create = async () => {
+      sessions += 1
+      return { sessionId: sessions === 1 ? 'draw-session' : 'ask-session' }
+    }
+    ;(ctx as unknown as { agents: { get: (id: string) => unknown } }).agents.get = (id: string) =>
+      id === 'draw-session' || id === 'ask-session' ? agentOfSession(id) : undefined
+
+    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null, mountComposition: async () => {} })
+    await runner.start(project, 'create', ['structure'])
+    expect(runner.isBusy(project.id)).toBe(true)
+
+    // 出图未结束时发起提问：直接成功返回，不抛 RunnerBusy
+    const answer = await runner.ask(project, 'structure', '这个模块在做什么？')
+    expect(answer.entry.status).toBe('done')
+    expect(runner.isBusy(project.id)).toBe(true)
+
+    releaseDraw()
+    await runner.whenSettled(project.id)
+    expect(runner.isBusy(project.id)).toBe(false)
+  })
+
   test('已有任务在跑时再点一次会被拒（不叠加第二次运行）', async () => {
     const project = await seedProject()
     const { ctx } = makeCtx({ finalText: '' })
-    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    const runner = new Runner({
+      mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode), ctx, store, config: config(), skillDir: async () => null })
 
     await runner.start(project, 'create', ['structure'])
     await expect(runner.start(project, 'update', ['structure'])).rejects.toThrow(/已有任务/)
@@ -324,7 +370,8 @@ describe('Runner', () => {
   test('运行历史按新旧追加', async () => {
     const project = await seedProject()
     const { ctx } = makeCtx({ finalText: '' })
-    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    const runner = new Runner({
+      mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode), ctx, store, config: config(), skillDir: async () => null })
 
     await runner.start(project, 'create', ['structure'])
     await runner.whenSettled('prj_1')
@@ -369,7 +416,8 @@ describe('Runner', () => {
       'utf8',
     )
     const { ctx } = makeCtx({ finalText: `ARCHIFY_ARTIFACT dgm_trace ${full}` })
-    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    const runner = new Runner({
+      mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode), ctx, store, config: config(), skillDir: async () => null })
     const latest = (await store.get('prj_1')) as Project
     await runner.start(latest, 'create', ['dgm_trace'])
     await runner.whenSettled('prj_1')
@@ -384,7 +432,8 @@ describe('Runner', () => {
     const { ctx, scope } = makeCtx({
       finalText: '路由注册失败会 warn 并跳过（src/host/index.ts）。',
     })
-    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    const runner = new Runner({
+      mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode), ctx, store, config: config(), skillDir: async () => null })
     const result = await runner.ask(project, 'structure', '路由注册失败会怎样？')
     expect(result.entry.answer).toContain('warn')
     const after = await store.get('prj_1')
@@ -402,7 +451,8 @@ describe('Runner', () => {
       finalText: '路由注册失败会 warn 并跳过（src/host/index.ts）。',
       registeredTools,
     })
-    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    const runner = new Runner({
+      mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode), ctx, store, config: config(), skillDir: async () => null })
     await runner.ask(project, 'structure', '路由注册失败会怎样？')
     const allow = scope.tools.restrict.mock.calls[0]?.[0] as { allow: string[] }
     expect(allow.allow).toEqual(expect.arrayContaining(['mcp__gitnexus__query', 'mcp__gitnexus__context']))
