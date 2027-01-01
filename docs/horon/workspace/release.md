@@ -15,7 +15,7 @@ paths:
 - 同一 commit 本地 `release:pack` 与 CI Release tarball 字节一致（npm pack 可重现，sha256 相同）。
 - 快速链路：
   1. `pnpm dev:3080`：主检出构建 + 重启 3080 容器 + `/health`、首页、client.js 冒烟（实测约 4s）。纯前端加 `-- --no-restart`（约 1s 不重启容器，刷新页面即可）。3080 link 主检出，worktree 改动须先合 main；3080 只作联调，不当候选验收证据（用 `verify:candidate` / CI）。
-  2. `pnpm release:preflight`（bump 并提交后）：check-tag + Git 干净/旧 tag 守卫 + `release:pack` + `release:probe` + `check-horon-assets.mjs`（与 CI 同脚本），约 1 分钟。全量 `agent:verify` 和浏览器冒烟交给 CI 异步跑；本地加 `--verify` 才重跑。
+  2. `pnpm release:preflight`（bump 并提交后）：check-tag + Git 干净/旧 tag 守卫 + `release:pack` + `release:probe` + `check-horon-assets.mjs`（与 CI 同脚本），实测约 4.6 秒。全量 `agent:verify` 和浏览器冒烟交给 CI 异步跑；本地加 `--verify` 才重跑。
   3. `pnpm ship:host`：本地 tarball 离线装进宿主 `web` profile、保留 Release URL 身份，经 `systemd-run` 独立 unit 重启 `dsh.service` 并核验 Updater `installedVersion`/`sourceKind: release`（实测含重启约 5s，失败自动回滚）。纯前端加 `-- --no-restart`。
   4. `git tag dsh-harness-vX.Y.Z && git push origin main && git push origin dsh-harness-vX.Y.Z`：CI 后台建 Release，不阻塞宿主机。
 

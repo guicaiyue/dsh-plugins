@@ -129,7 +129,7 @@ ME4 删掉最后一个旧包 `packages/dsh-horon`（`packages/` 下只剩 `dsh-h
      纯前端改动用 `pnpm dev:3080 -- --no-restart`（不重启容器，约 1 秒，刷新浏览器即可）。worktree 里的改动不会进 3080，
      先合 main 再跑；3080 只作开发联调，按规则 2 **不当候选验收证据**（候选门禁看 `verify:candidate` 与 CI）。
    - **发版预检**：bump `packages/dsh-harness/package.json` 后跑 **`pnpm release:preflight`**（check-tag + Git/tag 守卫 +
-     `release:pack` + `release:probe` + 与 CI 同脚本的 `check-horon-assets`，约 1 分钟）。全量 `agent:verify` 与浏览器冒烟
+     `release:pack` + `release:probe` + 与 CI 同脚本的 `check-horon-assets`，实测约 5 秒）。全量 `agent:verify` 与浏览器冒烟
      由 CI `release.yml` 异步把关（本地想自跑加 `--verify`）。本地 `release:tarball-check` 属重型全量验收且含环境相关断言，
      日常发版不必本地重复跑。本地 `release:pack` 与 CI Release tarball 字节一致（同 commit 可重现打包）。
    - **宿主机上线**：用 **`pnpm ship:host`** 代替直接 `dsh plugin add <本地 tgz>`。它离线装本地 tarball（不受本机
