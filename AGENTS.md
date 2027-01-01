@@ -123,3 +123,17 @@ ME4 删掉最后一个旧包 `packages/dsh-horon`（`packages/` 下只剩 `dsh-h
    `dsh-harness-<version>.tgz`（更新安装目标）与 `dsh-harness.tgz`（稳定别名）、标签
    `dsh-harness-v<version>`，否则自更新的 GitHub Release 检查和升级会失效；本地自证用
    `pnpm -s release:pack` / `release:probe` / `release:tag-check` / `release:tarball-check`（见 `tools/release/`）。
+8. **开发联调 → 发版 → 宿主机上线的快速通道**（2027-01 确认「本地包先上、CI 异步发」）：
+   - **3080 开发联调**：3080（`dsh-dev` 容器）只跟主检出 link（`link:/workspace/dsh-plugins/packages/dsh-harness`）。
+     在主检出改完代码并合入 main 后跑 **`pnpm dev:3080`**（构建 + 重启容器 + `/health` 与首页/client.js 冒烟，约 5 秒）；
+     纯前端改动用 `pnpm dev:3080 -- --no-restart`（不重启容器，约 1 秒，刷新浏览器即可）。worktree 里的改动不会进 3080，
+     先合 main 再跑；3080 只作开发联调，按规则 2 **不当候选验收证据**（候选门禁看 `verify:candidate` 与 CI）。
+   - **发版预检**：bump `packages/dsh-harness/package.json` 后跑 **`pnpm release:preflight`**（check-tag + Git/tag 守卫 +
+     `release:pack` + `release:probe` + 与 CI 同脚本的 `check-horon-assets`，约 1 分钟）。全量 `agent:verify` 与浏览器冒烟
+     由 CI `release.yml` 异步把关（本地想自跑加 `--verify`）。本地 `release:tarball-check` 属重型全量验收且含环境相关断言，
+     日常发版不必本地重复跑。本地 `release:pack` 与 CI Release tarball 字节一致（同 commit 可重现打包）。
+   - **宿主机上线**：用 **`pnpm ship:host`** 代替直接 `dsh plugin add <本地 tgz>`。它离线装本地 tarball（不受本机
+     pnpm 下不动 `github.com` 影响），同时把 profile 依赖恢复成版本化 Release URL 并补 pnpm store URL 索引（
+     直接装 `file:` 会让 Updater 判 `status: local` 并拒绝自更新！）；需要重启时通过 `systemd-run --user` 独立 unit
+     重启 `dsh.service`、核对运行版本（Updater `installedVersion` + `sourceKind: release`），失败自动回滚备份再重启，
+     全程约 5–15 秒。纯前端改动加 `-- --no-restart`。推送 tag 让 CI 在后台建 GitHub Release，不阻塞宿主机上线。

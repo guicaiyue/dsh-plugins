@@ -18,6 +18,8 @@
     "lint:boundaries": "nx run workspace-tools:boundaries",
     "check:dsh-compat": "nx run workspace-tools:dsh-compat",
     "release:pack": "node tools/release/pack.mjs",
+    "release:preflight": "node tools/release/preflight.mjs",
+    "ship:host": "node tools/release/ship-host.mjs",
     "release:probe": "node tools/release/npm-layout-probe.mjs",
     "release:tag-check": "node tools/release/check-tag.mjs",
     "release:tarball-check": "node tools/release/check-tarball-install.mjs",
@@ -35,7 +37,8 @@
     "visual:design": "node tools/design/visual/check.mjs",
     "second-opinion:design": "node tools/design/second-opinion/run.mjs",
     "graph": "nx graph",
-    "reset": "nx reset"
+    "reset": "nx reset",
+    "dev:3080": "node tools/dev/sync-3080.mjs"
   },
   "engines": {
     "node": ">=26.15.1",

@@ -99,7 +99,8 @@ assemble（见根 README「记忆模块的发布状态」）。`npm pack` 的 ta
 ```bash
 # 从 GitHub Release 装（版本化标签下的稳定别名；只走 Release，不走 npm / 市场）
 dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-harness-v0.1.6/dsh-harness.tgz
-# 或本地 tarball
+# 或本地 tarball（只想把本机已有 dsh 换上新代码时推荐用仓库根目录的 `pnpm ship:host`：离线装本地包并保留 Release URL 身份；
+# 直接 `dsh plugin add <本地 tgz>` 会把依赖写成 file:，导致「插件更新」拒绝自更新）
 pnpm -s release:pack
 dsh plugin --profile web add "$PWD/build/release/dsh-harness-0.1.6.tgz"
 # 源码 link（本地开发；先构建 lib/ 与 dist/）
@@ -110,6 +111,7 @@ dsh plugin --profile web add link:/absolute/path/to/dsh-plugins/packages/dsh-har
 本地打包与验收（不连 GitHub、不打标签）：
 
 ```bash
+pnpm release:preflight            # 快速预检：check-tag + pack + probe + 与 CI 同脚本的 Horon 资产检查
 pnpm -s release:pack              # 构建 → 资产校验 → npm pack → build/release/{dsh-harness-0.1.6,dsh-harness}.tgz
 pnpm -s release:probe             # tarball 解到临时 node_modules/dsh-harness/ 跑 npm 布局探针
 node tools/release/check-tag.mjs dsh-harness-v0.1.6   # 标签/版本校验（一致绿，不一致红）

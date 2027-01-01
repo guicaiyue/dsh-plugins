@@ -152,13 +152,30 @@ git tag dsh-harness-vX.Y.Z && git push origin main --tags
 本地打包与验收（不连 GitHub、不打标签）：
 
 ```bash
+pnpm release:preflight            # 发版快速预检：check-tag + Git 守卫 + pack + probe + 与 CI 同脚本的 Horon 资产检查（--verify 加跑全量门禁）
 pnpm -s release:pack              # → build/release/dsh-harness-0.1.6.tgz + dsh-harness.tgz
 pnpm -s release:probe             # tarball 解到临时 node_modules/dsh-harness/ 的 npm 布局探针（32 PASS）
 node tools/release/check-tag.mjs dsh-harness-v0.1.6   # 标签/版本校验（一致绿，不一致红）
-pnpm -s release:tarball-check     # tarball 真实装进隔离 DSH（13233 / iso-r1）
+node tools/release/check-horon-assets.mjs   # Horon 关键文件在 tarball 内（CI 与本地共用）
+pnpm -s release:tarball-check     # 重型全量验收：tarball 装进隔离 DSH 跑全页面冒烟（含本机环境相关断言，日常发版不必跑）
 pnpm -s release:migration-check   # 旧八包 → dsh-harness 迁移演练（13245 / iso-r2/migration）
 pnpm -s release:drill             # 发布演练 A+B：按 Release 地址装 + K13 全过；mock GitHub API 升 0.2.0
 ```
+
+日常开发联调与宿主机上线（本机 3080 容器 / 13080 `dsh.service`）：
+
+```bash
+pnpm dev:3080                     # 主检出构建 + 重启 dsh-dev 容器 + 健康/前端冒烟（约 5s；3080 只跟 main 主检出）
+pnpm dev:3080 -- --no-restart     # 纯前端改动：只构建不重启容器，刷新浏览器即可（约 1s）
+pnpm ship:host                    # 本地 tarball 离线装进宿主 profile 并保留 Release URL 身份（自更新不失效），
+                                  # 经 systemd-run 独立 unit 重启 13080、核验运行版本，失败自动回滚（约 5–15s）
+pnpm ship:host -- --no-restart    # 只装包不重启
+```
+
+推荐上线顺序：主检出合并 main → `pnpm dev:3080` 联调确认 → bump 版本并提交 → `pnpm release:preflight` →
+`pnpm ship:host`（宿主机先用上本地包）→ `git tag dsh-harness-v<版本> && git push origin main && git push origin dsh-harness-v<版本>`
+（CI 在后台建 Release，正式分发与自更新由 Release 承接）。不要用 `dsh plugin --profile web add <本地 tgz>` 直接往宿主 profile 装本地包——
+依赖会变成 `file:`，导致「插件更新」拒绝自更新。
 
 演练发布（不建 Release、不发布、不检查下载地址，只跑 Install / Verify / Pack / Probe）：
 

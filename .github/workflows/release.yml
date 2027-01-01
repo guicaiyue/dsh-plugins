@@ -158,21 +158,8 @@ jobs:
           set -euo pipefail
           VERSION="${{ steps.meta.outputs.version }}"
           TGZ="build/release/dsh-harness-${VERSION}.tgz"
-          # 先落成文件再 grep：`printf ... | grep -q` 会让 grep 命中后立刻退出、printf 吃到 SIGPIPE，
-          # 在 `set -o pipefail` 下把「命中」判成失败（tarball 超过管道缓冲后必现，误报缺文件）。
-          LIST_FILE="$(mktemp)"
-          trap 'rm -f "$LIST_FILE"' EXIT
-          tar -tzf "$TGZ" > "$LIST_FILE"
-          for rel in \
-            horon-src/frontend/cli.py \
-            horon-src/run_gateway.py \
-            horon-src/backend/llm.py \
-            horon-src/requirements.lock.txt \
-            horon-src/.agents/skills/horon-cli/SKILL.md \
-            skills/horon-cli/SKILL.md; do
-            grep -qxF "package/lib/modules/memory/assets/$rel" "$LIST_FILE" \
-              || { echo "::error::tarball 缺 package/lib/modules/memory/assets/$rel"; exit 1; }
-          done
+          # 与本地 release:preflight 共用 tools/release/check-horon-assets.mjs（不再写内联 grep 循环）。
+          node tools/release/check-horon-assets.mjs "$TGZ"
 
       - name: Checksums
         run: |

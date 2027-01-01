@@ -10,7 +10,8 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { HORON_REQUIRED_ASSETS, listAssetFiles } from '../harness-manifest/assets.mjs'
+import { listAssetFiles } from '../harness-manifest/assets.mjs'
+import { missingRequiredAssets } from './lib/tarball.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const PKG_DIR = path.join(ROOT, 'packages', 'dsh-harness')
@@ -130,9 +131,7 @@ if (unexpected.length > 0) fail(`tarball 夹带未预期文件：${JSON.stringif
 if (forbidden.length > 0) fail(`tarball 夹带源码目录：${JSON.stringify(forbidden.slice(0, 10))}`)
 
 // 4b) Horon 运行时关键文件必须在 tarball 里（缺一个就等于「装完不能跑 Horon」）。
-const missingHoron = HORON_REQUIRED_ASSETS.filter(
-  (rel) => !entries.includes(`package/lib/modules/memory/assets/${rel}`),
-)
+const missingHoron = missingRequiredAssets(entries)
 if (missingHoron.length > 0) {
   fail(`tarball 缺 Horon 运行时关键文件：${JSON.stringify(missingHoron)}（先跑 assemble-horon.mjs）`)
 }
