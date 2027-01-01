@@ -25,5 +25,5 @@ paths:
 ## 关键变更
 `c38c3cb` 中的同步流程允许 fetch 失败后继续利用本地引用。判断是否拿到远端新提交时还需核对 `from`、`to` 和上游信息（`git.ts:207-230`）。
 `7f33299` 起 `registerArchifyPresets` 用 `recordPresetOwner` 把两个 preset 登记到 `dsh-harness/archify`，Preset 页据此归入「定制」分组（`presets.ts:233`，`libs/kernel/src/preset-owners.ts:9-22`）。
-2027-01-01 只读图查询档：把 GitNexus 只读图查询接进两个受限 preset（定位从「只读源码」扩到「只读源码 + 只读索引」），工具面因此拆成 required/optional 两档并用注册表探测（宿主没装 MCP 时整条白名单不会失效），只读集合照抄上游 `MCP_READ_ONLY_TOOLS` 而不自划边界（`policy.ts:37,183`）。
+`583d929`（2027-01-01 只读图查询档）：把 GitNexus 只读图查询接进两个受限 preset（定位从「只读源码」扩到「只读源码 + 只读索引」），工具面因此拆成 required/optional 两档并用注册表探测（宿主没装 MCP 时整条白名单不会失效），只读集合照抄上游 `MCP_READ_ONLY_TOOLS` 而不自划边界（`policy.ts:37,183`）。
 `horon` 工具曾一并放行，复核后撤掉：它的 `project` 子命令按会话 cwd 解析仓库，而 archify 会话 cwd 是运行工作目录，恒为空（`modules/memory/src/host/project.ts` 的 `git rev-parse --show-toplevel`）；项目记忆改为 read/glob 读 `docs/horon/`。
