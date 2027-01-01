@@ -63,7 +63,7 @@ dsh plugin --profile web add link:/absolute/path/to/dsh-plugins/packages/dsh-har
 从 GitHub Release 装（标签 `dsh-harness-v<version>` 下的稳定别名 `dsh-harness.tgz`；不走 npm / 市场）：
 
 ```bash
-dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-harness-v0.1.7/dsh-harness.tgz
+dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-harness-v0.1.8/dsh-harness.tgz
 ```
 
 从旧八插件迁过来的完整步骤（卸旧包、改 profile 用户层补丁、装新包、验证、回退）见
@@ -89,7 +89,7 @@ DSH 自带的 `pluginManager.installBundle`，profile 依赖会切换到 Release
 
 ```bash
 # 首次安装装配包（版本化标签下的稳定别名；dsh-harness 目前是仓库内私有包，从源码 link 见上）
-dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-harness-v0.1.7/dsh-harness.tgz
+dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-harness-v0.1.8/dsh-harness.tgz
 ```
 
 打开 **驾驶舱 → 插件更新**：打开时检查一次、之后每 5 分钟自动检查，切回页面或插件状态变化
@@ -135,7 +135,7 @@ Nx 缓存键包含各包源码、根锁文件、Nx 配置、各包 `project.json
 
 ```bash
 cd packages/dsh-harness
-npm version patch --no-git-tag-version   # 或手工改 package.json 的 version（当前 0.1.7）
+npm version patch --no-git-tag-version   # 或手工改 package.json 的 version（当前 0.1.8）
 git commit -am "chore: release dsh-harness vX.Y.Z"
 git tag dsh-harness-vX.Y.Z && git push origin main --tags
 ```
@@ -153,9 +153,9 @@ git tag dsh-harness-vX.Y.Z && git push origin main --tags
 
 ```bash
 pnpm release:preflight            # 发版快速预检：check-tag + Git 守卫 + pack + probe + 与 CI 同脚本的 Horon 资产检查（--verify 加跑全量门禁）
-pnpm -s release:pack              # → build/release/dsh-harness-0.1.7.tgz + dsh-harness.tgz
+pnpm -s release:pack              # → build/release/dsh-harness-0.1.8.tgz + dsh-harness.tgz
 pnpm -s release:probe             # tarball 解到临时 node_modules/dsh-harness/ 的 npm 布局探针（32 PASS）
-node tools/release/check-tag.mjs dsh-harness-v0.1.7   # 标签/版本校验（一致绿，不一致红）
+node tools/release/check-tag.mjs dsh-harness-v0.1.8   # 标签/版本校验（一致绿，不一致红）
 node tools/release/check-horon-assets.mjs   # Horon 关键文件在 tarball 内（CI 与本地共用）
 pnpm -s release:tarball-check     # 重型全量验收：tarball 装进隔离 DSH 跑全页面冒烟（含本机环境相关断言，日常发版不必跑）
 pnpm -s release:migration-check   # 旧八包 → dsh-harness 迁移演练（13245 / iso-r2/migration）

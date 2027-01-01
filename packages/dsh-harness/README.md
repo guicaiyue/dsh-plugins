@@ -2,7 +2,7 @@
 
 DeepSeek Harness 的合包（M1 骨架）：**只做装配**。
 
-- 版本：`0.1.7`（`package.json`；发布标签 `dsh-harness-v<version>`）。
+- 版本：`0.1.8`（`package.json`；发布标签 `dsh-harness-v<version>`）。
 - 安装形态：`dsh plugin --profile web add <tarball | 目录>`；发布只走 GitHub Release
   （`dsh-harness-<version>.tgz` 更新安装目标 + `dsh-harness.tgz` 稳定别名 + `SHA256SUMS.txt`），
   不做市场条目、不发 npm。
@@ -98,11 +98,11 @@ assemble（见根 README「记忆模块的发布状态」）。`npm pack` 的 ta
 
 ```bash
 # 从 GitHub Release 装（版本化标签下的稳定别名；只走 Release，不走 npm / 市场）
-dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-harness-v0.1.7/dsh-harness.tgz
+dsh plugin --profile web add https://github.com/guicaiyue/dsh-plugins/releases/download/dsh-harness-v0.1.8/dsh-harness.tgz
 # 或本地 tarball（只想把本机已有 dsh 换上新代码时推荐用仓库根目录的 `pnpm ship:host`：离线装本地包并保留 Release URL 身份；
 # 直接 `dsh plugin add <本地 tgz>` 会把依赖写成 file:，导致「插件更新」拒绝自更新）
 pnpm -s release:pack
-dsh plugin --profile web add "$PWD/build/release/dsh-harness-0.1.7.tgz"
+dsh plugin --profile web add "$PWD/build/release/dsh-harness-0.1.8.tgz"
 # 源码 link（本地开发；先构建 lib/ 与 dist/）
 pnpm -s nx run dsh-harness:build
 dsh plugin --profile web add link:/absolute/path/to/dsh-plugins/packages/dsh-harness
@@ -112,9 +112,9 @@ dsh plugin --profile web add link:/absolute/path/to/dsh-plugins/packages/dsh-har
 
 ```bash
 pnpm release:preflight            # 快速预检：check-tag + pack + probe + 与 CI 同脚本的 Horon 资产检查
-pnpm -s release:pack              # 构建 → 资产校验 → npm pack → build/release/{dsh-harness-0.1.7,dsh-harness}.tgz
+pnpm -s release:pack              # 构建 → 资产校验 → npm pack → build/release/{dsh-harness-0.1.8,dsh-harness}.tgz
 pnpm -s release:probe             # tarball 解到临时 node_modules/dsh-harness/ 跑 npm 布局探针
-node tools/release/check-tag.mjs dsh-harness-v0.1.7   # 标签/版本校验（一致绿，不一致红）
+node tools/release/check-tag.mjs dsh-harness-v0.1.8   # 标签/版本校验（一致绿，不一致红）
 pnpm -s release:tarball-check     # tarball 真实装进隔离 DSH（13233 / iso-r1）
 pnpm -s release:migration-check   # 旧八包 → dsh-harness 迁移演练（13245 / iso-r2/migration）
 pnpm -s release:drill             # 发布演练 A+B（桩只在 127.0.0.1；13245–13247）
@@ -129,7 +129,7 @@ pnpm -s release:drill             # 发布演练 A+B（桩只在 127.0.0.1；132
   `dsh-harness-<version>.tgz` 与稳定别名 `dsh-harness.tgz`）。
 - 对外可查的版本路由是 `GET /context-domains/api/health`（`/health.version` 读的是最近 `package.json`
   的 version）；DSH 自身没有 `/health`。更新器的 `installedVersion` 从 pluginManager 的 bundle 行读，
-  安装形态实测同为 `0.1.7`。
+  安装形态实测同为 `0.1.8`。
 
 ## 诊断面：自检、匿名路由、owner 工具、本地 span
 
@@ -194,9 +194,9 @@ HARNESS_CHECK_ISO_ROOT=/home/xirizhi/work/tmp/2026-12-23/iso-me4 HARNESS_CHECK_P
 整包页面测试（K13，Playwright）默认从工作树构建副本 link 安装；**发布演练**用环境变量覆盖装包来源（默认行为不变）：
 
 ```bash
-K13_PACKAGE_SOURCE=/abs/path/build/release/dsh-harness-0.1.7.tgz \
+K13_PACKAGE_SOURCE=/abs/path/build/release/dsh-harness-0.1.8.tgz \
   pnpm exec playwright test          # 在 packages/dsh-harness 下跑：装发布态 tarball 再跑 17 条
-K13_PACKAGE_SOURCE=https://…/releases/download/dsh-harness-v0.1.7/dsh-harness-0.1.7.tgz \
+K13_PACKAGE_SOURCE=https://…/releases/download/dsh-harness-v0.1.8/dsh-harness-0.1.8.tgz \
   pnpm exec playwright test          # 按 Release 地址装（演练 A 用本地 127.0.0.1 桩提供同一路径形状）
 ```
 
