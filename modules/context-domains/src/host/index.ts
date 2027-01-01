@@ -17,6 +17,7 @@
 import { registerHarnessSelfCheck } from '@dsh-harness/kernel'
 import { contextDomainsSelfCheck } from './harness-self-check.ts'
 import { createRuntime, type RuntimeHandle } from './runtime.ts'
+import { startWorktreeDevBridge } from './worktree-dev/bridge.ts'
 import { BlankVerificationCache } from './observe/blank-check.ts'
 import { TitleCache } from './observe/title-fill.ts'
 import type { HostCtx } from './types.ts'
@@ -49,6 +50,13 @@ export function apply(ctx: HostCtx, config?: unknown): Promise<RuntimeHandle> {
       observeBlankCache.clear()
       observeTitleCache.clear()
     }, 'context-domains: observe blank cache')
+  }
+  // worktree 独立开发容器桥接：同步挂载、副作用全包在 ctx.effect，异常只记日志绝不阻塞本行启动。
+  // 只在宿主（非容器）生效；环境变量 DSH_WORKTREE_DEV_ENABLED=0 或行配置 worktreeDev.enabled=false 可关。
+  try {
+    startWorktreeDevBridge(ctx, config)
+  } catch (error) {
+    ctx.logger?.warn?.('[context-domains] worktree-dev bridge 初始化跳过', error)
   }
   return createRuntime(ctx, config, observeBlankCache, observeTitleCache)
 }

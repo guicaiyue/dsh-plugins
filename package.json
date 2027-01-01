@@ -38,7 +38,8 @@
     "second-opinion:design": "node tools/design/second-opinion/run.mjs",
     "graph": "nx graph",
     "reset": "nx reset",
-    "dev:3080": "node tools/dev/sync-3080.mjs"
+    "dev:3080": "node tools/dev/sync-3080.mjs",
+    "worktree:dev": "node modules/context-domains/worktree-dev/container-manager.mjs"
   },
   "engines": {
     "node": ">=26.15.1",

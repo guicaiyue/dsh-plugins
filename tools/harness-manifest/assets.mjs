@@ -22,7 +22,8 @@
  *   - **不收 `locale/{en,zh}.json`**：它们是旧包形态的包级元数据，DSH 按包的 `exports` 读，安装形态下
  *     模块 locale 不可达（`ERR_PACKAGE_PATH_NOT_EXPORTED`）；运行时文案是构建内联的字典
  *     （见 `modules/<id>/src/client/messages-*.ts`）。把它们打进包只会增加死资产。
- *   - `context-domains` / `credentials` / `distribution`：没有磁盘资产（页面在 `dist/` 的按需块，
+ *   - `context-domains`：`worktree-dev/`（独立 worktree 开发容器管理器 `.mjs`，宿主 bridge 用 node 子进程调用）；
+ *   - `credentials` / `distribution`：没有磁盘资产（页面在 `dist/` 的按需块，
  *     宿主只读 `$DSH_HOME`/DSH 安装目录），清单里不列。
  */
 import fs from 'node:fs'
@@ -50,6 +51,7 @@ export const MODULE_ASSETS = {
     ...RELEASE_ONLY_ASSETS.memory,
   ],
   archify: ['skills/archify'],
+  'context-domains': ['worktree-dev'],
   shell: ['skills/dsh-design', 'design-library'],
 }
 

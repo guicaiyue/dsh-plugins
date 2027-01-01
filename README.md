@@ -167,6 +167,8 @@ pnpm -s release:drill             # 发布演练 A+B：按 Release 地址装 + K
 ```bash
 pnpm dev:3080                     # 主检出构建 + 重启 dsh-dev 容器 + 健康/前端冒烟（约 5s；3080 只跟 main 主检出）
 pnpm dev:3080 -- --no-restart     # 纯前端改动：只构建不重启容器，刷新浏览器即可（约 1s）
+pnpm worktree:dev list            # 查看各 worktree 独立开发容器（worktree 自动拉起/删除联动回收，闲置 60 分钟自动停）
+pnpm worktree:dev create <branch> # 手动建 worktree 并配独立 DSH 开发容器；remove <path> 一起删除
 pnpm ship:host                    # 本地 tarball 离线装进宿主 profile 并保留 Release URL 身份（自更新不失效），
                                   # 经 systemd-run 独立 unit 重启 13080、核验运行版本，失败自动回滚（约 5–15s）
 pnpm ship:host -- --no-restart    # 只装包不重启

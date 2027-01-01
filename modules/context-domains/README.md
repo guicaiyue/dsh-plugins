@@ -28,6 +28,8 @@
 | `src/host/preset-hide.ts` | 软隐藏：agent scope 同名 `modelInvocable:false` stub |
 | `src/host/projects.ts` | 会话 → cwd（项目级 skill 按 cwd 读） |
 | `src/host/http/*.ts` | 路由表、鉴权闸、catalog 与各个 POST 处理器 |
+| `src/host/worktree-dev/bridge.ts` | worktree 独立开发容器桥接：宿主监听 worktree 创建/进入与 `worktree/cleanup`（仅 `removed`），后台拉独立容器并做闲置清理；容器内禁用 |
+| `worktree-dev/` | 随包分发的独立容器管理器 `.mjs`（`up`/`down`/`stop`/`create`/`remove`/`list`/`reconcile`），根脚本 `pnpm worktree:dev` |
 | `src/shared/agents/` | Preset 定义、诊断、校验及浏览器共用的数据形状 |
 | `src/host/agents/` | 宿主目录和授权验证、原生 DSH Preset 编译、配置存储、原地注册及运行观察 |
 | `src/shared/observe/` | 「会话观测」与「Preset 预设检查」响应类型 |

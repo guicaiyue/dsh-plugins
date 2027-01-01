@@ -28,21 +28,21 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 135,
+    "total": 137,
     "counts": {
       "service": 78,
       "inject": 25,
-      "event": 26,
+      "event": 28,
       "slot": 6,
       "page": 0
     }
   },
   "names": {
-    "total": 56,
+    "total": 57,
     "counts": {
       "service": 25,
       "inject": 13,
-      "event": 15,
+      "event": 16,
       "slot": 3,
       "page": 0
     }
@@ -628,7 +628,7 @@
       "kind": "inject",
       "name": "webServer",
       "file": "modules/context-domains/src/host/index.ts",
-      "line": 28
+      "line": 29
     },
     {
       "kind": "inject",
@@ -765,6 +765,12 @@
     {
       "kind": "event",
       "name": "session/event",
+      "file": "modules/context-domains/src/host/worktree-dev/bridge.ts",
+      "line": 183
+    },
+    {
+      "kind": "event",
+      "name": "session/event",
       "file": "modules/memory/src/host/hooks.ts",
       "line": 148
     },
@@ -808,7 +814,7 @@
       "kind": "event",
       "name": "tools/change",
       "file": "modules/archify/src/host/policy.ts",
-      "line": 239
+      "line": 289
     },
     {
       "kind": "event",
@@ -821,6 +827,12 @@
       "name": "tools/pre-execute",
       "file": "modules/memory/src/host/hooks.ts",
       "line": 207
+    },
+    {
+      "kind": "event",
+      "name": "worktree/cleanup",
+      "file": "modules/context-domains/src/host/worktree-dev/bridge.ts",
+      "line": 193
     },
     {
       "kind": "slot",

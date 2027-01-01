@@ -10,8 +10,8 @@
 
 - 扫描根：`packages/`、`modules/`、`libs/`
 - 不存在的根（跳过）：无
-- 使用处总数：**135**（service 78 · inject 25 · event 26 · slot 6 · page 0）
-- 去重后名字数：**56**（service 25 · inject 13 · event 15 · slot 3 · page 0；按 kind 分别去重，同名跨 kind 各算一次）
+- 使用处总数：**137**（service 78 · inject 25 · event 28 · slot 6 · page 0）
+- 去重后名字数：**57**（service 25 · inject 13 · event 16 · slot 3 · page 0；按 kind 分别去重，同名跨 kind 各算一次）
 
 ## 判定规则
 
@@ -85,12 +85,12 @@
 | `theme` | `modules/shell/src/client/theme/state.ts:374` |
 | `tools` | `modules/distribution/src/host/index.ts:91`<br>`modules/memory/src/host/harness.ts:15`<br>`packages/dsh-harness/src/index.ts:138` |
 | `uiWorkspace` | `modules/context-domains/src/client/install.ts:43` |
-| `webServer` | `modules/archify/src/host/index.ts:32`<br>`modules/archify/src/host/index.ts:89`<br>`modules/context-domains/src/host/index.ts:28`<br>`modules/memory/src/host/index.ts:34`<br>`modules/memory/src/host/index.ts:89`<br>`modules/shell/src/host/index.ts:32`<br>`modules/shell/src/host/leftpanel.ts:17`<br>`packages/dsh-harness/src/index.ts:36` |
+| `webServer` | `modules/archify/src/host/index.ts:32`<br>`modules/archify/src/host/index.ts:89`<br>`modules/context-domains/src/host/index.ts:29`<br>`modules/memory/src/host/index.ts:34`<br>`modules/memory/src/host/index.ts:89`<br>`modules/shell/src/host/index.ts:32`<br>`modules/shell/src/host/leftpanel.ts:17`<br>`packages/dsh-harness/src/index.ts:36` |
 | `workspaces` | `modules/context-domains/src/client/install.ts:49` |
 
 ## event（`ctx.on('…')` / 注入子 ctx 的 `.on('…')`）
 
-共 15 个名字、26 处使用：
+共 16 个名字、28 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
@@ -101,14 +101,15 @@
 | `agent/turn-stopping` | `modules/memory/src/host/hooks.ts:272` |
 | `credentials/reference-updated` | `modules/memory/src/host/index.ts:177` |
 | `loader/volatile-update` | `modules/credentials/src/host/index.ts:77` |
-| `session/event` | `modules/context-domains/src/host/agents/bindings.ts:76`<br>`modules/memory/src/host/hooks.ts:148` |
+| `session/event` | `modules/context-domains/src/host/agents/bindings.ts:76`<br>`modules/context-domains/src/host/worktree-dev/bridge.ts:183`<br>`modules/memory/src/host/hooks.ts:148` |
 | `subagent/provider-added` | `modules/context-domains/src/host/agents/service.ts:171` |
 | `subagent/provider-removed` | `modules/context-domains/src/host/agents/service.ts:172` |
 | `system-prompt/assemble` | `libs/kernel/src/context-limits.ts:105`<br>`modules/context-domains/src/host/agents/bindings.ts:67`<br>`modules/context-domains/src/host/agents/service.ts:177` |
 | `theme/change` | `modules/shell/src/client/theme/state.ts:211` |
-| `tools/change` | `modules/archify/src/host/policy.ts:239` |
+| `tools/change` | `modules/archify/src/host/policy.ts:289` |
 | `tools/post-execute` | `modules/memory/src/host/hooks.ts:241` |
 | `tools/pre-execute` | `modules/memory/src/host/hooks.ts:207` |
+| `worktree/cleanup` | `modules/context-domains/src/host/worktree-dev/bridge.ts:193` |
 
 ## slot（`ctx.slots.inject|register|subscribe|entriesOfSlot('…')`）
 

@@ -46,8 +46,12 @@ test('资产清单与仓库一致，且覆盖 memory 10 项（含发布生成物
   assert.deepEqual(Object.fromEntries(Object.entries(byModule).map(([id, assets]) => [id, assets.length])), {
     memory: 8,
     archify: 612,
+    'context-domains': 2,
     shell: 980,
   })
+  for (const rel of ['worktree-dev/container-manager.mjs', 'worktree-dev/container-lib.mjs']) {
+    assert.ok(byModule['context-domains'].some((file) => file.rel === rel), `缺少 worktree-dev 发布资产 ${rel}`)
+  }
   for (const rel of ['SKILL.md', 'package.json', 'bin/archify.mjs', 'assets/template.html', 'schemas/architecture.schema.json']) {
     assert.ok(byModule.archify.some((file) => file.rel === `skills/archify/${rel}`), `缺少 Archify 发布资产 ${rel}`)
   }
@@ -69,9 +73,10 @@ test('反向：清单缺资产 / 列了模块清单里没有的模块时真报�
   assert.deepEqual(problems, [
     '资产清单列了不存在的模块 memory',
     '资产清单列了不存在的模块 archify',
+    '资产清单列了不存在的模块 context-domains',
     '资产清单列了不存在的模块 shell',
   ])
-  // 3) 反过来：模块清单里多一个没有资产的模块是合法的（context-domains / credentials / distribution 就这样），
+  // 3) 反过来：模块清单里多一个没有资产的模块是合法的（credentials / distribution 就这样），
   //    不报错——这条把「ghost 用例为什么不是空转」钉住：它验的是「清单 vs 模块清单」的对齐，不是模块必须带资产。
   assert.deepEqual(validateAssetManifest(root, loadManifestsStrict(root).concat([{ id: 'ghost' }])), [])
 })

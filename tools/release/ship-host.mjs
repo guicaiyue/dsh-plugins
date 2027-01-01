@@ -244,7 +244,9 @@ async function runSupervisor(spec) {
   }
   const origin = `http://127.0.0.1:${spec.port}`
   const startedAt = Date.now()
-  log(`开始重启 ${spec.service}（目标版本 ${spec.expectedVersion}，超时 ${String(spec.timeoutSec)}s）`)
+  log(`计划重启 ${spec.service}（目标版本 ${spec.expectedVersion}，超时 ${String(spec.timeoutSec)}s）；先等 3 秒让调用方收到响应`)
+  // 给调用方留 3 秒收尾输出：在 DSH 会话里调 ship:host 时，重启会断开宿主进程连接
+  await sleep(3000)
 
   const restart = runCmd('systemctl', ['--user', 'restart', spec.service], { timeout: 60_000 })
   if (restart.status !== 0) {
