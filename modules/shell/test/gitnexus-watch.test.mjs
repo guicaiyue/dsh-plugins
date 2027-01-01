@@ -954,6 +954,7 @@ if [ "$1" = --version ]; then echo 11.0.0; exit 0; fi
 [ "$HOME" = "$PWD/.install-home" ] && [ "$npm_config_userconfig" = "$HOME/.npmrc" ] || exit 3
 [ -z "\${DSH_HOME:-}" ] || exit 4
 [ "\${9}" = gitnexus@1.6.12 ] || exit 2
+sleep 0.3
 mkdir -p node_modules/.bin
 printf '#!/bin/sh\\necho 1.6.12\\n' > node_modules/.bin/gitnexus
 chmod +x node_modules/.bin/gitnexus
@@ -968,7 +969,15 @@ chmod +x node_modules/.bin/gitnexus
   await handle.controller.setEnabled(fixture.repos.alpha, true)
   assert.equal(spawner.calls.length, 0)
   await writeFile(npm, script + 'echo run >> ../runs\n')
-  const [first, second] = await Promise.all([send(route, 'POST', {}), send(route, 'POST', {})])
+  const firstPending = send(route, 'POST', {})
+  await new Promise(resolve => setTimeout(resolve, 100))
+  const during = jsonOf(await send(route, 'GET')).value
+  assert.equal(during.installing, true)
+  assert.equal(during.phase, 'installing')
+  assert.equal(typeof during.startedAt, 'string')
+  assert.equal(Number.isNaN(Date.parse(during.startedAt)), false)
+  const second = await send(route, 'POST', {})
+  const first = await firstPending
   assert.equal(first.status, 200, first.body)
   assert.deepEqual(jsonOf(first), jsonOf(second))
   const result = jsonOf(first).value

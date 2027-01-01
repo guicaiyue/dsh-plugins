@@ -10,6 +10,9 @@ import { GitNexusWatchError } from './errors.ts'
 const execute = promisify(execFile)
 const VERSION = '1.6.12'
 
+/** 私有安装的阶段；只用于安装进行中向页面报送进度。 */
+export type GitNexusInstallPhase = 'preparing' | 'installing' | 'verifying'
+
 export interface EnvironmentOptions {
   dshHome?: string | undefined
   searchPath?: string | undefined
@@ -92,7 +95,11 @@ function installEnv(home: string): NodeJS.ProcessEnv {
   return env
 }
 
-async function installPrivate(options: EnvironmentOptions): Promise<Installation> {
+async function installPrivate(
+  options: EnvironmentOptions,
+  onPhase: (phase: GitNexusInstallPhase) => void,
+): Promise<Installation> {
+  onPhase('preparing')
   const npm = await resolveNpm(options)
   ensureActive(options)
   if (!npm) throw new GitNexusWatchError(503, 'npm-unavailable', '宿主未找到可用的 npm。')
@@ -104,6 +111,7 @@ async function installPrivate(options: EnvironmentOptions): Promise<Installation
   try {
     await mkdir(home, { mode: 0o700 })
     ensureActive(options)
+    onPhase('installing')
     // 固定包名、版本和私有前缀；不要读取当前工作区的 .npmrc 或改写宿主依赖。
     await execute(npm, [
       'install', '--prefix', stage, '--global=false', '--no-save', '--no-package-lock',
@@ -112,6 +120,7 @@ async function installPrivate(options: EnvironmentOptions): Promise<Installation
       cwd: stage, timeout: 600_000, shell: false, windowsHide: true,
       env: installEnv(home), signal: options.signal,
     })
+    onPhase('verifying')
     await rm(home, { recursive: true, force: true })
     ensureActive(options)
     if (await versionOf(privateBin(stage)) !== VERSION) {
@@ -142,16 +151,31 @@ async function installPrivate(options: EnvironmentOptions): Promise<Installation
 
 export function createEnvironment(options: EnvironmentOptions) {
   let pending: Promise<Installation> | undefined
+  let phase: GitNexusInstallPhase | undefined
+  let startedAt: string | undefined
+
+  const report = (next: GitNexusInstallPhase): void => {
+    phase = next
+  }
+
   async function install() {
     const existing = await detect(options)
     if (existing) return existing
-    const installed = await installPrivate(options)
+    const installed = await installPrivate(options, report)
     await options.onInstalled?.(installed.path)
     return installed
   }
   return async (requestInstall: boolean) => {
     ensureActive(options)
-    if (requestInstall) pending ??= install().finally(() => { pending = undefined })
+    if (requestInstall && pending === undefined) {
+      phase = 'preparing'
+      startedAt = new Date().toISOString()
+      pending = install().finally(() => {
+        pending = undefined
+        phase = undefined
+        startedAt = undefined
+      })
+    }
     const result = requestInstall ? await pending : await detect(options)
     const installing = pending !== undefined
     ensureActive(options)
@@ -163,6 +187,7 @@ export function createEnvironment(options: EnvironmentOptions) {
     return {
       installed: false, installing, canInstall,
       detail: installing ? '正在安装 GitNexus。' : canInstall ? '未检测到可用的 GitNexus。' : '宿主未找到可用的 npm。',
+      ...(installing && phase !== undefined ? { phase, startedAt } : {}),
     }
   }
 }

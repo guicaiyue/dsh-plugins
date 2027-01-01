@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2027-01-01T06:02:26.713Z
-// gitHead: ce3bba9
-// digest: faa8d07158835bb14ee8df3e91403259246d43e7ef3f863d6779eeaa9b56d8f2（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2027-01-01T06:09:15.262Z
+// gitHead: 2c240bc
+// digest: 72547b9735e0a7a916d051c7e9a97e185899a9847d9f7bdf2b704f6a7979744a（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2027-01-01T06:02:26.713Z"
-export const USAGE_GIT_HEAD = "ce3bba9"
+export const USAGE_GENERATED_AT = "2027-01-01T06:09:15.262Z"
+export const USAGE_GIT_HEAD = "2c240bc"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -1736,7 +1736,17 @@ export const USAGE = {
           "line": 2
         },
         {
+          "name": "Dialog",
+          "file": "modules/shell/src/client/gitnexus-watch/EnvironmentHome.tsx",
+          "line": 2
+        },
+        {
           "name": "Loading",
+          "file": "modules/shell/src/client/gitnexus-watch/EnvironmentHome.tsx",
+          "line": 2
+        },
+        {
+          "name": "Progress",
           "file": "modules/shell/src/client/gitnexus-watch/EnvironmentHome.tsx",
           "line": 2
         },
@@ -1761,7 +1771,7 @@ export const USAGE = {
           "line": 25
         }
       ],
-      "sharedComponentCount": 8,
+      "sharedComponentCount": 10,
       "customControls": [],
       "customControlCount": 0,
       "styleInjections": [
@@ -1851,7 +1861,7 @@ export const USAGE = {
   ],
   "totals": {
     "pages": 15,
-    "sharedComponentRefs": 222,
+    "sharedComponentRefs": 224,
     "pagesWithSharedComponents": 15,
     "pagesWithoutSharedComponents": [],
     "customControlCount": 6,

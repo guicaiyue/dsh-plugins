@@ -31,6 +31,15 @@ export const WATCH_CSS = `
 .dsh-gnw-side{display:flex;align-items:center;justify-content:flex-end;gap:var(--sp-2);flex-wrap:wrap;flex:0 0 auto}
 .dsh-gnw-toggle-text{color:var(--text-2);font-size:var(--fs-2xs);white-space:nowrap}
 .dsh-gnw-loading{display:flex;align-items:center;justify-content:center;padding:var(--sp-5) 0}
+.dsh-gnw-steps{list-style:none;display:flex;flex-direction:column;gap:var(--sp-3);margin:0;padding:0}
+.dsh-gnw-step{display:flex;align-items:flex-start;gap:var(--sp-3);margin:0}
+.dsh-gnw-step-mark{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  width:var(--ctl-sm);height:var(--ctl-sm);border:1px solid var(--border);border-radius:var(--r-pill);
+  background:var(--bg-input);color:var(--text-2);font-size:var(--fs-2xs);font-variant-numeric:tabular-nums}
+.dsh-gnw-step[data-gnw-step-state="current"] .dsh-gnw-step-mark{color:var(--on-accent);background:var(--accent);border-color:var(--accent)}
+.dsh-gnw-step[data-gnw-step-state="done"] .dsh-gnw-step-mark{color:var(--ok);border-color:var(--ok)}
+.dsh-gnw-step[data-gnw-step-state="pending"] .dsh-gnw-step-mark{color:var(--text-3)}
+.dsh-gnw-step-body{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0;flex:1 1 0}
 @media (max-width: 720px) {
   .dsh-gnw-head{align-items:stretch}
   .dsh-gnw-actions{justify-content:flex-start}

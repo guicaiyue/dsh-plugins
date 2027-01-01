@@ -16,7 +16,17 @@
 
 export const WATCH_PATH = '/api/harness/gitnexus-watch'
 
-export type Environment = { installing: boolean } & (
+export type GitNexusInstallPhase = 'preparing' | 'installing' | 'verifying'
+
+const INSTALL_PHASES: readonly GitNexusInstallPhase[] = ['preparing', 'installing', 'verifying']
+
+export type Environment = {
+  installing: boolean
+  /** 仅安装进行中提供：宿主当前所处阶段。 */
+  phase?: GitNexusInstallPhase
+  /** ISO 8601；安装开始时间，重进页面时用于显示已用时。 */
+  startedAt?: string
+} & (
   | { installed: true; source: 'managed' | 'path'; version: string; path: string; tools: string[]; skills: string[] }
   | { installed: false; canInstall: boolean; detail: string }
 )
@@ -44,7 +54,14 @@ export async function requestEnvironment(install: boolean, signal: AbortSignal):
       return { installed, installing, version, path, source, tools: names(value.tools), skills: names(value.skills) }
     }
     if (installed === false && typeof canInstall === 'boolean' && typeof detail === 'string') {
-      return { installed, installing, canInstall, detail }
+      const phase = typeof value.phase === 'string' && (INSTALL_PHASES as readonly string[]).includes(value.phase)
+        ? value.phase as GitNexusInstallPhase : undefined
+      const startedAt = typeof value.startedAt === 'string' ? value.startedAt : undefined
+      return {
+        installed, installing, canInstall, detail,
+        ...(phase === undefined ? {} : { phase }),
+        ...(startedAt === undefined ? {} : { startedAt }),
+      }
     }
   }
   throw new Error('宿主返回了无法识别的环境信息。')

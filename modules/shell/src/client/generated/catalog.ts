@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2027-01-01T06:02:26.713Z
-// gitHead: ce3bba9
-// digest: d37c209334161c88b7cc3c895a0d4be3fbb600c4dc24c7e6b6eaad4fd10adc8f（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2027-01-01T06:09:15.262Z
+// gitHead: 2c240bc
+// digest: f1447fb7478b822fe1434fd64bdd1fc01adb23c0ce86ac5869130e7c1b0f9f63（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const CATALOG_SCHEMA_VERSION = 1
-export const CATALOG_GENERATED_AT = "2027-01-01T06:02:26.713Z"
-export const CATALOG_GIT_HEAD = "ce3bba9"
+export const CATALOG_GENERATED_AT = "2027-01-01T06:09:15.262Z"
+export const CATALOG_GIT_HEAD = "2c240bc"
 export const CATALOG_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const CATALOG = {
   "activeDesign": "stone",
@@ -2091,7 +2091,8 @@ export const CATALOG = {
       "sizes": [],
       "states": [],
       "refs": [
-        "modules/archify/src/client/page.tsx:15"
+        "modules/archify/src/client/page.tsx:15",
+        "modules/shell/src/client/gitnexus-watch/EnvironmentHome.tsx:2"
       ],
       "alternatives": []
     },
@@ -2198,7 +2199,8 @@ export const CATALOG = {
         "modules/context-domains/src/client/PluginImpactDialog.tsx:1",
         "modules/credentials/src/client/CredentialDialogs.tsx:19",
         "modules/credentials/src/client/RecordDialog.tsx:9",
-        "modules/credentials/src/client/SettingsDialog.tsx:14"
+        "modules/credentials/src/client/SettingsDialog.tsx:14",
+        "modules/shell/src/client/gitnexus-watch/EnvironmentHome.tsx:2"
       ],
       "alternatives": []
     },

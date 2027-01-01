@@ -20,6 +20,6 @@ paths:
 - 开关运行 `gitnexus analyze <仓库> --watch`，不变更 GitNexus 版本、MCP 配置或外部巡检。页面状态表示本行托管的监听进程是否就绪，不代表任意 MCP 查询已读到最新图。
 
 ## 用户路径与验收
-- 宿主所有者进入「GitNexus 索引」→ 默认首页只检测。已有 CLI 显示版本、路径和来源；缺少 CLI 且 npm 可用时点「一键安装 GitNexus」→ 复验成功显示私有安装并隐藏安装按钮。缺 npm 显示原因；失败可重新检测或重试。
+- 宿主所有者进入「GitNexus 索引」→ 默认首页只检测。已有 CLI 显示版本、路径和来源；缺少 CLI 且 npm 可用时点「一键安装 GitNexus」→ 弹出进度弹窗，按宿主 `phase` 展示「准备安装环境 → 下载并安装 GitNexus → 校验并接入」与已用时（安装中不可关闭，重进页面自动重新打开）；复验成功弹窗显示版本、MCP 工具与技能数量，点「完成」关闭并显示私有安装、隐藏安装按钮。缺 npm 显示原因；失败在弹窗显示原因并可重试。
 - 已安装且宿主启用 MCP 和技能服务 → 等连接完成后重新检测 → 工具可见 `list_repos`、`query`、`context`、`impact` 等，技能包括 `gitnexus-guide`；新会话按权限调用 `mcp__gitnexus__list_repos` 和读取技能正文。独立配置已禁用时不抢占。
 - 首次使用 → 在同环境 Git 仓库根目录执行首页给出的绝对路径命令 `analyze . --index-only` → 切到「文件变更监听」查看并开关已注册仓库，保存失败保持旧值，关闭不删索引。`modules/shell/test/gitnexus-*.test.mjs` 覆盖隔离安装、鉴权、注册及监听。整包浏览器入口见 `packages/dsh-harness/tests/pages/README.md`，筛选 `--grep GitNexus`；检测走真实宿主，监听写入用替身。

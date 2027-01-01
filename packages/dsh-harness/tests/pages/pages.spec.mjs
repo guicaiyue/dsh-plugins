@@ -1190,7 +1190,11 @@ test('GitNexus 索引：缺少 CLI 时显式安装，安装完成后显示检测
     await context.route('**/api/harness/gitnexus-watch/environment', async route => {
       const req = route.request()
       methods.push(req.method())
-      if (req.method() === 'POST') expect(req.postDataJSON()).toEqual({})
+      if (req.method() === 'POST') {
+        expect(req.postDataJSON()).toEqual({})
+        // 让安装中状态持续一拍，浏览器才能看到进度弹窗而不是直接跳到成功态。
+        await new Promise(resolve => setTimeout(resolve, 1000))
+      }
       const value = req.method() === 'GET'
         ? { installed: false, installing: false, canInstall: true, detail: '未检测到可用的 GitNexus。' }
         : { installed: true, installing: false, source: 'managed', path: '/fixture/bin/gitnexus', version: '1.6.12',
@@ -1207,9 +1211,24 @@ test('GitNexus 索引：缺少 CLI 时显式安装，安装完成后显示检测
       await root.screenshot({ path: path.join(EVIDENCE_DIR, 'gitnexus-missing-fixture.png'), animations: 'disabled' })
     }
     await button.click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText('正在安装 GitNexus')
+    await expect(dialog.getByRole('progressbar')).toBeVisible()
+    await expect(dialog).toContainText('准备安装环境')
+    await expect(dialog).toContainText('下载并安装 GitNexus')
+    await expect(dialog).toContainText('校验并接入')
     await expect(root).toContainText('宿主私有安装')
     await expect(root).toContainText('gitnexus-guide')
     await expect(button).toHaveCount(0)
+    await expect(dialog).toContainText('GitNexus 安装完成')
+    await expect(dialog).toContainText('MCP 工具 1 项')
+    await expect(dialog).toContainText('GitNexus 技能 1 项')
+    if (process.env.K13_EVIDENCE_DIR) {
+      await dialog.screenshot({ path: path.join(EVIDENCE_DIR, 'gitnexus-install-dialog.png'), animations: 'disabled' })
+    }
+    await dialog.getByRole('button', { name: '完成' }).click()
+    await expect(dialog).toHaveCount(0)
     expect(methods).toEqual(['GET', 'POST'])
   } finally {
     await context.close()
