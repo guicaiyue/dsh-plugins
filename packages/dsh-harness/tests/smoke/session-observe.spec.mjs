@@ -409,17 +409,17 @@ test('进入页面先弹共享 Dialog「选择会话」：确认前不读详情�
   expect(state.observeDetailRequests[0]).toContain(`sessionId=${encodeURIComponent(state.mainSessionId)}`)
 })
 
-test('五个分区用内联 aria-hidden SVG 图标；系统段前序号 1..3 悬停出说明气泡（role=dialog），Esc 关闭', async () => {
+test('六个分区用内联 aria-hidden SVG 图标；系统段前序号 1..3 悬停出说明气泡（role=dialog），Esc 关闭', async () => {
   const page = state.page
   const nav = page.getByRole('navigation', { name: '观测分区' })
   const navButtons = nav.getByRole('button')
-  await expect(navButtons).toHaveCount(5)
+  await expect(navButtons).toHaveCount(6)
   const icons = nav.locator('svg.cdx-so-nav-icon')
-  await expect(icons).toHaveCount(5)
+  await expect(icons).toHaveCount(6)
   expect(
     await icons.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-hidden'))),
-    '五个分区图标都应 aria-hidden',
-  ).toEqual(['true', 'true', 'true', 'true', 'true'])
+    '六个分区图标都应 aria-hidden',
+  ).toEqual(['true', 'true', 'true', 'true', 'true', 'true'])
   expect(
     await icons.evaluateAll((nodes) => nodes.every((node) => node.namespaceURI === 'http://www.w3.org/2000/svg')),
     '分区图标应是内联 SVG',
@@ -428,6 +428,7 @@ test('五个分区用内联 aria-hidden SVG 图标；系统段前序号 1..3 悬
   await expect(navButtons.locator('.cdx-so-nav-text')).toHaveText([
     '系统提示词',
     '自动注入提示词',
+    '用户消息',
     '工具列表',
     'MCP 列表',
     'Skill 列表',
