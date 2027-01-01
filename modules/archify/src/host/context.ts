@@ -125,6 +125,13 @@ export interface ToolExecutionLike {
 export interface ToolsLike {
   restrict(filter: { allow?: readonly string[]; deny?: readonly string[] }): () => void
   guard(guard: (exec: ToolExecutionLike) => string | undefined): () => void
+  /**
+   * `tools.getRegistration`：按名字读当前注册的定义，用来判断可选工具
+   * （GitNexus 只读图查询）是否真的装配了。
+   * 不传 scope 读的是**全局层**（宿主行注册的工具在那里）；这里只问
+   * 「注册了没有」，不拿它决定可见性（可见性仍由 restrict 收口）。
+   */
+  getRegistration?(name: string, scope?: unknown): { readonly name?: string } | undefined
 }
 
 /** `ctx.sessionController`（`@deepseek-ai/dsh-api-session-controller`）。 */
@@ -156,6 +163,8 @@ export interface SessionControllerLike {
 export interface ScopedAgentCtx {
   readonly tools?: ToolsLike
   effect?: (fn: () => (() => void) | void, label?: string) => unknown
+  /** `ctx.on`：用来在 `tools/change` 后重挂白名单（晚注册的 MCP 工具）。 */
+  on?: (event: string, listener: (...args: unknown[]) => unknown) => unknown
 }
 
 /**

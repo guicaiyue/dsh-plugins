@@ -12,6 +12,7 @@ import { registeredPresetOwner } from '@dsh-harness/kernel/host'
 import {
   ASK_PRESET_ID,
   PRESET_ID,
+  ARCHIFY_CONTEXT_LIMITS,
   archifyPresetDefinitions,
   registerArchifyPresets,
   type AgentPresetRegistrarLike,
@@ -96,6 +97,29 @@ describe('archifyPresetDefinitions', () => {
       ])
       expect(rows.map((row) => row.isolate)).toEqual(Array(3).fill({ skills: `${definition.id}-skills` }))
     }
+  })
+
+  test('上下文只放行 GitNexus 一个 MCP 服务器的说明段落', () => {
+    expect(ARCHIFY_CONTEXT_LIMITS.mcp).toEqual({ mode: 'only', names: ['gitnexus'] })
+    // 自带工具段落保持「只保留」写法：Profile 新装的插件段落不会自动进来。
+    expect(ARCHIFY_CONTEXT_LIMITS.sections?.mode).toBe('only')
+    expect(ARCHIFY_CONTEXT_LIMITS.sections?.names).toContain('tool:read')
+    expect(ARCHIFY_CONTEXT_LIMITS.messages).toEqual({ mode: 'only', names: ['skill-catalog'] })
+  })
+
+  test('persona 说明只读图查询可用、项目笔记按文件读，其它 MCP 与外部服务仍被排除', () => {
+    const run = definitions()[0] as PresetDefinition
+    const ask = definitions()[1] as PresetDefinition
+    for (const prefix of [run.plugins[0]?.config?.prefix, ask.plugins[0]?.config?.prefix]) {
+      const text = String(prefix)
+      expect(text).toContain('GitNexus graph tools')
+      expect(text).toContain('docs/horon')
+      // horon 工具按会话 cwd 找仓库，archify 会话里恒为空，所以不放行、也不在 persona 里承诺。
+      expect(text).not.toContain('Horon project-memory tool')
+      expect(text).toMatch(/verify/i)
+    }
+    expect(String(run.plugins[0]?.config?.prefix)).toContain('other MCP servers')
+    expect(String(ask.plugins[0]?.config?.prefix)).toContain('cannot write files')
   })
 })
 

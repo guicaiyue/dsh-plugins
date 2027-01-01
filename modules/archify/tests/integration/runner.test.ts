@@ -35,6 +35,8 @@ function makeCtx(options: {
   withAgent?: boolean
   withSessionController?: boolean
   todos?: readonly { content: string; status: 'pending' | 'in_progress' | 'completed' }[]
+  /** 宿主注册表里已有的工具名（模拟 GitNexus 等 MCP 工具是否已装配）。 */
+  registeredTools?: readonly string[]
   usage?: {
     uncachedInputTokens: number
     outputTokens: number
@@ -52,7 +54,16 @@ function makeCtx(options: {
   const restrict = vi.fn(() => () => {})
   const guard = vi.fn(() => () => {})
   const prompt = vi.fn(async (_request: PromptRequest) => ({ accepted: true }))
-  const scope = { tools: { restrict, guard }, effect: vi.fn((fn: () => unknown) => fn()) }
+  const scope = {
+    tools: {
+      restrict,
+      guard,
+      ...(options.registeredTools === undefined
+        ? {}
+        : { getRegistration: (name: string) => (options.registeredTools?.includes(name) === true ? { name } : undefined) }),
+    },
+    effect: vi.fn((fn: () => unknown) => fn()),
+  }
   const agent = {
     id: 'session_1',
     ctx: scope,
@@ -241,7 +252,7 @@ describe('Runner', () => {
     await runner.whenSettled(project.id)
 
     const text = prompt.mock.calls[0]?.[0].content[0]?.text
-    expect(text).toContain(inside ? 'docs/horon/index.md' : '没有提供 Horon 项目索引')
+    expect(text).toContain(inside ? 'docs/horon/index.md' : '没有提供项目记忆索引')
     expect(text).not.toContain('Not injected into prompt')
   })
 
@@ -381,6 +392,24 @@ describe('Runner', () => {
     expect(after?.qa[0]?.question).toContain('路由注册失败')
     const allow = scope.tools.restrict.mock.calls[0]?.[0] as { allow: string[] }
     expect(allow.allow).toEqual(['read', 'glob', 'grep', 'skill', 'todo_write'])
+    expect(allow.allow).not.toContain('bash')
+  })
+
+  test('宿主注册了 GitNexus 后，问答会话收进只读图工具（horon 与改源码工具不收）', async () => {
+    const project = await seedProject()
+    const registeredTools = ['horon', 'mcp__gitnexus__query', 'mcp__gitnexus__context', 'mcp__gitnexus__rename']
+    const { ctx, scope } = makeCtx({
+      finalText: '路由注册失败会 warn 并跳过（src/host/index.ts）。',
+      registeredTools,
+    })
+    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null })
+    await runner.ask(project, 'structure', '路由注册失败会怎样？')
+    const allow = scope.tools.restrict.mock.calls[0]?.[0] as { allow: string[] }
+    expect(allow.allow).toEqual(expect.arrayContaining(['mcp__gitnexus__query', 'mcp__gitnexus__context']))
+    // 改源码的图工具即使在宿主里注册了也不进白名单。
+    expect(allow.allow).not.toContain('mcp__gitnexus__rename')
+    // horon 工具按会话 cwd 找仓库，archify 会话里查不到被分析的仓库，所以不放行。
+    expect(allow.allow).not.toContain('horon')
     expect(allow.allow).not.toContain('bash')
   })
 })

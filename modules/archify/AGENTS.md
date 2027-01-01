@@ -22,16 +22,30 @@
    `Archify.theme.apply` 时只改 `data-theme`。模板 `theme.apply` 出口是成品预览联动的入口，
    改模板前读 `docs/plan/design-system/MIGRATION-ARCHIFY.md` §3。
 
-## 代理能力边界（产品的一部分，不许放宽）
+## 代理能力边界（产品的一部分；只读增强档 2027-01-01 经维护者确认）
 
 出图 preset `archify-projects` 的 agent 只能看见 `read/write/edit/glob/grep/skill/todo_write` + 平台 shell；
 提问 preset `archify-projects-ask` 更窄，只有 `read/glob/grep/skill/todo_write`。
 两类会话的 skill 都只认 `archify`（`includeDefaultRoots: false` + `bundledSkillDir` 指向本模块 `skills/`）。
-发给模型的上下文另由 `presets.ts` 的 `ARCHIFY_CONTEXT_LIMITS` 按「只保留」过滤（段落、注入消息、MCP 说明）；新增自带工具时把它的 `tool:<名>` 段落加进名单。
+
+除此之外，两个会话还收**宿主提供的只读增强**（`policy.ts` 的 `optional` 档，注册了才进 `allow`）：
+
+- `mcp__gitnexus__*` 只读图查询，集合与上游 `MCP_READ_ONLY_TOOLS` 相同（`rename` / `cypher` /
+  `group_list` / `group_sync` 不开）；guard 另外拒绝 `repo: "@group"` 这类分组路由，只查当前仓库。
+
+项目记忆**不经过工具**：`horon` 的 `project` 子命令按会话 cwd 找仓库，而 archify 会话的 cwd 是运行工作目录
+（`dataDir/workspace/<projectId>`），恒为空；`$DSH_HOME` 落在别的 git 仓库里时还会读错仓库。所以项目笔记直接用
+`read` / `glob` 读仓库里的 `docs/horon/`（提示词里给索引路径）。
+
+只读图查询只是侦察：源码是唯一证据，图与项目笔记只作导航（`src/shared/prompt.ts` 的取证顺序）。
+宿主没注册就静默跳过，不拖累自带工具收口；晚注册（MCP 还在连）由 `tools/change` 重挂白名单（带重入保护）。
+
+发给模型的上下文另由 `presets.ts` 的 `ARCHIFY_CONTEXT_LIMITS` 按「只保留」过滤（段落、注入消息、MCP 说明）：
+MCP 只放行 `gitnexus` 的服务器说明；新增自带工具时把它的 `tool:<名>` 段落加进名单。
 
 三层同时生效：preset 行（`src/host/presets.ts` 声明的工具面）/ skill 目录 / 执行层 `policy.ts` 的
-`tools.restrict` + `tools.guard`。放宽任何一层（preset 工具面、`bundledSkillDir`、`restrict`+`guard`）
-就是改变产品定位，先跟维护者确认。
+`tools.restrict` + `tools.guard`。放宽或收紧任何一层（preset 工具面、`bundledSkillDir`、`restrict`+`guard`、
+只读增强名单）都是改变产品定位，先跟维护者确认。
 
 ## 边界
 

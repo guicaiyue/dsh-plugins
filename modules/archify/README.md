@@ -72,7 +72,8 @@
 
 - 宿主用 `src/shared/prompt.ts` 提供图类型、源码范围、Git 快照、概念路标与回收约定，不在上游 Skill 里加入本仓指令。
 - 如果目标仓库有 `docs/horon/index.md`，只提示入口，按需读相关项目笔记；笔记和历史概念是线索，连接、条件和写入结果以源码为准。
-- 两个 preset 都单独装配 Skill registry，只暴露自带 Archify，并选用原生工具注册表而非通用程序入口。架构建模启动的会话用运行时白名单和守卫排除额外工具（包括 MCP）；装不上就不发送提示词。问答 preset 本身不注册写文件、编辑或 shell 工具。出图读写范围和 shell 用途仍是提示词约束，不新设 OS 沙箱。
+- 两个 preset 都单独装配 Skill registry，只暴露自带 Archify，并选用原生工具注册表而非通用程序入口。架构建模启动的会话用运行时白名单和守卫排除额外工具；装不上就不发送提示词。问答 preset 本身不注册写文件、编辑或 shell 工具。出图读写范围和 shell 用途仍是提示词约束，不新设 OS 沙箱。
+- 两档工具面（`src/host/policy.ts`）：自带工具（fs / fs-search / skill / todo / 平台 shell）一定收口；宿主只读增强按「注册了才收」——GitNexus 只读图查询（`mcp__gitnexus__*`，与上游 `MCP_READ_ONLY_TOOLS` 同集合，且只查当前仓库）。没装就静默跳过，晚注册由 `tools/change` 重挂（带重入保护）。图只作导航，源码是唯一证据；项目笔记用 read/glob 直接读 `docs/horon/`（`horon` 的 `project` 子命令按会话 cwd 找仓库，这里拿不到被分析的仓库）。
 
 ## 测试与命令
 

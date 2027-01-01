@@ -28,21 +28,21 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 134,
+    "total": 135,
     "counts": {
       "service": 78,
       "inject": 25,
-      "event": 25,
+      "event": 26,
       "slot": 6,
       "page": 0
     }
   },
   "names": {
-    "total": 55,
+    "total": 56,
     "counts": {
       "service": 25,
       "inject": 13,
-      "event": 14,
+      "event": 15,
       "slot": 3,
       "page": 0
     }
@@ -52,7 +52,7 @@
       "kind": "service",
       "name": "agentDefaultModel",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 1242
+      "line": 1243
     },
     {
       "kind": "service",
@@ -64,13 +64,13 @@
       "kind": "service",
       "name": "agentPresets",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 386
+      "line": 387
     },
     {
       "kind": "service",
       "name": "agentPresets",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 1213
+      "line": 1214
     },
     {
       "kind": "service",
@@ -100,25 +100,25 @@
       "kind": "service",
       "name": "agents",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 346
+      "line": 347
     },
     {
       "kind": "service",
       "name": "agents",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 385
+      "line": 386
     },
     {
       "kind": "service",
       "name": "agents",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 823
+      "line": 824
     },
     {
       "kind": "service",
       "name": "agents",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 1212
+      "line": 1213
     },
     {
       "kind": "service",
@@ -274,7 +274,7 @@
       "kind": "service",
       "name": "sessionController",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 317
+      "line": 318
     },
     {
       "kind": "service",
@@ -298,13 +298,13 @@
       "kind": "service",
       "name": "sessionProjections",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 984
+      "line": 985
     },
     {
       "kind": "service",
       "name": "sessionProjections",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 1011
+      "line": 1012
     },
     {
       "kind": "service",
@@ -803,6 +803,12 @@
       "name": "theme/change",
       "file": "modules/shell/src/client/theme/state.ts",
       "line": 211
+    },
+    {
+      "kind": "event",
+      "name": "tools/change",
+      "file": "modules/archify/src/host/policy.ts",
+      "line": 239
     },
     {
       "kind": "event",

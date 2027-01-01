@@ -53,9 +53,10 @@ import {
 import type { ModelRef } from '../shared/protocol.js'
 import { readModelCatalog, readModelRef } from './models.js'
 import {
-  allowedToolNames,
-  readonlyToolNames,
+  askToolAllowlist,
+  drawToolAllowlist,
   tightenAgent,
+  type ToolAllowlist,
 } from './policy.js'
 import { readSettings } from './settings.js'
 import type { ProjectStore } from './store.js'
@@ -304,11 +305,11 @@ export class Runner {
     mode: 'draw' | 'ask',
   ): Promise<string | null> {
     const { ctx, config } = this.deps
-    const allow = mode === 'ask' ? readonlyToolNames() : allowedToolNames()
+    const allowlist = mode === 'ask' ? askToolAllowlist() : drawToolAllowlist()
     const presetId = mode === 'ask' ? config.askPresetId : config.presetId
     const model = await resolveModel(ctx, config)
 
-    const subagent = await this.openSubagentSession(workspaceDir, presetId, model, allow)
+    const subagent = await this.openSubagentSession(workspaceDir, presetId, model, allowlist)
     if (subagent !== null) {
       deliver(this.deps, subagent.agent, prompt)
       return subagent.sessionId
@@ -319,7 +320,7 @@ export class Runner {
       const created = await controller.create({ cwd: workspaceDir, agentPreset: presetId })
       const agent = agentOf(ctx, created.sessionId)
       // 没确认能力边界，不能把提示词交给退化会话。
-      this.requireToolPolicy(agent, allow)
+      this.requireToolPolicy(agent, allowlist)
       // 老路也能吃到设置里的模型：直接改这条会话下一步的路由，
       // 不走 `selectModel`（那个会把选择写成宿主的全局默认）。
       applyModel(agent, model)
@@ -355,7 +356,7 @@ export class Runner {
       reusable: () => false,
     })
     const agent = created.agent
-    this.requireToolPolicy(agent, allow)
+    this.requireToolPolicy(agent, allowlist)
     applyModel(agent, model)
     deliver(this.deps, agent, prompt)
     const sessionId = (agent as unknown as { id?: string }).id ?? null
@@ -379,7 +380,7 @@ export class Runner {
     workspaceDir: string,
     presetId: string,
     model: ModelRef | null,
-    allow: readonly string[],
+    allowlist: ToolAllowlist,
   ): Promise<{ sessionId: string; agent: AgentLike } | null> {
     const { ctx } = this.deps
     const agents = serviceOf<AgentsLike>(ctx, 'agents')
@@ -410,7 +411,7 @@ export class Runner {
       })
       const agent = handle.agent
       try {
-        this.requireToolPolicy(agent, allow)
+        this.requireToolPolicy(agent, allowlist)
       } catch (error) {
         await handle.dispose().catch((disposeError: unknown) => this.warn(`释放未启动的会话失败：${describeError(disposeError)}`))
         throw error
@@ -433,8 +434,8 @@ export class Runner {
   }
 
   /** 出图和问答都要在投递前确认工具白名单和执行守卫。 */
-  private requireToolPolicy(agent: AgentLike | undefined, allow: readonly string[]): void {
-    const policy = tightenAgent(agent?.ctx, allow, (message) => this.warn(message))
+  private requireToolPolicy(agent: AgentLike | undefined, allowlist: ToolAllowlist): void {
+    const policy = tightenAgent(agent?.ctx, allowlist, (message) => this.warn(message))
     if (!policy.restricted || !policy.guarded) {
       throw new ToolPolicyUnavailable(`Archify 会话的工具限制未就绪：${policy.message ?? '白名单或守卫缺失'}`)
     }

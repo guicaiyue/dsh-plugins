@@ -10,8 +10,8 @@
 
 - 扫描根：`packages/`、`modules/`、`libs/`
 - 不存在的根（跳过）：无
-- 使用处总数：**134**（service 78 · inject 25 · event 25 · slot 6 · page 0）
-- 去重后名字数：**55**（service 25 · inject 13 · event 14 · slot 3 · page 0；按 kind 分别去重，同名跨 kind 各算一次）
+- 使用处总数：**135**（service 78 · inject 25 · event 26 · slot 6 · page 0）
+- 去重后名字数：**56**（service 25 · inject 13 · event 15 · slot 3 · page 0；按 kind 分别去重，同名跨 kind 各算一次）
 
 ## 判定规则
 
@@ -42,9 +42,9 @@
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `agentDefaultModel` | `modules/archify/src/host/runner.ts:1242`<br>`modules/context-domains/src/host/agents/catalog.ts:271` |
-| `agentPresets` | `modules/archify/src/host/runner.ts:386`<br>`modules/archify/src/host/runner.ts:1213`<br>`modules/context-domains/src/host/agents/native.ts:70`<br>`modules/context-domains/src/host/agents/session-state.ts:42`<br>`modules/context-domains/src/host/catalog.ts:123` |
-| `agents` | `modules/archify/src/host/index.ts:65`<br>`modules/archify/src/host/runner.ts:346`<br>`modules/archify/src/host/runner.ts:385`<br>`modules/archify/src/host/runner.ts:823`<br>`modules/archify/src/host/runner.ts:1212`<br>`modules/context-domains/src/host/agents/catalog.ts:230`<br>`modules/context-domains/src/host/agents/catalog.ts:232`<br>`modules/context-domains/src/host/agents/native.ts:75`<br>`modules/context-domains/src/host/agents/session-state.ts:15`<br>`modules/context-domains/src/host/preset-hide.ts:307`<br>`modules/context-domains/src/host/projects.ts:42` |
+| `agentDefaultModel` | `modules/archify/src/host/runner.ts:1243`<br>`modules/context-domains/src/host/agents/catalog.ts:271` |
+| `agentPresets` | `modules/archify/src/host/runner.ts:387`<br>`modules/archify/src/host/runner.ts:1214`<br>`modules/context-domains/src/host/agents/native.ts:70`<br>`modules/context-domains/src/host/agents/session-state.ts:42`<br>`modules/context-domains/src/host/catalog.ts:123` |
+| `agents` | `modules/archify/src/host/index.ts:65`<br>`modules/archify/src/host/runner.ts:347`<br>`modules/archify/src/host/runner.ts:386`<br>`modules/archify/src/host/runner.ts:824`<br>`modules/archify/src/host/runner.ts:1213`<br>`modules/context-domains/src/host/agents/catalog.ts:230`<br>`modules/context-domains/src/host/agents/catalog.ts:232`<br>`modules/context-domains/src/host/agents/native.ts:75`<br>`modules/context-domains/src/host/agents/session-state.ts:15`<br>`modules/context-domains/src/host/preset-hide.ts:307`<br>`modules/context-domains/src/host/projects.ts:42` |
 | `configEditor` | `modules/memory/src/host/config.ts:181` |
 | `connection` | `modules/archify/src/host/http.ts:146`<br>`modules/context-domains/src/host/http/router.ts:43` |
 | `fs` | `modules/context-domains/src/host/agents/tool-inventory.ts:223` |
@@ -56,8 +56,8 @@
 | `mcpManager` | `modules/context-domains/src/host/agents/tool-inventory.ts:77`<br>`modules/context-domains/src/host/observe/read.ts:53` |
 | `pluginManager` | `modules/context-domains/src/host/plugins.ts:86`<br>`modules/context-domains/src/host/plugins.ts:106` |
 | `profileContext` | `modules/context-domains/src/host/agents/catalog.ts:51`<br>`modules/context-domains/src/host/agents/profiles.ts:43`<br>`modules/context-domains/src/host/host-packages.ts:14` |
-| `sessionController` | `modules/archify/src/host/index.ts:65`<br>`modules/archify/src/host/models.ts:34`<br>`modules/archify/src/host/runner.ts:317`<br>`modules/context-domains/src/host/agents/native.ts:113`<br>`modules/context-domains/src/host/agents/session-snapshot.ts:86`<br>`modules/context-domains/src/host/observe/list-controller.ts:26` |
-| `sessionProjections` | `modules/archify/src/host/runner.ts:984`<br>`modules/archify/src/host/runner.ts:1011`<br>`modules/context-domains/src/host/agents/catalog.ts:232` |
+| `sessionController` | `modules/archify/src/host/index.ts:65`<br>`modules/archify/src/host/models.ts:34`<br>`modules/archify/src/host/runner.ts:318`<br>`modules/context-domains/src/host/agents/native.ts:113`<br>`modules/context-domains/src/host/agents/session-snapshot.ts:86`<br>`modules/context-domains/src/host/observe/list-controller.ts:26` |
+| `sessionProjections` | `modules/archify/src/host/runner.ts:985`<br>`modules/archify/src/host/runner.ts:1012`<br>`modules/context-domains/src/host/agents/catalog.ts:232` |
 | `sessionQuery` | `modules/context-domains/src/host/agents/inspect.ts:31`<br>`modules/context-domains/src/host/agents/session-snapshot.ts:118`<br>`modules/context-domains/src/host/agents/session-snapshot.ts:170`<br>`modules/context-domains/src/host/observe/blank-check.ts:126`<br>`modules/context-domains/src/host/observe/list-controller.ts:110`<br>`modules/context-domains/src/host/observe/preset-check.ts:44`<br>`modules/context-domains/src/host/observe/read.ts:105`<br>`modules/context-domains/src/host/observe/read.ts:265`<br>`modules/context-domains/src/host/observe/title-fill.ts:89` |
 | `skills` | `modules/context-domains/src/host/agents/catalog.ts:214`<br>`modules/context-domains/src/host/catalog.ts:74`<br>`modules/context-domains/src/host/observe/read.ts:367`<br>`modules/context-domains/src/host/preset-hide.ts:206`<br>`modules/context-domains/src/host/skill-content.ts:101` |
 | `slots` | `modules/shell/src/client/leftpanel/mount.ts:76` |
@@ -90,7 +90,7 @@
 
 ## event（`ctx.on('…')` / 注入子 ctx 的 `.on('…')`）
 
-共 14 个名字、25 处使用：
+共 15 个名字、26 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
@@ -106,6 +106,7 @@
 | `subagent/provider-removed` | `modules/context-domains/src/host/agents/service.ts:172` |
 | `system-prompt/assemble` | `libs/kernel/src/context-limits.ts:105`<br>`modules/context-domains/src/host/agents/bindings.ts:67`<br>`modules/context-domains/src/host/agents/service.ts:177` |
 | `theme/change` | `modules/shell/src/client/theme/state.ts:211` |
+| `tools/change` | `modules/archify/src/host/policy.ts:239` |
 | `tools/post-execute` | `modules/memory/src/host/hooks.ts:241` |
 | `tools/pre-execute` | `modules/memory/src/host/hooks.ts:207` |
 
