@@ -4,7 +4,7 @@ import { createRuntime, fakeEvent, findAll, installEntry, settle, textOf } from 
 import { observeFilter, observePicker, observeSelect } from './_observe-picker.mjs'
 
 const sessions = [
-  { sessionId: 'child', kind: 'subagent', parentSessionId: 'main', agentPreset: 'other', presetName: '审查员', cwd: '/work/a' },
+  { sessionId: 'child', kind: 'subagent', parentSessionId: 'main', agentPreset: 'other', presetName: '审查员', cwd: '/work/a', updatedAt: 1767225600000 },
   { sessionId: 'main', kind: 'main', title: '计划', agentPreset: 'standard' },
   { sessionId: 'orphan', kind: 'subagent', parentSessionId: 'not-listed', agentPreset: '  ' },
   { sessionId: 'side', kind: 'side', parentSessionId: 'main' },
@@ -70,4 +70,15 @@ test('按 ID 跨预设双向选中直属父子，不将侧会话、回溯和分�
   assert.equal(runtime.document.activeElement, select())
   assert.match(textOf(status()), /已定位到主会话「计划」，已切换类型筛选/)
   assert.equal(runtime.fetches.filter((call) => call.url.includes('/observe/session?')).length, 0)
+})
+
+test('下拉选项与选中信息展示最后修改时间，缺时间时不硬凑选项尾巴', async () => {
+  const { select, change, picker } = await mount()
+  const labels = new Map(findAll(select(), (node) => node.type === 'option' && node.props.value).map((node) => [node.props.value, textOf(node)]))
+  assert.equal(labels.get('child'), `子会话 · child · a · 最后修改 ${new Date(1767225600000).toLocaleString()}`)
+  assert.equal(labels.get('main'), '主会话 · 计划')
+  await change(select(), 'child')
+  assert.ok(textOf(picker()).includes(`最后修改：${new Date(1767225600000).toLocaleString()}`))
+  await change(select(), 'main')
+  assert.ok(textOf(picker()).includes('最后修改：未读取'))
 })

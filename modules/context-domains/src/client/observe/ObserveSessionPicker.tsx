@@ -1,6 +1,7 @@
 import { Button, Chip, Dialog, Field, Input, Select, StatusAlert } from '@dsh-harness/ui-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ObserveSessionKind, ObserveSessionList, ObserveSessionSummary } from '../../shared/observe/types.ts'
+import { formatDate } from './api.ts'
 
 const KIND_LABELS: Record<ObserveSessionKind, string> = {
   main: '主会话',
@@ -21,7 +22,10 @@ function optionLabel(item: ObserveSessionSummary): string {
   const name = sessionName(item)
   const base = `${kindLabel(item.kind)} · ${name}${item.running ? ' · 运行中' : ''}`
   const cwdLeaf = item.cwd?.trim().replace(/[\\/]+$/, '').split(/[\\/]/).pop()
-  return cwdLeaf ? `${base} · ${cwdLeaf}` : base
+  const withCwd = cwdLeaf ? `${base} · ${cwdLeaf}` : base
+  return typeof item.updatedAt === 'number' && Number.isFinite(item.updatedAt)
+    ? `${withCwd} · 最后修改 ${formatDate(item.updatedAt)}`
+    : withCwd
 }
 
 const KINDS = Object.keys(KIND_LABELS) as ObserveSessionKind[]
@@ -185,6 +189,7 @@ export function ObserveSessionPicker({ data, fixedPreset, error, busy, selectedI
         </Field>
         {draft && <div className="cdx-so-stack cdx-so-info">
           <div className="cdx-so-muted">预设：{fixedPreset !== undefined ? fixedPreset.label : presets.find((option) => option.value === presetKey(draft))?.label ?? OTHER_LABEL} · {draft.sessionId}</div>
+          <div className="cdx-so-muted">最后修改：{formatDate(draft.updatedAt)}</div>
           <SessionRelations session={draft} sessions={sessions} onPick={pickRelated} />
         </div>}
         {error !== '' && <StatusAlert tone="danger" title="会话清单读取失败">{error}</StatusAlert>}

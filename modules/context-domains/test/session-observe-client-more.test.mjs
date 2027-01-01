@@ -119,7 +119,11 @@ test('J1/J2 下拉初始不选会话，侧会话按 origin 显示「侧会话」
   const select = observeSelect(runtime)
   const allOptions = findAll(select, (n) => n.type === 'option')
   assert.equal(select.props.value, '')
-  assert.deepEqual(allOptions.map(textOf), ['请选择会话', `子会话 · ${SUMMARIES[1].sessionId.slice(-12)} · b`, '侧会话 · 侧会话标题 · a'])
+  assert.deepEqual(allOptions.map(textOf), [
+    '请选择会话',
+    `子会话 · ${SUMMARIES[1].sessionId.slice(-12)} · b · 最后修改 ${new Date(SUMMARIES[1].updatedAt).toLocaleString()}`,
+    `侧会话 · 侧会话标题 · a · 最后修改 ${new Date(SUMMARIES[0].updatedAt).toLocaleString()}`,
+  ])
 
   const emptyRuntime = await mountPage({ choose: false, listExtra: { sessions: [], total: 0 } })
   const emptySelect = observeSelect(emptyRuntime)

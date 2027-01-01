@@ -8,7 +8,7 @@
 - 数据目录为 `$DSH_HOME/context-domains/`。技能及压缩配置留在 `state.json`，停用技能留在
   `disabled/<root>/<name>/`，自定义 Preset 的当前配置按 DSH Profile 存入 `agents.json`。
 - 驾驶舱顶层提供「Preset」。「环境管理」按分组提供 Profile、技能、插件、工具、MCP、模型、上下文注入、工作区 Preset 和压缩预算。旧名单可在 Preset 编辑器中迁移。
-- 驾驶舱顶层另有「会话观测」（key `session-observe`，order 38）：只读折叠已提交的会话事件，展示某个会话当前生效的系统提示词、自动注入提示词、工具、MCP 与 Skill 列表；工具栏「切换会话」旁的「预设检查」弹窗可追溯最开始预设（会话头 `header.agentPreset` + `agent-preset/selected` 事件）、当前预设并核对宿主注册状态与自定义 Preset 配置。
+- 驾驶舱顶层另有「会话观测」（key `session-observe`，order 38）：只读折叠已提交的会话事件，展示某个会话当前生效的系统提示词、自动注入提示词、工具、MCP 与 Skill 列表；选择会话下拉的选项与选中信息展示最后修改时间（`updatedAt`）；工具栏「切换会话」旁的「预设检查」弹窗可追溯最开始预设（会话头 `header.agentPreset` + `agent-preset/selected` 事件）、当前预设并核对宿主注册状态与自定义 Preset 配置。
 - 测试：`test/*.test.mjs`（`node --test`，不起 DSH）；`test/_http-harness.mjs` 是共用夹具
 
 ## 目录（按职责拆，单文件 ≤ 400 行）

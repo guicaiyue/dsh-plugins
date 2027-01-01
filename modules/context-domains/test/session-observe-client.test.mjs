@@ -138,9 +138,9 @@ test('页面挂载先开弹窗、确认前不读详情；确认后只显示四�
   assert.equal(sessionSelect.props.value, '')
   const optionTexts = findAll(sessionSelect, (node) => node.type === 'option' && node.props.value !== '').map(textOf)
   assert.deepEqual(optionTexts, [
-    '主会话 · 主会话标题 · 运行中 · alpha',
-    `子会话 · ${'abcdef1234567890'.slice(-12)} · beta`,
-  ], '选项文字：主会话/子会话 · 标题（或 ID 尾 12 位）· 运行中 · 目录最后一级')
+    `主会话 · 主会话标题 · 运行中 · alpha · 最后修改 ${formatDate(SUMMARIES[0].updatedAt)}`,
+    `子会话 · ${'abcdef1234567890'.slice(-12)} · beta · 最后修改 ${formatDate(SUMMARIES[1].updatedAt)}`,
+  ], '选项文字：主会话/子会话 · 标题（或 ID 尾 12 位）· 运行中 · 目录最后一级 · 最后修改时间')
 
   assert.equal(runtime.fetches.filter((call) => call.url.includes('/observe/session?')).length, 0)
   await chooseObservedSession(runtime, SUMMARIES[0].sessionId)
