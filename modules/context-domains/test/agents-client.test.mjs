@@ -189,6 +189,36 @@ test('按名称筛选后的工具勾选仅修改命中项，保留隐藏的已�
   assert.deepEqual(saved.definition.tools, ['grep', 'read'])
 })
 
+test('原生委派通过工具名单选择模型，关闭委派同时撤销选模工具', async () => {
+  const name = 'list_subagent_models'
+  const definition = { ...example, usage: ['primary'], delegation: { mode: 'native', maxDepth: 1 } }
+  const row = { ...summary, usage: definition.usage }
+  const saves = []
+  const runtime = makePage((endpoint, body) => {
+    if (endpoint === 'list') return wire([row])
+    if (endpoint.startsWith('detail?')) return wire({ ...row, definition, current: null, references: [], diagnostics: [] })
+    if (endpoint === 'save') {
+      saves.push(body.definition)
+      return wire({ id: row.id, revision: body.expectedRevision + 1, definition: body.definition, diagnostics: [] })
+    }
+  }, { ...fixture, tools: [...tools, { name, category: 'other', source: 'tool-subagent', control: 'assemble', sourceKind: 'native', available: true, writes: false }] })
+  const toggle = async (label, checked) => {
+    const item = find(runtime, node => node.type === 'label' && textOf(node) === label)
+    findAll(item, node => node.type === 'input')[0].props.onChange(fakeEvent({ target: { checked } }))
+    await settle(runtime)
+    await autosave(runtime)
+  }
+  await settle(runtime)
+  await click(runtime, '编辑 代码评审')
+  await click(runtime, '工具')
+  await toggle(name, true)
+  assert.deepEqual(saves.at(-1).tools, [name, 'read'])
+  await click(runtime, '子 Preset')
+  await toggle('启用 DSH 默认子代理', false)
+  assert.deepEqual(saves.at(-1).tools, ['read'])
+  assert.equal(saves.at(-1).delegation.mode, 'off')
+})
+
 test('新 Preset 先选插件来源，单独选择的 MCP 工具与技能保留', async () => {
   const skill = { modelInvocable: true, userInvocable: true, hidden: false, description: '', observedIn: ['profile'] }
   const catalog = {

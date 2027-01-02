@@ -22,7 +22,7 @@ paths:
 
 ## 用户路径与验收：原生委派选模型
 
-自定义主 Preset 开启 `native` 或已配置默认子角色的 `spawn` → 新建会话 → 主代理用 `list_subagent_models` 查询可用路由，再给 `subagent` 同时传 `provider` 和 `model`。检查子会话实际模型，主会话模型不变。授权及未指定时的默认路由交给宿主；`off` 不装配这两个原生工具。见 `modules/context-domains/src/host/agents/compiler.ts` 与 `modules/context-domains/test/agents-backend.test.mjs`。独立的 `preset_subagent` 不提供选模型参数。
+驾驶舱 → Preset → 编辑主 Preset → 启用 DSH 默认子代理（或保留旧版固定委派）→「工具」勾选 `list_subagent_models` → 保存后新建会话。由 `tools` 名单驱动同一原生 spawn 插件的模型查询和选择，主代理可查路由并给 `subagent` 同传 `provider` 和 `model`，检查子会话实际模型，主模型不变。取消勾选只保留普通委派；未选择的旧配置不新增权限。关闭委派或复制时清掉该工具。授权与默认路由由宿主决定，独立的 `preset_subagent` 不变。见 `modules/context-domains/src/host/agents/compiler.ts` 与 `modules/context-domains/test/agents-backend.test.mjs`。
 
 ## 动态子 Preset
 

@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'
 import { isAbsolute, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { AgentDiagnostic } from '../../shared/agents/types.ts'
+import { withoutDelegation } from '../../shared/agents/delegation-tools.ts'
 import { isRecord } from '../../shared/agents/validation.ts'
 import { serviceOf, type HostCtx } from '../types.ts'
 import { AgentError, badAgentRequest } from './errors.ts'
@@ -147,7 +148,7 @@ export function createAgentProfileTransfers(ctx: HostCtx, store: AgentStore, pro
         })
       }
       definition.id = copiedId
-      definition.delegation = { mode: 'off' }
+      Object.assign(definition, withoutDelegation(definition.tools))
       target.entries.push({
         id: copiedId, revision, definition, activeVersion: null,
         source: 'human', updatedAt: new Date().toISOString(),

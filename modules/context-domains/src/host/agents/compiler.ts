@@ -2,6 +2,7 @@ import type {
   AgentCatalog, AgentDefinition, AgentDiagnostic, AgentEvidence, AgentPreview, AgentRef,
 } from '../../shared/agents/types.ts'
 import { PRESET_SUBAGENT_TOOL } from '../../shared/agents/types.ts'
+import { SUBAGENT_MODELS } from '../../shared/agents/delegation-tools.ts'
 import { verifyPluginSelections } from './plugin-sources.ts'
 import { validateAgentDefinition } from '../../shared/agents/validation.ts'
 import { FIXED_SESSION_PLUGIN_IDS } from '../../shared/agents/session-defaults.ts'
@@ -49,6 +50,7 @@ export const presetIdOf = (id: string, version: number): string => `hc-${id}-v${
 export const stablePresetIdOf = (id: string): string => `hc-${id}`
 
 export const extraNativeTools = [
+  { name: SUBAGENT_MODELS, source: 'tool-subagent', category: 'other', writes: false, description: '查询并指定子代理模型。需先启用原生子代理委派，模型范围由宿主授权。' },
   { name: 'present', source: 'tool-present', category: 'files', writes: false, description: '向用户交付已有文件。' },
   { name: 'ask_user_question', source: 'tool-ask-user', category: 'other', writes: false, description: '向用户提出问题并等待回答。' },
   { name: 'todo_write', source: 'tool-todo', category: 'other', writes: true, description: '更新会话任务清单。' },
@@ -80,7 +82,7 @@ export function expectedTools(definition: AgentDefinition): string[] {
   return [
     ...definition.tools,
     ...(definition.skills.mode === 'off' ? [] : ['skill']),
-    ...(definition.delegation.mode !== 'off' ? ['subagent', 'list_subagent_models'] : []),
+    ...(definition.delegation.mode !== 'off' ? ['subagent'] : []),
   ].sort()
 }
 
@@ -130,16 +132,13 @@ export function buildNativePreset(
     })
   }
   const delegation = definition.delegation
-  if (delegation.mode === 'native') {
+  if (delegation.mode === 'native' || (delegation.mode === 'spawn' && delegation.default !== null)) {
+    const models = selected.has(SUBAGENT_MODELS)
     plugins.push(row('tool-subagent', {
-      provider: 'spawn', toolName: 'subagent', modelSelection: true, modelDiscovery: true, maxDepth: 1,
-    }))
-  }
-  if (delegation.mode === 'spawn' && delegation.default !== null) {
-    plugins.push(row('tool-subagent', {
-      provider: 'spawn', toolName: 'subagent', modelSelection: true, modelDiscovery: true,
-      maxDepth: 1, agentPreset: childId(delegation.default),
-      allowedAgentPresets: delegation.children.map(childId),
+      provider: 'spawn', toolName: 'subagent', maxDepth: 1, modelSelection: models, modelDiscovery: models,
+      ...(delegation.mode === 'spawn' && delegation.default ? {
+        agentPreset: childId(delegation.default), allowedAgentPresets: delegation.children.map(childId),
+      } : {}),
     }))
   }
   const usage = definition.usage.map((kind) => kind === 'primary' ? '主会话' : '子会话').join(' / ')
@@ -205,6 +204,9 @@ export function compileAgent(
   }
 
   verifyPluginSelections(definition, catalog, report)
+  if (definition.delegation.mode === 'off' && definition.tools.includes(SUBAGENT_MODELS)) {
+    report('error', 'tools', 'delegation-required', '请先启用原生子代理委派，或移除 list_subagent_models。')
+  }
   if (!catalog.capabilities.registration) {
     const reason = catalog.diagnostics.find((item) => item.path === 'host')
     report('error', 'host', reason?.code ?? 'host-unavailable', reason?.message ?? '当前宿主没有可用的 DSH Preset 注册服务。')

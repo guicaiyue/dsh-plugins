@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { TechnicalDetails } from './AgentEvidence.tsx'
 import { isSessionReadOnlyToolOption, RECOMMENDED_READ_ONLY_TOOLS, recommendedReadOnlyTools } from '../../shared/agents/session-defaults.ts'
 import { pluginToolEntry } from '../../shared/agents/plugin-sources.ts'
+import { SUBAGENT_MODELS } from '../../shared/agents/delegation-tools.ts'
 import { pluginIncluded } from './plugin-selection.ts'
 import type { AgentToolOption } from '../../shared/agents/types.ts'
 import type { EditingProps } from './IdentitySections.tsx'
@@ -37,6 +38,8 @@ export function ToolSection({ definition, catalog, change, activeTools, onOpenSk
   const selected = new Set(definition.tools)
   const tools = (catalog?.tools ?? []).filter((tool) =>
     !canChooseTool(tool) || pluginIncluded(definition, pluginToolEntry(tool), selected.has(tool.name)))
+    .map(tool => tool.name === SUBAGENT_MODELS && definition.delegation.mode === 'off' && tool.available
+      ? { ...tool, available: false, reason: '请先在子 Preset 中启用 DSH 默认子代理。' } : tool)
   const choose = (tool: AgentToolOption): boolean =>
     canChooseTool(tool) && pluginIncluded(definition, pluginToolEntry(tool), false)
   const mcpServers = catalog?.toolInventory?.mcpServers ?? []
