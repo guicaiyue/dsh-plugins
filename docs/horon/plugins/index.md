@@ -1,7 +1,7 @@
 # 插件
 
 - [模块表](./plugin-map.md)
-- [驾驶舱](./cockpit-pages.md) 重名/排序。
+- [驾驶舱](./cockpit-pages.md) 重名/排序/脚本重试/通知中心。
 - [GitNexus](./gitnexus-watch.md) 环境/安装/MCP/技能/监听。
 - [左侧面板](./leftpanel.md) 隐藏/集合。
 - [建模](./archify.md) 出图/Git。

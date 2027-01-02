@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2027-01-01T18:59:16.331Z
-// gitHead: 0b1d20f
-// digest: 66bfdd45bf9bb1611a0e39348abddb6891814cc8cabf6eb2f7d87e05e8ce477c（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2027-01-02T06:34:21.014Z
+// gitHead: c52e78c
+// digest: b8ce6018792ecbeca6d910cd7e11aa92e24ceb0154b0e29e0e774105ff4164ec（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2027-01-01T18:59:16.331Z"
-export const USAGE_GIT_HEAD = "0b1d20f"
+export const USAGE_GENERATED_AT = "2027-01-02T06:34:21.014Z"
+export const USAGE_GIT_HEAD = "c52e78c"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -1391,6 +1391,7 @@ export const USAGE = {
         "modules/context-domains/src/client/agents/DelegationSection.tsx",
         "modules/context-domains/src/client/agents/DeletePresetDialog.tsx",
         "modules/context-domains/src/client/agents/IdentitySections.tsx",
+        "modules/context-domains/src/client/agents/ModulePresetCards.tsx",
         "modules/context-domains/src/client/agents/PluginSection.tsx",
         "modules/context-domains/src/client/agents/PresetComponents.tsx",
         "modules/context-domains/src/client/agents/PresetProfileDialog.tsx",
@@ -1436,7 +1437,7 @@ export const USAGE = {
         "modules/context-domains/src/shared/agents/validation.ts",
         "modules/context-domains/src/shared/observe/types.ts"
       ],
-      "fileCount": 60,
+      "fileCount": 61,
       "sharedComponents": [
         {
           "name": "Breadcrumb",
@@ -1867,20 +1868,104 @@ export const USAGE = {
       "migration": [
         "页面自注入样式 ×1 → 核对是否仍需要（改用组件类或入口常驻基础样式）"
       ]
+    },
+    {
+      "module": "shell",
+      "moduleName": "Shell",
+      "key": "notification-center",
+      "label": "通知中心",
+      "order": 41,
+      "component": "src/client/NotificationCenterPage.tsx",
+      "marker": "shell:notification-center",
+      "entry": "modules/shell/src/client/NotificationCenterPage.tsx",
+      "files": [
+        "modules/shell/src/client/NotificationCenterPage.tsx",
+        "modules/shell/src/client/notifications/center-styles.ts",
+        "modules/shell/src/client/notifications/store.ts"
+      ],
+      "fileCount": 3,
+      "sharedComponents": [
+        {
+          "name": "Badge",
+          "file": "modules/shell/src/client/NotificationCenterPage.tsx",
+          "line": 2
+        },
+        {
+          "name": "Button",
+          "file": "modules/shell/src/client/NotificationCenterPage.tsx",
+          "line": 2
+        },
+        {
+          "name": "Card",
+          "file": "modules/shell/src/client/NotificationCenterPage.tsx",
+          "line": 2
+        },
+        {
+          "name": "EmptyState",
+          "file": "modules/shell/src/client/NotificationCenterPage.tsx",
+          "line": 2
+        },
+        {
+          "name": "List",
+          "file": "modules/shell/src/client/NotificationCenterPage.tsx",
+          "line": 2
+        },
+        {
+          "name": "ListRow",
+          "file": "modules/shell/src/client/NotificationCenterPage.tsx",
+          "line": 2
+        },
+        {
+          "name": "SegmentedControl",
+          "file": "modules/shell/src/client/NotificationCenterPage.tsx",
+          "line": 2
+        },
+        {
+          "name": "StatusAlert",
+          "file": "modules/shell/src/client/NotificationCenterPage.tsx",
+          "line": 2
+        },
+        {
+          "name": "Switch",
+          "file": "modules/shell/src/client/NotificationCenterPage.tsx",
+          "line": 2
+        },
+        {
+          "name": "Tabs",
+          "file": "modules/shell/src/client/NotificationCenterPage.tsx",
+          "line": 2
+        }
+      ],
+      "sharedComponentCount": 10,
+      "customControls": [],
+      "customControlCount": 0,
+      "styleInjections": [
+        {
+          "signal": "<style>",
+          "file": "modules/shell/src/client/NotificationCenterPage.tsx",
+          "line": 160
+        }
+      ],
+      "styleInjectionCount": 1,
+      "legacySignals": [],
+      "legacySignalCount": 0,
+      "migration": [
+        "页面自注入样式 ×1 → 核对是否仍需要（改用组件类或入口常驻基础样式）"
+      ]
     }
   ],
   "totals": {
-    "pages": 15,
-    "sharedComponentRefs": 225,
-    "pagesWithSharedComponents": 15,
+    "pages": 16,
+    "sharedComponentRefs": 235,
+    "pagesWithSharedComponents": 16,
     "pagesWithoutSharedComponents": [],
     "customControlCount": 6,
     "pagesWithCustomControls": 2,
-    "styleInjectionCount": 14,
-    "pagesWithStyleInjection": 7,
+    "styleInjectionCount": 15,
+    "pagesWithStyleInjection": 8,
     "legacySignalCount": 2,
     "pagesWithLegacySignals": 1,
-    "migrationPageCount": 8,
-    "migrationItemCount": 9
+    "migrationPageCount": 9,
+    "migrationItemCount": 10
   }
 } as const

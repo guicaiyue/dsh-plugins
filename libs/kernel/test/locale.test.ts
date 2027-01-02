@@ -44,6 +44,7 @@ void test('共享表中的 cockpit.page 标题都有中英版本', () => {
     ['page.design-system.title', '设计系统', 'Design system'],
     ['page.dsh-horon.title', 'Horon 记忆', 'Horon Memory'],
     ['page.gitnexus-watch.title', 'GitNexus 索引', 'GitNexus index'],
+    ['page.notification-center.title', '通知中心', 'Notification center'],
     ['page.horon-graph.title', 'Horon 图谱', 'Horon graph'],
     ['page.horon-maintenance.title', 'Horon 维护', 'Horon maintenance'],
     ['page.horon-settings.title', 'Horon 配置', 'Horon settings'],

@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2027-01-01T18:59:16.331Z
-// gitHead: 0b1d20f
-// digest: 8212ea6b62b494349863084ec93b2b9dacd24f181bb55a4c156a75162ad99b10（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2027-01-02T06:34:21.014Z
+// gitHead: c52e78c
+// digest: 9785cb708964c069ef926bfefb44c40d82c00de2e70c6f6b1ad8412d9887a2b3（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const CATALOG_SCHEMA_VERSION = 1
-export const CATALOG_GENERATED_AT = "2027-01-01T18:59:16.331Z"
-export const CATALOG_GIT_HEAD = "0b1d20f"
+export const CATALOG_GENERATED_AT = "2027-01-02T06:34:21.014Z"
+export const CATALOG_GIT_HEAD = "c52e78c"
 export const CATALOG_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const CATALOG = {
   "activeDesign": "stone",
@@ -1429,6 +1429,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/DelegationSection.tsx:1",
         "modules/context-domains/src/client/agents/DeletePresetDialog.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
+        "modules/context-domains/src/client/agents/ModulePresetCards.tsx:1",
         "modules/context-domains/src/client/agents/PluginSection.tsx:1",
         "modules/context-domains/src/client/agents/PresetComponents.tsx:1",
         "modules/context-domains/src/client/agents/PresetProfileDialog.tsx:1",
@@ -1475,7 +1476,8 @@ export const CATALOG = {
         "modules/memory/src/client/ReviewPage.tsx:4",
         "modules/memory/src/client/SettingsPage.tsx:16",
         "modules/shell/src/client/gitnexus-watch/EnvironmentHome.tsx:2",
-        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25"
+        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25",
+        "modules/shell/src/client/NotificationCenterPage.tsx:2"
       ],
       "alternatives": []
     },
@@ -1764,7 +1766,8 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/WorkspaceBinding.tsx:1",
         "modules/context-domains/src/client/skills-sections.tsx:13",
         "modules/credentials/src/client/SettingsDialog.tsx:14",
-        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25"
+        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25",
+        "modules/shell/src/client/NotificationCenterPage.tsx:2"
       ],
       "alternatives": []
     },
@@ -1812,7 +1815,8 @@ export const CATALOG = {
         "selected"
       ],
       "refs": [
-        "modules/archify/src/client/components.tsx:13"
+        "modules/archify/src/client/components.tsx:13",
+        "modules/shell/src/client/NotificationCenterPage.tsx:2"
       ],
       "alternatives": []
     },
@@ -1882,6 +1886,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/ChildVisibilitySection.tsx:1",
         "modules/context-domains/src/client/agents/DelegationSection.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
+        "modules/context-domains/src/client/agents/ModulePresetCards.tsx:1",
         "modules/context-domains/src/client/agents/PluginSection.tsx:1",
         "modules/context-domains/src/client/agents/PresetComponents.tsx:1",
         "modules/context-domains/src/client/agents/SessionBasics.tsx:1",
@@ -1908,7 +1913,8 @@ export const CATALOG = {
         "modules/memory/src/client/maintenance/sections-history.tsx:9",
         "modules/memory/src/client/ReviewPage.tsx:4",
         "modules/shell/src/client/gitnexus-watch/EnvironmentHome.tsx:2",
-        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25"
+        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25",
+        "modules/shell/src/client/NotificationCenterPage.tsx:2"
       ],
       "alternatives": []
     },
@@ -1969,13 +1975,15 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentEvidence.tsx:1",
         "modules/context-domains/src/client/agents/AgentInspect.tsx:1",
         "modules/context-domains/src/client/agents/AgentList.tsx:1",
+        "modules/context-domains/src/client/agents/ModulePresetCards.tsx:1",
         "modules/context-domains/src/client/observe/ObservePresetCheck.tsx:1",
         "modules/distribution/src/client/UpdaterItem.tsx:11",
         "modules/memory/src/client/graph/view.tsx:12",
         "modules/memory/src/client/maintenance/sections-nodes.tsx:3",
         "modules/memory/src/client/ReviewPage.tsx:4",
         "modules/shell/src/client/gitnexus-watch/EnvironmentHome.tsx:2",
-        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25"
+        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25",
+        "modules/shell/src/client/NotificationCenterPage.tsx:2"
       ],
       "alternatives": []
     },
@@ -2001,7 +2009,8 @@ export const CATALOG = {
         "modules/memory/src/client/DissectionPage.tsx:18",
         "modules/memory/src/client/kit/ConnectedNodes.tsx:2",
         "modules/memory/src/client/Overview.tsx:2",
-        "modules/memory/src/client/ReviewPage.tsx:4"
+        "modules/memory/src/client/ReviewPage.tsx:4",
+        "modules/shell/src/client/NotificationCenterPage.tsx:2"
       ],
       "alternatives": []
     },
@@ -2197,6 +2206,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentUsageDialog.tsx:1",
         "modules/context-domains/src/client/agents/DeletePresetDialog.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
+        "modules/context-domains/src/client/agents/ModulePresetCards.tsx:1",
         "modules/context-domains/src/client/agents/PresetProfileDialog.tsx:1",
         "modules/context-domains/src/client/agents/PresetWorkspaceDialog.tsx:1",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx:1",
@@ -2237,7 +2247,8 @@ export const CATALOG = {
         "modules/context-domains/src/client/SkillsPage.tsx:1",
         "modules/credentials/src/client/CredentialsPage.tsx:31",
         "modules/memory/src/client/MaintenancePage.tsx:3",
-        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25"
+        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25",
+        "modules/shell/src/client/NotificationCenterPage.tsx:2"
       ],
       "alternatives": []
     },
@@ -2498,7 +2509,8 @@ export const CATALOG = {
         "modules/memory/src/client/settings/models.tsx:1",
         "modules/memory/src/client/SettingsPage.tsx:16",
         "modules/shell/src/client/gitnexus-watch/EnvironmentHome.tsx:2",
-        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25"
+        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25",
+        "modules/shell/src/client/NotificationCenterPage.tsx:2"
       ],
       "alternatives": []
     },
@@ -2577,7 +2589,8 @@ export const CATALOG = {
         "modules/memory/src/client/kit/ConnectedNodes.tsx:2",
         "modules/memory/src/client/Overview.tsx:2",
         "modules/memory/src/client/ReviewPage.tsx:4",
-        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25"
+        "modules/shell/src/client/gitnexus-watch/GitNexusWatchPage.tsx:25",
+        "modules/shell/src/client/NotificationCenterPage.tsx:2"
       ],
       "alternatives": []
     },

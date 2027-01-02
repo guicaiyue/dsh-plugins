@@ -179,6 +179,15 @@ export const PAGE_CATALOG = [
     selector: '[data-harness-page="distribution:plugin-updater"]',
     source: 'modules/distribution/module.json:16',
   },
+  {
+    key: 'notification-center',
+    label: '通知中心',
+    declaredOrder: 41,
+    module: 'modules/shell',
+    plugin: 'dsh-harness',
+    selector: '[data-harness-page="shell:notification-center"]',
+    source: 'modules/shell/module.json:36',
+  },
 ]
 
 export const HORON_OVERVIEW = PAGE_CATALOG.find((entry) => entry.key === 'dsh-horon')

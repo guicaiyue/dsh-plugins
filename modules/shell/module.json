@@ -31,6 +31,13 @@
       "order": 39,
       "component": "src/client/gitnexus-watch/GitNexusWatchPage.tsx",
       "export": "GitNexusWatchPage"
+    },
+    {
+      "key": "notification-center",
+      "label": "通知中心",
+      "order": 41,
+      "component": "src/client/NotificationCenterPage.tsx",
+      "export": "NotificationCenterPage"
     }
   ],
   "client": {

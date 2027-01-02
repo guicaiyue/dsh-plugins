@@ -164,6 +164,16 @@
         "selector": "[data-harness-page=\"distribution:plugin-updater\"]",
         "source": "modules/distribution/module.json:16",
         "position": 14
+      },
+      {
+        "key": "notification-center",
+        "label": "通知中心",
+        "declaredOrder": 41,
+        "module": "modules/shell",
+        "plugin": "dsh-harness",
+        "selector": "[data-harness-page=\"shell:notification-center\"]",
+        "source": "modules/shell/module.json:36",
+        "position": 15
       }
     ]
   },

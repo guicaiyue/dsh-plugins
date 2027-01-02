@@ -38,7 +38,7 @@ test('module.json 与目录名一致；宿主行仍是 harness-shell，页面是
   assert.equal(leftpanel.entry, 'src/host/leftpanel.ts')
   assert.ok(fs.existsSync(path.join(moduleDir, leftpanel.entry)), '左侧面板宿主入口文件存在')
 
-  assert.deepEqual(manifest.pages.map(({ key }) => key), ['design-system', 'gitnexus-watch'])
+  assert.deepEqual(manifest.pages.map(({ key }) => key), ['design-system', 'gitnexus-watch', 'notification-center'])
   assert.equal(page.key, 'design-system', '页面 key 保持旧包的值（cockpit.page 契约）')
   assert.equal(page.label, '设计系统')
   assert.equal(page.order, 5)

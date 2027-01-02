@@ -966,6 +966,54 @@ test('页面目录 page-catalog 与 baseline 一致（key / 顺序 / 标签 / �
   ).toEqual(baselineAllowed)
 })
 
+test('通知中心：测试提醒、单条已读、静默规则与报表共用记录', async ({ browser }) => {
+  const context = await browser.newContext(CONTEXT_OPTIONS)
+  const page = await context.newPage()
+  try {
+    await openCockpit(page, state.env.tokenUrl, { activeKey: 'notification-center' })
+    const root = page.locator('[data-harness-page="shell:notification-center"]')
+    const send = root.getByRole('button', { name: '发送测试通知' })
+    const toasts = page.locator('.hn-toast')
+    await expect(root.getByText('暂无通知')).toBeVisible()
+    await send.click()
+    await send.click()
+    await expect(toasts).toHaveCount(2)
+    await toasts.filter({ hasText: '#1' }).click()
+    await expect(toasts).toHaveCount(1)
+    await expect(toasts).toContainText('#2')
+    await root.getByText('定制规则').click()
+    await root.getByRole('switch').click()
+    await expect(toasts).toHaveCount(0, { timeout: 5000 })
+    await send.click()
+    await expect(toasts).toHaveCount(0)
+    await root.getByText('报表表盘').click()
+    await expect(root.locator('.hn-metrics strong')).toHaveText(['3', '2', '2'])
+    await root.getByText('近 14 天').click()
+    await expect(root.locator('.hn-col')).toHaveCount(14)
+    await root.getByText('通知记录').click()
+    await root.getByText('全部已读').click()
+    await expect(root.getByText('未读 0')).toBeVisible()
+  } finally {
+    await context.close()
+  }
+})
+
+test('设计系统脚本首次请求中断后自动恢复', async ({ browser }) => {
+  const context = await browser.newContext(CONTEXT_OPTIONS)
+  const page = await context.newPage()
+  try {
+    let requests = 0
+    await page.route('**/client.DesignSystemPage.js*', (route) =>
+      ++requests === 1 ? route.abort('connectionreset') : route.continue(),
+    )
+    await openCockpit(page, state.env.tokenUrl, { activeKey: 'design-system' })
+    await expect(page.locator('[data-dsh-design-system]')).toBeVisible()
+    expect(requests).toBe(2)
+  } finally {
+    await context.close()
+  }
+})
+
 // ── 2. 驾驶舱标签与 baseline 一致（顺序 / key / 标签）─────────────────────────
 test('驾驶舱标签与 baseline 一致（顺序 / key / 标签）', async ({ browser }) => {
   const context = await browser.newContext(CONTEXT_OPTIONS)

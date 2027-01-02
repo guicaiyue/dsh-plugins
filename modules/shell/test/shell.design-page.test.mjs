@@ -92,8 +92,9 @@ function runInventory(args) {
 // 生成物（usage / catalog）与生成器
 // ---------------------------------------------------------------------------
 
-test('生成物：15 页、设计系统页使用共享组件，51 项契约 43 ready + 8 planned', () => {
-  assert.equal(USAGE.totals.pages, 15, '15 个模块页')
+test('生成物：16 页、设计系统页使用共享组件，51 项契约 43 ready + 8 planned', () => {
+  assert.equal(USAGE.totals.pages, 16, '16 个模块页')
+  assert.equal(USAGE.pages.find((entry) => entry.key === 'notification-center')?.marker, 'shell:notification-center')
   assert.equal(USAGE.pages.find((entry) => entry.key === 'gitnexus-watch')?.marker, 'shell:gitnexus-watch')
   const page = USAGE.pages.find((entry) => entry.key === 'design-system')
   assert.ok(page, 'usage 里有设计系统页')

@@ -629,7 +629,7 @@ void test('缺 theme 服务 / ctx.inject 不可用：业务页照常启动，显
 
 void test('跨窗口：storage 事件采用合法新值（不写回），非法值回默认，别的键忽略', () => {
   const bundle = loadBundle()
-  assert.equal(bundle.subscriptions().storage, 1, '监听 storage 事件')
+  assert.equal(bundle.subscriptions().storage, 2, '主题和通知中心各监听一次 storage 事件')
 
   bundle.emitStorage('other-key', 'mist')
   assert.equal(bundle.dataset.dsDesign, DESIGN_ACTIVE, '别的键忽略')
@@ -657,7 +657,7 @@ void test('卸载：样式 / 文案 / 设置项 / 覆盖层 / 桥 / 监听都清
   assert.ok(bundle.baseStyle())
   assert.ok(bundle.settingsEntry())
   assert.ok(bundle.bridge())
-  assert.equal(bundle.subscriptions().storage, 1)
+  assert.equal(bundle.subscriptions().storage, 2, '主题和通知中心各监听一次 storage 事件')
   assert.equal(bundle.layers.filter((layer) => layer.active).length, 1)
 
   bundle.disposeAll()

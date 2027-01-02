@@ -183,6 +183,10 @@ export const PAGE_ELEMENT_REQUIREMENTS = {
     ready: ['.ds-card'],
     required: { button: 1, card: 1, badge: 1 },
   },
+  'notification-center': {
+    ready: ['.ds-btn'],
+    required: { button: 1, 'button-primary': 1, 'tabs-tab': 3 },
+  },
 }
 
 /** 某页的代表元素硬断言要求；没登记的页返回空要求（新增页时请补登记）。 */

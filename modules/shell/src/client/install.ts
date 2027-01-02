@@ -20,6 +20,7 @@
  * 入口只能走 `virtual:harness-client-modules` 这条构建期通道调用各模块的 `install(ctx)`。
  */
 import { installCockpit } from './cockpit/install.ts'
+import { installNotifications } from './notifications/install.tsx'
 import type { CockpitCtx } from './cockpit/install.ts'
 import { mountLeftpanel } from './leftpanel/index.ts'
 import type { LeftpanelClientCtx } from './leftpanel/index.ts'
@@ -36,6 +37,7 @@ export type ShellClientCtx = CockpitCtx & LeftpanelClientCtx & ThemeInstallCtx
 export function install(ctx: ShellClientCtx): void {
   installTheme(ctx)
   installCockpit(ctx)
+  installNotifications(ctx)
   ctx.effect(
     () => {
       const handle = mountLeftpanel(ctx)
