@@ -8,7 +8,8 @@ export function watchCompletions() {
   let timer: ReturnType<typeof setTimeout> | undefined
   let pending = false
   let again = false
-  async function poll() {
+  function poll() { void refresh() }
+  async function refresh() {
     clearTimeout(timer)
     if (pending) { again = true; return }
     pending = true
@@ -31,7 +32,7 @@ export function watchCompletions() {
     again = false
   }
   window.addEventListener('archify:submitted', poll)
-  void poll()
+  poll()
   return () => {
     window.removeEventListener('archify:submitted', poll)
     controller.abort()
