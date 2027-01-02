@@ -28,22 +28,22 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 141,
+    "total": 146,
     "counts": {
-      "service": 82,
+      "service": 83,
       "inject": 25,
       "event": 28,
-      "slot": 6,
+      "slot": 10,
       "page": 0
     }
   },
   "names": {
-    "total": 58,
+    "total": 59,
     "counts": {
       "service": 26,
       "inject": 13,
       "event": 16,
-      "slot": 3,
+      "slot": 4,
       "page": 0
     }
   },
@@ -82,7 +82,7 @@
       "kind": "service",
       "name": "agents",
       "file": "modules/archify/src/host/index.ts",
-      "line": 65
+      "line": 85
     },
     {
       "kind": "service",
@@ -182,6 +182,12 @@
     },
     {
       "kind": "service",
+      "name": "layout",
+      "file": "modules/shell/src/client/notifications/install.tsx",
+      "line": 79
+    },
+    {
+      "kind": "service",
       "name": "llm",
       "file": "modules/context-domains/src/host/agents/native.ts",
       "line": 71
@@ -262,7 +268,7 @@
       "kind": "service",
       "name": "sessionController",
       "file": "modules/archify/src/host/index.ts",
-      "line": 65
+      "line": 85
     },
     {
       "kind": "service",
@@ -640,13 +646,13 @@
       "kind": "inject",
       "name": "webServer",
       "file": "modules/archify/src/host/index.ts",
-      "line": 32
+      "line": 39
     },
     {
       "kind": "inject",
       "name": "webServer",
       "file": "modules/archify/src/host/index.ts",
-      "line": 88
+      "line": 109
     },
     {
       "kind": "inject",
@@ -872,6 +878,20 @@
     },
     {
       "kind": "slot",
+      "name": "conversation.session.header.utilities",
+      "file": "modules/shell/src/client/notifications/install.tsx",
+      "line": 83,
+      "via": "header"
+    },
+    {
+      "kind": "slot",
+      "name": "conversation.session.header.utilities",
+      "file": "modules/shell/src/client/notifications/install.tsx",
+      "line": 84,
+      "via": "header"
+    },
+    {
+      "kind": "slot",
       "name": "main",
       "file": "modules/shell/src/client/cockpit/install.ts",
       "line": 141
@@ -881,6 +901,18 @@
       "name": "main",
       "file": "modules/shell/src/client/cockpit/install.ts",
       "line": 144
+    },
+    {
+      "kind": "slot",
+      "name": "shell.overlay",
+      "file": "modules/shell/src/client/notifications/install.tsx",
+      "line": 85
+    },
+    {
+      "kind": "slot",
+      "name": "shell.overlay",
+      "file": "modules/shell/src/client/notifications/install.tsx",
+      "line": 86
     },
     {
       "kind": "slot",
