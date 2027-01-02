@@ -4,6 +4,8 @@ paths:
   - docs/plan/agent-customization/evidence/probe.mjs
   - modules/context-domains/src/host/agents/children.ts
   - docs/plan/agent-customization/evidence/child-preset-spawn.mjs
+  - libs/kernel/src/child-presets.ts
+  - modules/context-domains/src/host/agents/child-seeds.ts
 ---
 
 # 如何识别真正的主会话和受管子代理
@@ -24,11 +26,22 @@ paths:
 
 跨 Profile 复制时清空旧委派配置，子用途副本默认只对重新绑定的主 Preset 可见；在目标选好父角色或改为全局后再启用。请求发送前拦截，模型请求为零。[复跑与边界](../../plan/agent-customization/evidence/README.md#动态子-preset-与原生-spawn)
 
+## 设计系统子 Preset（所有主 agent 可委派）
+
+与 Archify 内部组合不同，设计系统的 `design-system` 子 Preset 面向所有主会话开放。模块间不互相 import，跨模块通道放在 kernel：
+
+1. **贡献桥**：`libs/kernel/src/child-presets.ts`（`@dsh-harness/kernel/host` 导出）按 `cordis.root` 存 `Map`（内存、不落盘），提供 `contributeChildPreset` / `listChildPresetContributions` / `onChildPresetContributions`。shell 宿主行 `modules/shell/src/host/design-agent.ts` 发布 `buildDesignChildDefinition()`（`usage:['child']`、`childScope:{mode:'global'}`、`model:{mode:'inherit'}`、`delegation:{mode:'off'}`），effect 卸载时撤回贡献。
+2. **一次性补缺播种**：context-domains `child-seeds.ts` 在 `service.ts` 初始 `recover` 后与每次贡献变化时触发，仅当 `agents.json` 没有该业务 id 才走正式 `mutations.save()`（完整编译、allow 工具核对、`agentPresets.register` `hc-design-system`、`verifyAt`）；已存在则不动用户改动，本进程内成功播种后即使被删也不立即回塞，失败不记 `seeded` 可下轮重试。
+3. **让主 agent 知道要委派**：只注册 preset 主 agent 不一定会主动 `preset_subagent list`。`design-agent.ts` 另注册 `systemPrompt.context`（名 `design-system:delegate-prototype`，`required:true`、`interpolate:false`），仅对真实 `agent`、header 无 `parentSession` 且非 `origin:'subagent'`/`delegationDepth>0`、非 `hc-design-system` 自身、且 `tools.getAll(agent)` 含 `preset_subagent` 的会话返回委派规则；子会话不注入防递归，`chat` 等白名单挡住 `preset_subagent` 的主组合不误报。提示词同时约束：**list 没有它时不重试不强 spawn、自己按 dsh-design 做**；**上一轮产物的局部微调不重派新子代理**（`preset_subagent spawn` 每次都是无历史 fresh 子会话）；spawn prompt 模板强制带至少 1 个已核实绝对源码路径。`dsh-design` skill 顶部也写同一委派流程。
+4. **子代理边界与契约来源**：persona 要求先 `skill` 加载 `dsh-design`、用 `design_library` 的 `action="contracts"` 查组件 status/导出/propsDoc（不依赖 cwd 下的 monorepo 相对路径；`contracts.json` 的 planned 项 `export` 为 null，工具层保留契约行并标 `importable:false`）、再查资料库场景，交付「页面设计方案 + 组件原型代码」。类型别名不确定导出时让子代理写 `ComponentProps<typeof X>['prop']` 推导。默认在回执返回完整 TSX/CSS 不改业务源码，主 agent 指定目录时才写原型文件。`tools` 收口为 `read/read_image/glob/grep/write/edit/todo_write/design_library`，`skills` 为 `pick` 保留 `dsh-design`/`page-check`。
+
 ## 踩坑
 
 - `allowedAgentPresets` 只约束这个工具实例；fork、workflow 或直接调服务有独立入口。测试要分别覆盖工具和服务。
 - 读工具集合只约束原生工具表；操作权限另看审批与沙箱。
 - 模型覆盖见 `runner.ts` 的 applyModel 调用，避免走保存全局默认的入口。
+- `skills.mode:'pick'` 的 `keep` 名单里若某技能在目标 Profile 的 `$DSH_HOME/skills` 不存在（如隔离容器的 `page-check`），编译只给 warning 不报错，会话目录里只出现实际存在的 `dsh-design`。
+- 子会话工作目录默认继承父会话，而不是用户当前打开的仓库目录（实测在 `/home/dev` 打开会话时，子代理也靠 `glob` 自己找到 `/workspace/.../contracts.json`）；给子代理的 prompt 尽量带上绝对源码路径。
 
 ## 关键变更
 

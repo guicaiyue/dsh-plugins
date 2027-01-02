@@ -171,7 +171,7 @@ test('注册：prefix 路由 auth required、两个 effect 标签、tools 动态
     assert.equal(tool.parameters.additionalProperties, false)
     const actions = tool.parameters.properties.action.enum
     assert.deepEqual(actions, [
-      'search', 'list', 'get', 'preview', 'tags', 'guide', 'create', 'update', 'delete', 'status',
+      'search', 'list', 'get', 'preview', 'tags', 'guide', 'contracts', 'create', 'update', 'delete', 'status',
     ])
     assert.equal(tool.parameters.properties.includeDemo.type, 'boolean')
     assert.equal(tool.parameters.properties.ids.type, 'array')

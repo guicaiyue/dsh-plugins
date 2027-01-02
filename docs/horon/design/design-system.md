@@ -7,12 +7,14 @@ paths:
   - modules/shell/src/client/DesignSystemPage.tsx
   - modules/shell/test/shell.theme.test.mjs
   - modules/shell/skills/dsh-design
+  - modules/shell/src/host/design-agent.ts
   - tools/design
 ---
 
 # 全局主题、设计系统页与样式验证
 
 ## 概要
+- **设计子 Preset `design-system`**（宿主注册 `hc-design-system`）：定义在 `modules/shell/src/host/design-agent.ts`，经 kernel `child-presets` 桥交给 context-domains 播种为全局子 Preset，所有可用 `preset_subagent` 的主会话可发现/委派；子代理只出设计方案与原型代码不改业务源码，组件契约/props 用 `design_library` 的 `action="contracts"`（传 `names` 返回 propsDoc；底层读 `assets/ui-react/{contracts.json,CONTRACTS.md}`，由 `assets.mjs` 的 `EXTRA_MODULE_ASSETS` 从 `libs/ui-react` 拷入，源码树则直接读 `libs/ui-react`）。播种、防递归与触发/降级规则见 [主子会话](../agent/delegation.md)。
 - `libs/ui/design/ui-spec.json` 定义规范，`design/designs/` 下 stone/mist/paper 提供取值，`active.json` 默认 stone。改设计或 `spec/` 后跑 `pnpm -s nx run ui:build`，用 `ui:styles:check` 比对生成物（`libs/ui/scripts/build.mjs:312-325`）。
 - `modules/shell/src/client/install.ts` 先装主题：`theme/install.ts:105-116` 把 token、限定到 `.dsh-ds` 的 kit、主题设置行与 React 补充 CSS 写入 `style[data-dsh-design-base]`；直接打开业务页也有基础样式。
 - `DesignSystemPage.tsx` 是按需块，三个顶层标签（主题 / 组件与规范 / 设计库）用 `hidden` 切换，只装本页外壳样式，不加载 `@dsh-harness/ui/gallery`（`modules/shell/test/shell.module.test.mjs:61-64`）。无独立页头：标签栏一行，三状态胶囊挂最右。主题视图选择器与设置项 `dsh-design-theme` 经 `Symbol.for('dsh-harness.theme.bridge')` 共用状态（`theme/constants.ts:37`）；持久化键 `dsh-design-system:design` 在 `libs/ui/src/store.ts:17`。

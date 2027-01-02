@@ -1,4 +1,9 @@
-import { installContextLimits } from '@dsh-harness/kernel/host'
+import {
+  installContextLimits,
+  listChildPresetContributions,
+  onChildPresetContributions,
+} from '@dsh-harness/kernel/host'
+import { createChildPresetSeeder } from './child-seeds.ts'
 import { currentPresets } from './targets.ts'
 import type { PresetMasker } from '../preset-hide.ts'
 import type { ContextDomainsStore } from '../store.ts'
@@ -101,6 +106,15 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
 
   function start(masker: PresetMasker) {
     const inspector = createAgentInspector(ctx, registry, store, profile, state, masker, stepObserver, children.attached)
+    const seeder = createChildPresetSeeder({
+      view: () => store.view(profile),
+      save: (definition, expectedRevision, source) => mutations.save(definition, expectedRevision, source),
+      listContributions: () => listChildPresetContributions(ctx),
+      warn: (message) => ctx.logger?.warn?.(message),
+    })
+    const offChildSeeds = onChildPresetContributions(ctx, () => {
+      void seeder.run()
+    })
     const launch = (request: string, target: AgentRef, dir: AgentDirectory) =>
       trackAgentLaunch(store, profile, request, { target, dir }, () => launcher.launch(target, dir))
     const service = {
@@ -134,6 +148,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
       await store.recover(profile, registry.recover)
       await masker.attachLive()
       attachLive()
+      await seeder.run()
     }
     const install = (scoped: HostCtx) => {
       void recover(scoped).catch(() => ctx.logger?.warn?.('[context-domains] 无法读取或恢复 Preset 配置。'))
@@ -141,6 +156,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
     if (ctx.inject) ctx.inject(['agentPresets'], install)
     else install(ctx)
     ctx.effect?.(() => () => {
+      offChildSeeds()
       bindings.clear()
       children.dispose()
       registry.dispose()
