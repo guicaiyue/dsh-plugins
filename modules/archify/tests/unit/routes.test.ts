@@ -13,7 +13,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { resolveConfig } from '../../src/host/config.js'
 import { createDispatcher, driftOf, newProjectId, type RouteState } from '../../src/host/routes.js'
 import { ProjectStore } from '../../src/host/store.js'
-import { createProject, emptyGitSnapshot, type Project } from '../../src/shared/types.js'
+import { createProject, DIAGRAM_KINDS, emptyGitSnapshot, type Project } from '../../src/shared/types.js'
 import { projectDir, workspaceRoot } from '../../src/host/config.js'
 import { fakeRequest, fakeResponse } from '../support/http.js'
 
@@ -122,7 +122,40 @@ describe('新增项目', () => {
     expect(payload.value.project.name).toBe('演示项目')
     expect(payload.value.project.repoPath).toBe(path.resolve(repo))
     expect(state.runner.start).toHaveBeenCalledTimes(1)
+    expect(state.runner.start).toHaveBeenCalledWith(expect.anything(), 'create', DIAGRAM_KINDS)
     expect((await state.store.list()).length).toBe(1)
+  })
+
+  test('创建只跑选集，编辑不出图，更新按新选集；清空后不回退到旧两图', async () => {
+    const create = await call('/dsh-archify-projects/projects', {
+      method: 'POST', body: JSON.stringify({ repoPath: root, enabledDiagrams: ['dataflow', 'features', 'features'] }),
+    })
+    const { id } = (create.json() as { value: { project: Project } }).value.project
+    const url = `/dsh-archify-projects/projects/${id}`
+    expect(state.runner.start).toHaveBeenCalledWith(expect.anything(), 'create', ['features', 'dataflow'])
+    const patch = (fields: unknown) => call(url, { method: 'PATCH', body: JSON.stringify(fields) })
+    expect((await patch({ enabledDiagrams: ['sequence'] })).status).toBe(200)
+    await patch({ name: 'new' })
+    expect((await state.store.get(id))?.enabledDiagrams).toEqual(['sequence'])
+    expect(state.runner.start).toHaveBeenCalledTimes(1)
+    await call(`${url}/update`, { method: 'POST' })
+    expect(state.runner.start).toHaveBeenLastCalledWith(expect.anything(), 'update', ['sequence'])
+    await patch({ enabledDiagrams: [] })
+    expect((await call(`${url}/update`, { method: 'POST' })).status).toBe(200)
+    expect(state.runner.start).toHaveBeenCalledTimes(2)
+    expect((await patch({ enabledDiagrams: ['unknown'] })).status).toBe(400)
+    expect((await state.store.get(id))?.enabledDiagrams).toEqual([])
+  })
+
+  test('全不选只创建项目；非法配置拒绝且不额外落盘', async () => {
+    const create = (enabledDiagrams: unknown) => call('/dsh-archify-projects/projects', {
+      method: 'POST', body: JSON.stringify({ repoPath: root, enabledDiagrams }),
+    })
+    expect((await create([])).status).toBe(200)
+    expect((await create('dataflow')).status).toBe(400)
+    expect((await create(['custom'])).status).toBe(400)
+    expect(await state.store.list()).toHaveLength(1)
+    expect(state.runner.start).not.toHaveBeenCalled()
   })
 
   test('名字留空时用目录名', async () => {

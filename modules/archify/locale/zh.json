@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "架构建模",
-    "description": "登记本地代码库，自动识别 Git 分支与提交点，复用 DSH agent 调 archify 产出可交互的项目结构图与领域图，并可一键切回记录的分支、更新到最新提交后重画。"
+    "description": "登记本地代码库，从七种内置图中按项目选择默认图，由 DSH agent 调用 Archify 生成交互图册，支持按 Git 分支更新与重画。"
   }
 }

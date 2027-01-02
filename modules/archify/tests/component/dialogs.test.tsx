@@ -24,7 +24,7 @@ import {
   type DiagramDraft,
 } from '../../src/client/components.js'
 import { ROUTES } from '../../src/shared/protocol.js'
-import { createProject, emptyGitSnapshot, type Project } from '../../src/shared/types.js'
+import { createProject, DIAGRAM_KINDS, emptyGitSnapshot, type Project } from '../../src/shared/types.js'
 
 const t = (key: string, vars?: Record<string, string | number>): string => {
   const template = DICT.zh[key] ?? key
@@ -178,7 +178,25 @@ describe('字段：必填校验与 aria 关联', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
     expect(path.getAttribute('aria-invalid')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: DICT.zh['action.submit'] ?? '' }))
-    expect(onSubmit).toHaveBeenCalledWith('', '/work/demo')
+    expect(onSubmit).toHaveBeenCalledWith({ name: '', repoPath: '/work/demo', enabledDiagrams: DIAGRAM_KINDS })
+  })
+
+  test('创建时七项全选，支持全不选、单项勾选和重新全选', () => {
+    const onSubmit = vi.fn()
+    render(<NewProjectDialog t={t} busy={false} onClose={() => {}} onSubmit={onSubmit} />)
+    const boxes = screen.getAllByRole('checkbox') as HTMLInputElement[]
+    expect(boxes).toHaveLength(7)
+    expect(boxes.every((box) => box.checked)).toBe(true)
+    fireEvent.change(screen.getByLabelText('代码库路径'), { target: { value: '/repo' } })
+    fireEvent.click(screen.getByRole('button', { name: '取消全选' }))
+    fireEvent.click(screen.getByRole('button', { name: '仅创建项目' }))
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ enabledDiagrams: [] }))
+    fireEvent.click(screen.getByLabelText('数据流向图'))
+    fireEvent.click(screen.getByLabelText('功能与源码地图'))
+    fireEvent.click(screen.getByRole('button', { name: '创建并分析' }))
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ enabledDiagrams: ['features', 'dataflow'] }))
+    fireEvent.click(screen.getByRole('button', { name: '全选' }))
+    expect(boxes.every((box) => box.checked)).toBe(true)
   })
 })
 
@@ -303,7 +321,9 @@ describe('编辑项目对话框', () => {
     expect(nameInput.value).toBe('演示仓库')
     // 代码库路径只读展示，不提供可编辑控件
     expect(screen.getByText('/work/demo')).toBeTruthy()
-    expect(dialog.querySelectorAll('input').length).toBe(1)
+    expect(screen.getAllByRole('textbox')).toEqual([nameInput])
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(7)
+    fireEvent.click(screen.getByLabelText('数据流向图'))
     fireEvent.change(nameInput, { target: { value: '  新名字  ' } })
     const toggle = screen.getByRole('switch', {
       name: DICT.zh['field.gitnexusAutoUpdate'] ?? '',
@@ -312,7 +332,7 @@ describe('编辑项目对话框', () => {
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-checked')).toBe('true')
     fireEvent.click(screen.getByRole('button', { name: DICT.zh['action.save'] ?? '' }))
-    expect(onSubmit).toHaveBeenCalledWith('新名字', true)
+    expect(onSubmit).toHaveBeenCalledWith('新名字', true, DIAGRAM_KINDS.filter((kind) => kind !== 'dataflow'))
   })
 
   test('名称留空提交空串（由宿主回落到代码库目录名）', () => {
@@ -332,7 +352,7 @@ describe('编辑项目对话框', () => {
       target: { value: '   ' },
     })
     fireEvent.click(screen.getByRole('button', { name: DICT.zh['action.save'] ?? '' }))
-    expect(onSubmit).toHaveBeenCalledWith('', false)
+    expect(onSubmit).toHaveBeenCalledWith('', false, DIAGRAM_KINDS)
   })
 
   test('已开启的项目展示监听状态与错误详情', () => {

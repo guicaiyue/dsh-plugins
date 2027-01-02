@@ -83,9 +83,11 @@ export interface HealthValue {
 export interface CreateProjectRequest {
   readonly name?: string
   readonly repoPath: string
+  /** 省略时全选，空数组表示仅建项目。 */
+  readonly enabledDiagrams?: readonly DiagramKind[]
 }
 
-/** POST /projects/:id 的响应：建项目即触发首次运行，所以回整条记录。 */
+/** POST /projects 的响应：回整条项目记录。 */
 export interface ProjectValue {
   readonly project: Project
 }
@@ -104,6 +106,8 @@ export interface ProjectsValue {
 export interface PatchProjectRequest {
   readonly name?: string
   readonly repoPath?: string
+  /** 省略时不改，空数组表示关闭全部内置图。 */
+  readonly enabledDiagrams?: readonly DiagramKind[]
   /** 是否按这个项目的代码库目录自动更新 GitNexus 索引。 */
   readonly gitnexusAutoUpdate?: boolean
 }

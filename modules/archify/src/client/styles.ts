@@ -179,6 +179,16 @@ export const PAGE_CSS = `
 
 /* ---------------------------------------------------------------- 对话框内容 */
 .dap-dialog__stack { display: flex; flex-direction: column; gap: var(--sp-4); }
+.dap-prompt-tabs { flex-wrap: wrap; }
+.dap-prompt-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
+.dap-prompt-text {
+  margin: 0; padding: var(--sp-3); border-radius: var(--r-md);
+  background: var(--bg); color: var(--text); font-size: var(--fs-sm); line-height: 1.65;
+  white-space: pre-wrap; overflow-wrap: anywhere; user-select: text;
+}
+.dap-diagram-options { display: grid; gap: var(--sp-2); min-width: 0; }
+.dap-diagram-options__head { display: flex; align-items: center; justify-content: space-between; }
+.dap-diagram-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr)); gap: var(--sp-3); }
 .dap-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); width: 100%; }
 .dap-foot__note { font-size: var(--fs-2xs); color: var(--text-3); line-height: 1.5; }
 .dap-foot__actions { display: flex; gap: var(--sp-2); flex: none; }

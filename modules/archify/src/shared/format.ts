@@ -5,7 +5,13 @@
  * 所以不能碰 Date.now() —— 当前时间一律由调用方传入，测试才能确定性。
  */
 
-import { allDiagrams, type DiagramKind, type GitSnapshot, type Project } from './types.js'
+import {
+  DIAGRAM_DEFAULTS,
+  allDiagrams,
+  type DiagramKind,
+  type GitSnapshot,
+  type Project,
+} from './types.js'
 
 /** 空值占位符，页面统一用它，避免各处出现 '' / '-' / '—' 三种。 */
 export const PLACEHOLDER = '—'
@@ -99,10 +105,10 @@ export function archifyDirName(kind: DiagramKind, slug: string, stamp: string): 
 
 /** 图谱类型的中文标题。 */
 export function diagramTitle(kind: DiagramKind): string {
-  return kind === 'structure' ? '项目结构图' : '领域图'
+  return DIAGRAM_DEFAULTS[kind].title
 }
 
-/** 两张图里最新的生成时间（用于「上次分析」）。 */
+/** 图册里最新的生成时间（用于「上次分析」）。 */
 export function latestGeneratedAt(project: Project): string | null {
   const stamps = allDiagrams(project)
     .map((diagram) => diagram.generatedAt)

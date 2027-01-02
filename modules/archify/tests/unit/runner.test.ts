@@ -6,7 +6,7 @@
  * 属于集成测试的范围；这里把「找产物」和「记历史」这两件容易出错的事钉死。
  */
 
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { beforeEach, describe, expect, test } from 'vitest'
@@ -62,10 +62,30 @@ describe('discoverArtifacts', () => {
     expect(found.get('structure')).toContain('architecture-demo')
   })
 
+  test('只认领所选 id，旧目录与共享渲染器名称不能混进选集', async () => {
+    const selected = await place('prj_e', 'features-menu-20260101-000000', 'menu.html')
+    await place('prj_e', 'domain-old', 'old.html')
+    await place('prj_e', 'structure-old', 'old.html')
+    await place('prj_e', 'architecture-demo', 'demo.html')
+    expect(await discoverArtifacts(config(), 'prj_e', ['features'])).toEqual(new Map([['features', selected]]))
+    expect((await discoverArtifacts(config(), 'prj_e', [])).size).toBe(0)
+  })
+
   test('自定义图按 id 前缀归类', async () => {
     await place('prj_d', 'dgm_trace-20260101-000000', 'trace.html')
     const found = await discoverArtifacts(config(), 'prj_d', ['dgm_trace'])
     expect(found.get('dgm_trace')).toContain('dgm_trace-20260101')
+  })
+
+  test('同图换了 slug 时按 HTML 更新时间选最新文件，跳过空文件', async () => {
+    const prev = await place('prj_versions', 'sequence-z-old', 'x.html')
+    const current = await place('prj_versions', 'sequence-a-new', 'x.html')
+    const incomplete = await place('prj_versions', 'sequence-newest', 'x.html')
+    await utimes(prev, 1, 1)
+    await utimes(current, 2, 2)
+    await writeFile(incomplete, '')
+    const found = await discoverArtifacts(config(), 'prj_versions', ['sequence'])
+    expect(found.get('sequence')).toBe(current)
   })
 
   test('没有 .archify 目录时返回空，不抛', async () => {
@@ -149,7 +169,7 @@ describe('reconcileArtifacts：开库收尸', () => {
       opts.runStatus === null ? null : run(projectId + '-run', opts.runStatus ?? 'running')
     await store.upsert({
       ...project,
-      diagrams: { structure: diagram, domain: { ...project.diagrams.domain } },
+      diagrams: { ...project.diagrams, structure: diagram },
       lastRun: runRecord,
       runs: runRecord === null ? [] : [runRecord],
     })
@@ -184,6 +204,40 @@ describe('reconcileArtifacts：开库收尸', () => {
     expect(project?.diagrams.structure.status).toBe('ready')
     expect(project?.diagrams.structure.htmlPath).toContain('structure-x')
     expect(project?.lastRun?.status).toBe('failed')
+  })
+
+  test('重启只补选集中缺失的图，不改已就绪图的路径、生成时间与分支', async () => {
+    const { reconcileArtifacts } = await import('../../src/host/runner.js')
+    const id = 'prj_restart'
+    const store = await seed(id)
+    await store.patch(id, (project) => ({
+      ...project,
+      enabledDiagrams: ['sequence', 'lifecycle', 'dataflow'],
+      diagrams: {
+        ...project.diagrams,
+        structure: { ...project.diagrams.structure, status: 'idle' },
+        sequence: { ...project.diagrams.sequence, status: 'running' },
+        lifecycle: { ...project.diagrams.lifecycle, status: 'running' },
+        dataflow: {
+          ...project.diagrams.dataflow, status: 'ready', branch: 'dev',
+          generatedAt: '2026-01-01T00:00:00Z', htmlPath: `${id}/kept.html`,
+        },
+      },
+    }))
+    const before = await store.get(id)
+    for (const dir of ['sequence-found', 'dataflow-other']) {
+      const target = path.join(projectDir(config(), id), '.archify', dir)
+      await mkdir(target, { recursive: true })
+      await writeFile(path.join(target, 'x.html'), '<html></html>')
+    }
+    const results = await reconcileArtifacts(store, config())
+    expect(results).toContain(`${id}: 认领 1 张图`)
+    const after = await store.get(id)
+    expect(after?.diagrams.sequence.htmlPath).toContain('sequence-found')
+    expect(after?.diagrams.lifecycle.status).toBe('failed')
+    expect(after?.diagrams.structure.status).toBe('idle')
+    expect(after?.diagrams.dataflow).toEqual(before?.diagrams.dataflow)
+    expect(await reconcileArtifacts(store, config())).toEqual([])
   })
 
   test('没产物又没中断过的就放着不动', async () => {

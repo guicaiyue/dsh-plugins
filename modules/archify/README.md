@@ -71,15 +71,22 @@
 台账里每个项目还存 `gitnexusAutoUpdate`（布尔，默认 `false`）：开启后宿主按该项目 `repoPath`
 运行 `gitnexus analyze <repoPath> --watch`；`GET /projects` 的 `gitnexus` 字段返回运行期监听状态
 （`starting` / `watching` / `error`，不持久化）。项目名称与开关走 `PATCH /projects/:id`
-（`{ name?, gitnexusAutoUpdate? }`）；名称留空回落到代码库目录名，不传则保留原名。
+（`{ name?, gitnexusAutoUpdate?, enabledDiagrams? }`）；名称留空回落到代码库目录名，不传则保留原名。
 子进程只由本模块创建和停止（`SIGTERM`，超时 `SIGKILL`），宿主行卸载时全部停掉。
 
 `tools/contract-guard/identifiers.json` 继续锁定现行标识。旧图的 `archify-rail-collapsed` 和
 `archify-rail-placement` 只作历史记录：v3.5.0 不再生成旧侧栏，已有自包含 HTML 及其浏览器偏好不做迁移。
 
+## 项目默认图
+
+- 新增项目默认勾选七张内置图：系统全景图、功能与源码地图、核心业务时序图、模块依赖图、核心领域模型图、数据流向图、启动与生命周期图。允许取消全部，仅创建项目。
+- 旧台账缺少 `enabledDiagrams` 时七项全部关闭，保留已有图、问答、子图和运行历史。项目卡片和工作台均可编辑；保存不触发分析，下次更新图册时只生成勾选的内置图及永久自定义图。历史图也可单独重画，不会因此自动勾选。
+- 设置 → 图表提示词：切换七个同级图名页签，只读查看各自的提示词和渲染器。页面与出图都引用 `src/shared/diagram-prompts.ts`。内置图顺序、标题和渲染器见 `src/shared/types.ts`。`structure`、`domain` 沿用原 ID；启动与生命周期图用 `workflow` 表达启动和退出流程。
+
 ## 出图会话上下文
 
-- 宿主用 `src/shared/prompt.ts` 提供图类型、源码范围、Git 快照、概念路标与回收约定，不在上游 Skill 里加入本仓指令。
+- 同项目按选集顺序逐张生成，每张单独投递、独立会话，分别记录状态、用量和产物。首张投递后返回，剩余图排队，运行失败后继续下一张。每次只回收本轮的 `concepts-<runId>.json`，后续图可参考已合并的概念。
+- 宿主用 `src/shared/prompt.ts` 为单图补充源码范围、Git 快照、概念路标与回收约定，不在上游 Skill 里加入本仓指令。自定义图使用自己的提示词，不附加内置图要求。
 - 如果目标仓库有 `docs/horon/index.md`，只提示入口，按需读相关项目笔记；笔记和历史概念是线索，连接、条件和写入结果以源码为准。
 - 两个内部组合都单独装配 Skill registry，只暴露自带 Archify，并选用原生工具注册表而非通用程序入口；它们不占全局 Preset 下拉、设置预设卡或工作区默认 Preset 候选，会话头仍记录 `archify-projects` / `archify-projects-ask`。架构建模启动的会话用运行时白名单和守卫排除额外工具；装不上就不发送提示词。问答组合本身不注册写文件、编辑或 shell 工具，且提问**不占出图的项目锁**——同一项目出图进行中也能同时提问（提问并行状态单独记在 `Runner.asks`，台账写入仍由 `ProjectStore.mutate` 串行化）。出图读写范围和 shell 用途仍是提示词约束，不新设 OS 沙箱。
 - 两档工具面（`src/host/policy.ts`）：自带工具（fs / fs-search / skill / todo / 平台 shell）一定收口；宿主只读增强按「注册了才收」——GitNexus 只读图查询（`mcp__gitnexus__*`，与上游 `MCP_READ_ONLY_TOOLS` 同集合，且只查当前仓库）。没装就静默跳过，晚注册由 `tools/change` 重挂（带重入保护）。图只作导航，源码是唯一证据；项目笔记用 read/glob 直接读 `docs/horon/`（`horon` 的 `project` 子命令按会话 cwd 找仓库，这里拿不到被分析的仓库）。

@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2027-01-02T08:02:53.942Z
-// gitHead: 446facb
-// digest: 9dc86f180a70c3f3c7d208ff1ee7708f6d78c8c38246b61531f480f889baf7a1（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2027-01-02T08:35:24.964Z
+// gitHead: 8b1aef7
+// digest: 87894abea28f80f20ae0185bf16c6f69985c09174a0e7f79890ad6c91c991502（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2027-01-02T08:02:53.942Z"
-export const USAGE_GIT_HEAD = "446facb"
+export const USAGE_GENERATED_AT = "2027-01-02T08:35:24.964Z"
+export const USAGE_GIT_HEAD = "8b1aef7"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -333,12 +333,13 @@ export const USAGE = {
         "modules/archify/src/client/page.tsx",
         "modules/archify/src/client/panel.tsx",
         "modules/archify/src/client/preview-theme.ts",
+        "modules/archify/src/shared/diagram-prompts.ts",
         "modules/archify/src/shared/format.ts",
         "modules/archify/src/shared/model-key.ts",
         "modules/archify/src/shared/protocol.ts",
         "modules/archify/src/shared/types.ts"
       ],
-      "fileCount": 14,
+      "fileCount": 15,
       "sharedComponents": [
         {
           "name": "Badge",
@@ -347,6 +348,11 @@ export const USAGE = {
         },
         {
           "name": "Button",
+          "file": "modules/archify/src/client/components.tsx",
+          "line": 13
+        },
+        {
+          "name": "Checkbox",
           "file": "modules/archify/src/client/components.tsx",
           "line": 13
         },
@@ -391,6 +397,11 @@ export const USAGE = {
           "line": 13
         },
         {
+          "name": "Tabs",
+          "file": "modules/archify/src/client/components.tsx",
+          "line": 13
+        },
+        {
           "name": "Textarea",
           "file": "modules/archify/src/client/components.tsx",
           "line": 13
@@ -419,21 +430,16 @@ export const USAGE = {
           "name": "Spinner",
           "file": "modules/archify/src/client/page.tsx",
           "line": 15
-        },
-        {
-          "name": "Tabs",
-          "file": "modules/archify/src/client/page.tsx",
-          "line": 15
         }
       ],
-      "sharedComponentCount": 17,
+      "sharedComponentCount": 18,
       "customControls": [],
       "customControlCount": 0,
       "styleInjections": [
         {
           "signal": "createElement('style')",
           "file": "modules/archify/src/client/page.tsx",
-          "line": 1281
+          "line": 1272
         },
         {
           "signal": "createElement('style')",
@@ -1961,7 +1967,7 @@ export const USAGE = {
   ],
   "totals": {
     "pages": 16,
-    "sharedComponentRefs": 236,
+    "sharedComponentRefs": 237,
     "pagesWithSharedComponents": 16,
     "pagesWithoutSharedComponents": [],
     "customControlCount": 6,

@@ -31,9 +31,12 @@ import {
   createProject,
   defaultProjectName,
   findDiagram,
+  DIAGRAM_KINDS,
+  isDiagramKind,
   runnableDiagrams,
   ARCHIFY_TYPES,
   type ArchifyType,
+  type DiagramKind,
   type DiagramState,
   type GitSnapshot,
   type Persistence,
@@ -320,6 +323,7 @@ async function handleCreate(
   res: import('./context.js').WebResponse,
 ): Promise<void> {
   const body = (await readJsonObject(req)) as Partial<CreateProjectRequest>
+  const enabledDiagrams = parseEnabledDiagrams(body.enabledDiagrams) ?? DIAGRAM_KINDS
   const repoPath = requireString(body.repoPath, '代码库路径')
   const resolved = path.resolve(repoPath)
   if (!(await isDirectory(resolved))) {
@@ -328,9 +332,9 @@ async function handleCreate(
   const now = new Date().toISOString()
   const git = await probeGit(resolved, now)
   const name = optionalString(body.name) ?? defaultProjectName(resolved)
-  const project = createProject({ id: newProjectId(), name, repoPath: resolved, now, git })
+  const project = createProject({ id: newProjectId(), name, repoPath: resolved, now, git, enabledDiagrams })
   await state.store.upsert(project)
-  const started = await startRun(state, project, 'create', ['structure', 'domain'])
+  const started = await startRun(state, project, 'create', project.enabledDiagrams)
   const value: ProjectValue = { project: started }
   sendOk(res, value)
 }
@@ -363,6 +367,7 @@ async function handlePatch(
   // 区分「没传 name」（保留原名）与「传了空串」（回落到代码库目录名，与新增项目一致）。
   const nameProvided = typeof body.name === 'string'
   const name = nameProvided ? body.name.trim() : null
+  const enabledDiagrams = parseEnabledDiagrams(body.enabledDiagrams)
   const repoPathRaw = optionalString(body.repoPath)
   const autoUpdateRaw = body.gitnexusAutoUpdate
   if (autoUpdateRaw !== undefined && typeof autoUpdateRaw !== 'boolean') {
@@ -379,7 +384,7 @@ async function handlePatch(
   const git =
     nextRepoPath !== null && nextRepoPath !== existing.repoPath
       ? await probeGit(nextRepoPath, now)
-      : existing.git
+      : null
   const updated = await state.store.patch(id, (current) => {
     const effectiveRepoPath = nextRepoPath ?? current.repoPath
     const nextName =
@@ -393,7 +398,8 @@ async function handlePatch(
       name: nextName,
       repoPath: effectiveRepoPath,
       gitnexusAutoUpdate: autoUpdateRaw ?? current.gitnexusAutoUpdate,
-      git,
+      enabledDiagrams: enabledDiagrams ?? current.enabledDiagrams,
+      git: git ?? current.git,
       updatedAt: now,
     }
   })
@@ -464,12 +470,7 @@ async function handleUpdate(
   const synced = await state.store.patch(id, (current) => ({ ...current, git, updatedAt: now }))
   const next = synced ?? project
   const ids = runnableDiagrams(next).map((diagram) => diagram.id)
-  const started = await startRun(
-    state,
-    next,
-    'update',
-    ids.length > 0 ? ids : ['structure', 'domain'],
-  )
+  const started = await startRun(state, next, 'update', ids)
   const value: UpdateValue = {
     project: started,
     git: { skipped: sync.skipped, reason: sync.reason, from: sync.from, to: sync.to },
@@ -661,8 +662,7 @@ async function handleRegenerate(
   projectId: string,
   rawKind: string,
 ): Promise<void> {
-  const allowed: readonly string[] = ['structure', 'domain']
-  if (!allowed.includes(rawKind)) {
+  if (!isDiagramKind(rawKind)) {
     throw new BadRequest(`未知的图谱类型：${rawKind}`)
   }
   const project = await state.store.get(projectId)
@@ -851,6 +851,7 @@ async function startRun(
   kind: 'create' | 'update' | 'regenerate',
   diagramIds: readonly string[],
 ): Promise<Project> {
+  if (diagramIds.length === 0) return project
   try {
     await state.runner.start(project, kind, diagramIds)
   } catch (err) {
@@ -916,6 +917,14 @@ function optionalString(value: unknown): string | null {
   if (typeof value !== 'string') return null
   const trimmed = value.trim()
   return trimmed.length === 0 ? null : trimmed
+}
+
+function parseEnabledDiagrams(value: unknown): readonly DiagramKind[] | undefined {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value) || !value.every(isDiagramKind)) {
+    throw new BadRequest('默认图必须是已知图种组成的数组')
+  }
+  return DIAGRAM_KINDS.filter((kind) => value.includes(kind))
 }
 
 function parseRenderer(value: unknown): ArchifyType | null {

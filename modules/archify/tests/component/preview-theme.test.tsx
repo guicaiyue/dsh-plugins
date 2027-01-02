@@ -62,6 +62,7 @@ function makeProject(): Project {
       },
     ],
     diagrams: {
+      ...base.diagrams,
       structure: {
         ...base.diagrams.structure,
         status: 'ready',

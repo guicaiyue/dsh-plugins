@@ -98,7 +98,7 @@ describe('format', () => {
     expect(archifyDirName('structure', 'My Repo', '20261106-130509')).toBe(
       'structure-my-repo-20261106-130509',
     )
-    expect(diagramTitle('domain')).toBe('领域图')
+    expect(diagramTitle('domain')).toBe('核心领域模型图')
   })
 
   test('tailPath 只留末两段', () => {
@@ -207,10 +207,11 @@ describe('prompt', () => {
     stamp: '20261106-130509',
     archifySkillPath: 'C:/skills/archify',
     concepts: [],
-    previous: {},
+    previousBranch: null,
+    conceptFile: 'concepts-run-01.json',
   }
 
-  test('提示词自包含：环境事实、两类图谱口径、产物标记都在', () => {
+  test('单图提示词自包含：环境事实、图谱口径、概念文件与产物标记独立', () => {
     const text = buildRunPrompt({
       ...base,
       git: {
@@ -219,33 +220,40 @@ describe('prompt', () => {
         branch: 'main',
         commit: 'abcdef1234',
       },
-      diagrams: [diagram('structure', 'structure'), diagram('domain', 'domain')],
+      diagram: diagram('structure', 'structure'),
     })
     expect(text).toContain('D:/repo')
     expect(text).toContain('C:/ws/demo')
     expect(text).toContain('main')
     expect(text).toContain('C:/skills/archify')
+    expect(text).toContain('没有上一版的分支记录')
     expect(text).toContain('ARCHIFY_ARTIFACT structure')
-    expect(text).toContain('ARCHIFY_ARTIFACT domain')
-    expect(text).toContain('concepts.json')
+    expect(text).not.toContain('ARCHIFY_ARTIFACT domain')
+    expect(text).toContain(`工作目录根**的 \`${base.conceptFile}\``)
+    expect(text).toContain(`HTML 与 \`${base.conceptFile}\``)
+    expect(text).not.toContain('concepts.json')
+    expect(text).toContain('{"concepts":[]}')
     expect(text).not.toContain('Fast authoring path')
-    expect(text).toContain('项目结构图和领域图默认用 `architecture`')
+    expect(text).toContain('必须使用 `architecture`')
 
     const onlyDomain = buildRunPrompt({
       ...base,
       git: emptyGitSnapshot('2026-11-06T12:00:00Z'),
       archifySkillPath: null,
-      diagrams: [diagram('domain', 'domain')],
+      diagram: diagram('domain', 'domain'),
+      conceptFile: 'concepts-run-02.json',
     })
     expect(onlyDomain).not.toContain('ARCHIFY_ARTIFACT structure')
     expect(onlyDomain).toContain('ARCHIFY_ARTIFACT domain')
+    expect(onlyDomain).not.toContain(base.conceptFile)
+    expect(onlyDomain).toContain('concepts-run-02.json')
   })
 
   test('自定义图会把自己的 prompt 原样带进去', () => {
     const text = buildRunPrompt({
       ...base,
       git: emptyGitSnapshot('2026-11-06T12:00:00Z'),
-      diagrams: [diagram('dgm_trace', 'custom', '画出一次更新的调用链，标出失败分支')],
+      diagram: diagram('dgm_trace', 'custom', '画出一次更新的调用链，标出失败分支'),
     })
     expect(text).toContain('画出一次更新的调用链，标出失败分支')
     expect(text).toContain('ARCHIFY_ARTIFACT dgm_trace')
@@ -255,13 +263,11 @@ describe('prompt', () => {
     const text = buildRunPrompt({
       ...base,
       git: emptyGitSnapshot('2026-11-06T12:00:00Z'),
-      diagrams: [
-        {
-          ...diagram('dgm_seq', 'custom', '画出一次更新'),
-          renderer: 'sequence',
-          pathScope: ['src/host', 'src/shared'],
-        },
-      ],
+      diagram: {
+        ...diagram('dgm_seq', 'custom', '画出一次更新'),
+        renderer: 'sequence',
+        pathScope: ['src/host', 'src/shared'],
+      },
     })
     expect(text).toContain('必须使用 `sequence`')
     expect(text).toContain('finalize <图类型>')
@@ -275,7 +281,7 @@ describe('prompt', () => {
     const text = buildRunPrompt({
       ...base,
       git: emptyGitSnapshot('2026-11-06T12:00:00Z'),
-      diagrams: [diagram('structure', 'structure')],
+      diagram: diagram('dgm_auto', 'custom'),
     })
     expect(text).toContain('由你按 prompt 自行选择')
     expect(text).toContain('取证范围：全仓库')
@@ -286,19 +292,23 @@ describe('prompt', () => {
       ...base,
       git: emptyGitSnapshot('2026-11-06T12:00:00Z'),
       archifySkillPath: null,
-      diagrams: [diagram('structure', 'structure'), diagram('domain', 'domain')],
+      diagram: diagram('structure', 'structure'),
     })
     expect(text).toContain('skill')
-    expect(text.toLowerCase()).toContain('.archify')
+    expect(text).toContain(`.archify/structure-<slug>-${base.stamp}/`)
+    expect(text).toContain('inline SVG')
+    expect(text).not.toContain('finalize')
   })
 
   test('非 Git 目录不再要求切分支', () => {
     const text = buildRunPrompt({
       ...base,
       git: emptyGitSnapshot('2026-11-06T12:00:00Z'),
-      diagrams: [diagram('structure', 'structure')],
+      diagram: diagram('structure', 'structure'),
     })
     expect(text).toContain('不是 Git 仓库')
+    expect(text).toContain('不要执行任何 git 命令')
+    expect(text).toContain('不要把产物目录当成源码目录')
   })
 
   test('parseArtifactMarkers 大小写无关、去引号、后者优先', () => {
@@ -323,7 +333,7 @@ describe('prompt', () => {
     const text = buildRunPrompt({
       ...base,
       git: emptyGitSnapshot('2026-11-06T12:00:00Z'),
-      diagrams: [diagram('structure', 'structure')],
+      diagram: diagram('structure', 'structure'),
       concepts: [
         {
           id: 'cpt_ledger',
@@ -349,7 +359,7 @@ describe('prompt', () => {
       ...base,
       git: emptyGitSnapshot('2026-11-06T12:00:00Z'),
       projectMemoryIndex: 'docs/horon/index.md',
-      diagrams: [{ ...diagram('scoped', 'custom'), pathScope: ['src/host'], conceptIds: ['bound', 'outside'] }],
+      diagram: { ...diagram('scoped', 'custom'), pathScope: ['src/host'], conceptIds: ['bound', 'outside'] },
       concepts: [
         ...Array.from({ length: 15 }, (_, i) => concept(`hint_${i}_end`, [`src/host/x${i}.ts`])),
         concept('bound', ['src/host/in-scope.ts', 'src/host-other/outside.ts']),
@@ -421,8 +431,8 @@ describe('prompt', () => {
         dirty: true,
         tree: { staged: 2, unstaged: 1, untracked: 3 },
       },
-      diagrams: [diagram('structure', 'structure')],
-      previous: { structure: 'dev' },
+      diagram: diagram('structure', 'structure'),
+      previousBranch: 'dev',
     })
     expect(text).toContain('detached HEAD')
     expect(text).toContain('暂存 2')
@@ -463,7 +473,7 @@ describe('prompt', () => {
         branch: 'main',
         dirty: true,
       },
-      diagrams: [diagram('structure', 'structure')],
+      diagram: diagram('structure', 'structure'),
     })
     expect(text).toContain('未提交改动')
     expect(text).toContain('以工作区当前内容为准')
@@ -474,7 +484,7 @@ describe('prompt', () => {
     const text = buildRunPrompt({
       ...base,
       git: emptyGitSnapshot('2026-11-06T12:00:00Z'),
-      diagrams: [diagram('dgm_free', 'custom', null)],
+      diagram: diagram('dgm_free', 'custom', null),
     })
     expect(text).toContain('没有给 prompt')
   })
@@ -488,7 +498,7 @@ describe('prompt', () => {
         branch: 'main',
         tree: { staged: 0, unstaged: 0, untracked: 0 },
       },
-      diagrams: [diagram('structure', 'structure')],
+      diagram: diagram('structure', 'structure'),
     })
     expect(text).toContain('- 分支：main')
     expect(text).toContain('工作区干净')

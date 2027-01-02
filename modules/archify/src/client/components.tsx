@@ -13,6 +13,7 @@ import type { ReactElement, ReactNode } from 'react'
 import {
   Badge,
   Button,
+  Checkbox,
   Chip as SharedChip,
   Dialog,
   Field,
@@ -21,6 +22,7 @@ import {
   Select,
   StatusAlert,
   Switch,
+  Tabs,
   Textarea,
 } from '@dsh-harness/ui-react'
 import type {
@@ -30,10 +32,15 @@ import type {
   SettingsValue,
 } from '../shared/protocol.js'
 import { modelKey } from '../shared/model-key.js'
+import { DIAGRAM_PROMPTS } from '../shared/diagram-prompts.js'
 import {
   ARCHIFY_TYPES,
+  DIAGRAM_DEFAULTS,
+  DIAGRAM_KINDS,
+  isDiagramKind,
   type ArchifyType,
   type Concept,
+  type DiagramKind,
   type Persistence,
   type Project,
 } from '../shared/types.js'
@@ -94,20 +101,61 @@ function DialogFooter({
   )
 }
 
-/** 新增项目对话框。 */
+export interface ProjectDraft {
+  name: string
+  repoPath: string
+  enabledDiagrams: readonly DiagramKind[]
+}
+
+function DiagramOptions({ t, enabled, busy, onChange }: {
+  t: Translate
+  enabled: readonly DiagramKind[]
+  busy: boolean
+  onChange: (kinds: readonly DiagramKind[]) => void
+}): ReactElement {
+  const allSelected = enabled.length === DIAGRAM_KINDS.length
+  return (
+    <section className="dap-diagram-options" aria-label={t('field.defaultDiagrams')}>
+      <div className="dap-diagram-options__head">
+        <strong>{t('field.defaultDiagrams')}</strong>
+        <Button size="sm" variant="ghost" disabled={busy}
+          onClick={() => onChange(allSelected ? [] : DIAGRAM_KINDS)}>
+          {t(allSelected ? 'action.clearAll' : 'action.selectAll')}
+        </Button>
+      </div>
+      <div className="dap-diagram-columns">
+        {DIAGRAM_KINDS.map((kind) => (
+          <Checkbox
+            key={kind}
+            label={t(`diagram.${kind}`)}
+            checked={enabled.includes(kind)}
+            disabled={busy}
+            onChange={(next) => onChange(DIAGRAM_KINDS.filter(
+              (item) => item === kind ? next : enabled.includes(item),
+            ))}
+          />
+        ))}
+      </div>
+    </section>
+  )
+}
+
 export function NewProjectDialog({
   t,
+  error,
   busy,
   onClose,
   onSubmit,
 }: {
   t: Translate
+  error?: string | null
   busy: boolean
   onClose: () => void
-  onSubmit: (name: string, repoPath: string) => void
+  onSubmit: (draft: ProjectDraft) => void
 }): ReactElement {
   const [name, setName] = useState('')
   const [repoPath, setRepoPath] = useState('')
+  const [enabledDiagrams, setEnabled] = useState<readonly DiagramKind[]>(DIAGRAM_KINDS)
   const [invalid, setInvalid] = useState(false)
 
   const submit = (): void => {
@@ -115,24 +163,25 @@ export function NewProjectDialog({
       setInvalid(true)
       return
     }
-    onSubmit(name.trim(), repoPath.trim())
+    onSubmit({ name: name.trim(), repoPath: repoPath.trim(), enabledDiagrams })
   }
 
   return (
     <Dialog
       open
       onClose={onClose}
+      size="lg"
       title={t('dialog.addTitle')}
-      description={t('empty.body')}
+      description={t('dialog.createHint')}
       closeLabel={t('action.close')}
       busy={busy}
       footer={
-        <DialogFooter note={t('git.noRepoHint')}>
+        <DialogFooter note={t('field.selectionCount', { count: enabledDiagrams.length, total: DIAGRAM_KINDS.length })}>
           <Button size="sm" onClick={onClose} disabled={busy}>
             {t('action.cancel')}
           </Button>
           <Button size="sm" variant="primary" onClick={submit} loading={busy}>
-            {t('action.submit')}
+            {t(enabledDiagrams.length ? 'action.submit' : 'action.createOnly')}
           </Button>
         </DialogFooter>
       }
@@ -141,6 +190,7 @@ export function NewProjectDialog({
         <Field label={t('field.name')}>
           <Input
             value={name}
+            disabled={busy}
             placeholder={t('field.namePlaceholder')}
             onChange={(e) => setName(e.target.value)}
             modalAutofocus
@@ -149,6 +199,7 @@ export function NewProjectDialog({
         <Field label={t('field.path')} error={invalid ? t('field.pathRequired') : undefined}>
           <Input
             value={repoPath}
+            disabled={busy}
             placeholder={t('field.pathPlaceholder')}
             onChange={(e) => {
               setRepoPath(e.target.value)
@@ -156,12 +207,14 @@ export function NewProjectDialog({
             }}
           />
         </Field>
+        <DiagramOptions t={t} enabled={enabledDiagrams} busy={busy} onChange={setEnabled} />
+        {error ? <StatusAlert tone="danger">{error}</StatusAlert> : null}
       </div>
     </Dialog>
   )
 }
 
-/** 编辑项目对话框：改项目名称 + 开关 GitNexus 索引自动更新（代码库路径只读）。 */
+/** 编辑项目名称、GitNexus 自动更新与默认图，代码库路径只读。 */
 export function EditProjectDialog({
   t,
   project,
@@ -178,10 +231,11 @@ export function EditProjectDialog({
   /** 保存失败的文案；null = 没有错误。 */
   error: string | null
   onClose: () => void
-  onSubmit: (name: string, gitnexusAutoUpdate: boolean) => void
+  onSubmit: (name: string, gitnexusAutoUpdate: boolean, enabled: readonly DiagramKind[]) => void
 }): ReactElement {
   const [name, setName] = useState(project.name)
   const [autoUpdate, setAutoUpdate] = useState(project.gitnexusAutoUpdate)
+  const [enabled, setEnabled] = useState<readonly DiagramKind[]>(project.enabledDiagrams ?? [])
   const hintId = useId()
   const status = project.gitnexusAutoUpdate ? (watch?.status ?? 'starting') : 'stopped'
   const statusLabel = project.gitnexusAutoUpdate
@@ -189,7 +243,7 @@ export function EditProjectDialog({
     : t('gitnexus.status.off')
 
   const submit = (): void => {
-    onSubmit(name.trim(), autoUpdate)
+    onSubmit(name.trim(), autoUpdate, enabled)
   }
 
   return (
@@ -197,11 +251,12 @@ export function EditProjectDialog({
       open
       onClose={onClose}
       title={t('dialog.editProject')}
-      description={t('dialog.editProjectSub')}
+      size="lg"
+      description={t('dialog.editHint')}
       closeLabel={t('action.close')}
       busy={busy}
       footer={
-        <DialogFooter note={t('dialog.editProjectFoot')}>
+        <DialogFooter note={t('field.selectionCount', { count: enabled.length, total: DIAGRAM_KINDS.length })}>
           <Button size="sm" onClick={onClose} disabled={busy}>
             {t('action.cancel')}
           </Button>
@@ -252,6 +307,7 @@ export function EditProjectDialog({
             ) : null}
           </div>
         ) : null}
+        <DiagramOptions t={t} enabled={enabled} busy={busy} onChange={setEnabled} />
       </div>
     </Dialog>
   )
@@ -561,8 +617,39 @@ export function GearIcon({ size = 13 }: { size?: number }): ReactElement {
   )
 }
 
+/** 与出图会话共享原文，项目路径、版本与取证范围等运行信息不在这里展开。 */
+function DiagramPrompts({ t }: { t: Translate }): ReactElement {
+  const [kind, setKind] = useState<DiagramKind>(DIAGRAM_KINDS[0])
+  const baseId = useId()
+  const panelId = (value: string): string => `${baseId}-prompt-${value}`
+  return (
+    <div className="dap-dialog__stack">
+      <Tabs
+        className="dap-prompt-tabs"
+        label={t('settings.diagramPrompts')}
+        variant="pill"
+        items={DIAGRAM_KINDS.map((value) => ({ value, label: t(`diagram.${value}`) }))}
+        value={kind}
+        onChange={(value) => { if (isDiagramKind(value)) setKind(value) }}
+        panelId={panelId}
+      />
+      {DIAGRAM_KINDS.map((value) => (
+        <section key={value} role="tabpanel" aria-label={t(`diagram.${value}`)}
+          id={panelId(value)} hidden={kind !== value} tabIndex={0}>
+          {kind === value && (
+            <div className="dap-prompt-detail">
+              <span className="dap-hint">{t('settings.renderer')} · {DIAGRAM_DEFAULTS[kind].renderer}</span>
+              <p className="dap-prompt-text">{DIAGRAM_PROMPTS[kind]}</p>
+            </div>
+          )}
+        </section>
+      ))}
+    </div>
+  )
+}
+
 /**
- * 设置对话框：**只有一个字段**——分析用哪个模型。
+ * 设置对话框：选择分析模型，或只读查看七种内置图的专属提示词。
  *
  * 模型选项不是插件编的，是宿主 `modelCatalog()` 列出来的（用户在 DSH 里
  * 配好、当前真的能路由到的那些）。目录拿不到时只留「跟随宿主默认」一项，
@@ -584,6 +671,7 @@ export function SettingsDialog({
   const catalog = settings?.catalog ?? null
   const current = settings?.model ?? null
   const [chosen, setChosen] = useState<string>(current === null ? '' : modelKey(current))
+  const [tab, setTab] = useState('model')
   const options = catalog?.options ?? []
   const selectedOption = options.find((option) => option.key === chosen) ?? null
 
@@ -611,11 +699,12 @@ export function SettingsDialog({
     <Dialog
       open
       onClose={onClose}
+      size="xl"
       title={t('dialog.settings')}
-      description={t('dialog.settingsSub')}
+      description={t(tab === 'model' ? 'dialog.settingsSub' : 'settings.promptsHint')}
       closeLabel={t('action.close')}
       busy={busy}
-      footer={
+      footer={tab === 'model' ? (
         <DialogFooter note={t('settings.scopeHint')}>
           <Button size="sm" onClick={onClose} disabled={busy}>
             {t('action.cancel')}
@@ -624,9 +713,19 @@ export function SettingsDialog({
             {t('action.save')}
           </Button>
         </DialogFooter>
-      }
+      ) : null}
     >
       <div className="dap-dialog__stack">
+        <Tabs
+          label={t('dialog.settings')}
+          items={[
+            { value: 'model', label: t('settings.modelTab'), disabled: busy },
+            { value: 'prompts', label: t('settings.diagramPrompts'), disabled: busy },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+        {tab === 'prompts' ? <DiagramPrompts t={t} /> : <>
         <Field label={t('field.model')} hint={hint}>
           <Select
             value={chosen}
@@ -665,6 +764,7 @@ export function SettingsDialog({
               : t('settings.sessionPlain')}
           </span>
         </div>
+        </>}
       </div>
     </Dialog>
   )

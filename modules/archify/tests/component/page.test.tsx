@@ -6,13 +6,14 @@
  * 新建图对话框、提问页签、以及接口失败。fetch 用桩替换，断言落在可见文本与可访问性属性上。
  */
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { StudioPage } from '../../src/client/page.js'
 import { PanelIcon } from '../../src/client/panel.js'
 import { DICT } from '../../src/client/locale.js'
 import { ROUTES } from '../../src/shared/protocol.js'
-import { createProject, emptyGitSnapshot, type Project } from '../../src/shared/types.js'
+import { createProject, DIAGRAM_KINDS, DIAGRAM_DEFAULTS, emptyGitSnapshot, type Project } from '../../src/shared/types.js'
+import { DIAGRAM_PROMPTS } from '../../src/shared/diagram-prompts.js'
 
 const t = (key: string, vars?: Record<string, string | number>): string => {
   const template = DICT.zh[key] ?? key
@@ -60,6 +61,7 @@ function makeProject(overrides: Partial<Project> = {}): Project {
       },
     ],
     diagrams: {
+      ...base.diagrams,
       structure: {
         ...base.diagrams.structure,
         status: 'ready',
@@ -142,6 +144,51 @@ describe('StudioPage', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
+  test('旧项目七项全关，编辑只保存选择，保留历史图且重新打开回显', async () => {
+    const old = makeProject({ enabledDiagrams: [] })
+    const calls = stubFetch({
+      [ROUTES.projects]: { projects: [old], workspacePath: '/ws' },
+      [`PATCH ${ROUTES.project(old.id)}`]: { project: { ...old, enabledDiagrams: ['sequence'] } },
+    })
+    render(<StudioPage t={t} />)
+    const edit = await screen.findByRole('button', { name: '编辑项目' })
+    expect(screen.getByText(/没有可更新的图/)).toBeTruthy()
+    expect((screen.getByRole('button', { name: '全部更新' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.keyDown(edit, { key: 'Enter' })
+    fireEvent.click(edit)
+    expect(screen.getAllByRole('checkbox', { checked: false })).toHaveLength(7)
+    fireEvent.click(screen.getByLabelText('核心业务时序图'))
+    fireEvent.click(screen.getByRole('button', { name: '保存' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByText(/已保存，已选 1 张默认图/)).toBeTruthy()
+    expect(calls.filter((call) => call.method !== 'GET')).toEqual([
+      { method: 'PATCH', url: ROUTES.project(old.id), body: { enabledDiagrams: ['sequence'] } },
+    ])
+    fireEvent.click(screen.getByText('演示仓库'))
+    expect(screen.getByText('不随图册更新')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '编辑项目' }))
+    expect(screen.getAllByRole('checkbox', { checked: true })).toEqual([screen.getByLabelText('核心业务时序图')])
+  })
+
+  test('未选任何图时创建空项目，可再编辑且不会出现重画或假进度', async () => {
+    const project = createProject({ id: 'blank', repoPath: '/demo', name: 'demo', now: NOW,
+      git: emptyGitSnapshot(NOW), enabledDiagrams: [] })
+    const calls = stubFetch({
+      [ROUTES.projects]: { projects: [], workspacePath: '/ws' },
+      [`POST ${ROUTES.projects}`]: { project },
+    })
+    render(<StudioPage t={t} />)
+    fireEvent.click(await screen.findByText('新增第一个项目'))
+    fireEvent.change(screen.getByLabelText('代码库路径'), { target: { value: '/demo' } })
+    fireEvent.click(screen.getByText('取消全选'))
+    fireEvent.click(screen.getByText('仅创建项目'))
+    expect(await screen.findByText('还没有图')).toBeTruthy()
+    expect(screen.queryByText('重画')).toBeNull()
+    expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ enabledDiagrams: [] })
+    fireEvent.click(screen.getByRole('button', { name: '编辑项目' }))
+    expect(screen.getAllByRole('checkbox', { checked: false })).toHaveLength(7)
+  })
+
   test('总览卡片显示分支、工作区与概念数，点开进工作台', async () => {
     stubFetch({ [ROUTES.projects]: { projects: [makeProject()], workspacePath: '/ws' } })
     const { container } = render(<StudioPage t={t} />)
@@ -154,7 +201,7 @@ describe('StudioPage', () => {
     expect(screen.getByText('2 概念')).toBeTruthy()
 
     fireEvent.click(container.querySelector('.dap-tile') as Element)
-    expect((await screen.findAllByText('项目结构图')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('系统全景图')).length).toBeGreaterThan(0)
     const iframe = container.querySelector('iframe')
     // 成品预览带 `?theme=`（挂载时的宿主明暗），路径本身仍是产物地址
     const src = new URL(iframe?.getAttribute('src') ?? '', 'http://localhost')
@@ -168,9 +215,9 @@ describe('StudioPage', () => {
     const { container } = render(<StudioPage t={t} />)
     await screen.findByText('演示仓库')
     const thumbs = container.querySelectorAll('.dap-thumb')
-    expect(thumbs.length).toBe(2)
+    expect(thumbs.length).toBe(3)
     // 曾经 `grid-column: 1 / -1` + `1fr 1fr` 会把结构图那条拉到卡片里最宽，
-    // 甚至压到卡片右边框外；现在两张图等宽分栏。
+    // 甚至压到卡片右边框外；现在前三张图等宽分栏。
     for (const thumb of thumbs) expect(thumb.classList.contains('dap-thumb--wide')).toBe(false)
     expect(container.querySelector('.dap-atlas')).toBeTruthy()
   })
@@ -252,7 +299,7 @@ describe('StudioPage', () => {
     void container
   })
 
-  test('图名 tab 条：默认两张 + 新建图，点 tab 切图', async () => {
+  test('图名 tab 条：默认七张 + 新建图，点 tab 切图', async () => {
     const project = makeProject({
       diagrams: {
         ...makeProject().diagrams,
@@ -270,12 +317,15 @@ describe('StudioPage', () => {
     // 图名 tab 条在 .dap-strip 里；右栏还有「状态 / 提问」两个页签，这里只看图名条
     await screen.findAllByRole('tab')
     const tabs = [...container.querySelectorAll('.dap-strip [role="tab"]')]
-    expect(tabs.map((tab) => tab.textContent)).toEqual(['项目结构图', '领域图'])
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      '系统全景图', '功能与源码地图', '核心业务时序图', '模块依赖图',
+      '核心领域模型图', '数据流向图', '启动与生命周期图',
+    ])
     // 纯文字 tab：条高不应超过 40px，也不再渲染缩略图 iframe
     expect(container.querySelectorAll('.dap-thumbcard, .dap-thumbcard__preview')).toHaveLength(0)
     // 第一张是结构图
     expect(container.querySelector('.dap-iframe')?.getAttribute('src')).toContain('a.html')
-    fireEvent.click(tabs[1] as Element)
+    fireEvent.click(tabs[4] as Element)
     await waitFor(() => {
       expect(container.querySelector('.dap-iframe')?.getAttribute('src')).toContain('b.html')
     })
@@ -357,6 +407,7 @@ describe('StudioPage', () => {
   test('项目在出图运行中时，提问框与发送按钮仍可用', async () => {
     const runningProject = makeProject({
       diagrams: {
+        ...makeProject().diagrams,
         structure: { ...makeProject().diagrams.structure, status: 'running' },
         domain: makeProject().diagrams.domain,
       },
@@ -447,7 +498,34 @@ describe('设置入口（模型选择）', () => {
     expect(labels).toContain('自费网关 · Claude Sonnet')
   })
 
-  test('选一个模型并保存 → PUT /settings 带上 provider/model', async () => {
+  test('图表提示词仅展示七个内置项，逐张查看与运行时同源的提示与渲染器，不发写请求', async () => {
+    const calls = stubFetch({ [ROUTES.projects]: { projects: [makeProject()], workspacePath: '/ws' } })
+    render(<StudioPage t={t} />)
+    fireEvent.click(await screen.findByText('演示仓库'))
+    fireEvent.click(screen.getByRole('button', { name: '设置' }))
+    const dialog = within(screen.getByRole('dialog'))
+    fireEvent.click(dialog.getByRole('tab', { name: '图表提示词' }))
+    expect(dialog.queryByRole('button', { name: '保存' })).toBeNull()
+    expect(dialog.queryByText(/^(核心|进阶)$/)).toBeNull()
+    const tabs = within(dialog.getByRole('tablist', { name: '图表提示词' }))
+    expect(tabs.getAllByRole('tab')).toHaveLength(7)
+    expect(tabs.getByRole('tab', { selected: true }).textContent).toBe('系统全景图')
+    for (const kind of DIAGRAM_KINDS) {
+      const title = DIAGRAM_DEFAULTS[kind].title
+      const item = tabs.getByRole('tab', { name: title })
+      fireEvent.click(item)
+      expect(tabs.getByRole('tab', { selected: true })).toBe(item)
+      const region = dialog.getByRole('tabpanel', { name: title })
+      expect(item.getAttribute('aria-controls')).toBe(region.id)
+      expect(region.querySelector('.dap-prompt-text')?.textContent).toBe(DIAGRAM_PROMPTS[kind])
+      expect(region.textContent).toContain(DIAGRAM_DEFAULTS[kind].renderer)
+    }
+    fireEvent.keyDown(tabs.getByRole('tab', { selected: true }), { key: 'ArrowLeft' })
+    expect(dialog.getByRole('tabpanel').textContent).toContain(DIAGRAM_PROMPTS.dataflow)
+    expect(calls.every((call) => call.method === 'GET')).toBe(true)
+  })
+
+  test('选一个模型、切到提示词再返回并保存 → PUT /settings 带上 provider/model', async () => {
     const calls = stubFetch({
       [ROUTES.projects]: { projects: [], workspacePath: '/ws' },
       [ROUTES.settings]: SETTINGS,
@@ -463,6 +541,8 @@ describe('设置入口（模型选择）', () => {
     fireEvent.change(await screen.findByLabelText(DICT.zh['field.model'] ?? ''), {
       target: { value: 'zifei::claude-sonnet' },
     })
+    fireEvent.click(screen.getByRole('tab', { name: '图表提示词' }))
+    fireEvent.click(screen.getByRole('tab', { name: '模型设置' }))
     fireEvent.click(screen.getByRole('button', { name: DICT.zh['action.save'] ?? '保存' }))
 
     await waitFor(() => {

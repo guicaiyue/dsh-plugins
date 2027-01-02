@@ -4,7 +4,7 @@ paths:
   - libs/kernel/src/preset-owners.ts
 ---
 
-# 架构建模的内部组合、会话权限与 Git 同步
+# 架构建模的七图配置、内部组合、会话权限与 Git 同步
 
 ## 概要
 `modules/archify` 的路由前缀为 `/dsh-archify-projects`（`src/shared/protocol.ts:19`）。以下源码相对该模块 `src/host/`。
@@ -17,12 +17,15 @@ paths:
 - `policy.ts` 工具面分两档：自带工具（出图 read、write、edit、glob、grep、skill、todo_write + 平台 shell；问答去掉写工具与 shell，`drawToolAllowlist` / `askToolAllowlist`）与宿主只读增强（`mcp__gitnexus__*` 只读查询，排除 `rename`/`cypher`/`group_*` 与 `repo:"@group"` 分组路由）。`tightenAgent` 用 `tools.getRegistration`（全局层探测）决定放不放只读增强，增强被 `restrict` 拒绝就退回自带工具。`horon` 不进 `allow`（会话 cwd 是运行工作目录而非被分析仓库，项目笔记用 read/glob 读仓库 `docs/horon/`）。装不上白名单或守卫就不投递模型。
 - 上下文过滤：`ARCHIFY_CONTEXT_LIMITS`（`presets.ts:59`）按「只保留」置空非白名单系统段、过滤注入与 MCP 说明，只放行 `gitnexus` MCP 说明；`composition.ts` 的 `internalContextLimitsMatch` 沿 `dsh-scope` 作用域链识别内部会话（跨 `extend` 包装也能命中）。
 - 模型目录：`models.ts:34` `readModelCatalog` 优先 `modelController.catalog()`（DSH 0.4 `buildModelCatalog` 的 `{ default, groups, failures }`），回退旧 `sessionController.modelCatalog()`。旧接口在 DSH 0.4 不存在曾导致 `/settings` 恒为 `unavailable`、下拉只剩「跟随宿主默认」。
-- 出图提示词在 `src/shared/prompt.ts`：先定位入口与装配（有 `mcp__gitnexus__*` 时用只读图工具缩范围，否则 glob/grep），再沿关键链路核对条件、结果与源码引用；图与项目笔记只作导航，不代替源码证据。
+- 内置七图顺序和渲染器以 `src/shared/types.ts` 的 `DIAGRAM_KINDS` 和 `DIAGRAM_DEFAULTS` 为准。`Project.enabledDiagrams` 只控制创建和批量更新：创建省略全开、`store.ts` 读旧记录缺字段全关，PATCH 省略保留，显式 `[]` 全关。`allDiagrams` 保留历史与有引用的图；`runnableDiagrams` 只含已选内置图和永久自定义图。`runner.ts` 按本轮图 ID 回收产物，重启时只补缺失项，不覆盖就绪图。
+- `Runner.runQueue` 按项目串行出图：每张图单独会话、运行记录和 `concepts-<runId>.json`，首张发起后返回，后续图复用已合并的概念。`src/shared/prompt.ts` 的 `buildRunPrompt` 只接收单图，内置图使用 `src/shared/diagram-prompts.ts` 的 `DIAGRAM_PROMPTS`，自定义图只使用自身要求。索引和项目笔记只作导航，最终以源码为准。
 - 内置 skill 看 `modules/archify/skills/archify/package.json`。升级用上游正式发布包整目录覆盖，只补回 `assets/template.html` 的 `Archify.theme.apply`，供 `src/client/preview-theme.ts` 读取同步明暗。组合内 skill registry 独立隔离（`isolate.skills`），只加载 `bundledSkillDir` 下的 `archify`。
 
 ## 用户路径与验收
 - 驾驶舱 → 架构建模 → 项目图册卡片右上角或工作台头部「编辑项目」→ 改「项目名称」→ 保存：成功判据——`PATCH /dsh-archify-projects/projects/:id` 200，卡片与工作台标题立即显示新名字；名称留空保存时回落到代码库目录名；代码库路径在对话框里只读展示（不可改）。
 - 同一「编辑项目」对话框打开「自动更新 GitNexus 索引」开关 → 保存：成功判据——`GET /dsh-archify-projects/projects` 的 `gitnexus` 出现该项目状态（`starting` → `watching`，找不到 CLI/非 Git 目录/进程退出为 `error` + `detail`），卡片显示「GitNexus 监听中/启动中/错误」；关闭开关只停监听、不删除 `.gitnexus` 索引；重启宿主后按台账恢复已开启项目的监听。需要 GitNexus CLI（`$DSH_HOME/gitnexus-cli/current` 或 PATH）。组件/路由/单测入口：`modules/archify/tests/component/dialogs.test.tsx`、`page.test.tsx`、`tests/unit/routes.test.ts`、`tests/unit/gitnexus.test.ts`、`tests/unit/store.test.ts`。
+- 架构建模 → 设置 → 图表提示词：七个同级页签，点击图名或用方向键切换原文与渲染器，切回模型页保留尚未保存的选择。运行后在历史中逐图查看状态。回归：`tests/component/page.test.tsx`、`tests/unit/diagram-prompt.test.ts`、`tests/integration/runner.test.ts`。
+- 驾驶舱 → 架构建模 → 新增项目：七项默认全选，取消全选可仅创建，不启动会话。图册卡片或工作台 → 编辑项目：旧项目首次七项未选，保存部分后重新打开回显；保存本身不出图，点「更新图册」只跑勾选和永久自定义图。无可更新项提示编辑，已有图可查看与单独重画。回归入口：`tests/component/page.test.tsx`、`tests/unit/{routes,store}.test.ts`、`tests/integration/runner.test.ts`。
 - 驾驶舱 → 架构建模 → 新建项目（代码库绝对路径）→ 出图：成功判据——DSH 新建会话 Preset 下拉、`GET /context-domains/api/agents/catalog` 的 `presets` 与工作区默认候选都**不含** `archify-projects` / `archify-projects-ask`；新会话头 `header.agentPreset` 为 `archify-projects`；出图会话工具 = 自带 8 个加已注册的 GitNexus 只读查询（无 `horon` / `web_search` / `rename`），`archify-projects-ask` 会话无 `write/edit/bash`。隔离实测可用本 worktree 独立容器 `pnpm worktree:dev up <worktree路径>`，自动化入口见 `tests/integration/runner.test.ts`、`tests/integration/subagent.test.ts`。
 - 出图运行中 → 右侧「提问」页签发问题：按钮不禁用，接口不返回 409 `RunnerBusy`（`Runner.asks` 跟踪提问，提问结束不清 `busy`）。
 - 会话观测 → 选中上述会话 → 「用户消息」：显示完整建模要求 prompt（首行 `# 任务：为代码库…` 或 `# 任务：就…回答细节问题`）；「预设检查」显示 `Archify 图谱` / `Archify 问答` 为 `dsh-harness/archify` 的内部执行组合（结论仅 ok/info）。

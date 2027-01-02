@@ -5,18 +5,30 @@
  * 序列化契约（protocol.ts 的请求/响应）也复用它。改这里的字段等于改协议版本。
  *
  * v2（图册）：版本口径从 commit 级降到分支级；图谱从「两张固定图」变成
- * 「默认两张 + 任意自定义图」；概念（Concept）成为项目级一等公民；
+ * 「可选内置图 + 任意自定义图」；概念（Concept）成为项目级一等公民；
  * 图可以临时（只跑这一次）或永久（下次更新沿用同一 prompt）。
  */
 
 /** 台账文件格式版本。字段形状不兼容时 +1，并在 store 里做迁移。 */
 export const LEDGER_VERSION = 2
 
-/** 两张默认图谱（自定义图统一用 `custom`）。 */
-export const DIAGRAM_KINDS = ['structure', 'domain'] as const
+/** 内置图的显示与出图顺序。 */
+export const DIAGRAM_KINDS = [
+  'structure',
+  'features',
+  'sequence',
+  'dependencies',
+  'domain',
+  'dataflow',
+  'lifecycle',
+] as const
 export type DiagramKind = (typeof DIAGRAM_KINDS)[number]
 
-/** 图种类：默认两张 + 自定义。 */
+export function isDiagramKind(value: unknown): value is DiagramKind {
+  return DIAGRAM_KINDS.some((kind) => kind === value)
+}
+
+/** 图种类：内置或自定义。 */
 export type DiagramMode = DiagramKind | 'custom'
 
 /** Archify 的真实渲染器（见 skills/archify 的 Type router）。 */
@@ -77,7 +89,7 @@ export interface GitSnapshot {
 
 /** 一张图谱的产物与元信息。`htmlPath` / `specPath` 都是相对插件工作区的路径。 */
 export interface DiagramState {
-  /** 稳定 id：默认两张是 `structure` / `domain`，自定义图是 `dgm_xxx`。 */
+  /** 稳定 id：内置图用 kind，自定义图是 `dgm_xxx`。 */
   readonly id: string
   readonly kind: DiagramMode
   readonly title: string
@@ -184,7 +196,9 @@ export interface Project {
   readonly createdAt: string
   readonly updatedAt: string
   readonly git: GitSnapshot
-  /** 两张默认图（结构图 / 领域图）。 */
+  /** 随项目出图的内置图；空数组表示全部关闭。 */
+  readonly enabledDiagrams: readonly DiagramKind[]
+  /** 全部内置图的状态；取消勾选不清除已有记录。 */
   readonly diagrams: Readonly<Record<DiagramKind, DiagramState>>
   /** 用户自定义的图（任意数量，可父子、可套图）。 */
   readonly custom: readonly DiagramState[]
@@ -228,24 +242,28 @@ export function emptyGitSnapshot(checkedAt: string): GitSnapshot {
   }
 }
 
-/** 默认两张图的标题。 */
-const DEFAULT_TITLES: Record<DiagramKind, string> = {
-  structure: '项目结构图',
-  domain: '领域图',
-}
+/** 内置图的默认标题与渲染器，创建项目、补齐旧台账和展示共用。 */
+export const DIAGRAM_DEFAULTS = {
+  structure: { title: '系统全景图', renderer: 'architecture' },
+  features: { title: '功能与源码地图', renderer: 'architecture' },
+  sequence: { title: '核心业务时序图', renderer: 'sequence' },
+  dependencies: { title: '模块依赖图', renderer: 'architecture' },
+  domain: { title: '核心领域模型图', renderer: 'architecture' },
+  dataflow: { title: '数据流向图', renderer: 'dataflow' },
+  lifecycle: { title: '启动与生命周期图', renderer: 'workflow' },
+} as const satisfies Record<DiagramKind, { title: string; renderer: ArchifyType }>
 
 /** 空图谱状态。 */
 export function emptyDiagramState(kind: DiagramKind = 'structure'): DiagramState {
   return {
     id: kind,
     kind,
-    title: DEFAULT_TITLES[kind],
+    ...DIAGRAM_DEFAULTS[kind],
     prompt: null,
     persistence: 'permanent',
     parentId: null,
     setId: kind === 'structure' ? 'structure' : null,
     conceptIds: [],
-    renderer: 'architecture',
     pathScope: [],
     status: 'idle',
     htmlPath: null,
@@ -257,41 +275,67 @@ export function emptyDiagramState(kind: DiagramKind = 'structure'): DiagramState
   }
 }
 
+/** 只在这里把按内置种类逐项构造的结果收成完整 record。 */
+export function diagramRecord(make: (kind: DiagramKind) => DiagramState): Project['diagrams'] {
+  return Object.fromEntries(DIAGRAM_KINDS.map((kind) => [kind, make(kind)])) as Project['diagrams']
+}
+
 /** 空台账。 */
 export function emptyLedger(now: string): ProjectLedger {
   return { version: LEDGER_VERSION, updatedAt: now, projects: [] }
 }
 
-/** 默认两张 + 自定义图，统一成一条列表（默认在前）。 */
-export function allDiagrams(project: Project): readonly DiagramState[] {
-  return [...DIAGRAM_KINDS.map((kind) => project.diagrams[kind]), ...project.custom]
+/** 关闭只停止随项目更新：有历史、在运行或仍被引用的图必须能从图册进入。 */
+function visibleDiagram(project: Project, kind: DiagramKind): DiagramState | undefined {
+  const d = project.diagrams[kind] ?? emptyDiagramState(kind)
+  const visible =
+    project.enabledDiagrams?.includes(kind) ||
+    d.status !== 'idle' ||
+    d.htmlPath !== null ||
+    d.specPath !== null ||
+    d.generatedAt !== null ||
+    d.prompt !== null ||
+    d.error !== null ||
+    project.custom.some((child) => child.parentId === d.id) ||
+    project.qa.some((entry) => entry.diagramId === d.id) ||
+    project.lastRun?.diagramIds.includes(d.id) ||
+    project.runs.some((run) => run.diagramIds.includes(d.id))
+  return visible ? d : undefined
 }
 
-/** 按 id 找图；`structure` / `domain` 也能命中默认图。 */
+/** 图册：可见内置图在前，随后是所有自定义图。 */
+export function allDiagrams(project: Project): readonly DiagramState[] {
+  const builtins = DIAGRAM_KINDS.map((kind) => visibleDiagram(project, kind)).filter(
+    (d): d is DiagramState => d !== undefined,
+  )
+  return [...builtins, ...project.custom]
+}
+
+/** 按 id 找图，范围与图册一致。 */
 export function findDiagram(project: Project, id: string): DiagramState | undefined {
-  if ((DIAGRAM_KINDS as readonly string[]).includes(id)) {
-    return project.diagrams[id as DiagramKind]
-  }
+  if (isDiagramKind(id)) return visibleDiagram(project, id)
   return project.custom.find((diagram) => diagram.id === id)
 }
 
 /** 不可变地替换一张图（默认图走 record，自定义图走数组）。 */
 export function withDiagram(project: Project, next: DiagramState): Project {
-  if ((DIAGRAM_KINDS as readonly string[]).includes(next.kind)) {
+  if (isDiagramKind(next.kind)) {
     return {
       ...project,
-      diagrams: { ...project.diagrams, [next.kind as DiagramKind]: next },
+      diagrams: { ...project.diagrams, [next.kind]: next },
     }
   }
   return { ...project, custom: project.custom.map((d) => (d.id === next.id ? next : d)) }
 }
 
-/** 需要「更新图册」的图：默认两张 + 所有永久自定义图。 */
+/** 随项目更新的图：勾选的内置图 + 所有永久自定义图。 */
 export function runnableDiagrams(project: Project): readonly DiagramState[] {
-  return allDiagrams(project).filter(
-    (diagram) =>
-      diagram.persistence === 'permanent' || DIAGRAM_KINDS.includes(diagram.kind as DiagramKind),
-  )
+  return [
+    ...DIAGRAM_KINDS.filter((kind) => project.enabledDiagrams?.includes(kind)).map(
+      (kind) => project.diagrams[kind] ?? emptyDiagramState(kind),
+    ),
+    ...project.custom.filter((diagram) => diagram.persistence === 'permanent'),
+  ]
 }
 
 /** 工作区状态签名，用于判断图是否过期。 */
@@ -303,7 +347,7 @@ export function treeSignature(tree: TreeState | null): string {
 /** 由 Git 快照派生「图谱是否落后于代码」——按分支 + 工作区，不看 commit。 */
 export function isStale(project: Project): boolean {
   if (!project.git.isRepo) return false
-  const ready = allDiagrams(project).filter((d) => d.status === 'ready')
+  const ready = runnableDiagrams(project).filter((d) => d.status === 'ready')
   if (ready.length === 0) return false
   const currentTree = treeSignature(project.git.tree)
   return ready.some((d) => d.branch !== project.git.branch || treeSignature(d.tree) !== currentTree)
@@ -349,10 +393,12 @@ export interface CreateProjectInput {
   readonly repoPath: string
   readonly now: string
   readonly git: GitSnapshot
+  readonly enabledDiagrams?: readonly DiagramKind[]
 }
 
 /** 纯构造：不读盘、不探测，把已知事实拼成一条台账记录。 */
 export function createProject(input: CreateProjectInput): Project {
+  const enabled = input.enabledDiagrams ?? DIAGRAM_KINDS
   return {
     id: input.id,
     name: input.name,
@@ -361,7 +407,8 @@ export function createProject(input: CreateProjectInput): Project {
     createdAt: input.now,
     updatedAt: input.now,
     git: input.git,
-    diagrams: { structure: emptyDiagramState('structure'), domain: emptyDiagramState('domain') },
+    enabledDiagrams: DIAGRAM_KINDS.filter((kind) => enabled.includes(kind)),
+    diagrams: diagramRecord(emptyDiagramState),
     custom: [],
     concepts: [],
     qa: [],

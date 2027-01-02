@@ -1,5 +1,5 @@
 /**
- * Agent 编排：一次运行 = 一个 DSH 会话 + 一段结构化提示词 + 产物/概念回收。
+ * Agent 编排：每张图独立会话、提示词与运行记录；同一项目的多张图串行处理。
  *
  * 走的是宿主已经有的东西，不新造轮子：
  *   - 首选 `ctx.agents.create` 起子代理会话并在 `setup` 里绑定 Archify 内部组合作用域
@@ -23,8 +23,10 @@ import {
 } from '../shared/prompt.js'
 import {
   allDiagrams,
+  DIAGRAM_DEFAULTS,
   DIAGRAM_KINDS,
   findDiagram,
+  runnableDiagrams,
   settleTodos,
   usageTotalOf,
   type Concept,
@@ -128,76 +130,98 @@ export class Runner {
   /**
    * 起一次出图运行。
    *
-   * `diagramIds` 里默认图用 `structure` / `domain`，自定义图用 `dgm_xxx`。
+   * 内置图用稳定 kind 作 id，自定义图用 `dgm_xxx`。显式重画可针对已关闭的历史图。
    * 临时图不参与「更新图册」，只会在被显式创建/重画时进来。
    */
   async start(project: Project, kind: RunKind, diagramIds: readonly string[]): Promise<StartedRun> {
     if (this.isBusy(project.id)) {
       throw new RunnerBusy(project.id)
     }
-    const { store, config } = this.deps
-    const diagrams = diagramIds
-      .map((id) => findDiagram(project, id))
-      .filter((d): d is DiagramState => d !== undefined)
+    const requested = new Set(diagramIds)
+    const candidates = kind === 'update' ? runnableDiagrams(project) : allDiagrams(project)
+    const diagrams = candidates.filter((d) => requested.has(d.id) && (
+      kind !== 'create' || d.kind === 'custom' || project.enabledDiagrams.includes(d.kind)
+    ))
     if (diagrams.length === 0) throw new RunnerUnavailable('没有可运行的图')
 
-    const runId = newRunId()
-    const startedAt = new Date().toISOString()
+    // 首张投递后即可响应请求；项目锁从准备会话起持有到最后一张回收完毕。
+    return new Promise<StartedRun>((resolve, reject) => {
+      const task = this.runQueue(project, kind, diagrams, resolve)
+        .finally(() => this.busy.delete(project.id))
+        .catch((error: unknown) => {
+          this.warn(`出图任务中断：${describeError(error)}`)
+          reject(error)
+        })
+      this.busy.set(project.id, task)
+    })
+  }
 
+  private async runQueue(
+    project: Project,
+    kind: RunKind,
+    diagrams: readonly DiagramState[],
+    onStarted: (start: StartedRun) => void,
+  ): Promise<void> {
+    const { store, config } = this.deps
     const workspaceDir = await ensureProjectWorkspace(config, project.id)
-    const [skillDir, projectMemoryIndex] = await Promise.all([
+    const [archifySkillPath, projectMemoryIndex] = await Promise.all([
       this.deps.skillDir(), findProjectMemoryIndex(project.repoPath),
     ])
-    const prompt = buildRunPrompt({
-      projectName: project.name,
-      repoPath: project.repoPath,
-      workspaceDir,
-      git: project.git,
-      diagrams: diagrams.map(toPromptDiagram),
-      concepts: project.concepts,
-      stamp: stampOf(new Date()),
-      archifySkillPath: skillDir,
-      projectMemoryIndex,
-      previous: previousBranches(diagrams),
-    })
-
-    const sessionId = await this.openSession(workspaceDir, prompt, 'draw')
-
-    const record: RunRecord = {
-      id: runId,
-      kind,
-      status: 'running',
-      sessionId,
-      startedAt,
-      finishedAt: null,
-      error: null,
-      note: null,
-      diagramIds: diagrams.map((d) => d.id),
-      todos: [],
-      usage: null,
+    const pending = diagrams.slice(1).map((d) => d.id)
+    for (const [index, diagram] of diagrams.entries()) {
+      // 保留本次选集快照，但让后续图复用前一张核实并合并的概念。
+      const latest = index === 0 ? project : await store.get(project.id)
+      if (!latest) return
+      if (index > 0 && !findDiagram(latest, diagram.id)) continue
+      const runId = newRunId()
+      const startedAt = new Date().toISOString()
+      const prompt = buildRunPrompt({
+        projectName: project.name,
+        repoPath: project.repoPath,
+        workspaceDir,
+        git: project.git,
+        diagram: toPromptDiagram(diagram),
+        concepts: latest.concepts,
+        conceptFile: conceptFileOf(runId),
+        stamp: stampOf(new Date()),
+        archifySkillPath,
+        projectMemoryIndex,
+        previousBranch: diagram.branch,
+      })
+      let sessionId: string | null = null
+      let error: string | null = null
+      try {
+        sessionId = await this.openSession(workspaceDir, prompt, 'draw')
+      } catch (err) {
+        // 首次建会话失败直接返回接口错误；后续单图启动失败不阻断队列。
+        if (index === 0) throw err
+        error = describeError(err)
+      }
+      const status = error === null ? 'running' : 'failed'
+      const record: RunRecord = {
+        id: runId, kind, sessionId, startedAt, error,
+        status,
+        finishedAt: error === null ? null : new Date().toISOString(),
+        note: diagram.kind === 'custom' ? diagram.title : DIAGRAM_DEFAULTS[diagram.kind].title,
+        diagramIds: [diagram.id],
+        todos: [],
+        usage: null,
+      }
+      await store.patch(project.id, (current) => {
+        const staged = index === 0 && pending.length > 0
+          ? { ...current, ...markStatuses(current, pending, 'queued') }
+          : current
+        return {
+          ...staged,
+          updatedAt: startedAt,
+          lastRun: record,
+          runs: pushRun(current.runs, record, config.keepRuns),
+          ...markStatuses(staged, record.diagramIds, status, error),
+        }
+      })
+      if (index === 0) onStarted({ runId, sessionId, kind })
+      if (error === null) await this.follow(project.id, record)
     }
-    await store.patch(project.id, (current) => ({
-      ...current,
-      updatedAt: startedAt,
-      lastRun: record,
-      runs: pushRun(current.runs, record, config.keepRuns),
-      ...markStatuses(
-        current,
-        diagrams.map((d) => d.id),
-        'running',
-      ),
-    }))
-
-    const tracked = this.follow(
-      project.id,
-      runId,
-      diagrams.map((d) => d.id),
-    ).finally(() => {
-      this.busy.delete(project.id)
-    })
-    this.busy.set(project.id, tracked)
-
-    return { runId, sessionId, kind }
   }
 
   /**
@@ -581,14 +605,12 @@ export class Runner {
   }
 
   /** 后台等待结束并回收产物/概念。 */
-  private follow(projectId: string, runId: string, diagramIds: readonly string[]): Promise<void> {
+  private follow(projectId: string, record: RunRecord): Promise<void> {
+    const { id: runId, diagramIds, sessionId } = record
     const run = async (): Promise<void> => {
-      const { ctx, store, config } = this.deps
-      const project = await store.get(projectId)
-      if (project === undefined) return
-      const sessionId = project.lastRun?.sessionId ?? null
+      const { ctx, config } = this.deps
       if (sessionId === null) {
-        await this.fail(projectId, runId, '会话没有 id，无法跟踪运行')
+        await this.fail(projectId, record, '会话没有 id，无法跟踪运行')
         return
       }
       const agent = agentOf(ctx, sessionId)
@@ -603,13 +625,13 @@ export class Runner {
         await watch.flush()
         const text = readFinalText(agent)
         const markers = parseArtifactMarkers(text)
-        const found = await this.collectArtifacts(projectId, markers, diagramIds)
-        const concepts = await readConcepts(config, projectId)
+        const found = await this.collectArtifacts(projectId, markers, record)
+        const concepts = await readConcepts(config, projectId, runId)
         await this.succeed(projectId, runId, found, diagramIds, concepts, usageOf(ctx, agent))
       } catch (err) {
         await this.fail(
           projectId,
-          runId,
+          record,
           err instanceof Error ? err.message : String(err),
           usageOf(ctx, agent),
         )
@@ -624,23 +646,22 @@ export class Runner {
   private async collectArtifacts(
     projectId: string,
     markers: Map<string, string>,
-    diagramIds: readonly string[],
+    record: RunRecord,
   ): Promise<Map<string, string>> {
+    const { diagramIds } = record
+    const root = projectDir(this.deps.config, projectId)
     const found = new Map<string, string>()
     for (const id of diagramIds) {
-      const marked = markers.get(id.toLowerCase()) ?? markers.get(legacyMarkerId(id).toLowerCase())
-      if (marked !== undefined && (await isFile(marked))) {
-        found.set(id, path.resolve(marked))
-      }
+      const marked = markers.get(id.toLowerCase())
+      if (!marked) continue
+      const html = confineToRoot(root, marked)
+      if (html && (await artifactTime(html, record)) !== null) found.set(id, html)
     }
     if (found.size === diagramIds.length) return found
 
-    const fallback = await discoverArtifacts(this.deps.config, projectId, diagramIds)
-    for (const id of diagramIds) {
-      if (found.has(id)) continue
-      const candidate = fallback.get(id)
-      if (candidate !== undefined) found.set(id, candidate)
-    }
+    const missing = diagramIds.filter((id) => !found.has(id))
+    const fallback = await discoverArtifacts(this.deps.config, projectId, missing, [record])
+    for (const [id, html] of fallback) found.set(id, html)
     return found
   }
 
@@ -690,7 +711,7 @@ export class Runner {
 
   private async fail(
     projectId: string,
-    runId: string,
+    record: RunRecord,
     message: string,
     usage: TokenUsage | null = null,
   ): Promise<void> {
@@ -698,18 +719,16 @@ export class Runner {
     const now = new Date().toISOString()
     // 失败路径也要先看盘：agent 常常已经把自检通过的 HTML 落进 `.archify/`，
     // 报错只是「等不到最终回复」（会话被宿主机重启掐断、超时、连接断）。
-    const salvaged = await discoverArtifacts(
-      config,
-      projectId,
-      (await store.get(projectId))?.custom.map((d) => d.id) ?? [],
-    ).catch(() => new Map<string, string>())
-    const concepts = await readConcepts(config, projectId).catch(() => [])
+    const salvaged = await discoverArtifacts(config, projectId, record.diagramIds, [record])
+      .catch(() => new Map<string, string>())
+    const concepts = await readConcepts(config, projectId, record.id).catch(() => [])
     const root = workspaceRoot(config)
     await store.patch(projectId, (current) => {
       let next: Project = { ...current, concepts: mergeConcepts(current.concepts, concepts) }
-      for (const diagram of allDiagrams(current)) {
-        if (diagram.status !== 'running' && diagram.status !== 'queued') continue
-        const html = salvaged.get(diagram.id) ?? salvaged.get(legacyMarkerId(diagram.id))
+      for (const id of record.diagramIds) {
+        const diagram = findDiagram(current, id)
+        if (diagram?.status !== 'running' && diagram?.status !== 'queued') continue
+        const html = salvaged.get(id)
         next = {
           ...next,
           ...replaceDiagram(
@@ -722,7 +741,7 @@ export class Runner {
         }
       }
       const lastRun = withUsage(
-        finishRun(next, runId, now, { status: 'failed', error: message }),
+        finishRun(next, record.id, now, { status: 'failed', error: message }),
         usage,
       )
       return {
@@ -832,17 +851,8 @@ function toPromptDiagram(diagram: DiagramState): PromptDiagram {
   }
 }
 
-function previousBranches(
-  diagrams: readonly DiagramState[],
-): Readonly<Record<string, string | null>> {
-  const out: Record<string, string | null> = {}
-  for (const diagram of diagrams) out[diagram.id] = diagram.branch
-  return out
-}
-
-/** 旧版本标记（structure/domain）与默认图 id 是同一个，这里只是留个可读入口。 */
-function legacyMarkerId(id: string): string {
-  return id
+function conceptFileOf(runId: string): string {
+  return `concepts-${runId}.json`
 }
 
 function agentOf(ctx: HostContext, sessionId: string | null): AgentLike | undefined {
@@ -866,12 +876,13 @@ function markStatuses(
   project: Project,
   ids: readonly string[],
   status: DiagramState['status'],
+  error: string | null = null,
 ): Partial<Project> {
   let next: Project = project
   for (const id of ids) {
     const diagram = findDiagram(next, id)
     if (diagram === undefined) continue
-    next = { ...next, ...replaceDiagram(next, diagram, { ...diagram, status, error: null }) }
+    next = { ...next, ...replaceDiagram(next, diagram, { ...diagram, status, error }) }
   }
   return { diagrams: next.diagrams, custom: next.custom }
 }
@@ -887,6 +898,7 @@ export function readyDiagram(
   const specPath = path.join(path.dirname(htmlPath), 'candidate.json')
   return {
     ...diagram,
+    ...(diagram.kind === 'custom' ? {} : DIAGRAM_DEFAULTS[diagram.kind]),
     status: 'ready',
     htmlPath: relativeTo(root, htmlPath),
     specPath: relativeTo(root, specPath),
@@ -948,12 +960,13 @@ function readFinalText(agent: AgentLike): string {
   return ''
 }
 
-/** 读 agent 写下的概念表（工作目录根的 concepts.json）。 */
+/** 只读取当前会话的概念文件，防止超时会话或上一张图的结果串入。 */
 export async function readConcepts(
   config: ResolvedConfig,
   projectId: string,
+  runId: string,
 ): Promise<readonly Concept[]> {
-  const file = path.join(projectDir(config, projectId), 'concepts.json')
+  const file = path.join(projectDir(config, projectId), conceptFileOf(runId))
   let text: string
   try {
     text = await readFile(file, 'utf8')
@@ -1125,7 +1138,8 @@ export async function reconcileArtifacts(
     const found = await discoverArtifacts(
       config,
       project.id,
-      diagrams.map((d) => d.id),
+      missing.map((d) => d.id),
+      project.runs,
     ).catch(() => new Map<string, string>())
     const strayDiagrams = diagrams.filter(
       (diagram) => diagram.status === 'queued' || diagram.status === 'running',
@@ -1136,6 +1150,7 @@ export async function reconcileArtifacts(
     await store.patch(project.id, (current) => {
       let next: Project = current
       for (const diagram of allDiagrams(current)) {
+        if (diagram.status === 'ready') continue
         const html = found.get(diagram.id)
         if (html !== undefined) {
           next = {
@@ -1180,26 +1195,29 @@ export async function reconcileArtifacts(
 }
 
 /**
- * 目录兜底：扫 `<项目目录>/.archify/` 下的子目录，按目录名里的图 id / 旧 kind 关键词归类。
- *
- * 只在标记缺失时用。目录名必须以图 id 开头（prompt 里约定的），否则按旧版
- * `structure-` / `domain-` 前缀兜底。
+ * 目录兜底：只认领指定 id 的 HTML。相同 id 的 slug 可能变化，不能按目录字典序选最新版。
+ * 重启时每张图可能来自不同运行，分别按该图最近的启动时间排除旧产物。
  */
 export async function discoverArtifacts(
   config: ResolvedConfig,
   projectId: string,
   diagramIds: readonly string[],
+  runs: readonly RunRecord[] = [],
 ): Promise<Map<string, string>> {
   const result = new Map<string, string>()
+  if (diagramIds.length === 0) return result
+  const latest = new Map<string, RunRecord>()
+  for (const run of runs) {
+    for (const id of run.diagramIds) latest.set(id, run)
+  }
+  const modified = new Map<string, number>()
   const archifyRoot = path.join(projectDir(config, projectId), '.archify')
   let dirs: string[]
   try {
     dirs = await readdir(archifyRoot, { withFileTypes: true }).then((entries) =>
       entries
         .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name)
-        .sort()
-        .reverse(),
+        .map((entry) => entry.name),
     )
   } catch {
     return result
@@ -1207,9 +1225,13 @@ export async function discoverArtifacts(
 
   for (const dir of dirs) {
     const id = diagramIdOfDirName(dir, diagramIds)
-    if (id === null || result.has(id)) continue
+    if (id === null) continue
     const html = await firstHtmlIn(path.join(archifyRoot, dir))
-    if (html !== null) result.set(id, html)
+    if (html === null) continue
+    const time = await artifactTime(html, latest.get(id))
+    if (time === null || time <= (modified.get(id) ?? -Infinity)) continue
+    modified.set(id, time)
+    result.set(id, html)
   }
   return result
 }
@@ -1219,9 +1241,22 @@ function diagramIdOfDirName(dir: string, diagramIds: readonly string[]): string 
   for (const id of diagramIds) {
     if (lower.startsWith(`${id.toLowerCase()}-`)) return id
   }
-  if (lower.startsWith('domain')) return 'domain'
-  if (lower.startsWith('structure') || lower.startsWith('architecture')) return 'structure'
+  if (diagramIds.includes('domain') && lower.startsWith('domain')) return 'domain'
+  if (diagramIds.includes('structure') && (lower.startsWith('structure') || lower.startsWith('architecture'))) return 'structure'
   return null
+}
+
+/** 标记和目录兜底共用判据。给只有秒级精度的文件系统留一秒误差。 */
+async function artifactTime(html: string, run: RunRecord | undefined): Promise<number | null> {
+  if (!html.toLowerCase().endsWith('.html')) return null
+  try {
+    const info = await stat(html)
+    if (!info.isFile() || info.size === 0) return null
+    if (run && info.mtimeMs < Date.parse(run.startedAt) - 1000) return null
+    return info.mtimeMs
+  } catch {
+    return null
+  }
 }
 
 async function firstHtmlIn(dir: string): Promise<string | null> {

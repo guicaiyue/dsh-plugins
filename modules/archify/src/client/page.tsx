@@ -41,6 +41,7 @@ import {
   findDiagram,
   isRunning,
   isStale,
+  runnableDiagrams,
   settleTodos,
   usageTotalOf,
   type DiagramState,
@@ -64,6 +65,7 @@ import {
   gitnexusStatusLabel,
   gitnexusWatchTone,
   type DiagramDraft,
+  type ProjectDraft,
 } from './components.js'
 import { readHostAppearance, syncPreviewTheme } from './preview-theme.js'
 import type { Translate } from './panel.js'
@@ -110,8 +112,9 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
   const [projectId, setProjectId] = useState<string | null>(null)
   const [diagramId, setDiagramId] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('info')
-  const [dialog, setDialog] = useState<'project' | 'diagram' | 'settings' | 'edit' | null>(null)
-  const [editId, setEditId] = useState<string | null>(null)
+  const [dialog, setDialog] = useState<'diagram' | 'settings' | null>(null)
+  const [projectDialog, setProjectDialog] = useState<Project | 'new' | null>(null)
+  const [projectError, setProjectError] = useState<string | null>(null)
   // 设置（模型选择）：拿不到就保持 null，设置面板退化成「跟随宿主默认」，不报错打扰用户
   const [settings, setSettings] = useState<SettingsValue | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -185,20 +188,10 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
     () => state.projects.find((item) => item.id === projectId) ?? null,
     [state.projects, projectId],
   )
-  const editProject = useMemo(
-    () => state.projects.find((item) => item.id === editId) ?? null,
-    [state.projects, editId],
-  )
-  const diagram = useMemo(
-    () => (project !== null && diagramId !== null ? findDiagram(project, diagramId) : undefined),
-    [project, diagramId],
-  )
-
-  // 数据刷新后选中的图可能被删：回落到第一张默认图
-  useEffect(() => {
-    if (project === null) return
-    if (diagramId !== null && findDiagram(project, diagramId) !== undefined) return
-    setDiagramId(project.diagrams.structure.id)
+  const diagram = useMemo(() => {
+    if (!project) return undefined
+    const visible = allDiagrams(project)
+    return visible.find((item) => item.id === diagramId) ?? visible[0]
   }, [project, diagramId])
 
   const applyProject = useCallback((next: Project): void => {
@@ -217,10 +210,11 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
   )
 
   const openProject = useCallback((id: string): void => {
+    setNotice(null)
     setProjectId(id)
     setScreen('wb')
     setTab('info')
-    setDiagramId('structure')
+    setDiagramId(null)
   }, [])
 
   const runUpdate = async (target: Project): Promise<void> => {
@@ -252,7 +246,7 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
 
   const updateAll = async (): Promise<void> => {
     for (const item of state.projects) {
-      if (isRunning(item)) continue
+      if (!canUpdate(item)) continue
       await runUpdate(item)
     }
   }
@@ -271,50 +265,43 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
     }
   }
 
-  const createProject = async (name: string, repoPath: string): Promise<void> => {
-    setBusy('create:project')
+  const saveProject = async (draft: Omit<ProjectDraft, 'repoPath'> & {
+    repoPath?: string
+    gitnexusAutoUpdate?: boolean
+  }): Promise<void> => {
+    if (!projectDialog) return
+    setBusy('save:project')
+    setProjectError(null)
     setNotice(null)
     try {
-      const value = await send<ProjectValue>(ROUTES.projects, 'POST', { name, repoPath })
-      setDialog(null)
+      if (projectDialog !== 'new') {
+        const previous = projectDialog.enabledDiagrams ?? []
+        const selectionChanged = previous.length !== draft.enabledDiagrams.length ||
+          previous.some((kind, index) => draft.enabledDiagrams[index] !== kind)
+        const value = await send<ProjectValue>(ROUTES.project(projectDialog.id), 'PATCH', {
+          ...(selectionChanged ? { enabledDiagrams: draft.enabledDiagrams } : {}),
+          ...(draft.name !== projectDialog.name ? { name: draft.name } : {}),
+          ...(draft.gitnexusAutoUpdate !== projectDialog.gitnexusAutoUpdate
+            ? { gitnexusAutoUpdate: draft.gitnexusAutoUpdate } : {}),
+        })
+        applyProject(value.project)
+        if (selectionChanged) setNotice({
+          text: t('notice.selectionSaved', { count: value.project.enabledDiagrams.length }),
+          error: false,
+        })
+        setProjectDialog(null)
+        return
+      }
+      const value = await send<ProjectValue>(ROUTES.projects, 'POST', draft)
+      setProjectDialog(null)
       if (!mounted.current) return
       setState((prev) => ({
         ...prev,
         projects: [value.project, ...prev.projects.filter((p) => p.id !== value.project.id)],
       }))
-      setProjectId(value.project.id)
-      setDiagramId('structure')
-      setScreen('wb')
+      openProject(value.project.id)
     } catch (err) {
-      fail(err)
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const openEdit = useCallback((id: string): void => {
-    setEditId(id)
-    setNotice(null)
-    setDialog('edit')
-  }, [])
-
-  const saveProjectEdit = async (
-    id: string,
-    name: string,
-    gitnexusAutoUpdate: boolean,
-  ): Promise<void> => {
-    setBusy(`edit:${id}`)
-    setNotice(null)
-    try {
-      const value = await send<ProjectValue>(ROUTES.project(id), 'PATCH', {
-        name,
-        gitnexusAutoUpdate,
-      })
-      applyProject(value.project)
-      setDialog(null)
-      setEditId(null)
-    } catch (err) {
-      fail(err)
+      setProjectError(messageOf(err))
     } finally {
       setBusy(null)
     }
@@ -398,7 +385,7 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
     try {
       const value = await send<ProjectValue>(ROUTES.customDiagram(project.id, diagram.id), 'DELETE')
       applyProject(value.project)
-      setDiagramId('structure')
+      setDiagramId(null)
     } catch (err) {
       fail(err)
     } finally {
@@ -416,12 +403,37 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
     return span.date ?? t('status.none')
   }
 
+  const closeProjectForm = (): void => {
+    setProjectDialog(null)
+    setProjectError(null)
+  }
+  const projectForm = projectDialog === 'new' ? (
+    <NewProjectDialog
+      t={t}
+      busy={busy !== null}
+      error={projectError}
+      onClose={closeProjectForm}
+      onSubmit={(draft) => void saveProject(draft)}
+    />
+  ) : projectDialog !== null ? (
+    <EditProjectDialog
+      t={t}
+      project={projectDialog}
+      watch={state.gitnexus.find((item) => item.projectId === projectDialog.id) ?? null}
+      busy={busy !== null}
+      error={projectError}
+      onClose={closeProjectForm}
+      onSubmit={(name, gitnexusAutoUpdate, enabledDiagrams) =>
+        void saveProject({ name, gitnexusAutoUpdate, enabledDiagrams })}
+    />
+  ) : null
+
   if (screen === 'wb' && project !== null) {
     return (
       <div className="dap-page dsh-ds" data-harness-page="archify:archify-projects">
         <header className="dap-head">
           <div>
-            <Button variant="ghost" size="sm" onClick={() => setScreen('atlas')}>
+            <Button variant="ghost" size="sm" onClick={() => { setNotice(null); setScreen('atlas') }}>
               ← {t('action.back')}
             </Button>
             <h1 className="dap-head__title dap-head__title--spaced">{project.name}</h1>
@@ -433,7 +445,8 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
               label={t('action.editProject')}
               icon={<EditIcon />}
               size="sm"
-              onClick={() => openEdit(project.id)}
+              disabled={busy !== null}
+              onClick={() => setProjectDialog(project)}
             />
             <IconButton
               className="dap-iconbtn"
@@ -446,7 +459,7 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
               size="sm"
               variant="primary"
               onClick={() => void runUpdate(project)}
-              disabled={busy !== null || isRunning(project)}
+              disabled={busy !== null || !canUpdate(project)}
             >
               {t('action.update')}
             </Button>
@@ -458,7 +471,11 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
               {notice.text}
             </StatusAlert>
           ) : null}
-          <Workbench
+          {!diagram ? (
+            <EmptyState title={t('empty.diagrams')} description={t('empty.diagramHint')}
+              action={<Button size="sm" onClick={() => setDialog('diagram')}>{t('action.newDiagram')}</Button>}
+            />
+          ) : <Workbench
             t={t}
             project={project}
             diagram={diagram}
@@ -477,8 +494,9 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
             onDelete={() => void removeDiagram()}
             onQa={(id, action) => void applyQa(id, action)}
             onNewDiagram={() => setDialog('diagram')}
-          />
+          />}
         </div>
+        {projectForm}
         {dialog === 'settings' ? (
           <SettingsDialog
             t={t}
@@ -496,23 +514,6 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
             busy={busy !== null}
             onClose={() => setDialog(null)}
             onSubmit={(draft) => void createDiagram(draft)}
-          />
-        ) : null}
-        {dialog === 'edit' && editProject !== null ? (
-          <EditProjectDialog
-            t={t}
-            project={editProject}
-            watch={state.gitnexus.find((item) => item.projectId === editProject.id) ?? null}
-            busy={busy !== null}
-            error={notice?.error === true ? notice.text : null}
-            onClose={() => {
-              setDialog(null)
-              setEditId(null)
-              setNotice(null)
-            }}
-            onSubmit={(name, autoUpdate) =>
-              void saveProjectEdit(editProject.id, name, autoUpdate)
-            }
           />
         ) : null}
       </div>
@@ -537,11 +538,11 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
           <Button
             size="sm"
             onClick={() => void updateAll()}
-            disabled={busy !== null || state.projects.length === 0}
+            disabled={busy !== null || !state.projects.some(canUpdate)}
           >
             {t('action.updateAll')}
           </Button>
-          <Button size="sm" variant="primary" onClick={() => setDialog('project')}>
+          <Button size="sm" variant="primary" onClick={() => setProjectDialog('new')}>
             + {t('action.add')}
           </Button>
         </div>
@@ -562,7 +563,7 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
             title={t('empty.title')}
             description={t('empty.body')}
             action={
-              <Button size="sm" variant="primary" onClick={() => setDialog('project')}>
+              <Button size="sm" variant="primary" onClick={() => setProjectDialog('new')}>
                 {t('empty.action')}
               </Button>
             }
@@ -603,7 +604,7 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
                   busy={busy}
                   ago={ago}
                   onOpen={() => openProject(item.id)}
-                  onEdit={() => openEdit(item.id)}
+                  onEdit={() => setProjectDialog(item)}
                   onUpdate={() => void runUpdate(item)}
                 />
               ))}
@@ -620,36 +621,16 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
           onSubmit={(model) => void saveSettings(model)}
         />
       ) : null}
-      {dialog === 'project' ? (
-        <NewProjectDialog
-          t={t}
-          busy={busy !== null}
-          onClose={() => setDialog(null)}
-          onSubmit={(name, repoPath) => void createProject(name, repoPath)}
-        />
-      ) : null}
-      {dialog === 'edit' && editProject !== null ? (
-        <EditProjectDialog
-          t={t}
-          project={editProject}
-          watch={state.gitnexus.find((item) => item.projectId === editProject.id) ?? null}
-          busy={busy !== null}
-          error={notice?.error === true ? notice.text : null}
-          onClose={() => {
-            setDialog(null)
-            setEditId(null)
-            setNotice(null)
-          }}
-          onSubmit={(name, autoUpdate) =>
-            void saveProjectEdit(editProject.id, name, autoUpdate)
-          }
-        />
-      ) : null}
+      {projectForm}
     </div>
   )
 }
 
 // ------------------------------------------------------------------ 总览卡片
+
+function canUpdate(project: Project): boolean {
+  return !isRunning(project) && runnableDiagrams(project).length > 0
+}
 
 function AtlasCard({
   t,
@@ -681,7 +662,11 @@ function AtlasCard({
       tabIndex={0}
       onClick={onOpen}
       onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') onOpen()
+        if (event.target !== event.currentTarget) return
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          onOpen()
+        }
       }}
     >
       <div className="dap-tile__top">
@@ -697,6 +682,7 @@ function AtlasCard({
           label={t('action.editProject')}
           icon={<EditIcon />}
           size="sm"
+          disabled={busy !== null}
           onClick={(event) => {
             event.stopPropagation()
             onEdit()
@@ -725,13 +711,14 @@ function AtlasCard({
           </Chip>
         ) : null}
       </div>
+      {runnableDiagrams(project).length === 0 ? <span className="dap-hint">{t('empty.updateHint')}</span> : null}
       <div className="dap-thumbs">
         {diagrams.slice(0, 3).map((item) => (
           <div key={item.id} className="dap-thumb">
             <div className="dap-thumb__title">
               <b>{item.title}</b>
               <span className="dap-thumb__count">
-                {item.persistence === 'temporary' ? t('persistence.temporary') : t('status.ready')}
+                {item.persistence === 'temporary' ? t('persistence.temporary') : t(`status.${item.status}`)}
               </span>
             </div>
           </div>
@@ -748,6 +735,7 @@ function AtlasCard({
         </span>
         <Button
           size="sm"
+          disabled={busy !== null || !canUpdate(project)}
           onClick={(event) => {
             event.stopPropagation()
             onUpdate()
@@ -833,6 +821,7 @@ function Workbench({
         <span className="dap-hint">
           {t('meta.branchLevel', { branch: project.git.branch ?? '—' })}
         </span>
+        {runnableDiagrams(project).length === 0 ? <span className="dap-hint">{t('empty.updateHint')}</span> : null}
       </div>
 
       <RunBar t={t} project={project} />
@@ -902,7 +891,7 @@ function Workbench({
                       : t(`status.${diagram.status}` as never)
                   }
                   description={
-                    diagram?.error != null ? diagram.error : t('notice.running')
+                    diagram?.error ?? t(diagram?.status === 'idle' ? 'empty.idleHint' : 'notice.running')
                   }
                   action={
                     <Button
@@ -969,11 +958,13 @@ function Workbench({
                       >
                         {t(`status.${diagram.status}` as never)}
                       </Chip>
-                      <Chip tone={diagram.persistence === 'permanent' ? 'accent' : 'default'}>
+                      {diagram.kind !== 'custom' && !project.enabledDiagrams.includes(diagram.kind) ? (
+                        <Chip>{t('status.excluded')}</Chip>
+                      ) : <Chip tone={diagram.persistence === 'permanent' ? 'accent' : 'default'}>
                         {diagram.persistence === 'permanent'
                           ? t('persistence.permanent')
                           : t('persistence.temporary')}
-                      </Chip>
+                      </Chip>}
                       <Chip>{ago(diagram.generatedAt)}</Chip>
                     </div>
                   </div>
@@ -1061,7 +1052,7 @@ function Workbench({
                         .reverse()
                         .map((run) => (
                           <div key={run.id}>
-                            {clockText(run.startedAt)} · {t(`run.kind.${run.kind}` as never)} ·{' '}
+                            {clockText(run.startedAt)} · {run.note ? `${run.note} · ` : ''}{t(`run.kind.${run.kind}` as never)} ·{' '}
                             {t(`run.status.${run.status}` as never)}
                           </div>
                         ))}
@@ -1190,7 +1181,7 @@ function ArtifactFrame({
   )
 }
 
-/** 图片上方的图名 tab 条：默认两张 + 自定义图（子图挂在父图后面）。 */
+/** 图片上方的图名 tab 条：内置图 + 自定义图（子图挂在父图后面）。 */
 export function ThumbStrip({
   t,
   project,
@@ -1316,7 +1307,7 @@ function RunBar({ t, project }: { t: Translate; project: Project }): ReactElemen
   return (
     <div className="dap-runbar">
       <Spinner size="sm" label="" />
-      <b>{t('runbar.running')}</b>
+      <b>{t('runbar.running')}{running && run?.note ? ` · ${run.note}` : ''}</b>
       <span className="dap-runbar__step">
         {t('runbar.step', { step: current?.content ?? todos[0]?.content ?? t('runbar.unknown') })}
         {todos.length > 0 ? `（${done}/${todos.length}）` : ''}

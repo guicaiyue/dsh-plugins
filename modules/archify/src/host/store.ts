@@ -13,7 +13,10 @@ import path from 'node:path'
 import { JsonFileError, readJsonFile, writeJsonFile } from '@dsh-harness/kernel/host'
 import {
   ARCHIFY_TYPES,
+  DIAGRAM_KINDS,
   LEDGER_VERSION,
+  diagramRecord,
+  emptyDiagramState,
   emptyGitSnapshot,
   emptyLedger,
   type Concept,
@@ -181,7 +184,7 @@ export class ProjectStore {
   }
 }
 
-/** 单条记录的最小合法性：id / repoPath / 两张默认图齐全即可。 */
+/** 老台账只要求 id / repoPath，缺少的内置图补齐，但不替用户开启。 */
 function normalizeProject(item: unknown): Project | null {
   if (typeof item !== 'object' || item === null) return null
   const p = item as Record<string, unknown>
@@ -192,6 +195,7 @@ function normalizeProject(item: unknown): Project | null {
     typeof p.diagrams === 'object' && p.diagrams !== null ? p.diagrams : {}
   ) as Record<string, unknown>
   const customRaw = Array.isArray(p.diagrams) ? p.diagrams : p.custom
+  const enabled = readStringArray(p.enabledDiagrams)
   return {
     id: p.id,
     name: typeof p.name === 'string' && p.name.length > 0 ? p.name : p.repoPath,
@@ -200,10 +204,8 @@ function normalizeProject(item: unknown): Project | null {
     createdAt: typeof p.createdAt === 'string' ? p.createdAt : now,
     updatedAt: typeof p.updatedAt === 'string' ? p.updatedAt : now,
     git: normalizeGit(p.git),
-    diagrams: {
-      structure: normalizeDiagram(diagrams.structure, 'structure'),
-      domain: normalizeDiagram(diagrams.domain, 'domain'),
-    },
+    enabledDiagrams: DIAGRAM_KINDS.filter((kind) => enabled.includes(kind)),
+    diagrams: diagramRecord((kind) => normalizeDiagram(diagrams[kind], kind)),
     custom: Array.isArray(customRaw)
       ? customRaw
           .map((item) => normalizeCustomDiagram(item))
@@ -226,18 +228,19 @@ function normalizeProject(item: unknown): Project | null {
 }
 
 function normalizeDiagram(value: unknown, kind: DiagramKind): DiagramState {
-  const d = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
+  const defaults = emptyDiagramState(kind)
+  if (typeof value !== 'object' || value === null) return defaults
+  const d = value as Record<string, unknown>
   return {
     id: typeof d.id === 'string' && d.id.length > 0 ? d.id : kind,
     kind,
-    title: typeof d.title === 'string' && d.title.length > 0 ? d.title : kind,
+    title: typeof d.title === 'string' && d.title.length > 0 ? d.title : defaults.title,
     prompt: typeof d.prompt === 'string' ? d.prompt : null,
     persistence: d.persistence === 'temporary' ? 'temporary' : 'permanent',
     parentId: typeof d.parentId === 'string' ? d.parentId : null,
-    setId: typeof d.setId === 'string' ? d.setId : kind === 'structure' ? 'structure' : null,
+    setId: typeof d.setId === 'string' ? d.setId : defaults.setId,
     conceptIds: readStringArray(d.conceptIds),
-    // 默认两张图固定用 architecture 渲染；老台账没有这个字段
-    renderer: readRenderer(d.renderer) ?? 'architecture',
+    renderer: readRenderer(d.renderer) ?? defaults.renderer,
     pathScope: readStringArray(d.pathScope),
     status: readStatus(d.status),
     htmlPath: typeof d.htmlPath === 'string' ? d.htmlPath : null,

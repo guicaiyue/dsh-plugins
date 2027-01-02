@@ -7,14 +7,15 @@
  * 这类问题在这里能真的红。
  */
 
-import { mkdir, mkdtemp, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, symlink, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { resolveConfig, projectDir } from '../../src/host/config.js'
-import { Runner } from '../../src/host/runner.js'
+import { reconcileArtifacts, Runner } from '../../src/host/runner.js'
 import { ProjectStore } from '../../src/host/store.js'
-import { createProject, emptyGitSnapshot, type Project } from '../../src/shared/types.js'
+import { DIAGRAM_PROMPTS } from '../../src/shared/diagram-prompts.js'
+import { DIAGRAM_KINDS, createProject, emptyGitSnapshot, type DiagramKind, type Project } from '../../src/shared/types.js'
 
 let root = ''
 let store: ProjectStore
@@ -35,6 +36,8 @@ let mountCompositionMock: (agentCtx: unknown, mode: "draw" | "ask") => Promise<v
 /** 造一个插件会用到的那几个宿主服务。 */
 function makeCtx(options: {
   finalText?: string
+  failSession?: number
+  whenIdle?: () => Promise<void>
   withAgent?: boolean
   withSessionController?: boolean
   todos?: readonly { content: string; status: 'pending' | 'in_progress' | 'completed' }[]
@@ -70,7 +73,7 @@ function makeCtx(options: {
   const agent = {
     id: 'session_1',
     ctx: scope,
-    whenIdle: async () => {},
+    whenIdle: options.whenIdle ?? (async () => {}),
     session: {
       deriveMessages: () => [
         { role: 'user', content: [{ type: 'text', text: '任务' }] },
@@ -78,19 +81,24 @@ function makeCtx(options: {
       ],
     },
   }
+  let sessionNumber = 0
   const ctx = {
     logger: { info: () => {}, warn: () => {} },
     ...(options.withSessionController === false
       ? {}
       : {
           sessionController: {
-            create: vi.fn(async () => ({ sessionId: 'session_1' })),
+            create: vi.fn(async () => {
+              sessionNumber += 1
+              if (sessionNumber === options.failSession) throw new Error('启动失败')
+              return { sessionId: `session_${sessionNumber}` }
+            }),
             prompt,
           },
         }),
     agents: {
       get: vi.fn((id: string) =>
-        options.withAgent === false || id !== 'session_1' ? undefined : agent,
+        options.withAgent === false || id !== `session_${sessionNumber}` ? undefined : agent,
       ),
       createSession: vi.fn(),
     },
@@ -131,7 +139,7 @@ async function seedProject(): Promise<Project> {
 
 /** 让 agent 的「最终回复」里带产物标记，并真的把文件放到位。 */
 async function placeArtifacts(
-  markers: Partial<Record<'structure' | 'domain', string>>,
+  markers: Partial<Record<DiagramKind, string>>,
 ): Promise<string> {
   const lines: string[] = []
   for (const [kind, relative] of Object.entries(markers)) {
@@ -145,6 +153,142 @@ async function placeArtifacts(
 }
 
 describe('Runner', () => {
+  test('七图七会话：仅发送本图提示词，分别回收对应标记和目录', async () => {
+    const project = { ...await seedProject(), enabledDiagrams: DIAGRAM_KINDS }
+    await store.upsert(project)
+    const finalText = await placeArtifacts({ sequence: '.archify/marked-detail/seq.html' })
+    const { ctx, prompt } = makeCtx({
+      finalText,
+      whenIdle: async () => {
+        await placeArtifacts(Object.fromEntries(DIAGRAM_KINDS.map((id) => [id, `.archify/${id}-new/x.html`])))
+      },
+    })
+    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => '/skill', mountComposition: mountCompositionMock })
+    await runner.start(project, 'create', DIAGRAM_KINDS)
+    await runner.whenSettled(project.id)
+    expect(prompt).toHaveBeenCalledTimes(7)
+    const after = await store.get(project.id)
+    expect(after?.runs).toHaveLength(7)
+    for (const [index, id] of DIAGRAM_KINDS.entries()) {
+      const run = after?.runs[index]
+      expect(run).toMatchObject({ status: 'succeeded', diagramIds: [id], sessionId: `session_${index + 1}` })
+      const text = prompt.mock.calls[index]?.[0].content[0]?.text ?? ''
+      expect(text.match(/^ARCHIFY_ARTIFACT \S+/gm)).toEqual([`ARCHIFY_ARTIFACT ${id}`])
+      expect(text).toContain(`concepts-${run?.id}.json`)
+      expect(DIAGRAM_KINDS.filter((key) => text.includes(DIAGRAM_PROMPTS[key]))).toEqual([id])
+      const dir = `${project.id}/.archify/${id === 'sequence' ? 'marked-detail' : `${id}-new`}`
+      expect(after?.diagrams[id]).toMatchObject({
+        status: 'ready', htmlPath: `${dir}/${id === 'sequence' ? 'seq' : 'x'}.html`, specPath: `${dir}/candidate.json`,
+      })
+    }
+  })
+
+  test('选集出图不要求未选图，去重后按实际投递的图判断成功', async () => {
+    const project = { ...await seedProject(), enabledDiagrams: ['features', 'lifecycle'] as const }
+    await store.upsert(project)
+    const { ctx, prompt } = makeCtx({
+      whenIdle: async () => {
+        await placeArtifacts({ features: '.archify/features-nav/x.html', lifecycle: '.archify/lifecycle-start/x.html' })
+      },
+    })
+    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => '/skill', mountComposition: mountCompositionMock })
+    await runner.start(project, 'update', ['structure', 'features', 'lifecycle', 'features', 'domain'])
+    await runner.whenSettled(project.id)
+    expect(prompt.mock.calls.map(([req]) => req.content[0]?.text?.match(/^ARCHIFY_ARTIFACT \S+/gm)))
+      .toEqual([['ARCHIFY_ARTIFACT features'], ['ARCHIFY_ARTIFACT lifecycle']])
+    const after = await store.get(project.id)
+    expect(after?.runs.map((r) => r.diagramIds)).toEqual([['features'], ['lifecycle']])
+    expect(after?.runs.every((r) => r.status === 'succeeded')).toBe(true)
+    expect(after?.diagrams.structure).toEqual(project.diagrams.structure)
+    expect(after?.diagrams.domain).toEqual(project.diagrams.domain)
+  })
+
+  test('后续会话启动失败不阻断队列，前一张的概念可复用，不读旧概念文件', async () => {
+    const project = await seedProject()
+    const { ctx, prompt } = makeCtx({
+      failSession: 2,
+      whenIdle: async () => {
+        const run = (await store.get(project.id))!.lastRun!
+        const id = run.diagramIds[0]!
+        await placeArtifacts({ [id]: `.archify/${id}-new/x.html` })
+        if (id === 'structure') {
+          const ws = projectDir(config(), project.id)
+          await writeFile(path.join(ws, `concepts-${run.id}.json`), JSON.stringify([
+            { id: 'cpt_first', name: '首图', evidence: ['src/first.ts'] },
+          ]))
+          await writeFile(path.join(ws, 'concepts.json'), JSON.stringify([{ id: 'cpt_old', name: '旧文件' }]))
+        }
+      },
+    })
+    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null, mountComposition: mountCompositionMock })
+    const starting = runner.start(project, 'create', ['structure', 'features', 'sequence'])
+    await expect(runner.start(project, 'update', ['structure'])).rejects.toThrow(/已有任务/)
+    await starting
+    await runner.whenSettled(project.id)
+    const after = (await store.get(project.id))!
+    expect(after.runs.map((r) => r.status)).toEqual(['succeeded', 'failed', 'succeeded'])
+    expect(after.diagrams.features).toMatchObject({ status: 'failed', error: '启动失败' })
+    expect(prompt.mock.calls[1]?.[0].content[0]?.text).toContain('cpt_first')
+    expect(after.concepts.map((c) => c.id)).toEqual(['cpt_first'])
+    expect(runner.isBusy(project.id)).toBe(false)
+  })
+
+  test('中断时也按本轮 id 抢救新图，未产出的图和运行记失败', async () => {
+    const project = { ...await seedProject(), enabledDiagrams: ['sequence', 'dependencies'] as const }
+    await store.upsert(project)
+    const { ctx } = makeCtx({
+      whenIdle: async () => {
+        await placeArtifacts({ sequence: '.archify/sequence-demo/x.html' })
+        throw new Error('连接断开')
+      },
+    })
+    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null, mountComposition: mountCompositionMock })
+    await runner.start(project, 'create', project.enabledDiagrams)
+    await runner.whenSettled(project.id)
+    const after = await store.get(project.id)
+    expect(after?.lastRun).toMatchObject({ status: 'failed', error: '连接断开' })
+    expect(after?.diagrams.sequence.status).toBe('ready')
+    expect(after?.diagrams.dependencies.status).toBe('failed')
+  })
+
+  test('已关闭的历史图不随项目更新，仍可单独重画且不会重新开启', async () => {
+    const base = await seedProject()
+    const project: Project = {
+      ...base, enabledDiagrams: [],
+      diagrams: {
+        ...base.diagrams,
+        domain: { ...base.diagrams.domain, title: '领域图', status: 'ready', htmlPath: 'prj_1/old.html' },
+      },
+    }
+    await store.upsert(project)
+    const { ctx, prompt } = makeCtx({
+      whenIdle: async () => { await placeArtifacts({ domain: '.archify/domain-new/x.html' }) },
+    })
+    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null, mountComposition: mountCompositionMock })
+    await expect(runner.start(project, 'update', ['domain'])).rejects.toThrow('没有可运行的图')
+    expect(prompt).not.toHaveBeenCalled()
+    await runner.start(project, 'regenerate', ['domain'])
+    await runner.whenSettled(project.id)
+    const after = await store.get(project.id)
+    expect(after?.enabledDiagrams).toEqual([])
+    expect(after?.diagrams.domain.title).toBe('核心领域模型图')
+    expect(after?.diagrams.domain.htmlPath).toBe('prj_1/.archify/domain-new/x.html')
+  })
+
+  test('重画缺产物时不能把上轮 HTML 当本轮成果，重启也不能', async () => {
+    const project = await seedProject()
+    const oldPath = '.archify/structure-old/old.html'
+    await placeArtifacts({ structure: oldPath })
+    await utimes(path.join(projectDir(config(), project.id), oldPath), 1, 1)
+    const { ctx } = makeCtx({})
+    const runner = new Runner({ ctx, store, config: config(), skillDir: async () => null, mountComposition: mountCompositionMock })
+    await runner.start(project, 'regenerate', ['structure'])
+    await runner.whenSettled(project.id)
+    expect((await store.get(project.id))?.lastRun?.status).toBe('failed')
+    await reconcileArtifacts(store, config())
+    expect((await store.get(project.id))?.diagrams.structure.status).toBe('failed')
+  })
+
   test('成功：收口工具面、投提示词、回收产物、写回台账', async () => {
     const project = await seedProject()
     const finalText = await placeArtifacts({
@@ -167,6 +311,7 @@ describe('Runner', () => {
     const during = await store.get('prj_1')
     expect(during?.lastRun?.status).toBe('running')
     expect(during?.diagrams.structure.status).toBe('running')
+    expect(during?.diagrams.domain.status).toBe('queued')
 
     await runner.whenSettled('prj_1')
 
@@ -178,8 +323,8 @@ describe('Runner', () => {
     expect(after?.diagrams.structure.htmlPath).toBe('prj_1/.archify/structure-demo-1/demo.html')
 
     // 工具面在这个会话上真的收口了
-    expect(scope.tools.restrict).toHaveBeenCalledTimes(1)
-    expect(scope.tools.guard).toHaveBeenCalledTimes(1)
+    expect(scope.tools.restrict).toHaveBeenCalledTimes(2)
+    expect(scope.tools.guard).toHaveBeenCalledTimes(2)
     const allow = scope.tools.restrict.mock.calls[0]?.[0] as { allow: string[] }
     expect(allow.allow).toContain('skill')
     expect(allow.allow).not.toContain('web_search')
@@ -300,7 +445,8 @@ describe('Runner', () => {
       cacheRead: 500,
       cacheWrite: 0,
     })
-    expect(after?.usageTotal).toBe(2000)
+    expect(after?.runs.map((run) => run.usage?.output)).toEqual([300, 300])
+    expect(after?.usageTotal).toBe(4000)
   })
 
   test('失败的运行把残留的 in_progress 退回 pending，不假装完成', async () => {
@@ -384,7 +530,7 @@ describe('Runner', () => {
     expect(after?.runs.map((r) => r.kind)).toEqual(['create', 'regenerate'])
   })
 
-  test('自定义图按 id 回收产物，并把 concepts.json 并进概念表', async () => {
+  test('自定义图按 id 回收产物，并把本次概念并进概念表', async () => {
     const project = await seedProject()
     const custom = {
       ...project.diagrams.structure,
@@ -408,14 +554,15 @@ describe('Runner', () => {
     await mkdir(path.dirname(full), { recursive: true })
     await writeFile(full, '<html></html>', 'utf8')
     await writeFile(path.join(path.dirname(full), 'candidate.json'), '{}', 'utf8')
-    await writeFile(
-      path.join(projectDir(config(), 'prj_1'), 'concepts.json'),
-      JSON.stringify({
-        concepts: [{ id: 'cpt_a', name: '台账', summary: '唯一真相', evidence: ['src/store.ts'] }],
-      }),
-      'utf8',
-    )
-    const { ctx } = makeCtx({ finalText: `ARCHIFY_ARTIFACT dgm_trace ${full}` })
+    const { ctx } = makeCtx({
+      finalText: `ARCHIFY_ARTIFACT dgm_trace ${full}`,
+      whenIdle: async () => {
+        const runId = (await store.get('prj_1'))?.lastRun?.id
+        await writeFile(path.join(projectDir(config(), 'prj_1'), `concepts-${runId}.json`), JSON.stringify({
+          concepts: [{ id: 'cpt_a', name: '台账', summary: '唯一真相', evidence: ['src/store.ts'] }],
+        }))
+      },
+    })
     const runner = new Runner({
       mountComposition: (agentCtx, mode) => mountCompositionMock(agentCtx, mode), ctx, store, config: config(), skillDir: async () => null })
     const latest = (await store.get('prj_1')) as Project

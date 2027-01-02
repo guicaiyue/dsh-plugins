@@ -129,7 +129,8 @@ describe('子代理会话', () => {
     const started = await runner.start(project, 'create', ['structure', 'domain'])
     await runner.whenSettled('prj_1')
 
-    expect(create).toHaveBeenCalledTimes(1)
+    expect(create).toHaveBeenCalledTimes(2)
+    expect(create.mock.calls[1]?.[0].sessionId).not.toBe(started.sessionId)
     const request = create.mock.calls[0]?.[0] as {
       sessionId: string
       meta: { cwd: string; origin?: string; delegationDepth?: number; agentPreset?: string }
