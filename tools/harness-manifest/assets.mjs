@@ -55,6 +55,31 @@ export const MODULE_ASSETS = {
   shell: ['skills/dsh-design', 'design-library'],
 }
 
+/**
+ * 跨目录共享件资产（源文件不在 `modules/<id>/` 下，但由该模块宿主在运行时读取）。
+ * 目标 rel 落在 `lib/modules/<id>/assets/<rel>`，随 `files: ["lib"]` 进 tarball。
+ */
+export const EXTRA_MODULE_ASSETS = [
+  { moduleId: 'shell', rel: 'ui-react/contracts.json', sourceRel: 'libs/ui-react/src/contracts.json' },
+  { moduleId: 'shell', rel: 'ui-react/CONTRACTS.md', sourceRel: 'libs/ui-react/CONTRACTS.md' },
+]
+
+/** 展开跨目录共享件资产为 `{ moduleId, rel, source, target }`；源缺失时抛错。 */
+export function listExtraAssetFiles(root, extra = EXTRA_MODULE_ASSETS) {
+  return extra.map((entry) => {
+    const source = path.join(root, ...entry.sourceRel.split('/'))
+    if (!fs.existsSync(source)) {
+      throw new Error(`extra module assets: ${entry.sourceRel} 不存在（目标模块 ${entry.moduleId}/${entry.rel}）`)
+    }
+    return {
+      moduleId: entry.moduleId,
+      rel: entry.rel,
+      source,
+      target: path.join(builtAssetsDir(root, entry.moduleId), ...entry.rel.split('/')),
+    }
+  })
+}
+
 /** 资产在构建产物里的挂载目录名（`<pkg>/lib/modules/<id>/assets/...`）。 */
 export const ASSETS_DIRNAME = 'assets'
 
@@ -134,6 +159,8 @@ export function listAssetFiles(root, manifest = MODULE_ASSETS, { requireReleaseO
       }
     }
   }
+  // 只在默认全量清单时并入跨目录共享件资产；单模块/自定义子清单调用保持严格只含传入项。
+  if (manifest === MODULE_ASSETS) out.push(...listExtraAssetFiles(root))
   return out
 }
 
@@ -154,6 +181,18 @@ export function validateAssetManifest(root, modules, { requireReleaseOnly = fals
     if (entries.length === 0) continue
     try {
       listAssetFiles(root, { [id]: entries }, { requireReleaseOnly })
+    } catch (error) {
+      problems.push(error instanceof Error ? error.message : String(error))
+    }
+  }
+  for (const moduleId of new Set(EXTRA_MODULE_ASSETS.map((entry) => entry.moduleId))) {
+    if (!known.has(moduleId)) {
+      // 若该模块不在 MODULE_ASSETS 主表里，上面循环没报过模块缺失，这里补报一次（不重复报 shell）。
+      if (!Object.hasOwn(MODULE_ASSETS, moduleId)) problems.push(`资产清单列了不存在的模块 ${moduleId}`)
+      continue
+    }
+    try {
+      listExtraAssetFiles(root, EXTRA_MODULE_ASSETS.filter((entry) => entry.moduleId === moduleId))
     } catch (error) {
       problems.push(error instanceof Error ? error.message : String(error))
     }

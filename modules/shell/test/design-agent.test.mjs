@@ -64,6 +64,14 @@ test('设计子 Preset 定义：全局子会话用途、继承模型、不委派
   assert.ok(!tools.includes('bash') && !tools.includes('pwsh'), '设计子代理不开放 shell')
   assert.match(def.persona.prefix, /不修改任何现有业务源码文件/)
   assert.match(def.persona.prefix, /dsh-design/)
+  assert.match(def.persona.prefix, /action="contracts"/)
+  assert.match(def.persona.prefix, /ComponentProps/)
+  assert.ok(!def.persona.prefix.includes('libs/ui-react/src/contracts.json'), 'persona 不绑定 monorepo 相对路径')
+
+  assert.match(DESIGN_DELEGATION_TEXT, /不要反复重试 list/)
+  assert.match(DESIGN_DELEGATION_TEXT, /局部微调或跟进修改/)
+  assert.match(DESIGN_DELEGATION_TEXT, /绝对路径/)
+  assert.match(DESIGN_DELEGATION_TEXT, /暂不改业务代码/)
 })
 
 test('委派上下文：只注入给有 preset_subagent 的主会话；子会话/本设计 preset/无工具时不注入', () => {

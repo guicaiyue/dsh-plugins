@@ -25,7 +25,9 @@ ME4 删掉最后一个旧包 `packages/dsh-horon`（`packages/` 下只剩 `dsh-h
   （只有增改删才写，记录 version+revision，读/检索不落盘；旧库 `$DSH_HOME/storages/ui-design-pro/` 可显式导入）。
   设计子 Preset `design-system`（宿主 ID `hc-design-system`，定义在 `modules/shell/src/host/design-agent.ts`）经 kernel `child-presets`
   桥由 context-domains 补缺播种为全局子 Preset，向所有可用 `preset_subagent` 的主会话开放；同时用 `systemPrompt.context`
-  只向有该工具的主会话注入「前端页面开发先派设计子代理」委派规则（子会话不注入防递归）。子代理只出方案与原型代码、不改业务源码。
+  只向有该工具的主会话注入委派规则（子会话不注入防递归；`list` 不可见时降级自己做；上一轮产物的局部微调不重派新子代理）。
+  子代理只出方案与原型代码、不改业务源码，查组件契约/props 用 `design_library` 的 `action="contracts"`（随包资产在
+  `lib/modules/shell/assets/ui-react/`，由 `EXTRA_MODULE_ASSETS` 从 `libs/ui-react` 拷入，不依赖 cwd 相对路径）。
 - `modules/context-domains`（`mod-context-domains`）：环境调控模块 —— Profile 环境管理、插件启停、历史技能名单迁移、压缩预算与自定义 Preset。
   页面 key `context-domains` / `context-domains-presets` / `context-domains-agents` / `session-observe`（会话观测，只读折叠已提交会话事件的六类生效内容：系统提示词 / 自动注入提示词 / 用户消息 / 工具 / MCP / Skill），路由前缀 `/context-domains/api`，
   数据目录 `$DSH_HOME/context-domains/`。

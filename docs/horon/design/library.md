@@ -18,7 +18,7 @@ paths:
 ## 用户路径与验收
 本节限 API/工具层；页面入口未跑浏览器。
 - 入口：`harness-shell` 启用且有 `tools` 时注册 `design_library`；路由走鉴权闸，无 peer 401；记录写 `$DSH_HOME/design-library/records/<id>.json`，内置 974 条只读。
-- 只读：`search`/`list` 只回元数据；`get` 给 prompt + related，`includeDemo`/`preview` 才给 demoHtml；`tags`/`guide`/`status` 可读；读与检索不落盘。
+- 只读：`search`/`list` 只回元数据；`get` 给 prompt + related，`includeDemo`/`preview` 才给 demoHtml；`tags`/`guide`/`status` 可读；`contracts`（工具 action，`contracts.ts`）查 `ui-react` 契约与 propsDoc（传 `names`），只读资产不落盘。
 - create/update：写完整记录并标 `unreviewed`、`executable:false`；`expectedRevision` 过期返回冲突（tool `{ok:false}`，HTTP 409）。
 - delete：写 tombstone 到同一 `<id>.json`；再次 `get`/`list` 不返回（`not-found`）；批量看 `conflicts`。
 - 执行入口：`node --test modules/shell/test/design-library.host.test.mjs`（假 ctx + 临时 home，`finally` 清理）。

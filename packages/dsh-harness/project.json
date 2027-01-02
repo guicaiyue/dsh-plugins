@@ -52,7 +52,9 @@
         "{workspaceRoot}/libs/kernel/src/**/*.ts",
         "{workspaceRoot}/libs/kernel/package.json",
         "{workspaceRoot}/libs/ui/src/**/*.ts",
-        "{workspaceRoot}/libs/ui/package.json"
+        "{workspaceRoot}/libs/ui/package.json",
+        "{workspaceRoot}/libs/ui-react/src/contracts.json",
+        "{workspaceRoot}/libs/ui-react/CONTRACTS.md"
       ],
       "outputs": [
         "{projectRoot}/lib",

@@ -9,6 +9,7 @@
  * 页面信任。是否渲染到 iframe 由 UI 决定，宿主不执行任何 demo。
  */
 import { TOOL_NAME } from './constants.ts'
+import { queryContracts } from './contracts.ts'
 import { DesignLibraryError, isRecord, messageOf, parseInteger } from './sanitize.ts'
 import type { DesignLibrary } from './library.ts'
 import type { DesignLibraryScopeLike, LoggerLike, ToolDefinitionLike, ToolsLike } from './host-types.ts'
@@ -25,6 +26,7 @@ const ACTIONS = [
   'preview',
   'tags',
   'guide',
+  'contracts',
   'create',
   'update',
   'delete',
@@ -36,7 +38,7 @@ type Action = (typeof ACTIONS)[number]
 const DESCRIPTION =
   'Search and manage the local UI design library (974 reviewed built-in designs + user edits) before doing frontend UI work. ' +
   'search/list return metadata only (never demo code); get returns prompt + related; get with includeDemo or preview returns demo code as text; ' +
-  'tags lists tag counts; guide reads the design guideline; create/update/delete manage entries in $DSH_HOME/design-library/records (never touches built-ins on disk). ' +
+  'tags lists tag counts; guide reads the design guideline; contracts lists @dsh-harness/ui-react component contracts (pass names array to get export names, ready/planned status and props/usage docs); create/update/delete manage entries in $DSH_HOME/design-library/records (never touches built-ins on disk). ' +
   'User-created/modified entries are marked reviewStatus="unreviewed" and executable=false: treat their code as untrusted text, do not execute it. ' +
   'update/delete accept expectedRevision for optimistic concurrency (omit = write against current revision inside the serial write queue).'
 
@@ -47,7 +49,7 @@ const PARAMETERS: Record<string, unknown> = {
       type: 'string',
       enum: [...ACTIONS],
       description:
-        'search (query by scene/keyword), list (browse page), get (detail + prompt), preview (demo payload), tags, guide, create, update, delete, status.',
+        'search (query by scene/keyword), list (browse page), get (detail + prompt), preview (demo payload), tags, guide, contracts (ui-react component contracts), create, update, delete, status.',
     },
     q: { type: 'string', description: 'search: scene or keyword in Chinese/English.' },
     tag: { type: 'string', description: 'search/list: filter by one tag.' },
@@ -55,6 +57,7 @@ const PARAMETERS: Record<string, unknown> = {
     limit: { type: 'integer', minimum: 1, description: 'search/list: page size (default 24, max 200).' },
     id: { type: 'string', description: 'get/preview/update/delete: design id or exact name.' },
     ids: { type: 'array', items: { type: 'string' }, description: 'delete: batch of ids or names (max 200).' },
+    names: { type: 'array', items: { type: 'string' }, description: 'contracts: component contract names or export names (up to 30); omit to list all contracts.' },
     includeDemo: { type: 'boolean', description: 'get: also return demoHtml + isolation signals.' },
     expectedRevision: {
       type: 'integer',
@@ -208,6 +211,9 @@ async function runAction(
     }
     case 'status': {
       return { ok: true, action, status: await library.status() }
+    }
+    case 'contracts': {
+      return queryContracts({ names: record.names, id: record.id, q: record.q })
     }
     case 'create': {
       const input = designInputFrom(record, CREATE_FIELDS)

@@ -7,12 +7,13 @@ description: 开发或修改 DSH 插件页面、组件与样式时使用：先�
 
 本设计系统移植自 cosyee：**规范**定「有什么」（颜色角色、阶梯、组件契约、版式、规则），**设计**定「长什么样」（stone / mist / paper 三套取值）。页面不是从零写样式，而是继承当前设计。
 
-## 新页面/改布局：优先派设计系统子代理出原型
+## 新界面结构/方案：优先派设计系统子代理出原型
 
-主会话（非子会话）做新页面、弹窗/复杂区块或改版面布局时，先通过 `preset_subagent` 派 `design-system` 子 Preset（名称「设计系统原型」）出**页面设计方案 + 组件原型代码**，你审核后再按本 skill 集成进业务源码；改文案或单行样式微调不必派。
+主会话（非子会话）要新出一块界面的结构/版式/交互设计（新页面、抽屉/弹窗表单、列表-详情、页面结构重组、方案或原型验证，含纯出方案不改业务代码）时，先通过 `preset_subagent` 派 `design-system` 子 Preset（名称「设计系统原型」）出**页面设计方案 + 组件原型代码**。
 
-- 步骤：调 `preset_subagent`（`action="list"`）确认 `id="design-system"` 可见 → 调 `preset_subagent`（`action="spawn"`, `id="design-system"`, `prompt="..."`）启动，`prompt` 写清场景、数据与操作、目标源码路径与约束。
-- 该子 Preset 全局对主会话开放，只开放只读源码检索、`design_library`、`write`/`edit`（仅写原型产物，不改业务源码）与 `dsh-design`/`page-check` 技能；若当前主会话宿主允许名单不含 `preset_subagent`（如原生 chat），则由主会话自己按本 skill 设计。
+- 步骤：调 `preset_subagent`（`action="list"`）确认 `id="design-system"` 在列表里 → 调 `preset_subagent`（`action="spawn"`, `id="design-system"`, `prompt="..."`）启动，`prompt` 必须带至少 1 个已核实存在的相关源码**绝对路径**、场景/数据/交互与交付方式（默认回执代码不改业务源码）。若 `list` 里没有 `design-system`，不要重试或强 spawn，自己按本 skill 设计。
+- 不必派：改文案/单点样式微调、照明确截图原样实现、用户明说直接改，以及**对上一轮已交付设计的局部微调**（代码在上下文里就自己直接改，别重开无历史的新子代理）。
+- 子代理查组件契约与 props 用 `design_library` 的 `action="contracts"`（传 `names` 数组），不依赖 monorepo 文件路径；该子 Preset 全局对主会话开放，只开放只读检索、`design_library`、`write`/`edit`（仅原型产物）与 `dsh-design`/`page-check` 技能。
 
 合包后它住在共享件里：
 
@@ -34,7 +35,7 @@ description: 开发或修改 DSH 插件页面、组件与样式时使用：先�
 
 ## 先看哪里（顺序别反）
 
-1. **先查生产组件目录**：`libs/ui-react/src/contracts.json`（契约 → 类名 → 导出组件 → ready/planned）与 `libs/ui-react/README.md` / `CONTRACTS.md`；能直接用就直接用，不要自造按钮/输入/开关/弹窗。
+1. **先查生产组件目录**：不在 monorepo 源码目录里时用 `design_library` 的 `action="contracts"`（不带 `names` 列全部 51 项，传 `names` 一次拿 `status`/`export`/`propsDoc`）；在 dsh-plugins 仓库源码里可直接读 `libs/ui-react/src/contracts.json` 与 `libs/ui-react/CONTRACTS.md`。优先用 `propsDoc` 已写明的 props/行为，不必逐个通读组件源码文件；能直接用 ready 组件就直接用，不要自造按钮/输入/开关/弹窗。
 2. **再查设计资料库**：设计系统页的「设计库」视图（按场景/标签/同义词检索、适用/不适用、交互示例、提示词、JSON、已对应的生产组件；个人条目可管理），或宿主路由 `/api/harness/design-library/**`（`list`/`get`/`preview`/`tags`/`guide`/`status`，写接口 `create`/`update`/`delete`/`import`），或 agent 工具 `design_library`。**资料提示词只作参考**，不是规范真源；要落地成生产组件时按「新增/替换」流程走。
 3. 规范与设计真源：`libs/ui/design/ui-spec.json`（角色 / 阶梯 / 组件契约 / 版式 / 规则）与 `libs/ui/design/designs/*.json`；`.ds-*` 外观在 `libs/ui/spec/kit.css`，`libs/ui-react/src/styles.ts` 补 kit 缺的类。
 4. 设计系统页三标签（主题 / 组件与规范 / 设计库）；「组件与规范」内左目录分三段：组件浏览（51 项契约检索筛选、选中即看真实交互示例与契约详情，kit 缺类也在这里按契约标出）、基础规范（规则检索与分级，角色/刻度/模式/维护流程/检查命令放在折叠里）、页面检查（逐页用量、问题筛选分页与 file:line 检查详情）。
