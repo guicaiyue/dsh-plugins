@@ -2,8 +2,7 @@ export const notificationCss = `
 .hn-dock{position:relative;display:inline-flex;align-items:center}
 .hn-counter{position:absolute;inset-block-start:0;inset-inline-end:0;transform:translate(30%,-30%);min-width:1.5em;padding-inline:var(--sp-1);border-radius:var(--r-pill);font-size:var(--fs-2xs);line-height:1.5;text-align:center;background:var(--danger);color:var(--bg);pointer-events:none}
 .hn-tray{position:fixed;inset:0 0 auto auto;width:min(20rem,92vw);max-width:none;max-height:100dvh;margin:0;padding:0;color:var(--text);background:var(--bg-elev);border:0;border-radius:0 0 0 var(--r-lg);box-shadow:0 1rem 3rem color-mix(in srgb,var(--text) 15%,transparent);overflow:hidden;font-size:var(--fs-sm)}
-.hn-tray[open]{display:flex;flex-direction:column}
-.hn-tray::backdrop{background:color-mix(in srgb,var(--text) 23%,transparent)}
+.hn-tray:popover-open{display:flex;flex-direction:column}
 .hn-tray header,.hn-tray footer,.hn-message,.hn-toast{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);text-align:left}
 .hn-tray header strong,.hn-message time,.hn-toast time{margin-inline-start:auto}
 .hn-tray header strong{margin:0 auto 0 0}

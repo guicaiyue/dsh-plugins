@@ -48,15 +48,18 @@ test('会话工具栏和全局提醒共用未读状态，支持从铃铛进入�
   assert.equal(header.order, -19)
   await act(async () => root.render(React.createElement('div', null, header.render(), overlay.render())))
   const dialog = box.querySelector('dialog')
-  // jsdom has no top layer. Only mock the two native dialog methods.
-  dialog.showModal = () => { dialog.open = true }
-  dialog.close = () => { dialog.open = false; dialog.dispatchEvent(new Event('close')) }
+  const bell = box.querySelector('[aria-haspopup="dialog"]')
+  assert.equal(dialog.getAttribute('popover'), 'auto')
+  assert.equal(bell.getAttribute('popovertarget'), dialog.id)
   const click = async selector => act(async () => box.querySelector(selector).click())
   await act(async () => { globalThis[bridge].sendTest(); globalThis[bridge].sendTest() })
   assert.equal(box.querySelector('.hn-counter').textContent, '2')
-  assert.equal(dialog.open, false)
+  assert.equal(bell.getAttribute('aria-expanded'), 'false')
   await click('[aria-haspopup="dialog"]')
-  assert.equal(dialog.open, true)
+  // jsdom 没有浏览器顶层，模拟原生 popover 的 toggle 事件。
+  await act(async () => dialog.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' })))
+  assert.equal(bell.getAttribute('aria-expanded'), 'true')
+  assert.equal(dialog.open, false)
   await click('.hn-message')
   assert.equal(box.querySelector('.hn-counter').textContent, '1')
   assert.equal(box.querySelectorAll('.hn-toast').length, 1)

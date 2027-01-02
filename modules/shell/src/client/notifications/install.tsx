@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import type { CockpitCtx } from '../cockpit/install.ts'
 import type { LeftpanelClientCtx, LayoutService } from '../leftpanel/types.ts'
 import { storeActive } from '../cockpit/pages.ts'
@@ -23,19 +23,19 @@ function relative(at: number) {
 function Tray({ store, openCenter }: { store: InboxStore; openCenter: () => void }) {
   const { rows } = useSyncExternalStore(store.subscribe, store.getSnapshot)
   const [open, setOpen] = useState(false)
-  const tray = useRef<HTMLDialogElement>(null)
+  const trayId = useId()
   const unread = rows.filter(row => !row.read).length
   return <div className="dsh-ds hn-dock">
     <button type="button" className="ds-icon-btn ds-icon-btn--sm" title="通知" aria-label={`通知（${unread} 条未读）`}
-      aria-haspopup="dialog" aria-expanded={open} onClick={() => { tray.current?.showModal(); setOpen(true) }}>
+      aria-haspopup="dialog" aria-expanded={open} popoverTarget={trayId}>
       {glyph(bell)}
       {!!unread && <span className="hn-counter" key={unread}>{unread > 99 ? '99+' : unread}</span>}
     </button>
-    <dialog ref={tray} className="hn-tray" aria-label="通知" onClose={() => setOpen(false)}
-      onClick={event => { if (event.target === event.currentTarget) tray.current?.close() }}>
+    <dialog id={trayId} popover="auto" className="hn-tray" aria-label="通知"
+      onToggle={event => setOpen(event.newState === 'open')}>
       <header><strong>通知</strong>
         <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" disabled={!unread} onClick={() => store.mark()}>全部已读</button>
-        <button type="button" className="ds-icon-btn ds-icon-btn--sm" aria-label="关闭通知" onClick={() => tray.current?.close()}>×</button>
+        <button type="button" className="ds-icon-btn ds-icon-btn--sm" aria-label="关闭通知" popoverTarget={trayId} popoverTargetAction="hide">×</button>
       </header>
       <div className="hn-messages">
         {!rows.length && <p>暂无通知</p>}
@@ -46,7 +46,7 @@ function Tray({ store, openCenter }: { store: InboxStore; openCenter: () => void
         </button>)}
       </div>
       <footer>共 {rows.length} 条 · {unread} 条未读
-        <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" onClick={() => { tray.current?.close(); openCenter() }}>通知中心 ↗</button>
+        <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" popoverTarget={trayId} popoverTargetAction="hide" onClick={openCenter}>通知中心 ↗</button>
       </footer>
     </dialog>
   </div>
