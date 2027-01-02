@@ -2,6 +2,7 @@ import { StatusAlert } from '@dsh-harness/ui-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { newAgentDefinitionWithSessionDefaults } from '../../shared/agents/session-defaults.ts'
 import { newAgentDefinition } from '../../shared/agents/types.ts'
+import { withoutDelegation } from '../../shared/agents/delegation-tools.ts'
 import type { AgentCatalog, AgentDefinition, AgentDetail, AgentDiagnostic, AgentListItem, AgentPresetSummary, AgentUsage, AgentVersion } from '../../shared/agents/types.ts'
 import { Diagnostics, LoadingAgents, ReadError } from './AgentEvidence.tsx'
 import { AgentEditor } from './AgentEditor.tsx'
@@ -125,7 +126,7 @@ export function AgentsPage() {
     const suffix = '-copy'
     const target = definition.id.slice(0, 48 - suffix.length).replace(/-+$/, '')
     const id = target ? `${target}${suffix}` : ''
-    openEditor({ definition: { ...definition, id, name: definition.name ? `${definition.name.slice(0, 58)}（副本）` : '', delegation: { mode: 'off' }, ...(definition.usage.includes('child') ? { childScope: { mode: 'local', parents: [] } } : {}) }, detail: null })
+    openEditor({ definition: { ...definition, id, name: definition.name ? `${definition.name.slice(0, 58)}（副本）` : '', ...withoutDelegation(definition.tools), ...(definition.usage.includes('child') ? { childScope: { mode: 'local', parents: [] } } : {}) }, detail: null })
   }
   const closeOverlay = (): void => { opener.current?.abort(); setPendingLabel(''); setOverlay(null) }
   const openInspect = (id?: string, sessionId?: string): void => {

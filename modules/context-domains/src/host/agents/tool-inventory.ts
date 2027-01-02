@@ -28,7 +28,7 @@ const nativeSources: ReadonlyArray<readonly [string, readonly string[]]> = [
   ['tool-schedule', ['schedule_create', 'schedule_edit', 'schedule_list', 'schedule_view']],
   ['tool-goal', ['get_goal', 'create_goal', 'update_goal']],
   ['tool-subagent', ['subagent', 'subagent_fork']],
-  ['tool-subagent-control', ['send_message', 'wait_agent', 'list_agents', 'list_subagent_models']],
+  ['tool-subagent-control', ['send_message', 'wait_agent', 'list_agents']],
   ['plugin-manager/tools', ['plugin_manager']],
   ['plugin-market/tools', ['plugin_market']],
   ['tool-workflow', ['workflow']],
@@ -111,8 +111,7 @@ function observedSource(
   for (const scope of scopes) {
     for (const component of scope.components ?? []) {
       if (component.name === NATIVE_PACKAGE + 'tool-subagent' &&
-        (name === 'subagent' || name === 'subagent_fork') &&
-        component.entryId !== (name === 'subagent' ? 'tool-subagent' : 'tool-subagent-fork')) continue
+        component.entryId !== (name === 'subagent_fork' ? 'tool-subagent-fork' : 'tool-subagent')) continue
       if (component.status === 'ready' && native.has(component.name)) {
         matches.set(component.name, component)
       }

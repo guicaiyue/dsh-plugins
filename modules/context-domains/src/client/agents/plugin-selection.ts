@@ -1,3 +1,4 @@
+import { withoutDelegation } from '../../shared/agents/delegation-tools.ts'
 import {
   pluginSkillEntry, pluginToolEntry, selectablePluginSkill, selectablePluginTool,
 } from '../../shared/agents/plugin-sources.ts'
@@ -57,8 +58,9 @@ export function togglePlugin(
 }
 
 export function withAbilitySelections(
-  definition: AgentDefinition, catalog: AgentCatalog | null, patch: Pick<Partial<AgentDefinition>, 'skills' | 'tools'>,
+  definition: AgentDefinition, catalog: AgentCatalog | null, patch: Partial<AgentDefinition>,
 ): Partial<AgentDefinition> {
+  if (patch.delegation?.mode === 'off') patch = { ...patch, ...withoutDelegation(patch.tools ?? definition.tools) }
   if (!definition.plugins?.length) return patch
   const skills = patch.skills?.mode === 'pick' ? patch.skills.keep : []
   const update = (previous: string[], selected: string[], known: string[]) =>

@@ -1,5 +1,6 @@
 import { newAgentDefinition, type AgentDefinition, type AgentDetail, type AgentDiagnostic, type AgentListItem } from '../../shared/agents/types.ts'
 import { AGENT_ID, validateAgentDefinition } from '../../shared/agents/validation.ts'
+import { withoutDelegation } from '../../shared/agents/delegation-tools.ts'
 import type { HostCtx } from '../types.ts'
 import { baseNativeTools, NATIVE_PACKAGE } from './compiler.ts'
 import { AgentError } from './errors.ts'
@@ -54,7 +55,7 @@ export function createAgentDefinitions(ctx: HostCtx, store: AgentStore, profile:
     const previous = data.entries.find((entry) => entry.current?.presetId === presetId)?.current
     if (previous) {
       const definition: AgentDefinition = {
-        ...structuredClone(previous.definition), id, delegation: { mode: 'off' },
+        ...structuredClone(previous.definition), id, ...withoutDelegation(previous.definition.tools),
         ...(previous.definition.usage.includes('child') ? { childScope: { mode: 'local', parents: [] } } : {}),
       }
       const diagnostics: AgentDiagnostic[] = previous.dependencies.length === 0 ? [] : [

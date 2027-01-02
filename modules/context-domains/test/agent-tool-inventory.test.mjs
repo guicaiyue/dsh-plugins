@@ -25,7 +25,7 @@ test('inventory counts observed names and keeps exact control distinct from sour
   let releases = 0
   const services = {
     tools: { getAll(scope) {
-      if (scope === key) return definitions('read', 'skill', 'subagent', 'subagent_fork', 'unknown', 'mcp__desk__scoped')
+      if (scope === key) return definitions('read', 'skill', 'subagent', 'subagent_fork', 'list_subagent_models', 'unknown', 'mcp__desk__scoped')
       if (scope === agent) return definitions('read', 'session_tool', 'horon')
       return definitions('horon', 'mcp__desk__Query', 'mcp__offline__Call', 'mcp__ambigu_ous__Call', 'profile_other')
     } },
@@ -56,7 +56,9 @@ test('inventory counts observed names and keeps exact control distinct from sour
   const row = (name) => directory.tools.find((tool) => tool.name === name)
   assert.equal(releases, 1)
   assert.equal(directory.toolInventory.complete, true)
-  assert.equal(directory.toolInventory.observedCount, 12)
+  assert.equal(directory.toolInventory.observedCount, 13)
+  assert.equal(row('list_subagent_models').entryId, 'tool-subagent')
+  assert.equal(row('list_subagent_models').available, false)
   assert.equal(row('present').observedIn, undefined)
   assert.equal(row('read').entryId, 'fs')
   assert.equal(row('subagent').entryId, 'tool-subagent')

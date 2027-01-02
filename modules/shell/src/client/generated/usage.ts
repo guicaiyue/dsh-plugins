@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2027-01-02T12:34:17.168Z
-// gitHead: f250a13
-// digest: 86842e063e1f5e35ec965c952578937e1f3c99cadb2715931cf50c6a060bf2b9（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2027-01-02T13:10:21.304Z
+// gitHead: 54a19c6
+// digest: 00b0275ffc9ff44bf91eabc7793af64b7f5a8ecacb51a6aed7beb90d047c5e64（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2027-01-02T12:34:17.168Z"
-export const USAGE_GIT_HEAD = "f250a13"
+export const USAGE_GENERATED_AT = "2027-01-02T13:10:21.304Z"
+export const USAGE_GIT_HEAD = "54a19c6"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -1462,6 +1462,7 @@ export const USAGE = {
         "modules/context-domains/src/client/observe/ObserveView.tsx",
         "modules/context-domains/src/client/observe/api.ts",
         "modules/context-domains/src/client/observe/styles.ts",
+        "modules/context-domains/src/shared/agents/delegation-tools.ts",
         "modules/context-domains/src/shared/agents/plugin-sources.ts",
         "modules/context-domains/src/shared/agents/preset-label.ts",
         "modules/context-domains/src/shared/agents/session-defaults.ts",
@@ -1470,7 +1471,7 @@ export const USAGE = {
         "modules/context-domains/src/shared/agents/validation.ts",
         "modules/context-domains/src/shared/observe/types.ts"
       ],
-      "fileCount": 61,
+      "fileCount": 62,
       "sharedComponents": [
         {
           "name": "Breadcrumb",
@@ -1621,7 +1622,7 @@ export const USAGE = {
         {
           "signal": "<style>",
           "file": "modules/context-domains/src/client/agents/AgentsPage.tsx",
-          "line": 187
+          "line": 188
         },
         {
           "signal": "<style>",

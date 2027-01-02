@@ -144,16 +144,66 @@ test('native tool root has explicit allow including zero tools and requested der
   const noTools = buildNativePreset(draft({ tools: [] }), 1, options)
   assert.deepEqual(noTools.plugins.find((item) => item.id === 'tool-registry-native').config, { allow: [] })
   const definition = draft({
-    tools: [], skills: { mode: 'pick', keep: [] },
+    tools: ['list_subagent_models'], skills: { mode: 'pick', keep: [] },
     delegation: { mode: 'spawn', maxDepth: 1, children: [childRef], default: childRef },
   })
   const delegating = buildNativePreset(definition, 1, options)
-  assert.deepEqual(expectedTools(definition), ['skill', 'subagent'])
+  assert.deepEqual(expectedTools(definition), ['list_subagent_models', 'skill', 'subagent'])
   assert.deepEqual(delegating.plugins.find((item) => item.id === 'tool-subagent').config, {
-    provider: 'spawn', toolName: 'subagent', modelSelection: false, modelDiscovery: false,
+    provider: 'spawn', toolName: 'subagent', modelSelection: true, modelDiscovery: true,
     maxDepth: 1, agentPreset: 'hc-review', allowedAgentPresets: ['hc-review'],
   })
   assert.deepEqual(preset.plugins.find((item) => item.id === 'compaction').isolate, { compaction: true, toolResultPruner: true })
+})
+
+test('native delegation exposes model discovery and selection only for the selected tool', () => {
+  const primary = draft({ usage: ['primary'], tools: ['list_subagent_models'], delegation: { mode: 'native', maxDepth: 1 } })
+  const options = { platformTool: 'bash', compaction: true }
+  const { plugins } = buildNativePreset(primary, 1, options)
+  assert.deepEqual(plugins.find(row => row.id === 'tool-registry-native').config.allow,
+    ['list_subagent_models', 'preset_subagent', 'subagent'])
+  assert.deepEqual(plugins.find(row => row.id === 'tool-subagent').config, {
+    provider: 'spawn', toolName: 'subagent', modelSelection: true, modelDiscovery: true, maxDepth: 1,
+  })
+  const old = buildNativePreset({ ...primary, tools: [] }, 1, options)
+  assert.deepEqual(old.plugins.find(row => row.id === 'tool-subagent').config, {
+    provider: 'spawn', toolName: 'subagent', modelSelection: false, modelDiscovery: false, maxDepth: 1,
+  })
+  assert.deepEqual(old.plugins.find(row => row.id === 'tool-registry-native').config.allow, ['preset_subagent', 'subagent'])
+  const disabled = buildNativePreset({ ...primary, tools: [], delegation: { mode: 'off' } }, 1, options)
+  assert.equal(disabled.plugins.some(row => row.id === 'tool-subagent'), false)
+  assert.deepEqual(disabled.plugins.find(row => row.id === 'tool-registry-native').config.allow, ['preset_subagent'])
+})
+
+test('model selection follows the native tool inventory, save, recovery and removal', async (t) => {
+  const root = await temporary(t)
+  await packageFixture(root, '0.4.0-rc.2')
+  const file = join(root, 'agents.json')
+  const runtime = host(root)
+  const service = start(runtime.ctx, file)
+  const tool = 'list_subagent_models'
+  const option = (await service.catalog()).tools.find(row => row.name === tool)
+  assert.equal(option.control, 'assemble')
+  assert.equal(option.source, 'tool-subagent')
+  assert.equal(option.available, true)
+  const primary = draft({ usage: ['primary'], tools: [tool], delegation: { mode: 'native', maxDepth: 1 } })
+  const invalid = await service.preview({ ...primary, delegation: { mode: 'off' } })
+  assert.ok(invalid.diagnostics.some(row => row.code === 'delegation-required' && row.severity === 'error'))
+  const saved = await service.save(primary, 0, 'human')
+  const restored = host(root)
+  const reopened = start(restored.ctx, file)
+  let detail = await reopened.detail(primary.id)
+  for (let i = 0; i < 50 && detail.status !== 'ready'; i++) {
+    await new Promise(resolve => setImmediate(resolve))
+    detail = await reopened.detail(primary.id)
+  }
+  assert.equal(detail.status, 'ready')
+  const config = id => restored.registered.get(saved.presetId).plugins.find(row => row.id === id).config
+  assert.equal(config('tool-subagent').modelSelection, true)
+  assert.ok(config('tool-registry-native').allow.includes(tool))
+  await reopened.save({ ...primary, tools: [] }, detail.revision, 'human')
+  assert.equal(config('tool-subagent').modelSelection, false)
+  assert.equal(config('tool-registry-native').allow.includes(tool), false)
 })
 
 test('preview is pure and an older host rejects invalid saves', async (t) => {
