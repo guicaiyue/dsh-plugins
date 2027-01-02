@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { ShellClientCtx } from '../install.ts'
+import type { CockpitCtx } from '../cockpit/install.ts'
+import type { LeftpanelClientCtx, LayoutService } from '../leftpanel/types.ts'
 import { storeActive } from '../cockpit/pages.ts'
 import { createInbox, lifetime, type InboxStore } from './store.ts'
 import { notificationCss } from './styles.ts'
@@ -66,7 +67,7 @@ function Toasts({ store }: { store: InboxStore }) {
   </div>
 }
 
-export function installNotifications(ctx: ShellClientCtx) {
+export function installNotifications(ctx: CockpitCtx & Pick<LeftpanelClientCtx, 'layout' | 'get'>) {
   ctx.effect(() => {
     const store = createInbox()
     Reflect.set(globalThis, bridge, store)
@@ -75,7 +76,7 @@ export function installNotifications(ctx: ShellClientCtx) {
     document.head.appendChild(style)
     function openCenter() {
       storeActive('notification-center')
-      const layout = ctx.layout ?? ctx.get?.('layout') as ShellClientCtx['layout']
+      const layout = ctx.layout ?? ctx.get?.('layout') as LayoutService | undefined
       layout?.selectPanel?.('cockpit')
     }
     const header = 'conversation.session.header.utilities'
