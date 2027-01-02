@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2027-01-01T18:59:16.331Z
-// gitHead: 0b1d20f
-// digest: 8212ea6b62b494349863084ec93b2b9dacd24f181bb55a4c156a75162ad99b10（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2027-01-02T05:20:35.039Z
+// gitHead: c52e78c
+// digest: e65255b8c9eef0e3ef6700864707d27ed22445726106b7a89ad20649f432bdce（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const CATALOG_SCHEMA_VERSION = 1
-export const CATALOG_GENERATED_AT = "2027-01-01T18:59:16.331Z"
-export const CATALOG_GIT_HEAD = "0b1d20f"
+export const CATALOG_GENERATED_AT = "2027-01-02T05:20:35.039Z"
+export const CATALOG_GIT_HEAD = "c52e78c"
 export const CATALOG_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const CATALOG = {
   "activeDesign": "stone",
@@ -1429,6 +1429,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/DelegationSection.tsx:1",
         "modules/context-domains/src/client/agents/DeletePresetDialog.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
+        "modules/context-domains/src/client/agents/ModulePresetCards.tsx:1",
         "modules/context-domains/src/client/agents/PluginSection.tsx:1",
         "modules/context-domains/src/client/agents/PresetComponents.tsx:1",
         "modules/context-domains/src/client/agents/PresetProfileDialog.tsx:1",
@@ -1882,6 +1883,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/ChildVisibilitySection.tsx:1",
         "modules/context-domains/src/client/agents/DelegationSection.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
+        "modules/context-domains/src/client/agents/ModulePresetCards.tsx:1",
         "modules/context-domains/src/client/agents/PluginSection.tsx:1",
         "modules/context-domains/src/client/agents/PresetComponents.tsx:1",
         "modules/context-domains/src/client/agents/SessionBasics.tsx:1",
@@ -1969,6 +1971,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentEvidence.tsx:1",
         "modules/context-domains/src/client/agents/AgentInspect.tsx:1",
         "modules/context-domains/src/client/agents/AgentList.tsx:1",
+        "modules/context-domains/src/client/agents/ModulePresetCards.tsx:1",
         "modules/context-domains/src/client/observe/ObservePresetCheck.tsx:1",
         "modules/distribution/src/client/UpdaterItem.tsx:11",
         "modules/memory/src/client/graph/view.tsx:12",
@@ -2197,6 +2200,7 @@ export const CATALOG = {
         "modules/context-domains/src/client/agents/AgentUsageDialog.tsx:1",
         "modules/context-domains/src/client/agents/DeletePresetDialog.tsx:1",
         "modules/context-domains/src/client/agents/IdentitySections.tsx:1",
+        "modules/context-domains/src/client/agents/ModulePresetCards.tsx:1",
         "modules/context-domains/src/client/agents/PresetProfileDialog.tsx:1",
         "modules/context-domains/src/client/agents/PresetWorkspaceDialog.tsx:1",
         "modules/context-domains/src/client/agents/SessionDialogs.tsx:1",

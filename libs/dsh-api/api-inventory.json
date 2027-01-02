@@ -28,9 +28,9 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 140,
+    "total": 141,
     "counts": {
-      "service": 81,
+      "service": 82,
       "inject": 25,
       "event": 28,
       "slot": 6,
@@ -446,6 +446,12 @@
     },
     {
       "kind": "service",
+      "name": "systemPrompt",
+      "file": "modules/shell/src/host/design-agent.ts",
+      "line": 158
+    },
+    {
+      "kind": "service",
       "name": "tools",
       "file": "modules/context-domains/src/host/agents/bindings.ts",
       "line": 46
@@ -538,7 +544,7 @@
       "kind": "inject",
       "name": "agentPresets",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 141
+      "line": 158
     },
     {
       "kind": "inject",
@@ -664,7 +670,7 @@
       "kind": "inject",
       "name": "webServer",
       "file": "modules/shell/src/host/index.ts",
-      "line": 32
+      "line": 35
     },
     {
       "kind": "inject",
@@ -688,13 +694,13 @@
       "kind": "event",
       "name": "agent-preset/selected",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 160
+      "line": 178
     },
     {
       "kind": "event",
       "name": "agent/created",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 149
+      "line": 167
     },
     {
       "kind": "event",
@@ -718,7 +724,7 @@
       "kind": "event",
       "name": "agent/disposed",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 153
+      "line": 171
     },
     {
       "kind": "event",
@@ -748,7 +754,7 @@
       "kind": "event",
       "name": "agent/pre-step",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 182
+      "line": 200
     },
     {
       "kind": "event",
@@ -796,13 +802,13 @@
       "kind": "event",
       "name": "subagent/provider-added",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 171
+      "line": 189
     },
     {
       "kind": "event",
       "name": "subagent/provider-removed",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 172
+      "line": 190
     },
     {
       "kind": "event",
@@ -820,7 +826,7 @@
       "kind": "event",
       "name": "system-prompt/assemble",
       "file": "modules/context-domains/src/host/agents/service.ts",
-      "line": 177
+      "line": 195
     },
     {
       "kind": "event",
