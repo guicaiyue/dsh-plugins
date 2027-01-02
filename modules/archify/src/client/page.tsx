@@ -124,6 +124,7 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
   const [question, setQuestion] = useState('')
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const mounted = useRef(true)
+  const navigation = useRef(0)
 
   useEffect(() => {
     mounted.current = true
@@ -133,9 +134,10 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
   }, [])
 
   const load = useCallback(async (): Promise<void> => {
+    const serial = navigation.current
     try {
       const value = await api<ProjectsValue>(ROUTES.projects)
-      if (!mounted.current) return
+      if (!mounted.current || serial !== navigation.current) return
       setState({
         loading: false,
         error: null,
@@ -144,14 +146,38 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
         pricing: value.pricing ?? null,
         gitnexus: value.gitnexus ?? [],
       })
+      // 通知可能先于按需页面到达；拿到最新台账再消费，不能回落到第一张图。
+      const key = Symbol.for('dsh-harness.archify.target')
+      const target = Reflect.get(globalThis, key) as { projectId: string; diagramId: string } | undefined
+      if (target) {
+        Reflect.deleteProperty(globalThis, key)
+        const project = value.projects.find(item => item.id === target.projectId)
+        if (!project || !allDiagrams(project).some(item => item.id === target.diagramId)) {
+          setScreen('atlas')
+          setNotice({ text: t('error.diagramMissing'), error: true })
+          return
+        }
+        setNotice(null)
+        setProjectId(target.projectId)
+        setDiagramId(target.diagramId)
+        setScreen('wb')
+        setTab('info')
+        setQuestion('')
+      }
     } catch (err) {
-      if (!mounted.current) return
+      if (!mounted.current || serial !== navigation.current) return
       setState((prev) => ({ ...prev, loading: false, error: messageOf(err) }))
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
+    const jump = () => {
+      navigation.current++
+      void load()
+    }
+    window.addEventListener('archify:open', jump)
     void load()
+    return () => window.removeEventListener('archify:open', jump)
   }, [load])
 
   // 设置只拉一次：模型目录是部署级事实，不必跟着项目轮询。

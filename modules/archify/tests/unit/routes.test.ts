@@ -364,6 +364,18 @@ describe('自定义图与问答', () => {
     return project
   }
 
+  test('通知摘要只返回已生成的图，不传工作区和问答', async () => {
+    const project = await seed()
+    const item = project.diagrams.domain
+    await state.store.upsert({ ...project, diagrams: { ...project.diagrams,
+      domain: { ...item, status: 'ready', generatedAt: project.createdAt, htmlPath: 'domain.html' },
+    } })
+    const res = await call('/dsh-archify-projects/projects?view=completions')
+    expect(res.json()).toEqual({ ok: true, value: { running: false, diagrams: [{
+      projectId: project.id, diagramId: item.id, project: project.name, title: item.title, at: Date.parse(project.createdAt),
+    }] } })
+  })
+
   test('新建自定义图：落台账、带 prompt/时效、起运行', async () => {
     await seed()
     const res = await call('/dsh-archify-projects/projects/prj_1/diagrams', {

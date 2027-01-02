@@ -235,6 +235,7 @@ export const enMessages: Record<string, string> = {
     'Deleting removes the ledger entry and artifact folder only; your repository is untouched. Continue?',
   'confirm.updateOk': 'Update',
   'error.generic': 'Error: {message}',
+  'error.diagramMissing': 'The project or diagram in this notification no longer exists.',
   'notice.dirty':
     'Working tree has uncommitted changes; automatic sync was skipped and this run uses the current content.',
   'notice.noGit': 'This directory is not a Git repository; branch switching is skipped.',

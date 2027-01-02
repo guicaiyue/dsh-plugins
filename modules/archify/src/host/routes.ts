@@ -165,7 +165,21 @@ async function route(
   if (rest === '/health' && method === 'GET') return handleHealth(state, res)
   if (rest === '/settings' && method === 'GET') return handleGetSettings(state, res)
   if (rest === '/settings' && method === 'PUT') return handlePutSettings(state, req, res)
-  if (rest === '/projects' && method === 'GET') return handleList(state, res)
+  if (rest === '/projects' && method === 'GET') {
+    const query = new URLSearchParams(req.url?.split('?')[1])
+    if (query.get('view') === 'completions') {
+      // 常驻通知只需要图的身份与完成时间，不传问答、提示词或工作区路径。
+      const projects = await state.store.list()
+      const diagrams = projects.flatMap(project => allDiagrams(project).flatMap(diagram =>
+        diagram.status === 'ready' && diagram.htmlPath && diagram.generatedAt ? [{
+          projectId: project.id, diagramId: diagram.id, project: project.name, title: diagram.title,
+          at: Date.parse(diagram.generatedAt),
+        }] : []))
+      sendOk(res, { diagrams, running: projects.some(project => state.runner.isBusy(project.id)) })
+      return
+    }
+    return handleList(state, res)
+  }
   if (rest === '/projects' && method === 'POST') return handleCreate(state, req, res)
   if (rest.startsWith('/artifact/') && method === 'GET') {
     return handleArtifact(state, req, res, rest.slice('/artifact/'.length))

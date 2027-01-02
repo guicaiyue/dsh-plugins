@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2027-01-02T10:37:10.824Z
-// gitHead: 4202ce7
-// digest: 1e4f230068062890f941102554b4543c7d6409056746b6ce0bc1e1332e70b714（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2027-01-02T11:28:44.733Z
+// gitHead: 4fcb23e
+// digest: 3895acc3e48958be0c79d3d7f25600b7cd705efc763d5c36b5a12344fc5ced49（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2027-01-02T10:37:10.824Z"
-export const USAGE_GIT_HEAD = "4202ce7"
+export const USAGE_GENERATED_AT = "2027-01-02T11:28:44.733Z"
+export const USAGE_GIT_HEAD = "4fcb23e"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -444,7 +444,7 @@ export const USAGE = {
         {
           "signal": "createElement('style')",
           "file": "modules/archify/src/client/page.tsx",
-          "line": 1287
+          "line": 1313
         },
         {
           "signal": "createElement('style')",
@@ -1959,7 +1959,7 @@ export const USAGE = {
         {
           "signal": "<style>",
           "file": "modules/shell/src/client/NotificationCenterPage.tsx",
-          "line": 160
+          "line": 162
         }
       ],
       "styleInjectionCount": 1,

@@ -37,7 +37,10 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError('bad-response', `服务返回了非 JSON 内容（HTTP ${response.status}）`)
   }
   const result = payload as ApiResult<T>
-  if (result.ok === true) return result.value
+  if (result.ok === true) {
+    if (init?.method === 'POST' && typeof window !== 'undefined') window.dispatchEvent(new Event('archify:submitted'))
+    return result.value
+  }
   const code = result.error?.code ?? 'unknown'
   const message = result.error?.message ?? '未知错误'
   throw new ApiError(code, message)

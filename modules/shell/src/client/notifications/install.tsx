@@ -39,11 +39,14 @@ function Tray({ store, openCenter }: { store: InboxStore; openCenter: () => void
       </header>
       <div className="hn-messages">
         {!rows.length && <p>暂无通知</p>}
-        {open && rows.map(row => <button key={row.id} type="button" className="hn-message" aria-disabled={row.read}
-          aria-label={`测试通知 ${row.id}，${row.read ? '已读' : '未读'}`} onClick={() => !row.read && store.mark(row.id)}>
+        {open && rows.map(row => <div className="hn-line" key={row.id}>
+          <button type="button" className="hn-message" aria-disabled={row.read}
+          aria-label={`${store.title(row)}，${row.read ? '已读' : '未读'}`} onClick={() => !row.read && store.mark(row.id)}>
           <span className="hn-stamp">{glyph(row.read ? 'm5 12 4 4 10-10' : plane)}</span>
-          <span>测试通知 #{row.id}</span><time title={new Date(row.at).toLocaleString()}>{relative(row.at)}</time><i />
-        </button>)}
+          <span>{store.title(row)}</span><time title={new Date(row.at).toLocaleString()}>{relative(row.at)}</time><i />
+          </button>
+          {row.diagram && <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" popoverTarget={trayId} popoverTargetAction="hide" onClick={() => store.jump(row)}>跳转</button>}
+        </div>)}
       </div>
       <footer>共 {rows.length} 条 · {unread} 条未读
         <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" popoverTarget={trayId} popoverTargetAction="hide" onClick={openCenter}>通知中心 ↗</button>
@@ -58,30 +61,38 @@ function Toasts({ store }: { store: InboxStore }) {
   const latest = active[0]?.id
   useEffect(() => { if (stack.current) stack.current.scrollTop = 0 }, [latest])
   return <div ref={stack} className="dsh-ds hn-toasts" aria-live="polite" aria-label="右下角短提醒">
-    {active.map(row => <button key={row.id} type="button" className="hn-toast" onClick={() => store.mark(row.id)}>
+    {active.map(row => <div key={row.id} className="hn-toast hn-line">
+      <button type="button" className="hn-body" onClick={() => store.mark(row.id)}>
       <span className="hn-stamp">{glyph(plane)}</span>
-      <span><strong>测试通知 #{row.id}</strong><small>点击标为已读</small></span>
-      <time>{new Date(row.at).toLocaleTimeString()}</time>
+      <span><strong>{store.title(row)}</strong><small>点击标为已读</small></span>
+      {!row.diagram && <time>{new Date(row.at).toLocaleTimeString()}</time>}
+      </button>
+      {row.diagram && <button type="button" className="ds-btn ds-btn--sm" onClick={() => store.jump(row)}>跳转</button>}
       <i style={{ animationDuration: `${lifetime}ms` }} />
-    </button>)}
+    </div>)}
   </div>
 }
 
 export function installNotifications(ctx: CockpitCtx & Pick<LeftpanelClientCtx, 'layout' | 'get'>) {
   ctx.effect(() => {
-    const store = createInbox()
+    const store = createInbox(({ projectId, diagramId }) => {
+      Reflect.set(globalThis, Symbol.for('dsh-harness.archify.target'), { projectId, diagramId })
+      openPage('archify-projects')
+      window.dispatchEvent(new Event('archify:open'))
+    })
     Reflect.set(globalThis, bridge, store)
     const style = document.createElement('style')
     style.textContent = notificationCss
     document.head.appendChild(style)
-    function openCenter() {
-      storeActive('notification-center')
+    function openPage(key: string) {
+      storeActive(key)
+      window.dispatchEvent(new window.CustomEvent('dsh-cockpit:select', { detail: key }))
       const layout = ctx.layout ?? ctx.get?.('layout') as LayoutService | undefined
       layout?.selectPanel?.('cockpit')
     }
     const header = 'conversation.session.header.utilities'
     const dock = ctx.slots.inject(header, () => ctx.slots.register(
-      { name: header, id: 'harness-shell.notifications', order: -19 }, () => <Tray store={store} openCenter={openCenter} />))
+      { name: header, id: 'harness-shell.notifications', order: -19 }, () => <Tray store={store} openCenter={() => openPage('notification-center')} />))
     const overlay = ctx.slots.inject('shell.overlay', () => ctx.slots.register(
       { name: 'shell.overlay', id: 'harness-shell.notification-toasts' }, () => <Toasts store={store} />))
     return () => {

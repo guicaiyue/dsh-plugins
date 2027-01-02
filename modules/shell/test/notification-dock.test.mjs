@@ -69,4 +69,20 @@ test('会话工具栏和全局提醒共用未读状态，支持从铃铛进入�
   await click('dialog footer button')
   assert.equal(panel, 'cockpit')
   assert.equal(win.localStorage.getItem('dsh-cockpit:active'), 'notification-center')
+  const inbox = globalThis[bridge]
+  const diagram = { projectId: 'p', diagramId: 'domain', project: '项目', title: '领域图', at: 100 }
+  await act(async () => { inbox.receiveDiagrams([]); inbox.receiveDiagrams([diagram]) })
+  assert.match(box.querySelector('.hn-toast').textContent, /项目 · 领域图 已生成/)
+  await click('.hn-body')
+  assert.equal(inbox.getSnapshot().rows[0].read, true)
+  assert.equal(win.localStorage.getItem('dsh-cockpit:active'), 'notification-center')
+  await click('.hn-messages .ds-btn')
+  assert.equal(win.localStorage.getItem('dsh-cockpit:active'), 'archify-projects')
+  const target = Symbol.for('dsh-harness.archify.target')
+  assert.deepEqual(globalThis[target], { projectId: 'p', diagramId: 'domain' })
+  await act(async () => inbox.receiveDiagrams([{ ...diagram, at: 200 }]))
+  await click('.hn-toast .ds-btn')
+  assert.equal(inbox.getSnapshot().rows[0].read, true)
+  assert.equal(box.querySelector('.hn-toast'), null)
+  delete globalThis[target]
 })

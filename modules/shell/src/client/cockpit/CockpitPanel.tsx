@@ -83,6 +83,15 @@ export function CockpitPanel(props: CockpitPanelProps) {
   }, [])
 
   useEffect(() => {
+    const navigate = (event: Event) => {
+      const key = (event as CustomEvent<string>).detail
+      if (snapshot.pages.some(page => page.key === key)) select(key)
+    }
+    window.addEventListener?.('dsh-cockpit:select', navigate)
+    return () => window.removeEventListener?.('dsh-cockpit:select', navigate)
+  }, [snapshot.pages, select])
+
+  useEffect(() => {
     const root = rootRef.current
     if (root === null || preset === undefined || active !== preset.key) return
     const navigate = (event: Event): void => {

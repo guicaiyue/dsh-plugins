@@ -225,6 +225,7 @@ export const zhMessages: Record<string, string> = {
   'confirm.delete': '删除只移除台账和产物目录，不会动你的代码库。继续？',
   'confirm.updateOk': '更新',
   'error.generic': '出错了：{message}',
+  'error.diagramMissing': '通知对应的项目或图已不存在。',
   'notice.dirty': '工作区有未提交改动，已跳过自动同步，本次基于当前内容分析。',
   'notice.noGit': '这个目录不是 Git 仓库，跳过分支切换。',
   'notice.running': 'Agent 正在生成图谱，完成后会自动刷新。',

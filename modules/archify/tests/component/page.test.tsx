@@ -76,6 +76,21 @@ function makeProject(overrides: Partial<Project> = {}): Project {
   }
 }
 
+test('首次加载与已挂载时都能从通知定位，失效目标不打开其他图', async () => {
+  const project = makeProject()
+  const key = Symbol.for('dsh-harness.archify.target')
+  stubFetch({ [ROUTES.projects]: { projects: [project], workspacePath: '/ws' } })
+  Reflect.set(globalThis, key, { projectId: project.id, diagramId: 'domain' })
+  render(<StudioPage t={t} />)
+  fireEvent.click(await screen.findByText('删除'))
+  expect(screen.getByRole('dialog').textContent).toContain(project.diagrams.domain.title)
+  fireEvent.click(screen.getByText('取消'))
+  Reflect.set(globalThis, key, { projectId: project.id, diagramId: 'gone' })
+  window.dispatchEvent(new Event('archify:open'))
+  expect(await screen.findByText(t('error.diagramMissing'))).toBeTruthy()
+  expect(Reflect.has(globalThis, key)).toBe(false)
+})
+
 test('工作台删除内置图先确认，取消不发请求，删除最后一张显示空态', async () => {
   const project = makeProject({ enabledDiagrams: ['structure'] })
   const url = ROUTES.customDiagram(project.id, 'structure')

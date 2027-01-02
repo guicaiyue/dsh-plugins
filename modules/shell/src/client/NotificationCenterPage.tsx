@@ -117,9 +117,11 @@ function Center({ store }: { store: InboxStore }) {
             {[...groups].map(([day, items]) => <div key={day}>
               <div className="hn-day">{day === today && '今天　'}{day}</div>
               <List selectable label={day}>{items.map(row => <ListRow key={row.id} onSelect={() => !row.read && store.mark(row.id)}
-                label={<span className="hn-label"><span className="hn-stamp">{row.read ? '✓' : plane}</span>测试通知 #{row.id}</span>}
+                label={<span className="hn-label"><span className="hn-stamp">{row.read ? '✓' : plane}</span>{store.title(row)}</span>}
                 description={row.reminded ? '右下角短提醒' : '仅记录'}
-                meta={<span className={row.read ? '' : 'hn-new'}>{new Date(row.at).toLocaleTimeString()} · {row.read ? '已读' : '未读 ●'}</span>} />)}</List>
+                meta={<span className="hn-label"><span className={row.read ? '' : 'hn-new'}>{new Date(row.at).toLocaleTimeString()} · {row.read ? '已读' : '未读 ●'}</span>
+                  {row.diagram && <Button size="sm" onKeyDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); store.jump(row) }}>跳转</Button>}
+                </span>} />)}</List>
             </div>)}
           </Card>{storage}
         </div>
@@ -138,7 +140,7 @@ function Center({ store }: { store: InboxStore }) {
       {view === '定制规则' && <div className="hn-columns">
         <div className="hn-stack">
           <Card><div className="hn-stack">
-            <b className="hn-label">{plane} 测试通知</b>
+            <b className="hn-label">{plane} 架构建模出图与测试通知</b>
             <div className="hn-rule"><div><b>在右下角显示短提醒</b><p>每条单独计时 3 秒，点击标为已读。关闭后只更新记录和角标。</p></div>
               <Switch label="在右下角显示短提醒" checked={remind} onChange={store.setRemind} /></div>
             <div className="hn-rule"><div><b>通知记录与未读角标</b><p>超时消失的提醒仍可从会话右上角铃铛查看。</p></div><small>✓ 始终开启</small></div>

@@ -16,6 +16,7 @@ import { DICT, LOCALE_NS } from './locale.js'
 import { fallbackTranslate, publishTranslate } from './i18n.js'
 import type { Translate } from './i18n.js'
 import { installStyles } from './styles.js'
+import { watchCompletions } from './completions.js'
 
 /** DSH 的 locale 服务在本模块用到的子集。 */
 export interface ArchifyLocaleService {
@@ -45,6 +46,7 @@ export function installArchifyClient(ctx: ArchifyClientCtx): void {
     return () => publishTranslate(null)
   }, 'archify: translator')
   ctx.effect(() => installStyles(), 'archify: styles')
+  ctx.effect(watchCompletions, 'archify: completion notifications')
 }
 
 /** 模块浏览器贡献入口名（`virtual:harness-client-modules` 调用的就是 `install`）。 */
