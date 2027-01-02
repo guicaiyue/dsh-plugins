@@ -26,7 +26,7 @@
   background: url(#gradient) no-repeat;
   content: "#fff";
 }
-/* oklch 字面量同样算写死颜色 */
+/* 用色板外的紫色测试 oklch 字面量；蓝色已用于交互文字。 */
 .oklch {
-  color: oklch(62% 0.19 260);
+  color: oklch(62% 0.19 305);
 }

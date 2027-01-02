@@ -210,6 +210,23 @@
         }
       }
     },
+    "interactive-text": {
+      "desc": "对话链接、输入框引用等需要与正文区分的文字",
+      "values": {
+        "mist": {
+          "light": "#2f5fb3",
+          "dark": "#78a7ec"
+        },
+        "paper": {
+          "light": "#9f521a",
+          "dark": "#e49c51"
+        },
+        "stone": {
+          "light": "#366ddc",
+          "dark": "#7aaaff"
+        }
+      }
+    },
     "accent": {
       "desc": "强调、主要按钮",
       "values": {

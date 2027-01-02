@@ -102,6 +102,10 @@
   --ds-dialog-lg-pad: var(--sp-4);
   --ds-dialog-xl-radius: var(--r-md);
   --ds-dialog-xl-pad: var(--sp-4);
+  --ds-dialog-2xl-radius: var(--r-md);
+  --ds-dialog-2xl-pad: var(--sp-4);
+  --ds-dialog-3xl-radius: var(--r-md);
+  --ds-dialog-3xl-pad: var(--sp-4);
   --ds-tabs-height: var(--ctl-md);
   --ds-tabs-fs: var(--fs-xs);
   --ds-collapsible-headerHeight: var(--ctl-md);
@@ -139,6 +143,7 @@
   --text: #ece9e5;
   --text-2: #bcb8b4;
   --text-3: #99958f;
+  --interactive-text: #7aaaff;
   --accent: #e8e2d8;
   --on-accent: #1b1916;
   --dot-running: #3ddc97;
@@ -186,6 +191,7 @@
   --text: #1d1c1a;
   --text-2: #4a4845;
   --text-3: #6b6864;
+  --interactive-text: #366ddc;
   --accent: #2b2723;
   --on-accent: #f6f2ec;
   --dot-running: #0f9d63;

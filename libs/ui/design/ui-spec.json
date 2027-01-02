@@ -15,6 +15,7 @@
       "text": "正文",
       "text-2": "次要文字",
       "text-3": "说明、占位",
+      "interactive-text": "对话链接、输入框引用等需要与正文区分的文字",
       "accent": "强调、主要按钮",
       "on-accent": "强调色上的文字",
       "dot-running": "运行中 / 成功",
@@ -128,6 +129,21 @@
     },
     {
       "fg": "text",
+      "bg": "bg-input",
+      "min": 4.5
+    },
+    {
+      "fg": "interactive-text",
+      "bg": "text",
+      "min": 1.9
+    },
+    {
+      "fg": "interactive-text",
+      "bg": "bg",
+      "min": 4.5
+    },
+    {
+      "fg": "interactive-text",
       "bg": "bg-input",
       "min": 4.5
     },

@@ -121,6 +121,23 @@ void test('宿主 token 映射：每套设计每个 token 都有 light/dark，�
   }
 })
 
+void test('对话链接和输入框引用使用交互文字色，主要按钮保留强调色', () => {
+  for (const { id, palette } of designFiles) {
+    const tokens = HOST_TOKENS[id]
+    assert.ok(tokens)
+    for (const mode of ['dark', 'light'] as const) {
+      const colors = palette[mode]
+      for (const alias of ['link', 'state-business-primary']) {
+        const color: string | undefined = tokens[`--dsw-alias-${alias}`]?.[mode]
+        assert.ok(color, `${id} ${mode} ${alias} 有颜色`)
+        assert.equal(color, colors['interactive-text'], `${id} ${mode} ${alias}`)
+        assert.notEqual(color, colors.text)
+      }
+      assert.equal(tokens['--dsw-alias-button-primary-fill']?.[mode], colors.accent)
+    }
+  }
+})
+
 void test('作用域 CSS：宿主别名映射到角色变量、三套设计可切换、kit 全文都在', () => {
   // 1) 宿主 --dsw-* 别名在 .dsh-ds 子树里映射到本设计系统的角色变量
   assert.match(DESIGN_CSS, /\.dsh-ds \{[^}]*--dsw-alias-bg-base: var\(--bg\)/)

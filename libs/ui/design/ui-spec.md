@@ -20,6 +20,7 @@
 | `--text` | 正文 | #ece9e5 | #1d1c1a |
 | `--text-2` | 次要文字 | #bcb8b4 | #4a4845 |
 | `--text-3` | 说明、占位 | #99958f | #6b6864 |
+| `--interactive-text` | 对话链接、输入框引用等需要与正文区分的文字 | #7aaaff | #366ddc |
 | `--accent` | 强调、主要按钮 | #e8e2d8 | #2b2723 |
 | `--on-accent` | 强调色上的文字 | #1b1916 | #f6f2ec |
 | `--dot-running` | 运行中 / 成功 | #3ddc97 | #0f9d63 |
@@ -66,7 +67,7 @@
 | skeleton | `.ds-skeleton` | 加载中占位，形状与真实内容一致 | text block circle |  |  |  |
 | popover | `.ds-popover` | 锚定在触发器上的浮层，可放交互内容 |  |  | open |  |
 | dropdown-menu | `.ds-menu` | 触发器展开的动作菜单 |  |  | open item-hover item-focus item-disabled item-checked | 不换行，最多 1 行，超出省略 |
-| dialog | `.ds-dialog` | 打断当前流程的模态对话框（sm 320 / md 400 / lg 520 / xl 820；支持关闭前底栏询问与滚动分隔线） |  | sm md lg xl | open |  |
+| dialog | `.ds-dialog` | 打断当前流程的模态对话框（sm 320 / md 400 / lg 520 / xl 820 / 2xl 1120 / 3xl 1440；支持关闭前底栏询问与滚动分隔线） |  | sm md lg xl 2xl 3xl | open |  |
 | tabs | `.ds-tabs` | 同一区域内的平级内容切换 | line pill |  | hover focus selected disabled | 不换行，最多 1 行 |
 | collapsible | `.ds-collapsible` | 可折叠的区块（单个折叠段） |  |  | open hover focus |  |
 | text | `.ds-text` | 标题与正文文字 | body title heading caption |  |  |  |
@@ -125,6 +126,7 @@
 - `no-inline-style-literal` JSX 行内样式不写颜色和尺寸字面量
 - `no-tw-arbitrary` 不用 Tailwind 任意值（如 text-[13px]）
 - `no-fixed-width` 布局不写死宽度（≥ 200px 的固定 width），用容器自适应
+- `no-shared-override` 不在业务样式里覆盖共享 .ds-* 组件外观或局部重定义角色/阶梯变量（用 @dsh-harness/ui-react 组件与主题根）
 
 【模型】检查（程序检查通过后对照总览图逐条核对）：
 

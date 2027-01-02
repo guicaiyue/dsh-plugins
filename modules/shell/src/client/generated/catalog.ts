@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2027-01-02T08:35:24.964Z
-// gitHead: 8b1aef7
-// digest: cf3451dd7dfc4303f671947a9f1ee078e042ae79dccfa44b7877f689c271580e（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2027-01-02T08:40:26.800Z
+// gitHead: 670befc
+// digest: e78c8dd71b26a4311512b12b5a05d77238ac35300864cfae3a11ff9022b6d9af（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const CATALOG_SCHEMA_VERSION = 1
-export const CATALOG_GENERATED_AT = "2027-01-02T08:35:24.964Z"
-export const CATALOG_GIT_HEAD = "8b1aef7"
+export const CATALOG_GENERATED_AT = "2027-01-02T08:40:26.800Z"
+export const CATALOG_GIT_HEAD = "670befc"
 export const CATALOG_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const CATALOG = {
   "activeDesign": "stone",
@@ -167,6 +167,7 @@ export const CATALOG = {
         "--text": "#161a20",
         "--text-2": "#444b55",
         "--text-3": "#616a76",
+        "--interactive-text": "#2f5fb3",
         "--accent": "#2f5fb3",
         "--on-accent": "#ffffff",
         "--dot-running": "#11935f",
@@ -331,6 +332,7 @@ export const CATALOG = {
         "--text": "#e6e9ee",
         "--text-2": "#b2b8c2",
         "--text-3": "#8a919c",
+        "--interactive-text": "#78a7ec",
         "--accent": "#9db8e8",
         "--on-accent": "#10141a",
         "--dot-running": "#4fc99a",
@@ -499,6 +501,7 @@ export const CATALOG = {
         "--text": "#2a241c",
         "--text-2": "#5a5145",
         "--text-3": "#766c5e",
+        "--interactive-text": "#9f521a",
         "--accent": "#a85c24",
         "--on-accent": "#ffffff",
         "--dot-running": "#4f8a3c",
@@ -663,6 +666,7 @@ export const CATALOG = {
         "--text": "#f1ece4",
         "--text-2": "#c7c0b5",
         "--text-3": "#9c958a",
+        "--interactive-text": "#e49c51",
         "--accent": "#e0a96d",
         "--on-accent": "#1e1c19",
         "--dot-running": "#8fbf7a",
@@ -831,6 +835,7 @@ export const CATALOG = {
         "--text": "#1d1c1a",
         "--text-2": "#4a4845",
         "--text-3": "#6b6864",
+        "--interactive-text": "#366ddc",
         "--accent": "#2b2723",
         "--on-accent": "#f6f2ec",
         "--dot-running": "#0f9d63",
@@ -995,6 +1000,7 @@ export const CATALOG = {
         "--text": "#ece9e5",
         "--text-2": "#bcb8b4",
         "--text-3": "#99958f",
+        "--interactive-text": "#7aaaff",
         "--accent": "#e8e2d8",
         "--on-accent": "#1b1916",
         "--dot-running": "#3ddc97",
@@ -1074,6 +1080,10 @@ export const CATALOG = {
     {
       "name": "text-3",
       "desc": "说明、占位"
+    },
+    {
+      "name": "interactive-text",
+      "desc": "对话链接、输入框引用等需要与正文区分的文字"
     },
     {
       "name": "accent",

@@ -190,8 +190,8 @@ export type DsClass =
   | 'ds-toggle-group__item'
   | 'ds-tooltip'
 
-export type DsRole = 'accent' | 'bg' | 'bg-active' | 'bg-elev' | 'bg-hover' | 'bg-input' | 'bg-menu' | 'bg-sidebar' | 'border' | 'border-strong' | 'danger' | 'dot-attention' | 'dot-running' | 'new-chat' | 'ok' | 'on-accent' | 'text' | 'text-2' | 'text-3' | 'warn'
-export type DsRoleVar = '--accent' | '--bg' | '--bg-active' | '--bg-elev' | '--bg-hover' | '--bg-input' | '--bg-menu' | '--bg-sidebar' | '--border' | '--border-strong' | '--danger' | '--dot-attention' | '--dot-running' | '--new-chat' | '--ok' | '--on-accent' | '--text' | '--text-2' | '--text-3' | '--warn'
+export type DsRole = 'accent' | 'bg' | 'bg-active' | 'bg-elev' | 'bg-hover' | 'bg-input' | 'bg-menu' | 'bg-sidebar' | 'border' | 'border-strong' | 'danger' | 'dot-attention' | 'dot-running' | 'interactive-text' | 'new-chat' | 'ok' | 'on-accent' | 'text' | 'text-2' | 'text-3' | 'warn'
+export type DsRoleVar = '--accent' | '--bg' | '--bg-active' | '--bg-elev' | '--bg-hover' | '--bg-input' | '--bg-menu' | '--bg-sidebar' | '--border' | '--border-strong' | '--danger' | '--dot-attention' | '--dot-running' | '--interactive-text' | '--new-chat' | '--ok' | '--on-accent' | '--text' | '--text-2' | '--text-3' | '--warn'
 
 export type DsFontSize = '2xs' | '3xs' | 'lg' | 'md' | 'sm' | 'xl' | 'xs'
 export type DsRadius = 'lg' | 'md' | 'pill' | 'sm' | 'xl' | 'xs'

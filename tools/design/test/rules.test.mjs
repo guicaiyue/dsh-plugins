@@ -168,7 +168,7 @@ test('no-raw-color: oklch literals are scanned; off-palette colours get low conf
   const { source, findings } = fixture('color.css')
   const oklch = byRule(findings, 'no-raw-color').find((f) => f.message.includes('oklch('))
   assert.ok(oklch)
-  assert.equal(oklch.line, lineWith(source, 'color: oklch(62% 0.19 260)'))
+  assert.equal(oklch.line, lineWith(source, 'color: oklch(62% 0.19 305)'))
   assert.ok(oklch.confidence <= 0.5, `off-palette confidence ${oklch.confidence}`)
   assert.equal(oklch.fixable, false)
   assert.ok(!oklch.suggestion.includes('var(--'), 'an off-palette colour names no role')

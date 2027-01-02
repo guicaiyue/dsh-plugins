@@ -136,7 +136,7 @@ test('生成物：16 页、设计系统页使用共享组件，51 项契约 43 r
   }
   assert.notEqual(designTokenVars('stone', 'light')['--bg'], designTokenVars('paper', 'light')['--bg'], '不同设计底色不同')
   assert.notEqual(designTokenVars('stone', 'light')['--bg'], designTokenVars('stone', 'dark')['--bg'], '浅/深底色不同')
-  assert.ok(ROLE_TOKENS.length === 20, '20 个角色 token')
+  assert.equal(ROLE_TOKENS.length, 21, '21 个角色 token')
   const roleVars = designRoleVars('paper', 'light')
   assert.equal(Object.keys(roleVars).length, ROLE_TOKENS.length, '角色变量齐全')
   assert.ok(SCALE_GROUPS.map((group) => group.key).join(',') === 'fs,radius,space,ctl', '四组刻度')
@@ -144,6 +144,7 @@ test('生成物：16 页、设计系统页使用共享组件，51 项契约 43 r
   assert.equal(roleAndScaleNames.length, ROLE_TOKENS.length + SCALE_GROUPS.reduce((sum, group) => sum + group.steps.length, 0), '展示 token 名 = 角色 + 全部刻度步骤')
   assert.equal(new Set(roleAndScaleNames).size, roleAndScaleNames.length, '展示 token 名不重复')
   assert.equal(roleAndScaleNames.includes('--bg'), true)
+  assert.equal(roleAndScaleNames.includes('--interactive-text'), true)
   assert.equal(roleAndScaleNames.includes('--fs-md'), true)
   assert.equal(DEFAULT_VIEW, 'theme', '默认视图是主题')
   assert.deepEqual(VIEWS.map((view) => view.id), ['theme', 'components', 'library'], '三个顶层标签（顺序 = 标签栏顺序）')
