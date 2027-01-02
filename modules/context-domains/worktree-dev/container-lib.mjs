@@ -105,14 +105,35 @@ export function writeStateStatus(info, state, extra = {}) {
   try {
     fs.mkdirSync(info.dir, { recursive: true })
     const prev = readStateStatus(info)
-    const doc = { state, worktree: info.worktree, container: info.container, ...extra }
-    // 保留上次已知 URL/port（例如 starting 期间也能给出目标端口）
-    if (prev.url && !doc.url) doc.url = prev.url
-    if (prev.loginUrl && !doc.loginUrl) doc.loginUrl = prev.loginUrl
-    if (prev.port && !doc.port) doc.port = prev.port
-    doc.updatedAt = new Date().toISOString()
-    fs.writeFileSync(info.statusFile, `${JSON.stringify(doc, null, 2)}\n`)
+    // 明确白名单；旧记录中的登录入口、凭据和裸地址不再继承。
+    const doc = { state, worktree: info.worktree, container: info.container, updatedAt: new Date().toISOString() }
+    const port = extra.port ?? prev.port
+    if (Number.isInteger(port)) doc.port = port
+    if (extra.error) doc.error = safeError(extra.error)
+    writePrivateJson(info.statusFile, doc)
+    if (state !== 'ready' && fs.existsSync(info.infoFile)) writePrivateJson(info.infoFile, doc)
   } catch { /* 状态落盘失败不影响主流程 */ }
+}
+
+export function writePrivateJson(file, doc) {
+  const tmp = `${file}.${crypto.randomUUID()}.tmp`
+  fs.writeFileSync(tmp, `${JSON.stringify(doc, null, 2)}\n`, { flag: 'wx', mode: 0o600 })
+  fs.renameSync(tmp, file)
+}
+
+export function safeError(message) {
+  const text = String(message)
+  return /token=|cookie:|authorization:|api_key=/i.test(text) ? '操作失败（敏感输出已隐藏）' : text.slice(0, 1200)
+}
+
+export function resolveWorktree(start = process.cwd()) {
+  let dir = fs.realpathSync(start)
+  while (!isEligibleWorktree(dir)) {
+    const parent = path.dirname(dir)
+    if (parent === dir || fs.existsSync(path.join(dir, '.git'))) throw new Error('请在 dsh-plugins 的链接 worktree 内运行，或显式指定对应目录')
+    dir = parent
+  }
+  return dir
 }
 
 export function readStateStatus(info) {
@@ -137,6 +158,8 @@ export function dirtyPathsFromPorcelain(stdout, includeUntracked = true) {
 
 export const MANAGER_HELP = `用法：container-manager.mjs <子命令> [参数]
 子命令：
+  open [worktree] [--check]
+      自动唤醒并在独立浏览器中登录；--check 无头验收后关闭，不打印登录链接。
   up <worktree> [--no-restart] [--install] [--skip-build]
       拉起/更新 worktree 独立 DSH 容器；改完代码再跑即重建并重启加载新代码。
       --no-restart  纯前端改动：只构建不重启容器（已就绪时约 3s），刷新页面生效。

@@ -52,7 +52,7 @@
       "kind": "service",
       "name": "agentDefaultModel",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 1267
+      "line": 1302
     },
     {
       "kind": "service",
@@ -88,25 +88,25 @@
       "kind": "service",
       "name": "agents",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 356
+      "line": 380
     },
     {
       "kind": "service",
       "name": "agents",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 396
+      "line": 420
     },
     {
       "kind": "service",
       "name": "agents",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 850
+      "line": 860
     },
     {
       "kind": "service",
       "name": "agents",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 1239
+      "line": 1274
     },
     {
       "kind": "service",
@@ -280,7 +280,7 @@
       "kind": "service",
       "name": "sessionController",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 326
+      "line": 350
     },
     {
       "kind": "service",
@@ -304,13 +304,13 @@
       "kind": "service",
       "name": "sessionProjections",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 1011
+      "line": 1024
     },
     {
       "kind": "service",
       "name": "sessionProjections",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 1038
+      "line": 1051
     },
     {
       "kind": "service",
@@ -448,7 +448,7 @@
       "kind": "service",
       "name": "systemPrompt",
       "file": "modules/context-domains/src/host/worktree-dev/bridge.ts",
-      "line": 278
+      "line": 268
     },
     {
       "kind": "service",
@@ -514,7 +514,7 @@
       "kind": "service",
       "name": "workingDirectory",
       "file": "modules/context-domains/src/host/worktree-dev/bridge.ts",
-      "line": 290
+      "line": 280
     },
     {
       "kind": "service",
@@ -796,7 +796,7 @@
       "kind": "event",
       "name": "session/event",
       "file": "modules/context-domains/src/host/worktree-dev/bridge.ts",
-      "line": 252
+      "line": 242
     },
     {
       "kind": "event",
@@ -862,7 +862,7 @@
       "kind": "event",
       "name": "worktree/cleanup",
       "file": "modules/context-domains/src/host/worktree-dev/bridge.ts",
-      "line": 262
+      "line": 252
     },
     {
       "kind": "slot",

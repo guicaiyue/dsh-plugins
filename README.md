@@ -131,19 +131,22 @@ Nx 缓存键包含各包源码、根锁文件、Nx 配置、各包 `project.json
 ## 发版
 
 只发 `dsh-harness` 一个包，只走 GitHub Release（2026-12 决定：不做插件市场条目、不发 npm）。
-推**版本化标签** `dsh-harness-v<版本>`，且与 `packages/dsh-harness/package.json` 的 version 一致：
+推荐入口（Linux、`flock`、systemd 用户会话、可用的 GitHub CLI 和 origin 推送权限；预先按锁定提交组装 Horon 资产）：
 
 ```bash
-cd packages/dsh-harness
-npm version patch --no-git-tag-version   # 或手工改 package.json 的 version（当前 0.1.9）
-git commit -am "chore: release dsh-harness vX.Y.Z"
-git tag dsh-harness-vX.Y.Z && git push origin main --tags
+pnpm check:generated       # 提交前只读汇总；机械漂移用 pnpm sync:generated，再审阅并提交变更
+pnpm integrate             # 链接工作树：检查并验证、复查回执、快进 main、同步 3080；--skip-dev 不刷容器
+# 以下在主检出 main 执行，正式上线前先确认业务效果
+pnpm ship --dry-run        # 只检查本地条件与生成物，不改版本、不推送、不安装
+pnpm ship                  # 独立 user unit：验证、patch 版本提交、预检、原子推送、安装与发布监控
+pnpm ship:status           # 最近一次的宿主和正式发布结果（可加 --json）
+pnpm ship:resume           # 续办原任务，须仍为同一提交；不会重发已推送标签或重装已成功的宿主
 ```
 
 仓库根目录的 `.github/workflows/release.yml`（12 步）只处理 `dsh-harness-v<version>` 标签：
-校验标签/版本一致（`tools/release/check-tag.mjs`，不一致红）→ `pnpm run verify`（不绿不发）→
+校验标签/版本一致（`tools/release/check-tag.mjs`，不一致红）→ `pnpm agent:verify --all-projects`（不绿不发）→
 `pnpm -s release:pack`（构建 + 模块资产校验 + `npm pack`）→ `pnpm -s release:probe`（npm 布局探针）→
-建版本化 Release `dsh-harness-vX.Y.Z`，挂 `dsh-harness-<version>.tgz`（更新安装目标）+ `dsh-harness.tgz`
+实包浏览器冒烟 → 建版本化 Release `dsh-harness-vX.Y.Z`，挂 `dsh-harness-<version>.tgz`（更新安装目标）+ `dsh-harness.tgz`
 （稳定别名）+ `SHA256SUMS.txt` → 自检两个下载地址 200。没有 npm publish / 市场步骤。
 
 > 不用 `releases/latest/download/...`（多包共仓会串包）；安装地址统一用
@@ -152,7 +155,7 @@ git tag dsh-harness-vX.Y.Z && git push origin main --tags
 本地打包与验收（不连 GitHub、不打标签）：
 
 ```bash
-pnpm release:preflight            # 发版快速预检：check-tag + Git 守卫 + pack + probe + 与 CI 同脚本的 Horon 资产检查（--verify 加跑全量门禁）
+pnpm release:preflight            # 版本已 bump 后检查生成物、标签、打包、布局和资产；--verify 加跑全部项目
 pnpm -s release:pack              # → build/release/dsh-harness-0.1.9.tgz + dsh-harness.tgz
 pnpm -s release:probe             # tarball 解到临时 node_modules/dsh-harness/ 的 npm 布局探针（32 PASS）
 node tools/release/check-tag.mjs dsh-harness-v0.1.9   # 标签/版本校验（一致绿，不一致红）
@@ -168,15 +171,18 @@ pnpm -s release:drill             # 发布演练 A+B：按 Release 地址装 + K
 pnpm dev:3080                     # 主检出构建 + 重启 dsh-dev 容器 + 健康/前端冒烟（约 5s；3080 只跟 main 主检出）
 pnpm dev:3080 -- --no-restart     # 纯前端改动：只构建不重启容器，刷新浏览器即可（约 1s）
 pnpm worktree:dev list            # 查看各 worktree 独立开发容器（worktree 自动拉起/删除联动回收，闲置 60 分钟自动停）
+pnpm worktree:dev open            # 在链接 worktree 根目录：自动唤醒并打开已登录的隔离浏览器；关页面后命令退出
+pnpm worktree:dev open --check    # 无头验证登录和受保护接口，验证后关闭，不输出登录链接
 pnpm worktree:dev create <branch> # 手动建 worktree 并配独立 DSH 开发容器；remove <path> 一起删除
-pnpm ship:host                    # 本地 tarball 离线装进宿主 profile 并保留 Release URL 身份（自更新不失效），
-                                  # 经 systemd-run 独立 unit 重启 13080、核验运行版本，失败自动回滚（约 5–15s）
-pnpm ship:host -- --no-restart    # 只装包不重启
+pnpm ship:host --dry-run          # 对比已安装包和本地 tgz，只报告重启需求；可指定 --tgz <路径>
+pnpm ship:host                    # 单独安装现成包，保留 Release URL，自动决定是否重启
+pnpm ship:host --no-restart       # 若确实要重启，安装前拒绝；--restart 强制重启
 ```
 
-推荐上线顺序：主检出合并 main → `pnpm dev:3080` 联调确认 → bump 版本并提交 → `pnpm release:preflight` →
-`pnpm ship:host`（宿主机先用上本地包）→ `git tag dsh-harness-v<版本> && git push origin main && git push origin dsh-harness-v<版本>`
-（CI 在后台建 Release，正式分发与自更新由 Release 承接）。不要用 `dsh plugin --profile web add <本地 tgz>` 直接往宿主 profile 装本地包——
+`pnpm ship` 只复用与 main 提交、树和实际差异匹配的合入回执，否则补跑全项目验证。受理不代表发布完成；用
+`journalctl --user -u dsh-harness-ship` 看日志。只有 `published` 且宿主 `live` 才是两边都完成。
+`pnpm ship --no-restart` 在推送前检查，若被拒绝，确认可以重启后用 `pnpm ship:resume --restart`。正式 CI 失败需要修复源码时，
+合入修复后另发新版本，不重建旧标签。不要用 `dsh plugin --profile web add <本地 tgz>` 直接往宿主 profile 装本地包——
 依赖会变成 `file:`，导致「插件更新」拒绝自更新。
 
 演练发布（不建 Release、不发布、不检查下载地址，只跑 Install / Verify / Pack / Probe）：

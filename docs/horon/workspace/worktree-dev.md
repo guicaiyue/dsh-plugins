@@ -7,26 +7,15 @@ paths:
 
 # worktree 独立开发容器
 
-## 概要（2027-01 确认）
-- 3080 只作 main 统一联调（`pnpm dev:3080`）；每个 worktree 配独立 `dsh-dev` 容器，互不干扰、不用先合 main。
-- 自动桥接在 `harness-context` 行（`src/host/worktree-dev/bridge.ts`）：
-  - `session/event` 里 `plugin:worktree/created` / `entered` → 后台 `up`（同路径 60s 去重）；
-  - `worktree/cleanup` 仅 `cleanup.status === 'removed'` → 后台 `down`（`exit_worktree` 与 `retained` 不删）；
-  - 每 5 分钟 `reconcile`：闲置 60 分钟 `docker stop`（保留数据），worktree 不在磁盘则 `docker rm -f` 并清状态目录。
-- 只处理本仓链接 worktree：含 `packages/dsh-harness/package.json` 且 `.git` 是文件（排除主检出）。
-- **上下文注入（0.1.8 起）**：bridge 用 `systemPrompt.context`（名 `worktree-dev:container`，排在 WORKING_DIRECTORY 后）在会话 cwd 属于某链接 worktree 时自动注入容器状态/URL/`loginUrl` 与验证指引（明确「在此容器验证，不要刷共享 3080；`pnpm dev:3080` 只在合并 main 后用」）。状态取自管理器写的 `<stateDir>/status.json`（`starting`/`running`/`stopped`/`error`+error 原因），每次组装实时读几 KB 小文件。
-- 手动命令 `pnpm worktree:dev`（`modules/context-domains/worktree-dev/` 下拆成 `container-manager.mjs`（CLI switch 分发与 help）+ `ops.mjs`（docker 操作）+ `container-lib.mjs`（纯函数），单文件均 ≤400 行）：
-  - `create <branch> [--path <dir>]`（git worktree add + up）；`remove <path>`（remove --force + down --force）；
-  - `up`（幂等，改完代码再跑即重建重启容器）及 `up --no-restart`（已 link 且运行中时只构建不重启，实测容器 `StartedAt` 不变）/ `down` / `stop` / `list` / `reconcile`。
+## 概要
+- 仅本仓链接工作树（`.git` 是文件且有装配包），容器内 `/.dockerenv` 禁用桥接。`DSH_WORKTREE_DEV_ENABLED=0` 或 `worktreeDev.enabled=false` 关闭。3080 只作 main 联调。
+- `harness-context` 的 `src/host/worktree-dev/bridge.ts` 监听 `session/event`：创建/进入后台 `up`（同路径 60s 去重）；`worktree/cleanup` 仅 `removed` 才 `down`。每 5 分钟 `reconcile`，闲置 60 分钟停止保留数据，目录消失清孤儿。全部 detached、effect 托管。
+- 容器 `dsh-wt-<路径哈希12位>` 只映射回环端口，独立数据在 `$DSH_HOME/context-domains/worktree-dev/<key>/dsh-home`；上下文 `worktree-dev:container` 动态读取 `status.json`，只注入状态、端口和命令。旧 `running` 不代表认证成功。
 
-## 实现要点与踩坑
-- **容器内不启用**：检测 `/.dockerenv` 直接跳过，防止 worktree 容器里的 harness 再拉兄弟容器。关闭：`DSH_WORKTREE_DEV_ENABLED=0` 或 `harness-context` 行配置 `worktreeDev.enabled: false`。
-- **镜像与端口**：复用 `dsh-dev:0.4.0-rc.2` 镜像 `docker run`（不重新 build）。容器内端口=宿主随机端口（`DSH_PORT=<port>` + `-p 127.0.0.1:<port>:<port>`），entrypoint 默认 URL/trusted-host 自动对齐。容器名 `dsh-wt-<hash12>`，label `dsh.worktree=1`、`dsh.worktree.path`、`dsh.worktree.port`、`dsh.worktree.state-dir`。
-- **容器内装依赖与构建**：镜像内 pnpm 10 与宿主 pnpm 12 store 不同代；容器默认 npmjs 慢，run 时传 `npm_config_registry=https://registry.npmmirror.com`（`@ast-grep` scope 由仓库 `.npmrc` 覆盖）。共享 store 在 `~/.cache/dsh-worktree-dev/pnpm-store`。
-- **key 与隔离**：读 `~/Projects/dsh-docker/.env` 的 `SELF_API_KEY`/`ZIFEI_API_KEY` 进容器 env；每容器独立 `DSH_HOME` 在 `$DSH_HOME/context-domains/worktree-dev/<key>/dsh-home`，Horon 在容器内隔离。就绪后带 token 的 `loginUrl` 写 `<stateDir>/info.json`。
-- **跨容器软链坑**：容器内 `link:` 在 profile `node_modules` 里指向 `/workspace/dsh-plugins/...`，宿主上 `fs.existsSync` 读该软链为断链 false；判断已 link 应读 `<dshHome>/profiles/web/package.json` 的 `dependencies['dsh-harness']` 是否 `link:` 开头。
-- **安全阀**：锁在 `<stateRoot>/locks/<key>.lock`；`down` 在目录还在时退出码 2 拒删；`remove` 无 `--force` 且 `blockingDirtyPaths` 检出未提交源码/未跟踪源码时退出码 2 拒删（忽略 node_modules/lib/dist 构建产物）；删目录前 `isSafeStateDir` 校验。bridge 全走 detached 子进程（`on('error')` 捕获）、副作用包 `ctx.effect`，监听器不抛错。
-- **接口清单**：新增 `session/event`、`worktree/cleanup` 事件依赖，需 `node libs/dsh-api/scripts/inventory.mjs --write` 重录。
+## 用户路径与验收
+- `pnpm worktree:dev create <分支>` 或 DSH 创建 → 后台装配。改代码后 `pnpm worktree:dev up .`，纯前端可加 `--no-restart`。`ops.mjs` 先查匿名注册表，再由 `auth.mjs` 仅用该容器当前启动的本地官方入口，curl 内存登录并查 `/context-domains/api/health`。必须 303 后拿到 200 和正确业务 JSON 才 `ready`。无入口不降级，`auth-error` 区分 401、403；CLI、状态文件和提示词不输出凭据。
+- `pnpm worktree:dev open [目录]` 自动唤醒、复用已装配实例，用独立 Playwright 窗口登录；`--check` 无头验证并退出。`browser.mjs` 的 `openWorktreeBrowser()` 返回 `page`、`context`、`ensureAuthenticated()`、`close()`。同源页面验证，失效后可重新登录，不重放业务操作，403 不重试。例见模块 README。验收 `node --test modules/context-domains/test/worktree-dev-*.test.mjs`。
+- `list` 显示打开命令；`stop` 保留数据，`down` 默认拒绝删除目录尚在的容器，`remove` 默认拒绝未提交源码。锁在 `locks/<key>.lock`，删除前核对目录和容器归属。
 
-## 实测（2027-01-01）
-- 真实 worktree e2e：首次 `create` 30.3s 就绪；目录在时 `down` 退出 2 拒删；闲置超阈值 `reconcile` 停容器后 `up` 8.3s 唤醒；外部删 worktree 后 `reconcile` 清孤儿容器与状态目录（3080 不动）；热身后 `create` 22s、`remove` 0.8s。
+## 踩坑
+- 宿主无法跟随容器内 `link:` 软链，检查 web profile 的依赖声明。容器构建独立使用共享 pnpm store；脚本由 `tools/harness-manifest/assets.mjs` 随包分发，新文件须更新资产断言与缓存输入。

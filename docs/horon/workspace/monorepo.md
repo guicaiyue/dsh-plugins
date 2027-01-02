@@ -29,6 +29,10 @@ paths:
 - `pnpm verify:candidate` 给已经基于目标分支最新提交的干净候选生成回执，`--check` 复核目标和候选未变化，不会自动推进分支。PR 的 CI `verify candidate` 检查合并结果，纯项目文档变动可免浏览器冒烟。
 - `pnpm verify:smoke` 固定真实浏览器的会话观测交互，单轮隔离；发布装本次 tarball 后重跑。它不代替全量 K13。
 
+## 用户路径与验收
+- 提交前 `pnpm check:generated` 汇总装配、设计库存、DSH API、契约声明与报告；`pnpm sync:generated` 显式修复机械漂移后重新检查。API 行号漂移只提示，接口语义变化或不能唯一定位的契约声明需要人工审核，不能自动接受新基线。入口 `tools/verification/generated.mjs`。
+- 干净链接工作树基于最新 main → `pnpm integrate --dry-run` 预览，`pnpm integrate` 检查生成物、隔离验证候选并复查后仅快进主检出，保存回执并同步 3080（`--skip-dev` 跳过同步）。工作树脏、分叉、验证失败或目标变化拒绝合入；3080 同步失败已合入，主检出重试 `pnpm dev:3080`。实现 `tools/verification/integrate.mjs`，隔离验收 `node --test tools/harness-manifest/test/{integrate,generated-sync}.test.mjs`。
+
 ## 踩坑
 - `pnpm run verify:all` 是开发自检入口，不表示安装验证；发布产物由 `release:pack` 打包并对同一包跑浏览器冒烟。
 - `pnpm run lint:boundaries` 检查依赖方向。装配包、业务模块与共享库的工作区源码依赖只允许指向 `type:shared`，跨模块共用代码放 `libs/`（`tools/eslint.boundaries.config.mjs:53-75`）。

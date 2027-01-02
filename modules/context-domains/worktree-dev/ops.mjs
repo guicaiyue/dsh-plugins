@@ -4,6 +4,7 @@ import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
+import { AuthError, confirmAccess } from './auth.mjs'
 import {
   blockingDirtyPaths,
   decideContainerAction,
@@ -11,12 +12,13 @@ import {
   isSafeStateDir,
   lastActivityMs,
   parseDotEnv,
+  safeError,
   worktreePaths,
+  writePrivateJson,
   writeStateStatus,
 } from './container-lib.mjs'
 
 const DEFAULT_IMAGE = process.env.DSH_WT_IMAGE || 'dsh-dev:0.4.0-rc.2'
-const DEFAULT_STATE_ROOT = path.join(os.homedir(), '.dsh', 'context-domains', 'worktree-dev')
 const SHARED_PNPM_STORE = path.join(os.homedir(), '.cache', 'dsh-worktree-dev', 'pnpm-store')
 
 export function cleanEnv() {
@@ -58,7 +60,8 @@ function allocatePort() {
 }
 
 export function resolveStateRoot(opts) {
-  return path.resolve(opts.stateRoot || process.env.DSH_WT_STATE_ROOT || DEFAULT_STATE_ROOT)
+  const home = (process.env.DSH_HOME?.trim() || '~/.dsh').replace(/^~(?=\/|$)/, os.homedir())
+  return path.resolve(opts.stateRoot || process.env.DSH_WT_STATE_ROOT || path.join(home, 'context-domains', 'worktree-dev'))
 }
 
 export async function acquireLock(worktreePath, stateRoot, waitMs = 180_000) {
@@ -108,7 +111,7 @@ function containerPortFromLabels(inspect) {
   return p > 0 ? p : 0
 }
 
-export async function dockerUp(worktreePath, opts) {
+export async function dockerUp(worktreePath, opts = {}, signIn) {
   const wt = path.resolve(worktreePath)
   if (!isEligibleWorktree(wt)) {
     throw new Error(`不是带 packages/dsh-harness 的链接 worktree（或目录不存在）：${wt}`)
@@ -163,25 +166,26 @@ export async function dockerUp(worktreePath, opts) {
 
     if (!port) throw new Error(`读不到容器 ${info.container} 的端口标签`)
 
-    // 依赖与构建在容器内完成（与容器 Node/pnpm 版本一致），只在缺 node_modules 时跑 pnpm install
-    if (!fs.existsSync(path.join(wt, 'node_modules', '.modules.yaml')) || opts.install) {
+    const profilePkgFile = path.join(info.dshHome, 'profiles', 'web', 'package.json')
+    let alreadyLinked = false
+    try {
+      const dep = JSON.parse(fs.readFileSync(profilePkgFile, 'utf8'))?.dependencies?.['dsh-harness']
+      alreadyLinked = dep === 'link:/workspace/dsh-plugins/packages/dsh-harness'
+    } catch { /* 首次安装 */ }
+    const reuse = opts.reuse && alreadyLinked && ['lib/index.js', 'dist/client.js'].every(f => fs.existsSync(path.join(wt, 'packages/dsh-harness', f)))
+    // 依赖与构建在容器内完成；打开已有实例只重新登录，不重复构建、重启。
+    if ((!reuse && !fs.existsSync(path.join(wt, 'node_modules', '.modules.yaml'))) || opts.install) {
       progress('容器内安装 worktree 依赖（pnpm install，共享 store）…')
       const install = run('docker', ['exec', '-w', '/workspace/dsh-plugins', info.container, 'pnpm', 'install', '--frozen-lockfile', '--store-dir', '/data/pnpm-store'], { timeout: 600_000 })
       if (install.code !== 0) throw new Error(`容器内 pnpm install 失败：${install.stderr.slice(-1200) || install.stdout.slice(-1200)}`)
     }
-    if (!opts.skipBuild) {
+    if (!opts.skipBuild && !reuse) {
       progress('容器内构建 dsh-harness（nx build）…')
       const build = run('docker', ['exec', '-w', '/workspace/dsh-plugins', info.container, 'pnpm', '-s', 'nx', 'run', 'dsh-harness:build'], { timeout: 600_000 })
       if (build.code !== 0) throw new Error(`容器内构建失败：${build.stderr.slice(-1200) || build.stdout.slice(-1200)}`)
     }
 
-    const profilePkgFile = path.join(info.dshHome, 'profiles', 'web', 'package.json')
-    let alreadyLinked = false
-    try {
-      const dep = JSON.parse(fs.readFileSync(profilePkgFile, 'utf8'))?.dependencies?.['dsh-harness']
-      alreadyLinked = typeof dep === 'string' && dep.startsWith('link:')
-    } catch { alreadyLinked = false }
-    const canSkipRestart = opts.noRestart === true && inspectContainer(info.container)?.State?.Running === true && alreadyLinked
+    const canSkipRestart = (reuse || opts.noRestart === true) && inspectContainer(info.container)?.State?.Running === true && alreadyLinked
     if (!canSkipRestart) {
       progress('把 worktree 的 dsh-harness 以 link 装进容器 profile…')
       const link = run('docker', ['exec', info.container, 'dsh', 'plugin', '--profile', 'web', 'add', 'link:/workspace/dsh-plugins/packages/dsh-harness'], { timeout: 180_000 })
@@ -190,38 +194,41 @@ export async function dockerUp(worktreePath, opts) {
       const restarted = run('docker', ['restart', info.container], { timeout: 120_000 })
       if (restarted.code !== 0) throw new Error(`docker restart 失败：${restarted.stderr.trim()}`)
     } else {
-      progress('已 link 且 --no-restart：不重启容器，仅重新构建产物')
+      progress(reuse ? '复用已装配实例，不重建、不重启' : '已 link 且 --no-restart：不重启容器，仅重新构建产物')
     }
 
     const base = `http://127.0.0.1:${String(port)}`
     let ready = false
     const deadline = Date.now() + (opts.timeoutSec ?? 120) * 1000
     while (Date.now() < deadline) {
-      await sleep(1500)
       if ((await httpCode(`${base}/api/harness/registry`)) === 200) { ready = true; break }
+      await sleep(600)
     }
     if (!ready) throw new Error(`容器在超时内未通过健康检查：${base}`)
 
-    const logs = run('docker', ['logs', '--tail', '200', info.container])
-    const tokenMatch = [...(logs.stdout + logs.stderr).matchAll(/dsh web: https?:\/\/\S+?(\?token=[A-Za-z0-9._~-]+)/g)].pop()
-    const publicUrl = `http://localhost:${String(port)}/`
+    writeStateStatus(info, 'authenticating', { port })
+    const inspect = () => {
+      const current = inspectContainer(info.container)
+      assertContainerOwner(current, wt)
+      return current
+    }
+    await confirmAccess({ run, info, inspect, port, signIn, sleep })
     const payload = {
-      ok: true,
+      ok: true, state: 'ready',
       container: info.container,
       worktree: wt,
       port,
-      url: publicUrl,
-      loginUrl: tokenMatch ? `http://localhost:${String(port)}/${tokenMatch[1]}` : publicUrl,
+      open: 'pnpm worktree:dev open',
       infoFile: info.infoFile,
       restarted: !canSkipRestart,
     }
-    fs.writeFileSync(info.infoFile, `${JSON.stringify(payload, null, 2)}\n`)
-    writeStateStatus(info, 'running', { url: publicUrl, loginUrl: payload.loginUrl, port })
+    writePrivateJson(info.infoFile, payload)
+    writeStateStatus(info, 'ready', { port })
     touchStamp(info)
-    progress(`就绪：${publicUrl}`)
+    progress(`端口 ${port} 已通过登录与受保护接口检查`)
     return payload
   } catch (error) {
-    writeStateStatus(info, 'error', { error: String(error?.message || error).slice(0, 300) })
+    writeStateStatus(info, error instanceof AuthError ? 'auth-error' : 'error', { error: safeError(error?.message || error) })
     throw error
   } finally {
     release()
@@ -323,7 +330,7 @@ export async function listContainers() {
       running: inspect?.State?.Running === true,
       status: inspect?.State?.Status ?? 'unknown',
       port: containerPortFromLabels(inspect),
-      url: `http://localhost:${String(containerPortFromLabels(inspect))}/`,
+      open: ['pnpm', 'worktree:dev', 'open', wt],
       worktree: wt,
       worktreeExists: fs.existsSync(wt),
     }

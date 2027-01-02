@@ -13,11 +13,13 @@ paths:
 ## 概要（2027-01 确认「本地包先上、CI 异步发」）
 - 只发 `dsh-harness` 到 GitHub Release；标签 `dsh-harness-v<version>` 必须等于 `packages/dsh-harness/package.json` version（`release.yml` 只认它）。发坏 bump 新版，**不删/不复用旧 tag**。
 - 同一 commit 本地 `release:pack` 与 CI Release tarball 字节一致（npm pack 可重现，sha256 相同）。
-- 快速链路：
-  1. `pnpm dev:3080`：主检出构建 + 重启 3080 容器 + `/health`、首页、client.js 冒烟（实测约 4s）。纯前端加 `-- --no-restart`（约 1s 不重启容器，刷新页面即可）。3080 link 主检出，worktree 改动须先合 main；3080 只作联调，不当候选验收证据（用 `verify:candidate` / CI）。
-  2. `pnpm release:preflight`（bump 并提交后）：check-tag + Git 干净/旧 tag 守卫 + `release:pack` + `release:probe` + `check-horon-assets.mjs`（与 CI 同脚本），实测约 4.6 秒。全量 `agent:verify` 和浏览器冒烟交给 CI 异步跑；本地加 `--verify` 才重跑。
-  3. `pnpm ship:host`：本地 tarball 离线装进宿主 `web` profile、保留 Release URL 身份，经 `systemd-run` 独立 unit 重启 `dsh.service` 并核验 Updater `installedVersion`/`sourceKind: release`（实测含重启约 5s，失败自动回滚）。纯前端加 `-- --no-restart`。
-  4. `git tag dsh-harness-vX.Y.Z && git push origin main && git push origin dsh-harness-vX.Y.Z`：CI 后台建 Release，不阻塞宿主机。
+- 3080 只作 main 联调，`pnpm integrate` 验证并快进后默认同步；单独 `pnpm dev:3080` 重建并探测，纯前端可加 `--no-restart`。不能用共享环境替代候选验证。
+
+## 用户路径与验收
+- 主检出干净 main、锁定 Horon 资产已组装、Linux `flock`、systemd 用户会话、Git/gh 可用 → `pnpm ship --dry-run` 预览本地计划；正式 `pnpm ship` 由独立 unit 执行。核对生成物和精确合入回执（无有效回执补跑全部项目），只提交 patch 版本变化，`release:preflight` 再检查生成物、标签、打包、布局、资产。单独预检加 `--verify` 与 CI 一样传 `--all-projects --head`。
+- `tools/release/ship.mjs` 原子推送 main 和单个新标签，安装本地包，不等 CI。`pnpm ship:status [--json]` 查共用 Git 目录 `dsh-ship/latest.json`：宿主 `live` 与 GitHub `published` 分开，最终 `phase=published` 要求二者均成功，核对 tag、提交、CI 和三个资产（可用时比摘要）。同一提交 `pnpm ship:resume` 续办，已完成的推送/安装不重做；需要修代码的 CI 失败改完另发新版。任务日志 `journalctl --user -u dsh-harness-ship`。
+- `pnpm ship:host --dry-run --tgz <包>` 查看原因。`lib/restart-policy.mjs` 比对已安装包与实际 tarball；宿主文件、资产、补丁或清单配置变化、比较不确定、服务不健康等才重启。仅标准浏览器入口/分块、根 README、版本变化免重启，检查安装版本、来源与注册表，分块单改时必要时更新入口文件时间标记，刷新页面。`--restart` 强制重启；`--no-restart` 需要重启则安装前拒绝。`pnpm ship --no-restart` 还会在推送前检查，确认后 `pnpm ship:resume --restart`。
+- 隔离验收：`node --test tools/harness-manifest/test/{ship,restart-policy,release-fast}.test.mjs`，使用临时 Git 远端、模拟 CI 和宿主，不代表真实发版。
 
 ## 踩坑（实测）
 - **CI 旧 Horon 检查 `printf | grep -qx` 在 `pipefail` 下 SIGPIPE 误报**：`grep -q` 命中即退，`printf` 非零导致把「有文件」判成「缺文件」（0.1.4/0.1.5 因此废 tag，报缺 `.agents/skills/horon-cli/SKILL.md` 而包其实完整）。现 CI 与本地统一用 `tools/release/check-horon-assets.mjs`。

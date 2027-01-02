@@ -106,7 +106,8 @@ ME4 删掉最后一个旧包 `packages/dsh-horon`（`packages/` 下只剩 `dsh-h
 1. **改某个包前先读该包的 `AGENTS.md` 与 `README.md`**；行为约束、回归基线以包内文档为准。
 2. 依赖安装用根目录 `pnpm install`（工作区一份 `pnpm-lock.yaml`）。验证与缓存走 Nx：`pnpm run verify`
    （全部包）、`pnpm run verify:affected`（相对 main 受影响）、`pnpm nx run <目录>:verify`（单包）。
-   这些是开发自检。合入前用 `pnpm verify:candidate` 验证基于目标分支当前提交的候选，推进前再复查回执；
+   这些是开发自检。提交前用 `pnpm check:generated`，机械漂移可 `pnpm sync:generated` 后审阅 diff；有 API 语义变化先人工审核。
+   合入走链接 worktree 的 `pnpm integrate`（只允许干净候选基于最新 main，运行 `verify:candidate` 并复查，快进 main 再同步 3080）；
    需要验证可运行的页面时用隔离 `pnpm verify:smoke`，不把共享 3080 当成候选构建的验收证据。
    不要删各包 `project.json`（Nx 项目名 = 目录名，根 CI 与缓存依赖它），也不要手改 Nx 缓存。
    Nx 缓存在 `~/.nx/`，所有 worktree 共享，不要给 `nx.json` 加回 `cacheDirectory`（CI 用 `NX_CACHE_DIRECTORY` 指到
@@ -134,18 +135,24 @@ ME4 删掉最后一个旧包 `packages/dsh-horon`（`packages/` 下只剩 `dsh-h
    - **worktree 独立容器**：宿主（`dsh.service`）自动给每个 DSH worktree（`enter_worktree` 工具或 UI 创建）拉起独立的
      `dsh-dev` 容器（随机回环端口、独立 `DSH_HOME`、link 该 worktree 构建的 `dsh-harness`），worktree 真删除时同步
      `docker rm -f` 并清掉它的状态目录；闲置 60 分钟自动 `docker stop`（保留数据，再次 `up` 数秒唤醒）。手动 git worktree
-     用 **`pnpm worktree:dev`**（`create` / `remove` / `up` / `down` / `stop` / `list` / `reconcile`）。
-     会话 cwd 在 worktree 里时上下文会自动注入该容器的 URL/登录入口：**在 worktree 分支上验证页面请用该容器**
+     用 **`pnpm worktree:dev`**（`create` / `remove` / `up` / `open` / `down` / `stop` / `list` / `reconcile`）。
+     **在 worktree 分支上验证页面请用该容器**：根目录 `pnpm worktree:dev open --check` 无头验证；用户看页面用 `pnpm worktree:dev open`。
+     自动化用 `modules/context-domains/worktree-dev/browser.mjs` 的 `openWorktreeBrowser()` 返回的 page，用完调用 `close()`；
+     自动唤醒、隔离登录。不要直接访问裸地址、读取或转贴登录凭据。会话只注入状态与操作指引。
      （改完代码 `pnpm worktree:dev up <path>`，纯前端 `--no-restart` 不重启容器），不要刷共享 3080；
      `pnpm dev:3080` 只在**合并进 main 之后**用来同步 3080。
      安全约定：`down` 在 worktree 目录还在时一律拒删（退出码 2）；`remove` 默认有未提交修改也拒删（需显式 `--force`）；
      关闭自动桥接用 `DSH_WORKTREE_DEV_ENABLED=0`。
-   - **发版预检**：bump `packages/dsh-harness/package.json` 后跑 **`pnpm release:preflight`**（check-tag + Git/tag 守卫 +
-     `release:pack` + `release:probe` + 与 CI 同脚本的 `check-horon-assets`，实测约 5 秒）。全量 `agent:verify` 与浏览器冒烟
-     由 CI `release.yml` 异步把关（本地想自跑加 `--verify`）。本地 `release:tarball-check` 属重型全量验收且含环境相关断言，
+   - **正式上线**：得到发版授权后，仅在干净主检出 main 执行 **`pnpm ship`**，不再手动 bump、拼接 push 和安装。
+     自动核对生成物、复用精确合入回执（无回执补跑全项目验证）、提交 patch 版本并预检、原子推送 main 与单个标签，
+     离线装本地包，异步跟踪对应 CI 与资产。默认独立 user unit，命令受理不代表上线成功！用 `pnpm ship:status` 查看
+     宿主和 GitHub 两份结果；`pnpm ship:resume` 续办同一提交。`pnpm ship --dry-run` 只做本地计划和生成物检查。
+   - **单独预检**：已 bump 时可跑 `pnpm release:preflight`（含生成物、Git/tag、pack、probe 和 Horon 资产），
+     加 `--verify` 按 CI 范围跑 `agent:verify --all-projects`。本地 `release:tarball-check` 属重型全量验收且含环境相关断言，
      日常发版不必本地重复跑。本地 `release:pack` 与 CI Release tarball 字节一致（同 commit 可重现打包）。
    - **宿主机上线**：用 **`pnpm ship:host`** 代替直接 `dsh plugin add <本地 tgz>`。它离线装本地 tarball（不受本机
      pnpm 下不动 `github.com` 影响），同时把 profile 依赖恢复成版本化 Release URL 并补 pnpm store URL 索引（
      直接装 `file:` 会让 Updater 判 `status: local` 并拒绝自更新！）；需要重启时通过 `systemd-run --user` 独立 unit
      重启 `dsh.service`、核对运行版本（Updater `installedVersion` + `sourceKind: release`），失败自动回滚备份再重启，
-     全程约 5–15 秒。纯前端改动加 `-- --no-restart`。推送 tag 让 CI 在后台建 GitHub Release，不阻塞宿主机上线。
+     只改标准浏览器产物、README 或版本且旧服务健康时默认不重启，刷新页面；宿主、补丁、资产或无法确认时重启。
+     `pnpm ship:host --dry-run --tgz <包>` 预览；`--no-restart` 在需要重启时拒绝安装，`--restart` 强制重启。

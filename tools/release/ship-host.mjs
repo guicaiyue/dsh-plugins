@@ -12,8 +12,8 @@
 //      超时/失败自动恢复备份并回滚重启。
 //
 // 用法：
-//   pnpm ship:host                              # 默认装 build/release/dsh-harness-<version>.tgz 并重启 web 服务
-//   pnpm ship:host -- --no-restart              # 只装包不重启（纯 client 改动刷新页面即可）
+//   pnpm ship:host                              # 比较实际安装内容，默认仅宿主变更时重启
+//   pnpm ship:host -- --no-restart              # 若需要重启则在安装前拒绝；--restart 强制重启
 //   pnpm ship:host -- --tgz <path> [--url <url>] [--version <v>]
 //   pnpm ship:host -- --no-wait                 # 只发起重启监督，不等待结果（结果写 --result-file 或日志）
 import fs from 'node:fs'
@@ -24,11 +24,13 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { assertReleaseUrl, releaseUrlForVersion, rewriteProfileSpecToUrl } from './lib/profile-install.mjs'
 import { fileHashes, readTarballManifest } from './lib/tarball.mjs'
+import { restartPolicy } from './lib/restart-policy.mjs'
+import { clientStamp, publishClient } from './lib/client-stamp.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const PKG_NAME = 'dsh-harness'
 
-function parseArgs(argv) {
+export function parseArgs(argv) {
   const opts = {
     tgz: null,
     url: null,
@@ -38,13 +40,15 @@ function parseArgs(argv) {
     service: 'dsh.service',
     dshBin: process.env.DSH_BIN || null,
     timeoutSec: 150,
-    noRestart: false,
+    noRestart: false, restart: false, dryRun: false, resultFile: null,
     noWait: false,
     noBuild: false,
     superviseFile: null,
   }
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i]
+    if (a === '--' && i === 0) continue
+    if (['--tgz', '--url', '--version', '--profile', '--dsh-home', '--service', '--dsh-bin', '--timeout', '--supervise-file', '--result-file'].includes(a) && (!argv[i + 1] || argv[i + 1].startsWith('-'))) throw new Error(`${a} 缺少参数`)
     if (a === '--tgz') opts.tgz = argv[++i]
     else if (a === '--url') opts.url = argv[++i]
     else if (a === '--version') opts.version = argv[++i]
@@ -54,12 +58,17 @@ function parseArgs(argv) {
     else if (a === '--dsh-bin') opts.dshBin = argv[++i]
     else if (a === '--timeout') opts.timeoutSec = Number(argv[++i])
     else if (a === '--no-restart') opts.noRestart = true
+    else if (a === '--restart') opts.restart = true
+    else if (a === '--dry-run') opts.dryRun = true
+    else if (a === '--result-file') opts.resultFile = path.resolve(argv[++i])
     else if (a === '--no-wait') opts.noWait = true
     else if (a === '--no-build') opts.noBuild = true
     else if (a === '--supervise-file') opts.superviseFile = argv[++i]
     else if (a === '--help' || a === '-h') opts.help = true
     else throw new Error(`未知参数：${a}`)
   }
+  if (opts.restart && opts.noRestart) throw new Error('--restart 与 --no-restart 不能同时使用')
+  if (!Number.isSafeInteger(opts.timeoutSec) || opts.timeoutSec <= 0) throw new Error('--timeout 应为正整数')
   return opts
 }
 
@@ -254,7 +263,7 @@ async function runSupervisor(spec) {
   }
 
   let lastNote = ''
-  while ((Date.now() - startedAt) / 1000 < spec.timeoutSec) {
+  while (restart.status === 0 && (Date.now() - startedAt) / 1000 < spec.timeoutSec) {
     await sleep(1500)
     const active = runCmd('systemctl', ['--user', 'is-active', '--quiet', spec.service], { timeout: 10_000 })
     if (active.status !== 0) {
@@ -309,7 +318,8 @@ async function runSupervisor(spec) {
     if (versionOk) {
       const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1)
       log(`上线成功：${spec.service} active，${detail}（${elapsed}s）`)
-      writeResult({ ok: true, version: spec.expectedVersion, detail, elapsedSec: Number(elapsed) })
+      if (spec.pendingPath) fs.rmSync(path.join(spec.profileDir, '.dsh-harness-restart-pending'), { force: true })
+      writeResult({ ok: true, version: spec.expectedVersion, restarted: true, reason: spec.reason, detail, elapsedSec: Number(elapsed) })
       return 0
     }
     lastNote = detail || lastNote
@@ -326,7 +336,9 @@ async function runSupervisor(spec) {
       { cwd: spec.profileDir, dshHome: path.dirname(path.dirname(spec.profileDir)), timeout: 120_000 },
     )
     log(`回滚 pnpm install exit=${String(rollbackInstall.status)}`)
-    runCmd('systemctl', ['--user', 'restart', spec.service], { timeout: 60_000 })
+    if (rollbackInstall.status !== 0) throw new Error('回滚安装失败')
+    const rollback = runCmd('systemctl', ['--user', 'restart', spec.service], { timeout: 60_000 })
+    if (rollback.status !== 0) throw new Error('回滚重启失败')
     log('回滚重启已发起')
     writeResult({ ok: false, rolledBack: true, error: `上线超时：${lastNote}` })
   } catch (error) {
@@ -336,10 +348,22 @@ async function runSupervisor(spec) {
   return 1
 }
 
+function servicePort(service) {
+  const unit = runCmd('systemctl', ['--user', 'cat', service], { timeout: 10_000 })
+  return Number(/--port[ =](\d+)/.exec(unit.stdout || '')?.[1] ?? 13080)
+}
+
+async function live(service, port) {
+  const active = runCmd('systemctl', ['--user', 'is-active', '--quiet', service], { timeout: 10_000 })
+  if (active.status !== 0) return false
+  const registry = await httpRequest(`http://127.0.0.1:${port}/api/harness/registry`, { timeoutMs: 5000 })
+  return registry.status === 200 && (registry.json?.value ?? registry.json)?.package === PKG_NAME
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2))
   if (opts.help) {
-    console.log('用法：pnpm ship:host [-- --tgz <path>] [-- --no-restart] [-- --no-wait] [-- --url <url>] [-- --timeout <秒>]')
+    console.log('用法：pnpm ship:host [--tgz <path>] [--dry-run] [--restart | --no-restart] [--no-wait] [--url <url>] [--timeout <秒>]')
     return
   }
   if (opts.superviseFile) {
@@ -357,15 +381,33 @@ async function main() {
   if (tgz === null) {
     tgz = path.join(ROOT, 'build', 'release', `dsh-harness-${version}.tgz`)
     if (!fs.existsSync(tgz)) {
-      if (opts.noBuild) throw new Error(`找不到 ${tgz}（加 --build 或去掉 --no-build 自动打包）`)
+      if (opts.noBuild || opts.dryRun) throw new Error(`找不到 ${tgz}，请先运行 pnpm release:pack`)
       process.stdout.write(`本地还没有 ${version} 的 tarball，先跑 release:pack …\n`)
       const pack = runCmd(process.execPath, [path.join(ROOT, 'tools/release/pack.mjs')], { cwd: ROOT, stdio: 'inherit', timeout: 600_000 })
       if (pack.status !== 0) throw new Error('release:pack 失败')
     }
   }
   tgz = path.resolve(tgz)
-  version = opts.version ?? readTarballManifest(tgz).version
+  const pkg = readTarballManifest(tgz)
+  if (pkg.name !== PKG_NAME || (opts.version && pkg.version !== opts.version)) throw new Error('安装包名称或版本不符')
+  version = pkg.version
   const url = opts.url ?? releaseUrlForVersion(version)
+  assertReleaseUrl(url, version)
+  const installedDir = path.join(profileDir, 'node_modules', PKG_NAME)
+  // 中途退出或监督失败后，磁盘可能已更新而内存仍是旧代码，不能按“同包”跳过重启。
+  const pendingPath = path.join(profileDir, '.dsh-harness-restart-pending')
+  const port = servicePort(opts.service)
+  let policy = opts.restart ? { restart: true, reason: '显式要求重启' }
+    : fs.existsSync(pendingPath) ? { restart: true, reason: '上次安装尚无运行核验回执' }
+    : restartPolicy(installedDir, tgz)
+  if (!policy.restart && fs.lstatSync(installedDir).isSymbolicLink()) policy = { restart: true, reason: '安装目录为软链，换版后运行时路径可能变化' }
+  if (!policy.restart && !await live(opts.service, port)) policy = { restart: true, reason: '无法确认原服务就绪' }
+  console.log(`[ship:host] ${policy.restart ? '需要重启' : '无需重启'}：${policy.reason}`)
+  if (policy.restart && opts.noRestart) throw new Error(`--no-restart：${policy.reason}，未安装`)
+  if (opts.dryRun) return
+  if (opts.resultFile && fs.existsSync(opts.resultFile)) throw new Error('结果文件已存在，拒绝覆盖')
+  const prior = policy.clientChanged ? clientStamp(installedDir) : null
+  atomicWrite(pendingPath, `${version}\n`)
 
   process.stdout.write(`[ship:host] 安装 ${tgz}（v${version}）到 profile=${opts.profile}，Release URL=${url}\n`)
   const installed = await installOfflineWithReleaseSpec({
@@ -381,20 +423,19 @@ async function main() {
     `[ship:host] 离线安装完成（v${installed.version}，URL 身份已保留，Updater 不会判为 local；备份在 ${installed.backupDir}）\n`,
   )
 
-  if (opts.noRestart) {
-    process.stdout.write('[ship:host] --no-restart：未重启服务。纯前端改动刷新页面即生效；改 host 代码请再跑一次不带 --no-restart 的 ship:host。\n')
+  if (!policy.restart) {
+    if (prior) publishClient(installedDir, prior)
+    if (!await live(opts.service, port)) throw new Error('安装后宿主健康检查失败，未重启；请核对服务后使用 --restart')
+    fs.rmSync(pendingPath, { force: true })
+    const result = { ok: true, version, restarted: false, reason: policy.reason, detail: '安装与注册表已核验；请刷新浏览器' }
+    if (opts.resultFile) atomicWrite(opts.resultFile, `${JSON.stringify(result, null, 2)}\n`)
+    console.log(`[ship:host] v${version} 未重启服务，${result.detail}`)
     return
   }
 
-  // 解析服务端口（默认 13080）
-  let port = 13080
-  const unitCat = runCmd('systemctl', ['--user', 'cat', opts.service], { timeout: 10_000 })
-  const portMatch = /--port[ =](\d+)/.exec(unitCat.stdout || '')
-  if (portMatch) port = Number(portMatch[1])
-
   const stamp = `${Date.now()}`
   const logPath = path.join(os.tmpdir(), `dsh-ship-${stamp}.log`)
-  const resultPath = path.join(os.tmpdir(), `dsh-ship-${stamp}.json`)
+  const resultPath = opts.resultFile ?? path.join(os.tmpdir(), `dsh-ship-${stamp}.json`)
   const specPath = path.join(os.tmpdir(), `dsh-ship-${stamp}.spec.json`)
   atomicWrite(
     specPath,
@@ -408,6 +449,7 @@ async function main() {
       port,
       timeoutSec: opts.timeoutSec,
       backupDir: installed.backupDir,
+      pendingPath, reason: policy.reason,
       logPath,
       resultPath,
     }, null, 2)}\n`,

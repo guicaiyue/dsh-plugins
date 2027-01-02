@@ -39,7 +39,7 @@
 - 宿主入口可重入：初始化放在 `apply` 里、副作用包在 `ctx.effect`（压缩预算的 `setInterval`
   也返回 disposer 挂到 effect 上），模块顶层只放常量。
 - 单文件 ≤ 400 行；按职责拆（见 `README.md` 的表）。
-- worktree 独立开发容器桥接（`src/host/worktree-dev/bridge.ts`）：只在宿主（非容器，无 `/.dockerenv`）启用，所有 docker 操作走 detached 子进程调 `worktree-dev/container-manager.mjs`，监听器内不抛错、副作用全包 `ctx.effect`；目录仍在磁盘时绝不 `down` 删除容器；同时用 `systemPrompt.context`（名 `worktree-dev:container`）在 cwd 属于 worktree 时注入容器 URL 与验证指引（告诉 agent 别刷共享 3080）。可用 `DSH_WORKTREE_DEV_ENABLED=0` 或行配置 `worktreeDev.enabled=false` 关闭。
+- worktree 独立开发容器桥接（`src/host/worktree-dev/bridge.ts`）：只在宿主（非容器，无 `/.dockerenv`）启用，所有 docker 操作走 detached 子进程调 `worktree-dev/container-manager.mjs`，监听器内不抛错、副作用全包 `ctx.effect`；目录仍在磁盘时绝不 `down` 删除容器。`systemPrompt.context` 只注入状态、端口与 `pnpm worktree:dev open` 指引，不注入登录链接。验证用 `open --check` 或 `openWorktreeBrowser()`，不要刷共享 3080。可用 `DSH_WORKTREE_DEV_ENABLED=0` 或行配置 `worktreeDev.enabled=false` 关闭。
 
 ## 冻结面（改这些就是改对外契约）
 

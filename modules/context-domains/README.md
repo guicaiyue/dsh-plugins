@@ -29,12 +29,31 @@
 | `src/host/projects.ts` | 会话 → cwd（项目级 skill 按 cwd 读） |
 | `src/host/http/*.ts` | 路由表、鉴权闸、catalog 与各个 POST 处理器 |
 | `src/host/worktree-dev/bridge.ts` | worktree 独立开发容器桥接：宿主监听 worktree 创建/进入与 `worktree/cleanup`（仅 `removed`），后台拉独立容器并做闲置清理；容器内禁用 |
-| `worktree-dev/` | 随包分发的独立容器管理器 `.mjs`（`container-manager.mjs` CLI + `ops.mjs` + `container-lib.mjs`：`up`/`down`/`stop`/`create`/`remove`/`list`/`reconcile`），根脚本 `pnpm worktree:dev` |
+| `worktree-dev/` | 独立容器管理器 `container-manager.mjs`、生命周期 `ops.mjs`、状态 `container-lib.mjs`、认证 `auth.mjs` 与浏览器 `browser.mjs`，根命令 `pnpm worktree:dev` |
 | `src/shared/agents/` | Preset 定义、诊断、校验及浏览器共用的数据形状 |
 | `src/host/agents/` | 宿主目录和授权验证、原生 DSH Preset 编译、配置存储、原地注册及运行观察 |
 | `src/shared/observe/` | 「会话观测」与「Preset 预设检查」响应类型 |
 | `src/host/observe/` | 「会话观测」事件折叠纯函数（`fold*.ts`）、Preset 预设检查折叠与核对（`fold-preset.ts`、`preset-check.ts`）与宿主读取降级（`read.ts`） |
 | `src/client/observe/` | 「会话观测」页面、Preset 预设检查弹窗（`ObservePresetCheck.tsx`）与样式 |
+
+## 独立开发容器登录
+
+在链接工作树根目录运行 `pnpm worktree:dev open` 打开独立 Chromium 窗口，关闭标签后命令退出。`open --check` 用无头浏览器验证后退出。
+也可以 `open <工作树目录>`。打开会等待启动、按需唤醒；复用已装配版本，不代替修改代码后的 `pnpm worktree:dev up .`。
+启动探针需要 curl，打开页面使用工作树的 Playwright 和 `K13_CHROME`、系统 Chrome/Chromium 或 Playwright 默认浏览器。
+
+```js
+import { openWorktreeBrowser } from './modules/context-domains/worktree-dev/browser.mjs'
+const app = await openWorktreeBrowser() // 默认无头，按当前目录定位；可传 { worktree }
+try {
+  await app.ensureAuthenticated() // 长任务暂停后可检查；401 或容器不可达时重新登录，不重放业务操作
+  await app.page.getByText('驾驶舱', { exact: true }).first().waitFor()
+} finally {
+  await app.close()
+}
+```
+
+自动化请复用返回的 `page`/`context`，不要另开匿名上下文。首次访问走官方登录流程；403 表示权限或来源问题，不自动重试。管理器不输出登录 URL，也不把它写入状态或会话上下文。详见 [worktree 验收](../../docs/horon/workspace/worktree-dev.md)。
 
 ## 环境管理
 

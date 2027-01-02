@@ -85,8 +85,6 @@ export function isDevWorktree(
 interface StatusDoc {
   readonly state?: string
   readonly worktree?: string
-  readonly url?: string
-  readonly loginUrl?: string
   readonly port?: number
   readonly error?: string
 }
@@ -129,24 +127,16 @@ export function readWorktreeStatus(
 export function worktreeContextText(wtRoot: string, doc: StatusDoc | null, startingRequested: boolean): string {
   const state = doc?.state ?? (startingRequested ? 'starting' : '')
   if (state === '') return ''
-  const header = '[本 worktree 独立开发容器]'
-  if (state === 'running') {
-    const url = doc?.url ?? (doc?.port ? `http://localhost:${String(doc.port)}/` : '未知地址')
-    const login = doc?.loginUrl ?? url
-    return `${header} 独立 DSH 实例已在运行：${url}（登录入口：${login}）。\n验证指引：本 worktree 的分支改动请在这个独立容器里验证（改完代码跑 \`pnpm worktree:dev up ${wtRoot}\` 重启加载，纯前端可跑 \`pnpm worktree:dev up ${wtRoot} --no-restart\` 后刷新页面）；不要刷共享 3080——\`pnpm dev:3080\` 只在合并进 main 后用来同步 3080。删除本 worktree 请用 \`pnpm worktree:dev remove ${wtRoot}\`。`
+  const error = String(doc?.error ?? '未知错误')
+  const detail = /token=|cookie:|authorization:|api_key=/i.test(error) ? '敏感信息已隐藏' : error.slice(0, 160)
+  const states: Record<string, string> = {
+    starting: '正在准备中', authenticating: '正在验证登录', ready: '已通过认证检查',
+    running: '容器运行中，登录待验证', stopped: '闲置已停止，打开时自动唤醒',
+    'auth-error': `认证未通过：${detail}`, error: `启动失败：${detail}`,
   }
-  if (state === 'starting') {
-    const portHint = doc?.port ? `（端口 ${String(doc.port)}）` : ''
-    return `${header} 本 worktree 的独立 DSH 开发容器正在准备中${portHint}（后台装依赖/构建，首次约 30 秒，就绪后此处自动显示地址；改完代码可跑 \`pnpm worktree:dev up ${wtRoot}\` 查看结果）。不要把这个 worktree 的改动刷进共享 3080。`
-  }
-  if (state === 'stopped') {
-    const url = doc?.url ?? (doc?.port ? `http://localhost:${String(doc.port)}/` : '')
-    return `${header} 独立容器已因闲置自动停止${url ? `（地址 ${url}）` : ''}。需要页面验证时先跑 \`pnpm worktree:dev up ${wtRoot}\` 唤醒（约数秒恢复）；不要刷共享 3080 代替。`
-  }
-  if (state === 'error') {
-    return `${header} 独立容器拉起失败：${String(doc?.error ?? '未知错误').slice(0, 160)}。排查请跑 \`pnpm worktree:dev up ${wtRoot}\` 查看错误输出；不要在共享 3080 上验证未合并的 worktree 代码。`
-  }
-  return ''
+  if (!Object.hasOwn(states, state)) return ''
+  const port = Number.isInteger(doc?.port) ? `（端口 ${String(doc?.port)}）` : ''
+  return `[本 worktree 独立开发容器] ${states[state]}${port}。在 worktree 根目录执行 \`pnpm worktree:dev open --check\` 无头验证；用户要看页面时用 \`pnpm worktree:dev open\`。自动化从 \`modules/context-domains/worktree-dev/browser.mjs\` 导入 openWorktreeBrowser()，用返回的 page，结束调用 close()。不要直接打开裸地址，不要读取或输出登录凭据。\n改完代码跑 \`pnpm worktree:dev up .\`，纯前端可加 --no-restart；不要刷共享 3080（仅 main 合入后同步）。删除工作树用 \`pnpm worktree:dev remove ${wtRoot}\`。`
 }
 
 export function resolveBridgeOptions(rawConfig: unknown): WorktreeDevOptions {

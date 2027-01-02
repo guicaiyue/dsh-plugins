@@ -4,7 +4,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { MANAGER_HELP, blockingDirtyPaths } from './container-lib.mjs'
+import { MANAGER_HELP, blockingDirtyPaths, safeError } from './container-lib.mjs'
+import { openWorktreeBrowser } from './browser.mjs'
 import { dockerDown, dockerUp, listContainers, reconcile, resolveStateRoot, run, stopContainer } from './ops.mjs'
 
 function parseArgs(rest) {
@@ -13,6 +14,7 @@ function parseArgs(rest) {
   for (let i = 0; i < rest.length; i += 1) {
     const a = rest[i]
     if (a === '--force') opts.force = true
+    else if (a === '--check') opts.check = true
     else if (a === '--install') opts.install = true
     else if (a === '--no-restart') opts.noRestart = true
     else if (a === '--skip-build') opts.skipBuild = true
@@ -41,6 +43,13 @@ export async function dispatch(argv) {
   if (opts.help) return { help: MANAGER_HELP }
 
   switch (cmd) {
+    case 'open': {
+      if (positional.length > 1 || positional[0]?.startsWith('-')) throw new Error('用法：open [worktree] [--check]')
+      const session = await openWorktreeBrowser({ worktree: positional[0], headless: opts.check === true, stateRoot: opts.stateRoot, timeoutSec: opts.timeoutSec })
+      if (opts.check) await session.close()
+      else session.page.once('close', () => { void session.close().catch(() => {}) })
+      return { ...session.info, browser: opts.check ? 'checked' : 'opened' }
+    }
     case 'up':
       return dockerUp(requireArg(positional, 'worktree'), opts)
     case 'down':
@@ -89,7 +98,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     })
     .catch((error) => {
       const code = error.exitCode ?? 1
-      process.stdout.write(`${JSON.stringify({ ok: false, refused: error.refused === true || code === 2, error: String(error.message || error) })}\n`)
+      process.stdout.write(`${JSON.stringify({ ok: false, refused: error.refused === true || code === 2, error: safeError(error.message || error) })}\n`)
       process.exit(code)
     })
 }

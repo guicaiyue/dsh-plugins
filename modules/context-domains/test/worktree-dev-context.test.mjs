@@ -40,8 +40,16 @@ test('readWorktreeStatus 与 worktreeContextText：按状态渲染且带 3080 �
     const doc = readWorktreeStatus(tmp, WT)
     assert.equal(doc?.state, 'running')
     const running = worktreeContextText(WT, doc, false)
-    assert.ok(running.includes('http://localhost:41000/'))
-    assert.ok(running.includes('token=abc'))
+    assert.match(running, /端口 41000/)
+    assert.match(running, /登录待验证/)
+    assert.doesNotMatch(running, /http:|token=|abc/)
+    assert.match(running, /pnpm worktree:dev open --check/)
+    assert.match(running, /openWorktreeBrowser/)
+    for (const state of ['starting', 'authenticating', 'ready', 'stopped', 'auth-error', 'error']) {
+      const text = worktreeContextText(WT, { ...doc, state, error: 'http://localhost:41000/?token=secret' }, false)
+      assert.doesNotMatch(text, /http:|secret|token=/)
+      assert.equal(text.includes('已通过认证检查'), state === 'ready')
+    }
     assert.ok(running.includes('不要刷共享 3080') || running.includes('不要把这个 worktree'))
     assert.ok(running.includes('--no-restart'))
 
@@ -103,7 +111,8 @@ test('bridge 注册 systemPrompt.context 并在 effect 释放时注销；cwd 在
     assert.equal(typeof timerFn, 'function')
 
     const text = contextSpec.text({ agent: { session: {} } })
-    assert.ok(text.includes('http://localhost:42001/'))
+    assert.match(text, /端口 42001/)
+    assert.doesNotMatch(text, /http:|token=/)
 
     // 离开 worktree（cwd 变成主检出）则返回空
     ctx.get = (name) => (name === 'workingDirectory' ? { get: () => '/repo/main' } : undefined)

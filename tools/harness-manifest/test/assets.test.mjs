@@ -46,13 +46,13 @@ test('资产清单与仓库一致，且覆盖 memory 10 项（含发布生成物
   assert.deepEqual(Object.fromEntries(Object.entries(byModule).map(([id, assets]) => [id, assets.length])), {
     memory: 8,
     archify: 612,
-    'context-domains': 3,
+    'context-domains': 5,
     shell: 982,
   })
   for (const rel of ['ui-react/contracts.json', 'ui-react/CONTRACTS.md']) {
     assert.ok(byModule.shell.some((file) => file.rel === rel), `shell 缺少 ui-react 契约资产 ${rel}`)
   }
-  for (const rel of ['worktree-dev/container-manager.mjs', 'worktree-dev/ops.mjs', 'worktree-dev/container-lib.mjs']) {
+  for (const rel of ['worktree-dev/container-manager.mjs', 'worktree-dev/ops.mjs', 'worktree-dev/container-lib.mjs', 'worktree-dev/auth.mjs', 'worktree-dev/browser.mjs']) {
     assert.ok(byModule['context-domains'].some((file) => file.rel === rel), `缺少 worktree-dev 发布资产 ${rel}`)
   }
   for (const rel of ['SKILL.md', 'package.json', 'bin/archify.mjs', 'assets/template.html', 'schemas/architecture.schema.json']) {

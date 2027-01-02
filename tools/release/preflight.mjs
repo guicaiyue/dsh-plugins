@@ -2,7 +2,7 @@
 // 发版快速预检（`pnpm release:preflight`）：把 CI 发布前会在本地秒级/分钟级确认的事项一次做完，
 // 避免推到 GitHub 后才发现 tag、打包或 Horon 资产检查不过而连废几个版本号。
 //
-// 默认步骤（约 40–70 秒）：
+// 默认步骤（含只读生成物检查）：
 //   1. check-tag：标签形式与 packages/dsh-harness/package.json version 一致；
 //   2. Git 守卫：被跟踪文件必须干净、同名本地标签不能指向其它提交（发坏 bump 新版，不复用 tag）；
 //   3. release:pack：构建 harness + 资产断言 + npm pack + tarball 文件清单核对 + Horon 资产核对；
@@ -11,7 +11,7 @@
 //
 // 可选开关：
 //   --tag <name>     指定标签名（默认 dsh-harness-v<version>）
-//   --verify         额外跑一遍全量门禁 `pnpm agent:verify`（日常可交给 CI 异步跑）
+//   --verify         与 CI 同范围跑 agent:verify --all-projects，浏览器冒烟仍由 CI 负责
 //   --allow-dirty    允许工作区有未提交修改（仅本地试包，不建议用于正式发版）
 //   --check-remote   额外用 git ls-remote 确认远端还没有这个标签（默认不连外网）
 import fs from 'node:fs'
@@ -103,6 +103,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.stdout.write(`[preflight] 远端无同名标签 ${tag}\n`)
   }
 
+  run('check:generated', process.execPath, [path.join(ROOT, 'tools/verification/generated.mjs')])
+  if (args.includes('--verify')) {
+    run('agent:verify（全部项目）', 'pnpm', ['agent:verify', '--all-projects', `--head=${gitState.head}`], {
+      env: { ...process.env, NODE_ENV: 'test', NX_DAEMON: 'false', PATH: `${path.dirname(process.execPath)}:${process.env.PATH ?? ''}` },
+    })
+  }
   const tgz = path.join(ROOT, 'build', 'release', `${pkg.name}-${version}.tgz`)
   run('release:pack', process.execPath, [path.join(ROOT, 'tools/release/pack.mjs')])
   run('release:probe', process.execPath, [path.join(ROOT, 'tools/release/npm-layout-probe.mjs'), '--tgz', tgz])
@@ -110,10 +116,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     path.join(ROOT, 'tools/release/check-horon-assets.mjs'),
     tgz,
   ])
-
-  if (args.includes('--verify')) {
-    run('agent:verify（--verify 指定）', 'pnpm', ['agent:verify'])
-  }
 
   const { sha256 } = fileHashes(tgz)
   const totalSec = ((Date.now() - startedAll) / 1000).toFixed(1)
@@ -126,9 +128,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       `  tarball : ${path.relative(ROOT, tgz)}`,
       `  sha256  : ${sha256}`,
       '',
-      '下一步（本地包先上宿主机、CI 异步发版）：',
-      `  1) git tag ${tag} && git push origin main && git push origin ${tag}`,
-      `  2) pnpm ship:host${gitState.tagExistsLocally ? '' : ` -- --version ${version}`}`,
+      gitState.dirty ? '试包不可发布' : `仅检查宿主重启需求：pnpm ship:host --dry-run --version ${version}`,
       '',
     ].join('\n'),
   )
