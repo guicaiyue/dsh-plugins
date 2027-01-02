@@ -61,6 +61,7 @@ import { RunnerBusy, RunnerUnavailable, type Runner } from './runner.js'
 import { readSettings, sanitizeModelRef, writeSettings } from './settings.js'
 import type { ProjectStore } from './store.js'
 import { confineToRoot, isDirectory } from './workspace.js'
+import { workspaceProjects } from './workspace-projects.js'
 
 /** 分发器需要的全部状态。 */
 export interface RouteState {
@@ -179,6 +180,11 @@ async function route(
       return
     }
     return handleList(state, res)
+  }
+  if (rest === '/workspace' && method === 'GET') {
+    const params = new URL(req.url, 'http://localhost').searchParams
+    sendOk(res, { projects: await workspaceProjects(state.ctx, state.store, params) })
+    return
   }
   if (rest === '/projects' && method === 'POST') return handleCreate(state, req, res)
   if (rest.startsWith('/artifact/') && method === 'GET') {

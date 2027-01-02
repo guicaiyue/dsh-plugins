@@ -9,6 +9,7 @@ import type {
   ArchifyType,
   Concept,
   DiagramKind,
+  DiagramState,
   Persistence,
   Project,
   QaEntry,
@@ -18,9 +19,14 @@ import type {
 /** 所有路由的前缀。 */
 export const ROUTE_PREFIX = '/dsh-archify-projects'
 
+export interface WorkspaceAtlas extends Pick<Project, 'id' | 'name' | 'repoPath' | 'concepts'> {
+  diagrams: readonly DiagramState[]
+}
+
 /** 路由表。host 注册与 client 请求都从这里取，避免字符串各写一份。 */
 export const ROUTES = {
   health: `${ROUTE_PREFIX}/health`,
+  workspace: (sessionId: string) => `${ROUTE_PREFIX}/workspace?sessionId=${encodeURIComponent(sessionId)}`,
   projects: `${ROUTE_PREFIX}/projects`,
   project: (id: string) => `${ROUTE_PREFIX}/projects/${encodeURIComponent(id)}`,
   check: (id: string) => `${ROUTE_PREFIX}/projects/${encodeURIComponent(id)}/check`,

@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2027-01-02T11:28:44.733Z
-// gitHead: 4fcb23e
-// digest: 3895acc3e48958be0c79d3d7f25600b7cd705efc763d5c36b5a12344fc5ced49（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2027-01-02T12:34:17.168Z
+// gitHead: f250a13
+// digest: 86842e063e1f5e35ec965c952578937e1f3c99cadb2715931cf50c6a060bf2b9（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2027-01-02T11:28:44.733Z"
-export const USAGE_GIT_HEAD = "4fcb23e"
+export const USAGE_GENERATED_AT = "2027-01-02T12:34:17.168Z"
+export const USAGE_GIT_HEAD = "f250a13"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -333,13 +333,15 @@ export const USAGE = {
         "modules/archify/src/client/page.tsx",
         "modules/archify/src/client/panel.tsx",
         "modules/archify/src/client/preview-theme.ts",
+        "modules/archify/src/client/rail.tsx",
+        "modules/archify/src/client/reading.tsx",
         "modules/archify/src/shared/diagram-prompts.ts",
         "modules/archify/src/shared/format.ts",
         "modules/archify/src/shared/model-key.ts",
         "modules/archify/src/shared/protocol.ts",
         "modules/archify/src/shared/types.ts"
       ],
-      "fileCount": 15,
+      "fileCount": 17,
       "sharedComponents": [
         {
           "name": "Badge",
@@ -435,16 +437,21 @@ export const USAGE = {
           "name": "Spinner",
           "file": "modules/archify/src/client/page.tsx",
           "line": 15
+        },
+        {
+          "name": "Text",
+          "file": "modules/archify/src/client/reading.tsx",
+          "line": 2
         }
       ],
-      "sharedComponentCount": 19,
+      "sharedComponentCount": 20,
       "customControls": [],
       "customControlCount": 0,
       "styleInjections": [
         {
           "signal": "createElement('style')",
           "file": "modules/archify/src/client/page.tsx",
-          "line": 1313
+          "line": 1316
         },
         {
           "signal": "createElement('style')",
@@ -462,13 +469,23 @@ export const USAGE = {
           "value": "data-dsh-host-design",
           "file": "modules/archify/src/client/preview-theme.ts",
           "line": 127
+        },
+        {
+          "signal": "<style>",
+          "file": "modules/archify/src/client/rail.tsx",
+          "line": 34
+        },
+        {
+          "signal": "<style>",
+          "file": "modules/archify/src/client/reading.tsx",
+          "line": 125
         }
       ],
-      "styleInjectionCount": 4,
+      "styleInjectionCount": 6,
       "legacySignals": [],
       "legacySignalCount": 0,
       "migration": [
-        "页面自注入样式 ×4 → 核对是否仍需要（改用组件类或入口常驻基础样式）"
+        "页面自注入样式 ×6 → 核对是否仍需要（改用组件类或入口常驻基础样式）"
       ]
     },
     {
@@ -1972,12 +1989,12 @@ export const USAGE = {
   ],
   "totals": {
     "pages": 16,
-    "sharedComponentRefs": 238,
+    "sharedComponentRefs": 239,
     "pagesWithSharedComponents": 16,
     "pagesWithoutSharedComponents": [],
     "customControlCount": 6,
     "pagesWithCustomControls": 2,
-    "styleInjectionCount": 15,
+    "styleInjectionCount": 17,
     "pagesWithStyleInjection": 8,
     "legacySignalCount": 2,
     "pagesWithLegacySignals": 1,

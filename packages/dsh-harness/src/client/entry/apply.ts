@@ -25,6 +25,7 @@
 import { createElement } from 'react'
 import { fetchRegistryPayload, readActiveModules, readRootActive } from '@dsh-harness/kernel/browser'
 import { PageHost } from './page-host'
+import { attachArchitectureTab } from './architecture-tab'
 import { createPageLabeler } from './labels'
 import { pageLoaderKey, selectPages } from './pages'
 import type { HarnessClientContext, HarnessClientModuleLike, HarnessModuleLike, PageLoader } from './types'
@@ -136,6 +137,10 @@ export function registerPages(
         }
       })
       if (typeof dispose === 'function') disposers.push(dispose as () => void)
+      if (name === 'archify:archify-projects') {
+        const detach = attachArchitectureTab(ctx, loader)
+        if (detach) disposers.push(detach)
+      }
     } catch (error) {
       warn(ctx, `登记页面 ${name} 失败：${describe(error)}`)
     }

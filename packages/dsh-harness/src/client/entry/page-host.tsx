@@ -13,14 +13,15 @@ import type { PageLoader } from './types'
 const retryDelays = [500, 1500, 3000, 5000]
 const scriptFailure = /client-modules: bundle script .+ failed to load$/
 
-type PageComponent = ComponentType<Record<string, never>>
+type PageComponent = ComponentType<Record<string, unknown>>
 
 export interface PageHostProps {
   readonly loader: PageLoader
   readonly exportName: string
+  readonly componentProps?: Record<string, unknown>
 }
 
-export function PageHost({ loader, exportName }: PageHostProps) {
+export function PageHost({ loader, exportName, componentProps }: PageHostProps) {
   const [state, setState] = useState<{ Component: PageComponent | null; error: string | null }>({
     Component: null,
     error: null,
@@ -72,5 +73,5 @@ export function PageHost({ loader, exportName }: PageHostProps) {
     )
   }
   const Component = state.Component
-  return <Component />
+  return <Component {...componentProps} />
 }

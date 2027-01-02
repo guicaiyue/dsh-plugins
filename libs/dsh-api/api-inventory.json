@@ -28,22 +28,22 @@
     "**/*.d.ts"
   ],
   "uses": {
-    "total": 146,
+    "total": 151,
     "counts": {
-      "service": 83,
-      "inject": 25,
+      "service": 84,
+      "inject": 28,
       "event": 28,
-      "slot": 10,
+      "slot": 11,
       "page": 0
     }
   },
   "names": {
-    "total": 59,
+    "total": 63,
     "counts": {
       "service": 26,
-      "inject": 13,
+      "inject": 16,
       "event": 16,
-      "slot": 4,
+      "slot": 5,
       "page": 0
     }
   },
@@ -52,7 +52,7 @@
       "kind": "service",
       "name": "agentDefaultModel",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 1302
+      "line": 1303
     },
     {
       "kind": "service",
@@ -88,25 +88,25 @@
       "kind": "service",
       "name": "agents",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 380
+      "line": 381
     },
     {
       "kind": "service",
       "name": "agents",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 420
+      "line": 421
     },
     {
       "kind": "service",
       "name": "agents",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 860
+      "line": 861
     },
     {
       "kind": "service",
       "name": "agents",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 1274
+      "line": 1275
     },
     {
       "kind": "service",
@@ -184,7 +184,7 @@
       "kind": "service",
       "name": "layout",
       "file": "modules/shell/src/client/notifications/install.tsx",
-      "line": 79
+      "line": 90
     },
     {
       "kind": "service",
@@ -280,7 +280,7 @@
       "kind": "service",
       "name": "sessionController",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 350
+      "line": 351
     },
     {
       "kind": "service",
@@ -304,13 +304,13 @@
       "kind": "service",
       "name": "sessionProjections",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 1024
+      "line": 1025
     },
     {
       "kind": "service",
       "name": "sessionProjections",
       "file": "modules/archify/src/host/runner.ts",
-      "line": 1051
+      "line": 1052
     },
     {
       "kind": "service",
@@ -519,6 +519,12 @@
     {
       "kind": "service",
       "name": "workspaceRegistry",
+      "file": "modules/archify/src/host/workspace-projects.ts",
+      "line": 11
+    },
+    {
+      "kind": "service",
+      "name": "workspaceRegistry",
       "file": "modules/archify/src/host/workspace.ts",
       "line": 34
     },
@@ -584,6 +590,12 @@
     },
     {
       "kind": "inject",
+      "name": "layout",
+      "file": "packages/dsh-harness/src/client/entry/architecture-tab.tsx",
+      "line": 22
+    },
+    {
+      "kind": "inject",
       "name": "mcpManager",
       "file": "modules/shell/src/host/gitnexus-mcp.ts",
       "line": 37
@@ -596,6 +608,12 @@
     },
     {
       "kind": "inject",
+      "name": "sidebarRightTabs",
+      "file": "packages/dsh-harness/src/client/entry/architecture-tab.tsx",
+      "line": 22
+    },
+    {
+      "kind": "inject",
       "name": "skills",
       "file": "modules/memory/src/host/skills.ts",
       "line": 268
@@ -605,6 +623,12 @@
       "name": "skills",
       "file": "modules/shell/src/host/gitnexus-skills.ts",
       "line": 66
+    },
+    {
+      "kind": "inject",
+      "name": "slots",
+      "file": "packages/dsh-harness/src/client/entry/architecture-tab.tsx",
+      "line": 22
     },
     {
       "kind": "inject",
@@ -880,14 +904,14 @@
       "kind": "slot",
       "name": "conversation.session.header.utilities",
       "file": "modules/shell/src/client/notifications/install.tsx",
-      "line": 83,
+      "line": 94,
       "via": "header"
     },
     {
       "kind": "slot",
       "name": "conversation.session.header.utilities",
       "file": "modules/shell/src/client/notifications/install.tsx",
-      "line": 84,
+      "line": 95,
       "via": "header"
     },
     {
@@ -906,13 +930,13 @@
       "kind": "slot",
       "name": "shell.overlay",
       "file": "modules/shell/src/client/notifications/install.tsx",
-      "line": 85
+      "line": 96
     },
     {
       "kind": "slot",
       "name": "shell.overlay",
       "file": "modules/shell/src/client/notifications/install.tsx",
-      "line": 86
+      "line": 97
     },
     {
       "kind": "slot",
@@ -925,6 +949,13 @@
       "name": "sidebar.panellist",
       "file": "modules/shell/src/client/cockpit/install.ts",
       "line": 127
+    },
+    {
+      "kind": "slot",
+      "name": "sidebar.right.pane.tab",
+      "file": "packages/dsh-harness/src/client/entry/architecture-tab.tsx",
+      "line": 35,
+      "via": "slot"
     }
   ]
 }

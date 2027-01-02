@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2027-01-02T10:37:10.824Z
-// gitHead: 4202ce7
-// digest: 85f77379b62ff30daa0300b9e64479410261803d8b45fdbec2d0f2a1164376de（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2027-01-02T11:38:46.717Z
+// gitHead: 4fcb23e
+// digest: 4f01b71832aceef9e349177bdf9f7a3989b083ccfd7b0f4eb5d22f261afd5dae（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const CATALOG_SCHEMA_VERSION = 1
-export const CATALOG_GENERATED_AT = "2027-01-02T10:37:10.824Z"
-export const CATALOG_GIT_HEAD = "4202ce7"
+export const CATALOG_GENERATED_AT = "2027-01-02T11:38:46.717Z"
+export const CATALOG_GIT_HEAD = "4fcb23e"
 export const CATALOG_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const CATALOG = {
   "activeDesign": "stone",
@@ -1430,6 +1430,8 @@ export const CATALOG = {
       "refs": [
         "modules/archify/src/client/components.tsx:13",
         "modules/archify/src/client/page.tsx:15",
+        "modules/archify/src/client/rail.tsx:2",
+        "modules/archify/src/client/reading.tsx:2",
         "modules/context-domains/src/client/agents/AgentEditor.tsx:1",
         "modules/context-domains/src/client/agents/AgentEvidence.tsx:1",
         "modules/context-domains/src/client/agents/AgentImport.tsx:1",
@@ -1668,6 +1670,7 @@ export const CATALOG = {
       ],
       "refs": [
         "modules/archify/src/client/components.tsx:13",
+        "modules/archify/src/client/rail.tsx:2",
         "modules/context-domains/src/client/agents/AgentEditor.tsx:1",
         "modules/context-domains/src/client/agents/AgentInspect.tsx:1",
         "modules/context-domains/src/client/agents/AgentList.tsx:1",
@@ -1890,6 +1893,8 @@ export const CATALOG = {
       "states": [],
       "refs": [
         "modules/archify/src/client/components.tsx:13",
+        "modules/archify/src/client/rail.tsx:2",
+        "modules/archify/src/client/reading.tsx:2",
         "modules/context-domains/src/client/agents/AgentEditor.tsx:1",
         "modules/context-domains/src/client/agents/AgentEvidence.tsx:1",
         "modules/context-domains/src/client/agents/AgentInspect.tsx:1",
@@ -2310,6 +2315,7 @@ export const CATALOG = {
       "sizes": [],
       "states": [],
       "refs": [
+        "modules/archify/src/client/reading.tsx:2",
         "modules/memory/src/client/dissection/detail.tsx:4",
         "modules/memory/src/client/GraphPage.tsx:4",
         "modules/memory/src/client/kit/atoms.tsx:17",
@@ -2545,6 +2551,7 @@ export const CATALOG = {
       "states": [],
       "refs": [
         "modules/archify/src/client/page.tsx:15",
+        "modules/archify/src/client/rail.tsx:2",
         "modules/credentials/src/client/CredentialsPanel.tsx:20",
         "modules/credentials/src/client/RecordDialog.tsx:9",
         "modules/credentials/src/client/RecordsPanel.tsx:10",
@@ -2574,6 +2581,7 @@ export const CATALOG = {
       "states": [],
       "refs": [
         "modules/archify/src/client/page.tsx:15",
+        "modules/archify/src/client/rail.tsx:2",
         "modules/context-domains/src/client/agents/AgentEvidence.tsx:1",
         "modules/context-domains/src/client/agents/AgentInspect.tsx:1",
         "modules/context-domains/src/client/agents/AgentList.tsx:1",

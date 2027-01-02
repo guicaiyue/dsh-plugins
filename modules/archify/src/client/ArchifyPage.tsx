@@ -14,6 +14,11 @@
 import type { ReactElement } from 'react'
 import type { Translate } from './i18n.js'
 import { StudioPage } from './page.js'
+import { Rail, type RailProps } from './rail.js'
+
+export function ArchitectureRail(props: RailProps): ReactElement {
+  return <Rail {...props} t={publishedTranslate()} />
+}
 
 /** 页面块读取入口块发布的翻译函数（没有时原样返回 key；组件测试显式传 t，不走这里）。 */
 function publishedTranslate(): Translate {

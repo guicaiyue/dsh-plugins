@@ -1175,14 +1175,17 @@ function Workbench({
  * load 后去掉成品页头，并把宿主当前设计与明暗同步进 iframe —— 之后宿主明暗 / 设计变化
  * 由 MutationObserver 直接改 iframe 内 DOM，不换 src、不打断用户在产物里的操作。
  */
-function ArtifactFrame({
+export function ArtifactFrame({
   title,
   htmlPath,
+  externalRef,
 }: {
   title: string
   htmlPath: string
+  externalRef?: React.RefObject<HTMLIFrameElement | null>
 }): ReactElement {
-  const frameRef = useRef<HTMLIFrameElement>(null)
+  const internalRef = useRef<HTMLIFrameElement>(null)
+  const frameRef = externalRef ?? internalRef
   const src = useMemo(
     () => `${ROUTES.artifact(htmlPath)}?theme=${readHostAppearance().mode}`,
     [htmlPath],
@@ -1190,8 +1193,8 @@ function ArtifactFrame({
   const sync = useCallback((): void => {
     const frame = frameRef.current
     if (frame === null) return
-    syncPreviewTheme(frame, document.querySelector(PAGE_ROOT_SELECTOR))
-  }, [])
+    syncPreviewTheme(frame, frame.closest('.dap-rail') ?? document.querySelector(PAGE_ROOT_SELECTOR))
+  }, [frameRef])
   useEffect(() => {
     if (typeof MutationObserver === 'undefined') return undefined
     const observer = new MutationObserver(() => sync())

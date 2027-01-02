@@ -4,6 +4,19 @@
  */
 
 export const zhMessages: Record<string, string> = {
+  'rail.title': '架构',
+  'rail.description': '查看当前工作区的架构图',
+  'rail.none': '当前工作区还没有建模项目',
+  'rail.empty': '该项目暂无成品图',
+  'rail.choose': '选择当前工作区的建模项目',
+  'rail.reload': '刷新',
+  'rail.open': '打开架构建模',
+  'rail.diagram': '选择架构图',
+  'rail.generated': '生成于',
+  'rail.unknown': '生成时间未知',
+  'rail.dirty': '含未提交变更',
+  'rail.unverified': '工作树状态未知',
+  'rail.failure': '读取图册失败',
   'panel.title': '架构建模',
   'panel.desc': '代码库概念与图册',
 

@@ -7,7 +7,7 @@ paths:
 # 架构建模的七图配置、内部组合、会话权限与 Git 同步
 
 ## 概要
-`modules/archify` 的路由前缀为 `/dsh-archify-projects`（`src/shared/protocol.ts:19`）。以下源码相对该模块 `src/host/`。
+`modules/archify` 的路由前缀为 `/dsh-archify-projects`（`src/shared/protocol.ts:20`）。以下源码相对该模块 `src/host/`。
 
 - `config.ts:64-76,134-145` 默认将台账放在 `$DSH_HOME/dsh-archify-projects/projects.json`，每个项目的工作区在同级 `workspace/<projectId>/`。`store.ts` 的 `ProjectStore` 用串行链（`store.ts:77` `mutate`）合并台账补丁，出图与并发提问写台账不会互相覆盖。
 - 项目台账字段 `gitnexusAutoUpdate`（`src/shared/types.ts:183`，默认 `false`、旧台账归一化为 `false`）是项目级开关：开启后 `src/host/gitnexus.ts:155` 的 `GitNexusAutoUpdater` 按该项目 `repoPath` 托管一条 `gitnexus analyze <repoPath> --watch` 子进程（`gitnexus.ts:4`，watch 模式内部跳过 AGENTS/skills 注入，不传 `--index-only`）。子进程只由本模块创建/停止（关闭、删项目、`repoPath` 变化、宿主行卸载），关闭不删已有索引；二进制先查 `$DSH_HOME/gitnexus-cli/current` 再查 PATH。监听状态只表示进程是否就绪（`starting`/`watching`/`error`），不持久化，经 `GET /projects` 的 `gitnexus` 字段返回（`routes.ts:312`）。`PATCH /projects/:id` 支持 `name`（留空回落到代码库目录名、不传保留原名）、`repoPath` 与布尔 `gitnexusAutoUpdate`（`routes.ts:367-395`）；宿主启动按台账恢复监听（`index.ts:69`）。
@@ -23,6 +23,7 @@ paths:
 
 ## 用户路径与验收
 - 生成或重画后切走建模页 → 图就绪时收到「项目 · 图名 已生成」→ 点「跳转」进入对应项目并选中该图；图或项目已删除则回图册提示。`src/client/completions.ts` 常驻读取 `GET /dsh-archify-projects/projects?view=completions`，运行中每 2.5 秒、空闲每 30 秒检查；`src/host/routes.ts` 只投影有产物与生成时间的就绪图。回归见 `tests/unit/routes.test.ts` 与 `tests/component/page.test.tsx`。
+- 对话 → 右侧栏 → 新标签页 →「架构」：根装配入口 `packages/dsh-harness/src/client/entry/architecture-tab.tsx` 随活跃建模页注册。`src/client/rail.tsx` 请求 `GET /dsh-archify-projects/workspace?sessionId=…`，`src/host/workspace-projects.ts` 按 DSH 会话归属取得工作区主目录，只匹配 `repoPath` 完全相同的项目。不用临时 cwd、Git 或目录层级推断；无匹配显示空态，同路径多项目手选。展示已有就绪图，不按分支过滤，核对 master 与无分支图都可切换，支持的 SVG 可从阅读区定位节点。回归见 `tests/unit/routes.test.ts`、`tests/component/{rail,reading}.test.tsx`。
 - 架构建模 → 工作台 → 选中内置图或自定义图 → 重画旁「删除」：取消不发请求；确认永久删除后该图及后代、问答、专属运行与产物移除，内置图取消勾选，刷新不再出现；最后一张删除后显示空态。出图时不可删除。入口：`src/client/page.tsx`、`src/host/purge-diagram.ts`；回归：`tests/component/page.test.tsx`、`tests/unit/routes.test.ts`。
 - 驾驶舱 → 架构建模 → 项目图册卡片右上角或工作台头部「编辑项目」→ 改「项目名称」→ 保存：成功判据——`PATCH /dsh-archify-projects/projects/:id` 200，卡片与工作台标题立即显示新名字；名称留空保存时回落到代码库目录名；代码库路径在对话框里只读展示（不可改）。
 - 同一「编辑项目」对话框打开「自动更新 GitNexus 索引」开关 → 保存：成功判据——`GET /dsh-archify-projects/projects` 的 `gitnexus` 出现该项目状态（`starting` → `watching`，找不到 CLI/非 Git 目录/进程退出为 `error` + `detail`），卡片显示「GitNexus 监听中/启动中/错误」；关闭开关只停监听、不删除 `.gitnexus` 索引；重启宿主后按台账恢复已开启项目的监听。需要 GitNexus CLI（`$DSH_HOME/gitnexus-cli/current` 或 PATH）。组件/路由/单测入口：`modules/archify/tests/component/dialogs.test.tsx`、`page.test.tsx`、`tests/unit/routes.test.ts`、`tests/unit/gitnexus.test.ts`、`tests/unit/store.test.ts`。

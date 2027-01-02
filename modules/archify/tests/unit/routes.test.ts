@@ -92,6 +92,59 @@ describe('健康检查与列表', () => {
   })
 })
 
+describe('GET /workspace 只读匹配', () => {
+  const endpoint = '/dsh-archify-projects/workspace?'
+  async function seed(id: string, repoPath: string) {
+    const now = new Date().toISOString()
+    await state.store.upsert(createProject({ id, name: '同名', repoPath, now, git: emptyGitSnapshot(now) }))
+  }
+  function bind(directory: string) {
+    state.ctx.get = name => name === 'workspaceRegistry' ? {
+      list: () => [{ sessionIds: ['session', 'worktree'], defaultEnvironmentId: 'local' }],
+      environments: { mainDirectory: (id: string) => id === 'local' ? directory : '' },
+    } : undefined
+  }
+
+  test('仅按工作区完整路径匹配，同仓父子和兄弟目录均不回退', async () => {
+    const target = path.join(root, 'modules', 'archify')
+    await seed('p', target)
+    for (const dir of [root, path.dirname(target), path.join(target, 'src'), path.join(root, 'modules', 'memory')]) {
+      bind(dir)
+      expect((await call(endpoint + 'sessionId=session')).json()).toEqual({ok:true,value:{projects:[]}})
+    }
+    bind(target)
+    for (const id of ['session', 'worktree']) {
+      expect((await call(endpoint + 'sessionId=' + id)).json()).toEqual({ok:true,value:{projects:[{
+        id:'p', name:'同名', repoPath:target, diagrams:[], concepts:[],
+      }]}})
+    }
+    expect(state.runner.start).not.toHaveBeenCalled()
+  })
+
+  test('不猜测未知会话或缺失的工作区，不再接受 cwd 查询', async () => {
+    await seed('p',root)
+    expect((await call(endpoint + 'sessionId=session')).json()).toEqual({ok:true,value:{projects:[]}})
+    bind(root)
+    expect((await call(endpoint + 'sessionId=missing')).json()).toEqual({ok:true,value:{projects:[]}})
+    for (const suffix of ['', 'cwd=/repo', 'sessionId=']) expect((await call(endpoint + suffix)).status).toBe(400)
+  })
+
+  test('复用台账成品，master、自定义分支和无分支记录均可阅读，不返回未就绪图及问答历史', async () => {
+    bind(root)
+    await seed('p', root)
+    await state.store.patch('p', p => {
+      const ready = { ...p.diagrams.structure, status:'ready' as const, htmlPath:'a.html', branch:'master' }
+      return { ...p, diagrams:{...p.diagrams,structure:ready}, custom:[
+        {...ready,kind:'custom',id:'c',branch:'trunk'}, {...ready,kind:'custom',id:'old',branch:null},
+        {...ready,kind:'custom',id:'broken',status:'failed'},
+      ] }
+    })
+    const result = (await call(endpoint + 'sessionId=session')).json() as {value:{projects:{diagrams:{id:string}[]}[]}}
+    expect(result.value.projects[0]?.diagrams.map(d=>d.id)).toEqual(['structure','c','old'])
+    expect(result.value.projects[0]).not.toHaveProperty('qa')
+  })
+})
+
 describe('新增项目', () => {
   test('路径不存在 → 400 且不落台账', async () => {
     const res = await call('/dsh-archify-projects/projects', {

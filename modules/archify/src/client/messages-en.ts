@@ -4,6 +4,19 @@
  */
 
 export const enMessages: Record<string, string> = {
+  'rail.title': 'Architecture',
+  'rail.description': 'View diagrams for this workspace',
+  'rail.none': 'No project matches this workspace',
+  'rail.empty': 'No completed diagrams for this project',
+  'rail.choose': 'Select a project for this workspace',
+  'rail.reload': 'Refresh',
+  'rail.open': 'Open Architecture Studio',
+  'rail.diagram': 'Select a diagram',
+  'rail.generated': 'Generated',
+  'rail.unknown': 'Generation time unknown',
+  'rail.dirty': 'Includes local changes',
+  'rail.unverified': 'Working tree unknown',
+  'rail.failure': 'Could not load diagrams',
   'panel.title': 'Archify',
   'panel.desc': 'Concepts and diagram atlas',
 

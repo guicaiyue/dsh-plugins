@@ -10,8 +10,8 @@
 
 - 扫描根：`packages/`、`modules/`、`libs/`
 - 不存在的根（跳过）：无
-- 使用处总数：**146**（service 83 · inject 25 · event 28 · slot 10 · page 0）
-- 去重后名字数：**59**（service 26 · inject 13 · event 16 · slot 4 · page 0；按 kind 分别去重，同名跨 kind 各算一次）
+- 使用处总数：**151**（service 84 · inject 28 · event 28 · slot 11 · page 0）
+- 去重后名字数：**63**（service 26 · inject 16 · event 16 · slot 5 · page 0；按 kind 分别去重，同名跨 kind 各算一次）
 
 ## 判定规则
 
@@ -38,18 +38,18 @@
 
 ## service（`ctx.get('…')` / `serviceOf(ctx, '…')`）
 
-共 26 个名字、83 处使用：
+共 26 个名字、84 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `agentDefaultModel` | `modules/archify/src/host/runner.ts:1302`<br>`modules/context-domains/src/host/agents/catalog.ts:271` |
+| `agentDefaultModel` | `modules/archify/src/host/runner.ts:1303`<br>`modules/context-domains/src/host/agents/catalog.ts:271` |
 | `agentPresets` | `modules/context-domains/src/host/agents/native.ts:70`<br>`modules/context-domains/src/host/agents/session-state.ts:42`<br>`modules/context-domains/src/host/catalog.ts:123` |
-| `agents` | `modules/archify/src/host/index.ts:85`<br>`modules/archify/src/host/runner.ts:380`<br>`modules/archify/src/host/runner.ts:420`<br>`modules/archify/src/host/runner.ts:860`<br>`modules/archify/src/host/runner.ts:1274`<br>`modules/context-domains/src/host/agents/catalog.ts:230`<br>`modules/context-domains/src/host/agents/catalog.ts:232`<br>`modules/context-domains/src/host/agents/native.ts:75`<br>`modules/context-domains/src/host/agents/session-state.ts:15`<br>`modules/context-domains/src/host/preset-hide.ts:307`<br>`modules/context-domains/src/host/projects.ts:42` |
+| `agents` | `modules/archify/src/host/index.ts:85`<br>`modules/archify/src/host/runner.ts:381`<br>`modules/archify/src/host/runner.ts:421`<br>`modules/archify/src/host/runner.ts:861`<br>`modules/archify/src/host/runner.ts:1275`<br>`modules/context-domains/src/host/agents/catalog.ts:230`<br>`modules/context-domains/src/host/agents/catalog.ts:232`<br>`modules/context-domains/src/host/agents/native.ts:75`<br>`modules/context-domains/src/host/agents/session-state.ts:15`<br>`modules/context-domains/src/host/preset-hide.ts:307`<br>`modules/context-domains/src/host/projects.ts:42` |
 | `configEditor` | `modules/memory/src/host/config.ts:181` |
 | `connection` | `modules/archify/src/host/http.ts:146`<br>`modules/context-domains/src/host/http/router.ts:43` |
 | `fs` | `modules/context-domains/src/host/agents/tool-inventory.ts:223` |
 | `harness` | `modules/shell/src/host/harness-self-check.ts:55` |
-| `layout` | `modules/shell/src/client/leftpanel/mount.ts:78`<br>`modules/shell/src/client/notifications/install.tsx:79` |
+| `layout` | `modules/shell/src/client/leftpanel/mount.ts:78`<br>`modules/shell/src/client/notifications/install.tsx:90` |
 | `llm` | `modules/context-domains/src/host/agents/native.ts:71`<br>`modules/context-domains/src/host/compaction.ts:160` |
 | `loader` | `modules/archify/src/host/composition.ts:71`<br>`packages/dsh-harness/src/kernel.ts:130` |
 | `locale` | `modules/shell/src/client/leftpanel/mount.ts:77` |
@@ -57,8 +57,8 @@
 | `modelController` | `modules/archify/src/host/models.ts:35` |
 | `pluginManager` | `modules/context-domains/src/host/plugins.ts:86`<br>`modules/context-domains/src/host/plugins.ts:106` |
 | `profileContext` | `modules/context-domains/src/host/agents/catalog.ts:51`<br>`modules/context-domains/src/host/agents/profiles.ts:43`<br>`modules/context-domains/src/host/host-packages.ts:14` |
-| `sessionController` | `modules/archify/src/host/index.ts:85`<br>`modules/archify/src/host/models.ts:54`<br>`modules/archify/src/host/runner.ts:350`<br>`modules/context-domains/src/host/agents/native.ts:113`<br>`modules/context-domains/src/host/agents/session-snapshot.ts:86`<br>`modules/context-domains/src/host/observe/list-controller.ts:26` |
-| `sessionProjections` | `modules/archify/src/host/runner.ts:1024`<br>`modules/archify/src/host/runner.ts:1051`<br>`modules/context-domains/src/host/agents/catalog.ts:232` |
+| `sessionController` | `modules/archify/src/host/index.ts:85`<br>`modules/archify/src/host/models.ts:54`<br>`modules/archify/src/host/runner.ts:351`<br>`modules/context-domains/src/host/agents/native.ts:113`<br>`modules/context-domains/src/host/agents/session-snapshot.ts:86`<br>`modules/context-domains/src/host/observe/list-controller.ts:26` |
+| `sessionProjections` | `modules/archify/src/host/runner.ts:1025`<br>`modules/archify/src/host/runner.ts:1052`<br>`modules/context-domains/src/host/agents/catalog.ts:232` |
 | `sessionQuery` | `modules/context-domains/src/host/agents/inspect.ts:31`<br>`modules/context-domains/src/host/agents/session-snapshot.ts:118`<br>`modules/context-domains/src/host/agents/session-snapshot.ts:170`<br>`modules/context-domains/src/host/observe/blank-check.ts:126`<br>`modules/context-domains/src/host/observe/list-controller.ts:110`<br>`modules/context-domains/src/host/observe/preset-check.ts:45`<br>`modules/context-domains/src/host/observe/read.ts:105`<br>`modules/context-domains/src/host/observe/read.ts:266`<br>`modules/context-domains/src/host/observe/title-fill.ts:89` |
 | `skills` | `modules/context-domains/src/host/agents/catalog.ts:214`<br>`modules/context-domains/src/host/catalog.ts:74`<br>`modules/context-domains/src/host/observe/read.ts:368`<br>`modules/context-domains/src/host/preset-hide.ts:206`<br>`modules/context-domains/src/host/skill-content.ts:101` |
 | `slots` | `modules/shell/src/client/leftpanel/mount.ts:76` |
@@ -67,11 +67,11 @@
 | `systemPrompt` | `modules/context-domains/src/host/agents/catalog.ts:66`<br>`modules/context-domains/src/host/agents/context-sources.ts:22`<br>`modules/context-domains/src/host/agents/tool-inventory.ts:221`<br>`modules/context-domains/src/host/worktree-dev/bridge.ts:268`<br>`modules/shell/src/host/design-agent.ts:158` |
 | `tools` | `modules/context-domains/src/host/agents/bindings.ts:46`<br>`modules/context-domains/src/host/agents/catalog.ts:65`<br>`modules/context-domains/src/host/agents/native.ts:81`<br>`modules/context-domains/src/host/agents/tool.ts:28`<br>`modules/shell/src/host/gitnexus.ts:15` |
 | `workingDirectory` | `modules/context-domains/src/host/agents/catalog.ts:230`<br>`modules/context-domains/src/host/agents/inspect.ts:134`<br>`modules/context-domains/src/host/agents/tool-inventory.ts:221`<br>`modules/context-domains/src/host/preset-hide.ts:221`<br>`modules/context-domains/src/host/worktree-dev/bridge.ts:280` |
-| `workspaceRegistry` | `modules/archify/src/host/workspace.ts:34`<br>`modules/context-domains/src/host/agents/access.ts:47`<br>`modules/context-domains/src/host/agents/catalog.ts:149`<br>`modules/context-domains/src/host/agents/save.ts:48`<br>`modules/context-domains/src/host/agents/workspace-presets.ts:76` |
+| `workspaceRegistry` | `modules/archify/src/host/workspace-projects.ts:11`<br>`modules/archify/src/host/workspace.ts:34`<br>`modules/context-domains/src/host/agents/access.ts:47`<br>`modules/context-domains/src/host/agents/catalog.ts:149`<br>`modules/context-domains/src/host/agents/save.ts:48`<br>`modules/context-domains/src/host/agents/workspace-presets.ts:76` |
 
 ## inject（`ctx.inject([...])` 与插件 `inject` 声明）
 
-共 13 个名字、25 处使用：
+共 16 个名字、28 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
@@ -79,9 +79,12 @@
 | `connection` | `modules/credentials/src/host/lib/http.ts:326`<br>`modules/distribution/src/host/http.ts:126`<br>`modules/memory/src/host/index.ts:89` |
 | `credentials` | `modules/memory/src/host/index.ts:173` |
 | `harness` | `libs/kernel/src/self-check.ts:283` |
+| `layout` | `packages/dsh-harness/src/client/entry/architecture-tab.tsx:22` |
 | `mcpManager` | `modules/shell/src/host/gitnexus-mcp.ts:37` |
 | `pluginManager` | `modules/distribution/src/host/index.ts:46` |
+| `sidebarRightTabs` | `packages/dsh-harness/src/client/entry/architecture-tab.tsx:22` |
 | `skills` | `modules/memory/src/host/skills.ts:268`<br>`modules/shell/src/host/gitnexus-skills.ts:66` |
+| `slots` | `packages/dsh-harness/src/client/entry/architecture-tab.tsx:22` |
 | `systemPrompt` | `modules/memory/src/host/harness.ts:16` |
 | `theme` | `modules/shell/src/client/theme/state.ts:374` |
 | `tools` | `modules/distribution/src/host/index.ts:91`<br>`modules/memory/src/host/harness.ts:15`<br>`packages/dsh-harness/src/index.ts:138` |
@@ -114,14 +117,15 @@
 
 ## slot（`ctx.slots.inject|register|subscribe|entriesOfSlot('…')`）
 
-共 4 个名字、10 处使用：
+共 5 个名字、11 处使用：
 
 | 名字 | 出现位置 |
 | --- | --- |
-| `conversation.session.header.utilities` | `modules/context-domains/src/client/install.ts:73`<br>`modules/context-domains/src/client/install.ts:75`<br>`modules/shell/src/client/notifications/install.tsx:83`（via `header`）<br>`modules/shell/src/client/notifications/install.tsx:84`（via `header`） |
+| `conversation.session.header.utilities` | `modules/context-domains/src/client/install.ts:73`<br>`modules/context-domains/src/client/install.ts:75`<br>`modules/shell/src/client/notifications/install.tsx:94`（via `header`）<br>`modules/shell/src/client/notifications/install.tsx:95`（via `header`） |
 | `main` | `modules/shell/src/client/cockpit/install.ts:141`<br>`modules/shell/src/client/cockpit/install.ts:144` |
-| `shell.overlay` | `modules/shell/src/client/notifications/install.tsx:85`<br>`modules/shell/src/client/notifications/install.tsx:86` |
+| `shell.overlay` | `modules/shell/src/client/notifications/install.tsx:96`<br>`modules/shell/src/client/notifications/install.tsx:97` |
 | `sidebar.panellist` | `modules/shell/src/client/cockpit/install.ts:124`<br>`modules/shell/src/client/cockpit/install.ts:127` |
+| `sidebar.right.pane.tab` | `packages/dsh-harness/src/client/entry/architecture-tab.tsx:35`（via `slot`） |
 
 ## page（注册到 `cockpit.page` 的 key）
 
