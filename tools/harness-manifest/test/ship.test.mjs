@@ -67,6 +67,11 @@ function fixture(t) {
         assert.ok(args.includes('--no-restart'))
         throw new Error('需要重启')
       }
+      if (args.includes('--defer-restart') && plan.requiresRestart) {
+        calls.push('defer')
+        fs.writeFileSync(args[args.indexOf('--result-file') + 1], JSON.stringify({ ok: false, version: '1.0.1', restarted: false, deferred: true, reason: '宿主变化' }))
+        return ''
+      }
       calls.push('host')
       if (plan.failHost) throw new Error('host offline')
       fs.writeFileSync(args[args.indexOf('--result-file') + 1], JSON.stringify({ ok: true, version: '1.0.1', restarted: args.includes('--restart') }))
@@ -138,6 +143,51 @@ test('原子推送断线从已存在的精确远端标签恢复，不重复 push
   await assert.rejects(run(), /disconnected/)
   assert.equal((await run({ resume: true })).phase, 'published')
   assert.equal(calls.filter(c => c === 'push').length, 1)
+})
+
+test('延后重启：发布成功后保留旧宿主，普通续办不安装，确认一次只安装一次', async t => {
+  const { run, calls, plan } = fixture(t)
+  plan.requiresRestart = true
+  const pending = await run({ restart: 'defer-restart' })
+  assert.equal(pending.host, 'deferred')
+  assert.equal(pending.phase, 'awaiting-restart')
+  assert.equal(pending.release, 'published')
+  assert.equal((await run({ resume: true })).phase, 'awaiting-restart')
+  assert.deepEqual(calls, ['generated', 'verify', 'pack', 'push', 'defer'])
+  const installed = await run({ resume: true, restart: 'restart' })
+  assert.equal(installed.restarted, true)
+  assert.equal(installed.phase, 'published')
+  await run({ resume: true, restart: 'restart' })
+  assert.deepEqual(calls, ['generated', 'verify', 'pack', 'push', 'defer', 'host'])
+})
+
+test('延后重启：CI 未通过禁止切换，重试 CI 不装宿主，安装失败后不沿用旧授权', async t => {
+  const { run, calls, plan } = fixture(t)
+  plan.requiresRestart = true
+  plan.conclusion = 'failure'
+  await assert.rejects(run({ restart: 'defer-restart' }), /Release CI failure/)
+  await assert.rejects(run({ resume: true, restart: 'restart' }), /确认 GitHub/)
+  plan.conclusion = 'success'
+  assert.equal((await run({ resume: true })).host, 'deferred')
+  assert.ok(!calls.includes('host'))
+  plan.failHost = true
+  await assert.rejects(run({ resume: true, restart: 'restart' }), /宿主未确认/)
+  assert.equal((await run({ resume: true })).host, 'deferred')
+  assert.equal(calls.filter(c => c === 'host').length, 1)
+})
+
+test('延后重启：纯前端不延后；策略互斥；版本包被替换不切换', async t => {
+  const { run } = fixture(t)
+  assert.equal((await run({ restart: 'defer-restart' })).restarted, false)
+  assert.throws(() => parseArgs(['--defer-restart', '--restart']), /不能同时/)
+  assert.throws(() => parseArgs(['--defer-restart', '--no-restart']), /不能同时/)
+  const other = fixture(t)
+  other.plan.requiresRestart = true
+  await other.run({ restart: 'defer-restart' })
+  fs.writeFileSync(path.join(other.git('rev-parse', '--show-toplevel'), 'build/release/dsh-harness-1.0.1.tgz'), 'changed')
+  await assert.rejects(other.run({ resume: true, restart: 'restart' }), /宿主未确认/)
+  assert.match(other.status().hostError, /已被替换/)
+  assert.ok(!other.calls.includes('host'))
 })
 
 test('其它标签的成功 CI 不能冒充本次；pnpm 分隔符可选且重启策略互斥', async () => {

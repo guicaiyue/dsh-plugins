@@ -139,15 +139,20 @@ pnpm integrate             # 链接工作树：检查并验证、复查回执、
 # 以下在主检出 main 执行，正式上线前先确认业务效果
 pnpm ship --dry-run        # 只检查本地条件与生成物，不改版本、不推送、不安装
 pnpm ship                  # 独立 user unit：验证、patch 版本提交、预检、原子推送、安装与发布监控
+pnpm ship --defer-restart  # 与上一行二选一：纯前端照常安装；需要重启则只发 GitHub，保留旧宿主
 pnpm ship:status           # 最近一次的宿主和正式发布结果（可加 --json）
 pnpm ship:resume           # 续办原任务，须仍为同一提交；不会重发已推送标签或重装已成功的宿主
+pnpm ship:resume --restart # awaiting-restart 后，确认可以中断会话时再切换宿主
 ```
 
-仓库根目录的 `.github/workflows/release.yml`（12 步）只处理 `dsh-harness-v<version>` 标签：
-校验标签/版本一致（`tools/release/check-tag.mjs`，不一致红）→ `pnpm agent:verify --all-projects`（不绿不发）→
+仓库根目录的 `.github/workflows/release.yml` 只发布 `dsh-harness-v<version>` 标签：
+校验标签/版本一致（`tools/release/check-tag.mjs`，不一致红）→
 `pnpm -s release:pack`（构建 + 模块资产校验 + `npm pack`）→ `pnpm -s release:probe`（npm 布局探针）→
-实包浏览器冒烟 → 建版本化 Release `dsh-harness-vX.Y.Z`，挂 `dsh-harness-<version>.tgz`（更新安装目标）+ `dsh-harness.tgz`
+实包浏览器冒烟 → 核对同提交主线全量验证 → 建版本化 Release `dsh-harness-vX.Y.Z`，挂 `dsh-harness-<version>.tgz`（更新安装目标）+ `dsh-harness.tgz`
 （稳定别名）+ `SHA256SUMS.txt` → 自检两个下载地址 200。没有 npm publish / 市场步骤。
+
+标签推送只复用同仓 `main` push、同 SHA、同一次成功运行中的全量检查。主线失败不发布；手动运行、证据缺失或等不到结果则由 Release 自跑 `pnpm agent:verify --all-projects`。PR 与实包验收不跳过。
+延后重启时保留当前 main 和构建包；普通续办不会授权切换，明确重启前复核远端标签与本地包摘要。不检测会话是否空闲，也不自动恢复被中断的任务。
 
 > 不用 `releases/latest/download/...`（多包共仓会串包）；安装地址统一用
 > `releases/download/dsh-harness-v<version>/dsh-harness.tgz`。

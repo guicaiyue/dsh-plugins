@@ -11,8 +11,9 @@ import { REPO, waitForRelease } from './lib/publication.mjs'
 
 const PKG = 'packages/dsh-harness/package.json'
 const CLI = path.resolve(import.meta.dirname, 'ship.mjs')
-const USAGE = `pnpm ship [--dry-run] [--no-restart | --restart] [--foreground]
+const USAGE = `pnpm ship [--dry-run] [--no-restart | --defer-restart | --restart] [--foreground]
 主检出 main：核验 → patch 版本提交 → 预检 → 原子推送 main 和标签 → 按需重启宿主，后台核对 CI 和资产。
+--defer-restart：无需重启则正常安装，否则仅发布，留待 pnpm ship:resume --restart 确认后安装。
 pnpm ship:status [--json] 查看最近任务；pnpm ship:resume 续办原任务，不重发旧标签。`
 
 function read(file) { return JSON.parse(fs.readFileSync(file, 'utf8')) }
@@ -25,7 +26,7 @@ function save(file, data) {
 function exec(cwd, command, args, { stream = false, timeout = 60_000, env = {} } = {}) {
   const r = spawnSync(command, args, {
     cwd, timeout, encoding: 'utf8', stdio: stream ? 'inherit' : 'pipe',
-    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GH_PROMPT_DISABLED: '1', ...env },
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GH_PROMPT_DISABLED: '1', ...env, NX_DAEMON: 'false' },
   })
   if (r.error) throw r.error
   if (r.status !== 0) throw new Error(`${path.basename(command)} ${args[0]} 失败 (${r.status ?? r.signal}) ${(r.stderr || '').trim().slice(-700)}`)
@@ -46,8 +47,10 @@ function checkout(root, git) {
 
 function describe(job) {
   if (!job) return '尚无上线任务'
-  const host = job.host === 'live' ? `已上线（${job.restarted ? '已重启' : '未重启，请刷新页面'}）` : job.host
+  const host = job.host === 'deferred' ? '待切换（未安装、未重启）'
+    : job.host === 'live' ? `已上线（${job.restarted ? '已重启' : '未重启，请刷新页面'}）` : job.host
   return [`${job.tag}  ${job.phase}  ${job.updatedAt}`, `宿主：${host}  GitHub：${job.release}`,
+    job.phase === 'awaiting-restart' && '确认允许打断宿主会话后运行 pnpm ship:resume --restart',
     job.reason, job.hostError, job.error, job.releaseUrl ?? job.runUrl, `任务：${job.id}`].filter(Boolean).join('\n')
 }
 
@@ -80,7 +83,6 @@ export async function ship(root, options = {}, execute = exec) {
     if (checkout(root, git) !== head || (options.expected && options.expected !== head)) throw new Error('启动期间 main 已变化')
     if (options.resume && !last) throw new Error('没有可恢复的上线任务')
     if (options.resume && last.phase === 'published') { console.log(describe(last)); return last }
-    if (options.resume && options.restart === 'restart' && last.host !== 'live') last.restart = 'restart'
     if (last && !options.resume && last.phase === 'published' && last.commit === head) {
       console.log(`当前 main 已发布 ${last.tag}，不重复发版`)
       return last
@@ -95,6 +97,17 @@ export async function ship(root, options = {}, execute = exec) {
     if ((job.commit ?? job.base) !== head || job.tag !== `dsh-harness-v${job.version}` || !semver.valid(job.version)) {
       throw new Error('任务版本或提交不再匹配，不能续办')
     }
+    const approve = options.resume && options.restart === 'restart' && job.host !== 'live'
+    if (approve && job.restart === 'defer-restart' && job.release !== 'published') {
+      throw new Error('请先用 pnpm ship:resume 确认 GitHub 发布成功，再授权重启')
+    }
+    if (job.host === 'deferred' && job.release === 'published' && !approve) {
+      console.log(describe(job))
+      return job
+    }
+    // 延后模式下只在本次显式确认时重启。不能将一次授权写回，导致下次普通续办也会重启。
+    if (approve && job.restart !== 'defer-restart') job.restart = 'restart'
+    const mode = approve ? 'restart' : job.restart
     const update = patch => {
       Object.assign(job, patch, { updatedAt: new Date().toISOString() })
       save(file, job)
@@ -104,7 +117,8 @@ export async function ship(root, options = {}, execute = exec) {
     const ref = `refs/tags/${job.tag}`
     const remoteTag = () => git('ls-remote', '--refs', 'origin', ref).split(/\s/)[0]
     const tgz = path.join(root, 'build/release', `dsh-harness-${job.version}.tgz`)
-    const hostArgs = ['--tgz', tgz, '--version', job.version, ...(job.restart === 'auto' ? [] : [`--${job.restart}`])]
+    const hostArgs = ['--tgz', tgz, '--version', job.version, ...(mode === 'auto' ? [] : [`--${mode}`])]
+    if (approve && job.restart === 'defer-restart' && remoteTag() !== job.commit) throw new Error('远端发布标签与待切换版本不符，拒绝安装')
     try {
       if (job.host === 'installing' && !fs.existsSync(path.join(dir, `${job.id}-host-${job.attempt ?? 0}.json`))) {
         throw new Error('上次安装结果不明，请核对独立监督任务，不自动重装')
@@ -157,7 +171,7 @@ export async function ship(root, options = {}, execute = exec) {
         update({ pushed: true, phase: 'publishing', release: 'publishing' })
       }
       // CI 从推送起独立运行；即便宿主失败也继续记录发布结论，反之亦然。
-      if (job.host !== 'live') {
+      if (job.host !== 'live' && (job.host !== 'deferred' || approve)) {
         try {
           const receipt = path.join(dir, `${job.id}-host-${job.attempt ?? 0}.json`)
           if (!fs.existsSync(receipt)) {
@@ -167,8 +181,13 @@ export async function ship(root, options = {}, execute = exec) {
             script('tools/release/ship-host.mjs', ...hostArgs, '--result-file', receipt)
           }
           const result = read(receipt)
-          if (!result.ok || result.version !== job.version || typeof result.restarted !== 'boolean') throw new Error(result.error ?? '宿主回执与任务不符')
-          update({ phase: 'host-live', host: 'live', hostError: null, restarted: result.restarted, reason: result.reason })
+          if (result.version !== job.version || typeof result.restarted !== 'boolean') throw new Error('宿主回执与任务不符')
+          if (mode === 'defer-restart' && result.deferred === true && result.ok === false && !result.restarted) {
+            update({ phase: 'host-deferred', host: 'deferred', attempt: (job.attempt ?? 0) + 1, reason: result.reason })
+          } else {
+            if (!result.ok) throw new Error(result.error ?? '宿主未通过验收')
+            update({ phase: 'host-live', host: 'live', hostError: null, restarted: result.restarted, reason: result.reason })
+          }
         } catch (error) {
           update({ host: 'failed', attempt: (job.attempt ?? 0) + 1, hostError: error.message })
         }
@@ -177,6 +196,11 @@ export async function ship(root, options = {}, execute = exec) {
         update({ phase: 'publishing', release: 'publishing' })
         const releaseUrl = await waitForRelease(job, gh, update)
         update({ release: 'published', releaseUrl })
+      }
+      if (job.host === 'deferred') {
+        update({ phase: 'awaiting-restart' })
+        console.log(describe(job))
+        return job
       }
       if (job.host !== 'live') throw new Error('正式发布已完成，宿主未确认上线，请查看 hostError')
       update({ phase: 'published' })
@@ -195,15 +219,16 @@ async function main(args) {
   const root = path.resolve(import.meta.dirname, '../..')
   if (args[0] === '--') args.shift()
   if (args.includes('--help') || args.includes('-h')) return console.log(USAGE)
-  const flags = new Set(['--status', '--json', '--dry-run', '--resume', '--foreground', '--restart', '--no-restart'])
+  const flags = new Set(['--status', '--json', '--dry-run', '--resume', '--foreground', '--restart', '--no-restart', '--defer-restart'])
   const worker = args.find(arg => /^--worker=[a-f0-9]{40,64}$/.test(arg))
   const has = f => args.includes(`--${f}`)
-  if (args.some(a => a !== worker && !flags.has(a)) || (has('restart') && has('no-restart')) || (has('json') && !has('status')) ||
-      (has('resume') && (has('no-restart') || has('dry-run')))) throw new Error(USAGE)
+  const modes = ['restart', 'no-restart', 'defer-restart'].filter(has)
+  if (args.some(a => a !== worker && !flags.has(a)) || modes.length > 1 || (has('json') && !has('status')) ||
+      (has('resume') && (has('no-restart') || has('defer-restart') || has('dry-run')))) throw new Error(USAGE)
   if (['GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_INDEX_FILE'].some(name => process.env[name])) throw new Error('请清除 Git 工作树覆盖变量')
   if (worker || has('status') || has('dry-run') || has('foreground')) {
     return ship(root, { status: has('status'), json: has('json'), dryRun: has('dry-run'), resume: has('resume'),
-      restart: has('restart') ? 'restart' : has('no-restart') ? 'no-restart' : 'auto', expected: worker?.split('=')[1] })
+      restart: modes[0] ?? 'auto', expected: worker?.split('=')[1] })
   }
   const sha = checkout(root, (...a) => exec(root, 'git', a))
   if (!process.env.DSH_BIN && process.env.DSH_INSTALL_DIR) {

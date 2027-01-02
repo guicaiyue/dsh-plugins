@@ -30,6 +30,7 @@ paths:
 - `pnpm verify:smoke` 固定真实浏览器的会话观测交互，单轮隔离；发布装本次 tarball 后重跑。它不代替全量 K13。
 
 ## 用户路径与验收
+- 自动化不依赖常驻 Nx daemon：`tools/dev/sync-3080.mjs`、`tools/release/ship.mjs` 给子进程设 `NX_DAEMON=false`；独立容器由 `modules/context-domains/worktree-dev/ops.mjs` 在 `docker exec` 内显式指定。开发者手动 Nx 命令和共享磁盘缓存不变。验收见 `tools/harness-manifest/test/release-verification.test.mjs`。
 - 提交前 `pnpm check:generated` 汇总装配、设计库存、DSH API、契约声明与报告；`pnpm sync:generated` 显式修复机械漂移后重新检查。API 行号漂移只提示，接口语义变化或不能唯一定位的契约声明需要人工审核，不能自动接受新基线。入口 `tools/verification/generated.mjs`。
 - 干净链接工作树基于最新 main → `pnpm integrate --dry-run` 预览，`pnpm integrate` 检查生成物、隔离验证候选并复查后仅快进主检出，保存回执并同步 3080（`--skip-dev` 跳过同步）。工作树脏、分叉、验证失败或目标变化拒绝合入；3080 同步失败已合入，主检出重试 `pnpm dev:3080`。实现 `tools/verification/integrate.mjs`，隔离验收 `node --test tools/harness-manifest/test/{integrate,generated-sync}.test.mjs`。
 

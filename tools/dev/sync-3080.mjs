@@ -73,7 +73,8 @@ export function extractClientScriptPath(html) {
 }
 
 function cleanEnv() {
-  const env = { ...process.env }
+  // 自动同步不连接可能由另一份 Node / pnpm 环境启动的 Nx daemon，保留磁盘缓存。
+  const env = { ...process.env, NX_DAEMON: 'false' }
   for (const key of ['http_proxy', 'https_proxy', 'HTTP_PROXY', 'HTTPS_PROXY', 'all_proxy', 'ALL_PROXY', 'NODE_USE_ENV_PROXY']) {
     delete env[key]
   }

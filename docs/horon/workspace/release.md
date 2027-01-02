@@ -19,7 +19,9 @@ paths:
 - 主检出干净 main、锁定 Horon 资产已组装、Linux `flock`、systemd 用户会话、Git/gh 可用 → `pnpm ship --dry-run` 预览本地计划；正式 `pnpm ship` 由独立 unit 执行。核对生成物和精确合入回执（无有效回执补跑全部项目），只提交 patch 版本变化，`release:preflight` 再检查生成物、标签、打包、布局、资产。单独预检加 `--verify` 与 CI 一样传 `--all-projects --head`。
 - `tools/release/ship.mjs` 原子推送 main 和单个新标签，安装本地包，不等 CI。`pnpm ship:status [--json]` 查共用 Git 目录 `dsh-ship/latest.json`：宿主 `live` 与 GitHub `published` 分开，最终 `phase=published` 要求二者均成功，核对 tag、提交、CI 和三个资产（可用时比摘要）。同一提交 `pnpm ship:resume` 续办，已完成的推送/安装不重做；需要修代码的 CI 失败改完另发新版。任务日志 `journalctl --user -u dsh-harness-ship`。
 - `pnpm ship:host --dry-run --tgz <包>` 查看原因。`lib/restart-policy.mjs` 比对已安装包与实际 tarball；宿主文件、资产、补丁或清单配置变化、比较不确定、服务不健康等才重启。仅标准浏览器入口/分块、根 README、版本变化免重启，检查安装版本、来源与注册表，分块单改时必要时更新入口文件时间标记，刷新页面。`--restart` 强制重启；`--no-restart` 需要重启则安装前拒绝。`pnpm ship --no-restart` 还会在推送前检查，确认后 `pnpm ship:resume --restart`。
-- 隔离验收：`node --test tools/harness-manifest/test/{ship,restart-policy,release-fast}.test.mjs`，使用临时 Git 远端、模拟 CI 和宿主，不代表真实发版。
+- 不能打断会话但允许先发 GitHub：`pnpm ship --defer-restart`。无需重启照常安装；需要重启时不写 profile，CI 成功后 `phase=awaiting-restart`、`host=deferred`。保留 main 提交与原包，普通续办不授权，明确允许后 `pnpm ship:resume --restart` 核对远端标签和包摘要再装。不检测会话空闲，不自动恢复会话。
+- `release.yml` 与主线并行打包、布局和实包冒烟。发布前 `tools/release/verify-main.mjs` 只复用本仓同 SHA 的 `verify.yml` main push 成功运行及其当次全量步骤；失败阻断，手动触发、取消、无匹配、接口异常或等待约四分钟仍未完成则自行全量验证。
+- 隔离验收：`node --test tools/harness-manifest/test/{ship,restart-policy,release-fast,release-verification}.test.mjs`，使用临时 Git 远端、模拟 CI 和宿主，不代表真实发版。
 
 ## 踩坑（实测）
 - **CI 旧 Horon 检查 `printf | grep -qx` 在 `pipefail` 下 SIGPIPE 误报**：`grep -q` 命中即退，`printf` 非零导致把「有文件」判成「缺文件」（0.1.4/0.1.5 因此废 tag，报缺 `.agents/skills/horon-cli/SKILL.md` 而包其实完整）。现 CI 与本地统一用 `tools/release/check-horon-assets.mjs`。

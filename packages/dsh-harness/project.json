@@ -95,6 +95,7 @@
         "{workspaceRoot}/modules/context-domains/worktree-dev/**",
         "{workspaceRoot}/tools/harness-manifest/**",
         "{workspaceRoot}/tools/release/**",
+        "{workspaceRoot}/.github/workflows/{verify,release}.yml",
         "{workspaceRoot}/tools/dev/**",
         "{workspaceRoot}/tools/verification/**",
         "{workspaceRoot}/tools/contract-guard/**",

@@ -181,7 +181,7 @@ export async function dockerUp(worktreePath, opts = {}, signIn) {
     }
     if (!opts.skipBuild && !reuse) {
       progress('容器内构建 dsh-harness（nx build）…')
-      const build = run('docker', ['exec', '-w', '/workspace/dsh-plugins', info.container, 'pnpm', '-s', 'nx', 'run', 'dsh-harness:build'], { timeout: 600_000 })
+      const build = run('docker', ['exec', '-e', 'NX_DAEMON=false', '-w', '/workspace/dsh-plugins', info.container, 'pnpm', '-s', 'nx', 'run', 'dsh-harness:build'], { timeout: 600_000 })
       if (build.code !== 0) throw new Error(`容器内构建失败：${build.stderr.slice(-1200) || build.stdout.slice(-1200)}`)
     }
 

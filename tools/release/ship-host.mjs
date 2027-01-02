@@ -40,7 +40,7 @@ export function parseArgs(argv) {
     service: 'dsh.service',
     dshBin: process.env.DSH_BIN || null,
     timeoutSec: 150,
-    noRestart: false, restart: false, dryRun: false, resultFile: null,
+    noRestart: false, restart: false, deferRestart: false, dryRun: false, resultFile: null,
     noWait: false,
     noBuild: false,
     superviseFile: null,
@@ -58,6 +58,7 @@ export function parseArgs(argv) {
     else if (a === '--dsh-bin') opts.dshBin = argv[++i]
     else if (a === '--timeout') opts.timeoutSec = Number(argv[++i])
     else if (a === '--no-restart') opts.noRestart = true
+    else if (a === '--defer-restart') opts.deferRestart = true
     else if (a === '--restart') opts.restart = true
     else if (a === '--dry-run') opts.dryRun = true
     else if (a === '--result-file') opts.resultFile = path.resolve(argv[++i])
@@ -67,7 +68,8 @@ export function parseArgs(argv) {
     else if (a === '--help' || a === '-h') opts.help = true
     else throw new Error(`未知参数：${a}`)
   }
-  if (opts.restart && opts.noRestart) throw new Error('--restart 与 --no-restart 不能同时使用')
+  if ([opts.restart, opts.noRestart, opts.deferRestart].filter(Boolean).length > 1) throw new Error('重启策略不能同时使用')
+  if (opts.deferRestart && !opts.resultFile) throw new Error('请通过 pnpm ship --defer-restart 延后重启')
   if (!Number.isSafeInteger(opts.timeoutSec) || opts.timeoutSec <= 0) throw new Error('--timeout 应为正整数')
   return opts
 }
@@ -406,6 +408,12 @@ async function main() {
   if (policy.restart && opts.noRestart) throw new Error(`--no-restart：${policy.reason}，未安装`)
   if (opts.dryRun) return
   if (opts.resultFile && fs.existsSync(opts.resultFile)) throw new Error('结果文件已存在，拒绝覆盖')
+  // 必须早于 pending 标记和离线安装：等待授权时，运行实例与磁盘都保持原版本。
+  if (policy.restart && opts.deferRestart) {
+    atomicWrite(opts.resultFile, `${JSON.stringify({ ok: false, deferred: true, restarted: false, version, reason: policy.reason })}\n`)
+    console.log('[ship:host] 宿主切换已延后，未安装、未重启')
+    return
+  }
   const prior = policy.clientChanged ? clientStamp(installedDir) : null
   atomicWrite(pendingPath, `${version}\n`)
 

@@ -9,11 +9,7 @@ name: release
 #   - 分发模块 `modules/distribution`（`/api/plugin-updater/state`、工具 `plugin_updater`）按
 #     `dsh-harness-v*` 标签与 `dsh-harness-<version>.tgz` 资产检查/安装，两者对得上。
 #
-# 例：
-#   cd packages/dsh-harness
-#   npm version patch --no-git-tag-version
-#   git commit -am "chore: release dsh-harness v0.1.0"
-#   git tag dsh-harness-v0.1.0 && git push origin main --tags
+# 主检出 pnpm ship：原子推送 main 与版本标签，不批量推送其他标签。
 #
 # 本地预演（不连 GitHub、不打标签）：
 #   pnpm -s release:pack                 # 构建 + npm pack + 资产校验 → build/release/{dsh-harness-0.1.0,dsh-harness}.tgz
@@ -40,6 +36,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   release:
@@ -125,10 +122,6 @@ jobs:
       - name: Assemble Horon runtime + manuals
         run: node tools/harness-manifest/assemble-horon.mjs --repo "$GITHUB_WORKSPACE/.horon-src"
 
-      # 发布前必须绿；不绿就不发版，避免把坏包挂到 Release 上
-      - name: Verify
-        run: pnpm agent:verify --all-projects --head="$(git rev-parse HEAD)"
-
       # 构建 → 资产校验 → npm pack → dsh-harness-<version>.tgz + dsh-harness.tgz
       - name: Pack
         run: pnpm -s release:pack
@@ -160,6 +153,18 @@ jobs:
           TGZ="build/release/dsh-harness-${VERSION}.tgz"
           # 与本地 release:preflight 共用 tools/release/check-horon-assets.mjs（不再写内联 grep 循环）。
           node tools/release/check-horon-assets.mjs "$TGZ"
+
+      # 构建、实包冒烟与 main 验证并行；只在发布之前等待，不能按分支最新状态放行。
+      - name: Check exact main verification
+        id: main-verification
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/release/verify-main.mjs
+
+      - name: Verify
+        if: steps.main-verification.outputs.reuse != 'true'
+        run: pnpm agent:verify --all-projects --head="$(git rev-parse HEAD)"
 
       - name: Checksums
         run: |
