@@ -148,12 +148,26 @@ test('native tool root has explicit allow including zero tools and requested der
     delegation: { mode: 'spawn', maxDepth: 1, children: [childRef], default: childRef },
   })
   const delegating = buildNativePreset(definition, 1, options)
-  assert.deepEqual(expectedTools(definition), ['skill', 'subagent'])
+  assert.deepEqual(expectedTools(definition), ['list_subagent_models', 'skill', 'subagent'])
   assert.deepEqual(delegating.plugins.find((item) => item.id === 'tool-subagent').config, {
-    provider: 'spawn', toolName: 'subagent', modelSelection: false, modelDiscovery: false,
+    provider: 'spawn', toolName: 'subagent', modelSelection: true, modelDiscovery: true,
     maxDepth: 1, agentPreset: 'hc-review', allowedAgentPresets: ['hc-review'],
   })
   assert.deepEqual(preset.plugins.find((item) => item.id === 'compaction').isolate, { compaction: true, toolResultPruner: true })
+})
+
+test('native delegation exposes model discovery and selection only when enabled', () => {
+  const primary = draft({ usage: ['primary'], tools: [], delegation: { mode: 'native', maxDepth: 1 } })
+  const options = { platformTool: 'bash', compaction: true }
+  const { plugins } = buildNativePreset(primary, 1, options)
+  assert.deepEqual(plugins.find(row => row.id === 'tool-registry-native').config.allow,
+    ['list_subagent_models', 'preset_subagent', 'subagent'])
+  assert.deepEqual(plugins.find(row => row.id === 'tool-subagent').config, {
+    provider: 'spawn', toolName: 'subagent', modelSelection: true, modelDiscovery: true, maxDepth: 1,
+  })
+  const disabled = buildNativePreset({ ...primary, delegation: { mode: 'off' } }, 1, options)
+  assert.equal(disabled.plugins.some(row => row.id === 'tool-subagent'), false)
+  assert.deepEqual(disabled.plugins.find(row => row.id === 'tool-registry-native').config.allow, ['preset_subagent'])
 })
 
 test('preview is pure and an older host rejects invalid saves', async (t) => {

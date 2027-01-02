@@ -20,6 +20,10 @@ paths:
 - spawn 工具默认 probe-child 加同名单；不填 agent_preset 得 probe-child，显式选 standard 报 INVALID_ARGS；直接调服务省略时继承父组合，显式选 probe-child 得 read 和 skill。
 - fork 保留父组合，另指定 preset 报 UNSUPPORTED_CAPABILITY。探针用空会话，历史边界见[源码对照](../../plan/agent-customization/loading.md)。
 
+## 用户路径与验收：原生委派选模型
+
+自定义主 Preset 开启 `native` 或已配置默认子角色的 `spawn` → 新建会话 → 主代理用 `list_subagent_models` 查询可用路由，再给 `subagent` 同时传 `provider` 和 `model`。检查子会话实际模型，主会话模型不变。授权及未指定时的默认路由交给宿主；`off` 不装配这两个原生工具。见 `modules/context-domains/src/host/agents/compiler.ts` 与 `modules/context-domains/test/agents-backend.test.mjs`。独立的 `preset_subagent` 不提供选模型参数。
+
 ## 动态子 Preset
 
 主会话作用域可注册 `preset_subagent`。从真实调用者定位在线主实例，按当前 Profile 启用版本与范围列出角色，以原生受管 spawn 启动。全局角色对可用主会话可见，局部仅对绑定的注册 ID 或逻辑 ID 可见，`agent_config` 读取同此范围。DSH 默认 `subagent` 与旧版固定引用走各自原生入口。子实例共用父目录、独立对话并继承父模型配置。约束只在 Harness 入口生效，原生选择器仍列历史版本。

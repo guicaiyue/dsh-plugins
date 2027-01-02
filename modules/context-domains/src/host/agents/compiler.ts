@@ -80,7 +80,7 @@ export function expectedTools(definition: AgentDefinition): string[] {
   return [
     ...definition.tools,
     ...(definition.skills.mode === 'off' ? [] : ['skill']),
-    ...(definition.delegation.mode !== 'off' ? ['subagent'] : []),
+    ...(definition.delegation.mode !== 'off' ? ['subagent', 'list_subagent_models'] : []),
   ].sort()
 }
 
@@ -132,12 +132,12 @@ export function buildNativePreset(
   const delegation = definition.delegation
   if (delegation.mode === 'native') {
     plugins.push(row('tool-subagent', {
-      provider: 'spawn', toolName: 'subagent', modelSelection: false, modelDiscovery: false, maxDepth: 1,
+      provider: 'spawn', toolName: 'subagent', modelSelection: true, modelDiscovery: true, maxDepth: 1,
     }))
   }
   if (delegation.mode === 'spawn' && delegation.default !== null) {
     plugins.push(row('tool-subagent', {
-      provider: 'spawn', toolName: 'subagent', modelSelection: false, modelDiscovery: false,
+      provider: 'spawn', toolName: 'subagent', modelSelection: true, modelDiscovery: true,
       maxDepth: 1, agentPreset: childId(delegation.default),
       allowedAgentPresets: delegation.children.map(childId),
     }))
