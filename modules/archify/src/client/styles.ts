@@ -36,7 +36,15 @@ export const PAGE_CSS = `
   padding: 18px 22px 12px; border-bottom: 1px solid var(--border); flex: none;
 }
 .dap-head__title { margin: 0; font-size: var(--fs-lg); font-weight: 600; letter-spacing: -0.01em; color: var(--text); }
-.dap-head__title--spaced { margin-top: var(--sp-2); }
+.dap-head--wb { align-items: center; gap: var(--sp-2); padding-block: var(--sp-2); white-space: nowrap; overflow-x: auto; }
+.dap-head__identity {
+  display: grid; align-items: center; gap: var(--sp-3); flex: 1;
+  grid-template-columns: max-content fit-content(50%) minmax(0, 1fr);
+}
+.dap-head__identity .dap-head__title, .dap-head__identity .dap-head__sub {
+  margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+}
+.dap-head__identity .dap-head__title { min-width: 3em; }
 .dap-head__sub { margin: 3px 0 0; font-size: var(--fs-xs); color: var(--text-3); }
 .dap-head__actions { display: flex; gap: var(--sp-2); flex: none; align-items: center; }
 

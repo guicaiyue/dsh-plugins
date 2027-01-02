@@ -6,14 +6,14 @@
  * 这些会真的伤到用户数据的路径走一遍。
  */
 
-import { mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { resolveConfig } from '../../src/host/config.js'
 import { createDispatcher, driftOf, newProjectId, type RouteState } from '../../src/host/routes.js'
 import { ProjectStore } from '../../src/host/store.js'
-import { createProject, DIAGRAM_KINDS, emptyGitSnapshot, type Project } from '../../src/shared/types.js'
+import { allDiagrams, createProject, DIAGRAM_KINDS, emptyGitSnapshot, type Project, type RunRecord } from '../../src/shared/types.js'
 import { projectDir, workspaceRoot } from '../../src/host/config.js'
 import { fakeRequest, fakeResponse } from '../support/http.js'
 
@@ -405,6 +405,57 @@ describe('自定义图与问答', () => {
     })
     const project = await state.store.get('prj_1')
     expect(project?.custom[0]?.renderer).toBeNull()
+  })
+
+  test('删除内置图清理子树、问答、历史版本和独占概念，不影响其余图', async () => {
+    const project = await seed()
+    const dir = projectDir(state.config, project.id)
+    const output = path.join(dir, '.archify')
+    for (const name of ['architecture-old', 'structure-new', 'dgm_child-a', 'dgm_sub-a', 'dgm_sub2-a', 'domain-a']) {
+      await mkdir(path.join(output, name), { recursive: true })
+      await writeFile(path.join(output, name, 'candidate.json'), '{}')
+      await writeFile(path.join(output, name, 'index.html'), 'ok')
+    }
+    const run: RunRecord = {
+      id: 'run_1', diagramIds: ['structure'], kind: 'create', status: 'succeeded',
+      startedAt: project.createdAt, finishedAt: project.createdAt, sessionId: null,
+      usage: null, todos: [], error: null, note: null,
+    }
+    const child = { ...project.diagrams.structure, kind: 'custom' as const, id: 'dgm_child', parentId: 'structure' }
+    const concepts = ['only', 'shared'].map((id) => ({ id, name: id, summary: '', tags: [], evidence: [], updatedAt: project.createdAt }))
+    await writeFile(path.join(dir, 'concepts-run_1.json'), JSON.stringify(concepts))
+    await writeFile(path.join(dir, 'concepts-run_20270101101010_abcd_for_structure.json'), '[]')
+    await writeFile(path.join(dir, 'concepts-run_2.json'), JSON.stringify(concepts.slice(1)))
+    await state.store.upsert({
+      ...project, concepts, lastRun: run, runs: [{ ...run, id: 'run_2', diagramIds: ['domain', 'structure'] }, run],
+      custom: [{ ...child, id: 'dgm_sub', parentId: child.id }, child],
+      qa: [{ id: 'q', diagramId: 'dgm_sub', question: 'why', answer: '', at: project.createdAt,
+        status: 'done', todos: [], usage: null, applied: false }],
+    })
+    const url = '/dsh-archify-projects/projects/prj_1/diagrams/structure'
+    vi.mocked(state.runner.isBusy).mockReturnValueOnce(true)
+    expect((await call(url, { method: 'DELETE' })).status).toBe(409)
+    expect((await call(url, { method: 'DELETE' })).status).toBe(200)
+    const saved = (await state.store.get(project.id))!
+    expect(allDiagrams(saved).map((d) => d.id)).toEqual(DIAGRAM_KINDS.filter((id) => id !== 'structure'))
+    expect(saved.qa).toEqual([])
+    expect(saved.runs).toEqual([{ ...run, id: 'run_2', diagramIds: ['domain'] }])
+    expect(saved.lastRun).toEqual(saved.runs[0])
+    expect(saved.concepts).toEqual(concepts.slice(1))
+    expect((await readdir(output)).sort()).toEqual(['dgm_sub2-a', 'domain-a'])
+    expect((await readdir(dir)).sort()).toEqual(['.archify', 'concepts-run_2.json'])
+    expect((await call(url, { method: 'DELETE' })).status).toBe(404)
+  })
+
+  test('产物根软链拒绝清理，保留台账和外部文件', async () => {
+    const project = await seed()
+    const dir = projectDir(state.config, project.id)
+    await mkdir(dir, { recursive: true })
+    await mkdir(path.join(project.repoPath, 'structure-x'))
+    await symlink(project.repoPath, path.join(dir, '.archify'), 'dir')
+    expect((await call('/dsh-archify-projects/projects/prj_1/diagrams/structure', { method: 'DELETE' })).status).toBe(500)
+    expect(await readdir(project.repoPath)).toEqual(['structure-x'])
+    expect((await state.store.get(project.id))?.enabledDiagrams).toContain('structure')
   })
 
   test('PATCH 改时效，DELETE 删图', async () => {

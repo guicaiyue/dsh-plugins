@@ -15,6 +15,7 @@ import type { ReactElement, ReactNode } from 'react'
 import {
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   IconButton,
   Progress,
@@ -121,6 +122,7 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
   const [asking, setAsking] = useState(false)
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null)
   const [question, setQuestion] = useState('')
+  const [deleteId, setDeleteId] = useState<string | null>(null)
   const mounted = useRef(true)
 
   useEffect(() => {
@@ -380,15 +382,19 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
   }
 
   const removeDiagram = async (): Promise<void> => {
-    if (project === null || diagram === undefined) return
+    if (project === null || diagram === undefined || deleteId !== diagram.id || busy !== null) return
+    setNotice(null)
     setBusy('delete:diagram')
     try {
       const value = await send<ProjectValue>(ROUTES.customDiagram(project.id, diagram.id), 'DELETE')
       applyProject(value.project)
       setDiagramId(null)
+      setQuestion('')
+      setTab('info')
     } catch (err) {
       fail(err)
     } finally {
+      setDeleteId(null)
       setBusy(null)
     }
   }
@@ -431,13 +437,13 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
   if (screen === 'wb' && project !== null) {
     return (
       <div className="dap-page dsh-ds" data-harness-page="archify:archify-projects">
-        <header className="dap-head">
-          <div>
+        <header className="dap-head dap-head--wb">
+          <div className="dap-head__identity">
             <Button variant="ghost" size="sm" onClick={() => { setNotice(null); setScreen('atlas') }}>
               ← {t('action.back')}
             </Button>
-            <h1 className="dap-head__title dap-head__title--spaced">{project.name}</h1>
-            <p className="dap-head__sub">{project.repoPath}</p>
+            <h1 className="dap-head__title" title={project.name}>{project.name}</h1>
+            <p className="dap-head__sub" title={project.repoPath}>{project.repoPath}</p>
           </div>
           <div className="dap-head__actions">
             <IconButton
@@ -491,11 +497,24 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
             onSelect={setDiagramId}
             onRegenerate={() => void regenerate()}
             onPersistence={(p) => void setPersistence(p)}
-            onDelete={() => void removeDiagram()}
+            onDelete={() => setDeleteId(diagram.id)}
             onQa={(id, action) => void applyQa(id, action)}
             onNewDiagram={() => setDialog('diagram')}
           />}
         </div>
+        {diagram && diagram.id === deleteId ? (
+          <ConfirmDialog
+            open
+            tone="danger"
+            title={t('delete.title', { title: diagram.title })}
+            description={t('delete.description')}
+            confirmLabel={t('delete.confirm')}
+            cancelLabel={t('action.cancel')}
+            busy={busy === 'delete:diagram'}
+            onCancel={() => setDeleteId(null)}
+            onConfirm={() => void removeDiagram()}
+          />
+        ) : null}
         {projectForm}
         {dialog === 'settings' ? (
           <SettingsDialog
@@ -869,6 +888,10 @@ function Workbench({
               >
                 {t('action.regenerate')}
               </Button>
+              <Button variant="ghost" size="sm" onClick={onDelete}
+                disabled={busy !== null || asking || isRunning(project)}>
+                {t('action.delete')}
+              </Button>
             </div>
           </div>
           <div className="dap-stage">
@@ -987,14 +1010,6 @@ function Workbench({
                             {diagram.persistence === 'permanent'
                               ? t('persistence.temporary')
                               : t('persistence.permanent')}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={onDelete}
-                            disabled={busy !== null}
-                          >
-                            {t('action.delete')}
                           </Button>
                         </div>
                       </div>

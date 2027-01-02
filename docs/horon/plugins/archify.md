@@ -22,6 +22,7 @@ paths:
 - 内置 skill 看 `modules/archify/skills/archify/package.json`。升级用上游正式发布包整目录覆盖，只补回 `assets/template.html` 的 `Archify.theme.apply`，供 `src/client/preview-theme.ts` 读取同步明暗。组合内 skill registry 独立隔离（`isolate.skills`），只加载 `bundledSkillDir` 下的 `archify`。
 
 ## 用户路径与验收
+- 架构建模 → 工作台 → 选中内置图或自定义图 → 重画旁「删除」：取消不发请求；确认永久删除后该图及后代、问答、专属运行与产物移除，内置图取消勾选，刷新不再出现；最后一张删除后显示空态。出图时不可删除。入口：`src/client/page.tsx`、`src/host/purge-diagram.ts`；回归：`tests/component/page.test.tsx`、`tests/unit/routes.test.ts`。
 - 驾驶舱 → 架构建模 → 项目图册卡片右上角或工作台头部「编辑项目」→ 改「项目名称」→ 保存：成功判据——`PATCH /dsh-archify-projects/projects/:id` 200，卡片与工作台标题立即显示新名字；名称留空保存时回落到代码库目录名；代码库路径在对话框里只读展示（不可改）。
 - 同一「编辑项目」对话框打开「自动更新 GitNexus 索引」开关 → 保存：成功判据——`GET /dsh-archify-projects/projects` 的 `gitnexus` 出现该项目状态（`starting` → `watching`，找不到 CLI/非 Git 目录/进程退出为 `error` + `detail`），卡片显示「GitNexus 监听中/启动中/错误」；关闭开关只停监听、不删除 `.gitnexus` 索引；重启宿主后按台账恢复已开启项目的监听。需要 GitNexus CLI（`$DSH_HOME/gitnexus-cli/current` 或 PATH）。组件/路由/单测入口：`modules/archify/tests/component/dialogs.test.tsx`、`page.test.tsx`、`tests/unit/routes.test.ts`、`tests/unit/gitnexus.test.ts`、`tests/unit/store.test.ts`。
 - 架构建模 → 设置 → 图表提示词：七个同级页签，点击图名或用方向键切换原文与渲染器，切回模型页保留尚未保存的选择。运行后在历史中逐图查看状态。回归：`tests/component/page.test.tsx`、`tests/unit/diagram-prompt.test.ts`、`tests/integration/runner.test.ts`。

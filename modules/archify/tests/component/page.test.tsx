@@ -76,6 +76,27 @@ function makeProject(overrides: Partial<Project> = {}): Project {
   }
 }
 
+test('工作台删除内置图先确认，取消不发请求，删除最后一张显示空态', async () => {
+  const project = makeProject({ enabledDiagrams: ['structure'] })
+  const url = ROUTES.customDiagram(project.id, 'structure')
+  const calls = stubFetch({
+    [ROUTES.projects]: { projects: [project], workspacePath: '/ws' },
+    [`DELETE ${url}`]: { project: { ...project, enabledDiagrams: [], diagrams: {
+      ...project.diagrams, structure: { ...project.diagrams.structure, status: 'idle', htmlPath: null, generatedAt: null },
+    } } },
+  })
+  render(<StudioPage t={t} />)
+  fireEvent.click(await screen.findByText('演示仓库'))
+  fireEvent.click(screen.getByText('删除'))
+  expect(screen.getByRole('dialog').textContent).toContain('系统全景图')
+  fireEvent.click(screen.getByText('取消'))
+  expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
+  fireEvent.click(screen.getByText('删除'))
+  fireEvent.click(screen.getByText('永久删除'))
+  expect(await screen.findByText(t('empty.diagrams'))).toBeTruthy()
+  expect(calls.filter((c) => c.method === 'DELETE').map((c) => c.url)).toEqual([url])
+})
+
 interface Call {
   readonly url: string
   readonly method: string

@@ -43,6 +43,7 @@ import {
   type Project,
 } from '../shared/types.js'
 import { projectDir, workspaceRoot, type ResolvedConfig } from './config.js'
+import { purgeDiagram } from './purge-diagram.js'
 import type { HostContext } from './context.js'
 import { probeGit, syncToLatest } from './git.js'
 import type { GitNexusAutoUpdater } from './gitnexus.js'
@@ -107,6 +108,8 @@ export function newDiagramId(now: Date = new Date()): string {
 
 /** 分发入口，交给 `webServer.register({kind:'prefix'})`。 */
 export function createDispatcher(state: RouteState) {
+  // 普通写请求（包括提问与出图）仍可并行；删图必须独占项目，覆盖读取到落盘的整个窗口。
+  const writers = new Map<string, number>()
   return async function dispatch(
     req: import('./context.js').WebRequest,
     res: import('./context.js').WebResponse,
@@ -123,7 +126,24 @@ export function createDispatcher(state: RouteState) {
         return
       }
       const rest = pathname.slice(ROUTE_PREFIX.length) || '/'
-      await route(state, req, res, rest)
+      const method = methodOf(req)
+      const key = rest.split('/').filter(Boolean)[1]
+      if (method === 'GET' || !key) return await route(state, req, res, rest)
+      const id = decodeURIComponent(key)
+      const exclusive = method === 'DELETE' && matchPath('/projects/:id/diagrams/:diagramId', rest) !== null
+      const count = writers.get(id) ?? 0
+      if (count < 0 || (exclusive && (count > 0 || state.runner.isBusy(id)))) {
+        sendError(res, 409, 'conflict', '项目正在处理其他任务，请稍后重试')
+        return
+      }
+      writers.set(id, exclusive ? -1 : count + 1)
+      try {
+        await route(state, req, res, rest)
+      } finally {
+        const active = writers.get(id) ?? 0
+        if (active <= 1) writers.delete(id)
+        else writers.set(id, active - 1)
+      }
     } catch (err) {
       if (err instanceof BadRequest) {
         sendError(res, 400, err.code, err.message)
@@ -600,32 +620,8 @@ async function handleDeleteDiagram(
     sendError(res, 404, 'not-found', '图不存在')
     return
   }
-  if (diagram.kind !== 'custom') {
-    throw new BadRequest('默认图不能删除，只能重画', 'forbidden')
-  }
-  const now = new Date().toISOString()
-  const removedIds = new Set([diagram.id])
-  // 子图跟着父图一起删（现场可能还有更深一层，循环到不增长为止）
-  let grew = true
-  while (grew) {
-    grew = false
-    for (const candidate of project.custom) {
-      if (
-        candidate.parentId !== null &&
-        removedIds.has(candidate.parentId) &&
-        !removedIds.has(candidate.id)
-      ) {
-        removedIds.add(candidate.id)
-        grew = true
-      }
-    }
-  }
-  const patched = await state.store.patch(projectId, (current) => ({
-    ...current,
-    updatedAt: now,
-    custom: current.custom.filter((d) => !removedIds.has(d.id)),
-    qa: current.qa.filter((q) => !removedIds.has(q.diagramId)),
-  }))
+  const patch = await purgeDiagram(state.config, project, diagram)
+  const patched = await state.store.patch(projectId, (current) => ({ ...current, ...patch }))
   sendOk(res, { project: patched ?? project } satisfies ProjectValue)
 }
 

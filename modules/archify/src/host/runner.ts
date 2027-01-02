@@ -173,7 +173,8 @@ export class Runner {
       const latest = index === 0 ? project : await store.get(project.id)
       if (!latest) return
       if (index > 0 && !findDiagram(latest, diagram.id)) continue
-      const runId = newRunId()
+      // 即便 keepRuns 裁掉这条记录，仍能从概念文件名定位所属图。
+      const runId = /^[\w-]+$/.test(diagram.id) ? `${newRunId()}_for_${diagram.id}` : newRunId()
       const startedAt = new Date().toISOString()
       const prompt = buildRunPrompt({
         projectName: project.name,

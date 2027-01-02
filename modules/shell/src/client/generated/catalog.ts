@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2027-01-02T08:40:26.800Z
-// gitHead: 670befc
-// digest: e78c8dd71b26a4311512b12b5a05d77238ac35300864cfae3a11ff9022b6d9af（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2027-01-02T10:37:10.824Z
+// gitHead: 4202ce7
+// digest: 85f77379b62ff30daa0300b9e64479410261803d8b45fdbec2d0f2a1164376de（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const CATALOG_SCHEMA_VERSION = 1
-export const CATALOG_GENERATED_AT = "2027-01-02T08:40:26.800Z"
-export const CATALOG_GIT_HEAD = "670befc"
+export const CATALOG_GENERATED_AT = "2027-01-02T10:37:10.824Z"
+export const CATALOG_GIT_HEAD = "4202ce7"
 export const CATALOG_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const CATALOG = {
   "activeDesign": "stone",
@@ -2212,6 +2212,7 @@ export const CATALOG = {
       ],
       "refs": [
         "modules/archify/src/client/components.tsx:13",
+        "modules/archify/src/client/page.tsx:15",
         "modules/context-domains/src/client/agents/AgentEditor.tsx:1",
         "modules/context-domains/src/client/agents/AgentImport.tsx:1",
         "modules/context-domains/src/client/agents/AgentList.tsx:1",
