@@ -644,6 +644,50 @@ test('定制没有注册项时显示单独的空态', async () => {
   assert.match(textOf(runtime.mini.tree), /0 项.*暂无定制 Preset/)
 })
 
+test('定制展示模块内置组合与子代理卡片，可查看配置并直达自定义编辑器', async () => {
+  let detailRequested = ''
+  const catalog = {
+    ...fixture,
+    modulePresets: [
+      {
+        id: 'archify-projects', name: 'Archify 图谱', description: '架构建模（archify）', kind: 'internal',
+        sourceModule: '架构建模（archify）', owner: 'dsh-harness/archify', status: 'ready',
+        invocation: '在架构建模页点击出图时自动挂载', visibility: '内部组合不进新建会话下拉',
+        sections: [{ title: '工具白名单', lines: ['read / write / bash'] }],
+      },
+      {
+        id: 'design-system', customId: 'design-system', presetId: 'hc-design-system', name: '设计系统原型',
+        description: '设计子代理', kind: 'child', sourceModule: '自定义存储中的模块子 Preset',
+        owner: 'dsh-harness/shell', status: 'ready', invocation: '主会话用 preset_subagent 委派',
+        visibility: '子会话全局可见', sections: [{ title: '工具白名单', lines: ['read / design_library'] }],
+      },
+    ],
+  }
+  const runtime = makePage((endpoint) => {
+    if (endpoint.startsWith('detail?')) {
+      detailRequested = endpoint
+      return undefined
+    }
+    return undefined
+  }, catalog)
+  await settle(runtime)
+  await click(runtime, '定制')
+  const pageText = () => textOf(runtime.mini.tree)
+  assert.match(pageText(), /2 项/)
+  assert.match(pageText(), /Archify 图谱.*内部组合（不进下拉）/)
+  assert.match(pageText(), /设计系统原型.*hc-design-system.*模块贡献子代理（可委派）/)
+
+  await click(runtime, '查看配置')
+  assert.match(visibleText(find(runtime, (node) => node.props.role === 'dialog')), /read \/ write \/ bash/)
+  await click(runtime, '关闭')
+
+  await click(runtime, '编辑配置')
+  assert.match(detailRequested, /design-system/)
+  await settle(runtime)
+  assert.match(pageText(), /返回列表/)
+  assert.match(pageText(), /代码评审/)
+})
+
 test('先选子会话用途，再编辑配置，保存时无需父会话 ID', async () => {
   let saved
   const runtime = makePage((endpoint, body) => {

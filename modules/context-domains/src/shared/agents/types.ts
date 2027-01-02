@@ -265,6 +265,22 @@ export interface AgentPluginOption {
   reason?: string
 }
 
+export interface ModulePresetCard {
+  id: string
+  /** 若该卡片同时是自定义存储（agents.json）里的条目，填其业务 id 供「打开编辑器」直达。 */
+  customId?: string
+  presetId?: string
+  name: string
+  description: string
+  kind: 'internal' | 'child'
+  sourceModule: string
+  owner: string
+  status: AgentRegistrationState | 'ready'
+  invocation: string
+  visibility: string
+  sections: { title: string; lines: string[] }[]
+}
+
 export interface AgentCatalog {
   capabilities: AgentCapabilities
   models: AgentModelOption[]
@@ -284,6 +300,8 @@ export interface AgentCatalog {
   skillPresets: { id: string; name: string; keep: string[]; digest: string }[]
   contextSources?: AgentContextSources
   presets: AgentPresetSummary[]
+  /** 模块内置组合（不进下拉）与模块贡献的子 Preset 卡片，供「定制」标签页展示。 */
+  modulePresets?: ModulePresetCard[]
   dynamicChildren?: AgentChildOption[]
   diagnostics: AgentDiagnostic[]
 }

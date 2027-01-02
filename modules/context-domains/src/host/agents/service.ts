@@ -31,6 +31,7 @@ import { registerAgentConfigTool } from './tool.ts'
 import { createChildDelegation } from './children.ts'
 import { createAgentProfileTransfers } from './profiles.ts'
 import { createWorkspacePresets } from './workspace-presets.ts'
+import { buildModulePresetCards } from './module-cards.ts'
 
 function childAvailability(
   preset: AgentPresetSummary, hostVersion: string, hasBackend: boolean, observed?: 'available' | 'blocked',
@@ -64,6 +65,7 @@ export function prepareAgentService(ctx: HostCtx, state: ContextDomainsStore, fi
     const { view, build } = await readAgentCatalog(
       ctx, state.document(), new Set(versions.keys()), directory, undefined, undefined, undefined, presetDefinitions,
     )
+    view.modulePresets = buildModulePresetCards(ctx, data, (presetId) => registry.status(presetId))
     const hasBackend = Boolean(children.backend())
     if (hasBackend) view.dynamicChildren = children.configured(data)
     const observed = children.observedAvailability()

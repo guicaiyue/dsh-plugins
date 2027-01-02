@@ -197,7 +197,8 @@ export function AgentsPage() {
               onInspect={(id) => openInspect(id)}
               onLaunch={(id, version) => detailAction('launch', id, version)} onTrial={(id, version) => detailAction('trial', id, version)} />
           </> : <AgentList rows={rows} catalog={catalog} filters={filters} onFilters={setFilters} listError={listError} catalogError={catalogError}
-            loading={loading || catalogBusy} newDefaultsLoading={!catalog && catalogBusy} loaded={loaded} refresh={refresh} onNew={onNew} onPaste={() => setOverlay({ kind: 'import' })} onAction={rowAction} onImport={copyPreset} onInspect={() => openInspect()} />}
+            loading={loading || catalogBusy} newDefaultsLoading={!catalog && catalogBusy} loaded={loaded} refresh={refresh} onNew={onNew} onPaste={() => setOverlay({ kind: 'import' })} onAction={rowAction} onImport={copyPreset} onInspect={() => openInspect()}
+            onEditCustom={(id) => { setFilters({ ...DEFAULT_FILTERS, tab: 'mine' }); detailAction('edit', id) }} />}
         </div>
         {inspector && <AgentInspect key={`${inspector.id ?? ''}-${inspector.sessionId ?? ''}`} id={inspector.id} first={inspector.sessionId} rows={rows} onBack={closeOverlay} />}
       </main>

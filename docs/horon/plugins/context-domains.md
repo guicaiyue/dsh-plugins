@@ -11,6 +11,8 @@ paths:
 
 先用 `catalog.ts` 判定来源，再查对应入口。
 
+「Preset」页「定制」标签页顶部显示模块内置组合与子代理卡片：`service.ts` 的 `catalog()` 调 `agents/module-cards.ts` 的 `buildModulePresetCards`，把 kernel `preset-owners` 里 `internal:true` 且带 `summary` 的内部组合（如 Archify 两个组合）列成只读卡（查看 persona/工具白名单/上下文与插件行），同时按 `listChildPresetContributions` 把落在 `agents.json` 里的模块子 Preset（如 `design-system`）映射成实时卡片并提供「编辑配置」按钮（切回 `my` 并调 `detailAction('edit')` 打开编辑器，组件在 `client/agents/ModulePresetCards.tsx`）。这不动 `agentPresets` 注册表，不影响新建会话下拉。
+
 「查看组成」与会话观测共用 `client/observe/ObserveView.tsx`（改观测菜单或分区页面，两处同时生效），另加「插件」（`compositionInventory`，含 `disabled` 行）和「子 Preset」分区，容器是 `client/agents/PresetComponents.tsx`。六个观测分区走 `GET /agents/session-snapshot?presetId=&sessionId=`（仅宿主所有者，`agents/session-snapshot.ts`），返回的 `detail` 与 `/observe/session` 同形。候选先取 `sessionController.list`（退回 `sessionQuery.listSessions` 或在线 `agents.list`），只预读少量事件，用 `foldPresetEvents` 的 `currentPreset`（不是 `header.agentPreset`）匹配、要求有 `request/header`，选最后请求时间最新的一条后复用 `foldSessionEvents`。不调用 `systemPrompt.assemble`，也不用 `acquireScope` 推断工具技能（租约作用域拿不到 `web_fetch`、`preset_subagent`，还会混入 hidden 技能）。
 
 - 用户级开关 `/skills/toggle` 在用户根和 `$DSH_HOME/context-domains/disabled/<rootKey>/<name>` 之间移动目录。用户根为 `$DSH_HOME/skills` 和 `~/.agents/skills`（`skills.ts:29-38`）。

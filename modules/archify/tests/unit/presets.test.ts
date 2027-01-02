@@ -161,11 +161,15 @@ describe('registerArchifyPresets', () => {
     const dispose = registerArchifyPresets(ctx, { bundledSkillDir: '/pkg/skills', warn })
     expect(register).not.toHaveBeenCalled()
     expect(warn).not.toHaveBeenCalled()
-    expect(registeredPresetOwnerInfo(ctx as object, PRESET_ID)).toEqual({
+    const ownerInfo = registeredPresetOwnerInfo(ctx as object, PRESET_ID)
+    expect(ownerInfo).toMatchObject({
       owner: ARCHIFY_PRESET_OWNER,
       internal: true,
       name: 'Archify 图谱',
     })
+    expect(ownerInfo?.summary?.sourceModule).toBe('架构建模（archify）')
+    expect(ownerInfo?.summary?.rows.some((row) => row.title.includes('工具白名单') && row.lines[0]?.includes('bash'))).toBe(true)
+    expect(ownerInfo?.summary?.rows.some((row) => row.title.includes('Persona') && row.lines.join('\n').includes('You generate only the requested Archify repository diagrams'))).toBe(true)
 
     const assemble = listeners.get('system-prompt/assemble') as
       | ((input: unknown, context: { agent?: { ctx?: unknown } }, next: () => Promise<unknown>) => Promise<{ sections: { name: string; text: string }[] }>)

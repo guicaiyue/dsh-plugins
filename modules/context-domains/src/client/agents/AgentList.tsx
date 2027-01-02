@@ -1,13 +1,14 @@
 import { Badge, Button, Card, Dialog, EmptyState, Field, Filter, Input, Menu, Select, StatusAlert, Table, Tabs } from '@dsh-harness/ui-react'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { AgentCatalog, AgentListItem, AgentPresetSummary, AgentUsage } from '../../shared/agents/types.ts'
+import type { AgentCatalog, AgentListItem, AgentPresetSummary, AgentUsage, ModulePresetCard } from '../../shared/agents/types.ts'
 import { Diagnostics, LoadingAgents, ReadError, TechnicalDetails } from './AgentEvidence.tsx'
 import { formatDate } from './api.ts'
 import { modelLabel, usageLabel } from './model.ts'
 import { toolLabel } from './ToolSection.tsx'
 import { AgentUsageDialog } from './AgentUsageDialog.tsx'
 import { CopyPresetGuide, compositionSummary, PresetComponents } from './PresetComponents.tsx'
+import { ModulePresetCards } from './ModulePresetCards.tsx'
 import { ProfileViewButton } from '../ProfileViewButton.tsx'
 import type { WorkspaceCatalog } from '../WorkspacePresets.tsx'
 import { agentRequest } from './api.ts'
@@ -73,6 +74,7 @@ interface AgentListProps {
   onInspect: () => void
   onAction: (action: RowAction, row: AgentListItem) => void
   onImport: (preset: AgentPresetSummary, id: string) => Promise<void>
+  onEditCustom?: ((id: string) => void) | undefined
 }
 
 function statusOf(row: AgentListItem): { label: string; tone: 'ok' | 'warn' | 'danger' | 'neutral' } {
@@ -191,7 +193,7 @@ function PresetCards({ presets, onOpen, onCopy }: {
 }
 
 export function AgentList(props: AgentListProps) {
-  const { rows, catalog, filters, onFilters, listError, catalogError, loading, newDefaultsLoading, loaded, refresh, onNew, onPaste, onAction, onImport, onInspect } = props
+  const { rows, catalog, filters, onFilters, listError, catalogError, loading, newDefaultsLoading, loaded, refresh, onNew, onPaste, onAction, onImport, onInspect, onEditCustom } = props
   const [preset, setPreset] = useState<AgentPresetSummary | null>(null)
   const [importId, setImportId] = useState('')
   const [importing, setImporting] = useState(false)
@@ -226,7 +228,12 @@ export function AgentList(props: AgentListProps) {
         /^[1-9]\d*$/.test(item.id.slice(`hc-${row.id}-v`.length)))?.id
     return eligibleRows.some((row) => row.id === definitionId)
   })
-  const count = mine ? own.length : presets.length
+  const moduleCards: readonly ModulePresetCard[] = tab.value === 'plugin'
+    ? (catalog?.modulePresets ?? []).filter((item) =>
+      (!filters.status || item.status === filters.status)
+      && (!query || `${item.name} ${item.id} ${item.presetId ?? ''} ${item.description} ${item.sourceModule}`.toLocaleLowerCase().includes(query)))
+    : []
+  const count = mine ? own.length : presets.length + moduleCards.length
   const hasFilter = Boolean(filters.query || filters.usage || filters.status)
   const countLabel = mine && presets.length > 0
     ? `${count} 项配置 · ${presets.length} 个已注册 Preset`
@@ -246,7 +253,7 @@ export function AgentList(props: AgentListProps) {
     : tab.value === 'host'
       ? <EmptyState title="暂无系统或外部插件 Preset" description="宿主注册表可用后，刷新查看组成。" />
       : tab.value === 'plugin'
-        ? <EmptyState title="暂无定制 Preset" description="定制模块注册 Preset 后会显示在这里。" />
+        ? <EmptyState title="暂无定制 Preset" description="模块内置组合、模块贡献子代理或插件注册 Preset 后会显示在这里。" />
         : <EmptyState title="还没有自定义 Preset" description="为主会话或委派任务配置模型、指令和工具。" action={<div className="cdx-agent-actions">
           <Button variant="primary" disabled={newDefaultsLoading} onClick={() => setChoosingUsage(true)}>新建自定义 Preset</Button>
           <Button onClick={() => onNew('example')}>创建一个只读评审示例</Button>
@@ -254,6 +261,16 @@ export function AgentList(props: AgentListProps) {
   else if (mine) content = <>
     {own.length > 0 && <OwnRows rows={own} workspaceCatalog={workspaceCatalog} onAction={onAction} />}
     {presets.length > 0 && <TechnicalDetails title="已注册 Preset">{cards}</TechnicalDetails>}
+  </>
+  else if (tab.value === 'plugin') content = <>
+    {moduleCards.length > 0 && <ModulePresetCards cards={moduleCards} onEditCustom={onEditCustom} />}
+    {presets.length > 0 && <div className="cdx-agent-stack">
+      {moduleCards.length > 0 && <div className="cdx-agent-lead">
+        <strong>外部插件注册的 Preset</strong>
+        <span className="cdx-agent-muted">由其他插件调用宿主 Preset 注册表登记的条目。</span>
+      </div>}
+      {cards}
+    </div>}
   </>
   else if (presets.length > 0) content = cards
 

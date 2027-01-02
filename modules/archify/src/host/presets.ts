@@ -14,9 +14,10 @@
  * `bundledSkillDir` 指向本模块自带的 `skills/`；独立 registry 隔开宿主其余 skill provider。
  * 会话头 `agentPreset` 仍写上述两个 id（冻结标识），供观测归属与「预设检查」溯源。
  */
-import { installContextLimits, recordPresetOwner, type ContextLimits } from '@dsh-harness/kernel/host'
+import { installContextLimits, recordPresetOwner, type ContextLimits, type PresetOwnerSummary } from '@dsh-harness/kernel/host'
 import type { HostContext } from './context.js'
 import { disposeInternalGenerations, internalContextLimitsMatch } from './composition.js'
+import { allowlistNames, askToolAllowlist, drawToolAllowlist } from './policy.js'
 import type { PresetDefinition, PresetPluginRow } from './preset-types.js'
 
 export type { PresetDefinition, PresetPluginRow } from './preset-types.js'
@@ -143,6 +144,37 @@ export interface RegisterPresetsOptions {
   readonly warn: (message: string) => void
 }
 
+/** 从真实 PresetDefinition、策略白名单与上下文限制直接生成管理台摘要（不另抄一份配置）。 */
+export function presetOwnerSummary(definition: PresetDefinition): PresetOwnerSummary {
+  const isAsk = definition.id === ASK_PRESET_ID
+  const allowlist = isAsk ? askToolAllowlist() : drawToolAllowlist()
+  const personaRow = definition.plugins.find((row) => row.id === 'persona')
+  const personaText = typeof personaRow?.config?.['prefix'] === 'string' ? personaRow.config['prefix'] : ''
+  const pluginLines = definition.plugins.map((row) =>
+    `${row.id} → ${row.name}${row.disabled ? '（当前平台停用）' : ''}${row.isolate ? `（独立技能域 ${Object.values(row.isolate).join(', ')}）` : ''}`,
+  )
+  return {
+    sourceModule: '架构建模（archify）',
+    invocation: isAsk
+      ? '在「架构建模」页的架构图上发起提问时，由 Runner 自动挂载本组合回答（只读，不影响正在进行的出图会话）。'
+      : '在「架构建模」页对项目点击「生成/更新架构图」时，由 Runner 自动挂载本组合出图（带任务 prompt 与进度 todo）。',
+    visibility: '内部执行组合：刻意不进 agentPresets 注册表与新建会话下拉，避免被当作日常对话 Preset 误选而裁剪上下文。',
+    rows: [
+      { title: '工具白名单（执行层 tools.restrict + guard）', lines: [`${allowlistNames(allowlist).join(' / ')}`] },
+      { title: 'Persona（系统提示词原文）', lines: personaText.split('\n').filter(Boolean) },
+      {
+        title: '上下文与 MCP 裁剪（只保留白名单内容）',
+        lines: [
+          `系统段落（${ARCHIFY_CONTEXT_LIMITS.sections?.mode ?? 'inherit'}）：${(ARCHIFY_CONTEXT_LIMITS.sections?.names ?? []).join(', ') || '（不限）'}`,
+          `注入消息（${ARCHIFY_CONTEXT_LIMITS.messages?.mode ?? 'inherit'}）：${(ARCHIFY_CONTEXT_LIMITS.messages?.names ?? []).join(', ') || '（不限）'}`,
+          `MCP 服务器说明（${ARCHIFY_CONTEXT_LIMITS.mcp?.mode ?? 'inherit'}）：${(ARCHIFY_CONTEXT_LIMITS.mcp?.names ?? []).join(', ') || '（不限）'}`,
+        ],
+      },
+      { title: `挂载插件行（${definition.plugins.length} 项）`, lines: pluginLines },
+    ],
+  }
+}
+
 /**
  * 登记两个内部执行组合（**不**调用 `agentPresets.register`）。
  *
@@ -170,6 +202,7 @@ export function registerArchifyPresets(ctx: HostContext, options: RegisterPreset
     recordPresetOwner(ctx as object, definition.id, ARCHIFY_PRESET_OWNER, {
       internal: true,
       name: definition.name,
+      summary: presetOwnerSummary(definition),
     }),
   )
 
