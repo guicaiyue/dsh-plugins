@@ -183,6 +183,19 @@ export const PAGE_CSS = `
 .dap-foot__note { font-size: var(--fs-2xs); color: var(--text-3); line-height: 1.5; }
 .dap-foot__actions { display: flex; gap: var(--sp-2); flex: none; }
 
+.dap-editpath {
+  display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 0 var(--sp-2); line-height: var(--ctl-md);
+  border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-elev);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.dap-toggle { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); }
+.dap-toggle__text { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.dap-toggle__title { font-size: var(--fs-xs); font-weight: 550; color: var(--text); }
+.dap-watchstate { display: flex; align-items: flex-start; gap: var(--sp-2); min-width: 0; }
+.dap-watchstate__detail { min-width: 0; overflow-wrap: anywhere; }
+
 .dap-typebar { display: flex; flex-wrap: wrap; gap: 5px; margin: 2px 0; }
 .dap-type-pick__k { font-size: var(--fs-3xs); opacity: .65; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .dap-type-detail {

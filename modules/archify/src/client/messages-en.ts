@@ -29,6 +29,7 @@ export const enMessages: Record<string, string> = {
   'action.openSession': 'Open session',
   'action.cancel': 'Cancel',
   'action.settings': 'Settings',
+  'action.editProject': 'Edit project',
 
   'dialog.settings': 'Settings',
   'dialog.settingsSub':
@@ -61,11 +62,25 @@ export const enMessages: Record<string, string> = {
   'empty.action': 'Add your first project',
 
   'dialog.addTitle': 'New project',
+  'dialog.editProject': 'Edit project',
+  'dialog.editProjectSub':
+    'Change the project name and GitNexus auto-indexing; only the Archify project ledger is affected.',
+  'dialog.editProjectFoot': 'Applies immediately after saving',
   'field.name': 'Project name',
   'field.namePlaceholder': 'Defaults to the folder name',
   'field.path': 'Repository path',
   'field.pathPlaceholder': '/home/me/projects/your-repo',
   'field.pathRequired': 'Repository path is required',
+  'field.repoPathReadonly': 'Repository path (read-only)',
+  'field.gitnexusAutoUpdate': 'Auto-update GitNexus index',
+  'field.gitnexusAutoUpdateHint':
+    'Runs gitnexus analyze --watch on this project’s repository directory and refreshes the index after file changes. Turning it off only stops watching; the existing index is kept.',
+  'gitnexus.status.off': 'Off',
+  'gitnexus.status.stopped': 'Stopped',
+  'gitnexus.status.starting': 'Starting',
+  'gitnexus.status.watching': 'Watching',
+  'gitnexus.status.error': 'Error',
+  'gitnexus.chip': 'GitNexus {status}',
 
   'dialog.newDiagram': 'New diagram',
   'dialog.newDiagramSub':
@@ -210,4 +225,3 @@ export const enMessages: Record<string, string> = {
   'time.hours': '{n} h ago',
   'time.days': '{n} d ago',
 }
-

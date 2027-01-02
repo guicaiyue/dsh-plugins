@@ -12,10 +12,10 @@
   `$DSH_HOME/dsh-harness/modules/<id>/`：旧数据在那里，冻结不改（`src/host/config.ts`）
 - 页面：`cockpit.page` key `archify-projects`，标签「架构建模」，order **16**
   （组件 `src/client/ArchifyPage.tsx`，导出 `ArchifyPage`，按需块 `client.ArchifyPage.js`）
-- 测试：`tests/**`（**vitest**，261 条 / 21 文件：原 230 条 / 18 文件 + 阶段 4 迁移新增 25 条：对话框 10、
-  预览主题 7、样式守卫 8）+ `test/*.test.mjs`
+- 测试：`tests/**`（**vitest**，310 条 / 23 文件；含项目改名与 GitNexus 自动更新的对话框、页面、
+  路由、台账与监听器测试）+ `test/*.test.mjs`
   （`node --test`，18 条清单/接口契约，4 个文件）
-- 设计系统（DSG6 阶段 4）：页面与三个对话框走 `@dsh-harness/ui-react`，样式只留布局 + 角色变量
+- 设计系统（DSG6 阶段 4）：页面与四个对话框走 `@dsh-harness/ui-react`，样式只留布局 + 角色变量
   （`--bg/--text/--accent/...`，无 `--dsw-alias-*`）；成品预览用 `src/client/preview-theme.ts`
   把宿主设计与明暗同步进 iframe。迁移记录见 `docs/plan/design-system/MIGRATION-ARCHIFY.md`，
   3080 证据在 `docs/plan/design-system/evidence/migrate-archify/`。
@@ -32,6 +32,7 @@
 | `src/host/store.ts` | `projects.json` 台账：串行 mutate、原子写、坏文件备份（kernel `readJsonFile`/`writeJsonFile`） |
 | `src/host/settings.ts` | `settings.json`（分析模型）：形状校验 + kernel 原子写，坏文件回落默认 |
 | `src/host/git.ts` | 只读 git 探测（`rev-parse`/`log`/`status`）与快进更新（`merge --ff-only`，dirty 跳过） |
+| `src/host/gitnexus.ts` | 按项目代码库目录自动更新 GitNexus 索引：每个开启 `gitnexusAutoUpdate` 的项目托管一条 `gitnexus analyze <repoPath> --watch` 子进程（状态只表示进程是否就绪；关闭只停监听、不删索引） |
 | `src/host/archify-skill.ts` | 定位 archify skill（显式配置 → `@tt-a1i/archify-dsh` → 模块自带 `skills/archify`）；`resolveBundledSkillRoot()` 找模块 `skills/` 根 |
 | `src/host/presets.ts` | 两个内部执行组合的声明：`archify-projects`（出图）与 `archify-projects-ask`（只读问答）；**不**注册到全局 `agentPresets` |
 | `src/host/preset-types.ts` | 两个内部执行组合的声明类型（与 `composition.ts` 共享，避免循环依赖） |
@@ -66,6 +67,12 @@
 | 浏览器存储键 | 生成物模板里的 `archify-theme` / `archify-motion`，以及驾驶舱 `dsh-cockpit:active` |
 | locale 命名空间 | `dsh-archify-projects` |
 | 样式作用域标记 | `<style data-plugin="dsh-archify-projects">`（`installStyles()`） |
+
+台账里每个项目还存 `gitnexusAutoUpdate`（布尔，默认 `false`）：开启后宿主按该项目 `repoPath`
+运行 `gitnexus analyze <repoPath> --watch`；`GET /projects` 的 `gitnexus` 字段返回运行期监听状态
+（`starting` / `watching` / `error`，不持久化）。项目名称与开关走 `PATCH /projects/:id`
+（`{ name?, gitnexusAutoUpdate? }`）；名称留空回落到代码库目录名，不传则保留原名。
+子进程只由本模块创建和停止（`SIGTERM`，超时 `SIGKILL`），宿主行卸载时全部停掉。
 
 `tools/contract-guard/identifiers.json` 继续锁定现行标识。旧图的 `archify-rail-collapsed` 和
 `archify-rail-placement` 只作历史记录：v3.5.0 不再生成旧侧栏，已有自包含 HTML 及其浏览器偏好不做迁移。

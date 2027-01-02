@@ -27,6 +27,7 @@ import type { TabItem } from '@dsh-harness/ui-react'
 import { ROUTES } from '../shared/protocol.js'
 import type {
   AskValue,
+  GitNexusWatchState,
   ModelRef,
   ProjectValue,
   ProjectsValue,
@@ -53,11 +54,15 @@ import { api, ApiError, send } from './api.js'
 import {
   Chip,
   Dot,
+  EditIcon,
+  EditProjectDialog,
   GearIcon,
   NewDiagramDialog,
   NewProjectDialog,
   SettingsDialog,
   clockText,
+  gitnexusStatusLabel,
+  gitnexusWatchTone,
   type DiagramDraft,
 } from './components.js'
 import { readHostAppearance, syncPreviewTheme } from './preview-theme.js'
@@ -70,6 +75,8 @@ interface PageState {
   readonly projects: readonly Project[]
   readonly workspacePath: string | null
   readonly pricing: Pricing | null
+  /** 各项目 GitNexus 自动更新监听的运行期状态（宿主返回；未开启的项目不在里面）。 */
+  readonly gitnexus: readonly GitNexusWatchState[]
 }
 
 const INITIAL: PageState = {
@@ -78,10 +85,14 @@ const INITIAL: PageState = {
   projects: [],
   workspacePath: null,
   pricing: null,
+  gitnexus: [],
 }
 
 /** 有任务在跑时的轮询间隔。 */
 const POLL_MS = 2500
+
+/** 有项目开启 GitNexus 自动更新时的状态轮询间隔。 */
+const GITNEXUS_POLL_MS = 5000
 
 /** 图册 / 工作台。 */
 type Screen = 'atlas' | 'wb'
@@ -99,7 +110,8 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
   const [projectId, setProjectId] = useState<string | null>(null)
   const [diagramId, setDiagramId] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('info')
-  const [dialog, setDialog] = useState<'project' | 'diagram' | 'settings' | null>(null)
+  const [dialog, setDialog] = useState<'project' | 'diagram' | 'settings' | 'edit' | null>(null)
+  const [editId, setEditId] = useState<string | null>(null)
   // 设置（模型选择）：拿不到就保持 null，设置面板退化成「跟随宿主默认」，不报错打扰用户
   const [settings, setSettings] = useState<SettingsValue | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -125,6 +137,7 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
         projects: value.projects,
         workspacePath: value.workspacePath,
         pricing: value.pricing ?? null,
+        gitnexus: value.gitnexus ?? [],
       })
     } catch (err) {
       if (!mounted.current) return
@@ -160,9 +173,21 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
     return () => clearInterval(timer)
   }, [running, asking, load])
 
+  // GitNexus 监听状态不是持久化事实：有项目开启时慢速轮询，进程出错/退出才能反映到页面上。
+  const watchingGitnexus = state.projects.some((project) => project.gitnexusAutoUpdate)
+  useEffect(() => {
+    if (!watchingGitnexus) return undefined
+    const timer = setInterval(() => void load(), GITNEXUS_POLL_MS)
+    return () => clearInterval(timer)
+  }, [watchingGitnexus, load])
+
   const project = useMemo(
     () => state.projects.find((item) => item.id === projectId) ?? null,
     [state.projects, projectId],
+  )
+  const editProject = useMemo(
+    () => state.projects.find((item) => item.id === editId) ?? null,
+    [state.projects, editId],
   )
   const diagram = useMemo(
     () => (project !== null && diagramId !== null ? findDiagram(project, diagramId) : undefined),
@@ -260,6 +285,34 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
       setProjectId(value.project.id)
       setDiagramId('structure')
       setScreen('wb')
+    } catch (err) {
+      fail(err)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const openEdit = useCallback((id: string): void => {
+    setEditId(id)
+    setNotice(null)
+    setDialog('edit')
+  }, [])
+
+  const saveProjectEdit = async (
+    id: string,
+    name: string,
+    gitnexusAutoUpdate: boolean,
+  ): Promise<void> => {
+    setBusy(`edit:${id}`)
+    setNotice(null)
+    try {
+      const value = await send<ProjectValue>(ROUTES.project(id), 'PATCH', {
+        name,
+        gitnexusAutoUpdate,
+      })
+      applyProject(value.project)
+      setDialog(null)
+      setEditId(null)
     } catch (err) {
       fail(err)
     } finally {
@@ -377,6 +430,13 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
           <div className="dap-head__actions">
             <IconButton
               className="dap-iconbtn"
+              label={t('action.editProject')}
+              icon={<EditIcon />}
+              size="sm"
+              onClick={() => openEdit(project.id)}
+            />
+            <IconButton
+              className="dap-iconbtn"
               label={t('action.settings')}
               icon={<GearIcon />}
               size="sm"
@@ -436,6 +496,23 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
             busy={busy !== null}
             onClose={() => setDialog(null)}
             onSubmit={(draft) => void createDiagram(draft)}
+          />
+        ) : null}
+        {dialog === 'edit' && editProject !== null ? (
+          <EditProjectDialog
+            t={t}
+            project={editProject}
+            watch={state.gitnexus.find((item) => item.projectId === editProject.id) ?? null}
+            busy={busy !== null}
+            error={notice?.error === true ? notice.text : null}
+            onClose={() => {
+              setDialog(null)
+              setEditId(null)
+              setNotice(null)
+            }}
+            onSubmit={(name, autoUpdate) =>
+              void saveProjectEdit(editProject.id, name, autoUpdate)
+            }
           />
         ) : null}
       </div>
@@ -522,9 +599,11 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
                   key={item.id}
                   t={t}
                   project={item}
+                  watch={state.gitnexus.find((s) => s.projectId === item.id) ?? null}
                   busy={busy}
                   ago={ago}
                   onOpen={() => openProject(item.id)}
+                  onEdit={() => openEdit(item.id)}
                   onUpdate={() => void runUpdate(item)}
                 />
               ))}
@@ -549,6 +628,23 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
           onSubmit={(name, repoPath) => void createProject(name, repoPath)}
         />
       ) : null}
+      {dialog === 'edit' && editProject !== null ? (
+        <EditProjectDialog
+          t={t}
+          project={editProject}
+          watch={state.gitnexus.find((item) => item.projectId === editProject.id) ?? null}
+          busy={busy !== null}
+          error={notice?.error === true ? notice.text : null}
+          onClose={() => {
+            setDialog(null)
+            setEditId(null)
+            setNotice(null)
+          }}
+          onSubmit={(name, autoUpdate) =>
+            void saveProjectEdit(editProject.id, name, autoUpdate)
+          }
+        />
+      ) : null}
     </div>
   )
 }
@@ -558,16 +654,20 @@ export function StudioPage({ t }: { t: Translate }): ReactElement {
 function AtlasCard({
   t,
   project,
+  watch,
   busy,
   ago,
   onOpen,
+  onEdit,
   onUpdate,
 }: {
   t: Translate
   project: Project
+  watch: GitNexusWatchState | null
   busy: string | null
   ago: (iso: string | null) => string
   onOpen: () => void
+  onEdit: () => void
   onUpdate: () => void
 }): ReactElement {
   const diagrams = allDiagrams(project)
@@ -592,6 +692,17 @@ function AtlasCard({
             <div className="dap-repo__path">{project.repoPath}</div>
           </div>
         </div>
+        <IconButton
+          className="dap-iconbtn"
+          label={t('action.editProject')}
+          icon={<EditIcon />}
+          size="sm"
+          onClick={(event) => {
+            event.stopPropagation()
+            onEdit()
+          }}
+          onKeyDown={(event) => event.stopPropagation()}
+        />
       </div>
       <div className="dap-chips">
         <Chip dot>
@@ -608,6 +719,11 @@ function AtlasCard({
           {project.concepts.length} {t('concept.title')}
         </Chip>
         {stale ? <Chip tone="warn">{t('status.stale')}</Chip> : null}
+        {project.gitnexusAutoUpdate ? (
+          <Chip tone={gitnexusWatchTone(watch?.status)} dot>
+            {t('gitnexus.chip', { status: gitnexusStatusLabel(t, watch?.status) })}
+          </Chip>
+        ) : null}
       </div>
       <div className="dap-thumbs">
         {diagrams.slice(0, 3).map((item) => (

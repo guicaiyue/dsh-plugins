@@ -19,6 +19,11 @@ import { fakeRequest, fakeResponse } from '../support/http.js'
 
 let root = ''
 let state: RouteState
+let gitnexus: {
+  states: ReturnType<typeof vi.fn>
+  set: ReturnType<typeof vi.fn>
+  remove: ReturnType<typeof vi.fn>
+}
 
 beforeEach(async () => {
   root = await mkdtemp(path.join(tmpdir(), 'dap-routes-'))
@@ -29,11 +34,17 @@ beforeEach(async () => {
     isBusy: vi.fn(() => false),
     start: vi.fn(async () => ({ runId: 'run_1', sessionId: 'session_1', kind: 'create' as const })),
   }
+  gitnexus = {
+    states: vi.fn(() => []),
+    set: vi.fn(async () => undefined),
+    remove: vi.fn(async () => undefined),
+  }
   state = {
     ctx: { logger: { info: () => {}, warn: () => {} } } as never,
     store,
     config,
     runner: runner as never,
+    gitnexus: gitnexus as never,
     fence: () => null,
     skillDir: async () => 'C:/skills/archify',
     version: '0.1.0',
@@ -66,7 +77,12 @@ describe('健康检查与列表', () => {
     const res = await call('/dsh-archify-projects/projects')
     expect(res.json()).toEqual({
       ok: true,
-      value: { projects: [], workspacePath: workspaceRoot(state.config), pricing: null },
+      value: {
+        projects: [],
+        workspacePath: workspaceRoot(state.config),
+        pricing: null,
+        gitnexus: [],
+      },
     })
   })
 
@@ -142,6 +158,91 @@ describe('单项目', () => {
     expect((res.json() as { value: { project: { id: string } } }).value.project.id).toBe(id)
   })
 
+  test('PATCH 改项目名字（只改名不动代码库路径与 Git 快照）', async () => {
+    const id = await seed()
+    const before = await state.store.get(id)
+    const res = await call(`/dsh-archify-projects/projects/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ name: '新名字' }),
+    })
+    expect(res.status).toBe(200)
+    const project = (res.json() as { value: { project: Project } }).value.project
+    expect(project.name).toBe('新名字')
+    expect(project.repoPath).toBe(before?.repoPath)
+    expect(project.gitnexusAutoUpdate).toBe(false)
+    expect(gitnexus.set).toHaveBeenCalledWith(expect.objectContaining({ name: '新名字' }))
+  })
+
+  test('PATCH 名字留空时回落到代码库目录名（与新增项目一致）', async () => {
+    const id = await seed()
+    await state.store.patch(id, (current) => ({ ...current, name: '保留我' }))
+    const res = await call(`/dsh-archify-projects/projects/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ name: '   ' }),
+    })
+    expect(res.status).toBe(200)
+    expect((res.json() as { value: { project: Project } }).value.project.name).toBe('repo')
+  })
+
+  test('PATCH 不传 name 时保留原名', async () => {
+    const id = await seed()
+    await state.store.patch(id, (current) => ({ ...current, name: '保留我' }))
+    const res = await call(`/dsh-archify-projects/projects/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ gitnexusAutoUpdate: true }),
+    })
+    expect(res.status).toBe(200)
+    expect((res.json() as { value: { project: Project } }).value.project.name).toBe('保留我')
+  })
+
+  test('PATCH 开启/关闭 GitNexus 自动更新并同步监听', async () => {
+    const id = await seed()
+    const on = await call(`/dsh-archify-projects/projects/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ gitnexusAutoUpdate: true }),
+    })
+    expect(on.status).toBe(200)
+    expect((on.json() as { value: { project: Project } }).value.project.gitnexusAutoUpdate).toBe(
+      true,
+    )
+    expect(gitnexus.set).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id, gitnexusAutoUpdate: true }),
+    )
+
+    const off = await call(`/dsh-archify-projects/projects/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ gitnexusAutoUpdate: false }),
+    })
+    expect(off.status).toBe(200)
+    expect((off.json() as { value: { project: Project } }).value.project.gitnexusAutoUpdate).toBe(
+      false,
+    )
+    expect(gitnexus.set).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id, gitnexusAutoUpdate: false }),
+    )
+  })
+
+  test('PATCH gitnexusAutoUpdate 不是布尔值 → 400 且不落台账', async () => {
+    const id = await seed()
+    const res = await call(`/dsh-archify-projects/projects/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ gitnexusAutoUpdate: 'yes' }),
+    })
+    expect(res.status).toBe(400)
+    expect((await state.store.get(id))?.gitnexusAutoUpdate).toBe(false)
+    expect(gitnexus.set).not.toHaveBeenCalled()
+  })
+
+  test('GET /projects 带上各项目 GitNexus 监听状态', async () => {
+    const id = await seed()
+    gitnexus.states.mockReturnValue([{ projectId: id, status: 'watching', detail: null }])
+    const res = await call('/dsh-archify-projects/projects')
+    const payload = res.json() as {
+      value: { gitnexus: readonly { projectId: string; status: string }[] }
+    }
+    expect(payload.value.gitnexus).toEqual([{ projectId: id, status: 'watching', detail: null }])
+  })
+
   test('check 返回漂移说明', async () => {
     const id = await seed()
     await state.store.patch(id, (current) => ({
@@ -180,6 +281,7 @@ describe('单项目', () => {
     const res = await call(`/dsh-archify-projects/projects/${id}`, { method: 'DELETE' })
     expect(res.status).toBe(200)
     expect(await state.store.get(id)).toBeUndefined()
+    expect(gitnexus.remove).toHaveBeenCalledWith(id)
     // 代码库还在
     await expect(readFile(path.join(repo, 'nope'))).rejects.toThrow()
     const info = await import('node:fs/promises').then((m) => m.stat(repo))

@@ -110,6 +110,18 @@ describe('ProjectStore', () => {
     expect(project).toBeUndefined()
   })
 
+  test('gitnexusAutoUpdate 默认 false；存进去的 true 读回来仍是 true', async () => {
+    const store = new ProjectStore(file())
+    await store.upsert({
+      ...sampleProject('prj_off'),
+    })
+    expect((await store.get('prj_off'))?.gitnexusAutoUpdate).toBe(false)
+
+    await store.patch('prj_off', (current) => ({ ...current, gitnexusAutoUpdate: true }))
+    const reloaded = new ProjectStore(file())
+    expect((await reloaded.get('prj_off'))?.gitnexusAutoUpdate).toBe(true)
+  })
+
   describe('v1 台账迁移', () => {
     test('老形状（只有两张图、没有 renderer/usage）读进来可用', async () => {
       const legacy = {

@@ -8,7 +8,7 @@
  * 与设计系统 kit；本文件只保留旧导出名（`Chip` / `Dot` / `*Dialog`）与业务布局。
  */
 
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import {
   Badge,
@@ -20,9 +20,15 @@ import {
   SegmentedControl,
   Select,
   StatusAlert,
+  Switch,
   Textarea,
 } from '@dsh-harness/ui-react'
-import type { ModelRef, SettingsValue } from '../shared/protocol.js'
+import type {
+  GitNexusWatchState,
+  GitNexusWatchStatus,
+  ModelRef,
+  SettingsValue,
+} from '../shared/protocol.js'
 import { modelKey } from '../shared/model-key.js'
 import {
   ARCHIFY_TYPES,
@@ -47,7 +53,7 @@ export function Chip({
   dot = false,
   children,
 }: {
-  tone?: 'default' | 'ok' | 'warn' | 'accent'
+  tone?: 'default' | 'ok' | 'warn' | 'accent' | 'danger'
   dot?: boolean
   children: ReactNode
 }): ReactElement {
@@ -153,6 +159,127 @@ export function NewProjectDialog({
       </div>
     </Dialog>
   )
+}
+
+/** 编辑项目对话框：改项目名称 + 开关 GitNexus 索引自动更新（代码库路径只读）。 */
+export function EditProjectDialog({
+  t,
+  project,
+  watch,
+  busy,
+  error,
+  onClose,
+  onSubmit,
+}: {
+  t: Translate
+  project: Project
+  watch: GitNexusWatchState | null
+  busy: boolean
+  /** 保存失败的文案；null = 没有错误。 */
+  error: string | null
+  onClose: () => void
+  onSubmit: (name: string, gitnexusAutoUpdate: boolean) => void
+}): ReactElement {
+  const [name, setName] = useState(project.name)
+  const [autoUpdate, setAutoUpdate] = useState(project.gitnexusAutoUpdate)
+  const hintId = useId()
+  const status = project.gitnexusAutoUpdate ? (watch?.status ?? 'starting') : 'stopped'
+  const statusLabel = project.gitnexusAutoUpdate
+    ? gitnexusStatusLabel(t, status)
+    : t('gitnexus.status.off')
+
+  const submit = (): void => {
+    onSubmit(name.trim(), autoUpdate)
+  }
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={t('dialog.editProject')}
+      description={t('dialog.editProjectSub')}
+      closeLabel={t('action.close')}
+      busy={busy}
+      footer={
+        <DialogFooter note={t('dialog.editProjectFoot')}>
+          <Button size="sm" onClick={onClose} disabled={busy}>
+            {t('action.cancel')}
+          </Button>
+          <Button size="sm" variant="primary" onClick={submit} loading={busy}>
+            {t('action.save')}
+          </Button>
+        </DialogFooter>
+      }
+    >
+      <div className="dap-dialog__stack">
+        {error !== null ? <StatusAlert tone="danger">{error}</StatusAlert> : null}
+        <Field label={t('field.name')} hint={t('field.namePlaceholder')}>
+          <Input
+            value={name}
+            placeholder={t('field.namePlaceholder')}
+            onChange={(e) => setName(e.target.value)}
+            modalAutofocus
+          />
+        </Field>
+        <div className="dap-group">
+          <span className="dap-group__label">{t('field.repoPathReadonly')}</span>
+          <span className="dap-editpath" title={project.repoPath}>
+            {project.repoPath}
+          </span>
+        </div>
+        <div className="dap-toggle">
+          <div className="dap-toggle__text">
+            <span className="dap-toggle__title">{t('field.gitnexusAutoUpdate')}</span>
+            <span className="dap-hint" id={hintId}>
+              {t('field.gitnexusAutoUpdateHint')}
+            </span>
+          </div>
+          <Switch
+            checked={autoUpdate}
+            onChange={setAutoUpdate}
+            label={t('field.gitnexusAutoUpdate')}
+            describedBy={hintId}
+            disabled={busy}
+          />
+        </div>
+        {project.gitnexusAutoUpdate ? (
+          <div className="dap-watchstate">
+            <Chip tone={gitnexusWatchTone(status)} dot>
+              {statusLabel}
+            </Chip>
+            {watch?.detail != null ? (
+              <span className="dap-hint dap-watchstate__detail">{watch.detail}</span>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </Dialog>
+  )
+}
+
+/** 监听状态 → 共享徽标/Chip 色调（`watching` 才是成功色；`starting` 只是过渡态）。 */
+export function gitnexusWatchTone(
+  status: GitNexusWatchStatus | null | undefined,
+): 'default' | 'ok' | 'warn' | 'danger' {
+  if (status === 'watching') return 'ok'
+  if (status === 'error') return 'danger'
+  if (status === 'stopped') return 'default'
+  return 'warn'
+}
+
+/** 监听状态 → 页面文案（未知状态按启动中展示）。 */
+export function gitnexusStatusLabel(
+  t: Translate,
+  status: GitNexusWatchStatus | null | undefined,
+): string {
+  const key =
+    status === 'watching' ||
+    status === 'starting' ||
+    status === 'stopped' ||
+    status === 'error'
+      ? status
+      : 'starting'
+  return t(`gitnexus.status.${key}`)
 }
 
 export interface DiagramDraft {
@@ -389,6 +516,27 @@ export function NewDiagramDialog({
         </div>
       </div>
     </Dialog>
+  )
+}
+
+/** 铅笔图标（编辑项目入口）。尺寸跟随字号，颜色跟随按钮。 */
+export function EditIcon({ size = 13 }: { size?: number }): ReactElement {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.7}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z" />
+      <path d="M13.5 6.5l3 3" />
+    </svg>
   )
 }
 

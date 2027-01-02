@@ -174,6 +174,13 @@ export interface Project {
   readonly id: string
   readonly name: string
   readonly repoPath: string
+  /**
+   * 是否按这个代码库目录自动更新 GitNexus 索引。
+   *
+   * 开启后宿主用受管子进程运行 `gitnexus analyze <repoPath> --watch`（文件变更后
+   * 由 GitNexus 自己增量刷新）；关闭只停止监听，不删除已有索引。默认关闭。
+   */
+  readonly gitnexusAutoUpdate: boolean
   readonly createdAt: string
   readonly updatedAt: string
   readonly git: GitSnapshot
@@ -350,6 +357,7 @@ export function createProject(input: CreateProjectInput): Project {
     id: input.id,
     name: input.name,
     repoPath: input.repoPath,
+    gitnexusAutoUpdate: false,
     createdAt: input.now,
     updatedAt: input.now,
     git: input.git,

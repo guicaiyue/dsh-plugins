@@ -493,3 +493,49 @@ describe('设置入口（模型选择）', () => {
     expect(dialog.textContent).toContain(DICT.zh['settings.sessionPlain'] ?? '')
   })
 })
+
+describe('项目编辑与 GitNexus 自动更新', () => {
+  test('图册卡片点编辑 → 改名并开启自动更新 → PATCH 提交并更新卡片', async () => {
+    const project = makeProject()
+    const renamed = { ...project, name: '新名字', gitnexusAutoUpdate: true }
+    const calls = stubFetch({
+      [ROUTES.projects]: { projects: [project], workspacePath: '/ws', gitnexus: [] },
+      [`PATCH ${ROUTES.project('prj_1')}`]: { project: renamed },
+    })
+    render(<StudioPage t={t} />)
+    await screen.findByText('演示仓库')
+    fireEvent.click(screen.getByRole('button', { name: DICT.zh['action.editProject'] ?? '' }))
+    await screen.findByRole('dialog')
+    fireEvent.change(screen.getByLabelText(DICT.zh['field.name'] ?? ''), {
+      target: { value: '新名字' },
+    })
+    fireEvent.click(
+      screen.getByRole('switch', { name: DICT.zh['field.gitnexusAutoUpdate'] ?? '' }),
+    )
+    fireEvent.click(screen.getByRole('button', { name: DICT.zh['action.save'] ?? '' }))
+    await waitFor(() => {
+      const patch = calls.find((call) => call.method === 'PATCH')
+      expect(patch?.url).toBe(ROUTES.project('prj_1'))
+      expect(patch?.body).toEqual({ name: '新名字', gitnexusAutoUpdate: true })
+    })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(await screen.findByText('新名字')).toBeTruthy()
+  })
+
+  test('卡片显示 GitNexus 监听状态；工作台头部也能进入编辑', async () => {
+    const project = makeProject({ gitnexusAutoUpdate: true })
+    stubFetch({
+      [ROUTES.projects]: {
+        projects: [project],
+        workspacePath: '/ws',
+        gitnexus: [{ projectId: 'prj_1', status: 'watching', detail: null }],
+      },
+    })
+    render(<StudioPage t={t} />)
+    expect(await screen.findByText('GitNexus 监听中')).toBeTruthy()
+    fireEvent.click(screen.getByText('演示仓库'))
+    expect(await screen.findByRole('heading', { name: '演示仓库' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: DICT.zh['action.editProject'] ?? '' }))
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+  })
+})

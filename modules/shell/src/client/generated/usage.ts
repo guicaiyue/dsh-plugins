@@ -1,13 +1,13 @@
 // 本文件由 tools/design/system/inventory.mjs 生成，不要手改。
 // 生成命令：node tools/design/system/inventory.mjs --write-usage modules/shell/src/client/generated/usage.ts --write-catalog modules/shell/src/client/generated/catalog.ts
 // 检查命令：node tools/design/system/inventory.mjs --check
-// generatedAt: 2027-01-02T05:20:35.039Z
-// gitHead: c52e78c
-// digest: ee4676197b264895cf97a5e265452ed3219f1c9f18f00a68b38e06158a2ac78a（对除 generatedAt / gitHead 以外的全部数据取 sha256）
+// generatedAt: 2027-01-02T06:18:18.729Z
+// gitHead: f66a530
+// digest: eb16e1688f309d14905c84ad9ffc7227c2441eb8f52fe0e58961b828c389feca（对除 generatedAt / gitHead 以外的全部数据取 sha256）
 
 export const USAGE_SCHEMA_VERSION = 1
-export const USAGE_GENERATED_AT = "2027-01-02T05:20:35.039Z"
-export const USAGE_GIT_HEAD = "c52e78c"
+export const USAGE_GENERATED_AT = "2027-01-02T06:18:18.729Z"
+export const USAGE_GIT_HEAD = "f66a530"
 export const USAGE_CHECK_COMMAND = "node tools/design/system/inventory.mjs --check"
 export const USAGE = {
   "pages": [
@@ -386,6 +386,11 @@ export const USAGE = {
           "line": 13
         },
         {
+          "name": "Switch",
+          "file": "modules/archify/src/client/components.tsx",
+          "line": 13
+        },
+        {
           "name": "Textarea",
           "file": "modules/archify/src/client/components.tsx",
           "line": 13
@@ -421,14 +426,14 @@ export const USAGE = {
           "line": 15
         }
       ],
-      "sharedComponentCount": 16,
+      "sharedComponentCount": 17,
       "customControls": [],
       "customControlCount": 0,
       "styleInjections": [
         {
           "signal": "createElement('style')",
           "file": "modules/archify/src/client/page.tsx",
-          "line": 1165
+          "line": 1281
         },
         {
           "signal": "createElement('style')",
@@ -1872,7 +1877,7 @@ export const USAGE = {
   ],
   "totals": {
     "pages": 15,
-    "sharedComponentRefs": 225,
+    "sharedComponentRefs": 226,
     "pagesWithSharedComponents": 15,
     "pagesWithoutSharedComponents": [],
     "customControlCount": 6,
