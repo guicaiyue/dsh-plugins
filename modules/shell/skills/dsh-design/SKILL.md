@@ -7,6 +7,13 @@ description: 开发或修改 DSH 插件页面、组件与样式时使用：先�
 
 本设计系统移植自 cosyee：**规范**定「有什么」（颜色角色、阶梯、组件契约、版式、规则），**设计**定「长什么样」（stone / mist / paper 三套取值）。页面不是从零写样式，而是继承当前设计。
 
+## 新页面/改布局：优先派设计系统子代理出原型
+
+主会话（非子会话）做新页面、弹窗/复杂区块或改版面布局时，先通过 `preset_subagent` 派 `design-system` 子 Preset（名称「设计系统原型」）出**页面设计方案 + 组件原型代码**，你审核后再按本 skill 集成进业务源码；改文案或单行样式微调不必派。
+
+- 步骤：调 `preset_subagent`（`action="list"`）确认 `id="design-system"` 可见 → 调 `preset_subagent`（`action="spawn"`, `id="design-system"`, `prompt="..."`）启动，`prompt` 写清场景、数据与操作、目标源码路径与约束。
+- 该子 Preset 全局对主会话开放，只开放只读源码检索、`design_library`、`write`/`edit`（仅写原型产物，不改业务源码）与 `dsh-design`/`page-check` 技能；若当前主会话宿主允许名单不含 `preset_subagent`（如原生 chat），则由主会话自己按本 skill 设计。
+
 合包后它住在共享件里：
 
 - `libs/ui`（`@dsh-harness/ui`，`type:shared`）：规范与三套设计的数据、`.ds-*` kit、作用域 token 与陈列数据生成物；**轻量主题入口** `@dsh-harness/ui/theme`（`DESIGN_CSS` / `HOST_TOKENS` / `THEME_ROW_CSS` / 当前设计 id 读写）；`@dsh-harness/ui/gallery` 仍导出旧陈列 HTML，当前设计系统页不再引用。零运行时依赖。

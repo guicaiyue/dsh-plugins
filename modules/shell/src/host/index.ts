@@ -8,7 +8,9 @@
  *   3. 注册设计资料库 prefix 路由 `/api/harness/design-library/*`（`auth: 'required'`）与
  *      可选工具 `design_library`（见 `design-library.ts`）；
  *   4. 自检登记（`harness-self-check.ts`）；
- *   5. GitNexus 环境检测、安装、MCP、技能与仓库监听。
+ *   5. GitNexus 环境检测、安装、MCP、技能与仓库监听；
+ *   6. 设计系统子 Preset 贡献（经 context-domains 对全部主会话开放 `preset_subagent`）
+ *      与主会话前端页面设计委派提示（见 `design-agent.ts`）。
  *
  * 设计系统本体（数据、.ds-* kit、陈列页）在共享件 `@dsh-harness/ui`（libs/ui）与
  * 浏览器页 `src/client/DesignSystemPage.tsx`。资料库仅在用户使用管理功能
@@ -16,6 +18,7 @@
  * 读、检索、预览不落盘，也不写仓库里的任何文件。
  */
 import { registerHarnessSelfCheck, type SelfCheckHostCtx } from '@dsh-harness/kernel'
+import { registerDesignAgent } from './design-agent.ts'
 import { registerDesignLibrary } from './design-library.ts'
 import type { DesignLibraryHostCtx } from './design-library.ts'
 import { registerGitNexus } from './gitnexus.ts'
@@ -104,6 +107,15 @@ export function apply(ctx: CtxLike): void {
       ctx.logger?.warn?.(`[gitnexus-watch] registration failed: ${String(error)}`)
     } catch {
       // 可选的索引功能异常不影响驾驶舱及外壳行的其他功能。
+    }
+  }
+  try {
+    registerDesignAgent(ctx as unknown as Parameters<typeof registerDesignAgent>[0])
+  } catch (error) {
+    try {
+      ctx.logger?.warn?.(`[design-agent] registration failed: ${String(error)}`)
+    } catch {
+      // 子代理委派为增量能力，异常不影响 shell 原有宿主职责。
     }
   }
 }

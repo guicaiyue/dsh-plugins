@@ -88,7 +88,7 @@ test('宿主行：导出名与 inject 不变，匿名信息路由 /api/harness/s
   assert.equal(route.kind, 'exact')
   assert.equal(route.path, INFO_PATH)
   assert.equal(route.auth, 'anonymous')
-  assert.equal(effects.length, 5, 'GitNexus 路由和子进程生命周期分别注册 effect')
+  assert.equal(effects.length, 6, 'GitNexus 路由、子进程生命周期与设计子代理分别注册 effect')
   assert.equal(effects[0].label, 'harness-shell: info route')
   assert.equal(typeof effects[0].dispose, 'function', '路由注册可被 effect 清理')
   assert.equal(effects[1].label, 'harness-shell: self-check', '宿主自检登记挂在 effect 上')
@@ -111,6 +111,8 @@ test('宿主行：导出名与 inject 不变，匿名信息路由 /api/harness/s
   assert.equal(effects[3].label, 'harness-shell: gitnexus-watch route')
   assert.equal(effects[4].label, 'harness-shell: gitnexus-watch watchers')
   assert.equal(typeof effects[4].dispose, 'function', '监听随宿主行清理')
+  assert.equal(effects[5].label, 'harness-shell: design agent')
+  assert.equal(typeof effects[5].dispose, 'function', '设计子 Preset 贡献随宿主行清理')
 
   const { res, captured } = captureResponse()
   route.handler({ method: 'GET' }, res)
