@@ -42,6 +42,7 @@ import {
 import { projectDir, workspaceRoot, type ResolvedConfig } from './config.js'
 import type { HostContext } from './context.js'
 import { probeGit, syncToLatest } from './git.js'
+import type { GitNexusAutoUpdater } from './gitnexus.js'
 import {
   BadRequest,
   matchPath,
@@ -63,6 +64,8 @@ export interface RouteState {
   readonly store: ProjectStore
   readonly config: ResolvedConfig
   readonly runner: Runner
+  /** 按项目代码库目录自动更新 GitNexus 索引的监听控制器。 */
+  readonly gitnexus: GitNexusAutoUpdater
   readonly fence: (req: import('./context.js').WebRequest) => string | null
   readonly skillDir: () => Promise<string | null>
   readonly version: string
@@ -306,6 +309,7 @@ async function handleList(
     projects,
     workspacePath: workspaceRoot(state.config),
     pricing: state.config.pricing,
+    gitnexus: state.gitnexus.states(),
   }
   sendOk(res, value)
 }
@@ -356,8 +360,14 @@ async function handlePatch(
     return
   }
   const body = (await readJsonObject(req)) as Partial<PatchProjectRequest>
-  const name = optionalString(body.name)
+  // 区分「没传 name」（保留原名）与「传了空串」（回落到代码库目录名，与新增项目一致）。
+  const nameProvided = typeof body.name === 'string'
+  const name = nameProvided ? body.name.trim() : null
   const repoPathRaw = optionalString(body.repoPath)
+  const autoUpdateRaw = body.gitnexusAutoUpdate
+  if (autoUpdateRaw !== undefined && typeof autoUpdateRaw !== 'boolean') {
+    throw new BadRequest('gitnexusAutoUpdate 必须是布尔值')
+  }
   let nextRepoPath: string | null = null
   if (repoPathRaw !== null) {
     nextRepoPath = path.resolve(repoPathRaw)
@@ -370,14 +380,29 @@ async function handlePatch(
     nextRepoPath !== null && nextRepoPath !== existing.repoPath
       ? await probeGit(nextRepoPath, now)
       : existing.git
-  const updated = await state.store.patch(id, (current) => ({
-    ...current,
-    name: name ?? (nextRepoPath !== null ? defaultProjectName(nextRepoPath) : current.name),
-    repoPath: nextRepoPath ?? current.repoPath,
-    git,
-    updatedAt: now,
-  }))
-  sendOk(res, { project: updated ?? existing } satisfies ProjectValue)
+  const updated = await state.store.patch(id, (current) => {
+    const effectiveRepoPath = nextRepoPath ?? current.repoPath
+    const nextName =
+      name !== null && name.length > 0
+        ? name
+        : name === '' || effectiveRepoPath !== current.repoPath
+          ? defaultProjectName(effectiveRepoPath)
+          : current.name
+    return {
+      ...current,
+      name: nextName,
+      repoPath: effectiveRepoPath,
+      gitnexusAutoUpdate: autoUpdateRaw ?? current.gitnexusAutoUpdate,
+      git,
+      updatedAt: now,
+    }
+  })
+  const next = updated ?? existing
+  // 监听启停不阻塞保存响应：状态由 GET /projects 的 gitnexus 字段反映。
+  void state.gitnexus.set(next).catch((err: unknown) => {
+    state.ctx.logger.warn(`[dsh-archify-projects] GitNexus 监听同步失败：${String(err)}`)
+  })
+  sendOk(res, { project: next } satisfies ProjectValue)
 }
 
 async function handleDelete(
@@ -391,6 +416,9 @@ async function handleDelete(
     return
   }
   await state.store.remove(id)
+  void state.gitnexus.remove(id).catch((err: unknown) => {
+    state.ctx.logger.warn(`[dsh-archify-projects] 停止 GitNexus 监听失败：${String(err)}`)
+  })
   // 只删插件自己的工作目录，绝不碰用户的代码库
   await rm(projectDir(state.config, id), { recursive: true, force: true })
   sendOk(res, { removed: true })

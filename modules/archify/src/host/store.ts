@@ -196,6 +196,7 @@ function normalizeProject(item: unknown): Project | null {
     id: p.id,
     name: typeof p.name === 'string' && p.name.length > 0 ? p.name : p.repoPath,
     repoPath: p.repoPath,
+    gitnexusAutoUpdate: p.gitnexusAutoUpdate === true,
     createdAt: typeof p.createdAt === 'string' ? p.createdAt : now,
     updatedAt: typeof p.updatedAt === 'string' ? p.updatedAt : now,
     git: normalizeGit(p.git),

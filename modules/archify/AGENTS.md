@@ -77,6 +77,10 @@ kernel `preset-owners` 的 `internal` 标记显示内部组合）。工具白名
 - 台账用 kernel `readJsonFile` / `writeJsonFile`（唯一临时文件 + fsync + rename，0600）；损坏件改名备份
   `projects.json.corrupt-<...>` 后从空台账起步，不静默覆盖。`ready` 必须有 `htmlPath`；任何时刻最多一条
   `runs[]` 是 `running`（启动时 `reconcileArtifacts()` 收尸）。
+- 项目名可经 `PATCH /projects/:id` 修改；空名回落到代码库目录名、不传 `name` 保留原名。
+  `gitnexusAutoUpdate` 是项目级开关（默认 `false`）：开启后 `src/host/gitnexus.ts` 按该项目的
+  `repoPath` 托管 `gitnexus analyze <repoPath> --watch` 子进程（只停自己创建的 child，关闭不删索引）；
+  `GET /projects` 的 `gitnexus` 字段是运行期监听状态（不落盘）。宿主卸载时必须释放这些子进程。
 - 测试不许读写真实 `~/.dsh`；路径测试用假 `DSH_HOME` 或 `os.tmpdir()` 临时目录。
 
 ## 对外标识（改这些就是改对外契约）

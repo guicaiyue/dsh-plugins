@@ -96,12 +96,26 @@ export interface ProjectsValue {
   readonly workspacePath: string
   /** token 单价；null 表示页面只显示 token，不估算费用。 */
   readonly pricing: Pricing | null
+  /** 各项目 GitNexus 自动更新监听的运行期状态（不持久化；未开启的项目不在列表里）。 */
+  readonly gitnexus: readonly GitNexusWatchState[]
 }
 
 /** PATCH /projects/:id */
 export interface PatchProjectRequest {
   readonly name?: string
   readonly repoPath?: string
+  /** 是否按这个项目的代码库目录自动更新 GitNexus 索引。 */
+  readonly gitnexusAutoUpdate?: boolean
+}
+
+/** GitNexus 自动更新监听的进程状态。 */
+export type GitNexusWatchStatus = 'stopped' | 'starting' | 'watching' | 'error'
+
+/** 一个项目的 GitNexus 自动更新监听状态（只陈述进程是否就绪，不代表查询已读到最新图）。 */
+export interface GitNexusWatchState {
+  readonly projectId: string
+  readonly status: GitNexusWatchStatus
+  readonly detail: string | null
 }
 
 /** POST /projects/:id/update */

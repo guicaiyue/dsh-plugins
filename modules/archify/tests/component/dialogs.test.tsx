@@ -18,6 +18,7 @@ import type { ReactElement } from 'react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { DICT } from '../../src/client/locale.js'
 import {
+  EditProjectDialog,
   NewDiagramDialog,
   NewProjectDialog,
   type DiagramDraft,
@@ -276,4 +277,138 @@ test('产物路由仍是 /dsh-archify-projects/artifact/<htmlPath>', () => {
   expect(ROUTES.artifact('prj_1/.archify/s/a.html')).toBe(
     '/dsh-archify-projects/artifact/prj_1/.archify/s/a.html',
   )
+})
+
+describe('编辑项目对话框', () => {
+  const base = makeProject()
+
+  test('展示当前名称与只读路径；改名并开启自动更新后提交 name + gitnexusAutoUpdate', () => {
+    const onSubmit = vi.fn()
+    render(
+      <EditProjectDialog
+        t={t}
+        project={base}
+        watch={null}
+        busy={false}
+        error={null}
+        onClose={() => {}}
+        onSubmit={onSubmit}
+      />,
+    )
+    const dialog = screen.getByRole('dialog')
+    expect(document.getElementById(dialog.getAttribute('aria-labelledby') ?? '')?.textContent).toBe(
+      DICT.zh['dialog.editProject'],
+    )
+    const nameInput = screen.getByLabelText(DICT.zh['field.name'] ?? '') as HTMLInputElement
+    expect(nameInput.value).toBe('演示仓库')
+    // 代码库路径只读展示，不提供可编辑控件
+    expect(screen.getByText('/work/demo')).toBeTruthy()
+    expect(dialog.querySelectorAll('input').length).toBe(1)
+    fireEvent.change(nameInput, { target: { value: '  新名字  ' } })
+    const toggle = screen.getByRole('switch', {
+      name: DICT.zh['field.gitnexusAutoUpdate'] ?? '',
+    })
+    expect(toggle.getAttribute('aria-checked')).toBe('false')
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: DICT.zh['action.save'] ?? '' }))
+    expect(onSubmit).toHaveBeenCalledWith('新名字', true)
+  })
+
+  test('名称留空提交空串（由宿主回落到代码库目录名）', () => {
+    const onSubmit = vi.fn()
+    render(
+      <EditProjectDialog
+        t={t}
+        project={base}
+        watch={null}
+        busy={false}
+        error={null}
+        onClose={() => {}}
+        onSubmit={onSubmit}
+      />,
+    )
+    fireEvent.change(screen.getByLabelText(DICT.zh['field.name'] ?? ''), {
+      target: { value: '   ' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: DICT.zh['action.save'] ?? '' }))
+    expect(onSubmit).toHaveBeenCalledWith('', false)
+  })
+
+  test('已开启的项目展示监听状态与错误详情', () => {
+    render(
+      <EditProjectDialog
+        t={t}
+        project={{ ...base, gitnexusAutoUpdate: true }}
+        watch={{ projectId: 'prj_1', status: 'error', detail: '找不到 GitNexus CLI' }}
+        busy={false}
+        error={null}
+        onClose={() => {}}
+        onSubmit={() => {}}
+      />,
+    )
+    const toggle = screen.getByRole('switch', {
+      name: DICT.zh['field.gitnexusAutoUpdate'] ?? '',
+    })
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByText(DICT.zh['gitnexus.status.error'] ?? '')).toBeTruthy()
+    expect(screen.getByText('找不到 GitNexus CLI')).toBeTruthy()
+  })
+
+  test('未开启的项目不展示监听状态行', () => {
+    render(
+      <EditProjectDialog
+        t={t}
+        project={base}
+        watch={null}
+        busy={false}
+        error={null}
+        onClose={() => {}}
+        onSubmit={() => {}}
+      />,
+    )
+    expect(screen.queryByText(DICT.zh['gitnexus.status.off'] ?? '')).toBeNull()
+  })
+
+  test('保存失败在对话框内显示错误，且不关闭', () => {
+    const onClose = vi.fn()
+    render(
+      <EditProjectDialog
+        t={t}
+        project={base}
+        watch={null}
+        busy={false}
+        error="保存失败：网络错误"
+        onClose={onClose}
+        onSubmit={() => {}}
+      />,
+    )
+    expect(screen.getByRole('dialog').textContent).toContain('保存失败：网络错误')
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  test('busy 时 Esc 不关闭、保存与取消按钮禁用', () => {
+    const onClose = vi.fn()
+    render(
+      <EditProjectDialog
+        t={t}
+        project={base}
+        watch={null}
+        busy
+        error={null}
+        onClose={onClose}
+        onSubmit={() => {}}
+      />,
+    )
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).not.toHaveBeenCalled()
+    expect(
+      (screen.getByRole('button', { name: DICT.zh['action.save'] ?? '' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true)
+    expect(
+      (screen.getByRole('button', { name: DICT.zh['action.cancel'] ?? '' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true)
+  })
 })

@@ -15,8 +15,15 @@ import path from 'node:path'
 import { registerHarnessSelfCheck } from '@dsh-harness/kernel'
 import { ROUTE_PREFIX } from '../shared/protocol.js'
 import { resolveArchifySkillDir, resolveBundledSkillRoot } from './archify-skill.js'
-import { ledgerPath, resolveConfig, workspaceRoot, type RawPluginConfig } from './config.js'
+import {
+  dshHome,
+  ledgerPath,
+  resolveConfig,
+  workspaceRoot,
+  type RawPluginConfig,
+} from './config.js'
 import { serviceOf, type HostContext } from './context.js'
+import { GitNexusAutoUpdater } from './gitnexus.js'
 import { archifySelfCheck } from './harness-self-check.js'
 import { makeFence } from './http.js'
 import { registerArchifyPresets } from './presets.js'
@@ -59,6 +66,19 @@ export function apply(ctx: HostContext, rawConfig?: unknown): void {
   }
 
   const runner = new Runner({ ctx, store, config, skillDir })
+  // 按项目代码库目录自动更新 GitNexus 索引：只托管用户显式开启的项目（`gitnexusAutoUpdate`）。
+  const gitnexus = new GitNexusAutoUpdater({
+    dshHome: dshHome(),
+    logger: { warn: (message) => log(ctx, 'warn', `GitNexus 自动更新：${message}`) },
+  })
+  const disposeGitNexus = (): void => {
+    void gitnexus.dispose().catch((err: unknown) => {
+      log(ctx, 'warn', `停止 GitNexus 监听失败：${describe(err)}`)
+    })
+  }
+  if (typeof ctx.effect === 'function') {
+    ctx.effect(() => disposeGitNexus, 'harness-archify: gitnexus updaters')
+  }
   // 惰性探测：DSH 0.3 下 sessionController / agents 可能晚于本插件激活，
   // apply 时读到的 undefined 不代表运行时没有（health / runner 每次调用再读）。
   const hasSessionService = (): boolean =>
@@ -69,6 +89,7 @@ export function apply(ctx: HostContext, rawConfig?: unknown): void {
     store,
     config,
     runner,
+    gitnexus,
     fence: makeFence(ctx),
     skillDir,
     version: VERSION,
@@ -99,6 +120,12 @@ export function apply(ctx: HostContext, rawConfig?: unknown): void {
     )
     log(ctx, 'info', `HTTP 路由已注册：${ROUTE_PREFIX}`)
   })
+
+  // 恢复台账里已开启的 GitNexus 监听（不阻塞宿主启动；失败的进程状态会显示在页面上）
+  void store.list().then(
+    (projects) => gitnexus.restore(projects),
+    (err: unknown) => log(ctx, 'warn', `读取台账恢复 GitNexus 监听失败：${describe(err)}`),
+  )
 
   // 开库对账：把上次没记完的产物认回来（宿主重启/断连后最常见的「明明有图却显示失败」）
   void reconcileArtifacts(store, config).then(

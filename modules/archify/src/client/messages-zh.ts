@@ -29,6 +29,7 @@ export const zhMessages: Record<string, string> = {
   'action.openSession': '查看会话',
   'action.cancel': '取消',
   'action.settings': '设置',
+  'action.editProject': '编辑项目',
 
   'dialog.settings': '设置',
   'dialog.settingsSub': '只影响这个插件的分析会话，不动 DSH 里你自己的默认模型。',
@@ -58,11 +59,24 @@ export const zhMessages: Record<string, string> = {
   'empty.action': '新增第一个项目',
 
   'dialog.addTitle': '新增项目',
+  'dialog.editProject': '编辑项目',
+  'dialog.editProjectSub': '修改项目名称和 GitNexus 索引自动更新；只影响架构建模的项目台账。',
+  'dialog.editProjectFoot': '保存后立即生效',
   'field.name': '项目名称',
   'field.namePlaceholder': '留空则用目录名',
   'field.path': '代码库路径',
   'field.pathPlaceholder': '/home/me/projects/your-repo',
   'field.pathRequired': '请填写代码库路径',
+  'field.repoPathReadonly': '代码库路径（不可修改）',
+  'field.gitnexusAutoUpdate': '自动更新 GitNexus 索引',
+  'field.gitnexusAutoUpdateHint':
+    '按这个项目的代码库目录运行 gitnexus analyze --watch；文件变更后自动刷新索引。关闭只停止监听，不删除已有索引。',
+  'gitnexus.status.off': '未开启',
+  'gitnexus.status.stopped': '已停止',
+  'gitnexus.status.starting': '启动中',
+  'gitnexus.status.watching': '监听中',
+  'gitnexus.status.error': '错误',
+  'gitnexus.chip': 'GitNexus {status}',
 
   'dialog.newDiagram': '新建图',
   'dialog.newDiagramSub': '用自然语言描述要什么图，agent 读代码后按这个 prompt 画。',
